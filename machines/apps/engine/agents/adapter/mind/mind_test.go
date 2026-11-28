@@ -42,6 +42,39 @@ func TestTheUsersOwnAgentsAreThoseOfNoProject(t *testing.T) {
 	})
 }
 
+func TestAFolderWhoseNameIsRefusedIsListedByItsNameAlone(t *testing.T) {
+	home := homes(t)
+	m := mind.Minds{RemoveAll: local.New(nil, nil, nil, nil).FS.RemoveAll}
+	neo, err := m.Create(t.Context(), "", "neo", agents.Edit{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"a:b", `a\b`} {
+		if err = os.MkdirAll(filepath.Join(home, "agents", name), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err = os.WriteFile(filepath.Join(home, "agents", name, "agent.yaml"), []byte("description: made by hand\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	before := held(t, home, map[string]string{})
+	list, err := m.List(t.Context(), "")
+	if want := []agents.Agent{{Name: "a:b"}, {Name: `a\b`}, neo.Agent}; err != nil || !slices.Equal(list, want) {
+		t.Errorf("List = %+v, %v; want %+v", list, err, want)
+	}
+	for _, name := range []string{"a:b", `a\b`} {
+		if _, err := m.Mind(t.Context(), "", name); !errors.Is(err, agents.ErrBadName) {
+			t.Errorf("Mind of %q = %v; want ErrBadName", name, err)
+		}
+		if err := m.Delete(t.Context(), "", name); !errors.Is(err, agents.ErrBadName) {
+			t.Errorf("Delete of %q = %v; want ErrBadName", name, err)
+		}
+	}
+	if after := held(t, home, map[string]string{}); !maps.Equal(before, after) {
+		t.Errorf("a refused name changed the tree:\nbefore\n%s\nafter\n%s", lines(before), lines(after))
+	}
+}
+
 func TestDeletingAnAgentWhoseFolderIsALinkLeavesWhatItLinksTo(t *testing.T) {
 	home := homes(t)
 	disk := local.New(nil, nil, nil, nil).FS

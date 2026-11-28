@@ -54,12 +54,15 @@ func renderTmpl(tmpl, name string) []byte {
 	return []byte(strings.ReplaceAll(tmpl, "__NAME__", name))
 }
 
-// AgentInfo describes an agent's Mind structure.
+// AgentInfo describes an agent's Mind structure. Refused is set for a
+// folder List found whose name AgentDir refuses: it is listed and nothing
+// else, since no entry of this package reaches it by that name.
 type AgentInfo struct {
-	Name   string              `json:"name"`
-	Path   string              `json:"path"`
-	Team   string              `json:"team,omitempty"`
-	Layers map[string][]string `json:"layers"`
+	Name    string              `json:"name"`
+	Path    string              `json:"path"`
+	Team    string              `json:"team,omitempty"`
+	Layers  map[string][]string `json:"layers"`
+	Refused string              `json:"refused,omitempty"`
 }
 
 // AgentDir returns the path to ~/.spwn/agents/{name}/, or the refusal of
@@ -163,6 +166,10 @@ func List() ([]AgentInfo, error) {
 	var agents []AgentInfo
 	for _, e := range entries {
 		if !e.IsDir() {
+			continue
+		}
+		if err := platform.CheckName("agent", e.Name()); err != nil {
+			agents = append(agents, AgentInfo{Name: e.Name(), Path: filepath.Join(dir, e.Name()), Refused: err.Error()})
 			continue
 		}
 		info, err := Inspect(e.Name())

@@ -227,6 +227,45 @@ func TestANameOfOneComponentStaysInTheAgentsFolder(t *testing.T) {
 	}
 }
 
+func TestAFolderWhoseNameIsRefusedIsListedAndReachedByNoName(t *testing.T) {
+	for where, inProject := range map[string]bool{"in a project": true, "outside a project": false} {
+		t.Run(where, func(t *testing.T) {
+			n := treeOfNames(t, inProject)
+			for _, name := range []string{"a:b", `a\b`} {
+				path := filepath.Join(platform.AgentsDir(), name, "agent.yaml")
+				if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+					t.Skipf("this filesystem holds no folder named %q: %v", name, err)
+				}
+				if err := os.WriteFile(path, []byte("description: made by hand\n"), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			before := n.held(t)
+			listed, err := ListAgents()
+			if err != nil {
+				t.Fatal(err)
+			}
+			refused := map[string]string{}
+			for _, info := range listed {
+				refused[info.Name] = info.Refused
+			}
+			if len(listed) != 3 || refused["neo"] != "" || refused["a:b"] == "" || refused[`a\b`] == "" {
+				t.Errorf("ListAgents = %v; want neo, and the two folders each with why it is refused", refused)
+			}
+			for _, name := range []string{"a:b", `a\b`} {
+				for called, act := range nameVerbs() {
+					if err := act(n, name); !errors.Is(err, platform.ErrNotOneName) {
+						t.Errorf("%s(%q) = %v; want the refusal of a name that is not one name", called, name, err)
+					}
+				}
+			}
+			if after := n.held(t); !maps.Equal(before, after) {
+				t.Errorf("a refused name changed the tree:\nbefore %v\nafter  %v", slicesOf(before), slicesOf(after))
+			}
+		})
+	}
+}
+
 func TestDeletingAnAgentWhoseFolderIsALinkLeavesWhatItLinksTo(t *testing.T) {
 	for where, inProject := range map[string]bool{"in a project": true, "outside a project": false} {
 		t.Run(where, func(t *testing.T) {

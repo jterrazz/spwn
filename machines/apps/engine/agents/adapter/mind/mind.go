@@ -115,6 +115,10 @@ func (Minds) List(_ context.Context, project string) ([]agents.Agent, error) {
 		}
 		var out []agents.Agent
 		for _, info := range infos {
+			if info.Refused != "" {
+				out = append(out, agents.Agent{Name: info.Name})
+				continue
+			}
 			a, err := read(info.Name)
 			if err != nil {
 				return nil, err
