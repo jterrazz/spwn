@@ -239,13 +239,13 @@ func (m machine) runsOn() string {
 }
 
 // value: the machine's `spwn` skill, in each agent skill folder of its
-// user; in a world, the machine's store.
+// user, reached from their home without following a link and given them,
+// under sudo too; in a world, the machine's store.
 func (m machine) spwnSkill() machinefilecontract.Skill {
 	if m.world != nil {
 		return m.world.spwnSkill(m.profile.Ref.Name)
 	}
-	home := m.sys.Env.Home()
-	return files.NewSkill(m.sys.FS, catalog.SpwnSkillPaths(home)...)
+	return files.NewSkill(local.Beneath{}, m.sys.Env.Home(), m.sys.HomeOwner(), catalog.SpwnSkillInHome()...)
 }
 
 // value: the machine's one turn of apply, upgrade and the night, across

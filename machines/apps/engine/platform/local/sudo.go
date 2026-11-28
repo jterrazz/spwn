@@ -42,6 +42,15 @@ func invokerOf(vars map[string]string, names Invoking, euid int, lookup func(nam
 	return &invoker{name: name, home: filepath.Clean(u.HomeDir), uid: uid, gid: gid, chown: os.Lchown}
 }
 
+func (s System) HomeOwner() Owner {
+	// value: who owns what this run makes under its home: under sudo the
+	// owner who typed the line, else this process.
+	if s.owner == nil {
+		return Self()
+	}
+	return Owner{UID: s.owner.uid, GID: s.owner.gid}
+}
+
 func cmpOr(a, b string) string {
 	if a != "" {
 		return a

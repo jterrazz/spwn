@@ -43,6 +43,12 @@ func TestARunUnderSudoIsTheOwnersWhoTypedIt(t *testing.T) {
 	if env := (identity{vars: map[string]string{"HOME": "/var/root"}}); env.Home() != "/var/root" {
 		t.Errorf("root by itself: home %q", env.Home())
 	}
+	if got := (System{owner: sudo}).HomeOwner(); got != (Owner{UID: 501, GID: 20}) {
+		t.Errorf("under sudo the home's owner is %+v; want the owner's 501:20", got)
+	}
+	if got := (System{}).HomeOwner(); got != Self() {
+		t.Errorf("with no sudo the home's owner is %+v; want this process's %+v", got, Self())
+	}
 }
 
 // invariant: what a run under sudo writes under the owner's home, the

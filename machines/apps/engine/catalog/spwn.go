@@ -2,7 +2,6 @@ package catalog
 
 import (
 	_ "embed"
-	"path/filepath"
 	"strings"
 )
 
@@ -24,10 +23,11 @@ var SpwnDrive string
 
 var SpwnSkillFiles = []string{"~/.agents/skills/spwn/SKILL.md", "~/.claude/skills/spwn/SKILL.md"}
 
-func SpwnSkillPaths(home string) []string {
+func SpwnSkillInHome() []string {
+	// value: SpwnSkillFiles under the home, as paths from it.
 	out := make([]string, len(SpwnSkillFiles))
 	for i, p := range SpwnSkillFiles {
-		out[i] = filepath.Join(home, strings.TrimPrefix(p, "~/"))
+		out[i] = strings.TrimPrefix(p, "~/")
 	}
 	return out
 }
