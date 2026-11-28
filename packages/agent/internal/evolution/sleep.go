@@ -1,13 +1,15 @@
 package evolution
 
 import (
+	"errors"
 	"fmt"
-	"os"
+	"io/fs"
 	"path/filepath"
 	"strings"
 	"time"
 
 	"spwn.sh/packages/activity"
+	"spwn.sh/packages/platform"
 )
 
 // Sleep consolidates experience into durable knowledge.
@@ -19,26 +21,28 @@ import (
 // is maintained by humans via git, not pruned automatically.
 func Sleep(mindPath string) (*SleepResult, error) {
 	result := &SleepResult{Timestamp: time.Now()}
+	files := platform.DataFiles()
+	defer files.Close()
 
-	archived, err := archiveStaleFiles(mindPath, "playbooks", 30*24*time.Hour)
+	archived, err := archiveStaleFiles(files, mindPath, "playbooks", 30*24*time.Hour)
 	if err != nil {
 		return nil, fmt.Errorf("archiving playbooks: %w", err)
 	}
 	result.ArchivedPlaybooks = archived
 
-	pruned, err := pruneOldSessions(mindPath, 90*24*time.Hour)
+	pruned, err := pruneOldSessions(files, mindPath, 90*24*time.Hour)
 	if err != nil {
 		return nil, fmt.Errorf("pruning journal: %w", err)
 	}
 	result.PrunedSessions = pruned
 
 	journalDir := filepath.Join(mindPath, "journal")
-	if err := os.MkdirAll(journalDir, 0755); err != nil {
+	if err := files.MkdirAll(journalDir, 0755); err != nil {
 		return nil, fmt.Errorf("creating the journal layer: %w", err)
 	}
 	logPath := filepath.Join(journalDir, fmt.Sprintf("sleep-%s.md", time.Now().Format("2006-01-02")))
 	summary := formatSleepSummary(result)
-	if err := os.WriteFile(logPath, []byte(summary), 0644); err != nil {
+	if err := files.WriteFile(logPath, []byte(summary), 0644); err != nil {
 		return nil, fmt.Errorf("writing the sleep log: %w", err)
 	}
 
@@ -66,13 +70,13 @@ type SleepResult struct {
 	Timestamp         time.Time
 }
 
-func archiveStaleFiles(mindPath, layer string, maxAge time.Duration) (int, error) {
+func archiveStaleFiles(files platform.Files, mindPath, layer string, maxAge time.Duration) (int, error) {
 	layerDir := filepath.Join(mindPath, layer)
 	archiveDir := filepath.Join(mindPath, "archive", layer)
 
-	entries, err := os.ReadDir(layerDir)
+	entries, err := files.ReadDir(layerDir)
 	if err != nil {
-		if os.IsNotExist(err) {
+		if errors.Is(err, fs.ErrNotExist) {
 			return 0, nil
 		}
 		return 0, err
@@ -91,12 +95,12 @@ func archiveStaleFiles(mindPath, layer string, maxAge time.Duration) (int, error
 		}
 
 		if info.ModTime().Before(cutoff) {
-			if err := os.MkdirAll(archiveDir, 0755); err != nil {
+			if err := files.MkdirAll(archiveDir, 0755); err != nil {
 				return count, fmt.Errorf("creating the archive layer: %w", err)
 			}
 			src := filepath.Join(layerDir, e.Name())
 			dst := filepath.Join(archiveDir, e.Name())
-			if err := os.Rename(src, dst); err != nil {
+			if err := files.Rename(src, dst); err != nil {
 				continue
 			}
 			count++
@@ -105,11 +109,11 @@ func archiveStaleFiles(mindPath, layer string, maxAge time.Duration) (int, error
 	return count, nil
 }
 
-func pruneOldSessions(mindPath string, maxAge time.Duration) (int, error) {
+func pruneOldSessions(files platform.Files, mindPath string, maxAge time.Duration) (int, error) {
 	sessionsDir := filepath.Join(mindPath, "journal")
-	entries, err := os.ReadDir(sessionsDir)
+	entries, err := files.ReadDir(sessionsDir)
 	if err != nil {
-		if os.IsNotExist(err) {
+		if errors.Is(err, fs.ErrNotExist) {
 			return 0, nil
 		}
 		return 0, err
@@ -127,7 +131,7 @@ func pruneOldSessions(mindPath string, maxAge time.Duration) (int, error) {
 			continue
 		}
 		if info.ModTime().Before(cutoff) {
-			os.Remove(filepath.Join(sessionsDir, e.Name()))
+			_ = files.Remove(filepath.Join(sessionsDir, e.Name()))
 			count++
 		}
 	}
