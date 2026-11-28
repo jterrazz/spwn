@@ -93,9 +93,9 @@ func rank(c catalog.Category) int {
 // the machine passes through oneLine before it is written: each control
 // character and each blank (a newline, a tab, a line separator) becomes
 // one space, the spaces fold to one; a backtick, a format character, a
-// variation selector, a filler that draws nothing (U+3164 and its kin)
-// and a private-use character are dropped; each angle bracket, `<`, `>`
-// and their full-width and small forms, becomes `‹` or `›`, so no text
+// variation selector, a filler that draws nothing (blankFillers) and a
+// private-use character are dropped; each angle bracket and each bracket
+// drawn like one (opening, closing) becomes `‹` or `›`, so no text
 // is tag-shaped; it is trimmed, then clipped. Each such text is written
 // after a list marker and a label, never at a line's start, so none can
 // open a heading, a front matter, a rule or a paragraph of its own.
@@ -104,9 +104,9 @@ func oneLine(text string, limit int) string {
 		switch {
 		case r == '`' || unicode.In(r, unicode.Cf, unicode.Co, unicode.Variation_Selector) || strings.ContainsRune(blankFillers, r):
 			return -1
-		case r == '<' || r == '＜' || r == '﹤':
+		case strings.ContainsRune(opening, r):
 			return '‹'
-		case r == '>' || r == '＞' || r == '﹥':
+		case strings.ContainsRune(closing, r):
 			return '›'
 		case unicode.IsControl(r) || unicode.IsSpace(r):
 			return ' '
@@ -116,9 +116,18 @@ func oneLine(text string, limit int) string {
 	return clip(strings.Join(strings.Fields(text), " "), limit)
 }
 
-// value: the letters that draw nothing yet are no blank: the Hangul
-// fillers.
-const blankFillers = "ᅟᅠㅤﾠ"
+// value: the characters that draw nothing yet are no blank nor format
+// character: the Hangul fillers, the combining grapheme joiner, the Khmer
+// inherent vowels and the blank braille pattern.
+const blankFillers = "ᅟᅠㅤﾠ͏឴឵⠀"
+
+// value: the angle brackets and the brackets drawn like one, opening and
+// closing: ASCII, full-width, small, modifier, mathematical, CJK and the
+// technical pair the CJK one is canonically.
+const (
+	opening = "<＜﹤˂⟨〈〈"
+	closing = ">＞﹥˃⟩〉〉"
+)
 
 // value: what a clipped text ends with, inside its bound: three dots, as
 // the glyph `…` is the terminal's token, not the skill's.

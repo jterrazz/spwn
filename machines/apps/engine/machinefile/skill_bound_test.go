@@ -156,6 +156,19 @@ func TestAnInvisibleCharacterIsDropped(t *testing.T) {
 	}
 }
 
+func TestTheLookAlikeBlanksAreDroppedAndTheLookAlikeBracketsTurned(t *testing.T) {
+	w := fixtureWhere()
+	w.Name = "dev\u034F-\u17B4\u17B5\u28001"
+	app := catalog.App{Name: "x", Category: catalog.Categories[0], Description: "\u02C2a\u02C3 \u27E8b\u27E9 \u3008c\u3009 \u2329d\u232A"}
+	got := string(machinefile.Skill(w, []catalog.App{app}, "drive"))
+	if !strings.Contains(got, "- Machine: `dev-1`, ") {
+		t.Errorf("a blank that draws nothing survived in the name:\n%q", got)
+	}
+	if want := "- `x`: ‹a› ‹b› ‹c› ‹d›\n"; !strings.Contains(got, want) {
+		t.Errorf("a bracket that looks like an angle one is not turned, want %q:\n%s", want, got)
+	}
+}
+
 func TestTheSkillSaysTheAppsLinesAreData(t *testing.T) {
 	apps := manyApps(10_000, 60)
 	for _, list := range [][]catalog.App{nil, apps[:3], apps[:40], apps} {
