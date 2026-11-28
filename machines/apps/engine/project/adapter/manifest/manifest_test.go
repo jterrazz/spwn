@@ -425,6 +425,100 @@ func TestANamePastTheBudgetIsRefusedWithItsKindBeforeAnyRead(t *testing.T) {
 	}
 }
 
+func TestANameExactlyAtEachBudgetIsWalkedAndTheNextOneIsRefused(t *testing.T) {
+	// value: the names the walk of a layout's folders counts, a folder
+	// itself included: every name under the six folders, each of them too.
+	var under func(t *testing.T, dir string) int
+	under = func(t *testing.T, dir string) int {
+		t.Helper()
+		entries, err := os.ReadDir(dir)
+		if errors.Is(err, fs.ErrNotExist) {
+			return 0
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		n := 1
+		for _, e := range entries {
+			if e.IsDir() {
+				n += under(t, filepath.Join(dir, e.Name()))
+				continue
+			}
+			n++
+		}
+		return n
+	}
+	counted := func(t *testing.T, root string) int {
+		t.Helper()
+		n := 0
+		for _, kind := range []string{"agents", "skills", "tools", "hooks", "commands", "profiles"} {
+			n += under(t, filepath.Join(root, kind))
+		}
+		return n
+	}
+	refused := func(t *testing.T, p contract.Projects, root, kind, path string) {
+		t.Helper()
+		_, err := p.Plan(t.Context(), root)
+		var at *project.Unwritten
+		if !errors.As(err, &at) || !errors.Is(err, project.ErrTooLarge) || at.Kind != kind || (path != "" && at.Path != path) {
+			t.Fatalf("Plan one past the budget = %v (%+v); want %s past the budget, kind %s", err, at, cmp.Or(path, "a name"), kind)
+		}
+	}
+	walked := func(t *testing.T, p contract.Projects, root string) {
+		t.Helper()
+		if _, err := p.Plan(t.Context(), root); err != nil {
+			t.Fatalf("Plan exactly at the budget = %v; want the declaration walked", err)
+		}
+	}
+
+	t.Run("names", func(t *testing.T) {
+		p, m := made(t)
+		dir := filepath.Join(m.Root, "profiles")
+		if err := os.MkdirAll(dir, 0o750); err != nil {
+			t.Fatal(err)
+		}
+		for i := counted(t, m.Root); i < project.MaxNames; i++ {
+			if err := os.WriteFile(filepath.Join(dir, strconv.Itoa(i)), nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if n := counted(t, m.Root); n != project.MaxNames {
+			t.Fatalf("the layout's folders hold %d names; want exactly %d", n, project.MaxNames)
+		}
+		walked(t, p, m.Root)
+		if err := os.WriteFile(filepath.Join(dir, "one-more"), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		refused(t, p, m.Root, "profiles", "")
+	})
+
+	t.Run("size", func(t *testing.T) {
+		p, m := made(t)
+		at := filepath.Join(m.Root, "agents", project.Starter, "playbooks", "at.md")
+		if err := os.WriteFile(at, make([]byte, project.MaxFileSize), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		walked(t, p, m.Root)
+		if err := os.WriteFile(at, make([]byte, project.MaxFileSize+1), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		refused(t, p, m.Root, "agents", "agents/"+project.Starter+"/playbooks/at.md")
+	})
+
+	t.Run("depth", func(t *testing.T) {
+		p, m := made(t)
+		deepest := "tools/" + strings.TrimSuffix(strings.Repeat("d/", project.MaxDepth-1), "/")
+		if err := os.MkdirAll(filepath.Join(m.Root, filepath.FromSlash(deepest)), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		walked(t, p, m.Root)
+		if err := os.MkdirAll(filepath.Join(m.Root, filepath.FromSlash(deepest), "d"), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		refused(t, p, m.Root, "tools", deepest+"/d")
+	})
+}
+
 func TestAProjectIsFoundFromAFolderInsideIt(t *testing.T) {
 	p, m := made(t)
 	if root, err := p.Find(t.Context(), filepath.Join(m.Root, "agents")); err != nil || root != m.Root {
