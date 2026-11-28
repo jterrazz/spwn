@@ -2949,7 +2949,7 @@ func builtinCatalog() (Catalog, error) {
 				Name:        "desktop-session",
 				Kind:        "app",
 				AppKind:     "app",
-				Description: "A virtual screen and its window manager kept running for the user of a Linux VM, from its start and with no login, so every process of that user, a non-interactive ssh command included, finds the display and the session bus",
+				Description: "A virtual screen on :99, the display xvfb-run uses by default, and its window manager kept running for the user of a Linux VM, from its start and with no login, so every process of that user, a non-interactive ssh command included, finds the display and the session bus",
 				Category:    "AI Tooling",
 				Installs: []LivesOn{
 					{
@@ -2968,7 +2968,7 @@ func builtinCatalog() (Catalog, error) {
 							Level: "settings",
 							On: []MachineKind{
 								"linux"},
-							Note: "the block station:desktop-session, between its two marker lines, at the top; in a linked file's target when that is a file of the home"},
+							Note: "the block station:desktop-session, between its two marker lines, at the top; in a linked file's target when that is a file of the home; a zsh whose ZDOTDIR points elsewhere, and a fish or dash login shell, read neither this file nor ~/.bashrc, so they do not see the session"},
 						{
 							Path:  "~/.bashrc",
 							Level: "settings",
@@ -7842,7 +7842,7 @@ func builtinCatalog() (Catalog, error) {
 					Package:     "station.package/v1",
 					Kind:        "app",
 					Name:        "desktop-session",
-					Description: "A virtual screen and its window manager kept running for the user of a Linux VM, from its start and with no login, so every process of that user, a non-interactive ssh command included, finds the display and the session bus",
+					Description: "A virtual screen on :99, the display xvfb-run uses by default, and its window manager kept running for the user of a Linux VM, from its start and with no login, so every process of that user, a non-interactive ssh command included, finds the display and the session bus",
 					Requires: []string{
 						"desktop-session-deps"},
 					Methods: []MethodSpec{
@@ -7865,7 +7865,7 @@ func builtinCatalog() (Catalog, error) {
 								Level: "settings",
 								Placed: Selector{
 									Family: "linux"},
-								Note: "the block station:desktop-session, between its two marker lines, at the top; in a linked file's target when that is a file of the home"},
+								Note: "the block station:desktop-session, between its two marker lines, at the top; in a linked file's target when that is a file of the home; a zsh whose ZDOTDIR points elsewhere, and a fish or dash login shell, read neither this file nor ~/.bashrc, so they do not see the session"},
 							{
 								Path:  "~/.bashrc",
 								Level: "settings",

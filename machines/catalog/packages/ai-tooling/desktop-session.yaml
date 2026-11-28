@@ -1,7 +1,7 @@
 package: station.package/v1
 kind: app
 name: desktop-session
-description: A virtual screen and its window manager kept running for the user of a Linux VM, from its start and with no login, so every process of that user, a non-interactive ssh command included, finds the display and the session bus
+description: A virtual screen on :99, the display xvfb-run uses by default, and its window manager kept running for the user of a Linux VM, from its start and with no login, so every process of that user, a non-interactive ssh command included, finds the display and the session bus
 requires: [desktop-session-deps]
 methods:
     # outside: on Ubuntu, pam_systemd gives an ssh session DBUS_SESSION_BUS_ADDRESS once the user's bus socket exists, and nothing gives it DISPLAY: zsh reads ~/.zshenv for every command, bash run by sshd reads ~/.bashrc, whose interactive guard at its top ends the read, so the block goes before it; ~/.config/environment.d reaches the user's units and the bus's activations alone.
@@ -252,7 +252,7 @@ disk:
         - path: ~/.zshenv
           level: settings
           family: linux
-          note: the block station:desktop-session, between its two marker lines, at the top; in a linked file's target when that is a file of the home
+          note: the block station:desktop-session, between its two marker lines, at the top; in a linked file's target when that is a file of the home; a zsh whose ZDOTDIR points elsewhere, and a fish or dash login shell, read neither this file nor ~/.bashrc, so they do not see the session
         - path: ~/.bashrc
           level: settings
           family: linux
