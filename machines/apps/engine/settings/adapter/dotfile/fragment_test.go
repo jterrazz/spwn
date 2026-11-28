@@ -238,6 +238,21 @@ func TestOffLeavesAValueChangedByHandAndSaysIt(t *testing.T) {
 	}
 }
 
+func TestOffSaysAnEntryEditedSinceMachinesWroteIt(t *testing.T) {
+	b := newBench(t, catalog.WriteMerge, `{"hooks": {"PreToolUse": [{"command": "rtk"}]}}`, ".claude/settings.json")
+	b.write("{\n  \"hooks\": {\n    \"PreToolUse\": []\n  }\n}\n", 0o600)
+	b.apply()
+	edited := strings.Replace(b.read(), `"command": "rtk"`, `"command": "rtk --verbose"`, 1)
+	b.write(edited, 0o600)
+	want := []string{"~/.claude/settings.json: nothing taken back", "~/.claude/settings.json /hooks/PreToolUse: an entry Machines wrote here is changed or deleted since: what is there is yours, left as it is"}
+	if got := b.off(); !reflect.DeepEqual(got, want) {
+		t.Errorf("off said %q, want %q", got, want)
+	}
+	if got := b.read(); got != edited {
+		t.Errorf("off left %q, want the owner's edit %q", got, edited)
+	}
+}
+
 func TestTheRecordHoldsWhatAMergeWroteBesideAKeptValueUntilOff(t *testing.T) {
 	b := newBench(t, catalog.WriteMerge, `{"tabWidth": 4, "useTabs": false}`, ".oxfmtrc.json")
 	b.write("{\n  \"tabWidth\": 2\n}\n", 0o600)
@@ -280,7 +295,7 @@ func TestAValueTheOwnerPutWhereMachinesMadeAContainerIsHisAfterOffAndApply(t *te
 					b.write("{\n  \"keep\": 1\n}\n", 0o600)
 					b.apply()
 					b.write(edited, 0o600)
-					want := []string{"~/.x.json: nothing of Machines' left", "~/.x.json /x: yours, kept"}
+					want := []string{"~/.x.json: nothing taken back", "~/.x.json /x: yours, kept"}
 					got := b.off
 					if then == "apply" {
 						want, got = []string{"~/.x.json: as Machines wrote it: nothing written", "~/.x.json /x: " + unapplied}, b.apply

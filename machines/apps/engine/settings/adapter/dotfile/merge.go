@@ -160,8 +160,10 @@ func (w *merging) made(frag *node, at string) *node {
 // still holds exactly: a value whose digest is the one written, the first
 // element deep-equal to the one added, then each object or array Machines
 // made, deepest first, once it is empty and still of the shape it made. A
-// value changed since, or of another shape, is left, and its pointer said.
-func takeBack(root *node, entries []entry) (kept []string) {
+// value changed since, or of another shape, is left, and its pointer said;
+// so is the array of an element no longer there as written (changed, or
+// deleted: the two cannot be told apart).
+func takeBack(root *node, entries []entry) (kept, elements []string) {
 	entries = slices.Clone(entries)
 	slices.SortStableFunc(entries, func(a, b entry) int {
 		return cmp.Compare(rank(b), rank(a))
@@ -183,9 +185,12 @@ func takeBack(root *node, entries []entry) (kept []string) {
 				kept = append(kept, e.Pointer)
 				continue
 			}
-			if j := slices.IndexFunc(n.items, func(it *node) bool { return it.digest() == e.Digest }); j >= 0 {
-				n.items = slices.Delete(n.items, j, j+1)
+			j := slices.IndexFunc(n.items, func(it *node) bool { return it.digest() == e.Digest })
+			if j < 0 {
+				elements = append(elements, e.Pointer)
+				continue
 			}
+			n.items = slices.Delete(n.items, j, j+1)
 		case kindObject, kindArray:
 			switch {
 			case n.shape != e.Kind.shape():
@@ -195,7 +200,7 @@ func takeBack(root *node, entries []entry) (kept []string) {
 			}
 		}
 	}
-	return kept
+	return kept, elements
 }
 
 // value: the shape of the container an entry says Machines made.

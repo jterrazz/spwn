@@ -86,7 +86,7 @@ func mergeInto(to string, data []byte, there bool, frag *node, old []entry) (out
 	}
 	w = newMerging(old)
 	w.object(tree, frag, "")
-	stale := takeBack(tree, w.stale())
+	stale, _ := takeBack(tree, w.stale())
 	return encoded(tree, data, there), w, append(w.kept, stale...), nil
 }
 
@@ -245,7 +245,7 @@ func (a *Applier) undoMerge(r *record, setting string, c catalog.Copy) ([]settin
 	if err != nil {
 		return nil, err
 	}
-	kept := takeBack(tree, w.Values)
+	kept, elements := takeBack(tree, w.Values)
 	step := settings.ChangeStep{Label: c.To, State: catalog.StateOK, Detail: "taken back"}
 	switch out := encoded(tree, data, true); {
 	case w.Made && len(tree.keys) == 0 && a.direct(c.To):
@@ -257,12 +257,25 @@ func (a *Applier) undoMerge(r *record, setting string, c catalog.Copy) ([]settin
 		if err := a.files.Swap(at, seenAs(data, true), out, 0o600); err != nil {
 			return nil, err
 		}
+	case len(kept)+len(elements) > 0:
+		step.Detail = "nothing taken back"
 	default:
 		step.Detail = "nothing of Machines' left"
 	}
 	r.drop(setting, c.To)
-	return append([]settings.ChangeStep{step}, keptSteps(c.To, kept)...), nil
+	steps := append([]settings.ChangeStep{step}, keptSteps(c.To, kept)...)
+	for i, p := range elements {
+		if !slices.Contains(elements[:i], p) {
+			steps = append(steps, settings.ChangeStep{Label: c.To + " " + p, State: catalog.StateDegraded, Detail: elementLeft})
+		}
+	}
+	return steps, nil
 }
+
+// value: what off says of an element Machines wrote that the array no
+// longer holds as written: changed or deleted, which no record tells
+// apart, and what is there the owner's.
+const elementLeft = "an entry Machines wrote here is changed or deleted since: what is there is yours, left as it is"
 
 // value: one step per pointer kept, said once however many of Machines'
 // entries met it.
