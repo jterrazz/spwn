@@ -723,10 +723,17 @@ type Applied struct {
 	Interrupted bool
 	// value: why the machine's `spwn` skill was not written at the run's
 	// end, in its error's words; empty, and absent on the wire, when it
-	// was or none is kept, so an engine that never says it reads as one
-	// that wrote it.
+	// was or none is kept. An engine that predates the skill never says
+	// it, so a create asks its apply only of a guest that lists
+	// SkillAbility.
 	SkillFailed string `json:",omitempty"`
 }
+
+// value: the ability the hello of a binary that writes the `spwn` skill
+// lists for machinefile.apply, asked by an apply whose caller reads
+// SkillFailed (ApplyIn.SaysSkill).
+
+const SkillAbility = "machinefile.apply.spwn-skill"
 
 // value: the owner's lines of a phase once they ran: how they ended, ok,
 // or broken with their exit and the last line they said.

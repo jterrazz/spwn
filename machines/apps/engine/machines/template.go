@@ -80,6 +80,11 @@ const (
 	NeverRan        = "it did not run, since the " + StepBoot + " failed"
 )
 
+// value: why a create's `spwn` skill was not written when its guest's
+// station predates the skill (machinefile.SkillAbility).
+
+const SkillPredates = "this image's station predates it"
+
 func ImageOlder(image string) string {
 	return "the machine's image is older than this station: rebuild it (station images build " + image + ")"
 }

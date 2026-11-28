@@ -1872,6 +1872,7 @@ export type MachinefileCallsApplyIn = {
     Machinefile?: string;
     Phase?: 'image' | 'boot' | 'apply';
     Remove?: boolean;
+    SaysSkill?: boolean;
     Within?: number;
 };
 

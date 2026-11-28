@@ -1565,6 +1565,9 @@
         "Remove": {
           "type": "boolean"
         },
+        "SaysSkill": {
+          "type": "boolean"
+        },
         "Within": {
           "type": "integer"
         }
