@@ -136,11 +136,8 @@ const clipped = "..."
 // invariant: a text past limit bytes is cut on a rune boundary and ends
 // with clipped, the whole within limit; one within it is kept as it is.
 func clip(text string, limit int) string {
-	switch {
-	case len(text) <= limit:
+	if len(text) <= limit {
 		return text
-	case limit < len(clipped):
-		return ""
 	}
 	cut := limit - len(clipped)
 	for cut > 0 && !utf8.RuneStart(text[cut]) {
