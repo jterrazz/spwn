@@ -130,6 +130,14 @@ methods:
                   exit 1
                 fi
                 t=$(rcfile "$rc")
+                if [ -d "$t" ]; then
+                  echo "~/$rc is a folder, not a file, and Machines writes its block into a file: move it away, and run again." >&2
+                  exit 1
+                fi
+                if [ -e "$t" ] && { [ ! -O "$t" ] || [ ! -w "$t" ]; }; then
+                  echo "~/$rc is not a file you own and can write ($(stat -c '%U, %A' -- "$t")), and Machines writes its block into it: give it to $u with write for its owner, and run again." >&2
+                  exit 1
+                fi
                 if [ -f "$t" ] && ! balanced "$t"; then
                   echo "$t holds a start line of the desktop-session block with no end line after it: remove that line, or add its end, and run again." >&2
                   exit 1
