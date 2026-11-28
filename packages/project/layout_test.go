@@ -120,6 +120,43 @@ func TestAProjectOfTheOldLayoutIsRefusedWithTheSentenceThatMovesIt(t *testing.T)
 	}
 }
 
+func TestAnEmptyFolderOfTheOldLayoutIsReadOnADiskAlone(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		files   map[string]string
+		empty   string
+		onDisk  string
+		asFiles bool
+	}{
+		{"an empty spwn/agents/", map[string]string{"spwn.yaml": "version: 1\n"}, "spwn/agents", movedSentence, false},
+		{"an empty agents/ beside spwn/agents/", map[string]string{"spwn.yaml": "version: 1\n", "spwn/agents/neo/agent.yaml": "x\n"}, "agents",
+			movedSentence + " agents/ already sits at the root: merge what spwn/ holds of each into it, then remove spwn/.", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := projectOf(t, tc.files)
+			if err := os.MkdirAll(filepath.Join(root, filepath.FromSlash(tc.empty)), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			_, err := LayoutAt(root)
+			var old *OldLayoutError
+			if !errors.As(err, &old) || old.Message() != tc.onDisk {
+				t.Errorf("LayoutAt = %v; want %q", err, tc.onDisk)
+			}
+			var paths []string
+			for p := range tc.files {
+				paths = append(paths, p)
+			}
+			_, err = LayoutOfFiles([]byte(tc.files["spwn.yaml"]), paths)
+			if !tc.asFiles && err != nil {
+				t.Errorf("LayoutOfFiles = %v; want the layout its files hold, which name no empty folder", err)
+			}
+			if tc.asFiles && (!errors.As(err, &old) || old.Message() != movedSentence) {
+				t.Errorf("LayoutOfFiles = %v; want %q, its files naming no empty folder", err, movedSentence)
+			}
+		})
+	}
+}
+
 func TestASpwnAtTheRootThatIsALinkIsRefusedUnfollowed(t *testing.T) {
 	for name, target := range map[string]func(t *testing.T) string{
 		"to a folder of the old layout": func(t *testing.T) string { return projectOf(t, map[string]string{"agents/neo/agent.yaml": "x\n"}) },

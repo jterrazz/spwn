@@ -72,7 +72,9 @@ func LayoutAt(root string) (Layout, error) {
 // LayoutOfFiles is the layout of a project held as files rather than read
 // from a disk: manifest is its spwn.yaml, nil when it has none, and paths
 // every slash path it holds from its root. It refuses what LayoutAt
-// refuses of the same project on a disk.
+// refuses of the same project on a disk, as far as its paths say it: a
+// path names a file, so a spwn that is a link and a folder that holds no
+// file are LayoutAt's alone to read.
 func LayoutOfFiles(manifest []byte, paths []string) (Layout, error) {
 	held := false
 	for _, p := range paths {
