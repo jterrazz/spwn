@@ -346,7 +346,7 @@ The format is whole now, so a file a newer station writes in v1 decodes in this 
 | `after`, `phase`, `renamed-from`, `deprecated`, `after-apply`                           | the Machinefile's plan and apply                                                                                    |
 | `needs: license`, `needs: app-store-login`, a method's `needs`                          | the plan, at its head (a package's `needs` is said at its install today)                                            |
 | `ports`                                                                                 | the engine: a reserved port's `http`, a VM's env at each run, a row's label ([Ports](ports.md#what-a-package-sets)) |
-| the selector's `version`                                                                | the Machinefile's resolution reads it against the system, and `explain`; `apps install` does not yet                |
+| the selector's `version`                                                                | the Machinefile's resolution reads it against the system, `explain`, and `apps install`                             |
 | `pin`, `upgrade` on a method other than a `script`'s `url`                              | `pin` by the resolution (a range its method cannot hold is refused); `upgrade` by `station machinefile update`      |
 | a version asked of `npm` or `uv`, a `pin: version` on a method Machines runs            | npm's and uv's installs ride brew's bundle, whose lines carry no version: a range asked of them is refused          |
 | a method's `provides`                                                                   | presence, which reads the package's today                                                                           |
