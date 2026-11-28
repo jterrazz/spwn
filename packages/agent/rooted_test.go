@@ -3,6 +3,7 @@ package agent
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -134,6 +135,67 @@ func TestARenamedAgentsFolderBehindALinkIsNeitherWrittenNorRemovedThrough(t *tes
 	entries, _ := os.ReadDir(filepath.Join(outside, "agents"))
 	if data, _ := os.ReadFile(filepath.Join(outside, "agents", "neo", "SOUL.md")); string(data) != "outside\n" || len(entries) != 1 {
 		t.Errorf("the outside agents folder was touched: %v, %q", entries, data)
+	}
+}
+
+func TestAMindBehindALinkedAgentsFolderIsNotJournaledDreamedSleptOrExportedThrough(t *testing.T) {
+	_, outside := linkedProject(t)
+	root := platform.ProjectRoot()
+	neo := filepath.Join(outside, "agents", "neo")
+	for rel, data := range map[string]string{
+		"SOUL.md": "outside\n",
+		"journal/2026-01-01_000000.000000000_w1.md": "- **Exit Code:** 0\n",
+		"journal/w1.json":  `{"id":"s","agent_name":"neo","world_id":"w1"}`,
+		"playbooks/old.md": "old\n",
+	} {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(neo, rel)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(neo, rel), []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	long := time.Now().Add(-365 * 24 * time.Hour)
+	for _, rel := range []string{"journal/2026-01-01_000000.000000000_w1.md", "journal/w1.json", "playbooks/old.md"} {
+		if err := os.Chtimes(filepath.Join(neo, rel), long, long); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tree := func() []string {
+		var all []string
+		_ = filepath.WalkDir(outside, func(p string, _ os.DirEntry, _ error) error { all = append(all, p); return nil })
+		return all
+	}
+	before := tree()
+	if err := os.Symlink(outside, filepath.Join(root, "vendor")); err != nil {
+		t.Fatal(err)
+	}
+	platform.SetProject(root, platform.Folders{Agents: "vendor/agents", Skills: "skills", Tools: "tools", Hooks: "hooks", Commands: "commands", Profiles: "profiles"})
+	mind := AgentDir("neo")
+	if entries, err := ListJournal(mind, 0); err == nil && len(entries) != 0 {
+		t.Errorf("ListJournal read through vendor: %+v", entries)
+	}
+	if sessions, err := ListSessions(mind); err == nil && len(sessions) != 0 {
+		t.Errorf("ListSessions read through vendor: %+v", sessions)
+	}
+	if s, err := LoadSession(mind, "w1"); err == nil && s != nil {
+		t.Errorf("LoadSession read through vendor: %+v", s)
+	}
+	if r, err := Dream("neo"); err == nil && !r.Skipped {
+		t.Errorf("Dream read and wrote through vendor: %+v", r)
+	}
+	if r, err := Sleep("neo"); err == nil {
+		t.Errorf("Sleep archived and pruned through vendor: %+v", r)
+	}
+	out := t.TempDir()
+	if archive, err := ExportMind("neo", out, nil); err == nil {
+		t.Errorf("ExportMind read through vendor: %s", archive)
+	}
+	if after := tree(); !slices.Equal(before, after) {
+		t.Errorf("the outside Mind was touched: %v, then %v", before, after)
+	}
+	if data, _ := os.ReadFile(filepath.Join(neo, "playbooks", "old.md")); string(data) != "old\n" {
+		t.Errorf("the outside playbook was moved or written: %q", data)
 	}
 }
 

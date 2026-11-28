@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -13,11 +14,15 @@ import (
 	"spwn.sh/packages/platform"
 )
 
-// Export creates a tar.gz archive of an agent's Mind directory.
+// Export creates a tar.gz archive of an agent's Mind directory, read
+// through platform.DataFiles, so in a project no link the project holds
+// is read through; the archive is written at outputPath, the caller's.
 // excludeLayers allows skipping specific layers (e.g., "journal", "sessions").
 func Export(name string, outputPath string, excludeLayers []string) (string, error) {
 	dir := AgentDir(name)
-	if _, err := os.Stat(dir); err != nil {
+	files := platform.DataFiles()
+	defer files.Close()
+	if _, err := files.Stat(dir); err != nil {
 		return "", fmt.Errorf("agent %q not found", name)
 	}
 
@@ -39,7 +44,7 @@ func Export(name string, outputPath string, excludeLayers []string) (string, err
 	tw := tar.NewWriter(gw)
 	defer tw.Close()
 
-	err = filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
+	err = files.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -51,12 +56,16 @@ func Export(name string, outputPath string, excludeLayers []string) (string, err
 
 		topDir := strings.SplitN(relPath, string(os.PathSeparator), 2)[0]
 		if exclude[topDir] && relPath != "." {
-			if info.IsDir() {
+			if d.IsDir() {
 				return filepath.SkipDir
 			}
 			return nil
 		}
 
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
 		header, err := tar.FileInfoHeader(info, "")
 		if err != nil {
 			return err
@@ -67,17 +76,15 @@ func Export(name string, outputPath string, excludeLayers []string) (string, err
 			return err
 		}
 
-		if info.IsDir() {
+		if d.IsDir() {
 			return nil
 		}
 
-		file, err := os.Open(path)
+		data, err := files.ReadFile(path)
 		if err != nil {
 			return err
 		}
-		defer file.Close()
-
-		_, err = io.Copy(tw, file)
+		_, err = tw.Write(data)
 		return err
 	})
 
