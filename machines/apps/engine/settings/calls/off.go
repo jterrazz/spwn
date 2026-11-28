@@ -103,8 +103,10 @@ func undo(ctx context.Context, d Deps, it catalog.Setting, verb string, row sett
 			case errors.Is(err, contract.ErrNoUndo):
 				change.Steps = []settings.ChangeStep{{Label: it.Name, State: catalog.StateOK, Detail: "kept: " + err.Error()}}
 			case err != nil:
+				// invariant: what was taken back before the failure is
+				// done, so it is said, then the failure.
 				change.Result = catalog.StateBroken
-				change.Steps = []settings.ChangeStep{{Label: "failed", State: catalog.StateBroken, Detail: err.Error()}}
+				change.Steps = append(slices.Clone(undone.Steps), settings.ChangeStep{Label: "failed", State: catalog.StateBroken, Detail: err.Error()})
 				return change, false
 			default:
 				change.Steps = undone.Steps
