@@ -110,7 +110,7 @@ func (e *TemplateNameError) Error() string {
 	return e.Name + " names a Machinefile of " + e.Template + "'s chain: a workspace's own changes, " + e.Name + ".local.yaml, would be those of every machine that follows " + e.Template
 }
 
-// value: a VM asked of a fleet's machine file under another name: that
+// value: a VM asked of a shared source's machine file under another name: that
 // file is one machine, made into the one VM that bears its name.
 
 type OneVMNameError struct{ Name, Template string }

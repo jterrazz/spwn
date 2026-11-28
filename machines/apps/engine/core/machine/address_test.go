@@ -7,6 +7,9 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/core/machine"
 )
 
+// invariant: a parse reads the one dot alone: case and characters pass as
+// written, and a name no machine bears is refused later, as unknown.
+
 func TestAnAddressIsABareNameOrOneVMOfOneComputer(t *testing.T) {
 	for _, c := range []struct {
 		in   string
@@ -15,6 +18,8 @@ func TestAnAddressIsABareNameOrOneVMOfOneComputer(t *testing.T) {
 		{"development-linux", machine.Ref{Name: "development-linux"}},
 		{"development-linux.mini", machine.Ref{Name: "development-linux", On: "mini"}},
 		{"mini", machine.Ref{Name: "mini"}},
+		{"Development-Linux.Mini", machine.Ref{Name: "Development-Linux", On: "Mini"}},
+		{"dev_1@x.mini", machine.Ref{Name: "dev_1@x", On: "mini"}},
 	} {
 		got, err := machine.ParseAddress(c.in)
 		if err != nil || got != c.want {

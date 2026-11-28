@@ -28,7 +28,7 @@ func Address(f AllMachines, mac, vm string) string {
 	// `<vm>.<computer>`, the bare name naming no one machine there.
 	for _, h := range f.Macs {
 		if h.Name != mac && slices.ContainsFunc(h.VMs, func(v VM) bool { return v.Name == vm }) {
-			return vm + "." + mac
+			return machine.Ref{Name: vm, On: mac}.Address()
 		}
 	}
 	return vm
