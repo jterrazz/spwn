@@ -22,6 +22,7 @@ type config struct {
 	keys        map[string]string
 	included    map[string]string
 	conditional map[string]map[string]string
+	refused     string
 	writes      int
 }
 
@@ -61,6 +62,8 @@ func (c *config) Output(_ context.Context, cmd local.Cmd) (local.Output, error) 
 	case len(rest) == 2 && rest[0] == "--unset":
 		delete(c.keys, rest[1])
 		c.writes++
+	case len(rest) == 2 && rest[0] == c.refused:
+		return local.Output{ExitCode: 255, Stderr: "error: could not lock config file"}, nil
 	case len(rest) == 2:
 		c.keys[rest[0]] = rest[1]
 		c.writes++
@@ -96,6 +99,45 @@ func TestApplyingTwiceWritesNothingTheSecondTime(t *testing.T) {
 	}
 	if got := change.Steps[0].Detail; !strings.HasPrefix(got, "already") {
 		t.Fatalf("second Apply said %q; want it already there", got)
+	}
+}
+
+func TestTheStepsNameTheKeysAndNeverTheirValues(t *testing.T) {
+	c := &config{keys: map[string]string{}}
+	applier := git.NewIdentity(c)
+	values := map[string]string{"name": "Jane Doe", "email": "jane@example.com"}
+	for _, pass := range []string{"first", "second"} {
+		change, err := applier.Apply(context.Background(), identity, values)
+		if err != nil {
+			t.Fatalf("%s Apply: %v", pass, err)
+		}
+		for _, s := range change.Steps {
+			if strings.Contains(s.Detail, "Jane") || strings.Contains(s.Detail, "jane@") {
+				t.Fatalf("%s Apply's step says %q; want the keys, never the values", pass, s.Detail)
+			}
+		}
+	}
+}
+
+func TestAWriteThatFailsPartWayLeavesTheIdentityAsItWas(t *testing.T) {
+	for _, earlier := range []map[string]string{nil, {"name": "Old Name", "email": "old@example.com"}} {
+		for _, refused := range []string{"user.email", "station.identity"} {
+			c := &config{keys: map[string]string{"core.editor": "vim"}}
+			applier := git.NewIdentity(c)
+			if earlier != nil {
+				if _, err := applier.Apply(context.Background(), identity, earlier); err != nil {
+					t.Fatalf("earlier Apply: %v", err)
+				}
+			}
+			want := maps.Clone(c.keys)
+			c.refused = refused
+			if _, err := applier.Apply(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"}); err == nil {
+				t.Fatalf("a refused %s write over %v: Apply passed, want its error", refused, earlier)
+			}
+			if !maps.Equal(c.keys, want) {
+				t.Fatalf("a refused %s write over %v left %v, want %v", refused, earlier, c.keys, want)
+			}
+		}
 	}
 }
 

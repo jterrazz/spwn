@@ -122,7 +122,7 @@ func (i *Identity) Apply(ctx context.Context, _ catalog.Setting, values map[stri
 	change := settings.Change{Before: i.values(ctx)}
 	want := []string{name, email}
 	if change.Before[0].Value == name && change.Before[1].Value == email {
-		change.Steps = append(change.Steps, done("git", "already "+name+" <"+email+">"))
+		change.Steps = append(change.Steps, done("git", "already set: "+nameKey+", "+emailKey))
 		change.After = change.Before
 		return change, nil
 	}
@@ -146,20 +146,38 @@ func (i *Identity) Apply(ctx context.Context, _ catalog.Setting, values map[stri
 			return change, errors.New(kv.Key + " is set by a file `git config --global` includes, for some repositories: remove it from that file, or drop the git-identity setting")
 		}
 	}
+	var wrote []settings.KeyValue
 	for n, kv := range change.Before {
 		if kv.Value == want[n] {
 			continue
 		}
 		if _, err := local.Must(ctx, i.run, local.Command("git", "config", "--global", kv.Key, want[n])); err != nil {
-			return change, err
+			return change, errors.Join(err, i.restore(ctx, wrote))
 		}
+		wrote = append(wrote, kv)
 	}
 	if _, err := local.Must(ctx, i.run, local.Command("git", "config", "--global", wroteKey, strings.Join(keys, ",")+":"+digestOf(held...))); err != nil {
-		return change, err
+		return change, errors.Join(err, i.restore(ctx, wrote))
 	}
-	change.Steps = append(change.Steps, done("git", "commits as "+name+" <"+email+">"))
+	change.Steps = append(change.Steps, done("git", "set: "+strings.Join(keys, ", ")))
 	change.After = i.values(ctx)
 	return change, nil
+}
+
+// value: puts back the keys a failed apply wrote, so the identity and its
+// record agree again: a key that was unset is unset.
+func (i *Identity) restore(ctx context.Context, wrote []settings.KeyValue) error {
+	var errs []error
+	for _, kv := range wrote {
+		c := local.Command("git", "config", "--global", "--unset", kv.Key)
+		if kv.Value != "" {
+			c = local.Command("git", "config", "--global", kv.Key, kv.Value)
+		}
+		if _, err := local.Must(ctx, i.run, c); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
 }
 
 func (i *Identity) Undo(ctx context.Context, _ catalog.Setting) (settings.Change, error) {
