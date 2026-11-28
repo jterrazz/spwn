@@ -18,18 +18,59 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/platform/local"
 )
 
+func homes(t *testing.T) string {
+	t.Helper()
+	// invariant: the user's home and Agents' home are both under one
+	// temporary folder of the test; the path of Agents' home is returned.
+	base := t.TempDir()
+	t.Setenv("HOME", filepath.Join(base, "home"))
+	t.Setenv("SPWN_HOME", filepath.Join(base, "spwn-home"))
+	return filepath.Join(base, "spwn-home")
+}
+
 func TestMinds(t *testing.T) {
 	contracttest.Minds(t, func(t *testing.T) (contract.Minds, string) {
-		t.Setenv("SPWN_HOME", t.TempDir())
+		homes(t)
 		return mind.Minds{RemoveAll: local.New(nil, nil, nil, nil).FS.RemoveAll}, t.TempDir()
 	})
 }
 
 func TestTheUsersOwnAgentsAreThoseOfNoProject(t *testing.T) {
 	contracttest.Minds(t, func(t *testing.T) (contract.Minds, string) {
-		t.Setenv("SPWN_HOME", t.TempDir())
+		homes(t)
 		return mind.Minds{RemoveAll: local.New(nil, nil, nil, nil).FS.RemoveAll}, ""
 	})
+}
+
+func TestDeletingAnAgentWhoseFolderIsALinkLeavesWhatItLinksTo(t *testing.T) {
+	home := homes(t)
+	disk := local.New(nil, nil, nil, nil).FS
+	m := mind.Minds{RemoveAll: disk.RemoveAll}
+	if _, err := m.Create(t.Context(), "", "neo", agents.Edit{}); err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(filepath.Dir(home), "elsewhere")
+	if err := os.MkdirAll(filepath.Join(target, "playbooks"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	for path, body := range map[string]string{"agent.yaml": "description: kept elsewhere\n", "playbooks/keep.md": "# kept\n"} {
+		if err := os.WriteFile(filepath.Join(target, path), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	before := held(t, target, map[string]string{})
+	if err := disk.Symlink(target, filepath.Join(home, "agents", "linked")); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Delete(t.Context(), "", "linked"); err != nil {
+		t.Fatalf("Delete = %v", err)
+	}
+	if _, err := disk.Readlink(filepath.Join(home, "agents", "linked")); err == nil {
+		t.Error("the link is still there")
+	}
+	if after := held(t, target, map[string]string{}); !maps.Equal(before, after) || len(after) != 4 {
+		t.Errorf("deleting a linked agent changed what it links to:\nbefore\n%s\nafter\n%s", lines(before), lines(after))
+	}
 }
 
 func TestOneNameIsAgentsRule(t *testing.T) {

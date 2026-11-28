@@ -105,22 +105,10 @@ func (n namedTree) held(t *testing.T) map[string]string {
 	return held
 }
 
-func TestANameThatIsNotOneNameReachesNoFolder(t *testing.T) {
-	names := map[string]string{
-		"the folder above":      "..",
-		"the folder two above":  "../..",
-		"a sibling folder":      "../skills",
-		"a folder below":        "a/b",
-		"a backslash":           `a\b`,
-		"the agents folder":     ".",
-		"no name":               "",
-		"a name with a NUL":     "ne\x00o",
-		"a name with a colon":   "neo:latest",
-		"a climb after a name":  "neo/../../skills",
-		"an agent, then a file": "neo/agent.yaml",
-	}
-	type verb func(n namedTree, name string) error
-	verbs := map[string]verb{
+type nameVerb func(n namedTree, name string) error
+
+func nameVerbs() map[string]nameVerb {
+	return map[string]nameVerb{
 		"AgentDir":     func(_ namedTree, name string) error { _, err := AgentDir(name); return err },
 		"InitMind":     func(_ namedTree, name string) error { _, err := InitMind(name); return err },
 		"ValidateMind": func(_ namedTree, name string) error { return ValidateMind(name) },
@@ -141,9 +129,26 @@ func TestANameThatIsNotOneNameReachesNoFolder(t *testing.T) {
 		"AddDependency":    func(_ namedTree, name string) error { return AddDependency(name, "spwn:git") },
 		"RemoveDependency": func(_ namedTree, name string) error { return RemoveDependency(name, "spwn:git") },
 	}
+}
+
+func TestANameThatIsNotOneNameReachesNoFolder(t *testing.T) {
+	names := map[string]string{
+		"the folder above":      "..",
+		"the folder two above":  "../..",
+		"a sibling folder":      "../skills",
+		"a folder below":        "a/b",
+		"a backslash":           `a\b`,
+		"the agents folder":     ".",
+		"no name":               "",
+		"a name with a NUL":     "ne\x00o",
+		"a name with a colon":   "neo:latest",
+		"a climb after a name":  "neo/../../skills",
+		"an agent, then a file": "neo/agent.yaml",
+		"a trailing separator":  "neo/",
+	}
 	for where, inProject := range map[string]bool{"in a project": true, "outside a project": false} {
 		for said, name := range names {
-			for called, act := range verbs {
+			for called, act := range nameVerbs() {
 				t.Run(where+"/"+said+"/"+called, func(t *testing.T) {
 					n := treeOfNames(t, inProject)
 					before := n.held(t)
@@ -162,18 +167,95 @@ func TestANameThatIsNotOneNameReachesNoFolder(t *testing.T) {
 
 func TestAnAbsoluteNameReachesNoFolder(t *testing.T) {
 	for where, inProject := range map[string]bool{"in a project": true, "outside a project": false} {
+		for called, act := range nameVerbs() {
+			t.Run(where+"/"+called, func(t *testing.T) {
+				n := treeOfNames(t, inProject)
+				before := n.held(t)
+				name := filepath.Join(n.base, "a", "b", "c", "home")
+				if err := act(n, name); !errors.Is(err, platform.ErrNotOneName) {
+					t.Errorf("%s(%q) = %v; want the refusal of a name that is not one name", called, name, err)
+				}
+				if after := n.held(t); !maps.Equal(before, after) {
+					t.Errorf("%s of an absolute name changed the tree:\nbefore %v\nafter  %v", called, slicesOf(before), slicesOf(after))
+				}
+			})
+		}
+	}
+}
+
+func TestANameOfOneComponentStaysInTheAgentsFolder(t *testing.T) {
+	names := map[string]string{
+		"a long name":             strings.Repeat("n", 200),
+		"one dot leaders":         "․․",
+		"a two dot leader":        "‥",
+		"fullwidth dots":          "．．",
+		"a division slash":        "neo∕skills",
+		"a fullwidth solidus":     "..／skills",
+		"a fullwidth colon":       "neo：latest",
+		"a fullwidth backslash":   "neo＼skills",
+		"dots that are not alone": "...",
+	}
+	for where, inProject := range map[string]bool{"in a project": true, "outside a project": false} {
+		for said, name := range names {
+			t.Run(where+"/"+said, func(t *testing.T) {
+				n := treeOfNames(t, inProject)
+				before := n.held(t)
+				dir, err := AgentDir(name)
+				if want := filepath.Join(platform.AgentsDir(), name); err != nil || dir != want || filepath.Dir(dir) != platform.AgentsDir() {
+					t.Fatalf("AgentDir(%q) = %q, %v; want %q, one folder of the agents'", name, dir, err, want)
+				}
+				if _, err := InitMind(name); err != nil {
+					t.Fatalf("InitMind(%q): %v", name, err)
+				}
+				made := n.held(t)
+				for path := range made {
+					if _, was := before[path]; !was && path != dir && !strings.HasPrefix(path, dir+string(filepath.Separator)) && path != platform.ActivityPath() && path != filepath.Dir(platform.ActivityPath()) {
+						t.Errorf("InitMind(%q) wrote %q, outside its folder %q", name, path, dir)
+					}
+				}
+				if _, ok := made[dir]; !ok {
+					t.Fatalf("InitMind(%q) made no folder at %q", name, dir)
+				}
+				if err := DeleteAgent(name); err != nil {
+					t.Fatalf("DeleteAgent(%q): %v", name, err)
+				}
+				if after := besideTheLog(n.held(t)); !maps.Equal(besideTheLog(before), after) {
+					t.Errorf("deleting %q left the tree changed:\nbefore %v\nafter  %v", name, slicesOf(before), slicesOf(after))
+				}
+			})
+		}
+	}
+}
+
+func TestDeletingAnAgentWhoseFolderIsALinkLeavesWhatItLinksTo(t *testing.T) {
+	for where, inProject := range map[string]bool{"in a project": true, "outside a project": false} {
 		t.Run(where, func(t *testing.T) {
 			n := treeOfNames(t, inProject)
-			before := n.held(t)
-			name := filepath.Join(n.base, "a", "b", "c", "home")
-			if err := DeleteAgent(name); !errors.Is(err, platform.ErrNotOneName) {
-				t.Errorf("DeleteAgent(%q) = %v; want the refusal of a name that is not one name", name, err)
+			target := filepath.Join(n.base, "a", "b", "c", "elsewhere")
+			for path, body := range map[string]string{
+				filepath.Join(target, "agent.yaml"):           "description: kept elsewhere\n",
+				filepath.Join(target, "playbooks", "keep.md"): "# kept\n",
+			} {
+				if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+					t.Fatal(err)
+				}
 			}
-			if _, err := ExportMind(name, n.out, nil); !errors.Is(err, platform.ErrNotOneName) {
-				t.Errorf("ExportMind(%q) = %v; want the refusal of a name that is not one name", name, err)
+			before := besideTheLog(n.held(t))
+			link := filepath.Join(platform.AgentsDir(), "linked")
+			if err := os.Symlink(target, link); err != nil {
+				t.Fatal(err)
 			}
-			if after := n.held(t); !maps.Equal(before, after) {
-				t.Errorf("an absolute name changed the tree:\nbefore %v\nafter  %v", slicesOf(before), slicesOf(after))
+			if err := DeleteAgent("linked"); err != nil {
+				t.Fatalf("DeleteAgent: %v", err)
+			}
+			if _, err := os.Lstat(link); !os.IsNotExist(err) {
+				t.Errorf("the link is still there: %v", err)
+			}
+			if after := besideTheLog(n.held(t)); !maps.Equal(before, after) {
+				t.Errorf("deleting a linked agent changed what it links to:\nbefore %v\nafter  %v", slicesOf(before), slicesOf(after))
 			}
 		})
 	}
@@ -202,6 +284,13 @@ func TestAnAgentOfOneNameIsStillDeletedAndExported(t *testing.T) {
 			}
 		})
 	}
+}
+
+func besideTheLog(held map[string]string) map[string]string {
+	out := maps.Clone(held)
+	delete(out, platform.ActivityPath())
+	delete(out, filepath.Dir(platform.ActivityPath()))
+	return out
 }
 
 func slicesOf(held map[string]string) []string {

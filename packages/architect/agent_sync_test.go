@@ -11,6 +11,7 @@ import (
 	"spwn.sh/packages/architect/internal/deploy"
 	"spwn.sh/packages/platform"
 	"spwn.sh/packages/transpile"
+	"spwn.sh/packages/world/models"
 )
 
 // TestMaterialiseWorldTree_SplitsByPrefix locks down the contract that
@@ -206,6 +207,44 @@ func TestANameThatIsNotOneNameIsSyncedNeitherWay(t *testing.T) {
 		}
 		if warnings := deploy.SyncOut(context.Background(), mb, "ctr", homes); len(warnings) != 1 || len(mb.copyDirFromCalls) != 0 {
 			t.Errorf("SyncOut of %q warned %v, copies %+v; want one warning and no copy", name, warnings, mb.copyDirFromCalls)
+		}
+	}
+}
+
+func TestANameThatIsNotOneNameIsNeitherSpawnedNorJournaled(t *testing.T) {
+	for _, name := range []string{"..", "../skills", "a/b", `a\b`, ".", "ne\x00o", "neo/"} {
+		base := t.TempDir()
+		home := filepath.Join(base, "a", "spwn-home")
+		t.Setenv("HOME", filepath.Join(base, "a", "home"))
+		t.Setenv("SPWN_HOME", home)
+		for _, dir := range []string{filepath.Join(home, "agents", "a", "b"), filepath.Join(home, "agents", "neo"), filepath.Join(home, "skills")} {
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		mb := newMockBackend()
+		arch, _ := newTestArchitect(t, mb)
+		seedWorld(mb, models.World{ID: "w-names-11111", Config: "names", Agent: name, ContainerID: "mock-names-1", Status: models.StatusRunning})
+		if err := arch.SpawnAgent(context.Background(), "w-names-11111", name); !errors.Is(err, platform.ErrNotOneName) {
+			t.Errorf("SpawnAgent of %q = %v; want the refusal of a name that is not one name", name, err)
+		}
+		if err := arch.SpawnAgentDetached(context.Background(), "w-names-11111", name); !errors.Is(err, platform.ErrNotOneName) {
+			t.Errorf("SpawnAgentDetached of %q = %v; want the refusal of a name that is not one name", name, err)
+		}
+		if _, err := arch.Destroy(context.Background(), "w-names-11111"); err != nil {
+			t.Errorf("Destroy of a world whose agent is %q = %v; want the world destroyed", name, err)
+		}
+		if len(mb.copyDirFromCalls) != 0 {
+			t.Errorf("Destroy of a world whose agent is %q copied %+v out; want no copy", name, mb.copyDirFromCalls)
+		}
+		err := filepath.WalkDir(base, func(path string, _ os.DirEntry, err error) error {
+			if err == nil && filepath.Base(path) == "journal" {
+				t.Errorf("Destroy of a world whose agent is %q wrote a journal at %q", name, path)
+			}
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
 		}
 	}
 }
