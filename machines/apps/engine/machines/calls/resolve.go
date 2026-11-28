@@ -65,6 +65,13 @@ func (s *Machinist) Resolve(ctx context.Context, address string) (call.Target, e
 // not checkable when All machines cannot be read.
 func (s *Machinist) holderOf(ctx context.Context, vm, on string) (string, error) {
 	allMachines, unread := s.AllMachines(ctx, false)
+	if unread == nil {
+		// invariant: All machines lists the other Macs from the records and
+		// leaves out those it could not read, so the records are read once
+		// more after it: records that stopped reading mean a list that may
+		// miss a Mac, never one that says no Mac holds the name.
+		_, unread = s.prefs()
+	}
 	if unread != nil {
 		// value: with All machines unread no Mac can be said to hold the
 		// name or not: it cannot be checked, which is never "no machine".

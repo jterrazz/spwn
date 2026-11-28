@@ -1,6 +1,7 @@
 package ports_test
 
 import (
+	"strconv"
 	"testing"
 
 	"github.com/jterrazz/studio-station/apps/engine/core/machine"
@@ -29,5 +30,28 @@ func TestTheVMScopeKeepsItsPortsUnderItsMac(t *testing.T) {
 	}
 	if none := ports.Of(all, "agent-7f"); len(none.Macs) != 0 {
 		t.Fatalf("a VM with no port lists %+v", none)
+	}
+}
+
+func TestAVMNameTwoMacsBearIsScopedByItsAddressAndThisMacsFirst(t *testing.T) {
+	// invariant: the scope names a VM as an address does: `<vm>.<mac>` is
+	// that Mac's alone, whatever the listing's order, and the bare name is
+	// This Mac's own before another Mac's; a Mac that does not hold it
+	// lists nothing for it.
+	all := ports.AllMachines{Macs: []ports.MacPorts{
+		{Name: "mini", Shared: []ports.SharedPort{{VM: "dev", GuestPort: 3000}}},
+		{Name: "macbook", ThisMac: true, Shared: []ports.SharedPort{{VM: "dev", GuestPort: 4000}}},
+		{Name: "air", Shared: []ports.SharedPort{{VM: "other", GuestPort: 5000}}},
+	}}
+	for typed, want := range map[string]string{"dev": "macbook:4000", "dev.macbook": "macbook:4000", "dev.mini": "mini:3000", "dev.air": "", "other": "air:5000", "nope.mini": ""} {
+		got := ""
+		if of := ports.Of(all, typed); len(of.Macs) == 1 && len(of.Macs[0].Shared) == 1 {
+			got = of.Macs[0].Name + ":" + strconv.Itoa(of.Macs[0].Shared[0].GuestPort)
+		} else if len(of.Macs) != 0 {
+			t.Errorf("%q lists %+v", typed, of.Macs)
+		}
+		if got != want {
+			t.Errorf("%q is scoped to %q; want %q", typed, got, want)
+		}
 	}
 }

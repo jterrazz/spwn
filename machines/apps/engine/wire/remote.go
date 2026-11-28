@@ -201,12 +201,35 @@ func (m machine) holdsOrHeld(ctx context.Context, mac, vm string) (bool, error) 
 // value: the Mac that runs a VM: this Mac for one it holds the record of,
 // else the other Mac whose list names it; ok false for a Mac's name or a
 // name no Mac holds.
-func (m machine) macOf(ctx context.Context, name string) (string, bool) {
+func (m machine) resolved(ctx context.Context, at coremachine.Ref) (call.Target, error) {
+	// value: the Router's resolution of an address a call's input carries,
+	// the one `--on` takes, checked as `use` checks one: a VM of another
+	// Mac is taken only once that Mac holds it, since these calls answer
+	// for it without asking that Mac. A machine with no Router knows
+	// itself alone.
 	if m.far.router == nil {
-		ref, known := m.locate(name)
-		return ref.On, known && ref.On != ""
+		return call.Resolver{This: m.profile.Ref, Kind: m.profile.Kind}.Resolve(ctx, at)
 	}
-	t, err := m.far.router.Resolve(ctx, coremachine.Ref{Name: name})
+	t, err := m.far.router.Check(ctx, at)
+	var unknown *model.UnknownMachineError
+	if errors.As(err, &unknown) {
+		// value: a name no Mac holds, in the resolution's own code.
+		return call.Target{}, call.NoMachine(unknown.Name)
+	}
+	return t, err
+}
+
+func (m machine) macOf(ctx context.Context, name string) (string, bool) {
+	return m.macAt(ctx, coremachine.Ref{Name: name})
+}
+
+func (m machine) macAt(ctx context.Context, at coremachine.Ref) (string, bool) {
+	// value: the same, for an address: `<vm>.<computer>` is that computer's.
+	if m.far.router == nil {
+		ref, known := m.locate(at.Name)
+		return ref.On, known && ref.On != "" && (at.On == "" || at.On == ref.On)
+	}
+	t, err := m.far.router.Resolve(ctx, at)
 	return t.Computer(), err == nil && t.VM() != ""
 }
 

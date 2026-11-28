@@ -51,9 +51,9 @@ type Deps struct {
 	// value: the calls of every machine, by target: a drift's packages
 	// judged on another machine, and a VM's shares read from its Mac.
 	Far call.Router
-	// value: the Mac a VM runs on; ok false for a Mac's name or a name no
-	// Mac holds.
-	MacOf func(ctx context.Context, name string) (mac string, ok bool)
+	// value: the Mac a VM runs on, by the address it was named with, as the
+	// Router resolves it; ok false for a Mac's name or a name no Mac holds.
+	MacOf func(ctx context.Context, at machine.Ref) (mac string, ok bool)
 	// value: every Mac and the VMs on each, as This Mac lists them: the
 	// machines that may follow a Machinefile.
 	AllMachines func(ctx context.Context) (machines.AllMachines, error)

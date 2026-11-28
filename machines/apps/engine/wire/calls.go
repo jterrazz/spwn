@@ -71,7 +71,7 @@ func (m machine) registry(env kit.Env) *call.Registry {
 		projectcalls.All(projectcalls.Deps{Projects: m.projects()}),
 		teamscalls.All(teamscalls.Deps{Teams: m.teams(), Home: m.sys.Env.Home()}),
 		automationscalls.All(automationscalls.Deps{Automations: m.automations(), Home: m.sys.Env.Home()}),
-		accountscalls.All(accountscalls.Deps{SignIns: m.signIns(), Kind: kind}),
+		accountscalls.All(accountscalls.Deps{SignIns: m.signIns(), Kind: kind, Resolve: m.resolved}),
 		vaultcalls.All(vaultcalls.Deps{Passwords: m.passwords(), SignIns: m.signIns(), Mac: m.where.Machine, Separator: token.Sep, Kind: kind}),
 		grantscalls.All(grantscalls.Deps{Grants: m.grants(), Kind: kind}),
 		devicescalls.All(m.devicesDeps()),

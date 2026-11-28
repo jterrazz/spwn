@@ -71,27 +71,37 @@ var Drift = call.Call[Deps, DriftIn, machinefile.Drift]{
 		// its packages alone, and its verdict says so; so does a VM whose
 		// Mac answered its plan but not its shares. A VM is reached through
 		// its Mac: one whose Mac does not answer is refused as that silence.
+		// invariant: the input's machine is an address, read as `--on`
+		// reads one: every call it makes goes out by that address, through
+		// the Router's one resolution, so `<vm>.<computer>` is that
+		// computer's VM and a bare name this computer's own first. Its
+		// shares are read from the Mac that resolution names, never from
+		// another Mac's VM of the same name.
 		name := cmp.Or(in.Machine, d.Name)
-		p, err := plannedOn(ctx, d, name, in.Machinefile)
+		at, err := machine.ParseAddress(name)
+		if err != nil {
+			return machinefile.Drift{}, err
+		}
+		p, err := plannedOn(ctx, d, at, in.Machinefile)
 		if err != nil {
 			return machinefile.Drift{}, err
 		}
 		mac, vm := "", false
 		if name != d.Name && d.MacOf != nil {
-			mac, vm = d.MacOf(ctx, name)
+			mac, vm = d.MacOf(ctx, at)
 		}
 		if !vm {
 			drift := machinefile.DriftOf(p, nil)
 			drift.Machine = name
 			var seen machinefile.Nights
-			drift.Upgrades, seen = nights(ctx, d, name, p.Name)
+			drift.Upgrades, seen = nights(ctx, d, at, p.Name)
 			drift.Plan = drift.Plan.WithWaiting(seen)
 			if d.Kind != machine.Computer {
 				drift = drift.AccessUnread()
 			}
 			return drift, nil
 		}
-		access, err := accessOf(ctx, d, name, mac, p.Name)
+		access, err := accessOf(ctx, d, at.Name, mac, p.Name)
 		drift := machinefile.DriftOf(p, access)
 		if err != nil {
 			drift = drift.AccessUnread()
@@ -106,16 +116,17 @@ var Drift = call.Call[Deps, DriftIn, machinefile.Drift]{
 // own ledger, another Mac's through its engine; a Mac whose nights do not
 // read says so, never guessed bound or not. Asked inside a VM, the
 // machine is no Mac.
-func nights(ctx context.Context, d Deps, name, file string) (machinefile.Upgrades, machinefile.Nights) {
-	if name == d.Name && d.Kind != machine.Computer {
+func nights(ctx context.Context, d Deps, at machine.Ref, file string) (machinefile.Upgrades, machinefile.Nights) {
+	name, own := at.Address(), at == machine.Ref{Name: d.Name}
+	if own && d.Kind != machine.Computer {
 		return machinefile.UpgradesOf(name, file, false, machinefile.Nights{}), machinefile.Nights{}
 	}
 	var n Nightly
 	var err error
-	if name == d.Name {
+	if own {
 		n, err = LastNight.Run(ctx, d, NightlyIn{}, nil)
 	} else {
-		n, err = call.Invoke(ctx, d.Far, machine.Ref{Name: name}, LastNight, NightlyIn{}, nil)
+		n, err = call.Invoke(ctx, d.Far, at, LastNight, NightlyIn{}, nil)
 	}
 	if err != nil {
 		return machinefile.Upgrades{File: file, Sentence: "Whether " + name + " upgrades by itself does not read now."}, machinefile.Nights{}
@@ -124,11 +135,11 @@ func nights(ctx context.Context, d Deps, name, file string) (machinefile.Upgrade
 	return machinefile.UpgradesOf(name, file, true, seen), seen
 }
 
-func plannedOn(ctx context.Context, d Deps, name, file string) (machinefile.Plan, error) {
-	if name == d.Name {
+func plannedOn(ctx context.Context, d Deps, at machine.Ref, file string) (machinefile.Plan, error) {
+	if at == (machine.Ref{Name: d.Name}) {
 		return judged(ctx, d, d.reading(), file, "")
 	}
-	return call.Invoke(ctx, d.Far, machine.Ref{Name: name}, Plan, PlanIn{Machinefile: file}, nil)
+	return call.Invoke(ctx, d.Far, at, Plan, PlanIn{Machinefile: file}, nil)
 }
 
 var errUnanswered = errors.New("its Mac did not answer its ports")
@@ -144,8 +155,13 @@ var errUnanswered = errors.New("its Mac did not answer its ports")
 // ports and accounts are what it runs, never its file's: they are not
 // read, so not counted.
 func answering(h ports.MacPorts, mac string, thisMac bool) bool {
-	named := (h.ThisMac && thisMac) || (!h.ThisMac && !thisMac && strings.EqualFold(h.Name, mac))
-	return named && (h.ThisMac || h.Reachable) && h.Engine.Running
+	return itsMac(h, mac, thisMac) && (h.ThisMac || h.Reachable) && h.Engine.Running
+}
+
+func itsMac(h ports.MacPorts, mac string, thisMac bool) bool {
+	// value: whether a listing's entry is the VM's own Mac: another Mac's
+	// VM of the same name shares nothing for it.
+	return (h.ThisMac && thisMac) || (!h.ThisMac && !thisMac && strings.EqualFold(h.Name, mac))
 }
 
 func accessOf(ctx context.Context, d Deps, vm, mac, file string) (*machinefile.Access, error) {
@@ -185,7 +201,7 @@ func accessOf(ctx context.Context, d Deps, vm, mac, file string) (*machinefile.A
 	held := map[int]bool{}
 	for _, h := range listing.AllMachines.Macs {
 		for _, s := range h.Shared {
-			if s.VM != vm {
+			if s.VM != vm || !itsMac(h, mac, mac == d.Name) {
 				continue
 			}
 			port := machinefile.PortHeld{Port: s.GuestPort, Seen: s.To}
@@ -198,7 +214,7 @@ func accessOf(ctx context.Context, d Deps, vm, mac, file string) (*machinefile.A
 	}
 	for _, h := range listing.AllMachines.Macs {
 		for _, l := range h.Ports {
-			if l.Machine.Name != vm || held[l.Port] || !rights.Allows(l.Port) {
+			if l.Machine.Name != vm || !itsMac(h, mac, mac == d.Name) || held[l.Port] || !rights.Allows(l.Port) {
 				continue
 			}
 			held[l.Port] = true

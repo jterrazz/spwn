@@ -7,6 +7,11 @@ runs:
       exit: 0
       stdout: |
           ssh you@you-mini
+    - command: 'machines pipe mini </dev/null'
+      exit: 2
+      stderr: |
+          Error: you-mini is a Mac
+          Hint: run station machines for the VMs
     - command: 'machines create mini --memory 4G'
       exit: 2
       stderr: |
@@ -27,6 +32,29 @@ runs:
       exit: 0
       stdout: |
           ssh you@mini.macbook-pro
+    - command: 'machines stop mini'
+      exit: 0
+      stdout: |
+          ●	mini	stopped, kept
+    - command: 'machines pipe mini </dev/null'
+      exit: 1
+      stderr: |
+          Error: mini is stopped
+          Hint: station machines start mini
+    - command: 'machines pipe mini.macbook-pro </dev/null'
+      exit: 1
+      stderr: |
+          Error: mini is stopped
+          Hint: station machines start mini
+    - command: 'machines pipe mini.mac-mini </dev/null'
+      exit: 2
+      stderr: |
+          Error: mac-mini has no VM named mini
+          Hint: station machines
+    - command: 'machines start mini'
+      exit: 0
+      stdout: |
+          ●	mini	started
     - command: 'overview --on mini --json | /usr/bin/jq -r .machine.name'
       exit: 0
       stdout: |
