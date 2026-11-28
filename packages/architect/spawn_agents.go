@@ -28,7 +28,10 @@ func agentHomesForSpawn(opts SpawnOpts) map[string]string {
 }
 
 func initAgentDeploymentDirs(rec models.AgentRecord, worldID string) error {
-	agentDir := agent.AgentDir(rec.Name)
+	agentDir, err := agent.AgentDir(rec.Name)
+	if err != nil {
+		return err
+	}
 	deploymentDir := filepath.Join(agentDir, "worlds", worldID)
 	state := platform.StateTree()
 	defer state.Close()
@@ -64,7 +67,10 @@ func writeRuntimeDefaultConfig(ctx context.Context, be backend.Backend, containe
 func rosterCompileAgents(minds *platform.Tree, recs []models.AgentRecord, hookPool []transpile.HookEntry, commandPool []transpile.CommandEntry) []transpile.AgentInput {
 	out := make([]transpile.AgentInput, 0, len(recs))
 	for _, r := range recs {
-		home := agent.AgentDir(r.Name)
+		home, err := agent.AgentDir(r.Name)
+		if err != nil {
+			continue
+		}
 		model, provider := loadAgentRuntimePrefs(r.Name)
 		out = append(out, transpile.AgentInput{
 			Name:      r.Name,

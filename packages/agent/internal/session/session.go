@@ -4,8 +4,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"os"
+	"io/fs"
 	"path/filepath"
 
 	"spwn.sh/packages/platform"
@@ -31,10 +32,11 @@ func DeterministicID(agentName, worldID string) string {
 // Load reads a session file from the Mind's journal directory.
 // Returns nil if no session file exists (first spawn).
 func Load(mindPath, worldID string) (*Session, error) {
-	path := filePath(mindPath, worldID)
-	data, err := os.ReadFile(path)
+	files := platform.DataFiles()
+	defer files.Close()
+	data, err := files.ReadFile(filePath(mindPath, worldID))
 	if err != nil {
-		if os.IsNotExist(err) {
+		if errors.Is(err, fs.ErrNotExist) {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("read session: %w", err)
@@ -68,9 +70,11 @@ func Save(mindPath string, s *Session) error {
 // List returns all session files from the Mind's journal directory.
 func List(mindPath string) ([]Session, error) {
 	dir := filepath.Join(mindPath, "journal")
-	entries, err := os.ReadDir(dir)
+	files := platform.DataFiles()
+	defer files.Close()
+	entries, err := files.ReadDir(dir)
 	if err != nil {
-		if os.IsNotExist(err) {
+		if errors.Is(err, fs.ErrNotExist) {
 			return nil, nil
 		}
 		return nil, err
@@ -81,7 +85,7 @@ func List(mindPath string) ([]Session, error) {
 		if e.IsDir() || filepath.Ext(e.Name()) != ".json" {
 			continue
 		}
-		data, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		data, err := files.ReadFile(filepath.Join(dir, e.Name()))
 		if err != nil {
 			continue
 		}
