@@ -13,6 +13,7 @@ import (
 	"testing/fstest"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
+	"github.com/jterrazz/studio-station/apps/engine/settings"
 	"github.com/jterrazz/studio-station/apps/engine/settings/adapter/dotfile"
 )
 
@@ -103,7 +104,7 @@ func TestARecordWithAnEntryMachinesNeverWritesRefusesTheWholeTakeBack(t *testing
 				if call == "off" {
 					_, err = b.applier.Undo(t.Context(), b.setting)
 				} else {
-					_, err = b.applier.Apply(t.Context(), b.setting, nil)
+					_, err = b.applier.Apply(t.Context(), b.setting, nil, settings.Write{})
 				}
 				if err == nil || !strings.Contains(err.Error(), "merged.json") || !strings.Contains(err.Error(), "Machines takes nothing back by a record it cannot trust") {
 					t.Errorf("%s: %v; want the record refused whole", call, err)
@@ -222,7 +223,7 @@ func TestAFileThatGrewPastItsBoundOnceMeasuredIsReadNoFurther(t *testing.T) {
 			}
 			read := 0
 			b.over(grown{disk: b.files, file: file, read: &read}, b.ours)
-			if _, err := b.applier.Apply(t.Context(), b.setting, nil); err == nil || !strings.Contains(err.Error(), "past 1 MiB") {
+			if _, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{}); err == nil || !strings.Contains(err.Error(), "past 1 MiB") {
 				t.Errorf("Apply: %v; want it refused past 1 MiB", err)
 			}
 			if read > 1<<20+1 {
@@ -239,7 +240,7 @@ func TestAFragmentWhoseRecordWouldPassItsBoundIsRefusedUnwritten(t *testing.T) {
 	}
 	b := newBench(t, catalog.WriteMerge, `{"a": [`+strings.Join(elements, ",")+`]}`, ".x.json")
 	b.write("{}\n", 0o600)
-	if _, err := b.applier.Apply(t.Context(), b.setting, nil); err == nil || !strings.Contains(err.Error(), "merged.json would pass 1 MiB") {
+	if _, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{}); err == nil || !strings.Contains(err.Error(), "merged.json would pass 1 MiB") {
 		t.Errorf("Apply: %v; want the apply refused by the record it would write", err)
 	}
 	if got := b.read(); got != "{}\n" {
@@ -256,11 +257,11 @@ func TestTheBoundsAreHeldBeforeAnyRead(t *testing.T) {
 	reads, embedded := map[string]int{}, map[string]int{}
 	ours := countedFS{MapFS: fstest.MapFS{"pkg/fragment.json": {Data: []byte(`{"b": "` + strings.Repeat("x", 256<<10) + `"}`)}}, reads: embedded}
 	b.over(counted{disk: b.files, reads: reads}, ours)
-	if _, err := b.applier.Apply(t.Context(), b.setting, nil); err == nil || !strings.Contains(err.Error(), "past 256 KiB") || embedded["pkg/fragment.json"] > 0 {
+	if _, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{}); err == nil || !strings.Contains(err.Error(), "past 256 KiB") || embedded["pkg/fragment.json"] > 0 {
 		t.Errorf("Apply: %v, the fragment read %d times; want it refused unread", err, embedded["pkg/fragment.json"])
 	}
 	ours.MapFS["pkg/fragment.json"].Data = []byte(`{"a": 1}`)
-	if _, err := b.applier.Apply(t.Context(), b.setting, nil); err == nil || !strings.Contains(err.Error(), "past 1 MiB") || reads[b.file] > 0 {
+	if _, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{}); err == nil || !strings.Contains(err.Error(), "past 1 MiB") || reads[b.file] > 0 {
 		t.Errorf("Apply: %v, the file read %d times; want it refused unread", err, reads[b.file])
 	}
 	b.write("{}\n", 0o600)

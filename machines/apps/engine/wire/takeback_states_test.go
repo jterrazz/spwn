@@ -187,7 +187,7 @@ func (b *hookBench) write(file, body string) {
 
 func (b *hookBench) apply() {
 	b.t.Helper()
-	changes, err := settingscalls.Apply.Run(context.Background(), b.d, settingscalls.ApplyIn{Names: []string{hookSetting}, Confirm: confirm.Yes}, nil)
+	changes, err := settingscalls.Apply.Run(context.Background(), b.d, settingscalls.ApplyIn{Names: []string{hookSetting}, Confirm: confirm.Yes, Replace: true}, nil)
 	if err != nil || len(changes) != 1 || changes[0].Result == catalog.StateBroken {
 		b.t.Fatalf("the state's own apply = %+v, %v", changes, err)
 	}
@@ -371,6 +371,11 @@ func hookStates() []hookState {
 			b.declareWhole()
 			b.write(hookFile, hookBodies()["mine"])
 		}},
+		{"never applied, a whole file, the owner's file is there, and the app it requires is not", "commands", func(b *hookBench) {
+			b.declareWhole()
+			b.write(hookFile, hookBodies()["mine"])
+			b.has = false
+		}},
 	}
 }
 
@@ -530,14 +535,15 @@ func hookCells() map[string]map[string]hookCell {
 			"bare apply":      {file: "merged", record: hookRecorded + " +applied", words: "nothing said", left: hookLeft},
 			"machinefile":     {file: "merged", record: hookRecorded + " +applied", words: "error: setting.unknown: hook", left: hookLeft},
 		},
-		// invariant: a write of the whole file first takes back what the
-		// merge recorded, and says it; the row reads changed since until
-		// then, so a Machinefile leaves it and its record stays held.
+		// invariant: the file is the owner's with Machines' merge in it, so
+		// no write but his apply of the setting by name replaces it whole:
+		// that one first takes back what the merge recorded, and says it.
+		// Until then the row reads changed since and the record stays held.
 		"recorded as a merge, and the package now writes the file whole": {
 			"settings off":    {file: "mine", record: "none", off: true, words: hookTakenBack + "; ~/.app/settings.json: yours, kept"},
 			"apps remove":     {file: "mine", record: "none", words: hookTakenBack + "; ~/.app/settings.json: yours, kept"},
 			"then at install": {file: "merged", record: hookRecorded + " +applied", words: hookNotReplaced, left: hookChanged},
-			"bare apply":      {file: "whole", record: "none +applied", words: hookTakenBack + "; ~/.app/settings.json: written"},
+			"bare apply":      {file: "merged", record: hookRecorded + " +applied", words: "nothing said", left: hookChanged},
 			"machinefile":     {file: "merged", record: hookRecorded + " +applied", words: "plan leave (~/.app/settings.json)", left: hookChanged},
 		},
 		"recorded, and the setting is not for this machine any more": {
@@ -567,6 +573,16 @@ func hookCells() map[string]map[string]hookCell {
 			"bare apply":      {file: "mine", record: "none", words: "nothing said"},
 			"machinefile":     {file: "mine", record: "none", words: "plan leave (~/.app/settings.json is there and not as Machines wrote it: not replaced; station settings apply hook replaces it)"},
 		},
+		// invariant: with the app it requires not here the row reads as one
+		// to set, so a Machinefile that lists both sets it by its name; the
+		// writer itself leaves the file, which that apply never replaces.
+		"never applied, a whole file, the owner's file is there, and the app it requires is not": {
+			"settings off":    {file: "mine", record: "none", off: true, words: "ok"},
+			"apps remove":     {file: "mine", record: "none", words: "nothing said"},
+			"then at install": {file: "mine", record: "none", words: hookNotReplaced},
+			"bare apply":      {file: "mine", record: "none", words: "nothing said"},
+			"machinefile":     {file: "mine", record: "none", words: "plan set | " + hookNotReplaced},
+		},
 	}
 }
 
@@ -591,7 +607,7 @@ func TestWhatMachinesWroteItTakesBackOverEveryState(t *testing.T) {
 			})
 		}
 	}
-	if cells != 70 {
-		t.Errorf("the table crosses %d cells, not the 14 states by the 5 verbs", cells)
+	if cells != 75 {
+		t.Errorf("the table crosses %d cells, not the 15 states by the 5 verbs", cells)
 	}
 }

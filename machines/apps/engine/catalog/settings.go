@@ -71,6 +71,10 @@ type Copy struct {
 	From string      `yaml:"from"`
 	To   string      `yaml:"to"`
 	Mode fs.FileMode `yaml:"permissions,omitempty"`
+	// value: the embedded forms Machines wrote of this whole file before
+	// this one: a file that is one of them byte for byte is Machines' own,
+	// which any write of the setting replaces.
+	Earlier []string `json:",omitempty" yaml:"earlier,omitempty"`
 }
 
 type GitAliases struct {

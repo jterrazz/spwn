@@ -52,7 +52,7 @@ func Command(d Deps, env kit.Env) *cobra.Command {
 			}
 			var changes []settings.Change
 			err := io.Confirmed(func(answer string) (err error) {
-				changes, err = call.Invoke(ctx, env.Calls, env.Target(), settingscalls.Apply, settingscalls.ApplyIn{Names: in.Names, Interactive: io.Interactive, Confirm: answer}, nil)
+				changes, err = call.Invoke(ctx, env.Calls, env.Target(), settingscalls.Apply, settingscalls.ApplyIn{Names: in.Names, Interactive: io.Interactive, Confirm: answer, Replace: true}, nil)
 				return err
 			})
 			if err != nil {
@@ -124,7 +124,7 @@ func everyMachine(ctx context.Context, env kit.Env, d Deps, in *Input, io kit.IO
 func applyLiving(ctx context.Context, env kit.Env, p settings.LivesOn, names []string, io kit.IO, a *pagesettings.MachineApply) error {
 	for {
 		err := io.Confirmed(func(answer string) (err error) {
-			a.Changes, err = call.Invoke(ctx, env.Calls, p.Ref, settingscalls.Apply, settingscalls.ApplyIn{Names: names, Interactive: io.Interactive, Confirm: answer}, nil)
+			a.Changes, err = call.Invoke(ctx, env.Calls, p.Ref, settingscalls.Apply, settingscalls.ApplyIn{Names: names, Interactive: io.Interactive, Confirm: answer, Replace: true}, nil)
 			return err
 		})
 		var refused *fail.Error

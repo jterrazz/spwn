@@ -77,8 +77,10 @@ type Settings interface {
 	// apply (root).
 	Admit(name string, interactive bool) error
 	// invariant: Apply admits the setting (root), merges its default values
-	// with the ones given, and writes it through its Applier.
-	Apply(ctx context.Context, name string, values map[string]string, interactive bool) (settings.Change, error)
+	// with the ones given, and writes it through its Applier; replace is
+	// the owner's word for this setting by its name, without which a file
+	// of his is left.
+	Apply(ctx context.Context, name string, values map[string]string, interactive, replace bool) (settings.Change, error)
 }
 
 type Ask interface {

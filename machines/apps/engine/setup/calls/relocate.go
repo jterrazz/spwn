@@ -184,7 +184,7 @@ func (s *Provisioner) moveMisplaced(ctx context.Context, interactive bool) (move
 				if err != nil {
 					return moved, notes, err
 				}
-				if left != "" {
+				if left != "" && !slices.Contains(notes, left) {
 					notes = append(notes, left)
 				}
 			}

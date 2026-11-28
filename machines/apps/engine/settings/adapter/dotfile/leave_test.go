@@ -41,7 +41,7 @@ func (b *bench) do(verb string, it catalog.Setting) []string {
 	if verb == "off" {
 		change, err = b.applier.Undo(b.t.Context(), it)
 	} else {
-		change, err = b.applier.Apply(b.t.Context(), it, nil)
+		change, err = b.applier.Apply(b.t.Context(), it, nil, settings.Write{})
 	}
 	if err != nil {
 		b.t.Fatalf("%s %s: %v", verb, it.Name, err)

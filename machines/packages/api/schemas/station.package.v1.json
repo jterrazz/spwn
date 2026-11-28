@@ -116,6 +116,12 @@
     "Copy": {
       "additionalProperties": false,
       "properties": {
+        "earlier": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "from": {
           "type": "string"
         },

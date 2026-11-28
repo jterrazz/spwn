@@ -6,6 +6,7 @@ import (
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/platform/local/localtest"
+	"github.com/jterrazz/studio-station/apps/engine/settings"
 	settingscontract "github.com/jterrazz/studio-station/apps/engine/settings/contract"
 )
 
@@ -21,7 +22,7 @@ func TestASettingWritesNothingInStationsOwnFolderWhereXDGMovesIt(t *testing.T) {
 			if !ok {
 				t.Fatalf("%s: no applier", mode)
 			}
-			if _, err := applier.Apply(t.Context(), it, nil); err == nil || !strings.Contains(err.Error(), "station's own") {
+			if _, err := applier.Apply(t.Context(), it, nil, settings.Write{}); err == nil || !strings.Contains(err.Error(), "station's own") {
 				t.Errorf("%s %s: Apply: %v; want ~/xdg/station refused as station's own", root, mode, err)
 			}
 		}

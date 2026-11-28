@@ -33,6 +33,12 @@
     "catalog.Copy": {
       "additionalProperties": false,
       "properties": {
+        "Earlier": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "From": {
           "type": "string"
         },

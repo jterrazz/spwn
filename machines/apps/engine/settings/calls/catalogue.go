@@ -56,7 +56,7 @@ func NewCatalogue(pkgs []catalog.Setting, o CatalogueOptions) *Catalogue {
 
 type handler struct {
 	check     func(ctx context.Context) (catalog.State, string)
-	install   func(ctx context.Context, values map[string]string) (settings.Change, error)
+	install   func(ctx context.Context, values map[string]string, by settings.Write) (settings.Change, error)
 	uninstall func(ctx context.Context) (settings.Change, error)
 }
 
@@ -144,68 +144,36 @@ func offHere(setting string) settings.ChangeStep {
 	return settings.ChangeStep{Label: "off here, your choice", State: catalog.StateAbsent, Detail: "nothing written; station settings apply " + setting}
 }
 
-func (s *Catalogue) Apply(ctx context.Context, name string, values map[string]string, interactive bool) (settings.Change, error) {
-	// invariant: the owner's word for one setting by its name, the only
-	// write that goes over his Off here; settings.apply turns it back on
-	// once it is written.
-	return s.write(ctx, name, values, interactive)
+func (s *Catalogue) Apply(ctx context.Context, name string, values map[string]string, interactive, replace bool) (settings.Change, error) {
+	// invariant: settings.apply's write of one setting by its name, which
+	// goes over the owner's Off here; replace is the owner's own word for
+	// it, the only one that goes over a file of his.
+	return s.write(ctx, name, values, interactive, replace)
 }
 
 func (s *Catalogue) IsOff(name string) bool { return s.o.Off != nil && s.o.Off(name) }
 
-func (s *Catalogue) Follow(ctx context.Context, name string, interactive bool) (settings.Change, error) {
-	// invariant: a move's own write: the setting that points at what the
-	// move just carried elsewhere (Tart's launcher) is written again, or
-	// what it launches is gone from where the file says; it writes nothing
-	// of a setting that is Off here, and says so.
-	if s.IsOff(name) {
-		if _, err := s.Find([]string{name}); err != nil {
-			return settings.Change{Package: name, Verb: verbInstall, Result: catalog.StateBroken}, err
-		}
-		return settings.Change{Package: name, Verb: verbInstall, Result: catalog.StateAbsent, Steps: []settings.ChangeStep{offHere(name)}}, nil
-	}
-	return s.write(ctx, name, nil, interactive)
-}
-
 func (s *Catalogue) Install(ctx context.Context, name string, values map[string]string, interactive bool) (settings.Change, error) {
-	// invariant: an app's then at its install, a write nobody asked for by
-	// the setting's name: it writes nothing of a setting that is Off here,
-	// and says so.
+	// invariant: a write nobody asked for by the setting's name (an app's
+	// then at its install, a move's then): it writes nothing of a setting
+	// that is Off here, and says so, and never carries the owner's word.
 	if s.IsOff(name) {
 		if _, err := s.Find([]string{name}); err != nil {
 			return settings.Change{Package: name, Verb: verbInstall, Result: catalog.StateBroken}, err
 		}
 		return settings.Change{Package: name, Verb: verbInstall, Result: catalog.StateAbsent, Steps: []settings.ChangeStep{offHere(name)}}, nil
 	}
-	// invariant: nor does it replace a file of the owner's: one that is
-	// there and not what Machines recorded it last wrote is left, and
-	// said, with the apply by name that replaces it.
-	if theirs := s.theirs(ctx, name); len(theirs) > 0 {
-		return settings.Change{Package: name, Verb: verbInstall, Result: catalog.StateDegraded, Steps: []settings.ChangeStep{{
-			Label: "left", State: catalog.StateDegraded, Detail: settings.NotReplaced(theirs, name),
-		}}}, nil
-	}
-	return s.write(ctx, name, values, interactive)
+	return s.write(ctx, name, values, interactive, false)
 }
 
-func (s *Catalogue) theirs(ctx context.Context, name string) []string {
-	it, ok := s.byName[name]
-	if !ok {
-		return nil
-	}
-	a, ok := s.appliers.For(it)
-	if !ok {
-		return nil
-	}
-	now, err := a.Observe(ctx, it)
-	if err != nil {
-		return nil
-	}
-	var applied *settings.Applied
+func (s *Catalogue) by(ctx context.Context, name string, replace bool) settings.Write {
+	// invariant: the one place a Write is made, so the one place the
+	// owner's word enters an Applier.
+	by := settings.Write{Replace: replace}
 	if s.o.Applied != nil {
-		applied = s.o.Applied(ctx, name)
+		by.Last = s.o.Applied(ctx, name)
 	}
-	return settings.Theirs(now, applied)
+	return by
 }
 
 func (s *Catalogue) List(ctx context.Context) ([]settings.Report, error) {
@@ -345,7 +313,7 @@ func (s *Catalogue) admit(it catalog.Setting, verb string, interactive bool) err
 	return nil
 }
 
-func (s *Catalogue) write(ctx context.Context, name string, values map[string]string, interactive bool) (settings.Change, error) {
+func (s *Catalogue) write(ctx context.Context, name string, values map[string]string, interactive, replace bool) (settings.Change, error) {
 	return s.apply(name, verbInstall, interactive, func(h handler, it catalog.Setting) (settings.Change, error) {
 		// invariant: a fragment goes into a file another app reads (a hook
 		// into its settings), so it is written only where the app it requires
@@ -367,7 +335,7 @@ func (s *Catalogue) write(ctx context.Context, name string, values map[string]st
 				return settings.Change{}, &fail.Said{Message: it.Name + " needs " + in.Name, Hint: "give the input " + in.Name + " of " + it.Name}
 			}
 		}
-		return h.install(ctx, merged)
+		return h.install(ctx, merged, s.by(ctx, it.Name, replace))
 	})
 }
 
@@ -398,7 +366,10 @@ func (s *Catalogue) apply(name, verb string, interactive bool, run func(handler,
 		change.Steps = append(change.Steps, settings.ChangeStep{Label: "failed", State: catalog.StateBroken, Detail: firstLine(err.Error())})
 		return change, err
 	}
-	if change.Result != catalog.StateAbsent {
+	switch {
+	case change.Left():
+		change.Result = catalog.StateDegraded
+	case change.Result != catalog.StateAbsent:
 		change.Result = catalog.StateOK
 	}
 	return change, nil

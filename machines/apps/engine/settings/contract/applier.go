@@ -48,8 +48,12 @@ type Applier interface {
 	// owner's change.
 	Observe(ctx context.Context, it catalog.Setting) (settings.Observation, error)
 	// invariant: once Apply returns no error, Observe reads it present and
-	// exactly as station writes it.
-	Apply(ctx context.Context, it catalog.Setting, values map[string]string) (settings.Change, error)
+	// exactly as station writes it, or the change reads Left: a whole file
+	// that is there, neither what the setting writes nor Machines' own (as
+	// last recorded, or an earlier form of it), is replaced only by a
+	// Write that carries Replace; any other leaves it, writes nothing of
+	// the setting, and says so.
+	Apply(ctx context.Context, it catalog.Setting, values map[string]string, by settings.Write) (settings.Change, error)
 	// invariant: Undo removes only what station wrote; once it returns no
 	// error, Observe reads it absent. ErrNoUndo changes nothing; ErrKept
 	// keeps the owner's edit.

@@ -188,7 +188,7 @@ func setting() catalog.Setting {
 
 func apply(t *testing.T, a *authorizedkeys.Applier, user, keys string) settings.Change {
 	t.Helper()
-	c, err := a.Apply(context.Background(), setting(), map[string]string{"user": user, "key": keys})
+	c, err := a.Apply(context.Background(), setting(), map[string]string{"user": user, "key": keys}, settings.Write{})
 	if err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
@@ -197,7 +197,7 @@ func apply(t *testing.T, a *authorizedkeys.Applier, user, keys string) settings.
 
 func refused(t *testing.T, a *authorizedkeys.Applier, user, keys string) error {
 	t.Helper()
-	_, err := a.Apply(context.Background(), setting(), map[string]string{"user": user, "key": keys})
+	_, err := a.Apply(context.Background(), setting(), map[string]string{"user": user, "key": keys}, settings.Write{})
 	if err == nil {
 		t.Fatal("Apply took it; want a refusal")
 	}
@@ -409,7 +409,7 @@ func TestALinkedAuthorizedKeysIsNeitherReadNorReplaced(t *testing.T) {
 			m.mkdir("home/ci/.ssh", 0o700)
 			m.chown("home/ci/.ssh", m.ci)
 			m.link(m.at("etc/shadow"), ciAK)
-			_, err := a.Apply(context.Background(), setting(), map[string]string{"user": "ci", "key": key(t, 1, "")})
+			_, err := a.Apply(context.Background(), setting(), map[string]string{"user": "ci", "key": key(t, 1, "")}, settings.Write{})
 			return err
 		},
 		"at off, swapped in after apply": func(t *testing.T, m *machine, a *authorizedkeys.Applier) error {
@@ -512,7 +512,7 @@ func TestAnApplyWhoseRecordFailsLeavesNoBlockOffCannotFind(t *testing.T) {
 	m.mkdir("root/.ssh", 0o700)
 	own := key(t, 9, "laptop") + "\n"
 	m.write(rootAK, own, 0o600)
-	if _, err := m.openWith(full{FS: m.disk, at: m.at(authorizedkeys.Record)}).Apply(context.Background(), setting(), map[string]string{"user": "root", "key": key(t, 1, "")}); err == nil {
+	if _, err := m.openWith(full{FS: m.disk, at: m.at(authorizedkeys.Record)}).Apply(context.Background(), setting(), map[string]string{"user": "root", "key": key(t, 1, "")}, settings.Write{}); err == nil {
 		t.Fatal("Apply took a record it could not write")
 	}
 	if _, err := m.open().Undo(context.Background(), setting()); err != nil {
@@ -528,7 +528,7 @@ func TestAnApplyWhoseRecordFailsLeavesNoBlockOffCannotFind(t *testing.T) {
 // it made.
 func TestAnApplyWhoseRecordFailsTakesAwayTheFolderItMade(t *testing.T) {
 	m := newMachine(t)
-	if _, err := m.openWith(full{FS: m.disk, at: m.at(authorizedkeys.Record)}).Apply(context.Background(), setting(), map[string]string{"user": "root", "key": key(t, 1, "")}); err == nil {
+	if _, err := m.openWith(full{FS: m.disk, at: m.at(authorizedkeys.Record)}).Apply(context.Background(), setting(), map[string]string{"user": "root", "key": key(t, 1, "")}, settings.Write{}); err == nil {
 		t.Fatal("Apply took a record it could not write")
 	}
 	if m.there("root/.ssh") {
@@ -544,7 +544,7 @@ func TestAFileChangedAfterItsReadIsRefusedAndTheChangeKept(t *testing.T) {
 	m.mkdir("root/.ssh", 0o700)
 	m.write(rootAK, key(t, 9, "laptop")+"\n", 0o600)
 	edited := key(t, 9, "laptop") + "\n" + key(t, 8, "phone") + "\n"
-	_, err := m.openWith(racing{FS: m.disk, record: m.at(authorizedkeys.Record), file: m.at(rootAK), text: edited, done: new(bool)}).Apply(context.Background(), setting(), map[string]string{"user": "root", "key": key(t, 1, "")})
+	_, err := m.openWith(racing{FS: m.disk, record: m.at(authorizedkeys.Record), file: m.at(rootAK), text: edited, done: new(bool)}).Apply(context.Background(), setting(), map[string]string{"user": "root", "key": key(t, 1, "")}, settings.Write{})
 	if err == nil || !strings.Contains(err.Error(), "/root/.ssh/authorized_keys changed since Machines read it, not touched") || m.content(rootAK) != edited {
 		t.Fatalf("Apply over a file changed since its read = %v; file %q; want it refused and the change kept", err, m.content(rootAK))
 	}
@@ -787,7 +787,7 @@ func TestAnAccountThatDoesNotSignInIsRefused(t *testing.T) {
 	t.Run("root with nologin", func(t *testing.T) {
 		m := newMachine(t)
 		m.write("etc/passwd", "root:x:0:0:root:/root:/usr/sbin/nologin\n", 0o644)
-		if _, err := m.open().Apply(context.Background(), setting(), map[string]string{"user": "root", "key": key(t, 1, "")}); err != nil {
+		if _, err := m.open().Apply(context.Background(), setting(), map[string]string{"user": "root", "key": key(t, 1, "")}, settings.Write{}); err != nil {
 			t.Fatalf("Apply for root = %v; want it taken", err)
 		}
 	})

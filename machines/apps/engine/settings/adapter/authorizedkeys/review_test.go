@@ -10,6 +10,7 @@ import (
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/platform/local"
+	"github.com/jterrazz/studio-station/apps/engine/settings"
 	"github.com/jterrazz/studio-station/apps/engine/settings/adapter/authorizedkeys"
 	"github.com/jterrazz/studio-station/apps/engine/settings/contract"
 )
@@ -113,7 +114,7 @@ func TestAWriteThatFailsLeavesMachinesOldBlockMachines(t *testing.T) {
 	apply(t, m.open(), "root", key(t, 1, "old"))
 	extra := key(t, 8, "phone") + "\n"
 	stale := m.content(rootAK) + extra
-	_, err := m.openWith(racing{FS: m.disk, record: m.at(authorizedkeys.Record), file: m.at(rootAK), text: stale, done: new(bool)}).Apply(context.Background(), setting(), map[string]string{"user": "root", "key": key(t, 2, "new")})
+	_, err := m.openWith(racing{FS: m.disk, record: m.at(authorizedkeys.Record), file: m.at(rootAK), text: stale, done: new(bool)}).Apply(context.Background(), setting(), map[string]string{"user": "root", "key": key(t, 2, "new")}, settings.Write{})
 	if err == nil || m.content(rootAK) != stale {
 		t.Fatalf("Apply over a changed file = %v; want it refused", err)
 	}

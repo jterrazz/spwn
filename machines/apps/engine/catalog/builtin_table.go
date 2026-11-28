@@ -4594,7 +4594,9 @@ func builtinCatalog() (Catalog, error) {
 						{
 							From: "tart/tart",
 							To:   "~/.local/bin/tart",
-							Mode: 493}}}},
+							Mode: 493,
+							Earlier: []string{
+								"tart/tart-in-local-opt"}}}}},
 			{
 				Name:        "autologin",
 				Description: "GUI auto-login for a user (FileVault-aware)",
@@ -9396,7 +9398,9 @@ func builtinCatalog() (Catalog, error) {
 									{
 										From: "tart/tart",
 										To:   "~/.local/bin/tart",
-										Mode: 493}}}}}},
+										Mode: 493,
+										Earlier: []string{
+											"tart/tart-in-local-opt"}}}}}}},
 				Folder: "system",
 				File:   "packages/system/tart-launcher.yaml",
 				Origin: "built-in"},

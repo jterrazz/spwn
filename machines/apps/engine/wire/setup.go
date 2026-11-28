@@ -52,8 +52,11 @@ func setupOf(env kit.Env, m machine) *setupcalls.Provisioner {
 type setupSettingsWriter struct{ settings *settingscalls.Catalogue }
 
 func (c setupSettingsWriter) Configure(ctx context.Context, pkg string, interactive bool) (string, error) {
-	change, err := c.settings.Follow(ctx, pkg, interactive)
-	if err != nil || !c.settings.IsOff(pkg) || len(change.Steps) == 0 {
+	// invariant: a move's then is a write nobody asked for by name: it
+	// says the setting it did not write, Off here or over a file that is
+	// not Machines' own.
+	change, err := c.settings.Install(ctx, pkg, nil, interactive)
+	if err != nil || len(change.Steps) == 0 || (!c.settings.IsOff(pkg) && !change.Left()) {
 		return "", err
 	}
 	return pkg + ": " + stepWords(change.Steps[0]), nil

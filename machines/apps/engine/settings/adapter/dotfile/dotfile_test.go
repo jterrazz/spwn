@@ -9,6 +9,7 @@ import (
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/platform/local"
+	"github.com/jterrazz/studio-station/apps/engine/settings"
 	"github.com/jterrazz/studio-station/apps/engine/settings/adapter/dotfile"
 	"github.com/jterrazz/studio-station/apps/engine/settings/contract/contracttest"
 )
@@ -92,7 +93,7 @@ func TestAFileTheSettingGainsLeavesTheFingerprintAsStationLastWroteIt(t *testing
 	a := dotfile.New(files, silent{}, dotfile.Options{Home: "/home/u", Ours: ours})
 	one := catalog.Setting{Name: "tool", Effect: catalog.Dotfiles{Files: []catalog.Copy{{From: "tool/a.conf", To: "~/.a.conf"}}}}
 	two := catalog.Setting{Name: "tool", Effect: catalog.Dotfiles{Files: []catalog.Copy{{From: "tool/a.conf", To: "~/.a.conf"}, {From: "tool/b.conf", To: "~/.b.conf"}}}}
-	if _, err := a.Apply(t.Context(), one, nil); err != nil {
+	if _, err := a.Apply(t.Context(), one, nil, settings.Write{}); err != nil {
 		t.Fatal(err)
 	}
 	applied, _ := a.Observe(t.Context(), one)

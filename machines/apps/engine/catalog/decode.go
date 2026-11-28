@@ -784,6 +784,8 @@ func (f FileMethod) check() string {
 		switch {
 		case c.Mode != 0:
 			return fmt.Sprintf("file %s is yours in mode %s: its permissions stay yours", c.To, f.Mode)
+		case len(c.Earlier) > 0:
+			return fmt.Sprintf("file %s is yours in mode %s: no earlier form of it is Machines' own", c.To, f.Mode)
 		case seen[c.To]:
 			return fmt.Sprintf("file %s takes one fragment of a package, and is named twice", c.To)
 		case f.Mode == WriteMerge && (!intoJSON || !strings.HasSuffix(c.From, ".json")):

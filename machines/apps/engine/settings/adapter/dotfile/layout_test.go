@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
+	"github.com/jterrazz/studio-station/apps/engine/settings"
 )
 
 func TestAFileWhoseLinesEndInCRLFKeepsThemAndComesBackByteForByte(t *testing.T) {
@@ -27,7 +28,7 @@ func TestAFileThatMixesLineEndsIsRefusedAndLeft(t *testing.T) {
 	b := newBench(t, catalog.WriteMerge, `{"a": 1}`, ".x.json")
 	original := "{\r\n  \"mine\": 1\n}\n"
 	b.write(original, 0o600)
-	if _, err := b.applier.Apply(t.Context(), b.setting, nil); err == nil || !strings.Contains(err.Error(), "mixes CRLF and LF line ends") {
+	if _, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{}); err == nil || !strings.Contains(err.Error(), "mixes CRLF and LF line ends") {
 		t.Errorf("Apply: %v; want the file refused", err)
 	}
 	if got := b.read(); got != original {
@@ -51,7 +52,7 @@ func TestAFileIsRefusedForWhatItIsWhenItHoldsNoObject(t *testing.T) {
 			} else {
 				b.write(c.text, 0o600)
 			}
-			if _, err := b.applier.Apply(t.Context(), b.setting, nil); err == nil || !strings.HasPrefix(err.Error(), c.want) {
+			if _, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{}); err == nil || !strings.HasPrefix(err.Error(), c.want) {
 				t.Errorf("Apply: %v; want %q", err, c.want)
 			}
 		})
@@ -62,7 +63,7 @@ func TestABlockIsRefusedInAFileWhoseLinesEndInCRLF(t *testing.T) {
 	b := newBench(t, catalog.WriteBlock, "set a 1\n", ".x.conf")
 	original := "set mine 1\r\n"
 	b.write(original, 0o600)
-	if _, err := b.applier.Apply(t.Context(), b.setting, nil); err == nil || !strings.Contains(err.Error(), "ends its lines with CRLF") {
+	if _, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{}); err == nil || !strings.Contains(err.Error(), "ends its lines with CRLF") {
 		t.Errorf("Apply: %v; want the file refused", err)
 	}
 	if got := b.read(); got != original {
@@ -73,7 +74,7 @@ func TestABlockIsRefusedInAFileWhoseLinesEndInCRLF(t *testing.T) {
 func TestABlockGoesIntoNoFileWhoseCommentsAreNotHashLines(t *testing.T) {
 	b := newBench(t, catalog.WriteBlock, "set a 1\n", ".vimrc")
 	b.write("set mine\n", 0o600)
-	if _, err := b.applier.Apply(t.Context(), b.setting, nil); err == nil || !strings.Contains(err.Error(), "is no file known to take `#` comments") {
+	if _, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{}); err == nil || !strings.Contains(err.Error(), "is no file known to take `#` comments") {
 		t.Errorf("Apply: %v; want the file refused", err)
 	}
 	if got := b.read(); got != "set mine\n" {

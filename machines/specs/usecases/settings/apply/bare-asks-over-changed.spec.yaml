@@ -1,15 +1,16 @@
-description: 'a bare apply on a terminal asks before it overwrites a setting changed since'
+description: 'a bare apply asks before it overwrites a block changed since, and leaves a whole file changed since'
 fixture:
     - ../../../__fixtures__/terminal/
 env:
     - two-macs
     - terminal
 runs:
-    - command: 'settings apply tart-launcher'
+    - command: 'settings apply tart-launcher git-shortcuts'
       exit: 0
       stdout: |
           ●	tart-launcher	~/.local/bin/tart: written
-    - command: '--version >/dev/null; printf ''# mine\n'' >> .local/bin/tart'
+          ●	git-shortcuts	~/.gitconfig [alias]: written
+    - command: '--version >/dev/null; printf ''# mine\n'' >> .local/bin/tart && /usr/bin/sed -i.bak ''s/-m WIP/-m mine/'' .gitconfig'
       exit: 0
     - command: '--version >/dev/null; terminal "$STATION" settings apply'
       stdin: |
@@ -30,8 +31,13 @@ runs:
           ●       backup-exclusions       backup-exclusions: applied
           ●       dock-reset      dock-reset: applied
           ●       dock-spacer     dock-spacer: applied
-          ●       tart-launcher   ~/.local/bin/tart: written
-    - command: 'settings tart-launcher --json | /usr/bin/jq -r .setting.state'
+    - command: 'settings | /usr/bin/grep -e tart-launcher -e git-shortcuts'
       exit: 0
       stdout: |
-          applied
+          ◐	tart-launcher	changed since just now	station settings diff tart-launcher
+          ●	git-shortcuts	applied · ~/.gitconfig [alias]
+    - command: '--version >/dev/null; /usr/bin/grep -c mine .local/bin/tart .gitconfig'
+      exit: 0
+      stdout: |
+          .local/bin/tart:1
+          .gitconfig:0

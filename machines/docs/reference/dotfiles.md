@@ -66,7 +66,7 @@ An app's blocks are written by `station machinefile apply` once the app is there
 
 ## Fragments
 
-A setting's [`file`](catalog.md#methods) method writes a whole file by default; with `mode: block` or `mode: merge` it writes only a fragment into a file that stays yours, and `station settings off` takes back only that fragment. The package is refused at decode when it names `permissions` (the file's mode stays yours), one file twice, a merge from or into a file that is not `.json`, or a block into a `.json` file.
+A setting's [`file`](catalog.md#methods) method writes a whole file by default; with `mode: block` or `mode: merge` it writes only a fragment into a file that stays yours, and `station settings off` takes back only that fragment. A whole file that is already there is written over only when it is Machines' own: what the setting writes, what Machines recorded when it last applied it, or one of the copy's `earlier` forms byte for byte. Any other is yours: an app's `then`, a Machinefile's apply, a bare `station settings apply`, `init` and a move all leave it, write no file of the setting, and say `not replaced`; only `station settings apply <name>`, typed by you, replaces it. The package is refused at decode when a fragment names `permissions` (the file's mode stays yours) or an `earlier` form, one file twice, a merge from or into a file that is not `.json`, or a block into a `.json` file.
 
 ### Where a setting writes
 

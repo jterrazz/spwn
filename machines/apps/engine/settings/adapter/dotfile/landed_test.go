@@ -9,6 +9,7 @@ import (
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/platform/local"
+	"github.com/jterrazz/studio-station/apps/engine/settings"
 )
 
 // value: the bench's disk whose swap lands the file, then fails as a
@@ -33,7 +34,7 @@ func TestAFileThatLandedBeforeItsSwapFailedIsRecordedSoOffTakesItBack(t *testing
 			}
 			b := newBench(t, mode, frag, to)
 			b.over(unsynced{disk: b.files}, b.ours)
-			if _, err := b.applier.Apply(t.Context(), b.setting, nil); !errors.Is(err, errUnsynced) || !strings.Contains(err.Error(), "recorded") {
+			if _, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{}); !errors.Is(err, errUnsynced) || !strings.Contains(err.Error(), "recorded") {
 				t.Errorf("Apply: %v; want the failed sync said, with the file written and recorded", err)
 			}
 			b.over(b.files, b.ours)

@@ -795,6 +795,7 @@ export type CatalogAuthorizedKeys = {
 };
 
 export type CatalogCopy = {
+    Earlier?: string[];
     From: string;
     Mode: number;
     To: string;
@@ -3564,6 +3565,7 @@ export type SettingsCallsApplyIn = {
     Confirm?: string;
     Interactive?: boolean;
     Names?: string[];
+    Replace?: boolean;
     Values?: Record<string, Record<string, string>>;
 };
 

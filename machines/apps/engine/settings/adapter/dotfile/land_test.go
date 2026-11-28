@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
+	"github.com/jterrazz/studio-station/apps/engine/settings"
 )
 
 // value: a record of another setting's, padded by one folder name of
@@ -33,7 +34,7 @@ func TestAFragmentThatMakesAFileInNewFoldersIsMeasuredWithThemBeforeAnyWrite(t *
 	}
 	before := padded(1000 + room)
 	b.put(b.record, before)
-	if _, err := b.applier.Apply(t.Context(), b.setting, nil); err == nil || !strings.Contains(err.Error(), "merged.json would pass 1 MiB") {
+	if _, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{}); err == nil || !strings.Contains(err.Error(), "merged.json would pass 1 MiB") {
 		t.Errorf("Apply: %v; want the apply refused by the record its new file and folders would write", err)
 	}
 	if _, err := b.files.Stat(filepath.Join(b.home, ".config", "new")); !errors.Is(err, fs.ErrNotExist) {

@@ -14,6 +14,7 @@ import (
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/platform/local"
+	"github.com/jterrazz/studio-station/apps/engine/settings"
 )
 
 // value: the bench's disk with another writer (an editor, the app itself)
@@ -78,7 +79,7 @@ func TestAFileAnotherWriterKeepsChangingIsRefusedAfterThreeTries(t *testing.T) {
 			b.write("{\n  \"mine\": 0\n}\n", 0o600)
 			race := &racing{disk: b.files, times: 3}
 			b.over(race, b.ours)
-			_, err := b.applier.Apply(t.Context(), b.setting, nil)
+			_, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{})
 			if err == nil || !strings.Contains(err.Error(), "~/"+to+" changed under Machines 3 times") {
 				t.Errorf("Apply: %v; want it refused after three tries, naming the file", err)
 			}
@@ -188,7 +189,7 @@ func TestAWaitForTheFragmentsLockIsBounded(t *testing.T) {
 	ends, _ := run.Deadline()
 	var until time.Time
 	b.over(heldLock{disk: b.files, until: &until}, b.ours)
-	_, err := b.applier.Apply(run, b.setting, nil)
+	_, err := b.applier.Apply(run, b.setting, nil, settings.Write{})
 	if err == nil || !strings.Contains(err.Error(), "merged.json.lock is held by another run") {
 		t.Errorf("Apply: %v; want the held lock refused", err)
 	}

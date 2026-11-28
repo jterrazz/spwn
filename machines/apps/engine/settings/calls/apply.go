@@ -22,6 +22,10 @@ type ApplyIn struct {
 	Values      map[string]map[string]string
 	Interactive bool
 	Confirm     string
+	// value: the owner's own word for the settings he names: a whole file
+	// of his where one writes is replaced. Without it, and always with no
+	// name, such a file is left and said.
+	Replace bool `json:",omitempty"`
 }
 
 var Apply = call.Call[Deps, ApplyIn, []settings.Change]{
@@ -55,7 +59,7 @@ var Apply = call.Call[Deps, ApplyIn, []settings.Change]{
 					return nil, err
 				}
 			}
-			change, err := d.Settings.Apply(ctx, t.it.Name, values, in.Interactive || answered(t.it, in))
+			change, err := d.Settings.Apply(ctx, t.it.Name, values, in.Interactive || answered(t.it, in), in.Replace && len(in.Names) > 0)
 			change.Package, change.Verb = t.it.Name, "apply"
 			if err != nil {
 				change.Result = catalog.StateBroken
@@ -66,8 +70,9 @@ var Apply = call.Call[Deps, ApplyIn, []settings.Change]{
 				continue
 			}
 			// invariant: a setting held by an app that is not here wrote
-			// nothing: it is neither recorded nor turned back on.
-			if change.Result == catalog.StateAbsent {
+			// nothing, and neither did a write that left a file of the
+			// owner's: it is neither recorded nor turned back on.
+			if change.Result == catalog.StateAbsent || change.Left() {
 				changes = append(changes, change)
 				continue
 			}
@@ -117,7 +122,13 @@ func targetsOf(ctx context.Context, d Deps, in ApplyIn, off map[string]bool) ([]
 			if settings.GroupOf(it) != settings.SetByStation || asks(it) {
 				continue
 			}
-			row, _ := judge(ctx, d, it, off)
+			row, now := judge(ctx, d, it, off)
+			// invariant: a whole file that is not Machines' own, never
+			// applied or changed by the owner since, is left out: no apply
+			// without the setting's name replaces it, so none asks to.
+			if len(settings.Theirs(now, record(ctx, d, it.Name))) > 0 {
+				continue
+			}
 			// invariant: a value of the owner's kept (Why) is left out:
 			// an apply would keep it again.
 			if (row.State == settings.StateNotApplied && row.Needs == "" && row.Why == "") || row.State == settings.StateChangedSince {

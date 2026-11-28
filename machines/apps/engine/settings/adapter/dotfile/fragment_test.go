@@ -83,7 +83,7 @@ func (b *bench) read() string {
 
 func (b *bench) apply() []string {
 	b.t.Helper()
-	change, err := b.applier.Apply(b.t.Context(), b.setting, nil)
+	change, err := b.applier.Apply(b.t.Context(), b.setting, nil, settings.Write{})
 	if err != nil {
 		b.t.Fatalf("Apply: %v", err)
 	}
@@ -402,7 +402,7 @@ func TestAFileOutsideTheHomeOrStationsOwnIsRefusedAtApplyToo(t *testing.T) {
 	} {
 		for _, to := range tos {
 			b := newBench(t, mode, `{"a": 1}`, to)
-			_, err := b.applier.Apply(t.Context(), b.setting, nil)
+			_, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{})
 			if err == nil || !strings.HasPrefix(err.Error(), "fmt: file ~/"+to+" ") {
 				t.Errorf("%s %s: Apply: %v; want a refusal naming the setting and the file", mode, to, err)
 			}
@@ -430,7 +430,7 @@ func TestAFileThatIsNotStrictJSONIsRefusedAndLeftAsItIs(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			b := newBench(t, catalog.WriteMerge, `{"b": 2}`, ".config/zed/settings.json")
 			b.write(text, 0o600)
-			_, err := b.applier.Apply(t.Context(), b.setting, nil)
+			_, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{})
 			if err == nil || !strings.HasPrefix(err.Error(), "~/.config/zed/settings.json ") || !strings.HasSuffix(err.Error(), "Machines writes nothing into it") {
 				t.Errorf("Apply: %v; want a refusal naming the file", err)
 			}
@@ -559,7 +559,7 @@ func TestALinkOutOfTheHomeIsRefused(t *testing.T) {
 			}
 			b := newBench(t, catalog.WriteMerge, `{"a": 1}`, to)
 			link(b)
-			if _, err := b.applier.Apply(t.Context(), b.setting, nil); err == nil || !strings.Contains(err.Error(), "outside your home") {
+			if _, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{}); err == nil || !strings.Contains(err.Error(), "outside your home") {
 				t.Errorf("Apply: %v; want the link out of the home refused", err)
 			}
 			if data, _ := os.ReadFile(filepath.Join(outside, "x.json")); string(data) != "{}\n" {
@@ -581,7 +581,7 @@ func TestAFileInAKeptFolderThatIsALinkIsRefusedByItsRealName(t *testing.T) {
 			b := newBench(t, c.mode, `{"a": 1}`, c.to)
 			theirs := b.put(c.to, "{}\n")
 			b.link(filepath.Dir(theirs), c.kept)
-			if _, err := b.applier.Apply(t.Context(), b.setting, nil); err == nil || !strings.Contains(err.Error(), "~/"+c.kept) {
+			if _, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{}); err == nil || !strings.Contains(err.Error(), "~/"+c.kept) {
 				t.Errorf("Apply: %v; want the file refused as one in ~/%s, which links to its folder", err, c.kept)
 			}
 			if data, _ := os.ReadFile(theirs); string(data) != "{}\n" {
@@ -599,7 +599,7 @@ func TestADanglingLinkIsRefusedAndNothingIsMadeThroughIt(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			b := newBench(t, catalog.WriteMerge, `{"a": 1}`, c.to)
 			b.link(c.link, c.at)
-			if _, err := b.applier.Apply(t.Context(), b.setting, nil); err == nil || !strings.Contains(err.Error(), "dangling") {
+			if _, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{}); err == nil || !strings.Contains(err.Error(), "dangling") {
 				t.Errorf("Apply: %v; want the dangling link refused", err)
 			}
 			if _, err := b.files.Stat(filepath.Join(b.home, "gone")); !errors.Is(err, fs.ErrNotExist) {
@@ -620,7 +620,7 @@ func TestTheBoundsAreHeld(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			b := newBench(t, catalog.WriteMerge, c.fragment, ".x.json")
 			b.write(c.file, 0o600)
-			if _, err := b.applier.Apply(t.Context(), b.setting, nil); err == nil || !strings.Contains(err.Error(), c.want) {
+			if _, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{}); err == nil || !strings.Contains(err.Error(), c.want) {
 				t.Errorf("Apply: %v; want %q", err, c.want)
 			}
 			if b.read() != c.file {
@@ -738,7 +738,7 @@ func TestABlockAlreadyAsMachinesWritesItWithNoRecordStaysTheOwners(t *testing.T)
 func TestADamagedBlockIsRefused(t *testing.T) {
 	b := newBench(t, catalog.WriteBlock, "set -g mouse on\n", ".tmux.conf")
 	b.write("# >>> station setting:fmt >>>\nset -g mouse on\n", 0o600)
-	if _, err := b.applier.Apply(t.Context(), b.setting, nil); err == nil || !strings.Contains(err.Error(), "damaged") {
+	if _, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{}); err == nil || !strings.Contains(err.Error(), "damaged") {
 		t.Errorf("Apply: %v; want the damaged block refused", err)
 	}
 }
@@ -968,7 +968,7 @@ func TestAnyMergeKeepsTheOwnersTreeIsWrittenOnceAndOffGivesBackHisFile(t *testin
 		fragment, _ := json.Marshal(object(r))
 		b := newBench(t, catalog.WriteMerge, string(fragment), ".x.json")
 		b.write(original, 0o600)
-		if _, err := b.applier.Apply(t.Context(), b.setting, nil); err != nil {
+		if _, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{}); err != nil {
 			if strings.Contains(err.Error(), "writes no value") {
 				continue
 			}
@@ -1049,7 +1049,7 @@ func TestAFragmentsNextVersionOverTheOwnersEditKeepsHisValuesAndIsWrittenOnce(t 
 		v1, _ := json.Marshal(object(r))
 		b := newBench(t, catalog.WriteMerge, string(v1), ".x.json")
 		b.write(original, 0o600)
-		if _, err := b.applier.Apply(t.Context(), b.setting, nil); err != nil {
+		if _, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{}); err != nil {
 			if strings.Contains(err.Error(), "writes no value") {
 				continue
 			}
@@ -1062,7 +1062,7 @@ func TestAFragmentsNextVersionOverTheOwnersEditKeepsHisValuesAndIsWrittenOnce(t 
 		b.write(string(text)+"\n", 0o600)
 		v2, _ := json.Marshal(object(r))
 		b.ours["pkg/fragment.json"] = &fstest.MapFile{Data: v2}
-		if _, err := b.applier.Apply(t.Context(), b.setting, nil); err != nil {
+		if _, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{}); err != nil {
 			if strings.Contains(err.Error(), "writes no value") {
 				continue
 			}

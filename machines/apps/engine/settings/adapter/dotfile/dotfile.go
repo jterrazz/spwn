@@ -106,6 +106,8 @@ func within(p, root string) bool {
 
 type seen struct {
 	there, same bool
+	// value: a whole file that is an earlier form Machines wrote of it.
+	earlier bool
 	// value: the file and pointer of each value of the owner's the
 	// fragment sets otherwise, kept.
 	kept     []string
@@ -144,7 +146,7 @@ func (a *Applier) Observe(_ context.Context, it catalog.Setting) (settings.Obser
 			present++
 			sum.Write(s.material)
 		}
-		if !d.Fragment() && s.there && !s.same {
+		if !d.Fragment() && s.there && !s.same && !s.earlier {
 			o.Replaces = append(o.Replaces, c.To)
 		}
 		differ = differ || !s.same
@@ -195,15 +197,38 @@ func (a *Applier) see(setting string, mode catalog.WriteMode, c catalog.Copy, r 
 	if !s.same {
 		s.diff = settings.UnifiedDiff(string(want), string(have), "Machines' "+c.To, c.To)
 	}
+	for _, from := range c.Earlier {
+		if s.same || !s.there {
+			break
+		}
+		was, err := fs.ReadFile(a.o.Ours, from)
+		if err != nil {
+			return seen{}, err
+		}
+		s.earlier = s.earlier || bytes.Equal(was, have)
+	}
 	return s, nil
 }
 
-func (a *Applier) Apply(ctx context.Context, it catalog.Setting, _ map[string]string) (settings.Change, error) {
+func (a *Applier) Apply(ctx context.Context, it catalog.Setting, _ map[string]string, by settings.Write) (settings.Change, error) {
 	d, err := a.of(it)
 	if err != nil {
 		return settings.Change{}, err
 	}
 	var change settings.Change
+	// invariant: the one check of the one writer of a whole file, before
+	// anything is written or taken back: a file that is there and neither
+	// what the setting writes nor Machines' own is replaced by the owner's
+	// word alone. One such file leaves every file of the setting.
+	if !d.Fragment() && !by.Replace {
+		now, unread := a.Observe(ctx, it)
+		if unread != nil {
+			return change, unread
+		}
+		if theirs := settings.Theirs(now, by.Last); len(theirs) > 0 {
+			return settings.Change{Steps: []settings.ChangeStep{settings.LeftStep(theirs, it.Name)}}, nil
+		}
+	}
 	if d.Fragment() {
 		err = a.locked(ctx, func(r *record) error {
 			steps, failed := a.stale(r, it.Name, current(d))
