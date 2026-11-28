@@ -1,8 +1,9 @@
 package mind
 
 import (
+	"errors"
 	"fmt"
-	"os"
+	"io/fs"
 	"path/filepath"
 	"spwn.sh/packages/platform"
 	"strings"
@@ -54,17 +55,44 @@ func renderTmpl(tmpl, name string) []byte {
 	return []byte(strings.ReplaceAll(tmpl, "__NAME__", name))
 }
 
-// AgentInfo describes an agent's Mind structure.
+// AgentInfo describes an agent's Mind structure. Refused is set for a
+// folder List found whose name AgentDir refuses: it is listed and nothing
+// else, since no entry of this package reaches it by that name.
 type AgentInfo struct {
-	Name   string              `json:"name"`
-	Path   string              `json:"path"`
-	Team   string              `json:"team,omitempty"`
-	Layers map[string][]string `json:"layers"`
+	Name    string              `json:"name"`
+	Path    string              `json:"path"`
+	Team    string              `json:"team,omitempty"`
+	Layers  map[string][]string `json:"layers"`
+	Refused string              `json:"refused,omitempty"`
 }
 
-// AgentDir returns the path to ~/.spwn/agents/{name}/.
-func AgentDir(name string) string {
-	return filepath.Join(platform.AgentsDir(), name)
+// value: ErrNotFound is the refusal of a name no agent has: its folder is not
+// there. ErrExists is the refusal of a new agent whose name is taken.
+var (
+	ErrNotFound = errors.New("not found")
+	ErrExists   = errors.New("already exists")
+)
+
+// value: the refusal of the agent name whose folder did not stat with
+// err: ErrNotFound when the folder is not there, and err itself, naming
+// the agent, when the stat could not tell (a link out of the project on
+// the folder's way, a folder that may not be read), which is never read
+// as an agent that is absent.
+
+func missing(name string, err error) error {
+	if errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("agent %q %w", name, ErrNotFound)
+	}
+	return fmt.Errorf("agent %q: %w", name, err)
+}
+
+// AgentDir returns the path to ~/.spwn/agents/{name}/, or the refusal of
+// platform.CheckName for a name that is not one name.
+func AgentDir(name string) (string, error) {
+	if err := platform.CheckName("agent", name); err != nil {
+		return "", err
+	}
+	return filepath.Join(platform.AgentsDir(), name), nil
 }
 
 // Init scaffolds a new Mind (playbooks/ + journal/) plus SOUL.md
@@ -72,13 +100,20 @@ func AgentDir(name string) string {
 // retired: they are build-time dependencies resolved via
 // skill/<name> in agent.yaml now.
 func Init(name string) (string, error) {
-	dir := AgentDir(name)
-	if _, err := os.Stat(dir); err == nil {
-		return "", fmt.Errorf("agent %q already exists", name)
+	dir, err := AgentDir(name)
+	if err != nil {
+		return "", err
+	}
+	files := platform.DataFiles()
+	defer files.Close()
+	if _, err := files.Stat(dir); err == nil {
+		return "", fmt.Errorf("agent %q %w", name, ErrExists)
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return "", err
 	}
 
 	for _, layer := range platform.MindLayers {
-		if err := os.MkdirAll(filepath.Join(dir, layer), 0755); err != nil {
+		if err := files.MkdirAll(filepath.Join(dir, layer), 0755); err != nil {
 			return "", fmt.Errorf("create %s: %w", layer, err)
 		}
 	}
@@ -107,14 +142,14 @@ You are a Spwn agent - a persistent AI worker living inside an isolated world.
 - Stay within the Laws - they describe what is physically possible
 `
 	soulPath := filepath.Join(dir, platform.SoulFileName)
-	if err := os.WriteFile(soulPath, []byte(soul), 0644); err != nil {
+	if err := files.WriteFile(soulPath, []byte(soul), 0644); err != nil {
 		return "", fmt.Errorf("create soul: %w", err)
 	}
 
-	if err := os.WriteFile(filepath.Join(dir, "agent.yaml"), renderTmpl(defaultAgentYAMLTmpl, name), 0644); err != nil {
+	if err := files.WriteFile(filepath.Join(dir, "agent.yaml"), renderTmpl(defaultAgentYAMLTmpl, name), 0644); err != nil {
 		return "", fmt.Errorf("create agent.yaml: %w", err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "AGENTS.md"), renderTmpl(defaultAgentMDTmpl, name), 0644); err != nil {
+	if err := files.WriteFile(filepath.Join(dir, "AGENTS.md"), renderTmpl(defaultAgentMDTmpl, name), 0644); err != nil {
 		return "", fmt.Errorf("create AGENTS.md: %w", err)
 	}
 
@@ -123,17 +158,22 @@ You are a Spwn agent - a persistent AI worker living inside an isolated world.
 
 // Validate checks that a Mind directory exists and has a SOUL.md.
 func Validate(name string) error {
-	dir := AgentDir(name)
-	info, err := os.Stat(dir)
+	dir, err := AgentDir(name)
 	if err != nil {
-		return fmt.Errorf("agent %q not found", name)
+		return err
+	}
+	files := platform.DataFiles()
+	defer files.Close()
+	info, err := files.Stat(dir)
+	if err != nil {
+		return missing(name, err)
 	}
 	if !info.IsDir() {
 		return fmt.Errorf("agent %q is not a directory", name)
 	}
 
 	soulPath := filepath.Join(dir, platform.SoulFileName)
-	if _, err := os.Stat(soulPath); err != nil {
+	if _, err := files.Stat(soulPath); err != nil {
 		return fmt.Errorf("agent %q is missing %s", name, platform.SoulFileName)
 	}
 	return nil
@@ -142,9 +182,11 @@ func Validate(name string) error {
 // List returns all agents in ~/.spwn/agents/.
 func List() ([]AgentInfo, error) {
 	dir := platform.AgentsDir()
-	entries, err := os.ReadDir(dir)
+	files := platform.DataFiles()
+	defer files.Close()
+	entries, err := files.ReadDir(dir)
 	if err != nil {
-		if os.IsNotExist(err) {
+		if errors.Is(err, fs.ErrNotExist) {
 			return nil, nil
 		}
 		return nil, err
@@ -153,6 +195,10 @@ func List() ([]AgentInfo, error) {
 	var agents []AgentInfo
 	for _, e := range entries {
 		if !e.IsDir() {
+			continue
+		}
+		if err := platform.CheckName("agent", e.Name()); err != nil {
+			agents = append(agents, AgentInfo{Name: e.Name(), Path: filepath.Join(dir, e.Name()), Refused: err.Error()})
 			continue
 		}
 		info, err := Inspect(e.Name())

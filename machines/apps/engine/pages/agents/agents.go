@@ -18,6 +18,12 @@ func columns() []page.Column {
 }
 
 func row(a agents.Agent) page.Row {
+	// invariant: a folder whose name agents.OneName refuses is a row all the
+	// same, marked for attention and saying why no command reaches it.
+	if !agents.OneName(a.Name) {
+		return page.Row{ID: a.Name, Label: a.Name, Mark: page.Attention, Detail: page.Text("not an agent station can address: its folder's name holds : or \\; rename or remove the folder by hand"),
+			Cells: []page.Value{page.Text(""), page.Text("")}}
+	}
 	return page.Row{ID: a.Name, Label: a.Name, Mark: page.OK, Detail: page.Text(a.Description),
 		Cells: []page.Value{page.Text(a.Team), page.Text(a.Harness)}}
 }

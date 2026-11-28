@@ -2,13 +2,13 @@ package evolution
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
 	"spwn.sh/packages/activity"
 	"spwn.sh/packages/agent/internal/journal"
+	"spwn.sh/packages/platform"
 )
 
 // Dream analyzes recent journal entries and promotes successful patterns to playbooks.
@@ -49,13 +49,15 @@ func Dream(mindPath string) (*ReflexionResult, error) {
 	}
 
 	playbooksDir := filepath.Join(mindPath, "playbooks")
-	if err := os.MkdirAll(playbooksDir, 0755); err != nil {
+	files := platform.DataFiles()
+	defer files.Close()
+	if err := files.MkdirAll(playbooksDir, 0755); err != nil {
 		return nil, fmt.Errorf("creating the playbooks layer: %w", err)
 	}
 
 	summary := formatReflexionSummary(result, entries)
 	outPath := filepath.Join(playbooksDir, "auto-reflexion.md")
-	if err := os.WriteFile(outPath, []byte(summary), 0644); err != nil {
+	if err := files.WriteFile(outPath, []byte(summary), 0644); err != nil {
 		return nil, fmt.Errorf("cannot write reflexion: %w", err)
 	}
 	result.OutputPath = outPath
