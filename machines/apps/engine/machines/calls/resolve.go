@@ -61,8 +61,9 @@ func (s *Machinist) Resolve(ctx context.Context, address string) (call.Target, e
 
 // value: the other Mac that lists a VM: the one named, when it lists that
 // VM; else, none named, the one other Mac whose VM bears the name, two or
-// more refused naming each; none, an empty name, when none lists it; refused as
-// not checkable when All machines cannot be read.
+// more refused naming each; none, an empty name, when none lists it and each
+// one asked answered; refused as not checkable when All machines cannot be
+// read, or when none lists it while one did not answer.
 func (s *Machinist) holderOf(ctx context.Context, vm, on string) (string, error) {
 	allMachines, unread := s.AllMachines(ctx, false)
 	if unread == nil {
@@ -80,10 +81,12 @@ func (s *Machinist) holderOf(ctx context.Context, vm, on string) (string, error)
 		return "", e
 	}
 	var holders, silent []string
+	unanswered := false
 	for _, h := range allMachines.Macs {
 		if h.ThisMac || on != "" && h.Name != on {
 			continue
 		}
+		unanswered = unanswered || !h.Reachable
 		if slices.ContainsFunc(h.VMs, func(v model.VM) bool { return v.Name == vm }) {
 			holders = append(holders, h.Name)
 			if !h.Reachable {
@@ -93,6 +96,11 @@ func (s *Machinist) holderOf(ctx context.Context, vm, on string) (string, error)
 	}
 	switch len(holders) {
 	case 0:
+		if unanswered {
+			// value: a Mac that did not answer may hold the name: no Mac
+			// lists it, which is not checked, never "no machine".
+			return "", fail.New(fail.Failed, call.Unchecked, machine.Ref{Name: vm, On: on}.Address(), nil)
+		}
 		return "", nil
 	case 1:
 		return holders[0], nil

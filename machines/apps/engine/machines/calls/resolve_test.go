@@ -90,3 +90,26 @@ func TestANameWhoseHolderCannotBeReadIsNeverSaidToNameNoMachine(t *testing.T) {
 		}
 	}
 }
+
+func TestANameNoMacListsWhileAMacDidNotAnswerCannotBeChecked(t *testing.T) {
+	// invariant: "no machine" is said of a name only once every other Mac
+	// answered. While one did not, a name no Mac lists may be that Mac's:
+	// it is `remote.unchecked`, bare or with that Mac in its address.
+	stored := memoryPrefs{}
+	p := machines.Prefs{Name: setupcontract.Name(stored), Macs: machinescontract.Macs(stored), VMUser: machinescontract.VMUser(stored)}
+	if err := p.Name.Set("laptop"); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Macs.Set(map[string]model.MacRecord{"mac-mini": {}}); err != nil {
+		t.Fatal(err)
+	}
+	silent := func(context.Context, []string, func(string, model.MacView)) {}
+	m := machines.New(&stillMac{at: time.Unix(0, 0)}, nil, p, machinesfake.NewStore(), noTailnet{}, nil, nil, nil, machines.Options{ThisMachine: catalog.Mac, Ask: silent})
+	for _, typed := range []string{"nope", "nope.mac-mini"} {
+		_, err := m.Resolve(context.Background(), typed)
+		var refused *fail.Error
+		if !errors.As(err, &refused) || refused.Code != call.Unchecked || refused.Subject != typed {
+			t.Errorf("%s with mac-mini silent: %v; want remote.unchecked of %s", typed, err, typed)
+		}
+	}
+}
