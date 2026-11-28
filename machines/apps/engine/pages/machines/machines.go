@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
+	"github.com/jterrazz/studio-station/apps/engine/core/machine"
 
 	model "github.com/jterrazz/studio-station/apps/engine/machines"
 	"github.com/jterrazz/studio-station/apps/engine/page"
@@ -333,6 +334,9 @@ type CreatedJSON struct {
 	// phase; absent for a workspace made from an image alone.
 	Template string       `json:"template,omitempty"`
 	Boot     *CreatedBoot `json:"boot,omitempty"`
+	// value: the other Macs that hold a VM of this name, each reached by
+	// its address now that the bare name is this one's.
+	AlsoOn []string `json:"also_on,omitempty"`
 }
 
 type CreatedBoot struct {
@@ -389,7 +393,7 @@ func CreatedContract(schema string, c model.Created) CreatedJSON {
 	body := CreatedJSON{
 		Schema: schema, Health: CreatedHealth{Running: true, Address: vm.IP != "", SSH: true}, Name: vm.Name, Kind: string(vm.Lifetime.Kind()), Mac: vm.Mac, Lifetime: string(vm.Lifetime), Check: vm.Check, Image: vm.Image,
 		Version: vm.Version, CPUs: r.CPUs, MemoryBytes: r.MemoryBytes, DiskBytes: r.DiskBytes, IP: vm.IP,
-		Network: vm.Network, Ports: []CreatedPort{}, Env: c.Env,
+		Network: vm.Network, Ports: []CreatedPort{}, Env: c.Env, AlsoOn: c.AlsoOn,
 	}
 	if body.Env == nil {
 		body.Env = map[string]string{}
@@ -439,6 +443,7 @@ func Created(c model.Created, thisMac page.Context, refusal func(model.FirstStar
 		rows = append(rows, row)
 	}
 	rows = append(rows, bootRows(vm.Name, c.Boot, refusal)...)
+	rows = append(rows, bareName(c)...)
 	head := pages.Done(vm.Name, catalog.StateOK, "")
 	head.Cells = []page.Value{page.Text("Created"), page.List(page.Text(titled(string(vm.Lifetime))), page.Text(strconv.Itoa(r.CPUs)+" CPU"), Memory(r.MemoryBytes), DiskSize(r.DiskBytes))}
 	rows = append(rows, head)
@@ -562,11 +567,26 @@ func passed(label, detail string) page.Row {
 // invariant: a server's create says what station will not do inside it; a
 // check that does not answer yet waits, never fails, as what answers it
 // comes with the owner's tooling (SPEC §7.1).
+// invariant: a create that takes a name a VM of another Mac bears says what
+// the bare name means from now, in one row: the VM made, on the Mac it was
+// made on, and the address each other one is reached by.
+func bareName(c model.Created) []page.Row {
+	if len(c.AlsoOn) == 0 {
+		return nil
+	}
+	others := make([]page.Value, 0, len(c.AlsoOn))
+	for _, mac := range c.AlsoOn {
+		others = append(others, page.Text(machine.Ref{Name: c.VM.Name, On: mac}.Address()))
+	}
+	return []page.Row{{ID: "bare-name", Label: c.VM.Name + " now names " + c.VM.Mac + "'s", Mark: page.Attention, Reason: page.Degraded, Cells: []page.Value{page.Text("the other by its address"), page.List(others...)}}}
+}
+
 func serverCreated(c model.Created, rows []page.Row, thisMac page.Context) page.Page {
 	vm, r := c.VM, c.VM.Resources
 	if vm.Check != "" {
 		rows = append(rows, page.Row{ID: "check", Label: "Check waiting", Mark: page.Attention, Reason: page.Waiting, Cells: []page.Value{page.Text("normal: what answers comes with your tooling")}})
 	}
+	rows = append(rows, bareName(c)...)
 	if c.OnALaptop {
 		mac := vm.Mac
 		if mac == thisMac.Machine {

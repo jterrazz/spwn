@@ -626,8 +626,10 @@ func (s *Machinist) create(ctx context.Context, r model.CreateRequest, build Ima
 		boot = s.bootPhase(ctx, r.Name, version, *t)
 	}
 	journal.Mark(ctx, s.h.Now(), "ready")
+	var alsoOn []string
 	if allMachines, err := s.AllMachines(ctx, false); err == nil {
 		_ = s.SSHBlocks(ctx, allMachines)
+		alsoOn = bearers(allMachines, r.Name)
 	}
 	_ = s.engineAPI.Do(ctx, engine.VMReady, r.Name)
 	var reserved []model.Reserved
@@ -644,10 +646,24 @@ func (s *Machinist) create(ctx context.Context, r model.CreateRequest, build Ima
 			State: model.Running, Resources: r.Size, Network: string(r.Network), IP: ip, Check: model.ShownCheck(r.Check), CreatedAt: rec.CreatedAt,
 			Purpose: r.Purpose, Creator: model.CreatorOf(r.Creator), Machinefile: r.From,
 		},
-		Ports: reserved,
-		Env:   env,
-		Boot:  boot,
+		Ports:  reserved,
+		Env:    env,
+		Boot:   boot,
+		AlsoOn: alsoOn,
 	}, nil
+}
+
+// value: the other Macs of All machines that hold a VM of that name, the
+// silent ones by what they held at their last answer, in name order.
+func bearers(allMachines model.AllMachines, vm string) []string {
+	var out []string
+	for _, h := range allMachines.Macs {
+		if !h.ThisMac && slices.ContainsFunc(h.VMs, func(v model.VM) bool { return v.Name == vm }) {
+			out = append(out, h.Name)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 // invariant: a workspace is set up by its image's first boot; a server is

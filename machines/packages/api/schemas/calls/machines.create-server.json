@@ -150,6 +150,12 @@
     "machines.Created": {
       "additionalProperties": false,
       "properties": {
+        "AlsoOn": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "Boot": {
           "anyOf": [
             {

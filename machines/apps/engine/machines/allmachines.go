@@ -427,6 +427,9 @@ type Created struct {
 	// value: its first start's boot phase; nil when made from no
 	// Machinefile.
 	Boot *FirstStart
+	// value: the other Macs that hold a VM of its name: its bare name is
+	// This Mac's from now, and each of theirs is reached by its address.
+	AlsoOn []string `json:",omitempty"`
 }
 
 type Step struct {

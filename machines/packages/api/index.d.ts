@@ -2457,6 +2457,7 @@ export type MachinesCreateRequest = {
 };
 
 export type MachinesCreated = {
+    AlsoOn?: string[];
     Boot: MachinesFirstStart | null;
     Env: Record<string, string> | null;
     OnALaptop: boolean;
