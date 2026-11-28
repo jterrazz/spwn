@@ -158,7 +158,7 @@ var Apply = call.Call[Deps, ApplyIn, machinefile.Applied]{
 		if err := relock(ctx, d, plan, out.Done); err != nil {
 			return out, err
 		}
-		if ctx.Err() == nil && !r.cut && !slices.ContainsFunc(out.Ran, func(s machinefile.Ran) bool { return s.State == catalog.StateBroken }) {
+		if ctx.Err() == nil && !r.cut && !anyBroken(out) {
 			if err := d.Ledger.PutApply(ctx, plan.Name, d.Now().UTC()); err != nil {
 				return out, err
 			}
@@ -168,6 +168,18 @@ var Apply = call.Call[Deps, ApplyIn, machinefile.Applied]{
 		}
 		return out, ctx.Err()
 	},
+}
+
+// invariant: an apply is recorded as applied only when nothing it carried
+// ended broken: a package, a block of ~/.zshrc, a removal or a file's
+// lines, the steps its exit counts as failed. So the time drift reads is
+// the last apply that left the machine as its Machinefile says.
+func anyBroken(out machinefile.Applied) bool {
+	broken := func(s catalog.State) bool { return s == catalog.StateBroken }
+	return slices.ContainsFunc(out.Done, func(d machinefile.Done) bool { return broken(d.State) }) ||
+		slices.ContainsFunc(out.Removed, func(d machinefile.Done) bool { return broken(d.State) }) ||
+		slices.ContainsFunc(out.Blocks, func(b machinefile.BlockDone) bool { return broken(b.State) }) ||
+		slices.ContainsFunc(out.Ran, func(r machinefile.Ran) bool { return broken(r.State) })
 }
 
 // invariant: each file's lines of a phase run in the chain's order, all of
