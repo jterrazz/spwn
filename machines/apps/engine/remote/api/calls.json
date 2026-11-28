@@ -1416,6 +1416,8 @@
       "schema": "station.skills.create/v1",
       "where": "at-target",
       "errors": [
+        "project.folders-invalid",
+        "project.old-layout",
         "skills.bad-name",
         "skills.exists"
       ],
@@ -1431,6 +1433,8 @@
       "errors": [
         "confirm.mismatch",
         "confirm.needed",
+        "project.folders-invalid",
+        "project.old-layout",
         "skills.not-found"
       ],
       "in": "DeleteIn",
@@ -1440,6 +1444,10 @@
       "name": "skills.list",
       "schema": "station.skills.list/v1",
       "where": "at-target",
+      "errors": [
+        "project.folders-invalid",
+        "project.old-layout"
+      ],
       "in": "ListIn"
     },
     {
@@ -1447,6 +1455,8 @@
       "schema": "station.skills.show/v1",
       "where": "at-target",
       "errors": [
+        "project.folders-invalid",
+        "project.old-layout",
         "skills.not-found"
       ],
       "in": "ShowIn",
