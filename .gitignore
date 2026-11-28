@@ -29,8 +29,13 @@ Thumbs.db
 # had to rescue them.
 /.claude/
 /.spwn/
-/specs/spwn/
 /specs/spwn.yaml
+/specs/agents/
+/specs/skills/
+/specs/tools/
+/specs/hooks/
+/specs/commands/
+/specs/profiles/
 
 # Archives (agent exports etc.)
 *.tar.gz
