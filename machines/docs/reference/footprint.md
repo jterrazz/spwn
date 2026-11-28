@@ -546,15 +546,15 @@ Erase: none (the browsers are the app: station apps remove agent-browser).
 
 ### desktop-session
 
-| Path                                                      | Group         | Note                                                                                                                                                                        |
-| --------------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `~/.zshenv`                                               | never touched | linux; the block station:desktop-session, between its two marker lines, at the top; in a linked file's target when that is a file of the home                               |
-| `~/.bashrc`                                               | never touched | linux; the block station:desktop-session, between its two marker lines, at the top, before the interactive guard; in a linked file's target when that is a file of the home |
-| `~/.config/systemd/user/station-xvfb.service`             | never touched | linux; the virtual screen :99, a unit enabled in default.target.wants                                                                                                       |
-| `~/.config/systemd/user/station-matchbox.service`         | never touched | linux; the window manager, a unit enabled in default.target.wants                                                                                                           |
-| `~/.config/environment.d/60-station-desktop-session.conf` | never touched | linux; DISPLAY=:99 for the user's units and the bus's activations                                                                                                           |
-| `~/.local/state/station/desktop-session`                  | never touched | linux; `linger`, whether lingering was the person's before the first run, and `made`, the rc files the run created: undo reads both to take back only what Machines did     |
-| `/var/lib/systemd/linger/*`                               | never touched | linux; lingering, by `loginctl enable-linger`; undo disables it only when it was not on before the first run                                                                |
+| Path                                                      | Group         | Note                                                                                                                                                                           |
+| --------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `~/.zshenv`                                               | never touched | linux; the block station:desktop-session, between its two marker lines, at the top; in a linked file's target when that is a file of the home                                  |
+| `~/.bashrc`                                               | never touched | linux; the block station:desktop-session, between its two marker lines, at the top, before the interactive guard; in a linked file's target when that is a file of the home    |
+| `~/.config/systemd/user/station-xvfb.service`             | never touched | linux; the virtual screen :99, a unit enabled in default.target.wants                                                                                                          |
+| `~/.config/systemd/user/station-matchbox.service`         | never touched | linux; the window manager, a unit enabled in default.target.wants                                                                                                              |
+| `~/.config/environment.d/60-station-desktop-session.conf` | never touched | linux; DISPLAY=:99 for the user's units and the bus's activations                                                                                                              |
+| `~/.local/state/station/desktop-session`                  | never touched | linux; `linger`, `ours` when Machines enabled lingering the person did not have, and `made`, the rc files the run created: undo reads both to take back only what Machines did |
+| `/var/lib/systemd/linger/*`                               | never touched | linux; lingering, by `loginctl enable-linger`; undo disables it only when the state folder's `linger` says `ours`, and leaves it on otherwise                                  |
 
 Erase: none (nothing to erase: undo takes back what the run wrote).
 

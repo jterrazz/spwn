@@ -5,7 +5,7 @@ description: A virtual screen and its window manager kept running for the user o
 requires: [desktop-session-deps]
 methods:
     # outside: on Ubuntu, pam_systemd gives an ssh session DBUS_SESSION_BUS_ADDRESS once the user's bus socket exists, and nothing gives it DISPLAY: zsh reads ~/.zshenv for every command, bash run by sshd reads ~/.bashrc, whose interactive guard at its top ends the read, so the block goes before it; ~/.config/environment.d reaches the user's units and the bus's activations alone.
-    # outside: the state folder holds `linger`, `yours` when the person had lingering on before the first run, and `made`, the rc files the run created; a linked rc file is rewritten as its target, never replaced, and only when that target is a regular file of the home.
+    # outside: the state folder holds `linger`, written once the first enable succeeded, `ours` when lingering was off before it and `yours` when it was on; the undo takes lingering back only on `ours`, so a missing or unreadable marker leaves it on; and `made`, the rc files the run created; a linked rc file is rewritten as its target, never replaced, and only when that target is a regular file of the home.
     - family: debian
       machine: [workspace, server]
       needs: [sudo]
@@ -48,8 +48,8 @@ methods:
                   printf '%s\n' "$f"
                 fi
               }
-              linger=1
-              [ "$(cat "$st/linger" 2>/dev/null)" = yours ] && linger=
+              linger=
+              [ "$(cat "$st/linger" 2>/dev/null)" != ours ] || linger=1
               if [ -n "$linger" ] && ! sudo -n true 2> /dev/null; then
                 echo "sudo asks a password, so lingering cannot be taken back: nothing was removed" >&2
                 exit 1
@@ -115,11 +115,11 @@ methods:
                   exit 1
                 fi
               done
-              mkdir -p "$st"
-              if [ ! -e "$st/linger" ]; then
-                if [ -e "/var/lib/systemd/linger/$u" ]; then echo yours > "$st/linger"; else echo ours > "$st/linger"; fi
-              fi
+              was=ours
+              [ ! -e "/var/lib/systemd/linger/$u" ] || was=yours
               sudo -n loginctl enable-linger "$u"
+              mkdir -p "$st"
+              [ -e "$st/linger" ] || echo "$was" > "$st/linger"
               export XDG_RUNTIME_DIR=/run/user/$(id -u)
               i=0
               until [ -S "$XDG_RUNTIME_DIR/systemd/private" ]; do
@@ -227,9 +227,9 @@ disk:
         - path: '{state}/station/desktop-session'
           level: kept
           family: linux
-          note: "`linger`, whether lingering was the person's before the first run, and `made`, the rc files the run created: undo reads both to take back only what Machines did"
+          note: '`linger`, `ours` when Machines enabled lingering the person did not have, and `made`, the rc files the run created: undo reads both to take back only what Machines did'
         - path: /var/lib/systemd/linger/*
           level: settings
           family: linux
-          note: lingering, by `loginctl enable-linger`; undo disables it only when it was not on before the first run
+          note: lingering, by `loginctl enable-linger`; undo disables it only when the state folder's `linger` says `ours`, and leaves it on otherwise
     no-erase: 'nothing to erase: undo takes back what the run wrote'
