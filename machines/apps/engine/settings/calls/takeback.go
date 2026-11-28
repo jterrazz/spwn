@@ -9,7 +9,8 @@ import (
 func TakeBack(ctx context.Context, d Deps, app string) (answer []settings.Change, err error) {
 	// invariant: an app's removal takes back the settings applied here that
 	// it carries (Owed), as off takes them back, and never turns one off
-	// here: a later install applies it again. A value of the owner's is
+	// here: the app's next install applies it again when its then names it,
+	// and an apply by name does in any case. A value of the owner's is
 	// left, and said; a setting with nothing of station's here is not named.
 	defer func() { answer = settings.Answered(answer) }()
 	off := offThisMac(d)

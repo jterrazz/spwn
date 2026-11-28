@@ -118,8 +118,12 @@ func (s *Catalogue) writesInto(it catalog.Setting, app string) bool {
 	return slices.ContainsFunc(d.Files, func(c catalog.Copy) bool { return s.o.HeldBy(c.To, nil) == app })
 }
 
-// value: the words of a setting held by an app that is not here.
-func notHere(app string) string { return app + " is not here: nothing written" }
+// value: the words of a setting held by an app that is not here, with the
+// apply that writes it once the app is: the app's own install runs only
+// its own then, never this setting.
+func notHere(app, setting string) string {
+	return app + " is not here: nothing written; once it is, station settings apply " + setting
+}
 
 func (s *Catalogue) Admit(name string, interactive bool) error {
 	found, err := s.Find([]string{name})
@@ -281,7 +285,7 @@ func (s *Catalogue) Install(ctx context.Context, name string, values map[string]
 			}
 		}
 		if app, file := s.held(it); app != "" {
-			return settings.Change{Result: catalog.StateAbsent, Steps: []settings.ChangeStep{{Label: file, State: catalog.StateAbsent, Detail: notHere(app)}}}, nil
+			return settings.Change{Result: catalog.StateAbsent, Steps: []settings.ChangeStep{{Label: file, State: catalog.StateAbsent, Detail: notHere(app, it.Name)}}}, nil
 		}
 		merged := clone(s.o.Defaults[it.Name])
 		for k, v := range values {

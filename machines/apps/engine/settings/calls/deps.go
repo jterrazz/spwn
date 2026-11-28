@@ -160,7 +160,7 @@ func judge(ctx context.Context, d Deps, it catalog.Setting, off map[string]bool)
 		case row.Needs == "":
 			row.Why = now.Kept
 		case !slices.Contains(it.Needs(), row.Needs):
-			row.Why = notHere(row.Needs)
+			row.Why = notHere(row.Needs, it.Name)
 		}
 	}
 	return row, now

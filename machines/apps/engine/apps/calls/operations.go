@@ -88,15 +88,18 @@ func (s *Shelf) Install(ctx context.Context, r apps.InstallRequest, p call.Progr
 		}
 		for i := range done {
 			o := done[i]
-			if o.Result == catalog.StateOK {
-				o.Steps = s.then(ctx, s.byName[o.Name], r.Interactive)
-			}
 			outcomes[o.Name] = &o
 		}
 	}
+	// invariant: each app's then runs once every app of the run is
+	// installed, so a setting held by another app of the run (rtk's hook in
+	// Claude Code's file) finds it there, whatever the order named.
 	result := make([]apps.Outcome, 0, len(ordered))
 	for _, t := range ordered {
 		o := outcomes[t.Name]
+		if o.Result == catalog.StateOK && o.Detail != apps.AlreadyInstalled {
+			o.Steps = s.then(ctx, s.byName[o.Name], r.Interactive)
+		}
 		if o.Result == catalog.StateOK {
 			o.Steps = append(o.Steps, s.supersede(ctx, t)...)
 		}

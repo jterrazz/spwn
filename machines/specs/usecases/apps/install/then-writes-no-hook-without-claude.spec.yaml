@@ -6,6 +6,6 @@ runs:
       exit: 0
       stdout: |
           ●	rtk	1.0.0	brew
-          ○	rtk-claude-hook			~/.claude/settings.json: claude is not here: nothing written
+          ○	rtk-claude-hook			~/.claude/settings.json: claude is not here: nothing written; once it is, station settings apply rtk-claude-hook
       files:
           .claude: absent
