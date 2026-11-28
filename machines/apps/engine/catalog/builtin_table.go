@@ -4624,7 +4624,7 @@ func builtinCatalog() (Catalog, error) {
 					{
 						Path:  "~/.gitconfig",
 						Level: "settings",
-						Note:  "`git config --global` user.name and user.email where Machines wrote them, and station.identity, those keys and the digest of their values, which off checks before it takes them back; an identity git already holds that Machines did not write is refused, never replaced"},
+						Note:  "`git config --global` user.name and user.email where Machines wrote them, and station.identity, those keys and the digest of their values, which off checks before it takes them back; an identity git already holds that Machines did not write, in a file `git config --global` includes or one its `[includeIf]` reads for some repositories too, is refused, never replaced"},
 					{
 						Path:  "{config}/git/config",
 						Level: "settings",
@@ -9576,7 +9576,7 @@ func builtinCatalog() (Catalog, error) {
 						{
 							Path:  "~/.gitconfig",
 							Level: "settings",
-							Note:  "`git config --global` user.name and user.email where Machines wrote them, and station.identity, those keys and the digest of their values, which off checks before it takes them back; an identity git already holds that Machines did not write is refused, never replaced"},
+							Note:  "`git config --global` user.name and user.email where Machines wrote them, and station.identity, those keys and the digest of their values, which off checks before it takes them back; an identity git already holds that Machines did not write, in a file `git config --global` includes or one its `[includeIf]` reads for some repositories too, is refused, never replaced"},
 						{
 							Path:  "{config}/git/config",
 							Level: "settings",

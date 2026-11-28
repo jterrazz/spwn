@@ -2,6 +2,8 @@ package git_test
 
 import (
 	"context"
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -11,25 +13,51 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/settings/contract/contracttest"
 )
 
-// value: a runner that answers `git config --global` over a map, as git does.
+// value: a runner that answers `git config` as git does over
+// `~/.gitconfig` (keys), the file its `[include]` names, which comes before
+// its own keys (included), and the files of its `[includeIf]`s by path,
+// which a read outside their repositories never sees (conditional).
 type config struct {
 	local.Runner
-	keys   map[string]string
-	writes int
+	keys        map[string]string
+	included    map[string]string
+	conditional map[string]map[string]string
+	writes      int
+}
+
+func answer(v string, ok bool) (local.Output, error) {
+	if !ok {
+		return local.Output{ExitCode: 1}, nil
+	}
+	return local.Output{Stdout: v + "\n"}, nil
 }
 
 func (c *config) Output(_ context.Context, cmd local.Cmd) (local.Output, error) {
 	args := cmd.Args
+	if cmd.Name == "git" && len(args) == 5 && args[0] == "config" && args[1] == "--file" && args[3] == "--includes" {
+		v, ok := c.conditional[args[2]][args[4]]
+		return answer(v, ok)
+	}
 	if cmd.Name != "git" || len(args) < 3 || args[0] != "config" || args[1] != "--global" {
 		return local.Output{ExitCode: 97, Stderr: "unexpected invocation"}, nil
 	}
+	if slices.Equal(args[2:], []string{"--includes", "--null", "--show-origin", "--type=path", "--get-regexp", `^includeif\..*\.path$`}) {
+		var out strings.Builder
+		for _, p := range slices.Sorted(maps.Keys(c.conditional)) {
+			out.WriteString("file:/home/u/.gitconfig\x00includeif.gitdir:~/work/.path\n" + p + "\x00")
+		}
+		return answer(out.String(), len(c.conditional) > 0)
+	}
 	switch rest := args[2:]; {
+	case len(rest) == 2 && rest[0] == "--includes":
+		v, ok := c.keys[rest[1]]
+		if !ok {
+			v, ok = c.included[rest[1]]
+		}
+		return answer(v, ok)
 	case len(rest) == 1:
 		v, ok := c.keys[rest[0]]
-		if !ok {
-			return local.Output{ExitCode: 1}, nil
-		}
-		return local.Output{Stdout: v + "\n"}, nil
+		return answer(v, ok)
 	case len(rest) == 2 && rest[0] == "--unset":
 		delete(c.keys, rest[1])
 		c.writes++
@@ -103,6 +131,38 @@ func TestAnotherIdentityMachinesDidNotWriteIsRefusedByItsKey(t *testing.T) {
 				t.Fatalf("a refused identity still wrote %d keys", c.writes)
 			}
 		})
+	}
+}
+
+func TestAnIdentityAFileGitIncludesHoldsIsRefusedByItsKey(t *testing.T) {
+	c := &config{keys: map[string]string{}, included: map[string]string{"user.name": "Jane Doe", "user.email": "mine@example.com"}}
+	_, err := git.NewIdentity(c).Apply(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"})
+	if err == nil || !strings.HasPrefix(err.Error(), "user.email is set for every repository by a file `git config --global` includes") || strings.Contains(err.Error(), "@example.com") {
+		t.Fatalf("Apply said %v; want a refusal naming user.email, an include, and never its value", err)
+	}
+	if c.writes != 0 {
+		t.Fatalf("a refused identity still wrote %d keys", c.writes)
+	}
+}
+
+func TestAnIdentityAnIncludeIfSetsForSomeRepositoriesIsRefusedByTheKeyApplyWouldWrite(t *testing.T) {
+	work := func(keys map[string]string) map[string]map[string]string {
+		return map[string]map[string]string{"/home/u/.work-id": keys}
+	}
+	c := &config{keys: map[string]string{}, conditional: work(map[string]string{"user.email": "work@example.com"})}
+	_, err := git.NewIdentity(c).Apply(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"})
+	if err == nil || !strings.HasPrefix(err.Error(), "user.email is set by a file `git config --global` includes, for some repositories") || strings.Contains(err.Error(), "@example.com") {
+		t.Fatalf("Apply said %v; want a refusal naming user.email, an include, and never its value", err)
+	}
+	if c.writes != 0 {
+		t.Fatalf("a refused identity still wrote %d keys", c.writes)
+	}
+	c = &config{keys: map[string]string{"user.name": "Jane Doe"}, conditional: work(map[string]string{"user.name": "Jane Work"})}
+	if _, err := git.NewIdentity(c).Apply(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"}); err != nil {
+		t.Fatalf("an includeIf's name, a key Apply leaves, refused the email: %v", err)
+	}
+	if c.keys["user.email"] != "jane@example.com" {
+		t.Fatalf("Apply left %v; want the email written", c.keys)
 	}
 }
 

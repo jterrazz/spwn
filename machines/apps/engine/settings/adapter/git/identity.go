@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"path/filepath"
 	"slices"
 	"strings"
 	"unicode"
@@ -41,11 +42,47 @@ func (i *Identity) Observe(ctx context.Context, it catalog.Setting) (settings.Ob
 	return o, nil
 }
 
+func (i *Identity) read(ctx context.Context, c local.Cmd) string {
+	c.Timeout = readBudget
+	v, _ := local.Read(ctx, i.run, c)
+	return v
+}
+
+// invariant: the identity is read as git reads it for every repository,
+// the files `git config --global` reads through `[include]` included, so
+// a name or an email the person keeps in an included file is theirs,
+// never empty.
 func (i *Identity) values(ctx context.Context) []settings.KeyValue {
 	out := make([]settings.KeyValue, 0, 2)
 	for _, key := range []string{nameKey, emailKey} {
-		v, _ := local.Read(ctx, i.run, local.Cmd{Name: "git", Args: []string{"config", "--global", key}, Timeout: readBudget})
-		out = append(out, settings.KeyValue{Key: key, Value: v})
+		out = append(out, settings.KeyValue{Key: key, Value: i.read(ctx, local.Command("git", "config", "--global", "--includes", key))})
+	}
+	return out
+}
+
+// value: the keys of the identity a file of an `[includeIf]` that
+// `git config --global` reads sets, for the repositories its condition
+// names alone: a
+// read outside them never sees it, and a key Machines writes after it
+// would replace it there.
+func (i *Identity) conditional(ctx context.Context) []string {
+	listed := i.read(ctx, local.Command("git", "config", "--global", "--includes", "--null", "--show-origin", "--type=path", "--get-regexp", `^includeif\..*\.path$`))
+	fields := strings.Split(listed, "\x00")
+	var out []string
+	for n := 0; n+1 < len(fields); n += 2 {
+		origin := strings.TrimPrefix(fields[n], "file:")
+		_, file, _ := strings.Cut(fields[n+1], "\n")
+		if file == "" {
+			continue
+		}
+		if !filepath.IsAbs(file) {
+			file = filepath.Join(filepath.Dir(origin), file)
+		}
+		for _, key := range []string{nameKey, emailKey} {
+			if !slices.Contains(out, key) && i.read(ctx, local.Command("git", "config", "--file", file, "--includes", key)) != "" {
+				out = append(out, key)
+			}
+		}
 	}
 	return out
 }
@@ -53,8 +90,7 @@ func (i *Identity) values(ctx context.Context) []settings.KeyValue {
 // value: the keys of the identity Machines wrote that still hold what it
 // wrote; none when no record is there or a hand changed one of them since.
 func (i *Identity) ours(ctx context.Context, now []settings.KeyValue) []string {
-	wrote, _ := local.Read(ctx, i.run, local.Cmd{Name: "git", Args: []string{"config", "--global", wroteKey}, Timeout: readBudget})
-	list, sum, ok := strings.Cut(wrote, ":")
+	list, sum, ok := strings.Cut(i.read(ctx, local.Command("git", "config", "--global", wroteKey)), ":")
 	if !ok || list == "" {
 		return nil
 	}
@@ -95,10 +131,19 @@ func (i *Identity) Apply(ctx context.Context, _ catalog.Setting, values map[stri
 	for n, kv := range change.Before {
 		mine := slices.Contains(ours, kv.Key)
 		if kv.Value != "" && kv.Value != want[n] && !mine {
+			if i.read(ctx, local.Command("git", "config", "--global", kv.Key)) != kv.Value {
+				return change, errors.New(kv.Key + " is set for every repository by a file `git config --global` includes, and not by Machines: remove it from that file, or drop the git-identity setting")
+			}
 			return change, errors.New(kv.Key + " is already set for every repository, and not by Machines: unset it with `git config --global --unset " + kv.Key + "`, or drop the git-identity setting")
 		}
 		if mine || kv.Value != want[n] {
 			keys, held = append(keys, kv.Key), append(held, want[n])
+		}
+	}
+	cond := i.conditional(ctx)
+	for n, kv := range change.Before {
+		if kv.Value != want[n] && slices.Contains(cond, kv.Key) {
+			return change, errors.New(kv.Key + " is set by a file `git config --global` includes, for some repositories: remove it from that file, or drop the git-identity setting")
 		}
 	}
 	for n, kv := range change.Before {

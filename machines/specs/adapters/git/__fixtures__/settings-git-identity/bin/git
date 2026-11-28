@@ -1,5 +1,5 @@
 #!/bin/sh
-# git config --global over a file of the run's own: key=value lines, each call recorded.
+# git config --global over a file of the run's own: key=value lines, each call recorded; the file has no [include], so a read with --includes reads it alone and the includeIf listing finds none.
 printf 'git %s\n' "$*" >> "$HOME/.calls"
 store="$HOME/.stub-gitconfig"
 /usr/bin/touch "$store"
@@ -7,21 +7,24 @@ store="$HOME/.stub-gitconfig"
     echo "stub git: unexpected invocation: $*" >&2
     exit 97
 }
+shift 2
+[ "$1" = --includes ] && shift
+[ "$1" = --null ] && exit 1
 case "$#" in
-    3)
-        value=$(/usr/bin/sed -n "s/^$3=//p" "$store")
+    1)
+        value=$(/usr/bin/sed -n "s/^$1=//p" "$store")
         [ -n "$value" ] || exit 1
         printf '%s\n' "$value"
         ;;
-    4)
-        key=$4
-        [ "$3" = --unset ] || key=$3
+    2)
+        key=$2
+        [ "$1" = --unset ] || key=$1
         /usr/bin/grep -v "^$key=" "$store" > "$store.next"
-        [ "$3" = --unset ] || printf '%s=%s\n' "$3" "$4" >> "$store.next"
+        [ "$1" = --unset ] || printf '%s=%s\n' "$1" "$2" >> "$store.next"
         /bin/mv "$store.next" "$store"
         ;;
     *)
-        echo "stub git: unexpected invocation: $*" >&2
+        echo "stub git: unexpected invocation: config --global $*" >&2
         exit 97
         ;;
 esac
