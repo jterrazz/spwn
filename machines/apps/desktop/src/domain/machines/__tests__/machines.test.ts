@@ -4,7 +4,7 @@ import type { Out } from '../../../application/ports/engine.port';
 import { recordingsOf } from '../../../infrastructure/outbound/engine-replay/recordings';
 import { keyOf } from '../../request-key';
 import { aimed } from '../aim';
-import { addressOf, driftAsked, findMachine, machineKeyOf, targetOf } from '../machines';
+import { addressOf, driftAsked, findMachine, keyFound, machineKey, targetOf } from '../machines';
 
 const recordingFor = await recordingsOf('two-macs');
 
@@ -58,7 +58,7 @@ describe('machines', () => {
 
         // When - each row is keyed, found again by its key, and aimed
         const rows = [here, far].map((mac) => {
-            const key = machineKeyOf(both, mac, twin.Name);
+            const key = machineKey(mac, twin.Name);
             const found = findMachine(both, key);
             return { key, on: found?.mac.Name, target: found && targetOf(found) };
         });
@@ -112,7 +112,7 @@ describe('machines', () => {
         ]);
     });
 
-    test("another Mac's VM is found by its bare name while no other machine bears it, and always goes with its Mac", () => {
+    test("another Mac's VM is keyed by its address even while no other machine bears its name, and a bare name typed from outside finds the same key", () => {
         // Given - two-macs as recorded: the far Mac's VM is the only one of its name
         const listed = macs();
         const far = listed.find((mac) => !mac.ThisMac);
@@ -121,14 +121,34 @@ describe('machines', () => {
             throw new Error('two-macs records a far Mac with a VM.');
         }
 
-        // When - it is keyed and found by that key
-        const key = machineKeyOf(listed, far, vm.Name);
+        // When - it is keyed, found by that key, and its bare name is read as a text from outside
+        const key = machineKey(far, vm.Name);
         const found = findMachine(listed, key);
 
-        // Then - the bare name, that VM, sent with its computer
-        expect([key, found && targetOf(found)]).toStrictEqual([
-            vm.Name,
+        // Then - the address, that VM sent with its computer, and the bare name lands on that one key
+        expect([key, found && targetOf(found), keyFound(listed, vm.Name)]).toStrictEqual([
+            `${vm.Name}.${far.Name}`,
             { name: vm.Name, on: far.Name },
+            key,
         ]);
+    });
+
+    test("a bare name is this Mac's VM before it is a Mac, as the engine reads it", () => {
+        // Given - this Mac holds a VM named as the far Mac
+        const listed = macs();
+        const far = listed.find((mac) => !mac.ThisMac);
+        const twin = listed.find((mac) => mac.ThisMac)?.VMs?.[0];
+        if (!far || !twin) {
+            throw new Error('two-macs records this Mac with a VM, and a far Mac.');
+        }
+        const both = listed.map((mac) =>
+            mac.ThisMac ? { ...mac, VMs: [{ ...twin, Name: far.Name }] } : mac,
+        );
+
+        // When - the name is found
+        const found = findMachine(both, far.Name);
+
+        // Then - this Mac's VM
+        expect([found?.mac.ThisMac, found?.vm?.Name]).toStrictEqual([true, far.Name]);
     });
 });

@@ -18,50 +18,72 @@ export function machineNamesOf(macs: readonly MachinesMacView[]): readonly strin
 
 const SEAM = '.';
 
-export type Listed = {
-    Name: string;
-    ThisMac?: boolean | undefined;
-    VMs?: null | readonly { Name: string }[] | undefined;
-};
+export type Listed = { Name: string; ThisMac?: boolean | undefined };
 
 function vmOf(mac: MachinesMacView, name: string): Found | undefined {
     const vm = (mac.VMs ?? []).find((candidate) => candidate.Name === name);
     return vm ? { mac, vm } : undefined;
 }
 
-// invariant: a machine is found as the engine resolves its address: a Mac by its name; `<vm>.<computer>` as that VM of
-// invariant: that Mac and no other; a bare name as this Mac's own VM first, else the one other Mac's VM that bears it,
-// invariant: and as nothing when two other Macs hold it. Never the first match in list order.
+// invariant: a machine is found as the engine resolves its address: `<vm>.<computer>` as that VM of that Mac and no
+// invariant: other; a bare name as this Mac's own VM first, then a Mac by its name, else the one other Mac's VM that
+// invariant: bears it, and as nothing when two other Macs hold it. Never the first match in list order.
 export function findMachine(macs: readonly MachinesMacView[], name: string): Found | undefined {
-    const computer = macs.find((mac) => mac.Name === name);
-    if (computer) {
-        return { mac: computer };
-    }
     const seam = name.indexOf(SEAM);
     if (seam !== -1) {
         const on = macs.find((mac) => mac.Name === name.slice(seam + 1));
         return on ? vmOf(on, name.slice(0, seam)) : undefined;
     }
     const held = macs.flatMap((mac) => vmOf(mac, name) ?? []);
-    return held.find((found) => found.mac.ThisMac) ?? (held.length === 1 ? held[0] : undefined);
-}
-
-// invariant: the name a VM's row is keyed and routed by: its bare name where that finds this very VM, else its address,
-// invariant: `<vm>.<computer>`, so two VMs of one name are two rows that each open their own.
-export function machineKeyOf(macs: readonly Listed[], mac: Listed, vm: string): string {
-    const holders = macs.filter((one) => (one.VMs ?? []).some((held) => held.Name === vm));
-    const bare =
-        !macs.some((one) => one.Name === vm) && (mac.ThisMac === true || holders.length === 1);
-    return bare ? vm : `${vm}${SEAM}${mac.Name}`;
-}
-
-// invariant: the name a call's INPUT carries for a VM, asked of this Mac's engine: its bare name for this Mac's own,
-// invariant: its address for another Mac's, which the engine resolves as `--on` would and never as this Mac's VM.
-export function addressOf(found: Found): string {
-    if (!found.vm) {
-        return found.mac.Name;
+    const own = held.find((found) => found.mac.ThisMac);
+    if (own) {
+        return own;
     }
-    return found.mac.ThisMac ? found.vm.Name : `${found.vm.Name}${SEAM}${found.mac.Name}`;
+    const computer = macs.find((mac) => mac.Name === name);
+    if (computer) {
+        return { mac: computer };
+    }
+    return held.length === 1 ? held[0] : undefined;
+}
+
+declare const MACHINE: unique symbol;
+
+// invariant: the one name a machine is keyed, routed and linked by. It is a type of its own, made by `machineKey` from
+// invariant: the machine itself or by `keyTyped` from a text that came from outside, so a link built from a bare name
+// invariant: does not compile: a page opened on another Mac's VM cannot slide to this Mac's VM of the same name.
+export type MachineKey = string & { readonly [MACHINE]: true };
+
+// invariant: a machine's key: a Mac's name, this Mac's VM's bare name, and another Mac's VM's address,
+// invariant: `<vm>.<computer>`, whether or not another machine bears the name: two VMs of one name are two keys.
+export function machineKey(mac: Listed, vm?: string): MachineKey {
+    if (vm === undefined) {
+        return keyTyped(mac.Name);
+    }
+    return keyTyped(mac.ThisMac === true ? vm : `${vm}${SEAM}${mac.Name}`);
+}
+
+function isKey(text: string | undefined): text is MachineKey {
+    return text !== undefined;
+}
+
+// invariant: the key of a text from outside the window's own rows (a link, a remembered route, a name the engine gave),
+// invariant: read as the engine reads an address, this Mac's VM first, and settled on the key of what it finds.
+export function keyTyped(text: string): MachineKey {
+    if (!isKey(text)) {
+        throw new TypeError('a machine key is a text');
+    }
+    return text;
+}
+
+// value: the key a text finds, the one its machine's own row bears; none when it finds no machine.
+export function keyFound(macs: readonly MachinesMacView[], text: string): MachineKey | undefined {
+    const found = findMachine(macs, text);
+    return found && machineKey(found.mac, found.vm?.Name);
+}
+
+// invariant: the name a call's INPUT carries, asked of this Mac's engine: the machine's key, resolved as `--on` would.
+export function addressOf(found: Found): string {
+    return machineKey(found.mac, found.vm?.Name);
 }
 
 export function isStopped(vm: Pick<MachinesVM, 'State'>): boolean {

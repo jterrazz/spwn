@@ -4,7 +4,6 @@ import {
     goBack,
     goForward,
     historyAt,
-    machineRoute,
     navigate,
     replace,
     settledRoute,
@@ -12,6 +11,7 @@ import {
     tabsOf,
 } from '../route';
 import type { History } from '../route';
+import { routeTo } from './routes';
 
 const start: History = historyAt({ page: 'home' });
 
@@ -22,12 +22,12 @@ function startOf(query: string) {
 describe('route', () => {
     test('a navigation pushes the page it leaves', () => {
         // Given - the window on Home, opening a machine
-        const history = navigate(start, machineRoute('workspace'));
+        const history = navigate(start, routeTo('workspace'));
 
         // Then - the machine is shown and Home is one step back
         expect(history).toStrictEqual({
             back: [{ page: 'home' }],
-            current: machineRoute('workspace'),
+            current: routeTo('workspace'),
             forward: [],
         });
     });
@@ -42,13 +42,10 @@ describe('route', () => {
 
     test('a tab change is a navigation of its own', () => {
         // Given - a machine opened, then its Ports tab
-        const history = navigate(
-            navigate(start, machineRoute('gate')),
-            machineRoute('gate', 'Ports'),
-        );
+        const history = navigate(navigate(start, routeTo('gate')), routeTo('gate', 'Ports'));
 
         // Then - back returns to the machine's Overview
-        expect(goBack(history).current).toStrictEqual(machineRoute('gate'));
+        expect(goBack(history).current).toStrictEqual(routeTo('gate'));
     });
 
     test('back walks the stack in reverse and stops at its start', () => {
@@ -100,7 +97,7 @@ describe('route', () => {
 
     test('a replace changes the place shown and pushes nothing', () => {
         // Given - a machine opened from Home
-        const history = navigate(start, machineRoute('gone'));
+        const history = navigate(start, routeTo('gone'));
 
         // When - the machine is replaced by Home
         const replaced = replace(history, { page: 'home' });
@@ -114,22 +111,20 @@ describe('route', () => {
         // Given - forty-five machines opened one after the other
         let history = start;
         for (let index = 0; index < 45; index += 1) {
-            history = navigate(history, machineRoute(`vm${index}`));
+            history = navigate(history, routeTo(`vm${index}`));
         }
 
         // Then - the forty most recent places are kept, the oldest gone
         expect(history.back).toHaveLength(40);
-        expect(history.back[0]).toStrictEqual(machineRoute('vm4'));
+        expect(history.back[0]).toStrictEqual(routeTo('vm4'));
     });
 
     test('a start route names a page, or a machine and its tab, and falls back to Home', () => {
         // Given - the queries a capture opens the window with
         // Then - each opens where it names, and a name the window does not know opens Home or Overview
         expect(startOf('?page=inbox')).toStrictEqual({ page: 'inbox' });
-        expect(startOf('?machine=linux-1&tab=Ports')).toStrictEqual(
-            machineRoute('linux-1', 'Ports'),
-        );
-        expect(startOf('?machine=linux-1&tab=Nope')).toStrictEqual(machineRoute('linux-1'));
+        expect(startOf('?machine=linux-1&tab=Ports')).toStrictEqual(routeTo('linux-1', 'Ports'));
+        expect(startOf('?machine=linux-1&tab=Nope')).toStrictEqual(routeTo('linux-1'));
         expect(startOf('?page=nope')).toStrictEqual({ page: 'home' });
         expect(startOf('?page=machine-files&file=api')).toStrictEqual({
             file: 'api',
@@ -151,7 +146,7 @@ describe('route', () => {
         // Given - links naming the page catalog and the tab Logs
         // Then - neither exists, so each falls to its default
         expect(startOf('?page=catalog&item=node')).toStrictEqual({ page: 'home' });
-        expect(startOf('?machine=linux-1&tab=Logs')).toStrictEqual(machineRoute('linux-1'));
+        expect(startOf('?machine=linux-1&tab=Logs')).toStrictEqual(routeTo('linux-1'));
     });
 
     test('a catalog item is a navigation of its own, its shelf one step back', () => {
@@ -206,9 +201,9 @@ describe('route', () => {
 
     test("a Mac's Storage tab settles on the Storage page, and a VM's stays its tab", () => {
         // Given - the Storage tab of a Mac, of a VM, and a Mac's Ports tab
-        const mac = machineRoute('book', 'Storage');
-        const vm = machineRoute('linux-1', 'Storage');
-        const ports = machineRoute('book', 'Ports');
+        const mac = routeTo('book', 'Storage');
+        const vm = routeTo('linux-1', 'Storage');
+        const ports = routeTo('book', 'Ports');
 
         // When - each is settled
         const settled = [

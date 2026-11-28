@@ -1,5 +1,7 @@
 import type { MachinesMacView, MachinesVM } from '@jterrazz/station-api';
 
+import type { MachineKey } from '../../domain/machines/machines';
+import { machineKey } from '../../domain/machines/machines';
 import { macState, vmState } from '../words/shown';
 import type { Shown } from '../words/shown';
 import { machineRoute, OPENS_AN_ITEM } from './route';
@@ -56,7 +58,7 @@ export const SECTIONS: Readonly<Record<Space, readonly Section[]>> = {
 // value: the first Mac listed, else nowhere.
 export function fleetRoute(
     last: Route | undefined,
-    firstMac: string | undefined,
+    firstMac: MachineKey | undefined,
 ): Route | undefined {
     if (last?.page === 'machine') {
         return last;
@@ -79,7 +81,7 @@ function machineSegments(
         label: found.mac.Name,
         shown: macState(found.mac),
         siblings: 'fleet',
-        to: machineRoute(found.mac.Name),
+        to: machineRoute(machineKey(found.mac)),
     };
     if (found.vm === undefined) {
         return [mac];

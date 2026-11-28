@@ -1,4 +1,3 @@
-import '../../ui/document.css';
 import {
     banner,
     button,
@@ -12,13 +11,14 @@ import {
 } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
+import '../../ui/document.css';
 import { composeReplay } from '../../../composition/compose';
 import { recordingsOf } from '../../../infrastructure/outbound/engine-replay/recordings';
 import { EngineProvider } from '../../dependencies/dependencies';
 import { PAGES } from '../../screens/registry';
-import { machineRoute } from '../route';
 import { Window } from '../window';
 import { PINNED } from './pinned';
+import { routeTo } from './routes';
 
 const recordingFor = await recordingsOf('two-macs');
 
@@ -76,7 +76,7 @@ describe('SpaceSwitch', () => {
         let read: string[] = [];
         await component.viewport({ height: 900, width: 1440 }).render(
             <EngineProvider dependencies={composeReplay({ recording: recordingFor('two-macs') })}>
-                <Window initial={machineRoute('linux-1')} memory={PINNED} pages={PAGES} />
+                <Window initial={routeTo('linux-1')} memory={PINNED} pages={PAGES} />
             </EngineProvider>,
             async (visitor) => {
                 await visitor.see(within(path, button('linux-1', { exact: false })));
@@ -111,7 +111,7 @@ describe('SpaceSwitch', () => {
         let measured: Record<string, boolean | number | string> = {};
         await component.viewport({ height: 900, width: 1440 }).render(
             <EngineProvider dependencies={composeReplay({ recording: recordingFor('two-macs') })}>
-                <Window initial={machineRoute('linux-1', 'Ports')} memory={PINNED} pages={PAGES} />
+                <Window initial={routeTo('linux-1', 'Ports')} memory={PINNED} pages={PAGES} />
             </EngineProvider>,
             async (visitor) => {
                 await visitor.see(within(path, button('linux-1', { exact: false })));

@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 
 import { pageOver } from '../../../../composition/__tests__/page-over';
 import { recordingsOf } from '../../../../infrastructure/outbound/engine-replay/recordings';
+import { routeTo } from '../../../navigation/__tests__/routes';
 
 const recordingFor = await recordingsOf('mini-workspace');
 
@@ -10,7 +11,7 @@ const REFUSAL = 'infra is a server: Machines does not manage its disk';
 const HINT = 'run station overview for what infra has';
 
 function infraOverview(recording = recordingFor('mini-workspace')) {
-    return pageOver(recording, { machine: 'infra', page: 'machine', tab: 'Overview' });
+    return pageOver(recording, routeTo('infra', 'Overview'));
 }
 
 describe('disk tile', () => {

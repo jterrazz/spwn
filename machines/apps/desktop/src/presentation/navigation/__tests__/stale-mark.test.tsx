@@ -11,6 +11,7 @@ import { counted } from '../../dependencies/__tests__/counted';
 import { EngineProvider } from '../../dependencies/dependencies';
 import { PAGES } from '../../screens/registry';
 import { Window } from '../window';
+import { routeTo } from './routes';
 
 const recordingFor = await recordingsOf('two-macs');
 
@@ -41,10 +42,7 @@ describe('StaleMark', () => {
                     reads: { now: () => now },
                 }}
             >
-                <Window
-                    initial={{ machine: 'linux-1', page: 'machine', tab: 'Ports' }}
-                    pages={PAGES}
-                />
+                <Window initial={routeTo('linux-1', 'Ports')} pages={PAGES} />
             </EngineProvider>,
             async (visitor) => {
                 await visitor.see(content(':5173'));

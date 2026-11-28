@@ -1,6 +1,6 @@
 import { aimed } from '../../../../domain/machines/aim';
-import { targetOf } from '../../../../domain/machines/machines';
-import type { Found } from '../../../../domain/machines/machines';
+import { machineKey, targetOf } from '../../../../domain/machines/machines';
+import type { Found, MachineKey } from '../../../../domain/machines/machines';
 import { useRead, useWatch } from '../../../dependencies/dependencies';
 import { Unanswered } from '../../../kit/readings';
 import { machineRoute, tabsOf } from '../../../navigation/route';
@@ -16,11 +16,11 @@ type Go = (to: Route) => void;
 
 type Props = { found: Found; vm: string; go: Go };
 
-function AllOf({ vm, tab, label, go }: { vm: string; tab: Tab; label: string; go: Go }) {
+function AllOf({ at, tab, label, go }: { at: MachineKey; tab: Tab; label: string; go: Go }) {
     return (
         <Button
             onClick={() => {
-                go(machineRoute(vm, tab));
+                go(machineRoute(at, tab));
             }}
             variant="link"
         >
@@ -31,7 +31,9 @@ function AllOf({ vm, tab, label, go }: { vm: string; tab: Tab; label: string; go
 
 export function SharedPorts({ found, vm, go }: Props) {
     const listing = useRead('ports.list', { AllMachines: true });
-    const all = <AllOf go={go} label="All ports" tab="Ports" vm={vm} />;
+    const all = (
+        <AllOf at={machineKey(found.mac, found.vm?.Name)} go={go} label="All ports" tab="Ports" />
+    );
     if (listing.kind === 'reading') {
         return null;
     }
@@ -62,10 +64,17 @@ export function SharedPorts({ found, vm, go }: Props) {
     );
 }
 
-export function SignInsPanel({ found, vm, go }: Props) {
+export function SignInsPanel({ found, go }: Omit<Props, 'vm'>) {
     const { input, target } = aimed(found, {});
     const listed = useWatch('accounts.list', input, target);
-    const all = <AllOf go={go} label="All sign-ins" tab="Sign-ins" vm={vm} />;
+    const all = (
+        <AllOf
+            at={machineKey(found.mac, found.vm?.Name)}
+            go={go}
+            label="All sign-ins"
+            tab="Sign-ins"
+        />
+    );
     if (!tabsOf(found.vm).includes('Sign-ins') || listed.kind === 'reading') {
         return null;
     }
