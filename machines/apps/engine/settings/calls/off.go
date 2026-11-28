@@ -1,6 +1,7 @@
 package calls
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -62,57 +63,69 @@ var Off = call.Call[Deps, OffIn, []settings.Change]{
 		}
 		for _, it := range pkgs {
 			row, now := judge(ctx, d, it, map[string]bool{})
-			change := settings.Change{Package: it.Name, Verb: "off", Result: catalog.StateOK}
-			if row.State == settings.StateApplied || row.State == settings.StateChangedSince && now.Loose {
-				if a, ok := d.Appliers.For(it); ok {
-					undone, err := a.Undo(ctx, it)
-					switch {
-					case errors.Is(err, contract.ErrKept):
-						change.Result = catalog.StateBroken
-						change.Steps = append(undone.Steps, settings.ChangeStep{Label: "needs you", State: catalog.StateBroken, Detail: err.Error()})
-						changes = append(changes, change)
-						continue
-					case errors.Is(err, contract.ErrNoUndo):
-						change.Steps = []settings.ChangeStep{{Label: it.Name, State: catalog.StateOK, Detail: "kept: " + err.Error()}}
-					case err != nil:
-						change.Result = catalog.StateBroken
-						change.Steps = []settings.ChangeStep{{Label: "failed", State: catalog.StateBroken, Detail: err.Error()}}
-						changes = append(changes, change)
-						continue
-					default:
-						change.Steps = undone.Steps
-					}
-				}
-			} else if row.State == settings.StateChangedSince || now.State == catalog.StateBroken {
-				if k, ok := keeper(d, it); ok {
-					if why := k.Kept(ctx, it); why != nil {
-						change.Result = catalog.StateBroken
-						change.Steps = []settings.ChangeStep{{Label: "needs you", State: catalog.StateBroken, Detail: why.Error()}}
-						changes = append(changes, change)
-						continue
-					}
-				}
-				if row.State == settings.StateChangedSince {
-					label := row.Where
-					if label == "" {
-						label = it.Name
-					}
-					change.Steps = []settings.ChangeStep{{Label: label, State: catalog.StateOK, Detail: "yours, kept as it is"}}
-				}
-			}
-			if err := d.Applied.Delete(ctx, it.Name); err != nil {
-				return changes, err
-			}
-			if it.Declares != nil && d.Public != nil {
-				if err := d.Public.Undeclare(ctx, *it.Declares); err != nil {
+			change, done := undo(ctx, d, it, "off", row, now)
+			if done {
+				if err := forget(ctx, d, it); err != nil {
 					return changes, err
 				}
+				off[it.Name] = true
 			}
-			off[it.Name] = true
 			changes = append(changes, change)
 		}
 		return changes, setOff(d, off)
 	},
+}
+
+// value: one setting taken back as off takes it back: undone while it is
+// still station's, a change of the owner's kept and said; done is false
+// when it needs the owner first, and then nothing of it is forgotten.
+func undo(ctx context.Context, d Deps, it catalog.Setting, verb string, row settings.Row, now settings.Observation) (change settings.Change, done bool) {
+	change = settings.Change{Package: it.Name, Verb: verb, Result: catalog.StateOK}
+	if row.State == settings.StateApplied || row.State == settings.StateChangedSince && now.Loose {
+		if a, ok := d.Appliers.For(it); ok {
+			undone, err := a.Undo(ctx, it)
+			switch {
+			case errors.Is(err, contract.ErrKept):
+				change.Result = catalog.StateBroken
+				change.Steps = append(slices.Clone(undone.Steps), settings.ChangeStep{Label: "needs you", State: catalog.StateBroken, Detail: err.Error()})
+				return change, false
+			case errors.Is(err, contract.ErrNoUndo):
+				change.Steps = []settings.ChangeStep{{Label: it.Name, State: catalog.StateOK, Detail: "kept: " + err.Error()}}
+			case err != nil:
+				change.Result = catalog.StateBroken
+				change.Steps = []settings.ChangeStep{{Label: "failed", State: catalog.StateBroken, Detail: err.Error()}}
+				return change, false
+			default:
+				change.Steps = undone.Steps
+			}
+		}
+		return change, true
+	}
+	if row.State == settings.StateChangedSince || now.State == catalog.StateBroken {
+		if k, ok := keeper(d, it); ok {
+			if why := k.Kept(ctx, it); why != nil {
+				change.Result = catalog.StateBroken
+				change.Steps = []settings.ChangeStep{{Label: "needs you", State: catalog.StateBroken, Detail: why.Error()}}
+				return change, false
+			}
+		}
+	}
+	if row.State == settings.StateChangedSince || now.Kept != "" {
+		change.Steps = []settings.ChangeStep{{Label: cmp.Or(row.Where, it.Name), State: catalog.StateOK, Detail: "yours, kept as it is"}}
+	}
+	return change, true
+}
+
+// value: what station holds of a setting it no longer applies here: its
+// record, and the port it declared public.
+func forget(ctx context.Context, d Deps, it catalog.Setting) error {
+	if err := d.Applied.Delete(ctx, it.Name); err != nil {
+		return err
+	}
+	if it.Declares != nil && d.Public != nil {
+		return d.Public.Undeclare(ctx, *it.Declares)
+	}
+	return nil
 }
 
 // value: the fact off is graded by: Never sleeps off on a Mac that hosts a

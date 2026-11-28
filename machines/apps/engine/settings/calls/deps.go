@@ -70,6 +70,8 @@ type Settings interface {
 	// value: the app a setting needs that is not installed here; empty when
 	// it needs none or has it.
 	Needs(it catalog.Setting) string
+	// value: the settings an app carries, which its removal takes back.
+	Owed(app string) []catalog.Setting
 	// invariant: Admit refuses, before any effect, a setting this run cannot
 	// apply (root).
 	Admit(name string, interactive bool) error

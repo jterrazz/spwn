@@ -1,0 +1,36 @@
+description: 'apps remove claude takes back rtk''s hook, a setting writing a file claude''s disk declares'
+fixture: ../../__fixtures__/rtk/
+env: two-macs
+runs:
+    - command: 'world edit macbook-pro catalog/ai-agents/claude.yaml'
+      stdin: |
+          package: station.package/v1
+          kind: app
+          name: claude
+          description: Claude Code CLI for agentic coding
+          provides: [claude]
+          methods:
+              - os: macos
+                brew: claude-code
+          disk:
+              paths:
+                  - path: ~/.claude/settings.json
+                    level: settings
+      exit: 0
+    - command: '--version >/dev/null; /bin/mkdir -p .claude; printf ''{\n  "theme": "dark"\n}\n'' > .claude/settings.json; /bin/cp .claude/settings.json mine'
+      exit: 0
+    - command: 'apps install claude rtk'
+      exit: 0
+      stdout: |
+          ●	claude	1.0.0	brew
+          ●	rtk	1.0.0	brew
+          ●	rtk-claude-hook			~/.claude/settings.json
+    - command: 'apps remove claude --yes'
+      exit: 0
+      stdout: |
+          ●	claude		brew
+          ●	rtk-claude-hook			~/.claude/settings.json: taken back
+    - command: '--version >/dev/null; /usr/bin/cmp .claude/settings.json mine && echo same'
+      exit: 0
+      stdout: |
+          same

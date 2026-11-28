@@ -98,6 +98,26 @@ func (s *Catalogue) held(it catalog.Setting) (app, file string) {
 	return "", ""
 }
 
+func (s *Catalogue) Owed(app string) []catalog.Setting {
+	// value: the settings an app carries, which its removal takes back:
+	// those that require it, and those writing a file its disk declares.
+	var out []catalog.Setting
+	for _, it := range s.packages {
+		if slices.Contains(it.Needs(), app) || s.writesInto(it, app) {
+			out = append(out, it)
+		}
+	}
+	return out
+}
+
+func (s *Catalogue) writesInto(it catalog.Setting, app string) bool {
+	d, ok := it.Effect.(catalog.Dotfiles)
+	if !ok || s.o.HeldBy == nil {
+		return false
+	}
+	return slices.ContainsFunc(d.Files, func(c catalog.Copy) bool { return s.o.HeldBy(c.To, nil) == app })
+}
+
 // value: the words of a setting held by an app that is not here.
 func notHere(app string) string { return app + " is not here: nothing written" }
 

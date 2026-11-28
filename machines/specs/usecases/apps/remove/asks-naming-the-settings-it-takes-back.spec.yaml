@@ -1,0 +1,24 @@
+description: 'station apps remove on a terminal names the settings applied here that go with the app'
+fixture:
+    - ../../../__fixtures__/terminal/
+    - ../../__fixtures__/rtk/
+env:
+    - two-macs
+    - terminal
+runs:
+    - command: 'apps install rtk'
+      exit: 0
+      stdout: |
+          ●	rtk	1.0.0	brew
+          ●	rtk-claude-hook			~/.claude/settings.json
+    - command: '--version >/dev/null; terminal "$STATION" apps remove rtk'
+      stdin: |
+          see Remove rtk?
+          send y
+          scrollback
+      exit: 0
+      stdout: |
+          ┃ Remove rtk? Taken back with it: rtk-claude-hook
+          ┃
+          ●       rtk             brew
+          ●       rtk-claude-hook                 ~/.claude/settings.json: removed

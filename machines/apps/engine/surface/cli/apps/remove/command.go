@@ -2,7 +2,6 @@ package appsremove
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -19,17 +18,26 @@ type Deps struct {
 	Names       func() []string
 	ThisMachine page.Context
 	Now         func() time.Time
+	// value: the settings applied on the target that removing the apps
+	// takes back, said in the question.
+	Takes func(names []string) []string
 }
 
 func Command(d Deps, env kit.Env) *cobra.Command {
 	return kit.Command(kit.Leaf[Input]{
-		Use:      "remove <app...>",
-		Short:    "Remove apps from here, through the method that installed them; their data stays",
-		Example:  "  station apps remove lazygit\n  station apps remove bat --yes",
-		Args:     cobra.MinimumNArgs(1),
-		Bind:     bind,
-		Asks:     true,
-		Confirm:  func(in *Input) string { return "Remove " + strings.Join(in.Names, ", ") + "?" },
+		Use:     "remove <app...>",
+		Short:   "Remove apps from here, through the method that installed them; their data stays",
+		Example: "  station apps remove lazygit\n  station apps remove bat --yes",
+		Args:    cobra.MinimumNArgs(1),
+		Bind:    bind,
+		Asks:    true,
+		Confirm: func(in *Input) string {
+			var takes []string
+			if d.Takes != nil {
+				takes = d.Takes(in.Names)
+			}
+			return pageapps.RemoveConfirm(in.Names, takes).Question
+		},
 		Complete: func([]string, string) []string { return d.Names() },
 		Run: func(ctx context.Context, in *Input, io kit.IO) error {
 			var outcomes []apps.Outcome
