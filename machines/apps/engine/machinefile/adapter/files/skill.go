@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"path"
+	"slices"
 
 	"github.com/jterrazz/studio-station/apps/engine/machinefile/contract"
 	"github.com/jterrazz/studio-station/apps/engine/platform/local"
@@ -43,10 +45,12 @@ func NewSkill(fsys beneath, home string, owner local.Owner, files ...string) Ski
 // as it is, that copy not written; a copy whose bytes are already the body
 // is left untouched; every other one, a file written by hand there
 // included, is replaced whole and durably through its folder's
-// descriptor, a folder or a file made there given owner. The first copy
-// refused or failed is the error, naming its own path.
+// descriptor, a folder or a file made there given owner. The error is the
+// first copy refused or failed, naming its own path, and after it, on the
+// same line, each later copy failed for another reason.
 
 func (s Skill) Write(_ context.Context, body []byte) (changed bool, left []string, failed error) {
+	reasons := make([]error, 0, len(s.files))
 	for _, at := range s.files {
 		wrote, err := s.write(at, body)
 		changed = changed || wrote
@@ -54,11 +58,23 @@ func (s Skill) Write(_ context.Context, body []byte) (changed bool, left []strin
 		switch {
 		case errors.As(err, &refused) && errors.Is(err, local.ErrLink) && refused.Path == path.Join(s.home, path.Dir(at)):
 			left = append(left, "~/"+path.Dir(at))
-		case err != nil && failed == nil:
-			failed = err
+		case err == nil:
+		case failed == nil:
+			failed, reasons = err, append(reasons, reasonOf(err))
+		case !slices.ContainsFunc(reasons, func(r error) bool { return errors.Is(err, r) }):
+			failed, reasons = fmt.Errorf("%w; %w", failed, err), append(reasons, reasonOf(err))
 		}
 	}
 	return changed, left, failed
+}
+
+// value: what refused err, without the path it names.
+func reasonOf(err error) error {
+	var at *fs.PathError
+	if errors.As(err, &at) {
+		return at.Err
+	}
+	return err
 }
 
 func (s Skill) write(at string, body []byte) (bool, error) {

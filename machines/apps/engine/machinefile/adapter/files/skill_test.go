@@ -2,6 +2,7 @@ package files_test
 
 import (
 	"context"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -166,6 +167,44 @@ func TestAHardLinkedSkillFileIsRefusedAndItsOtherNameUntouched(t *testing.T) {
 	}
 	if got := content(t, filepath.Join(home, ".agents", "skills", "spwn", "SKILL.md")); got != "# spwn\n" {
 		t.Errorf("the other copy = %q; want it written all the same", got)
+	}
+}
+
+// invariant: two copies refused for two reasons say both on the first line,
+// the one a run keeps as why; two refused for one reason say it once.
+func TestTwoCopiesRefusedForTwoReasonsSayBothAndForOneReasonOnce(t *testing.T) {
+	home := t.TempDir()
+	fsys := local.New(nil, nil, nil, nil).FS
+	other := filepath.Join(home, "notes.md")
+	put(t, other, "# mine\n")
+	hard := filepath.Join(home, ".agents", "skills", "spwn", "SKILL.md")
+	if err := os.MkdirAll(filepath.Dir(hard), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := unix.Link(other, hard); err != nil {
+		t.Fatal(err)
+	}
+	linked := filepath.Join(home, ".claude")
+	if err := fsys.Symlink(filepath.Join(home, "elsewhere"), linked); err != nil {
+		t.Fatal(err)
+	}
+	_, _, err := skillAt(home).Write(context.Background(), []byte("# spwn\n"))
+	first, _, _ := strings.Cut(fmt.Sprint(err), "\n")
+	if !strings.Contains(first, hard+": has another name, a hard link") || !strings.Contains(first, linked+": is a link") {
+		t.Errorf("the write's first line = %q; want both refusals said", first)
+	}
+	again := t.TempDir()
+	for _, f := range skillFiles() {
+		if made := os.MkdirAll(filepath.Join(again, filepath.Dir(f)), 0o750); made != nil {
+			t.Fatal(made)
+		}
+		if linked := fsys.Symlink(filepath.Join(again, "elsewhere"), filepath.Join(again, f)); linked != nil {
+			t.Fatal(linked)
+		}
+	}
+	_, _, err = skillAt(again).Write(context.Background(), []byte("# spwn\n"))
+	if got := strings.Count(fmt.Sprint(err), "is a link"); got != 1 {
+		t.Errorf("two copies refused as links = %v; want the reason said once", err)
 	}
 }
 
