@@ -1,7 +1,6 @@
 package ports_test
 
 import (
-	"strconv"
 	"testing"
 
 	"github.com/jterrazz/studio-station/apps/engine/core/machine"
@@ -18,40 +17,50 @@ func TestTheVMScopeKeepsItsPortsUnderItsMac(t *testing.T) {
 			Shared: []ports.SharedPort{{VM: "linux-3", GuestPort: 8080}},
 			Ports:  []ports.Port{{Machine: infra, Port: 443, Answer: ports.Unreachable}, {Machine: machine.Ref{Name: "mac-mini"}, Port: 5000}}},
 	}}
-	got := ports.Of(all, "infra")
+	got := ports.Of(all, ports.Scope{VM: "infra", Computer: "mac-mini"})
 	if len(got.Macs) != 1 || got.Macs[0].Name != "mac-mini" || len(got.Macs[0].Shared) != 0 || got.Macs[0].Range != nil {
 		t.Fatalf("infra's scope is %+v", got)
 	}
 	if ps := got.Macs[0].Ports; len(ps) != 1 || ps[0].Port != 443 || ps[0].Answer != ports.Unreachable {
 		t.Fatalf("infra's ports are %+v", ps)
 	}
-	if mini := ports.Of(all, "mac-mini"); len(mini.Macs) != 1 || len(mini.Macs[0].Ports) != 2 || len(mini.Macs[0].Shared) != 1 {
+	if mini := ports.Of(all, ports.Scope{Computer: "mac-mini"}); len(mini.Macs) != 1 || len(mini.Macs[0].Ports) != 2 || len(mini.Macs[0].Shared) != 1 {
 		t.Fatalf("mac-mini's scope is %+v", mini)
 	}
-	if none := ports.Of(all, "agent-7f"); len(none.Macs) != 0 {
+	if none := ports.Of(all, ports.Scope{VM: "agent-7f", ThisComputer: true}); len(none.Macs) != 0 {
 		t.Fatalf("a VM with no port lists %+v", none)
 	}
 }
 
-func TestAVMNameTwoMacsBearIsScopedByItsAddressAndThisMacsFirst(t *testing.T) {
-	// invariant: the scope names a VM as an address does: `<vm>.<mac>` is
-	// that Mac's alone, whatever the listing's order, and the bare name is
-	// This Mac's own before another Mac's; a Mac that does not hold it
-	// lists nothing for it.
+func TestAScopeIsItsOwnMacAndNoOtherWhateverTheListingsOrder(t *testing.T) {
+	// invariant: a scope keeps the Mac it names and no other: a VM two Macs
+	// bear is each Mac's own, this Mac is the one the listing marks whatever
+	// its name, and a Mac named as this Mac's VM, or by the end of its name,
+	// is not matched.
 	all := ports.AllMachines{Macs: []ports.MacPorts{
-		{Name: "mini", Shared: []ports.SharedPort{{VM: "dev", GuestPort: 3000}}},
-		{Name: "macbook", ThisMac: true, Shared: []ports.SharedPort{{VM: "dev", GuestPort: 4000}}},
-		{Name: "air", Shared: []ports.SharedPort{{VM: "other", GuestPort: 5000}}},
+		{Name: "sam-mac-mini", Shared: []ports.SharedPort{{VM: "dev", GuestPort: 3000}}},
+		{Name: "macbook", ThisMac: true, Shared: []ports.SharedPort{{VM: "dev", GuestPort: 4000}, {VM: "mac-mini", GuestPort: 4500}}},
 	}}
-	for typed, want := range map[string]string{"dev": "macbook:4000", "dev.macbook": "macbook:4000", "dev.mini": "mini:3000", "dev.air": "", "other": "air:5000", "nope.mini": ""} {
-		got := ""
-		if of := ports.Of(all, typed); len(of.Macs) == 1 && len(of.Macs[0].Shared) == 1 {
-			got = of.Macs[0].Name + ":" + strconv.Itoa(of.Macs[0].Shared[0].GuestPort)
-		} else if len(of.Macs) != 0 {
-			t.Errorf("%q lists %+v", typed, of.Macs)
+	port := func(s ports.Scope) int {
+		of := ports.Of(all, s)
+		if len(of.Macs) != 1 || len(of.Macs[0].Shared) != 1 {
+			return 0
 		}
-		if got != want {
-			t.Errorf("%q is scoped to %q; want %q", typed, got, want)
-		}
+		return of.Macs[0].Shared[0].GuestPort
+	}
+	if got := port(ports.Scope{VM: "dev", ThisComputer: true}); got != 4000 {
+		t.Errorf("this Mac's dev is :%d", got)
+	}
+	if got := port(ports.Scope{VM: "dev", Computer: "sam-mac-mini"}); got != 3000 {
+		t.Errorf("sam-mac-mini's dev is :%d", got)
+	}
+	if got := port(ports.Scope{VM: "mac-mini", ThisComputer: true}); got != 4500 {
+		t.Errorf("this Mac's VM mac-mini is :%d", got)
+	}
+	if got := ports.Of(all, ports.Scope{Computer: "mac-mini"}); len(got.Macs) != 0 {
+		t.Errorf("the end of a Mac's name lists %+v", got.Macs)
+	}
+	if got := ports.Of(all, ports.Scope{Computer: "macbook"}); len(got.Macs) != 0 {
+		t.Errorf("this Mac named as another lists %+v", got.Macs)
 	}
 }

@@ -130,7 +130,7 @@ func (v view) portsViews(all *machines.AllMachines, asked func(name string) bool
 		if !asked(viewPortsOf + name) {
 			continue
 		}
-		l := ports.Listing{AllMachines: ports.Of(listed, name), Tailnet: node}
+		l := ports.Listing{AllMachines: portsOf(listed, all, name), Tailnet: node}
 		if len(l.AllMachines.Macs) == 0 || !l.AllMachines.Macs[0].ThisMac {
 			l.Tailnet = ports.Status{}
 		}

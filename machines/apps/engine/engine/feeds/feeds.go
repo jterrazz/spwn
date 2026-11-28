@@ -306,7 +306,7 @@ func (o Pages) Ports(s *store.Snapshot, subject string) page.Page {
 	}
 	l := ports.Listing{AllMachines: *listed}
 	if subject != "" {
-		l.AllMachines = ports.Of(l.AllMachines, subject)
+		l.AllMachines = portsOf(l.AllMachines, all, subject)
 	}
 	l.Verdict = ports.VerdictOf(l.AllMachines)
 	return pagemenubar.Ports(l, pagemenubar.PortsOf{Machine: subject, Now: v.now, Machines: all, Asks: levels}, o.ThisMachine)
