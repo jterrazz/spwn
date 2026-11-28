@@ -72,15 +72,14 @@ func (c Catalog) App(name string) (App, bool) {
 func (c Catalog) HeldBy(p string, but []string) string {
 	// value: the app whose declared disk paths hold p, the path itself or
 	// a folder above it, other than the apps named in but; "" when none
-	// does.
+	// does. Names are compared without case, as Confined compares them.
 	p = path.Clean(p)
 	for _, t := range c.Apps {
 		if slices.Contains(but, t.Name) {
 			continue
 		}
 		for _, s := range t.Disk.Paths {
-			at := path.Clean(s.Path)
-			if p == at || strings.HasPrefix(p, at+"/") {
+			if within(p, []string{path.Clean(s.Path)}) != "" {
 				return t.Name
 			}
 		}

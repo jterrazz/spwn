@@ -23,6 +23,9 @@ func TestAFileIsHeldByTheAppWhoseDiskDeclaresItOrAFolderAboveIt(t *testing.T) {
 		{"~/.config/rtk/filters.toml", []string{"rtk"}, ""},
 		{"~/.claude/settings.json", []string{"rtk"}, "claude"},
 		{"~/.oxfmtrc.json", nil, ""},
+		{"~/.Claude/Settings.json", nil, "claude"},
+		{"~/.CLAUDE/projects/a.json", nil, "claude"},
+		{"~/.claude/projectsx", nil, ""},
 	} {
 		if got := cat.HeldBy(c.file, c.but); got != c.want {
 			t.Errorf("HeldBy(%q, %q) = %q, want %q", c.file, c.but, got, c.want)
