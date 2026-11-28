@@ -238,6 +238,14 @@ func TestOffLeavesAValueChangedByHandAndSaysIt(t *testing.T) {
 	}
 }
 
+func TestAnApplyThatKeepsEveryValueSaysOnlyWhatItKept(t *testing.T) {
+	b := newBench(t, catalog.WriteMerge, `{"tabWidth": 4}`, ".oxfmtrc.json")
+	b.write("{\n  \"tabWidth\": 2\n}\n", 0o600)
+	if got := b.apply(); !reflect.DeepEqual(got, []string{"~/.oxfmtrc.json /tabWidth: " + unapplied}) {
+		t.Errorf("apply said %q, want the kept value alone", got)
+	}
+}
+
 func TestOffSaysAnEntryEditedSinceMachinesWroteIt(t *testing.T) {
 	b := newBench(t, catalog.WriteMerge, `{"hooks": {"PreToolUse": [{"command": "rtk"}]}}`, ".claude/settings.json")
 	b.write("{\n  \"hooks\": {\n    \"PreToolUse\": []\n  }\n}\n", 0o600)
@@ -298,7 +306,7 @@ func TestAValueTheOwnerPutWhereMachinesMadeAContainerIsHisAfterOffAndApply(t *te
 					want := []string{"~/.x.json: nothing taken back", "~/.x.json /x: yours, kept"}
 					got := b.off
 					if then == "apply" {
-						want, got = []string{"~/.x.json: as Machines wrote it: nothing written", "~/.x.json /x: " + unapplied}, b.apply
+						want, got = []string{"~/.x.json /x: " + unapplied}, b.apply
 					}
 					if said := got(); !reflect.DeepEqual(said, want) {
 						t.Errorf("%s said %q, want %q", then, said, want)
@@ -381,7 +389,7 @@ func TestAFragmentThatChangesAKeysShapeLeavesWhatTheOwnerPutInIt(t *testing.T) {
 	if got := b.read(); got != want {
 		t.Errorf("the new version wrote %q, want %q", got, want)
 	}
-	if said := b.apply(); !reflect.DeepEqual(said, []string{"~/.x.json: as Machines wrote it: nothing written", "~/.x.json /a: " + unapplied}) || b.read() != want {
+	if said := b.apply(); !reflect.DeepEqual(said, []string{"~/.x.json /a: " + unapplied}) || b.read() != want {
 		t.Errorf("the new version applied again said %q and left %q", said, b.read())
 	}
 }

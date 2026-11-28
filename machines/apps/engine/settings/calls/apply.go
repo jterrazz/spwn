@@ -2,6 +2,7 @@ package calls
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
@@ -70,7 +71,12 @@ var Apply = call.Call[Deps, ApplyIn, []settings.Change]{
 				changes = append(changes, change)
 				continue
 			}
+			// invariant: the result follows the steps: one that did not
+			// take (a value of the owner's kept) leaves the apply not OK.
 			change.Result = catalog.StateOK
+			if slices.ContainsFunc(change.Steps, func(s settings.ChangeStep) bool { return s.State == catalog.StateDegraded }) {
+				change.Result = catalog.StateDegraded
+			}
 			if off[t.it.Name] {
 				delete(off, t.it.Name)
 				if err := setOff(d, off); err != nil {

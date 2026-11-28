@@ -21,7 +21,7 @@ runs:
     - command: 'settings apply fmt'
       exit: 0
       stdout: |
-          ●	fmt
+          ◐	fmt
           ●	~/.oxfmtrc.json	merged /printWidth, /useTabs and 3 more
           ◐	~/.oxfmtrc.json /tabWidth	kept: still yours, not this setting's value, so it does not hold
     - command: 'settings off fmt --yes'

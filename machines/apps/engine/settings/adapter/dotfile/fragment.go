@@ -184,7 +184,12 @@ func (a *Applier) applyMerge(r *record, setting string, c catalog.Copy) ([]setti
 	} else {
 		r.drop(setting, c.To)
 	}
+	// invariant: a merge that wrote nothing and holds nothing of Machines'
+	// is said by its kept values alone, never as Machines wrote it.
 	steps := []settings.ChangeStep{step}
+	if there && bytes.Equal(out, data) && len(w.Values) == 0 && len(m.kept) > 0 {
+		steps = nil
+	}
 	for i, p := range kept {
 		if slices.Contains(kept[:i], p) {
 			continue
