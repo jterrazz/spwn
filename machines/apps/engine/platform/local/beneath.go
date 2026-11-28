@@ -410,23 +410,31 @@ type Seen struct {
 func (f *Folder) Replace(name string, seen Seen, data []byte, perm fs.FileMode, o Owner) error {
 	// invariant: name is replaced whole, at once and durably: data goes to a
 	// file of its own made beside it, synced, then renamed over it, and the
-	// folder synced. A file there keeps its mode and owner; one not there
-	// yet is made with perm and given o; a link, a file with another name
-	// or anything but a file there is refused, and so is a name that no
-	// longer holds what was seen, read again just before the rename
-	// (ErrChanged).
+	// folder synced. A file there keeps the mode and owner read on its own
+	// descriptor, opened without following a link, and is replaced only
+	// while name still holds that same file; one not there yet is made with
+	// perm and given o; a link, a file with another name or anything but a
+	// file there is refused, and so is a name that no longer holds what was
+	// seen, read again just before the rename, or another file than the one
+	// opened (ErrChanged).
 	at := path.Join(f.at, name)
-	var st unix.Stat_t
-	err := unix.Fstatat(f.fd, name, &st, unix.AT_SYMLINK_NOFOLLOW)
-	switch e := entryOf(&st); {
-	case err == nil && e.Mode&fs.ModeSymlink != 0:
-		return &fs.PathError{Op: "replace", Path: at, Err: ErrLink}
-	case err == nil && single(e) != nil:
-		return &fs.PathError{Op: "replace", Path: at, Err: single(e)}
+	var was unix.Stat_t
+	old, err := openat(f.fd, name, unix.O_RDONLY, at)
+	switch {
 	case err == nil:
+		defer func() { _ = unix.Close(old) }()
+		if statErr := unix.Fstat(old, &was); statErr != nil {
+			return &fs.PathError{Op: "replace", Path: at, Err: statErr}
+		}
+		e := entryOf(&was)
+		if refused := single(e); refused != nil {
+			return &fs.PathError{Op: "replace", Path: at, Err: refused}
+		}
 		perm, o = e.Mode.Perm(), e.Owner
-	case !errors.Is(err, unix.ENOENT):
-		return &fs.PathError{Op: "replace", Path: at, Err: err}
+	case errors.Is(err, fs.ErrNotExist):
+		old = -1
+	default:
+		return &fs.PathError{Op: "replace", Path: at, Err: errors.Unwrap(err)}
 	}
 	tmp := "." + name + "." + rand.Text() + ".station"
 	fd, err := unix.Openat(f.fd, tmp, unix.O_WRONLY|unix.O_CREAT|unix.O_EXCL|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0o600)
@@ -436,6 +444,9 @@ func (f *Folder) Replace(name string, seen Seen, data []byte, perm fs.FileMode, 
 	err = fill(os.NewFile(uintptr(fd), path.Join(f.at, tmp)), data, perm, o)
 	if err == nil {
 		err = f.still(name, seen)
+	}
+	if err == nil && old >= 0 {
+		err = f.holds(name, &was)
 	}
 	if err == nil {
 		err = unix.Renameat(f.fd, tmp, f.fd, name)
@@ -480,6 +491,16 @@ func (f *Folder) Remove(name string, seen Seen) error {
 	}
 	if err := unix.Unlinkat(f.fd, name, 0); err != nil {
 		return &fs.PathError{Op: "remove", Path: at, Err: err}
+	}
+	return nil
+}
+
+// value: nil while name is still the file was describes, the same device
+// and inode; ErrChanged once it is another or gone.
+func (f *Folder) holds(name string, was *unix.Stat_t) error {
+	var now unix.Stat_t
+	if err := unix.Fstatat(f.fd, name, &now, unix.AT_SYMLINK_NOFOLLOW); err != nil || now.Dev != was.Dev || now.Ino != was.Ino {
+		return ErrChanged
 	}
 	return nil
 }
