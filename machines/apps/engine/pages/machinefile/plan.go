@@ -9,6 +9,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/machinefile"
 	"github.com/jterrazz/studio-station/apps/engine/page"
 	"github.com/jterrazz/studio-station/apps/engine/pages"
+	"github.com/jterrazz/studio-station/apps/engine/settings"
 )
 
 // value: what a need asks of the owner, said once at the head of a plan.
@@ -226,6 +227,14 @@ func Plan(p machinefile.Plan, thisMac page.Context) page.Page {
 		sections = append(sections, section("extra", "Extra", rows))
 		words = append(words, counted(len(rows), "extra"))
 	}
+	if len(p.Left) > 0 {
+		rows := make([]page.Row, 0, len(p.Left))
+		for _, l := range p.Left {
+			rows = append(rows, page.Row{ID: l.Package, Label: l.Package, Mark: page.Attention, Detail: page.Text(l.Detail)})
+		}
+		sections = append(sections, section("left", "Left by Machines", rows))
+		words = append(words, counted(len(rows), "left by Machines"))
+	}
 	if rows := scriptRows(p); len(rows) > 0 {
 		sections = append(sections, section("run", "To run", rows))
 		words = append(words, lineCount(len(rows))+" to run")
@@ -299,6 +308,25 @@ func ranSteps(ran []machinefile.Ran) []pages.RunStep {
 	return out
 }
 
+// invariant: the `spwn` skill is a step of a run's page only when it was
+// not written, and never counted: a run's head and exit are its packages'.
+func skillStep(failed string, left []string) []pages.RunStep {
+	// invariant: one step for the skill at most: failed when a copy could
+	// not be written (with every `spwn` folder left as a link said after
+	// why), else ok naming the folders left as a link, else none.
+	cells := []page.Value{page.Version(""), page.Texts("skill")}
+	leftAs := "left as a link: " + strings.Join(left, ", ")
+	switch {
+	case failed != "" && len(left) > 0:
+		return []pages.RunStep{{ID: "skill/spwn", Label: "spwn", State: catalog.StateBroken, Cells: cells, Detail: "not written: " + failed + "; " + leftAs}}
+	case failed != "":
+		return []pages.RunStep{{ID: "skill/spwn", Label: "spwn", State: catalog.StateBroken, Cells: cells, Detail: "not written: " + failed}}
+	case len(left) > 0:
+		return []pages.RunStep{{ID: "skill/spwn", Label: "spwn", State: catalog.StateOK, Cells: cells, Detail: leftAs}}
+	}
+	return nil
+}
+
 // value: a condition in the owner's words.
 func condition(c machinefile.Condition) string { return strings.ReplaceAll(string(c), "-", " ") }
 
@@ -313,6 +341,12 @@ func Drift(d machinefile.Drift, thisMac page.Context) page.Page {
 		if l.Adopted() {
 			word = "adopted"
 		}
+		// invariant: a setting left as it is (Off here, a value of the
+		// owner's kept) is never said absent: what Machines wrote of it may
+		// be there, so the row says it is left, then why.
+		if l.Step.Kind == catalog.KindSetting && l.Seen.Condition == machinefile.Absent && l.Seen.State == catalog.StateDegraded {
+			word = "left as it is"
+		}
 		rows = append(rows, lineRow(l, word))
 	}
 	for _, b := range p.Blocks {
@@ -322,6 +356,9 @@ func Drift(d machinefile.Drift, thisMac page.Context) page.Page {
 	}
 	rows = append(rows, extraRows(p, condition(machinefile.Extra))...)
 	rows = append(rows, extraBlockRows(p, condition(machinefile.Extra))...)
+	for _, l := range p.Left {
+		rows = append(rows, page.Row{ID: "left/" + l.Package, Label: l.Package, Mark: page.Attention, Cells: []page.Value{page.Texts("setting")}, Detail: page.Texts("left by Machines", l.Detail)})
+	}
 	access := accessRows(d)
 	mark, words := page.OK, []string{"no drift"}
 	var hints []page.Hint
@@ -392,6 +429,7 @@ func Applied(a machinefile.Applied, done, removed []Worded, thisMac page.Context
 	// happen once applied, each once, and what to do next.
 	steps := make([]pages.RunStep, 0, len(done)+len(removed))
 	changed, failed, interrupted := 0, 0, a.Interrupted
+	left := 0
 	step := func(d Worded) {
 		detail := d.Detail
 		var said []string
@@ -409,6 +447,9 @@ func Applied(a machinefile.Applied, done, removed []Worded, thisMac page.Context
 			said, detail = append(said, d.Words[:len(d.Words)-1]...), d.Words[len(d.Words)-1]
 		}
 		steps = append(steps, pages.RunStep{ID: d.Line.Step.Package, State: d.State, Cells: []page.Value{page.Version(d.Version), page.Texts(d.Line.Method())}, Why: said, Detail: detail, Log: d.Log})
+		if d.State == catalog.StateDegraded && d.Line.Step.Kind == catalog.KindSetting && (d.Line.Action == machinefile.Leave || strings.HasPrefix(d.Detail, settings.StepLeft+": ")) {
+			left++
+		}
 		switch {
 		case d.Reason == machinefile.Interrupted:
 			interrupted = true
@@ -470,9 +511,18 @@ func Applied(a machinefile.Applied, done, removed []Worded, thisMac page.Context
 	if changed > 0 {
 		words = append(words, counted(changed, "changed"))
 	}
+	// invariant: a run that left a setting as it is (a value of the
+	// owner's kept, a file of his not replaced) says so on its summary and
+	// ends on one line of its own: its rows alone never read as a whole
+	// success.
+	if left > 0 {
+		words = append(words, pages.LeftCount(left))
+		r.Steps = append(r.Steps, pages.RunStep{ID: "left", Label: pages.LeftCount(left), State: catalog.StateDegraded})
+	}
 	if a.Bound != "" {
 		words = append(words, "this machine carries "+a.Bound)
 	}
 	r.Head.Words = words
+	r.Steps = append(r.Steps, skillStep(a.SkillFailed, a.SkillLeft)...)
 	return pages.RunPage(r, thisMac)
 }

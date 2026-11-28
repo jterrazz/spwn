@@ -4,13 +4,11 @@ import (
 	"context"
 	"fmt"
 	"log"
-	"path/filepath"
 	"time"
 
 	"spwn.sh/packages/activity"
 	"spwn.sh/packages/agent"
 	"spwn.sh/packages/architect/internal/deploy"
-	"spwn.sh/packages/platform"
 	"spwn.sh/packages/world/models"
 )
 
@@ -31,7 +29,7 @@ func formatUptime(d time.Duration) string {
 //
 // Before the container is stopped, every deployed agent's durable
 // memory layers (journal, playbooks) are snapshotted out via docker
-// cp into the host-side spwn/agents/<name>/ tree. Runtime state that
+// cp into the host-side agents/<name>/ tree. Runtime state that
 // isn't in the allowlist (dotfiles, npm caches, compiled CLAUDE.md)
 // stays in the container and is discarded with it. Non-graceful
 // shutdowns (crash, docker kill) skip this step and lose any unsaved
@@ -69,8 +67,11 @@ func (a *Architect) Destroy(ctx context.Context, worldID string) (*models.World,
 
 	duration := time.Since(u.CreatedAt)
 	for name := range agentHomes {
-		agentPath := filepath.Join(platform.AgentsDir(), name)
-		if journalErr := agent.AppendJournal(agentPath, worldID, -1, duration); journalErr != nil {
+		agentPath, journalErr := agent.AgentDir(name)
+		if journalErr == nil {
+			journalErr = agent.AppendJournal(agentPath, worldID, -1, duration)
+		}
+		if journalErr != nil {
 			log.Printf("warning: failed to write journal for agent %s on destroy: %v", name, journalErr)
 		}
 	}

@@ -26,9 +26,17 @@ type CatalogueOptions struct {
 	Admin bool
 	// value: the app a setting requires is installed here.
 	Has func(app string) bool
+	// value: the app whose declared disk paths hold a file, other than the
+	// apps named; "" when none does.
+	HeldBy func(file string, but []string) string
 	// value: this Mac reports a battery, so it is a laptop, and no setting
 	// of the Always-on Mac group lives on it.
 	Laptop bool
+	// value: the owner turned the setting off on this machine (Off here).
+	Off func(setting string) bool
+	// value: what Machines recorded when it last applied the setting by
+	// the owner's word; nil when it never did.
+	Applied func(ctx context.Context, setting string) *settings.Applied
 }
 
 type Catalogue struct {
@@ -48,7 +56,7 @@ func NewCatalogue(pkgs []catalog.Setting, o CatalogueOptions) *Catalogue {
 
 type handler struct {
 	check     func(ctx context.Context) (catalog.State, string)
-	install   func(ctx context.Context, values map[string]string) (settings.Change, error)
+	install   func(ctx context.Context, values map[string]string, by settings.Write) (settings.Change, error)
 	uninstall func(ctx context.Context) (settings.Change, error)
 }
 
@@ -73,9 +81,53 @@ func (s *Catalogue) Lives(it catalog.Setting) bool {
 
 func (s *Catalogue) Needs(it catalog.Setting) string {
 	if s.applies(it) {
-		return ""
+		app, _ := s.held(it)
+		return app
 	}
 	return it.Requires
+}
+
+// invariant: a file a setting writes that another app's disk declares (a
+// hook in Claude Code's settings) is written only where that app is
+// installed: never a folder of an app that is not here.
+func (s *Catalogue) held(it catalog.Setting) (app, file string) {
+	d, ok := it.Effect.(catalog.Dotfiles)
+	if !ok || s.o.HeldBy == nil {
+		return "", ""
+	}
+	for _, c := range d.Files {
+		if app := s.o.HeldBy(c.To, it.Needs()); app != "" && (s.o.Has == nil || !s.o.Has(app)) {
+			return app, c.To
+		}
+	}
+	return "", ""
+}
+
+func (s *Catalogue) Owed(app string) []catalog.Setting {
+	// value: the settings an app carries, which its removal takes back:
+	// those that require it, and those writing a file its disk declares.
+	var out []catalog.Setting
+	for _, it := range s.packages {
+		if slices.Contains(it.Needs(), app) || s.writesInto(it, app) {
+			out = append(out, it)
+		}
+	}
+	return out
+}
+
+func (s *Catalogue) writesInto(it catalog.Setting, app string) bool {
+	d, ok := it.Effect.(catalog.Dotfiles)
+	if !ok || s.o.HeldBy == nil {
+		return false
+	}
+	return slices.ContainsFunc(d.Files, func(c catalog.Copy) bool { return s.o.HeldBy(c.To, nil) == app })
+}
+
+// value: the words of a setting held by an app that is not here, with the
+// apply that writes it once the app is: the app's own install runs only
+// its own then, never this setting.
+func notHere(app, setting string) string {
+	return app + " is not here: nothing written; once it is, station settings apply " + setting
 }
 
 func (s *Catalogue) Admit(name string, interactive bool) error {
@@ -86,8 +138,42 @@ func (s *Catalogue) Admit(name string, interactive bool) error {
 	return s.admit(found[0], verbInstall, interactive)
 }
 
-func (s *Catalogue) Apply(ctx context.Context, name string, values map[string]string, interactive bool) (settings.Change, error) {
-	return s.Install(ctx, name, values, interactive)
+// value: the words of a setting the owner turned off here, which only his
+// own apply of it by name writes again.
+func offHere(setting string) settings.ChangeStep {
+	return settings.ChangeStep{Label: "off here, your choice", State: catalog.StateAbsent, Detail: "nothing written; station settings apply " + setting}
+}
+
+func (s *Catalogue) Apply(ctx context.Context, name string, values map[string]string, interactive, replace bool) (settings.Change, error) {
+	// invariant: settings.apply's write of one setting by its name, which
+	// goes over the owner's Off here; replace is the owner's own word for
+	// it, the only one that goes over a file of his.
+	return s.write(ctx, name, values, interactive, replace)
+}
+
+func (s *Catalogue) IsOff(name string) bool { return s.o.Off != nil && s.o.Off(name) }
+
+func (s *Catalogue) Install(ctx context.Context, name string, values map[string]string, interactive bool) (settings.Change, error) {
+	// invariant: a write nobody asked for by the setting's name (an app's
+	// then at its install, a move's then): it writes nothing of a setting
+	// that is Off here, and says so, and never carries the owner's word.
+	if s.IsOff(name) {
+		if _, err := s.Find([]string{name}); err != nil {
+			return settings.Change{Package: name, Verb: verbInstall, Result: catalog.StateBroken}, err
+		}
+		return settings.Change{Package: name, Verb: verbInstall, Result: catalog.StateAbsent, Steps: []settings.ChangeStep{offHere(name)}}, nil
+	}
+	return s.write(ctx, name, values, interactive, false)
+}
+
+func (s *Catalogue) by(ctx context.Context, name string, replace bool) settings.Write {
+	// invariant: the one place a Write is made, so the one place the
+	// owner's word enters an Applier.
+	by := settings.Write{Replace: replace}
+	if s.o.Applied != nil {
+		by.Last = s.o.Applied(ctx, name)
+	}
+	return by
 }
 
 func (s *Catalogue) List(ctx context.Context) ([]settings.Report, error) {
@@ -227,8 +313,19 @@ func (s *Catalogue) admit(it catalog.Setting, verb string, interactive bool) err
 	return nil
 }
 
-func (s *Catalogue) Install(ctx context.Context, name string, values map[string]string, interactive bool) (settings.Change, error) {
+func (s *Catalogue) write(ctx context.Context, name string, values map[string]string, interactive, replace bool) (settings.Change, error) {
 	return s.apply(name, verbInstall, interactive, func(h handler, it catalog.Setting) (settings.Change, error) {
+		// invariant: a fragment goes into a file another app reads (a hook
+		// into its settings), so it is written only where the app it requires
+		// is there: never a hook whose command is absent.
+		if d, ok := it.Effect.(catalog.Dotfiles); ok && d.Fragment() && !s.applies(it) {
+			return settings.Change{}, &fail.Said{
+				Message: it.Name + " is written only where " + it.NeedsSaid() + " is installed, and here it is not: nothing written; station apps install " + it.Requires,
+			}
+		}
+		if app, file := s.held(it); app != "" {
+			return settings.Change{Result: catalog.StateAbsent, Steps: []settings.ChangeStep{{Label: file, State: catalog.StateAbsent, Detail: notHere(app, it.Name)}}}, nil
+		}
 		merged := clone(s.o.Defaults[it.Name])
 		for k, v := range values {
 			merged[k] = v
@@ -238,7 +335,7 @@ func (s *Catalogue) Install(ctx context.Context, name string, values map[string]
 				return settings.Change{}, &fail.Said{Message: it.Name + " needs " + in.Name, Hint: "give the input " + in.Name + " of " + it.Name}
 			}
 		}
-		return h.install(ctx, merged)
+		return h.install(ctx, merged, s.by(ctx, it.Name, replace))
 	})
 }
 
@@ -269,7 +366,12 @@ func (s *Catalogue) apply(name, verb string, interactive bool, run func(handler,
 		change.Steps = append(change.Steps, settings.ChangeStep{Label: "failed", State: catalog.StateBroken, Detail: firstLine(err.Error())})
 		return change, err
 	}
-	change.Result = catalog.StateOK
+	switch {
+	case change.Left():
+		change.Result = catalog.StateDegraded
+	case change.Result != catalog.StateAbsent:
+		change.Result = catalog.StateOK
+	}
 	return change, nil
 }
 

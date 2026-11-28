@@ -15,7 +15,7 @@ runs:
       exit: 0
       stdout: |
           ●	tart	1.0.0	shell
-          ●	tart-launcher			~/.local/bin/tart
+          ●	tart-launcher			~/.local/bin/tart: written
     - command: 'init --name macbook-pro >/dev/null; /usr/bin/grep -c "\"as_root\"" world.json'
       exit: 1
       stdout: |

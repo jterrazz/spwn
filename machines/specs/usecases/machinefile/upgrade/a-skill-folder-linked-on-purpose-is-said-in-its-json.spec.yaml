@@ -1,0 +1,19 @@
+description: 'update --json names a spwn skill folder left as a link, in skill_left'
+fixture: ../../__fixtures__/homebrew/
+env: two-macs
+runs:
+    - command: 'world edit macbook-pro machinefiles/macbook-pro.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: macbook-pro
+          machine: { kind: computer, system: { os: macos } }
+          apps: [jq]
+      exit: 0
+    - command: 'machinefile apply >/dev/null'
+      exit: 0
+    - command: 'world fault Skill.Link'
+      exit: 0
+    - command: 'machinefile update --json | /usr/bin/jq -c ''[.skill_left, has("skill_failed")]'''
+      exit: 0
+      stdout: |
+          [["~/.claude/skills/spwn to ~/dotfiles/spwn"],false]

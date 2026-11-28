@@ -18,7 +18,7 @@ runs:
           ┃ Install tart now?
           ┃
           ●       tart    1.0.0   shell
-          ●       tart-launcher                   ~/.local/bin/tart
+          ●       tart-launcher                   ~/.local/bin/tart: written
           ✓ cloning station-image-base-ubuntu-2026.11.01 · <1s
           ✓ Running · <1s
           ✓ Has an address · <1s

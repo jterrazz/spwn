@@ -2,6 +2,7 @@ package settings
 
 import (
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
@@ -78,8 +79,42 @@ type Observation struct {
 	// value: a drift with nothing of the owner's in it: a mode or an owner
 	// of what holds station's effect, the effect itself still exactly
 	// station's, or station's own earlier effect a write that did not land
-	// left: off takes it away.
+	// left, or a fragment in a file of the owner's, whose Undo takes back
+	// only what is still station's: off takes it away.
 	Loose bool
+	// value: a value of the owner's the setting sets otherwise, kept as
+	// his: what remains true, in the owner's words; empty when none is.
+	Kept string
+	// value: the files a write of the setting would replace whole: there,
+	// and not what Machines writes.
+	Replaces []string `json:"-"`
+}
+
+func Theirs(now Observation, applied *Applied) []string {
+	// invariant: a file a write would replace is Machines' to replace only
+	// when what is there is what Machines recorded it last wrote; any
+	// other is the owner's, which no write he did not name replaces.
+	if applied != nil && applied.Digest == now.Digest {
+		return nil
+	}
+	return now.Replaces
+}
+
+func NotReplaced(files []string, setting string) string {
+	// value: the one sentence of a file left to its owner.
+	verb := " is"
+	if len(files) > 1 {
+		verb = " are"
+	}
+	return strings.Join(files, ", ") + verb + " there and not as Machines wrote it: not replaced; " + replaces(setting)
+}
+
+func replaces(setting string) string { return "station settings apply " + setting + " replaces it" }
+
+func IsNotReplaced(why, setting string) bool {
+	// value: a row's Why is the sentence of a file left to its owner,
+	// whose way on is his apply of the setting by name.
+	return strings.HasSuffix(why, replaces(setting))
 }
 
 func (o Observation) Present() bool { return o.State == catalog.StateOK }
@@ -96,8 +131,9 @@ type Row struct {
 	// value: ChangedSince and Applied: when station applied it.
 	Since time.Time
 	Where string
-	// value: NotForThisMachine: the reason, "Mac only"; NotApplied: what it
-	// waits for, "needs starship".
+	// value: NotForThisMachine: the reason, "Mac only"; NotApplied: a
+	// value of the owner's kept where the setting sets another, what
+	// remains true, which no apply changes.
 	Why string
 	// value: the app it needs that is not installed here.
 	Needs string
@@ -106,10 +142,32 @@ type Row struct {
 	// fixes it.
 	Value, Expected string
 	Fix             finding.Fix
+	// value: the removal of an app that carries it takes it back, or says
+	// what stays (Owed).
+	Taken bool `json:",omitempty"`
+	// value: the files Machines' record still holds values in for a setting
+	// the catalogue no longer reaches here (gone from it, or not for this
+	// machine any more): no apply and no app's removal reaches them, and
+	// station settings off takes them back by the record alone.
+	Left []string `json:",omitempty"`
 	// value: where its package was read: the owner's own, a shared source
 	// or the built-in catalog, and the file; a checked setting stands in the
 	// built-in one with no file.
 	Origin machinefile.Origin
+}
+
+const Unlisted = "no longer in the catalogue"
+
+func (r Row) LeftSaid() string {
+	// value: the one sentence of a row with Left, wherever it is shown.
+	lead := "no longer what its package writes"
+	switch {
+	case r.State == StateNotForThisMachine:
+		lead = "not for this machine any more"
+	case r.Package.Name == "":
+		lead = Unlisted
+	}
+	return lead + ": what Machines wrote is still in " + strings.Join(r.Left, ", ") + "; station settings off " + r.Name + " takes it back"
 }
 
 func Known(rows []Row, local func(string) (catalog.Setting, bool)) []Row {
@@ -160,6 +218,16 @@ func LivesOnReason(livesOn []catalog.MachineKind) string {
 		return "VMs only"
 	}
 	return "Macs and macOS VMs only"
+}
+
+func Owed(state State, now Observation, recorded bool) bool {
+	// invariant: what an app's removal takes back of a setting it carries
+	// is decided here alone, for its question and for its run: whatever
+	// Machines' own record holds of it, whatever the row reads, Off here
+	// included; and with no record, a setting that reads applied, changed
+	// since, or beside a value of the owner's kept. Off here with no record
+	// owes nothing: Machines does not watch what is off.
+	return recorded || state == StateApplied || state == StateChangedSince || now.Kept != ""
 }
 
 func JudgeSet(it catalog.Setting, lives bool, applied *Applied, now Observation, off bool) Row {
