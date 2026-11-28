@@ -27,7 +27,7 @@ type Deps struct {
 func Command(d Deps, env kit.Env) *cobra.Command {
 	return kit.Command(kit.Leaf[Input]{
 		Use:     "remove <app...>",
-		Short:   "Remove apps from here, through the method that installed them; their data stays",
+		Short:   "Remove apps from here, through the method that installed them; the settings they carry are taken back, their data stays",
 		Example: "  station apps remove lazygit\n  station apps remove bat --yes",
 		Args:    cobra.MinimumNArgs(1),
 		Bind:    bind,
