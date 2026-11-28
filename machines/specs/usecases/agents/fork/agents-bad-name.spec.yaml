@@ -1,4 +1,4 @@
-description: 'station agents fork to a name an agent cannot take, or to none, is refused'
+description: 'station agents fork of a path, or to a name an agent cannot take or to none, is refused'
 env: two-macs
 runs:
     - command: 'agents create neo'
@@ -10,6 +10,11 @@ runs:
       stderr: |
           Error: "Trinity" is not a name an agent takes
           Hint: lowercase letters, digits and dashes, a letter first, and no verb of agents
+    - command: 'agents fork .. --as trinity'
+      exit: 2
+      stderr: |
+          Error: ".." is not the name of an agent
+          Hint: one name: no /, : or \, and not . or ..
     - command: 'agents fork neo'
       exit: 2
       stderr: |
