@@ -1466,6 +1466,10 @@
       "name": "teams.list",
       "schema": "station.teams.list/v1",
       "where": "at-target",
+      "errors": [
+        "project.folders-invalid",
+        "project.old-layout"
+      ],
       "in": "ListIn"
     },
     {
@@ -1473,6 +1477,8 @@
       "schema": "station.teams.show/v1",
       "where": "at-target",
       "errors": [
+        "project.folders-invalid",
+        "project.old-layout",
         "teams.not-found"
       ],
       "in": "ShowIn",
