@@ -9,7 +9,7 @@ runs:
           {"v":2,"id":"1","call":"settings.apply","in":{"Names":["git-identity"],"Values":{"git-identity":{"name":"Jane Doe","email":"jane@example.com"}}}}
       exit: 0
       stdout: |
-          [{"Label":"git","State":"ok","Detail":"commits as Jane Doe <jane@example.com>"}]
+          [{"Label":"git","State":"ok","Detail":"set: user.name, user.email"}]
     - command: '--version >/dev/null; /bin/cat .stub-gitconfig | /usr/bin/cut -d= -f1'
       exit: 0
       stdout: |
@@ -21,7 +21,7 @@ runs:
           {"v":2,"id":"1","call":"settings.apply","in":{"Names":["git-identity"],"Values":{"git-identity":{"name":"Jane Doe","email":"jane@example.com"}}}}
       exit: 0
       stdout: |
-          [{"Label":"git","State":"ok","Detail":"already Jane Doe <jane@example.com>"}]
+          [{"Label":"git","State":"ok","Detail":"already set: user.name, user.email"}]
     - command: '--version >/dev/null; /usr/bin/grep -c "^git config --global user.name Jane Doe$" .calls'
       exit: 0
       stdout: |

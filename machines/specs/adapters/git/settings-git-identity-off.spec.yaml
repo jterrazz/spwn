@@ -11,7 +11,7 @@ runs:
           {"v":2,"id":"1","call":"settings.apply","in":{"Names":["git-identity"],"Values":{"git-identity":{"name":"Jane Doe","email":"jane@example.com"}}}}
       exit: 0
       stdout: |
-          [{"Label":"git","State":"ok","Detail":"commits as Jane Doe <jane@example.com>"}]
+          [{"Label":"git","State":"ok","Detail":"set: user.email"}]
     - command: '--version >/dev/null; /usr/bin/cut -d: -f1 .stub-gitconfig; /usr/bin/grep -c "^git config --global user.name Jane Doe$" .calls || true'
       exit: 0
       stdout: |
