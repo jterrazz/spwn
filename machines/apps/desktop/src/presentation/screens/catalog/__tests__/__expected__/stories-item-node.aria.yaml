@@ -32,6 +32,7 @@
     - definition: not given yet
     - term: Used by
     - definition:
+      - button "ccusage"
       - button "playwright-browsers"
       - button "playwright-mcp"
     - term: Comes from

@@ -1204,6 +1204,34 @@ func builtinCatalog() (Catalog, error) {
 								"~/Library/Application Support/zoxide/db.zo",
 								"{data}/zoxide/db.zo"}}}}},
 			{
+				Name:        "ast-grep",
+				Kind:        "app",
+				AppKind:     "app",
+				Description: "Structural search, lint and rewrite over code",
+				Category:    "Command line",
+				Replaces:    "grep and sed over code",
+				Installs: []LivesOn{
+					{
+						Kinds: []MachineKind{
+							"mac"},
+						Install: BrewInstall{
+							Formula: "ast-grep"}},
+					{
+						Kinds: []MachineKind{
+							"linux"},
+						Install: GitHubReleaseInstall{
+							Repo:  "ast-grep/ast-grep",
+							Asset: "app-aarch64-unknown-linux-gnu.zip",
+							Commands: []string{
+								"ast-grep"}}},
+					{
+						Kinds: []MachineKind{
+							"macos"},
+						Install: BrewInstall{
+							Formula: "ast-grep"}}},
+				Provides: []string{
+					"ast-grep"}},
+			{
 				Name:        "bat",
 				Kind:        "app",
 				AppKind:     "app",
@@ -1392,6 +1420,60 @@ func builtinCatalog() (Catalog, error) {
 							Formula: "fd"}}},
 				Provides: []string{
 					"fd"}},
+			{
+				Name:        "gotestsum",
+				Kind:        "app",
+				AppKind:     "app",
+				Description: "Readable go test runs, with a summary and JUnit reports",
+				Category:    "Command line",
+				Replaces:    "go test's raw output",
+				Installs: []LivesOn{
+					{
+						Kinds: []MachineKind{
+							"mac"},
+						Install: BrewInstall{
+							Formula: "gotestsum"}},
+					{
+						Kinds: []MachineKind{
+							"linux"},
+						Install: GitHubReleaseInstall{
+							Repo:  "gotestyourself/gotestsum",
+							Asset: "gotestsum_*_linux_{arch}.tar.gz",
+							Commands: []string{
+								"gotestsum"}}},
+					{
+						Kinds: []MachineKind{
+							"macos"},
+						Install: BrewInstall{
+							Formula: "gotestsum"}}},
+				Provides: []string{
+					"gotestsum"}},
+			{
+				Name:        "hyperfine",
+				Kind:        "app",
+				AppKind:     "app",
+				Description: "Command-line benchmarking, runs timed and compared",
+				Category:    "Command line",
+				Replaces:    "time",
+				Installs: []LivesOn{
+					{
+						Kinds: []MachineKind{
+							"mac"},
+						Install: BrewInstall{
+							Formula: "hyperfine"}},
+					{
+						Kinds: []MachineKind{
+							"linux"},
+						Install: AptInstall{
+							Packages: []string{
+								"hyperfine"}}},
+					{
+						Kinds: []MachineKind{
+							"macos"},
+						Install: BrewInstall{
+							Formula: "hyperfine"}}},
+				Provides: []string{
+					"hyperfine"}},
 			{
 				Name:        "jq",
 				Kind:        "app",
@@ -2945,6 +3027,33 @@ func builtinCatalog() (Catalog, error) {
 					Pattern: "browser-use (\\d+\\.\\d+\\.\\d+)"},
 				Requires: []string{
 					"uv"}},
+			{
+				Name:        "ccusage",
+				Kind:        "app",
+				AppKind:     "app",
+				Description: "Claude Code's token use and cost, read from its local logs",
+				Category:    "AI Tooling",
+				Installs: []LivesOn{
+					{
+						Kinds: []MachineKind{
+							"mac"},
+						Install: BunInstall{
+							Package: "ccusage"}},
+					{
+						Kinds: []MachineKind{
+							"linux"},
+						Install: BunInstall{
+							Package: "ccusage"}},
+					{
+						Kinds: []MachineKind{
+							"macos"},
+						Install: BunInstall{
+							Package: "ccusage"}}},
+				Provides: []string{
+					"ccusage"},
+				Requires: []string{
+					"bun",
+					"node"}},
 			{
 				Name:        "desktop-session",
 				Kind:        "app",
@@ -6092,6 +6201,37 @@ func builtinCatalog() (Catalog, error) {
 				Package: Package{
 					Package:     "station.package/v1",
 					Kind:        "app",
+					Name:        "ast-grep",
+					Description: "Structural search, lint and rewrite over code",
+					Replaces:    "grep and sed over code",
+					Provides: []string{
+						"ast-grep"},
+					Methods: []MethodSpec{
+						{
+							Selector: Selector{
+								OS: "macos"},
+							Brew: "ast-grep"},
+						{
+							Selector: Selector{
+								Family: "linux",
+								Arch:   "arm64"},
+							GitHubRelease: &GitHubReleaseMethod{
+								Repo:  "ast-grep/ast-grep",
+								Asset: "app-aarch64-unknown-linux-gnu.zip"}},
+						{
+							Selector: Selector{
+								Family: "linux",
+								Arch:   "amd64"},
+							GitHubRelease: &GitHubReleaseMethod{
+								Repo:  "ast-grep/ast-grep",
+								Asset: "app-x86_64-unknown-linux-gnu.zip"}}}},
+				Folder: "command-line",
+				File:   "packages/command-line/ast-grep.yaml",
+				Origin: "built-in"},
+			{
+				Package: Package{
+					Package:     "station.package/v1",
+					Kind:        "app",
 					Name:        "bat",
 					Description: "Cat clone with syntax highlighting",
 					Replaces:    "cat (for humans)",
@@ -6287,6 +6427,54 @@ func builtinCatalog() (Catalog, error) {
 									"fd-find"}}}}},
 				Folder: "command-line",
 				File:   "packages/command-line/fd.yaml",
+				Origin: "built-in"},
+			{
+				Package: Package{
+					Package:     "station.package/v1",
+					Kind:        "app",
+					Name:        "gotestsum",
+					Description: "Readable go test runs, with a summary and JUnit reports",
+					Replaces:    "go test's raw output",
+					Provides: []string{
+						"gotestsum"},
+					Methods: []MethodSpec{
+						{
+							Selector: Selector{
+								OS: "macos"},
+							Brew: "gotestsum"},
+						{
+							Selector: Selector{
+								Family: "linux"},
+							GitHubRelease: &GitHubReleaseMethod{
+								Repo:  "gotestyourself/gotestsum",
+								Asset: "gotestsum_*_linux_{arch}.tar.gz"}}}},
+				Folder: "command-line",
+				File:   "packages/command-line/gotestsum.yaml",
+				Origin: "built-in"},
+			{
+				Package: Package{
+					Package:     "station.package/v1",
+					Kind:        "app",
+					Name:        "hyperfine",
+					Description: "Command-line benchmarking, runs timed and compared",
+					Replaces:    "time",
+					Provides: []string{
+						"hyperfine"},
+					Methods: []MethodSpec{
+						{
+							Selector: Selector{
+								OS: "macos"},
+							Brew: "hyperfine"},
+						{
+							Selector: Selector{
+								Family: "debian"},
+							Needs: []Need{
+								"sudo"},
+							Apt: &AptMethod{
+								Packages: []string{
+									"hyperfine"}}}}},
+				Folder: "command-line",
+				File:   "packages/command-line/hyperfine.yaml",
 				Origin: "built-in"},
 			{
 				Package: Package{
@@ -7811,6 +7999,25 @@ func builtinCatalog() (Catalog, error) {
 								Undo:  "uv tool uninstall browser-use"}}}},
 				Folder: "ai-tooling",
 				File:   "packages/ai-tooling/browser-use.yaml",
+				Origin: "built-in"},
+			{
+				Package: Package{
+					Package:     "station.package/v1",
+					Kind:        "app",
+					Name:        "ccusage",
+					Description: "Claude Code's token use and cost, read from its local logs",
+					Provides: []string{
+						"ccusage"},
+					Requires: []string{
+						"bun",
+						"node"},
+					Methods: []MethodSpec{
+						{
+							Selector: Selector{
+								OS: "any"},
+							Bun: "ccusage"}}},
+				Folder: "ai-tooling",
+				File:   "packages/ai-tooling/ccusage.yaml",
 				Origin: "built-in"},
 			{
 				Package: Package{

@@ -3,19 +3,19 @@
   - searchbox "Search the catalog"
   - group "Show":
     - button "On your machines6"
-    - button "Everything103" [pressed]
+    - button "Everything107" [pressed]
   - group "Category":
-    - button "All apps103"
+    - button "All apps107"
     - button "Package Managers8"
     - button "Runtimes7"
     - button "Shell & Terminal5"
-    - button "Command line13"
+    - button "Command line16"
     - button "Git4" [pressed]
     - button "Editors & IDEs5"
     - button "Containers & VMs6"
     - button "Deploy4"
     - button "AI Agents8"
-    - button "AI Tooling10"
+    - button "AI Tooling11"
     - button "AI Apps3"
     - button "Browsers2"
     - button "Communication4"
