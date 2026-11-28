@@ -8,6 +8,9 @@ import (
 	"io/fs"
 	"path"
 	"slices"
+	"strconv"
+	"strings"
+	"unicode"
 
 	"github.com/jterrazz/studio-station/apps/engine/machinefile/contract"
 	"github.com/jterrazz/studio-station/apps/engine/platform/local"
@@ -39,8 +42,8 @@ func NewSkill(fsys beneath, home string, owner local.Owner, files ...string) Ski
 // invariant: each copy is judged on its own, every one tried, and reached
 // from the home one name at a time, never following a link
 // (local.Beneath): a `spwn` folder that is a link is the owner's, left as
-// it is and named `~/<its path>`, no failure; a link at any other name
-// from the home to SKILL.md, a SKILL.md with another name (a hard link),
+// it is and named `~/<its path> to <where it leads>`, no failure; a link
+// at any other name from the home to SKILL.md, a SKILL.md with another name (a hard link),
 // anything but a file there or one past local.MaxRead is refused and left
 // as it is, that copy not written; a copy whose bytes are already the body
 // is left untouched; every other one, a file written by hand there
@@ -57,7 +60,7 @@ func (s Skill) Write(_ context.Context, body []byte) (changed bool, left []strin
 		var refused *fs.PathError
 		switch {
 		case errors.As(err, &refused) && errors.Is(err, local.ErrLink) && refused.Path == path.Join(s.home, path.Dir(at)):
-			left = append(left, "~/"+path.Dir(at))
+			left = append(left, "~/"+path.Dir(at)+" to "+s.target(path.Dir(at)))
 		case err == nil:
 		case failed == nil:
 			failed, reasons = err, append(reasons, reasonOf(err))
@@ -66,6 +69,25 @@ func (s Skill) Write(_ context.Context, body []byte) (changed bool, left []strin
 		}
 	}
 	return changed, left, failed
+}
+
+// value: where the link at rel, under the home, leads, read without
+// following it, so a link planted there is seen by the owner; quoted when
+// it holds a character that draws nothing, unreadable said so.
+func (s Skill) target(rel string) string {
+	folder, err := s.fs.Open(s.home, path.Dir(rel))
+	if err != nil {
+		return "unreadable"
+	}
+	defer folder.Close()
+	to, err := folder.Readlink(path.Base(rel))
+	switch {
+	case err != nil:
+		return "unreadable"
+	case strings.ContainsFunc(to, func(r rune) bool { return !unicode.IsGraphic(r) }):
+		return strconv.Quote(to)
+	}
+	return to
 }
 
 // value: what refused err, without the path it names.

@@ -26,15 +26,16 @@ func (s Skill) Write(_ context.Context, body []byte) (changed bool, left []strin
 	// invariant: a scripted Skill.Write fault is a skills folder the user
 	// made read-only: the write is refused as the file system refuses it,
 	// and the skill stays as it was. A scripted Skill.Link fault is the
-	// second copy's `spwn` folder made a link by its owner: that copy is
-	// left and named, the first written as ever.
+	// second copy's `spwn` folder made a link to ~/dotfiles/spwn by its
+	// owner: that copy is left and named with its target, the first written
+	// as ever.
 	s.w.Lock()
 	defer s.w.Unlock()
 	if s.w.Fails("Skill.Write") {
 		return false, nil, &fs.PathError{Op: "open", Path: catalog.SpwnSkillFiles[0], Err: fs.ErrPermission}
 	}
 	if s.w.Fails("Skill.Link") {
-		left = []string{path.Dir(catalog.SpwnSkillFiles[1])}
+		left = []string{path.Dir(catalog.SpwnSkillFiles[1]) + " to ~/dotfiles/spwn"}
 	}
 	st := s.w.Mac(s.machine).Store()
 	if st.SpwnSkill == string(body) {

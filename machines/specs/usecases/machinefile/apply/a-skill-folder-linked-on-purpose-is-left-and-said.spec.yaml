@@ -16,8 +16,8 @@ runs:
       stdout: |
           ●	homebrew	5.0.1	script	the manager of jq
           ●	jq	1.8.1	brew
-          ●	spwn		skill	left as a link: ~/.claude/skills/spwn
+          ●	spwn		skill	left as a link: ~/.claude/skills/spwn to ~/dotfiles/spwn
     - command: '--version >/dev/null; /usr/bin/jq -c ''[.macs["macbook-pro"].stores.spwn_skill != null, (.macs["macbook-pro"].stores.journal[] | select(.Text == "spwn skill") | {Outcome, Detail})]'' world.json'
       exit: 0
       stdout: |
-          [true,{"Outcome":"done","Detail":"left as a link: ~/.claude/skills/spwn"}]
+          [true,{"Outcome":"done","Detail":"left as a link: ~/.claude/skills/spwn to ~/dotfiles/spwn"}]

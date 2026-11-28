@@ -18,4 +18,4 @@ runs:
     - command: '--version >/dev/null; /usr/bin/jq -c ''[.macs["macbook-pro"].stores.journal[] | select(.Text == "spwn skill") | {By, Outcome, Detail}]'' world.json'
       exit: 0
       stdout: |
-          [{"By":"the night","Outcome":"done","Detail":"left as a link: ~/.claude/skills/spwn"}]
+          [{"By":"the night","Outcome":"done","Detail":"left as a link: ~/.claude/skills/spwn to ~/dotfiles/spwn"}]

@@ -123,7 +123,7 @@ func TestALinkAnywhereFromTheHomeToTheSkillIsRefusedAndWhatItLinksToUntouched(t 
 			}
 			changed, left, err := skillAt(home).Write(context.Background(), []byte("# spwn\n"))
 			if linked == ".claude/skills/spwn" {
-				if err != nil || !slices.Equal(left, []string{"~/.claude/skills/spwn"}) {
+				if err != nil || !slices.Equal(left, []string{"~/.claude/skills/spwn to " + elsewhere}) {
 					t.Errorf("a spwn folder that is a link: left %q, %v; want it left and named, no failure", left, err)
 				}
 			} else {
@@ -167,6 +167,24 @@ func TestAHardLinkedSkillFileIsRefusedAndItsOtherNameUntouched(t *testing.T) {
 	}
 	if got := content(t, filepath.Join(home, ".agents", "skills", "spwn", "SKILL.md")); got != "# spwn\n" {
 		t.Errorf("the other copy = %q; want it written all the same", got)
+	}
+}
+
+// invariant: a `spwn` folder linked to a target that holds a newline or a
+// character that draws nothing names it quoted, so the line it lands on
+// stays one line and shows what is there.
+func TestALeftLinksTargetThatDrawsNothingIsQuoted(t *testing.T) {
+	home := t.TempDir()
+	fsys := local.New(nil, nil, nil, nil).FS
+	if err := os.MkdirAll(filepath.Join(home, ".claude", "skills"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := fsys.Symlink("/x\n# planted\t", filepath.Join(home, ".claude", "skills", "spwn")); err != nil {
+		t.Fatal(err)
+	}
+	_, left, err := skillAt(home).Write(context.Background(), []byte("# spwn\n"))
+	if want := []string{`~/.claude/skills/spwn to "/x\n# planted\t"`}; err != nil || !slices.Equal(left, want) {
+		t.Errorf("left %q, %v; want %q", left, err, want)
 	}
 }
 
