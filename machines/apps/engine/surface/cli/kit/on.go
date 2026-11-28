@@ -20,6 +20,9 @@ type On struct {
 	// value: whether a machine of that name exists; an error when it cannot
 	// be told (a Mac that does not answer).
 	Known func(ctx context.Context, name string) (bool, error)
+	// value: the refusal of a name that does not name one machine now, in
+	// its own words: unknown, held by two Macs, or not to be checked.
+	Check func(ctx context.Context, name string) error
 }
 
 // invariant: the remote's answer is the outcome; a refresh that fails leaves the

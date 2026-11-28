@@ -146,7 +146,7 @@ func Build(args, env []string, stdin, stdout, stderr *os.File, ends func(code in
 		Out:         writer,
 		Prompt:      output.Terminal(stdin, stderr, vars["TERM"] == "dumb"),
 		Interactive: inTTY && errTTY,
-		On:          &kit.On{ThisMachine: thisMac.thisMac(), Known: thisMac.known},
+		On:          &kit.On{ThisMachine: thisMac.thisMac(), Known: thisMac.known, Check: thisMac.checked},
 		Use:         thisMac.uses(),
 		Stdin:       frameIn,
 		Stdout:      frames,
