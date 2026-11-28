@@ -1,0 +1,37 @@
+description: 'an address whose VM half is a computer is refused, and no VM on any computer is touched'
+env: two-computers-one-name-on-macbook
+runs:
+    - command: 'machines delete development-linux --on macbook.mini --confirm=development-linux'
+      exit: 2
+      stderr: |
+          Error: macbook is a computer, not a VM of mini
+          Hint: station machines
+    - command: 'machines stop development-linux --on macbook.mini'
+      exit: 2
+      stderr: |
+          Error: macbook is a computer, not a VM of mini
+          Hint: station machines
+    - command: 'machines start development-linux --on macbook.mini'
+      exit: 2
+      stderr: |
+          Error: macbook is a computer, not a VM of mini
+          Hint: station machines
+    - command: 'machines ssh development-linux --on macbook.mini'
+      exit: 2
+      stderr: |
+          Error: macbook is a computer, not a VM of mini
+          Hint: station machines
+    - command: 'machines delete development-linux --on air.mini --confirm=development-linux'
+      exit: 2
+      stderr: |
+          Error: air is a computer, not a VM of mini
+          Hint: station machines
+    - command: 'machines stop development-linux --on mini.macbook'
+      exit: 2
+      stderr: |
+          Error: mini is a computer, not a VM of macbook
+          Hint: station machines
+    - command: '--version >/dev/null; /usr/bin/jq -c ''[.macs.macbook.vms["development-linux"].pid, .macs.mini.vms["development-linux"].pid]'' world.json'
+      exit: 0
+      stdout: |
+          [1001,2001]

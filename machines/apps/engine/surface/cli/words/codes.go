@@ -174,6 +174,9 @@ func Codes() map[fail.Code]Wording {
 			}
 			return e.Subject + " is on " + on + ": name one, " + e.Subject + "." + macs[0], "station machines"
 		},
+		call.NotAVM: func(e *fail.Error) (string, string) {
+			return e.Subject + " is a computer, not a VM of " + e.Detail["on"], "station machines"
+		},
 		call.VMMacUnreachable: func(e *fail.Error) (string, string) {
 			mac := cmp.Or(e.Detail["label"], e.Detail["mac"])
 			return e.Subject + " is on " + mac + ", which does not answer", "station machines " + mac

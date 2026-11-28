@@ -190,9 +190,13 @@ func wire(ctx context.Context, updates <-chan call.Update[json.RawMessage], ende
 // this process, a call that needs the engine's state in this Mac's engine
 // when it has one; a VM of this Mac rides this Mac's engine; any other machine
 // rides the engine of the Mac it is on, which resolves it the same way; a
-// name no record here holds is asked of the other Macs, never dialed.
+// name no record here holds is asked of the other Macs, never dialed; an
+// address whose VM half is a computer is refused.
 func (r *Router) resolve(ctx context.Context, target machine.Ref) (machine.Ref, error) {
-	if target == (machine.Ref{}) || target == r.thisMac.Ref || target.Name == r.thisMac.Ref.Name {
+	if err := r.notVM(target); err != nil {
+		return machine.Ref{}, err
+	}
+	if target == (machine.Ref{}) || target == r.thisMac.Ref || target.On == "" && target.Name == r.thisMac.Ref.Name {
 		return machine.Ref{}, nil
 	}
 	if target.On != "" || r.reach.Locate == nil {
@@ -210,6 +214,24 @@ func (r *Router) resolve(ctx context.Context, target machine.Ref) (machine.Ref, 
 }
 
 func (r *Router) local(t machine.Ref) bool { return t == (machine.Ref{}) }
+
+// invariant: an address is `<vm>.<computer>`: its VM half naming This Mac or
+// a Mac this Mac's records hold is no VM, whichever computer it is put on.
+func (r *Router) notVM(target machine.Ref) error {
+	if target.On == "" {
+		return nil
+	}
+	if target.Name == r.thisMac.Ref.Name && r.thisMac.Kind == machine.Computer {
+		return call.NotVMOf(target.Name, target.On)
+	}
+	if r.reach.Locate == nil {
+		return nil
+	}
+	if t, known := r.reach.Locate(target.Name); known && t.On == "" {
+		return call.NotVMOf(target.Name, target.On)
+	}
+	return nil
+}
 
 // invariant: a gesture is kept once, by the Router of the Mac that holds
 // its machine, where it runs the call or hands it to one of its VMs; a
@@ -396,7 +418,7 @@ func (r *Router) Guide(target machine.Ref, name string) call.Meta {
 	// it, the act family it is guided as and the act it repairs; a zero
 	// Meta for a call at another machine.
 	h, ok := r.registry.Lookup(name)
-	if !ok || (!r.local(target) && target.Name != r.thisMac.Ref.Name) {
+	if !ok || (!r.local(target) && (target.On != "" || target.Name != r.thisMac.Ref.Name)) {
 		return call.Meta{}
 	}
 	return h.Meta()
@@ -410,6 +432,9 @@ func (r *Router) Serve(ctx context.Context, target machine.Ref, name string, in 
 	// invariant: a server answers for its own machine and for its VMs alone: a
 	// frame for this machine runs here, one for one of its VMs rides its
 	// engine's connection to that VM, and nothing hops to a third machine.
+	if err := r.notVM(target); err != nil {
+		return nil, err
+	}
 	if err := r.author(ctx, name); err != nil {
 		return nil, err
 	}
@@ -442,6 +467,9 @@ func (r *Router) Serve(ctx context.Context, target machine.Ref, name string, in 
 }
 
 func (r *Router) ServeWatch(ctx context.Context, target machine.Ref, name string, in json.RawMessage, p call.Progress) (<-chan call.Update[any], error) {
+	if err := r.notVM(target); err != nil {
+		return nil, err
+	}
 	vm, ok := r.vm(target)
 	if !ok {
 		return serve.Local(r.registry, r.thisMac, r.reach.Version).Watch(ctx, target, name, in, p)
@@ -531,7 +559,7 @@ func once(v any) <-chan call.Update[any] {
 }
 
 func (r *Router) vm(target machine.Ref) (machine.Ref, bool) {
-	if target.Name == "" || target.Name == r.thisMac.Ref.Name {
+	if target.Name == "" || target.On == "" && target.Name == r.thisMac.Ref.Name || target.On != "" && target.On != r.thisMac.Ref.Name {
 		return machine.Ref{}, false
 	}
 	if r.reach.Locate == nil {

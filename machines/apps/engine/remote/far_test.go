@@ -344,3 +344,33 @@ func TestAWatchOfAVMBeingCreatedStaysOpenThroughItsCreateThenIsItsGuests(t *test
 		t.Errorf("a VM with no create running: %v, dialed %v; want its guest asked over the engine", err, engine.Dialed())
 	}
 }
+
+func TestAnAddressWhoseVMHalfIsAComputerIsRefusedAndNothingRuns(t *testing.T) {
+	r, macs, engine, ran := laptopReaching(t, "v0.21.0")
+	for _, target := range []machine.Ref{{Name: laptop.Ref.Name, On: mini}, {Name: mini, On: laptop.Ref.Name}, {Name: mini, On: mini}} {
+		_, err := call.Invoke(t.Context(), r, target, farInstall, contracttest.InstallIn{App: "jq"}, nil)
+		var e *fail.Error
+		if !errors.As(err, &e) || e.Code != call.NotAVM || e.Subject != target.Name || e.Detail["on"] != target.On {
+			t.Errorf("a call at %s answered %v, want it refused as %s is a computer", target.Address(), err, target.Name)
+		}
+		_, err = r.Serve(t.Context(), target, farInstall.Name, json.RawMessage(`{"App":"jq"}`), nil)
+		if !errors.As(err, &e) || e.Code != call.NotAVM {
+			t.Errorf("a frame for %s answered %v, want it refused as %s is a computer", target.Address(), err, target.Name)
+		}
+		_, err = r.ServeWatch(t.Context(), target, "activity.read", nil, nil)
+		if !errors.As(err, &e) || e.Code != call.NotAVM {
+			t.Errorf("a watch for %s answered %v, want it refused as %s is a computer", target.Address(), err, target.Name)
+		}
+	}
+	if *ran != 0 || len(macs.Dialed()) != 0 || len(engine.Dialed()) != 0 {
+		t.Errorf("ran %d here, dialed %v and %v; want nothing run nor dialed", *ran, macs.Dialed(), engine.Dialed())
+	}
+}
+
+func TestAnAddressOfAnotherComputerNeverReachesThisMacsVMOfThatName(t *testing.T) {
+	r, macs, engine, _ := laptopReaching(t, "v0.21.0")
+	_, _ = r.Serve(t.Context(), machine.Ref{Name: "linux-1", On: mini}, farInstall.Name, json.RawMessage(`{"App":"jq"}`), nil)
+	if len(engine.Dialed()) != 0 || len(macs.Dialed()) != 0 {
+		t.Errorf("a frame for linux-1.%s dialed %v and %v; want it never handed to this Mac's linux-1", mini, engine.Dialed(), macs.Dialed())
+	}
+}

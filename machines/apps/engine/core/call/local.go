@@ -32,7 +32,15 @@ const (
 	// value: a bare name that VMs of more than one other Mac bear, refused
 	// before anything is dialed, never guessed.
 	AmbiguousName fail.Code = "remote.ambiguous-name"
+	// value: an address whose VM half is a computer's name, refused before
+	// anything is dialed, never read as that computer.
+	NotAVM fail.Code = "remote.not-a-vm"
 )
+
+func NotVMOf(computer, on string) *fail.Error {
+	// value: the refusal of `<computer>.<on>`, naming both halves.
+	return fail.New(fail.Refused, NotAVM, computer, map[string]string{"on": on})
+}
 
 func Ambiguous(vm string, macs, silent []string) *fail.Error {
 	// value: the refusal of a bare name, each Mac that holds it in name
