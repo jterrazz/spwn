@@ -338,9 +338,8 @@ func (t *Tree) Remove(p string) error {
 	return t.root.Remove(rel)
 }
 
-// value: os.RemoveAll of p inside the Tree: a link is removed as itself,
-// never followed, and a link on p's way out of the Tree is refused.
-
+// RemoveAll is os.RemoveAll of p inside the Tree: a link is removed as
+// itself, never followed, and a link on p's way out of the Tree is refused.
 func (t *Tree) RemoveAll(p string) error {
 	rel, err := t.Rel(p)
 	if err != nil {
