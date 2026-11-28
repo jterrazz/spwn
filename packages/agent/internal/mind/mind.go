@@ -62,9 +62,13 @@ type AgentInfo struct {
 	Layers map[string][]string `json:"layers"`
 }
 
-// AgentDir returns the path to ~/.spwn/agents/{name}/.
-func AgentDir(name string) string {
-	return filepath.Join(platform.AgentsDir(), name)
+// AgentDir returns the path to ~/.spwn/agents/{name}/, or the refusal of
+// platform.CheckName for a name that is not one name.
+func AgentDir(name string) (string, error) {
+	if err := platform.CheckName("agent", name); err != nil {
+		return "", err
+	}
+	return filepath.Join(platform.AgentsDir(), name), nil
 }
 
 // Init scaffolds a new Mind (playbooks/ + journal/) plus SOUL.md
@@ -72,7 +76,10 @@ func AgentDir(name string) string {
 // retired: they are build-time dependencies resolved via
 // skill/<name> in agent.yaml now.
 func Init(name string) (string, error) {
-	dir := AgentDir(name)
+	dir, err := AgentDir(name)
+	if err != nil {
+		return "", err
+	}
 	if _, err := os.Stat(dir); err == nil {
 		return "", fmt.Errorf("agent %q already exists", name)
 	}
@@ -123,7 +130,10 @@ You are a Spwn agent - a persistent AI worker living inside an isolated world.
 
 // Validate checks that a Mind directory exists and has a SOUL.md.
 func Validate(name string) error {
-	dir := AgentDir(name)
+	dir, err := AgentDir(name)
+	if err != nil {
+		return err
+	}
 	info, err := os.Stat(dir)
 	if err != nil {
 		return fmt.Errorf("agent %q not found", name)

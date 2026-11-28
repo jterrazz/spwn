@@ -2,13 +2,15 @@ package architect
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
 
-	"spwn.sh/packages/transpile"
 	"spwn.sh/packages/architect/internal/deploy"
+	"spwn.sh/packages/platform"
+	"spwn.sh/packages/transpile"
 )
 
 // TestMaterialiseWorldTree_SplitsByPrefix locks down the contract that
@@ -184,5 +186,26 @@ func TestSyncAgentsOutOf_PerDirFailuresBecomeWarnings(t *testing.T) {
 	if len(mb.copyDirFromCalls) != 2 {
 		t.Errorf("expected 2 CopyDirFrom attempts (one per allowlist entry), got %d",
 			len(mb.copyDirFromCalls))
+	}
+}
+
+func TestANameThatIsNotOneNameIsSyncedNeitherWay(t *testing.T) {
+	for _, name := range []string{"..", "../skills", "a/b", `a\b`, ".", "", "ne\x00o"} {
+		home := t.TempDir()
+		t.Setenv("SPWN_HOME", home)
+		if err := os.MkdirAll(filepath.Join(home, "agents", "a", "b"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Join(home, "skills"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		mb := newMockBackend()
+		homes := map[string]string{name: "/agents/x"}
+		if err := deploy.SyncIn(context.Background(), mb, "ctr", homes); !errors.Is(err, platform.ErrNotOneName) || len(mb.copyDirToCalls) != 0 {
+			t.Errorf("SyncIn of %q = %v, copies %+v; want the refusal of a name that is not one name and no copy", name, err, mb.copyDirToCalls)
+		}
+		if warnings := deploy.SyncOut(context.Background(), mb, "ctr", homes); len(warnings) != 1 || len(mb.copyDirFromCalls) != 0 {
+			t.Errorf("SyncOut of %q warned %v, copies %+v; want one warning and no copy", name, warnings, mb.copyDirFromCalls)
+		}
 	}
 }

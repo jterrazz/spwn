@@ -55,7 +55,7 @@ func TestAddDependency_CreatesManifestIfMissing(t *testing.T) {
 	}
 
 	// Verify file actually exists on disk.
-	path := ManifestPath("fresh")
+	path := manifestOf(t, "fresh")
 	if _, err := os.Stat(path); err != nil {
 		t.Errorf("agent.yaml should exist after AddDependency: %v", err)
 	}
@@ -173,7 +173,7 @@ func TestSaveManifest_UsesDependenciesKey(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	raw, err := os.ReadFile(ManifestPath("schema"))
+	raw, err := os.ReadFile(manifestOf(t, "schema"))
 	if err != nil {
 		t.Fatal(err)
 	}
