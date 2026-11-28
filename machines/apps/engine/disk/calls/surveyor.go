@@ -62,7 +62,9 @@ type Station interface {
 }
 
 type Configurer interface {
-	Configure(ctx context.Context, pkg string, interactive bool) error
+	// value: left is why the setting was not written (Off here), in the
+	// words the move says; empty once it is written.
+	Configure(ctx context.Context, pkg string, interactive bool) (left string, err error)
 }
 
 type Relocator interface {
@@ -458,21 +460,30 @@ func (s *Surveyor) move(ctx context.Context, e disk.Entry, st catalog.Misplaced)
 	for _, dir := range st.Prune {
 		s.m.Prune(s.o.Expand.Expand(dir))
 	}
+	var unwritten []string
 	for _, pkg := range st.Then {
 		if s.o.Configurer == nil {
 			continue
 		}
-		if err := s.o.Configurer.Configure(ctx, pkg, false); err != nil {
+		left, err := s.o.Configurer.Configure(ctx, pkg, false)
+		if err != nil {
 			return disk.Outcome{}, err
+		}
+		if left != "" {
+			unwritten = append(unwritten, left)
 		}
 	}
 	if err := s.relocate(ctx, e); err != nil {
 		return disk.Outcome{}, err
 	}
-	if to == "" {
-		return disk.Outcome{Name: shown, Result: catalog.StateOK, Detail: "nothing to move: its rebuildable files freed"}, nil
+	said := ""
+	if len(unwritten) > 0 {
+		said = "; " + strings.Join(unwritten, "; ")
 	}
-	return disk.Outcome{Name: shown, Result: catalog.StateOK, Detail: "moved to " + to}, nil
+	if to == "" {
+		return disk.Outcome{Name: shown, Result: catalog.StateOK, Detail: "nothing to move: its rebuildable files freed" + said}, nil
+	}
+	return disk.Outcome{Name: shown, Result: catalog.StateOK, Detail: "moved to " + to + said}, nil
 }
 
 func (s *Surveyor) relocate(ctx context.Context, e disk.Entry) error {

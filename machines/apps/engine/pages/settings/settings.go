@@ -25,6 +25,10 @@ func columns() []page.Column {
 	return []page.Column{{Key: "name", Kind: page.KindText, Keep: 100}, {Key: "state", Kind: page.KindText, Keep: 60}}
 }
 
+// value: the next step of a value of the owner's kept where the setting
+// sets another: an apply would keep it again, so the step is his.
+const keptHint = "the value is yours: change it yourself, or leave it"
+
 // value: how long ago, in its largest unit alone (`2 d ago`).
 func ago(since, now time.Time) string {
 	d := now.Sub(since)
@@ -47,6 +51,10 @@ func Row(r settings.Row, now time.Time) page.Row {
 	if r.Group == settings.Checked && r.State != settings.StateReading {
 		return checkedRow(r, row)
 	}
+	if len(r.Left) > 0 {
+		row.Mark, row.Reason, row.Cells = page.Attention, page.Differs, []page.Value{page.Text(r.LeftSaid())}
+		return row
+	}
 	switch r.State {
 	case settings.StateApplied:
 		row.Mark, row.Cells = page.OK, []page.Value{page.Texts(settings.StateApplied.Word(), r.Where)}
@@ -57,10 +65,20 @@ func Row(r settings.Row, now time.Time) page.Row {
 	case settings.StateNotApplied:
 		row.Mark, row.Cells = page.Absent, []page.Value{page.Text(settings.StateNotApplied.Word())}
 		row.Hint = page.Cmd("station settings apply " + name)
-		if r.Needs != "" {
+		switch {
+		case r.Needs != "":
+			needs := "needs " + r.Package.NeedsSaid()
+			if r.Why != "" {
+				needs = r.Why
+			}
 			row.Reason = page.Missing
-			row.Cells = []page.Value{page.Texts(settings.StateNotApplied.Word(), "needs "+r.Package.NeedsSaid())}
+			row.Cells = []page.Value{page.Texts(settings.StateNotApplied.Word(), needs)}
 			row.Hint = page.Cmd("station apps install " + r.Needs)
+		case r.Why != "":
+			row.Cells = []page.Value{page.Texts(settings.StateNotApplied.Word(), r.Why)}
+			if !settings.IsNotReplaced(r.Why, name) {
+				row.Hint = &page.Hint{Text: keptHint}
+			}
 		}
 	case settings.StateOffThisMac:
 		row.Mark, row.Cells = page.OffHere, []page.Value{page.Text(settings.StateOffThisMac.Word())}
@@ -257,7 +275,7 @@ func next(set []settings.Row, all bool) []page.Hint {
 	apply := page.Hint{Command: "station settings apply"}
 	n := 0
 	for _, r := range set {
-		if r.State == settings.StateNotApplied || r.State == settings.StateChangedSince {
+		if (r.State == settings.StateNotApplied && r.Why == "") || r.State == settings.StateChangedSince {
 			n++
 		}
 	}
@@ -276,7 +294,7 @@ func lookAt(r settings.Row) bool {
 	if r.Group == settings.Checked && r.State != settings.StateReading {
 		return r.Checked == settings.NeedsFix
 	}
-	return r.State == settings.StateChangedSince
+	return r.State == settings.StateChangedSince || len(r.Left) > 0
 }
 
 // value: a calm group is one line on a terminal's page, open in the
@@ -361,12 +379,21 @@ func OffConfirm(names []string, also ...string) page.Confirm {
 	return page.Confirm{Question: q, Yes: "off"}
 }
 
-func ApplyConfirm(names []string) page.Confirm {
-	what := strings.Join(names, ", ")
-	if what == "" {
-		what = "every setting not applied or changed since"
+func ApplyConfirm(names, changed []string) page.Confirm {
+	// invariant: a bare apply's question names exactly what a yes
+	// overwrites: the settings changed since that it writes again. A whole
+	// file changed since is none of them: the run leaves it and says so.
+	if len(names) > 0 {
+		return page.Confirm{Question: "Apply " + strings.Join(names, ", ") + "? A setting changed since is overwritten: yours is lost", Yes: "apply"}
 	}
-	return page.Confirm{Question: "Apply " + what + "? A setting changed since is overwritten: yours is lost", Yes: "apply"}
+	if len(changed) == 0 {
+		return page.Confirm{Question: "Apply every setting not applied?", Yes: "apply"}
+	}
+	verb := "It is"
+	if len(changed) > 1 {
+		verb = "They are"
+	}
+	return page.Confirm{Question: "Apply every setting not applied and overwrite " + strings.Join(changed, ", ") + "? " + verb + " changed since: yours is lost", Yes: "apply"}
 }
 
 func Show(r settings.Row, now time.Time, thisMac page.Context) page.Page {
@@ -466,7 +493,11 @@ func Changes(verb string, changes []settings.Change, thisMac page.Context) page.
 	// value: each setting a verb ran on, its outcome and its steps.
 	var rows []page.Row
 	var extra []page.Section
+	left := 0
 	for _, c := range changes {
+		if c.Left() {
+			left++
+		}
 		extra = append(extra, values(c.Package, "before", c.Before)...)
 		extra = append(extra, values(c.Package, "after", c.After)...)
 		head := pages.Done(c.Package, c.Result, "")
@@ -482,6 +513,11 @@ func Changes(verb string, changes []settings.Change, thisMac page.Context) page.
 			r.Label = s.Label
 			rows = append(rows, r)
 		}
+	}
+	// invariant: a run that left a setting ends on one line saying so: its
+	// rows alone never read as a whole success.
+	if left > 0 {
+		rows = append(rows, page.Row{ID: "left", Label: pages.LeftCount(left), Mark: page.Attention, Reason: page.Partial})
 	}
 	return pages.Outcome("settings "+verb, thisMac, nil, rows, "settings to "+verb, extra...)
 }
@@ -515,6 +551,9 @@ type SettingJSON struct {
 	Admin     bool       `json:"admin"`
 	Value     string     `json:"value,omitempty"`
 	Fix       string     `json:"fix,omitempty"`
+	// value: the files Machines' record still holds values in that the
+	// setting as defined today does not account for.
+	Left []string `json:"left,omitempty"`
 }
 
 type ListJSON struct {
@@ -532,6 +571,9 @@ func Object(r settings.Row) SettingJSON {
 		return SettingJSON{Name: r.Name, Label: r.CheckedPackage().Label, Group: string(r.Group), State: state, Why: r.Why, Value: r.Value, Fix: r.Fix.Path}
 	}
 	o := SettingJSON{Name: r.Name, Label: r.Package.Description, Group: string(r.Group), State: string(r.State), Where: r.Where, Why: r.Why, Admin: r.Package.NeedsRoot}
+	if len(r.Left) > 0 {
+		o.Why, o.Left = r.LeftSaid(), r.Left
+	}
 	if !r.Since.IsZero() {
 		at := r.Since.UTC()
 		o.AppliedAt = &at

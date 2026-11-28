@@ -3256,6 +3256,8 @@ func builtinCatalog() (Catalog, error) {
 							Formula: "rtk"}}},
 				Provides: []string{
 					"rtk"},
+				Then: []string{
+					"rtk-claude-hook"},
 				Disk: Disk{
 					Paths: []Stored{
 						{
@@ -4346,6 +4348,22 @@ func builtinCatalog() (Catalog, error) {
 						Path:  "~/.hushlogin",
 						Level: "settings"}}},
 			{
+				Name:        "rtk-claude-hook",
+				Description: "Claude Code's Bash commands go through rtk, by the hook rtk's own init writes",
+				Category:    "Terminal",
+				Kinds: []MachineKind{
+					"mac",
+					"linux",
+					"macos"},
+				Requires: "rtk",
+				Effect: Dotfiles{
+					Files: []Copy{
+						{
+							From: "rtk/claude-settings.json",
+							To:   "~/.claude/settings.json"}},
+					Mode: "merge"},
+				Reversible: true},
+			{
 				Name:        "starship-dotfiles",
 				Description: "The Starship prompt settings",
 				Category:    "Terminal",
@@ -4600,7 +4618,9 @@ func builtinCatalog() (Catalog, error) {
 						{
 							From: "tart/tart",
 							To:   "~/.local/bin/tart",
-							Mode: 493}}}},
+							Mode: 493,
+							Earlier: []string{
+								"tart/tart-in-local-opt"}}}}},
 			{
 				Name:        "autologin",
 				Description: "GUI auto-login for a user (FileVault-aware)",
@@ -7921,6 +7941,8 @@ func builtinCatalog() (Catalog, error) {
 					Replaces:    "raw dev commands (token-heavy output)",
 					Provides: []string{
 						"rtk"},
+					Then: []string{
+						"rtk-claude-hook"},
 					Methods: []MethodSpec{
 						{
 							Selector: Selector{
@@ -9055,6 +9077,28 @@ func builtinCatalog() (Catalog, error) {
 				Package: Package{
 					Package:     "station.package/v1",
 					Kind:        "setting",
+					Name:        "rtk-claude-hook",
+					Description: "Claude Code's Bash commands go through rtk, by the hook rtk's own init writes",
+					Requires: []string{
+						"rtk"},
+					Reversible: true,
+					Methods: []MethodSpec{
+						{
+							Selector: Selector{
+								OS: "any"},
+							File: &FileMethod{
+								Copy: []Copy{
+									{
+										From: "rtk/claude-settings.json",
+										To:   "~/.claude/settings.json"}},
+								Mode: "merge"}}}},
+				Folder: "terminal",
+				File:   "packages/terminal/rtk-claude-hook.yaml",
+				Origin: "built-in"},
+			{
+				Package: Package{
+					Package:     "station.package/v1",
+					Kind:        "setting",
 					Name:        "starship-dotfiles",
 					Description: "The Starship prompt settings",
 					Requires: []string{
@@ -9402,7 +9446,9 @@ func builtinCatalog() (Catalog, error) {
 									{
 										From: "tart/tart",
 										To:   "~/.local/bin/tart",
-										Mode: 493}}}}}},
+										Mode: 493,
+										Earlier: []string{
+											"tart/tart-in-local-opt"}}}}}}},
 				Folder: "system",
 				File:   "packages/system/tart-launcher.yaml",
 				Origin: "built-in"},

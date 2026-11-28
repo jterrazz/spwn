@@ -506,6 +506,8 @@ func (m MethodSpec) checkManager() string {
 		return "apt names its packages"
 	case m.File != nil && m.File.Mode != "" && !known(m.File.Mode):
 		return fmt.Sprintf("file's mode %q is none of %s", m.File.Mode, strings.Join(m.File.Mode.Enum(), ", "))
+	case m.File != nil && m.File.check() != "":
+		return m.File.check()
 	case m.MacOSDefaults != nil:
 		return m.MacOSDefaults.check(m.Selector)
 	case m.AuthorizedKeys != nil && !shellID.MatchString(m.AuthorizedKeys.Block):
@@ -787,6 +789,37 @@ func references(v reflect.Value, options []Option) string {
 			}
 		}
 	default:
+	}
+	return ""
+}
+
+// invariant: every file a setting writes is confined (Confined); a
+// fragment's file is the owner's: its mode stays his, one file takes one
+// fragment of a package, a merge goes into JSON alone and a block, whose
+// markers open with `#`, never into JSON.
+func (f FileMethod) check() string {
+	for _, c := range f.Copy {
+		if problem := Confined(c.To, f.Mode); problem != "" {
+			return problem
+		}
+	}
+	if f.Mode != WriteBlock && f.Mode != WriteMerge {
+		return ""
+	}
+	seen := map[string]bool{}
+	for _, c := range f.Copy {
+		intoJSON := strings.HasSuffix(c.To, ".json")
+		switch {
+		case c.Mode != 0:
+			return fmt.Sprintf("file %s is yours in mode %s: its permissions stay yours", c.To, f.Mode)
+		case len(c.Earlier) > 0:
+			return fmt.Sprintf("file %s is yours in mode %s: no earlier form of it is Machines' own", c.To, f.Mode)
+		case seen[c.To]:
+			return fmt.Sprintf("file %s takes one fragment of a package, and is named twice", c.To)
+		case f.Mode == WriteMerge && (!intoJSON || !strings.HasSuffix(c.From, ".json")):
+			return fmt.Sprintf("mode merge writes JSON: %s from %s is not a .json file into a .json file", c.To, c.From)
+		}
+		seen[c.To] = true
 	}
 	return ""
 }

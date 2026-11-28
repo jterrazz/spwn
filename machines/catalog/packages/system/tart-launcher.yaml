@@ -10,3 +10,4 @@ methods:
               - from: tart/tart
                 to: ~/.local/bin/tart
                 permissions: 0o755
+                earlier: [tart/tart-in-local-opt]

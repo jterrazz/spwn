@@ -250,7 +250,7 @@ func judgedOnce(ctx context.Context, d Deps, asked string, phase catalog.Phase) 
 	if err != nil {
 		return machinefile.Plan{}, err
 	}
-	seen, err := observe(ctx, d, appscalls.ListIn{})
+	seen, left, err := observe(ctx, d, appscalls.ListIn{})
 	if err != nil {
 		return machinefile.Plan{}, err
 	}
@@ -262,6 +262,7 @@ func judgedOnce(ctx context.Context, d Deps, asked string, phase catalog.Phase) 
 	if p, err = withBlocks(ctx, d, p, cat); err != nil {
 		return machinefile.Plan{}, Worded(err)
 	}
+	p.Left = left
 	// invariant: whether the machine asks a password is read when a run of
 	// this plan, an apply or an upgrade, would ask one.
 	sudo := func(a machinefile.Asked) bool { return a.Need == catalog.NeedSudo }
@@ -273,6 +274,7 @@ func judgedOnce(ctx context.Context, d Deps, asked string, phase catalog.Phase) 
 		if p, err = withBlocks(ctx, d, p, cat); err != nil {
 			return machinefile.Plan{}, Worded(err)
 		}
+		p.Left = left
 	}
 	return p, nil
 }
@@ -280,26 +282,30 @@ func judgedOnce(ctx context.Context, d Deps, asked string, phase catalog.Phase) 
 // invariant: what each package reads is its family's own read, the one
 // `station apps` and `station settings` print: apps' inventory and
 // settings' judge, through this machine's calls.
-func observe(ctx context.Context, d Deps, in appscalls.ListIn) (map[string]machinefile.Seen, error) {
+func observe(ctx context.Context, d Deps, in appscalls.ListIn) (map[string]machinefile.Seen, []machinefile.Leftover, error) {
 	self := machine.Ref{}
 	reports, err := call.Read(ctx, d.Calls, self, appscalls.List, in, nil)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	rows, err := call.Read(ctx, d.Calls, self, settingscalls.List, settingscalls.ListIn{}, nil)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	seen := map[string]machinefile.Seen{}
 	for _, r := range reports {
 		seen[r.App.Name] = appSeen(r)
 	}
+	var left []machinefile.Leftover
 	for _, r := range rows {
+		if len(r.Left) > 0 {
+			left = append(left, machinefile.Leftover{Package: r.Name, Files: r.Left, Detail: r.LeftSaid()})
+		}
 		if r.Group != settings.Checked {
-			seen[r.Name] = settingSeen(r)
+			seen[r.Name] = SettingSeen(r)
 		}
 	}
-	return seen, nil
+	return seen, left, nil
 }
 
 func appSeen(r apps.Report) machinefile.Seen {
@@ -324,7 +330,9 @@ func appSeen(r apps.Report) machinefile.Seen {
 	return s
 }
 
-func settingSeen(r settings.Row) machinefile.Seen {
+func SettingSeen(r settings.Row) machinefile.Seen {
+	// value: a setting's row as a plan reads it: its condition, its state
+	// and the words of what is there.
 	s := machinefile.Seen{Detail: r.Why}
 	switch r.State {
 	case settings.StateApplied:
@@ -333,6 +341,11 @@ func settingSeen(r settings.Row) machinefile.Seen {
 		s.Condition, s.State, s.Detail = machinefile.Changed, catalog.StateDegraded, r.Where
 	case settings.StateNotApplied:
 		s.Condition, s.State = machinefile.Absent, catalog.StateAbsent
+		// invariant: a value of the owner's kept is left, as off here is and
+		// as a bare settings apply leaves it: no apply changes it.
+		if r.Why != "" && r.Needs == "" {
+			s.State = catalog.StateDegraded
+		}
 	case settings.StateOffThisMac:
 		s.Condition, s.State, s.Detail = machinefile.Absent, catalog.StateDegraded, "off here, your choice"
 	case settings.StateNotForThisMachine, settings.StateReading, settings.StateChecked:

@@ -11,6 +11,7 @@ import (
 	"testing/fstest"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
+	"github.com/jterrazz/studio-station/apps/engine/settings"
 	"github.com/jterrazz/studio-station/apps/engine/settings/adapter/zshblock"
 	"github.com/jterrazz/studio-station/apps/engine/settings/contract/contracttest"
 )
@@ -81,7 +82,7 @@ func TestApplyWritesTheExactBytesAndUndoGivesTheOwnersFileBack(t *testing.T) {
 		{ID: "station:greetings/path", Zsh: "path=({{ home }}/bin $path)\n"},
 	}}}
 	applier := zshblock.New(zshrcIn{files}, zshblock.Options{Home: "/home/u", OS: catalog.OSMacOS, Arch: catalog.ArchARM64})
-	if _, err := applier.Apply(t.Context(), pkg, nil); err != nil {
+	if _, err := applier.Apply(t.Context(), pkg, nil, settings.Write{}); err != nil {
 		t.Fatal(err)
 	}
 	main := "export EDITOR=vim\n\n# >>> station >>>\nexport PATH=\"$HOME/.local/bin:$PATH\"\n# <<< station <<<\n"

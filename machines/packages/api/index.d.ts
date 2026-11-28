@@ -796,6 +796,7 @@ export type CatalogAuthorizedKeys = {
 };
 
 export type CatalogCopy = {
+    Earlier?: string[];
     From: string;
     Mode: number;
     To: string;
@@ -822,7 +823,7 @@ export type CatalogDisk = {
 
 export type CatalogFileMethod = {
     Copy: CatalogCopy[] | null;
-    Mode: '' | 'file' | 'block';
+    Mode: '' | 'file' | 'block' | 'merge';
     Reload: string[] | null;
     Touch: string;
 };
@@ -2037,6 +2038,12 @@ export type MachinefileLastRun = {
     Verdict: CoreVerdictVerdict;
 };
 
+export type MachinefileLeftover = {
+    Detail: string;
+    Files?: string[];
+    Package: string;
+};
+
 export type MachinefileLine = {
     Action: 'install' | 'set' | 'adopt' | 'keep' | 'leave' | 'extra' | 'remove';
     Seen: MachinefileSeen;
@@ -2111,6 +2118,7 @@ export type MachinefilePlan = {
     Applied?: string;
     Blocks: MachinefileBlock[] | null;
     Extra: MachinefileExtraLine[] | null;
+    Left?: MachinefileLeftover[];
     Lines: MachinefileLine[] | null;
     Lock: MachinefileLock;
     Name: string;
@@ -3565,6 +3573,7 @@ export type SettingsCallsApplyIn = {
     Confirm?: string;
     Interactive?: boolean;
     Names?: string[];
+    Replace?: boolean;
     Values?: Record<string, Record<string, string>>;
 };
 
@@ -3664,12 +3673,14 @@ export type SettingsRow = {
     Expected: string;
     Fix: CoreFindingFix;
     Group: '' | 'always-on-mac' | 'checked' | 'set';
+    Left?: string[];
     Name: string;
     Needs: string;
     Origin: MachinefileOrigin;
     Package: CatalogSetting;
     Since: string;
     State: 'applied' | 'changed-since' | 'not-applied' | 'off-here' | 'not-for-this-machine' | 'reading' | 'checked';
+    Taken?: boolean;
     Value: string;
     Where: string;
     Why: string;
@@ -3680,12 +3691,14 @@ export type SettingsRowInput = {
     Expected?: string;
     Fix?: CoreFindingFixInput;
     Group?: 'always-on-mac' | 'checked' | 'set';
+    Left?: string[];
     Name?: string;
     Needs?: string;
     Origin?: MachinefileOriginInput;
     Package?: CatalogSettingInput;
     Since?: string;
     State?: 'applied' | 'changed-since' | 'not-applied' | 'off-here' | 'not-for-this-machine' | 'reading' | 'checked';
+    Taken?: boolean;
     Value?: string;
     Where?: string;
     Why?: string;

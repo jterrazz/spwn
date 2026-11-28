@@ -149,6 +149,16 @@ type Plan struct {
 	// value: when this machine last applied the Machinefile; absent when
 	// it never did.
 	Applied *time.Time `json:",omitempty"`
+	// value: the settings Machines' record still holds values of and the
+	// catalogue no longer reaches here: no line can name one, so the plan
+	// shows each with the sentence its settings row says.
+	Left []Leftover `json:",omitempty"`
+}
+
+type Leftover struct {
+	Package string
+	Files   []string `json:",omitempty"`
+	Detail  string
 }
 
 func (p Plan) WithWaiting(n Nights) Plan {
