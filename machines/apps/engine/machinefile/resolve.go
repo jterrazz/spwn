@@ -189,6 +189,8 @@ type merged struct {
 	setHeads map[string][]claim[catalog.SettingEntry]
 	// value: the last Machinefile of the chain, the one resolved.
 	top string
+	// value: every file merged, in the chain's order.
+	chain []Origin
 }
 
 // value: what one file says of an app or a setting: its entry, or that it
@@ -373,6 +375,7 @@ func merge(files []Placed) merged {
 		o := originOf(p)
 		f := p.File
 		u := unitOf(p)
+		m.chain = append(m.chain, o)
 		if p.Kind != Overlay {
 			var above []string
 			for _, e := range f.Extends {
@@ -615,7 +618,7 @@ func mergeAccounts(m *merged, a catalog.AccountsSpec, p Placed) {
 		}
 		if p.Kind == Overlay || len(list.names) == 0 {
 			m.drop(strings.TrimSuffix(list.key, "."))
-			dropped := len(list.names) == 0
+			dropped := false
 			for n, heads := range m.accounts {
 				kept := slices.DeleteFunc(heads, func(h account) bool { return h.key == list.key })
 				dropped = dropped || len(kept) < len(heads)
@@ -642,8 +645,10 @@ func mergeAccounts(m *merged, a catalog.AccountsSpec, p Placed) {
 }
 
 // value: the accounts the merge kept, one line per key and file, its
-// programs in name order, and one per key a file cleared, by that file;
-// in key order, then the file's name, a clearing before what is given.
+// programs in name order, and one per key a file cleared of what the files
+// before it gave, by that file (a clearing that dropped nothing says
+// nothing); in the chain's order, which `extends` gives, then key order,
+// a clearing before what is given.
 func (m merged) accountLines() []AccountLine {
 	type at struct {
 		key string
@@ -676,7 +681,7 @@ func (m merged) accountLines() []AccountLine {
 		return 1
 	}
 	slices.SortFunc(lines, func(x, y AccountLine) int {
-		return cmp.Or(cmp.Compare(x.Key, y.Key), cmp.Compare(x.By.Name, y.By.Name), cmp.Compare(x.By.File, y.By.File), cmp.Compare(rank(x), rank(y)))
+		return cmp.Or(cmp.Compare(slices.Index(m.chain, x.By), slices.Index(m.chain, y.By)), cmp.Compare(x.Key, y.Key), cmp.Compare(rank(x), rank(y)))
 	})
 	return lines
 }

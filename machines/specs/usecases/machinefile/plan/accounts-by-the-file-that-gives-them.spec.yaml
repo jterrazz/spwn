@@ -1,4 +1,4 @@
-description: 'the plan says each accounts key by the file that gives it, or clears it'
+description: 'the plan says each accounts key by the file that gives or clears it, in the chain''s order'
 env: in-workspace
 runs:
     - command: 'world edit linux-1 machinefiles/ai-kit.machine.yaml'
@@ -44,7 +44,6 @@ runs:
       exit: 0
       stdout: |
           # Accounts
-          	npm	accounts.grants	granted by ai-kit
           	wrangler	accounts.grants	granted by cloud-kit
+          	npm	accounts.grants	granted by ai-kit
           	claude, gh	accounts.signins	signed in by ai-kit
-          	none	accounts.signins	cleared by cloud-kit

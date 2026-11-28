@@ -449,11 +449,13 @@ func TestThePlanSaysEachAccountsKeyByTheFileThatGivesOrClearsIt(t *testing.T) {
 		want  []string
 	}{
 		{"[a, b]", []string{"grants wrangler by b", "signins cleared by b"}},
-		{"[b, a]", []string{"grants wrangler by b", "signins claude,gh by a", "signins cleared by b"}},
+		{"[b, a]", []string{"grants wrangler by b", "signins claude,gh by a"}},
+		{"[b, a, c]", []string{"signins claude,gh by a", "grants cleared by c"}},
 	} {
 		lib := library(t, files(map[string]string{
 			"a":   kit("a", "accounts: { signins: [gh, claude] }\n"),
 			"b":   kit("b", "accounts: { signins: [], grants: [wrangler] }\n"),
+			"c":   kit("c", "accounts: { grants: [] }\n"),
 			"top": top + "extends: " + tc.order + "\n",
 		}), nil)
 		r, err := machinefile.Resolve(lib, "top", machinefile.Machine{}, machinefile.Lock{})
@@ -465,7 +467,7 @@ func TestThePlanSaysEachAccountsKeyByTheFileThatGivesOrClearsIt(t *testing.T) {
 			got = append(got, line(l))
 		}
 		if !slices.Equal(got, tc.want) {
-			t.Errorf("extends %s: accounts %q, want %q: b's [] clears what the files before it gave, a sibling's included", tc.order, got, tc.want)
+			t.Errorf("extends %s: accounts %q, want %q in the chain's order: b's [] clears what the files before it gave, a sibling's included, and says nothing when they gave none", tc.order, got, tc.want)
 		}
 	}
 	user := files(map[string]string{
