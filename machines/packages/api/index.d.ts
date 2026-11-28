@@ -765,6 +765,7 @@ export type CatalogAction = {
 };
 
 export type CatalogApp = {
+    Agent?: string;
     AppKind: 'app' | 'manager' | 'skill';
     AppStore: boolean;
     Bundle: string;
@@ -1825,6 +1826,8 @@ export type MachinefileApplied = {
     Plan: MachinefilePlan;
     Ran: MachinefileRan | null;
     Removed: MachinefileDone[] | null;
+    SkillFailed?: string;
+    SkillLeft?: string[];
 };
 
 export type MachinefileApplying = {
@@ -1870,6 +1873,7 @@ export type MachinefileCallsApplyIn = {
     Machinefile?: string;
     Phase?: 'image' | 'boot' | 'apply';
     Remove?: boolean;
+    SaysSkill?: boolean;
     Within?: number;
 };
 
@@ -2188,6 +2192,8 @@ export type MachinefileUpgraded = {
     Lock: MachinefileLockDiff;
     Plan: MachinefilePlan;
     Ran: MachinefileRan | null;
+    SkillFailed?: string;
+    SkillLeft?: string[];
     Unbound: boolean;
     Unpulled: string;
     Waiting: MachinefileWaiting[] | null;
@@ -2483,6 +2489,8 @@ export type MachinesFirstStart = {
     Failed: string;
     Grants: MachinesFirstStartGrant[] | null;
     SignIns: MachinesFirstStartSignIn[] | null;
+    SkillFailed?: string;
+    SkillLeft?: string[];
     Template: string;
     Unapplied?: string;
     Unfinished?: MachinesFirstStartApp[];

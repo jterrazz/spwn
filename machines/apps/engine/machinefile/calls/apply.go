@@ -60,6 +60,10 @@ type ApplyIn struct {
 	// running then may end within catalog.InFlightCap more, and the run
 	// answers with what it did; zero or less, no bound but the phase's own.
 	Within time.Duration
+	// value: the caller reads the run's `spwn` skill in its SkillFailed, so
+	// the run is asked only of a binary that writes the skill
+	// (machinefile.SkillAbility): a create's apply.
+	SaysSkill bool
 }
 
 const (
@@ -78,6 +82,9 @@ func (in ApplyIn) Asks() []string {
 	if in.Within > 0 {
 		asks = append(asks, WithinAbility)
 	}
+	if in.SaysSkill {
+		asks = append(asks, machinefile.SkillAbility)
+	}
 	return asks
 }
 
@@ -88,7 +95,7 @@ var Apply = call.Call[Deps, ApplyIn, machinefile.Applied]{
 	// lines of its phase.
 	Name: "machinefile.apply", Document: 2, Where: call.AtTarget, Applies: machine.Anywhere, Confirm: confirm.Remove, Journal: keptApply,
 	Errors:    []fail.Code{NotFound, NeedsTerminal, NameTaken, BadPhase, confirm.YesNeeded, Busy},
-	Abilities: []string{LeaveAskingAbility, WithinAbility},
+	Abilities: []string{LeaveAskingAbility, WithinAbility, machinefile.SkillAbility},
 	Run: func(ctx context.Context, d Deps, in ApplyIn, p call.Progress) (answer machinefile.Applied, err error) {
 		defer func() { answer = answer.Answered() }()
 		journal.Mark(ctx, d.Now(), "plan")
@@ -165,6 +172,9 @@ var Apply = call.Call[Deps, ApplyIn, machinefile.Applied]{
 		}
 		if n, ran, err := d.Ledger.Night(ctx); err == nil && ran && n.Machinefile == plan.Name {
 			_ = d.Ledger.Write(context.WithoutCancel(ctx), n.Reread(plan))
+		}
+		if in.Phase != catalog.PhaseImage {
+			out.SkillFailed, out.SkillLeft = spwnSkill(ctx, d, plan.Name)
 		}
 		return out, ctx.Err()
 	},
