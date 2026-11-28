@@ -686,6 +686,15 @@
             "array",
             "null"
           ]
+        },
+        "SkillFailed": {
+          "type": "string"
+        },
+        "SkillLeft": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -1595,6 +1604,9 @@
           "type": "string"
         },
         "Remove": {
+          "type": "boolean"
+        },
+        "SaysSkill": {
           "type": "boolean"
         },
         "Within": {

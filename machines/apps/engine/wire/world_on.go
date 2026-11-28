@@ -84,8 +84,10 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/ports"
 	portsfake "github.com/jterrazz/studio-station/apps/engine/ports/adapter/fake"
 	"github.com/jterrazz/studio-station/apps/engine/ports/adapter/funnel"
+	portsguest "github.com/jterrazz/studio-station/apps/engine/ports/adapter/guest"
 	portscontract "github.com/jterrazz/studio-station/apps/engine/ports/contract"
 	projectfake "github.com/jterrazz/studio-station/apps/engine/project/adapter/fake"
+	"github.com/jterrazz/studio-station/apps/engine/project/adapter/manifest"
 	projectcontract "github.com/jterrazz/studio-station/apps/engine/project/contract"
 	remotedoor "github.com/jterrazz/studio-station/apps/engine/remote/adapter/door"
 	remotefake "github.com/jterrazz/studio-station/apps/engine/remote/adapter/fake"
@@ -504,10 +506,15 @@ func (m *worldMac) waker() contract.Waker       { return machinesfake.WakerOf(m.
 func (m *worldMac) processes(kernel contract.Processes) contract.Processes {
 	return machinesfake.ProcessesOf(m.run.w, m.name, kernel)
 }
-func (m *worldMac) minds() agentscontract.Minds        { return agentsfake.Of(m.run.w, m.name) }
-func (m *worldMac) skillFiles() skillscontract.Files   { return skillsfake.Of(m.run.w, m.name) }
-func (m *worldMac) projects() projectcontract.Projects { return projectfake.Of(m.run.w, m.name) }
-func (m *worldMac) teams() teamscontract.Teams         { return teamsfake.Of(m.run.w, m.name) }
+func (m *worldMac) minds() agentscontract.Minds { return agentsfake.Of(m.run.w, m.name, m.layouts()) }
+func (m *worldMac) skillFiles() skillscontract.Files {
+	return skillsfake.Of(m.run.w, m.name, m.layouts())
+}
+func (m *worldMac) projects() projectcontract.Projects { return m.layouts() }
+func (m *worldMac) layouts() *projectfake.Projects {
+	return projectfake.Of(m.run.w, m.name, manifest.Folders)
+}
+func (m *worldMac) teams() teamscontract.Teams { return teamsfake.Of(m.run.w, m.name, m.layouts()) }
 func (m *worldMac) automations() automationscontract.Automations {
 	return automationsfake.Of(m.run.w, m.name)
 }
@@ -530,7 +537,26 @@ func (m *worldMac) userSource() machinefilecontract.Source {
 func (m *worldMac) owned() machinefilecontract.Owned { return machinefilefake.OwnedOf(m.run.w, m.name) }
 
 func (m *worldMac) locks() machinefilecontract.Locks { return machinefilefake.LocksOf(m.run.w, m.name) }
-func (m *worldMac) turn() machinefilecontract.Turn   { return machinefilefake.TurnOf(m.run.w, m.name) }
+
+// value: a machine's `spwn` skill in its own stores, a VM's in its slice,
+// since a VM a create made runs its calls on its Mac's files.
+func (m *worldMac) spwnSkill(machine string) machinefilecontract.Skill {
+	return machinefilefake.SkillOf(m.run.w, machine)
+}
+
+// value: a VM of the world's Mac name, read from its guest's last hello as
+// the guest reads it; empty for a Mac, and before any hello.
+func (m *worldMac) helloMac() string {
+	w := m.run.w
+	w.Lock()
+	defer w.Unlock()
+	var said portsguest.Hello
+	if mac := w.Holder(m.name); mac != "" && json.Unmarshal(w.Macs[mac].VMs[m.name].Hello, &said) == nil {
+		return said.Mac
+	}
+	return ""
+}
+func (m *worldMac) turn() machinefilecontract.Turn { return machinefilefake.TurnOf(m.run.w, m.name) }
 func (m *worldMac) password() machinefilecontract.Password {
 	return machinefilefake.PasswordOf(m.run.w, m.name)
 }

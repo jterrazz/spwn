@@ -88,6 +88,12 @@ type PlanJSON struct {
 	// value: each setting Machines' record still holds values of that its
 	// definition today does not account for, with the files they are in.
 	Left []LeftJSON `json:"left,omitempty"`
+	// value: a run's own: why the machine's `spwn` skill was not written
+	// at its end; absent when it was, and on a plan.
+	SkillFailed string `json:"skill_failed,omitempty"`
+	// value: a run's own: each copy of the `spwn` skill not written because
+	// its folder is a link its owner made, `~/<folder> to <target>`.
+	SkillLeft []string `json:"skill_left,omitempty"`
 }
 
 type LeftJSON struct {
@@ -138,9 +144,10 @@ func PlanContract(schema string, p machinefile.Plan) PlanJSON {
 func AppliedContract(schema string, a machinefile.Applied, done, removed []Worded) PlanJSON {
 	// value: station.machinefile.apply/v2: the plan's shape, each line with
 	// what the run did with it, then each extra removed, and each block the
-	// run judged with what it did.
+	// run judged with what it did, and why the `spwn` skill was not
+	// written when it was not.
 	out := PlanContract(schema, a.Plan)
-	out.Lines, out.Bound, out.Run = []LineJSON{}, a.Bound, ranJSON(a.Ran)
+	out.Lines, out.Bound, out.Run, out.SkillFailed, out.SkillLeft = []LineJSON{}, a.Bound, ranJSON(a.Ran), a.SkillFailed, a.SkillLeft
 	blocks := out.Blocks
 	out.Blocks = nil
 	for _, j := range blocks {

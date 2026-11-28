@@ -81,6 +81,39 @@ func TestAFolderIsMadeWithItsModeAndOwner(t *testing.T) {
 	}
 }
 
+// invariant: what a replace read a file's owner and mode on is the file it
+// replaces: once its name holds another file, the same bytes included, or
+// none, the guard says ErrChanged.
+func TestAFileSwappedUnderItsNameIsNotTheOneAReplaceHolds(t *testing.T) {
+	base := t.TempDir()
+	f := opened(t, filepath.Dir(base), filepath.Base(base))
+	if err := os.WriteFile(filepath.Join(base, "f"), []byte("same"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var was unix.Stat_t
+	if err := unix.Stat(filepath.Join(base, "f"), &was); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.holds("f", &was); err != nil {
+		t.Fatalf("the file itself: %v; want held", err)
+	}
+	if err := os.WriteFile(filepath.Join(base, "g"), []byte("same"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(filepath.Join(base, "g"), filepath.Join(base, "f")); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.holds("f", &was); !errors.Is(err, ErrChanged) {
+		t.Errorf("a file of the same bytes swapped in: %v; want ErrChanged", err)
+	}
+	if err := os.Remove(filepath.Join(base, "f")); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.holds("f", &was); !errors.Is(err, ErrChanged) {
+		t.Errorf("the name gone: %v; want ErrChanged", err)
+	}
+}
+
 // invariant: a replace keeps a file's mode and owner, and gives a new one
 // perm and its owner.
 func TestAReplaceKeepsAFilesModeAndMakesANewOneWithPerm(t *testing.T) {

@@ -8,6 +8,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/core/call"
 	"github.com/jterrazz/studio-station/apps/engine/core/fail"
 	"github.com/jterrazz/studio-station/apps/engine/core/machine"
+	projectcalls "github.com/jterrazz/studio-station/apps/engine/project/calls"
 	"github.com/jterrazz/studio-station/apps/engine/skills"
 	"github.com/jterrazz/studio-station/apps/engine/skills/contract"
 )
@@ -50,5 +51,5 @@ func coded(err error, name string) error {
 	case errors.Is(err, skills.ErrBadName):
 		return fail.New(fail.Refused, BadName, name, nil)
 	}
-	return err
+	return projectcalls.Refusal(err)
 }

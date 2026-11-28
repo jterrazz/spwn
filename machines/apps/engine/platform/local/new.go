@@ -46,6 +46,10 @@ func NewSearching(env []string, stdin io.Reader, stdout, stderr io.Writer, searc
 	}
 	landing := search.under(vars)
 	owner := invokerOf(vars, invoking, os.Geteuid(), user.Lookup)
+	unclaimed := ""
+	if typed := vars[invoking.User]; owner == nil && os.Geteuid() == 0 && typed != "" && typed != "root" {
+		unclaimed = typed
+	}
 	system := strings.Split(systemDirs, ":")
 	root := vars["STATION_SYSTEM_ROOT"]
 	if !filepath.IsAbs(root) {
@@ -59,13 +63,14 @@ func NewSearching(env []string, stdin io.Reader, stdout, stderr io.Writer, searc
 		names[name] = true
 	}
 	return System{
-		Run:     &runner{env: env, dirs: searched(vars["PATH"], system, landing), system: system, landing: landing, shims: shims, shimNames: names, root: root, stdin: stdin, stdout: stdout, stderr: stderr},
-		FS:      disk{owner: owner},
-		Env:     identity{vars: vars, sudo: owner},
-		Net:     network{most: 512 << 20},
-		Sockets: sockets{},
-		Clock:   clock{},
-		owner:   owner,
+		Run:       &runner{env: env, dirs: searched(vars["PATH"], system, landing), system: system, landing: landing, shims: shims, shimNames: names, root: root, stdin: stdin, stdout: stdout, stderr: stderr},
+		FS:        disk{owner: owner},
+		Env:       identity{vars: vars, sudo: owner},
+		Net:       network{most: 512 << 20},
+		Sockets:   sockets{},
+		Clock:     clock{},
+		owner:     owner,
+		unclaimed: unclaimed,
 	}
 }
 

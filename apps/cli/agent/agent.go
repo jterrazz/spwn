@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"spwn.sh/apps/cli/ui"
@@ -28,6 +29,30 @@ func init() {
 	Cmd.Flags().StringVar(&ephemeralTask, "ephemeral", "", "Run as ephemeral agent - no Mind, no memory, just execute this task")
 
 	Cmd.SetHelpFunc(agentHelp)
+}
+
+func importAgent(s *ui.Stepper, name, archive string) error {
+	s.Blank()
+	s.Start("Importing agent...")
+	if err := agent.ImportMind(name, archive); err != nil {
+		return s.FailHint("Import failed", err, importHint(err))
+	}
+	s.Done("Imported agent", name)
+	return nil
+}
+
+// value: what to do about an import that failed with err, by its cause:
+// an import makes a new agent, so a name taken is never the archive's
+// fault and nothing of that agent was written over.
+
+func importHint(err error) string {
+	switch {
+	case errors.Is(err, agent.ErrExists):
+		return "An import never writes over an agent: pass another name with --name, or delete that agent first"
+	case errors.Is(err, agent.ErrBadArchive):
+		return "Check that the archive exists and is a valid tar.gz"
+	}
+	return ""
 }
 
 func agentHelp(cmd *cobra.Command, args []string) {
@@ -126,12 +151,9 @@ in that world.`,
 		}
 
 		if spawnImport != "" {
-			s.Blank()
-			s.Start("Importing agent...")
-			if err := agent.ImportMind(agentName, spawnImport); err != nil {
-				return s.FailHint("Import failed", err, "Check that the archive exists and is a valid tar.gz")
+			if err := importAgent(s, agentName, spawnImport); err != nil {
+				return err
 			}
-			s.Done("Imported agent", agentName)
 		}
 
 		arc, err := architect.NewFromEnv()
