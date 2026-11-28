@@ -72,7 +72,7 @@ func TestSession_FileContainsCorrectWorldID(t *testing.T) {
 	})
 
 	// Then - the session file should contain the correct world ID
-	mindPath := agent.AgentDir("sess-wid-agent")
+	mindPath := setup.MindDir(t, "sess-wid-agent")
 	sess, err := agent.LoadSession(mindPath, worldID)
 	if err != nil {
 		t.Fatalf("Failed to load session: %v", err)
@@ -110,7 +110,7 @@ func TestSession_PersistsAfterDestroy(t *testing.T) {
 	chain.Destroy()
 
 	// Then - the session file should still exist (persist after destruction)
-	mindPath := agent.AgentDir("persist-agent")
+	mindPath := setup.MindDir(t, "persist-agent")
 	sess, err := agent.LoadSession(mindPath, worldID)
 	if err != nil {
 		t.Fatalf("Failed to load session after destroy: %v", err)
@@ -147,7 +147,7 @@ func TestSession_DifferentWorldsDifferentSessions(t *testing.T) {
 	worldID2 := chain2.World().ID
 
 	// Then - each world should have its own session file
-	mindPath := agent.AgentDir("multi-sess-agent")
+	mindPath := setup.MindDir(t, "multi-sess-agent")
 
 	sess1, err := agent.LoadSession(mindPath, worldID1)
 	if err != nil || sess1 == nil {
@@ -181,7 +181,7 @@ func TestSession_SecondSpawnPreservesSessionID(t *testing.T) {
 	})
 
 	// Capture the session ID stored after the first spawn.
-	mindPath := agent.AgentDir("resume-agent")
+	mindPath := setup.MindDir(t, "resume-agent")
 	first, err := agent.LoadSession(mindPath, worldID)
 	if err != nil || first == nil {
 		t.Fatalf("Expected session after first spawn, got err=%v sess=%v", err, first)

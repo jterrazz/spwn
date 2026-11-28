@@ -28,7 +28,7 @@ func (appliedStub) Kind() catalog.EffectKind { return catalog.ProcAutologin.Kind
 func (appliedStub) Observe(context.Context, catalog.Setting) (settings.Observation, error) {
 	return settings.Observation{}, nil
 }
-func (a appliedStub) Apply(context.Context, catalog.Setting, map[string]string) (settings.Change, error) {
+func (a appliedStub) Apply(context.Context, catalog.Setting, map[string]string, settings.Write) (settings.Change, error) {
 	*a.ran++
 	return settings.Change{}, nil
 }

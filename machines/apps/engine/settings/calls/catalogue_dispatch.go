@@ -23,8 +23,8 @@ func (s *Catalogue) handler(it catalog.Setting) (handler, error) {
 		return handler{}, &settings.UnhandledError{Package: it.Name}
 	}
 	h := handler{
-		install: func(ctx context.Context, values map[string]string) (settings.Change, error) {
-			return a.Apply(ctx, it, values)
+		install: func(ctx context.Context, values map[string]string, by settings.Write) (settings.Change, error) {
+			return a.Apply(ctx, it, values, by)
 		},
 	}
 	if !it.RunOnce {

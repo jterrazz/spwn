@@ -10,7 +10,7 @@ import (
 )
 
 func TestAFolderSwappedForALinkAfterItsMkdirIsNeverWrittenThrough(t *testing.T) {
-	for name, swapped := range map[string]string{"the new folder": "site", "a folder under it": "site/spwn"} {
+	for name, swapped := range map[string]string{"the new folder": "site", "a folder under it": "site/agents"} {
 		t.Run(name, func(t *testing.T) {
 			folder, elsewhere := t.TempDir(), t.TempDir()
 			under := local.Beneath{}
@@ -35,7 +35,7 @@ func TestAFolderSwappedForALinkAfterItsMkdirIsNeverWrittenThrough(t *testing.T) 
 			if err != nil {
 				t.Fatal(err)
 			}
-			files := map[string][]byte{"spwn.yaml": []byte("name: site\n"), "spwn/agents/neo/agent.yaml": []byte("name: neo\n")}
+			files := map[string][]byte{"spwn.yaml": []byte("name: site\n"), "agents/neo/agent.yaml": []byte("name: neo\n")}
 			if err = (Projects{}).lay(folder, "site", files); !errors.Is(err, local.ErrLink) {
 				t.Errorf("lay = %v; want the link at %s refused", err, swapped)
 			}

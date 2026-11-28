@@ -7,7 +7,7 @@ runs:
       exit: 0
       stdout: |
           ●	tmux	3.5a	brew
-          ●	tmux-dotfiles			~/.tmux.conf
+          ●	tmux-dotfiles			~/.tmux.conf: written
       files:
           .tmux.conf:
               equals: |

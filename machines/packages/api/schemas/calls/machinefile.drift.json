@@ -33,6 +33,12 @@
     "catalog.Copy": {
       "additionalProperties": false,
       "properties": {
+        "Earlier": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "From": {
           "type": "string"
         },
@@ -93,7 +99,8 @@
           "enum": [
             "",
             "file",
-            "block"
+            "block",
+            "merge"
           ],
           "type": "string"
         },
@@ -1064,6 +1071,28 @@
       ],
       "type": "object"
     },
+    "machinefile.Leftover": {
+      "additionalProperties": false,
+      "properties": {
+        "Detail": {
+          "type": "string"
+        },
+        "Files": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "Package": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "Detail",
+        "Package"
+      ],
+      "type": "object"
+    },
     "machinefile.Line": {
       "additionalProperties": false,
       "properties": {
@@ -1197,6 +1226,12 @@
             "array",
             "null"
           ]
+        },
+        "Left": {
+          "items": {
+            "$ref": "#/$defs/machinefile.Leftover"
+          },
+          "type": "array"
         },
         "Lines": {
           "items": {

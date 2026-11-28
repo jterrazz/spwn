@@ -22,6 +22,20 @@ type Keeper interface {
 	Kept(ctx context.Context, it catalog.Setting) error
 }
 
+type Recorder interface {
+	// value: whether the applier's own record holds something it wrote of
+	// the setting, which off takes back whatever the setting's row reads.
+	Holds(ctx context.Context, it catalog.Setting) (bool, error)
+	// value: what the applier's record holds that the settings defined
+	// here today do not account for, by the setting that wrote it: the
+	// files its values are still in, as their package named them.
+	Left(ctx context.Context, defined []catalog.Setting) (map[string][]string, error)
+	// invariant: TakeBack goes by the record alone, for a setting no
+	// package describes here any more: what the file still holds exactly as
+	// written is removed, the rest is said, and its entries are dropped.
+	TakeBack(ctx context.Context, setting string) (settings.Change, error)
+}
+
 type Applier interface {
 	// value: the kind of effect it writes, its key in Appliers.
 	Kind() catalog.EffectKind
@@ -34,8 +48,12 @@ type Applier interface {
 	// owner's change.
 	Observe(ctx context.Context, it catalog.Setting) (settings.Observation, error)
 	// invariant: once Apply returns no error, Observe reads it present and
-	// exactly as station writes it.
-	Apply(ctx context.Context, it catalog.Setting, values map[string]string) (settings.Change, error)
+	// exactly as station writes it, or the change reads Left: a whole file
+	// that is there, neither what the setting writes nor Machines' own (as
+	// last recorded, or an earlier form of it), is replaced only by a
+	// Write that carries Replace; any other leaves it, writes nothing of
+	// the setting, and says so.
+	Apply(ctx context.Context, it catalog.Setting, values map[string]string, by settings.Write) (settings.Change, error)
 	// invariant: Undo removes only what station wrote; once it returns no
 	// error, Observe reads it absent. ErrNoUndo changes nothing; ErrKept
 	// keeps the owner's edit.

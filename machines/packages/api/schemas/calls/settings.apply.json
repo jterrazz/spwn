@@ -119,6 +119,9 @@
           },
           "type": "array"
         },
+        "Replace": {
+          "type": "boolean"
+        },
         "Values": {
           "additionalProperties": {
             "additionalProperties": {
