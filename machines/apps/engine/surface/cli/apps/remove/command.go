@@ -8,6 +8,7 @@ import (
 
 	"github.com/jterrazz/studio-station/apps/engine/apps"
 	appscalls "github.com/jterrazz/studio-station/apps/engine/apps/calls"
+	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/core/call"
 	"github.com/jterrazz/studio-station/apps/engine/page"
 	pageapps "github.com/jterrazz/studio-station/apps/engine/pages/apps"
@@ -60,9 +61,39 @@ func Command(d Deps, env kit.Env) *cobra.Command {
 func partial(outcomes []apps.Outcome, repair string) error {
 	n, first := apps.FailedOf(outcomes)
 	if n == 0 {
-		return nil
+		return untaken(outcomes)
 	}
 	return kit.PartialFailure{Failed: n, Total: len(outcomes), Noun: "apps", FirstHint: repair + first}
+}
+
+// invariant: an app removed whose settings were not all taken back ends
+// non-zero, the app still removed, naming the off that takes the first
+// of them back once its file is mended.
+func untaken(outcomes []apps.Outcome) error {
+	failed, total, first := 0, 0, ""
+	for _, o := range outcomes {
+		if o.Result != catalog.StateOK {
+			continue
+		}
+		for _, s := range o.Steps {
+			total++
+			if s.Result != catalog.StateBroken {
+				continue
+			}
+			failed++
+			if first == "" && s.Package != o.Name {
+				first = s.Package
+			}
+		}
+	}
+	if failed == 0 {
+		return nil
+	}
+	hint := "station settings"
+	if first != "" {
+		hint = "mend its file, then: station settings off " + first
+	}
+	return kit.PartialFailure{Failed: failed, Total: total, Noun: "settings", Verb: "not taken back", FirstHint: hint}
 }
 
 func ran(env kit.Env, took time.Duration) pageapps.Run {
