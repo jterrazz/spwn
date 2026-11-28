@@ -256,14 +256,10 @@ func macPage(m Machine, h model.MacView) page.Page {
 		p.Header.Buttons = append(p.Header.Buttons, ActionNewVM)
 	}
 	if locked(m, h) {
-		p.Actions = append(p.Actions, page.Action{ID: ActionUnlock, Label: "Unlock the disk", On: page.OnPage, Priority: 1, Mutates: true, Run: &page.Run{Terminal: true, Argv: []string{"machines", "unlock", label}}})
+		p.Actions = append(p.Actions, page.Action{ID: ActionUnlock, Label: "Unlock the disk", On: page.OnPage, Priority: 1, Mutates: true, Run: &page.Run{Terminal: true, Argv: aimMac(h).named("machines", "unlock")}})
 		menu.Submenu = append(menu.Submenu, ActionUnlock)
 	}
-	if !h.ThisMac {
-		p.Actions = append(p.Actions, openIn("--on", label))
-	} else {
-		p.Actions = append(p.Actions, openIn())
-	}
+	p.Actions = append(p.Actions, openIn(aimMac(h)))
 	menu.Submenu = append(menu.Submenu, ActionOpenStation)
 	for _, a := range macAlerts(m, h, label) {
 		p.Actions = append(p.Actions, a)

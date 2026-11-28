@@ -229,7 +229,7 @@ func (f finder) vm(h model.MacView, vm model.VM) entry {
 	tags := []string{firstWord(word), "vm", strings.ToLower(model.KindWord(kind))}
 	e := entry{row: row, tags: tags, verb: opens("open:"+vm.Name, "")}
 	if kind != machine.Server && vm.State == model.Running {
-		attach := attachOf(vm)
+		attach := attachOf(h, vm)
 		e.alt = &attach
 	}
 	return e
@@ -271,8 +271,8 @@ func firstWord(said string) string {
 	return string(model.UnknownState)
 }
 
-func attachOf(vm model.VM) page.Action {
-	return page.Action{ID: "attach:" + vm.Name, Label: "Open in Terminal", Key: "cmd+enter", Run: &page.Run{Terminal: true, Argv: []string{"--on", vm.Name}},
+func attachOf(h model.MacView, vm model.VM) page.Action {
+	return page.Action{ID: "attach:" + vm.Name, Label: "Open in Terminal", Key: "cmd+enter", Run: &page.Run{Terminal: true, Argv: aimVM(h, vm).on()},
 		Hud: opened(vm.Name)}
 }
 
@@ -519,7 +519,7 @@ func (f finder) verbs(p *page.Page) page.Section {
 			server := vm.Lifetime.Kind() == machine.Server
 			running := vm.State == model.Running
 			if !server && running {
-				attach := attachOf(vm)
+				attach := attachOf(h, vm)
 				attach.ID = "verb-attach:" + vm.Name
 				es = append(es, entry{row: page.Row{ID: "attach:" + vm.Name, Label: "Open " + vm.Name + " in Terminal", Glyph: symbol("terminal", "")}, verb: attach})
 			}

@@ -1718,7 +1718,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "linux-3"
+          "linux-3.mac-mini"
         ]
       },
       "hud": {
@@ -1751,7 +1751,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "review-bot"
+          "review-bot.mac-mini"
         ]
       },
       "hud": {
@@ -2742,7 +2742,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "linux-3"
+          "linux-3.mac-mini"
         ]
       },
       "hud": {
@@ -2797,7 +2797,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "review-bot"
+          "review-bot.mac-mini"
         ]
       },
       "hud": {
@@ -3359,7 +3359,7 @@
           "terminal": true,
           "argv": [
             "--on",
-            "{Request.Name}"
+            "{Request.Name}.mac-mini"
           ],
           "target": {
             "name": "mac-mini"
@@ -3702,7 +3702,7 @@
           "terminal": true,
           "argv": [
             "--on",
-            "{Name}"
+            "{Name}.mac-mini"
           ],
           "target": {
             "name": "mac-mini"

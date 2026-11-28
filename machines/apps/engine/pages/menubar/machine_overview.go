@@ -93,7 +93,7 @@ func overviewActions(m Machine, h model.MacView, label string) []page.Action {
 
 // value: Open in Terminal on a VM, its row's quick slot.
 func attach(h model.MacView, vm model.VM) page.Action {
-	argv := []string{"--on", vm.Name}
+	argv := aimVM(h, vm).on()
 	return page.Action{ID: ActionAttach + vm.Name, Label: "Open " + vm.Name + " in Terminal", Icon: "terminal", Key: "cmd+enter", On: page.OnRow, Rows: []string{vm.Name},
 		Priority: 2, Run: &page.Run{Terminal: true, Argv: argv, Target: target(h)}, Hud: opened(vm.Name)}
 }

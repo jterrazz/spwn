@@ -499,7 +499,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "infra"
+          "infra.mac-mini"
         ]
       },
       "icon": "terminal",

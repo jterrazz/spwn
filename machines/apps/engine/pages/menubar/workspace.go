@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/jterrazz/studio-station/apps/engine/awake"
-	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	model "github.com/jterrazz/studio-station/apps/engine/machines"
 	"github.com/jterrazz/studio-station/apps/engine/overview"
 	"github.com/jterrazz/studio-station/apps/engine/page"
@@ -66,11 +65,11 @@ func workspacePage(m Machine, h model.MacView, vm model.VM) page.Page {
 	}
 	p.Actions = append(p.Actions, vmAccountActions(m, h, vm)...)
 	p.Actions = append(p.Actions, shares.Actions...)
-	shell := openIn("--on", vm.Name)
+	shell := openIn(aimVM(h, vm))
 	shell.Key, shell.Icon, shell.Hud = "cmd+enter", "terminal", opened(vm.Name)
 	p.Actions = append(p.Actions, shell)
 	p.Footer = &page.Footer{Kind: page.FooterSSH, Buttons: []string{ActionOpenStation}}
-	if ssh, err := catalog.SSHCommand("", vm.Name); err == nil {
+	if ssh, err := aimVM(h, vm).ssh("", ""); err == nil {
 		p.Actions = append(p.Actions, copied(ActionCopySSH, "Copy "+ssh, ssh))
 		p.Footer.Copy = &page.Value{Kind: page.KindCommand, Text: ssh}
 	}

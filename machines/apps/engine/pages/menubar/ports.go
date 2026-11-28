@@ -62,11 +62,9 @@ func Ports(l ports.Listing, of PortsOf, thisMac page.Context) page.Page {
 		Header: &page.Header{Back: Back, Title: "Ports", Glyph: page.Glyph{Kind: "symbol:network"}, Buttons: []string{ActionMenu}},
 		Footer: &page.Footer{Kind: page.FooterTerminals, Buttons: []string{ActionFullList, ActionShare}}}
 	p.Sections = append([]page.Section{{ID: SectionSummary, Title: "Ports", Role: page.Summary, Caption: facts}}, b.Sections...)
-	full := []string{"ports"}
-	if of.Machine == "" {
-		full = append(full, "--all-machines")
-	} else if sc.Mac == "" || sc.Mac != thisMac.Machine {
-		full = append(full, "--on", of.Machine)
+	full := []string{"ports", "--all-machines"}
+	if of.Machine != "" {
+		full = sc.aim(of.Machine).on("ports")
 	}
 	var running []workspace
 	if of.Machines != nil {
@@ -88,11 +86,8 @@ func Ports(l ports.Listing, of PortsOf, thisMac page.Context) page.Page {
 	return page.Seal(portsMenu(p))
 }
 
-func review(machine string, rows []string) page.Action {
-	argv := []string{"ports"}
-	if machine != "" {
-		argv = append(argv, "--on", machine)
-	}
+func review(at aim, rows []string) page.Action {
+	argv := at.on("ports")
 	return page.Action{ID: ActionReview, Label: "Review", On: page.OnRow, Rows: rows, Priority: 1, Run: &page.Run{Terminal: true, Argv: argv}}
 }
 
@@ -178,4 +173,16 @@ func machinesListed(l ports.AllMachines) model.AllMachines {
 		all.Macs = append(all.Macs, mac)
 	}
 	return all
+}
+
+// value: the machine the page is of, as its terminal names it: the Mac or
+// the VM the scope found, else the name as it was given.
+func (sc portsScope) aim(given string) aim {
+	switch {
+	case sc.VM != "" && sc.On != "":
+		return aimNamed(sc.On, sc.Self).holding(sc.VM)
+	case sc.Mac != "":
+		return aimNamed(sc.Mac, sc.Self)
+	}
+	return aim{mac: given}
 }

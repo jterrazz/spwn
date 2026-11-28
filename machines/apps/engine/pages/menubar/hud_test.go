@@ -28,7 +28,7 @@ func hudWords(t *testing.T, p page.Page, id string) []string {
 func TestTheHUDSaysWhatAGestureDidInTheWordsOfTheStories(t *testing.T) {
 	workspace := macPageOf(t, "linux-3", nil)
 	mac := macPageOf(t, miniMac, nil)
-	ssh, err := catalog.SSHCommand("", "linux-3")
+	ssh, err := catalog.SSHCommand("", "linux-3."+miniMac)
 	if err != nil {
 		t.Fatal(err)
 	}

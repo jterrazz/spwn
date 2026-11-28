@@ -2556,7 +2556,7 @@
           "terminal": true,
           "argv": [
             "--on",
-            "{Request.Name}"
+            "{Request.Name}.mac-mini"
           ],
           "target": {
             "name": "mac-mini"
@@ -3612,7 +3612,7 @@
           "terminal": true,
           "argv": [
             "--on",
-            "{Request.Name}"
+            "{Request.Name}.mac-mini"
           ],
           "target": {
             "name": "mac-mini"
@@ -3957,7 +3957,7 @@
           "terminal": true,
           "argv": [
             "--on",
-            "{Name}"
+            "{Name}.mac-mini"
           ],
           "target": {
             "name": "mac-mini"
@@ -4124,7 +4124,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "infra"
+          "infra.mac-mini"
         ],
         "target": {
           "name": "mac-mini"
@@ -4154,7 +4154,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "linux-3"
+          "linux-3.mac-mini"
         ],
         "target": {
           "name": "mac-mini"
@@ -4184,7 +4184,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "review-bot"
+          "review-bot.mac-mini"
         ],
         "target": {
           "name": "mac-mini"
@@ -4214,7 +4214,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "linux-4"
+          "linux-4.mac-mini"
         ],
         "target": {
           "name": "mac-mini"
@@ -4645,7 +4645,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "infra"
+          "infra.mac-mini"
         ]
       },
       "icon": "terminal"
@@ -4664,7 +4664,7 @@
       "on": "menu",
       "id": "copy-ssh@infra",
       "run": {
-        "copy": "ssh infra"
+        "copy": "ssh infra.mac-mini"
       },
       "icon": "terminal",
       "hud": {
@@ -4672,7 +4672,7 @@
         "items": [
           {
             "kind": "text",
-            "text": "Copied ssh infra"
+            "text": "Copied ssh infra.mac-mini"
           }
         ]
       }
@@ -4841,7 +4841,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "linux-3"
+          "linux-3.mac-mini"
         ]
       },
       "icon": "terminal",
@@ -4869,7 +4869,7 @@
       "on": "menu",
       "id": "copy-ssh@linux-3",
       "run": {
-        "copy": "ssh linux-3"
+        "copy": "ssh linux-3.mac-mini"
       },
       "icon": "terminal",
       "hud": {
@@ -4877,7 +4877,7 @@
         "items": [
           {
             "kind": "text",
-            "text": "Copied ssh linux-3"
+            "text": "Copied ssh linux-3.mac-mini"
           }
         ]
       }
@@ -5054,7 +5054,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "review-bot"
+          "review-bot.mac-mini"
         ]
       },
       "icon": "terminal",
@@ -5073,7 +5073,7 @@
       "on": "menu",
       "id": "copy-ssh@review-bot",
       "run": {
-        "copy": "ssh review-bot"
+        "copy": "ssh review-bot.mac-mini"
       },
       "icon": "terminal",
       "hud": {
@@ -5081,7 +5081,7 @@
         "items": [
           {
             "kind": "text",
-            "text": "Copied ssh review-bot"
+            "text": "Copied ssh review-bot.mac-mini"
           }
         ]
       }
@@ -5232,7 +5232,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "linux-4"
+          "linux-4.mac-mini"
         ]
       },
       "icon": "terminal",
@@ -5251,7 +5251,7 @@
       "on": "menu",
       "id": "copy-ssh@linux-4",
       "run": {
-        "copy": "ssh linux-4"
+        "copy": "ssh linux-4.mac-mini"
       },
       "icon": "terminal",
       "hud": {
@@ -5259,7 +5259,7 @@
         "items": [
           {
             "kind": "text",
-            "text": "Copied ssh linux-4"
+            "text": "Copied ssh linux-4.mac-mini"
           }
         ]
       }

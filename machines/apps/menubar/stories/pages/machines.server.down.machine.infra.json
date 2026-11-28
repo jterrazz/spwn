@@ -510,7 +510,7 @@
         "argv": [
           "machines",
           "log",
-          "infra"
+          "infra.mac-mini"
         ],
         "target": {
           "name": "mac-mini"
@@ -527,7 +527,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "infra"
+          "infra.mac-mini"
         ]
       },
       "icon": "terminal",

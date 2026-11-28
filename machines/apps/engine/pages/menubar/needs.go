@@ -221,7 +221,7 @@ func (w needSaid) outside(mac, text string) Need {
 		Key:     key, Glyph: symbol("exclamationmark.shield", page.SignalFailing), Hero: hero, Subject: w.mac(mac), What: what,
 		Find: []string{hero + " on " + w.mac(mac)}, Facts: []page.Value{page.Text("trusts nothing of it"), page.Text("on " + w.mac(mac))},
 		Detail: detail, Nav: machinePage(mac), Scope: []string{mac},
-		Verb: page.Action{ID: key, Label: VerbShow, On: page.OnRow, Rows: []string{key}, Default: true, Run: &page.Run{Terminal: true, Argv: onMac([]string{"devices"}, mac, w.self)}},
+		Verb: page.Action{ID: key, Label: VerbShow, On: page.OnRow, Rows: []string{key}, Default: true, Run: &page.Run{Terminal: true, Argv: aimNamed(mac, w.self).on("devices")}},
 	}
 }
 
@@ -264,7 +264,7 @@ func (w needSaid) upkeep(s overview.Summary) []Need {
 			row(account+" needs sign-in on "+label, account+" needs sign-in", VerbSignIn)
 			item.Find = []string{VerbSignIn + " to " + account + " on " + label}
 			item.Glyph = symbol("key", page.SignalWaits)
-			item.Verb.Run = &page.Run{Terminal: true, Argv: onMac([]string{"accounts"}, mac, w.self)}
+			item.Verb.Run = &page.Run{Terminal: true, Argv: aimNamed(mac, w.self).on("accounts")}
 		case section.Background:
 			title, what := "A login item failed on "+label, "1 login item failed"
 			if !n.Broken {
@@ -332,13 +332,6 @@ func macTarget(mac, self string) *page.Target {
 		return nil
 	}
 	return &page.Target{Name: mac}
-}
-
-func onMac(argv []string, mac, self string) []string {
-	if mac == self {
-		return argv
-	}
-	return append(argv, "--on", mac)
 }
 
 func minutes(d time.Duration) string {

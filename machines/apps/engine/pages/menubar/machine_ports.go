@@ -421,11 +421,7 @@ func (b *portsBody) exposedRow(p ports.Port, h ports.MacPorts, self string) page
 	}
 	row := page.Row{ID: key, Mark: page.Broken, Reason: page.Exposed, Label: strconv.Itoa(p.Port), Cells: what, Detail: page.Texts(where, "on your network, not declared"),
 		Glyph: symbol("exclamationmark.shield", page.SignalFailing)}
-	machine := ""
-	if !h.ThisMac {
-		machine = h.Name
-	}
-	show := review(machine, []string{key})
+	show := review(aim{mac: h.Name, this: h.ThisMac}, []string{key})
 	show.ID, show.Label = ActionShowProcess+key, "Show process"
 	declare := declareHint(p, h.Name, self)
 	row.Menu = []string{declare.ID, show.ID}
