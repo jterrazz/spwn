@@ -103,7 +103,9 @@ var Apply = call.Call[Deps, ApplyIn, machinefile.Applied]{
 		// `station machinefile apply`. One run of the machine at a time: an upgrade or
 		// the night's holding it is waited for, a while. An apply run to its
 		// end reads the last night's waiting versions against the ranges it
-		// applied, so a range moved past one clears it at once.
+		// applied, so a range moved past one clears it at once. It is
+		// recorded as applied only run to its end with no file's lines
+		// broken, by their own exit, their timeout or the phase's bound.
 		release, err := take(ctx, d)
 		if err != nil {
 			return machinefile.Applied{}, err
@@ -151,13 +153,12 @@ var Apply = call.Call[Deps, ApplyIn, machinefile.Applied]{
 			removed, blocks := r.remove(ctx, plan)
 			out.Removed, out.Blocks = removed, append(out.Blocks, blocks...)
 		}
-		var spent bool
-		out.Ran, spent = runAll(ctx, d, plan.PhaseScripts(), p)
+		out.Ran = runAll(ctx, d, plan.PhaseScripts(), p)
 		out.Interrupted = ctx.Err() != nil
 		if err := relock(ctx, d, plan, out.Done); err != nil {
 			return out, err
 		}
-		if ctx.Err() == nil && !r.cut && !spent {
+		if ctx.Err() == nil && !r.cut && !slices.ContainsFunc(out.Ran, func(s machinefile.Ran) bool { return s.State == catalog.StateBroken }) {
 			if err := d.Ledger.PutApply(ctx, plan.Name, d.Now().UTC()); err != nil {
 				return out, err
 			}
@@ -178,8 +179,7 @@ var Apply = call.Call[Deps, ApplyIn, machinefile.Applied]{
 // files' after it are not run, each said absent after the file that
 // failed. An interrupt is no failure: a run interrupted before a file's
 // turn, or during it, runs none of the rest and says nothing of them.
-// spent is whether a file's lines were left for want of time.
-func runAll(ctx context.Context, d Deps, scripts []machinefile.Script, p call.Progress) (out []machinefile.Ran, spent bool) {
+func runAll(ctx context.Context, d Deps, scripts []machinefile.Script, p call.Progress) (out []machinefile.Ran) {
 	failed, last, until := "", "", d.Now().Add(catalog.RunBound)
 	for _, s := range scripts {
 		if ctx.Err() != nil {
@@ -192,7 +192,6 @@ func runAll(ctx context.Context, d Deps, scripts []machinefile.Script, p call.Pr
 			continue
 		case left <= 0:
 			out = append(out, machinefile.Ran{Script: s, State: catalog.StateBroken, Detail: "the phase's " + strconv.Itoa(int(catalog.RunBound.Minutes())) + " minutes were spent before " + s.Origin.Name + "'s lines, by " + last + "'s"})
-			spent = true
 			continue
 		}
 		r := ran(ctx, d, s, left, p)
@@ -205,7 +204,7 @@ func runAll(ctx context.Context, d Deps, scripts []machinefile.Script, p call.Pr
 			failed = s.Origin.Name
 		}
 	}
-	return out, spent
+	return out
 }
 
 // invariant: one file's lines of a phase run once its packages are carried
