@@ -86,8 +86,8 @@ func mergeInto(to string, data []byte, there bool, frag *node, old []entry) (out
 	}
 	w = newMerging(old)
 	w.object(tree, frag, "")
-	stale, _ := takeBack(tree, w.stale())
-	return encoded(tree, data, there), w, append(w.kept, stale...), nil
+	stale := takeBack(tree, w.stale())
+	return encoded(tree, data, there), w, append(w.kept, stale.kept...), nil
 }
 
 // value: the tree in the file's layout: its indent and line end, and its
@@ -250,27 +250,34 @@ func (a *Applier) undoMerge(r *record, setting string, c catalog.Copy) ([]settin
 	if err != nil {
 		return nil, err
 	}
-	kept, elements := takeBack(tree, w.Values)
+	t := takeBack(tree, w.Values)
 	step := settings.ChangeStep{Label: c.To, State: catalog.StateOK, Detail: "taken back"}
-	switch out := encoded(tree, data, true); {
+	// invariant: the file is written only when the take-back removed
+	// something from it: one it took nothing from keeps its bytes, its
+	// layout included, and never reads taken back.
+	gone := false
+	switch {
 	case w.Made && len(tree.keys) == 0 && a.direct(c.To):
 		if err := a.unmake(w, at, data); err != nil {
 			return nil, err
 		}
-		step.Detail = "removed"
-	case !bytes.Equal(out, data):
-		if err := a.files.Swap(at, seenAs(data, true), out, 0o600); err != nil {
+		step.Detail, gone = "removed", true
+	case t.removed > 0:
+		if err := a.files.Swap(at, seenAs(data, true), encoded(tree, data, true), 0o600); err != nil {
 			return nil, err
 		}
-	case len(kept)+len(elements) > 0:
+	case len(t.kept)+len(t.elements) > 0:
 		step.Detail = "nothing taken back"
 	default:
 		step.Detail = "nothing of Machines' left"
 	}
+	if !gone {
+		r.handOver(w, t.stays)
+	}
 	r.drop(setting, c.To)
-	steps := append([]settings.ChangeStep{step}, keptSteps(c.To, kept)...)
-	for i, p := range elements {
-		if !slices.Contains(elements[:i], p) {
+	steps := append([]settings.ChangeStep{step}, keptSteps(c.To, t.kept)...)
+	for i, p := range t.elements {
+		if !slices.Contains(t.elements[:i], p) {
 			steps = append(steps, settings.ChangeStep{Label: c.To + " " + p, State: catalog.StateDegraded, Detail: elementLeft})
 		}
 	}
@@ -404,9 +411,14 @@ func (a *Applier) applyBlock(r *record, setting string, c catalog.Copy) ([]setti
 }
 
 func (a *Applier) undoBlock(r *record, setting string, c catalog.Copy) ([]settings.ChangeStep, error) {
-	body, err := a.blockBody(c)
-	if err != nil {
-		return nil, err
+	// invariant: a file the setting no longer declares has no fragment to
+	// read (no From): its block is Machines' by its recorded digest alone.
+	body := ""
+	if c.From != "" {
+		var err error
+		if body, err = a.blockBody(c); err != nil {
+			return nil, err
+		}
 	}
 	at, data, there, err := a.target(c.To, catalog.WriteBlock)
 	switch {
@@ -435,13 +447,17 @@ func (a *Applier) undoBlock(r *record, setting string, c catalog.Copy) ([]settin
 	}
 	after, _ := textblock.Remove(text, id)
 	step := settings.ChangeStep{Label: label, State: catalog.StateOK, Detail: "removed"}
-	if w.Made && after == "" && a.direct(c.To) {
+	gone := w.Made && after == "" && a.direct(c.To)
+	if gone {
 		err = a.unmake(w, at, data)
 	} else {
 		err = a.files.Swap(at, seenAs(data, true), []byte(after), 0o600)
 	}
 	if err != nil {
 		return nil, err
+	}
+	if !gone {
+		r.handOver(w, nil)
 	}
 	r.drop(setting, c.To)
 	return []settings.ChangeStep{step}, nil

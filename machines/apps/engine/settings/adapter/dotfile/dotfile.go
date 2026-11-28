@@ -149,10 +149,13 @@ func (a *Applier) Observe(_ context.Context, it catalog.Setting) (settings.Obser
 		kept = append(kept, s.kept...)
 	}
 	o.Digest, o.Diff, o.Loose = "sha256:"+hex.EncodeToString(sum.Sum(nil)), diffs.String(), d.Fragment()
+	// invariant: a value of the owner's kept leaves the setting as it is
+	// only when an apply would write nothing: while a file or a value is
+	// still Machines' to write, the setting reads as one to apply.
 	switch {
 	case present == len(d.Files) && differ:
 		o.State, o.Detail = catalog.StateDegraded, "differs from Machines': station settings apply "+it.Name
-	case len(kept) > 0:
+	case len(kept) > 0 && !differ:
 		o.State, o.Detail = catalog.StateDegraded, "kept: "+strings.Join(kept, ", ")+" still yours, not this setting's value, so it does not hold"
 		o.Kept = o.Detail
 	case present == len(d.Files):
@@ -266,6 +269,25 @@ func (a *Applier) Undo(ctx context.Context, it catalog.Setting) (settings.Change
 		err = a.locked(ctx, func(r *record) error {
 			for _, c := range d.Files {
 				steps, failed := a.swapped(c.To, func() ([]settings.ChangeStep, error) { return a.takeBack(r, it.Name, d.Mode, c) })
+				change.Steps = append(change.Steps, steps...)
+				if failed != nil {
+					return failed
+				}
+			}
+			// invariant: the record is walked too: what it holds for a file
+			// the setting no longer declares is taken back by the record
+			// alone, a block by its digest, so no entry outlives its setting.
+			for _, w := range slices.Clone(r.Files) {
+				if w.Setting != it.Name || slices.ContainsFunc(d.Files, func(c catalog.Copy) bool { return c.To == w.Path }) {
+					continue
+				}
+				mode := catalog.WriteMerge
+				if w.Block != "" {
+					mode = catalog.WriteBlock
+				}
+				steps, failed := a.swapped(w.Path, func() ([]settings.ChangeStep, error) {
+					return a.takeBack(r, it.Name, mode, catalog.Copy{To: w.Path})
+				})
 				change.Steps = append(change.Steps, steps...)
 				if failed != nil {
 					return failed

@@ -79,6 +79,46 @@ func (r *record) drop(setting, file string) {
 	r.Files = slices.DeleteFunc(r.Files, func(w written) bool { return w.Setting == setting && w.Path == file })
 }
 
+// invariant: what a setting made and leaves behind because something is
+// still in it (an object, an array, the file and its folders) passes to
+// another setting whose record holds a value there, the first by name, so
+// the last setting to leave takes it back once it is empty. With no such
+// setting, what is in it is the owner's, and so is what holds it.
+func (r *record) handOver(from written, stays []entry) {
+	heir := func(holds func(written) bool) int {
+		at := -1
+		for i, w := range r.Files {
+			if w.Path == from.Path && w.Setting != from.Setting && holds(w) && (at < 0 || w.Setting < r.Files[at].Setting) {
+				at = i
+			}
+		}
+		return at
+	}
+	for _, e := range stays {
+		i := heir(func(w written) bool {
+			return slices.ContainsFunc(w.Values, func(v entry) bool {
+				return v != e && (v.Pointer == e.Pointer && v.Kind == kindElement || strings.HasPrefix(v.Pointer, e.Pointer+"/"))
+			})
+		})
+		if i >= 0 && !slices.Contains(r.Files[i].Values, e) {
+			r.Files[i].Values = append(slices.Clone(r.Files[i].Values), e)
+		}
+	}
+	if !from.Made {
+		return
+	}
+	if i := heir(func(written) bool { return true }); i >= 0 {
+		r.Files[i].Made = true
+		folders := slices.Clone(r.Files[i].Folders)
+		for _, dir := range from.Folders {
+			if !slices.Contains(folders, dir) {
+				folders = append(folders, dir)
+			}
+		}
+		r.Files[i].Folders = folders
+	}
+}
+
 // value: the bound of the record, past which it is no record Machines wrote.
 const maxRecord = 1 << 20
 

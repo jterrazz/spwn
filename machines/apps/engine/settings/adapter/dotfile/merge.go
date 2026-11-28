@@ -163,11 +163,12 @@ func (w *merging) made(frag *node, at string) *node {
 // value changed since, or of another shape, is left, and its pointer said;
 // so is the array of an element no longer there as written (changed, or
 // deleted: the two cannot be told apart).
-func takeBack(root *node, entries []entry) (kept, elements []string) {
+func takeBack(root *node, entries []entry) taken {
 	entries = slices.Clone(entries)
 	slices.SortStableFunc(entries, func(a, b entry) int {
 		return cmp.Compare(rank(b), rank(a))
 	})
+	var t taken
 	for _, e := range entries {
 		n, parent, i := root.at(e.Pointer)
 		if n == nil || parent == nil {
@@ -176,31 +177,48 @@ func takeBack(root *node, entries []entry) (kept, elements []string) {
 		switch e.Kind {
 		case kindValue:
 			if n.digest() != e.Digest {
-				kept = append(kept, e.Pointer)
+				t.kept = append(t.kept, e.Pointer)
 				continue
 			}
 			parent.keys = slices.Delete(parent.keys, i, i+1)
+			t.removed++
 		case kindElement:
 			if n.shape != array {
-				kept = append(kept, e.Pointer)
+				t.kept = append(t.kept, e.Pointer)
 				continue
 			}
 			j := slices.IndexFunc(n.items, func(it *node) bool { return it.digest() == e.Digest })
 			if j < 0 {
-				elements = append(elements, e.Pointer)
+				t.elements = append(t.elements, e.Pointer)
 				continue
 			}
 			n.items = slices.Delete(n.items, j, j+1)
+			t.removed++
 		case kindObject, kindArray:
 			switch {
 			case n.shape != e.Kind.shape():
-				kept = append(kept, e.Pointer)
+				t.kept = append(t.kept, e.Pointer)
 			case len(n.keys)+len(n.items) == 0:
 				parent.keys = slices.Delete(parent.keys, i, i+1)
+				t.removed++
+			default:
+				t.stays = append(t.stays, e)
 			}
 		}
 	}
-	return kept, elements
+	return t
+}
+
+// value: what a take-back did to the tree: how many values, elements and
+// containers it removed, the pointers of the owner's values it kept, the
+// arrays of the elements no longer there as written, and the containers
+// Machines made that stay, since they still hold something.
+
+type taken struct {
+	removed  int
+	kept     []string
+	elements []string
+	stays    []entry
 }
 
 // value: the shape of the container an entry says Machines made.
