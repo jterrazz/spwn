@@ -108,9 +108,9 @@
         },
         {
           "row": {
-            "id": "github-login",
+            "id": "spotlight-exclude",
             "mark": "attention",
-            "label": "github-login",
+            "label": "spotlight-exclude",
             "cells": [
               {
                 "kind": "text",
@@ -119,15 +119,15 @@
             ],
             "reason": "differs",
             "hint": {
-              "command": "station settings diff github-login"
+              "command": "station settings diff spotlight-exclude"
             }
           }
         },
         {
           "row": {
-            "id": "dock-reset",
+            "id": "dock-spacer",
             "mark": "attention",
-            "label": "dock-reset",
+            "label": "dock-spacer",
             "cells": [
               {
                 "kind": "text",
@@ -136,7 +136,7 @@
             ],
             "reason": "differs",
             "hint": {
-              "command": "station settings diff dock-reset"
+              "command": "station settings diff dock-spacer"
             }
           }
         },
@@ -251,9 +251,9 @@
         },
         {
           "row": {
-            "id": "github-login",
+            "id": "spotlight-exclude",
             "mark": "attention",
-            "label": "github-login",
+            "label": "spotlight-exclude",
             "cells": [
               {
                 "kind": "text",
@@ -262,15 +262,15 @@
             ],
             "reason": "differs",
             "hint": {
-              "command": "station settings diff github-login"
+              "command": "station settings diff spotlight-exclude"
             }
           }
         },
         {
           "row": {
-            "id": "dock-reset",
+            "id": "dock-spacer",
             "mark": "attention",
-            "label": "dock-reset",
+            "label": "dock-spacer",
             "cells": [
               {
                 "kind": "text",
@@ -279,7 +279,7 @@
             ],
             "reason": "differs",
             "hint": {
-              "command": "station settings diff dock-reset"
+              "command": "station settings diff dock-spacer"
             }
           }
         },
@@ -317,9 +317,9 @@
         },
         {
           "row": {
-            "id": "spotlight-exclude",
+            "id": "ssh-key",
             "mark": "absent",
-            "label": "spotlight-exclude",
+            "label": "ssh-key",
             "cells": [
               {
                 "kind": "text",
@@ -327,15 +327,15 @@
               }
             ],
             "hint": {
-              "command": "station settings apply spotlight-exclude"
+              "command": "station settings apply ssh-key"
             }
           }
         },
         {
           "row": {
-            "id": "dock-spacer",
+            "id": "tart-launcher",
             "mark": "absent",
-            "label": "dock-spacer",
+            "label": "tart-launcher",
             "cells": [
               {
                 "kind": "text",
@@ -343,7 +343,7 @@
               }
             ],
             "hint": {
-              "command": "station settings apply dock-spacer"
+              "command": "station settings apply tart-launcher"
             }
           }
         },
@@ -393,9 +393,9 @@
         },
         {
           "row": {
-            "id": "git-signing",
+            "id": "github-login",
             "mark": "ok",
-            "label": "git-signing",
+            "label": "github-login",
             "cells": [
               {
                 "kind": "list",
@@ -406,7 +406,7 @@
                   },
                   {
                     "kind": "text",
-                    "text": "~/.git-signing"
+                    "text": "~/.github-login"
                   }
                 ]
               }
@@ -415,9 +415,9 @@
         },
         {
           "row": {
-            "id": "backup-exclusions",
+            "id": "dock-reset",
             "mark": "ok",
-            "label": "backup-exclusions",
+            "label": "dock-reset",
             "cells": [
               {
                 "kind": "list",
@@ -428,7 +428,7 @@
                   },
                   {
                     "kind": "text",
-                    "text": "~/.backup-exclusions"
+                    "text": "~/.dock-reset"
                   }
                 ]
               }
@@ -450,9 +450,9 @@
         },
         {
           "row": {
-            "id": "caveman-telemetry-off",
+            "id": "dns",
             "mark": "off-here",
-            "label": "caveman-telemetry-off",
+            "label": "dns",
             "cells": [
               {
                 "kind": "text",
@@ -463,9 +463,9 @@
         },
         {
           "row": {
-            "id": "ssh-key",
+            "id": "zed-dotfiles",
             "mark": "off-here",
-            "label": "ssh-key",
+            "label": "zed-dotfiles",
             "cells": [
               {
                 "kind": "text",
@@ -476,9 +476,9 @@
         },
         {
           "row": {
-            "id": "tart-launcher",
+            "id": "tailscale-cli",
             "mark": "off-here",
-            "label": "tart-launcher",
+            "label": "tailscale-cli",
             "cells": [
               {
                 "kind": "text",
@@ -812,7 +812,7 @@
           "row": {
             "id": "not-for-this-machine",
             "mark": "not-for-this-machine",
-            "label": "4 not for this machine",
+            "label": "3 not for this machine",
             "cells": [
               {
                 "kind": "list",

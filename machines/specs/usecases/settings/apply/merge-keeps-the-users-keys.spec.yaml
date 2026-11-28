@@ -40,3 +40,7 @@ runs:
       exit: 0
       stdout: |
           ○	fmt	not applied · kept: ~/.oxfmtrc.json /tabWidth still yours, not this setting's value, so it does not hold	the value is yours: change it yourself, or leave it
+    - command: 'settings apply | /usr/bin/grep -c fmt'
+      exit: 1
+      stdout: |
+          0
