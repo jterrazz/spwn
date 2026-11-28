@@ -66,7 +66,7 @@ type AgentInfo struct {
 	Refused string              `json:"refused,omitempty"`
 }
 
-// ErrNotFound is the refusal of a name no agent has: its folder is not
+// value: ErrNotFound is the refusal of a name no agent has: its folder is not
 // there. ErrExists is the refusal of a new agent whose name is taken.
 var (
 	ErrNotFound = errors.New("not found")

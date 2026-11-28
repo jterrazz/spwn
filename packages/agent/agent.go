@@ -21,7 +21,7 @@ import (
 // error strings. User-facing wrapping format: `agent %q not found`.
 var ErrNotFound = mind.ErrNotFound
 
-// ErrExists is the refusal of a new agent, made by InitMind or ImportMind,
+// value: ErrExists is the refusal of a new agent, made by InitMind or ImportMind,
 // whose name is taken. ErrBadArchive is the refusal of an archive
 // ImportMind cannot read as a Mind's; any other failure of an import is
 // not the archive's.
