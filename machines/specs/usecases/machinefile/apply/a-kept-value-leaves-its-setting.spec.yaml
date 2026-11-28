@@ -1,0 +1,56 @@
+description: a setting over a value the owner keeps is applied once, then left as it is
+env: two-macs
+runs:
+    - command: 'world edit macbook-pro catalog/terminal/fmt.yaml'
+      stdin: |
+          package: station.package/v1
+          kind: setting
+          name: fmt
+          description: 'The formatter values'
+          reversible: true
+          methods:
+              - os: any
+                file:
+                    copy:
+                        - from: zed/.oxfmtrc.json
+                          to: ~/.oxfmtrc.json
+                    mode: merge
+      exit: 0
+    - command: 'world edit macbook-pro machinefiles/macbook-pro.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: macbook-pro
+          machine: { kind: computer, system: { os: macos } }
+          settings: { fmt: {} }
+      exit: 0
+    - command: 'init > /dev/null'
+      exit: 0
+    - command: '--version >/dev/null; printf ''{\n  "semi": false,\n  "tabWidth": 2\n}\n'' > .oxfmtrc.json'
+      exit: 0
+    - command: 'machinefile plan'
+      exit: 0
+      stdout: |
+          # To set
+          ○	fmt	file
+    - command: 'machinefile apply'
+      exit: 0
+      stdout: |
+          # To set
+          ○	fmt	file
+          ◐	fmt		file	~/.oxfmtrc.json: merged /printWidth, /useTabs and 3 more, ~/.oxfmtrc.json /tabWidth: kept: still yours, not this setting's value, so it does not hold
+    - command: 'machinefile plan'
+      exit: 0
+      stdout: |
+          # Left as it is
+          ◐	fmt	file	kept: ~/.oxfmtrc.json /tabWidth still yours, not this setting's value, so it does not hold
+    - command: 'machinefile apply'
+      exit: 0
+      stdout: |
+          # Left as it is
+          ◐	fmt	file	kept: ~/.oxfmtrc.json /tabWidth still yours, not this setting's value, so it does not hold
+          ◐	fmt		file	kept: ~/.oxfmtrc.json /tabWidth still yours, not this setting's value, so it does not hold
+    - command: 'machinefile drift'
+      exit: 0
+      stdout: |
+          # Packages
+          ◐	fmt	file	absent · kept: ~/.oxfmtrc.json /tabWidth still yours, not this setting's value, so it does not hold

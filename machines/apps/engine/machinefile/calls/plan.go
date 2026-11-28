@@ -333,6 +333,11 @@ func settingSeen(r settings.Row) machinefile.Seen {
 		s.Condition, s.State, s.Detail = machinefile.Changed, catalog.StateDegraded, r.Where
 	case settings.StateNotApplied:
 		s.Condition, s.State = machinefile.Absent, catalog.StateAbsent
+		// invariant: a value of the owner's kept is left, as off here is and
+		// as a bare settings apply leaves it: no apply changes it.
+		if r.Why != "" && r.Needs == "" {
+			s.State = catalog.StateDegraded
+		}
 	case settings.StateOffThisMac:
 		s.Condition, s.State, s.Detail = machinefile.Absent, catalog.StateDegraded, "off here, your choice"
 	case settings.StateNotForThisMachine, settings.StateReading, settings.StateChecked:
