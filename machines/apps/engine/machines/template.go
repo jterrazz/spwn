@@ -39,7 +39,8 @@ type TemplateFile struct {
 // or the boot phase's apply did not end well), the packages the apply of
 // the whole file installed or set (Applied) and those it left unfinished,
 // why that apply answered for none (Unapplied), why it did not write the
-// machine's `spwn` skill (SkillFailed, absent when it did), each program
+// machine's `spwn` skill (SkillFailed, absent when it did), each copy of it
+// left because its folder is a link its owner made (SkillLeft), each program
 // granted, each sign-in left to the owner, and the image's drift from the
 // Machinefile now, one line a package (hard case 17).
 
@@ -50,6 +51,7 @@ type FirstStart struct {
 	Unfinished  []FirstStartApp `json:",omitempty"`
 	Unapplied   string          `json:",omitempty"`
 	SkillFailed string          `json:",omitempty"`
+	SkillLeft   []string        `json:",omitempty"`
 	Grants      []FirstStartGrant
 	SignIns     []FirstStartSignIn
 	Drift       []string

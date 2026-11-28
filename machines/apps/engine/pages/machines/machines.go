@@ -346,10 +346,13 @@ type CreatedBoot struct {
 	Unapplied string `json:"unapplied,omitempty"`
 	// value: why that apply did not write the machine's `spwn` skill;
 	// absent when it did.
-	SkillFailed string          `json:"skill_failed,omitempty"`
-	Grants      []CreatedGrant  `json:"grants"`
-	SignIns     []CreatedSignIn `json:"signins"`
-	Drift       []string        `json:"drift"`
+	SkillFailed string `json:"skill_failed,omitempty"`
+	// value: each copy of the `spwn` skill that apply left because its
+	// folder is a link its owner made, `~/<folder> to <target>`.
+	SkillLeft []string        `json:"skill_left,omitempty"`
+	Grants    []CreatedGrant  `json:"grants"`
+	SignIns   []CreatedSignIn `json:"signins"`
+	Drift     []string        `json:"drift"`
 }
 
 type CreatedPackage struct {
@@ -402,7 +405,7 @@ func CreatedContract(schema string, c model.Created) CreatedJSON {
 	}
 	if b := c.Boot; b != nil {
 		body.Template = b.Template
-		body.Boot = &CreatedBoot{Failed: b.Failed, Applied: createdPackages(b.Applied), Unfinished: createdPackages(b.Unfinished), Unapplied: b.Unapplied, SkillFailed: b.SkillFailed, Grants: []CreatedGrant{}, SignIns: []CreatedSignIn{}, Drift: append([]string{}, b.Drift...)}
+		body.Boot = &CreatedBoot{Failed: b.Failed, Applied: createdPackages(b.Applied), Unfinished: createdPackages(b.Unfinished), Unapplied: b.Unapplied, SkillFailed: b.SkillFailed, SkillLeft: b.SkillLeft, Grants: []CreatedGrant{}, SignIns: []CreatedSignIn{}, Drift: append([]string{}, b.Drift...)}
 		for _, g := range b.Grants {
 			body.Boot.Grants = append(body.Boot.Grants, CreatedGrant{Program: g.Program, Code: string(g.Code), Subject: g.Subject})
 		}
@@ -498,8 +501,11 @@ func bootRows(vm string, b *model.FirstStart, refusal func(model.FirstStartGrant
 	case len(b.Unfinished) > 0:
 		rows = append(rows, attention("finish", packagesLeft(b.Unfinished)+" to finish", finish))
 	}
-	if b.SkillFailed != "" {
+	switch {
+	case b.SkillFailed != "":
 		rows = append(rows, attention("skill/spwn", "spwn", "skill not written: "+b.SkillFailed))
+	case len(b.SkillLeft) > 0:
+		rows = append(rows, passed("spwn", "skill left as a link: "+strings.Join(b.SkillLeft, ", ")))
 	}
 	for _, g := range b.Grants {
 		if g.Code != "" {

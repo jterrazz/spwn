@@ -178,6 +178,9 @@ type UpgradedJSON struct {
 	// value: why the machine's `spwn` skill was not written at the run's
 	// end; absent when it was.
 	SkillFailed string `json:"skill_failed,omitempty"`
+	// value: each copy of the `spwn` skill not written because its folder
+	// is a link its owner made, `~/<folder> to <target>`; absent when none.
+	SkillLeft []string `json:"skill_left,omitempty"`
 }
 
 type WaitingJSON struct {
@@ -191,8 +194,8 @@ type WaitingJSON struct {
 func UpgradedContract(schema string, u machinefile.Upgraded, done []Worded) UpgradedJSON {
 	// value: station.machinefile.upgrade/v2: each app as the upgrade left
 	// it, what moved in the lock, and why the `spwn` skill was not written
-	// when it was not.
-	out := UpgradedJSON{Schema: schema, Machinefile: u.Plan.Name, Lines: []LineJSON{}, Lock: []LockChangeJSON{}, Waiting: []WaitingJSON{}, Run: ranJSON(u.Ran), Interrupted: u.Interrupted, Unpulled: u.Unpulled, SkillFailed: u.SkillFailed}
+	// when it was not, or which copies were left as a link.
+	out := UpgradedJSON{Schema: schema, Machinefile: u.Plan.Name, Lines: []LineJSON{}, Lock: []LockChangeJSON{}, Waiting: []WaitingJSON{}, Run: ranJSON(u.Ran), Interrupted: u.Interrupted, Unpulled: u.Unpulled, SkillFailed: u.SkillFailed, SkillLeft: u.SkillLeft}
 	for _, w := range u.Waiting {
 		out.Waiting = append(out.Waiting, WaitingJSON(w))
 	}

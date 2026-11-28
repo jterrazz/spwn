@@ -2490,6 +2490,7 @@ export type MachinesFirstStart = {
     Grants: MachinesFirstStartGrant[] | null;
     SignIns: MachinesFirstStartSignIn[] | null;
     SkillFailed?: string;
+    SkillLeft?: string[];
     Template: string;
     Unapplied?: string;
     Unfinished?: MachinesFirstStartApp[];

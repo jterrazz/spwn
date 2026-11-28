@@ -39,7 +39,7 @@ func (a Applied) Answered() Applied {
 		b.Block, b.Detail = b.answered(), secret.Kept(b.Detail)
 		return b
 	})
-	a.SkillFailed = secret.Kept(a.SkillFailed)
+	a.SkillFailed, a.SkillLeft = secret.Kept(a.SkillFailed), each(a.SkillLeft, secret.Kept)
 	return a
 }
 
@@ -48,7 +48,7 @@ func (u Upgraded) Answered() Upgraded {
 	u.Done = each(u.Done, Done.answered)
 	u.Ran = u.Ran.answered()
 	u.Unpulled = secret.Kept(u.Unpulled)
-	u.SkillFailed = secret.Kept(u.SkillFailed)
+	u.SkillFailed, u.SkillLeft = secret.Kept(u.SkillFailed), each(u.SkillLeft, secret.Kept)
 	return u
 }
 

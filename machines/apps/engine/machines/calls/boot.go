@@ -221,7 +221,7 @@ func (s *Machinist) applyAll(ctx context.Context, vm, file string, b *model.Firs
 		b.Unapplied = firstLine(err.Error())
 		return
 	}
-	b.SkillFailed = applied.SkillFailed
+	b.SkillFailed, b.SkillLeft = applied.SkillFailed, applied.SkillLeft
 	if predates {
 		b.SkillFailed = model.SkillPredates
 	}

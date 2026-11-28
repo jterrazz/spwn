@@ -236,6 +236,12 @@
         "SkillFailed": {
           "type": "string"
         },
+        "SkillLeft": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "Template": {
           "type": "string"
         },
