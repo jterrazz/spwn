@@ -29,6 +29,7 @@ runs:
           ●	homebrew	5.0.1	script	the manager of starship
           ●	starship	1.0.0	brew
           ◐	starship-dotfiles		file	left: ~/.config/starship.toml is there and not as Machines wrote it: not replaced; station settings apply starship-dotfiles replaces it
+          ◐	1 left as it is
     - command: '--version >/dev/null; /bin/cat .config/starship.toml'
       exit: 0
       stdout: |
@@ -48,6 +49,7 @@ runs:
           ●	homebrew	5.0.1	script	the manager of starship
           ●	starship	1.0.0	brew
           ◐	starship-dotfiles		file	~/.config/starship.toml is there and not as Machines wrote it: not replaced; station settings apply starship-dotfiles replaces it
+          ◐	1 left as it is
     - command: 'settings | /usr/bin/grep starship-dotfiles'
       exit: 0
       stdout: |

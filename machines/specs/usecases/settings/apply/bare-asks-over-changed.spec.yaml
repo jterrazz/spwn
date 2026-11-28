@@ -20,8 +20,8 @@ runs:
           screen
       exit: 0
       stdout: |
-          ┃ Apply every setting not applied or changed since? A setting changed since is
-          ┃ overwritten: yours is lost
+          ┃ Apply every setting not applied and overwrite git-shortcuts? It is changed
+          ┃ since: yours is lost
           ┃
           ●       docker-shortcuts        ~/.zshrc [station:docker-shortcuts]: written
           ●       git-shortcuts   ~/.gitconfig [alias]: written
@@ -31,10 +31,17 @@ runs:
           ●       backup-exclusions       backup-exclusions: applied
           ●       dock-reset      dock-reset: applied
           ●       dock-spacer     dock-spacer: applied
+          ◐       tart-launcher   left: ~/.local/bin/tart is there and not as Machines wrt
+          ◐       1 left as it is
+    - command: 'settings apply'
+      exit: 0
+      stdout: |
+          ◐	tart-launcher	left: ~/.local/bin/tart is there and not as Machines wrote it: not replaced; station settings apply tart-launcher replaces it
+          ◐	1 left as it is
     - command: 'settings | /usr/bin/grep -e tart-launcher -e git-shortcuts'
       exit: 0
       stdout: |
-          ◐	tart-launcher	changed since just now	station settings diff tart-launcher
+          ◐	tart-launcher	changed since 1 min ago	station settings diff tart-launcher
           ●	git-shortcuts	applied · ~/.gitconfig [alias]
     - command: '--version >/dev/null; /usr/bin/grep -c mine .local/bin/tart .gitconfig'
       exit: 0

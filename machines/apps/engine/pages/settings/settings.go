@@ -379,12 +379,21 @@ func OffConfirm(names []string, also ...string) page.Confirm {
 	return page.Confirm{Question: q, Yes: "off"}
 }
 
-func ApplyConfirm(names []string) page.Confirm {
-	what := strings.Join(names, ", ")
-	if what == "" {
-		what = "every setting not applied or changed since"
+func ApplyConfirm(names, changed []string) page.Confirm {
+	// invariant: a bare apply's question names exactly what a yes
+	// overwrites: the settings changed since that it writes again. A whole
+	// file changed since is none of them: the run leaves it and says so.
+	if len(names) > 0 {
+		return page.Confirm{Question: "Apply " + strings.Join(names, ", ") + "? A setting changed since is overwritten: yours is lost", Yes: "apply"}
 	}
-	return page.Confirm{Question: "Apply " + what + "? A setting changed since is overwritten: yours is lost", Yes: "apply"}
+	if len(changed) == 0 {
+		return page.Confirm{Question: "Apply every setting not applied?", Yes: "apply"}
+	}
+	verb := "It is"
+	if len(changed) > 1 {
+		verb = "They are"
+	}
+	return page.Confirm{Question: "Apply every setting not applied and overwrite " + strings.Join(changed, ", ") + "? " + verb + " changed since: yours is lost", Yes: "apply"}
 }
 
 func Show(r settings.Row, now time.Time, thisMac page.Context) page.Page {
@@ -484,7 +493,11 @@ func Changes(verb string, changes []settings.Change, thisMac page.Context) page.
 	// value: each setting a verb ran on, its outcome and its steps.
 	var rows []page.Row
 	var extra []page.Section
+	left := 0
 	for _, c := range changes {
+		if c.Left() {
+			left++
+		}
 		extra = append(extra, values(c.Package, "before", c.Before)...)
 		extra = append(extra, values(c.Package, "after", c.After)...)
 		head := pages.Done(c.Package, c.Result, "")
@@ -500,6 +513,11 @@ func Changes(verb string, changes []settings.Change, thisMac page.Context) page.
 			r.Label = s.Label
 			rows = append(rows, r)
 		}
+	}
+	// invariant: a run that left a setting ends on one line saying so: its
+	// rows alone never read as a whole success.
+	if left > 0 {
+		rows = append(rows, page.Row{ID: "left", Label: pages.LeftCount(left), Mark: page.Attention, Reason: page.Partial})
 	}
 	return pages.Outcome("settings "+verb, thisMac, nil, rows, "settings to "+verb, extra...)
 }

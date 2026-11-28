@@ -543,7 +543,7 @@ func hookCells() map[string]map[string]hookCell {
 			"settings off":    {file: "mine", record: "none", off: true, words: hookTakenBack + "; ~/.app/settings.json: yours, kept"},
 			"apps remove":     {file: "mine", record: "none", words: hookTakenBack + "; ~/.app/settings.json: yours, kept"},
 			"then at install": {file: "merged", record: hookRecorded + " +applied", words: hookNotReplaced, left: hookChanged},
-			"bare apply":      {file: "merged", record: hookRecorded + " +applied", words: "nothing said", left: hookChanged},
+			"bare apply":      {file: "merged", record: hookRecorded + " +applied", words: hookNotReplaced, left: hookChanged},
 			"machinefile":     {file: "merged", record: hookRecorded + " +applied", words: "plan leave (~/.app/settings.json)", left: hookChanged},
 		},
 		"recorded, and the setting is not for this machine any more": {
@@ -570,7 +570,7 @@ func hookCells() map[string]map[string]hookCell {
 			"settings off":    {file: "mine", record: "none", off: true, words: "ok"},
 			"apps remove":     {file: "mine", record: "none", words: "nothing said"},
 			"then at install": {file: "mine", record: "none", words: hookNotReplaced},
-			"bare apply":      {file: "mine", record: "none", words: "nothing said"},
+			"bare apply":      {file: "mine", record: "none", words: hookNotReplaced},
 			"machinefile":     {file: "mine", record: "none", words: "plan leave (~/.app/settings.json is there and not as Machines wrote it: not replaced; station settings apply hook replaces it)"},
 		},
 		// invariant: with the app it requires not here the row reads as one

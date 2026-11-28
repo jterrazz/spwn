@@ -42,7 +42,7 @@ var Apply = call.Call[Deps, ApplyIn, []settings.Change]{
 		}
 		var changed []string
 		for _, t := range targets {
-			if t.row.State == settings.StateChangedSince {
+			if t.row.State == settings.StateChangedSince && t.left == nil {
 				changed = append(changed, t.it.Name)
 			}
 		}
@@ -53,6 +53,10 @@ var Apply = call.Call[Deps, ApplyIn, []settings.Change]{
 		}
 		changes := make([]settings.Change, 0, len(targets))
 		for _, t := range targets {
+			if t.left != nil {
+				changes = append(changes, settings.Change{Package: t.it.Name, Verb: "apply", Result: catalog.StateDegraded, Steps: []settings.ChangeStep{settings.LeftStep(t.left, t.it.Name)}})
+				continue
+			}
 			values, given := in.Values[t.it.Name]
 			if !given && asks(t.it) && in.Interactive && d.Ask != nil && len(t.it.Inputs) > 0 {
 				if values, err = d.Ask.Values(t.it); err != nil {
@@ -113,6 +117,9 @@ func answered(it catalog.Setting, in ApplyIn) bool {
 type target struct {
 	it  catalog.Setting
 	row settings.Row
+	// value: the whole files of the owner's a bare apply leaves, so the
+	// setting is said and not written.
+	left []string
 }
 
 func targetsOf(ctx context.Context, d Deps, in ApplyIn, off map[string]bool) ([]target, error) {
@@ -124,9 +131,13 @@ func targetsOf(ctx context.Context, d Deps, in ApplyIn, off map[string]bool) ([]
 			}
 			row, now := judge(ctx, d, it, off)
 			// invariant: a whole file that is not Machines' own, never
-			// applied or changed by the owner since, is left out: no apply
-			// without the setting's name replaces it, so none asks to.
-			if len(settings.Theirs(now, record(ctx, d, it.Name))) > 0 {
+			// applied or changed by the owner since, is never written: no
+			// apply without the setting's name replaces it, so none asks
+			// to, and the run says it left it.
+			if theirs := settings.Theirs(now, record(ctx, d, it.Name)); len(theirs) > 0 {
+				if (row.State == settings.StateNotApplied && row.Needs == "") || row.State == settings.StateChangedSince {
+					out = append(out, target{it: it, row: row, left: theirs})
+				}
 				continue
 			}
 			// invariant: a value of the owner's kept (Why) is left out:

@@ -9,6 +9,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/machinefile"
 	"github.com/jterrazz/studio-station/apps/engine/page"
 	"github.com/jterrazz/studio-station/apps/engine/pages"
+	"github.com/jterrazz/studio-station/apps/engine/settings"
 )
 
 // value: what a need asks of the owner, said once at the head of a plan.
@@ -387,6 +388,7 @@ func Applied(a machinefile.Applied, done, removed []Worded, thisMac page.Context
 	// happen once applied, each once, and what to do next.
 	steps := make([]pages.RunStep, 0, len(done)+len(removed))
 	changed, failed, interrupted := 0, 0, a.Interrupted
+	left := 0
 	step := func(d Worded) {
 		detail := d.Detail
 		var said []string
@@ -404,6 +406,9 @@ func Applied(a machinefile.Applied, done, removed []Worded, thisMac page.Context
 			said, detail = append(said, d.Words[:len(d.Words)-1]...), d.Words[len(d.Words)-1]
 		}
 		steps = append(steps, pages.RunStep{ID: d.Line.Step.Package, State: d.State, Cells: []page.Value{page.Version(d.Version), page.Texts(d.Line.Method())}, Why: said, Detail: detail, Log: d.Log})
+		if d.State == catalog.StateDegraded && d.Line.Step.Kind == catalog.KindSetting && (d.Line.Action == machinefile.Leave || strings.HasPrefix(d.Detail, settings.StepLeft+": ")) {
+			left++
+		}
 		switch {
 		case d.Reason == machinefile.Interrupted:
 			interrupted = true
@@ -462,6 +467,14 @@ func Applied(a machinefile.Applied, done, removed []Worded, thisMac page.Context
 	}
 	if changed > 0 {
 		words = append(words, counted(changed, "changed"))
+	}
+	// invariant: a run that left a setting as it is (a value of the
+	// owner's kept, a file of his not replaced) says so on its summary and
+	// ends on one line of its own: its rows alone never read as a whole
+	// success.
+	if left > 0 {
+		words = append(words, pages.LeftCount(left))
+		r.Steps = append(r.Steps, pages.RunStep{ID: "left", Label: pages.LeftCount(left), State: catalog.StateDegraded})
 	}
 	if a.Bound != "" {
 		words = append(words, "this machine carries "+a.Bound)

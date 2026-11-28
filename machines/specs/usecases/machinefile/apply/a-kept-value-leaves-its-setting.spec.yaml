@@ -49,6 +49,7 @@ runs:
           # Left as it is
           ◐	fmt	file	kept: ~/.oxfmtrc.json /tabWidth still yours, not this setting's value, so it does not hold
           ◐	fmt		file	kept: ~/.oxfmtrc.json /tabWidth still yours, not this setting's value, so it does not hold
+          ◐	1 left as it is
     - command: 'machinefile drift'
       exit: 0
       stdout: |
