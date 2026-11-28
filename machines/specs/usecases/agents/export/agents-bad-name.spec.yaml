@@ -8,13 +8,13 @@ runs:
     - command: 'agents export .. --to backups'
       exit: 2
       stderr: |
-          Error: ".." is not a name an agent takes
-          Hint: lowercase letters, digits and dashes, a letter first, and no verb of agents
+          Error: ".." is not the name of an agent
+          Hint: one name: no /, : or \, and not . or ..
     - command: 'agents export ../skills --to backups'
       exit: 2
       stderr: |
-          Error: "../skills" is not a name an agent takes
-          Hint: lowercase letters, digits and dashes, a letter first, and no verb of agents
+          Error: "../skills" is not the name of an agent
+          Hint: one name: no /, : or \, and not . or ..
     - command: '--version >/dev/null; /usr/bin/jq -c "(.macs[\"macbook-pro\"].stores.agent_archives // {}) | keys" world.json'
       exit: 0
       stdout: |

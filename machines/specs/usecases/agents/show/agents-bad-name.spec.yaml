@@ -4,10 +4,10 @@ runs:
     - command: 'agents ..'
       exit: 2
       stderr: |
-          Error: ".." is not a name an agent takes
-          Hint: lowercase letters, digits and dashes, a letter first, and no verb of agents
+          Error: ".." is not the name of an agent
+          Hint: one name: no /, : or \, and not . or ..
     - command: 'agents ../skills'
       exit: 2
       stderr: |
-          Error: "../skills" is not a name an agent takes
-          Hint: lowercase letters, digits and dashes, a letter first, and no verb of agents
+          Error: "../skills" is not the name of an agent
+          Hint: one name: no /, : or \, and not . or ..

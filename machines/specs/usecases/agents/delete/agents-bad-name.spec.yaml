@@ -8,18 +8,18 @@ runs:
     - command: 'agents delete .. --confirm=..'
       exit: 2
       stderr: |
-          Error: ".." is not a name an agent takes
-          Hint: lowercase letters, digits and dashes, a letter first, and no verb of agents
+          Error: ".." is not the name of an agent
+          Hint: one name: no /, : or \, and not . or ..
     - command: 'agents delete ../skills --confirm=../skills'
       exit: 2
       stderr: |
-          Error: "../skills" is not a name an agent takes
-          Hint: lowercase letters, digits and dashes, a letter first, and no verb of agents
+          Error: "../skills" is not the name of an agent
+          Hint: one name: no /, : or \, and not . or ..
     - command: 'agents delete neo/../neo --confirm=neo/../neo'
       exit: 2
       stderr: |
-          Error: "neo/../neo" is not a name an agent takes
-          Hint: lowercase letters, digits and dashes, a letter first, and no verb of agents
+          Error: "neo/../neo" is not the name of an agent
+          Hint: one name: no /, : or \, and not . or ..
     - command: 'agents delete "" --confirm=neo'
       exit: 2
       stderr: |
