@@ -53,4 +53,4 @@ runs:
       exit: 0
       stdout: |
           # Packages
-          ◐	fmt	file	absent · kept: ~/.oxfmtrc.json /tabWidth still yours, not this setting's value, so it does not hold
+          ◐	fmt	file	left as it is · kept: ~/.oxfmtrc.json /tabWidth still yours, not this setting's value, so it does not hold

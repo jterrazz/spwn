@@ -291,6 +291,12 @@ func Drift(d machinefile.Drift, thisMac page.Context) page.Page {
 		if l.Adopted() {
 			word = "adopted"
 		}
+		// invariant: a setting left as it is (Off here, a value of the
+		// owner's kept) is never said absent: what Machines wrote of it may
+		// be there, so the row says it is left, then why.
+		if l.Step.Kind == catalog.KindSetting && l.Seen.Condition == machinefile.Absent && l.Seen.State == catalog.StateDegraded {
+			word = "left as it is"
+		}
 		rows = append(rows, lineRow(l, word))
 	}
 	for _, b := range p.Blocks {
