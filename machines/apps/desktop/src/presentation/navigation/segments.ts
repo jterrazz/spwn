@@ -90,7 +90,7 @@ function machineSegments(
         mac: found.mac.Name,
         shown: vmState(found.vm),
         siblings: 'vms',
-        to: machineRoute(found.vm.Name),
+        to: machineRoute(route.machine),
     };
     return [mac, vm];
 }

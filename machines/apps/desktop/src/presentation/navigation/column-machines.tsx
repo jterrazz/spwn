@@ -1,7 +1,7 @@
 import type { MachinesMacView } from '@jterrazz/station-api';
 import { useState } from 'react';
 
-import { machineNamesOf } from '../../domain/machines/machines';
+import { machineKeyOf, machineNamesOf } from '../../domain/machines/machines';
 import { useCore, useReach } from '../dependencies/dependencies';
 import { Icon } from '../ui/icon';
 import { identityOf, MachineIcon, NavItem } from '../ui/index';
@@ -36,17 +36,19 @@ export function QuietMachines() {
 type MacProps = {
     mac: MachinesMacView;
     listed: readonly string[];
+    macs: readonly MachinesMacView[];
     route: Route;
     go: Go;
 };
 
 // invariant: a Mac folds its VMs under its row, which then says how many it holds; the Mac of the open machine
-// invariant: stays open, so the open machine is always in sight.
-function Mac({ mac, listed, route, go }: MacProps) {
+// invariant: stays open, so the open machine is always in sight. A VM's row is keyed and opened by the name that finds
+// invariant: that very VM, its address when another Mac bears the name.
+function Mac({ mac, listed, macs, route, go }: MacProps) {
     const [folded, setFolded] = useState(false);
-    const vms = mac.VMs ?? [];
+    const vms = (mac.VMs ?? []).map((vm) => ({ key: machineKeyOf(macs, mac, vm.Name), vm }));
     const on = (machine: string) => route.page === 'machine' && route.machine === machine;
-    const holdsOpen = vms.some((vm) => on(vm.Name));
+    const holdsOpen = vms.some(({ key }) => on(key));
     const open = !folded || holdsOpen;
     return (
         <div className={styles.mac}>
@@ -80,10 +82,10 @@ function Mac({ mac, listed, route, go }: MacProps) {
             </div>
             {open && vms.length > 0 ? (
                 <div className={styles.vms}>
-                    {vms.map((vm) => (
+                    {vms.map(({ key, vm }) => (
                         <NavItem
-                            current={on(vm.Name)}
-                            key={vm.Name}
+                            current={on(key)}
+                            key={key}
                             label={vm.Name}
                             lead={
                                 <MachineIcon
@@ -92,7 +94,7 @@ function Mac({ mac, listed, route, go }: MacProps) {
                                 />
                             }
                             onSelect={() => {
-                                go(machineRoute(vm.Name));
+                                go(machineRoute(key));
                             }}
                             state={vmState(vm)}
                         />
@@ -117,7 +119,7 @@ export function Machines({ macs, route, go }: MachinesProps) {
                 Machines
             </div>
             {macs.map((mac) => (
-                <Mac go={go} key={mac.Name} listed={listed} mac={mac} route={route} />
+                <Mac go={go} key={mac.Name} listed={listed} mac={mac} macs={macs} route={route} />
             ))}
         </div>
     );

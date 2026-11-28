@@ -2,7 +2,7 @@ import type { MachinesMacView } from '@jterrazz/station-api';
 import { useState } from 'react';
 import type { RefObject } from 'react';
 
-import { machineNamesOf } from '../../domain/machines/machines';
+import { machineKeyOf, machineNamesOf } from '../../domain/machines/machines';
 import { identityOf, MachineIcon, Popover } from '../ui/index';
 import type { PopoverRow } from '../ui/index';
 import { machineKindOf } from '../words/provisional';
@@ -37,8 +37,8 @@ export function machineRows({ macs, current, mac }: Fleet): readonly PopoverRow[
               ]
             : []),
         ...(one.VMs ?? []).map((vm) => ({
-            current: vm.Name === current,
-            id: vm.Name,
+            current: machineKeyOf(macs, one, vm.Name) === current,
+            id: machineKeyOf(macs, one, vm.Name),
             indent: mac === undefined,
             label: vm.Name,
             lead: <MachineIcon identity={identityOf(vm.Name, listed)} kind={machineKindOf(vm)} />,

@@ -16,17 +16,43 @@ export function machineNamesOf(macs: readonly MachinesMacView[]): readonly strin
     return macs.flatMap((mac) => (mac.VMs ?? []).map((vm) => vm.Name));
 }
 
+const SEAM = '.';
+
+export type Listed = {
+    Name: string;
+    ThisMac?: boolean | undefined;
+    VMs?: null | readonly { Name: string }[] | undefined;
+};
+
+function vmOf(mac: MachinesMacView, name: string): Found | undefined {
+    const vm = (mac.VMs ?? []).find((candidate) => candidate.Name === name);
+    return vm ? { mac, vm } : undefined;
+}
+
+// invariant: a machine is found as the engine resolves its address: a Mac by its name; `<vm>.<computer>` as that VM of
+// invariant: that Mac and no other; a bare name as this Mac's own VM first, else the one other Mac's VM that bears it,
+// invariant: and as nothing when two other Macs hold it. Never the first match in list order.
 export function findMachine(macs: readonly MachinesMacView[], name: string): Found | undefined {
-    for (const mac of macs) {
-        if (mac.Name === name) {
-            return { mac };
-        }
-        const vm = (mac.VMs ?? []).find((candidate) => candidate.Name === name);
-        if (vm) {
-            return { mac, vm };
-        }
+    const computer = macs.find((mac) => mac.Name === name);
+    if (computer) {
+        return { mac: computer };
     }
-    return undefined;
+    const seam = name.indexOf(SEAM);
+    if (seam !== -1) {
+        const on = macs.find((mac) => mac.Name === name.slice(seam + 1));
+        return on ? vmOf(on, name.slice(0, seam)) : undefined;
+    }
+    const held = macs.flatMap((mac) => vmOf(mac, name) ?? []);
+    return held.find((found) => found.mac.ThisMac) ?? (held.length === 1 ? held[0] : undefined);
+}
+
+// invariant: the name a VM's row is keyed and routed by: its bare name where that finds this very VM, else its address,
+// invariant: `<vm>.<computer>`, so two VMs of one name are two rows that each open their own.
+export function machineKeyOf(macs: readonly Listed[], mac: Listed, vm: string): string {
+    const holders = macs.filter((one) => (one.VMs ?? []).some((held) => held.Name === vm));
+    const bare =
+        !macs.some((one) => one.Name === vm) && (mac.ThisMac === true || holders.length === 1);
+    return bare ? vm : `${vm}${SEAM}${mac.Name}`;
 }
 
 export function isStopped(vm: Pick<MachinesVM, 'State'>): boolean {
@@ -38,10 +64,13 @@ export function isRunning(vm: Pick<MachinesVM, 'State'>): boolean {
 }
 
 // invariant: the engine a read or a gesture is sent to: a VM's own, else a Mac's by name; this Mac's is the one the
-// invariant: socket reaches, so it takes no target, and a read of it is the same request whichever page asks it.
+// invariant: socket reaches, so it takes no target, and a read of it is the same request whichever page asks it. A VM
+// invariant: of another Mac always goes with its computer: its bare name could be this Mac's VM of that name.
 export function targetOf(found: Found): Target | undefined {
     if (found.vm) {
-        return { name: found.vm.Name };
+        return found.mac.ThisMac
+            ? { name: found.vm.Name }
+            : { name: found.vm.Name, on: found.mac.Name };
     }
     return found.mac.ThisMac ? undefined : { name: found.mac.Name };
 }

@@ -1,5 +1,6 @@
 import type { MachinesVM, OverviewNeed } from '@jterrazz/station-api';
 
+import { machineKeyOf } from '../../domain/machines/machines';
 import { SEPARATOR } from '../../domain/separator';
 import { machineKindOf } from '../words/provisional';
 import type { MachineKind } from '../words/provisional';
@@ -92,7 +93,7 @@ function machinesOf(held: Held): readonly Result[] {
             kind: 'Machines',
             label: vm.Name,
             machine: { kind: machineKindOf(vm), name: vm.Name },
-            to: { route: machineRoute(vm.Name) },
+            to: { route: machineRoute(machineKeyOf(held.macs, mac, vm.Name)) },
         })),
     ]);
 }
@@ -100,7 +101,7 @@ function machinesOf(held: Held): readonly Result[] {
 function tabsFound(held: Held): readonly Result[] {
     const machines = held.macs.flatMap((mac) => [
         { name: mac.Name, vm: undefined },
-        ...(mac.VMs ?? []).map((vm) => ({ name: vm.Name, vm })),
+        ...(mac.VMs ?? []).map((vm) => ({ name: machineKeyOf(held.macs, mac, vm.Name), vm })),
     ]);
     return machines.flatMap(({ name, vm }) =>
         tabsOf(vm).map((tab): Result => ({

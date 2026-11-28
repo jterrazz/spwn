@@ -101,6 +101,11 @@ def at(name):
     return {"target": {"name": name}}
 
 
+def atVM(mac, name):
+    """A VM's target as targetOf sends it: its name for This Mac's, its name with its computer for another Mac's."""
+    return at(name) if mac.get("ThisMac") else {"target": {"name": name, "on": mac["Name"]}}
+
+
 def macsOf(listed):
     out = last_out(listed) or {}
     return [mac["Name"] for mac in (out.get("All") or {}).get("Macs") or [] if mac.get("Name")]
@@ -126,7 +131,7 @@ def asks(listed):
     macs = allMacs(listed)
     far = [mac["Name"] for mac in macs if not mac.get("ThisMac")]
     vms = [(mac, vm) for mac in macs for vm in mac.get("VMs") or []]
-    targets = [onMac(mac) for mac in macs] + [at(vm["Name"]) for _, vm in vms]
+    targets = [onMac(mac) for mac in macs] + [atVM(mac, vm["Name"]) for mac, vm in vms]
     return list({keyOf(request): request for request in [
         {"watch": "overview.read", "in": {}},
         {"watch": "overview.read", "in": {"Elsewhere": True}},
@@ -253,7 +258,7 @@ GESTURES = {
         {"call": "machines.create-workspace", "in": {"Request": {"Name": "Bad_Name", "From": "base-ubuntu", "Lifetime": "ephemeral"}}, **at("mac-mini")},
         {"call": "machines.create-workspace", "in": {"Request": {"Name": "linux-2", "From": "base-ubuntu", "Lifetime": "ephemeral", "Purpose": "x" * 121}}, **at("mac-mini")},
         {"call": "machines.create-workspace", "in": {"Request": {"Name": "linux-2", "From": "base-ubuntu", "Lifetime": "ephemeral", "Purpose": "Lot shell"}}, **at("mac-mini"),
-         "during": [MACHINES, {"watch": "overview.read", "in": {}, **at("linux-2")}]},
+         "during": [MACHINES, {"watch": "overview.read", "in": {}, "target": {"name": "linux-2", "on": "mac-mini"}}]},
         {"call": "machines.create-server", "in": {"Name": "web", "Image": "base-ubuntu", "Size": {"MemoryBytes": 4294967296}}},
         {"call": "machines.add", "in": {"Name": "mac-mini"}},
         {"call": "vault.remove", "in": {"ID": "pw-2", "Confirm": "yes"}},

@@ -37,7 +37,7 @@ describe('disk tile', () => {
                 ({ request }) =>
                     !(
                         request.watch === 'disk.read' &&
-                        JSON.stringify(request.target) === '{"name":"infra"}'
+                        JSON.stringify(request.target) === '{"name":"infra","on":"mac-mini"}'
                     ),
             ),
         };
