@@ -10,7 +10,7 @@ runs:
       exit: 0
       stdout: |
           ●	rtk	1.0.0	brew
-          ●	rtk-claude-hook			~/.claude/settings.json
+          ●	rtk-claude-hook			~/.claude/settings.json: merged an entry in /hooks/PreToolUse
     - command: '--version >/dev/null; terminal "$STATION" apps remove rtk'
       stdin: |
           see Remove rtk?

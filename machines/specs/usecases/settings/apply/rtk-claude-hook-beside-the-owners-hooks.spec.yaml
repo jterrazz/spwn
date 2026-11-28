@@ -7,7 +7,7 @@ runs:
     - command: 'settings apply rtk-claude-hook'
       exit: 0
       stdout: |
-          ●	rtk-claude-hook	~/.claude/settings.json: merged
+          ●	rtk-claude-hook	~/.claude/settings.json: merged an entry in /hooks/PreToolUse
     - command: '--version >/dev/null; /bin/cat .claude/settings.json'
       exit: 0
       stdout: |

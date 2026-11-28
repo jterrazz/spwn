@@ -224,7 +224,7 @@ func (c configurer) TakeBack(ctx context.Context, name string) ([]apps.Step, err
 		step := apps.Step{Package: ch.Package, Result: ch.Result}
 		said := make([]string, 0, len(ch.Steps))
 		for _, s := range ch.Steps {
-			said = append(said, s.Label+": "+s.Detail)
+			said = append(said, stepWords(s))
 			if s.State != catalog.StateOK && step.Result == catalog.StateOK {
 				step.Result = s.State
 			}
@@ -269,11 +269,20 @@ func (c configurer) Configure(ctx context.Context, pkg string, interactive bool)
 	detail := ""
 	switch n := len(change.Steps); {
 	case n == 1:
-		detail = change.Steps[0].Label
+		detail = stepWords(change.Steps[0])
 	case n > 1:
-		detail = change.Steps[0].Label + " and " + strconv.Itoa(n-1) + " more"
+		detail = stepWords(change.Steps[0]) + " and " + strconv.Itoa(n-1) + " more"
 	}
 	return apps.Step{Package: pkg, Result: catalog.StateOK, Detail: detail}, nil
+}
+
+// value: a step of a setting as an app's row says it: where, then what
+// was done there.
+func stepWords(s settings.ChangeStep) string {
+	if s.Detail == "" {
+		return s.Label
+	}
+	return s.Label + ": " + s.Detail
 }
 
 func appsMachineOf(m machine) appsMachine {

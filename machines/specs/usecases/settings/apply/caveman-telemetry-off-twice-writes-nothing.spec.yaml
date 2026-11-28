@@ -5,7 +5,7 @@ runs:
     - command: 'settings apply caveman-telemetry-off'
       exit: 0
       stdout: |
-          ●	caveman-telemetry-off	~/.caveman/cloud.json: merged
+          ●	caveman-telemetry-off	~/.caveman/cloud.json: merged /telemetry/enabled, /telemetry/decidedAt and 1 more
     - command: '--version >/dev/null; /bin/ls -i .caveman/cloud.json > before; /bin/cp .caveman/cloud.json copy'
       exit: 0
     - command: 'settings apply caveman-telemetry-off'

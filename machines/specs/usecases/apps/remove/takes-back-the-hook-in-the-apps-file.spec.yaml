@@ -24,7 +24,7 @@ runs:
       stdout: |
           ●	claude	1.0.0	brew
           ●	rtk	1.0.0	brew
-          ●	rtk-claude-hook			~/.claude/settings.json
+          ●	rtk-claude-hook			~/.claude/settings.json: merged an entry in /hooks/PreToolUse
     - command: 'apps remove claude --yes'
       exit: 0
       stdout: |

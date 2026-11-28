@@ -152,7 +152,7 @@ const hook = `{
 func TestAMergeKeepsTheOwnersKeysAndOffGivesBackHisBytes(t *testing.T) {
 	b := newBench(t, catalog.WriteMerge, hook, ".claude/settings.json")
 	b.write(owners, 0o644)
-	if got := b.apply(); !reflect.DeepEqual(got, []string{"~/.claude/settings.json: merged", "~/.claude/settings.json /editor/tabSize: " + unapplied}) {
+	if got := b.apply(); !reflect.DeepEqual(got, []string{"~/.claude/settings.json: merged /editor/wrap, an entry in /hooks/PreToolUse and 1 more", "~/.claude/settings.json /editor/tabSize: " + unapplied}) {
 		t.Errorf("apply said %q", got)
 	}
 	want := `{
@@ -303,8 +303,8 @@ func TestAFragmentThatChangesAKeysShapeReplacesWhatWasMachinesAloneInOnePass(t *
 			b.write("{\n  \"keep\": 1\n}\n", 0o600)
 			b.apply()
 			b.ours["pkg/fragment.json"].Data = []byte(c.v2)
-			if said := b.apply(); !reflect.DeepEqual(said, []string{"~/.x.json: merged"}) {
-				t.Errorf("the new version's apply said %q", said)
+			if said := b.apply(); len(said) != 1 || !strings.HasPrefix(said[0], "~/.x.json: merged ") || !strings.HasSuffix(said[0], "/a") && !strings.Contains(said[0], "/a/") {
+				t.Errorf("the new version's apply said %q, not what it merged at /a", said)
 			}
 			if got := b.read(); got != c.want {
 				t.Errorf("the new version wrote %q, want %q", got, c.want)

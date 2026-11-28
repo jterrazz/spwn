@@ -22,7 +22,7 @@ runs:
       exit: 0
       stdout: |
           ●	fmt
-          ●	~/.oxfmtrc.json	merged
+          ●	~/.oxfmtrc.json	merged /printWidth, /useTabs and 3 more
           ◐	~/.oxfmtrc.json /tabWidth	kept: still yours, not this setting's value, so it does not hold
     - command: '--version >/dev/null; /bin/cat .oxfmtrc.json'
       exit: 0

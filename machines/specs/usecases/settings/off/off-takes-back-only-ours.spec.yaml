@@ -21,7 +21,7 @@ runs:
     - command: 'settings apply fmt'
       exit: 0
       stdout: |
-          ●	fmt	~/.oxfmtrc.json: merged
+          ●	fmt	~/.oxfmtrc.json: merged /printWidth, /tabWidth and 4 more
     - command: 'settings off fmt --yes'
       exit: 0
       stdout: |

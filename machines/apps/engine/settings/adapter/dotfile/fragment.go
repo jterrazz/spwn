@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -176,7 +177,7 @@ func (a *Applier) applyMerge(r *record, setting string, c catalog.Copy) ([]setti
 		if err := a.land(r, &w, at, out, seenAs(data, there)); err != nil {
 			return nil, err
 		}
-		step.Detail = "merged"
+		step.Detail = mergedWords(frag, m.kept)
 	}
 	if len(w.Values) > 0 || w.Made {
 		r.put(w)
@@ -195,6 +196,32 @@ func (a *Applier) applyMerge(r *record, setting string, c catalog.Copy) ([]setti
 		steps = append(steps, keptSteps(c.To, []string{p})...)
 	}
 	return steps, nil
+}
+
+// value: what a merge wrote, named from the fragment itself: a value by
+// its pointer, an element by the array it went into, none under a value of
+// the owner's kept; two are named and the rest counted.
+func mergedWords(frag *node, kept []string) string {
+	var names []string
+	for _, l := range leaves(frag, "") {
+		if slices.ContainsFunc(kept, func(k string) bool { return l.pointer == k || strings.HasPrefix(l.pointer, k+"/") }) {
+			continue
+		}
+		name := l.pointer
+		if l.element {
+			name = "an entry in " + l.pointer
+		}
+		if !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+	switch len(names) {
+	case 0:
+		return "merged"
+	case 1, 2:
+		return "merged " + strings.Join(names, " and ")
+	}
+	return "merged " + names[0] + ", " + names[1] + " and " + strconv.Itoa(len(names)-2) + " more"
 }
 
 // value: what a value of the owner's the fragment sets otherwise leaves

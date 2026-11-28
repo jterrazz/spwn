@@ -21,7 +21,7 @@ runs:
     - command: 'settings apply docker-hook'
       exit: 0
       stdout: |
-          ●	docker-hook	~/.config/hooks/settings.json: merged
+          ●	docker-hook	~/.config/hooks/settings.json: merged /printWidth, /tabWidth and 4 more
     - command: '--version >/dev/null; /bin/ls -l .config/hooks/settings.json | /usr/bin/cut -c1-10'
       exit: 0
       stdout: |
