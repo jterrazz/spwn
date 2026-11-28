@@ -1827,6 +1827,7 @@ export type MachinefileApplied = {
     Ran: MachinefileRan | null;
     Removed: MachinefileDone[] | null;
     SkillFailed?: string;
+    SkillLeft?: string[];
 };
 
 export type MachinefileApplying = {
@@ -2192,6 +2193,7 @@ export type MachinefileUpgraded = {
     Plan: MachinefilePlan;
     Ran: MachinefileRan | null;
     SkillFailed?: string;
+    SkillLeft?: string[];
     Unbound: boolean;
     Unpulled: string;
     Waiting: MachinefileWaiting[] | null;

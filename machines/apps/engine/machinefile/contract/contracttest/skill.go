@@ -24,9 +24,9 @@ func Skill(t *testing.T, subject SkillSubject) {
 			body    string
 			changed bool
 		}{{"# one\n", true}, {"# one\n", false}, {"# two\n", true}} {
-			changed, err := s.Write(ctx, []byte(step.body))
-			if err != nil || changed != step.changed {
-				t.Fatalf("write %d = %v, %v; want changed %v", i, changed, err, step.changed)
+			changed, left, err := s.Write(ctx, []byte(step.body))
+			if err != nil || changed != step.changed || len(left) != 0 {
+				t.Fatalf("write %d = %v, left %q, %v; want changed %v, none left", i, changed, left, err, step.changed)
 			}
 			if got, ok, err := s.Read(ctx); err != nil || !ok || string(got) != step.body {
 				t.Fatalf("after write %d Read = %q, %v, %v", i, got, ok, err)

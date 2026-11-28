@@ -682,6 +682,12 @@
         },
         "SkillFailed": {
           "type": "string"
+        },
+        "SkillLeft": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         }
       },
       "required": [

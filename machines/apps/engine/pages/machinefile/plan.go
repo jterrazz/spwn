@@ -279,11 +279,21 @@ func ranStep(r *machinefile.Ran) []pages.RunStep {
 
 // invariant: the `spwn` skill is a step of a run's page only when it was
 // not written, and never counted: a run's head and exit are its packages'.
-func skillStep(failed string) []pages.RunStep {
-	if failed == "" {
-		return nil
+func skillStep(failed string, left []string) []pages.RunStep {
+	// invariant: one step for the skill at most: failed when a copy could
+	// not be written (with every `spwn` folder left as a link said after
+	// why), else ok naming the folders left as a link, else none.
+	cells := []page.Value{page.Version(""), page.Texts("skill")}
+	leftAs := "left as a link: " + strings.Join(left, ", ")
+	switch {
+	case failed != "" && len(left) > 0:
+		return []pages.RunStep{{ID: "skill/spwn", Label: "spwn", State: catalog.StateBroken, Cells: cells, Detail: "not written: " + failed + "; " + leftAs}}
+	case failed != "":
+		return []pages.RunStep{{ID: "skill/spwn", Label: "spwn", State: catalog.StateBroken, Cells: cells, Detail: "not written: " + failed}}
+	case len(left) > 0:
+		return []pages.RunStep{{ID: "skill/spwn", Label: "spwn", State: catalog.StateOK, Cells: cells, Detail: leftAs}}
 	}
-	return []pages.RunStep{{ID: "skill/spwn", Label: "spwn", State: catalog.StateBroken, Cells: []page.Value{page.Version(""), page.Texts("skill")}, Detail: "not written: " + failed}}
+	return nil
 }
 
 // value: a condition in the owner's words.
@@ -459,6 +469,6 @@ func Applied(a machinefile.Applied, done, removed []Worded, thisMac page.Context
 		words = append(words, "this machine carries "+a.Bound)
 	}
 	r.Head.Words = words
-	r.Steps = append(r.Steps, skillStep(a.SkillFailed)...)
+	r.Steps = append(r.Steps, skillStep(a.SkillFailed, a.SkillLeft)...)
 	return pages.RunPage(r, thisMac)
 }

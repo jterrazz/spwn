@@ -26,3 +26,20 @@ func TestARunThatCouldNotWriteTheSkillKeepsAFailedLineForIt(t *testing.T) {
 		}
 	}
 }
+
+func TestARunThatLeftASkillFolderAsALinkKeepsOneDoneLineForAllOfThem(t *testing.T) {
+	left := []string{"~/.agents/skills/spwn", "~/.claude/skills/spwn"}
+	want := journal.Line{Text: "spwn skill", Detail: "left as a link: ~/.agents/skills/spwn, ~/.claude/skills/spwn"}
+	for name, lines := range map[string][]journal.Line{
+		"apply":  keptApply(ApplyIn{Machinefile: "dev"}, machinefile.Applied{SkillLeft: left}, nil),
+		"update": keptUpgrade(UpgradeIn{Machinefile: "dev"}, machinefile.Upgraded{SkillLeft: left}, nil),
+	} {
+		if len(lines) != 2 || lines[1].Text != want.Text || lines[1].Detail != want.Detail || lines[1].Outcome != journal.Done {
+			t.Errorf("%s keeps %+v; want its own line, then %+v", name, lines, want)
+		}
+	}
+	lines := keptApply(ApplyIn{Machinefile: "dev"}, machinefile.Applied{SkillFailed: "permission denied", SkillLeft: left[1:]}, nil)
+	if len(lines) != 3 || lines[1].Outcome != journal.Failed || lines[2].Detail != "left as a link: ~/.claude/skills/spwn" || lines[2].Outcome != journal.Done {
+		t.Errorf("a run that failed one copy and left the other keeps %+v; want the failed line, then the left one", lines)
+	}
+}

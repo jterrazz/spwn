@@ -24,23 +24,24 @@ import (
 // The skill is best-effort: its run's effects are done when it is written,
 // so a skill that cannot be written (its folder refused, the apps or the
 // resolution unread) fails nothing; it answers why, the run's own outcome
-// and exit staying what they were.
-func spwnSkill(ctx context.Context, d Deps, name string) (failed string) {
+// and exit staying what they were. A copy whose `spwn` folder is a link is
+// left, the owner's, and named in left, no failure.
+func spwnSkill(ctx context.Context, d Deps, name string) (failed string, left []string) {
 	if d.Skill == nil {
-		return ""
+		return "", nil
 	}
 	select {
 	case <-ctx.Done():
-		return ""
+		return "", nil
 	default:
 	}
 	r, err := resolveValues(ctx, d, name)
 	if err != nil {
-		return why(err)
+		return why(err), nil
 	}
 	reports, err := call.Read(ctx, d.Calls, machine.Ref{}, appscalls.List, appscalls.ListIn{Fresh: true}, nil)
 	if err != nil {
-		return why(err)
+		return why(err), nil
 	}
 	var present []catalog.App
 	for _, report := range reports {
@@ -52,10 +53,11 @@ func spwnSkill(ctx context.Context, d Deps, name string) (failed string) {
 	if d.RunsOn != nil {
 		where.Mac = d.RunsOn()
 	}
-	if _, err := d.Skill.Write(ctx, machinefile.Skill(where, present, catalog.SpwnDrive)); err != nil {
-		return why(err)
+	_, left, err = d.Skill.Write(ctx, machinefile.Skill(where, present, catalog.SpwnDrive))
+	if err != nil {
+		return why(err), left
 	}
-	return ""
+	return "", left
 }
 
 // invariant: a skill not written always says why: its error's first line

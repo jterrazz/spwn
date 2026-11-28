@@ -1,0 +1,21 @@
+description: 'a night that finds the spwn skill folder a link keeps one journal line saying it left it, not failed'
+fixture: ../../__fixtures__/homebrew/
+env: versions
+runs:
+    - command: 'world edit macbook-pro machinefiles/macbook-pro.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: macbook-pro
+          machine: { kind: computer, system: { os: macos } }
+          apps: [gh]
+      exit: 0
+    - command: 'machinefile apply --machinefile macbook-pro >/dev/null'
+      exit: 0
+    - command: 'world fault Skill.Link'
+      exit: 0
+    - command: 'world advance 18h'
+      exit: 0
+    - command: '--version >/dev/null; /usr/bin/jq -c ''[.macs["macbook-pro"].stores.journal[] | select(.Text == "spwn skill") | {By, Outcome, Detail}]'' world.json'
+      exit: 0
+      stdout: |
+          [{"By":"the night","Outcome":"done","Detail":"left as a link: ~/.claude/skills/spwn"}]

@@ -30,17 +30,24 @@ func keptApply(in ApplyIn, out machinefile.Applied, _ error) []journal.Line {
 	if n := len(out.Removed); n > 0 {
 		said = append(said, strconv.Itoa(n)+" removed")
 	}
-	return append([]journal.Line{{Text: file + " applied", Detail: strings.Join(said, ", ")}}, skillLines(out.SkillFailed)...)
+	return append([]journal.Line{{Text: file + " applied", Detail: strings.Join(said, ", ")}}, skillLines(out.SkillFailed, out.SkillLeft)...)
 }
 
 // invariant: a run that could not write the machine's `spwn` skill keeps
 // one more line, failed, with why, so the journal of a run no one watched,
-// the night's, says it; a run that wrote it keeps none.
-func skillLines(failed string) []journal.Line {
-	if failed == "" {
-		return nil
+// the night's, says it; a run that left a copy because its `spwn` folder
+// is a link keeps one done line naming every such folder, done even when
+// the run failed, since leaving the owner's link fails nothing; a run that
+// wrote it keeps none.
+func skillLines(failed string, left []string) []journal.Line {
+	var lines []journal.Line
+	if failed != "" {
+		lines = append(lines, journal.Line{Text: "spwn skill", Detail: "not written: " + failed, Outcome: journal.Failed})
 	}
-	return []journal.Line{{Text: "spwn skill", Detail: "not written: " + failed, Outcome: journal.Failed}}
+	if len(left) > 0 {
+		lines = append(lines, journal.Line{Text: "spwn skill", Detail: "left as a link: " + strings.Join(left, ", "), Outcome: journal.Done})
+	}
+	return lines
 }
 
 // invariant: an upgrade keeps one line per app it moved, held or failed
@@ -67,5 +74,5 @@ func keptUpgrade(in UpgradeIn, out machinefile.Upgraded, err error) []journal.Li
 	if len(lines) == 0 {
 		lines = append(lines, journal.Line{Text: n.Machinefile + " upgraded", Detail: "nothing moved"})
 	}
-	return append(lines, skillLines(out.SkillFailed)...)
+	return append(lines, skillLines(out.SkillFailed, out.SkillLeft)...)
 }

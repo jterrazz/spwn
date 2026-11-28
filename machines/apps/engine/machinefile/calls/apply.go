@@ -174,7 +174,7 @@ var Apply = call.Call[Deps, ApplyIn, machinefile.Applied]{
 			_ = d.Ledger.Write(context.WithoutCancel(ctx), n.Reread(plan))
 		}
 		if in.Phase != catalog.PhaseImage {
-			out.SkillFailed = spwnSkill(ctx, d, plan.Name)
+			out.SkillFailed, out.SkillLeft = spwnSkill(ctx, d, plan.Name)
 		}
 		return out, ctx.Err()
 	},

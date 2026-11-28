@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -47,7 +48,7 @@ func TestTheSpwnSkillFilesKeepTheSkill(t *testing.T) {
 
 func TestTheSpwnSkillLandsInEveryAgentsFolder(t *testing.T) {
 	home := t.TempDir()
-	if _, err := skillAt(home).Write(context.Background(), []byte("# spwn\n")); err != nil {
+	if _, _, err := skillAt(home).Write(context.Background(), []byte("# spwn\n")); err != nil {
 		t.Fatal(err)
 	}
 	for _, at := range []string{".agents/skills/spwn/SKILL.md", ".claude/skills/spwn/SKILL.md"} {
@@ -59,7 +60,7 @@ func TestTheSpwnSkillLandsInEveryAgentsFolder(t *testing.T) {
 
 func TestWhatTheSkillMakesIsTheOwnersAtItsModes(t *testing.T) {
 	home := t.TempDir()
-	if _, err := skillAt(home).Write(context.Background(), []byte("# spwn\n")); err != nil {
+	if _, _, err := skillAt(home).Write(context.Background(), []byte("# spwn\n")); err != nil {
 		t.Fatal(err)
 	}
 	for rel, want := range map[string]fs.FileMode{".claude": fs.ModeDir | 0o755, ".claude/skills/spwn": fs.ModeDir | 0o755, ".claude/skills/spwn/SKILL.md": 0o644} {
@@ -95,9 +96,11 @@ func content(t *testing.T, at string) string {
 	return string(got)
 }
 
-// invariant: a link at any name from the home to SKILL.md is refused and
-// left as it is: what it links to, which a followed link would reach,
-// keeps its bytes, and the other copy is written all the same.
+// invariant: a link at any name from the home to SKILL.md is left as it
+// is: what it links to, which a followed link would reach, keeps its
+// bytes, and the other copy is written all the same. A `spwn` folder that
+// is a link is the owner's on purpose, that copy left and named, no
+// failure; a link at any other name is refused.
 func TestALinkAnywhereFromTheHomeToTheSkillIsRefusedAndWhatItLinksToUntouched(t *testing.T) {
 	const skill = ".claude/skills/spwn/SKILL.md"
 	for _, linked := range []string{".claude", ".claude/skills", ".claude/skills/spwn", skill} {
@@ -117,8 +120,17 @@ func TestALinkAnywhereFromTheHomeToTheSkillIsRefusedAndWhatItLinksToUntouched(t 
 			if err := fsys.Symlink(elsewhere, link); err != nil {
 				t.Fatal(err)
 			}
-			changed, err := skillAt(home).Write(context.Background(), []byte("# spwn\n"))
-			refusedAsALink(t, err, link)
+			changed, left, err := skillAt(home).Write(context.Background(), []byte("# spwn\n"))
+			if linked == ".claude/skills/spwn" {
+				if err != nil || !slices.Equal(left, []string{"~/.claude/skills/spwn"}) {
+					t.Errorf("a spwn folder that is a link: left %q, %v; want it left and named, no failure", left, err)
+				}
+			} else {
+				refusedAsALink(t, err, link)
+				if len(left) != 0 {
+					t.Errorf("a link at %s is named left %q; want it a failure alone", linked, left)
+				}
+			}
 			if got := content(t, reached); got != "# mine\n" {
 				t.Errorf("what the link reaches = %q; want it untouched", got)
 			}
@@ -145,7 +157,7 @@ func TestAHardLinkedSkillFileIsRefusedAndItsOtherNameUntouched(t *testing.T) {
 	if err := unix.Link(other, at); err != nil {
 		t.Fatal(err)
 	}
-	_, err := skillAt(home).Write(context.Background(), []byte("# spwn\n"))
+	_, _, err := skillAt(home).Write(context.Background(), []byte("# spwn\n"))
 	if err == nil || !strings.Contains(err.Error(), at+": has another name, a hard link") {
 		t.Errorf("the write = %v; want %s refused as a hard link", err, at)
 	}
@@ -179,7 +191,7 @@ func TestASkillsFolderSwappedForALinkBeforeTheWriteIsRefused(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	_, err := swappedAfterTheFolders(home, swap).Write(context.Background(), []byte("# spwn\n"))
+	_, _, err := swappedAfterTheFolders(home, swap).Write(context.Background(), []byte("# spwn\n"))
 	refusedAsALink(t, err, skills)
 	if got := content(t, filepath.Join(elsewhere, "spwn", "SKILL.md")); got != "# mine\n" {
 		t.Errorf("the skill landed where the swapped link leads: %q", got)
@@ -198,7 +210,7 @@ func TestAHandWrittenSkillFileIsOverwritten(t *testing.T) {
 	if err := os.WriteFile(at, []byte("# my notes\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if changed, err := skillAt(home).Write(context.Background(), []byte("# spwn\n")); err != nil || !changed {
+	if changed, _, err := skillAt(home).Write(context.Background(), []byte("# spwn\n")); err != nil || !changed {
 		t.Fatalf("the write = %v, %v", changed, err)
 	}
 	if got, err := os.ReadFile(at); err != nil || string(got) != "# spwn\n" {

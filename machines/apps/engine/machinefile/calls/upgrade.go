@@ -125,7 +125,7 @@ func upgrade(ctx context.Context, d Deps, in UpgradeIn, p call.Progress) (machin
 			return out, err
 		}
 	}
-	out.SkillFailed = spwnSkill(ctx, d, plan.Name)
+	out.SkillFailed, out.SkillLeft = spwnSkill(ctx, d, plan.Name)
 	return out, ctx.Err()
 }
 

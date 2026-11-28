@@ -727,6 +727,9 @@ type Applied struct {
 	// it, so a create asks its apply only of a guest that lists
 	// SkillAbility.
 	SkillFailed string `json:",omitempty"`
+	// value: the `spwn` folder of each copy left unwritten because its
+	// owner made it a link, no failure; absent on the wire when none was.
+	SkillLeft []string `json:",omitempty"`
 }
 
 // value: the ability the hello of a binary that writes the `spwn` skill
@@ -817,4 +820,6 @@ type Upgraded struct {
 	// value: as Applied's: why the `spwn` skill was not written; absent
 	// on the wire when it was.
 	SkillFailed string `json:",omitempty"`
+	// value: as Applied's: each `spwn` folder left as a link.
+	SkillLeft []string `json:",omitempty"`
 }

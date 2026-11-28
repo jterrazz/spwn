@@ -36,26 +36,29 @@ func NewSkill(fsys beneath, home string, owner local.Owner, files ...string) Ski
 
 // invariant: each copy is judged on its own, every one tried, and reached
 // from the home one name at a time, never following a link
-// (local.Beneath): a link at any name from the home to SKILL.md, a
-// SKILL.md with another name (a hard link), anything but a file there or
-// one past local.MaxRead is refused and left as it is, that copy not
-// written; a copy whose bytes are already the body is left untouched;
-// every other one, a file written by hand there included, is replaced
-// whole and durably through its folder's descriptor, a folder or a file
-// made there given owner. The first copy refused or failed is the error,
-// naming its own path.
+// (local.Beneath): a `spwn` folder that is a link is the owner's, left as
+// it is and named `~/<its path>`, no failure; a link at any other name
+// from the home to SKILL.md, a SKILL.md with another name (a hard link),
+// anything but a file there or one past local.MaxRead is refused and left
+// as it is, that copy not written; a copy whose bytes are already the body
+// is left untouched; every other one, a file written by hand there
+// included, is replaced whole and durably through its folder's
+// descriptor, a folder or a file made there given owner. The first copy
+// refused or failed is the error, naming its own path.
 
-func (s Skill) Write(_ context.Context, body []byte) (bool, error) {
-	changed := false
-	var failed error
+func (s Skill) Write(_ context.Context, body []byte) (changed bool, left []string, failed error) {
 	for _, at := range s.files {
 		wrote, err := s.write(at, body)
 		changed = changed || wrote
-		if err != nil && failed == nil {
+		var refused *fs.PathError
+		switch {
+		case errors.As(err, &refused) && errors.Is(err, local.ErrLink) && refused.Path == path.Join(s.home, path.Dir(at)):
+			left = append(left, "~/"+path.Dir(at))
+		case err != nil && failed == nil:
 			failed = err
 		}
 	}
-	return changed, failed
+	return changed, left, failed
 }
 
 func (s Skill) write(at string, body []byte) (bool, error) {

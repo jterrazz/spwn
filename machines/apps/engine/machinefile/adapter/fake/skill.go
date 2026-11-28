@@ -3,6 +3,7 @@ package fake
 import (
 	"context"
 	"io/fs"
+	"path"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/machinefile/contract"
@@ -21,22 +22,27 @@ var _ contract.Skill = Skill{}
 
 func SkillOf(w *world.World, machine string) Skill { return Skill{w: w, machine: machine} }
 
-func (s Skill) Write(_ context.Context, body []byte) (bool, error) {
+func (s Skill) Write(_ context.Context, body []byte) (changed bool, left []string, err error) {
 	// invariant: a scripted Skill.Write fault is a skills folder the user
 	// made read-only: the write is refused as the file system refuses it,
-	// and the skill stays as it was.
+	// and the skill stays as it was. A scripted Skill.Link fault is the
+	// second copy's `spwn` folder made a link by its owner: that copy is
+	// left and named, the first written as ever.
 	s.w.Lock()
 	defer s.w.Unlock()
 	if s.w.Fails("Skill.Write") {
-		return false, &fs.PathError{Op: "open", Path: catalog.SpwnSkillFiles[0], Err: fs.ErrPermission}
+		return false, nil, &fs.PathError{Op: "open", Path: catalog.SpwnSkillFiles[0], Err: fs.ErrPermission}
+	}
+	if s.w.Fails("Skill.Link") {
+		left = []string{path.Dir(catalog.SpwnSkillFiles[1])}
 	}
 	st := s.w.Mac(s.machine).Store()
 	if st.SpwnSkill == string(body) {
-		return false, nil
+		return false, left, nil
 	}
 	st.SpwnSkill = string(body)
 	st.SpwnSkillWrites++
-	return true, nil
+	return true, left, nil
 }
 
 func (s Skill) Read(context.Context) (body []byte, ok bool, err error) {
