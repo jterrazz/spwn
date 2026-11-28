@@ -99,20 +99,53 @@ func (c Catalog) Manager(method string) (string, bool) {
 // for this system, else its first method by that key; its provider and
 // its own requires are that method's.
 func chosen(it Package, method string, sys System) MethodSpec {
-	var first *MethodSpec
-	for i, m := range it.Methods {
-		if m.Method() != method {
-			continue
-		}
-		if m.Matches(sys) {
+	if m, ok := matching(it, method, sys); ok {
+		return m
+	}
+	for _, m := range it.Methods {
+		if m.Method() == method {
 			return m
 		}
-		if first == nil {
-			first = &it.Methods[i]
+	}
+	return MethodSpec{}
+}
+
+func matching(it Package, method string, sys System) (MethodSpec, bool) {
+	for _, m := range it.Methods {
+		if m.Method() == method && m.Matches(sys) {
+			return m, true
 		}
 	}
-	if first == nil {
-		return MethodSpec{}
+	return MethodSpec{}, false
+}
+
+func (c Catalog) OnSystem(t App, k MachineKind, sys System) App {
+	// invariant: an app as a machine of that kind and system installs it:
+	// each method key it has there is the one method of that key the plan
+	// chooses on that system, the one its links are read from, so the plan,
+	// its requires and the install read one selection. A key no method of
+	// which matches the system keeps the kind's installs.
+	p, ok := c.Package(t.Name)
+	if !ok || sys.OS == "" {
+		return t
 	}
-	return *first
+	out := make([]LivesOn, 0, len(t.Installs))
+	took := map[Method]bool{}
+	for _, l := range t.Installs {
+		if !slices.Equal(l.Kinds, []MachineKind{k}) {
+			out = append(out, l)
+			continue
+		}
+		key := l.Install.Method()
+		m, ok := matching(p.Package, string(key), sys)
+		switch {
+		case !ok:
+			out = append(out, l)
+		case !took[key]:
+			took[key] = true
+			out = append(out, LivesOn{Kinds: l.Kinds, Install: m.install(p.Package.Provides)})
+		}
+	}
+	t.Installs = out
+	return t
 }
