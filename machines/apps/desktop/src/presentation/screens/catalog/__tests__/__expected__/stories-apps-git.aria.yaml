@@ -3,19 +3,19 @@
   - searchbox "Search the catalog"
   - group "Show":
     - button "On your machines6"
-    - button "Everything96" [pressed]
+    - button "Everything103" [pressed]
   - group "Category":
-    - button "All apps96"
+    - button "All apps103"
     - button "Package Managers8"
     - button "Runtimes7"
     - button "Shell & Terminal5"
-    - button "Command line12"
+    - button "Command line13"
     - button "Git4" [pressed]
     - button "Editors & IDEs5"
     - button "Containers & VMs6"
     - button "Deploy4"
     - button "AI Agents8"
-    - button "AI Tooling5"
+    - button "AI Tooling10"
     - button "AI Apps3"
     - button "Browsers2"
     - button "Communication4"
@@ -23,7 +23,7 @@
     - button "Media5"
     - button "Remote Access3"
     - button "Security3"
-    - button "System Utilities5"
+    - button "System Utilities6"
   - region "Apps":
     - paragraph: Git 4
     - button "gh 3 of 6 machines GitHub CLI for repository management 2.98.0 is out 2.97.0"
