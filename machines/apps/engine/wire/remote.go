@@ -63,6 +63,7 @@ func (m machine) router(env kit.Env) *remote.Router {
 		Engine:  unix.New(guestRelay{m.macEngine()}, func() contract.Hello { return m.far.router.Served() }, m.imageOf, func(name string, in json.RawMessage) []string { return m.far.router.Asks(name, in) }),
 		Locate:  m.locate,
 		Holder:  m.holder,
+		Holds:   m.holdsOrHeld,
 		Version: Version(),
 		Label:   m.label,
 		Unborn:  m.unborn,
@@ -186,18 +187,27 @@ func (m machine) holds(ctx context.Context, mac, vm string) (bool, error) {
 	return false, nil
 }
 
+// invariant: a full address of a silent Mac is checked against what that
+// Mac held at its last answer, as a bare name is: a VM it listed then is
+// held, and one it never listed cannot be told, which is that Mac's silence.
+func (m machine) holdsOrHeld(ctx context.Context, mac, vm string) (bool, error) {
+	held, err := m.holds(ctx, mac, vm)
+	if err != nil && m.machines(false).Remembers(mac, vm) {
+		return true, nil
+	}
+	return held, err
+}
+
 // value: the Mac that runs a VM: this Mac for one it holds the record of,
 // else the other Mac whose list names it; ok false for a Mac's name or a
 // name no Mac holds.
 func (m machine) macOf(ctx context.Context, name string) (string, bool) {
-	if ref, known := m.locate(name); known {
-		return ref.On, ref.On != ""
-	}
 	if m.far.router == nil {
-		return "", false
+		ref, known := m.locate(name)
+		return ref.On, known && ref.On != ""
 	}
-	mac, err := m.holder(ctx, name)
-	return mac, err == nil && mac != ""
+	t, err := m.far.router.Resolve(ctx, coremachine.Ref{Name: name})
+	return t.Computer(), err == nil && t.VM() != ""
 }
 
 // value: the image a VM of this Mac was made from, as its record keeps it;
@@ -421,14 +431,7 @@ func (m machine) socketDoor() door {
 		return door{}
 	}
 	return door{far: func(t coremachine.Ref) bool {
-		if t.Name == "" || t.Name == m.profile.Ref.Name {
-			return false
-		}
-		if t.On != "" {
-			return t.On != m.profile.Ref.Name
-		}
-		ref, _ := m.locate(t.Name)
-		return ref.On != m.profile.Ref.Name
+		return m.far.router != nil && !m.far.router.Serves(t)
 	}, up: m.world.runs, acts: m.doorBoard()}
 }
 

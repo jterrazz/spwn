@@ -505,6 +505,7 @@
             "remote.caller-too-old",
             "remote.far-too-old",
             "remote.no-station",
+            "remote.no-such-vm",
             "remote.not-a-vm",
             "remote.unreachable",
             "remote.vm-mac-unreachable",

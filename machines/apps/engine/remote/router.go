@@ -24,6 +24,8 @@ type Reach struct {
 	Locate func(name string) (ref machine.Ref, known bool)
 	// value: the other Mac that holds a VM this Mac has no record of.
 	Holder func(ctx context.Context, vm string) (mac string, err error)
+	// value: whether another Mac holds that VM, for Check; nil checks none.
+	Holds func(ctx context.Context, mac, vm string) (bool, error)
 	// value: the version Hello answers with.
 	Version string
 	// value: a Mac's name as the owner reads it (mac-mini); nil keeps it whole.
@@ -83,17 +85,17 @@ func (r *Router) WithEngine(engine call.Router, calls ...string) *Router {
 }
 
 func (r *Router) Invoke(ctx context.Context, target machine.Ref, name string, in, out any, p call.Progress) error {
-	t, err := r.resolve(ctx, target)
+	t, err := r.Resolve(ctx, target)
 	if err != nil {
 		return err
 	}
 	if refused := r.author(ctx, name); refused != nil {
 		return refused
 	}
-	if r.local(t) && r.inEngine(name) {
-		return r.engine.Invoke(ctx, target, name, in, out, p)
+	if t.Self() && r.inEngine(name) {
+		return r.engine.Invoke(ctx, machine.Ref{}, name, in, out, p)
 	}
-	if r.local(t) {
+	if t.Self() {
 		ctx = call.Recording(ctx)
 		v, ran := r.registry.Run(ctx, r.thisMac, name, in, p)
 		r.keep(ctx, r.thisMac.Ref, name, in, v, ran)
@@ -113,13 +115,13 @@ func (r *Router) Invoke(ctx context.Context, target machine.Ref, name string, in
 		return r.named(t, err)
 	}
 	defer r.release(l)
-	answer, err := l.ep.Invoke(ctx, t, name, raw, p)
-	if t.On == r.thisMac.Ref.Name {
-		r.keep(ctx, t, name, raw, answer, err)
+	answer, err := l.ep.Invoke(ctx, t.Ref(), name, raw, p)
+	if t.Row() == call.OwnVM {
+		r.keep(ctx, t.Ref(), name, raw, answer, err)
 	}
 	if err != nil {
-		r.broke(t.Mac(), l, err)
-		return r.named(t, r.labeled(t.Mac(), err))
+		r.broke(t.Computer(), l, err)
+		return r.named(t, r.labeled(t.Computer(), err))
 	}
 	return r.decoded(t, name, version, answer, out)
 }
@@ -129,28 +131,28 @@ func (r *Router) Invoke(ctx context.Context, target machine.Ref, name string, in
 // its call's shape may have moved, and the repair is a rebuild. From the
 // same version it is a failure of the answer itself (cut short, mangled),
 // said as bad output, never hidden behind a rebuild.
-func (r *Router) decoded(t machine.Ref, name, version string, answer json.RawMessage, out any) error {
+func (r *Router) decoded(t call.Target, name, version string, answer json.RawMessage, out any) error {
 	decoded := call.Decode(answer, out)
 	if decoded == nil {
 		return nil
 	}
 	e := fail.New(fail.Failed, call.BadOutput, name, map[string]string{"out": name})
 	if version != r.reach.Version {
-		e = fail.New(fail.FarTooOld, call.FarTooOld, t.Name, map[string]string{"document": name, "version": version})
+		e = fail.New(fail.FarTooOld, call.FarTooOld, t.Name(), map[string]string{"document": name, "version": version})
 	}
 	e.Cause = decoded
 	return e
 }
 
 func (r *Router) Watch(ctx context.Context, target machine.Ref, name string, in any, p call.Progress) (<-chan call.Update[any], error) {
-	t, err := r.resolve(ctx, target)
+	t, err := r.Resolve(ctx, target)
 	if err != nil {
 		return nil, err
 	}
-	if r.local(t) && r.inEngine(name) {
-		return r.engine.Watch(ctx, target, name, in, p)
+	if t.Self() && r.inEngine(name) {
+		return r.engine.Watch(ctx, machine.Ref{}, name, in, p)
 	}
-	if r.local(t) {
+	if t.Self() {
 		return r.registry.Stream(ctx, r.thisMac, name, in, p)
 	}
 	raw, err := json.Marshal(in)
@@ -162,9 +164,9 @@ func (r *Router) Watch(ctx context.Context, target machine.Ref, name string, in 
 		if err != nil {
 			return nil, r.named(t, err)
 		}
-		updates, err := l.ep.Watch(ctx, t, name, raw, p)
+		updates, err := l.ep.Watch(ctx, t.Ref(), name, raw, p)
 		if err != nil {
-			r.broke(t.Mac(), l, err)
+			r.broke(t.Computer(), l, err)
 			r.release(l)
 			return nil, err
 		}
@@ -199,51 +201,48 @@ func wire(ctx context.Context, updates <-chan call.Update[json.RawMessage], ende
 	return out
 }
 
-// invariant: the Router's rows, in order: no target or this machine runs in
-// this process, a call that needs the engine's state in this Mac's engine
-// when it has one; a VM of this Mac rides this Mac's engine; any other machine
-// rides the engine of the Mac it is on, which resolves it the same way; a
-// name no record here holds is asked of the other Macs, never dialed; an
-// address whose VM half is a computer is refused.
-func (r *Router) resolve(ctx context.Context, target machine.Ref) (machine.Ref, error) {
-	if err := r.notVM(target); err != nil {
-		return machine.Ref{}, err
-	}
-	if target == (machine.Ref{}) || target == r.thisMac.Ref || target.On == "" && target.Name == r.thisMac.Ref.Name {
-		return machine.Ref{}, nil
-	}
-	if target.On != "" || r.reach.Locate == nil {
-		return target, nil
-	}
-	t, known := r.reach.Locate(target.Name)
-	if known || r.reach.Holder == nil {
-		return t, nil
-	}
-	mac, err := r.reach.Holder(ctx, target.Name)
-	if err != nil {
-		return machine.Ref{}, err
-	}
-	return machine.Ref{Name: target.Name, On: mac}, nil
+// invariant: the Router's rows, in order: this machine runs in this
+// process, a call that needs the engine's state in this Mac's engine when it
+// has one; a VM of this Mac rides this Mac's engine; another computer, or a
+// VM of it, rides that computer's engine, which serves what it holds and
+// refuses the rest. Which row an address takes is call.Resolver's one
+// resolution, over this Mac's records.
+
+func (r *Router) Resolve(ctx context.Context, target machine.Ref) (call.Target, error) {
+	return r.resolver().Resolve(ctx, target)
 }
 
-func (r *Router) local(t machine.Ref) bool { return t == (machine.Ref{}) }
+func (r *Router) Check(ctx context.Context, target machine.Ref) (call.Target, error) {
+	// value: where an address runs, taken only once it is known to name a
+	// machine: a full address of another Mac is asked of Reach.Holds, where
+	// Resolve leaves it to that Mac's own refusal.
+	f := r.resolver()
+	f.Holds = r.reach.Holds
+	return f.Resolve(ctx, target)
+}
 
-// invariant: an address is `<vm>.<computer>`: its VM half naming This Mac or
-// a Mac this Mac's records hold is no VM, whichever computer it is put on.
-func (r *Router) notVM(target machine.Ref) error {
-	if target.On == "" {
-		return nil
-	}
-	if target.Name == r.thisMac.Ref.Name && r.thisMac.Kind == machine.Computer {
-		return call.NotVMOf(target.Name, target.On)
-	}
+func (r *Router) Serves(target machine.Ref) bool {
+	// value: whether a frame for that address is this machine's to answer,
+	// by running it or by refusing it, rather than another computer's.
+	_, err := r.resolver().Serve(target)
+	var e *fail.Error
+	return err == nil || errors.As(err, &e) && e.Code == call.NotAVM
+}
+
+func (r *Router) resolver() call.Resolver {
+	f := call.Resolver{This: r.thisMac.Ref, Kind: r.thisMac.Kind, Holder: r.reach.Holder}
 	if r.reach.Locate == nil {
-		return nil
+		return f
 	}
-	if t, known := r.reach.Locate(target.Name); known && t.On == "" {
-		return call.NotVMOf(target.Name, target.On)
+	f.Computer = func(name string) (string, bool) {
+		t, known := r.reach.Locate(name)
+		return t.Name, known && t.On == ""
 	}
-	return nil
+	f.VM = func(name string) bool {
+		t, known := r.reach.Locate(name)
+		return known && t.On != "" && t.On == r.thisMac.Ref.Name
+	}
+	return f
 }
 
 // invariant: a gesture is kept once, by the Router of the Mac that holds
@@ -271,7 +270,7 @@ func (r *Router) inEngine(name string) bool {
 	return ok && h.Meta().Where == call.InEngine
 }
 
-func (r *Router) endpoint(ctx context.Context, t machine.Ref, name string, in json.RawMessage) (*link, string, error) {
+func (r *Router) endpoint(ctx context.Context, t call.Target, name string, in json.RawMessage) (*link, string, error) {
 	// invariant: a call the far Hello lacks, an ability its input asks that
 	// the far Hello does not list, or a far station on another release, is
 	// asked again of a fresh connection, so a Mac upgraded since its
@@ -281,7 +280,7 @@ func (r *Router) endpoint(ctx context.Context, t machine.Ref, name string, in js
 	asks := r.registry.Asks(name, in)
 	l, hello, fresh, err := r.connect(ctx, t)
 	if err == nil && !fresh && (hello.Lacks(name, asks) != "" || api.SkewOf(r.reach.Version, hello.Version) != api.Speaks) {
-		r.drop(t.Mac(), l)
+		r.drop(t.Computer(), l)
 		r.release(l)
 		l, hello, _, err = r.connect(ctx, t)
 	}
@@ -290,31 +289,35 @@ func (r *Router) endpoint(ctx context.Context, t machine.Ref, name string, in js
 	}
 	detail := map[string]string{"version": hello.Version}
 	if r.reach.Label != nil {
-		detail["label"] = r.reach.Label(t.Mac())
+		detail["label"] = r.reach.Label(t.Computer())
 	}
 	switch api.SkewOf(r.reach.Version, hello.Version) {
 	case api.FarBehind:
 		r.release(l)
-		return nil, "", fail.New(fail.FarTooOld, call.FarTooOld, t.Mac(), detail)
+		return nil, "", fail.New(fail.FarTooOld, call.FarTooOld, t.Computer(), detail)
 	case api.HereBehind:
 		r.release(l)
-		return nil, "", fail.New(fail.Refused, call.CallerTooOld, t.Mac(), detail)
+		return nil, "", fail.New(fail.Refused, call.CallerTooOld, t.Computer(), detail)
 	case api.Speaks:
 	}
 	if lacked := hello.Lacks(name, asks); lacked != "" {
 		r.release(l)
 		detail["call"] = lacked
-		return nil, "", fail.New(fail.FarTooOld, call.FarTooOld, t.Mac(), detail)
+		return nil, "", fail.New(fail.FarTooOld, call.FarTooOld, t.Computer(), detail)
 	}
 	return l, hello.Version, nil
 }
 
-func (r *Router) connect(ctx context.Context, t machine.Ref) (l *link, hello contract.Hello, fresh bool, err error) {
-	// invariant: a link it returns is held by the caller until release.
-	dialer, mac := r.reach.Macs, t.Mac()
-	if t.On != "" && t.On == r.thisMac.Ref.Name {
+func (r *Router) connect(ctx context.Context, t call.Target) (l *link, hello contract.Hello, fresh bool, err error) {
+	dialer := r.reach.Macs
+	if t.Row() == call.OwnVM {
 		dialer = r.reach.Engine
 	}
+	return r.dial(ctx, dialer, t.Computer())
+}
+
+func (r *Router) dial(ctx context.Context, dialer contract.EndpointDialer, mac string) (l *link, hello contract.Hello, fresh bool, err error) {
+	// invariant: a link it returns is held by the caller until release.
 	if dialer == nil {
 		return nil, contract.Hello{}, false, fail.New(fail.Unreachable, call.Unreachable, mac, nil)
 	}
@@ -382,7 +385,7 @@ func (r *Router) release(l *link) {
 
 func (r *Router) Hello(ctx context.Context, mac string) (contract.Hello, error) {
 	// value: what the far binary says on the connection open now: its version and its calls.
-	l, hello, _, err := r.connect(ctx, machine.Ref{Name: mac})
+	l, hello, _, err := r.dial(ctx, r.reach.Macs, mac)
 	if err == nil {
 		r.release(l)
 	}
@@ -432,7 +435,7 @@ func (r *Router) Guide(target machine.Ref, name string) call.Meta {
 	// it, the act family it is guided as and the act it repairs; a zero
 	// Meta for a call at another machine.
 	h, ok := r.registry.Lookup(name)
-	if !ok || (!r.local(target) && (target.On != "" || target.Name != r.thisMac.Ref.Name)) {
+	if t, err := r.resolver().Serve(target); !ok || err != nil || !t.Self() {
 		return call.Meta{}
 	}
 	return h.Meta()
@@ -443,26 +446,27 @@ func (r *Router) Served() contract.Hello {
 }
 
 func (r *Router) Serve(ctx context.Context, target machine.Ref, name string, in json.RawMessage, p call.Progress) (any, error) {
-	// invariant: a server answers for its own machine and for its VMs alone: a
-	// frame for this machine runs here, one for one of its VMs rides its
-	// engine's connection to that VM, and nothing hops to a third machine.
-	if err := r.notVM(target); err != nil {
+	// invariant: a server answers for its own machine and for its VMs alone,
+	// by call.Resolver's serving rule: a frame for this machine runs here, one
+	// for one of its VMs rides its engine's connection to that VM, and a
+	// frame for anything else is refused, nothing run.
+	vm, err := r.resolver().Serve(target)
+	if err != nil {
 		return nil, err
 	}
-	if err := r.author(ctx, name); err != nil {
-		return nil, err
+	if refused := r.author(ctx, name); refused != nil {
+		return nil, refused
 	}
-	vm, ok := r.vm(target)
-	if !ok && r.inEngine(name) {
+	if vm.Self() && r.inEngine(name) {
 		var out json.RawMessage
-		err := r.engine.Invoke(ctx, machine.Ref{}, name, in, &out, p)
-		return out, err
+		ran := r.engine.Invoke(ctx, machine.Ref{}, name, in, &out, p)
+		return out, ran
 	}
-	if !ok {
+	if vm.Self() {
 		ctx = call.Recording(ctx)
-		v, err := serve.Local(r.registry, r.thisMac, r.reach.Version).Invoke(ctx, target, name, in, p)
-		r.keep(ctx, r.thisMac.Ref, name, in, v, err)
-		return v, err
+		v, ran := serve.Local(r.registry, r.thisMac, r.reach.Version).Invoke(ctx, machine.Ref{}, name, in, p)
+		r.keep(ctx, r.thisMac.Ref, name, in, v, ran)
+		return v, ran
 	}
 	if v, ok := r.stopped(ctx, vm, name, in); ok {
 		return v, nil
@@ -472,30 +476,30 @@ func (r *Router) Serve(ctx context.Context, target machine.Ref, name string, in 
 		return nil, err
 	}
 	defer r.release(l)
-	out, err := l.ep.Invoke(ctx, vm, name, in, p)
-	r.keep(ctx, vm, name, in, out, err)
+	out, err := l.ep.Invoke(ctx, vm.Ref(), name, in, p)
+	r.keep(ctx, vm.Ref(), name, in, out, err)
 	if err != nil {
-		r.broke(vm.Mac(), l, err)
+		r.broke(vm.Computer(), l, err)
 	}
 	return out, err
 }
 
 func (r *Router) ServeWatch(ctx context.Context, target machine.Ref, name string, in json.RawMessage, p call.Progress) (<-chan call.Update[any], error) {
-	if err := r.notVM(target); err != nil {
+	vm, err := r.resolver().Serve(target)
+	if err != nil {
 		return nil, err
 	}
-	vm, ok := r.vm(target)
-	if !ok {
-		return serve.Local(r.registry, r.thisMac, r.reach.Version).Watch(ctx, target, name, in, p)
+	if vm.Self() {
+		return serve.Local(r.registry, r.thisMac, r.reach.Version).Watch(ctx, machine.Ref{}, name, in, p)
 	}
 	guest := func() (<-chan call.Update[any], error) {
 		l, _, err := r.endpoint(ctx, vm, name, in)
 		if err != nil {
 			return nil, err
 		}
-		updates, err := l.ep.Watch(ctx, vm, name, in, p)
+		updates, err := l.ep.Watch(ctx, vm.Ref(), name, in, p)
 		if err != nil {
-			r.broke(vm.Mac(), l, err)
+			r.broke(vm.Computer(), l, err)
 			r.release(l)
 			return nil, err
 		}
@@ -514,11 +518,11 @@ func (r *Router) ServeWatch(ctx context.Context, target machine.Ref, name string
 // open through it: one update for each step the create reaches, then, the
 // create ended, the watch of its guest, whose first answer is the first
 // normal one; a guest that cannot be reached ends it with that refusal.
-func (r *Router) unborn(ctx context.Context, vm machine.Ref, name string, guest func() (<-chan call.Update[any], error)) (<-chan call.Update[any], bool) {
-	if r.reach.Unborn == nil || vm.On == "" || vm.On != r.thisMac.Ref.Name {
+func (r *Router) unborn(ctx context.Context, vm call.Target, name string, guest func() (<-chan call.Update[any], error)) (<-chan call.Update[any], bool) {
+	if r.reach.Unborn == nil || vm.Row() != call.OwnVM {
 		return nil, false
 	}
-	births, ok := r.reach.Unborn(ctx, vm.Name, name)
+	births, ok := r.reach.Unborn(ctx, vm.VM(), name)
 	if !ok {
 		return nil, false
 	}
@@ -558,11 +562,11 @@ func (r *Router) unborn(ctx context.Context, vm machine.Ref, name string, guest 
 // invariant: a call of a VM of this Mac that is stopped is answered by
 // Reach.Stopped when it has an answer for it, in this process, once; any
 // other goes to its guest.
-func (r *Router) stopped(ctx context.Context, vm machine.Ref, name string, in json.RawMessage) (any, bool) {
-	if r.reach.Stopped == nil || vm.On == "" || vm.On != r.thisMac.Ref.Name {
+func (r *Router) stopped(ctx context.Context, vm call.Target, name string, in json.RawMessage) (any, bool) {
+	if r.reach.Stopped == nil || vm.Row() != call.OwnVM {
 		return nil, false
 	}
-	return r.reach.Stopped(ctx, vm.Name, name, in)
+	return r.reach.Stopped(ctx, vm.VM(), name, in)
 }
 
 func once(v any) <-chan call.Update[any] {
@@ -570,19 +574,6 @@ func once(v any) <-chan call.Update[any] {
 	out <- call.Update[any]{Value: v}
 	close(out)
 	return out
-}
-
-func (r *Router) vm(target machine.Ref) (machine.Ref, bool) {
-	if target.Name == "" || target.On == "" && target.Name == r.thisMac.Ref.Name || target.On != "" && target.On != r.thisMac.Ref.Name {
-		return machine.Ref{}, false
-	}
-	if r.reach.Locate == nil {
-		return machine.Ref{}, false
-	}
-	if t, _ := r.reach.Locate(target.Name); t.On != r.thisMac.Ref.Name {
-		return machine.Ref{}, false
-	}
-	return machine.Ref{Name: target.Name, On: r.thisMac.Ref.Name}, true
 }
 
 func Endpoint(c api.Client) call.Router {
@@ -618,17 +609,17 @@ func (e engineRow) Watch(ctx context.Context, _ machine.Ref, name string, in any
 
 // value: a VM of another Mac that does not answer is named as the owner
 // asked for it: the VM, on that Mac (SPEC §8.1).
-func (r *Router) named(t machine.Ref, err error) error {
+func (r *Router) named(t call.Target, err error) error {
 	var e *fail.Error
-	mac := t.Mac()
-	if t.Name == mac || mac == r.thisMac.Ref.Name || !errors.As(err, &e) || e.Code != call.Unreachable || e.Subject != mac {
+	mac := t.Computer()
+	if t.Row() != call.FarVM || !errors.As(err, &e) || e.Code != call.Unreachable || e.Subject != mac {
 		return err
 	}
 	detail := map[string]string{"mac": mac}
 	for k, v := range e.Detail {
 		detail[k] = v
 	}
-	return fail.New(e.Type, call.VMMacUnreachable, t.Name, detail)
+	return fail.New(e.Type, call.VMMacUnreachable, t.VM(), detail)
 }
 
 // value: a Mac that does not answer, or that names itself in its refusal,

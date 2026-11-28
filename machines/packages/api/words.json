@@ -1249,6 +1249,11 @@
       "Detail": "remote",
       "Tone": "plain"
     },
+    "remote.no-such-vm": {
+      "Word": "no such VM",
+      "Detail": "remote",
+      "Tone": "plain"
+    },
     "remote.not-a-vm": {
       "Word": "not a VM",
       "Detail": "remote",

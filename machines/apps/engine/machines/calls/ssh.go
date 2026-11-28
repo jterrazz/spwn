@@ -7,7 +7,7 @@ import (
 	"slices"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
-	"github.com/jterrazz/studio-station/apps/engine/core/machine"
+	"github.com/jterrazz/studio-station/apps/engine/core/call"
 	model "github.com/jterrazz/studio-station/apps/engine/machines"
 	"github.com/jterrazz/studio-station/apps/engine/machines/contract"
 )
@@ -23,24 +23,9 @@ func (s *Machinist) SSH(ctx context.Context, name string) (model.SSHTarget, erro
 	if err != nil {
 		return model.SSHTarget{}, err
 	}
-	address := name
-	if ref, bad := machine.ParseAddress(name); bad == nil && ref.On == s.ThisMacName() {
-		name = ref.Name
-	}
-	m, err := s.lookup(name)
+	t, err := s.Resolve(ctx, name)
 	var unknown *model.UnknownMachineError
 	if errors.As(err, &unknown) {
-		mac, held := s.macOf(ctx, address)
-		if held != nil {
-			return model.SSHTarget{}, held
-		}
-		if mac != "" {
-			user, bad := s.guestUser(cfg, mac)
-			if bad != nil {
-				return model.SSHTarget{}, bad
-			}
-			return sshTarget(user, name)
-		}
 		if bad := s.heldByARefusedMac(cfg, name); bad != nil {
 			return model.SSHTarget{}, bad
 		}
@@ -48,17 +33,32 @@ func (s *Machinist) SSH(ctx context.Context, name string) (model.SSHTarget, erro
 	if err != nil {
 		return model.SSHTarget{}, err
 	}
-	if m.Kind == catalog.Mac {
-		return sshTarget(m.User, m.Name)
+	// value: the block a VM is reached by: the one of its bare name when
+	// that is what was typed, else the one of its full address.
+	block := t.Ref().Address()
+	if name == t.VM() {
+		block = name
 	}
-	user, bad := s.vmUser(cfg)
-	if bad != nil {
-		return model.SSHTarget{}, bad
+	switch t.Row() {
+	case call.OwnVM:
+		user, bad := s.vmUser(cfg)
+		if bad != nil {
+			return model.SSHTarget{}, bad
+		}
+		return sshTarget(user, block)
+	case call.FarVM:
+		user, bad := s.guestUser(cfg, t.Computer())
+		if bad != nil {
+			return model.SSHTarget{}, bad
+		}
+		return sshTarget(user, block)
+	case call.ThisMachine, call.OtherComputer:
 	}
-	if address != name {
-		return sshTarget(user, address)
+	m, err := s.lookup(t.Computer())
+	if err != nil {
+		return model.SSHTarget{}, err
 	}
-	return sshTarget(user, m.Name)
+	return sshTarget(m.User, m.Name)
 }
 
 // invariant: a target's user and name are each one word ssh reads as no
