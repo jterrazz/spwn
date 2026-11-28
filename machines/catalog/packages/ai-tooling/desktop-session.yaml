@@ -79,6 +79,9 @@ methods:
                 if grep -qxF "$H" "$t" && grep -qxF "$E" "$t"; then
                   tmp=$(mktemp "${t%/*}/.station-desktop-session.XXXXXX")
                   awk -v h="$H" -v e="$E" '$0==h{s=1;next} s{if($0==e)s=0;next} 1' "$t" > "$tmp"
+                  if [ -n "$(tail -c 1 -- "$t")" ] && [ -s "$tmp" ]; then
+                    truncate -s -1 -- "$tmp"
+                  fi
                   land "$t"
                 fi
                 if [ ! -L "$HOME/$rc" ] && [ ! -s "$t" ] && grep -qxF "$rc" "$st/made" 2>/dev/null; then
@@ -235,6 +238,9 @@ methods:
                   [ "$(sed -n "/^$H\$/,/^$E\$/p" "$t")" != "$block" ] || continue
                   tmp=$(mktemp "${t%/*}/.station-desktop-session.XXXXXX")
                   BLOCK=$block awk -v h="$H" -v e="$E" '$0==h{print ENVIRON["BLOCK"];s=1;next} s{if($0==e)s=0;next} 1' "$t" > "$tmp"
+                  if [ -n "$(tail -c 1 -- "$t")" ]; then
+                    truncate -s -1 -- "$tmp"
+                  fi
                 else
                   tmp=$(mktemp "${t%/*}/.station-desktop-session.XXXXXX")
                   { printf '%s\n' "$block"; cat "$t"; } > "$tmp"
