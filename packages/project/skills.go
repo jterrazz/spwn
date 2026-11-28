@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -104,11 +105,28 @@ func namedEntry(t *platform.Tree, path string) ([]byte, bool) {
 	if err != nil || !info.Mode().IsRegular() || info.Size() > skillFileSize {
 		return nil, false
 	}
-	body, err := t.ReadFile(path)
-	if err != nil || len(body) > skillFileSize {
+	body, over, err := skillBytes(t, path)
+	if err != nil || over {
 		return nil, false
 	}
 	return body, frontMatterName(body) != ""
+}
+
+// value: the bytes of the file p, read through t no further than one byte
+// past what a skill's file may hold, and whether it holds more: a file
+// past the bound is told so by that one byte, never read whole.
+
+func skillBytes(t *platform.Tree, p string) (body []byte, over bool, err error) {
+	f, err := t.OpenFile(p, os.O_RDONLY, 0)
+	if err != nil {
+		return nil, false, err
+	}
+	defer f.Close()
+	body, err = io.ReadAll(io.LimitReader(f, skillFileSize+1))
+	if err != nil {
+		return nil, false, err
+	}
+	return body, len(body) > skillFileSize, nil
 }
 
 // value: a file named name directly under a skills folder, holding body,
@@ -168,11 +186,11 @@ func skillFolder(t *platform.Tree, root string) (map[string][]byte, error) {
 		case !d.Type().IsRegular():
 			return refuse(p, "is neither a file nor a folder")
 		}
-		body, err := t.ReadFile(p)
+		body, over, err := skillBytes(t, p)
 		if err != nil {
 			return fmt.Errorf("read %s: %w", p, err)
 		}
-		if len(body) > skillFileSize {
+		if over {
 			return refuse(p, fmt.Sprintf("holds more than %d bytes", skillFileSize))
 		}
 		rel, err := filepath.Rel(root, p)

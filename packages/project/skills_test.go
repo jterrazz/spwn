@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"syscall"
 	"testing"
@@ -126,6 +127,80 @@ func TestANamedSkillThatShipsWhatNoSkillMayIsRefusedNamingTheEntry(t *testing.T)
 				t.Fatalf("LoadSkills = %v; want %q", err, c.want)
 			}
 		})
+	}
+}
+
+func TestAFileAtASkillsBoundIsShippedAndOnePastItIsToldByOneByteNeverReadWhole(t *testing.T) {
+	sized := func(name string, n int) string {
+		front := "---\nname: " + name + "\n---\n"
+		return front + strings.Repeat("x", n-len(front))
+	}
+	root, tree := skillsProject(t, map[string]string{
+		"skills/s/SKILL.md": sized("s", skillFileSize),
+		"skills/s/at.md":    strings.Repeat("x", skillFileSize),
+		"skills/bare.md":    sized("bare", skillFileSize),
+	})
+	dir := filepath.Join(root, "skills")
+	write := func(rel, body string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, rel), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	names := func() []string {
+		t.Helper()
+		skills, err := LoadSkills(tree, dir)
+		if err != nil {
+			t.Fatalf("LoadSkills = %v", err)
+		}
+		return skillNames(skills)
+	}
+
+	skills, err := LoadSkills(tree, dir)
+	if err != nil || !reflect.DeepEqual(skillNames(skills), []string{"bare", "s"}) {
+		t.Fatalf("LoadSkills = %v, %v; want bare and s, each file exactly at the bound", skillNames(skills), err)
+	}
+	if got := []int{len(skills[0].Files[SkillEntry]), len(skills[1].Files[SkillEntry]), len(skills[1].Files["at.md"])}; !reflect.DeepEqual(got, []int{skillFileSize, skillFileSize, skillFileSize}) {
+		t.Errorf("sizes shipped = %v; want %d each", got, skillFileSize)
+	}
+
+	write("s/at.md", strings.Repeat("x", skillFileSize+1))
+	if _, err := LoadSkills(tree, dir); err == nil || err.Error() != "project.skill-refused: skills/s/at.md holds more than 262144 bytes" {
+		t.Errorf("one byte past the bound in a shipped file: LoadSkills = %v; want it refused by name", err)
+	}
+	write("s/at.md", "x")
+
+	write("s/SKILL.md", sized("s", skillFileSize+1))
+	if got := names(); !reflect.DeepEqual(got, []string{"bare"}) {
+		t.Errorf("one byte past the bound in SKILL.md: skills = %v; want the folder passed over", got)
+	}
+	write("s/SKILL.md", sized("s", skillFileSize))
+
+	write("bare.md", sized("bare", skillFileSize+1))
+	if got := names(); !reflect.DeepEqual(got, []string{"s"}) {
+		t.Errorf("one byte past the bound in a bare file: skills = %v; want it passed over", got)
+	}
+
+	write("s/huge.bin", "")
+	for _, rel := range []string{"s/huge.bin", "s/SKILL.md", "bare.md"} {
+		if err := os.Truncate(filepath.Join(dir, rel), 1<<30); err != nil {
+			t.Fatal(err)
+		}
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+		_, err := LoadSkills(tree, dir)
+		runtime.ReadMemStats(&after)
+		if read := after.TotalAlloc - before.TotalAlloc; read > 16<<20 {
+			t.Errorf("%s of 1 GiB: LoadSkills (%v) allocated %d bytes; want it told past the bound without being read whole", rel, err, read)
+		}
+		if rel == "s/huge.bin" {
+			if err == nil || err.Error() != "project.skill-refused: skills/s/huge.bin holds more than 262144 bytes" {
+				t.Errorf("a 1 GiB file in a skill: LoadSkills = %v; want it refused by name", err)
+			}
+			if err := os.Remove(filepath.Join(dir, rel)); err != nil {
+				t.Fatal(err)
+			}
+		}
 	}
 }
 
