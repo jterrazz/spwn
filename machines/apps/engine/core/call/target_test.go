@@ -14,8 +14,8 @@ import (
 // computers: mini (holds there, both and two), air (silent: it held kept and
 // two at its last answer) and sam-studio, which answers to studio.
 func macbook() call.Resolver {
-	computers := map[string]string{"mini": "mini", "air": "air", "sam-studio": "sam-studio", "studio": "sam-studio"}
-	own := map[string]bool{"dev": true, "both": true}
+	computers := map[string]string{"mini": "mini", "air": "air", "sam-studio": "sam-studio", "studio": "sam-studio", "sam-box": "sam-box", "box": "sam-box"}
+	own := map[string]bool{"dev": true, "both": true, "box": true}
 	silent := fail.New(fail.Unreachable, call.Unreachable, "air", nil)
 	return call.Resolver{
 		This: machine.Ref{Name: "macbook"},
@@ -98,6 +98,13 @@ func addresses() []address {
 		{typed: "macbook", resolved: "this"},
 		{typed: "dev", resolved: "own dev"},
 		{typed: "both", resolved: "own both"},
+		{typed: "box", resolved: "own box"},
+		{typed: "box.macbook", resolved: "own box"},
+		{typed: "sam-box", resolved: "computer sam-box", served: noSuchVM},
+		{typed: "sam-box.macbook", resolved: notAVM},
+		{typed: "box.sam-box", resolved: "far box@sam-box", checked: noSuchVM, served: noSuchVM},
+		{typed: "dev.box", resolved: "far dev@sam-box", checked: noSuchVM, served: noSuchVM},
+		{typed: "box.mini", resolved: "far box@mini", checked: noSuchVM, served: noSuchVM},
 		{typed: "mini", resolved: "computer mini", served: noSuchVM},
 		{typed: "air", resolved: "computer air", served: noSuchVM},
 		{typed: "studio", resolved: "computer sam-studio", served: noSuchVM},
@@ -128,7 +135,7 @@ func addresses() []address {
 		{typed: "macbook.mini", resolved: notAVM},
 		{typed: "mini.mini", resolved: notAVM},
 		{typed: "mini.air", resolved: notAVM},
-		{typed: "studio.mini", resolved: notAVM},
+		{typed: "studio.mini", resolved: "far studio@mini", checked: noSuchVM, served: noSuchVM},
 		{typed: "macbook.nowhere", resolved: notAVM},
 		{typed: "dev.nowhere", resolved: noSuchVM, served: "own dev"},
 		{typed: "dev.MACBOOK", resolved: noSuchVM, served: "own dev"},
@@ -163,7 +170,7 @@ func TestEveryAddressResolvesToTheMachineItNamesOrIsRefused(t *testing.T) {
 			return resolved
 		}},
 	}
-	others := map[string]bool{"mini": true, "air": true, "studio": true, "sam-studio": true}
+	others := map[string]bool{"mini": true, "air": true, "studio": true, "sam-studio": true, "box": true, "sam-box": true}
 	for _, a := range addresses() {
 		typed, bad := machine.Ref{}, error(nil)
 		if a.typed != "" {

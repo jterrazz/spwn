@@ -342,6 +342,11 @@ func (s *Machinist) claimsOf(allMachines model.AllMachines) (claims, error) {
 	}
 	for name, h := range cfg.Macs {
 		c.held[name] = claimMac
+		// invariant: a Mac answers to its short name too (lookup), so a VM
+		// never takes one: the bare name would then name both.
+		if short, cut := strings.CutPrefix(name, s.o.User+"-"); cut && s.o.User != "" && short != "" && c.held[short] == unclaimed {
+			c.held[short], c.on[short] = claimMac, name
+		}
 		// invariant: a VM a silent Mac was last seen holding keeps its name
 		// from an unasked create, its kind told or not: the list leaves out
 		// one with no kind.

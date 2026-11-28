@@ -86,6 +86,15 @@ func (e Env) VM(address string) (string, error) {
 	if e.On.Machine != "" && e.On.Machine != ref.On {
 		return "", usage("--on "+e.On.Machine+" disagrees with "+address+", a VM of "+ref.On, "station machines "+address)
 	}
+	// invariant: the half that becomes the target is a computer of this
+	// Mac's records: a VM's name there (`web.dev`, dev a VM) would send the
+	// command into that VM, and a name no record holds would be looked for
+	// as a VM of another Mac.
+	if e.Locate != nil {
+		if on, known := e.Locate(ref.On); !known || on.On != "" {
+			return "", usage("\""+address+"\" names no machine: "+ref.On+" is no computer", "station machines")
+		}
+	}
 	e.On.Machine = ref.On
 	return ref.Name, nil
 }

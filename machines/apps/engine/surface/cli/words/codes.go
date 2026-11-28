@@ -183,6 +183,9 @@ func Codes() map[fail.Code]Wording {
 			}
 			return "no machine named \"" + e.Subject + "\"", "station machines"
 		},
+		call.Unchecked: func(e *fail.Error) (string, string) {
+			return e.Subject + " cannot be checked: the other Macs' machines were not read", "station machines"
+		},
 		call.VMMacUnreachable: func(e *fail.Error) (string, string) {
 			mac := cmp.Or(e.Detail["label"], e.Detail["mac"])
 			return e.Subject + " is on " + mac + ", which does not answer", "station machines " + mac
@@ -601,6 +604,9 @@ func Codes() map[fail.Code]Wording {
 			name, on := "\""+e.Subject+"\"", e.Detail["on"]
 			switch e.Detail["by"] {
 			case "mac":
+				if on != "" && on != e.Subject {
+					return name + " already names a Mac, " + on + " by its short name", "pick another name"
+				}
 				return name + " already names a Mac", "pick another name"
 			case "vm":
 				return name + " is taken (on " + on + ")", "pick another name"

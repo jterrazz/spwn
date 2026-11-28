@@ -11,6 +11,9 @@ const (
 	// value: a VM the computer an address names does not hold, or a name no
 	// machine bears: refused by the computer asked, which runs nothing.
 	NoSuchVM fail.Code = "remote.no-such-vm"
+	// value: a name whose holder could not be asked, All machines unread:
+	// never said as a name no machine bears.
+	Unchecked fail.Code = "remote.unchecked"
 )
 
 func NoVMOf(vm, on string) *fail.Error {
@@ -110,6 +113,13 @@ func (f Resolver) computer(name string) (string, bool) {
 	return f.Computer(name)
 }
 
+func (f Resolver) named(name string) bool {
+	// value: whether that is a computer's own name, never its short one: a
+	// VM may bear a short name, and its address is then that VM's.
+	full, known := f.computer(name)
+	return known && full == name
+}
+
 func (f Resolver) vm(name string) bool {
 	return f.Kind == machine.Computer && f.VM != nil && f.VM(name)
 }
@@ -118,18 +128,19 @@ func (f Resolver) itself() Target { return Target{row: ThisMachine, computer: f.
 
 func (f Resolver) Resolve(ctx context.Context, typed machine.Ref) (Target, error) {
 	// invariant: the one resolution of an address typed on this machine. A
-	// bare name is this machine, a computer of its records, its own VM, else
-	// the one other computer's VM of that name. `<vm>.<computer>` is that VM
-	// of that computer and nothing else: a VM half that is a computer is
-	// refused, as is a VM this computer does not hold or a computer no record
-	// names, and it is never read as the computer, nor as this machine.
+	// bare name is this machine, its own VM, a computer of its records, else
+	// the one other computer's VM of that name: a VM it holds comes before a
+	// computer's short name. `<vm>.<computer>` is that VM of that computer
+	// and nothing else: a VM half that is a computer's own name is refused,
+	// as is a VM this computer does not hold or a computer no record names,
+	// and it is never read as the computer, nor as this machine.
 	if f.self(typed) {
 		return f.itself(), nil
 	}
 	if typed.On == "" {
 		return f.bare(ctx, typed.Name)
 	}
-	if _, is := f.computer(typed.Name); is {
+	if f.named(typed.Name) {
 		return Target{}, NotVMOf(typed.Name, typed.On)
 	}
 	on, known := f.computer(typed.On)
@@ -145,14 +156,14 @@ func (f Resolver) Resolve(ctx context.Context, typed machine.Ref) (Target, error
 }
 
 func (f Resolver) bare(ctx context.Context, name string) (Target, error) {
+	if f.vm(name) {
+		return Target{row: OwnVM, vm: name, computer: f.This.Name}, nil
+	}
 	if full, is := f.computer(name); is {
 		if full == f.This.Name {
 			return f.itself(), nil
 		}
 		return Target{row: OtherComputer, computer: full}, nil
-	}
-	if f.vm(name) {
-		return Target{row: OwnVM, vm: name, computer: f.This.Name}, nil
 	}
 	if f.Holder == nil {
 		return Target{}, NoMachine(name)
@@ -193,17 +204,17 @@ func (f Resolver) Serve(typed machine.Ref) (Target, error) {
 	if f.Kind != machine.Computer || f.self(typed) {
 		return f.itself(), nil
 	}
-	full, computer := f.computer(typed.Name)
 	if typed.On == "" {
+		full, computer := f.computer(typed.Name)
 		switch {
-		case computer && full == f.This.Name:
-			return f.itself(), nil
 		case f.vm(typed.Name):
 			return Target{row: OwnVM, vm: typed.Name, computer: f.This.Name}, nil
+		case computer && full == f.This.Name:
+			return f.itself(), nil
 		}
 		return Target{}, NoVMOf(typed.Name, f.This.Name)
 	}
-	if computer {
+	if f.named(typed.Name) {
 		return Target{}, NotVMOf(typed.Name, typed.On)
 	}
 	if on, other := f.computer(typed.On); other && on != f.This.Name {

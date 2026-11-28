@@ -186,6 +186,7 @@
             "remote.no-station",
             "remote.no-such-vm",
             "remote.not-a-vm",
+            "remote.unchecked",
             "remote.unreachable",
             "remote.vm-mac-unreachable",
             "section.not-for-this-machine",

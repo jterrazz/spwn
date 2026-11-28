@@ -26,6 +26,16 @@ runs:
       stderr: |
           Error: air is a computer, not a VM of mini
           Hint: station machines
+    - command: 'machines delete nope.development-linux --confirm=nope'
+      exit: 2
+      stderr: |
+          Error: "nope.development-linux" names no machine: development-linux is no computer
+          Hint: station machines
+    - command: 'machines stop development-linux.nowhere'
+      exit: 2
+      stderr: |
+          Error: "development-linux.nowhere" names no machine: nowhere is no computer
+          Hint: station machines
     - command: 'machines stop development-linux --on mini.macbook'
       exit: 2
       stderr: |

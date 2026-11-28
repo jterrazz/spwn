@@ -1259,6 +1259,11 @@
       "Detail": "remote",
       "Tone": "plain"
     },
+    "remote.unchecked": {
+      "Word": "unchecked",
+      "Detail": "remote",
+      "Tone": "plain"
+    },
     "remote.unreachable": {
       "Word": "unreachable",
       "Detail": "remote",

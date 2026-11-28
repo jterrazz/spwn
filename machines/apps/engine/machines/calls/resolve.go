@@ -2,9 +2,12 @@ package calls
 
 import (
 	"context"
+	"errors"
 	"slices"
 
+	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/core/call"
+	"github.com/jterrazz/studio-station/apps/engine/core/fail"
 	"github.com/jterrazz/studio-station/apps/engine/core/machine"
 	model "github.com/jterrazz/studio-station/apps/engine/machines"
 )
@@ -23,25 +26,23 @@ func (s *Machinist) Resolve(ctx context.Context, address string) (call.Target, e
 	if err != nil {
 		return call.Target{}, err
 	}
-	records, err := s.records()
-	if err != nil {
-		return call.Target{}, err
+	var refused *model.BadSSHTargetError
+	if _, bad := s.lookup(typed.Name); typed.On == "" && errors.As(bad, &refused) {
+		return call.Target{}, bad
 	}
+	// invariant: what a name is on this Mac is read by lookup alone, the
+	// read the Router's own resolution is given (wire's locate): a VM this
+	// Mac holds before a Mac's short name, for ssh as for `--on`.
 	known := call.Resolver{
 		This: machine.Ref{Name: s.thisMac(cfg)},
 		Kind: machine.Computer,
 		Computer: func(name string) (string, bool) {
-			if _, ok := cfg.Macs[name]; ok {
-				return name, true
-			}
-			full := s.o.User + "-" + name
-			if _, ok := cfg.Macs[full]; ok && s.o.User != "" {
-				return full, true
-			}
-			return "", false
+			m, err := s.lookup(name)
+			return m.Name, err == nil && m.Kind == catalog.Mac
 		},
 		VM: func(name string) bool {
-			return slices.ContainsFunc(records, func(r model.VMRecord) bool { return r.Name == name })
+			m, err := s.lookup(name)
+			return err == nil && m.Kind != catalog.Mac
 		},
 		Holder: func(ctx context.Context, vm string) (string, error) {
 			mac, err := s.holderOf(ctx, vm, "")
@@ -60,15 +61,19 @@ func (s *Machinist) Resolve(ctx context.Context, address string) (call.Target, e
 
 // value: the other Mac that lists a VM: the one named, when it lists that
 // VM; else, none named, the one other Mac whose VM bears the name, two or
-// more refused naming each; none, an empty name, when All machines cannot
-// be read.
+// more refused naming each; none, an empty name, when none lists it; refused as
+// not checkable when All machines cannot be read.
 func (s *Machinist) holderOf(ctx context.Context, vm, on string) (string, error) {
-	var macs []model.MacView
-	if allMachines, listed := s.AllMachines(ctx, false); listed == nil {
-		macs = allMachines.Macs
+	allMachines, unread := s.AllMachines(ctx, false)
+	if unread != nil {
+		// value: with All machines unread no Mac can be said to hold the
+		// name or not: it cannot be checked, which is never "no machine".
+		e := fail.New(fail.Failed, call.Unchecked, machine.Ref{Name: vm, On: on}.Address(), nil)
+		e.Cause = unread
+		return "", e
 	}
 	var holders, silent []string
-	for _, h := range macs {
+	for _, h := range allMachines.Macs {
 		if h.ThisMac || on != "" && h.Name != on {
 			continue
 		}

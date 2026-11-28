@@ -1,0 +1,41 @@
+description: 'a bare name that is a VM of This Mac and another Mac''s short name is the VM, for ssh as for --on'
+env: two-macs
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].preferences.macs["you-mini"] = {user: "you"}'' world.json > world.next && /bin/mv world.next world.json'
+      exit: 0
+    - command: 'machines ssh mini'
+      exit: 0
+      stdout: |
+          ssh you@you-mini
+    - command: 'machines create mini --memory 4G'
+      exit: 2
+      stderr: |
+          Error: "mini" already names a Mac, you-mini by its short name
+          Hint: pick another name
+    - command: 'machines create you-mini --memory 4G'
+      exit: 2
+      stderr: |
+          Error: "you-mini" already names a Mac
+          Hint: pick another name
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].vms["mini"] = .macs["macbook-pro"].vms["linux-1"]'' world.json > world.next && /bin/mv world.next world.json'
+      exit: 0
+    - command: 'machines ssh mini'
+      exit: 0
+      stdout: |
+          ssh you@mini
+    - command: 'machines ssh mini.macbook-pro'
+      exit: 0
+      stdout: |
+          ssh you@mini.macbook-pro
+    - command: 'overview --on mini --json | /usr/bin/jq -r .machine.name'
+      exit: 0
+      stdout: |
+          mini
+    - command: 'overview --on mini.macbook-pro --json | /usr/bin/jq -r .machine.name'
+      exit: 0
+      stdout: |
+          mini
+    - command: 'machines ssh you-mini'
+      exit: 0
+      stdout: |
+          ssh you@you-mini
