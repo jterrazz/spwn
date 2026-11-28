@@ -2988,6 +2988,24 @@ func builtinCatalog() (Catalog, error) {
 								"linux"},
 							Note: "the window manager, a unit enabled in default.target.wants"},
 						{
+							Path:  "~/.config/systemd/user/default.target.wants/station-*.service",
+							Level: "settings",
+							On: []MachineKind{
+								"linux"},
+							Note: "the two links `systemctl --user enable` makes; undo removes them"},
+						{
+							Path:  "~/.config/systemd/user",
+							Level: "kept",
+							On: []MachineKind{
+								"linux"},
+							Note: "made when missing, and left by undo, empty or not"},
+						{
+							Path:  "~/.config/environment.d",
+							Level: "kept",
+							On: []MachineKind{
+								"linux"},
+							Note: "made when missing, and left by undo, empty or not"},
+						{
 							Path:  "~/.config/environment.d/60-station-desktop-session.conf",
 							Level: "settings",
 							On: []MachineKind{
@@ -2998,7 +3016,7 @@ func builtinCatalog() (Catalog, error) {
 							Level: "kept",
 							On: []MachineKind{
 								"linux"},
-							Note: "`linger`, `ours` when Machines enabled lingering the person did not have, and `made`, the rc files the run created: undo reads both to take back only what Machines did"},
+							Note: "`linger`, `ours` when Machines enabled lingering the person did not have, and `made`, the rc files the run created: undo reads both to take back only what Machines did, then removes the folder and leaves `{state}/station`"},
 						{
 							Path:  "/var/lib/systemd/linger/*",
 							Level: "settings",
@@ -7867,6 +7885,24 @@ func builtinCatalog() (Catalog, error) {
 									Family: "linux"},
 								Note: "the window manager, a unit enabled in default.target.wants"},
 							{
+								Path:  "~/.config/systemd/user/default.target.wants/station-*.service",
+								Level: "settings",
+								Placed: Selector{
+									Family: "linux"},
+								Note: "the two links `systemctl --user enable` makes; undo removes them"},
+							{
+								Path:  "~/.config/systemd/user",
+								Level: "kept",
+								Placed: Selector{
+									Family: "linux"},
+								Note: "made when missing, and left by undo, empty or not"},
+							{
+								Path:  "~/.config/environment.d",
+								Level: "kept",
+								Placed: Selector{
+									Family: "linux"},
+								Note: "made when missing, and left by undo, empty or not"},
+							{
 								Path:  "~/.config/environment.d/60-station-desktop-session.conf",
 								Level: "settings",
 								Placed: Selector{
@@ -7877,7 +7913,7 @@ func builtinCatalog() (Catalog, error) {
 								Level: "kept",
 								Placed: Selector{
 									Family: "linux"},
-								Note: "`linger`, `ours` when Machines enabled lingering the person did not have, and `made`, the rc files the run created: undo reads both to take back only what Machines did"},
+								Note: "`linger`, `ours` when Machines enabled lingering the person did not have, and `made`, the rc files the run created: undo reads both to take back only what Machines did, then removes the folder and leaves `{state}/station`"},
 							{
 								Path:  "/var/lib/systemd/linger/*",
 								Level: "settings",

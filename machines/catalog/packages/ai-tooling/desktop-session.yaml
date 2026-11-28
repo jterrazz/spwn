@@ -265,6 +265,18 @@ disk:
           level: settings
           family: linux
           note: the window manager, a unit enabled in default.target.wants
+        - path: ~/.config/systemd/user/default.target.wants/station-*.service
+          level: settings
+          family: linux
+          note: the two links `systemctl --user enable` makes; undo removes them
+        - path: ~/.config/systemd/user
+          level: kept
+          family: linux
+          note: made when missing, and left by undo, empty or not
+        - path: ~/.config/environment.d
+          level: kept
+          family: linux
+          note: made when missing, and left by undo, empty or not
         - path: ~/.config/environment.d/60-station-desktop-session.conf
           level: settings
           family: linux
@@ -272,7 +284,7 @@ disk:
         - path: '{state}/station/desktop-session'
           level: kept
           family: linux
-          note: '`linger`, `ours` when Machines enabled lingering the person did not have, and `made`, the rc files the run created: undo reads both to take back only what Machines did'
+          note: '`linger`, `ours` when Machines enabled lingering the person did not have, and `made`, the rc files the run created: undo reads both to take back only what Machines did, then removes the folder and leaves `{state}/station`'
         - path: /var/lib/systemd/linger/*
           level: settings
           family: linux
