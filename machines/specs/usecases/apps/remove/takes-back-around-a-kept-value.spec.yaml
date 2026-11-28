@@ -1,0 +1,22 @@
+description: apps remove caveman-cli takes back the keys Machines wrote beside the owner's kept choice
+fixture: ../../__fixtures__/caveman/
+env: two-macs
+runs:
+    - command: '--version >/dev/null; /bin/mkdir -p .caveman; printf ''{\n  "telemetry": {\n    "enabled": true\n  }\n}\n'' > .caveman/cloud.json; /bin/cp .caveman/cloud.json mine'
+      exit: 0
+    - command: 'apps install caveman-cli'
+      exit: 0
+      stdout: |
+          ●	caveman-cli	1.0.0	npm
+          ◐	caveman-telemetry-off			~/.caveman/cloud.json /telemetry/enabled: kept: still yours, not this setting's value, so it does not hold
+    - command: 'apps remove caveman-cli --yes'
+      exit: 0
+      stdout: |
+          ●	caveman-cli		npm
+          ●	caveman-telemetry-off			~/.caveman/cloud.json: taken back
+    - command: '--version >/dev/null; /usr/bin/cmp .caveman/cloud.json mine && echo same'
+      exit: 0
+      stdout: |
+          same
+      files:
+          .local/state/station/merged.json: absent

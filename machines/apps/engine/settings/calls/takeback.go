@@ -19,7 +19,8 @@ func TakeBack(ctx context.Context, d Deps, app string) (answer []settings.Change
 			continue
 		}
 		row, now := judge(ctx, d, it, off)
-		if row.State != settings.StateApplied && row.State != settings.StateChangedSince && now.Kept == "" {
+		holds, err := recorded(ctx, d, it)
+		if err == nil && !holds && row.State != settings.StateApplied && row.State != settings.StateChangedSince && now.Kept == "" {
 			continue
 		}
 		change, done := undo(ctx, d, it, "take back", row, now)

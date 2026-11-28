@@ -1,5 +1,5 @@
 description: caveman's telemetry is recorded off in a home where caveman never ran
-fixture: ../__fixtures__/caveman/
+fixture: ../../__fixtures__/caveman/
 env: two-macs
 runs:
     - command: 'settings apply caveman-telemetry-off'

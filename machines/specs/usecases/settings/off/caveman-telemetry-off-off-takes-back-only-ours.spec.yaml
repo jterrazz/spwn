@@ -1,5 +1,5 @@
 description: off takes back caveman's telemetry choice and leaves the keys caveman wrote
-fixture: ../__fixtures__/caveman/
+fixture: ../../__fixtures__/caveman/
 env: two-macs
 runs:
     - command: '--version >/dev/null; /bin/mkdir -p .caveman; printf ''{\n  "apiUrl": "https://example.invalid"\n}\n'' > .caveman/cloud.json; /bin/cp .caveman/cloud.json mine'

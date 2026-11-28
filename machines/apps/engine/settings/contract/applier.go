@@ -22,6 +22,12 @@ type Keeper interface {
 	Kept(ctx context.Context, it catalog.Setting) error
 }
 
+type Recorder interface {
+	// value: whether the applier's own record holds something it wrote of
+	// the setting, which off takes back whatever the setting's row reads.
+	Holds(ctx context.Context, it catalog.Setting) (bool, error)
+}
+
 type Applier interface {
 	// value: the kind of effect it writes, its key in Appliers.
 	Kind() catalog.EffectKind

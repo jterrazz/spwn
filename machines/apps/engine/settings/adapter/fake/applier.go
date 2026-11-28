@@ -17,8 +17,9 @@ type Applier struct {
 }
 
 var (
-	_ contract.Applier = (*Applier)(nil)
-	_ contract.Keeper  = (*Applier)(nil)
+	_ contract.Applier  = (*Applier)(nil)
+	_ contract.Keeper   = (*Applier)(nil)
+	_ contract.Recorder = (*Applier)(nil)
 )
 
 const Ours = "Machines'"
@@ -109,6 +110,12 @@ func (a *Applier) Undo(_ context.Context, it catalog.Setting) (settings.Change, 
 	}
 	delete(a.held(), it.Name)
 	return settings.Change{Steps: []settings.ChangeStep{{Label: it.Name, State: catalog.StateOK, Detail: "undone"}}}, nil
+}
+
+func (*Applier) Holds(context.Context, catalog.Setting) (bool, error) {
+	// value: false: the fake keeps no record of its own, so off goes by the
+	// row alone.
+	return false, nil
 }
 
 func (*Applier) Kept(context.Context, catalog.Setting) error {

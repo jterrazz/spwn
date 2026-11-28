@@ -238,6 +238,35 @@ func TestOffLeavesAValueChangedByHandAndSaysIt(t *testing.T) {
 	}
 }
 
+func TestTheRecordHoldsWhatAMergeWroteBesideAKeptValueUntilOff(t *testing.T) {
+	b := newBench(t, catalog.WriteMerge, `{"tabWidth": 4, "useTabs": false}`, ".oxfmtrc.json")
+	b.write("{\n  \"tabWidth\": 2\n}\n", 0o600)
+	holds := func() bool {
+		t.Helper()
+		held, err := b.applier.Holds(t.Context(), b.setting)
+		if err != nil {
+			t.Fatalf("Holds: %v", err)
+		}
+		return held
+	}
+	if holds() {
+		t.Fatal("the record holds the setting before any apply")
+	}
+	b.apply()
+	if !holds() {
+		t.Fatal("the record does not hold /useTabs, which the merge wrote beside the owner's /tabWidth")
+	}
+	if got := b.off(); !reflect.DeepEqual(got, []string{"~/.oxfmtrc.json: taken back"}) {
+		t.Errorf("off said %q", got)
+	}
+	if got := b.read(); got != "{\n  \"tabWidth\": 2\n}\n" {
+		t.Errorf("off left %q", got)
+	}
+	if holds() {
+		t.Error("the record still holds the setting after off")
+	}
+}
+
 func TestAValueTheOwnerPutWhereMachinesMadeAContainerIsHisAfterOffAndApply(t *testing.T) {
 	for _, made := range []string{`["a"]`, `{"a": 1}`, `[]`, `{}`} {
 		for _, mine := range []string{"false", "null", "0", `"off"`, "[]", "{}", "[\n    \"mine\"\n  ]", "{\n    \"mine\": 1\n  }"} {

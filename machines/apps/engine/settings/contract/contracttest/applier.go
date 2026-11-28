@@ -81,6 +81,26 @@ func Applier(t *testing.T, open func(t *testing.T) Opened) {
 		}
 	})
 
+	t.Run("a record holds nothing before Apply, nor once Undo is done", func(t *testing.T) {
+		o := open(t)
+		r, ok := o.Applier.(contract.Recorder)
+		if !ok {
+			t.Skip("it keeps no record of its own")
+		}
+		if held, err := r.Holds(ctx, o.Package); err != nil || held {
+			t.Fatalf("Holds = %v, %v before Apply; want false", held, err)
+		}
+		if _, err := o.Applier.Apply(ctx, o.Package, o.Values); err != nil {
+			t.Fatalf("Apply: %v", err)
+		}
+		if _, err := o.Applier.Undo(ctx, o.Package); err != nil {
+			t.Fatalf("Undo: %v", err)
+		}
+		if held, err := r.Holds(ctx, o.Package); err != nil || held {
+			t.Fatalf("Holds = %v, %v once undone; want false", held, err)
+		}
+	})
+
 	t.Run("an edit by hand survives Undo", func(t *testing.T) {
 		o := open(t)
 		if o.Edit == nil {

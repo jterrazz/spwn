@@ -29,7 +29,8 @@ var Off = call.Call[Deps, OffIn, []settings.Change]{
 		defer func() { answer = settings.Answered(answer) }()
 		// invariant: off never destroys a change of the owner's: only a
 		// setting still exactly as station applied it is undone, or one whose
-		// only drift is in what holds it (Loose); any other is left as it is,
+		// only drift is in what holds it (Loose), or one an applier's record
+		// holds, by that record alone; any other is left as it is,
 		// and every one is Off here after. A checked
 		// setting Off here is only no longer checked here.
 		var pkgs []catalog.Setting
@@ -81,7 +82,17 @@ var Off = call.Call[Deps, OffIn, []settings.Change]{
 // when it needs the owner first, and then nothing of it is forgotten.
 func undo(ctx context.Context, d Deps, it catalog.Setting, verb string, row settings.Row, now settings.Observation) (change settings.Change, done bool) {
 	change = settings.Change{Package: it.Name, Verb: verb, Result: catalog.StateOK}
-	if row.State == settings.StateApplied || row.State == settings.StateChangedSince && now.Loose {
+	// invariant: what an applier's own record holds is undone whatever the
+	// row reads, a value of the owner's kept beside it included: its Undo
+	// takes back only what the record names and the file still holds as
+	// written, so the row never leaves Machines' values behind.
+	holds, err := recorded(ctx, d, it)
+	if err != nil {
+		change.Result = catalog.StateBroken
+		change.Steps = []settings.ChangeStep{{Label: "failed", State: catalog.StateBroken, Detail: err.Error()}}
+		return change, false
+	}
+	if holds || row.State == settings.StateApplied || row.State == settings.StateChangedSince && now.Loose {
 		if a, ok := d.Appliers.For(it); ok {
 			undone, err := a.Undo(ctx, it)
 			switch {
@@ -145,6 +156,18 @@ func offFacts(ctx context.Context, d Deps, names []string) []confirm.Fact {
 		}
 	}
 	return nil
+}
+
+func recorded(ctx context.Context, d Deps, it catalog.Setting) (bool, error) {
+	a, ok := d.Appliers.For(it)
+	if !ok {
+		return false, nil
+	}
+	r, ok := a.(contract.Recorder)
+	if !ok {
+		return false, nil
+	}
+	return r.Holds(ctx, it)
 }
 
 func keeper(d Deps, it catalog.Setting) (contract.Keeper, bool) {

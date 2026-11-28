@@ -1,5 +1,5 @@
 description: an owner's recorded caveman telemetry choice is kept, and said, beside his keys
-fixture: ../__fixtures__/caveman/
+fixture: ../../__fixtures__/caveman/
 env: two-macs
 runs:
     - command: '--version >/dev/null; /bin/mkdir -p .caveman; printf ''{\n  "apiUrl": "https://example.invalid",\n  "telemetry": {\n    "enabled": true,\n    "decidedAt": "2026-11-01T00:00:00.000Z",\n    "promptVersion": 6,\n    "anonymousId": "a1"\n  }\n}\n'' > .caveman/cloud.json'

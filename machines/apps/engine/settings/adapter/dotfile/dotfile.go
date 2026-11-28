@@ -63,7 +63,10 @@ type Applier struct {
 	o     Options
 }
 
-var _ contract.Applier = (*Applier)(nil)
+var (
+	_ contract.Applier  = (*Applier)(nil)
+	_ contract.Recorder = (*Applier)(nil)
+)
 
 func New(files Files, run Runner, o Options) *Applier { return &Applier{files: files, run: run, o: o} }
 

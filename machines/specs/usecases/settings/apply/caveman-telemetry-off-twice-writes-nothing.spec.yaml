@@ -1,5 +1,5 @@
 description: caveman's telemetry switch applied again writes nothing, the file is the same file
-fixture: ../__fixtures__/caveman/
+fixture: ../../__fixtures__/caveman/
 env: two-macs
 runs:
     - command: 'settings apply caveman-telemetry-off'

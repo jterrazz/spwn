@@ -1,0 +1,36 @@
+description: off over a merge with one value of the owner's kept takes back the values Machines wrote
+env: two-macs
+runs:
+    - command: 'world edit macbook-pro catalog/terminal/fmt.yaml'
+      stdin: |
+          package: station.package/v1
+          kind: setting
+          name: fmt
+          description: 'The formatter values'
+          reversible: true
+          methods:
+              - os: any
+                file:
+                    copy:
+                        - from: zed/.oxfmtrc.json
+                          to: ~/.oxfmtrc.json
+                    mode: merge
+      exit: 0
+    - command: '--version >/dev/null; printf ''{\n  "semi": false,\n  "tabWidth": 2\n}\n'' > .oxfmtrc.json; /bin/cp .oxfmtrc.json mine'
+      exit: 0
+    - command: 'settings apply fmt'
+      exit: 0
+      stdout: |
+          ●	fmt
+          ●	~/.oxfmtrc.json	merged /printWidth, /useTabs and 3 more
+          ◐	~/.oxfmtrc.json /tabWidth	kept: still yours, not this setting's value, so it does not hold
+    - command: 'settings off fmt --yes'
+      exit: 0
+      stdout: |
+          ●	fmt	~/.oxfmtrc.json: taken back
+    - command: '--version >/dev/null; /usr/bin/cmp .oxfmtrc.json mine && echo same'
+      exit: 0
+      stdout: |
+          same
+      files:
+          .local/state/station/merged.json: absent

@@ -119,6 +119,18 @@ func (a *Applier) read() (record, error) {
 	return r, nil
 }
 
+func (a *Applier) Holds(_ context.Context, it catalog.Setting) (bool, error) {
+	d, err := a.of(it)
+	if err != nil || !d.Fragment() {
+		return false, err
+	}
+	r, err := a.read()
+	if err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(r.Files, func(w written) bool { return w.Setting == it.Name }), nil
+}
+
 func (a *Applier) untrusted(why error) error {
 	return &store.UnreadableError{Path: a.o.Record, Cause: fmt.Errorf("%w: Machines takes nothing back by a record it cannot trust; mend the entry, or delete the file and off takes back nothing", why)}
 }
