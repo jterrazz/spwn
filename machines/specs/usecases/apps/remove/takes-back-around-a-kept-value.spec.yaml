@@ -1,6 +1,10 @@
 description: apps remove rtk takes back the values its setting wrote beside the owner's kept one
-fixture: ../../__fixtures__/rtk-alone/
-env: two-macs
+fixture:
+    - ../../../__fixtures__/terminal/
+    - ../../__fixtures__/rtk-alone/
+env:
+    - two-macs
+    - terminal
 runs:
     - command: 'world edit macbook-pro catalog/terminal/fmt.yaml'
       stdin: |
@@ -31,11 +35,17 @@ runs:
           ◐	fmt
           ●	~/.oxfmtrc.json	merged /printWidth, /useTabs and 3 more
           ◐	~/.oxfmtrc.json /tabWidth	kept: still yours, not this setting's value, so it does not hold
-    - command: 'apps remove rtk --yes'
+    - command: '--version >/dev/null; terminal "$STATION" apps remove rtk'
+      stdin: |
+          see Remove rtk?
+          send y
+          scrollback
       exit: 0
       stdout: |
-          ●	rtk		brew
-          ●	fmt			~/.oxfmtrc.json: taken back
+          ┃ Remove rtk? Taken back with it: fmt
+          ┃
+          ●       rtk             brew
+          ●       fmt                     ~/.oxfmtrc.json: taken back
     - command: '--version >/dev/null; /usr/bin/cmp .oxfmtrc.json mine && echo same'
       exit: 0
       stdout: |

@@ -58,8 +58,9 @@ func appsCommand(env kit.Env, m machine) *cobra.Command {
 }
 
 // value: the settings removing the apps takes back, those the catalog says
-// they carry that the target reads applied or changed since; a read that
-// fails names none, and the removal still says each it takes.
+// they carry that the target reads applied, changed since, or beside a
+// value of the owner's it keeps; a read that fails names none, and the
+// removal still says each it takes.
 func (m machine) takes(env kit.Env, names []string) []string {
 	s := settingsOf(m)
 	var out []string
@@ -69,7 +70,8 @@ func (m machine) takes(env kit.Env, names []string) []string {
 				continue
 			}
 			row, err := call.Invoke(context.Background(), env.Calls, env.Target(), settingscalls.Show, settingscalls.ShowIn{Name: it.Name}, nil)
-			if err == nil && (row.State == settings.StateApplied || row.State == settings.StateChangedSince) {
+			kept := row.State == settings.StateNotApplied && row.Why != "" && row.Needs == ""
+			if err == nil && (row.State == settings.StateApplied || row.State == settings.StateChangedSince || kept) {
 				out = append(out, it.Name)
 			}
 		}
