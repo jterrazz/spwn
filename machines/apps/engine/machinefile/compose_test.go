@@ -436,6 +436,29 @@ func TestSiblingsMeaningOneEntryMergeIntoTheMostSpecificWhateverTheirOrder(t *te
 	}
 }
 
+func TestSiblingSettingsMeaningOneMergeIntoTheRequiredWhateverTheirOrder(t *testing.T) {
+	steps := map[string][]byte{}
+	for _, order := range []string{"[a, b]", "[b, a]"} {
+		lib := library(t, files(map[string]string{
+			"a":   kit("a", "settings: { hushlogin: {} }\n"),
+			"b":   kit("b", "settings: { hushlogin: { optional: true } }\n"),
+			"top": machine("top", "{ os: ubuntu }", "[]") + "extends: " + order + "\n",
+		}), map[string]string{"catalog/terminal/hushlogin.yaml": "package: station.package/v1\nkind: setting\nname: hushlogin\ndescription: quiet login\nmethods:\n    - { os: any, file: { touch: ~/.hushlogin } }\nwrites:\n    - { path: ~/.hushlogin, level: settings }\n"})
+		r, err := machinefile.Resolve(lib, "top", machinefile.Machine{}, machinefile.Lock{})
+		if err != nil {
+			t.Fatalf("extends %s: %v", order, err)
+		}
+		i := slices.IndexFunc(r.Steps, func(s machinefile.Step) bool { return s.Package == "hushlogin" })
+		if i < 0 || r.Steps[i].Optional || r.Steps[i].Origin.Name != "a" {
+			t.Errorf("extends %s: hushlogin's step %+v, want a's, the required one", order, r.Steps)
+		}
+		steps[order], _ = json.Marshal(r.Steps)
+	}
+	if !bytes.Equal(steps["[a, b]"], steps["[b, a]"]) {
+		t.Errorf("the plan of extends [a, b] is %s, of [b, a] %s; want them byte for byte one", steps["[a, b]"], steps["[b, a]"])
+	}
+}
+
 func TestThePlanSaysEachAccountsKeyByTheFileThatGivesOrClearsIt(t *testing.T) {
 	line := func(l machinefile.AccountLine) string {
 		if l.Cleared {

@@ -473,8 +473,11 @@ func claimed[T any](m merged, heads map[string][]claim[T], name string, c claim[
 // manager the package takes by default there as none (with no system
 // known, a manager named beside none is refused as unjudged), and never by
 // optional: a name one of them requires is required. The same entry twice
-// is one, and a file that extends both settles it by saying it. The apps
-// are judged first, then the settings, then the accounts, each by name.
+// is one, and a file that extends both settles it by saying it. Siblings
+// meaning one entry merge into the most specific whatever their order: an
+// app's by specific, a setting's the required one, then the file whose
+// name reads first. The apps are judged first, then the settings, then
+// the accounts, each by name.
 func (m *merged) judged(cat catalog.Catalog, sys catalog.System) error {
 	if m.refused != nil {
 		return m.refused
@@ -516,8 +519,11 @@ func (m *merged) judged(cat catalog.Catalog, sys catalog.System) error {
 		if ok {
 			return &SiblingConflictError{Kind: "setting", Name: name, First: a, Second: b, Top: m.top}
 		}
-		if l, held := m.set[name]; held && requiredBy(heads, func(e catalog.SettingEntry) bool { return e.Optional }) {
-			l.entry.Optional = false
+		if l, held := m.set[name]; held && len(heads) > 0 && !heads[0].removed {
+			best := slices.MinFunc(heads, func(x, y claim[catalog.SettingEntry]) int {
+				return cmp.Or(cmp.Compare(optionalRank(x.entry.Optional), optionalRank(y.entry.Optional)), cmp.Compare(x.origin.Name, y.origin.Name))
+			})
+			l.entry, l.origin = best.entry, best.origin
 			m.set[name] = l
 		}
 	}
@@ -546,6 +552,14 @@ func plainApp(cat catalog.Catalog, sys catalog.System, prefer []catalog.ManagerK
 		}
 	}
 	return e
+}
+
+// value: a required entry ranks before an optional one.
+func optionalRank(optional bool) int {
+	if optional {
+		return 1
+	}
+	return 0
 }
 
 func plainSetting(e catalog.SettingEntry) catalog.SettingEntry {
