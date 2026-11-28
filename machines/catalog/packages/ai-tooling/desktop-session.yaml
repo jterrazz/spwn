@@ -5,29 +5,17 @@ description: A virtual screen and its window manager kept running for the user o
 requires: [desktop-session-deps]
 methods:
     # outside: on Ubuntu, pam_systemd gives an ssh session DBUS_SESSION_BUS_ADDRESS once the user's bus socket exists, and nothing gives it DISPLAY: zsh reads ~/.zshenv for every command, bash run by sshd reads ~/.bashrc, whose interactive guard at its top ends the read, so the block goes before it; ~/.config/environment.d reaches the user's units and the bus's activations alone.
+    # outside: check answers presence, the marker or a unit file, so a run that failed half-way reads installed and its undo takes back what it left; whether the session is healthy is the run's own output, which names what failed.
     # outside: the state folder holds `linger`, written once the first enable succeeded, `ours` when lingering was off before it and `yours` when it was on; the undo takes lingering back only on `ours`, so a missing or unreadable marker leaves it on; and `made`, the rc files the run created; a linked rc file is rewritten as its target, never replaced, and only when that target is a regular file of the home.
     - family: debian
       machine: [workspace, server]
       needs: [sudo]
       script:
           check: |
-              u=$(/usr/bin/id -un)
-              w=$HOME/.config/systemd/user/default.target.wants
-              test -e "/var/lib/systemd/linger/$u" && test -L "$w/station-xvfb.service" && test -L "$w/station-matchbox.service" && test -f "$HOME/.config/environment.d/60-station-desktop-session.conf" || exit 1
-              for rc in .zshenv .bashrc; do
-                /usr/bin/grep -qxF '# >>> station:desktop-session >>>' "$HOME/$rc" 2>/dev/null || exit 1
-              done
-              export XDG_RUNTIME_DIR=/run/user/$(/usr/bin/id -u)
-              if test -S "$XDG_RUNTIME_DIR/systemd/private"; then
-                for s in station-xvfb.service station-matchbox.service; do
-                  if ! /usr/bin/systemctl --user is-active --quiet "$s"; then
-                    if test "$s" = station-xvfb.service && /usr/bin/systemctl --user is-failed --quiet "$s"; then
-                      echo "the virtual screen :99 failed to start: another X server may hold :99 (journalctl --user -u station-xvfb)" >&2
-                    fi
-                    exit 1
-                  fi
-                done
-              fi
+              st=${XDG_STATE_HOME:-}
+              case $st in /*) ;; *) st=$HOME/.local/state ;; esac
+              units=$HOME/.config/systemd/user
+              test -e "$st/station/desktop-session/linger" || test -e "$units/station-xvfb.service" || test -e "$units/station-matchbox.service"
           undo: |
               set -eu
               u=$(id -un)
