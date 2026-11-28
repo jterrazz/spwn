@@ -11,6 +11,7 @@ import (
 
 	"github.com/jterrazz/studio-station/apps/engine/agents"
 	"github.com/jterrazz/studio-station/apps/engine/agents/contract"
+	projectcontract "github.com/jterrazz/studio-station/apps/engine/project/contract"
 )
 
 // value: the prefix agent.yaml writes before a harness's name.
@@ -20,24 +21,38 @@ const harnessScheme = "spwn:"
 const journalRead = 20
 
 type Minds struct {
-	// value: the folder removal of this machine's disk, which takes back
-	// what an archive that did not read left.
-	RemoveAll func(path string) error
+	// value: the layout of the project a Mind is read and written in.
+	Layouts projectcontract.Layouts
 }
 
 var _ contract.Minds = Minds{}
 
+// value: what act returns, run within the layout of the project at root
+// as l holds it.
+func within[T any](l projectcontract.Layouts, root string, act func() (T, error)) (T, error) {
+	var out T
+	err := l.Within(root, func() error {
+		var err error
+		out, err = act()
+		return err
+	})
+	return out, err
+}
+
 func found(name string) error {
 	// invariant: a name Agents refuses as not one name is no agent's and
 	// leads to no folder, so it is told apart from a name no agent has.
+	// A folder Agents could not read to tell (a link out of the project on
+	// its way) is neither: the read's own refusal is returned, so no call
+	// takes an agent it cannot see for one that is absent.
 	_, err := agent.InspectAgent(name)
 	switch {
 	case errors.Is(err, platform.ErrNotOneName):
 		return agents.ErrBadName
-	case err != nil:
+	case errors.Is(err, agent.ErrNotFound):
 		return agents.ErrNotFound
 	}
-	return nil
+	return err
 }
 
 func free(name string) error {
@@ -107,8 +122,8 @@ func mindOf(name string) (agents.Mind, error) {
 	return out, nil
 }
 
-func (Minds) List(_ context.Context, project string) ([]agents.Agent, error) {
-	return platform.WithProjectRoot(project, func() ([]agents.Agent, error) {
+func (m Minds) List(_ context.Context, project string) ([]agents.Agent, error) {
+	return within(m.Layouts, project, func() ([]agents.Agent, error) {
 		infos, err := agent.ListAgents()
 		if err != nil {
 			return nil, err
@@ -130,8 +145,8 @@ func (Minds) List(_ context.Context, project string) ([]agents.Agent, error) {
 	})
 }
 
-func (Minds) Mind(_ context.Context, project, name string) (agents.Mind, error) {
-	return platform.WithProjectRoot(project, func() (agents.Mind, error) {
+func (m Minds) Mind(_ context.Context, project, name string) (agents.Mind, error) {
+	return within(m.Layouts, project, func() (agents.Mind, error) {
 		if err := found(name); err != nil {
 			return agents.Mind{}, err
 		}
@@ -139,8 +154,8 @@ func (Minds) Mind(_ context.Context, project, name string) (agents.Mind, error) 
 	})
 }
 
-func (Minds) Create(_ context.Context, project, name string, e agents.Edit) (agents.Mind, error) {
-	return platform.WithProjectRoot(project, func() (agents.Mind, error) {
+func (m Minds) Create(_ context.Context, project, name string, e agents.Edit) (agents.Mind, error) {
+	return within(m.Layouts, project, func() (agents.Mind, error) {
 		if err := free(name); err != nil {
 			return agents.Mind{}, err
 		}
@@ -156,8 +171,8 @@ func (Minds) Create(_ context.Context, project, name string, e agents.Edit) (age
 	})
 }
 
-func (Minds) Edit(_ context.Context, project, name string, e agents.Edit) (agents.Agent, error) {
-	return platform.WithProjectRoot(project, func() (agents.Agent, error) {
+func (m Minds) Edit(_ context.Context, project, name string, e agents.Edit) (agents.Agent, error) {
+	return within(m.Layouts, project, func() (agents.Agent, error) {
 		if err := found(name); err != nil {
 			return agents.Agent{}, err
 		}
@@ -165,8 +180,8 @@ func (Minds) Edit(_ context.Context, project, name string, e agents.Edit) (agent
 	})
 }
 
-func (Minds) Delete(_ context.Context, project, name string) error {
-	_, err := platform.WithProjectRoot(project, func() (struct{}, error) {
+func (m Minds) Delete(_ context.Context, project, name string) error {
+	_, err := within(m.Layouts, project, func() (struct{}, error) {
 		if err := found(name); err != nil {
 			return struct{}{}, err
 		}
@@ -175,8 +190,8 @@ func (Minds) Delete(_ context.Context, project, name string) error {
 	return err
 }
 
-func (Minds) Fork(_ context.Context, project, from, to string) (agents.Forked, error) {
-	return platform.WithProjectRoot(project, func() (agents.Forked, error) {
+func (m Minds) Fork(_ context.Context, project, from, to string) (agents.Forked, error) {
+	return within(m.Layouts, project, func() (agents.Forked, error) {
 		if err := found(from); err != nil {
 			return agents.Forked{}, err
 		}
@@ -191,12 +206,15 @@ func (Minds) Fork(_ context.Context, project, from, to string) (agents.Forked, e
 	})
 }
 
-func (Minds) Export(_ context.Context, project, name, folder string) (agents.Exported, error) {
-	return platform.WithProjectRoot(project, func() (agents.Exported, error) {
+func (m Minds) Export(_ context.Context, project, name, folder string) (agents.Exported, error) {
+	return within(m.Layouts, project, func() (agents.Exported, error) {
 		if err := found(name); err != nil {
 			return agents.Exported{}, err
 		}
 		archive, err := agent.ExportMind(name, folder, nil)
+		if errors.Is(err, agent.ErrArchiveExists) {
+			return agents.Exported{}, agents.ErrArchiveExists
+		}
 		if err != nil {
 			return agents.Exported{}, err
 		}
@@ -208,27 +226,31 @@ func (m Minds) Import(_ context.Context, project, archive, as string) (agents.Mi
 	if as == "" {
 		as = agents.ArchiveName(archive)
 	}
-	return platform.WithProjectRoot(project, func() (agents.Mind, error) {
+	return within(m.Layouts, project, func() (agents.Mind, error) {
 		if err := free(as); err != nil {
 			return agents.Mind{}, err
 		}
-		dir, err := agent.AgentDir(as)
-		if err != nil {
+		// invariant: Agents' import makes a new agent or leaves the disk as
+		// it was: it removes only the folder it made, never one that was
+		// there, and each refusal is told by its cause, an archive that
+		// does not read apart from a folder that could not be written.
+		err := agent.ImportMind(as, archive)
+		switch {
+		case errors.Is(err, platform.ErrNotOneName):
 			return agents.Mind{}, agents.ErrBadName
-		}
-		if err := agent.ImportMind(as, archive); err != nil {
-			// invariant: an archive that does not read leaves no agent behind.
-			if rm := m.RemoveAll(dir); rm != nil {
-				return agents.Mind{}, errors.Join(agents.ErrBadArchive, err, rm)
-			}
+		case errors.Is(err, agent.ErrExists):
+			return agents.Mind{}, agents.ErrExists
+		case errors.Is(err, agent.ErrBadArchive):
 			return agents.Mind{}, errors.Join(agents.ErrBadArchive, err)
+		case err != nil:
+			return agents.Mind{}, err
 		}
 		return mindOf(as)
 	})
 }
 
-func (Minds) Dream(_ context.Context, project, name string) (agents.Dreamed, error) {
-	return platform.WithProjectRoot(project, func() (agents.Dreamed, error) {
+func (m Minds) Dream(_ context.Context, project, name string) (agents.Dreamed, error) {
+	return within(m.Layouts, project, func() (agents.Dreamed, error) {
 		if err := found(name); err != nil {
 			return agents.Dreamed{}, err
 		}
@@ -244,8 +266,8 @@ func (Minds) Dream(_ context.Context, project, name string) (agents.Dreamed, err
 	})
 }
 
-func (Minds) Sleep(_ context.Context, project, name string) (agents.Slept, error) {
-	return platform.WithProjectRoot(project, func() (agents.Slept, error) {
+func (m Minds) Sleep(_ context.Context, project, name string) (agents.Slept, error) {
+	return within(m.Layouts, project, func() (agents.Slept, error) {
 		if err := found(name); err != nil {
 			return agents.Slept{}, err
 		}

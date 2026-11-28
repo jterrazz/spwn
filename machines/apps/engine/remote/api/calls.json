@@ -102,7 +102,9 @@
       "errors": [
         "agents.bad-name",
         "agents.exists",
-        "agents.unknown-harness"
+        "agents.unknown-harness",
+        "project.folders-invalid",
+        "project.old-layout"
       ],
       "in": "CreateIn",
       "out": "Mind"
@@ -117,7 +119,9 @@
         "agents.bad-name",
         "agents.not-found",
         "confirm.mismatch",
-        "confirm.needed"
+        "confirm.needed",
+        "project.folders-invalid",
+        "project.old-layout"
       ],
       "in": "DeleteIn",
       "out": "Agent"
@@ -128,7 +132,9 @@
       "where": "at-target",
       "errors": [
         "agents.bad-name",
-        "agents.not-found"
+        "agents.not-found",
+        "project.folders-invalid",
+        "project.old-layout"
       ],
       "in": "DreamIn",
       "out": "Dreamed"
@@ -141,7 +147,9 @@
         "agents.bad-name",
         "agents.not-found",
         "agents.nothing-asked",
-        "agents.unknown-harness"
+        "agents.unknown-harness",
+        "project.folders-invalid",
+        "project.old-layout"
       ],
       "in": "EditIn",
       "out": "Agent"
@@ -151,8 +159,11 @@
       "schema": "station.agents.export/v1",
       "where": "at-target",
       "errors": [
+        "agents.archive-exists",
         "agents.bad-name",
-        "agents.not-found"
+        "agents.not-found",
+        "project.folders-invalid",
+        "project.old-layout"
       ],
       "in": "ExportIn",
       "out": "Exported"
@@ -164,7 +175,9 @@
       "errors": [
         "agents.bad-name",
         "agents.exists",
-        "agents.not-found"
+        "agents.not-found",
+        "project.folders-invalid",
+        "project.old-layout"
       ],
       "in": "ForkIn",
       "out": "Forked"
@@ -176,7 +189,9 @@
       "errors": [
         "agents.bad-archive",
         "agents.bad-name",
-        "agents.exists"
+        "agents.exists",
+        "project.folders-invalid",
+        "project.old-layout"
       ],
       "in": "ImportIn",
       "out": "Mind"
@@ -185,6 +200,10 @@
       "name": "agents.list",
       "schema": "station.agents.list/v1",
       "where": "at-target",
+      "errors": [
+        "project.folders-invalid",
+        "project.old-layout"
+      ],
       "in": "ListIn"
     },
     {
@@ -193,7 +212,9 @@
       "where": "at-target",
       "errors": [
         "agents.bad-name",
-        "agents.not-found"
+        "agents.not-found",
+        "project.folders-invalid",
+        "project.old-layout"
       ],
       "in": "ShowIn",
       "out": "Mind"
@@ -204,7 +225,9 @@
       "where": "at-target",
       "errors": [
         "agents.bad-name",
-        "agents.not-found"
+        "agents.not-found",
+        "project.folders-invalid",
+        "project.old-layout"
       ],
       "in": "SleepIn",
       "out": "Slept"
@@ -1236,12 +1259,15 @@
       "consequence": "Your value of %s is replaced by the one the file asks.",
       "errors": [
         "confirm.yes-needed",
+        "project.folders-invalid",
         "project.invalid",
         "project.link-in-the-way",
         "project.not-a-file",
         "project.not-a-folder",
         "project.not-found",
-        "project.not-written"
+        "project.not-written",
+        "project.old-layout",
+        "project.too-large"
       ],
       "in": "ApplyIn",
       "out": "Applied"
@@ -1265,9 +1291,12 @@
       "schema": "station.project.drift/v1",
       "where": "in-process",
       "errors": [
+        "project.folders-invalid",
         "project.link-in-the-way",
         "project.not-a-file",
-        "project.not-found"
+        "project.not-found",
+        "project.old-layout",
+        "project.too-large"
       ],
       "in": "DriftIn",
       "out": "Drift"
@@ -1277,11 +1306,14 @@
       "schema": "station.project.plan/v1",
       "where": "in-process",
       "errors": [
+        "project.folders-invalid",
         "project.invalid",
         "project.link-in-the-way",
         "project.not-a-file",
         "project.not-a-folder",
-        "project.not-found"
+        "project.not-found",
+        "project.old-layout",
+        "project.too-large"
       ],
       "in": "PlanIn",
       "out": "Plan"
@@ -1291,9 +1323,12 @@
       "schema": "station.project.show/v1",
       "where": "in-process",
       "errors": [
+        "project.folders-invalid",
         "project.link-in-the-way",
         "project.not-a-file",
-        "project.not-found"
+        "project.not-found",
+        "project.old-layout",
+        "project.too-large"
       ],
       "in": "ShowIn",
       "out": "Project"
@@ -1388,6 +1423,8 @@
       "schema": "station.skills.create/v1",
       "where": "at-target",
       "errors": [
+        "project.folders-invalid",
+        "project.old-layout",
         "skills.bad-name",
         "skills.exists"
       ],
@@ -1403,6 +1440,8 @@
       "errors": [
         "confirm.mismatch",
         "confirm.needed",
+        "project.folders-invalid",
+        "project.old-layout",
         "skills.not-found"
       ],
       "in": "DeleteIn",
@@ -1412,6 +1451,10 @@
       "name": "skills.list",
       "schema": "station.skills.list/v1",
       "where": "at-target",
+      "errors": [
+        "project.folders-invalid",
+        "project.old-layout"
+      ],
       "in": "ListIn"
     },
     {
@@ -1419,6 +1462,8 @@
       "schema": "station.skills.show/v1",
       "where": "at-target",
       "errors": [
+        "project.folders-invalid",
+        "project.old-layout",
         "skills.not-found"
       ],
       "in": "ShowIn",
@@ -1428,6 +1473,10 @@
       "name": "teams.list",
       "schema": "station.teams.list/v1",
       "where": "at-target",
+      "errors": [
+        "project.folders-invalid",
+        "project.old-layout"
+      ],
       "in": "ListIn"
     },
     {
@@ -1435,6 +1484,8 @@
       "schema": "station.teams.show/v1",
       "where": "at-target",
       "errors": [
+        "project.folders-invalid",
+        "project.old-layout",
         "teams.not-found"
       ],
       "in": "ShowIn",

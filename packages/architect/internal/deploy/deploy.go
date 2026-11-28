@@ -15,18 +15,18 @@ import (
 	"path/filepath"
 	"strings"
 
-	"spwn.sh/packages/transpile"
 	"spwn.sh/packages/container/backend"
 	"spwn.sh/packages/platform"
+	"spwn.sh/packages/transpile"
 )
 
 // MaterialiseTree splits a compiled tree by top-level prefix and
 // delivers each half to its destination:
 //
 //   - world/*:  written to the host-side worldStateDir (surfaced
-//                 into the container via a /world/ bind mount).
+//     into the container via a /world/ bind mount).
 //   - agents/*: docker-cp'd into the already-running container at
-//                 /agents/<rest>.
+//     /agents/<rest>.
 //
 // Any other prefix is an error; the caller must namespace every
 // tree entry under one of the two.
@@ -125,7 +125,7 @@ func ChownAgentHomes(ctx context.Context, be backend.Backend, containerID string
 // and is discarded with it.
 //
 // Knowledge is NOT in the list: it lives at /world/knowledge/ (world-
-// scoped, bind-mounted from spwn/worlds/<name>/knowledge/), so
+// scoped, bind-mounted from the world's knowledge: path), so
 // in-container edits hit the project dir directly, no sync needed.
 // Skills aren't synced either: they're build-time dependencies
 // injected into /world/skills/, not a runtime-writable memory layer.

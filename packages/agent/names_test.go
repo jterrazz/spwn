@@ -48,15 +48,15 @@ func treeOfNames(t *testing.T, inProject bool) namedTree {
 	t.Setenv("HOME", home)
 	t.Setenv("SPWN_HOME", spwnHome)
 	for path, body := range map[string]string{
-		filepath.Join(home, "keep"):                       "the user's own\n",
-		filepath.Join(spwnHome, "config.yaml"):            "kept: true\n",
-		filepath.Join(spwnHome, "skills", "keep.md"):      "# keep\n",
-		filepath.Join(root, "spwn.yaml"):                  "name: site\n",
-		filepath.Join(root, "spwn", "skills", "keep.md"):  "# keep\n",
-		filepath.Join(root, "spwn", "agent.yaml"):         "description: not an agent\n",
-		filepath.Join(spwnHome, "agent.yaml"):             "description: not an agent\n",
-		filepath.Join(root, "spwn", "journal", "keep.md"): "# kept\n",
-		filepath.Join(out, "keep"):                        "kept\n",
+		filepath.Join(home, "keep"):                  "the user's own\n",
+		filepath.Join(spwnHome, "config.yaml"):       "kept: true\n",
+		filepath.Join(spwnHome, "skills", "keep.md"): "# keep\n",
+		filepath.Join(root, "spwn.yaml"):             "name: site\n",
+		filepath.Join(root, "skills", "keep.md"):     "# keep\n",
+		filepath.Join(root, "agent.yaml"):            "description: not an agent\n",
+		filepath.Join(spwnHome, "agent.yaml"):        "description: not an agent\n",
+		filepath.Join(root, "journal", "keep.md"):    "# kept\n",
+		filepath.Join(out, "keep"):                   "kept\n",
 	} {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
@@ -65,12 +65,12 @@ func treeOfNames(t *testing.T, inProject bool) namedTree {
 			t.Fatal(err)
 		}
 	}
-	was := platform.ProjectRoot()
-	platform.SetProjectRoot("")
+	was, folders := platform.ProjectRoot(), platform.ProjectFolders()
+	platform.SetProject("", platform.Folders{})
 	if inProject {
-		platform.SetProjectRoot(root)
+		platform.SetProject(root, platform.Folders{})
 	}
-	t.Cleanup(func() { platform.SetProjectRoot(was) })
+	t.Cleanup(func() { platform.SetProject(was, folders) })
 	if under := platform.AgentsDir(); !strings.HasPrefix(under, deep+string(filepath.Separator)) {
 		t.Fatalf("the agents are at %q, not under %q", under, deep)
 	}
@@ -94,6 +94,11 @@ func (n namedTree) held(t *testing.T) map[string]string {
 		if d.IsDir() {
 			held[path] = "folder"
 			return nil
+		}
+		if d.Type()&fs.ModeSymlink != 0 {
+			to, err := os.Readlink(path)
+			held[path] = "link:" + to
+			return err
 		}
 		body, err := os.ReadFile(path)
 		held[path] = "file:" + string(body)
@@ -320,6 +325,104 @@ func TestAnAgentOfOneNameIsStillDeletedAndExported(t *testing.T) {
 			}
 			if _, err := os.Stat(dirOf(t, "neo")); err != nil {
 				t.Errorf("the other agent went with it: %v", err)
+			}
+		})
+	}
+}
+
+func TestAnArchiveWhoseNameIsTakenIsRefusedAndWhatHoldsTheNameIsLeftAsItIs(t *testing.T) {
+	for where, inProject := range map[string]bool{"in a project": true, "outside a project": false} {
+		t.Run(where, func(t *testing.T) {
+			n := treeOfNames(t, inProject)
+			refused := func(name string) {
+				t.Helper()
+				archive, err := ExportMind(name, n.out, nil)
+				if !errors.Is(err, ErrArchiveExists) || archive != "" || !strings.Contains(err.Error(), name+".tar.gz is already there") {
+					t.Errorf("ExportMind(%q) = %q, %v; want the refusal of a name already there", name, archive, err)
+				}
+			}
+
+			first, err := os.ReadFile(n.archive)
+			if err != nil || len(first) == 0 {
+				t.Fatalf("the first archive: %d bytes, %v", len(first), err)
+			}
+			if err := os.WriteFile(filepath.Join(platform.AgentsDir(), "neo", "playbooks", "later.md"), []byte("# later\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			refused("neo")
+			if again, err := os.ReadFile(n.archive); err != nil || string(again) != string(first) {
+				t.Errorf("the archive already there was rewritten: %d bytes, %v; it held %d", len(again), err, len(first))
+			}
+
+			for _, name := range []string{"trinity", "morpheus"} {
+				if _, err := InitMind(name); err != nil {
+					t.Fatal(err)
+				}
+			}
+			kept, nowhere := filepath.Join(n.out, "keep"), filepath.Join(n.out, "nowhere")
+			if err := os.Symlink(kept, filepath.Join(n.out, "trinity.tar.gz")); err != nil {
+				t.Fatal(err)
+			}
+			before := besideTheLog(n.held(t))
+			refused("trinity")
+			if body, err := os.ReadFile(kept); err != nil || string(body) != "kept\n" {
+				t.Errorf("the file a link at the archive's name points to = %q, %v; want it as it was", body, err)
+			}
+			if after := besideTheLog(n.held(t)); !maps.Equal(before, after) {
+				t.Errorf("a refused export changed the tree:\nbefore %v\nafter  %v", slicesOf(before), slicesOf(after))
+			}
+
+			dangling := filepath.Join(n.out, "morpheus.tar.gz")
+			if err := os.Symlink(nowhere, dangling); err != nil {
+				t.Fatal(err)
+			}
+			refused("morpheus")
+			if _, err := os.Lstat(nowhere); !os.IsNotExist(err) {
+				t.Errorf("a dangling link at the archive's name was written through: %v", err)
+			}
+			if to, err := os.Readlink(dangling); err != nil || to != nowhere {
+				t.Errorf("the dangling link = %q, %v; want it left as the link it was", to, err)
+			}
+		})
+	}
+}
+
+func TestAnImportOntoANameAlreadyThereIsRefusedAndTheTreeIsLeftAsItIs(t *testing.T) {
+	for where, inProject := range map[string]bool{"in a project": true, "outside a project": false} {
+		t.Run(where, func(t *testing.T) {
+			n := treeOfNames(t, inProject)
+			agents := platform.AgentsDir()
+			for path, body := range map[string]string{
+				filepath.Join(agents, "neo", platform.SoulFileName):   "the owner's own, written since\n",
+				filepath.Join(agents, "neo", "playbooks", "later.md"): "# later\n",
+				filepath.Join(agents, "trinity"):                      "a file at an agent's name\n",
+			} {
+				if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			nowhere := filepath.Join(n.out, "nowhere")
+			for name, target := range map[string]string{"morpheus": filepath.Join(n.out), "smith": nowhere} {
+				if err := os.Symlink(target, filepath.Join(agents, name)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			before := besideTheLog(n.held(t))
+			for _, name := range []string{"neo", "trinity", "morpheus", "smith"} {
+				if err := ImportMind(name, n.archive); err == nil || strings.Contains(err.Error(), "archive") {
+					t.Errorf("ImportMind(%q) = %v; want the name refused, and not as the archive's fault", name, err)
+				}
+			}
+			if after := besideTheLog(n.held(t)); !maps.Equal(before, after) {
+				t.Errorf("a refused import changed the tree:\nbefore %v\nafter  %v", slicesOf(before), slicesOf(after))
+			}
+			if _, err := os.Lstat(nowhere); !os.IsNotExist(err) {
+				t.Errorf("a dangling link at the agent's name was written through: %v", err)
+			}
+			for name, target := range map[string]string{"morpheus": n.out, "smith": nowhere} {
+				if to, err := os.Readlink(filepath.Join(agents, name)); err != nil || to != target {
+					t.Errorf("the link at %s = %q, %v; want it left as the link it was", name, to, err)
+				}
 			}
 		})
 	}

@@ -29,7 +29,9 @@ type Minds interface {
 	// invariant: a new agent named to, with a copy of every layer of from.
 	Fork(ctx context.Context, project, from, to string) (agents.Forked, error)
 	// invariant: one archive of the Mind written into folder, named
-	// <name>agents.ArchiveSuffix; the Mind is left as it is.
+	// <name>agents.ArchiveSuffix; the Mind is left as it is. The archive is
+	// a new file: a name taken in folder is agents.ErrArchiveExists, and
+	// what holds the name is left as it is.
 	Export(ctx context.Context, project, name, folder string) (agents.Exported, error)
 	// invariant: a new agent named as from the archive's Mind; an archive
 	// that does not read is agents.ErrBadArchive and leaves no agent behind.

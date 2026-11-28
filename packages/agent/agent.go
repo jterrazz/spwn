@@ -5,7 +5,7 @@ package agent
 import (
 	"errors"
 	"fmt"
-	"os"
+	"io/fs"
 	"time"
 
 	"spwn.sh/packages/activity"
@@ -13,12 +13,22 @@ import (
 	"spwn.sh/packages/agent/internal/journal"
 	"spwn.sh/packages/agent/internal/mind"
 	"spwn.sh/packages/agent/internal/session"
+	"spwn.sh/packages/platform"
 )
 
 // ErrNotFound is returned when an agent name has no matching on-disk
 // tree. Use errors.Is(err, agent.ErrNotFound) instead of matching
 // error strings. User-facing wrapping format: `agent %q not found`.
-var ErrNotFound = errors.New("not found")
+var ErrNotFound = mind.ErrNotFound
+
+// value: ErrExists is the refusal of a new agent, made by InitMind or ImportMind,
+// whose name is taken. ErrBadArchive is the refusal of an archive
+// ImportMind cannot read as a Mind's; any other failure of an import is
+// not the archive's.
+var (
+	ErrExists     = mind.ErrExists
+	ErrBadArchive = mind.ErrBadArchive
+)
 
 // Info describes an agent's Mind structure.
 type Info = mind.AgentInfo
@@ -39,16 +49,22 @@ type SleepResult = evolution.SleepResult
 type ForkResult = evolution.ForkResult
 
 // DeleteAgent removes the agent's Mind directory entirely.
-// Returns an error if the agent does not exist.
+// Returns an error if the agent does not exist. A folder that is a link
+// is removed as the link it is: what it points to is neither read nor
+// removed, in a project and outside one.
 func DeleteAgent(name string) error {
 	dir, err := AgentDir(name)
 	if err != nil {
 		return err
 	}
-	if _, err := os.Stat(dir); os.IsNotExist(err) {
+	files := platform.DataFiles()
+	defer files.Close()
+	if _, err := files.Lstat(dir); errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("agent %q %w", name, ErrNotFound)
+	} else if err != nil {
+		return err
 	}
-	if err := os.RemoveAll(dir); err != nil {
+	if err := files.RemoveAll(dir); err != nil {
 		return err
 	}
 	activity.Log(activity.Event{
@@ -63,7 +79,7 @@ func DeleteAgent(name string) error {
 }
 
 // AgentDir returns the absolute path to the agent's Mind directory.
-// Resolves to <projectRoot>/spwn/agents/{name}/ when running inside
+// Resolves to <projectRoot>/agents/{name}/ when running inside
 // a spwn project, and ~/.spwn/agents/{name}/ otherwise. A name that is
 // not one name is refused, as platform.CheckName refuses it.
 func AgentDir(name string) (string, error) {
@@ -73,7 +89,7 @@ func AgentDir(name string) (string, error) {
 // InitMind scaffolds a new Mind for the named agent, creating the two
 // memory layers (playbooks, journal) and returning the directory path.
 // Knowledge used to be a Mind layer but is now world-scoped at
-// /world/knowledge/ (bind-mounted from spwn/worlds/<name>/knowledge/);
+// /world/knowledge/ (bind-mounted from the world's knowledge: path);
 // skills are build-time dependencies injected into /world/skills/,
 // never a per-agent memory layer.
 func InitMind(name string) (string, error) {
@@ -114,14 +130,21 @@ func LayerCount(info *Info) int {
 	return mind.LayerCount(info)
 }
 
+// ErrArchiveExists is the refusal of an ExportMind whose archive's name is
+// taken in the output folder. Use errors.Is(err, agent.ErrArchiveExists).
+var ErrArchiveExists = mind.ErrArchiveExists
+
 // ExportMind creates a tar.gz archive of the named agent's Mind directory,
 // optionally excluding the specified layers, and returns the archive path.
+// The archive is a new file: a name taken in outputPath, by a file or by
+// a link, is refused with ErrArchiveExists and left untouched.
 func ExportMind(name string, outputPath string, excludeLayers []string) (string, error) {
 	return mind.Export(name, outputPath, excludeLayers)
 }
 
-// ImportMind extracts a tar.gz archive into the named agent's Mind directory,
-// overwriting existing files.
+// ImportMind extracts a tar.gz archive into a new agent's Mind directory.
+// A name already there is refused with ErrExists and nothing of it is
+// written over; an import that fails takes back only the folder it made.
 func ImportMind(name string, archivePath string) error {
 	return mind.Import(name, archivePath)
 }

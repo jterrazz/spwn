@@ -1,7 +1,9 @@
 package agent
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 
 	intmanifest "spwn.sh/packages/agent/internal/manifest"
 	"spwn.sh/packages/platform"
@@ -64,8 +66,11 @@ func SaveManifest(agentName string, m *Manifest) error {
 	files := platform.DataFiles()
 	_, err = files.Stat(dir)
 	files.Close()
+	if errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("agent %q %w", agentName, ErrNotFound)
+	}
 	if err != nil {
-		return fmt.Errorf("agent %q not found", agentName)
+		return fmt.Errorf("agent %q: %w", agentName, err)
 	}
 	return intmanifest.Save(dir, m)
 }
