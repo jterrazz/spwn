@@ -150,18 +150,22 @@ func TestASwapInAFolderStationMayNotWriteInRefusesAndNeverOverwrites(t *testing.
 }
 
 func TestASwapOfANewFileOnAVolumeWithoutHardLinksIsRefusedInItsOwnWords(t *testing.T) {
-	for name, refusal := range map[string]error{"EPERM": syscall.EPERM, "ENOTSUP": syscall.ENOTSUP} {
+	for name, c := range map[string]struct {
+		refusal error
+		volume  bool
+	}{"EPERM": {syscall.EPERM, true}, "ENOTSUP": {syscall.ENOTSUP, true}, "EXDEV": {syscall.EXDEV, true}, "EIO": {syscall.EIO, false}} {
 		t.Run(name, func(t *testing.T) {
 			dir, at := oldFile(t)
 			if err := os.Remove(at); err != nil {
 				t.Fatal(err)
 			}
 			d := durable{sync: (*os.File).Sync, link: func(from, to string) error {
-				return &os.LinkError{Op: "link", Old: from, New: to, Err: refusal}
+				return &os.LinkError{Op: "link", Old: from, New: to, Err: c.refusal}
 			}}
 			err := d.swap(at, Seen{}, []byte("new\n"), 0o600)
-			if err == nil || !strings.Contains(err.Error(), "this volume refuses hard links: Machines makes a file only where it can") || !errors.Is(err, refusal) {
-				t.Errorf("swap = %v; want the volume's refusal said", err)
+			said := err != nil && strings.Contains(err.Error(), "this volume refuses hard links: Machines makes a file only where it can")
+			if err == nil || said != c.volume || !errors.Is(err, c.refusal) {
+				t.Errorf("swap = %v; want the refusal, said as the volume's only for a volume without hard links", err)
 			}
 			if left := names(t, dir); len(left) != 0 {
 				t.Errorf("left %v; want nothing written", left)

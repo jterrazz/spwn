@@ -117,7 +117,7 @@ func (d durable) swap(path string, seen Seen, data []byte, perm fs.FileMode) err
 		switch err = d.link(tmp.Name(), path); {
 		case errors.Is(err, fs.ErrExist):
 			err = ErrChanged
-		case err != nil:
+		case errors.Is(err, syscall.EPERM) || errors.Is(err, syscall.ENOTSUP) || errors.Is(err, syscall.EXDEV):
 			err = fmt.Errorf("%s: this volume refuses hard links: Machines makes a file only where it can: %w", path, err)
 		}
 	}
