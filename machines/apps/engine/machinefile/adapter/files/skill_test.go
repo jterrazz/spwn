@@ -170,6 +170,19 @@ func TestAHardLinkedSkillFileIsRefusedAndItsOtherNameUntouched(t *testing.T) {
 	}
 }
 
+// invariant: a run under sudo that could not act for the account writes
+// no copy, and its refusal names the path and the account.
+func TestAnUnclaimedSudoRunWritesNoCopyAndNamesWhere(t *testing.T) {
+	home := t.TempDir()
+	_, _, err := skillAt(home).Unclaimed("jterrazz").Write(context.Background(), []byte("# spwn\n"))
+	if err == nil || !strings.Contains(err.Error(), filepath.Join(home, ".agents", "skills", "spwn", "SKILL.md")) || !strings.Contains(err.Error(), "jterrazz") {
+		t.Errorf("Write = %v; want a refusal naming the path and the account", err)
+	}
+	if made, _ := os.ReadDir(home); len(made) != 0 {
+		t.Errorf("the home holds %d entries; want none", len(made))
+	}
+}
+
 // invariant: a `spwn` folder linked to a target that holds a newline or a
 // character that draws nothing names it quoted, so the line it lands on
 // stays one line and shows what is there.

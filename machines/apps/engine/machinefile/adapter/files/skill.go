@@ -12,6 +12,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/machinefile/contract"
 	"github.com/jterrazz/studio-station/apps/engine/platform/local"
 )
@@ -27,16 +28,27 @@ type beneath interface {
 // Machines' own, and what it makes there is given owner, the home's.
 
 type Skill struct {
-	fs    beneath
-	home  string
-	owner local.Owner
-	files []string
+	fs        beneath
+	home      string
+	owner     local.Owner
+	files     []string
+	unclaimed string
 }
 
 var _ contract.Skill = Skill{}
 
 func NewSkill(fsys beneath, home string, owner local.Owner, files ...string) Skill {
 	return Skill{fs: fsys, home: home, owner: owner, files: files}
+}
+
+// value: Unclaimed is the same skill for a run under sudo that could not
+// act for the account by that name (local.System.Unclaimed): it writes no
+// copy, and its refusal names the path it would have written and why, so
+// a skill never lands silently in root's home, nor root's in the owner's.
+
+func (s Skill) Unclaimed(by string) Skill {
+	s.unclaimed = by
+	return s
 }
 
 // invariant: each copy is judged on its own, every one tried, and reached
@@ -53,6 +65,9 @@ func NewSkill(fsys beneath, home string, owner local.Owner, files ...string) Ski
 // same line, each later copy failed for another reason.
 
 func (s Skill) Write(_ context.Context, body []byte) (changed bool, left []string, failed error) {
+	if s.unclaimed != "" && len(s.files) > 0 {
+		return false, nil, &fs.PathError{Op: "write", Path: path.Join(s.home, s.files[0]), Err: fmt.Errorf("not written for %s: this run is root's, its %s is not %s's", s.unclaimed, catalog.SudoUID, s.unclaimed)}
+	}
 	reasons := make([]error, 0, len(s.files))
 	for _, at := range s.files {
 		wrote, err := s.write(at, body)

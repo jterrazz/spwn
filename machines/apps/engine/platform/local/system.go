@@ -187,11 +187,12 @@ type Clock interface {
 }
 
 type System struct {
-	Run     Runner
-	FS      FS
-	Env     Env
-	Net     Net
-	Sockets Sockets
-	Clock   Clock
-	owner   *invoker
+	Run       Runner
+	FS        FS
+	Env       Env
+	Net       Net
+	Sockets   Sockets
+	Clock     Clock
+	owner     *invoker
+	unclaimed string
 }

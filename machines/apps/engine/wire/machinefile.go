@@ -245,7 +245,7 @@ func (m machine) spwnSkill() machinefilecontract.Skill {
 	if m.world != nil {
 		return m.world.spwnSkill(m.profile.Ref.Name)
 	}
-	return files.NewSkill(local.Beneath{}, m.sys.Env.Home(), m.sys.HomeOwner(), catalog.SpwnSkillInHome()...)
+	return files.NewSkill(local.Beneath{}, m.sys.Env.Home(), m.sys.HomeOwner(), catalog.SpwnSkillInHome()...).Unclaimed(m.sys.Unclaimed())
 }
 
 // value: the machine's one turn of apply, upgrade and the night, across

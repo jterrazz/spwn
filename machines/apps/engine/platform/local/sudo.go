@@ -10,9 +10,9 @@ import (
 
 type Invoking struct {
 	// value: the names of the variables sudo sets for the account that
-	// typed its line, its name, uid and gid; their owner declares them and
-	// wire hands them here.
-	User, UID, GID string
+	// typed its line, its name and uid; their owner declares them and wire
+	// hands them here.
+	User, UID string
 }
 
 type invoker struct {
@@ -24,18 +24,19 @@ type invoker struct {
 // invariant: under sudo (euid 0 and SUDO_USER an account other than root)
 // station acts for the owner who typed the line: their home, their name,
 // and what it writes under that home is theirs, so an admin apply records
-// into the owner's state, never root's. The uid and gid are the account's
-// own: a SUDO_UID or SUDO_GID set to anything else (0, another account's)
-// is a forged environment, so the run has no invoker and stays root's, in
-// root's home, and no other uid is ever given a file in the owner's home.
-// Any other run has no invoker.
+// into the owner's state, never root's. The owner is the account SUDO_UID
+// names, which must be SUDO_USER's by the account database, and what is
+// given is that account's uid and its primary gid there: SUDO_GID is the
+// group the line was typed under (newgrp, sg) and is never read. A
+// SUDO_UID absent, 0 or another account's leaves the run with no invoker,
+// root's (Unclaimed says so). Any other run has no invoker.
 func invokerOf(vars map[string]string, names Invoking, euid int, lookup func(name string) (*user.User, error)) *invoker {
 	name := vars[names.User]
 	if euid != 0 || name == "" || name == "root" {
 		return nil
 	}
 	u, err := lookup(name)
-	if err != nil || u.HomeDir == "" || cmpOr(vars[names.UID], u.Uid) != u.Uid || cmpOr(vars[names.GID], u.Gid) != u.Gid {
+	if err != nil || u.HomeDir == "" || vars[names.UID] == "" || vars[names.UID] != u.Uid {
 		return nil
 	}
 	uid, uerr := strconv.Atoi(u.Uid)
@@ -55,11 +56,11 @@ func (s System) HomeOwner() Owner {
 	return Owner{UID: s.owner.uid, GID: s.owner.gid}
 }
 
-func cmpOr(a, b string) string {
-	if a != "" {
-		return a
-	}
-	return b
+func (s System) Unclaimed() string {
+	// value: under sudo, the account that typed the line when this run
+	// could not act for it (its SUDO_UID absent, 0 or another account's),
+	// so what it writes lands in root's home; empty for every other run.
+	return s.unclaimed
 }
 
 func (o *invoker) owns(path string) bool {

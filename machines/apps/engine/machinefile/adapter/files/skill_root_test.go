@@ -2,6 +2,8 @@ package files_test
 
 import (
 	"context"
+	"flag"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -24,28 +26,35 @@ const scratch = "station-skill-scratch"
 const rootHome = "/nonexistent-station-root-home"
 
 func underSudo(vars ...string) local.System {
-	return local.NewSearching(append([]string{"HOME=" + rootHome}, vars...), nil, nil, nil, local.Search{}, local.Invoking{User: "SUDO_USER", UID: "SUDO_UID", GID: "SUDO_GID"})
+	return local.NewSearching(append([]string{"HOME=" + rootHome}, vars...), nil, nil, nil, local.Search{}, local.Invoking{User: "SUDO_USER", UID: "SUDO_UID"})
 }
 
 // invariant: at euid 0 for the account sudo names (scratch, made by the
-// root harness), every folder and the file the skill makes in that
-// account's home are the account's, folders 0755 and the file 0644; a
-// skills folder linked out of the home and a SKILL.md hard linked to a
-// root file are refused with nothing written through them; a SUDO_UID or
-// SUDO_GID other than the account's gives no invoker, so the run is
-// root's in root's home and nothing in the account's home is another
-// uid's. The ordinary suites run as a user and skip it.
+// root harness, which hands its passwd uid, gid and home, then the
+// variables sudo set: under sg, SUDO_GID is another group's), every folder and the file the skill makes in that account's home are
+// the account's uid and its passwd group, folders 0755 and the file 0644;
+// a skills folder linked out of the home and a SKILL.md hard linked to a
+// root file are refused with nothing written through them; a SUDO_UID
+// absent, 0 or another account's gives no invoker, the run root's and
+// said unclaimed. The ordinary suites run as a user and skip it.
 func TestAtEuidZeroTheSkillIsTheInvokersAndWhatIsPlantedIsRefused(t *testing.T) {
 	if local.Self().UID != 0 {
-		t.Skip("euid 0 only: run by the root harness, see docs/reference/apps-and-skills.md")
+		t.Skip("euid 0 only: run by specs/machine/linux/skill-as-root.sh, see docs/reference/apps-and-skills.md")
 	}
-	sys := underSudo("SUDO_USER=" + scratch)
+	args := flag.Args()
+	var uid, gid int
+	var want string
+	if len(args) == 0 {
+		t.Skip("no account " + scratch + " handed: run by specs/machine/linux/skill-as-root.sh")
+	}
+	if _, err := fmt.Sscanf(args[0], "account=%d:%d:%s", &uid, &gid, &want); err != nil {
+		t.Fatalf("the harness hands account=<uid>:<gid>:<home> first, then what sudo set: %q, %v", args, err)
+	}
+	t.Logf("as sudo set: %q", args[1:])
+	sys := underSudo(args[1:]...)
 	home, owner := sys.Env.Home(), sys.HomeOwner()
-	if home == rootHome {
-		t.Skip("no account " + scratch + ": run by the root harness")
-	}
-	if owner.UID == 0 || owner.GID == 0 {
-		t.Fatalf("the invoker %s is %+v; want the account's own uid and gid", scratch, owner)
+	if home != want || owner != (local.Owner{UID: uid, GID: gid}) {
+		t.Fatalf("the invoker is %q, %+v; want %s's home %q, %d:%d, its passwd group whatever SUDO_GID says", home, owner, scratch, want, uid, gid)
 	}
 	t.Run("what it makes is the account's", func(t *testing.T) {
 		if _, _, err := files.NewSkill(local.Beneath{}, home, owner, skillFiles()...).Write(context.Background(), []byte("# spwn\n")); err != nil {
@@ -97,15 +106,21 @@ func TestAtEuidZeroTheSkillIsTheInvokersAndWhatIsPlantedIsRefused(t *testing.T) 
 		}
 	})
 	for name, vars := range map[string][]string{
+		"no SUDO_UID":          {},
 		"SUDO_UID 0":           {"SUDO_UID=0"},
 		"SUDO_UID a third uid": {"SUDO_UID=" + strconv.Itoa(owner.UID+1)},
-		"SUDO_GID a third gid": {"SUDO_GID=" + strconv.Itoa(owner.GID+1)},
 	} {
 		t.Run(name, func(t *testing.T) {
-			forged := underSudo(append([]string{"SUDO_USER=" + scratch}, vars...)...)
-			if got := forged.Env.Home(); got == home || forged.HomeOwner() != local.Self() {
-				t.Errorf("%s: home %q, owner %+v; want no invoker: root's home, root's run", name, got, forged.HomeOwner())
+			unclaimed := underSudo(append([]string{"SUDO_USER=" + scratch}, vars...)...)
+			if got := unclaimed.Env.Home(); got == home || unclaimed.HomeOwner() != local.Self() || unclaimed.Unclaimed() != scratch {
+				t.Errorf("%s: home %q, owner %+v, unclaimed %q; want no invoker: root's home, root's run, said", name, got, unclaimed.HomeOwner(), unclaimed.Unclaimed())
 			}
 		})
 	}
+	t.Run("SUDO_GID another group's keeps the invoker", func(t *testing.T) {
+		sg := underSudo("SUDO_USER="+scratch, "SUDO_UID="+strconv.Itoa(uid), "SUDO_GID="+strconv.Itoa(owner.GID+1))
+		if sg.Env.Home() != home || sg.HomeOwner() != owner {
+			t.Errorf("home %q, owner %+v; want %q, %+v", sg.Env.Home(), sg.HomeOwner(), home, owner)
+		}
+	})
 }
