@@ -24,18 +24,22 @@ type invoker struct {
 // invariant: under sudo (euid 0 and SUDO_USER an account other than root)
 // station acts for the owner who typed the line: their home, their name,
 // and what it writes under that home is theirs, so an admin apply records
-// into the owner's state, never root's. Any other run has no invoker.
+// into the owner's state, never root's. The uid and gid are the account's
+// own: a SUDO_UID or SUDO_GID set to anything else (0, another account's)
+// is a forged environment, so the run has no invoker and stays root's, in
+// root's home, and no other uid is ever given a file in the owner's home.
+// Any other run has no invoker.
 func invokerOf(vars map[string]string, names Invoking, euid int, lookup func(name string) (*user.User, error)) *invoker {
 	name := vars[names.User]
 	if euid != 0 || name == "" || name == "root" {
 		return nil
 	}
 	u, err := lookup(name)
-	if err != nil || u.HomeDir == "" {
+	if err != nil || u.HomeDir == "" || cmpOr(vars[names.UID], u.Uid) != u.Uid || cmpOr(vars[names.GID], u.Gid) != u.Gid {
 		return nil
 	}
-	uid, uerr := strconv.Atoi(cmpOr(vars[names.UID], u.Uid))
-	gid, gerr := strconv.Atoi(cmpOr(vars[names.GID], u.Gid))
+	uid, uerr := strconv.Atoi(u.Uid)
+	gid, gerr := strconv.Atoi(u.Gid)
 	if uerr != nil || gerr != nil {
 		return nil
 	}

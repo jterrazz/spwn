@@ -40,6 +40,18 @@ func TestARunUnderSudoIsTheOwnersWhoTypedIt(t *testing.T) {
 	if got := invokerOf(vars, sudoVars, 501, owner("jterrazz", "/Users/jterrazz")); got != nil {
 		t.Errorf("not root: an invoker %+v; want none", got)
 	}
+	for name, forged := range map[string]map[string]string{"SUDO_UID 0": {"SUDO_UID": "0"}, "SUDO_UID another's": {"SUDO_UID": "502"}, "SUDO_GID another's": {"SUDO_GID": "0"}} {
+		v := map[string]string{"HOME": "/var/root", "SUDO_USER": "jterrazz", "SUDO_UID": "501", "SUDO_GID": "20"}
+		for k, x := range forged {
+			v[k] = x
+		}
+		if got := invokerOf(v, sudoVars, 0, owner("jterrazz", "/Users/jterrazz")); got != nil {
+			t.Errorf("%s: an invoker %+v; want none, the run root's", name, got)
+		}
+	}
+	if got := invokerOf(map[string]string{"SUDO_USER": "jterrazz"}, sudoVars, 0, owner("jterrazz", "/Users/jterrazz")); got == nil || got.uid != 501 || got.gid != 20 {
+		t.Errorf("no SUDO_UID nor SUDO_GID: an invoker %+v; want the account's 501:20", got)
+	}
 	if env := (identity{vars: map[string]string{"HOME": "/var/root"}}); env.Home() != "/var/root" {
 		t.Errorf("root by itself: home %q", env.Home())
 	}
