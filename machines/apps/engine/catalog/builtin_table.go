@@ -2891,7 +2891,7 @@ func builtinCatalog() (Catalog, error) {
 				Name:        "agent-desktop",
 				Kind:        "app",
 				AppKind:     "app",
-				Description: "Desktop automation CLI for AI agents; on macOS it needs the Accessibility approval that Machines names and never grants, on a Linux VM nothing, since it brings the desktop session it drives",
+				Description: "Desktop automation CLI for AI agents; macOS needs the Accessibility approval Machines names, never grants",
 				Category:    "AI Tooling",
 				Installs: []LivesOn{
 					{
@@ -7744,7 +7744,7 @@ func builtinCatalog() (Catalog, error) {
 					Package:     "station.package/v1",
 					Kind:        "app",
 					Name:        "agent-desktop",
-					Description: "Desktop automation CLI for AI agents; on macOS it needs the Accessibility approval that Machines names and never grants, on a Linux VM nothing, since it brings the desktop session it drives",
+					Description: "Desktop automation CLI for AI agents; macOS needs the Accessibility approval Machines names, never grants",
 					Provides: []string{
 						"agent-desktop"},
 					Methods: []MethodSpec{
