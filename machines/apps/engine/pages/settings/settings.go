@@ -76,7 +76,9 @@ func Row(r settings.Row, now time.Time) page.Row {
 			row.Hint = page.Cmd("station apps install " + r.Needs)
 		case r.Why != "":
 			row.Cells = []page.Value{page.Texts(settings.StateNotApplied.Word(), r.Why)}
-			row.Hint = &page.Hint{Text: keptHint}
+			if !settings.IsNotReplaced(r.Why, name) {
+				row.Hint = &page.Hint{Text: keptHint}
+			}
 		}
 	case settings.StateOffThisMac:
 		row.Mark, row.Cells = page.OffHere, []page.Value{page.Text(settings.StateOffThisMac.Word())}

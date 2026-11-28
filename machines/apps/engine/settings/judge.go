@@ -106,7 +106,15 @@ func NotReplaced(files []string, setting string) string {
 	if len(files) > 1 {
 		verb = " are"
 	}
-	return strings.Join(files, ", ") + verb + " there and not as Machines wrote it: not replaced; station settings apply " + setting + " replaces it"
+	return strings.Join(files, ", ") + verb + " there and not as Machines wrote it: not replaced; " + replaces(setting)
+}
+
+func replaces(setting string) string { return "station settings apply " + setting + " replaces it" }
+
+func IsNotReplaced(why, setting string) bool {
+	// value: a row's Why is the sentence of a file left to its owner,
+	// whose way on is his apply of the setting by name.
+	return strings.HasSuffix(why, replaces(setting))
 }
 
 func (o Observation) Present() bool { return o.State == catalog.StateOK }
