@@ -92,11 +92,15 @@ func (d durable) replace(path string, data []byte, perm fs.FileMode) error {
 // not there lands by a hard link of the new one, which the system refuses
 // over any name there, so one made since is never replaced (ErrChanged).
 // A swap never overwrites in place: where a replace would fall back to
-// it, a swap refuses.
+// it, a swap refuses. A file of more than one name is refused too
+// (ErrHardLink): a rename would leave its other names on the old bytes.
 func (d durable) swap(path string, seen Seen, data []byte, perm fs.FileMode) error {
 	was, err := os.Stat(path)
 	switch {
 	case err == nil:
+		if st, ok := was.Sys().(*syscall.Stat_t); ok && st.Nlink > 1 {
+			return fmt.Errorf("%s %w: Machines replaces only a file of one name, so it is left as it is", path, ErrHardLink)
+		}
 		perm = was.Mode().Perm()
 	case !errors.Is(err, fs.ErrNotExist):
 		return err

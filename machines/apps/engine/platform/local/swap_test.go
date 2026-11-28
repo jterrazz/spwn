@@ -3,6 +3,7 @@ package local
 import (
 	"errors"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"syscall"
@@ -146,6 +147,26 @@ func TestASwapInAFolderStationMayNotWriteInRefusesAndNeverOverwrites(t *testing.
 	}
 	if data, _ := os.ReadFile(at); string(data) != "old\n" {
 		t.Errorf("the file holds %q, want it untouched", data)
+	}
+}
+
+func TestASwapOverAFileOfTwoNamesIsRefusedAndLeavesBoth(t *testing.T) {
+	dir, at := oldFile(t)
+	other := filepath.Join(dir, "other")
+	if err := os.Link(at, other); err != nil {
+		t.Fatal(err)
+	}
+	err := (disk{}).Swap(at, Seen{Data: []byte("old\n"), There: true}, []byte("new\n"), 0o600)
+	if !errors.Is(err, ErrHardLink) || !strings.Contains(err.Error(), at) {
+		t.Errorf("Swap = %v; want the hard link refused, naming the file", err)
+	}
+	for _, p := range []string{at, other} {
+		if data, _ := os.ReadFile(p); string(data) != "old\n" {
+			t.Errorf("%s holds %q, want it untouched", p, data)
+		}
+	}
+	if left := names(t, dir); !slices.Equal(left, []string{".zshrc", "other"}) {
+		t.Errorf("left %v; want the two names alone", left)
 	}
 }
 
