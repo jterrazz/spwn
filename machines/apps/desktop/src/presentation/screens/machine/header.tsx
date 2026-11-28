@@ -81,7 +81,7 @@ function Actions({
             beside={
                 <>
                     <ShowProgress machine={vm.Name} onShow={onGuide} />
-                    <TerminalButton vm={vm} />
+                    <TerminalButton mac={mac} vm={vm} />
                 </>
             }
             key={vm.Name}

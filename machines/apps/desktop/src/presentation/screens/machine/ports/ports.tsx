@@ -1,6 +1,6 @@
 import type { PortsPort, Target } from '@jterrazz/station-api';
 
-import { targetOf } from '../../../../domain/machines/machines';
+import { addressOf, targetOf } from '../../../../domain/machines/machines';
 import type { Found } from '../../../../domain/machines/machines';
 import { useRead, useWatch } from '../../../dependencies/dependencies';
 import { Needs } from '../../../features/overview/needs-panel';
@@ -202,7 +202,7 @@ function MacPorts({ of, name, target }: MacPortsProps) {
 
 export function PortsTab({ found, go }: { found: Found; go: Go }) {
     const name = found.vm?.Name ?? found.mac.Name;
-    const listing = useRead('ports.list', { Of: name });
+    const listing = useRead('ports.list', { Of: addressOf(found) });
     if (listing.kind === 'failed') {
         return (
             <Page density="compact">

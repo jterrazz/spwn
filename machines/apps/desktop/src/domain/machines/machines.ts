@@ -55,6 +55,15 @@ export function machineKeyOf(macs: readonly Listed[], mac: Listed, vm: string): 
     return bare ? vm : `${vm}${SEAM}${mac.Name}`;
 }
 
+// invariant: the name a call's INPUT carries for a VM, asked of this Mac's engine: its bare name for this Mac's own,
+// invariant: its address for another Mac's, which the engine resolves as `--on` would and never as this Mac's VM.
+export function addressOf(found: Found): string {
+    if (!found.vm) {
+        return found.mac.Name;
+    }
+    return found.mac.ThisMac ? found.vm.Name : `${found.vm.Name}${SEAM}${found.mac.Name}`;
+}
+
 export function isStopped(vm: Pick<MachinesVM, 'State'>): boolean {
     return vm.State === 'stopped';
 }
@@ -79,7 +88,7 @@ export function targetOf(found: Found): Target | undefined {
 // invariant: inside the machine, where a VM's Mac's shares do not read; this Mac is the input left empty.
 export function driftAsked(found: Found): MachinefileDriftInput {
     if (found.vm) {
-        return { Machine: found.vm.Name };
+        return { Machine: addressOf(found) };
     }
     return found.mac.ThisMac ? {} : { Machine: found.mac.Name };
 }

@@ -3,7 +3,8 @@ import { describe, expect, test } from 'vitest';
 import type { Out } from '../../../application/ports/engine.port';
 import { recordingsOf } from '../../../infrastructure/outbound/engine-replay/recordings';
 import { keyOf } from '../../request-key';
-import { findMachine, machineKeyOf, targetOf } from '../machines';
+import { aimed } from '../aim';
+import { addressOf, driftAsked, findMachine, machineKeyOf, targetOf } from '../machines';
 
 const recordingFor = await recordingsOf('two-macs');
 
@@ -73,6 +74,42 @@ describe('machines', () => {
         ]);
         expect(findMachine(both, `${twin.Name}.${here.Name}`)?.mac.Name).toBe(here.Name);
         expect(findMachine(both, `nope.${far.Name}`)).toBeUndefined();
+    });
+
+    test("a sign-in, a drift, a terminal and a ports read name each row's own VM in their input, by its address", () => {
+        // Given - one VM name on this Mac and on the far Mac
+        const listed = macs();
+        const far = listed.find((mac) => !mac.ThisMac);
+        const twin = far?.VMs?.[0];
+        const here = listed.find((mac) => mac.ThisMac);
+        if (!far || !twin || !here) {
+            throw new Error('two-macs records this Mac, and a far Mac with a VM.');
+        }
+
+        // When - each row's calls are built
+        const asked = [here, far].map((mac) => {
+            const found = { mac, vm: twin };
+            return {
+                drift: driftAsked(found),
+                named: addressOf(found),
+                signIn: aimed(found, { Program: 'gh' }),
+            };
+        });
+
+        // Then - this Mac's by the bare name, the far Mac's by its address, neither with a target
+        const address = `${twin.Name}.${far.Name}`;
+        expect(asked).toStrictEqual([
+            {
+                drift: { Machine: twin.Name },
+                named: twin.Name,
+                signIn: { input: { Machine: twin.Name, Program: 'gh' }, target: undefined },
+            },
+            {
+                drift: { Machine: address },
+                named: address,
+                signIn: { input: { Machine: address, Program: 'gh' }, target: undefined },
+            },
+        ]);
     });
 
     test("another Mac's VM is found by its bare name while no other machine bears it, and always goes with its Mac", () => {

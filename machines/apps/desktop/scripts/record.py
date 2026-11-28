@@ -112,9 +112,15 @@ def macsOf(listed):
 
 
 def vmsOf(listed):
-    """Every VM of every Mac: their sign-ins are asked of this Mac's engine, which says what a far Mac's VM allows."""
+    """Every VM of every Mac, by the name a call's input carries for it, as addressOf (src/domain/machines/machines.ts)
+    sends it: its bare name for This Mac's, its address for another Mac's. Their sign-ins are asked of this Mac's
+    engine, which says what a far Mac's VM allows."""
     out = last_out(listed) or {}
-    return [vm["Name"] for mac in (out.get("All") or {}).get("Macs") or [] for vm in mac.get("VMs") or []]
+    return [addressOf(mac, vm) for mac in (out.get("All") or {}).get("Macs") or [] for vm in mac.get("VMs") or []]
+
+
+def addressOf(mac, vm):
+    return vm["Name"] if mac.get("ThisMac") else vm["Name"] + "." + mac["Name"]
 
 
 def asks(listed):
@@ -153,7 +159,7 @@ def asks(listed):
             ("call", "machinefile.plan"), ("call", "machinefile.explain"), ("watch", "disk.read"),
         )],
         {"call": "machinefile.drift", "in": {}},
-        *[{"call": "machinefile.drift", "in": {"Machine": name}} for name in [*far, *[vm["Name"] for _, vm in vms]]],
+        *[{"call": "machinefile.drift", "in": {"Machine": name}} for name in [*far, *[addressOf(mac, vm) for mac, vm in vms]]],
         *[{"call": call, "in": {"Machinefile": "base-macos"}}
           for _ in here for call in ("machinefile.drift", "machinefile.plan")],
         *[{"watch": "activity.read", "in": {"graph": graph}, **target} for target in targets for graph in GRAPHS],
