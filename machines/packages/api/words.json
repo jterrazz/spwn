@@ -367,6 +367,11 @@
     }
   },
   "CoreFailCode": {
+    "agents.archive-exists": {
+      "Word": "archive exists",
+      "Detail": "agents",
+      "Tone": "plain"
+    },
     "agents.bad-archive": {
       "Word": "bad archive",
       "Detail": "agents",

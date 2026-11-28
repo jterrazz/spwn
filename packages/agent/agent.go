@@ -121,8 +121,14 @@ func LayerCount(info *Info) int {
 	return mind.LayerCount(info)
 }
 
+// ErrArchiveExists is the refusal of an ExportMind whose archive's name is
+// taken in the output folder. Use errors.Is(err, agent.ErrArchiveExists).
+var ErrArchiveExists = mind.ErrArchiveExists
+
 // ExportMind creates a tar.gz archive of the named agent's Mind directory,
 // optionally excluding the specified layers, and returns the archive path.
+// The archive is a new file: a name taken in outputPath, by a file or by
+// a link, is refused with ErrArchiveExists and left untouched.
 func ExportMind(name string, outputPath string, excludeLayers []string) (string, error) {
 	return mind.Export(name, outputPath, excludeLayers)
 }

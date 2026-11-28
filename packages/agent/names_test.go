@@ -325,6 +325,63 @@ func TestAnAgentOfOneNameIsStillDeletedAndExported(t *testing.T) {
 	}
 }
 
+func TestAnArchiveWhoseNameIsTakenIsRefusedAndWhatHoldsTheNameIsLeftAsItIs(t *testing.T) {
+	for where, inProject := range map[string]bool{"in a project": true, "outside a project": false} {
+		t.Run(where, func(t *testing.T) {
+			n := treeOfNames(t, inProject)
+			refused := func(name string) {
+				t.Helper()
+				archive, err := ExportMind(name, n.out, nil)
+				if !errors.Is(err, ErrArchiveExists) || archive != "" || !strings.Contains(err.Error(), name+".tar.gz is already there") {
+					t.Errorf("ExportMind(%q) = %q, %v; want the refusal of a name already there", name, archive, err)
+				}
+			}
+
+			first, err := os.ReadFile(n.archive)
+			if err != nil || len(first) == 0 {
+				t.Fatalf("the first archive: %d bytes, %v", len(first), err)
+			}
+			if err := os.WriteFile(filepath.Join(platform.AgentsDir(), "neo", "playbooks", "later.md"), []byte("# later\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			refused("neo")
+			if again, err := os.ReadFile(n.archive); err != nil || string(again) != string(first) {
+				t.Errorf("the archive already there was rewritten: %d bytes, %v; it held %d", len(again), err, len(first))
+			}
+
+			for _, name := range []string{"trinity", "morpheus"} {
+				if _, err := InitMind(name); err != nil {
+					t.Fatal(err)
+				}
+			}
+			kept, nowhere := filepath.Join(n.out, "keep"), filepath.Join(n.out, "nowhere")
+			if err := os.Symlink(kept, filepath.Join(n.out, "trinity.tar.gz")); err != nil {
+				t.Fatal(err)
+			}
+			before := besideTheLog(n.held(t))
+			refused("trinity")
+			if body, err := os.ReadFile(kept); err != nil || string(body) != "kept\n" {
+				t.Errorf("the file a link at the archive's name points to = %q, %v; want it as it was", body, err)
+			}
+			if after := besideTheLog(n.held(t)); !maps.Equal(before, after) {
+				t.Errorf("a refused export changed the tree:\nbefore %v\nafter  %v", slicesOf(before), slicesOf(after))
+			}
+
+			dangling := filepath.Join(n.out, "morpheus.tar.gz")
+			if err := os.Symlink(nowhere, dangling); err != nil {
+				t.Fatal(err)
+			}
+			refused("morpheus")
+			if _, err := os.Lstat(nowhere); !os.IsNotExist(err) {
+				t.Errorf("a dangling link at the archive's name was written through: %v", err)
+			}
+			if to, err := os.Readlink(dangling); err != nil || to != nowhere {
+				t.Errorf("the dangling link = %q, %v; want it left as the link it was", to, err)
+			}
+		})
+	}
+}
+
 func besideTheLog(held map[string]string) map[string]string {
 	out := maps.Clone(held)
 	delete(out, platform.ActivityPath())

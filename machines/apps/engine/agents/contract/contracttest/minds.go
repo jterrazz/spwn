@@ -181,6 +181,9 @@ func Minds(t *testing.T, open func(t *testing.T) (contract.Minds, string)) {
 		if _, again := m.Import(ctx, project, out.Archive, ""); !errors.Is(again, agents.ErrExists) {
 			t.Errorf("Import under the name taken = %v; want ErrExists", again)
 		}
+		if over, again := m.Export(ctx, project, "neo", folder); !errors.Is(again, agents.ErrArchiveExists) || over != (agents.Exported{}) {
+			t.Errorf("Export onto the archive's name taken = %+v, %v; want ErrArchiveExists", over, again)
+		}
 		got, err := m.Import(ctx, project, out.Archive, "smith")
 		if err != nil || got.Name != "smith" || got.Team != "web" || !slices.Equal(layerNames(got), []string{"journal", "playbooks"}) {
 			t.Fatalf("Import = %+v, %v; want smith with neo's Mind", got, err)

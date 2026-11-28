@@ -3,6 +3,7 @@ package mind
 import (
 	"archive/tar"
 	"compress/gzip"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -14,10 +15,18 @@ import (
 	"spwn.sh/packages/platform"
 )
 
+// ErrArchiveExists is the refusal of an Export whose archive's name is
+// taken in the output folder, by a file, a folder or a link.
+var ErrArchiveExists = errors.New("is already there")
+
 // Export creates a tar.gz archive of an agent's Mind directory, read
 // through platform.DataFiles, so in a project no link the project holds
 // is read through; the archive is written at outputPath, the caller's.
 // excludeLayers allows skipping specific layers (e.g., "journal", "sessions").
+//
+// The archive is a new file. A name already taken is refused with
+// ErrArchiveExists and left as it is: nothing is truncated, and a link at
+// that name is never written through.
 func Export(name string, outputPath string, excludeLayers []string) (string, error) {
 	dir, err := AgentDir(name)
 	if err != nil {
@@ -35,7 +44,10 @@ func Export(name string, outputPath string, excludeLayers []string) (string, err
 	}
 
 	archiveName := filepath.Join(outputPath, name+".tar.gz")
-	f, err := os.Create(archiveName)
+	f, err := os.OpenFile(archiveName, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o666)
+	if errors.Is(err, fs.ErrExist) {
+		return "", fmt.Errorf("%s %w", filepath.Base(archiveName), ErrArchiveExists)
+	}
 	if err != nil {
 		return "", fmt.Errorf("create archive: %w", err)
 	}

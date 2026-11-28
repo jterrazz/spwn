@@ -159,6 +159,7 @@
       "schema": "station.agents.export/v1",
       "where": "at-target",
       "errors": [
+        "agents.archive-exists",
         "agents.bad-name",
         "agents.not-found",
         "project.folders-invalid",

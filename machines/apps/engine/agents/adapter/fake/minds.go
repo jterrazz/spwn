@@ -191,6 +191,9 @@ func (m *Minds) Export(_ context.Context, project, name, folder string) (agents.
 		s.AgentArchives = map[string]agents.Mind{}
 	}
 	archive := filepath.Join(folder, name+agents.ArchiveSuffix)
+	if _, taken := s.AgentArchives[archive]; taken {
+		return agents.Exported{}, agents.ErrArchiveExists
+	}
 	s.AgentArchives[archive] = clone(*mind)
 	return agents.Exported{Agent: name, Archive: archive}, nil
 }

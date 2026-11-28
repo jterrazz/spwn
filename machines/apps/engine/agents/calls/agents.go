@@ -3,6 +3,7 @@ package calls
 import (
 	"context"
 	"errors"
+	"path/filepath"
 
 	"github.com/jterrazz/studio-station/apps/engine/agents"
 	"github.com/jterrazz/studio-station/apps/engine/core/call"
@@ -154,12 +155,15 @@ type ExportIn struct {
 
 var Export = call.Call[Deps, ExportIn, agents.Exported]{
 	Name: "agents.export", Where: call.AtTarget, Applies: machine.Anywhere,
-	Errors: []fail.Code{NotFound, BadName, projectcalls.OldLayout, projectcalls.FoldersInvalid},
+	Errors: []fail.Code{NotFound, BadName, ArchiveExists, projectcalls.OldLayout, projectcalls.FoldersInvalid},
 	Run: func(ctx context.Context, d Deps, in ExportIn, _ call.Progress) (agents.Exported, error) {
 		if err := asked(in.Agent); err != nil {
 			return agents.Exported{}, err
 		}
 		x, err := d.Minds.Export(ctx, d.root(in.Project), in.Agent, in.To)
+		if errors.Is(err, agents.ErrArchiveExists) {
+			return x, coded(err, filepath.Join(in.To, in.Agent+agents.ArchiveSuffix))
+		}
 		return x, coded(err, in.Agent)
 	},
 }

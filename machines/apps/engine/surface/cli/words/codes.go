@@ -612,6 +612,9 @@ func Codes() map[fail.Code]Wording {
 		agentscalls.BadArchive: func(e *fail.Error) (string, string) {
 			return e.Subject + " is not an agent's archive", "station agents export <agent> --to <folder> writes one"
 		},
+		agentscalls.ArchiveExists: func(e *fail.Error) (string, string) {
+			return e.Subject + " is already there", "move it away, or --to another folder: an export never writes over a file"
+		},
 		skillscalls.NotFound: func(e *fail.Error) (string, string) {
 			return "no skill named \"" + e.Subject + "\"", "station skills"
 		},

@@ -41,6 +41,8 @@ const (
 	BadName        fail.Code = "agents.bad-name"
 	UnknownHarness fail.Code = "agents.unknown-harness"
 	BadArchive     fail.Code = "agents.bad-archive"
+	// value: an export whose archive's name is taken in the folder asked.
+	ArchiveExists fail.Code = "agents.archive-exists"
 	// value: an edit that asks no field.
 	NothingAsked fail.Code = "agents.nothing-asked"
 	// value: a project this machine holds that the target does not share.
@@ -63,6 +65,8 @@ func coded(err error, name string) error {
 		return fail.New(fail.Refused, UnknownHarness, name, nil)
 	case errors.Is(err, agents.ErrBadArchive):
 		return fail.New(fail.Refused, BadArchive, name, nil)
+	case errors.Is(err, agents.ErrArchiveExists):
+		return fail.New(fail.Refused, ArchiveExists, name, nil)
 	}
 	return projectcalls.Refusal(err)
 }

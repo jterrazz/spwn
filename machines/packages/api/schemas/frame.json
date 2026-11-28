@@ -293,6 +293,7 @@
       "properties": {
         "code": {
           "enum": [
+            "agents.archive-exists",
             "agents.bad-archive",
             "agents.bad-name",
             "agents.exists",

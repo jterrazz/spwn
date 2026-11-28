@@ -212,6 +212,9 @@ func (m Minds) Export(_ context.Context, project, name, folder string) (agents.E
 			return agents.Exported{}, err
 		}
 		archive, err := agent.ExportMind(name, folder, nil)
+		if errors.Is(err, agent.ErrArchiveExists) {
+			return agents.Exported{}, agents.ErrArchiveExists
+		}
 		if err != nil {
 			return agents.Exported{}, err
 		}

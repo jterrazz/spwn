@@ -90,6 +90,7 @@ var (
 	ErrBadName        = errors.New("not a name an agent takes")
 	ErrUnknownHarness = errors.New("not a harness")
 	ErrBadArchive     = errors.New("not an agent's archive")
+	ErrArchiveExists  = errors.New("an archive of that name is already there")
 )
 
 // value: what an agent's name may be, and what an agent's archive's name
