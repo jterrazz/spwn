@@ -114,6 +114,7 @@
       "confirm": "delete-agent",
       "consequence": "%s's Mind, every layer of it, is deleted for good.",
       "errors": [
+        "agents.bad-name",
         "agents.not-found",
         "confirm.mismatch",
         "confirm.needed"
@@ -126,6 +127,7 @@
       "schema": "station.agents.dream/v1",
       "where": "at-target",
       "errors": [
+        "agents.bad-name",
         "agents.not-found"
       ],
       "in": "DreamIn",
@@ -136,6 +138,7 @@
       "schema": "station.agents.edit/v1",
       "where": "at-target",
       "errors": [
+        "agents.bad-name",
         "agents.not-found",
         "agents.nothing-asked",
         "agents.unknown-harness"
@@ -148,6 +151,7 @@
       "schema": "station.agents.export/v1",
       "where": "at-target",
       "errors": [
+        "agents.bad-name",
         "agents.not-found"
       ],
       "in": "ExportIn",
@@ -188,6 +192,7 @@
       "schema": "station.agents.show/v1",
       "where": "at-target",
       "errors": [
+        "agents.bad-name",
         "agents.not-found"
       ],
       "in": "ShowIn",
@@ -198,6 +203,7 @@
       "schema": "station.agents.sleep/v1",
       "where": "at-target",
       "errors": [
+        "agents.bad-name",
         "agents.not-found"
       ],
       "in": "SleepIn",

@@ -2,6 +2,7 @@ package fake
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -29,6 +30,9 @@ func Of(w *world.World, machine string) *Minds {
 func (m *Minds) store() *world.Stores { return m.w.Mac(m.machine).Store() }
 
 func (m *Minds) find(project, name string) (*agents.Mind, error) {
+	if !agents.OneName(name) {
+		return nil, agents.ErrBadName
+	}
 	s := m.store()
 	for i := range s.Agents[project] {
 		if s.Agents[project][i].Name == name {
@@ -36,6 +40,17 @@ func (m *Minds) find(project, name string) (*agents.Mind, error) {
 		}
 	}
 	return nil, agents.ErrNotFound
+}
+
+func (m *Minds) free(project, name string) error {
+	_, err := m.find(project, name)
+	switch {
+	case err == nil:
+		return agents.ErrExists
+	case errors.Is(err, agents.ErrNotFound):
+		return nil
+	}
+	return err
 }
 
 func (m *Minds) put(project string, mind agents.Mind) {
@@ -92,8 +107,8 @@ func (m *Minds) Mind(_ context.Context, project, name string) (agents.Mind, erro
 func (m *Minds) Create(_ context.Context, project, name string, e agents.Edit) (agents.Mind, error) {
 	m.w.Lock()
 	defer m.w.Unlock()
-	if _, err := m.find(project, name); err == nil {
-		return agents.Mind{}, agents.ErrExists
+	if err := m.free(project, name); err != nil {
+		return agents.Mind{}, err
 	}
 	mind := agents.Mind{Agent: e.Apply(agents.Blank(name)), Path: pathOf(project, name), Layers: empty()}
 	m.put(project, mind)
@@ -129,8 +144,8 @@ func (m *Minds) Fork(_ context.Context, project, from, to string) (agents.Forked
 	if err != nil {
 		return agents.Forked{}, err
 	}
-	if _, err := m.find(project, to); err == nil {
-		return agents.Forked{}, agents.ErrExists
+	if err := m.free(project, to); err != nil {
+		return agents.Forked{}, err
 	}
 	mind := clone(*src)
 	mind.Name, mind.Path, mind.Journal = to, pathOf(project, to), nil
@@ -160,8 +175,8 @@ func (m *Minds) Import(_ context.Context, project, archive, as string) (agents.M
 	if as == "" {
 		as = agents.ArchiveName(archive)
 	}
-	if _, err := m.find(project, as); err == nil {
-		return agents.Mind{}, agents.ErrExists
+	if err := m.free(project, as); err != nil {
+		return agents.Mind{}, err
 	}
 	held, ok := m.store().AgentArchives[archive]
 	if !ok {

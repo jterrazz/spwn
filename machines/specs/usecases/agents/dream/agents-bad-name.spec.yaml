@@ -1,0 +1,8 @@
+description: 'station agents dream of a path is refused, exit 2'
+env: two-macs
+runs:
+    - command: 'agents dream ..'
+      exit: 2
+      stderr: |
+          Error: ".." is not a name an agent takes
+          Hint: lowercase letters, digits and dashes, a letter first, and no verb of agents

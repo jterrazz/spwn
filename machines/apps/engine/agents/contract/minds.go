@@ -10,7 +10,8 @@ type Minds interface {
 	// invariant: every method acts on the agents of one project, its root
 	// an absolute path on this machine; an empty project is the user's own
 	// agents. A name no agent has is agents.ErrNotFound, a name taken
-	// agents.ErrExists.
+	// agents.ErrExists. A name agents.OneName refuses is agents.ErrBadName,
+	// by the name alone: no folder is read, written or removed for it.
 
 	// invariant: every agent of the project, by name.
 	List(ctx context.Context, project string) ([]agents.Agent, error)

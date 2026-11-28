@@ -1,0 +1,32 @@
+description: 'station agents delete of a path, or of no name, is refused, exit 2, and every agent is kept'
+env: two-macs
+runs:
+    - command: 'agents create neo'
+      exit: 0
+      stdout: |
+          ●	neo	created	~/.spwn/agents/neo
+    - command: 'agents delete .. --confirm=..'
+      exit: 2
+      stderr: |
+          Error: ".." is not a name an agent takes
+          Hint: lowercase letters, digits and dashes, a letter first, and no verb of agents
+    - command: 'agents delete ../skills --confirm=../skills'
+      exit: 2
+      stderr: |
+          Error: "../skills" is not a name an agent takes
+          Hint: lowercase letters, digits and dashes, a letter first, and no verb of agents
+    - command: 'agents delete neo/../neo --confirm=neo/../neo'
+      exit: 2
+      stderr: |
+          Error: "neo/../neo" is not a name an agent takes
+          Hint: lowercase letters, digits and dashes, a letter first, and no verb of agents
+    - command: 'agents delete "" --confirm=neo'
+      exit: 2
+      stderr: |
+          Error: an agent is asked for by its name
+          Hint: station agents
+    - command: 'agents'
+      exit: 0
+      stdout: |
+          # Agents
+          ●	neo		claude-code	A blank-slate agent; replace this one-liner with what neo is for.

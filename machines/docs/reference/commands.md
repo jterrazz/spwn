@@ -211,7 +211,7 @@ station agents dream <agent> # its journal read into a playbook of its Mind
 station agents sleep <agent> # stale playbooks archived, old sessions pruned, the day logged
 ```
 
-A name is lowercase letters, digits and dashes, a letter first, and no verb of `agents`; a name taken, a harness the catalog does not hold, and an archive no export wrote are refused, exit 2. `delete` asks the agent's name typed on a terminal and needs `--confirm=<agent>` off one. With `--on` a VM of this Mac, each command acts on that VM's agents: the project of this folder is the guest folder a share of the VM's start puts it at, and a project no share reaches, or `--on` another Mac, is refused, exit 2, with the Machinefile's `vm.mounts` to add it to. `--json` is `station.agents.list/v1`, or `station.agents.show/v1` for one agent.
+A new name is lowercase letters, digits and dashes, a letter first, and no verb of `agents`; a name taken, a harness the catalog does not hold, and an archive no export wrote are refused, exit 2. An agent is asked for by one name, whatever name it was made under: a path (`..`, `../skills`, `a/b`), or no name, is refused by every command, exit 2, before any folder is read. `delete` asks the agent's name typed on a terminal and needs `--confirm=<agent>` off one. With `--on` a VM of this Mac, each command acts on that VM's agents: the project of this folder is the guest folder a share of the VM's start puts it at, and a project no share reaches, or `--on` another Mac, is refused, exit 2, with the Machinefile's `vm.mounts` to add it to. `--json` is `station.agents.list/v1`, or `station.agents.show/v1` for one agent.
 
 ### `station skills`
 

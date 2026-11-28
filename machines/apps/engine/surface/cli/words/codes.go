@@ -575,6 +575,9 @@ func Codes() map[fail.Code]Wording {
 			return "an agent named \"" + e.Subject + "\" exists", "pick another name"
 		},
 		agentscalls.BadName: func(e *fail.Error) (string, string) {
+			if e.Subject == "" && e.Detail["asked"] != "" {
+				return "an agent is asked for by its name", "station agents"
+			}
 			if e.Subject == "" {
 				return "the new agent needs a name", "--as <name>"
 			}
