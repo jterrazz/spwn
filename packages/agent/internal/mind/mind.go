@@ -66,6 +66,26 @@ type AgentInfo struct {
 	Refused string              `json:"refused,omitempty"`
 }
 
+// ErrNotFound is the refusal of a name no agent has: its folder is not
+// there. ErrExists is the refusal of a new agent whose name is taken.
+var (
+	ErrNotFound = errors.New("not found")
+	ErrExists   = errors.New("already exists")
+)
+
+// value: the refusal of the agent name whose folder did not stat with
+// err: ErrNotFound when the folder is not there, and err itself, naming
+// the agent, when the stat could not tell (a link out of the project on
+// the folder's way, a folder that may not be read), which is never read
+// as an agent that is absent.
+
+func missing(name string, err error) error {
+	if errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("agent %q %w", name, ErrNotFound)
+	}
+	return fmt.Errorf("agent %q: %w", name, err)
+}
+
 // AgentDir returns the path to ~/.spwn/agents/{name}/, or the refusal of
 // platform.CheckName for a name that is not one name.
 func AgentDir(name string) (string, error) {
@@ -87,7 +107,7 @@ func Init(name string) (string, error) {
 	files := platform.DataFiles()
 	defer files.Close()
 	if _, err := files.Stat(dir); err == nil {
-		return "", fmt.Errorf("agent %q already exists", name)
+		return "", fmt.Errorf("agent %q %w", name, ErrExists)
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return "", err
 	}
@@ -146,7 +166,7 @@ func Validate(name string) error {
 	defer files.Close()
 	info, err := files.Stat(dir)
 	if err != nil {
-		return fmt.Errorf("agent %q not found", name)
+		return missing(name, err)
 	}
 	if !info.IsDir() {
 		return fmt.Errorf("agent %q is not a directory", name)

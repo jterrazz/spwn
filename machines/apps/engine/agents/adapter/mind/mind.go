@@ -21,9 +21,6 @@ const harnessScheme = "spwn:"
 const journalRead = 20
 
 type Minds struct {
-	// value: the folder removal of this machine's disk, which takes back
-	// what an archive that did not read left.
-	RemoveAll func(path string) error
 	// value: the layout of the project a Mind is read and written in.
 	Layouts projectcontract.Layouts
 }
@@ -45,14 +42,17 @@ func within[T any](l projectcontract.Layouts, root string, act func() (T, error)
 func found(name string) error {
 	// invariant: a name Agents refuses as not one name is no agent's and
 	// leads to no folder, so it is told apart from a name no agent has.
+	// A folder Agents could not read to tell (a link out of the project on
+	// its way) is neither: the read's own refusal is returned, so no call
+	// takes an agent it cannot see for one that is absent.
 	_, err := agent.InspectAgent(name)
 	switch {
 	case errors.Is(err, platform.ErrNotOneName):
 		return agents.ErrBadName
-	case err != nil:
+	case errors.Is(err, agent.ErrNotFound):
 		return agents.ErrNotFound
 	}
-	return nil
+	return err
 }
 
 func free(name string) error {
@@ -230,16 +230,20 @@ func (m Minds) Import(_ context.Context, project, archive, as string) (agents.Mi
 		if err := free(as); err != nil {
 			return agents.Mind{}, err
 		}
-		dir, err := agent.AgentDir(as)
-		if err != nil {
+		// invariant: Agents' import makes a new agent or leaves the disk as
+		// it was: it removes only the folder it made, never one that was
+		// there, and each refusal is told by its cause, an archive that
+		// does not read apart from a folder that could not be written.
+		err := agent.ImportMind(as, archive)
+		switch {
+		case errors.Is(err, platform.ErrNotOneName):
 			return agents.Mind{}, agents.ErrBadName
-		}
-		if err := agent.ImportMind(as, archive); err != nil {
-			// invariant: an archive that does not read leaves no agent behind.
-			if rm := m.RemoveAll(dir); rm != nil {
-				return agents.Mind{}, errors.Join(agents.ErrBadArchive, err, rm)
-			}
+		case errors.Is(err, agent.ErrExists):
+			return agents.Mind{}, agents.ErrExists
+		case errors.Is(err, agent.ErrBadArchive):
 			return agents.Mind{}, errors.Join(agents.ErrBadArchive, err)
+		case err != nil:
+			return agents.Mind{}, err
 		}
 		return mindOf(as)
 	})

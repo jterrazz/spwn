@@ -19,7 +19,16 @@ import (
 // ErrNotFound is returned when an agent name has no matching on-disk
 // tree. Use errors.Is(err, agent.ErrNotFound) instead of matching
 // error strings. User-facing wrapping format: `agent %q not found`.
-var ErrNotFound = errors.New("not found")
+var ErrNotFound = mind.ErrNotFound
+
+// ErrExists is the refusal of a new agent, made by InitMind or ImportMind,
+// whose name is taken. ErrBadArchive is the refusal of an archive
+// ImportMind cannot read as a Mind's; any other failure of an import is
+// not the archive's.
+var (
+	ErrExists     = mind.ErrExists
+	ErrBadArchive = mind.ErrBadArchive
+)
 
 // Info describes an agent's Mind structure.
 type Info = mind.AgentInfo
@@ -133,8 +142,9 @@ func ExportMind(name string, outputPath string, excludeLayers []string) (string,
 	return mind.Export(name, outputPath, excludeLayers)
 }
 
-// ImportMind extracts a tar.gz archive into the named agent's Mind directory,
-// overwriting existing files.
+// ImportMind extracts a tar.gz archive into a new agent's Mind directory.
+// A name already there is refused with ErrExists and nothing of it is
+// written over; an import that fails takes back only the folder it made.
 func ImportMind(name string, archivePath string) error {
 	return mind.Import(name, archivePath)
 }

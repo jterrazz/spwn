@@ -95,6 +95,11 @@ func (n namedTree) held(t *testing.T) map[string]string {
 			held[path] = "folder"
 			return nil
 		}
+		if d.Type()&fs.ModeSymlink != 0 {
+			to, err := os.Readlink(path)
+			held[path] = "link:" + to
+			return err
+		}
 		body, err := os.ReadFile(path)
 		held[path] = "file:" + string(body)
 		return err
@@ -377,6 +382,47 @@ func TestAnArchiveWhoseNameIsTakenIsRefusedAndWhatHoldsTheNameIsLeftAsItIs(t *te
 			}
 			if to, err := os.Readlink(dangling); err != nil || to != nowhere {
 				t.Errorf("the dangling link = %q, %v; want it left as the link it was", to, err)
+			}
+		})
+	}
+}
+
+func TestAnImportOntoANameAlreadyThereIsRefusedAndTheTreeIsLeftAsItIs(t *testing.T) {
+	for where, inProject := range map[string]bool{"in a project": true, "outside a project": false} {
+		t.Run(where, func(t *testing.T) {
+			n := treeOfNames(t, inProject)
+			agents := platform.AgentsDir()
+			for path, body := range map[string]string{
+				filepath.Join(agents, "neo", platform.SoulFileName):   "the owner's own, written since\n",
+				filepath.Join(agents, "neo", "playbooks", "later.md"): "# later\n",
+				filepath.Join(agents, "trinity"):                      "a file at an agent's name\n",
+			} {
+				if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			nowhere := filepath.Join(n.out, "nowhere")
+			for name, target := range map[string]string{"morpheus": filepath.Join(n.out), "smith": nowhere} {
+				if err := os.Symlink(target, filepath.Join(agents, name)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			before := besideTheLog(n.held(t))
+			for _, name := range []string{"neo", "trinity", "morpheus", "smith"} {
+				if err := ImportMind(name, n.archive); err == nil || strings.Contains(err.Error(), "archive") {
+					t.Errorf("ImportMind(%q) = %v; want the name refused, and not as the archive's fault", name, err)
+				}
+			}
+			if after := besideTheLog(n.held(t)); !maps.Equal(before, after) {
+				t.Errorf("a refused import changed the tree:\nbefore %v\nafter  %v", slicesOf(before), slicesOf(after))
+			}
+			if _, err := os.Lstat(nowhere); !os.IsNotExist(err) {
+				t.Errorf("a dangling link at the agent's name was written through: %v", err)
+			}
+			for name, target := range map[string]string{"morpheus": n.out, "smith": nowhere} {
+				if to, err := os.Readlink(filepath.Join(agents, name)); err != nil || to != target {
+					t.Errorf("the link at %s = %q, %v; want it left as the link it was", name, to, err)
+				}
 			}
 		})
 	}

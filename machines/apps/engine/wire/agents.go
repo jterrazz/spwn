@@ -33,7 +33,7 @@ func (m machine) minds() contract.Minds {
 	if m.world != nil {
 		return m.world.minds()
 	}
-	return mind.Minds{RemoveAll: m.sys.FS.RemoveAll, Layouts: manifest.New()}
+	return mind.Minds{Layouts: manifest.New()}
 }
 
 func agentsCommand(env kit.Env, m machine) *cobra.Command {

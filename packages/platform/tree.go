@@ -118,17 +118,21 @@ func (t *Tree) Rel(p string) (string, error) {
 	return rel, nil
 }
 
-// Stat is os.Stat of p inside the Tree.
+// Stat is os.Stat of p inside the Tree: a link on p's way out of the Tree
+// is refused as ErrLink, naming the link, never as a path that is absent.
 func (t *Tree) Stat(p string) (fs.FileInfo, error) {
 	rel, err := t.Rel(p)
 	if err != nil {
 		return nil, err
 	}
 	info, err := t.root.Stat(rel)
-	if err == nil && namesAFolder(p) && !info.IsDir() {
+	if err != nil {
+		return nil, t.linkOut(p, rel, err)
+	}
+	if namesAFolder(p) && !info.IsDir() {
 		return nil, &fs.PathError{Op: "stat", Path: p, Err: syscall.ENOTDIR}
 	}
-	return info, err
+	return info, nil
 }
 
 // IsDir reports whether p is a folder inside the Tree.
@@ -348,13 +352,18 @@ func (t *Tree) RemoveAll(p string) error {
 	return t.root.RemoveAll(rel)
 }
 
-// Lstat is os.Lstat of p inside the Tree: a link is described as itself.
+// Lstat is os.Lstat of p inside the Tree: a link is described as itself,
+// and a link on the way to p out of the Tree is refused as ErrLink.
 func (t *Tree) Lstat(p string) (fs.FileInfo, error) {
 	rel, err := t.Rel(p)
 	if err != nil {
 		return nil, err
 	}
-	return t.root.Lstat(rel)
+	info, err := t.root.Lstat(rel)
+	if err != nil {
+		return nil, t.linkOut(p, rel, err)
+	}
+	return info, nil
 }
 
 // Readlink is the text of the link p inside the Tree, read as itself and

@@ -1,7 +1,6 @@
 package mind
 
 import (
-	"fmt"
 	"path/filepath"
 	"spwn.sh/packages/platform"
 
@@ -17,7 +16,7 @@ func Inspect(name string) (*AgentInfo, error) {
 	files := platform.DataFiles()
 	defer files.Close()
 	if _, err := files.Stat(dir); err != nil {
-		return nil, fmt.Errorf("agent %q not found", name)
+		return nil, missing(name, err)
 	}
 
 	info := &AgentInfo{

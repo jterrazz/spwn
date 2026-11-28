@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -156,6 +157,63 @@ func TestImportDoesNotWriteThroughAProjectLinkOut(t *testing.T) {
 	}
 	if left, _ := os.ReadDir(outside); len(left) != 0 {
 		t.Errorf("Import wrote outside: %v", left)
+	}
+}
+
+// value: a writer that takes its first write, the gzip header, and
+// refuses every later one with err: for a small Mind the later ones are
+// the streams' closes, the only writes that carry its bytes.
+type failsAtClose struct {
+	writes int
+	err    error
+}
+
+func (w *failsAtClose) Write(p []byte) (int, error) {
+	w.writes++
+	if w.writes == 1 {
+		return len(p), nil
+	}
+	return 0, w.err
+}
+
+func TestAnArchiveWhoseWriteFailsWhenItsStreamsCloseIsAFailure(t *testing.T) {
+	agents, _ := importProject(t)
+	neo := filepath.Join(agents, "neo")
+	if err := os.MkdirAll(neo, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(neo, "SOUL.md"), []byte("soul\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	files := platform.DataFiles()
+	defer files.Close()
+	full := errors.New("no space left on device")
+	w := &failsAtClose{err: full}
+	if err := writeMind(w, files, neo, nil); !errors.Is(err, full) {
+		t.Errorf("writeMind = %v after %d writes; want the write refused at close returned", err, w.writes)
+	}
+	if w.writes < 2 {
+		t.Errorf("the writer saw %d writes; want the header and at least the close's", w.writes)
+	}
+}
+
+func TestAnImportThatFailsWhileItWritesTakesBackItsOwnFolderAndNoOther(t *testing.T) {
+	agents, _ := importProject(t)
+	if err := os.MkdirAll(filepath.Join(agents, "trinity"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(agents, "trinity", "SOUL.md"), []byte("kept\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	err := Import("neo", writeArchive(t, []entry{reg("SOUL.md", "soul\n"), reg("a", "a file\n"), reg("a/b", "under a file\n")}))
+	if err == nil {
+		t.Fatal("Import wrote a file under a file")
+	}
+	if _, err := os.Lstat(filepath.Join(agents, "neo")); !os.IsNotExist(err) {
+		t.Errorf("a failed import left its folder: %v", err)
+	}
+	if body, err := os.ReadFile(filepath.Join(agents, "trinity", "SOUL.md")); err != nil || string(body) != "kept\n" {
+		t.Errorf("the agent beside it = %q, %v; want it as it was", body, err)
 	}
 }
 

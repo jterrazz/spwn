@@ -35,7 +35,7 @@ func Export(name string, outputPath string, excludeLayers []string) (string, err
 	files := platform.DataFiles()
 	defer files.Close()
 	if _, err := files.Stat(dir); err != nil {
-		return "", fmt.Errorf("agent %q not found", name)
+		return "", missing(name, err)
 	}
 
 	exclude := make(map[string]bool)
@@ -51,15 +51,25 @@ func Export(name string, outputPath string, excludeLayers []string) (string, err
 	if err != nil {
 		return "", fmt.Errorf("create archive: %w", err)
 	}
-	defer f.Close()
+	err = errors.Join(writeMind(f, files, dir, exclude), f.Close())
+	if err != nil {
+		if rm := os.Remove(archiveName); rm != nil {
+			return "", fmt.Errorf("archive: %w; the unfinished %s could not be removed: %w", err, archiveName, rm)
+		}
+		return "", fmt.Errorf("archive: %w", err)
+	}
+	return archiveName, nil
+}
 
-	gw := gzip.NewWriter(f)
-	defer gw.Close()
+// value: the Mind at dir written to w as a gzipped tar, read through
+// files, the layers of exclude left out. A write that fails when the tar
+// or the gzip stream is closed is this function's failure like any other:
+// an archive is whole only once both have closed without error.
 
+func writeMind(w io.Writer, files platform.Files, dir string, exclude map[string]bool) error {
+	gw := gzip.NewWriter(w)
 	tw := tar.NewWriter(gw)
-	defer tw.Close()
-
-	err = files.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+	err := files.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -102,13 +112,7 @@ func Export(name string, outputPath string, excludeLayers []string) (string, err
 		_, err = tw.Write(data)
 		return err
 	})
-
-	if err != nil {
-		os.Remove(archiveName)
-		return "", fmt.Errorf("archive: %w", err)
-	}
-
-	return archiveName, nil
+	return errors.Join(err, tw.Close(), gw.Close())
 }
 
 // ArchiveRefusedCode is the code of the refusal of an archive Import will
@@ -123,11 +127,32 @@ const (
 	maxImportTotal = 256 << 20
 )
 
-// Import extracts a tar.gz archive into an agent's Mind directory, through
-// platform.DataFiles, so in a project no link the project holds is written
-// through. Every entry is checked before anything is written: a regular
-// file or a folder, at a relative path that stays in the agent's folder,
-// within the size bounds; any other refuses the whole archive.
+// ErrBadArchive is the refusal of an archive Import cannot read as a
+// Mind's: one that does not open, is no gzipped tar, or holds an entry
+// ArchiveRefusedCode names. Any other failure of Import is not the
+// archive's.
+var ErrBadArchive = errors.New("not an agent's archive")
+
+type badArchive struct{ err error }
+
+func (e badArchive) Error() string { return e.err.Error() }
+
+func (e badArchive) Unwrap() error { return e.err }
+
+func (e badArchive) Is(target error) bool { return target == ErrBadArchive }
+
+// Import extracts a tar.gz archive into a new agent's Mind directory,
+// through platform.DataFiles, so in a project no link the project holds
+// is written through. Every entry is checked before anything is written:
+// a regular file or a folder, at a relative path that stays in the
+// agent's folder, within the size bounds; any other refuses the whole
+// archive with ErrBadArchive.
+//
+// The agent is new. A name already there, a folder, a file or a link, is
+// refused with ErrExists and left as it is, and a name Import cannot tell
+// is free (a link out of the project on its way) is refused with that
+// cause. An import that fails takes back the folder it made and nothing
+// else: what it did not make it never removes.
 func Import(name string, archivePath string) error {
 	dir, err := AgentDir(name)
 	if err != nil {
@@ -135,13 +160,28 @@ func Import(name string, archivePath string) error {
 	}
 	entries, err := importEntries(archivePath, importBounds{entry: maxImportEntry, total: maxImportTotal})
 	if err != nil {
-		return err
+		return badArchive{err}
 	}
 	files := platform.DataFiles()
 	defer files.Close()
+	if _, err := files.Lstat(dir); err == nil {
+		return fmt.Errorf("agent %q %w", name, ErrExists)
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("agent %q: %w", name, err)
+	}
 	if err := files.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("create agent dir: %w", err)
 	}
+	if err := extract(files, dir, entries); err != nil {
+		if rm := files.RemoveAll(dir); rm != nil {
+			return fmt.Errorf("import %q: %w; the unfinished %s could not be removed: %w", name, err, dir, rm)
+		}
+		return fmt.Errorf("import %q: %w", name, err)
+	}
+	return nil
+}
+
+func extract(files platform.Files, dir string, entries []importEntry) error {
 	for _, e := range entries {
 		target := filepath.Join(dir, e.name)
 		if e.data == nil {
