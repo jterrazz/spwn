@@ -108,6 +108,8 @@ type Resolved struct {
 	// upgrade, each file's of a phase its own Script in the chain's order,
 	// a phase its files say none of left out.
 	Scripts []Script
+	// value: the accounts the chain gives, one line per key and file.
+	Accounts []AccountLine
 }
 
 // value: the owner's shell lines of one phase (`run.boot`) one file says,
@@ -169,6 +171,9 @@ type merged struct {
 	// value: what the files kept say of each program's account, the key
 	// each lists it under, in the chain's order.
 	accounts map[catalog.ProgramName][]account
+	// value: the file that last cleared each accounts key, by its key
+	// (`accounts.signins.`).
+	cleared map[string]Origin
 	// value: ports merged into what cannot be read, by the overlay that
 	// made them so.
 	refused error
@@ -363,7 +368,7 @@ func originOf(p Placed) Origin {
 // Script of its own (mergeRun). What two files beside each other give is
 // judged once on the whole (merged.judged).
 func merge(files []Placed) merged {
-	m := merged{values: map[string]Value{}, set: map[string]listed[catalog.SettingEntry]{}, ancestors: map[string][]string{}, appHeads: map[string][]claim[catalog.AppEntry]{}, setHeads: map[string][]claim[catalog.SettingEntry]{}, accounts: map[catalog.ProgramName][]account{}}
+	m := merged{values: map[string]Value{}, set: map[string]listed[catalog.SettingEntry]{}, ancestors: map[string][]string{}, appHeads: map[string][]claim[catalog.AppEntry]{}, setHeads: map[string][]claim[catalog.SettingEntry]{}, accounts: map[catalog.ProgramName][]account{}, cleared: map[string]Origin{}}
 	for _, p := range files {
 		o := originOf(p)
 		f := p.File
@@ -414,6 +419,23 @@ func merge(files []Placed) merged {
 	return m
 }
 
+// invariant: the system a chain is judged and resolved for, one for every
+// surface that reads it: the chain's own word, and on a machine (this
+// named) what that machine is where the chain says nothing of it, put
+// among the values as this machine's, unless the chain says another OS.
+// A template's, a mixin's and a VM's to come are the chain's alone.
+func (m *merged) systemFor(name string, this Machine) catalog.System {
+	if said := m.values["machine.system.os"].Text; said == "" || said == string(this.System.OS) {
+		mine := Origin{Name: name, Kind: ThisMachine}
+		for _, kv := range [][2]string{{"os", string(this.System.OS)}, {"version", this.System.Version}, {"arch", string(this.System.Arch)}} {
+			if _, ok := m.values["machine.system."+kv[0]]; !ok && kv[1] != "" {
+				m.put("machine.system."+kv[0], kv[1], mine)
+			}
+		}
+	}
+	return m.said()
+}
+
 // value: the system the chain itself says, empty where it says none.
 func (m merged) said() catalog.System {
 	kind := catalog.MachineRole(m.values["machine.kind"].Text)
@@ -443,8 +465,10 @@ func claimed[T any](m merged, heads map[string][]claim[T], name string, c claim[
 // two files of which neither extends the other that give one app or
 // setting different entries, or one program's account under each key,
 // refused naming both and the name. Entries
-// compare by what they mean: a range by how far it lets the app move, a
-// manager the package takes by default there as none, and never by
+// compare by what they mean, for the system the chain is judged for
+// (merged.systemFor): a range by how far it lets the app move, a
+// manager the package takes by default there as none (with no system
+// known, a manager named beside none is refused as unjudged), and never by
 // optional: a name one of them requires is required. The same entry twice
 // is one, and a file that extends both settles it by saying it. The apps
 // are judged first, then the settings, then the accounts, each by name.
@@ -454,19 +478,31 @@ func (m *merged) judged(cat catalog.Catalog, sys catalog.System) error {
 	}
 	for _, name := range slices.Sorted(maps.Keys(m.appHeads)) {
 		heads := m.appHeads[name]
-		a, b, ok := differ(heads, func(x, y catalog.AppEntry) bool {
-			x, y = plainApp(cat, sys, m.prefer, x), plainApp(cat, sys, m.prefer, y)
-			if !x.Version.Same(y.Version) {
-				return false
+		same := func(bare bool) func(x, y catalog.AppEntry) bool {
+			return func(x, y catalog.AppEntry) bool {
+				x, y = plainApp(cat, sys, m.prefer, x), plainApp(cat, sys, m.prefer, y)
+				if !x.Version.Same(y.Version) {
+					return false
+				}
+				x.Version, y.Version = catalog.Range{}, catalog.Range{}
+				if bare && (x.Manager == "") != (y.Manager == "") {
+					x.Manager, y.Manager = "", ""
+				}
+				return reflect.DeepEqual(x, y)
 			}
-			x.Version, y.Version = catalog.Range{}, catalog.Range{}
-			return reflect.DeepEqual(x, y)
-		}, func(e catalog.AppEntry) int { return e.Line })
-		if ok {
-			return &SiblingConflictError{Kind: "app", Name: name, First: a, Second: b, Top: m.top}
 		}
-		if i := slices.IndexFunc(m.apps, func(l listed[catalog.AppEntry]) bool { return l.name == name }); i >= 0 && requiredBy(heads, func(e catalog.AppEntry) bool { return e.Optional }) {
-			m.apps[i].entry.Optional = false
+		line := func(e catalog.AppEntry) int { return e.Line }
+		if a, b, ok := differ(heads, same(false), line); ok {
+			_, _, beyond := differ(heads, same(true), line)
+			return &SiblingConflictError{Kind: "app", Name: name, First: a, Second: b, Top: m.top, Unjudged: sys.OS == "" && !beyond}
+		}
+		if i := slices.IndexFunc(m.apps, func(l listed[catalog.AppEntry]) bool { return l.name == name }); i >= 0 {
+			if best, ok := specific(heads); ok {
+				m.apps[i].entry, m.apps[i].origin = best.entry, best.origin
+			}
+			if requiredBy(heads, func(e catalog.AppEntry) bool { return e.Optional }) {
+				m.apps[i].entry.Optional = false
+			}
 		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(m.setHeads)) {
@@ -517,6 +553,30 @@ func plainSetting(e catalog.SettingEntry) catalog.SettingEntry {
 	return e
 }
 
+// invariant: of siblings that mean one entry, the merge keeps the most
+// specific whatever their order: one that names its manager over one
+// that leaves it, then a required one over an optional one; between two
+// equal, the one whose version reads first, then whose file's name does.
+// No claim kept when the name is removed.
+func specific(heads []claim[catalog.AppEntry]) (claim[catalog.AppEntry], bool) {
+	if len(heads) == 0 || heads[0].removed {
+		return claim[catalog.AppEntry]{}, false
+	}
+	score := func(e catalog.AppEntry) int {
+		s := 0
+		if e.Manager != "" {
+			s += 2
+		}
+		if !e.Optional {
+			s++
+		}
+		return s
+	}
+	return slices.MinFunc(heads, func(x, y claim[catalog.AppEntry]) int {
+		return cmp.Or(cmp.Compare(score(y.entry), score(x.entry)), cmp.Compare(x.entry.Version.String(), y.entry.Version.String()), cmp.Compare(x.origin.Name, y.origin.Name))
+	}), true
+}
+
 // value: one of the claims kept lists the name and does not mark it
 // optional.
 func requiredBy[T any](heads []claim[T], optional func(T) bool) bool {
@@ -555,8 +615,14 @@ func mergeAccounts(m *merged, a catalog.AccountsSpec, p Placed) {
 		}
 		if p.Kind == Overlay || len(list.names) == 0 {
 			m.drop(strings.TrimSuffix(list.key, "."))
+			dropped := len(list.names) == 0
 			for n, heads := range m.accounts {
-				m.accounts[n] = slices.DeleteFunc(heads, func(h account) bool { return h.key == list.key })
+				kept := slices.DeleteFunc(heads, func(h account) bool { return h.key == list.key })
+				dropped = dropped || len(kept) < len(heads)
+				m.accounts[n] = kept
+			}
+			if dropped {
+				m.cleared[list.key] = o
 			}
 		}
 		for _, n := range list.names {
@@ -573,6 +639,51 @@ func mergeAccounts(m *merged, a catalog.AccountsSpec, p Placed) {
 			m.accounts[n] = heads
 		}
 	}
+}
+
+// value: the accounts the merge kept, one line per key and file, its
+// programs in name order, and one per key a file cleared, by that file;
+// in key order, then the file's name, a clearing before what is given.
+func (m merged) accountLines() []AccountLine {
+	type at struct {
+		key string
+		by  Origin
+	}
+	given := map[at]*AccountLine{}
+	var out []*AccountLine
+	for n, heads := range m.accounts {
+		for _, h := range heads {
+			k := at{h.key, h.origin}
+			if given[k] == nil {
+				given[k] = &AccountLine{Key: keyWord(h.key), By: h.origin}
+				out = append(out, given[k])
+			}
+			given[k].Programs = append(given[k].Programs, string(n))
+		}
+	}
+	for key, o := range m.cleared {
+		out = append(out, &AccountLine{Key: keyWord(key), By: o, Cleared: true})
+	}
+	lines := make([]AccountLine, 0, len(out))
+	for _, l := range out {
+		slices.Sort(l.Programs)
+		lines = append(lines, *l)
+	}
+	rank := func(l AccountLine) int {
+		if l.Cleared {
+			return 0
+		}
+		return 1
+	}
+	slices.SortFunc(lines, func(x, y AccountLine) int {
+		return cmp.Or(cmp.Compare(x.Key, y.Key), cmp.Compare(x.By.Name, y.By.Name), cmp.Compare(x.By.File, y.By.File), cmp.Compare(rank(x), rank(y)))
+	})
+	return lines
+}
+
+// value: an accounts key as a file writes it: `signins`, `grants`.
+func keyWord(key string) string {
+	return strings.TrimSuffix(strings.TrimPrefix(key, "accounts."), ".")
 }
 
 // invariant: a program two files of which neither extends the other give
@@ -642,29 +753,44 @@ func mergeRefused(p Placed, key, problem string) error {
 
 // invariant: each file's lines of a phase are a Script of their own, after
 // those of the files before it in the chain: no file's lines replace
-// another's.
+// another's. A phase a file says empty (`boot: ""`), which an overlay may
+// say too, clears what every file before it in the chain gave that phase,
+// a sibling's before it included, as an empty accounts list does. The
+// clearing stays in the merge as a Script with no lines, which explain
+// says (`cleared by <file>`) and no run runs.
 func mergeRun(m *merged, r catalog.RunSpec, o Origin) {
-	for _, s := range []Script{{Phase: RunImage, Lines: r.Image}, {Phase: RunBoot, Lines: r.Boot}, {Phase: RunUpgrade, Lines: r.Upgrade}} {
-		if strings.TrimSpace(s.Lines) == "" {
+	for _, p := range r.Phases() {
+		phase := map[string]RunPhase{"image": RunImage, "boot": RunBoot, "upgrade": RunUpgrade}[p[0]]
+		if strings.TrimSpace(p[1]) != "" {
+			m.scripts = append(m.scripts, Script{Phase: phase, Lines: p[1], Origin: o})
 			continue
 		}
-		s.Origin = o
-		m.scripts = append(m.scripts, s)
+		m.scripts = append(slices.DeleteFunc(m.scripts, func(s Script) bool { return s.Phase == phase }), Script{Phase: phase, Origin: o})
 	}
 }
 
 // value: the scripts in the order they run: the image's, the boot's, the
-// upgrade's, each phase's in the chain's order.
+// upgrade's, each phase's in the chain's order, a clearing none.
 func (m merged) phased() []Script {
+	return slices.DeleteFunc(m.inOrder(), func(s Script) bool { return s.Lines == "" })
+}
+
+// value: the scripts in that order, the clearings among them.
+func (m merged) inOrder() []Script {
 	return slices.Concat(ScriptsOf(m.scripts, RunImage), ScriptsOf(m.scripts, RunBoot), ScriptsOf(m.scripts, RunUpgrade))
 }
 
 // value: the values of the owner's lines, one per Script, each its lines
-// joined, said by its file.
+// joined, said by its file; a phase a file cleared reads `cleared by
+// <file>`.
 func (m merged) runValues() []Value {
-	scripts := m.phased()
+	scripts := m.inOrder()
 	out := make([]Value, 0, len(scripts))
 	for _, s := range scripts {
+		if s.Lines == "" {
+			out = append(out, Value{Key: "run." + string(s.Phase), Text: "cleared by " + s.Origin.Name, Origin: s.Origin})
+			continue
+		}
 		text, withheld := secret.Screen(strings.Join(ScriptLines(s.Lines), "; "))
 		out = append(out, Value{Key: "run." + string(s.Phase), Text: text, Origin: s.Origin, Withheld: withheld})
 	}
@@ -764,7 +890,7 @@ func upgradesShared(name string, files []Placed, kind catalog.MachineRole) error
 		return nil
 	}
 	for _, f := range files {
-		if f.Kind == Shared && f.File.Run != nil && f.File.Run.Upgrade != "" {
+		if f.Kind == Shared && f.File.Run != nil && f.File.Run.Upgrade != nil && strings.TrimSpace(*f.File.Run.Upgrade) != "" {
 			return &UpgradeOnComputerError{Name: name, Says: f.File.Name, File: f.Path}
 		}
 	}
@@ -799,15 +925,7 @@ func Resolve(lib Library, name string, this Machine, lock Lock) (Resolved, error
 	if refused := upgradesShared(name, files, kind); refused != nil {
 		return Resolved{}, refused
 	}
-	if said := m.values["machine.system.os"].Text; said == "" || said == string(this.System.OS) {
-		mine := Origin{Name: name, Kind: ThisMachine}
-		for _, kv := range [][2]string{{"os", string(this.System.OS)}, {"version", this.System.Version}, {"arch", string(this.System.Arch)}} {
-			if _, ok := m.values["machine.system."+kv[0]]; !ok && kv[1] != "" {
-				m.put("machine.system."+kv[0], kv[1], mine)
-			}
-		}
-	}
-	r := Resolved{Name: name, Lock: lock, Kind: catalog.MachineRole(m.values["machine.kind"].Text), System: m.said()}
+	r := Resolved{Name: name, Lock: lock, Kind: kind, System: m.systemFor(name, this)}
 	if refused := m.judged(lib.Catalog, r.System); refused != nil {
 		return Resolved{}, refused
 	}
@@ -852,7 +970,7 @@ func Resolve(lib Library, name string, this Machine, lock Lock) (Resolved, error
 	if err != nil {
 		return Resolved{}, err
 	}
-	r.Steps, r.Skipped, r.Scripts = filed(p.baked(steps, m.bake)), p.skipped, m.phased()
+	r.Steps, r.Skipped, r.Scripts, r.Accounts = filed(p.baked(steps, m.bake)), p.skipped, m.phased(), m.accountLines()
 	r.Values = values(m, r, lib.Catalog)
 	return r, nil
 }
@@ -1356,7 +1474,7 @@ func Own(lib Library, name string) (Resolved, error) {
 		return Resolved{}, err
 	}
 	m := merge(files)
-	if refused := m.judged(lib.Catalog, m.said()); refused != nil {
+	if refused := m.judged(lib.Catalog, m.systemFor(name, Machine{})); refused != nil {
 		return Resolved{}, refused
 	}
 	r := Resolved{Name: name}

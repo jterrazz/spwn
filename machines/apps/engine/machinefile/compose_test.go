@@ -1,7 +1,10 @@
 package machinefile_test
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -56,9 +59,41 @@ func TestEachFilesRunLinesAreAStepOfTheirOwnInTheChainsOrder(t *testing.T) {
 			"a":   kit("a", "apps: [fd]\n"),
 			"top": top + "extends: [a]\nrun: { upgrade: echo up }\n",
 		}, []scriptSaid{{"upgrade", "top", "echo up"}}},
+		{"the top file's empty phase clears every file's lines of it", map[string]string{
+			"a":   kit("a", "run: { boot: echo a, upgrade: apt-get upgrade -y }\n"),
+			"b":   kit("b", "run: { upgrade: echo b }\n"),
+			"top": top + "extends: [a, b]\nrun: { upgrade: \"\" }\n",
+		}, []scriptSaid{{"boot", "a", "echo a"}}},
+		{"a kit's empty phase clears every file's before it, a sibling's included", map[string]string{
+			"d":   kit("d", "run: { boot: echo d }\n"),
+			"b":   kit("b", "extends: [d]\nrun: { boot: \"\" }\n"),
+			"c":   kit("c", "run: { boot: echo c }\n"),
+			"top": top + "extends: [c, b]\n",
+		}, nil},
+		{"a kit's empty phase leaves a sibling after it", map[string]string{
+			"d":   kit("d", "run: { boot: echo d }\n"),
+			"b":   kit("b", "extends: [d]\nrun: { boot: \"\" }\n"),
+			"c":   kit("c", "run: { boot: echo c }\n"),
+			"top": top + "extends: [b, c]\n",
+		}, []scriptSaid{{"boot", "c", "echo c"}}},
+		{"a file after the clearing gives its own lines", map[string]string{
+			"d":   kit("d", "run: { boot: echo d }\n"),
+			"b":   kit("b", "extends: [d]\nrun: { boot: \"\" }\n"),
+			"top": top + "extends: [b]\nrun: { boot: echo top }\n",
+		}, []scriptSaid{{"boot", "top", "echo top"}}},
+		{"the top file's overlay clears every file's lines of a phase", map[string]string{
+			"a":         kit("a", "run: { boot: echo a }\n"),
+			"top":       top + "extends: [a]\nrun: { boot: echo top }\n",
+			"top.local": "machinefile: station.machinefile/v1\noverrides: top\nrun: { boot: \"\" }\n",
+		}, nil},
 	} {
 		t.Run(tc.how, func(t *testing.T) {
-			r, err := machinefile.Resolve(library(t, files(tc.files), nil), "top", machinefile.Machine{}, machinefile.Lock{})
+			user := files(tc.files)
+			if o, ok := tc.files["top.local"]; ok {
+				delete(user, "machinefiles/top.local.machine.yaml")
+				user["machinefiles/top.local.yaml"] = o
+			}
+			r, err := machinefile.Resolve(library(t, user, nil), "top", machinefile.Machine{}, machinefile.Lock{})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -183,17 +218,17 @@ func TestTwoFilesNeitherExtendingTheOtherGiveANameOneWayOrAreRefused(t *testing.
 			"a":   kit("a", "apps: [fd]\n"),
 			"b":   kit("b", "apps: [{ name: fd }]\n"),
 			"top": top + "extends: [a, b]\n",
-		}, "", "b"},
+		}, "", "a"},
 		{"latest is no version said", map[string]string{
 			"a":   kit("a", "apps: [{ name: fd, version: latest }]\n"),
 			"b":   kit("b", "apps: [fd]\n"),
 			"top": top + "extends: [a, b]\n",
-		}, "", "b"},
+		}, "", "a"},
 		{"optional is no other way", map[string]string{
 			"a":   kit("a", "apps: [fd]\n"),
 			"b":   kit("b", "apps: [{ name: fd, optional: true }]\n"),
 			"top": top + "extends: [a, b]\n",
-		}, "", "b"},
+		}, "", "a"},
 		{"the file that extends both settles it", map[string]string{
 			"a":   kit("a", "apps: [{ name: fd, version: '1' }]\n"),
 			"b":   kit("b", "apps: [fd]\n"),
@@ -316,6 +351,152 @@ func TestSiblingsAreComparedByWhatTheirEntriesMean(t *testing.T) {
 		if errors.As(err, &conflict) != tc.refused || !tc.refused && err != nil {
 			t.Errorf("%s beside a bare fd: %v, want refused %v", tc.how, err, tc.refused)
 		}
+	}
+}
+
+func TestSiblingsAreJudgedForTheSystemTheChainIsFor(t *testing.T) {
+	lib := library(t, files(map[string]string{
+		"a":    kit("a", "apps: [{ name: fd, manager: skill }]\n"),
+		"b":    kit("b", "apps: [fd]\n"),
+		"both": kit("both", "extends: [a, b]\n"),
+		"top":  "machinefile: station.machinefile/v1\nname: top\nmachine: { kind: workspace }\nextends: [a, b]\nvm: { image: { from: base-ubuntu } }\n",
+	}), nil)
+	var conflict *machinefile.SiblingConflictError
+	if _, err := machinefile.Resolve(lib, "top", machinefile.Machine{System: catalog.SystemSpec{OS: catalog.OSMacOS, Version: "26"}}, machinefile.Lock{}); err != nil {
+		t.Errorf("on a macOS 26 machine, whose default manager for fd is skill: %v, want one entry", err)
+	}
+	if _, err := machinefile.Resolve(lib, "top", machinefile.Machine{System: catalog.SystemSpec{OS: catalog.OSUbuntu}}, machinefile.Lock{}); !errors.As(err, &conflict) || conflict.Unjudged {
+		t.Errorf("on an Ubuntu machine, where skill is not fd's default: %v, want the siblings refused", err)
+	}
+	for _, tc := range []struct {
+		surface string
+		err     error
+	}{
+		{"the template", func() error { _, err := machinefile.TemplateOf(lib, "top", nil); return err }()},
+		{"what it gives a VM", func() error { _, err := machinefile.GivenOf(lib, "top", ""); return err }()},
+		{"a mixin's own values", func() error { _, err := machinefile.Own(lib, "both"); return err }()},
+		{"a machine of no system", func() error {
+			_, err := machinefile.Resolve(lib, "top", machinefile.Machine{}, machinefile.Lock{})
+			return err
+		}()},
+	} {
+		if !errors.As(tc.err, &conflict) || !conflict.Unjudged || !strings.Contains(tc.err.Error(), "say machine.system.os in") {
+			t.Errorf("%s of a chain that says no system: %v, want refused as unjudged", tc.surface, tc.err)
+		}
+	}
+	if got := lib.Templates(); slices.Contains(got, "top") {
+		t.Errorf("templates %v, want top none", got)
+	}
+}
+
+func TestSiblingsMeaningOneEntryMergeIntoTheMostSpecificWhateverTheirOrder(t *testing.T) {
+	top := machine("top", "{ os: macos, version: '26' }", "[]")
+	for _, tc := range []struct {
+		how, a, b string
+	}{
+		{"a named manager and required, beside a bare optional one", "apps: [{ name: fd, manager: skill }]\n", "apps: [{ name: fd, optional: true }]\n"},
+		{"a named manager, optional, beside a bare required one", "apps: [{ name: fd, manager: skill, optional: true }]\n", "apps: [fd]\n"},
+		{"latest beside no version", "apps: [{ name: fd, version: latest }]\n", "apps: [fd]\n"},
+		{"two forms of one range", "apps: [{ name: fd, version: '24' }]\n", "apps: [{ name: fd, version: '^24.0.0' }]\n"},
+	} {
+		said := map[string][]byte{}
+		for _, order := range []string{"[a, b]", "[b, a]"} {
+			lib := library(t, files(map[string]string{"a": kit("a", tc.a), "b": kit("b", tc.b), "top": top + "extends: " + order + "\n"}), nil)
+			r, err := machinefile.Own(lib, "top")
+			if err != nil {
+				t.Fatalf("%s, extends %s: %v", tc.how, order, err)
+			}
+			var apps []machinefile.Value
+			for _, v := range r.Values {
+				if strings.HasPrefix(v.Key, "apps.") {
+					apps = append(apps, v)
+				}
+			}
+			said[order], _ = json.Marshal(apps)
+		}
+		if !bytes.Equal(said["[a, b]"], said["[b, a]"]) {
+			t.Errorf("%s: extends [a, b] says %s, [b, a] says %s; want one entry whatever the order", tc.how, said["[a, b]"], said["[b, a]"])
+		}
+	}
+	steps := map[string][]byte{}
+	for _, order := range []string{"[a, b]", "[b, a]"} {
+		lib := library(t, files(map[string]string{"a": kit("a", "apps: [{ name: fd, manager: skill, optional: true }]\n"), "b": kit("b", "apps: [fd]\n"), "top": top + "extends: " + order + "\n"}), nil)
+		r, err := machinefile.Resolve(lib, "top", machinefile.Machine{}, machinefile.Lock{})
+		if err != nil {
+			t.Fatalf("extends %s: %v", order, err)
+		}
+		i := slices.IndexFunc(r.Steps, func(s machinefile.Step) bool { return s.Package == "fd" })
+		if i < 0 || r.Steps[i].Optional || r.Steps[i].Origin.Name != "a" {
+			t.Errorf("extends %s: fd's step %+v, want a's, which names skill, and required, as b requires it", order, r.Steps)
+		}
+		steps[order], _ = json.Marshal(r.Steps)
+	}
+	if !bytes.Equal(steps["[a, b]"], steps["[b, a]"]) {
+		t.Errorf("the plan of extends [a, b] is %s, of [b, a] %s; want them byte for byte one", steps["[a, b]"], steps["[b, a]"])
+	}
+}
+
+func TestThePlanSaysEachAccountsKeyByTheFileThatGivesOrClearsIt(t *testing.T) {
+	line := func(l machinefile.AccountLine) string {
+		if l.Cleared {
+			return l.Key + " cleared by " + l.By.Name
+		}
+		return l.Key + " " + strings.Join(l.Programs, ",") + " by " + l.By.Name
+	}
+	top := machine("top", "{ os: ubuntu }", "[]")
+	for _, tc := range []struct {
+		order string
+		want  []string
+	}{
+		{"[a, b]", []string{"grants wrangler by b", "signins cleared by b"}},
+		{"[b, a]", []string{"grants wrangler by b", "signins claude,gh by a", "signins cleared by b"}},
+	} {
+		lib := library(t, files(map[string]string{
+			"a":   kit("a", "accounts: { signins: [gh, claude] }\n"),
+			"b":   kit("b", "accounts: { signins: [], grants: [wrangler] }\n"),
+			"top": top + "extends: " + tc.order + "\n",
+		}), nil)
+		r, err := machinefile.Resolve(lib, "top", machinefile.Machine{}, machinefile.Lock{})
+		if err != nil {
+			t.Fatalf("extends %s: %v", tc.order, err)
+		}
+		got := make([]string, 0, len(r.Accounts))
+		for _, l := range r.Accounts {
+			got = append(got, line(l))
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("extends %s: accounts %q, want %q: b's [] clears what the files before it gave, a sibling's included", tc.order, got, tc.want)
+		}
+	}
+	user := files(map[string]string{
+		"c":   kit("c", "accounts: { signins: [claude] }\n"),
+		"d":   kit("d", "accounts: { grants: [claude] }\n"),
+		"top": top + "extends: [c, d]\n",
+	})
+	var conflict *machinefile.SiblingConflictError
+	for _, overlay := range []string{
+		"machinefile: station.machinefile/v1\noverrides: d\naccounts: { grants: [claude] }\n",
+		"machinefile: station.machinefile/v1\noverrides: c\naccounts: { signins: [claude] }\n",
+	} {
+		named := maps.Clone(user)
+		of, _, _ := strings.Cut(strings.TrimPrefix(overlay, "machinefile: station.machinefile/v1\noverrides: "), "\n")
+		named["machinefiles/"+of+".local.yaml"] = overlay
+		if _, err := machinefile.Resolve(library(t, named, nil), "top", machinefile.Machine{}, machinefile.Lock{}); !errors.As(err, &conflict) {
+			t.Errorf("one kit's overlay restating its own side: %v, want the siblings still refused", err)
+		}
+	}
+	named := maps.Clone(user)
+	named["machinefiles/top.local.yaml"] = "machinefile: station.machinefile/v1\noverrides: top\naccounts: { grants: [claude] }\n"
+	r, err := machinefile.Resolve(library(t, named, nil), "top", machinefile.Machine{}, machinefile.Lock{})
+	if err != nil {
+		t.Fatalf("the top file's overlay granting claude: %v, want it settled", err)
+	}
+	got := make([]string, 0, len(r.Accounts))
+	for _, l := range r.Accounts {
+		got = append(got, line(l))
+	}
+	if want := []string{"grants cleared by top", "grants claude by top"}; !slices.Equal(got, want) {
+		t.Errorf("accounts %q, want %q", got, want)
 	}
 }
 
@@ -445,5 +626,32 @@ func TestEachFilesRunLinesAreAValueOfTheirOwnInExplain(t *testing.T) {
 	}
 	if want := []scriptSaid{{"run.boot", "a", "echo a"}, {"run.boot", "top", "echo top"}}; !slices.Equal(got, want) {
 		t.Errorf("run.boot values %+v, want %+v", got, want)
+	}
+}
+
+func TestAClearedPhaseIsSaidInExplainAndAnOverlayGivesNoLines(t *testing.T) {
+	user := files(map[string]string{
+		"a":   kit("a", "run: { upgrade: apt-get upgrade -y }\n"),
+		"top": machine("top", "{ os: ubuntu }", "[]") + "extends: [a]\nrun: { boot: echo top }\n",
+	})
+	user["machinefiles/top.local.yaml"] = "machinefile: station.machinefile/v1\noverrides: top\nrun: { upgrade: \"\" }\n"
+	r, err := machinefile.Resolve(library(t, user, nil), "top", machinefile.Machine{}, machinefile.Lock{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []scriptSaid
+	for _, v := range r.Values {
+		if strings.HasPrefix(v.Key, "run.") {
+			got = append(got, scriptSaid{v.Key, v.Origin.Name, v.Text})
+		}
+	}
+	if want := []scriptSaid{{"run.boot", "top", "echo top"}, {"run.upgrade", "top", "cleared by top"}}; !slices.Equal(got, want) || len(r.Scripts) != 1 {
+		t.Errorf("run values %+v and %d scripts, want %+v and top's boot alone to run", got, len(r.Scripts), want)
+	}
+	if _, err := catalog.DecodeMachinefile("top.local.yaml", []byte("machinefile: station.machinefile/v1\noverrides: top\nrun: { boot: echo mine }\n")); err == nil || !strings.Contains(err.Error(), "an overlay clears a phase's lines") {
+		t.Errorf("an overlay giving run lines: %v, want it refused", err)
+	}
+	if _, err := catalog.DecodeMachinefile("a.machine.yaml", []byte(kit("a", "run: {}\n"))); err == nil || !strings.Contains(err.Error(), "run names the lines of a phase") {
+		t.Errorf("a run naming no phase: %v, want it refused", err)
 	}
 }
