@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jterrazz/studio-station/apps/engine/core/machine"
 	model "github.com/jterrazz/studio-station/apps/engine/machines"
 
 	"github.com/jterrazz/studio-station/apps/engine/images"
@@ -746,7 +747,16 @@ func (s *Machinist) undoCreate(ctx context.Context, name string, m *made) {
 }
 
 func (s *Machinist) removeFiles(name string, record bool) {
-	for _, f := range []string{s.LogPath(name), s.KnownHostsPath(name)} {
+	// invariant: a VM's host key is pinned once for each block ssh reaches
+	// it by, its bare name and its address, and both pins go with the VM, so
+	// one made again under that name is no changed host. Each is one file
+	// of the known-hosts folder: a name that is not one plain word joins no
+	// path.
+	files := []string{s.LogPath(name), s.KnownHostsPath(name)}
+	if thisMac := s.ThisMacName(); validName(name) && validName(thisMac) {
+		files = append(files, s.KnownHostsPath(machine.Ref{Name: name, On: thisMac}.Address()))
+	}
+	for _, f := range files {
 		_ = s.h.Remove(f)
 	}
 	if record {
