@@ -314,6 +314,9 @@ func Drift(d machinefile.Drift, thisMac page.Context) page.Page {
 	}
 	rows = append(rows, extraRows(p, condition(machinefile.Extra))...)
 	rows = append(rows, extraBlockRows(p, condition(machinefile.Extra))...)
+	for _, l := range p.Left {
+		rows = append(rows, page.Row{ID: "left/" + l.Package, Label: l.Package, Mark: page.Attention, Cells: []page.Value{page.Texts("setting")}, Detail: page.Texts("left by Machines", l.Detail)})
+	}
 	access := accessRows(d)
 	mark, words := page.OK, []string{"no drift"}
 	var hints []page.Hint

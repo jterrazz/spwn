@@ -18,6 +18,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/core/call/lanes"
 	pagesettings "github.com/jterrazz/studio-station/apps/engine/pages/settings"
 	"github.com/jterrazz/studio-station/apps/engine/platform/local"
+	"github.com/jterrazz/studio-station/apps/engine/settings"
 	settingsdefaults "github.com/jterrazz/studio-station/apps/engine/settings/adapter/defaults"
 	"github.com/jterrazz/studio-station/apps/engine/settings/adapter/dotfile"
 	"github.com/jterrazz/studio-station/apps/engine/settings/adapter/git"
@@ -75,6 +76,16 @@ func settingsOf(m machine) *settingscalls.Catalogue {
 		Off: func(setting string) bool {
 			names, _ := settingscontract.OffHere(m.stores.prefs).Get()
 			return slices.Contains(names, setting)
+		},
+		Applied: func(ctx context.Context, setting string) *settings.Applied {
+			if m.stores.applied == nil {
+				return nil
+			}
+			a, err := m.stores.applied.Get(ctx, setting)
+			if err != nil {
+				return nil
+			}
+			return &a
 		},
 	})
 }

@@ -85,6 +85,15 @@ type PlanJSON struct {
 	AfterApply  []string    `json:"after_apply"`
 	Run         *RunJSON    `json:"run,omitempty"`
 	Bound       string      `json:"bound,omitempty"`
+	// value: each setting Machines' record still holds values of that its
+	// definition today does not account for, with the files they are in.
+	Left []LeftJSON `json:"left,omitempty"`
+}
+
+type LeftJSON struct {
+	Package string   `json:"package"`
+	Files   []string `json:"files"`
+	Detail  string   `json:"detail"`
 }
 
 func lineJSON(l machinefile.Line, result, detail string) LineJSON {
@@ -107,6 +116,9 @@ func PlanContract(schema string, p machinefile.Plan) PlanJSON {
 	}
 	for _, l := range p.Lines {
 		out.Lines = append(out.Lines, lineJSON(l, "", l.Seen.Detail))
+	}
+	for _, l := range p.Left {
+		out.Left = append(out.Left, LeftJSON{Package: l.Package, Files: l.Files, Detail: l.Detail})
 	}
 	for _, e := range p.Extra {
 		out.Extra = append(out.Extra, ExtraJSON{Package: e.Step.Package, Method: e.Step.Method, Machinefile: e.Installed.Machinefile, Condition: string(e.Seen.Condition), Action: string(e.Removal())})

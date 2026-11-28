@@ -1046,6 +1046,12 @@
         "Detail": {
           "type": "string"
         },
+        "Files": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "Package": {
           "type": "string"
         }

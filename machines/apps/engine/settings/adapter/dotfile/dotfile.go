@@ -144,6 +144,9 @@ func (a *Applier) Observe(_ context.Context, it catalog.Setting) (settings.Obser
 			present++
 			sum.Write(s.material)
 		}
+		if !d.Fragment() && s.there && !s.same {
+			o.Replaces = append(o.Replaces, c.To)
+		}
 		differ = differ || !s.same
 		diffs.WriteString(s.diff)
 		kept = append(kept, s.kept...)
@@ -353,13 +356,23 @@ func (a *Applier) stale(r *record, setting string, current func(written) bool) (
 	return out, nil
 }
 
-func (a *Applier) Recorded(context.Context) (map[string][]string, error) {
+func (a *Applier) Left(_ context.Context, defined []catalog.Setting) (map[string][]string, error) {
+	// invariant: an entry is accounted for only by a setting defined here
+	// today that still writes that file in that mode (current): one whose
+	// setting is gone, lives elsewhere, writes no file any more, writes it
+	// whole, or names another file, is left, whatever the reason.
 	r, err := a.read()
 	if err != nil {
 		return nil, err
 	}
 	out := map[string][]string{}
 	for _, w := range r.Files {
+		at := slices.IndexFunc(defined, func(it catalog.Setting) bool { return it.Name == w.Setting })
+		if at >= 0 {
+			if d, ok := defined[at].Effect.(catalog.Dotfiles); ok && current(d)(w) {
+				continue
+			}
+		}
 		out[w.Setting] = append(out[w.Setting], w.Path)
 	}
 	return out, nil
@@ -369,7 +382,7 @@ func (a *Applier) TakeBack(ctx context.Context, setting string) (settings.Change
 	// invariant: a setting the record does not name costs no lock and
 	// writes nothing, so a whole file's apply stays the one write it was.
 	var change settings.Change
-	held, err := a.Recorded(ctx)
+	held, err := a.Left(ctx, nil)
 	if err != nil || len(held[setting]) == 0 {
 		return change, err
 	}

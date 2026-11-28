@@ -118,7 +118,9 @@ func (*Applier) Holds(context.Context, catalog.Setting) (bool, error) {
 	return false, nil
 }
 
-func (*Applier) Recorded(context.Context) (map[string][]string, error) { return nil, nil }
+func (*Applier) Left(context.Context, []catalog.Setting) (map[string][]string, error) {
+	return nil, nil
+}
 
 func (*Applier) TakeBack(context.Context, string) (settings.Change, error) {
 	return settings.Change{}, nil

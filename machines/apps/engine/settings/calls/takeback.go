@@ -15,12 +15,14 @@ func TakeBack(ctx context.Context, d Deps, app string) (answer []settings.Change
 	// station's here is not named.
 	defer func() { answer = settings.Answered(answer) }()
 	off := offThisMac(d)
+	held := leftOf(ctx, d)
 	var changes []settings.Change
 	for _, it := range d.Settings.Owed(app) {
 		if !d.Settings.Lives(it) {
 			continue
 		}
 		row, now := judge(ctx, d, it, off)
+		row = withLeft(row, held)
 		if !row.Taken {
 			continue
 		}

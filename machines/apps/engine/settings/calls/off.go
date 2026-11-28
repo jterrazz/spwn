@@ -35,7 +35,7 @@ var Off = call.Call[Deps, OffIn, []settings.Change]{
 		// setting Off here is only no longer checked here.
 		var pkgs []catalog.Setting
 		var checked, gone []string
-		held := recordedLeft(ctx, d)
+		held := leftOf(ctx, d)
 		for _, name := range in.Names {
 			if c, ok := settings.CheckedNamed(name); ok {
 				if !d.Settings.Lives(catalog.Setting{Name: c.Name, Kinds: c.Kinds}) {
@@ -118,7 +118,24 @@ func takeLeft(ctx context.Context, d Deps, name string) (change settings.Change,
 // value: one setting taken back as off takes it back: undone while it is
 // still station's, a change of the owner's kept and said; done is false
 // when it needs the owner first, and then nothing of it is forgotten.
-func undo(ctx context.Context, d Deps, it catalog.Setting, verb string, row settings.Row, now settings.Observation) (change settings.Change, done bool) {
+func undo(ctx context.Context, d Deps, it catalog.Setting, verb string, row settings.Row, now settings.Observation) (settings.Change, bool) {
+	// invariant: once the setting as defined today is taken back, what a
+	// record still holds of it that this definition does not account for
+	// (leftOf) is taken back by the record alone, so off and a removal
+	// leave nothing of a setting whose package changed under it.
+	change, done := undoDefined(ctx, d, it, verb, row, now)
+	if !done || len(leftOf(ctx, d)[it.Name]) == 0 {
+		return change, done
+	}
+	left, done := takeLeft(ctx, d, it.Name)
+	change.Steps = append(change.Steps, left.Steps...)
+	if !done {
+		change.Result = left.Result
+	}
+	return change, done
+}
+
+func undoDefined(ctx context.Context, d Deps, it catalog.Setting, verb string, row settings.Row, now settings.Observation) (change settings.Change, done bool) {
 	change = settings.Change{Package: it.Name, Verb: verb, Result: catalog.StateOK}
 	// invariant: what an applier's own record holds is undone whatever the
 	// row reads, a value of the owner's kept beside it included: its Undo

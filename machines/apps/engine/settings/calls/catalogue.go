@@ -34,6 +34,9 @@ type CatalogueOptions struct {
 	Laptop bool
 	// value: the owner turned the setting off on this machine (Off here).
 	Off func(setting string) bool
+	// value: what Machines recorded when it last applied the setting by
+	// the owner's word; nil when it never did.
+	Applied func(ctx context.Context, setting string) *settings.Applied
 }
 
 type Catalogue struct {
@@ -150,17 +153,59 @@ func (s *Catalogue) Apply(ctx context.Context, name string, values map[string]st
 
 func (s *Catalogue) IsOff(name string) bool { return s.o.Off != nil && s.o.Off(name) }
 
-func (s *Catalogue) Install(ctx context.Context, name string, values map[string]string, interactive bool) (settings.Change, error) {
-	// invariant: every write nobody asked for by the setting's name (an
-	// app's then at its install, a move's): it writes nothing of a setting
-	// that is Off here, and says so.
+func (s *Catalogue) Follow(ctx context.Context, name string, interactive bool) (settings.Change, error) {
+	// invariant: a move's own write: the setting that points at what the
+	// move just carried elsewhere (Tart's launcher) is written again, or
+	// what it launches is gone from where the file says; it writes nothing
+	// of a setting that is Off here, and says so.
 	if s.IsOff(name) {
 		if _, err := s.Find([]string{name}); err != nil {
 			return settings.Change{Package: name, Verb: verbInstall, Result: catalog.StateBroken}, err
 		}
 		return settings.Change{Package: name, Verb: verbInstall, Result: catalog.StateAbsent, Steps: []settings.ChangeStep{offHere(name)}}, nil
 	}
+	return s.write(ctx, name, nil, interactive)
+}
+
+func (s *Catalogue) Install(ctx context.Context, name string, values map[string]string, interactive bool) (settings.Change, error) {
+	// invariant: an app's then at its install, a write nobody asked for by
+	// the setting's name: it writes nothing of a setting that is Off here,
+	// and says so.
+	if s.IsOff(name) {
+		if _, err := s.Find([]string{name}); err != nil {
+			return settings.Change{Package: name, Verb: verbInstall, Result: catalog.StateBroken}, err
+		}
+		return settings.Change{Package: name, Verb: verbInstall, Result: catalog.StateAbsent, Steps: []settings.ChangeStep{offHere(name)}}, nil
+	}
+	// invariant: nor does it replace a file of the owner's: one that is
+	// there and not what Machines recorded it last wrote is left, and
+	// said, with the apply by name that replaces it.
+	if theirs := s.theirs(ctx, name); len(theirs) > 0 {
+		return settings.Change{Package: name, Verb: verbInstall, Result: catalog.StateDegraded, Steps: []settings.ChangeStep{{
+			Label: "left", State: catalog.StateDegraded, Detail: settings.NotReplaced(theirs, name),
+		}}}, nil
+	}
 	return s.write(ctx, name, values, interactive)
+}
+
+func (s *Catalogue) theirs(ctx context.Context, name string) []string {
+	it, ok := s.byName[name]
+	if !ok {
+		return nil
+	}
+	a, ok := s.appliers.For(it)
+	if !ok {
+		return nil
+	}
+	now, err := a.Observe(ctx, it)
+	if err != nil {
+		return nil
+	}
+	var applied *settings.Applied
+	if s.o.Applied != nil {
+		applied = s.o.Applied(ctx, name)
+	}
+	return settings.Theirs(now, applied)
 }
 
 func (s *Catalogue) List(ctx context.Context) ([]settings.Report, error) {

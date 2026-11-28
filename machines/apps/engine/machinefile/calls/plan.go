@@ -299,7 +299,7 @@ func observe(ctx context.Context, d Deps, in appscalls.ListIn) (map[string]machi
 	var left []machinefile.Leftover
 	for _, r := range rows {
 		if len(r.Left) > 0 {
-			left = append(left, machinefile.Leftover{Package: r.Name, Detail: r.LeftSaid()})
+			left = append(left, machinefile.Leftover{Package: r.Name, Files: r.Left, Detail: r.LeftSaid()})
 		}
 		if r.Group != settings.Checked {
 			seen[r.Name] = SettingSeen(r)

@@ -36,6 +36,18 @@ runs:
       exit: 0
       stdout: |
           ◐	fmt		no longer in the catalogue: what Machines wrote is still in ~/.oxfmtrc.json; station settings off fmt takes it back
+    - command: 'machinefile drift | /usr/bin/grep -P "\tfmt\t"'
+      exit: 0
+      stdout: |
+          ◐	fmt	setting	left by Machines · no longer in the catalogue: what Machines wrote is still in ~/.oxfmtrc.json; station settings off fmt takes it back
+    - command: 'machinefile drift --json | /usr/bin/jq -c ".left"'
+      exit: 0
+      stdout: |
+          [{"package":"fmt","files":["~/.oxfmtrc.json"],"detail":"no longer in the catalogue: what Machines wrote is still in ~/.oxfmtrc.json; station settings off fmt takes it back"}]
+    - command: 'settings --json | /usr/bin/jq -c ".settings[] | select(.name == \"fmt\") | .left"'
+      exit: 0
+      stdout: |
+          ["~/.oxfmtrc.json"]
     - command: 'settings off fmt --yes'
       exit: 0
       stdout: |

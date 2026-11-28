@@ -138,14 +138,23 @@ func recorders(d Deps) []contract.Recorder {
 	return out
 }
 
-// value: the files the appliers' own records hold values in, by the
-// setting that wrote them, whatever the catalogue says of it now. A
-// record that cannot be read names none: each setting it may hold already
-// says so in its own row (judge).
-func recordedLeft(ctx context.Context, d Deps) map[string][]string {
+// invariant: what is left is said by this function alone, for the list,
+// a plan, a drift, off and an app's removal: the files a record of
+// Machines' holds values in that the settings defined here today do not
+// account for, by the setting that wrote them, whatever the reason (gone
+// from the catalogue, not for this machine, another mode, another file,
+// no file at all). A record that cannot be read names none: each setting
+// it may hold already says so in its own row (judge).
+func leftOf(ctx context.Context, d Deps) map[string][]string {
+	var defined []catalog.Setting
+	for _, it := range d.Settings.Packages() {
+		if d.Settings.Lives(it) {
+			defined = append(defined, it)
+		}
+	}
 	out := map[string][]string{}
 	for _, l := range recorders(d) {
-		held, err := l.Recorded(ctx)
+		held, err := l.Left(ctx, defined)
 		if err != nil {
 			continue
 		}
@@ -157,6 +166,16 @@ func recordedLeft(ctx context.Context, d Deps) map[string][]string {
 		slices.Sort(out[name])
 	}
 	return out
+}
+
+// value: a setting's row with what is left of it, which the removal of
+// an app that carries it takes back as it takes back what it applied.
+func withLeft(row settings.Row, held map[string][]string) settings.Row {
+	row.Left = held[row.Name]
+	if len(row.Left) > 0 && row.State != settings.StateNotForThisMachine {
+		row.Taken = true
+	}
+	return row
 }
 
 // value: the rows of the settings a record holds and the catalogue has
@@ -216,6 +235,12 @@ func judge(ctx context.Context, d Deps, it catalog.Setting, off map[string]bool)
 			row.Why = now.Kept
 		case !slices.Contains(it.Needs(), row.Needs):
 			row.Why = notHere(row.Needs, it.Name)
+		}
+		// invariant: a file of the owner's where the setting writes a whole
+		// one is left as a value kept is: no apply but his own by name
+		// replaces it, and the row says so.
+		if theirs := settings.Theirs(now, record(ctx, d, it.Name)); row.Needs == "" && row.Why == "" && len(theirs) > 0 {
+			row.Why = settings.NotReplaced(theirs, it.Name)
 		}
 	}
 	return row, now

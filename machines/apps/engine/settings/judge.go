@@ -85,6 +85,28 @@ type Observation struct {
 	// value: a value of the owner's the setting sets otherwise, kept as
 	// his: what remains true, in the owner's words; empty when none is.
 	Kept string
+	// value: the files a write of the setting would replace whole: there,
+	// and not what Machines writes.
+	Replaces []string `json:"-"`
+}
+
+func Theirs(now Observation, applied *Applied) []string {
+	// invariant: a file a write would replace is Machines' to replace only
+	// when what is there is what Machines recorded it last wrote; any
+	// other is the owner's, which no write he did not name replaces.
+	if applied != nil && applied.Digest == now.Digest {
+		return nil
+	}
+	return now.Replaces
+}
+
+func NotReplaced(files []string, setting string) string {
+	// value: the one sentence of a file left to its owner.
+	verb := " is"
+	if len(files) > 1 {
+		verb = " are"
+	}
+	return strings.Join(files, ", ") + verb + " there and not as Machines wrote it: not replaced; station settings apply " + setting + " replaces it"
 }
 
 func (o Observation) Present() bool { return o.State == catalog.StateOK }
@@ -130,9 +152,12 @@ const Unlisted = "no longer in the catalogue"
 
 func (r Row) LeftSaid() string {
 	// value: the one sentence of a row with Left, wherever it is shown.
-	lead := Unlisted
-	if r.State == StateNotForThisMachine {
+	lead := "no longer what its package writes"
+	switch {
+	case r.State == StateNotForThisMachine:
 		lead = "not for this machine any more"
+	case r.Package.Name == "":
+		lead = Unlisted
 	}
 	return lead + ": what Machines wrote is still in " + strings.Join(r.Left, ", ") + "; station settings off " + r.Name + " takes it back"
 }

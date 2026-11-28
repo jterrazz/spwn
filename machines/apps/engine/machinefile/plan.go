@@ -157,6 +157,7 @@ type Plan struct {
 
 type Leftover struct {
 	Package string
+	Files   []string `json:",omitempty"`
 	Detail  string
 }
 

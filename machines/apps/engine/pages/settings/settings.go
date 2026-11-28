@@ -531,6 +531,9 @@ type SettingJSON struct {
 	Admin     bool       `json:"admin"`
 	Value     string     `json:"value,omitempty"`
 	Fix       string     `json:"fix,omitempty"`
+	// value: the files Machines' record still holds values in that the
+	// setting as defined today does not account for.
+	Left []string `json:"left,omitempty"`
 }
 
 type ListJSON struct {
@@ -549,7 +552,7 @@ func Object(r settings.Row) SettingJSON {
 	}
 	o := SettingJSON{Name: r.Name, Label: r.Package.Description, Group: string(r.Group), State: string(r.State), Where: r.Where, Why: r.Why, Admin: r.Package.NeedsRoot}
 	if len(r.Left) > 0 {
-		o.Why = r.LeftSaid()
+		o.Why, o.Left = r.LeftSaid(), r.Left
 	}
 	if !r.Since.IsZero() {
 		at := r.Since.UTC()

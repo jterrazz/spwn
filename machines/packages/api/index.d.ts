@@ -2035,6 +2035,7 @@ export type MachinefileLastRun = {
 
 export type MachinefileLeftover = {
     Detail: string;
+    Files?: string[];
     Package: string;
 };
 
