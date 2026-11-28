@@ -226,6 +226,14 @@ func Plan(p machinefile.Plan, thisMac page.Context) page.Page {
 		sections = append(sections, section("extra", "Extra", rows))
 		words = append(words, counted(len(rows), "extra"))
 	}
+	if len(p.Left) > 0 {
+		rows := make([]page.Row, 0, len(p.Left))
+		for _, l := range p.Left {
+			rows = append(rows, page.Row{ID: l.Package, Label: l.Package, Mark: page.Attention, Detail: page.Text(l.Detail)})
+		}
+		sections = append(sections, section("left", "Left by Machines", rows))
+		words = append(words, counted(len(rows), "left by Machines"))
+	}
 	if rows := scriptRows(p); len(rows) > 0 {
 		sections = append(sections, section("run", "To run", rows))
 		words = append(words, lineCount(len(rows))+" to run")

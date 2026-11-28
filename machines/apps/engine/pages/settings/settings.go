@@ -51,6 +51,10 @@ func Row(r settings.Row, now time.Time) page.Row {
 	if r.Group == settings.Checked && r.State != settings.StateReading {
 		return checkedRow(r, row)
 	}
+	if len(r.Left) > 0 {
+		row.Mark, row.Reason, row.Cells = page.Attention, page.Differs, []page.Value{page.Text(r.LeftSaid())}
+		return row
+	}
 	switch r.State {
 	case settings.StateApplied:
 		row.Mark, row.Cells = page.OK, []page.Value{page.Texts(settings.StateApplied.Word(), r.Where)}
@@ -288,7 +292,7 @@ func lookAt(r settings.Row) bool {
 	if r.Group == settings.Checked && r.State != settings.StateReading {
 		return r.Checked == settings.NeedsFix
 	}
-	return r.State == settings.StateChangedSince
+	return r.State == settings.StateChangedSince || len(r.Left) > 0
 }
 
 // value: a calm group is one line on a terminal's page, open in the
@@ -544,6 +548,9 @@ func Object(r settings.Row) SettingJSON {
 		return SettingJSON{Name: r.Name, Label: r.CheckedPackage().Label, Group: string(r.Group), State: state, Why: r.Why, Value: r.Value, Fix: r.Fix.Path}
 	}
 	o := SettingJSON{Name: r.Name, Label: r.Package.Description, Group: string(r.Group), State: string(r.State), Where: r.Where, Why: r.Why, Admin: r.Package.NeedsRoot}
+	if len(r.Left) > 0 {
+		o.Why = r.LeftSaid()
+	}
 	if !r.Since.IsZero() {
 		at := r.Since.UTC()
 		o.AppliedAt = &at

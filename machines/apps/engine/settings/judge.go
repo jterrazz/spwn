@@ -2,6 +2,7 @@ package settings
 
 import (
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
@@ -114,10 +115,26 @@ type Row struct {
 	// value: the removal of an app that carries it takes it back, or says
 	// what stays (Owed).
 	Taken bool `json:",omitempty"`
+	// value: the files Machines' record still holds values in for a setting
+	// the catalogue no longer reaches here (gone from it, or not for this
+	// machine any more): no apply and no app's removal reaches them, and
+	// station settings off takes them back by the record alone.
+	Left []string `json:",omitempty"`
 	// value: where its package was read: the owner's own, a shared source
 	// or the built-in catalog, and the file; a checked setting stands in the
 	// built-in one with no file.
 	Origin machinefile.Origin
+}
+
+const Unlisted = "no longer in the catalogue"
+
+func (r Row) LeftSaid() string {
+	// value: the one sentence of a row with Left, wherever it is shown.
+	lead := Unlisted
+	if r.State == StateNotForThisMachine {
+		lead = "not for this machine any more"
+	}
+	return lead + ": what Machines wrote is still in " + strings.Join(r.Left, ", ") + "; station settings off " + r.Name + " takes it back"
 }
 
 func Known(rows []Row, local func(string) (catalog.Setting, bool)) []Row {

@@ -2033,6 +2033,11 @@ export type MachinefileLastRun = {
     Verdict: CoreVerdictVerdict;
 };
 
+export type MachinefileLeftover = {
+    Detail: string;
+    Package: string;
+};
+
 export type MachinefileLine = {
     Action: 'install' | 'set' | 'adopt' | 'keep' | 'leave' | 'extra' | 'remove';
     Seen: MachinefileSeen;
@@ -2107,6 +2112,7 @@ export type MachinefilePlan = {
     Applied?: string;
     Blocks: MachinefileBlock[] | null;
     Extra: MachinefileExtraLine[] | null;
+    Left?: MachinefileLeftover[];
     Lines: MachinefileLine[] | null;
     Lock: MachinefileLock;
     Name: string;
@@ -3656,6 +3662,7 @@ export type SettingsRow = {
     Expected: string;
     Fix: CoreFindingFix;
     Group: '' | 'always-on-mac' | 'checked' | 'set';
+    Left?: string[];
     Name: string;
     Needs: string;
     Origin: MachinefileOrigin;
@@ -3673,6 +3680,7 @@ export type SettingsRowInput = {
     Expected?: string;
     Fix?: CoreFindingFixInput;
     Group?: 'always-on-mac' | 'checked' | 'set';
+    Left?: string[];
     Name?: string;
     Needs?: string;
     Origin?: MachinefileOriginInput;

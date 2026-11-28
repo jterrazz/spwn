@@ -338,6 +338,12 @@
           ],
           "type": "string"
         },
+        "Left": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "Name": {
           "type": "string"
         },

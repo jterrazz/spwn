@@ -34,7 +34,8 @@ var Off = call.Call[Deps, OffIn, []settings.Change]{
 		// and every one is Off here after. A checked
 		// setting Off here is only no longer checked here.
 		var pkgs []catalog.Setting
-		var checked []string
+		var checked, gone []string
+		held := recordedLeft(ctx, d)
 		for _, name := range in.Names {
 			if c, ok := settings.CheckedNamed(name); ok {
 				if !d.Settings.Lives(catalog.Setting{Name: c.Name, Kinds: c.Kinds}) {
@@ -45,6 +46,13 @@ var Off = call.Call[Deps, OffIn, []settings.Change]{
 			}
 			it, err := find(d, name, true)
 			if err != nil {
+				// invariant: a name the catalogue no longer reaches here is
+				// still off's to take back while a record holds it: by that
+				// record alone, since no package says what it wrote.
+				if len(held[name]) > 0 {
+					gone = append(gone, name)
+					continue
+				}
 				return nil, err
 			}
 			if err := admitted(d, it, "off"); err != nil {
@@ -73,8 +81,38 @@ var Off = call.Call[Deps, OffIn, []settings.Change]{
 			}
 			changes = append(changes, change)
 		}
+		for _, name := range gone {
+			// invariant: nothing applies it here any more, so there is no
+			// Off here to record: only what it left is taken back.
+			change, done := takeLeft(ctx, d, name)
+			if done {
+				if err := d.Applied.Delete(ctx, name); err != nil {
+					return changes, err
+				}
+			}
+			changes = append(changes, change)
+		}
 		return changes, setOff(d, off)
 	},
+}
+
+func takeLeft(ctx context.Context, d Deps, name string) (change settings.Change, done bool) {
+	change = settings.Change{Package: name, Verb: "off", Result: catalog.StateOK}
+	for _, l := range recorders(d) {
+		taken, err := l.TakeBack(ctx, name)
+		change.Steps = append(change.Steps, taken.Steps...)
+		switch {
+		case errors.Is(err, contract.ErrKept):
+			change.Result = catalog.StateBroken
+			change.Steps = append(change.Steps, settings.ChangeStep{Label: "needs you", State: catalog.StateBroken, Detail: err.Error()})
+			return change, false
+		case err != nil:
+			change.Result = catalog.StateBroken
+			change.Steps = append(change.Steps, settings.ChangeStep{Label: "failed", State: catalog.StateBroken, Detail: err.Error()})
+			return change, false
+		}
+	}
+	return change, true
 }
 
 // value: one setting taken back as off takes it back: undone while it is

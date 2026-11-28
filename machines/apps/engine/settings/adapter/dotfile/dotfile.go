@@ -203,6 +203,11 @@ func (a *Applier) Apply(ctx context.Context, it catalog.Setting, _ map[string]st
 	var change settings.Change
 	if d.Fragment() {
 		err = a.locked(ctx, func(r *record) error {
+			steps, failed := a.stale(r, it.Name, current(d))
+			change.Steps = append(change.Steps, steps...)
+			if failed != nil {
+				return failed
+			}
 			for _, c := range d.Files {
 				steps, failed := a.swapped(c.To, func() ([]settings.ChangeStep, error) { return a.write(r, it.Name, d.Mode, c) })
 				change.Steps = append(change.Steps, steps...)
@@ -213,7 +218,9 @@ func (a *Applier) Apply(ctx context.Context, it catalog.Setting, _ map[string]st
 			return nil
 		})
 	} else {
-		err = a.whole(d, &change)
+		if change, err = a.TakeBack(ctx, it.Name); err == nil {
+			err = a.whole(d, &change)
+		}
 	}
 	if err != nil {
 		return change, err
@@ -274,27 +281,13 @@ func (a *Applier) Undo(ctx context.Context, it catalog.Setting) (settings.Change
 					return failed
 				}
 			}
-			// invariant: the record is walked too: what it holds for a file
-			// the setting no longer declares is taken back by the record
-			// alone, a block by its digest, so no entry outlives its setting.
-			for _, w := range slices.Clone(r.Files) {
-				if w.Setting != it.Name || slices.ContainsFunc(d.Files, func(c catalog.Copy) bool { return c.To == w.Path }) {
-					continue
-				}
-				mode := catalog.WriteMerge
-				if w.Block != "" {
-					mode = catalog.WriteBlock
-				}
-				steps, failed := a.swapped(w.Path, func() ([]settings.ChangeStep, error) {
-					return a.takeBack(r, it.Name, mode, catalog.Copy{To: w.Path})
-				})
-				change.Steps = append(change.Steps, steps...)
-				if failed != nil {
-					return failed
-				}
-			}
-			return nil
+			steps, failed := a.stale(r, it.Name, current(d))
+			change.Steps = append(change.Steps, steps...)
+			return failed
 		})
+		return change, err
+	}
+	if change, err = a.TakeBack(ctx, it.Name); err != nil {
 		return change, err
 	}
 	for _, c := range d.Files {
@@ -319,6 +312,73 @@ func (a *Applier) Undo(ctx context.Context, it catalog.Setting) (settings.Change
 		change.Steps = append(change.Steps, settings.ChangeStep{Label: c.To, State: catalog.StateOK, Detail: "removed"})
 	}
 	return change, nil
+}
+
+// value: whether an entry of the record is one the setting still writes
+// as it stands: for a file it declares, in the mode it declares.
+func current(d catalog.Dotfiles) func(written) bool {
+	return func(w written) bool {
+		if !d.Fragment() || !slices.ContainsFunc(d.Files, func(c catalog.Copy) bool { return c.To == w.Path }) {
+			return false
+		}
+		if d.Mode == catalog.WriteBlock {
+			return len(w.Values) == 0
+		}
+		return w.Block == ""
+	}
+}
+
+// invariant: the record is the source of what Machines owes, the package
+// is not: what it holds of a setting that the package no longer writes
+// so (a file it no longer declares, a mode it left) is taken back by the
+// record alone, a block by its digest, so no entry outlives what wrote it.
+func (a *Applier) stale(r *record, setting string, current func(written) bool) ([]settings.ChangeStep, error) {
+	var out []settings.ChangeStep
+	for _, w := range slices.Clone(r.Files) {
+		if w.Setting != setting || current(w) {
+			continue
+		}
+		mode := catalog.WriteMerge
+		if w.Block != "" {
+			mode = catalog.WriteBlock
+		}
+		steps, failed := a.swapped(w.Path, func() ([]settings.ChangeStep, error) {
+			return a.takeBack(r, setting, mode, catalog.Copy{To: w.Path})
+		})
+		out = append(out, steps...)
+		if failed != nil {
+			return out, failed
+		}
+	}
+	return out, nil
+}
+
+func (a *Applier) Recorded(context.Context) (map[string][]string, error) {
+	r, err := a.read()
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][]string{}
+	for _, w := range r.Files {
+		out[w.Setting] = append(out[w.Setting], w.Path)
+	}
+	return out, nil
+}
+
+func (a *Applier) TakeBack(ctx context.Context, setting string) (settings.Change, error) {
+	// invariant: a setting the record does not name costs no lock and
+	// writes nothing, so a whole file's apply stays the one write it was.
+	var change settings.Change
+	held, err := a.Recorded(ctx)
+	if err != nil || len(held[setting]) == 0 {
+		return change, err
+	}
+	err = a.locked(ctx, func(r *record) error {
+		steps, failed := a.stale(r, setting, func(written) bool { return false })
+		change.Steps = steps
+		return failed
+	})
+	return change, err
 }
 
 func (a *Applier) takeBack(r *record, setting string, mode catalog.WriteMode, c catalog.Copy) ([]settings.ChangeStep, error) {

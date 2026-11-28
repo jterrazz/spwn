@@ -1011,6 +1011,22 @@
       ],
       "type": "object"
     },
+    "machinefile.Leftover": {
+      "additionalProperties": false,
+      "properties": {
+        "Detail": {
+          "type": "string"
+        },
+        "Package": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "Detail",
+        "Package"
+      ],
+      "type": "object"
+    },
     "machinefile.Line": {
       "additionalProperties": false,
       "properties": {
@@ -1138,6 +1154,12 @@
             "array",
             "null"
           ]
+        },
+        "Left": {
+          "items": {
+            "$ref": "#/$defs/machinefile.Leftover"
+          },
+          "type": "array"
         },
         "Lines": {
           "items": {

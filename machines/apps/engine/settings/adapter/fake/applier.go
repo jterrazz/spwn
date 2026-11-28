@@ -118,6 +118,12 @@ func (*Applier) Holds(context.Context, catalog.Setting) (bool, error) {
 	return false, nil
 }
 
+func (*Applier) Recorded(context.Context) (map[string][]string, error) { return nil, nil }
+
+func (*Applier) TakeBack(context.Context, string) (settings.Change, error) {
+	return settings.Change{}, nil
+}
+
 func (*Applier) Kept(context.Context, catalog.Setting) error {
 	// value: nil: an edit the fake keeps through Undo acts no more, so
 	// keeping it is the end of it.

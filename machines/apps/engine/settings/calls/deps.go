@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
@@ -124,6 +125,54 @@ func offThisMac(d Deps) map[string]bool {
 	for _, n := range names {
 		out[n] = true
 	}
+	return out
+}
+
+func recorders(d Deps) []contract.Recorder {
+	var out []contract.Recorder
+	for _, a := range d.Appliers {
+		if l, ok := a.(contract.Recorder); ok {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// value: the files the appliers' own records hold values in, by the
+// setting that wrote them, whatever the catalogue says of it now. A
+// record that cannot be read names none: each setting it may hold already
+// says so in its own row (judge).
+func recordedLeft(ctx context.Context, d Deps) map[string][]string {
+	out := map[string][]string{}
+	for _, l := range recorders(d) {
+		held, err := l.Recorded(ctx)
+		if err != nil {
+			continue
+		}
+		for name, files := range held {
+			out[name] = append(out[name], files...)
+		}
+	}
+	for name := range out {
+		slices.Sort(out[name])
+	}
+	return out
+}
+
+// value: the rows of the settings a record holds and the catalogue has
+// no longer, by name.
+func unlisted(d Deps, held map[string][]string) []settings.Row {
+	known := map[string]bool{}
+	for _, it := range d.Settings.Packages() {
+		known[it.Name] = true
+	}
+	var out []settings.Row
+	for name, files := range held {
+		if !known[name] {
+			out = append(out, settings.Row{Name: name, Group: settings.SetByStation, State: settings.StateNotApplied, Why: settings.Unlisted, Left: files, Origin: originOf(d, name)})
+		}
+	}
+	slices.SortFunc(out, func(x, y settings.Row) int { return strings.Compare(x.Name, y.Name) })
 	return out
 }
 

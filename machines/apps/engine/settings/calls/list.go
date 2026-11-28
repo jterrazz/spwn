@@ -25,11 +25,22 @@ var List = call.Watch[Deps, ListIn, []settings.Row]{
 			i   int
 			row settings.Row
 		}
-		rows := make([]settings.Row, len(pkgs), len(pkgs)+len(catalog.CheckedSettings))
+		// invariant: the record is the source of what Machines owes: a
+		// setting it holds that the catalogue no longer reaches here (gone
+		// from it, or not for this machine any more) has its row, with the
+		// files its values are still in.
+		held := recordedLeft(ctx, d)
+		gone := unlisted(d, held)
+		rows := make([]settings.Row, len(pkgs), len(pkgs)+len(catalog.CheckedSettings)+len(gone))
 		answers := make(chan answer, len(pkgs)+len(catalog.CheckedSettings))
 		left := 0
 		for i, it := range pkgs {
-			if !d.Settings.Lives(it) || off[it.Name] {
+			if !d.Settings.Lives(it) {
+				rows[i], _ = judge(ctx, d, it, off)
+				rows[i].Left = held[it.Name]
+				continue
+			}
+			if off[it.Name] {
 				rows[i], _ = judge(ctx, d, it, off)
 				continue
 			}
@@ -47,6 +58,7 @@ var List = call.Watch[Deps, ListIn, []settings.Row]{
 			left++
 			go func() { answers <- answer{i, judgeChecked(ctx, d, it, off, expect())} }()
 		}
+		rows = append(rows, gone...)
 		out := make(chan []settings.Row)
 		go func() {
 			defer close(out)

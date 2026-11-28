@@ -33,7 +33,7 @@ import (
 // at `settings off` and when the app a setting requires is removed; what
 // the owner kept or changed stays and is said; nothing is left in silence
 // and no record is orphaned; and an owner's Off here is written over by
-// his own apply of the setting by name alone. The table crosses the nine
+// his own apply of the setting by name alone. The table crosses the twelve
 // states a merged setting can be in with the five verbs that write it or
 // take it back, and each cell states the file's bytes, Machines' two
 // records, the Off here choice and the words.
@@ -51,6 +51,7 @@ const (
 func hookBodies() map[string]string {
 	return map[string]string{
 		"mine":         "{\n  \"theme\": \"dark\"\n}\n",
+		"whole":        hookText,
 		"merged":       "{\n  \"theme\": \"dark\",\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"matcher\": \"Bash\"\n      }\n    ]\n  },\n  \"telemetry\": false\n}\n",
 		"mine-kept":    "{\n  \"theme\": \"dark\",\n  \"telemetry\": true\n}\n",
 		"merged-kept":  "{\n  \"theme\": \"dark\",\n  \"telemetry\": true,\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"matcher\": \"Bash\"\n      }\n    ]\n  }\n}\n",
@@ -114,13 +115,33 @@ func (b *hookBench) declare(files ...string) {
 	for _, f := range files {
 		copies = append(copies, catalog.Copy{From: hookFrom, To: "~/" + f})
 	}
-	it := catalog.Setting{
+	b.catalogue(catalog.Setting{
 		Name: hookSetting, Kinds: []catalog.MachineKind{catalog.Mac}, Requires: hookApp, Reversible: true,
 		Effect: catalog.Dotfiles{Mode: catalog.WriteMerge, Files: copies},
-	}
+	})
+}
+
+// value: the same setting as a package that left the merge: its one file
+// written whole.
+func (b *hookBench) declareWhole() {
+	b.catalogue(catalog.Setting{
+		Name: hookSetting, Kinds: []catalog.MachineKind{catalog.Mac}, Requires: hookApp, Reversible: true,
+		Effect: catalog.Dotfiles{Mode: catalog.WriteFile, Files: []catalog.Copy{{From: hookFrom, To: "~/" + hookFile}}},
+	})
+}
+
+// value: the same setting as a package that left this kind of machine.
+func (b *hookBench) declareElsewhere() {
+	b.catalogue(catalog.Setting{
+		Name: hookSetting, Kinds: []catalog.MachineKind{catalog.Linux}, Requires: hookApp, Reversible: true,
+		Effect: catalog.Dotfiles{Mode: catalog.WriteMerge, Files: []catalog.Copy{{From: hookFrom, To: "~/" + hookFile}}},
+	})
+}
+
+func (b *hookBench) catalogue(its ...catalog.Setting) {
 	disk := lockable{local.New([]string{"HOME=" + b.home}, nil, io.Discard, io.Discard).FS}
 	off := settingscontract.OffHere(b.prefs)
-	b.cat = settingscalls.NewCatalogue([]catalog.Setting{it}, settingscalls.CatalogueOptions{
+	b.cat = settingscalls.NewCatalogue(its, settingscalls.CatalogueOptions{
 		ThisMachine: catalog.Mac,
 		Has:         func(string) bool { return b.has },
 		Off: func(name string) bool {
@@ -216,6 +237,17 @@ func (b *hookBench) seen(words string) hookCell {
 	}
 	names, _ := b.d.OffThisMac.Get()
 	c.off = slices.Contains(names, hookSetting)
+	if updates, err := settingscalls.List.Run(context.Background(), b.d, settingscalls.ListIn{}, nil); err == nil {
+		var rows []settings.Row
+		for u := range updates {
+			rows = u.Value
+		}
+		for _, r := range rows {
+			if r.Name == hookSetting && len(r.Left) > 0 {
+				c.left = r.LeftSaid()
+			}
+		}
+	}
 	return c
 }
 
@@ -240,6 +272,9 @@ func hookSaid(changes []settings.Change, err error) string {
 type hookCell struct {
 	file, record, words string
 	off                 bool
+	// value: what the settings list says is left of it, for a setting the
+	// catalogue no longer reaches; empty for any other.
+	left string
 }
 
 type hookState struct {
@@ -295,6 +330,21 @@ func hookStates() []hookState {
 			b.apply()
 			b.declare(hookFile)
 			b.write(hookFile, hookBodies()["mine"])
+		}},
+		{"recorded, and the catalogue has it no longer", "a package removed or renamed", func(b *hookBench) {
+			b.write(hookFile, hookBodies()["mine"])
+			b.apply()
+			b.catalogue()
+		}},
+		{"recorded as a merge, and the package now writes the file whole", "a package that changed", func(b *hookBench) {
+			b.write(hookFile, hookBodies()["mine"])
+			b.apply()
+			b.declareWhole()
+		}},
+		{"recorded, and the setting is not for this machine any more", "a package that changed", func(b *hookBench) {
+			b.write(hookFile, hookBodies()["mine"])
+			b.apply()
+			b.declareElsewhere()
 		}},
 	}
 }
@@ -370,6 +420,8 @@ const (
 	hookNoRecord  = "cannot read ~/.local/state/station/merged.json: invalid character 'o' in literal null (expecting 'u')"
 	hookStale     = "ok ~/.app/settings.json: no record of a value Machines wrote: left as it is; ~/.app/old.json: taken back"
 	hookRecorded  = "hook ~/.app/settings.json 4"
+	hookElsewhere = "not for this machine any more: what Machines wrote is still in ~/.app/settings.json; station settings off hook takes it back"
+	hookLeft      = "no longer in the catalogue: what Machines wrote is still in ~/.app/settings.json; station settings off hook takes it back"
 )
 
 // value: every cell, read as: the state, then under each verb what is
@@ -436,9 +488,37 @@ func hookCells() map[string]map[string]hookCell {
 		"record names a file the setting no longer declares": {
 			"settings off":    {file: "mine old:mine", record: "none", off: true, words: hookStale},
 			"apps remove":     {file: "mine old:mine", record: "none", words: hookStale},
-			"then at install": {file: "merged old:merged", record: "hook ~/.app/old.json 4, " + hookRecorded + " +applied", words: hookMerged},
-			"bare apply":      {file: "merged old:merged", record: "hook ~/.app/old.json 4, " + hookRecorded + " +applied", words: hookMerged},
+			"then at install": {file: "merged old:mine", record: hookRecorded + " +applied", words: "ok ~/.app/old.json: taken back and 1 more"},
+			"bare apply":      {file: "merged old:mine", record: hookRecorded + " +applied", words: "ok ~/.app/old.json: taken back; ~/.app/settings.json: merged an entry in /hooks/PreToolUse and /telemetry"},
 			"machinefile":     {file: "mine old:merged", record: "hook ~/.app/old.json 4 +applied", words: "plan leave (~/.app/settings.json)"},
+		},
+		// invariant: the record is the source of what Machines owes: off
+		// takes it back by the record alone and records no Off here, since
+		// nothing applies it; the removal of an app cannot know the setting
+		// was its own, so it does not guess, and the list's row says it.
+		"recorded, and the catalogue has it no longer": {
+			"settings off":    {file: "mine", record: "none", words: hookTakenBack},
+			"apps remove":     {file: "merged", record: hookRecorded + " +applied", words: "nothing said", left: hookLeft},
+			"then at install": {file: "merged", record: hookRecorded + " +applied", words: `error: unknown setting "hook"`, left: hookLeft},
+			"bare apply":      {file: "merged", record: hookRecorded + " +applied", words: "nothing said", left: hookLeft},
+			"machinefile":     {file: "merged", record: hookRecorded + " +applied", words: "error: setting.unknown: hook", left: hookLeft},
+		},
+		// invariant: a write of the whole file first takes back what the
+		// merge recorded, and says it; the row reads changed since until
+		// then, so a Machinefile leaves it and its record stays held.
+		"recorded as a merge, and the package now writes the file whole": {
+			"settings off":    {file: "mine", record: "none", off: true, words: hookTakenBack + "; ~/.app/settings.json: yours, kept"},
+			"apps remove":     {file: "mine", record: "none", words: hookTakenBack + "; ~/.app/settings.json: yours, kept"},
+			"then at install": {file: "whole", record: "none +applied", words: hookTakenBack + " and 1 more"},
+			"bare apply":      {file: "whole", record: "none +applied", words: hookTakenBack + "; ~/.app/settings.json: written"},
+			"machinefile":     {file: "merged", record: hookRecorded + " +applied", words: "plan leave (~/.app/settings.json)"},
+		},
+		"recorded, and the setting is not for this machine any more": {
+			"settings off":    {file: "mine", record: "none", words: hookTakenBack},
+			"apps remove":     {file: "merged", record: hookRecorded + " +applied", words: "nothing said", left: hookElsewhere},
+			"then at install": {file: "merged", record: hookRecorded + " +applied", words: "error: hook lives on linux; here is a Mac", left: hookElsewhere},
+			"bare apply":      {file: "merged", record: hookRecorded + " +applied", words: "nothing said", left: hookElsewhere},
+			"machinefile":     {file: "merged", record: hookRecorded + " +applied", words: "plan leave (VMs only)", left: hookElsewhere},
 		},
 	}
 }
@@ -458,13 +538,13 @@ func TestWhatMachinesWroteItTakesBackOverEveryState(t *testing.T) {
 				state.make(b)
 				got := b.seen(verb.run(b))
 				if got != want {
-					t.Errorf("reached by %s\n got {file: %q, record: %q, off: %v, words: %q}\nwant {file: %q, record: %q, off: %v, words: %q}",
-						state.reach, got.file, got.record, got.off, got.words, want.file, want.record, want.off, want.words)
+					t.Errorf("reached by %s\n got {file: %q, record: %q, off: %v, words: %q, left: %q}\nwant {file: %q, record: %q, off: %v, words: %q, left: %q}",
+						state.reach, got.file, got.record, got.off, got.words, got.left, want.file, want.record, want.off, want.words, want.left)
 				}
 			})
 		}
 	}
-	if cells != 45 {
-		t.Errorf("the table crosses %d cells, not the 9 states by the 5 verbs", cells)
+	if cells != 60 {
+		t.Errorf("the table crosses %d cells, not the 12 states by the 5 verbs", cells)
 	}
 }

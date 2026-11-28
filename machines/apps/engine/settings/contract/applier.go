@@ -26,6 +26,13 @@ type Recorder interface {
 	// value: whether the applier's own record holds something it wrote of
 	// the setting, which off takes back whatever the setting's row reads.
 	Holds(ctx context.Context, it catalog.Setting) (bool, error)
+	// value: every setting the applier's record names, with the files it
+	// holds values in for each, as their package named them.
+	Recorded(ctx context.Context) (map[string][]string, error)
+	// invariant: TakeBack goes by the record alone, for a setting no
+	// package describes here any more: what the file still holds exactly as
+	// written is removed, the rest is said, and its entries are dropped.
+	TakeBack(ctx context.Context, setting string) (settings.Change, error)
 }
 
 type Applier interface {

@@ -160,8 +160,7 @@ func (a *Applier) read() (record, error) {
 }
 
 func (a *Applier) Holds(_ context.Context, it catalog.Setting) (bool, error) {
-	d, err := a.of(it)
-	if err != nil || !d.Fragment() {
+	if _, err := a.of(it); err != nil {
 		return false, err
 	}
 	r, err := a.read()
