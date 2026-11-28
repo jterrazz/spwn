@@ -409,9 +409,12 @@ func (a *Applier) undoBlock(r *record, setting string, c catalog.Copy) ([]settin
 		return nil, err
 	}
 	at, data, there, err := a.target(c.To, catalog.WriteBlock)
-	if err != nil || !there {
-		r.drop(setting, c.To)
+	switch {
+	case err != nil:
 		return nil, err
+	case !there:
+		r.drop(setting, c.To)
+		return nil, nil
 	}
 	text, err := textOf(c.To, data)
 	if err != nil {

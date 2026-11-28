@@ -696,6 +696,32 @@ func TestOffTakesBackNoBlockWithoutItsRecord(t *testing.T) {
 	}
 }
 
+func TestAnOffRefusedByItsFileKeepsTheBlocksRecord(t *testing.T) {
+	b := newBench(t, catalog.WriteBlock, "set -g mouse on\n", ".tmux.conf")
+	b.write("set -g base-index 1\n", 0o600)
+	b.apply()
+	away := filepath.Join(t.TempDir(), "tmux.conf")
+	if err := b.files.Rename(b.file, away); err != nil {
+		t.Fatal(err)
+	}
+	b.link(away, ".tmux.conf")
+	if _, err := b.applier.Undo(t.Context(), b.setting); err == nil || !strings.Contains(err.Error(), "outside your home") {
+		t.Fatalf("Undo: %v; want the link out of the home refused", err)
+	}
+	if err := b.files.Remove(b.file); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.files.Rename(away, b.file); err != nil {
+		t.Fatal(err)
+	}
+	if got := b.off(); !reflect.DeepEqual(got, []string{"~/.tmux.conf [station setting:fmt]: removed"}) {
+		t.Errorf("off once the file is back said %q", got)
+	}
+	if b.read() != "set -g base-index 1\n" {
+		t.Errorf("the file holds %q, want the owner's line alone", b.read())
+	}
+}
+
 func TestABlockAlreadyAsMachinesWritesItWithNoRecordStaysTheOwners(t *testing.T) {
 	b := newBench(t, catalog.WriteBlock, "set -g mouse on\n", ".tmux.conf")
 	his := "# >>> station setting:fmt >>>\nset -g mouse on\n# <<< station setting:fmt <<<\n"
