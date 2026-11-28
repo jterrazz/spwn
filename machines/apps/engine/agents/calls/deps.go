@@ -73,6 +73,16 @@ func named(name string) error {
 	return nil
 }
 
+func asked(name string) error {
+	// invariant: an agent is asked for by one name, refused here before the
+	// Minds are asked: a path, or no name, is no agent's, whatever folder it
+	// would lead to. An agent made under an older rule is still reached.
+	if !agents.OneName(name) {
+		return fail.New(fail.Refused, BadName, name, map[string]string{"asked": "true"})
+	}
+	return nil
+}
+
 func checked(e agents.Edit) error {
 	if err := e.Check(); err != nil {
 		return coded(err, *e.Harness)

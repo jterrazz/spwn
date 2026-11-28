@@ -120,6 +120,14 @@ func ValidName(name string) bool {
 	return len(name) <= MaxName && namePattern.MatchString(name) && !slices.Contains(Verbs(), name)
 }
 
+func OneName(name string) bool {
+	// invariant: an agent is asked for by one name of the folder its Mind is
+	// in, whatever name it was made under: not empty, `.` nor `..`, and
+	// holding no /, :, \ nor NUL. It is Agents' rule for a name a path is
+	// built from, held equal to it by the adapter's test.
+	return name != "" && name != "." && name != ".." && !strings.ContainsAny(name, "/:\\\x00")
+}
+
 func (e Edit) Check() error {
 	// invariant: an edit names a harness of the catalog's, or clears it.
 	if e.Harness != nil && *e.Harness != "" && !slices.Contains(catalog.Harnesses(), *e.Harness) {

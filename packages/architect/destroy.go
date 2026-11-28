@@ -4,13 +4,11 @@ import (
 	"context"
 	"fmt"
 	"log"
-	"path/filepath"
 	"time"
 
 	"spwn.sh/packages/activity"
 	"spwn.sh/packages/agent"
 	"spwn.sh/packages/architect/internal/deploy"
-	"spwn.sh/packages/platform"
 	"spwn.sh/packages/world/models"
 )
 
@@ -69,8 +67,11 @@ func (a *Architect) Destroy(ctx context.Context, worldID string) (*models.World,
 
 	duration := time.Since(u.CreatedAt)
 	for name := range agentHomes {
-		agentPath := filepath.Join(platform.AgentsDir(), name)
-		if journalErr := agent.AppendJournal(agentPath, worldID, -1, duration); journalErr != nil {
+		agentPath, journalErr := agent.AgentDir(name)
+		if journalErr == nil {
+			journalErr = agent.AppendJournal(agentPath, worldID, -1, duration)
+		}
+		if journalErr != nil {
 			log.Printf("warning: failed to write journal for agent %s on destroy: %v", name, journalErr)
 		}
 	}

@@ -7,10 +7,20 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"testing"
 
 	"spwn.sh/packages/agent"
 	"spwn.sh/packages/world"
 )
+
+func MindDir(t testing.TB, name string) string {
+	t.Helper()
+	dir, err := agent.AgentDir(name)
+	if err != nil {
+		t.Fatalf("AgentDir(%q): %v", name, err)
+	}
+	return dir
+}
 
 // AssertionChain provides fluent assertions on a spawned world.
 type AssertionChain struct {
@@ -354,7 +364,7 @@ type SessionAssertion struct {
 
 func (s *SessionAssertion) HasSessionFile(worldID string) {
 	s.tc.T.Helper()
-	mindPath := agent.AgentDir(s.agentName)
+	mindPath := MindDir(s.tc.T, s.agentName)
 	sess, err := agent.LoadSession(mindPath, worldID)
 	if err != nil {
 		s.tc.T.Fatalf("Failed to load session: %v", err)
@@ -383,7 +393,7 @@ type JournalAssertion struct {
 
 func (j *JournalAssertion) HasEntries(minCount int) {
 	j.tc.T.Helper()
-	mindPath := agent.AgentDir(j.agentName)
+	mindPath := MindDir(j.tc.T, j.agentName)
 	entries, err := agent.ListJournal(mindPath, 0)
 	if err != nil {
 		j.tc.T.Fatalf("Failed to list journal: %v", err)
@@ -395,7 +405,7 @@ func (j *JournalAssertion) HasEntries(minCount int) {
 
 func (j *JournalAssertion) LatestOutcome(expected string) {
 	j.tc.T.Helper()
-	mindPath := agent.AgentDir(j.agentName)
+	mindPath := MindDir(j.tc.T, j.agentName)
 	entries, err := agent.ListJournal(mindPath, 1)
 	if err != nil || len(entries) == 0 {
 		j.tc.T.Fatalf("No journal entries found")
@@ -407,7 +417,7 @@ func (j *JournalAssertion) LatestOutcome(expected string) {
 
 func (j *JournalAssertion) LatestWorldID(expected string) {
 	j.tc.T.Helper()
-	mindPath := agent.AgentDir(j.agentName)
+	mindPath := MindDir(j.tc.T, j.agentName)
 	entries, err := agent.ListJournal(mindPath, 1)
 	if err != nil || len(entries) == 0 {
 		j.tc.T.Fatalf("No journal entries found")
@@ -522,7 +532,7 @@ func (a *AgentAssertionChain) ImportFrom(archivePath string) *AgentAssertionChai
 // HasSessionFile checks that a session file exists for this agent+world combo.
 func (m *MindAssertion) HasSessionFile(worldID string) {
 	m.tc.T.Helper()
-	mindPath := agent.AgentDir(m.agentName)
+	mindPath := MindDir(m.tc.T, m.agentName)
 	sessionPath := filepath.Join(mindPath, "journal", worldID+".json")
 	if _, err := os.Stat(sessionPath); err != nil {
 		m.tc.T.Fatalf("Expected session file at %s, not found", sessionPath)
@@ -532,7 +542,7 @@ func (m *MindAssertion) HasSessionFile(worldID string) {
 // HasJournalEntries checks that the journal directory has entries.
 func (m *MindAssertion) HasJournalEntries(minCount int) {
 	m.tc.T.Helper()
-	mindPath := agent.AgentDir(m.agentName)
+	mindPath := MindDir(m.tc.T, m.agentName)
 	entries, err := agent.ListJournal(mindPath, 0)
 	if err != nil {
 		m.tc.T.Fatalf("Failed to list journal: %v", err)

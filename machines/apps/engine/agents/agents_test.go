@@ -20,6 +20,17 @@ func TestANameIsLowercaseAndNoVerb(t *testing.T) {
 	}
 }
 
+func TestAnAgentIsAskedForByOneName(t *testing.T) {
+	for name, want := range map[string]bool{
+		"neo": true, "Neo_2.old": true, "create": true, "..neo": true,
+		"": false, ".": false, "..": false, "../skills": false, "a/b": false, `a\b`: false, "/neo": false, "ne\x00o": false, "neo:latest": false,
+	} {
+		if got := agents.OneName(name); got != want {
+			t.Errorf("OneName(%q) = %v; want %v", name, got, want)
+		}
+	}
+}
+
 func TestAnEditNamesAKnownHarnessOrClearsIt(t *testing.T) {
 	known, empty, other := catalog.Harnesses()[1], "", "gemini"
 	for _, c := range []struct {

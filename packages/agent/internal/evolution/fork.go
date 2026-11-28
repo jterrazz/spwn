@@ -9,13 +9,20 @@ import (
 	"spwn.sh/packages/platform"
 
 	"spwn.sh/packages/activity"
+	"spwn.sh/packages/agent/internal/mind"
 )
 
 // Fork clones a Mind from source agent to target agent.
 // If layers is nil, all layers are copied. Otherwise only the specified layers.
 func Fork(sourceName, targetName string, layers []string) (*ForkResult, error) {
-	sourceDir := filepath.Join(platform.AgentsDir(), sourceName)
-	targetDir := filepath.Join(platform.AgentsDir(), targetName)
+	sourceDir, err := mind.AgentDir(sourceName)
+	if err != nil {
+		return nil, err
+	}
+	targetDir, err := mind.AgentDir(targetName)
+	if err != nil {
+		return nil, err
+	}
 
 	if _, err := os.Stat(sourceDir); os.IsNotExist(err) {
 		return nil, fmt.Errorf("source agent %q not found", sourceName)

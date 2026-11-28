@@ -11,7 +11,10 @@ import (
 
 // Inspect returns detailed information about an agent's Mind.
 func Inspect(name string) (*AgentInfo, error) {
-	dir := AgentDir(name)
+	dir, err := AgentDir(name)
+	if err != nil {
+		return nil, err
+	}
 	if _, err := os.Stat(dir); err != nil {
 		return nil, fmt.Errorf("agent %q not found", name)
 	}
