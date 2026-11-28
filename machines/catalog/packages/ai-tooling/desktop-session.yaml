@@ -6,6 +6,7 @@ requires: [desktop-session-deps]
 methods:
     # outside: on Ubuntu, pam_systemd gives an ssh session DBUS_SESSION_BUS_ADDRESS once the user's bus socket exists, and nothing gives it DISPLAY: zsh reads ~/.zshenv for every command, bash run by sshd reads ~/.bashrc, whose interactive guard at its top ends the read, so the block goes before it; ~/.config/environment.d reaches the user's units and the bus's activations alone.
     # outside: check answers presence, the marker or a unit file, so a run that failed half-way reads installed and its undo takes back what it left; whether the session is healthy is the run's own output, which names what failed.
+    # outside: a started Xvfb unit is active before its server holds :99, and one that loses :99 to another server fails a moment later, so the run returns only once the unit's main process is the pid /tmp/.X99-lock names, and fails when the unit fails or after 10 s.
     # outside: the state folder holds `linger`, written once the first enable succeeded, `ours` when lingering was off before it and `yours` when it was on; the undo takes lingering back only on `ours`, so a missing or unreadable marker leaves it on; and `made`, the rc files the run created; a linked rc file is rewritten as its target, never replaced, and only when that target is a regular file of the home; a file with more than one hard link is rewritten through its own inode.
     - family: debian
       machine: [workspace, server]
@@ -207,7 +208,20 @@ methods:
               verb=start
               [ -z "$unitschanged" ] || verb=restart
               systemctl --user reset-failed station-xvfb.service station-matchbox.service 2> /dev/null || true
-              if ! systemctl --user "$verb" station-xvfb.service station-matchbox.service; then
+              up() {
+                i=0
+                while :; do
+                  mp=$(systemctl --user show -p MainPID --value station-xvfb.service)
+                  lp=
+                  [ ! -r /tmp/.X99-lock ] || read -r lp < /tmp/.X99-lock || true
+                  [ "$mp" = 0 ] || [ "$mp" != "$lp" ] || return 0
+                  ! systemctl --user is-failed -q station-xvfb.service || return 1
+                  i=$((i+1))
+                  [ "$i" -le 100 ] || return 1
+                  sleep 0.1
+                done
+              }
+              if ! systemctl --user "$verb" station-xvfb.service station-matchbox.service || ! up; then
                 echo "the virtual screen :99 did not start: another X server may hold :99 (journalctl --user -u station-xvfb)" >&2
                 exit 1
               fi
