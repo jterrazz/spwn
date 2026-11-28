@@ -26,7 +26,7 @@ func TestANameFindsThisMacsVMThenAMacWholeThenShortAndNeverByAnEnd(t *testing.T)
 	for typed, want := range map[string]string{
 		"dev": "dev@macbook", "dev.macbook": "dev@macbook", "dev.sam-mac-mini": "dev@sam-mac-mini", "dev.mac-mini": "dev@sam-mac-mini",
 		"dev.air": "", "other": "other@air", "nope.sam-mac-mini": "", "nope": "",
-		"mini": "mini@macbook", "mini.sam-mac-mini": "", "mini.sam-mini": "", "dev.mini": "dev@sam-mini",
+		"mini": "mini@macbook", "mini.sam-mac-mini": "", "mini.sam-mini": "", "dev.mini": "", "dev.sam-mini": "dev@sam-mini",
 		"sam-mac-mini": "sam-mac-mini", "mac-mini": "sam-mac-mini", "sam-mini": "sam-mini", "macbook": "macbook",
 	} {
 		got := ""

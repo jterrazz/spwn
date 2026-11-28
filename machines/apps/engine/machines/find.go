@@ -61,6 +61,13 @@ func Find(f AllMachines, at machine.Ref) (Found, bool) {
 	// that bear it find nothing. Never the first match in list order, never
 	// the end of a name.
 	if at.On != "" {
+		// invariant: the Mac half is read as a bare name is, so one that
+		// This Mac's VM bears names no Mac.
+		for _, h := range f.Macs {
+			if _, own := h.Holds(at.On); own && h.ThisMac {
+				return Found{}, false
+			}
+		}
 		h, known := f.mac(at.On)
 		if named, is := f.mac(at.Name); !known || is && named.Name == at.Name {
 			return Found{}, false
