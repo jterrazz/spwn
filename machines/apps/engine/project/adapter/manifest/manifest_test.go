@@ -519,6 +519,37 @@ func TestANameExactlyAtEachBudgetIsWalkedAndTheNextOneIsRefused(t *testing.T) {
 	})
 }
 
+func TestARenamedFolderWhoseFirstNameIsALinkOutIsRefusedAtThatNameWithItsKind(t *testing.T) {
+	p, m := made(t)
+	away := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(away, "skills"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(away, "skills", "kept.md"), []byte("---\nname: kept\n---\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := local.New(nil, nil, nil, nil).FS.Symlink(away, filepath.Join(m.Root, "lib")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(m.Root, project.ManifestName), []byte("name: site\nfolders:\n  skills: lib/skills\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for said, act := range map[string]func() error{
+		"Show":  func() error { _, err := p.Show(t.Context(), m.Root); return err },
+		"Plan":  func() error { _, err := p.Plan(t.Context(), m.Root); return err },
+		"Drift": func() error { _, err := p.Drift(t.Context(), m.Root); return err },
+	} {
+		err := act()
+		var at *project.Unwritten
+		if !errors.As(err, &at) || !errors.Is(err, project.ErrLink) || at.Path != "lib" || at.Kind != "skills" {
+			t.Errorf("%s = %v (%+v); want the link refused at lib, kind skills", said, err, at)
+		}
+	}
+	if entries, err := os.ReadDir(filepath.Join(away, "skills")); err != nil || len(entries) != 1 {
+		t.Errorf("the folder lib links to holds %v, %v; want it as it was", entries, err)
+	}
+}
+
 func TestAProjectIsFoundFromAFolderInsideIt(t *testing.T) {
 	p, m := made(t)
 	if root, err := p.Find(t.Context(), filepath.Join(m.Root, "agents")); err != nil || root != m.Root {
