@@ -77,7 +77,7 @@ The owner's ask is `machines/jterrazz-macbook-pro/development-linux.machine.yaml
 
 **Rule C is decided.** _The owner's to overturn: one namespace (A) is the smaller change._
 
-- **A VM's name is held on its own computer.** A create refuses a name This Mac's VMs or any Mac bears, and no longer one a VM of another Mac bears.
+- **A VM's name is held on its own computer.** A create refuses a name that is a Mac's or that one of This Mac's VMs bears, `machines.name-taken`, which counts This Mac's VMs alone, and no longer one only a VM of another Mac bears. `machines.one-vm-name` is another rule, §3's: a VM made from a machine file bears that file's name.
 - **`<vm>.<computer>` is a machine's full address**, everywhere a machine is named: `--on development-linux.jterrazz-mac-mini`, `station use`, `station machines ssh`. The dot is unambiguous: a machine's name is lower-case words joined by dashes, never a dot, and ssh reads `a.b` as one alias where `a@b` would be a login. On the wire nothing changes: the address is `machine.Ref{Name, On}` (`apps/engine/core/machine/machine.go:38`), which already carries the Mac a VM is on.
 - **The bare name keeps reaching one machine.** This Mac's own VM of that name first, as today; else the one Mac that holds it; a bare name two other Macs hold is refused before anything is dialed, naming each full address (`development-linux is on jterrazz-mac-mini and jterrazz-macbook-pro: name one, development-linux.jterrazz-mac-mini`), where today the first Mac to answer wins. Every name in use now names one machine, so nothing reached today changes.
 - **The ssh blocks follow.** A far VM's block is `Host <vm>.<computer>`, and also `Host <vm>` while no other Mac holds that name.
@@ -86,7 +86,7 @@ Where this section is silent, the lot that builds it chose, each waiting for the
 
 ### 3. A fleet's VM bears its own file's name
 
-Today a VM is never named like a Machinefile its template's chain reads (`apps/engine/machines/template.go:103-108`), since that VM's own changes, `<vm>.local.yaml`, would change the file for every machine made from it. A fleet's `machines/<computer>/<vm>.machine.yaml` is one machine, not a template others are made from, so **the VM it makes bears its name**: its own changes and the file's overlay are one file, which the chain reads once (`chain` already skips the machine's own overlay when the machine names a file of the chain). The refusal stays for every other name of the chain (a kit's, the built-in base's), and a machine file is made into its one VM: `--from` naming it with another VM's name is refused.
+Today a VM is never named like a Machinefile its template's chain reads (`apps/engine/machines/template.go:103-108`), since that VM's own changes, `<vm>.local.yaml`, would change the file for every machine made from it. A fleet's `machines/<computer>/<vm>.machine.yaml` is one machine, not a template others are made from, so **the VM it makes bears its name**: its own changes and the file's overlay are one file, which the chain reads once (`chain` already skips the machine's own overlay when the machine names a file of the chain). The refusal stays for every other name of the chain (a kit's, the built-in base's), and a machine file is made into its one VM: `--from` naming it with another VM's name is refused, `machines.one-vm-name`.
 
 ### 4. Kits compose
 
@@ -113,5 +113,4 @@ A Mac bound to a Machinefile of the fleet takes the fleet's newest commit every 
 - The tree is the Agents CLI's too: its project folders move to the root, `spwn/agents/` becoming `agents/`, and the `spwn/` mode is deleted with the lot that lands it; this record changes no code of the Agents CLI.
 - A run step per file changes the JSON documents' `run` from one object to a list, `station.machinefile.plan/v3`, `station.machinefile.apply/v3`, `station.machinefile.upgrade/v3` and `station.machinefile.drift/v4` (the plan's shape, though a drift reads the apply phase, which runs no lines), and the wire's `Applied.Ran` and `Upgraded.Ran` become lists, within the unshipped state revision 2.
 - Two kits that disagree on one app are refused rather than one of them winning silently; the owner settles it in the machine's file.
-- Host-scoped names cost a refusal where a bare name is ambiguous, and one more ssh block per far VM.
-- A push to the fleet's default branch is a deployment to every bound Mac, and is guarded as one.
+- Host-scoped names cost a refusal where a bare name is ambiguous, and one more ssh block per far VM.- A push to the fleet's default branch is a deployment to every bound Mac, and is guarded as one.
