@@ -25,6 +25,12 @@ The tree is held in the file's own order with each key's and scalar's raw bytes,
 
 What a merge wrote (per setting and file: each JSON pointer and the digest of its canonical value, a block's digest, the file and folders Machines made) is kept in `merged.json` in station's state folder (`~/.local/state/station`, or where `XDG_STATE_HOME` puts it), beside the ledger and not in it. The ledger is the Machinefile family's store, and one store has one owner; the authorized-keys record set that precedent. Off removes a value only while its digest is the recorded one, and a container only when it is empty, of the very shape it made (an object, an array) and Machines made it: anything else at that pointer is the owner's.
 
+The record alone decides what is taken back, by `settings off` and by the removal of an app that carries the setting: whatever it holds goes or is said, whatever the setting's row reads, Off here included, and a file the setting no longer declares included. A container or a file one setting made that still holds another setting's values passes to that setting's record, so the last to leave takes it back. The contract is held over every state by one table, `TestWhatMachinesWroteItTakesBackOverEveryState` (`apps/engine/wire/takeback_states_test.go`): nine states by five verbs.
+
+### Off here is the owner's to lift
+
+A setting the owner turned off here is written again only by his own `station settings apply <name>`. An app's `then`, a bare apply, a Machinefile's apply and a move leave it unwritten and say so. A removal's take-back never changes the choice.
+
 ### The guard is `requires`
 
 No new key: the package's existing `requires` is the guard. A setting in either fragment mode is written only where an app it requires is installed; a named apply elsewhere is refused with a sentence naming the app. A Machinefile installs the required app first, and a bare apply skips the setting, as before.

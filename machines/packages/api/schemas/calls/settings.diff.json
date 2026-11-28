@@ -382,6 +382,9 @@
           ],
           "type": "string"
         },
+        "Taken": {
+          "type": "boolean"
+        },
         "Value": {
           "type": "string"
         },

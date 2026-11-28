@@ -111,6 +111,9 @@ type Row struct {
 	// fixes it.
 	Value, Expected string
 	Fix             finding.Fix
+	// value: the removal of an app that carries it takes it back, or says
+	// what stays (Owed).
+	Taken bool `json:",omitempty"`
 	// value: where its package was read: the owner's own, a shared source
 	// or the built-in catalog, and the file; a checked setting stands in the
 	// built-in one with no file.
@@ -165,6 +168,16 @@ func LivesOnReason(livesOn []catalog.MachineKind) string {
 		return "VMs only"
 	}
 	return "Macs and macOS VMs only"
+}
+
+func Owed(state State, now Observation, recorded bool) bool {
+	// invariant: what an app's removal takes back of a setting it carries
+	// is decided here alone, for its question and for its run: whatever
+	// Machines' own record holds of it, whatever the row reads, Off here
+	// included; and with no record, a setting that reads applied, changed
+	// since, or beside a value of the owner's kept. Off here with no record
+	// owes nothing: Machines does not watch what is off.
+	return recorded || state == StateApplied || state == StateChangedSince || now.Kept != ""
 }
 
 func JudgeSet(it catalog.Setting, lives bool, applied *Applied, now Observation, off bool) Row {

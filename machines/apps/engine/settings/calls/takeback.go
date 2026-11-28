@@ -7,21 +7,21 @@ import (
 )
 
 func TakeBack(ctx context.Context, d Deps, app string) (answer []settings.Change, err error) {
-	// invariant: an app's removal takes back the settings applied here that
-	// it carries (Owed), as off takes them back, and never turns one off
-	// here: the app's next install applies it again when its then names it,
-	// and an apply by name does in any case. A value of the owner's is
-	// left, and said; a setting with nothing of station's here is not named.
+	// invariant: an app's removal takes back the settings it carries (Owed)
+	// whose row reads Taken, as off takes them back, and never changes the
+	// owner's Off here: one that is on is applied again by the app's next
+	// install when its then names it, and one that is off stays off. A
+	// value of the owner's is left, and said; a setting with nothing of
+	// station's here is not named.
 	defer func() { answer = settings.Answered(answer) }()
 	off := offThisMac(d)
 	var changes []settings.Change
 	for _, it := range d.Settings.Owed(app) {
-		if off[it.Name] || !d.Settings.Lives(it) {
+		if !d.Settings.Lives(it) {
 			continue
 		}
 		row, now := judge(ctx, d, it, off)
-		holds, err := recorded(ctx, d, it)
-		if err == nil && !holds && row.State != settings.StateApplied && row.State != settings.StateChangedSince && now.Kept == "" {
+		if !row.Taken {
 			continue
 		}
 		change, done := undo(ctx, d, it, "take back", row, now)

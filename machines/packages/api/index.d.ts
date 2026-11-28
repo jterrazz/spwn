@@ -3662,6 +3662,7 @@ export type SettingsRow = {
     Package: CatalogSetting;
     Since: string;
     State: 'applied' | 'changed-since' | 'not-applied' | 'off-here' | 'not-for-this-machine' | 'reading' | 'checked';
+    Taken?: boolean;
     Value: string;
     Where: string;
     Why: string;
@@ -3678,6 +3679,7 @@ export type SettingsRowInput = {
     Package?: CatalogSettingInput;
     Since?: string;
     State?: 'applied' | 'changed-since' | 'not-applied' | 'off-here' | 'not-for-this-machine' | 'reading' | 'checked';
+    Taken?: boolean;
     Value?: string;
     Where?: string;
     Why?: string;

@@ -51,9 +51,12 @@ func setupOf(env kit.Env, m machine) *setupcalls.Provisioner {
 
 type setupSettingsWriter struct{ settings *settingscalls.Catalogue }
 
-func (c setupSettingsWriter) Configure(ctx context.Context, pkg string, interactive bool) error {
-	_, err := c.settings.Install(ctx, pkg, nil, interactive)
-	return err
+func (c setupSettingsWriter) Configure(ctx context.Context, pkg string, interactive bool) (string, error) {
+	change, err := c.settings.Install(ctx, pkg, nil, interactive)
+	if err != nil || !c.settings.IsOff(pkg) || len(change.Steps) == 0 {
+		return "", err
+	}
+	return pkg + ": " + stepWords(change.Steps[0]), nil
 }
 
 type allMachinesRegistrar struct {

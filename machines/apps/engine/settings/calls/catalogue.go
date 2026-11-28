@@ -32,6 +32,8 @@ type CatalogueOptions struct {
 	// value: this Mac reports a battery, so it is a laptop, and no setting
 	// of the Always-on Mac group lives on it.
 	Laptop bool
+	// value: the owner turned the setting off on this machine (Off here).
+	Off func(setting string) bool
 }
 
 type Catalogue struct {
@@ -133,8 +135,32 @@ func (s *Catalogue) Admit(name string, interactive bool) error {
 	return s.admit(found[0], verbInstall, interactive)
 }
 
+// value: the words of a setting the owner turned off here, which only his
+// own apply of it by name writes again.
+func offHere(setting string) settings.ChangeStep {
+	return settings.ChangeStep{Label: "off here, your choice", State: catalog.StateAbsent, Detail: "nothing written; station settings apply " + setting}
+}
+
 func (s *Catalogue) Apply(ctx context.Context, name string, values map[string]string, interactive bool) (settings.Change, error) {
-	return s.Install(ctx, name, values, interactive)
+	// invariant: the owner's word for one setting by its name, the only
+	// write that goes over his Off here; settings.apply turns it back on
+	// once it is written.
+	return s.write(ctx, name, values, interactive)
+}
+
+func (s *Catalogue) IsOff(name string) bool { return s.o.Off != nil && s.o.Off(name) }
+
+func (s *Catalogue) Install(ctx context.Context, name string, values map[string]string, interactive bool) (settings.Change, error) {
+	// invariant: every write nobody asked for by the setting's name (an
+	// app's then at its install, a move's): it writes nothing of a setting
+	// that is Off here, and says so.
+	if s.IsOff(name) {
+		if _, err := s.Find([]string{name}); err != nil {
+			return settings.Change{Package: name, Verb: verbInstall, Result: catalog.StateBroken}, err
+		}
+		return settings.Change{Package: name, Verb: verbInstall, Result: catalog.StateAbsent, Steps: []settings.ChangeStep{offHere(name)}}, nil
+	}
+	return s.write(ctx, name, values, interactive)
 }
 
 func (s *Catalogue) List(ctx context.Context) ([]settings.Report, error) {
@@ -274,7 +300,7 @@ func (s *Catalogue) admit(it catalog.Setting, verb string, interactive bool) err
 	return nil
 }
 
-func (s *Catalogue) Install(ctx context.Context, name string, values map[string]string, interactive bool) (settings.Change, error) {
+func (s *Catalogue) write(ctx context.Context, name string, values map[string]string, interactive bool) (settings.Change, error) {
 	return s.apply(name, verbInstall, interactive, func(h handler, it catalog.Setting) (settings.Change, error) {
 		// invariant: a fragment goes into a file another app reads (a hook
 		// into its settings), so it is written only where the app it requires

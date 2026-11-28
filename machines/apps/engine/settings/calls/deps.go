@@ -154,6 +154,12 @@ func judge(ctx context.Context, d Deps, it catalog.Setting, off map[string]bool)
 		row.Why = settings.WhyNotHere(it, d.Caps.Battery)
 	}
 	row.Origin = originOf(d, it.Name)
+	if lives {
+		// invariant: a record that cannot be read is taken as holding: the
+		// take-back then says it could not be trusted, never nothing.
+		holds, err := recorded(ctx, d, it)
+		row.Taken = settings.Owed(row.State, now, holds || err != nil)
+	}
 	if row.State == settings.StateNotApplied {
 		row.Needs = d.Settings.Needs(it)
 		switch {

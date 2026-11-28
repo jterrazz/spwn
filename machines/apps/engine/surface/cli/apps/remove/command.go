@@ -68,7 +68,8 @@ func partial(outcomes []apps.Outcome, repair string) error {
 
 // invariant: an app removed whose settings were not all taken back ends
 // non-zero, the app still removed, naming the off that takes the first
-// of them back once its file is mended.
+// of them back once its file is mended, and what that off changes beside:
+// it turns the setting Off here, which the removal never does.
 func untaken(outcomes []apps.Outcome) error {
 	failed, total, first := 0, 0, ""
 	for _, o := range outcomes {
@@ -91,7 +92,7 @@ func untaken(outcomes []apps.Outcome) error {
 	}
 	hint := "station settings"
 	if first != "" {
-		hint = "mend its file, then: station settings off " + first
+		hint = "mend its file, then: station settings off " + first + ", which also turns it off here until station settings apply " + first
 	}
 	return kit.PartialFailure{Failed: failed, Total: total, Noun: "settings", Verb: "not taken back", FirstHint: hint}
 }

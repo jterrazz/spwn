@@ -72,6 +72,10 @@ func settingsOf(m machine) *settingscalls.Catalogue {
 		Laptop:      m.profile.Caps.Battery,
 		Defaults:    settingsDefaults(m),
 		Appliers:    settingAppliers(m),
+		Off: func(setting string) bool {
+			names, _ := settingscontract.OffHere(m.stores.prefs).Get()
+			return slices.Contains(names, setting)
+		},
 	})
 }
 

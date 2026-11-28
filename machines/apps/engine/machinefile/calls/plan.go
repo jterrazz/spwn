@@ -296,7 +296,7 @@ func observe(ctx context.Context, d Deps, in appscalls.ListIn) (map[string]machi
 	}
 	for _, r := range rows {
 		if r.Group != settings.Checked {
-			seen[r.Name] = settingSeen(r)
+			seen[r.Name] = SettingSeen(r)
 		}
 	}
 	return seen, nil
@@ -324,7 +324,9 @@ func appSeen(r apps.Report) machinefile.Seen {
 	return s
 }
 
-func settingSeen(r settings.Row) machinefile.Seen {
+func SettingSeen(r settings.Row) machinefile.Seen {
+	// value: a setting's row as a plan reads it: its condition, its state
+	// and the words of what is there.
 	s := machinefile.Seen{Detail: r.Why}
 	switch r.State {
 	case settings.StateApplied:

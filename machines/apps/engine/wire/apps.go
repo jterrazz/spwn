@@ -58,9 +58,9 @@ func appsCommand(env kit.Env, m machine) *cobra.Command {
 }
 
 // value: the settings removing the apps takes back, those the catalog says
-// they carry that the target reads applied, changed since, or beside a
-// value of the owner's it keeps; a read that fails names none, and the
-// removal still says each it takes.
+// they carry whose row the target reads Taken, the very bit the removal
+// acts on; a read that fails names none, and the removal still says each
+// it takes.
 func (m machine) takes(env kit.Env, names []string) []string {
 	s := settingsOf(m)
 	var out []string
@@ -70,8 +70,7 @@ func (m machine) takes(env kit.Env, names []string) []string {
 				continue
 			}
 			row, err := call.Invoke(context.Background(), env.Calls, env.Target(), settingscalls.Show, settingscalls.ShowIn{Name: it.Name}, nil)
-			kept := row.State == settings.StateNotApplied && row.Why != "" && row.Needs == ""
-			if err == nil && (row.State == settings.StateApplied || row.State == settings.StateChangedSince || kept) {
+			if err == nil && row.Taken {
 				out = append(out, it.Name)
 			}
 		}
@@ -243,11 +242,14 @@ func (c configurer) Configure(ctx context.Context, pkg string, interactive bool)
 		return apps.Step{}, err
 	}
 	it := found[0]
-	if c.settings.NeedsInput(it) && !interactive {
+	// invariant: a setting that is Off here asks nothing: Install writes
+	// nothing of it, and its row says so.
+	off := c.settings.IsOff(pkg)
+	if !off && c.settings.NeedsInput(it) && !interactive {
 		return apps.Step{Package: pkg, Result: catalog.StateAbsent, Detail: "needs a terminal: station settings apply " + pkg}, nil
 	}
 	var values map[string]string
-	if len(it.Inputs) > 0 && c.ask != nil {
+	if !off && len(it.Inputs) > 0 && c.ask != nil {
 		if values, err = askInputs(c.ask, pkg, it.Inputs, c.settings.Defaults(pkg)); err != nil {
 			return apps.Step{}, err
 		}
