@@ -158,7 +158,7 @@ func (w needSaid) down(h model.MacView, vm model.VM) Need {
 	return Need{
 		Finding: finding.Finding{Machine: machine.Ref{Name: vm.Name, On: h.Name}, Section: section.Overview, Severity: finding.Broken, Urgency: finding.Red, Subject: vm.Name},
 		Key:     key, Glyph: symbol("xmark.octagon.fill", page.SignalFailing), Hero: vm.Name + " is down", Subject: vm.Name, What: what,
-		Find: []string{VerbRestart + " " + vm.Name}, Facts: facts, Nav: machinePage(vm.Name), Scope: []string{h.Name, vm.Name},
+		Find: []string{VerbRestart + " " + vm.Name}, Facts: facts, Nav: machinePage(model.AddressOf(h, vm.Name)), Scope: []string{h.Name, vm.Name},
 		Verb: verb,
 	}
 }

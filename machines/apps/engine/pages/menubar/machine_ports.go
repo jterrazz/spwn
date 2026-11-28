@@ -42,8 +42,10 @@ const (
 // or one VM's; the Mac the panel runs on, which a call needs no target
 // for; the hour a share is fresh against.
 type portsScope struct {
-	Mac  string
-	VM   string
+	Mac string
+	VM  string
+	// value: the Mac that holds VM; a VM of no Mac lists nothing.
+	On   string
 	Self string
 	Now  time.Time
 	Asks Levels
@@ -77,7 +79,7 @@ func (b *portsBody) act(a page.Action) {
 func (sc portsScope) holds(h ports.MacPorts, machine string) bool {
 	switch {
 	case sc.VM != "":
-		return machine == sc.VM
+		return machine == sc.VM && h.Name == sc.On
 	case sc.Mac != "":
 		return h.Name == sc.Mac
 	}
@@ -485,10 +487,10 @@ func macPorts(m Machine, h model.MacView) portsBody {
 }
 
 // value: a workspace's Ports segment: its shares and its listeners.
-func workspacePorts(m Machine, vm model.VM) portsBody {
+func workspacePorts(m Machine, h model.MacView, vm model.VM) portsBody {
 	if m.Ports == nil {
 		row := page.Row{ID: "reading", Label: "reading", Mark: page.Awaiting}
 		return portsBody{Sections: []page.Section{{ID: SectionPrivate, Title: TitlePrivate, Segment: SegmentPorts, Items: []page.Item{{Row: &row}}}}}
 	}
-	return segmented(portsOf(*m.Ports, portsScope{VM: vm.Name, Self: m.self(), Now: m.Now, Asks: m.Asks}), SegmentPorts)
+	return segmented(portsOf(*m.Ports, portsScope{VM: vm.Name, On: h.Name, Self: m.self(), Now: m.Now, Asks: m.Asks}), SegmentPorts)
 }

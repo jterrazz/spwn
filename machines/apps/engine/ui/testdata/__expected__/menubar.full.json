@@ -133,7 +133,7 @@
             },
             "mac": "mac-mini",
             "trail": "value",
-            "nav": "menubar.machine:infra"
+            "nav": "menubar.machine:infra.mac-mini"
           }
         }
       ],

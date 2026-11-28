@@ -208,7 +208,7 @@
             },
             "mac": "mac-mini",
             "trail": "value",
-            "nav": "menubar.machine:infra",
+            "nav": "menubar.machine:infra.mac-mini",
             "menu": [
               "title:infra",
               "open:infra",
@@ -570,7 +570,7 @@
             },
             "mac": "mac-mini",
             "trail": "value",
-            "nav": "menubar.machine:linux-3"
+            "nav": "menubar.machine:linux-3.mac-mini"
           }
         },
         {
@@ -678,7 +678,7 @@
             },
             "mac": "mac-mini",
             "trail": "value",
-            "nav": "menubar.machine:review-bot"
+            "nav": "menubar.machine:review-bot.mac-mini"
           }
         },
         {

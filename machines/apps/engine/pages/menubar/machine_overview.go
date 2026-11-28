@@ -218,7 +218,7 @@ func rank(vm model.VM) int {
 // value: a VM on its Mac's page: the status dot, what it does now, its CPU as a share of the Mac, Open in Terminal in its
 // quick slot; a creating VM its ring and birth bar, a ready one its check.
 func (o macOverview) vmRow(vm model.VM) page.Row {
-	row := page.Row{ID: vm.Name, Label: vm.Name, Mark: page.OK, Nav: machinePage(vm.Name), Trail: "cpu",
+	row := page.Row{ID: vm.Name, Label: vm.Name, Mark: page.OK, Nav: machinePage(model.AddressOf(o.h, vm.Name)), Trail: "cpu",
 		Cells: []page.Value{o.cpu(vm)}}
 	if vm.State == model.Running || vm.State == model.Creating {
 		row.Quick = ActionAttach + vm.Name

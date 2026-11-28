@@ -25,10 +25,10 @@ runs:
       stdout: |
           	On development-linux.mini:
           # Health
-          ●	Running
-          ●	Has an address	192.168.64.5
-          ●	SSH answers
-          ●	Size	4 CPU · 8 GB · 50 GB
+          ○	Running
+          ○	Has an address
+          ○	SSH answers
+          ●	Size	8 CPU · 16 GB · 80 GB
     - command: 'machines'
       exit: 0
       stdout: |

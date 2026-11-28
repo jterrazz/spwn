@@ -115,7 +115,7 @@
             },
             "mac": "mac-mini",
             "verb": "down:infra",
-            "nav": "menubar.machine:infra"
+            "nav": "menubar.machine:infra.mac-mini"
           }
         }
       ],
@@ -162,7 +162,7 @@
               "dot": "fill"
             },
             "mac": "mac-mini",
-            "nav": "menubar.machine:infra"
+            "nav": "menubar.machine:infra.mac-mini"
           }
         }
       ],

@@ -485,14 +485,3 @@ type Edited struct {
 	// value: the VM runs, so the change waits for its next start.
 	Running bool
 }
-
-func FindVM(f AllMachines, name string) (MacView, VM, bool) {
-	for _, h := range f.Macs {
-		for _, vm := range h.VMs {
-			if vm.Name == name {
-				return h, vm, true
-			}
-		}
-	}
-	return MacView{}, VM{}, false
-}

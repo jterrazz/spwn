@@ -173,7 +173,7 @@
             },
             "trail": "cpu",
             "quick": "attach:infra",
-            "nav": "menubar.machine:infra",
+            "nav": "menubar.machine:infra.mac-mini",
             "menu": [
               "title:infra",
               "open:infra",
@@ -220,7 +220,7 @@
             },
             "trail": "cpu",
             "quick": "attach:linux-3",
-            "nav": "menubar.machine:linux-3",
+            "nav": "menubar.machine:linux-3.mac-mini",
             "menu": [
               "title:linux-3",
               "open:linux-3",
@@ -267,7 +267,7 @@
             },
             "trail": "cpu",
             "quick": "attach:review-bot",
-            "nav": "menubar.machine:review-bot",
+            "nav": "menubar.machine:review-bot.mac-mini",
             "menu": [
               "title:review-bot",
               "open:review-bot",
@@ -1880,7 +1880,7 @@
               "kind": "workspace"
             },
             "trail": "cpu",
-            "nav": "menubar.machine:linux-3"
+            "nav": "menubar.machine:linux-3.mac-mini"
           }
         },
         {
@@ -1902,7 +1902,7 @@
               "kind": "server"
             },
             "trail": "cpu",
-            "nav": "menubar.machine:infra"
+            "nav": "menubar.machine:infra.mac-mini"
           }
         },
         {
@@ -1941,7 +1941,7 @@
               "kind": "workspace"
             },
             "trail": "cpu",
-            "nav": "menubar.machine:review-bot"
+            "nav": "menubar.machine:review-bot.mac-mini"
           }
         },
         {

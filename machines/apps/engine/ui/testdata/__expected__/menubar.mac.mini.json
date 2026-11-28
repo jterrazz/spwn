@@ -101,7 +101,7 @@
             },
             "trail": "cpu",
             "quick": "attach:infra",
-            "nav": "menubar.machine:infra",
+            "nav": "menubar.machine:infra.mac-mini",
             "menu": [
               "title:infra",
               "open:infra",

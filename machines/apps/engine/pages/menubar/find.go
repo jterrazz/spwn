@@ -225,7 +225,7 @@ func (f finder) vm(h model.MacView, vm model.VM) entry {
 	if kind == machine.Server {
 		glyph = "server"
 	}
-	row := page.Row{ID: vm.Name, Label: vm.Name, Detail: page.Texts(word, f.mac(h.Name)), Glyph: page.Glyph{Kind: glyph, Signal: signal, Dot: dot}, Nav: machinePage(vm.Name)}
+	row := page.Row{ID: vm.Name, Label: vm.Name, Detail: page.Texts(word, f.mac(h.Name)), Glyph: page.Glyph{Kind: glyph, Signal: signal, Dot: dot}, Nav: machinePage(model.AddressOf(h, vm.Name))}
 	tags := []string{firstWord(word), "vm", strings.ToLower(model.KindWord(kind))}
 	e := entry{row: row, tags: tags, verb: opens("open:"+vm.Name, "")}
 	if kind != machine.Server && vm.State == model.Running {
@@ -319,12 +319,12 @@ func (f finder) ports() []entry {
 				row.Detail = page.Texts(addr, "public")
 			}
 			e := entry{row: row, tags: portTags(named, p.Port, p.Machine.Name, "listening")}
-			if f.workspace(p.Machine.Name) {
+			if f.workspace(h, p.Machine.Name) {
 				e.verb = page.Action{ID: "share:" + addr, Label: VerbShare, Mutates: true,
 					Run: &page.Run{Call: CallSharePort, In: map[string]string{"VM": p.Machine.Name, "Port": strconv.Itoa(p.Port)}, Target: macTarget(h.Name, f.self)},
 					Hud: hud("Shared " + named.Name + " of " + p.Machine.Name)}
 			} else {
-				row.Nav = page.ID(string(PortsID) + ":" + p.Machine.Name)
+				row.Nav = page.ID(string(PortsID) + ":" + listenerOf(h, p.Machine))
 				e.row, e.verb = row, opens("open-ports:"+addr, "")
 			}
 			listening = append(listening, e)
@@ -333,10 +333,20 @@ func (f finder) ports() []entry {
 	return append(shared, listening...)
 }
 
+// value: the name a listener's Ports page is opened by: its Mac's for the
+// Mac's own, a VM's bare name on This Mac, its address on another Mac.
+func listenerOf(h ports.MacPorts, at machine.Ref) string {
+	if at.On == "" || h.ThisMac {
+		return at.Name
+	}
+	return machine.Ref{Name: at.Name, On: h.Name}.Address()
+}
+
 // value: a running workspace, the one kind whose listener the menu bar
 // shares.
-func (f finder) workspace(name string) bool {
-	_, vm, ok := model.FindVM(*f.r.All, name)
+func (f finder) workspace(h ports.MacPorts, name string) bool {
+	found, ok := model.Find(*f.r.All, machine.Ref{Name: name, On: h.Name})
+	vm := found.VM
 	return ok && vm.Lifetime.Kind() != machine.Server && vm.State == model.Running
 }
 

@@ -27,7 +27,7 @@ func workspacePage(m Machine, h model.MacView, vm model.VM) page.Page {
 	p.Header = &page.Header{Back: Back, Title: vm.Name, Glyph: page.Glyph{Kind: "workspace", Signal: page.SignalQuiet}, Buttons: []string{ActionMenu}}
 	p.Sections = []page.Section{{ID: SectionSummary, Title: vm.Name, Role: page.Summary, Caption: workspaceFacts(m, h, vm, label)}}
 	menu := page.Action{ID: ActionMenu, Label: "More options for " + vm.Name, Icon: "ellipsis", On: page.OnPage}
-	shared, grants := len(workspacePorts(m, vm).Shares), grantedOn(m, vm.Name)
+	shared, grants := len(workspacePorts(m, h, vm).Shares), grantedOn(m, vm.Name)
 	stop := page.Action{ID: ActionStop, Label: "Stop", On: page.OnPage, Priority: 1, Mutates: true,
 		Run: &page.Run{Call: CallStopVM, In: map[string]string{"VM": vm.Name}, Target: target(h)}, Hud: hud(vm.Name + " is stopping")}
 	running := vm.State == model.Running
@@ -52,7 +52,7 @@ func workspacePage(m Machine, h model.MacView, vm model.VM) page.Page {
 	if needs := vmNeeds(m, h, vm, label); needs != nil {
 		p.Sections = append(p.Sections, *needs)
 	}
-	shares := workspacePorts(m, vm)
+	shares := workspacePorts(m, h, vm)
 	p.Sections = append(p.Sections, vmGauges(m, vm), workspacePortsCard(shares), footnote(m, vm, label))
 	p.Sections = append(p.Sections, shares.Sections...)
 	signIns := vmAccountsSection(m, h, vm)
