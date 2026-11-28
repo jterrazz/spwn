@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"spwn.sh/packages/agent"
+	"spwn.sh/packages/platform"
 
 	"github.com/jterrazz/studio-station/apps/engine/agents"
 	"github.com/jterrazz/studio-station/apps/engine/agents/contract"
@@ -41,16 +42,28 @@ func within[T any](l projectcontract.Layouts, root string, act func() (T, error)
 	return out, err
 }
 
-func exists(name string) bool {
-	_, err := agent.InspectAgent(name)
-	return err == nil
-}
-
 func found(name string) error {
-	if !exists(name) {
+	// invariant: a name Agents refuses as not one name is no agent's and
+	// leads to no folder, so it is told apart from a name no agent has.
+	_, err := agent.InspectAgent(name)
+	switch {
+	case errors.Is(err, platform.ErrNotOneName):
+		return agents.ErrBadName
+	case err != nil:
 		return agents.ErrNotFound
 	}
 	return nil
+}
+
+func free(name string) error {
+	err := found(name)
+	switch {
+	case err == nil:
+		return agents.ErrExists
+	case errors.Is(err, agents.ErrNotFound):
+		return nil
+	}
+	return err
 }
 
 func harnessOf(backend string) string {
@@ -117,6 +130,10 @@ func (m Minds) List(_ context.Context, project string) ([]agents.Agent, error) {
 		}
 		var out []agents.Agent
 		for _, info := range infos {
+			if info.Refused != "" {
+				out = append(out, agents.Agent{Name: info.Name})
+				continue
+			}
 			a, err := read(info.Name)
 			if err != nil {
 				return nil, err
@@ -139,8 +156,8 @@ func (m Minds) Mind(_ context.Context, project, name string) (agents.Mind, error
 
 func (m Minds) Create(_ context.Context, project, name string, e agents.Edit) (agents.Mind, error) {
 	return within(m.Layouts, project, func() (agents.Mind, error) {
-		if exists(name) {
-			return agents.Mind{}, agents.ErrExists
+		if err := free(name); err != nil {
+			return agents.Mind{}, err
 		}
 		if _, err := agent.InitMind(name); err != nil {
 			return agents.Mind{}, err
@@ -178,8 +195,8 @@ func (m Minds) Fork(_ context.Context, project, from, to string) (agents.Forked,
 		if err := found(from); err != nil {
 			return agents.Forked{}, err
 		}
-		if exists(to) {
-			return agents.Forked{}, agents.ErrExists
+		if err := free(to); err != nil {
+			return agents.Forked{}, err
 		}
 		r, err := agent.Fork(from, to, nil)
 		if err != nil {
@@ -207,12 +224,16 @@ func (m Minds) Import(_ context.Context, project, archive, as string) (agents.Mi
 		as = agents.ArchiveName(archive)
 	}
 	return within(m.Layouts, project, func() (agents.Mind, error) {
-		if exists(as) {
-			return agents.Mind{}, agents.ErrExists
+		if err := free(as); err != nil {
+			return agents.Mind{}, err
+		}
+		dir, err := agent.AgentDir(as)
+		if err != nil {
+			return agents.Mind{}, agents.ErrBadName
 		}
 		if err := agent.ImportMind(as, archive); err != nil {
 			// invariant: an archive that does not read leaves no agent behind.
-			if rm := m.RemoveAll(agent.AgentDir(as)); rm != nil {
+			if rm := m.RemoveAll(dir); rm != nil {
 				return agents.Mind{}, errors.Join(agents.ErrBadArchive, err, rm)
 			}
 			return agents.Mind{}, errors.Join(agents.ErrBadArchive, err)

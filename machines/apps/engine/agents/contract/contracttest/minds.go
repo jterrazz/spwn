@@ -13,6 +13,35 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 )
 
+func HostileNames() []string {
+	// value: the names a hostile peer or a typed path asks an agent by, each
+	// refused before a folder is built of it: the folders above the agents',
+	// a sibling of it, a folder below an agent, itself, none, and a NUL.
+	return []string{"..", "../..", "../skills", "../../spwn.yaml", "a/b", `a\b`, "neo/../../skills", ".", "", "/tmp/neo", "ne\x00o", "neo:latest"}
+}
+
+func Refusals(ctx context.Context, m contract.Minds, project, name, folder, archive string) map[string]error {
+	// value: what each method that takes a name answers for name, the name
+	// asked as the agent and, where a method makes one, as the new agent.
+	one := func(_ any, err error) error { return err }
+	out := map[string]error{
+		"Mind":      one(m.Mind(ctx, project, name)),
+		"Create":    one(m.Create(ctx, project, name, agents.Edit{})),
+		"Edit":      one(m.Edit(ctx, project, name, agents.Edit{})),
+		"Delete":    m.Delete(ctx, project, name),
+		"Fork from": one(m.Fork(ctx, project, name, "smith")),
+		"Fork to":   one(m.Fork(ctx, project, "neo", name)),
+		"Export":    one(m.Export(ctx, project, name, folder)),
+		"Dream":     one(m.Dream(ctx, project, name)),
+		"Sleep":     one(m.Sleep(ctx, project, name)),
+	}
+	if name != "" {
+		// value: an import asked no name takes its archive's.
+		out["Import"] = one(m.Import(ctx, project, archive, name))
+	}
+	return out
+}
+
 func Minds(t *testing.T, open func(t *testing.T) (contract.Minds, string)) {
 	// invariant: open gives Minds over a project of its own, none of its
 	// agents made yet, and that project's root.
@@ -68,6 +97,28 @@ func Minds(t *testing.T, open func(t *testing.T) (contract.Minds, string)) {
 			if err := act(); !errors.Is(err, agents.ErrNotFound) {
 				t.Errorf("%s of an agent never made = %v; want ErrNotFound", name, err)
 			}
+		}
+	})
+
+	t.Run("a name that is not one name is refused by every method, and the agents are kept", func(t *testing.T) {
+		m, project := open(t)
+		if _, err := m.Create(ctx, project, "neo", asked); err != nil {
+			t.Fatal(err)
+		}
+		folder := t.TempDir()
+		out, err := m.Export(ctx, project, "neo", folder)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, name := range HostileNames() {
+			for method, err := range Refusals(ctx, m, project, name, folder, out.Archive) {
+				if !errors.Is(err, agents.ErrBadName) {
+					t.Errorf("%s of %q = %v; want ErrBadName", method, name, err)
+				}
+			}
+		}
+		if list, err := m.List(ctx, project); err != nil || len(list) != 1 || list[0] != neo {
+			t.Errorf("List = %+v, %v; want neo alone, as it was made", list, err)
 		}
 	})
 

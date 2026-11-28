@@ -10,7 +10,10 @@ import (
 
 // Inspect returns detailed information about an agent's Mind.
 func Inspect(name string) (*AgentInfo, error) {
-	dir := AgentDir(name)
+	dir, err := AgentDir(name)
+	if err != nil {
+		return nil, err
+	}
 	files := platform.DataFiles()
 	defer files.Close()
 	if _, err := files.Stat(dir); err != nil {

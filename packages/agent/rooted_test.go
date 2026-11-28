@@ -57,7 +57,7 @@ func TestAnAgentYAMLLinkedOutIsNeitherReadNorWrittenThrough(t *testing.T) {
 		if err := os.Symlink(target, filepath.Join(agents, "neo", "agent.yaml")); err != nil {
 			t.Fatal(err)
 		}
-		m, err := LoadManifestPath(AgentDir("neo"))
+		m, err := LoadManifestPath(dirOf(t, "neo"))
 		if err == nil {
 			t.Fatalf("an agent.yaml linked out was read: %+v", m)
 		}
@@ -93,7 +93,7 @@ func TestAnAgentYAMLThatIsAFIFODoesNotBlock(t *testing.T) {
 		t.Skipf("mkfifo: %v", err)
 	}
 	done := make(chan error, 1)
-	go func() { _, err := LoadManifestPath(AgentDir("neo")); done <- err }()
+	go func() { _, err := LoadManifestPath(dirOf(t, "neo")); done <- err }()
 	select {
 	case err := <-done:
 		if err == nil {
@@ -171,7 +171,7 @@ func TestAMindBehindALinkedAgentsFolderIsNotJournaledDreamedSleptOrExportedThrou
 		t.Fatal(err)
 	}
 	platform.SetProject(root, platform.Folders{Agents: "vendor/agents", Skills: "skills", Tools: "tools", Hooks: "hooks", Commands: "commands", Profiles: "profiles"})
-	mind := AgentDir("neo")
+	mind := dirOf(t, "neo")
 	if entries, err := ListJournal(mind, 0); err == nil && len(entries) != 0 {
 		t.Errorf("ListJournal read through vendor: %+v", entries)
 	}
@@ -204,11 +204,11 @@ func TestAnAgentInsideTheProjectIsSavedAndLoaded(t *testing.T) {
 	if err := SaveManifest("neo", &Manifest{Description: "inside"}); err != nil {
 		t.Fatal(err)
 	}
-	m, err := LoadManifestPath(AgentDir("neo"))
+	m, err := LoadManifestPath(dirOf(t, "neo"))
 	if err != nil || m == nil || m.Description != "inside" {
 		t.Fatalf("loaded %+v %v", m, err)
 	}
-	if err := AppendJournal(AgentDir("neo"), "w1", 0, time.Second); err != nil {
+	if err := AppendJournal(dirOf(t, "neo"), "w1", 0, time.Second); err != nil {
 		t.Fatal(err)
 	}
 }

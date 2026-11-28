@@ -19,7 +19,10 @@ import (
 // is read through; the archive is written at outputPath, the caller's.
 // excludeLayers allows skipping specific layers (e.g., "journal", "sessions").
 func Export(name string, outputPath string, excludeLayers []string) (string, error) {
-	dir := AgentDir(name)
+	dir, err := AgentDir(name)
+	if err != nil {
+		return "", err
+	}
 	files := platform.DataFiles()
 	defer files.Close()
 	if _, err := files.Stat(dir); err != nil {
@@ -114,11 +117,14 @@ const (
 // file or a folder, at a relative path that stays in the agent's folder,
 // within the size bounds; any other refuses the whole archive.
 func Import(name string, archivePath string) error {
+	dir, err := AgentDir(name)
+	if err != nil {
+		return err
+	}
 	entries, err := importEntries(archivePath, importBounds{entry: maxImportEntry, total: maxImportTotal})
 	if err != nil {
 		return err
 	}
-	dir := AgentDir(name)
 	files := platform.DataFiles()
 	defer files.Close()
 	if err := files.MkdirAll(dir, 0o755); err != nil {

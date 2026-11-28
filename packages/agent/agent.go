@@ -40,12 +40,17 @@ type SleepResult = evolution.SleepResult
 type ForkResult = evolution.ForkResult
 
 // DeleteAgent removes the agent's Mind directory entirely.
-// Returns an error if the agent does not exist.
+// Returns an error if the agent does not exist. A folder that is a link
+// is removed as the link it is: what it points to is neither read nor
+// removed, in a project and outside one.
 func DeleteAgent(name string) error {
-	dir := AgentDir(name)
+	dir, err := AgentDir(name)
+	if err != nil {
+		return err
+	}
 	files := platform.DataFiles()
 	defer files.Close()
-	if _, err := files.Stat(dir); errors.Is(err, fs.ErrNotExist) {
+	if _, err := files.Lstat(dir); errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("agent %q %w", name, ErrNotFound)
 	} else if err != nil {
 		return err
@@ -66,8 +71,9 @@ func DeleteAgent(name string) error {
 
 // AgentDir returns the absolute path to the agent's Mind directory.
 // Resolves to <projectRoot>/agents/{name}/ when running inside
-// a spwn project, and ~/.spwn/agents/{name}/ otherwise.
-func AgentDir(name string) string {
+// a spwn project, and ~/.spwn/agents/{name}/ otherwise. A name that is
+// not one name is refused, as platform.CheckName refuses it.
+func AgentDir(name string) (string, error) {
 	return mind.AgentDir(name)
 }
 
@@ -165,7 +171,10 @@ func ListSessions(mindPath string) ([]Session, error) {
 // Dream analyzes the named agent's recent journal entries and promotes
 // successful strategies into playbooks/auto-reflexion.md.
 func Dream(name string) (*ReflexionResult, error) {
-	mindPath := AgentDir(name)
+	mindPath, err := AgentDir(name)
+	if err != nil {
+		return nil, err
+	}
 	return evolution.Dream(mindPath)
 }
 
@@ -177,7 +186,10 @@ func Reflect(name string) (*ReflexionResult, error) {
 // Sleep consolidates the named agent's raw experience into durable knowledge,
 // archiving stale files and pruning old sessions.
 func Sleep(name string) (*SleepResult, error) {
-	mindPath := AgentDir(name)
+	mindPath, err := AgentDir(name)
+	if err != nil {
+		return nil, err
+	}
 	return evolution.Sleep(mindPath)
 }
 

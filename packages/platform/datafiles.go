@@ -12,6 +12,7 @@ type Files interface {
 	ReadDir(p string) ([]fs.DirEntry, error)
 	ReadFile(p string) ([]byte, error)
 	Stat(p string) (fs.FileInfo, error)
+	Lstat(p string) (fs.FileInfo, error)
 	WalkDir(p string, fn fs.WalkDirFunc) error
 	WriteFile(p string, data []byte, perm fs.FileMode) error
 	MkdirAll(p string, perm fs.FileMode) error
@@ -39,6 +40,8 @@ func (userFiles) ReadDir(p string) ([]fs.DirEntry, error) { return os.ReadDir(p)
 func (userFiles) ReadFile(p string) ([]byte, error) { return os.ReadFile(p) }
 
 func (userFiles) Stat(p string) (fs.FileInfo, error) { return os.Stat(p) }
+
+func (userFiles) Lstat(p string) (fs.FileInfo, error) { return os.Lstat(p) }
 
 func (userFiles) WriteFile(p string, data []byte, perm fs.FileMode) error {
 	return os.WriteFile(p, data, perm)

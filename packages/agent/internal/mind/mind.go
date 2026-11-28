@@ -55,17 +55,24 @@ func renderTmpl(tmpl, name string) []byte {
 	return []byte(strings.ReplaceAll(tmpl, "__NAME__", name))
 }
 
-// AgentInfo describes an agent's Mind structure.
+// AgentInfo describes an agent's Mind structure. Refused is set for a
+// folder List found whose name AgentDir refuses: it is listed and nothing
+// else, since no entry of this package reaches it by that name.
 type AgentInfo struct {
-	Name   string              `json:"name"`
-	Path   string              `json:"path"`
-	Team   string              `json:"team,omitempty"`
-	Layers map[string][]string `json:"layers"`
+	Name    string              `json:"name"`
+	Path    string              `json:"path"`
+	Team    string              `json:"team,omitempty"`
+	Layers  map[string][]string `json:"layers"`
+	Refused string              `json:"refused,omitempty"`
 }
 
-// AgentDir returns the path to ~/.spwn/agents/{name}/.
-func AgentDir(name string) string {
-	return filepath.Join(platform.AgentsDir(), name)
+// AgentDir returns the path to ~/.spwn/agents/{name}/, or the refusal of
+// platform.CheckName for a name that is not one name.
+func AgentDir(name string) (string, error) {
+	if err := platform.CheckName("agent", name); err != nil {
+		return "", err
+	}
+	return filepath.Join(platform.AgentsDir(), name), nil
 }
 
 // Init scaffolds a new Mind (playbooks/ + journal/) plus SOUL.md
@@ -73,7 +80,10 @@ func AgentDir(name string) string {
 // retired: they are build-time dependencies resolved via
 // skill/<name> in agent.yaml now.
 func Init(name string) (string, error) {
-	dir := AgentDir(name)
+	dir, err := AgentDir(name)
+	if err != nil {
+		return "", err
+	}
 	files := platform.DataFiles()
 	defer files.Close()
 	if _, err := files.Stat(dir); err == nil {
@@ -128,7 +138,10 @@ You are a Spwn agent - a persistent AI worker living inside an isolated world.
 
 // Validate checks that a Mind directory exists and has a SOUL.md.
 func Validate(name string) error {
-	dir := AgentDir(name)
+	dir, err := AgentDir(name)
+	if err != nil {
+		return err
+	}
 	files := platform.DataFiles()
 	defer files.Close()
 	info, err := files.Stat(dir)
@@ -162,6 +175,10 @@ func List() ([]AgentInfo, error) {
 	var agents []AgentInfo
 	for _, e := range entries {
 		if !e.IsDir() {
+			continue
+		}
+		if err := platform.CheckName("agent", e.Name()); err != nil {
+			agents = append(agents, AgentInfo{Name: e.Name(), Path: filepath.Join(dir, e.Name()), Refused: err.Error()})
 			continue
 		}
 		info, err := Inspect(e.Name())

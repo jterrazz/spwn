@@ -80,6 +80,9 @@ func SyncIn(ctx context.Context, be backend.Backend, containerID string, agentHo
 	minds := platform.Within(cmp.Or(platform.ProjectRoot(), platform.UserDir()))
 	defer minds.Close()
 	for agentName, containerHome := range agentHomes {
+		if err := platform.CheckName("agent", agentName); err != nil {
+			return err
+		}
 		hostDir := filepath.Join(hostRoot, agentName)
 		if info, err := minds.Stat(hostDir); err != nil || !info.IsDir() {
 			continue
@@ -136,6 +139,10 @@ func SyncOut(ctx context.Context, be backend.Backend, containerID string, agentH
 
 	var warnings []string
 	for agentName, containerHome := range agentHomes {
+		if err := platform.CheckName("agent", agentName); err != nil {
+			warnings = append(warnings, fmt.Sprintf("sync %s: %v", agentName, err))
+			continue
+		}
 		hostDir := filepath.Join(hostRoot, agentName)
 		for _, sub := range syncDirs {
 			src := containerHome + "/" + sub

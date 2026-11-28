@@ -115,7 +115,7 @@ func TestAgentLifecycle_JournalAcrossWorlds(t *testing.T) {
 	})
 
 	// AND the entries should reference different worlds
-	mindPath := agent.AgentDir("journal-multi-agent")
+	mindPath := setup.MindDir(t, "journal-multi-agent")
 	entries, err := agent.ListJournal(mindPath, 0)
 	if err != nil {
 		t.Fatalf("Failed to list journal: %v", err)
@@ -140,7 +140,7 @@ func TestAgentLifecycle_ExportImportMindIdentical(t *testing.T) {
 	tc := setup.NewTestContext(t)
 	tc.InitAgent("export-src-agent")
 
-	playbooksPath := filepath.Join(agent.AgentDir("export-src-agent"), "playbooks")
+	playbooksPath := filepath.Join(setup.MindDir(t, "export-src-agent"), "playbooks")
 	os.MkdirAll(playbooksPath, 0755)
 	os.WriteFile(filepath.Join(playbooksPath, "custom.md"), []byte("# Custom Playbook\nThis is unique."), 0644)
 
@@ -173,7 +173,7 @@ func TestAgentLifecycle_ExportImportMindIdentical(t *testing.T) {
 	}
 
 	// AND the custom playbook file should be preserved
-	customPath := filepath.Join(agent.AgentDir("export-dst-agent"), "playbooks", "custom.md")
+	customPath := filepath.Join(setup.MindDir(t, "export-dst-agent"), "playbooks", "custom.md")
 	content, err := os.ReadFile(customPath)
 	if err != nil {
 		t.Fatalf("Custom playbook file not found in imported agent: %v", err)
@@ -190,7 +190,7 @@ func TestAgentLifecycle_CustomCoreFile(t *testing.T) {
 	tc := setup.NewTestContext(t)
 	tc.InitAgent("profile-agent")
 
-	playbooksDir := filepath.Join(agent.AgentDir("profile-agent"), "playbooks")
+	playbooksDir := filepath.Join(setup.MindDir(t, "profile-agent"), "playbooks")
 	os.MkdirAll(playbooksDir, 0755)
 	os.WriteFile(filepath.Join(playbooksDir, "custom.md"), []byte("# Custom Playbook\nYou are a specialist."), 0644)
 

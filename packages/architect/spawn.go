@@ -210,7 +210,7 @@ func (a *Architect) Spawn(ctx context.Context, opts SpawnOpts) (*SpawnResult, er
 			return nil, err
 		}
 		opts.progress("mind_validated", name)
-		if _, err := agent.LoadManifestPath(agent.AgentDir(name)); err != nil {
+		if _, err := agent.LoadManifest(name); err != nil {
 			return nil, fmt.Errorf("load agent manifest for %s: %w", name, err)
 		}
 	}

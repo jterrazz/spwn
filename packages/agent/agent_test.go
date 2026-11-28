@@ -53,7 +53,7 @@ func TestAgentDir_ReturnsPath(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("SPWN_HOME", dir)
 
-	agentDir := AgentDir("my-agent")
+	agentDir := dirOf(t, "my-agent")
 	expected := filepath.Join(dir, "agents", "my-agent")
 	if agentDir != expected {
 		t.Errorf("AgentDir = %q, want %q", agentDir, expected)
@@ -74,7 +74,7 @@ func TestDeleteAgent_RemovesDirectory(t *testing.T) {
 		t.Fatalf("DeleteAgent failed: %v", err)
 	}
 
-	agentDir := AgentDir("delete-me")
+	agentDir := dirOf(t, "delete-me")
 	if _, err := os.Stat(agentDir); !os.IsNotExist(err) {
 		t.Fatalf("Expected agent directory to be removed, but it still exists")
 	}
@@ -298,7 +298,7 @@ func TestAppendJournal_CreatesEntry(t *testing.T) {
 		t.Fatalf("InitMind failed: %v", err)
 	}
 
-	mindPath := AgentDir("journal-agent")
+	mindPath := dirOf(t, "journal-agent")
 	err = AppendJournal(mindPath, "world-123", 0, 5*time.Minute)
 	if err != nil {
 		t.Fatalf("AppendJournal failed: %v", err)
