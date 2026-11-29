@@ -1573,10 +1573,8 @@ export type EngineReading = {
 
 export type EngineRefused = {
     at?: string;
-    both?: string[];
     keys?: number;
     mac: string;
-    mine?: boolean;
     repeats?: boolean;
     why?: string;
 };

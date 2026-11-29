@@ -54,42 +54,22 @@ type Refused struct {
 	// when; why names a family or a Mac, never a key or a value.
 	Why string    `json:"why,omitempty"`
 	At  time.Time `json:"at,omitzero"`
-	// value: the other Macs that list a VM under a name this Mac lists
-	// too, so neither's VM of that name is copied.
-	Both []string `json:"both,omitempty"`
-	// value: that Mac lists a VM under a name a VM of this engine's Mac
-	// has, so its VM of that name is not copied.
-	Mine bool `json:"mine,omitempty"`
 }
 
-func (r Refused) Text(thisMac string) string {
+func (r Refused) Text() string {
 	// invariant: one sentence per Mac, in the owner's words, with the count
 	// and never a key.
 	switch {
-	case r.Keys == 0 && len(r.Both) == 0:
-		return r.Mac + " has a VM named as one of " + thisMac + "'s"
-	case r.Keys == 0:
-		return r.Mac + " and " + strings.Join(r.Both, ", ") + " have a VM of the same name"
 	case r.Repeats:
-		return r.Mac + " tried " + strconv.Itoa(r.Keys) + " times to write things that are not its own"
+		return r.Mac + " tried " + strconv.Itoa(r.Keys) + " times to write or speak for things that are not its own"
 	case r.Keys == 1:
-		return r.Mac + " tried to write 1 thing that is not its own"
+		return r.Mac + " tried to write or speak for 1 thing that is not its own"
 	}
-	return r.Mac + " tried to write " + strconv.Itoa(r.Keys) + " things that are not its own"
+	return r.Mac + " tried to write or speak for " + strconv.Itoa(r.Keys) + " things that are not its own"
 }
 
-func (r Refused) Detail(thisMac string) string {
-	var said []string
-	if r.Keys > 0 {
-		said = append(said, "None was written. The last was refused because "+r.Why+". Update Spwn on "+r.Mac+", or forget that Mac if it goes on.")
-	}
-	if len(r.Both) > 0 {
-		said = append(said, "A VM of the same name on "+r.Mac+" and "+strings.Join(r.Both, ", ")+" is shown for neither, until one has another name.")
-	}
-	if r.Mine {
-		said = append(said, "A VM of "+r.Mac+" named as one of "+thisMac+"'s is not shown, until one has another name.")
-	}
-	return strings.Join(said, " ")
+func (r Refused) Detail() string {
+	return "None was written or shown. The last was refused because " + r.Why + ". If two machines share a name, rename one; else update Spwn on " + r.Mac + ", or forget that Mac if it goes on."
 }
 
 type BookState string

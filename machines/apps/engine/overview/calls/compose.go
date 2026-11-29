@@ -311,7 +311,7 @@ func otherMacsRefused(head overview.Head, r *engine.Reading) []finding.Finding {
 	out := make([]finding.Finding, 0, len(r.Refused))
 	for _, refused := range r.Refused {
 		out = append(out, finding.Finding{Machine: machine.Ref{Name: head.Name}, Section: section.Overview, Severity: finding.NeedsALook, Urgency: finding.Red,
-			Subject: overview.OtherMacSubject + refused.Mac, Text: refused.Text(head.Name), Detail: refused.Detail(head.Name), Fix: finding.Fix{Command: "station machines", InTerminal: true}})
+			Subject: overview.OtherMacSubject + refused.Mac, Text: refused.Text(), Detail: refused.Detail(), Fix: finding.Fix{Command: "station machines", InTerminal: true}})
 	}
 	return out
 }

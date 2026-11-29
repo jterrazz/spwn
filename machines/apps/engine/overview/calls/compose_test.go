@@ -126,22 +126,16 @@ func TestARefusedFileOfTheOwnerIsANeedWithTheFileToFix(t *testing.T) {
 func TestAnotherMacWhoseStreamIsRefusedIsOneNeedPerMacWithItsCountAndNoKey(t *testing.T) {
 	head := overview.Head{Name: "laptop", Kind: machine.Computer, ThisMac: true}
 	reading := &engine.Reading{State: machines.EngineRunning, Refused: []engine.Refused{
-		{Mac: "mac-mini", Keys: 20000, Repeats: true, Why: "a Mac exports no key of the family records", Both: []string{"mac-studio"}},
-		{Mac: "mac-studio", Both: []string{"mac-mini"}},
-		{Mac: "mac-c", Keys: 1, Why: "laptop has a VM of that name"},
-		{Mac: "mac-d", Mine: true},
+		{Mac: "mac-mini", Keys: 20000, Repeats: true, Why: "a Mac exports no key of the family records"},
+		{Mac: "mac-c", Keys: 1, Why: "it is a VM of laptop"},
 	}}
 
 	got := summarize(head, nil, nil, reading, nil, &machines.RollUp{}, nil).Needs
 	want := []overview.Need{
-		{Subject: overview.OtherMacSubject + "mac-mini", Text: "mac-mini tried 20000 times to write things that are not its own",
-			Detail: "None was written. The last was refused because a Mac exports no key of the family records. Update Spwn on mac-mini, or forget that Mac if it goes on. A VM of the same name on mac-mini and mac-studio is shown for neither, until one has another name."},
-		{Subject: overview.OtherMacSubject + "mac-studio", Text: "mac-studio and mac-mini have a VM of the same name",
-			Detail: "A VM of the same name on mac-studio and mac-mini is shown for neither, until one has another name."},
-		{Subject: overview.OtherMacSubject + "mac-c", Text: "mac-c tried to write 1 thing that is not its own",
-			Detail: "None was written. The last was refused because laptop has a VM of that name. Update Spwn on mac-c, or forget that Mac if it goes on."},
-		{Subject: overview.OtherMacSubject + "mac-d", Text: "mac-d has a VM named as one of laptop's",
-			Detail: "A VM of mac-d named as one of laptop's is not shown, until one has another name."},
+		{Subject: overview.OtherMacSubject + "mac-mini", Text: "mac-mini tried 20000 times to write or speak for things that are not its own",
+			Detail: "None was written or shown. The last was refused because a Mac exports no key of the family records. If two machines share a name, rename one; else update Spwn on mac-mini, or forget that Mac if it goes on."},
+		{Subject: overview.OtherMacSubject + "mac-c", Text: "mac-c tried to write or speak for 1 thing that is not its own",
+			Detail: "None was written or shown. The last was refused because it is a VM of laptop. If two machines share a name, rename one; else update Spwn on mac-c, or forget that Mac if it goes on."},
 	}
 	if len(got) != len(want) {
 		t.Fatalf("%d needs, want one per Mac, %d: %+v", len(got), len(want), got)

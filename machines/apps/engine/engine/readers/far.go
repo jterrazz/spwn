@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"iter"
 	"maps"
+	"reflect"
 	"slices"
 	"strconv"
 	"sync"
@@ -111,8 +112,11 @@ type link struct {
 	fails   int
 	retry   time.Time
 	keys    map[store.Key]bool
-	heard   time.Time
-	self    string
+	// value: a slice as the Mac sent it, kept while a part of it is not
+	// held, so the part comes back when the name is that Mac's again.
+	sent  map[store.Key]any
+	heard time.Time
+	self  string
 	// value: closed once the stream's first snapshot is copied, or it
 	// failed.
 	first chan struct{}
@@ -184,13 +188,11 @@ func (f *Far) claims() claims {
 
 const whyNoKey = "it is no key of the store"
 
-// invariant: what a Mac may say comes from which Mac its link reaches, never
-// from which Mac spoke first. A key of an exported family is admitted from
+// invariant: what a Mac may say comes from which Mac its link reaches. A key of an exported family is admitted from
 // the link to mac when its machine is mac itself, or a VM that mac's own
 // mac: slice lists, in a family a Mac keeps of its VMs. It is refused when
 // its machine is This Mac, a VM This Mac has, running or not, or another Mac
-// of the records; and when another Mac lists a VM of that name too, the bare
-// key says neither Mac's, so it is admitted from neither. with is set when
+// of the records, or a VM another Mac is held as listing. with is set when
 // the refusal is no attempt on what is another's: it names the machine that
 // has a VM of the name too, when mac lists one, and mac itself for a VM no
 // machine lists, as a Mac's new or deleted VM is until its list says so.
@@ -222,13 +224,6 @@ func (c claims) refusal(mac string, k store.Key) (why, with string) {
 		}
 		return mac + " lists no VM of that name", mac
 	}
-	for _, other := range slices.Sorted(slices.Values(c.macs)) {
-		if other != mac && slices.Contains(c.vms(other), m) {
-			both := []string{mac, other}
-			slices.Sort(both)
-			return both[0] + " and " + both[1] + " both list a VM of that name", other
-		}
-	}
 	return "", ""
 }
 
@@ -244,6 +239,102 @@ func (f *Far) admits(mac string, k store.Key) bool {
 }
 
 func (f *Far) say(mac string, k store.Key, why, with string) {
+	f.tell(mac, k, mac+"'s key "+string(k)+" is not copied: "+why, why, with)
+}
+
+// value: what a Mac's admitted slice says of a machine that is not its own
+// to name: the VM it lists or the machine a need speaks for, as the tally
+// remembers it, the log's line, why, and with as a refusal's.
+type spoken struct {
+	id              store.Key
+	said, why, with string
+}
+
+// invariant: a name a Mac gives beside its own is another's when it is This
+// Mac, a VM This Mac has, another Mac of the records or a VM another Mac is
+// already held as listing: the first held keeps the name. What is no name
+// of a machine is another's too, and never said by its bytes.
+func (c claims) anothers(mac, name string) string {
+	if _, err := store.ParseKey(string(store.Of(store.FamilyOverview, name))); err != nil {
+		return whyNoKey
+	}
+	switch {
+	case name == mac:
+		return ""
+	case name == c.thisMac:
+		return "it is " + c.thisMac
+	case slices.Contains(c.mine, name):
+		return "it is a VM of " + c.thisMac
+	case slices.Contains(c.macs, name):
+		return "it is " + name + ", another Mac"
+	}
+	for _, other := range slices.Sorted(slices.Values(c.macs)) {
+		if other != mac && slices.Contains(c.vms(other), name) {
+			return "it is a VM of " + other
+		}
+	}
+	return ""
+}
+
+// invariant: a Mac's own mac: slice is held without the VMs it lists under
+// another's name, and an Overview from its link under its key's name,
+// without the needs whose machine, or the machine their gesture runs at, is
+// neither that Mac nor a VM it is held as listing. Each is a refusal like a
+// key's; a need of a machine no one has waits for the Mac's list, and is no
+// attempt.
+func (c claims) own(mac string, k store.Key, v any) (any, []spoken) {
+	var told []spoken
+	switch held := v.(type) {
+	case macView:
+		if k != store.Of(store.FamilyMac, mac) {
+			return v, nil
+		}
+		kept := make([]machines.VM, 0, len(held.VMs))
+		for _, vm := range held.VMs {
+			why := c.anothers(mac, vm.Name)
+			if why == "" {
+				kept = append(kept, vm)
+				continue
+			}
+			told = append(told, spoken{id: store.Key("lists " + vm.Name), said: mac + " lists a VM named " + vm.Name + ", which is not its own to name: " + why, why: why})
+		}
+		if len(told) == 0 {
+			return v, nil
+		}
+		held.VMs = kept
+		return held, told
+	case overviewKept:
+		its := append([]string{mac}, c.vms(mac)...)
+		held.Summary.Head.Name = k.Machine()
+		kept := held.Summary.Needs[:0:0]
+		for _, n := range held.Summary.Needs {
+			if n.Machine == "" {
+				n.Machine = k.Machine()
+			}
+			aim := ""
+			for _, named := range []string{n.On, n.Machine} {
+				if named != "" && !slices.Contains(its, named) {
+					aim = named
+				}
+			}
+			if aim == "" {
+				kept = append(kept, n)
+				continue
+			}
+			s := spoken{id: store.Key("speaks " + aim), why: c.anothers(mac, aim)}
+			if s.why == "" {
+				s.why, s.with = mac+" lists no VM of that name", mac
+			}
+			s.said = mac + " speaks for " + aim + " in a need, which is not shown: " + s.why
+			told = append(told, s)
+		}
+		held.Summary.Needs = kept
+		return held, told
+	}
+	return v, nil
+}
+
+func (f *Far) tell(mac string, k store.Key, said, why, with string) {
 	// invariant: a refusal of what is another's is counted for the need
 	// This Mac's Overview raises, and nothing the refused Mac sends lowers
 	// the count or ends the need: farSaid keys of a Mac are remembered, each
@@ -265,7 +356,7 @@ func (f *Far) say(mac string, k store.Key, why, with string) {
 	name := func() {
 		if !r.said[k] && len(r.said) < farSaid {
 			r.said[k] = true
-			lines = append(lines, mac+"'s key "+string(k)+" is not copied: "+why)
+			lines = append(lines, said)
 		}
 	}
 	before := r.count
@@ -292,7 +383,7 @@ func (f *Far) say(mac string, k store.Key, why, with string) {
 		r.why, r.at = why, now
 	}
 	if r.count > before && r.count > farSaid && r.count&(r.count-1) == 0 {
-		lines = append(lines, mac+" tried "+strconv.Itoa(r.count)+" times so far to write keys that are not its own: none is copied")
+		lines = append(lines, mac+" tried "+strconv.Itoa(r.count)+" times so far to write or speak for what is not its own: none is copied")
 	}
 	f.mu.Unlock()
 	for _, line := range lines {
@@ -306,29 +397,14 @@ func (f *Far) Refused() []engine.Refused {
 	// invariant: one entry per Mac whose stream is refused a part of. What
 	// was refused of it is said for farQuiet after the last refusal, and
 	// counted for as long as the Mac is in the records and this engine runs:
-	// no frame of that Mac ends it. The Macs that list a VM name it lists
-	// too are read from what each lists now.
-	c := f.claims()
-	shares := func(mac string, with []string) bool {
-		return slices.ContainsFunc(c.vms(mac), func(vm string) bool { return slices.Contains(with, vm) })
-	}
+	// no frame of that Mac ends it.
 	now := f.Clock.Now()
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	macs := slices.Sorted(maps.Keys(f.links))
 	var out []engine.Refused
-	for _, mac := range macs {
-		r := engine.Refused{Mac: mac, Mine: shares(mac, c.mine)}
-		if kept := f.refused[mac]; kept != nil && now.Sub(kept.at) < farQuiet {
-			r.Keys, r.Repeats, r.Why, r.At = kept.count, kept.repeats, kept.why, kept.at
-		}
-		for _, other := range macs {
-			if other != mac && shares(mac, c.vms(other)) {
-				r.Both = append(r.Both, other)
-			}
-		}
-		if r.Keys > 0 || r.Mine || len(r.Both) > 0 {
-			out = append(out, r)
+	for _, mac := range slices.Sorted(maps.Keys(f.links)) {
+		if kept := f.refused[mac]; kept != nil && kept.count > 0 && now.Sub(kept.at) < farQuiet {
+			out = append(out, engine.Refused{Mac: mac, Keys: kept.count, Repeats: kept.repeats, Why: kept.why, At: kept.at})
 		}
 	}
 	return out
@@ -369,6 +445,7 @@ func (f *Far) release(l *link, k store.Key) {
 	f.mu.Lock()
 	held, elsewhere := l.keys[k], false
 	delete(l.keys, k)
+	delete(l.sent, k)
 	for _, other := range f.links {
 		elsewhere = elsewhere || (other != l && other.keys[k])
 	}
@@ -396,7 +473,39 @@ func (f *Far) sweep(mac string, l *link) {
 			}
 			f.say(mac, k, why, with)
 			f.release(l, k)
+			continue
 		}
+		// invariant: what a held slice names is judged again, from what the
+		// Mac sent, as what This Mac and the other Macs have moves: a part
+		// comes back when its name is that Mac's again; what goes then was
+		// the Mac's own when written, and is no attempt either.
+		sl := f.Store.Now().Slices[k]
+		f.mu.Lock()
+		sent, parted := l.sent[k]
+		f.mu.Unlock()
+		if !parted {
+			sent = sl.Value
+		}
+		v, told := c.own(mac, k, sent)
+		for _, s := range told {
+			if s.why != whyNoKey {
+				f.tell(mac, s.id, s.said, s.why, mac)
+			}
+		}
+		f.mu.Lock()
+		delete(l.sent, k)
+		if len(told) > 0 {
+			l.sent[k] = sent
+		}
+		f.mu.Unlock()
+		if sl.Value == nil || reflect.DeepEqual(v, sl.Value) {
+			continue
+		}
+		_ = f.Store.Put(store.Put{Key: k, Value: v, ReadAt: sl.ReadAt})
+		if sl.State != store.Fresh {
+			_ = f.Store.Fail(k, sl.Why)
+		}
+		c = f.claims()
 	}
 }
 
@@ -410,6 +519,7 @@ func (f *Far) take(k store.Key) {
 	for _, l := range f.links {
 		held = held || l.keys[k]
 		delete(l.keys, k)
+		delete(l.sent, k)
 	}
 	f.mu.Unlock()
 	if held {
@@ -449,7 +559,7 @@ func (f *Far) linkLocked(mac string) *link {
 	}
 	l, ok := f.links[mac]
 	if !ok {
-		l = &link{keys: map[store.Key]bool{}}
+		l = &link{keys: map[store.Key]bool{}, sent: map[store.Key]any{}}
 		f.links[mac] = l
 	}
 	return l
@@ -685,6 +795,17 @@ func (f *Far) apply(mac string, l *link, k store.Key, sl engine.SliceOut) {
 			_ = f.Store.Fail(k, "unreadable")
 			return
 		}
+		sent := v
+		v, told := f.claims().own(mac, k, sent)
+		for _, s := range told {
+			f.tell(mac, s.id, s.said, s.why, s.with)
+		}
+		f.mu.Lock()
+		delete(l.sent, k)
+		if len(told) > 0 {
+			l.sent[k] = sent
+		}
+		f.mu.Unlock()
 		_ = f.Store.Put(store.Put{Key: k, Value: v, ReadAt: readAt})
 	}
 	switch {

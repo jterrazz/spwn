@@ -73,20 +73,11 @@
           "format": "date-time",
           "type": "string"
         },
-        "both": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
         "keys": {
           "type": "integer"
         },
         "mac": {
           "type": "string"
-        },
-        "mine": {
-          "type": "boolean"
         },
         "repeats": {
           "type": "boolean"
