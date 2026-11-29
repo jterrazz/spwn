@@ -147,6 +147,9 @@ func (v view) summary(name string) *overview.Summary {
 	if !ok {
 		return nil
 	}
+	// invariant: an Overview is of the machine its key names, whatever its
+	// value says: what another Mac needs is drawn as that Mac's.
+	kept.Summary.Head.Name = name
 	s := kept.At(v.now, sl.ReadAt)
 	return &s
 }

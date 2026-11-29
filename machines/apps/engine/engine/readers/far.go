@@ -75,35 +75,33 @@ type Far struct {
 	mu    sync.Mutex
 	links map[string]*link
 	held  engine.Held
-	// value: what is refused of each Mac since its last whole snapshot.
+	// value: what was refused of each Mac since it is in the records, or
+	// since this engine started.
 	refused map[string]*refusals
 }
 
 type refusals struct {
-	// value: the refused keys the log named, farSaid at most for as long as
-	// the Mac is in the records, and the highest count it said past them.
-	said map[store.Key]bool
-	high int
-	// value: what is refused since the Mac's last whole snapshot, and what
-	// the snapshot being copied names, which replaces it once copied.
-	now  tally
-	next *tally
-}
-
-type tally struct {
+	// value: the refused keys the log named, farSaid at most, and whether it
+	// said that the Mac names what is no key.
+	said  map[store.Key]bool
+	noKey bool
 	// value: the refused keys remembered, farSaid at most, each counted once.
 	seen map[store.Key]bool
-	// value: the keys refused; with repeats, each refusal past the
-	// remembered keys and of what is no key counts too.
+	// value: the keys refused, a count that only grows; with repeats, each
+	// refusal past the remembered keys and of what is no key counts too.
 	count   int
 	repeats bool
-	// value: why the last one was refused.
+	// value: why the last one was refused, and when.
 	why string
+	at  time.Time
 }
 
 // value: how many refused keys of one Mac are remembered and named in the
 // engine's log.
 const farSaid = 64
+
+// value: how long after the last refusal of a Mac its need is still raised.
+const farQuiet = 24 * time.Hour
 
 type link struct {
 	cancel  context.CancelFunc
@@ -246,80 +244,83 @@ func (f *Far) admits(mac string, k store.Key) bool {
 }
 
 func (f *Far) say(mac string, k store.Key, why, with string) {
-	// invariant: a refusal is counted for the need This Mac's Overview
-	// raises, and never lost: farSaid keys of a Mac are remembered, each
+	// invariant: a refusal of what is another's is counted for the need
+	// This Mac's Overview raises, and nothing the refused Mac sends lowers
+	// the count or ends the need: farSaid keys of a Mac are remembered, each
 	// counted once; past them every refusal counts. The log names farSaid
-	// keys of a Mac once each, then says the count each time it doubles past
-	// the highest it said. A key two Macs make ambiguous is said once for
-	// both and counted for neither: the need reads it from what the two
-	// list. What is no key of the store is counted and never written
-	// anywhere.
+	// keys of a Mac once each, says once that it names what is no key, never
+	// its bytes, and says the count each time it doubles past farSaid. A
+	// refusal that is no attempt (with) is said once and counted for no one.
+	now := f.Clock.Now()
 	f.mu.Lock()
 	if f.refused == nil {
 		f.refused = map[string]*refusals{}
 	}
 	r := f.refused[mac]
 	if r == nil {
-		r = &refusals{said: map[store.Key]bool{}}
+		r = &refusals{said: map[store.Key]bool{}, seen: map[store.Key]bool{}}
 		f.refused[mac] = r
 	}
-	t := &r.now
-	if r.next != nil {
-		t = r.next
-	}
-	line := ""
+	var lines []string
 	name := func() {
 		if !r.said[k] && len(r.said) < farSaid {
 			r.said[k] = true
-			line = mac + "'s key " + string(k) + " is not copied: " + why
+			lines = append(lines, mac+"'s key "+string(k)+" is not copied: "+why)
 		}
 	}
+	before := r.count
 	switch {
 	case with != "":
 		if other := f.refused[with]; other == nil || !other.said[k] {
 			name()
 		}
 	case why == whyNoKey:
-		t.count, t.why, t.repeats = t.count+1, why, true
-	case t.seen[k]:
-	case len(t.seen) < farSaid:
-		if t.seen == nil {
-			t.seen = map[store.Key]bool{}
+		r.count, r.repeats = r.count+1, true
+		if !r.noKey {
+			r.noKey = true
+			lines = append(lines, mac+" names what is no key of the store: it is not copied")
 		}
-		t.seen[k] = true
-		t.count, t.why = t.count+1, why
+	case r.seen[k]:
+	case len(r.seen) < farSaid:
+		r.seen[k] = true
+		r.count++
 		name()
 	default:
-		t.count, t.why, t.repeats = t.count+1, why, true
-		if t.count&(t.count-1) == 0 && t.count > r.high {
-			r.high = t.count
-			line = mac + " tried " + strconv.Itoa(t.count) + " times so far to write keys that are not its own: none is copied"
-		}
+		r.count, r.repeats = r.count+1, true
+	}
+	if with == "" {
+		r.why, r.at = why, now
+	}
+	if r.count > before && r.count > farSaid && r.count&(r.count-1) == 0 {
+		lines = append(lines, mac+" tried "+strconv.Itoa(r.count)+" times so far to write keys that are not its own: none is copied")
 	}
 	f.mu.Unlock()
-	if line != "" && f.Log != nil {
-		f.Log(line)
+	for _, line := range lines {
+		if f.Log != nil {
+			f.Log(line)
+		}
 	}
 }
 
 func (f *Far) Refused() []engine.Refused {
-	// invariant: one entry per Mac whose stream is refused a part of: what
-	// was refused since its last whole snapshot, and the Macs that list a VM
-	// name it lists too, read from what each lists now; it ends with a whole
-	// snapshot of that Mac that names nothing refused, with the Mac leaving
-	// the records, and for a shared name when one of the two lists it no more.
+	// invariant: one entry per Mac whose stream is refused a part of. What
+	// was refused of it is said for farQuiet after the last refusal, and
+	// counted for as long as the Mac is in the records and this engine runs:
+	// no frame of that Mac ends it. The Macs that list a VM name it lists
+	// too are read from what each lists now.
 	c := f.claims()
 	shares := func(mac string, with []string) bool {
 		return slices.ContainsFunc(c.vms(mac), func(vm string) bool { return slices.Contains(with, vm) })
 	}
+	now := f.Clock.Now()
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	macs := slices.Sorted(maps.Keys(f.links))
 	var out []engine.Refused
 	for _, mac := range macs {
 		r := engine.Refused{Mac: mac, Mine: shares(mac, c.mine)}
-		if kept := f.refused[mac]; kept != nil {
-			r.Keys, r.Repeats, r.Why = kept.now.count, kept.now.repeats, kept.now.why
+		if kept := f.refused[mac]; kept != nil && now.Sub(kept.at) < farQuiet {
+			r.Keys, r.Repeats, r.Why, r.At = kept.count, kept.repeats, kept.why, kept.at
 		}
 		for _, other := range macs {
 			if other != mac && shares(mac, c.vms(other)) {
@@ -610,10 +611,6 @@ func (f *Far) copy(mac string, l *link, fr engine.StateFrame) {
 	if self := selfOf(mac, maps.Keys(fr.Slices)); self != "" {
 		l.self = self
 	}
-	whole := fr.Event == engine.StateSnapshot
-	if r := f.refused[mac]; whole && r != nil {
-		r.next = &tally{}
-	}
 	copied := renamed(mac, l.self, fr.Slices)
 	gone := slices.Collect(maps.Keys(l.keys))
 	if fr.Event == engine.StateChanged {
@@ -647,13 +644,6 @@ func (f *Far) copy(mac string, l *link, fr engine.StateFrame) {
 	for _, k := range named {
 		f.gone(mac, l, k)
 	}
-	// invariant: what is refused of a Mac is what its last whole snapshot and
-	// the changes since name: a snapshot that names nothing refused ends it.
-	f.mu.Lock()
-	if r := f.refused[mac]; whole && r != nil && r.next != nil {
-		r.now, r.next = *r.next, nil
-	}
-	f.mu.Unlock()
 	f.sweepAll()
 }
 

@@ -41,17 +41,19 @@ type Hello struct {
 }
 
 type Refused struct {
-	// value: what this engine refuses of one other Mac's stream, since that
-	// Mac's last whole snapshot.
+	// value: what this engine refuses of one other Mac's stream.
 	Mac string `json:"mac"`
-	// value: the keys of that stream refused so far, each once; with
-	// Repeats, the refusals: past the keys this engine remembers of a Mac,
-	// and for what is no key at all, a key refused again counts again.
+	// value: the keys of that stream refused since that Mac is known to
+	// this engine, each once, a count that Mac never lowers; with Repeats,
+	// the refusals: past the keys this engine remembers of a Mac, and for
+	// what is no key at all, a key refused again counts again. Absent a day
+	// after the last refusal.
 	Keys    int  `json:"keys,omitempty"`
 	Repeats bool `json:"repeats,omitempty"`
-	// value: why the last of them was refused, in the engine's words; it
-	// names a family or a Mac, never a key or a value.
-	Why string `json:"why,omitempty"`
+	// value: why the last of them was refused, in the engine's words, and
+	// when; why names a family or a Mac, never a key or a value.
+	Why string    `json:"why,omitempty"`
+	At  time.Time `json:"at,omitzero"`
 	// value: the other Macs that list a VM under a name this Mac lists
 	// too, so neither's VM of that name is copied.
 	Both []string `json:"both,omitempty"`

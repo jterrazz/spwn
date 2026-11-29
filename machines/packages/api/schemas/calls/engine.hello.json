@@ -67,6 +67,10 @@
     "engine.Refused": {
       "additionalProperties": false,
       "properties": {
+        "at": {
+          "format": "date-time",
+          "type": "string"
+        },
         "both": {
           "items": {
             "type": "string"

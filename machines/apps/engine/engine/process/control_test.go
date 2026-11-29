@@ -63,9 +63,9 @@ func TestWhatARunningEngineRefusesOfAnotherMacIsInItsHelloAndInItsReading(t *tes
 	want := []engine.Refused{{Mac: "mac-mini", Keys: 3, Why: "it names mac-studio, another Mac"}}
 	h := newHarness(t, model.VMRecord{Name: "api", Lifetime: model.Persistent})
 	if got := h.d.Hello().Refused; got != nil {
-		t.Errorf("an engine with no reader of other Macs says it refuses %+v, want nothing", got)
+		t.Errorf("an engine that keeps no store says it refuses %+v, want nothing", got)
 	}
-	h.d.o.Refused = func() []engine.Refused { return want }
+	h.d.o.Reading = &fakeReading{refused: want}
 	if got := h.d.Hello().Refused; !reflect.DeepEqual(got, want) {
 		t.Errorf("the hello says it refuses %+v, want %+v", got, want)
 	}

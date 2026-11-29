@@ -1572,6 +1572,7 @@ export type EngineReading = {
 };
 
 export type EngineRefused = {
+    at?: string;
     both?: string[];
     keys?: number;
     mac: string;

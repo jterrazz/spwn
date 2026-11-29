@@ -47,13 +47,15 @@ It qualifies "Far Macs read their own store": what the copy of another Mac may w
 - **This Mac's VMs, stopped included.** What This Mac has is what its engine holds from its start and what its own `mac:` slice lists; no other Mac is dialed before This Mac's first reading of itself, and a copy under a name This Mac comes to have is removed.
 - **A name two Macs list.** A VM name two other Macs both list is copied from neither, since the bare key says neither Mac's, and is said once naming both.
 
-Any other key a stream names is refused and said once in the engine's log, 64 keys of one Mac at most, then the count each time it doubles. A refusal is never silent past the log: the owner accepted on 2026-11-29 ("tout ok oui") that a refused key becomes a "needs you" line.
+Any other key a stream names is refused and said once in the engine's log, 64 keys of one Mac at most; what is no key is said once as such, never by its bytes; past 64 the log says the count each time it doubles. The owner accepted on 2026-11-29 ("tout ok oui") that a refused key becomes a "needs you" line.
 
 - **One line per Mac.** A refused key that is another's is counted, written, failed or named gone, and This Mac's Overview raises one Needs-you line for that Mac: its name, that it tried to write things that are not its own, how many so far, and what to do. It never carries a key or a value.
 - **The count outlives the memory.** The engine remembers 64 refused keys of a Mac, each counted once; past them every refusal counts, and the line says "times".
-- **It ends on a whole snapshot.** The count starts again at that Mac's next whole snapshot, so the line ends when one names nothing refused, and when the Mac is forgotten.
+- **The refused Mac ends nothing.** No frame of that Mac lowers the count or ends the line, a snapshot that names nothing refused included. The count grows for as long as the Mac is in the records and the engine runs, and the last refusal's instant is kept.
+- **It ends on the owner's time.** The product has no gesture that dismisses a need, so the line is raised until a day has passed since the last refusal, the Mac is forgotten, or the engine restarts. The count is held in memory only: a restart starts it again.
 - **A shared name has its own sentence.** A VM name two Macs list, or one a Mac lists that This Mac has, is on the same line as a name shared, counted for neither, for as long as both list it.
 - **A VM no machine lists is not counted.** A Mac's new or deleted VM is one until its list says so; it stays in the log.
+- **An Overview is of the Mac its key names.** What another Mac's Overview needs is drawn as that Mac's, whatever its head says, so no Mac raises a need in This Mac's name or a third's.
 
 A stream removes only a copy it wrote. What an earlier engine remembered is judged again by these rules when it is taken and when it is replayed.
 

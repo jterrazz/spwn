@@ -94,7 +94,11 @@ type fakeReading struct {
 	st    *store.Store
 	ready atomic.Int32
 	due   atomic.Int32
+	// value: what its readers refuse of the other Macs.
+	refused []engine.Refused
 }
+
+func (r *fakeReading) Refused() []engine.Refused { return r.refused }
 
 func newReading(clock *manualClock) *fakeReading {
 	return &fakeReading{st: store.New(store.EpochOf(clock.Now(), 1), clock.Now(), func(err error) *fail.Error { return &fail.Error{Message: err.Error()} })}
