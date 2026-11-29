@@ -188,7 +188,11 @@ func (s *Machinist) applyBoot(ctx context.Context, name string, t model.Template
 // whose station, its image's, reads neither LeaveAsking nor Within is
 // refused before the call reaches it (machinefile.apply's abilities), and
 // Unapplied names its image's rebuild. A
-// package the image already holds is kept, and is neither.
+// package the image already holds is kept, and is neither. A `spwn`
+// skill the guest could not write is kept in SkillFailed, counted
+// nowhere; a guest whose station lacks SkillAbility alone, which
+// predates the skill, is refused before anything runs, asked again
+// without it, and its SkillFailed says it predates the skill.
 func (s *Machinist) applyAll(ctx context.Context, vm, file string, b *model.FirstStart) {
 	if s.o.Apply == nil {
 		return
@@ -197,7 +201,11 @@ func (s *Machinist) applyAll(ctx context.Context, vm, file string, b *model.Firs
 	asked := ctx
 	ctx, cancel := context.WithTimeout(ctx, applyWait+applyGrace)
 	defer cancel()
-	applied, err := s.o.Apply(ctx, vm, file, applyWait)
+	applied, err := s.o.Apply(ctx, vm, file, applyWait, true)
+	predates := lacks(err, vm, machinefile.SkillAbility)
+	if predates {
+		applied, err = s.o.Apply(ctx, vm, file, applyWait, false)
+	}
 	var older *fail.Error
 	switch {
 	case err != nil && asked.Err() != nil:
@@ -213,6 +221,10 @@ func (s *Machinist) applyAll(ctx context.Context, vm, file string, b *model.Firs
 		b.Unapplied = firstLine(err.Error())
 		return
 	}
+	b.SkillFailed, b.SkillLeft = applied.SkillFailed, applied.SkillLeft
+	if predates {
+		b.SkillFailed = model.SkillPredates
+	}
 	for _, d := range applied.Done {
 		if !d.Line.Acts() {
 			continue
@@ -225,6 +237,12 @@ func (s *Machinist) applyAll(ctx context.Context, vm, file string, b *model.Firs
 		app.Reason, app.Log = unfinishedWhy(d), d.Log
 		b.Unfinished = append(b.Unfinished, app)
 	}
+}
+
+// value: err is vm's guest refusing a call for ability alone.
+func lacks(err error, vm, ability string) bool {
+	var older *fail.Error
+	return errors.As(err, &older) && older.Code == call.FarTooOld && older.Subject == vm && older.Detail["call"] == ability
 }
 
 // value: why a package of the create's apply was not installed or set,

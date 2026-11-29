@@ -1,7 +1,7 @@
 import type { MachinefileOrigin, MachinesMacView } from '@jterrazz/station-api';
 import type { ReactNode } from 'react';
 
-import { findMachine, machineNamesOf } from '../../../domain/machines/machines';
+import { findMachine, machineKey, machineNamesOf } from '../../../domain/machines/machines';
 import { machineRoute } from '../../navigation/route';
 import type { Route } from '../../navigation/route';
 import type { Fact } from '../../ui/facts';
@@ -129,7 +129,7 @@ export function MachineChips({
                         kind={found.vm ? machineKindOf(found.vm) : 'mac'}
                         name={name}
                         onOpen={() => {
-                            go(machineRoute(name, 'Packages'));
+                            go(machineRoute(machineKey(found.mac, found.vm?.Name), 'Packages'));
                         }}
                     />
                 );

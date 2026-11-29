@@ -1,7 +1,7 @@
 import type { MachinesVM } from '@jterrazz/station-api';
 
 import { duration, sentence } from '../../../../domain/format';
-import { driftAsked } from '../../../../domain/machines/machines';
+import { driftAsked, machineKey } from '../../../../domain/machines/machines';
 import type { Found } from '../../../../domain/machines/machines';
 import { between, firstUnitOf } from '../../../../domain/when';
 import { useNow, useRead } from '../../../dependencies/dependencies';
@@ -57,7 +57,7 @@ export function Machines({ found, go }: { found: Found; go: Go }) {
                     lead={<MachineIcon identity={identityOf(vm.Name)} kind={machineKindOf(vm)} />}
                     leadSize="machine"
                     onOpen={() => {
-                        go(machineRoute(vm.Name));
+                        go(machineRoute(machineKey(found.mac, vm.Name)));
                     }}
                     sentence={sentence([
                         vm.Birth?.failed === true ? vm.Birth.sentence : undefined,

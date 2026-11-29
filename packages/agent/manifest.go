@@ -1,7 +1,9 @@
 package agent
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 
 	intmanifest "spwn.sh/packages/agent/internal/manifest"
 	"spwn.sh/packages/platform"
@@ -21,14 +23,22 @@ type RuntimeConfig = intmanifest.RuntimeConfig
 type DepPolicy = intmanifest.DepPolicy
 
 // ManifestPath returns the full path to an agent's manifest file.
-func ManifestPath(agentName string) string {
-	return intmanifest.Path(AgentDir(agentName))
+func ManifestPath(agentName string) (string, error) {
+	dir, err := AgentDir(agentName)
+	if err != nil {
+		return "", err
+	}
+	return intmanifest.Path(dir), nil
 }
 
 // LoadManifest reads the agent.yaml manifest for the given agent.
 // Returns an empty Manifest (not an error) if the file doesn't exist.
 func LoadManifest(agentName string) (*Manifest, error) {
-	m, _, err := intmanifest.Load(AgentDir(agentName))
+	dir, err := AgentDir(agentName)
+	if err != nil {
+		return nil, err
+	}
+	m, _, err := intmanifest.Load(dir)
 	return m, err
 }
 
@@ -49,12 +59,18 @@ func LoadManifestPath(agentDir string) (*Manifest, error) {
 
 // SaveManifest writes the manifest to the given agent's agent.yaml.
 func SaveManifest(agentName string, m *Manifest) error {
-	dir := AgentDir(agentName)
-	files := platform.DataFiles()
-	_, err := files.Stat(dir)
-	files.Close()
+	dir, err := AgentDir(agentName)
 	if err != nil {
-		return fmt.Errorf("agent %q not found", agentName)
+		return err
+	}
+	files := platform.DataFiles()
+	_, err = files.Stat(dir)
+	files.Close()
+	if errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("agent %q %w", agentName, ErrNotFound)
+	}
+	if err != nil {
+		return fmt.Errorf("agent %q: %w", agentName, err)
 	}
 	return intmanifest.Save(dir, m)
 }

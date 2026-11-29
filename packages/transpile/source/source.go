@@ -32,27 +32,25 @@ type ProjectSource struct {
 	// Manifest is the parsed spwn.yaml.
 	Manifest *project.Manifest
 
-	// Agents is every agent directory on disk under spwn/agents/ whose
+	// Agents is every agent directory on disk under agents/ whose
 	// name is referenced by at least one world in the manifest. Order
 	// is deterministic (sorted by Name).
 	Agents []AgentSource
 
-	// Skills are every bare-markdown skill at the top of
-	// spwn/skills/*.md. Nested .md files inside a directory-form
-	// package belong to that dependency's own spwn.yaml and are not
-	// enumerated here.
+	// Skills are every skill of the skills folder, as
+	// project.LoadSkills names them.
 	Skills []SkillSource
 
-	// Hooks is every file directly under spwn/hooks/.
+	// Hooks is every file directly under hooks/.
 	Hooks []HookSource
 
-	// Commands is every *.md file directly under spwn/commands/.
+	// Commands is every *.md file directly under commands/.
 	// Each command becomes a slash-invoked prompt shortcut in the
 	// runtime (e.g. `/refactor` in Claude Code / Codex). Empty if
 	// the directory does not exist.
 	Commands []CommandSource
 
-	// Profiles is every *.md file under spwn/profiles/ (optional).
+	// Profiles is every *.md file under profiles/ (optional).
 	// Empty if the directory does not exist.
 	Profiles []ProfileSource
 
@@ -63,20 +61,20 @@ type ProjectSource struct {
 
 // AgentSource is a fully loaded agent directory.
 type AgentSource struct {
-	// Name is the directory basename under spwn/agents/.
+	// Name is the directory basename under agents/.
 	Name string
 
-	// AgentMD is the raw bytes of spwn/agents/<name>/AGENTS.md, the
+	// AgentMD is the raw bytes of agents/<name>/AGENTS.md, the
 	// provider-neutral prompt. May be nil if the file is missing.
 	AgentMD []byte
 
-	// Soul is the raw bytes of spwn/agents/<name>/SOUL.md, the
+	// Soul is the raw bytes of agents/<name>/SOUL.md, the
 	// agent's identity body. May be nil if the file is missing.
 	// Renderers that can @-import (claude-code) don't need this;
 	// renderers that must inline (codex) do.
 	Soul []byte
 
-	// Config is the parsed spwn/agents/<name>/agent.yaml. Zero value
+	// Config is the parsed agents/<name>/agent.yaml. Zero value
 	// if the file is missing.
 	Config AgentConfig
 
@@ -84,8 +82,8 @@ type AgentSource struct {
 	// playbooks/, journal/. Keys are file paths relative to the layer
 	// root (e.g. "foo.md", "category/bar.md"). Skills live at the
 	// world scope (see LayerFiles doc) and knowledge lives on the
-	// world (spwn/worlds/<name>/knowledge/, bind-mounted at
-	// /world/knowledge/).
+	// world (the folder its spwn.yaml `knowledge:` key names,
+	// bind-mounted at /world/knowledge/).
 	Layers LayerFiles
 }
 
@@ -111,8 +109,8 @@ type RuntimeConfig struct {
 
 // LayerFiles are the content-bearing per-agent layer directories
 // (identity is loaded separately via the entry file pipeline).
-// Knowledge is NOT a per-agent layer: it's world-scoped at
-// spwn/worlds/<name>/knowledge/ and bind-mounted into /world/knowledge/.
+// Knowledge is NOT a per-agent layer: it's world-scoped, the folder
+// spwn.yaml's `knowledge:` key names, bind-mounted into /world/knowledge/.
 // Skills are NOT a per-agent layer either: they're build-time
 // dependencies resolved via the `skill:` scheme or shipped by tools,
 // injected into /world/skills/ at image time.
@@ -121,21 +119,20 @@ type LayerFiles struct {
 	Journal   map[string][]byte
 }
 
-// SkillSource is one project-authored skill under spwn/skills/. The
+// SkillSource is one project-authored skill of the skills folder. The
 // canonical on-disk shape is a directory per skill:
 //
-//	spwn/skills/<name>/
-//	  SKILL.md          (required; YAML frontmatter + body)
+//	skills/<name>/
+//	  SKILL.md          (required; front matter naming it, then the body)
 //	  template.md       (optional sidecar, anything goes)
 //	  scripts/run.sh    (optional sidecar, preserved verbatim)
 //
-// Legacy bare-markdown form (`spwn/skills/<name>.md`) is still
-// accepted: the loader synthesises a `<name>/SKILL.md` entry (and
-// injects minimal `name:`/`description:` frontmatter when the file
-// has none) so downstream renderers can treat both forms identically.
+// The bare form, `skills/<name>.md` with the same front matter, is read
+// as its `<name>/SKILL.md`, so renderers treat both forms identically.
+// What is a skill, and what is passed over, is project.LoadSkills's.
 type SkillSource struct {
 	// Name is the skill identifier: either the sub-directory name
-	// under spwn/skills/ (dir form) or the bare filename minus .md.
+	// under skills/ (dir form) or the bare filename minus .md.
 	Name string
 
 	// Files is every file that belongs to the skill, keyed by path
@@ -147,7 +144,7 @@ type SkillSource struct {
 }
 
 // HookSource is one runtime hook entry loaded from
-// <root>/spwn/hooks/<name>.yaml. Runtime hooks fire on runtime-defined
+// <root>/hooks/<name>.yaml. Runtime hooks fire on runtime-defined
 // events (PreToolUse, UserPromptSubmit, SessionStart, ...) inside the
 // container; they are NOT host-side lifecycle scripts.
 //
@@ -177,14 +174,14 @@ type HookSource struct {
 	Command string
 }
 
-// ProfileSource is one file under spwn/profiles/.
+// ProfileSource is one file under profiles/.
 type ProfileSource struct {
 	Name    string
 	Content []byte
 }
 
 // CommandSource is one slash-invoked prompt shortcut loaded from
-// <root>/spwn/commands/<name>.md. The body becomes the prompt the
+// <root>/commands/<name>.md. The body becomes the prompt the
 // runtime injects when the user types `/<name>` inside an agent
 // session. Per-agent selection happens via `command/<name>` in
 // agent.yaml#dependencies: an agent only ships the commands it
@@ -199,6 +196,12 @@ type CommandSource struct {
 	// here: runtimes that read frontmatter (Claude Code's
 	// `description:`, `allowed-tools:`) consume it directly.
 	Body []byte
+}
+
+// value: the folders: line of spwn.yaml that moves kind's folder, for a
+// repository whose folder of that name is its own.
+func moved(k project.Kind) string {
+	return "; it sits in the project's " + string(k) + " folder, which folders: " + string(k) + ": <folder> in spwn.yaml moves"
 }
 
 // Load parses a spwn project rooted at projectRoot and returns a
@@ -234,31 +237,31 @@ func Load(projectRoot string) (*ProjectSource, error) {
 		RootDir:  abs,
 	}
 
-	agents, err := loadAgents(t, abs, p)
+	agents, err := loadAgents(t, p.Layout.Dir(abs, project.KindAgents), p)
 	if err != nil {
 		return nil, err
 	}
 	src.Agents = agents
 
-	skills, err := loadSkills(t, abs)
+	skills, err := loadSkills(t, p.Layout.Dir(abs, project.KindSkills))
 	if err != nil {
 		return nil, err
 	}
 	src.Skills = skills
 
-	hooks, err := loadHooks(t, abs)
+	hooks, err := loadHooks(t, p.Layout.Dir(abs, project.KindHooks))
 	if err != nil {
 		return nil, err
 	}
 	src.Hooks = hooks
 
-	commands, err := loadCommands(t, abs)
+	commands, err := loadCommands(t, p.Layout.Dir(abs, project.KindCommands))
 	if err != nil {
 		return nil, err
 	}
 	src.Commands = commands
 
-	profiles, err := loadProfiles(t, abs)
+	profiles, err := loadProfiles(t, p.Layout.Dir(abs, project.KindProfiles))
 	if err != nil {
 		return nil, err
 	}
@@ -267,7 +270,7 @@ func Load(projectRoot string) (*ProjectSource, error) {
 	return src, nil
 }
 
-func loadAgents(t *platform.Tree, root string, p *project.Project) ([]AgentSource, error) {
+func loadAgents(t *platform.Tree, agentsDir string, p *project.Project) ([]AgentSource, error) {
 	seen := map[string]string{}
 	for _, a := range p.Agents {
 		if !a.Exists {
@@ -300,7 +303,6 @@ func loadAgents(t *platform.Tree, root string, p *project.Project) ([]AgentSourc
 		out = append(out, src)
 	}
 
-	agentsDir := filepath.Join(root, "spwn", "agents")
 	entries, err := t.ReadDir(agentsDir)
 	if err != nil && !os.IsNotExist(err) {
 		return nil, fmt.Errorf("read %s: %w", agentsDir, err)
@@ -343,7 +345,7 @@ func loadAgent(t *platform.Tree, name, dir string) (AgentSource, error) {
 	if b, err := t.ReadFile(configPath); err == nil {
 		var cfg AgentConfig
 		if err := yaml.Unmarshal(b, &cfg); err != nil {
-			return src, fmt.Errorf("parse %s: %w", configPath, err)
+			return src, fmt.Errorf("parse %s: %w%s", configPath, err, moved(project.KindAgents))
 		}
 		src.Config = cfg
 	} else if !os.IsNotExist(err) {
@@ -408,100 +410,19 @@ func readTree(t *platform.Tree, dir string) (map[string][]byte, error) {
 	return out, nil
 }
 
-func loadSkills(t *platform.Tree, root string) ([]SkillSource, error) {
-	dir := filepath.Join(root, "spwn", "skills")
-	entries, err := t.ReadDir(dir)
+func loadSkills(t *platform.Tree, dir string) ([]SkillSource, error) {
+	skills, err := project.LoadSkills(t, dir)
 	if err != nil {
-		if os.IsNotExist(err) {
-			return nil, nil
-		}
-		return nil, fmt.Errorf("read %s: %w", dir, err)
+		return nil, err
 	}
-	var out []SkillSource
-	for _, e := range entries {
-		name := e.Name()
-		if strings.HasPrefix(name, ".") {
-			continue
-		}
-		if e.IsDir() {
-			skill, ok, err := loadSkillDir(t, filepath.Join(dir, name), name)
-			if err != nil {
-				return nil, err
-			}
-			if ok {
-				out = append(out, skill)
-			}
-			continue
-		}
-		if !strings.HasSuffix(name, ".md") {
-			continue
-		}
-		path := filepath.Join(dir, name)
-		body, err := t.ReadFile(path)
-		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", path, err)
-		}
-		id := strings.TrimSuffix(name, ".md")
-		out = append(out, SkillSource{
-			Name:  id,
-			Files: map[string][]byte{"SKILL.md": ensureSkillFrontmatter(body, id)},
-		})
+	out := make([]SkillSource, 0, len(skills))
+	for _, s := range skills {
+		out = append(out, SkillSource(s))
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
 }
 
-func loadSkillDir(t *platform.Tree, root, name string) (SkillSource, bool, error) {
-	files := map[string][]byte{}
-	err := t.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() {
-			return nil
-		}
-		rel, relErr := filepath.Rel(root, p)
-		if relErr != nil {
-			return relErr
-		}
-		rel = filepath.ToSlash(rel)
-		body, readErr := t.ReadFile(p)
-		if readErr != nil {
-			return fmt.Errorf("read %s: %w", p, readErr)
-		}
-		files[rel] = body
-		return nil
-	})
-	if err != nil {
-		return SkillSource{}, false, err
-	}
-	if _, ok := files["SKILL.md"]; !ok {
-		return SkillSource{}, false, nil
-	}
-	files["SKILL.md"] = ensureSkillFrontmatter(files["SKILL.md"], name)
-	return SkillSource{Name: name, Files: files}, true, nil
-}
-
-func ensureSkillFrontmatter(body []byte, name string) []byte {
-	trimmed := strings.TrimLeft(string(body), "\n\t ")
-	if strings.HasPrefix(trimmed, "---") {
-		return body
-	}
-	header := fmt.Sprintf("---\nname: %s\ndescription: %s\n---\n\n", name, name)
-	return append([]byte(header), body...)
-}
-
-func loadHooks(t *platform.Tree, root string) ([]HookSource, error) {
-	if legacy := filepath.Join(root, "spwn", "hooks.yaml"); fileExists(t, legacy) {
-		return nil, fmt.Errorf(
-			"%s: legacy hooks.yaml is no longer supported; "+
-				"migrate each entry to its own file at spwn/hooks/<name>.yaml "+
-				"(filename = hook name, body = event/matcher/command)",
-			legacy,
-		)
-	}
-
-	dir := filepath.Join(root, "spwn", "hooks")
+func loadHooks(t *platform.Tree, dir string) ([]HookSource, error) {
 	entries, err := t.ReadDir(dir)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -527,7 +448,7 @@ func loadHooks(t *platform.Tree, root string) ([]HookSource, error) {
 			Command string `yaml:"command"`
 		}
 		if uerr := yaml.Unmarshal(data, &parsed); uerr != nil {
-			return nil, fmt.Errorf("parse %s: %w", path, uerr)
+			return nil, fmt.Errorf("parse %s: %w%s", path, uerr, moved(project.KindHooks))
 		}
 		if strings.TrimSpace(parsed.Event) == "" {
 			return nil, fmt.Errorf("%s: missing `event`", path)
@@ -546,13 +467,7 @@ func loadHooks(t *platform.Tree, root string) ([]HookSource, error) {
 	return out, nil
 }
 
-func fileExists(t *platform.Tree, path string) bool {
-	info, err := t.Stat(path)
-	return err == nil && !info.IsDir()
-}
-
-func loadCommands(t *platform.Tree, root string) ([]CommandSource, error) {
-	dir := filepath.Join(root, "spwn", "commands")
+func loadCommands(t *platform.Tree, dir string) ([]CommandSource, error) {
 	entries, err := t.ReadDir(dir)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -583,8 +498,7 @@ func loadCommands(t *platform.Tree, root string) ([]CommandSource, error) {
 	return out, nil
 }
 
-func loadProfiles(t *platform.Tree, root string) ([]ProfileSource, error) {
-	dir := filepath.Join(root, "spwn", "profiles")
+func loadProfiles(t *platform.Tree, dir string) ([]ProfileSource, error) {
 	if _, err := t.Stat(dir); err != nil {
 		if os.IsNotExist(err) {
 			return nil, nil

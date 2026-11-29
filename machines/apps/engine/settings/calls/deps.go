@@ -2,7 +2,9 @@ package calls
 
 import (
 	"context"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
@@ -69,12 +71,16 @@ type Settings interface {
 	// value: the app a setting needs that is not installed here; empty when
 	// it needs none or has it.
 	Needs(it catalog.Setting) string
+	// value: the settings an app carries, which its removal takes back.
+	Owed(app string) []catalog.Setting
 	// invariant: Admit refuses, before any effect, a setting this run cannot
 	// apply (root).
 	Admit(name string, interactive bool) error
 	// invariant: Apply admits the setting (root), merges its default values
-	// with the ones given, and writes it through its Applier.
-	Apply(ctx context.Context, name string, values map[string]string, interactive bool) (settings.Change, error)
+	// with the ones given, and writes it through its Applier; replace is
+	// the owner's word for this setting by its name, without which a file
+	// of his is left.
+	Apply(ctx context.Context, name string, values map[string]string, interactive, replace bool) (settings.Change, error)
 }
 
 type Ask interface {
@@ -124,6 +130,73 @@ func offThisMac(d Deps) map[string]bool {
 	return out
 }
 
+func recorders(d Deps) []contract.Recorder {
+	var out []contract.Recorder
+	for _, a := range d.Appliers {
+		if l, ok := a.(contract.Recorder); ok {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// invariant: what is left is said by this function alone, for the list,
+// a plan, a drift, off and an app's removal: the files a record of
+// Machines' holds values in that the settings defined here today do not
+// account for, by the setting that wrote them, whatever the reason (gone
+// from the catalogue, not for this machine, another mode, another file,
+// no file at all). A record that cannot be read names none: each setting
+// it may hold already says so in its own row (judge).
+func leftOf(ctx context.Context, d Deps) map[string][]string {
+	var defined []catalog.Setting
+	for _, it := range d.Settings.Packages() {
+		if d.Settings.Lives(it) {
+			defined = append(defined, it)
+		}
+	}
+	out := map[string][]string{}
+	for _, l := range recorders(d) {
+		held, err := l.Left(ctx, defined)
+		if err != nil {
+			continue
+		}
+		for name, files := range held {
+			out[name] = append(out[name], files...)
+		}
+	}
+	for name := range out {
+		slices.Sort(out[name])
+	}
+	return out
+}
+
+// value: a setting's row with what is left of it, which the removal of
+// an app that carries it takes back as it takes back what it applied.
+func withLeft(row settings.Row, held map[string][]string) settings.Row {
+	row.Left = held[row.Name]
+	if len(row.Left) > 0 && row.State != settings.StateNotForThisMachine {
+		row.Taken = true
+	}
+	return row
+}
+
+// value: the rows of the settings a record holds and the catalogue has
+// no longer, by name.
+func unlisted(d Deps, held map[string][]string) []settings.Row {
+	known := map[string]bool{}
+	for _, it := range d.Settings.Packages() {
+		known[it.Name] = true
+	}
+	var out []settings.Row
+	for name, files := range held {
+		if !known[name] {
+			out = append(out, settings.Row{Name: name, Group: settings.SetByStation, State: settings.StateNotApplied, Why: settings.Unlisted, Left: files, Origin: originOf(d, name)})
+		}
+	}
+	slices.SortFunc(out, func(x, y settings.Row) int { return strings.Compare(x.Name, y.Name) })
+	return out
+}
+
 func record(ctx context.Context, d Deps, name string) *settings.Applied {
 	a, err := d.Applied.Get(ctx, name)
 	if err != nil {
@@ -151,8 +224,26 @@ func judge(ctx context.Context, d Deps, it catalog.Setting, off map[string]bool)
 		row.Why = settings.WhyNotHere(it, d.Caps.Battery)
 	}
 	row.Origin = originOf(d, it.Name)
+	if lives {
+		// invariant: a record that cannot be read is taken as holding: the
+		// take-back then says it could not be trusted, never nothing.
+		holds, err := recorded(ctx, d, it)
+		row.Taken = settings.Owed(row.State, now, holds || err != nil)
+	}
 	if row.State == settings.StateNotApplied {
 		row.Needs = d.Settings.Needs(it)
+		switch {
+		case row.Needs == "":
+			row.Why = now.Kept
+		case !slices.Contains(it.Needs(), row.Needs):
+			row.Why = notHere(row.Needs, it.Name)
+		}
+		// invariant: a file of the owner's where the setting writes a whole
+		// one is left as a value kept is: no apply but his own by name
+		// replaces it, and the row says so.
+		if theirs := settings.Theirs(now, record(ctx, d, it.Name)); row.Needs == "" && row.Why == "" && len(theirs) > 0 {
+			row.Why = settings.NotReplaced(theirs, it.Name)
+		}
 	}
 	return row, now
 }

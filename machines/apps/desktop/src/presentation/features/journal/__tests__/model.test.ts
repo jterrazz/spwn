@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import { routeTo } from '../../../navigation/__tests__/routes';
 import { changeOf, endOf, keyOfLine, routeOfLine } from '../model';
 
 describe('model', () => {
@@ -17,7 +18,7 @@ describe('model', () => {
 
         // Then - the machine's page, the two shelves, Storage where the images are listed, and nothing for no subject
         expect(routes).toStrictEqual([
-            { machine: 'infra', page: 'machine', tab: 'Overview' },
+            routeTo('infra', 'Overview'),
             { item: 'node', page: 'catalog-apps' },
             { item: 'frontend-design', page: 'catalog-skills' },
             { page: 'storage' },

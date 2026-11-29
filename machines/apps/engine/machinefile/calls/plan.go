@@ -36,13 +36,13 @@ var Plan = call.Call[Deps, PlanIn, machinefile.Plan]{
 	// value: what apply would do here: what it asks of the owner, then
 	// each package to install, set, adopt or leave, what is extra, and what
 	// has to happen once it is applied. It changes nothing.
-	Name: "machinefile.plan", Document: 2, Where: call.AtTarget, Applies: machine.Anywhere,
+	Name: "machinefile.plan", Document: 3, Where: call.AtTarget, Applies: machine.Anywhere,
 	Errors: []fail.Code{NotFound, BadPhase},
 	Run: func(ctx context.Context, d Deps, in PlanIn, _ call.Progress) (machinefile.Plan, error) {
 		if bad := badPhase(in.Phase, false); bad != nil {
 			return machinefile.Plan{}, bad
 		}
-		p, err := judged(ctx, d, in.Machinefile, in.Phase)
+		p, err := judged(ctx, d, d.reading(), in.Machinefile, in.Phase)
 		return p.Answered(), err
 	},
 }
@@ -60,7 +60,7 @@ var Drift = call.Call[Deps, DriftIn, machinefile.Drift]{
 	// outdated, changed, not managed, extra or unknown), then counted by
 	// chapter, a VM's ports and accounts included, with what apply would do
 	// and the verdict. It never acts.
-	Name: "machinefile.drift", Document: 3, Where: call.InProcess, Applies: machine.Anywhere,
+	Name: "machinefile.drift", Document: 4, Where: call.InProcess, Applies: machine.Anywhere,
 	Errors: []fail.Code{NotFound},
 	Run: func(ctx context.Context, d Deps, in DriftIn, _ call.Progress) (answer machinefile.Drift, err error) {
 		defer func() { answer = answer.Answered() }()
@@ -71,27 +71,37 @@ var Drift = call.Call[Deps, DriftIn, machinefile.Drift]{
 		// its packages alone, and its verdict says so; so does a VM whose
 		// Mac answered its plan but not its shares. A VM is reached through
 		// its Mac: one whose Mac does not answer is refused as that silence.
+		// invariant: the input's machine is an address, read as `--on`
+		// reads one: every call it makes goes out by that address, through
+		// the Router's one resolution, so `<vm>.<computer>` is that
+		// computer's VM and a bare name this computer's own first. Its
+		// shares are read from the Mac that resolution names, never from
+		// another Mac's VM of the same name.
 		name := cmp.Or(in.Machine, d.Name)
-		p, err := plannedOn(ctx, d, name, in.Machinefile)
+		at, err := machine.ParseAddress(name)
+		if err != nil {
+			return machinefile.Drift{}, err
+		}
+		p, err := plannedOn(ctx, d, at, in.Machinefile)
 		if err != nil {
 			return machinefile.Drift{}, err
 		}
 		mac, vm := "", false
 		if name != d.Name && d.MacOf != nil {
-			mac, vm = d.MacOf(ctx, name)
+			mac, vm = d.MacOf(ctx, at)
 		}
 		if !vm {
 			drift := machinefile.DriftOf(p, nil)
 			drift.Machine = name
 			var seen machinefile.Nights
-			drift.Upgrades, seen = nights(ctx, d, name, p.Name)
+			drift.Upgrades, seen = nights(ctx, d, at, p.Name)
 			drift.Plan = drift.Plan.WithWaiting(seen)
 			if d.Kind != machine.Computer {
 				drift = drift.AccessUnread()
 			}
 			return drift, nil
 		}
-		access, err := accessOf(ctx, d, name, mac, p.Name)
+		access, err := accessOf(ctx, d, at.Name, mac, p.Name)
 		drift := machinefile.DriftOf(p, access)
 		if err != nil {
 			drift = drift.AccessUnread()
@@ -106,16 +116,17 @@ var Drift = call.Call[Deps, DriftIn, machinefile.Drift]{
 // own ledger, another Mac's through its engine; a Mac whose nights do not
 // read says so, never guessed bound or not. Asked inside a VM, the
 // machine is no Mac.
-func nights(ctx context.Context, d Deps, name, file string) (machinefile.Upgrades, machinefile.Nights) {
-	if name == d.Name && d.Kind != machine.Computer {
+func nights(ctx context.Context, d Deps, at machine.Ref, file string) (machinefile.Upgrades, machinefile.Nights) {
+	name, own := at.Address(), at == machine.Ref{Name: d.Name}
+	if own && d.Kind != machine.Computer {
 		return machinefile.UpgradesOf(name, file, false, machinefile.Nights{}), machinefile.Nights{}
 	}
 	var n Nightly
 	var err error
-	if name == d.Name {
+	if own {
 		n, err = LastNight.Run(ctx, d, NightlyIn{}, nil)
 	} else {
-		n, err = call.Invoke(ctx, d.Far, machine.Ref{Name: name}, LastNight, NightlyIn{}, nil)
+		n, err = call.Invoke(ctx, d.Far, at, LastNight, NightlyIn{}, nil)
 	}
 	if err != nil {
 		return machinefile.Upgrades{File: file, Sentence: "Whether " + name + " upgrades by itself does not read now."}, machinefile.Nights{}
@@ -124,11 +135,11 @@ func nights(ctx context.Context, d Deps, name, file string) (machinefile.Upgrade
 	return machinefile.UpgradesOf(name, file, true, seen), seen
 }
 
-func plannedOn(ctx context.Context, d Deps, name, file string) (machinefile.Plan, error) {
-	if name == d.Name {
-		return judged(ctx, d, file, "")
+func plannedOn(ctx context.Context, d Deps, at machine.Ref, file string) (machinefile.Plan, error) {
+	if at == (machine.Ref{Name: d.Name}) {
+		return judged(ctx, d, d.reading(), file, "")
 	}
-	return call.Invoke(ctx, d.Far, machine.Ref{Name: name}, Plan, PlanIn{Machinefile: file}, nil)
+	return call.Invoke(ctx, d.Far, at, Plan, PlanIn{Machinefile: file}, nil)
 }
 
 var errUnanswered = errors.New("its Mac did not answer its ports")
@@ -144,8 +155,13 @@ var errUnanswered = errors.New("its Mac did not answer its ports")
 // ports and accounts are what it runs, never its file's: they are not
 // read, so not counted.
 func answering(h ports.MacPorts, mac string, thisMac bool) bool {
-	named := (h.ThisMac && thisMac) || (!h.ThisMac && !thisMac && strings.EqualFold(h.Name, mac))
-	return named && (h.ThisMac || h.Reachable) && h.Engine.Running
+	return itsMac(h, mac, thisMac) && (h.ThisMac || h.Reachable) && h.Engine.Running
+}
+
+func itsMac(h ports.MacPorts, mac string, thisMac bool) bool {
+	// value: whether a listing's entry is the VM's own Mac: another Mac's
+	// VM of the same name shares nothing for it.
+	return (h.ThisMac && thisMac) || (!h.ThisMac && !thisMac && strings.EqualFold(h.Name, mac))
 }
 
 func accessOf(ctx context.Context, d Deps, vm, mac, file string) (*machinefile.Access, error) {
@@ -185,7 +201,7 @@ func accessOf(ctx context.Context, d Deps, vm, mac, file string) (*machinefile.A
 	held := map[int]bool{}
 	for _, h := range listing.AllMachines.Macs {
 		for _, s := range h.Shared {
-			if s.VM != vm {
+			if s.VM != vm || !itsMac(h, mac, mac == d.Name) {
 				continue
 			}
 			port := machinefile.PortHeld{Port: s.GuestPort, Seen: s.To}
@@ -198,7 +214,7 @@ func accessOf(ctx context.Context, d Deps, vm, mac, file string) (*machinefile.A
 	}
 	for _, h := range listing.AllMachines.Macs {
 		for _, l := range h.Ports {
-			if l.Machine.Name != vm || held[l.Port] || !rights.Allows(l.Port) {
+			if l.Machine.Name != vm || !itsMac(h, mac, mac == d.Name) || held[l.Port] || !rights.Allows(l.Port) {
 				continue
 			}
 			held[l.Port] = true
@@ -225,10 +241,11 @@ func accessOf(ctx context.Context, d Deps, vm, mac, file string) (*machinefile.A
 	return access, nil
 }
 
-// value: the plan of a Machinefile against this machine, with when the
-// machine last applied it.
-func judged(ctx context.Context, d Deps, asked string, phase catalog.Phase) (machinefile.Plan, error) {
-	p, err := judgedOnce(ctx, d, asked, phase)
+// value: the plan of a Machinefile against this machine, as `this` says
+// it (Deps.reading for a plan read, Deps.Machine for one carried out),
+// with when the machine last applied it.
+func judged(ctx context.Context, d Deps, this machinefile.Machine, asked string, phase catalog.Phase) (machinefile.Plan, error) {
+	p, err := judgedOnce(ctx, d, this, asked, phase)
 	if err != nil {
 		return machinefile.Plan{}, err
 	}
@@ -245,12 +262,12 @@ func judged(ctx context.Context, d Deps, asked string, phase catalog.Phase) (mac
 // invariant: whether a line run as root asks a password is the machine's
 // answer, read once and only for a plan a sudo need is in; a read that
 // cannot tell asks it, so a run off a terminal is refused as before.
-func judgedOnce(ctx context.Context, d Deps, asked string, phase catalog.Phase) (machinefile.Plan, error) {
-	r, cat, err := resolveIn(ctx, d, asked)
+func judgedOnce(ctx context.Context, d Deps, this machinefile.Machine, asked string, phase catalog.Phase) (machinefile.Plan, error) {
+	r, cat, err := resolveIn(ctx, d, this, asked)
 	if err != nil {
 		return machinefile.Plan{}, err
 	}
-	seen, err := observe(ctx, d, appscalls.ListIn{})
+	seen, left, err := observe(ctx, d, appscalls.ListIn{})
 	if err != nil {
 		return machinefile.Plan{}, err
 	}
@@ -262,6 +279,7 @@ func judgedOnce(ctx context.Context, d Deps, asked string, phase catalog.Phase) 
 	if p, err = withBlocks(ctx, d, p, cat); err != nil {
 		return machinefile.Plan{}, Worded(err)
 	}
+	p.Left = left
 	// invariant: whether the machine asks a password is read when a run of
 	// this plan, an apply or an upgrade, would ask one.
 	sudo := func(a machinefile.Asked) bool { return a.Need == catalog.NeedSudo }
@@ -273,6 +291,7 @@ func judgedOnce(ctx context.Context, d Deps, asked string, phase catalog.Phase) 
 		if p, err = withBlocks(ctx, d, p, cat); err != nil {
 			return machinefile.Plan{}, Worded(err)
 		}
+		p.Left = left
 	}
 	return p, nil
 }
@@ -280,26 +299,30 @@ func judgedOnce(ctx context.Context, d Deps, asked string, phase catalog.Phase) 
 // invariant: what each package reads is its family's own read, the one
 // `station apps` and `station settings` print: apps' inventory and
 // settings' judge, through this machine's calls.
-func observe(ctx context.Context, d Deps, in appscalls.ListIn) (map[string]machinefile.Seen, error) {
+func observe(ctx context.Context, d Deps, in appscalls.ListIn) (map[string]machinefile.Seen, []machinefile.Leftover, error) {
 	self := machine.Ref{}
 	reports, err := call.Read(ctx, d.Calls, self, appscalls.List, in, nil)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	rows, err := call.Read(ctx, d.Calls, self, settingscalls.List, settingscalls.ListIn{}, nil)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	seen := map[string]machinefile.Seen{}
 	for _, r := range reports {
 		seen[r.App.Name] = appSeen(r)
 	}
+	var left []machinefile.Leftover
 	for _, r := range rows {
+		if len(r.Left) > 0 {
+			left = append(left, machinefile.Leftover{Package: r.Name, Files: r.Left, Detail: r.LeftSaid()})
+		}
 		if r.Group != settings.Checked {
-			seen[r.Name] = settingSeen(r)
+			seen[r.Name] = SettingSeen(r)
 		}
 	}
-	return seen, nil
+	return seen, left, nil
 }
 
 func appSeen(r apps.Report) machinefile.Seen {
@@ -324,7 +347,9 @@ func appSeen(r apps.Report) machinefile.Seen {
 	return s
 }
 
-func settingSeen(r settings.Row) machinefile.Seen {
+func SettingSeen(r settings.Row) machinefile.Seen {
+	// value: a setting's row as a plan reads it: its condition, its state
+	// and the words of what is there.
 	s := machinefile.Seen{Detail: r.Why}
 	switch r.State {
 	case settings.StateApplied:
@@ -333,6 +358,11 @@ func settingSeen(r settings.Row) machinefile.Seen {
 		s.Condition, s.State, s.Detail = machinefile.Changed, catalog.StateDegraded, r.Where
 	case settings.StateNotApplied:
 		s.Condition, s.State = machinefile.Absent, catalog.StateAbsent
+		// invariant: a value of the owner's kept is left, as off here is and
+		// as a bare settings apply leaves it: no apply changes it.
+		if r.Why != "" && r.Needs == "" {
+			s.State = catalog.StateDegraded
+		}
 	case settings.StateOffThisMac:
 		s.Condition, s.State, s.Detail = machinefile.Absent, catalog.StateDegraded, "off here, your choice"
 	case settings.StateNotForThisMachine, settings.StateReading, settings.StateChecked:

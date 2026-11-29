@@ -17,12 +17,12 @@ import { EngineProvider } from '../../dependencies/dependencies';
 import { PAGES } from '../../screens/registry';
 import { wordOfSent } from '../../words/engine-words';
 import { NO_STATE_WORD } from '../../words/words';
-import { machineRoute } from '../route';
 import type { PlainPage } from '../route';
 import { SECTIONS } from '../segments';
 import { TITLES } from '../titles';
 import { Window } from '../window';
 import { PINNED } from './pinned';
+import { routeTo } from './routes';
 
 const LISTS = import.meta.glob<unknown>('../../../fixtures/worlds/*/machines.list.json', {
     eager: true,
@@ -210,7 +210,7 @@ describe('PathNav', () => {
         // Given - the window on linux-1, a VM of macbook-pro, over two-macs, 540 px wide, Find drawn as its glass
         const result = await component.viewport({ height: 800, width: 540 }).render(
             <EngineProvider dependencies={composeReplay({ recording: recordingFor('two-macs') })}>
-                <Window initial={machineRoute('linux-1')} pages={PAGES} />
+                <Window initial={routeTo('linux-1')} pages={PAGES} />
             </EngineProvider>,
             async (visitor) => {
                 // When - the path is read
@@ -234,7 +234,7 @@ describe('PathNav', () => {
         // Given - the window on linux-1 over two-macs, 1440 px wide
         const result = await component.viewport({ height: 900, width: 1440 }).render(
             <EngineProvider dependencies={composeReplay({ recording: recordingFor('two-macs') })}>
-                <Window initial={machineRoute('linux-1')} pages={PAGES} />
+                <Window initial={routeTo('linux-1')} pages={PAGES} />
             </EngineProvider>,
             async (visitor) => {
                 // When - the path is read

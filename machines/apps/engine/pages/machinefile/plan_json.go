@@ -51,8 +51,9 @@ type BlockJSON struct {
 	Detail    string `json:"detail,omitempty"`
 }
 
-// value: the owner's lines of the plan's phase, the Machinefile that says
-// them, and once run how they ended.
+// value: one Machinefile's lines of the plan's phase, that Machinefile,
+// and once their turn came how they ended (`absent` when not run after a
+// file that failed, `broken` when the phase's time was spent before it).
 
 type RunJSON struct {
 	Phase       string   `json:"phase"`
@@ -62,29 +63,56 @@ type RunJSON struct {
 	Detail      string   `json:"detail,omitempty"`
 }
 
-func runJSON(s machinefile.Script) *RunJSON {
-	return &RunJSON{Phase: string(s.Phase), Machinefile: s.Origin.Name, Lines: machinefile.ScriptLines(s.Lines)}
+// value: one line of the accounts the chain gives: its key, the programs
+// one file gives under it, and that file; or that file's clearing of it.
+
+type AccountJSON struct {
+	Key         string   `json:"key"`
+	Programs    []string `json:"programs"`
+	Machinefile string   `json:"machinefile"`
+	Cleared     bool     `json:"cleared,omitempty"`
 }
 
-func ranJSON(r *machinefile.Ran) *RunJSON {
-	if r == nil {
-		return nil
+func runJSON(s machinefile.Script) RunJSON {
+	return RunJSON{Phase: string(s.Phase), Machinefile: s.Origin.Name, Lines: machinefile.ScriptLines(s.Lines)}
+}
+
+func ranJSON(ran []machinefile.Ran) []RunJSON {
+	out := make([]RunJSON, 0, len(ran))
+	for _, r := range ran {
+		j := runJSON(r.Script)
+		j.Result, j.Detail = string(r.State), r.Detail
+		out = append(out, j)
 	}
-	out := runJSON(r.Script)
-	out.Result, out.Detail = string(r.State), r.Detail
 	return out
 }
 
 type PlanJSON struct {
-	Schema      string      `json:"schema"`
-	Machinefile string      `json:"machinefile"`
-	Needs       []NeedJSON  `json:"needs"`
-	Lines       []LineJSON  `json:"lines"`
-	Extra       []ExtraJSON `json:"extra"`
-	Blocks      []BlockJSON `json:"blocks,omitempty"`
-	AfterApply  []string    `json:"after_apply"`
-	Run         *RunJSON    `json:"run,omitempty"`
-	Bound       string      `json:"bound,omitempty"`
+	Schema      string        `json:"schema"`
+	Machinefile string        `json:"machinefile"`
+	Needs       []NeedJSON    `json:"needs"`
+	Lines       []LineJSON    `json:"lines"`
+	Extra       []ExtraJSON   `json:"extra"`
+	Blocks      []BlockJSON   `json:"blocks,omitempty"`
+	AfterApply  []string      `json:"after_apply"`
+	Run         []RunJSON     `json:"run,omitempty"`
+	Bound       string        `json:"bound,omitempty"`
+	Accounts    []AccountJSON `json:"accounts,omitempty"`
+	// value: each setting Machines' record still holds values of that its
+	// definition today does not account for, with the files they are in.
+	Left []LeftJSON `json:"left,omitempty"`
+	// value: a run's own: why the machine's `spwn` skill was not written
+	// at its end; absent when it was, and on a plan.
+	SkillFailed string `json:"skill_failed,omitempty"`
+	// value: a run's own: each copy of the `spwn` skill not written because
+	// its folder is a link its owner made, `~/<folder> to <target>`.
+	SkillLeft []string `json:"skill_left,omitempty"`
+}
+
+type LeftJSON struct {
+	Package string   `json:"package"`
+	Files   []string `json:"files"`
+	Detail  string   `json:"detail"`
 }
 
 func lineJSON(l machinefile.Line, result, detail string) LineJSON {
@@ -99,14 +127,19 @@ func lineJSON(l machinefile.Line, result, detail string) LineJSON {
 }
 
 func PlanContract(schema string, p machinefile.Plan) PlanJSON {
-	// value: station.machinefile.plan/v2 and station.machinefile.drift/v3:
-	// the plan's needs, its lines, what is extra and what follows an apply.
+	// value: station.machinefile.plan/v3 and station.machinefile.drift/v4:
+	// the plan's needs, its lines, what is extra, what follows an apply,
+	// each file's lines of its phase, and the accounts the chain gives,
+	// one line per key and file.
 	out := PlanJSON{Schema: schema, Machinefile: p.Name, Needs: []NeedJSON{}, Lines: []LineJSON{}, Extra: []ExtraJSON{}, AfterApply: []string{}}
 	for _, a := range p.Needs {
 		out.Needs = append(out.Needs, NeedJSON{Need: string(a.Need), Packages: a.Packages})
 	}
 	for _, l := range p.Lines {
 		out.Lines = append(out.Lines, lineJSON(l, "", l.Seen.Detail))
+	}
+	for _, l := range p.Left {
+		out.Left = append(out.Left, LeftJSON{Package: l.Package, Files: l.Files, Detail: l.Detail})
 	}
 	for _, e := range p.Extra {
 		out.Extra = append(out.Extra, ExtraJSON{Package: e.Step.Package, Method: e.Step.Method, Machinefile: e.Installed.Machinefile, Condition: string(e.Seen.Condition), Action: string(e.Removal())})
@@ -117,18 +150,22 @@ func PlanContract(schema string, p machinefile.Plan) PlanJSON {
 	for _, r := range p.Restarts {
 		out.AfterApply = append(out.AfterApply, string(r))
 	}
-	if s, ok := p.Script(); ok {
-		out.Run = runJSON(s)
+	for _, s := range p.PhaseScripts() {
+		out.Run = append(out.Run, runJSON(s))
+	}
+	for _, a := range p.Accounts {
+		out.Accounts = append(out.Accounts, AccountJSON{Key: a.Key, Programs: append([]string{}, a.Programs...), Machinefile: a.By.Name, Cleared: a.Cleared})
 	}
 	return out
 }
 
 func AppliedContract(schema string, a machinefile.Applied, done, removed []Worded) PlanJSON {
-	// value: station.machinefile.apply/v2: the plan's shape, each line with
+	// value: station.machinefile.apply/v3: the plan's shape, each line with
 	// what the run did with it, then each extra removed, and each block the
-	// run judged with what it did.
+	// run judged with what it did, and why the `spwn` skill was not
+	// written when it was not.
 	out := PlanContract(schema, a.Plan)
-	out.Lines, out.Bound, out.Run = []LineJSON{}, a.Bound, ranJSON(a.Ran)
+	out.Lines, out.Bound, out.Run, out.SkillFailed, out.SkillLeft = []LineJSON{}, a.Bound, ranJSON(a.Ran), a.SkillFailed, a.SkillLeft
 	blocks := out.Blocks
 	out.Blocks = nil
 	for _, j := range blocks {

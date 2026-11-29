@@ -1,7 +1,7 @@
 import type { MachinefileChapter, MachinefileDrift } from '@jterrazz/station-api';
 
-import { driftAsked } from '../../../../domain/machines/machines';
-import type { Found } from '../../../../domain/machines/machines';
+import { driftAsked, machineKey } from '../../../../domain/machines/machines';
+import type { Found, MachineKey } from '../../../../domain/machines/machines';
 import { useRead } from '../../../dependencies/dependencies';
 import { Unanswered } from '../../../kit/readings';
 import { machineRoute } from '../../../navigation/route';
@@ -26,11 +26,11 @@ function stateOf(drift: MachinefileDrift | undefined, chapter: MachinefileChapte
 }
 
 export function FileChapters({
-    vm,
+    at,
     drift,
     go,
 }: {
-    vm: string;
+    at: MachineKey;
     drift: MachinefileDrift | undefined;
     go: Go;
 }) {
@@ -41,7 +41,7 @@ export function FileChapters({
                     {drift === undefined ? null : <StateMark {...verdictShown(drift.Verdict)} />}
                     <Button
                         onClick={() => {
-                            go(machineRoute(vm, 'Packages'));
+                            go(machineRoute(at, 'Packages'));
                         }}
                     >
                         Plan
@@ -55,7 +55,7 @@ export function FileChapters({
                 <Row
                     key={chapter}
                     onOpen={() => {
-                        go(machineRoute(vm, tab));
+                        go(machineRoute(at, tab));
                     }}
                     sentence={about}
                     state={stateOf(drift, chapter)}
@@ -67,7 +67,7 @@ export function FileChapters({
 }
 
 export function ItsFile({ found, go }: { found: Found; go: Go }) {
-    const vm = found.vm?.Name ?? found.mac.Name;
+    const at = machineKey(found.mac, found.vm?.Name);
     const drift = useRead('machinefile.drift', driftAsked(found));
     if (drift.kind === 'failed') {
         return (
@@ -76,5 +76,5 @@ export function ItsFile({ found, go }: { found: Found; go: Go }) {
             </Panel>
         );
     }
-    return <FileChapters drift={drift.kind === 'read' ? drift.out : undefined} go={go} vm={vm} />;
+    return <FileChapters at={at} drift={drift.kind === 'read' ? drift.out : undefined} go={go} />;
 }

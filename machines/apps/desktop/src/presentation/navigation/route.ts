@@ -1,5 +1,8 @@
 import type { MachinesSections } from '@jterrazz/station-api';
 
+import type { MachineKey } from '../../domain/machines/machines';
+import { keyTyped } from '../../domain/machines/machines';
+
 export const TABS = ['Overview', 'Activity', 'Packages', 'Ports', 'Sign-ins', 'Storage'] as const;
 
 export type Tab = (typeof TABS)[number];
@@ -66,7 +69,7 @@ export const OPENS_AN_ITEM: ReadonlySet<PlainPage> = new Set<PlainPage>([
 
 type PlainRoute = { page: PlainPage; file?: string | undefined; item?: string | undefined };
 
-export type Route = PlainRoute | { page: 'machine'; machine: string; tab: Tab };
+export type Route = PlainRoute | { page: 'machine'; machine: MachineKey; tab: Tab };
 
 export type History = { current: Route; back: readonly Route[]; forward: readonly Route[] };
 
@@ -119,7 +122,7 @@ export function goForward(history: History): History {
     return { back: [...history.back, history.current].slice(-DEPTH), current: next, forward: rest };
 }
 
-export function machineRoute(machine: string, tab: Tab = 'Overview'): Route {
+export function machineRoute(machine: MachineKey, tab: Tab = 'Overview'): Route {
     return { page: 'machine', machine, tab };
 }
 
@@ -130,7 +133,7 @@ function oneOf<T extends string>(values: readonly T[], value: unknown): T | unde
 export function startRoute(query: URLSearchParams): Route {
     const machine = query.get('machine');
     if (machine !== null && machine !== '') {
-        return machineRoute(machine, tabOf(query.get('tab')) ?? 'Overview');
+        return machineRoute(keyTyped(machine), tabOf(query.get('tab')) ?? 'Overview');
     }
     const page = plainPageOf(query.get('page')) ?? 'home';
     return plainRoute(page, query.get('file'), query.get('item'));

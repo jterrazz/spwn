@@ -84,8 +84,10 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/ports"
 	portsfake "github.com/jterrazz/studio-station/apps/engine/ports/adapter/fake"
 	"github.com/jterrazz/studio-station/apps/engine/ports/adapter/funnel"
+	portsguest "github.com/jterrazz/studio-station/apps/engine/ports/adapter/guest"
 	portscontract "github.com/jterrazz/studio-station/apps/engine/ports/contract"
 	projectfake "github.com/jterrazz/studio-station/apps/engine/project/adapter/fake"
+	"github.com/jterrazz/studio-station/apps/engine/project/adapter/manifest"
 	projectcontract "github.com/jterrazz/studio-station/apps/engine/project/contract"
 	remotedoor "github.com/jterrazz/studio-station/apps/engine/remote/adapter/door"
 	remotefake "github.com/jterrazz/studio-station/apps/engine/remote/adapter/fake"
@@ -428,7 +430,7 @@ func (m *worldMac) agent() func(context.Context) (func(context.Context) error, e
 }
 
 func (m *worldMac) guests() contract.GuestDialer {
-	return worldGuests{GuestDialer: machinesfake.GuestsOf(m.run.w).Serving(engine.GuestSession), r: m.run}
+	return worldGuests{GuestDialer: machinesfake.GuestsOf(m.run.w, m.name).Serving(engine.GuestSession), r: m.run, mac: m.name}
 }
 func (m *worldMac) imageSource(hypervisor string) imagescontract.ImageSource {
 	return imagesfake.SourceOf(m.run.w, hypervisor)
@@ -504,10 +506,15 @@ func (m *worldMac) waker() contract.Waker       { return machinesfake.WakerOf(m.
 func (m *worldMac) processes(kernel contract.Processes) contract.Processes {
 	return machinesfake.ProcessesOf(m.run.w, m.name, kernel)
 }
-func (m *worldMac) minds() agentscontract.Minds        { return agentsfake.Of(m.run.w, m.name) }
-func (m *worldMac) skillFiles() skillscontract.Files   { return skillsfake.Of(m.run.w, m.name) }
-func (m *worldMac) projects() projectcontract.Projects { return projectfake.Of(m.run.w, m.name) }
-func (m *worldMac) teams() teamscontract.Teams         { return teamsfake.Of(m.run.w, m.name) }
+func (m *worldMac) minds() agentscontract.Minds { return agentsfake.Of(m.run.w, m.name, m.layouts()) }
+func (m *worldMac) skillFiles() skillscontract.Files {
+	return skillsfake.Of(m.run.w, m.name, m.layouts())
+}
+func (m *worldMac) projects() projectcontract.Projects { return m.layouts() }
+func (m *worldMac) layouts() *projectfake.Projects {
+	return projectfake.Of(m.run.w, m.name, manifest.Folders)
+}
+func (m *worldMac) teams() teamscontract.Teams { return teamsfake.Of(m.run.w, m.name, m.layouts()) }
 func (m *worldMac) automations() automationscontract.Automations {
 	return automationsfake.Of(m.run.w, m.name)
 }
@@ -530,7 +537,26 @@ func (m *worldMac) userSource() machinefilecontract.Source {
 func (m *worldMac) owned() machinefilecontract.Owned { return machinefilefake.OwnedOf(m.run.w, m.name) }
 
 func (m *worldMac) locks() machinefilecontract.Locks { return machinefilefake.LocksOf(m.run.w, m.name) }
-func (m *worldMac) turn() machinefilecontract.Turn   { return machinefilefake.TurnOf(m.run.w, m.name) }
+
+// value: a machine's `spwn` skill in its own stores, a VM's in its slice,
+// since a VM a create made runs its calls on its Mac's files.
+func (m *worldMac) spwnSkill(machine string) machinefilecontract.Skill {
+	return machinefilefake.SkillOf(m.run.w, machine)
+}
+
+// value: a VM of the world's Mac name, read from its guest's last hello as
+// the guest reads it; empty for a Mac, and before any hello.
+func (m *worldMac) helloMac() string {
+	w := m.run.w
+	w.Lock()
+	defer w.Unlock()
+	var said portsguest.Hello
+	if mac := w.Holder(m.name); mac != "" && json.Unmarshal(w.Macs[mac].VMs[m.name].Hello, &said) == nil {
+		return said.Mac
+	}
+	return ""
+}
+func (m *worldMac) turn() machinefilecontract.Turn { return machinefilefake.TurnOf(m.run.w, m.name) }
 func (m *worldMac) password() machinefilecontract.Password {
 	return machinefilefake.PasswordOf(m.run.w, m.name)
 }
@@ -586,7 +612,7 @@ func (m *worldMac) installer(method catalog.Method, lined bool) appscontract.Ins
 	return appsfake.InstallerOf(m.run.w, m.name, method, lined)
 }
 
-func (m *worldMac) checks() contract.CheckRunner { return machinesfake.CheckRunnerOf(m.run.w) }
+func (m *worldMac) checks() contract.CheckRunner { return machinesfake.CheckRunnerOf(m.run.w, m.name) }
 
 func (m *worldMac) notifier() process.Notifier {
 	return lockedNotifier{w: m.run.w, n: enginefake.NewNotifier(m.run.w)}
@@ -1693,13 +1719,14 @@ func (c worldClock) Sleep(ctx context.Context, d time.Duration) error {
 // and that one while a Guest.Serve fault is scripted, is the scripted guest's.
 type worldGuests struct {
 	contract.GuestDialer
-	r *worldRun
+	r   *worldRun
+	mac string
 }
 
 type worldGuest struct {
 	contract.Guest
-	vm string
-	r  *worldRun
+	vm, mac string
+	r       *worldRun
 }
 
 func (g worldGuests) Dial(ctx context.Context, t contract.GuestTarget) (contract.Guest, error) {
@@ -1710,7 +1737,7 @@ func (g worldGuests) Dial(ctx context.Context, t contract.GuestTarget) (contract
 	if err != nil {
 		return nil, err
 	}
-	return worldGuest{Guest: c, vm: t.VM, r: g.r}, nil
+	return worldGuest{Guest: c, vm: t.VM, mac: g.mac, r: g.r}, nil
 }
 
 // invariant: in a world whose pulled images ship their publisher's login, a
@@ -1720,7 +1747,7 @@ func (g worldGuests) Dial(ctx context.Context, t contract.GuestTarget) (contract
 func (g worldGuests) hostKey(t contract.GuestTarget) error {
 	g.r.w.Lock()
 	upstream := g.r.w.UpstreamLogin != nil
-	mac := g.r.w.Holder(t.VM)
+	mac := g.r.w.HolderFrom(g.mac, t.VM)
 	var guest *world.Guest
 	if mac != "" {
 		guest = g.r.w.Macs[mac].VMs[t.VM].Guest
@@ -1778,7 +1805,7 @@ func (g worldGuest) Exec(ctx context.Context, cmd contract.GuestCommand) (contra
 		ok = ok && slice.Self != nil
 		bake := ""
 		if !ok {
-			slice, bake, ok = madeSlice(g.r.w, g.vm)
+			slice, bake, ok = madeSlice(g.r.w, g.mac, g.vm)
 		}
 		return slice, bake, ok
 	}()
@@ -1870,8 +1897,8 @@ func copied(slice *world.Mac, script []byte) {
 // them in, and the name of the one to bake (bakeSlice), empty for a VM
 // made from no Machinefile; false for any other VM. The caller holds the
 // world's lock.
-func madeSlice(w *world.World, vm string) (*world.Mac, string, bool) {
-	holder := w.Holder(vm)
+func madeSlice(w *world.World, mac, vm string) (*world.Mac, string, bool) {
+	holder := w.HolderFrom(mac, vm)
 	if holder == "" {
 		return nil, "", false
 	}

@@ -1,6 +1,9 @@
 package machinefile
 
-import "strings"
+import (
+	"strconv"
+	"strings"
+)
 
 // value: where a refused entry is written, `<file>:<line>` (or its file
 // alone when the line is not known); empty for a package another one
@@ -30,6 +33,86 @@ type MixinError struct{ Name string }
 
 func (e *MixinError) Error() string {
 	return e.Name + " is a mixin (it says no machine): it is extended, never applied"
+}
+
+// value: a chain past one of its bounds: too deep, Path the files from the
+// one resolved down its longest path past ChainDepth; or too many, Path
+// the one resolved alone and Past the file that would have been one more
+// than ChainFiles.
+
+type ChainTooLongError struct {
+	Path []string
+	Deep bool
+	Past string
+}
+
+func (e *ChainTooLongError) Error() string { return e.Path[0] + "'s chain " + e.Said() }
+
+func (e *ChainTooLongError) Said() string {
+	if e.Deep {
+		return "is more than " + strconv.Itoa(ChainDepth) + " Machinefiles deep: " + strings.Join(e.Path, " extends ")
+	}
+	return "reads more than " + strconv.Itoa(ChainFiles) + " Machinefiles: " + e.Past + " is one past them"
+}
+
+// value: a Machinefile that says something, at its file and line (none
+// for a name it removes).
+
+type Said struct {
+	Name, File string
+	Line       int
+}
+
+func (s Said) At() string {
+	if s.Line == 0 {
+		return s.File
+	}
+	return s.File + ":" + strconv.Itoa(s.Line)
+}
+
+// value: two files of one chain, neither extending the other, that give
+// one app or setting two ways; Top is the Machinefile resolved, which
+// extends both. Unjudged: they differ only in that one names the app's
+// manager and the other leaves it to the default, and no system is known
+// to say which manager that default is.
+
+type SiblingConflictError struct {
+	Kind, Name    string
+	First, Second Said
+	Top           string
+	Unjudged      bool
+}
+
+func (e *SiblingConflictError) Error() string {
+	two := e.Kind + " " + e.Name + " is given two ways, by " + e.First.Name + " (" + e.First.At() + ") and " + e.Second.Name + " (" + e.Second.At() + "), neither extending the other"
+	if e.Unjudged {
+		return two + ", one naming its manager and the other leaving it to the default, which no system said judges: say machine.system.os in " + e.Top + ", or the manager in both"
+	}
+	return two + ": say it in " + e.Top + ", which extends both"
+}
+
+// value: a computer's chain that reads `run.upgrade` from the shared
+// source: Name the Machinefile resolved, Says the file of the source
+// that carries it, File where it is read.
+
+type UpgradeOnComputerError struct {
+	Name, Says, File string
+}
+
+func (e *UpgradeOnComputerError) Error() string {
+	return e.Says + " (" + e.File + ") says run.upgrade, which " + e.Name + "'s chain reads: a computer's chain takes no run.upgrade line from the shared source"
+}
+
+// value: a Machinefile of another kind than this computer, resolved on
+// it to be applied or upgraded: Name the Machinefile, Kind what its chain says, This the
+// computer.
+
+type OtherKindError struct {
+	Name, This, Kind string
+}
+
+func (e *OtherKindError) Error() string {
+	return e.Name + " is a " + e.Kind + "'s Machinefile and " + e.This + " is a computer: a computer applies and upgrades a computer's Machinefile alone"
 }
 
 type VMOnComputerError struct {

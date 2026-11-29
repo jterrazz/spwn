@@ -12,6 +12,7 @@ import {
 import { describe, expect, test } from 'vitest';
 
 import { pageOver } from '../../../../../composition/__tests__/page-over';
+import { keyTyped } from '../../../../../domain/machines/machines';
 import { recordingsOf } from '../../../../../infrastructure/outbound/engine-replay/recordings';
 
 const recordingFor = await recordingsOf('mini-offline', 'one-mac', 'two-macs');
@@ -22,7 +23,11 @@ const READ_AT =
 const macLog = region('What Machines did on this Mac');
 
 function activityOf(world: string, machine: string) {
-    return pageOver(recordingFor(world), { machine, page: 'machine', tab: 'Activity' });
+    return pageOver(recordingFor(world), {
+        machine: keyTyped(machine),
+        page: 'machine',
+        tab: 'Activity',
+    });
 }
 
 describe('Log', () => {

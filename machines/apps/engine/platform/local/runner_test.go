@@ -59,6 +59,18 @@ func TestACommandSilentPastItsAnswerBoundIsStoppedWithWhatItStarted(t *testing.T
 	}
 }
 
+func TestACommandWhoseAnswerBoundPassesBeforeItHasStartedIsStillStopped(t *testing.T) {
+	var said bytes.Buffer
+	r := &runner{dirs: []string{"/bin"}, stdout: &said, stderr: &said}
+	start := time.Now()
+
+	_, err := r.Attach(context.Background(), Cmd{Name: "sh", Args: []string{"-c", "sleep 8 & sleep 8"}, Answer: time.Nanosecond}, ToStderr)
+
+	if !errors.Is(err, ErrSilent) || time.Since(start) > 4*time.Second {
+		t.Fatalf("a silent command ran %s and ended as %v", time.Since(start), err)
+	}
+}
+
 func TestAReadPastItsBoundEndsWithWhatItStartedThoughItHoldsThePipes(t *testing.T) {
 	r := &runner{dirs: []string{"/bin"}}
 	start := time.Now()

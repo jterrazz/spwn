@@ -1,0 +1,31 @@
+description: 'station agents lists a folder whose name no command reaches, and refuses to show or delete it'
+env: two-macs
+runs:
+    - command: 'agents create neo'
+      exit: 0
+      stdout: |
+          ●	neo	created	~/.spwn/agents/neo
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].stores.agents[""] |= [{"Name":"a:b"}] + .'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'agents'
+      exit: 0
+      stdout: |
+          # Agents
+          ◐	a:b			not an agent station can address: its folder's name holds : or \; rename or remove the folder by hand
+          ●	neo		claude-code	A blank-slate agent; replace this one-liner with what neo is for.
+    - command: 'agents a:b'
+      exit: 2
+      stderr: |
+          Error: "a:b" is not the name of an agent
+          Hint: one name: no /, : or \, and not . or ..
+    - command: 'agents delete a:b --confirm=a:b'
+      exit: 2
+      stderr: |
+          Error: "a:b" is not the name of an agent
+          Hint: one name: no /, : or \, and not . or ..
+    - command: 'agents'
+      exit: 0
+      stdout: |
+          # Agents
+          ◐	a:b			not an agent station can address: its folder's name holds : or \; rename or remove the folder by hand
+          ●	neo		claude-code	A blank-slate agent; replace this one-liner with what neo is for.

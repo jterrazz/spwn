@@ -94,7 +94,7 @@ Decided in ADR-021 and ADR-022. A row whose left column is `station` is built, u
 
 ```bash
 # ── Project workflow ─────────────────────────────────────────────
-station project create site   # a new folder ./site: spwn.yaml + ./spwn/ + .spwn/ ignored
+station project create site   # a new folder ./site: spwn.yaml + agents/ skills/ ... + .spwn/ ignored
 station project plan          # validate the tree
 station project apply         # render each agent into .spwn/agents/<agent>/ (what plan lists)
 spwn up [name]                # bring up every world in spwn.yaml (or one by name)
@@ -102,7 +102,7 @@ spwn agent neo                # spawn the world that contains neo and open a ses
 spwn down [name]              # stop every world (or one)
 
 # ── Agents ───────────────────────────────────────────────────────
-station agents create neo     # create a blank agent in ./spwn/agents/
+station agents create neo     # create a blank agent in ./agents/
 station agents                # list project agents
 station agents neo            # inspect composition, memory, history
 station agents fork neo --as neo-v2  # clone memory + composition

@@ -142,7 +142,9 @@ func (s Server) call(ctx context.Context, w *writer, f api.Frame) api.Frame {
 }
 
 func (s Server) thisMachine(t machine.Ref) bool {
-	return t == (machine.Ref{}) || t == s.ThisMachine.Ref || t.Name == s.ThisMachine.Ref.Name
+	// invariant: an address with a computer half is never this machine by
+	// its VM half: it rides Far, whose resolution places or refuses it.
+	return t == (machine.Ref{}) || t == s.ThisMachine.Ref || t.On == "" && t.Name == s.ThisMachine.Ref.Name
 }
 
 func (s Server) watch(ctx context.Context, conn io.ReadWriteCloser, lines *bufio.Scanner, w *writer, f api.Frame) {

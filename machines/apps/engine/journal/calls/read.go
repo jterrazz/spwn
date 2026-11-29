@@ -2,20 +2,21 @@ package calls
 
 import (
 	"context"
-	"slices"
 	"strconv"
 	"time"
 
 	"github.com/jterrazz/studio-station/apps/engine/core/call"
 	"github.com/jterrazz/studio-station/apps/engine/core/fail"
 	"github.com/jterrazz/studio-station/apps/engine/core/journal"
+	"github.com/jterrazz/studio-station/apps/engine/core/machine"
 	"github.com/jterrazz/studio-station/apps/engine/machines"
 )
 
 type ReadIn struct {
-	// value: that Mac and its VMs alone.
+	// value: that Mac and its VMs alone; a VM's name or address, that VM
+	// alone.
 	Mac string
-	// value: that machine alone.
+	// value: that machine alone, by its name or its address.
 	Machine string
 	// value: the lines of that app, machine, setting, skill or image alone.
 	Subject *journal.Subject
@@ -44,7 +45,7 @@ var Read = call.Call[Deps, ReadIn, journal.Reading]{
 		if err != nil {
 			return journal.Reading{}, err
 		}
-		asked, err := askedOf(all, in)
+		asked, one, err := askedOf(all, in)
 		if err != nil {
 			return journal.Reading{}, err
 		}
@@ -74,7 +75,7 @@ var Read = call.Call[Deps, ReadIn, journal.Reading]{
 				unheard = append(unheard, journal.Unheard{Mac: mac, Why: a.Why})
 				continue
 			}
-			lines = append(lines, a.Lines...)
+			lines = append(lines, addressed(a.Lines, mac)...)
 		}
 		gone(lines, all, d.Known)
 		days := in.Days
@@ -85,7 +86,7 @@ var Read = call.Call[Deps, ReadIn, journal.Reading]{
 		groups, next := journal.Read(lines, now, journal.Query{
 			Before: in.Before, Days: days, Night: in.Night,
 			Narrowed: in.Mac != "" || in.Machine != "" || in.Subject != nil,
-			Keep:     keep(in),
+			Keep:     keep(in, one),
 		})
 		out := journal.Reading{Groups: groups, Unheard: unheard, Next: next}
 		if len(groups) == 0 && len(unheard) == 0 {
@@ -95,29 +96,58 @@ var Read = call.Call[Deps, ReadIn, journal.Reading]{
 	},
 }
 
-func askedOf(all machines.AllMachines, in ReadIn) ([]machines.MacView, error) {
-	switch {
-	case in.Mac != "":
-		for _, mac := range all.Macs {
-			if mac.Name == in.Mac {
-				return []machines.MacView{mac}, nil
-			}
+// invariant: a line of another Mac's VM is read under that VM's address,
+// `<vm>.<mac>`, and so is the machine its retry runs on: This Mac's own VM
+// of the same name keeps the bare name, and the two never read as one. The
+// Mac's own lines came under the name This Mac added it by.
+func addressed(lines []journal.Line, mac string) []journal.Line {
+	at := func(name string) string {
+		if name == "" || name == mac {
+			return name
 		}
-		return nil, fail.New(fail.NotFound, UnknownMac, in.Mac, nil)
-	case in.Machine != "":
-		for _, mac := range all.Macs {
-			if mac.Name == in.Machine || slices.ContainsFunc(mac.VMs, func(vm machines.VM) bool { return vm.Name == in.Machine }) {
-				return []machines.MacView{mac}, nil
-			}
-		}
-		return nil, fail.New(fail.NotFound, UnknownMachine, in.Machine, nil)
+		return machine.Ref{Name: name, On: mac}.Address()
 	}
-	return all.Macs, nil
+	out := make([]journal.Line, len(lines))
+	for i, l := range lines {
+		l.Machine = at(l.Machine)
+		if l.Retry != nil {
+			retry := *l.Retry
+			retry.On = at(retry.On)
+			l.Retry = &retry
+		}
+		out[i] = l
+	}
+	return out
 }
 
-func keep(in ReadIn) func(journal.Line) bool {
+// invariant: the Macs a read asks, and the one machine it narrows to, by
+// the name its lines carry, when it names one. A name is found as every
+// address is (machines.Find): `<vm>.<mac>` is that Mac's VM and no other,
+// a bare name This Mac's VM first. Mac given a VM narrows to that VM.
+func askedOf(all machines.AllMachines, in ReadIn) ([]machines.MacView, string, error) {
+	name, unknown := in.Mac, UnknownMac
+	if name == "" {
+		name, unknown = in.Machine, UnknownMachine
+	}
+	if name == "" {
+		return all.Macs, "", nil
+	}
+	found, ok := machines.FindTyped(all, name)
+	if !ok {
+		return nil, "", fail.New(fail.NotFound, unknown, name, nil)
+	}
+	switch {
+	case found.IsVM:
+		return []machines.MacView{found.Mac}, machines.AddressOf(found.Mac, found.VM.Name), nil
+	case in.Mac != "":
+		return []machines.MacView{found.Mac}, "", nil
+	}
+	return []machines.MacView{found.Mac}, found.Mac.Name, nil
+}
+
+func keep(in ReadIn, one string) func(journal.Line) bool {
 	return func(l journal.Line) bool {
-		if in.Machine != "" && l.Machine != in.Machine {
+		if one != "" && l.Machine != one {
 			return false
 		}
 		if s := in.Subject; s != nil && (l.Subject == nil || l.Subject.Kind != s.Kind || l.Subject.Name != s.Name) {

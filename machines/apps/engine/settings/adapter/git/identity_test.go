@@ -9,6 +9,7 @@ import (
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/platform/local"
+	"github.com/jterrazz/studio-station/apps/engine/settings"
 	"github.com/jterrazz/studio-station/apps/engine/settings/adapter/git"
 	"github.com/jterrazz/studio-station/apps/engine/settings/contract/contracttest"
 )
@@ -89,11 +90,11 @@ func TestApplyingTwiceWritesNothingTheSecondTime(t *testing.T) {
 	c := &config{keys: map[string]string{}}
 	applier := git.NewIdentity(c)
 	values := map[string]string{"name": "Jane Doe", "email": "jane@example.com"}
-	if _, err := applier.Apply(context.Background(), identity, values); err != nil {
+	if _, err := applier.Apply(context.Background(), identity, values, settings.Write{}); err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
 	written := c.writes
-	change, err := applier.Apply(context.Background(), identity, values)
+	change, err := applier.Apply(context.Background(), identity, values, settings.Write{})
 	if err != nil || c.writes != written {
 		t.Fatalf("second Apply wrote %d more, err %v", c.writes-written, err)
 	}
@@ -107,7 +108,7 @@ func TestTheStepsNameTheKeysAndNeverTheirValues(t *testing.T) {
 	applier := git.NewIdentity(c)
 	values := map[string]string{"name": "Jane Doe", "email": "jane@example.com"}
 	for _, pass := range []string{"first", "second"} {
-		change, err := applier.Apply(context.Background(), identity, values)
+		change, err := applier.Apply(context.Background(), identity, values, settings.Write{})
 		if err != nil {
 			t.Fatalf("%s Apply: %v", pass, err)
 		}
@@ -125,13 +126,13 @@ func TestAWriteThatFailsPartWayLeavesTheIdentityAsItWas(t *testing.T) {
 			c := &config{keys: map[string]string{"core.editor": "vim"}}
 			applier := git.NewIdentity(c)
 			if earlier != nil {
-				if _, err := applier.Apply(context.Background(), identity, earlier); err != nil {
+				if _, err := applier.Apply(context.Background(), identity, earlier, settings.Write{}); err != nil {
 					t.Fatalf("earlier Apply: %v", err)
 				}
 			}
 			want := maps.Clone(c.keys)
 			c.refused = refused
-			if _, err := applier.Apply(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"}); err == nil {
+			if _, err := applier.Apply(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"}, settings.Write{}); err == nil {
 				t.Fatalf("a refused %s write over %v: Apply passed, want its error", refused, earlier)
 			}
 			if !maps.Equal(c.keys, want) {
@@ -144,7 +145,7 @@ func TestAWriteThatFailsPartWayLeavesTheIdentityAsItWas(t *testing.T) {
 func TestAnIdentityMachinesDidNotWriteIsKeptByUndo(t *testing.T) {
 	c := &config{keys: map[string]string{"user.name": "Jane Doe", "user.email": "jane@example.com"}}
 	applier := git.NewIdentity(c)
-	if _, err := applier.Apply(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"}); err != nil {
+	if _, err := applier.Apply(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"}, settings.Write{}); err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
 	if c.writes != 0 {
@@ -165,7 +166,7 @@ func TestAnotherIdentityMachinesDidNotWriteIsRefusedByItsKey(t *testing.T) {
 	} {
 		t.Run(key, func(t *testing.T) {
 			c := &config{keys: keys}
-			_, err := git.NewIdentity(c).Apply(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"})
+			_, err := git.NewIdentity(c).Apply(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"}, settings.Write{})
 			if err == nil || !strings.HasPrefix(err.Error(), key+" is already set") || strings.Contains(err.Error(), "@example.com") || strings.Contains(err.Error(), "Someone") {
 				t.Fatalf("Apply said %v; want a refusal naming %s and never its value", err, key)
 			}
@@ -178,7 +179,7 @@ func TestAnotherIdentityMachinesDidNotWriteIsRefusedByItsKey(t *testing.T) {
 
 func TestAnIdentityAFileGitIncludesHoldsIsRefusedByItsKey(t *testing.T) {
 	c := &config{keys: map[string]string{}, included: map[string]string{"user.name": "Jane Doe", "user.email": "mine@example.com"}}
-	_, err := git.NewIdentity(c).Apply(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"})
+	_, err := git.NewIdentity(c).Apply(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"}, settings.Write{})
 	if err == nil || !strings.HasPrefix(err.Error(), "user.email is set for every repository by a file `git config --global` includes") || strings.Contains(err.Error(), "@example.com") {
 		t.Fatalf("Apply said %v; want a refusal naming user.email, an include, and never its value", err)
 	}
@@ -192,7 +193,7 @@ func TestAnIdentityAnIncludeIfSetsForSomeRepositoriesIsRefusedByTheKeyApplyWould
 		return map[string]map[string]string{"/home/u/.work-id": keys}
 	}
 	c := &config{keys: map[string]string{}, conditional: work(map[string]string{"user.email": "work@example.com"})}
-	_, err := git.NewIdentity(c).Apply(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"})
+	_, err := git.NewIdentity(c).Apply(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"}, settings.Write{})
 	if err == nil || !strings.HasPrefix(err.Error(), "user.email is set by a file `git config --global` includes, for some repositories") || strings.Contains(err.Error(), "@example.com") {
 		t.Fatalf("Apply said %v; want a refusal naming user.email, an include, and never its value", err)
 	}
@@ -200,7 +201,7 @@ func TestAnIdentityAnIncludeIfSetsForSomeRepositoriesIsRefusedByTheKeyApplyWould
 		t.Fatalf("a refused identity still wrote %d keys", c.writes)
 	}
 	c = &config{keys: map[string]string{"user.name": "Jane Doe"}, conditional: work(map[string]string{"user.name": "Jane Work"})}
-	if _, err := git.NewIdentity(c).Apply(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"}); err != nil {
+	if _, err := git.NewIdentity(c).Apply(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"}, settings.Write{}); err != nil {
 		t.Fatalf("an includeIf's name, a key Apply leaves, refused the email: %v", err)
 	}
 	if c.keys["user.email"] != "jane@example.com" {
@@ -211,7 +212,7 @@ func TestAnIdentityAnIncludeIfSetsForSomeRepositoriesIsRefusedByTheKeyApplyWould
 func TestUndoTakesBackOnlyTheKeysMachinesWrote(t *testing.T) {
 	c := &config{keys: map[string]string{"user.name": "Jane Doe"}}
 	applier := git.NewIdentity(c)
-	if _, err := applier.Apply(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"}); err != nil {
+	if _, err := applier.Apply(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"}, settings.Write{}); err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
 	if c.keys["user.email"] != "jane@example.com" {
@@ -229,10 +230,10 @@ func TestAnIdentityMachinesWroteIsReplacedByTheNextApply(t *testing.T) {
 	c := &config{keys: map[string]string{}}
 	applier := git.NewIdentity(c)
 	ctx := context.Background()
-	if _, err := applier.Apply(ctx, identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"}); err != nil {
+	if _, err := applier.Apply(ctx, identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"}, settings.Write{}); err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
-	if _, err := applier.Apply(ctx, identity, map[string]string{"name": "Jane Doe", "email": "jane@work.example"}); err != nil {
+	if _, err := applier.Apply(ctx, identity, map[string]string{"name": "Jane Doe", "email": "jane@work.example"}, settings.Write{}); err != nil {
 		t.Fatalf("a new email over Machines' own was refused: %v", err)
 	}
 	if _, err := applier.Undo(ctx, identity); err != nil {
@@ -252,7 +253,7 @@ func TestABadValueIsRefusedBeforeAnythingIsWritten(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			c := &config{keys: map[string]string{}}
-			if _, err := git.NewIdentity(c).Apply(context.Background(), identity, values); err == nil {
+			if _, err := git.NewIdentity(c).Apply(context.Background(), identity, values, settings.Write{}); err == nil {
 				t.Fatal("Apply accepted it")
 			}
 			if c.writes != 0 {

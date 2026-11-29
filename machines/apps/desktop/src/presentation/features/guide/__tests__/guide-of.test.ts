@@ -1,6 +1,7 @@
 import type { CoreGuideGuide } from '@jterrazz/station-api';
 import { describe, expect, test } from 'vitest';
 
+import { routeTo } from '../../../navigation/__tests__/routes';
 import { guidePropsOf, routeOfNav } from '../guide-of';
 
 const SOURCES = import.meta.glob<string>(['../*.ts', '../*.tsx', '../../../navigation/opened.ts'], {
@@ -100,11 +101,7 @@ describe('guide-of', () => {
         const routes = pages.map((page) => routeOfNav(page));
 
         // Then - only the machine's opens
-        expect(routes).toStrictEqual([
-            { machine: 'linux-2', page: 'machine', tab: 'Overview' },
-            undefined,
-            undefined,
-        ]);
+        expect(routes).toStrictEqual([routeTo('linux-2', 'Overview'), undefined, undefined]);
     });
 
     test('the Guide decides nothing: its files name no status, no ending and no move, and compute no step', () => {

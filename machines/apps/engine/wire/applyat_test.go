@@ -95,7 +95,7 @@ func TestAGuestApplyCutAtItsBoundAnswersTheCreateWithWhatItDidOverTheWire(t *tes
 	r := applyRouter(t, apply)
 	ctx, stop := context.WithTimeout(t.Context(), 10*time.Second)
 	defer stop()
-	got, err := machine{far: &late{router: r}}.applyAt(ctx, "web", "studio-linux", 50*time.Millisecond)
+	got, err := machine{far: &late{router: r}}.applyAt(ctx, "web", "studio-linux", 50*time.Millisecond, true)
 	if err != nil {
 		t.Fatalf("the apply cut at its bound answered the create %v; want what it did", err)
 	}
@@ -116,7 +116,7 @@ func TestAnOlderGuestIsRefusedTheCreatesApplyBeforeItRuns(t *testing.T) {
 	r := applyRouter(t, older)
 	ctx, stop := context.WithTimeout(t.Context(), 10*time.Second)
 	defer stop()
-	_, err := machine{far: &late{router: r}}.applyAt(ctx, "web", "studio-linux", time.Minute)
+	_, err := machine{far: &late{router: r}}.applyAt(ctx, "web", "studio-linux", time.Minute, true)
 	var refused *fail.Error
 	if !errors.As(err, &refused) || refused.Code != call.FarTooOld || refused.Detail["call"] != machinefilecalls.LeaveAskingAbility {
 		t.Fatalf("an older guest answered the create %v; want it refused as far too old, lacking %s", err, machinefilecalls.LeaveAskingAbility)
