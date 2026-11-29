@@ -7,7 +7,14 @@ export default defineConfig({
     presets: [test()],
     typescript: {
         roots: {
-            native: 'the process the system runs for the desktop app and the menu bar of macOS, in Rust and Swift: an outline, its README alone',
+            native: 'the process the system runs for the desktop app, in Rust: it holds the window and the link to the engine, and starts nothing',
+        },
+        tsconfig: {
+            compilerOptions: {
+                lib: ['DOM', 'DOM.Iterable', 'ESNext'],
+                types: ['node', 'vite/client'],
+            },
+            reason: 'the page runs in the webview of the process, so it reads the DOM, and it is bundled by vite, whose `import.meta.glob` a proof reads its recorded worlds with',
         },
     },
 });

@@ -1,15 +1,40 @@
 import type { Ask } from '@spwn/extension';
 
+import type { Engine } from '../application/gateway/engine.ts';
 import type { Shell } from '../application/gateway/shell.ts';
+import { open, said } from '../infrastructure/inbound/window/engine-line.ts';
 import { machine } from '../infrastructure/inbound/window/window.ts';
+import { replacedEngine } from '../infrastructure/outbound/replaced-engine/engine.ts';
 
-/** The desktop app, composed: the system it runs on, and the window of one machine. */
+/**
+ * The desktop app, composed: the system it runs on, the window of one machine, the line of the engine as the window
+ * says it, and the window opened in a page.
+ */
 export type Desktop = {
+    readonly follow: (heard: (sentence: string) => void) => () => void;
     readonly machine: (ask: Ask, name: string) => string;
+    readonly open: (page: Document | undefined) => () => void;
     readonly system: Shell['system'];
 };
 
-/** The one composition of the desktop app: every entry hands it the shell of its system, and nothing else differs. */
-export function compose(shell: Shell): Desktop {
-    return { machine, system: shell.system };
+/**
+ * The one composition of the desktop app: every entry hands it the shell of its system, and nothing else differs.
+ * The engine is the one the Mac already runs, unless a proof hands another; it is reached when the line is first
+ * followed, never before, and the shell is told at each sentence that there is something to read.
+ */
+export function compose(shell: Shell, engine?: Engine): Desktop {
+    const follow: Desktop['follow'] = (heard) =>
+        (engine ?? replacedEngine()).follow((line) => {
+            heard(said(line));
+            shell.drawn();
+        });
+    return {
+        follow,
+        machine,
+        open: (page) => {
+            const root = page?.querySelector<HTMLElement>('#desktop');
+            return root ? open(root, follow) : () => undefined;
+        },
+        system: shell.system,
+    };
 }

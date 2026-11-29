@@ -1,0 +1,20 @@
+html,
+body {
+    height: 100%;
+    margin: 0;
+    background: #131417;
+    color: #ededf0;
+    font:
+        13px/1.4 system-ui,
+        sans-serif;
+}
+
+#desktop {
+    display: grid;
+    height: 100%;
+    place-items: center;
+}
+
+.engine {
+    margin: 0;
+}
