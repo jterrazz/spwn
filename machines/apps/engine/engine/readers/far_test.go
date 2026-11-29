@@ -569,6 +569,53 @@ func TestAVMNameTwoMacsSayIsNeithersWhoeverWasHeardFirstAndAccusesNoOne(t *testi
 	}
 }
 
+func TestAKeyNamedGoneThatNoOneHoldsRemovesNothingAndAccusesNoOne(t *testing.T) {
+	r := newGuarded(t, false, true)
+	r.start(t)
+	vm := store.Of(store.FamilyOverview, "studio-vm")
+	own := store.Of(store.FamilyOverview, "mini-old")
+	r.have(&r.miniVMs, "mini-old")
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 2, Slices: map[string]engine.SliceOut{string(guardedMini): r.miniSays(), string(own): forged()}})
+	r.mark(t)
+	if _, held := r.st.Now().Slices[own]; !held {
+		t.Fatalf("%s is not held, of a VM the mini lists", own)
+	}
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 3, Gone: []string{string(own)}})
+	r.mark(t)
+	if _, held := r.st.Now().Slices[own]; held {
+		t.Errorf("%s is held after the mini, which wrote it, names it gone", own)
+	}
+	r.needs(t, "the mini names gone a key it wrote")
+
+	r.have(&r.miniVMs, "studio-vm")
+	r.mini.send(t, engine.StateFrame{Event: engine.StateSnapshot, Rev: 4, Slices: map[string]engine.SliceOut{string(guardedMini): r.miniSays(), string(vm): forged()}})
+	r.mark(t)
+	eventually(t, "neither Mac is held as listing studio-vm", func() bool {
+		_, held := r.st.Now().Slices[vm]
+		return !held && len(r.listed("mac-mini")) == 0 && len(r.listed("mac-studio")) == 0
+	})
+
+	r.have(&r.miniVMs, "mini-vm")
+	r.mark(t)
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 3, Gone: []string{string(vm)}})
+	r.mark(t)
+	eventually(t, "the studio is held as listing studio-vm again", func() bool { return slices.Equal(r.listed("mac-studio"), []string{"studio-vm"}) })
+	r.needs(t, "the mini renames its VM, then names the key of the old name gone, which no one holds")
+	for _, line := range r.lines() {
+		if strings.Contains(line, "it names a VM of") || strings.Contains(line, "tried") {
+			t.Errorf("the log accuses the Mac that renamed its VM: %q", line)
+		}
+	}
+
+	r.studio.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 9, Slices: map[string]engine.SliceOut{string(vm): {Value: json.RawMessage(`{}`), State: string(store.Fresh)}}})
+	r.settle(t, r.studio, "mac-studio", "studio-vm")
+	studios := r.kept(vm)
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 4, Gone: []string{string(vm)}})
+	r.mark(t)
+	r.unchanged(t, "the mini naming gone a key the studio holds", studios)
+	r.needs(t, "the mini names gone a key the studio holds", engine.Refused{Mac: "mac-mini", Keys: 1, Why: "it names a VM of mac-studio"})
+}
+
 func TestAKeyOrANeedOfAVMAnotherMacSaysAndThisOneDoesNotIsAnAttempt(t *testing.T) {
 	r := newGuarded(t, false, true)
 	r.start(t)

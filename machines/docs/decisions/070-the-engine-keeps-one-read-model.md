@@ -61,6 +61,8 @@ Any other key a stream names is refused and said once in the engine's log, 64 ke
 
 A stream removes only a copy it wrote. What an earlier engine remembered is judged again by these rules when it is taken and when it is replayed.
 
-Three things stay false until a machine is addressed by its Mac and its name, which is a change of the wire and a decision of its own. A Mac can make another Mac's VM of the same name disappear from This Mac's views by saying it has that name: a denial that is shown, on a line naming both. `station machines` lists what each Mac answers, unfiltered. And an act by a bare name goes to the one other Mac that lists it, This Mac's own names first and a name two Macs list refused as ambiguous.
+A key a Mac names gone is judged by what it would remove: one that Mac's own link wrote goes; one another Mac's link wrote, or This Mac's own, stays and counts as a refusal; one no one holds removes nothing and is neither counted nor said, so a Mac that renames or deletes a VM whose name was shared is accused of nothing.
+
+Three things stay false until a machine is addressed by its Mac and its name, which is a change of the wire and a decision of its own. A Mac can make another Mac's VM of the same name disappear from This Mac's views by saying it has that name: a denial that is shown, on a line naming both. A VM's slices dropped while its name was shared return at that Mac's next change, not at the rename, and a claimant that is offline keeps the name shared by its last list until it is forgotten. `station machines` lists what each Mac answers, unfiltered. And an act by a bare name goes to the one other Mac that lists it, This Mac's own names first and a name two Macs list refused as ambiguous.
 
 The state revision does not move: a Mac of the same release exports nothing else, so it is copied as before. `engine.hello` and `engine.read` gain two optional fields, `refused` and `shared`, each absent while it has nothing to say.

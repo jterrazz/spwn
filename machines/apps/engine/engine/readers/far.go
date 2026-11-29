@@ -490,18 +490,27 @@ func (f *Far) drop(l *link, k store.Key) {
 }
 
 func (f *Far) gone(mac string, l *link, k store.Key) {
-	// invariant: a key a Mac names gone that it never held and that is
-	// another's is a refusal like a write of it; one that is no one's is its
-	// own late word, and says nothing.
+	// invariant: a key named gone is judged by what it would remove, never
+	// by what the lists say at that instant. One this link wrote goes. One
+	// another Mac's link wrote, or This Mac's own, stays, and is a refusal
+	// like a write of it. One no one holds removes nothing and accuses no
+	// one: it is a Mac's late word on a VM it renamed or deleted.
 	f.writes.Lock()
 	defer f.writes.Unlock()
+	_, stored := f.Store.Now().Slices[k]
 	f.mu.Lock()
 	held := l.keys[k]
 	f.mu.Unlock()
-	if why, with := f.claims().refusal(mac, k); !held && why != "" && with == "" {
-		f.say(mac, k, why, with)
+	switch {
+	case held:
+		f.release(l, k)
+	case stored:
+		why, _ := f.claims().refusal(mac, k)
+		if why == "" {
+			why = "another machine holds it"
+		}
+		f.say(mac, k, why, "")
 	}
-	f.release(l, k)
 }
 
 func (f *Far) release(l *link, k store.Key) {
