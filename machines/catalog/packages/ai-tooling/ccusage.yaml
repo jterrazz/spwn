@@ -1,0 +1,9 @@
+package: station.package/v1
+kind: app
+name: ccusage
+description: Claude Code's token use and cost, read from its local logs
+provides: [ccusage]
+requires: [bun, node]
+methods:
+    - os: any
+      bun: ccusage

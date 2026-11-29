@@ -1,0 +1,12 @@
+package: station.package/v1
+kind: app
+name: hyperfine
+description: Command-line benchmarking, runs timed and compared
+replaces: time
+provides: [hyperfine]
+methods:
+    - os: macos
+      brew: hyperfine
+    - family: debian
+      needs: [sudo]
+      apt: { packages: [hyperfine] }

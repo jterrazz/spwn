@@ -13,22 +13,25 @@ Modern replacements are on every machine; prefer them over the defaults:
 
 <!-- GENERATED:prefer by `make generate` from apps/engine/catalog: DO NOT EDIT between markers -->
 
-| Instead of                            | Use                                                          |
-| ------------------------------------- | ------------------------------------------------------------ |
-| cd (jumping around)                   | `zoxide`: Smarter cd command                                 |
-| cat (for humans)                      | `bat`: Cat clone with syntax highlighting                    |
-| diff                                  | `difftastic`: Structural diff                                |
-| du -sh                                | `dust`: Intuitive disk usage viewer                          |
-| ls                                    | `eza`: Modern ls replacement                                 |
-| find                                  | `fd`: Fast find alternative                                  |
-| grep (what agents and editors call)   | `ripgrep`: Fast grep, the rg agents and editors shell out to |
-| sed (simple replaces)                 | `sd`: Intuitive sed alternative                              |
-| grep -r                               | `tgrep`: Trigram-indexed grep for large codebases            |
-| Finder in the terminal                | `yazi`: Terminal file manager                                |
-| raw GitHub API / web UI               | `gh`: GitHub CLI for repository management                   |
-| raw git porcelain (interactive)       | `lazygit`: Terminal UI for git                               |
-| grep over markdown notes              | `qmd`: Local semantic search over markdown                   |
-| raw dev commands (token-heavy output) | `rtk`: Token-optimized CLI proxy for agents                  |
+| Instead of                            | Use                                                                  |
+| ------------------------------------- | -------------------------------------------------------------------- |
+| cd (jumping around)                   | `zoxide`: Smarter cd command                                         |
+| grep and sed over code                | `ast-grep`: Structural search, lint and rewrite over code            |
+| cat (for humans)                      | `bat`: Cat clone with syntax highlighting                            |
+| diff                                  | `difftastic`: Structural diff                                        |
+| du -sh                                | `dust`: Intuitive disk usage viewer                                  |
+| ls                                    | `eza`: Modern ls replacement                                         |
+| find                                  | `fd`: Fast find alternative                                          |
+| go test's raw output                  | `gotestsum`: Readable go test runs, with a summary and JUnit reports |
+| time                                  | `hyperfine`: Command-line benchmarking, runs timed and compared      |
+| grep (what agents and editors call)   | `ripgrep`: Fast grep, the rg agents and editors shell out to         |
+| sed (simple replaces)                 | `sd`: Intuitive sed alternative                                      |
+| grep -r                               | `tgrep`: Trigram-indexed grep for large codebases                    |
+| Finder in the terminal                | `yazi`: Terminal file manager                                        |
+| raw GitHub API / web UI               | `gh`: GitHub CLI for repository management                           |
+| raw git porcelain (interactive)       | `lazygit`: Terminal UI for git                                       |
+| grep over markdown notes              | `qmd`: Local semantic search over markdown                           |
+| raw dev commands (token-heavy output) | `rtk`: Token-optimized CLI proxy for agents                          |
 
 <!-- /GENERATED:prefer -->
 
@@ -68,6 +71,7 @@ Modern replacements are on every machine; prefer them over the defaults:
 
 ### Command line
 
+- **ast-grep**: Structural search, lint and rewrite over code
 - **bat**: Cat clone with syntax highlighting
 - **build-essential**: The C compiler and make, which native npm and Python modules build with
 - **difftastic**: Structural diff
@@ -75,6 +79,8 @@ Modern replacements are on every machine; prefer them over the defaults:
 - **expo**: React Native framework and its dev server
 - **eza**: Modern ls replacement
 - **fd**: Fast find alternative
+- **gotestsum**: Readable go test runs, with a summary and JUnit reports
+- **hyperfine**: Command-line benchmarking, runs timed and compared
 - **jq**: Command-line JSON processor
 - **ripgrep**: Fast grep, the rg agents and editors shell out to
 - **sd**: Intuitive sed alternative
@@ -132,6 +138,7 @@ Modern replacements are on every machine; prefer them over the defaults:
 - **agent-browser**: Browser automation CLI for AI agents
 - **agent-desktop**: Desktop automation CLI for AI agents; macOS needs the Accessibility approval Machines names, never grants
 - **browser-use**: AI agent library for browser automation
+- **ccusage**: Claude Code's token use and cost, read from its local logs
 - **desktop-session**: A virtual screen on :99, the display xvfb-run uses by default, and its window manager kept running for the user of a Linux VM, from its start and with no login, so every process of that user, a non-interactive ssh command included, finds the display and the session bus
 - **desktop-session-deps**: The virtual screen, the window manager and the session and accessibility buses a desktop session runs on Linux, installed and not started
 - **inferrs**: TurboQuant LLM inference server
