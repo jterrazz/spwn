@@ -21,7 +21,7 @@ func ViewOf(name string, rec MacRecord, node Node, far MacView, answered bool) M
 			}
 			silent.VMs = append(silent.VMs, VM{
 				Name: vm.Name, Mac: name, Kind: vm.Kind, Lifetime: vm.Lifetime, State: UnknownState,
-				Resources: Resources{CPUs: vm.CPUs, MemoryBytes: vm.MemoryBytes},
+				Resources: Resources{CPUs: vm.CPUs, MemoryBytes: vm.MemoryBytes}, User: vm.User,
 			})
 		}
 		return silent

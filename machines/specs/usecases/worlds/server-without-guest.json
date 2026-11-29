@@ -19,8 +19,7 @@
                     "mac-mini": {
                         "user": "jterrazz.agent"
                     }
-                },
-                "vm_user": "you"
+                }
             },
             "images": ["ghcr.io/jterrazz/station-base-ubuntu:1"],
             "fresh": {
@@ -440,8 +439,7 @@
                     "macbook-pro": {
                         "user": "you"
                     }
-                },
-                "vm_user": "you"
+                }
             },
             "facts": {
                 "filevault": {

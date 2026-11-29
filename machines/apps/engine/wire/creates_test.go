@@ -47,8 +47,8 @@ func (p notedPrefs) Write(group string, v any) error {
 
 type unbuilt struct{}
 
-func (unbuilt) Latest(_ context.Context, image string) (ref, version string, err error) {
-	return "", "", &model.NoImageError{Image: image}
+func (unbuilt) Latest(_ context.Context, image string) (ref, version, user string, err error) {
+	return "", "", "", &model.NoImageError{Image: image}
 }
 func (unbuilt) KeyPath() string { return "/nowhere/station" }
 
@@ -131,7 +131,7 @@ func TestCreateChildProcess(t *testing.T) {
 	w := &world.World{ThisMac: "mac"}
 	w.Mac("mac").Images = []string{"base-ubuntu"}
 	prefs := notedPrefs{}
-	p := machinescalls.Prefs{Name: setupcontract.Name(prefs), Macs: machinescontract.Macs(prefs), VMUser: machinescontract.VMUser(prefs)}
+	p := machinescalls.Prefs{Name: setupcontract.Name(prefs), Macs: machinescontract.Macs(prefs)}
 	if err := p.Name.Set("mac"); err != nil {
 		t.Fatal(err)
 	}

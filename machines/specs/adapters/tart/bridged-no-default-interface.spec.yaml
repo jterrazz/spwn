@@ -6,7 +6,7 @@ fixture:
 env: engine
 serve: sshd
 runs:
-    - command: '--version >/dev/null; /usr/bin/sed -i.bak ''s/"vm_user": "vmu"/"vm_user": "vmu", "ports": {"range": "42320-42339"}/'' .config/station/preferences.json; /bin/mkdir -p .local/state/station/vms; printf ''{"v":2,"name":"lan","image":"base-ubuntu","version":"2026.11.07","lifetime":"persistent","want":"running","network":"bridged"}\n'' > .local/state/station/vms/lan.json; echo stopped > .tart-vms/lan; "$STATION" engine run 2>/dev/null & d=$!; n=0; while [ ! -S .local/state/station/engine.sock ] && [ $n -lt 50 ]; do /bin/sleep 0.1; n=$((n+1)); done; "$STATION" machines start lan; echo "exit $?"; /usr/bin/grep -E ''^(route|tart run|tart ip)'' .calls; kill $d; wait $d'
+    - command: '--version >/dev/null; /usr/bin/sed -i.bak ''s/"name": "x"/"name": "x", "ports": {"range": "42320-42339"}/'' .config/station/preferences.json; /bin/mkdir -p .local/state/station/vms; printf ''{"v":2,"name":"lan","image":"base-ubuntu","version":"2026.11.07","lifetime":"persistent","want":"running","network":"bridged"}\n'' > .local/state/station/vms/lan.json; echo stopped > .tart-vms/lan; "$STATION" engine run 2>/dev/null & d=$!; n=0; while [ ! -S .local/state/station/engine.sock ] && [ $n -lt 50 ]; do /bin/sleep 0.1; n=$((n+1)); done; "$STATION" machines start lan; echo "exit $?"; /usr/bin/grep -E ''^(route|tart run|tart ip)'' .calls; kill $d; wait $d'
       exit: 0
       stdout: |
           exit 1

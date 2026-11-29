@@ -1,0 +1,11 @@
+description: 'a VM of another Mac takes the ssh block of the user that Mac''s record of it names'
+env: two-macs
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["mac-mini"].vms.infra.kept.user = "admin"'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'machines >/dev/null'
+      exit: 0
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs["macbook-pro"] | {block: .ssh.blocks.infra.user, seen: [.preferences.macs["mac-mini"].vms[] | {name, user}]}'' world.json'
+      exit: 0
+      stdout: |
+          {"block":"admin","seen":[{"name":"infra","user":"admin"}]}

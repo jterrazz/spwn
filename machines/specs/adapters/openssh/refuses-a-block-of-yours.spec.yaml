@@ -30,7 +30,6 @@ runs:
                     "name": "x",
                     "macs": {
                       "x": {}
-                    },
-                    "vm_user": "vmu"
+                    }
                   }
           .calls: absent

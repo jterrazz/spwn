@@ -1,0 +1,19 @@
+description: 'a VM whose record names no user is reached as its Mac''s account, and its record gains it'
+env: two-macs
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs["macbook-pro"].vms["linux-1"].kept.user'' world.json; /usr/bin/jq ''.macs["macbook-pro"].vms["linux-1"].guest.user = "you"'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+      stdout: |
+          null
+    - command: 'machines ssh linux-1'
+      exit: 0
+      stdout: |
+          ssh you@linux-1
+    - command: 'machines restart linux-1 --yes'
+      exit: 0
+      stdout: |
+          TEST_UPDATE
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs["macbook-pro"] | {recorded: .vms["linux-1"].kept.user, block: .ssh.blocks["linux-1"].user}'' world.json'
+      exit: 0
+      stdout: |
+          {"recorded":"you","block":"you"}

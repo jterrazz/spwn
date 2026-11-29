@@ -63,8 +63,7 @@
                     "mac-mini": {
                         "user": "jterrazz.agent"
                     }
-                },
-                "vm_user": "you"
+                }
             },
             "images": ["ghcr.io/jterrazz/station-base-ubuntu:1"],
             "fresh": {
@@ -625,8 +624,7 @@
                         "user": "you"
                     }
                 },
-                "never_sleeps": true,
-                "vm_user": "you"
+                "never_sleeps": true
             },
             "facts": {
                 "filevault": {

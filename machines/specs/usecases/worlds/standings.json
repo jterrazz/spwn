@@ -52,8 +52,7 @@
                     "mac-mini": {
                         "user": "jterrazz.agent"
                     }
-                },
-                "vm_user": "you"
+                }
             },
             "vms": {
                 "loop-1": {
@@ -124,8 +123,7 @@
                     "macbook-pro": {
                         "user": "you"
                     }
-                },
-                "vm_user": "you"
+                }
             }
         }
     }

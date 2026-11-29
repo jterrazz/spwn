@@ -30,9 +30,10 @@ type PreferenceFiles interface {
 }
 
 type Preferences struct {
-	files  PreferenceFiles
-	dir    string
-	groups []string
+	files   PreferenceFiles
+	dir     string
+	groups  []string
+	retired []Retired
 
 	mu     sync.Mutex
 	held   bool
@@ -50,6 +51,17 @@ func NewPreferences(files PreferenceFiles, dir string, groups []string) *Prefere
 	// invariant: groups are every group station knows, in the order the file
 	// writes them; a key no group names is dropped at the next write.
 	return &Preferences{files: files, dir: dir, groups: slices.Clone(groups)}
+}
+
+// value: a key the file no longer takes, and what its owner changes by hand.
+type Retired struct{ Key, Do string }
+
+// invariant: a file that still holds a retired key is not read, and so never
+// written: every read and write of it answers a store.RetiredKeyError that
+// names the key and what to change by hand, until its owner did.
+func (p *Preferences) Retiring(keys []Retired) *Preferences {
+	p.retired = slices.Clone(keys)
+	return p
 }
 
 func (p *Preferences) File() string { return path.Join(p.dir, FileName) }
@@ -138,6 +150,11 @@ func (p *Preferences) read() (map[string]json.RawMessage, error) {
 	}
 	if err := store.Current(version, Version); err != nil {
 		return nil, &store.UnreadableError{Path: p.File(), Cause: err}
+	}
+	for _, r := range p.retired {
+		if _, held := doc[r.Key]; held {
+			return nil, &store.UnreadableError{Path: p.File(), Cause: &store.RetiredKeyError{Key: r.Key, Do: r.Do}}
+		}
 	}
 	return doc, nil
 }

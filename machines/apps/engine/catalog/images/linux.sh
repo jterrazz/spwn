@@ -1,17 +1,20 @@
 #!/bin/bash
 # invariant: The linux image's base plumbing: run as root (sudo bash -s) over the build
-# VM's NAT session, as the base's admin user. Its inputs are the environment variables
-# station sets: VM_USER, IMAGE_KEY (the host's image public key), APT_LOCK_WAIT (the
-# seconds an apt run waits for another's lock, catalog.AptLockWait) and the station
-# binary already copied to /tmp/station. What the image carries is its Machinefile's
-# image phase, which the build runs after it.
+# VM's NAT session, as the base's own account, by its published default password. Its
+# inputs are the environment variables station sets: LOGIN_USER (that account), IMAGE_KEY
+# (the host's image public key), APT_LOCK_WAIT (the seconds an apt run waits for another's
+# lock, catalog.AptLockWait) and the station binary already copied to /tmp/station. It
+# makes no user: the base's account is the image's, and it is locked here: station's sudo
+# rule read before the base's is removed, its keys replaced by the image key, its password
+# made random, and sshd's password login closed, checked as sshd reads it. A base without
+# that account is refused before anything is touched. What the image carries is its
+# Machinefile's image phase, which the build runs after it.
 set -euo pipefail
 
-if [ "$VM_USER" = admin ]; then echo "the VM user 'admin' is the base's own account: an image is made for another user" >&2; exit 1; fi
-# outside: Debian and Ubuntu keep the uids under 1000 and above 60000 (nobody's 65534) to the system's own accounts; the user an image makes gets one from 1000.
-if vm_uid=$(id -u "$VM_USER" 2>/dev/null) && { [ "$vm_uid" -lt 1000 ] || [ "$vm_uid" -gt 60000 ]; }; then echo "the VM user '$VM_USER' is a system account of the image (uid $vm_uid): an image is made for another user" >&2; exit 1; fi
-# outside: the base ships admin, the build's own login, which linux-cleanup.sh removes; another name of it is admin, by its uid.
-if [ -n "${vm_uid:-}" ] && [ "$vm_uid" = "$(id -u admin 2>/dev/null)" ]; then echo "the VM user '$VM_USER' is the base's own account admin by its uid ($vm_uid): an image is made for another user" >&2; exit 1; fi
+id "$LOGIN_USER" >/dev/null 2>&1 || { echo "the base has no account $LOGIN_USER: an image is its base's own account" >&2; exit 1; }
+home=$(getent passwd "$LOGIN_USER" | cut -d: -f6)
+[ "$home" = "/home/$LOGIN_USER" ] && [ -d "$home" ] || { echo "$LOGIN_USER's home is '$home', not /home/$LOGIN_USER" >&2; exit 1; }
+group=$(id -gn "$LOGIN_USER")
 
 export DEBIAN_FRONTEND=noninteractive
 
@@ -26,33 +29,48 @@ for _ in $(seq 1 "$APT_LOCK_WAIT"); do
     esac
 done
 
-id "$VM_USER" >/dev/null 2>&1 || useradd --create-home --shell /bin/zsh "$VM_USER"
-# hazard: sudo's includedir skips a file whose name holds a dot, and a user's name may hold one: the rule lives in a file of a fixed name.
-echo "$VM_USER ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/60-station-user
-chmod 0440 /etc/sudoers.d/60-station-user
-visudo -cf /etc/sudoers.d/60-station-user
-sudo -u "$VM_USER" sudo -k -n true || { echo "sudo asks $VM_USER a password: /etc/sudoers.d/60-station-user is not read" >&2; exit 1; }
-install -d -m 0700 -o "$VM_USER" -g "$VM_USER" "/home/$VM_USER/.ssh"
-printf '%s\n' "$IMAGE_KEY" > "/home/$VM_USER/.ssh/authorized_keys"
-chown "$VM_USER:$VM_USER" "/home/$VM_USER/.ssh/authorized_keys"
-chmod 0600 "/home/$VM_USER/.ssh/authorized_keys"
-install -d -m 0700 -o "$VM_USER" -g "$VM_USER" "/home/$VM_USER/.config" "/home/$VM_USER/.config/station" "/home/$VM_USER/.config/station/machinefiles"
-
-apt-get update
-# outside: zsh is the user's login shell, growpart (cloud-guest-utils) grows the disk at each boot, and node's linux builds link libatomic, which the base lacks.
-apt-get install -y zsh curl ca-certificates cloud-guest-utils libatomic1
-# outside: the docker group exists before the docker package installs, so the user is in it from the image's first session.
-groupadd -f docker
-usermod -aG docker "$VM_USER"
-
-cat > /etc/ssh/sshd_config.d/60-station.conf <<'CONF'
+# outside: sshd keeps the first value it reads, and the base's sshd_config includes sshd_config.d/*.conf before its own lines, in name order, cloud-init's 50-cloud-init.conf among them.
+cat > /etc/ssh/sshd_config.d/000-station.conf <<'CONF'
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+AuthorizedKeysFile .ssh/authorized_keys
 AllowTcpForwarding local
 ClientAliveInterval 15
 ClientAliveCountMax 4
 CONF
+# hazard: sudo's includedir skips a file whose name holds a dot: the rule lives in a file of a fixed name.
+rule=$(mktemp /etc/sudoers.d/.60-station-user.XXXXXXXX)
+echo "$LOGIN_USER ALL=(ALL) NOPASSWD:ALL" > "$rule"
+chmod 0440 "$rule"
+visudo -cf "$rule" >/dev/null || { rm -f "$rule"; echo "visudo refuses station's sudo rule" >&2; exit 1; }
+mv -f "$rule" /etc/sudoers.d/60-station-user
+# outside: the base grants its account sudo by a line of cloud-init's file.
+sed -i "/^$LOGIN_USER /d" /etc/sudoers.d/90-cloud-init-users 2>/dev/null || true
+sudo -u "$LOGIN_USER" sudo -k -n true || { echo "sudo asks $LOGIN_USER a password: /etc/sudoers.d/60-station-user is not read" >&2; exit 1; }
+printf '%s:%s\n' "$LOGIN_USER" "$(head -c 33 /dev/urandom | base64)" | chpasswd
+install -d -m 0700 -o "$LOGIN_USER" -g "$group" "$home/.ssh"
+printf '%s\n' "$IMAGE_KEY" > "$home/.ssh/authorized_keys"
+chown "$LOGIN_USER:$group" "$home/.ssh/authorized_keys"
+chmod 0600 "$home/.ssh/authorized_keys"
+rm -f "$home/.ssh/authorized_keys2" /root/.ssh/authorized_keys /root/.ssh/authorized_keys2
+install -d -m 0700 -o "$LOGIN_USER" -g "$group" "$home/.config" "$home/.config/station" "$home/.config/station/machinefiles"
+install -d -m 0755 /run/sshd
+sshd=$(sshd -T)
+for want in 'passwordauthentication no' 'kbdinteractiveauthentication no' 'permitrootlogin no' 'authorizedkeysfile .ssh/authorized_keys'; do
+    printf '%s\n' "$sshd" | grep -qx "$want" || { echo "sshd does not read '$want': /etc/ssh/sshd_config.d/000-station.conf is not read first" >&2; exit 1; }
+done
+
+apt-get update
+# outside: zsh is the user's login shell, growpart (cloud-guest-utils) grows the disk at each boot, and node's linux builds link libatomic, which the base lacks.
+apt-get install -y zsh curl ca-certificates cloud-guest-utils libatomic1
+usermod --shell /bin/zsh "$LOGIN_USER"
+# outside: the docker group exists before the docker package installs, so the user is in it from the image's first session.
+groupadd -f docker
+usermod -aG docker "$LOGIN_USER"
 
 install -m 0755 /tmp/station /usr/local/bin/station
-sudo -u "$VM_USER" -H /usr/local/bin/station init
+sudo -u "$LOGIN_USER" -H /usr/local/bin/station init
 
 cat > /etc/systemd/system/station-hostkeys.service <<'UNIT'
 [Unit]

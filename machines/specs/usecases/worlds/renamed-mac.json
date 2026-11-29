@@ -11,8 +11,7 @@
             },
             "engine": {},
             "preferences": {
-                "name": "studio-laptop",
-                "vm_user": "you"
+                "name": "studio-laptop"
             },
             "power": {
                 "Lid": "open",

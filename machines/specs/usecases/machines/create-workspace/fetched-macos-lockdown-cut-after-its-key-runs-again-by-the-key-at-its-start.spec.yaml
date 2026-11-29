@@ -2,8 +2,6 @@ description: 'a fetched macOS workspace keyed without its marker is stopped, its
 fixture: ../../__fixtures__/build/
 env: one-mac
 runs:
-    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].preferences.vm_user = "you"'' world.json > w.json && /bin/mv w.json world.json'
-      exit: 0
     - command: 'world upstream-login admin admin'
       exit: 0
     - command: 'world lockdown-cut after-key'

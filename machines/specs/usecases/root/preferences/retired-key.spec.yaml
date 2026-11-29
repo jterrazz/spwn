@@ -1,0 +1,32 @@
+description: 'a preferences.json that still sets the retired vm_user stops a command and is never rewritten'
+env: two-macs
+runs:
+    - command: 'world edit macbook-pro preferences.json'
+      stdin: |
+          {
+              "name": "macbook-pro",
+              "vm_user": "you"
+          }
+      exit: 0
+    - command: 'machines'
+      exit: 1
+      stderr: |
+          TEST_UPDATE
+    - command: '--version >/dev/null; /usr/bin/jq -r ''.macs["macbook-pro"].files["preferences.json"]'' world.json'
+      exit: 0
+      stdout: |+
+          {
+              "name": "macbook-pro",
+              "vm_user": "you"
+          }
+
+    - command: 'world edit macbook-pro preferences.json'
+      stdin: |
+          {
+              "name": "macbook-pro"
+          }
+      exit: 0
+    - command: 'machines ssh linux-1'
+      exit: 0
+      stdout: |
+          ssh you@linux-1

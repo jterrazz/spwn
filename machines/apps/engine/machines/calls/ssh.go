@@ -14,8 +14,8 @@ import (
 
 func (s *Machinist) SSH(ctx context.Context, name string) (model.SSHTarget, error) {
 	// value: the ssh command that reaches a machine of All machines, as the
-	// owner's ssh blocks write it: a Mac as its own login, a VM, here or on
-	// another Mac, as the VM user.
+	// owner's ssh blocks write it: a Mac as its own login, a VM as the user
+	// its record names, this Mac's own or the one its Mac last answered.
 	if err := s.CheckMac(); err != nil {
 		return model.SSHTarget{}, err
 	}
@@ -41,17 +41,17 @@ func (s *Machinist) SSH(ctx context.Context, name string) (model.SSHTarget, erro
 	}
 	switch t.Row() {
 	case call.OwnVM:
-		user, bad := s.vmUser(cfg)
-		if bad != nil {
-			return model.SSHTarget{}, bad
+		rec, err := s.VM(t.VM(), "")
+		if err != nil {
+			return model.SSHTarget{}, err
 		}
-		return sshTarget(user, block)
+		return sshTarget(rec.User, block)
 	case call.FarVM:
-		user, bad := s.guestUser(cfg, t.Computer())
-		if bad != nil {
-			return model.SSHTarget{}, bad
+		seen := model.VM{}
+		if at := slices.IndexFunc(cfg.Macs[t.Computer()].VMs, func(v model.SeenVM) bool { return v.Name == t.VM() }); at >= 0 {
+			seen.User = cfg.Macs[t.Computer()].VMs[at].User
 		}
-		return sshTarget(user, block)
+		return sshTarget(s.userOfVM(cfg, t.Computer(), seen), block)
 	case call.ThisMachine, call.OtherComputer:
 	}
 	m, err := s.lookup(t.Computer())

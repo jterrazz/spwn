@@ -26,7 +26,7 @@ func TestAPageFindsAMachineInTheOrderAnAddressIsResolvedIn(t *testing.T) {
 	// Mac half is read as a bare name is: `dev.mini` names no Mac while
 	// This Mac holds a VM `mini`.
 	stored := memoryPrefs{}
-	p := machines.Prefs{Name: setupcontract.Name(stored), Macs: machinescontract.Macs(stored), VMUser: machinescontract.VMUser(stored)}
+	p := machines.Prefs{Name: setupcontract.Name(stored), Macs: machinescontract.Macs(stored)}
 	if err := p.Name.Set("macbook"); err != nil {
 		t.Fatal(err)
 	}

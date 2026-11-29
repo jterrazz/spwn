@@ -1,9 +1,7 @@
-description: 'a fetched macOS workspace is reached once its first login put the key in and retired its login'
+description: 'a fetched macOS workspace is its image''s own account, locked: its first login makes no user, puts the key in and closes the image''s login, and its record names that account'
 fixture: ../../__fixtures__/build/
 env: one-mac
 runs:
-    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].preferences.vm_user = "you"'' world.json > w.json && /bin/mv w.json world.json'
-      exit: 0
     - command: 'world upstream-login admin admin'
       exit: 0
     - command: 'images update base-macos'
@@ -18,6 +16,14 @@ runs:
       exit: 0
       stdout: |
           {"login":null,"ran":["/usr/bin/mktemp -d <folder>","sudo -n /bin/bash <folder>/lockdown.sh","/bin/test -f /var/db/station/locked","/bin/test -f /var/db/station/locked"]}
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac] | {recorded: .vms["mac-1"].kept.user, holds_the_key: .vms["mac-1"].guest.user, images_login: .vms["mac-1"].guest.login, block: .ssh.blocks["mac-1"].user}'' world.json'
+      exit: 0
+      stdout: |
+          {"recorded":"admin","holds_the_key":"admin","images_login":null,"block":"admin"}
+    - command: 'machines ssh mac-1'
+      exit: 0
+      stdout: |
+          ssh admin@mac-1
     - command: '--version >/dev/null; /bin/cat .local/state/station/known_hosts/mac-1; /usr/bin/jq -c ''.macs[.this_mac].vms["mac-1"].guest.host_keys'' world.json'
       exit: 0
       stdout: |

@@ -45,31 +45,15 @@ func (l Lockdown) Failed(code int, stderr string) error {
 }
 
 func (s *Machinist) GuestTarget(ctx context.Context, vm string, at netip.AddrPort) (contract.GuestTarget, error) {
-	// value: the target the engine dials a VM of this Mac by: its user and
-	// the image key, its host key pinned in its own known hosts. A VM user
-	// the rule refuses is no target; for a VM whose image carries a lockdown
-	// it is a contract.LockdownError, so its VM is stopped. Preferences that
-	// cannot be read are the dial's own error, met again at its next try.
-	user, err := s.VMUser()
-	if err == nil {
-		return contract.GuestTarget{VM: vm, Address: at, User: user, Key: s.KeyPath(), KnownHosts: s.KnownHostsPath(vm)}, nil
-	}
-	var bad *model.BadVMUserError
-	if !errors.As(err, &bad) {
-		return contract.GuestTarget{}, err
-	}
-	locks, err := s.Locks(ctx, vm)
+	// value: the target the engine dials a VM of this Mac by: the user its
+	// record names and the image key, its host key pinned in its own known
+	// hosts. A record that cannot be read is the dial's own error, met
+	// again at its next try.
+	rec, err := s.VM(vm, "")
 	if err != nil {
 		return contract.GuestTarget{}, err
 	}
-	if !locks {
-		return contract.GuestTarget{}, bad
-	}
-	return contract.GuestTarget{}, lockdownRefused(vm, bad)
-}
-
-func lockdownRefused(vm string, bad error) error {
-	return &contract.LockdownError{Cause: bad.Error() + "; set vm_user in ~/.config/station/preferences.json, then start " + vm}
+	return contract.GuestTarget{VM: vm, Address: at, User: rec.User, Key: s.KeyPath(), KnownHosts: s.KnownHostsPath(vm)}, nil
 }
 
 func (s *Machinist) FirstLoginOf(ctx context.Context, t contract.GuestTarget, refused error) (Lockdown, bool, error) {
@@ -124,19 +108,18 @@ func (s *Machinist) address(ctx context.Context, vm string, wait time.Duration) 
 
 func (s *Machinist) LockdownOf(ctx context.Context, t contract.GuestTarget) (Lockdown, bool, error) {
 	// invariant: the lockdown of a VM whose image carries one, the image
-	// key made when it is missing; none for any other VM. A target user the
-	// rule refuses is a contract.LockdownError, so its VM is stopped. What
-	// cannot be read for it is its own error.
+	// key made when it is missing; none for any other VM. It makes no
+	// user: it locks the image's own account, the one its VM's record
+	// names, and a record that names another is a contract.LockdownError,
+	// so its VM is stopped: a VM made as another user before a VM's user
+	// was its image's is made again, never locked as a user it does not
+	// hold. What cannot be read for it is its own error.
 	img, ok, err := s.lockdownImage(ctx, t.VM)
 	if err != nil || !ok {
 		return Lockdown{}, false, err
 	}
-	cfg, err := s.prefs()
-	if err != nil {
-		return Lockdown{}, false, err
-	}
-	if bad := contract.CheckVMUser(t.User, cfg.VMUser == ""); bad != nil {
-		return Lockdown{}, false, lockdownRefused(t.VM, bad)
+	if t.User != catalog.UpstreamLogin.User {
+		return Lockdown{}, false, &contract.LockdownError{Cause: t.VM + " was made as " + strconv.Quote(t.User) + ", and its lockdown locks its image's own account " + strconv.Quote(catalog.UpstreamLogin.User) + "; make it again"}
 	}
 	script, err := catalog.Recipes.ReadFile(img.FirstLogin)
 	if err != nil {
@@ -156,6 +139,6 @@ func (s *Machinist) LockdownOf(ctx context.Context, t contract.GuestTarget) (Loc
 	sum := sha256.Sum256(bin)
 	login := t
 	login.User, login.Key, login.Password = catalog.UpstreamLogin.User, "", catalog.UpstreamLogin.Password
-	values := strings.Join([]string{t.User, strings.TrimSpace(pub), login.User, login.Password, hex.EncodeToString(sum[:])}, "\n") + "\n"
+	values := strings.Join([]string{strings.TrimSpace(pub), login.User, login.Password, hex.EncodeToString(sum[:])}, "\n") + "\n"
 	return Lockdown{Login: login, Binary: bin, Script: script, Values: values}, true, nil
 }
