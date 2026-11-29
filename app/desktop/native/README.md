@@ -2,7 +2,11 @@
 
 The process the system runs for the desktop app: it holds the window and the link to the engine, and starts nothing.
 
-It is the build named Spwn Next, `com.jterrazz.spwn.next`: a window, and a relay between its page and the socket of the engine the Mac already runs. It starts no engine, installs and updates nothing, shows no menu bar, and the one file it writes is its own log, under the folder the system gives this application. `src/footprint_test.rs` holds it to that.
+It is the build named Spwn Next, `com.jterrazz.spwn.next`: a window, and a relay between its page and the socket of the engine the Mac already runs. It starts no engine, installs and updates nothing, shows no menu bar, and the one file its own code writes is its log, under the folder the system gives this application.
+
+WebKit, which draws the page, writes too, under the same identifier: `~/Library/WebKit/com.jterrazz.spwn.next/` and `~/Library/Caches/com.jterrazz.spwn.next/`.
+
+`src/footprint_test.rs` reads the sources of the process for the words that start a program or write, move or remove a file. It proves no more: not a socket bound, not what a dependency or a plugin of Tauri does, not what the built application leaves on a Mac.
 
 | File                  | Is                                                                                                  |
 | --------------------- | --------------------------------------------------------------------------------------------------- |

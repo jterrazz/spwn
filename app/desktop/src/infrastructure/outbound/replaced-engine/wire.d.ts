@@ -1,6 +1,7 @@
 // invariant: the sources of the replaced desktop this adapter imports name the module of their wire, which this
 // invariant: tree does not install. It is declared here, each type the very one of the replaced tree, so those
-// invariant: sources resolve as they are and no file outside this folder can learn a type of the wire.
+// invariant: sources resolve as they are. The declaration is ambient: the module resolves in every file of this
+// invariant: app, and what keeps a type of the wire out of them is that this folder exports none.
 declare module '@jterrazz/station-api' {
     type Answer = import('../../../../../../__legacy__/machines/packages/api/index.d.ts').Answer;
     type CallName =
