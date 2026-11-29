@@ -233,12 +233,6 @@
       "out": "Slept"
     },
     {
-      "name": "approvals.list",
-      "schema": "station.approvals.list/v1",
-      "where": "in-engine",
-      "out": "Listing"
-    },
-    {
       "name": "apps.install",
       "schema": "station.apps.install/v1",
       "section": "apps",
@@ -569,6 +563,22 @@
       "where": "at-target",
       "in": "LogIn",
       "out": "Log"
+    },
+    {
+      "name": "engine.permission-ask",
+      "schema": "station.engine.permission-ask/v1",
+      "where": "in-engine",
+      "in": "PermissionIn",
+      "out": "PermissionAsked",
+      "own": true
+    },
+    {
+      "name": "engine.permission-tell",
+      "schema": "station.engine.permission-tell/v1",
+      "where": "in-engine",
+      "in": "PermissionIn",
+      "out": "Read",
+      "own": true
     },
     {
       "name": "engine.ports",
@@ -1234,6 +1244,32 @@
       "out": "Opened|Event",
       "watch": true,
       "own": true
+    },
+    {
+      "name": "permissions.ask",
+      "schema": "station.permissions.ask/v1",
+      "where": "in-engine",
+      "errors": [
+        "permissions.cannot-ask-here"
+      ],
+      "in": "AskIn",
+      "out": "Read"
+    },
+    {
+      "name": "permissions.list",
+      "schema": "station.permissions.list/v1",
+      "where": "in-engine",
+      "out": "Listing"
+    },
+    {
+      "name": "permissions.report",
+      "schema": "station.permissions.report/v1",
+      "where": "in-engine",
+      "errors": [
+        "permissions.not-reported"
+      ],
+      "in": "ReportIn",
+      "out": "Read"
     },
     {
       "name": "ports.declare",

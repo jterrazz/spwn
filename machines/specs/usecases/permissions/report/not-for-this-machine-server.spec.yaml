@@ -1,0 +1,11 @@
+description: 'inside a server, a permission''s report is refused: only a Mac holds any'
+env:
+    - in-server
+    - engine
+runs:
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error | {code, field} else .out end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.report","in":{"id":"notifications","state":"approved"}}
+      exit: 0
+      stdout: |
+          {"code":"section.not-for-this-machine","field":null}

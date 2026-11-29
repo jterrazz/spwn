@@ -7,6 +7,7 @@ import (
 
 	"github.com/jterrazz/studio-station/apps/engine/engine"
 	model "github.com/jterrazz/studio-station/apps/engine/machines"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 )
 
 // value: a Mac whose disk holds no file at all, as a Mac whose engine's job
@@ -59,32 +60,32 @@ func (m *sleepingMac) Sleep(_ context.Context, d time.Duration) error {
 type checkingPeer struct {
 	Peer
 	checking int
-	settles  model.LocalNetwork
+	settles  permissions.State
 }
 
 func (p *checkingPeer) Hello(context.Context) (engine.Hello, error) {
 	if p.checking > 0 {
 		p.checking--
-		return engine.Hello{Version: "v3", LocalNetwork: model.LocalNetworkChecking}, nil
+		return engine.Hello{Version: "v3", Permissions: permissions.Reads{{ID: permissions.LocalNetwork, State: permissions.Checking}}}, nil
 	}
-	return engine.Hello{Version: "v3", LocalNetwork: p.settles}, nil
+	return engine.Hello{Version: "v3", Permissions: permissions.Reads{{ID: permissions.LocalNetwork, State: p.settles}}}, nil
 }
 
 func TestAStartWaitsForTheEnginesLocalNetworkReadToSettleWithinItsBound(t *testing.T) {
 	for _, c := range []struct {
 		name      string
 		checking  int
-		want      model.LocalNetwork
+		want      permissions.State
 		mostSlept time.Duration
 	}{
-		{"settled approved", 10, model.LocalNetworkApproved, 2 * time.Second},
-		{"settled not approved", 3, model.LocalNetworkNotApproved, time.Second},
-		{"still checking", 1000, model.LocalNetworkChecking, localNetworkSettleWait},
+		{"settled approved", 10, permissions.Approved, 2 * time.Second},
+		{"settled not approved", 3, permissions.Refused, time.Second},
+		{"still checking", 1000, permissions.Checking, localNetworkSettleWait},
 	} {
 		h := &sleepingMac{}
 		r, err := NewControl(h, &checkingPeer{checking: c.checking, settles: c.want}, nil, nil, installedJob{installed: true}, ControlOptions{}).Start(t.Context())
-		if err != nil || r.LocalNetwork != c.want || h.slept > c.mostSlept {
-			t.Errorf("%s: Start = %q after %s, %v; want %q within %s", c.name, r.LocalNetwork, h.slept, err, c.want, c.mostSlept)
+		if err != nil || r.Permissions.Of(permissions.LocalNetwork) != c.want || h.slept > c.mostSlept {
+			t.Errorf("%s: Start = %q after %s, %v; want %q within %s", c.name, r.Permissions.Of(permissions.LocalNetwork), h.slept, err, c.want, c.mostSlept)
 		}
 	}
 }

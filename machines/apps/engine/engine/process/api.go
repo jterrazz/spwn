@@ -13,6 +13,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/core/fail"
 	"github.com/jterrazz/studio-station/apps/engine/core/machine"
 	"github.com/jterrazz/studio-station/apps/engine/engine"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 	"github.com/jterrazz/studio-station/apps/engine/ports"
 	"github.com/jterrazz/studio-station/apps/engine/remote/serve"
 
@@ -34,6 +35,19 @@ func activityOf(d *Engine, in engine.ActivityIn) engine.ActivityOut {
 func own[In, Out any](d *Engine, name string, run func(ctx context.Context, d *Engine, in In) (Out, error)) call.Handler {
 	return call.Bind(call.Call[*Engine, In, Out]{
 		Name: name, Where: call.InEngine, Applies: machine.Anywhere,
+		Run: func(ctx context.Context, d *Engine, in In, _ call.Progress) (Out, error) {
+			out, err := run(ctx, d, in)
+			return out, worded(err)
+		},
+	}, d)
+}
+
+// invariant: an own call that writes this Mac's state for its owner, or
+// can make macOS ask him, is served to this Mac alone: the gate refuses a
+// request that came from another machine before it runs.
+func ownHere[In, Out any](d *Engine, name string, run func(ctx context.Context, d *Engine, in In) (Out, error)) call.Handler {
+	return call.Bind(call.Call[*Engine, In, Out]{
+		Name: name, Where: call.InEngine, Applies: machine.Anywhere, HereOnly: true,
 		Run: func(ctx context.Context, d *Engine, in In, _ call.Progress) (Out, error) {
 			out, err := run(ctx, d, in)
 			return out, worded(err)
@@ -98,6 +112,13 @@ func calls(d *Engine, served []string) []call.Handler {
 		}),
 		own(d, engine.CallRefresh, func(_ context.Context, d *Engine, in engine.PagesIn) (struct{}, error) {
 			return struct{}{}, d.Refresh(in.Pages)
+		}),
+		ownHere(d, engine.CallTellPermission, func(_ context.Context, d *Engine, in engine.PermissionIn) (permissions.Read, error) {
+			return d.TellPermission(in.ID, in.State)
+		}),
+		ownHere(d, engine.CallAskPermission, func(ctx context.Context, d *Engine, in engine.PermissionIn) (engine.PermissionAsked, error) {
+			read, asked := d.AskPermission(ctx, in.ID)
+			return engine.PermissionAsked{Read: read, Asked: asked, OverSSH: d.o.OverSSH}, nil
 		}),
 	)
 	for _, verb := range engine.VMVerbs() {

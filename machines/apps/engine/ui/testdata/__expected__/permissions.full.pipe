@@ -1,0 +1,13 @@
+# mac-mini
+◐	Local Network	refused	Spwn reaches the VMs it runs on this Mac and your Macs nearby.
+	approve Spwn on mac-mini's screen, or in System Settings > Privacy & Security > Local Network
+?	Open at login	unknown	Spwn opens when you log in, in the menu bar.
+	Spwn's window reads it, and has told this engine nothing yet
+?	Notifications	unknown	Spwn tells you when a long act ends or needs you.
+	the menu bar reads it, and has told this engine nothing yet
+?	Touch ID	unknown	Touch ID, or your login password, confirms each password or key that leaves this Mac.
+	the engine's read could not tell
+?	Automation	unknown	The menu bar opens Terminal with a line typed for you.
+	macOS tells nothing before its first use, and asks then
+?	Files and Folders	unknown	A VM can read the folder you share with it.
+	macOS tells nothing before its first use, and asks then

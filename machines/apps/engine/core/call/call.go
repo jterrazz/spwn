@@ -50,6 +50,9 @@ type Call[D, In, Out any] struct {
 	Section section.ID
 	Where   Where
 	Applies machine.Applies
+	// value: the call is served only to the machine it runs on: one that
+	// another machine sent is refused at the gate.
+	HereOnly bool
 	// value: what the call cannot run without, judged by the gate after
 	// Applies, from the Profile's one presence read.
 	Needs   []machine.Need
@@ -126,6 +129,7 @@ type Meta struct {
 	Section   section.ID
 	Where     Where
 	Applies   machine.Applies
+	HereOnly  bool
 	Needs     []machine.Need
 	Confirm   confirm.Action
 	ConfirmBy map[machine.Kind]confirm.Action
@@ -223,7 +227,8 @@ func valueOf[Out any](name string, v any) (Out, error) {
 func Bind[D, In, Out any](c Call[D, In, Out], d D) Handler {
 	return bound[D, In, Out]{meta: Meta{
 		Name: c.Name, Section: c.Section, Where: c.Where, Applies: c.Applies, Needs: c.Needs, Confirm: c.Confirm, ConfirmBy: c.ConfirmBy, Errors: c.Errors,
-		In: reflect.TypeFor[In]().Name(), Out: reflect.TypeFor[Out]().Name(), InType: reflect.TypeFor[In](), OutType: reflect.TypeFor[Out](),
+		HereOnly: c.HereOnly,
+		In:       reflect.TypeFor[In]().Name(), Out: reflect.TypeFor[Out]().Name(), InType: reflect.TypeFor[In](), OutType: reflect.TypeFor[Out](),
 		Document: c.Document, Abilities: c.Abilities, Journal: lifted(c.Journal), Guide: c.Guide,
 		Repairs: repairing(c.Repairs),
 	}, runFn: c.Run, deps: d}
@@ -285,6 +290,9 @@ type bound[D, In, Out any] struct {
 func (b bound[D, In, Out]) Meta() Meta { return b.meta }
 
 func (b bound[D, In, Out]) Invoke(ctx context.Context, target machine.Profile, raw json.RawMessage, p Progress) (json.RawMessage, error) {
+	if err := ownMachine(ctx, b.meta); err != nil {
+		return nil, err
+	}
 	in, err := admit[In](b.meta, target, raw)
 	if err != nil {
 		return nil, err
@@ -374,6 +382,16 @@ func admit[In any](m Meta, target machine.Profile, raw json.RawMessage) (In, err
 		return in, e
 	}
 	return in, nil
+}
+
+// invariant: a call that is here-only is refused, before its target is
+// judged or its input read, to a request another machine sent: the mark is
+// the transport's (WithFar), which no frame can clear.
+func ownMachine(ctx context.Context, m Meta) error {
+	if m.HereOnly && Far(ctx) {
+		return fail.New(fail.Refused, HereOnly, m.Name, nil)
+	}
+	return nil
 }
 
 func Gate(m Meta, target machine.Profile) error { return gate(m, target) }

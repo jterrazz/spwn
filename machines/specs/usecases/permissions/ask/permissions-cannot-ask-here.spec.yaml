@@ -1,0 +1,38 @@
+description: 'over ssh, and for a permission it does not hold, the engine refuses to ask and says who does'
+env:
+    - engine-stopped
+    - engine
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].engine_over_ssh = true'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'engine start >/dev/null'
+      exit: 0
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error | {code, subject, message, hint} else .out end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.ask","in":{"id":"local-network"}}
+      exit: 0
+      stdout: |
+          {"code":"permissions.cannot-ask-here","subject":"local-network","message":"the engine cannot ask macOS for Local Network: this engine was started over ssh, where macOS asks no one and lets it reach no VM","hint":"station permissions"}
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error | {code, subject, message, hint} else .out end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.ask","in":{"id":"open-at-login"}}
+      exit: 0
+      stdout: |
+          {"code":"permissions.cannot-ask-here","subject":"open-at-login","message":"the engine cannot ask macOS for Open at login: Spwn's window asks macOS for it, not the engine","hint":"station permissions"}
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error | {code, subject, message, hint} else .out end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.ask","in":{"id":"notifications"}}
+      exit: 0
+      stdout: |
+          {"code":"permissions.cannot-ask-here","subject":"notifications","message":"the engine cannot ask macOS for Notifications: the menu bar asks macOS for it, not the engine","hint":"station permissions"}
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error | {code, subject, message, hint} else .out end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.ask","in":{"id":"touch-id"}}
+      exit: 0
+      stdout: |
+          {"code":"permissions.cannot-ask-here","subject":"touch-id","message":"the engine cannot ask macOS for Touch ID: macOS asks at its use, never before","hint":"station permissions"}
+    - command: 'permissions ask folders'
+      exit: 2
+      stderr: |
+          Error: the engine cannot ask macOS for Files and Folders: macOS asks at its use, never before
+          Hint: station permissions

@@ -6,6 +6,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/awake"
 	"github.com/jterrazz/studio-station/apps/engine/core/call"
 	"github.com/jterrazz/studio-station/apps/engine/engine"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 	"github.com/jterrazz/studio-station/apps/engine/ports"
 )
 
@@ -42,6 +43,8 @@ func Owns() []Own {
 		served(engine.CallKeepSettings, reflect.TypeFor[engine.KeepSettingsIn](), ok),
 		served(engine.CallLastSettings, reflect.TypeFor[engine.VMIn](), reflect.TypeFor[engine.LastSettingsOut]()),
 		served(engine.CallRefresh, reflect.TypeFor[engine.PagesIn](), ok),
+		served(engine.CallTellPermission, reflect.TypeFor[engine.PermissionIn](), reflect.TypeFor[permissions.Read]()),
+		served(engine.CallAskPermission, reflect.TypeFor[engine.PermissionIn](), reflect.TypeFor[engine.PermissionAsked]()),
 	}
 	for _, verb := range engine.VMVerbs() {
 		out = append(out, served(engine.CallVM(verb), reflect.TypeFor[engine.VMIn](), reflect.TypeFor[*struct{}]()))

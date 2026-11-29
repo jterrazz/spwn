@@ -6,6 +6,7 @@ import (
 	"time"
 
 	model "github.com/jterrazz/studio-station/apps/engine/machines"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 )
 
 type Hello struct {
@@ -19,10 +20,10 @@ type Hello struct {
 	// none from an engine older than the field.
 	Abilities []string `json:"abilities,omitempty"`
 	Page      int      `json:"page,omitempty"`
-	// value: how its Mac stands with macOS's Local Network approval of
-	// station, as the engine last read it; empty where it cannot tell.
-	LocalNetwork model.LocalNetwork `json:"local_network,omitempty"`
-	Agent        model.Agent        `json:"agent,omitzero"`
+	// value: its Mac's permissions as the engine last read them; one it
+	// could not tell is left out.
+	Permissions permissions.Reads `json:"permissions,omitempty"`
+	Agent       model.Agent       `json:"agent,omitzero"`
 	// value: the head of the device book this engine holds,
 	// "<generation> <digest>", the one it read first or wrote last, "0 "
 	// for a book never written; empty before it read the book, and on a

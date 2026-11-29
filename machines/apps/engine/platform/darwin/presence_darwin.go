@@ -28,6 +28,14 @@ static int station_presence(const char *reason, double within) {
 		return answer;
 	}
 }
+
+static int station_presence_askable(void) {
+	@autoreleasepool {
+		LAContext *context = [[LAContext alloc] init];
+		NSError *why = nil;
+		return [context canEvaluatePolicy:LAPolicyDeviceOwnerAuthentication error:&why] ? 1 : 0;
+	}
+}
 */
 import "C"
 
@@ -44,4 +52,11 @@ func AskPresence(reason string, within time.Duration) Presence {
 	text := C.CString(reason)
 	defer C.free(unsafe.Pointer(text))
 	return Presence(C.station_presence(text, C.double(within.Seconds())))
+}
+
+// invariant: whether this Mac can ask its owner's presence is read without
+// asking it: LocalAuthentication answers from the session and the login
+// password alone, and shows nothing.
+func PresenceAskable() (askable, known bool) {
+	return C.station_presence_askable() == 1, true
 }

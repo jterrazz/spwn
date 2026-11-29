@@ -11,6 +11,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/core/machine"
 	"github.com/jterrazz/studio-station/apps/engine/core/section"
 	"github.com/jterrazz/studio-station/apps/engine/core/verdict"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 )
 
 type Counts struct {
@@ -187,8 +188,8 @@ func Findings(f AllMachines) []finding.Finding {
 		if silent, ok := SilentHypervisor(f, h); ok {
 			out = append(out, silent)
 		}
-		if h.Reachable && h.Engine.Running() && h.Engine.LocalNetwork == LocalNetworkNotApproved {
-			out = append(out, finding.Finding{Machine: mac, Section: section.Overview, Severity: finding.NeedsALook, Subject: label, Text: NotApproved(h.Name, h.Engine.Bundled), Fix: localNetworkFix(h.Name, h.Engine.Bundled, h.ThisMac)})
+		if h.Reachable && h.Engine.Running() {
+			out = append(out, permissions.Findings(permissions.ListingOf(h.Name, h.Engine.Permissions, h.Engine.Bundled), mac, label, h.Engine.Bundled, h.ThisMac)...)
 		}
 		if h.Reachable && h.Engine.Running() && h.Engine.Agent.Unserved() {
 			out = append(out, finding.Finding{Machine: mac, Section: section.Overview, Severity: finding.NeedsALook, Subject: label, Text: h.Engine.Agent.Said(h.Name), Fix: finding.Fix{Command: h.Engine.Agent.Fix(), InTerminal: true}})
@@ -206,17 +207,6 @@ func Findings(f AllMachines) []finding.Finding {
 		out = append(out, finding.Finding{Machine: machine.Ref{Name: r.Name}, Section: section.Overview, Severity: finding.NeedsALook, Subject: r.Name, Text: r.Name + " is left out: " + r.Why, Fix: finding.Fix{Path: MacRecordFix}})
 	}
 	return finding.Rank(out)
-}
-
-// invariant: the Local Network block is lifted on the Mac itself: its pane
-// opens only for the Mac this engine runs on, and another Mac's fix is the
-// sentence that says to approve it on that Mac's screen.
-func localNetworkFix(mac string, bundled, own bool) finding.Fix {
-	fix := finding.Fix{Path: LocalNetworkFix(mac, bundled)}
-	if own {
-		fix.Pane = catalog.PaneLocalNetwork
-	}
-	return fix
 }
 
 // invariant: another Mac's engine is started from that Mac, which no call
@@ -285,7 +275,7 @@ func vmFinding(ref machine.Ref, vm VM, on string, bundled bool) (finding.Finding
 	server := vm.Lifetime == AlwaysOn
 	switch {
 	case vm.State == Running && vm.Blocked == LocalNetworkBlock:
-		f.Text, f.Fix = vm.Name+" is unreachable: "+NotApproved(ref.On, bundled), localNetworkFix(ref.On, bundled, on == "")
+		f.Text, f.Fix = vm.Name+" is unreachable: "+permissions.NotApproved(permissions.LocalNetwork, ref.On, bundled), permissions.FixOf(permissions.LocalNetwork, ref.On, bundled, on == "")
 	case vm.State == Running && vm.Blocked == VMUserBlock:
 		f.Text, f.Fix = vm.Name+" is unreachable: "+VMUserRefused(ref.On), finding.Fix{Path: VMUserFix}
 	case s == StandingNotCreated && vm.Birth.Gone:

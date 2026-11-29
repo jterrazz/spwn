@@ -1,0 +1,103 @@
+{
+  "$defs": {
+    "engine.PermissionAsked": {
+      "additionalProperties": false,
+      "properties": {
+        "asked": {
+          "type": "boolean"
+        },
+        "over_ssh": {
+          "type": "boolean"
+        },
+        "read": {
+          "$ref": "#/$defs/permissions.Read"
+        }
+      },
+      "required": [
+        "asked",
+        "read"
+      ],
+      "type": "object"
+    },
+    "engine.PermissionIn": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "enum": [
+            "local-network",
+            "open-at-login",
+            "notifications",
+            "touch-id",
+            "automation",
+            "folders"
+          ],
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "approved",
+            "refused",
+            "checking",
+            "not-asked",
+            "cannot-ask-here",
+            "unknown"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "permissions.Read": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "enum": [
+            "",
+            "local-network",
+            "open-at-login",
+            "notifications",
+            "touch-id",
+            "automation",
+            "folders"
+          ],
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "",
+            "approved",
+            "refused",
+            "checking",
+            "not-asked",
+            "cannot-ask-here",
+            "unknown"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "state"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/jterrazz/spwn/blob/main/machines/packages/api/schemas/calls/engine.permission-ask.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The call engine.permission-ask of station.api/v2: the `in` its request frame carries, and the `out` of each answer. Written by make generate from the Go types the call reads and answers; the frames are frame.json.",
+  "properties": {
+    "in": {
+      "$ref": "#/$defs/engine.PermissionIn"
+    },
+    "out": {
+      "$ref": "#/$defs/engine.PermissionAsked"
+    }
+  },
+  "required": [
+    "in",
+    "out"
+  ],
+  "title": "engine.permission-ask",
+  "type": "object"
+}

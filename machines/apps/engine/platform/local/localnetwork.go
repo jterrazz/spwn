@@ -14,6 +14,6 @@ func BlockedByLocalNetwork(goos string, err error) bool {
 	// invariant: macOS refuses a connection into its local network, its VMs'
 	// addresses included, with EHOSTUNREACH while the Mac has not approved the
 	// process for Local Network; the same errno on any other system is a route
-	// that is down, never an approval.
+	// that is down, never a permission.
 	return goos == "darwin" && errors.Is(err, ErrUnreachableRoute)
 }

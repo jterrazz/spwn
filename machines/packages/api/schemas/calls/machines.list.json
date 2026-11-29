@@ -161,6 +161,8 @@
             "machines.too-little-memory",
             "machines.unknown-image",
             "not_allowed",
+            "permissions.cannot-ask-here",
+            "permissions.not-reported",
             "port.audience-inside-vm",
             "port.audience-not-kept",
             "port.engine-too-old",
@@ -192,6 +194,7 @@
             "remote.bad-mac-name",
             "remote.caller-too-old",
             "remote.far-too-old",
+            "remote.here-only",
             "remote.no-station",
             "remote.no-such-vm",
             "remote.not-a-vm",
@@ -593,8 +596,11 @@
         "Bundled": {
           "type": "boolean"
         },
-        "LocalNetwork": {
-          "type": "string"
+        "Permissions": {
+          "items": {
+            "$ref": "#/$defs/permissions.Read"
+          },
+          "type": "array"
         },
         "State": {
           "enum": [
@@ -1442,6 +1448,40 @@
         "Roomiest",
         "Rooms",
         "Unrefreshed"
+      ],
+      "type": "object"
+    },
+    "permissions.Read": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "enum": [
+            "",
+            "local-network",
+            "open-at-login",
+            "notifications",
+            "touch-id",
+            "automation",
+            "folders"
+          ],
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "",
+            "approved",
+            "refused",
+            "checking",
+            "not-asked",
+            "cannot-ask-here",
+            "unknown"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "state"
       ],
       "type": "object"
     }

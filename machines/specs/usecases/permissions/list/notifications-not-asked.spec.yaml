@@ -1,0 +1,21 @@
+description: 'told by the menu bar that macOS was never asked for Notifications, the row reads not asked'
+env:
+    - engine-stopped
+    - engine
+runs:
+    - command: 'engine start >/dev/null'
+      exit: 0
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | .out // .error'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.report","in":{"id":"notifications","state":"not-asked"}}
+      exit: 0
+      stdout: |
+          {"id":"notifications","state":"not-asked"}
+    - command: 'world advance 30s'
+      exit: 0
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error else .out.rows[] | select(.id == "notifications") end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.list","in":{}}
+      exit: 0
+      stdout: |
+          {"id":"notifications","state":"not-asked","holder":"Spwn Menu","required":false,"sentence":"Spwn tells you when a long act ends or needs you.","read_by":"menu-bar","grant":"ask","fix":{"call":null,"command":null,"path":null}}

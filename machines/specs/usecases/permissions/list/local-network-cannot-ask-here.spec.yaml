@@ -1,0 +1,19 @@
+description: 'an engine started over ssh sends no datagram: Local Network reads cannot ask here, and says why'
+env:
+    - engine-stopped
+    - engine
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].engine_over_ssh = true'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'world permission macbook-pro local-network approved'
+      exit: 0
+    - command: 'engine start >/dev/null'
+      exit: 0
+    - command: 'world advance 90s'
+      exit: 0
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error else .out.rows[] | select(.id == "local-network") end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.list","in":{}}
+      exit: 0
+      stdout: |
+          {"id":"local-network","state":"cannot-ask-here","holder":"station","required":true,"sentence":"Spwn reaches the VMs it runs on this Mac and your Macs nearby.","read_by":"engine","grant":"ask","reason":"this engine was started over ssh, where macOS asks no one and lets it reach no VM","fix":{"call":null,"command":null,"path":"start its engine again from macbook-pro's own session, not over ssh: station engine restart"}}
