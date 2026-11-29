@@ -3,8 +3,10 @@ import { describe, expect, test, vi } from 'vitest';
 import type { Engine } from '../../application/gateway/engine.ts';
 import type { Shell } from '../../application/gateway/shell.ts';
 import {
+    refusingEngine,
     replayedEngine,
     unansweredEngine,
+    unjudgedEngine,
 } from '../../infrastructure/outbound/replaced-engine/replayed.ts';
 import { compose } from '../compose.ts';
 
@@ -85,10 +87,61 @@ describe('compose', () => {
         // Then - the verdict is the engine's, and the running line was never said
         await vi.waitFor(() => {
             expect(desktop.said().at(-1)).toBe(
-                'The engine is older than Spwn Next can read. Update Spwn.',
+                'The engine answers, and speaks an older revision of its state than revision 2, the one Spwn Next reads. Spwn Next shows nothing until they match: update Spwn.',
             );
         });
         expect(desktop.said()).not.toContain('Engine running · dev');
+        desktop.close();
+    });
+
+    test('says the newer side is the engine when the engine judges the desktop older', async () => {
+        // Given - the same Mac, its engine opening one revision above what the desktop reads
+        const engine = await replayedEngine('one-mac', 'app-older');
+
+        // When - the desktop follows it
+        const desktop = followed(engine);
+
+        // Then - it names the revision it reads and which build to update
+        await vi.waitFor(() => {
+            expect(desktop.said().at(-1)).toBe(
+                'The engine answers, and speaks a newer revision of its state than revision 2, the one Spwn Next reads. Spwn Next shows nothing until they match: update Spwn Next.',
+            );
+        });
+        expect(desktop.said()).not.toContain('Engine running · dev');
+        desktop.close();
+    });
+
+    test('says the engine answers and shows nothing while the engine gives no verdict', async () => {
+        // Given - an engine that answers its hello and never opens its state
+        const engine = await unjudgedEngine('one-mac');
+
+        // When - the desktop follows it
+        const desktop = followed(engine);
+
+        // Then - it says the engine answers, never that it is looked for, and reads nothing of it
+        await vi.waitFor(() => {
+            expect(desktop.said().at(-1)).toBe(
+                'The engine answers. Spwn Next shows nothing until the engine says whether it can be read.',
+            );
+        });
+        expect(desktop.said()).not.toContain('Looking for the engine.');
+        expect(desktop.said()).not.toContain('Engine running · dev');
+        desktop.close();
+    });
+
+    test('says the refusal of an engine that refuses the hello', async () => {
+        // Given - an engine that answers and refuses the hello in its own words
+        const engine = refusingEngine('/Users/you/engine.sock', 'this engine speaks another api');
+
+        // When - the desktop follows it
+        const desktop = followed(engine);
+
+        // Then - the refusal is said as the engine gave it
+        await vi.waitFor(() => {
+            expect(desktop.said().at(-1)).toBe(
+                'The engine answers, and its state could not be read: this engine speaks another api',
+            );
+        });
         desktop.close();
     });
 

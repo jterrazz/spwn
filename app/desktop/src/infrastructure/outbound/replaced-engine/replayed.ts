@@ -15,6 +15,24 @@ export async function replayedEngine(world: string, fit?: string): Promise<Engin
     );
 }
 
+/** The engine of a recorded world that answers its hello and never opens its state: one that gives no verdict. */
+export async function unjudgedEngine(world: string): Promise<Engine> {
+    const recording = await recordingFor(world);
+    return following(
+        replayTransport(recording, undefined, { gestureFrame: 0, unread: 'engine.state' }),
+    );
+}
+
+/** An engine that answers at the place given and refuses the hello, in the words given. */
+export function refusingEngine(at: string, said: string): Engine {
+    return following(
+        replayTransport(
+            { exchanges: [], station: '', world: 'none' },
+            { hello: undefined, kind: 'open', refused: { message: said }, socket: at },
+        ),
+    );
+}
+
 /** An engine nobody answers for, at the place given: what the desktop meets when no engine runs. */
 export function unansweredEngine(at: string): Engine {
     return following(

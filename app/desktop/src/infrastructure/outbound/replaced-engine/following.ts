@@ -3,6 +3,7 @@ import {
     judgedOf,
     reachOf,
 } from '../../../../../../__legacy__/machines/apps/desktop/src/application/use-cases/reach.ts';
+import { STATE_REVISION } from '../../../../../../__legacy__/machines/apps/desktop/src/domain/fit.ts';
 import { Client } from '../../../../../../__legacy__/machines/apps/desktop/src/infrastructure/outbound/engine-link/client.ts';
 import type { Engine, EngineLine } from '../../../application/gateway/engine.ts';
 
@@ -33,13 +34,17 @@ async function read(client: Client): Promise<EngineLine> {
 }
 
 // invariant: whether an engine answers and whether it fits are the replaced desktop's own judgement, `reachOf` over
-// invariant: `judgedOf` and the mirror's verdict. `undefined` is an engine that answers and fits: it is read next,
-// invariant: and one not judged yet is still being met, so nothing of it is read but its hello.
+// invariant: `judgedOf` and the mirror's verdict. `undefined` is an engine that answers and fits: it is read next.
+// invariant: One that answers and refused the hello says its refusal; one not judged yet is `judging` for as long
+// invariant: as it gives no verdict, an engine that refuses its state stream among them, and nothing of it is read.
 function met(link: Link | undefined, fit: Fit): EngineLine | undefined {
     const reach = reachOf(link === undefined ? undefined : judgedOf(link, fit));
     switch (reach.kind) {
         case 'answering': {
-            return fit === 'fits' ? undefined : { state: 'connecting' };
+            if (link?.kind === 'open' && link.refused !== undefined) {
+                return { said: link.refused.message, state: 'unread' };
+            }
+            return fit === 'fits' ? undefined : { state: 'judging' };
         }
         case 'connecting': {
             return { state: 'connecting' };
@@ -47,6 +52,7 @@ function met(link: Link | undefined, fit: Fit): EngineLine | undefined {
         case 'incompatible': {
             return {
                 older: reach.fit === 'app-older' ? 'desktop' : 'engine',
+                reads: STATE_REVISION,
                 state: 'incompatible',
             };
         }
