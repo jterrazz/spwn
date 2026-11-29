@@ -7,6 +7,7 @@ import (
 
 	"github.com/jterrazz/studio-station/apps/engine/core/call"
 	"github.com/jterrazz/studio-station/apps/engine/core/fail"
+	projectcalls "github.com/jterrazz/studio-station/apps/engine/project/calls"
 	"github.com/jterrazz/studio-station/apps/engine/teams"
 	"github.com/jterrazz/studio-station/apps/engine/teams/contract"
 )
@@ -37,5 +38,5 @@ func coded(err error, slug string) error {
 	if errors.Is(err, teams.ErrNotFound) {
 		return fail.New(fail.NotFound, NotFound, slug, nil)
 	}
-	return err
+	return projectcalls.Refusal(err)
 }

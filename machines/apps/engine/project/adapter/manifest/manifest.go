@@ -35,7 +35,10 @@ type Projects struct {
 	under local.Beneath
 }
 
-var _ contract.Projects = Projects{}
+var (
+	_ contract.Projects = Projects{}
+	_ contract.Layouts  = Projects{}
+)
 
 func New() Projects { return Projects{} }
 
@@ -68,33 +71,113 @@ func linked(root, rel string, err error) error {
 }
 
 // invariant: Agents' packages resolve paths from one process-global
-// project root, which platform.WithProjectRoot holds for one act.
-func in[T any](root string, act func() (T, error)) (T, error) {
-	return platform.WithProjectRoot(root, act)
+// project, its root and its folders, which platform.WithProject holds for
+// one act; a root with no spwn.yaml yet, the folder Create is about to
+// make, is held with the default folders, and a layout spwn.yaml refuses
+// is refused before act runs. spwn.yaml is walked as a file before its
+// layout is read, as declared walks it.
+func in[T any](p Projects, root string, act func() (T, error)) (T, error) {
+	var zero T
+	if err := p.walk(root, project.ManifestName, true, nil); err != nil {
+		return zero, err
+	}
+	l, err := spwnproject.LayoutAt(root)
+	if err != nil {
+		return zero, refusedLayout(err)
+	}
+	return platform.WithProject(root, l.Platform(), act)
 }
 
 // invariant: the declaration is walked, one name at a time and no link
 // followed, before any of it is read: the root module's loaders read by
 // path, so a link there would bring an outside file into what a harness
-// renders, and a FIFO would hold the read. root itself may be a link.
+// renders, and a FIFO would hold the read. spwn.yaml and spwn.lock are
+// walked first as files, then spwn.yaml's layout is read through a root at
+// the project, then only the folders it names, within one project.Budget:
+// nothing else at the root is walked or listed. root itself may be a link.
 func (p Projects) declared(root string) error {
-	for _, rel := range project.Declaration() {
-		if err := p.walk(root, rel, rel != "spwn"); err != nil {
+	for _, rel := range []string{project.ManifestName, project.LockName} {
+		if err := p.walk(root, rel, true, nil); err != nil {
+			return err
+		}
+	}
+	l, err := spwnproject.LayoutAt(root)
+	if err != nil {
+		return refusedLayout(err)
+	}
+	var b project.Budget
+	for _, k := range spwnproject.Kinds {
+		if err := p.walk(root, l.Folder(k), false, &b); err != nil {
+			var at *project.Unwritten
+			if errors.As(err, &at) {
+				at.Kind = string(k)
+			}
 			return err
 		}
 	}
 	return nil
 }
 
+// value: the folders of a project held as files, by kind: spwnYAML is its
+// spwn.yaml, nil when it has none, and paths every slash path it holds;
+// refused as declared refuses the same project on a disk. A fake world
+// takes it, so the layout it tells is the root module's own.
+
+func Folders(spwnYAML []byte, paths []string) (map[string]string, error) {
+	l, err := spwnproject.LayoutOfFiles(spwnYAML, paths)
+	if err != nil {
+		return nil, refusedLayout(err)
+	}
+	out := map[string]string{}
+	for _, k := range spwnproject.Kinds {
+		out[string(k)] = l.Folder(k)
+	}
+	return out, nil
+}
+
+// invariant: the families that read a project through the root module's
+// process-global folders hold its layout here, so a refusal is worded as
+// the project words it, by one translation.
+
+func (Projects) Within(root string, act func() error) error {
+	ran := false
+	_, err := spwnproject.Within(root, func() (struct{}, error) {
+		ran = true
+		return struct{}{}, act()
+	})
+	if !ran {
+		return refusedLayout(err)
+	}
+	return err
+}
+
+// value: err as the project names a layout spwn.yaml refuses: the old
+// layout's spwn/ folder, or a folders: entry naming no folder; any other
+// failure to read spwn.yaml as it is.
+func refusedLayout(err error) error {
+	var old *spwnproject.OldLayoutError
+	var folders *spwnproject.LayoutError
+	switch {
+	case errors.As(err, &old):
+		return &project.LayoutRefused{Old: true, Said: old.Message()}
+	case errors.As(err, &folders):
+		return &project.LayoutRefused{Key: folders.Key, Said: folders.Message()}
+	}
+	return err
+}
+
 // value: nil when rel and every name under it is a file or a folder, a
-// file alone when file; else the first that is not, named from root.
-func (p Projects) walk(root, rel string, file bool) error {
+// file alone when file, within b when b is not nil; else the first that
+// is not, named from root.
+func (p Projects) walk(root, rel string, file bool, b *project.Budget) error {
 	e, err := p.under.Lstat(root, rel)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		return nil
 	case err != nil:
 		return unwritten(root, rel, err)
+	case b != nil && b.Past(rel, e.Size):
+		return &project.Unwritten{Path: rel, Err: project.ErrTooLarge}
 	case e.Mode&fs.ModeSymlink != 0:
 		return &project.Unwritten{Path: rel, Err: project.ErrLink}
 	case e.Mode.IsRegular():
@@ -112,7 +195,7 @@ func (p Projects) walk(root, rel string, file bool) error {
 		return unwritten(root, rel, err)
 	}
 	for _, name := range names {
-		if err := p.walk(root, rel+"/"+name, false); err != nil {
+		if err := p.walk(root, rel+"/"+name, false, b); err != nil {
 			return err
 		}
 	}
@@ -155,7 +238,7 @@ func shown(found *spwnproject.Project) project.Project {
 }
 
 func (p Projects) Show(_ context.Context, root string) (project.Project, error) {
-	return in(root, func() (project.Project, error) {
+	return in(p, root, func() (project.Project, error) {
 		found, err := p.load(root)
 		if err != nil {
 			return project.Project{}, err
@@ -241,7 +324,7 @@ func (p Projects) lay(folder, name string, files map[string][]byte) error {
 
 func (p Projects) Create(_ context.Context, folder, name, harness, example string) (project.Project, error) {
 	root := filepath.Join(folder, name)
-	return in(root, func() (project.Project, error) {
+	return in(p, root, func() (project.Project, error) {
 		files, err := starting(name, harness, example)
 		if err != nil {
 			return project.Project{}, err
@@ -278,7 +361,7 @@ func issueOf(i spwnproject.Issue, src string) project.Issue {
 }
 
 func (p Projects) Plan(_ context.Context, root string) (project.Plan, error) {
-	return in(root, func() (project.Plan, error) {
+	return in(p, root, func() (project.Plan, error) {
 		found, err := p.load(root)
 		if err != nil {
 			return project.Plan{}, err
@@ -296,7 +379,7 @@ func (p Projects) Plan(_ context.Context, root string) (project.Plan, error) {
 }
 
 func (p Projects) Drift(_ context.Context, root string) (project.Drift, error) {
-	return in(root, func() (project.Drift, error) {
+	return in(p, root, func() (project.Drift, error) {
 		found, err := p.load(root)
 		if err != nil {
 			return project.Drift{}, err
@@ -354,10 +437,10 @@ func render(harness string, input transpile.Input, agent string) ([]project.File
 func (p Projects) Render(_ context.Context, root, agent string) ([]project.File, error) {
 	// invariant: an agent is rendered in the first grouping that holds it;
 	// one that no grouping holds renders nothing.
-	return in(root, func() ([]project.File, error) {
-		if err := p.declared(root); err != nil {
-			return nil, err
-		}
+	if err := p.declared(root); err != nil {
+		return nil, err
+	}
+	return in(p, root, func() ([]project.File, error) {
 		return renders(root, agent)
 	})
 }
@@ -620,7 +703,11 @@ func (p Projects) keep(root string, record project.Record) error {
 func rendered(root string) []project.Issue {
 	src, err := source.Load(root)
 	if err != nil {
-		return []project.Issue{{Level: project.Error, Path: root, Message: "the project's files do not read: " + err.Error(), Hint: "every file under spwn/ must be readable", Source: project.SourceCompile}}
+		return []project.Issue{{Level: project.Error, Path: root, Message: "the project's files do not read: " + err.Error(), Hint: "every file of the project's folders must be readable", Source: project.SourceCompile}}
+	}
+	agents := spwnproject.DefaultLayout().Folder(spwnproject.KindAgents)
+	if l, err := spwnproject.LayoutAt(root); err == nil {
+		agents = l.Folder(spwnproject.KindAgents)
 	}
 	var out []project.Issue
 	prompts := map[string]bool{}
@@ -635,8 +722,8 @@ func rendered(root string) []project.Issue {
 		}
 		for _, a := range input.Agents {
 			if have, ok := prompts[a.Name]; ok && !have {
-				out = append(out, project.Issue{Level: project.Error, Path: "spwn/agents/" + a.Name + "/AGENTS.md", Message: "agent prompt is missing or empty",
-					Hint: "write spwn/agents/" + a.Name + "/AGENTS.md with the agent's system prompt", Source: project.SourceCompile})
+				out = append(out, project.Issue{Level: project.Error, Path: agents + "/" + a.Name + "/AGENTS.md", Message: "agent prompt is missing or empty",
+					Hint: "write " + agents + "/" + a.Name + "/AGENTS.md with the agent's system prompt", Source: project.SourceCompile})
 			}
 		}
 		refused := map[string]bool{}
@@ -652,8 +739,8 @@ func rendered(root string) []project.Issue {
 				continue
 			}
 			if len(files) == 0 {
-				out = append(out, project.Issue{Level: project.Warning, Path: "agents/" + a.Name, Message: "agent renders no file",
-					Hint: "spwn/agents/" + a.Name + "/ lacks its AGENTS.md or its agent.yaml", Source: project.SourceCompile})
+				out = append(out, project.Issue{Level: project.Warning, Path: agents + "/" + a.Name, Message: "agent renders no file",
+					Hint: agents + "/" + a.Name + "/ lacks its AGENTS.md or its agent.yaml", Source: project.SourceCompile})
 			}
 		}
 	}

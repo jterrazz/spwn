@@ -422,6 +422,10 @@ type Stores struct {
 	// read of it, as a locked keychain does.
 	DevicesAnchor           string `json:"devices_anchor,omitempty"`
 	DevicesAnchorUnreadable bool   `json:"devices_anchor_unreadable,omitempty"`
+	// value: the machine's `spwn` skill as the last apply or update wrote
+	// it, and how many times its bytes were written.
+	SpwnSkill       string `json:"spwn_skill,omitempty"`
+	SpwnSkillWrites int    `json:"spwn_skill_writes,omitempty"`
 }
 
 func (m *Mac) Store() *Stores {
@@ -516,6 +520,9 @@ type VM struct {
 	// of the Machinefile it was made from (SC-06: nothing else).
 	Booted  *Boot  `json:"booted,omitempty"`
 	Address string `json:"address,omitempty"`
+	// value: the last hello line its guest was written, as its Mac's engine
+	// wrote it; none before any hello.
+	Hello json.RawMessage `json:"hello,omitempty"`
 	// value: the lines its runs wrote on its console, the oldest first.
 	Console []string `json:"console,omitempty"`
 	// value: the lines its hypervisor's own output wrote, the oldest first,

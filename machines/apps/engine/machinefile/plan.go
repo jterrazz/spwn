@@ -164,6 +164,16 @@ type Plan struct {
 	// value: when this machine last applied the Machinefile; absent when
 	// it never did.
 	Applied *time.Time `json:",omitempty"`
+	// value: the settings Machines' record still holds values of and the
+	// catalogue no longer reaches here: no line can name one, so the plan
+	// shows each with the sentence its settings row says.
+	Left []Leftover `json:",omitempty"`
+}
+
+type Leftover struct {
+	Package string
+	Files   []string `json:",omitempty"`
+	Detail  string
 }
 
 func (p Plan) WithWaiting(n Nights) Plan {
@@ -733,7 +743,22 @@ type Applied struct {
 	Blocks      []BlockDone
 	Bound       string
 	Interrupted bool
+	// value: why the machine's `spwn` skill was not written at the run's
+	// end, in its error's words; empty, and absent on the wire, when it
+	// was or none is kept. An engine that predates the skill never says
+	// it, so a create asks its apply only of a guest that lists
+	// SkillAbility.
+	SkillFailed string `json:",omitempty"`
+	// value: the `spwn` folder of each copy left unwritten because its
+	// owner made it a link, no failure; absent on the wire when none was.
+	SkillLeft []string `json:",omitempty"`
 }
+
+// value: the ability the hello of a binary that writes the `spwn` skill
+// lists for machinefile.apply, asked by an apply whose caller reads
+// SkillFailed (ApplyIn.SaysSkill).
+
+const SkillAbility = "machinefile.apply.spwn-skill"
 
 // value: one file's lines of a phase once their turn came: how they
 // ended, ok, or broken with their exit and the last line they said, or
@@ -817,4 +842,9 @@ type Upgraded struct {
 	Unpulled    string
 	// value: the machine is bound to no Machinefile, so no night upgrades it.
 	Unbound bool
+	// value: as Applied's: why the `spwn` skill was not written; absent
+	// on the wire when it was.
+	SkillFailed string `json:",omitempty"`
+	// value: as Applied's: each `spwn` folder left as a link.
+	SkillLeft []string `json:",omitempty"`
 }

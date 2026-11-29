@@ -50,7 +50,7 @@ func TestSaveManifest_WritesYAML(t *testing.T) {
 		t.Fatalf("SaveManifest: %v", err)
 	}
 
-	path := ManifestPath("neo")
+	path := manifestOf(t, "neo")
 	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("read manifest: %v", err)
@@ -83,7 +83,7 @@ func TestSaveManifest_AgentNotFound(t *testing.T) {
 
 func TestLoadManifest_InvalidYAML(t *testing.T) {
 	initAgent(t, "neo")
-	if err := os.WriteFile(ManifestPath("neo"), []byte("{{ not yaml"), 0o644); err != nil {
+	if err := os.WriteFile(manifestOf(t, "neo"), []byte("{{ not yaml"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	_, err := LoadManifest("neo")
@@ -191,7 +191,7 @@ func TestComposition_FullRoundtrip(t *testing.T) {
 
 func TestManifestPath_UsesAgentYAML(t *testing.T) {
 	initAgent(t, "neo")
-	path := ManifestPath("neo")
+	path := manifestOf(t, "neo")
 	if filepath.Base(path) != "agent.yaml" {
 		t.Errorf("ManifestPath returned %q, want agent.yaml", path)
 	}

@@ -17,8 +17,9 @@ type Applier struct {
 }
 
 var (
-	_ contract.Applier = (*Applier)(nil)
-	_ contract.Keeper  = (*Applier)(nil)
+	_ contract.Applier  = (*Applier)(nil)
+	_ contract.Keeper   = (*Applier)(nil)
+	_ contract.Recorder = (*Applier)(nil)
 )
 
 const Ours = "Machines'"
@@ -94,7 +95,7 @@ func (a *Applier) Observe(_ context.Context, it catalog.Setting) (settings.Obser
 	return o, nil
 }
 
-func (a *Applier) Apply(_ context.Context, it catalog.Setting, _ map[string]string) (settings.Change, error) {
+func (a *Applier) Apply(_ context.Context, it catalog.Setting, _ map[string]string, _ settings.Write) (settings.Change, error) {
 	a.w.Lock()
 	defer a.w.Unlock()
 	a.held()[it.Name] = encode(wants(it))
@@ -109,6 +110,20 @@ func (a *Applier) Undo(_ context.Context, it catalog.Setting) (settings.Change, 
 	}
 	delete(a.held(), it.Name)
 	return settings.Change{Steps: []settings.ChangeStep{{Label: it.Name, State: catalog.StateOK, Detail: "undone"}}}, nil
+}
+
+func (*Applier) Holds(context.Context, catalog.Setting) (bool, error) {
+	// value: false: the fake keeps no record of its own, so off goes by the
+	// row alone.
+	return false, nil
+}
+
+func (*Applier) Left(context.Context, []catalog.Setting) (map[string][]string, error) {
+	return nil, nil
+}
+
+func (*Applier) TakeBack(context.Context, string) (settings.Change, error) {
+	return settings.Change{}, nil
 }
 
 func (*Applier) Kept(context.Context, catalog.Setting) error {

@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -200,6 +201,9 @@ func checkPackage(file string, doc *yaml.Node, it Package) error {
 	if it.Description == "" {
 		return refused(file, doc, "description", "has no description")
 	}
+	if problem := checkAgent(it.Agent); problem != "" {
+		return refused(file, doc, "agent", problem)
+	}
 	if key := foreignKey(it); key != "" {
 		return refused(file, doc, key, "`"+key+"` is not a key of a "+string(it.Kind))
 	}
@@ -276,6 +280,30 @@ func checkPackage(file string, doc *yaml.Node, it Package) error {
 	return nil
 }
 
+// value: the most bytes an agent line holds, so a machine's `spwn` skill
+// lists every app within its own bound.
+
+const AgentMax = 160
+
+// invariant: an agent line is one line of at most AgentMax bytes, with no
+// control character, no backtick and no blank at either end; absent, the
+// skill says the description.
+func checkAgent(line string) string {
+	switch {
+	case line == "":
+		return ""
+	case len(line) > AgentMax:
+		return fmt.Sprintf("an agent line is at most %d bytes, this one %d", AgentMax, len(line))
+	case strings.ContainsFunc(line, unicode.IsControl):
+		return "an agent line is one line, with no control character"
+	case strings.TrimSpace(line) != line:
+		return "an agent line opens and ends with a word, not a blank"
+	case strings.Contains(line, "`"):
+		return "an agent line holds no backtick: the skill quotes each name in backticks itself"
+	}
+	return ""
+}
+
 func refused(file string, doc *yaml.Node, key, problem string) error {
 	line := doc.Line
 	if k, _ := entry(doc, key); k != nil {
@@ -295,7 +323,7 @@ func foreignKey(it Package) string {
 		{"replaces", it.Replaces != ""}, {"provides", len(it.Provides) > 0}, {"then", len(it.Then) > 0},
 		{"bundle", it.Bundle != ""}, {"version-read", it.Version != nil}, {"supersedes", it.Supersedes != ""},
 		{"accepts", len(it.Accepts) > 0}, {"updates", it.Updates != ""}, {"live", it.Live != nil}, {"disk", it.Disk != nil},
-		{"ports", len(it.Ports) > 0},
+		{"ports", len(it.Ports) > 0}, {"agent", it.Agent != ""},
 	}
 	setting := []key{
 		{"help", it.Help != ""}, {"requires-one-of", len(it.RequiresOneOf) > 0},
@@ -478,6 +506,8 @@ func (m MethodSpec) checkManager() string {
 		return "apt names its packages"
 	case m.File != nil && m.File.Mode != "" && !known(m.File.Mode):
 		return fmt.Sprintf("file's mode %q is none of %s", m.File.Mode, strings.Join(m.File.Mode.Enum(), ", "))
+	case m.File != nil && m.File.check() != "":
+		return m.File.check()
 	case m.MacOSDefaults != nil:
 		return m.MacOSDefaults.check(m.Selector)
 	case m.AuthorizedKeys != nil && !shellID.MatchString(m.AuthorizedKeys.Block):
@@ -759,6 +789,37 @@ func references(v reflect.Value, options []Option) string {
 			}
 		}
 	default:
+	}
+	return ""
+}
+
+// invariant: every file a setting writes is confined (Confined); a
+// fragment's file is the owner's: its mode stays his, one file takes one
+// fragment of a package, a merge goes into JSON alone and a block, whose
+// markers open with `#`, never into JSON.
+func (f FileMethod) check() string {
+	for _, c := range f.Copy {
+		if problem := Confined(c.To, f.Mode); problem != "" {
+			return problem
+		}
+	}
+	if f.Mode != WriteBlock && f.Mode != WriteMerge {
+		return ""
+	}
+	seen := map[string]bool{}
+	for _, c := range f.Copy {
+		intoJSON := strings.HasSuffix(c.To, ".json")
+		switch {
+		case c.Mode != 0:
+			return fmt.Sprintf("file %s is yours in mode %s: its permissions stay yours", c.To, f.Mode)
+		case len(c.Earlier) > 0:
+			return fmt.Sprintf("file %s is yours in mode %s: no earlier form of it is Machines' own", c.To, f.Mode)
+		case seen[c.To]:
+			return fmt.Sprintf("file %s takes one fragment of a package, and is named twice", c.To)
+		case f.Mode == WriteMerge && (!intoJSON || !strings.HasSuffix(c.From, ".json")):
+			return fmt.Sprintf("mode merge writes JSON: %s from %s is not a .json file into a .json file", c.To, c.From)
+		}
+		seen[c.To] = true
 	}
 	return ""
 }

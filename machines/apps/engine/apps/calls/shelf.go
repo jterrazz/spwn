@@ -35,6 +35,9 @@ type ShelfOptions struct {
 
 type Configurer interface {
 	Configure(ctx context.Context, pkg string, interactive bool) (apps.Step, error)
+	// value: the settings applied here that an app carries, taken back
+	// once it is removed, a step each.
+	TakeBack(ctx context.Context, app string) ([]apps.Step, error)
 }
 
 type VMs interface {

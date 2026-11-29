@@ -367,6 +367,11 @@
     }
   },
   "CoreFailCode": {
+    "agents.archive-exists": {
+      "Word": "archive exists",
+      "Detail": "agents",
+      "Tone": "plain"
+    },
     "agents.bad-archive": {
       "Word": "bad archive",
       "Detail": "agents",
@@ -1180,6 +1185,11 @@
       "Detail": "project",
       "Tone": "plain"
     },
+    "project.folders-invalid": {
+      "Word": "folders invalid",
+      "Detail": "project",
+      "Tone": "plain"
+    },
     "project.invalid": {
       "Word": "invalid",
       "Detail": "project",
@@ -1207,6 +1217,16 @@
     },
     "project.not-written": {
       "Word": "not written",
+      "Detail": "project",
+      "Tone": "plain"
+    },
+    "project.old-layout": {
+      "Word": "old layout",
+      "Detail": "project",
+      "Tone": "plain"
+    },
+    "project.too-large": {
+      "Word": "too large",
       "Detail": "project",
       "Tone": "plain"
     },

@@ -118,7 +118,7 @@ func (a *Applier) Observe(ctx context.Context, it catalog.Setting) (settings.Obs
 	return o, nil
 }
 
-func (a *Applier) Apply(ctx context.Context, it catalog.Setting, _ map[string]string) (settings.Change, error) {
+func (a *Applier) Apply(ctx context.Context, it catalog.Setting, _ map[string]string, _ settings.Write) (settings.Change, error) {
 	blocks, err := a.of(it)
 	if err != nil {
 		return settings.Change{}, err

@@ -20,9 +20,13 @@ type Projects struct {
 	// invariant: the projects one machine of the world keeps, by root.
 	w       *world.World
 	machine string
+	folders Folders
 }
 
-var _ contract.Projects = (*Projects)(nil)
+var (
+	_ contract.Projects = (*Projects)(nil)
+	_ contract.Layouts  = (*Projects)(nil)
+)
 
 func Starter() project.File {
 	// value: what a new project's starter agent renders in the fake world:
@@ -30,10 +34,16 @@ func Starter() project.File {
 	return project.File{Path: "CLAUDE.md", Data: []byte("# " + project.Starter + "\n"), Mode: 0o644}
 }
 
-func New() *Projects { return Of(&world.World{}, "this-mac") }
+// value: the folders of a project held as files, by kind, out of its
+// spwn.yaml (nil when it has none) and every path it holds, refused as the
+// real disk refuses them: the real adapter's own reading, handed in.
 
-func Of(w *world.World, machine string) *Projects {
-	return &Projects{w: w, machine: machine}
+type Folders func(spwnYAML []byte, paths []string) (map[string]string, error)
+
+func New(folders Folders) *Projects { return Of(&world.World{}, "this-mac", folders) }
+
+func Of(w *world.World, machine string, folders Folders) *Projects {
+	return &Projects{w: w, machine: machine, folders: folders}
 }
 
 func (p *Projects) kept() map[string]project.State { return p.w.Mac(p.machine).Store().Projects }
@@ -54,21 +64,97 @@ func (p *Projects) read(root string) (project.State, error) {
 	if err != nil {
 		return s, err
 	}
-	return s, declared(s)
+	return s, p.declared(s)
 }
 
-func declared(s project.State) error {
+func (p *Projects) declared(s project.State) error {
+	byKind, err := p.layoutOf(s)
+	if err != nil {
+		return err
+	}
+	folders := slices.Sorted(maps.Values(byKind))
+	if err := within(s, byKind); err != nil {
+		return err
+	}
 	for _, at := range slices.Sorted(maps.Keys(s.Disk)) {
-		if project.Declared(at) && s.Disk[at].Link {
-			return &project.Unwritten{Path: at, Err: project.ErrLink}
+		if project.Declared(folders, at) && s.Disk[at].Link {
+			return &project.Unwritten{Path: at, Kind: kindOf(byKind, at), Err: project.ErrLink}
+		}
+		if s.Disk[at].Link {
+			for k, f := range byKind {
+				if strings.HasPrefix(f, at+"/") {
+					return &project.Unwritten{Path: at, Kind: k, Err: project.ErrLink}
+				}
+			}
 		}
 	}
 	for _, at := range s.Irregular {
-		if project.Declared(at) {
-			return &project.Unwritten{Path: at, Err: project.ErrNotAFile}
+		if project.Declared(folders, at) {
+			return &project.Unwritten{Path: at, Kind: kindOf(byKind, at), Err: project.ErrNotAFile}
 		}
 	}
 	return nil
+}
+
+// value: nil when the names under the layout's folders, each folder on a
+// held path's way counted once with its files, fit one project.Budget, as
+// the real walk counts them; else the first name past it, in path order.
+func within(s project.State, byKind map[string]string) error {
+	names := map[string]int64{}
+	for _, at := range slices.Concat(slices.Collect(maps.Keys(s.Disk)), s.Irregular) {
+		if kindOf(byKind, at) == "" {
+			continue
+		}
+		names[at] = int64(len(s.Disk[at].Data))
+		for dir := path.Dir(at); dir != "."; dir = path.Dir(dir) {
+			if kindOf(byKind, dir) != "" {
+				names[dir] = 0
+			}
+		}
+	}
+	var b project.Budget
+	for _, at := range slices.Sorted(maps.Keys(names)) {
+		if b.Past(at, names[at]) {
+			return &project.Unwritten{Path: at, Kind: kindOf(byKind, at), Err: project.ErrTooLarge}
+		}
+	}
+	return nil
+}
+
+// value: the kind whose folder holds at, or is at; "" when none does.
+func kindOf(byKind map[string]string, at string) string {
+	for k, f := range byKind {
+		if at == f || strings.HasPrefix(at, f+"/") {
+			return k
+		}
+	}
+	return ""
+}
+
+// value: the folders the project's spwn.yaml lays out, by kind, out of
+// what the world keeps of it, as p.folders reads them.
+func (p *Projects) layoutOf(s project.State) (map[string]string, error) {
+	var manifest []byte
+	if f, ok := s.Disk[project.ManifestName]; ok {
+		manifest = f.Data
+	}
+	return p.folders(manifest, slices.Sorted(maps.Keys(s.Disk)))
+}
+
+func (p *Projects) Within(root string, act func() error) error {
+	// invariant: the world is held for the layout's read alone, so act may
+	// read another family of the same world.
+	p.w.Lock()
+	s, kept := p.kept()[root]
+	var err error
+	if kept {
+		_, err = p.layoutOf(s)
+	}
+	p.w.Unlock()
+	if err != nil {
+		return err
+	}
+	return act()
 }
 
 func (p *Projects) Find(_ context.Context, folder string) (string, error) {
@@ -76,7 +162,7 @@ func (p *Projects) Find(_ context.Context, folder string) (string, error) {
 	defer p.w.Unlock()
 	for dir := filepath.Clean(folder); ; dir = filepath.Dir(dir) {
 		if s, ok := p.kept()[dir]; ok {
-			if err := declared(s); err != nil {
+			if err := p.declared(s); err != nil {
 				return "", err
 			}
 			return dir, nil
@@ -94,14 +180,19 @@ func (p *Projects) Show(_ context.Context, root string) (project.Project, error)
 	return s.Project, err
 }
 
-func agentsOf(example string) []string {
-	// value: the agents an example holds, by name; the starter alone when
-	// none is named.
+func (p *Projects) agentsOf(example string) []string {
+	// value: the agents an example holds, by name, in the agents folder its
+	// spwn.yaml lays out; the starter alone when none is named.
 	files, ok := catalog.Example(example)
 	if !ok {
 		return []string{project.Starter}
 	}
-	entries, _ := fs.ReadDir(files, "spwn/agents")
+	manifest, _ := fs.ReadFile(files, project.ManifestName)
+	folders, err := p.folders(manifest, nil)
+	if err != nil {
+		return nil
+	}
+	entries, _ := fs.ReadDir(files, folders["agents"])
 	var names []string
 	for _, e := range entries {
 		if e.IsDir() {
@@ -118,7 +209,7 @@ func (p *Projects) Create(_ context.Context, folder, name, _, example string) (p
 	if _, err := p.state(root); err == nil {
 		return project.Project{}, project.ErrExists
 	}
-	made := project.Project{Name: name, Root: root, Manifest: filepath.Join(root, project.ManifestName), Agents: agentsOf(example)}
+	made := project.Project{Name: name, Root: root, Manifest: filepath.Join(root, project.ManifestName), Agents: p.agentsOf(example)}
 	rendered := map[string][]project.File{}
 	for _, a := range made.Agents {
 		rendered[a] = []project.File{Starter()}
