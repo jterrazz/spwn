@@ -1,0 +1,26 @@
+brick: app
+purpose: 'The software installed on a machine, by the method its store entry names.'
+status: outline
+language: go
+needs:
+    - core/machine/machinefile
+    - core/machine/machine
+    - core/machine/setting
+publishes:
+    calls:
+        - app.list
+        - app.show
+        - app.install
+        - app.update
+        - app.move
+        - app.remove
+        - app.matrix
+    kinds:
+        - app
+        - manager
+    keys:
+        - apps
+    tabs:
+        - apps
+    checks:
+        - apps

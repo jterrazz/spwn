@@ -1,0 +1,8 @@
+description: a command that records no event leaves no activity log
+runs:
+    - command: --version
+      exit: 0
+      stdout: |
+          spwn version {{string}}
+      files:
+          spwn-home/activity.jsonl: absent

@@ -1,0 +1,108 @@
+package specs_test
+
+import (
+	"bytes"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"testing"
+
+	"spwn.sh/core/machine/machine/standin"
+)
+
+const root = "../../.."
+
+type step struct {
+	does   string
+	args   []string
+	exit   int
+	stdout string
+	stderr string
+}
+
+// value: the programs found inside the machine of the story. `npm` is signed out until `npm login`, which prints a
+// code; `gh` holds a sign-in that no longer works; the disk is nearly full; its four processors have eight things to
+// run.
+var inside = map[string]string{
+	"npm": `signed="$(dirname "$0")/signed"
+case "$1" in
+whoami) [ -e "$signed" ] && echo ada@example.com || exit 1 ;;
+login) touch "$signed"; echo 1A2B-3C4D ;;
+esac
+`,
+	"gh":    "exit 4\n",
+	"git":   "exit 0\n",
+	"df":    "echo 'Filesystem 1024-blocks Used Available Capacity Mounted on'\necho '/dev/disk1 10485760 9728000 757760 93% /'\n",
+	"cat":   "echo '8.00 4.00 2.00 3/200 4242'\n",
+	"nproc": "echo 4\n",
+}
+
+func build(t *testing.T, tree string) string {
+	t.Helper()
+	binary := filepath.Join(t.TempDir(), "spwn")
+	command := exec.Command("go", "build", "-o", binary, "./apps/spwn/cli")
+	command.Dir, command.Env = tree, append(os.Environ(), "GOWORK=off")
+	if out, err := command.CombinedOutput(); err != nil {
+		t.Fatalf("the program does not build: %v\n%s", err, out)
+	}
+	return binary
+}
+
+// invariant: one story crosses the core and every extension the program lists, through the built binary and nothing
+// else: a machine is started, an agent placed on it, the machine signed in, its tabs and its overview read, a
+// setting an extension gives set by the core, the machine deleted.
+func TestOneStoryAcrossTheProgram(t *testing.T) {
+	binary := build(t, root)
+	project := t.TempDir()
+	hypervisor := standin.Hypervisor(t, map[string]string{"dev": "stopped"}, inside)
+	story := []step{
+		{"the fleet holds one machine, stopped", []string{"machine", "list"}, 0, "dev  stopped\n", ""},
+		{"an agent is refused a stopped machine, and told the repair", []string{"agent", "place", "ada", "dev"}, 2, "",
+			"error: agent.machine-stopped: dev\n  the machine is not running, and an agent works only on a running machine\n  repair: start it with `machine start <machine>`, then place the agent again\n"},
+		{"the machine is started", []string{"machine", "start", "dev"}, 0, "name: dev\nstate: running\n", ""},
+		{"the agent is placed", []string{"agent", "place", "ada", "dev"}, 0, "agent: ada\nmachine: dev\n", ""},
+		{"the machine says its tabs, the core's own first, each one an open string", []string{"machine", "read", "dev", "--json"}, 0,
+			`{"name":"dev","state":"running","tabs":[` +
+				`{"id":"overview","title":"Overview","display":"overview","call":"overview.read"},` +
+				`{"id":"sign-ins","title":"Sign-ins","display":"signins","call":"accounts.list"},` +
+				`{"id":"activity","title":"Activity","display":"activity","call":"activity.read"},` +
+				`{"id":"storage","title":"Storage","display":"storage","call":"storage.usage"}]}` + "\n", ""},
+		{"the machine is signed in, and the code its provider asks for is answered", []string{"accounts", "sign-in", "dev", "npm"}, 0,
+			"machine: dev\nprovider: npm\ncode: 1A2B-3C4D\n", ""},
+		{"the document of its tab says so", []string{"accounts", "list", "dev", "--json"}, 0,
+			`{"machine":"dev","signins":[{"provider":"gh","label":"GitHub","state":"expired","who":""},{"provider":"npm","label":"npm","state":"signed-in","who":"a…@example.com"}]}` + "\n", ""},
+		{"the clock beats, and the job of an extension samples the machine", []string{"engine", "beat", "dev"}, 0, "machine: dev\nactivity.sample\n", ""},
+		{"it beats again", []string{"engine", "beat", "dev"}, 0, "machine: dev\nactivity.sample\n", ""},
+		{"and a third time: the core has kept three samples for the extension", []string{"engine", "beat", "dev"}, 0, "machine: dev\nactivity.sample\n", ""},
+		{"the menu bar reads the line of every extension", []string{"overview", "glance", "dev"}, 0, "machine: dev\nbusy  Activity  200% busy, 200% at its peak\n", ""},
+		{"the overview reads the checks of every extension", []string{"overview", "read", "dev", "--json"}, 0,
+			`{"machine":"dev","findings":[` +
+				`{"check":"expired","says":"the sign-in to GitHub has expired","repair":"run ` + "`accounts sign-in dev gh`" + `"},` +
+				`{"check":"overloaded","says":"dev is overloaded: its last 3 samples keep more than 90% of its processors busy","repair":"run ` + "`activity read dev`" + `, then stop what works too hard on it"},` +
+				`{"check":"nearly-full","says":"dev is nearly full: 740 MB free of 10240","repair":"run ` + "`storage free dev`" + `"}]}` + "\n", ""},
+		{"the effect of a plugin of the store is run by the core", []string{"setting", "set", "dev", "git-signing", "on"}, 0,
+			"machine: dev\nname: git-signing\nvalue: on\neffect: sign with the machine's own key, then sign every commit\n", ""},
+		{"a call of an extension on no machine is refused in the words of the API", []string{"storage", "usage", "ghost"}, 2, "",
+			"error: extension.no-machine: ghost\n  this host has no machine of that name\n  repair: run `machine list` to read the names\n"},
+		{"deleting the machine lists the loss and stops", []string{"machine", "delete", "dev"}, 2, "",
+			"error: confirmation.needed: the machine dev, its disk and everything on it\n  the call destroys what is named above, and nothing confirmed it\n  repair: read what is lost, then run it again with --yes\n"},
+		{"with the word, it is deleted", []string{"machine", "delete", "dev", "--yes"}, 0, "name: dev\n", ""},
+	}
+	for _, s := range story {
+		var stdout, stderr bytes.Buffer
+		run := exec.Command(binary, s.args...)
+		run.Dir, run.Stdout, run.Stderr = project, &stdout, &stderr
+		run.Env = append(os.Environ(), "SPWN_ENGINE_HYPERVISOR="+hypervisor, "SPWN_STORAGE_NEARLY_FULL=8", "SPWN_ACTIVITY_EVERY=0")
+		exit := 0
+		var exited *exec.ExitError
+		if err := run.Run(); errors.As(err, &exited) {
+			exit = exited.ExitCode()
+		} else if err != nil {
+			t.Fatal(err)
+		}
+		if exit != s.exit || stdout.String() != s.stdout || stderr.String() != s.stderr {
+			t.Fatalf("%s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", s.does, exit, s.exit, stdout.String(), s.stdout, stderr.String(), s.stderr)
+		}
+	}
+}

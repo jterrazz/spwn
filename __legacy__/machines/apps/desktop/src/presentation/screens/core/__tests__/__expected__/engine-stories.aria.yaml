@@ -1,0 +1,77 @@
+- banner:
+  - navigation "Spaces":
+    - button "Machine" [pressed]
+    - button "Agent soon": Agent
+    - button "OS soon": OS
+  - button "Pin the column" [pressed]
+  - button "Back" [disabled]
+  - button "Forward" [disabled]
+  - navigation "Path":
+    - list:
+      - listitem:
+        - button "Engine"
+  - button "Inbox 2"
+  - button "Find"
+  - button "Settings"
+- navigation "Column":
+  - group "Needs you 2":
+    - text: Needs you 2
+    - button "port 5000 is reachable outside Tailscale"
+    - button "com.example.brain.x-snapshot is failing, last exit 2"
+  - group "Machines":
+    - text: Machines
+    - button "macbook-pro's machines" [expanded]
+    - button "macbook-pro online":
+      - text: macbook-pro
+      - img "online"
+    - button "agent-7f running":
+      - text: agent-7f
+      - img "running"
+    - button "api stopped"
+    - button "linux-1 running":
+      - text: linux-1
+      - img "running"
+    - button "linux-2 creating"
+    - button "mac-mini's machines" [expanded]
+    - button "mac-mini online":
+      - text: mac-mini
+      - img "online"
+    - button "infra down"
+    - button "linux-3 running":
+      - text: linux-3
+      - img "running"
+    - button "review-bot running":
+      - text: review-bot
+      - img "running"
+    - button "macbook-air asleep"
+  - group "Library":
+    - text: Library
+    - button "Apps 6"
+    - button "Skills 0"
+    - button "Machine settings 3"
+    - button "Machine files"
+    - button "Storage"
+    - button "Passwords"
+  - region "Engine state":
+    - button "Engine running · v4.0.0"
+- main:
+  - region "macbook-pro":
+    - heading "macbook-pro" [level=2]
+    - heading "The latest release is not known yet." [level=1]
+    - region "Engine":
+      - heading "Engine" [level=2]
+      - text: Engine v4.0.0
+      - img "running"
+      - text: Latest release Checked 7 Nov, 10:30
+      - button "Check now"
+  - region "mac-mini":
+    - heading "mac-mini" [level=2]
+    - region "Engine":
+      - heading "Engine" [level=2]
+      - text: Engine v4.0.0
+      - img "running"
+  - region "macbook-air":
+    - heading "macbook-air" [level=2]
+    - region "Engine":
+      - heading "Engine" [level=2]
+      - text: Engine asleep

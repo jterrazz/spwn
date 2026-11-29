@@ -1,0 +1,106 @@
+package codex
+
+import (
+	"fmt"
+
+	"spwn.sh/packages/transpile"
+	"spwn.sh/packages/transpile/worldbook"
+)
+
+type renderer struct{}
+
+// Renderer is the exported render adapter for codex. Bundled into
+// the package-level Adapter (see adapter.go) which registers itself
+// into both the runtimes registry and transpile's renderer registry
+// at init time.
+var Renderer = &renderer{}
+
+// Name returns "codex", the identifier used by transpile.Compile to
+// look up this runtime.
+func (r *renderer) Name() string { return "codex" }
+
+// SupportedHookEvents returns every hook event Codex recognises today.
+// Codex's set is narrower than Claude Code's: events outside this
+// list (Notification, SubagentStop, PreCompact, SessionEnd) ship into
+// `.codex/hooks.json` but never fire. `station project plan` warns when an
+// agent backed by codex declares one of those. See events.go for the
+// canonical set.
+func (r *renderer) SupportedHookEvents() []string {
+	return append([]string(nil), SupportedEvents...)
+}
+
+// Render lays out codex-specific output for each agent. Paths:
+//
+//   - agents/<name>/AGENTS.md                  self-contained boot prompt
+//   - agents/<name>/.codex/config.toml         profile pin + hook feature flag
+//   - agents/<name>/.codex/hooks.json          hook definitions (iff any)
+//   - agents/<name>/.agents/skills/<n>/SKILL.md every resolved skill
+//
+// The AGENTS.md file inlines SOUL + physics + faculties + roster +
+// playbooks + conventions + role + user's AGENTS.md body (if any).
+// Nothing lands under worlds/: codex doesn't resolve imports and
+// the per-deployment role line is inlined into AGENTS.md directly.
+func (r *renderer) Render(input transpile.Input) (*transpile.Tree, error) {
+	t := transpile.New()
+
+	physics := worldbook.GeneratePhysics(input.WorldKnowledgeMounted)
+	faculties := worldbook.GenerateFaculties(input.VerifiedTools)
+
+	roster := make([]worldbook.ColonyAgentSpec, 0, len(input.Agents))
+	for _, a := range input.Agents {
+		roster = append(roster, worldbook.ColonyAgentSpec{Name: a.Name, Role: a.Role})
+	}
+	rosterMD := worldbook.GenerateRoster(input.WorldID, roster, input.WorldKnowledgeMounted)
+
+	for _, a := range input.Agents {
+		role := a.Role
+		if role == "" {
+			role = "worker"
+		}
+		t.AddString(
+			fmt.Sprintf("agents/%s/AGENTS.md", a.Name),
+			GenerateAgentAgentsMD(AgentAgentsMDInput{
+				AgentName:        a.Name,
+				Role:             role,
+				WorldID:          input.WorldID,
+				Soul:             a.Soul,
+				AgentMD:          a.AgentMD,
+				Physics:          physics,
+				Faculties:        faculties,
+				Roster:           rosterMD,
+				Playbooks:        a.Playbooks,
+				KnowledgeMounted: input.WorldKnowledgeMounted,
+			}),
+		)
+		for _, skill := range input.Skills {
+			for relPath, body := range skill.Files {
+				t.Add(
+					fmt.Sprintf("agents/%s/.agents/skills/%s/%s", a.Name, skill.Name, relPath),
+					body,
+				)
+			}
+		}
+		t.Add(
+			fmt.Sprintf("agents/%s/.codex/config.toml", a.Name),
+			GenerateAgentConfigTOML(ConfigInput{
+				AgentName: a.Name,
+				Model:     a.Model,
+				HasHooks:  len(a.Hooks) > 0,
+			}),
+		)
+		if body := GenerateAgentHooksJSON(a.Hooks); body != nil {
+			t.Add(
+				fmt.Sprintf("agents/%s/.codex/hooks.json", a.Name),
+				body,
+			)
+		}
+		for _, cmd := range a.Commands {
+			t.Add(
+				fmt.Sprintf("agents/%s/.codex/commands/%s.md", a.Name, cmd.Name),
+				cmd.Body,
+			)
+		}
+	}
+
+	return t, nil
+}

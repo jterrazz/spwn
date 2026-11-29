@@ -1,0 +1,40 @@
+- banner:
+  - navigation "Spaces":
+    - button "Machine" [disabled] [pressed]
+    - button "Agent soon" [disabled]: Agent
+    - button "OS soon" [disabled]: OS
+  - button "Pin the column" [pressed]
+  - button "Back" [disabled]
+  - button "Forward" [disabled]
+  - navigation "Path":
+    - list:
+      - listitem: Home
+  - status "Installing Spwn"
+  - button "Inbox" [disabled]
+  - button "Find" [disabled]
+  - button "Settings" [disabled]
+- navigation "Column":
+  - group "Machines":
+    - text: Machines
+    - paragraph: None yet
+  - group "Library":
+    - text: Library
+    - button "Apps" [disabled]
+    - button "Skills" [disabled]
+    - button "Machine settings" [disabled]
+    - button "Machine files" [disabled]
+    - button "Storage" [disabled]
+    - button "Passwords" [disabled]
+  - region "Engine state":
+    - img "installing"
+    - text: Installing Spwn
+- main:
+  - region "Spwn on this Mac":
+    - heading "Installing Spwn." [level=1]
+    - paragraph: The installer runs the command below. Nothing lands in ~/.local/bin until every checksum matches.
+    - code: curl -fsSL https://spwn.sh/install.sh | bash
+    - button "Copy the install command": Copy
+    - status: Running the installer · its own output below
+    - progressbar "Installing Spwn"
+    - log "The installer's output": "Detecting the newest release... Version: v0.21.0 Downloading spwn_darwin_arm64.tar.gz... Downloading station-darwin-arm64..."
+    - button "Cancel"

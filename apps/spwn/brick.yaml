@@ -1,0 +1,18 @@
+brick: spwn
+purpose: 'The one program: the core, the primitives it lists and its list of extensions, behind four faces.'
+status: living
+language: go
+hosts:
+    - cli
+    - engine
+    - window
+    - menubar
+needs:
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/configuration
+    - core/kernel/generator
+    - core/agent/agent
+    - core/machine/engine
+    - core/machine/machine
+    - primitives/board

@@ -1,0 +1,23 @@
+go 1.27.3
+
+use (
+	./apps/cli
+	./apps/gate
+	./packages/activity
+	./packages/agent
+	./packages/architect
+	./packages/authentication
+	./packages/automation
+	./packages/catalog
+	./packages/compile
+	./packages/container
+	./packages/dependency
+	./packages/gate
+	./packages/migration
+	./packages/platform
+	./packages/project
+	./packages/runtimes
+	./packages/transpile
+	./packages/upgrade
+	./packages/world
+)

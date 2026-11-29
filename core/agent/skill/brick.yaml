@@ -1,0 +1,14 @@
+brick: skill
+purpose: 'The skills an agent is given, listed and installed.'
+status: outline
+language: go
+needs:
+    - core/agent/project
+publishes:
+    calls:
+        - skill.list
+        - skill.show
+        - skill.create
+        - skill.delete
+    kinds:
+        - skill

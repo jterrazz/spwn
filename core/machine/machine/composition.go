@@ -1,0 +1,43 @@
+package machine
+
+import (
+	"context"
+
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/machine/machine/contract"
+	"spwn.sh/core/machine/machine/internal/application"
+	"spwn.sh/core/machine/machine/internal/application/ports"
+	"spwn.sh/core/machine/machine/internal/infrastructure/tart"
+)
+
+// value: the fleet as the engine holds it: the calls anyone asks, and the two things only the engine does for the
+// parts it hosts, finding a machine and running a command on it.
+type Fleet struct {
+	Calls    []call.Handler
+	machines application.Machines
+}
+
+// value: hypervisor is the program that runs the machines, the `tart` of the PATH when empty; tabs are what every
+// part of the program shows on a machine.
+func Compose(hypervisor string, tabs []contract.Tab) Fleet {
+	return Over(tart.Host{Binary: hypervisor}, tabs)
+}
+
+func Over(host ports.Host, tabs []contract.Tab) Fleet {
+	machines := application.Machines{Host: host, Tabs: tabs}
+	return Fleet{machines: machines, Calls: []call.Handler{
+		call.Bind(contract.List, machines.List),
+		call.Bind(contract.Read, machines.Read),
+		call.Bind(contract.Start, machines.Start),
+		call.Bind(contract.Delete, machines.Delete),
+		call.BindWatch(contract.Watch, machines.Watch),
+	}}
+}
+
+func (f Fleet) Find(ctx context.Context, name string) error {
+	return f.machines.Find(ctx, name)
+}
+
+func (f Fleet) Run(ctx context.Context, name string, command []string) (contract.Ran, error) {
+	return f.machines.Run(ctx, name, command)
+}

@@ -1,0 +1,169 @@
+package machinefile
+
+import (
+	"strings"
+
+	"github.com/jterrazz/studio-station/apps/engine/machinefile"
+)
+
+type LineJSON struct {
+	Package   string `json:"package"`
+	Kind      string `json:"kind"`
+	Method    string `json:"method"`
+	Condition string `json:"condition"`
+	Action    string `json:"action"`
+	// value: what the run did with it (`ok`, `broken`...); a plan's line has none.
+	Result string            `json:"result,omitempty"`
+	Values map[string]string `json:"values,omitempty"`
+	Detail string            `json:"detail,omitempty"`
+}
+
+type NeedJSON struct {
+	Need     string   `json:"need"`
+	Packages []string `json:"packages"`
+}
+
+type ExtraJSON struct {
+	Package     string `json:"package"`
+	Method      string `json:"method"`
+	Machinefile string `json:"machinefile"`
+	// value: what the package reads now, and what `apply --remove` does with
+	// it: `remove` (an extra already gone only leaves the ledger) or
+	// `leave` (present another way since, needed by another app there, or
+	// not readable now).
+	Condition string `json:"condition"`
+	Action    string `json:"action"`
+}
+
+// value: one block of ~/.zshrc: its package and id, what the file holds of it
+// (`present`, `absent`, `outdated`, `changed`, or `extra` for one station
+// wrote for an extra), what apply does with it (`set`, `keep`, `leave`,
+// `remove`), and what a run did (`ok`, `broken`...); a plan's block has no
+// result, and a run lists only the blocks it judged, so an extra's block is
+// in a run with `--remove` alone.
+
+type BlockJSON struct {
+	Package   string `json:"package"`
+	ID        string `json:"id"`
+	Condition string `json:"condition"`
+	Action    string `json:"action"`
+	Result    string `json:"result,omitempty"`
+	Detail    string `json:"detail,omitempty"`
+}
+
+// value: the owner's lines of the plan's phase, the Machinefile that says
+// them, and once run how they ended.
+
+type RunJSON struct {
+	Phase       string   `json:"phase"`
+	Machinefile string   `json:"machinefile"`
+	Lines       []string `json:"lines"`
+	Result      string   `json:"result,omitempty"`
+	Detail      string   `json:"detail,omitempty"`
+}
+
+func runJSON(s machinefile.Script) *RunJSON {
+	return &RunJSON{Phase: string(s.Phase), Machinefile: s.Origin.Name, Lines: machinefile.ScriptLines(s.Lines)}
+}
+
+func ranJSON(r *machinefile.Ran) *RunJSON {
+	if r == nil {
+		return nil
+	}
+	out := runJSON(r.Script)
+	out.Result, out.Detail = string(r.State), r.Detail
+	return out
+}
+
+type PlanJSON struct {
+	Schema      string      `json:"schema"`
+	Machinefile string      `json:"machinefile"`
+	Needs       []NeedJSON  `json:"needs"`
+	Lines       []LineJSON  `json:"lines"`
+	Extra       []ExtraJSON `json:"extra"`
+	Blocks      []BlockJSON `json:"blocks,omitempty"`
+	AfterApply  []string    `json:"after_apply"`
+	Run         *RunJSON    `json:"run,omitempty"`
+	Bound       string      `json:"bound,omitempty"`
+	// value: each setting Machines' record still holds values of that its
+	// definition today does not account for, with the files they are in.
+	Left []LeftJSON `json:"left,omitempty"`
+	// value: a run's own: why the machine's `spwn` skill was not written
+	// at its end; absent when it was, and on a plan.
+	SkillFailed string `json:"skill_failed,omitempty"`
+	// value: a run's own: each copy of the `spwn` skill not written because
+	// its folder is a link its owner made, `~/<folder> to <target>`.
+	SkillLeft []string `json:"skill_left,omitempty"`
+}
+
+type LeftJSON struct {
+	Package string   `json:"package"`
+	Files   []string `json:"files"`
+	Detail  string   `json:"detail"`
+}
+
+func lineJSON(l machinefile.Line, result, detail string) LineJSON {
+	out := LineJSON{Package: l.Step.Package, Kind: string(l.Step.Kind), Method: l.Method(), Condition: string(l.Seen.Condition), Action: string(l.Action), Result: result, Detail: detail}
+	for k, v := range l.Step.Values {
+		if out.Values == nil {
+			out.Values = map[string]string{}
+		}
+		out.Values[k] = string(v)
+	}
+	return out
+}
+
+func PlanContract(schema string, p machinefile.Plan) PlanJSON {
+	// value: station.machinefile.plan/v2 and station.machinefile.drift/v3:
+	// the plan's needs, its lines, what is extra and what follows an apply.
+	out := PlanJSON{Schema: schema, Machinefile: p.Name, Needs: []NeedJSON{}, Lines: []LineJSON{}, Extra: []ExtraJSON{}, AfterApply: []string{}}
+	for _, a := range p.Needs {
+		out.Needs = append(out.Needs, NeedJSON{Need: string(a.Need), Packages: a.Packages})
+	}
+	for _, l := range p.Lines {
+		out.Lines = append(out.Lines, lineJSON(l, "", l.Seen.Detail))
+	}
+	for _, l := range p.Left {
+		out.Left = append(out.Left, LeftJSON{Package: l.Package, Files: l.Files, Detail: l.Detail})
+	}
+	for _, e := range p.Extra {
+		out.Extra = append(out.Extra, ExtraJSON{Package: e.Step.Package, Method: e.Step.Method, Machinefile: e.Installed.Machinefile, Condition: string(e.Seen.Condition), Action: string(e.Removal())})
+	}
+	for _, b := range p.Blocks {
+		out.Blocks = append(out.Blocks, BlockJSON{Package: b.Package, ID: b.ID, Condition: string(b.Condition), Action: string(b.Action)})
+	}
+	for _, r := range p.Restarts {
+		out.AfterApply = append(out.AfterApply, string(r))
+	}
+	if s, ok := p.Script(); ok {
+		out.Run = runJSON(s)
+	}
+	return out
+}
+
+func AppliedContract(schema string, a machinefile.Applied, done, removed []Worded) PlanJSON {
+	// value: station.machinefile.apply/v2: the plan's shape, each line with
+	// what the run did with it, then each extra removed, and each block the
+	// run judged with what it did, and why the `spwn` skill was not
+	// written when it was not.
+	out := PlanContract(schema, a.Plan)
+	out.Lines, out.Bound, out.Run, out.SkillFailed, out.SkillLeft = []LineJSON{}, a.Bound, ranJSON(a.Ran), a.SkillFailed, a.SkillLeft
+	blocks := out.Blocks
+	out.Blocks = nil
+	for _, j := range blocks {
+		for _, b := range a.Blocks {
+			if b.ID == j.ID {
+				j.Result, j.Detail = string(b.State), b.Detail
+				out.Blocks = append(out.Blocks, j)
+			}
+		}
+	}
+	for _, d := range append(append([]Worded{}, done...), removed...) {
+		detail := d.Detail
+		if len(d.Words) > 0 {
+			detail = strings.Join(d.Words, ", ")
+		}
+		out.Lines = append(out.Lines, lineJSON(d.Line, string(d.State), detail))
+	}
+	return out
+}

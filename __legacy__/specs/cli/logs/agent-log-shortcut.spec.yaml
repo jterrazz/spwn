@@ -1,0 +1,7 @@
+description: agent logs <name> is a shortcut for --agent
+fixture: ./__fixtures__/three-agents/
+runs:
+    - command: agent logs neo
+      exit: 0
+      stdout: |4
+            {{time}}  agent.created  You created neo

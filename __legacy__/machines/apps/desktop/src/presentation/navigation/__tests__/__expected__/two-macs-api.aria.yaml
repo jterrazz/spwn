@@ -1,0 +1,81 @@
+- banner:
+  - navigation "Spaces":
+    - button "Machine" [pressed]
+    - button "Agent soon": Agent
+    - button "OS soon": OS
+  - button "Pin the column" [pressed]
+  - button "Back"
+  - button "Forward" [disabled]
+  - navigation "Path":
+    - list:
+      - listitem:
+        - button "Fleet"
+      - listitem:
+        - button "macbook-pro online":
+          - text: macbook-pro
+          - img "online"
+      - listitem:
+        - button "api stopped":
+          - text: api
+          - img "stopped"
+  - button "Inbox 2"
+  - button "Find"
+  - button "Settings"
+- navigation "Column":
+  - group "Needs you 2":
+    - text: Needs you 2
+    - 'button "npm sign-in fails: The token is refused by registry.npmjs.org"'
+    - button "com.example.brain.x-snapshot is failing, last exit 2"
+  - group "Machines":
+    - text: Machines
+    - button "macbook-pro's machines" [disabled] [expanded]
+    - button "macbook-pro online":
+      - text: macbook-pro
+      - img "online"
+    - button "api stopped"
+    - button "linux-1 running":
+      - text: linux-1
+      - img "running"
+    - button "mac-mini's machines" [expanded]
+    - button "mac-mini online":
+      - text: mac-mini
+      - img "online"
+    - button "infra healthy":
+      - text: infra
+      - img "healthy"
+  - group "Library":
+    - text: Library
+    - button "Apps 10"
+    - button "Skills 0"
+    - button "Machine settings 3"
+    - button "Machine files"
+    - button "Storage"
+    - button "Passwords"
+  - region "Engine state":
+    - button "Engine running · dev"
+- main:
+  - heading "api stopped" [level=2]
+  - paragraph:
+    - text: workspace · persistent · on
+    - button "macbook-pro"
+  - button "Start"
+  - button "Open in Terminal" [disabled]
+  - tablist "Tabs":
+    - tab "Overview" [selected]
+    - tab "Activity"
+    - tab "Packages"
+    - tab "Ports"
+    - tab "Sign-ins"
+    - tab "Storage"
+  - tabpanel "Overview":
+    - heading "api is stopped." [level=1]
+    - paragraph:
+      - img "api is stopped."
+      - text: It holds no memory. Start it to use it again.
+    - region "Its file":
+      - heading "Its file" [level=2]
+      - button "Plan"
+      - button "Packages what is installed, and its settings"
+      - button "Ports which ports are shared, and with whom"
+      - button "Sign-ins which accounts it borrows"
+    - button "Delete api…"

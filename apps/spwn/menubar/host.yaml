@@ -1,0 +1,4 @@
+host: menubar
+purpose: 'The menu bar of the program, inside the application: the fleet at a glance, with no process of its own.'
+status: outline
+language: swift

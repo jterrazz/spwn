@@ -1,0 +1,7 @@
+description: --type keeps one event type and drops the rest
+fixture: ./__fixtures__/created-then-deleted/
+runs:
+    - command: logs --type agent.created
+      exit: 0
+      stdout: |4
+            {{time}}  agent.created  You created neo

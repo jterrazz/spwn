@@ -1,0 +1,22 @@
+extension: storage
+summary: 'See what a machine keeps, and free what it can rebuild.'
+api: 2
+status: living
+grants:
+    - run-on-machine
+    - host-files
+calls:
+    - storage.usage
+    - storage.free
+keys:
+    - storage
+tabs:
+    - id: storage
+      title: 'Storage'
+      display: storage
+      call: storage.usage
+checks:
+    - nearly-full
+configuration:
+    - images
+    - nearly-full

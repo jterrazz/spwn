@@ -1,0 +1,57 @@
+description: an install writes no setting its owner turned off here, and says so
+fixture: ../../__fixtures__/rtk/
+env: two-macs
+runs:
+    - command: '--version >/dev/null; /bin/mkdir -p .claude; printf ''{\n  "theme": "dark"\n}\n'' > .claude/settings.json; /bin/cp .claude/settings.json mine'
+      exit: 0
+    - command: 'apps install rtk'
+      exit: 0
+      stdout: |
+          ●	rtk	1.0.0	brew
+          ●	rtk-claude-hook			~/.claude/settings.json: merged an entry in /hooks/PreToolUse
+    - command: 'settings off rtk-claude-hook --yes'
+      exit: 0
+      stdout: |
+          ●	rtk-claude-hook	~/.claude/settings.json: taken back
+    - command: 'apps remove rtk --yes'
+      exit: 0
+      stdout: |
+          ●	rtk		brew
+    - command: 'apps install rtk'
+      exit: 0
+      stdout: |
+          ●	rtk	1.0.0	brew
+          ○	rtk-claude-hook			off here, your choice: nothing written; station settings apply rtk-claude-hook
+    - command: '--version >/dev/null; /usr/bin/cmp .claude/settings.json mine && echo same'
+      exit: 0
+      stdout: |
+          same
+      files:
+          .local/state/station/merged.json: absent
+    - command: 'settings rtk-claude-hook | /usr/bin/sed -n 1p'
+      exit: 0
+      stdout: |
+          ⊘	rtk-claude-hook	off here
+    - command: 'apps remove rtk --yes'
+      exit: 0
+      stdout: |
+          ●	rtk		brew
+    - command: '--version >/dev/null; /usr/bin/cmp .claude/settings.json mine && echo same'
+      exit: 0
+      stdout: |
+          same
+      files:
+          .local/state/station/merged.json: absent
+    - command: 'apps install rtk'
+      exit: 0
+      stdout: |
+          ●	rtk	1.0.0	brew
+          ○	rtk-claude-hook			off here, your choice: nothing written; station settings apply rtk-claude-hook
+    - command: 'settings apply rtk-claude-hook'
+      exit: 0
+      stdout: |
+          ●	rtk-claude-hook	~/.claude/settings.json: merged an entry in /hooks/PreToolUse
+    - command: 'settings rtk-claude-hook | /usr/bin/sed -n 1p'
+      exit: 0
+      stdout: |
+          ●	rtk-claude-hook	applied · ~/.claude/settings.json

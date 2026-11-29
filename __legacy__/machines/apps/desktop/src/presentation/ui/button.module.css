@@ -1,0 +1,124 @@
+.button {
+    all: unset;
+    box-sizing: border-box;
+    cursor: pointer;
+    height: 28px;
+    padding: 0 var(--space-12);
+    border-radius: var(--radius-control);
+    background: var(--s3);
+    color: var(--t1);
+    font-size: var(--text-body);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+    white-space: nowrap;
+    flex: none;
+    transition:
+        background var(--motion-hover) var(--ease),
+        transform var(--motion-hover) var(--ease);
+}
+.button:hover {
+    background: var(--s3-hover);
+}
+.button:active {
+    background: var(--s3-press);
+    transform: var(--motion-press);
+}
+.primary {
+    background: var(--primary);
+    color: var(--on-primary);
+    font-weight: var(--weight-medium);
+    box-shadow: var(--lift-primary);
+}
+.primary:hover {
+    background: var(--primary-hover);
+}
+.primary:active {
+    background: var(--primary-press);
+}
+.link,
+.danger {
+    background: none;
+    padding: 0 var(--space-8);
+}
+.link {
+    color: var(--t1);
+    text-decoration: underline;
+    text-decoration-color: var(--t4);
+    text-underline-offset: 3px;
+}
+.danger {
+    color: var(--bad);
+}
+.inline,
+.inline:hover,
+.inline:active {
+    height: auto;
+    padding: 0;
+    background: none;
+    color: var(--t3);
+    font-size: var(--text-meta);
+    text-decoration: underline;
+    text-decoration-color: var(--t4);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+}
+.inline:hover {
+    text-decoration-color: var(--t1);
+}
+.inline:disabled {
+    text-decoration: none;
+}
+.destroy {
+    background: var(--bad);
+    color: var(--on-bad);
+    font-weight: var(--weight-medium);
+}
+.destroy:hover,
+.destroy:active {
+    background: var(--bad-hover);
+}
+.link:hover,
+.danger:hover {
+    background: none;
+    text-decoration: underline;
+}
+.link:active,
+.danger:active {
+    background: var(--s3-press);
+}
+.button:disabled {
+    background: var(--s2);
+    box-shadow: none;
+    color: var(--t4);
+    font-weight: var(--weight-regular);
+    cursor: default;
+    pointer-events: none;
+}
+.link:disabled,
+.danger:disabled,
+.inline:disabled {
+    background: none;
+}
+.destroy:disabled {
+    background: var(--bad);
+    color: var(--on-bad);
+    font-weight: var(--weight-medium);
+    opacity: 0.35;
+}
+.busy:disabled {
+    color: var(--t2);
+}
+.spinner {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1.5px solid var(--edge);
+    border-top-color: var(--t2);
+    animation: turn 0.8s linear infinite;
+}
+@keyframes turn {
+    to {
+        transform: rotate(1turn);
+    }
+}

@@ -1,0 +1,44 @@
+.DEFAULT_GOAL := help
+
+# invariant: the repository is one Go module, `spwn.sh`, and one pnpm workspace of the members that hold TypeScript.
+FOLDERS := core primitives extensions store apps specs
+GO      := $(FOLDERS:%=./%/...)
+
+.PHONY: help install build fix lint test check skeleton skeleton-borders skeleton-generate skeleton-build
+
+help: ## Show this help
+	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+install: ## Install the dependencies of the TypeScript members
+	pnpm install --frozen-lockfile
+
+build: skeleton-build ## Build the specimen binary
+
+fix: ## Repair what a fixer can: gofmt, and every fixer of the TypeScript toolchain
+	gofmt -w $(FOLDERS)
+	pnpm run lint:fix
+
+lint: ## gofmt, go vet, and every gate of the TypeScript toolchain
+	@test -z "$$(gofmt -l $(FOLDERS))" || { gofmt -l $(FOLDERS); exit 1; }
+	go vet $(GO)
+	pnpm run lint
+
+test: ## Every test: the Go module, then each TypeScript member
+	go test -count=1 $(GO)
+	pnpm -r run test
+
+check: lint test ## Everything
+
+skeleton: ## The Go of the tree: gofmt, vet, the rules with their fixtures, every test, the deletion of each extension
+	@test -z "$$(gofmt -l $(FOLDERS))" || { gofmt -l $(FOLDERS); exit 1; }
+	go vet $(GO)
+	go test -count=1 $(GO)
+
+skeleton-borders: ## Print every border: its verdict, its fixtures, what it protects; then run the proofs that build the program
+	@go run ./specs/architecture/skeleton/borders
+
+skeleton-generate: ## Rewrite what is generated: manifests, skills, types, the displays of the window, the reference of the configuration, the surface of the API, the page of the borders, the map of every unit
+	go test -count=1 -run TestWhatIsGeneratedIsFresh ./specs/architecture/skeleton -update
+
+skeleton-build: ## Build the specimen binary into .artifacts/go/spwn
+	go build -o .artifacts/go/spwn ./apps/spwn/cli

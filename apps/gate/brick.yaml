@@ -1,0 +1,6 @@
+brick: gate
+purpose: 'The one crossing between a host and the closed place an agent works in, where a declared capability enters.'
+status: outline
+language: go
+decided-by: chair, to confirm
+needs: []

@@ -1,0 +1,32 @@
+# packages/architect
+
+World orchestrator: spawn, destroy, and coordinate live containers.
+
+## Role
+
+The Architect sits on top of `packages/world` + `packages/compile` + `packages/container` and turns a declarative Spwn project into running Docker containers. It owns:
+
+- **Spawn pipeline**: image build, render tree, start container, sync credentials, docker-cp agent files (CLAUDE.md + role.md).
+- **Colony logic**: multi-agent world wiring (chief + managers + workers, hot-deploy, NPC flows).
+
+Below it: container backend, image build, render tree. Above it: CLI and HTTP API.
+
+## Runtime routing
+
+The spawn pipeline is data-driven on runtime choice. `SpawnOpts.RuntimeName` selects which adapter drives the spawn (empty defaults to `"claude-code"`), and `models.World.Runtime` persists the choice on the world record so hot-deploy + talk can resolve the right spawner later.
+
+## Key types
+
+- `Architect`: the orchestrator. `New(backend, store)` or `NewFromEnv()`.
+- `Spawn(ctx, SpawnOpts)`, returning `SpawnResult`: the top-level verb. It builds the image if needed, materialises the compile tree, starts the container, and returns the world ID. `AgentSpec` describes each agent in the request.
+- `Destroy(ctx, worldID)`: stop + remove container, persist mind state, emit activity.
+- `DeployAgent(ctx, worldID, name, role)`: hot-deploy into a running world.
+
+## Sub-packages
+
+- `internal/deploy/`: tree materialisation + per-agent docker-cp sync-in/sync-out (moved here from `world/deploy` because only architect orchestrates these).
+
+## Related
+
+- **Imported by**: `apps/cli`
+- **Imports**: `packages/world` (state, labels, models, runtimestate), `packages/container/backend` (Docker adapter), `packages/compile` (image build), `packages/dependency` + `packages/dependency/resolver` (dep-resolution), `packages/transpile` + `packages/transpile/worldbook` (render + Spwn content), `packages/runtimes` (+ `runtimes/defaults` for the built-in adapter set), `packages/agent`, `packages/activity`, `packages/authentication`, `packages/platform`

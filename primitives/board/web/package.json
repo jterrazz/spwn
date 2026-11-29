@@ -1,0 +1,16 @@
+{
+    "name": "@spwn/board-web",
+    "version": "0.1.0",
+    "private": true,
+    "description": "The board as a page of its own: it asks the program for a channel and hands the document to the display of the brick.",
+    "type": "module",
+    "exports": {
+        ".": "./src/index.ts"
+    },
+    "scripts": {
+        "test": "vitest --run"
+    },
+    "devDependencies": {
+        "@types/node": "^26.6.5"
+    }
+}

@@ -1,0 +1,143 @@
+api: 2
+
+const (
+	Refused		= failure.Refused
+	NotFound	= failure.NotFound
+	Failed		= failure.Failed
+)
+
+const (
+	RunOnMachine	Grant	= "run-on-machine"
+
+	HostFiles	Grant	= "host-files"
+)
+
+const API = 2
+
+func Bind[In, Out any](declared Declaration[In, Out], run func(context.Context, Machine, In) (Out, error)) Call
+
+func ConfigurationOf[Shape any](machine Machine) Shape
+
+func Configured[Shape any](summary string) Section
+
+func EntriesOf[Document any](ctx context.Context, machine Machine, kind string) ([]Document, error)
+
+func HistoryOf[Document any](ctx context.Context, machine Machine, history string) ([]Document, error)
+
+func KeyOf[Wanted any](name string, plan func(context.Context, Machine, Wanted) ([]Step, error)) Key
+
+func KindOf[Document any](name string, shipped fs.FS) Kind
+
+func Remember[Document any](ctx context.Context, machine Machine, history string, document Document) error
+
+type (
+	Declaration[In, Out any]	= call.Declaration[In, Out]
+	Handler				= call.Handler
+	Mode				= failure.Mode
+	Action				= confirmation.Action
+	Section				= configuration.Section
+	Values				= configuration.Values
+
+	Step	= effect.Step
+)
+
+type Call func(Machine) Handler
+
+type Check struct {
+	Name	string
+	Read	func(ctx context.Context, machine Machine) ([]Finding, error)
+}
+
+type Entry struct {
+	Name		string		`json:"name"`
+	Document	json.RawMessage	`json:"document"`
+}
+
+type Extension struct {
+	Name	string
+
+	Summary		string
+	Grants		[]Grant
+	Kinds		[]Kind
+	Calls		[]Call
+	Keys		[]Key
+	Tabs		[]Tab
+	Checks		[]Check
+	Glances		[]Glance
+	Jobs		[]Job
+	Histories	[]History
+
+	Configuration	Section
+
+	Outline	*Outline
+}
+
+type Finding struct {
+	Says	string	`json:"says"`
+	Repair	string	`json:"repair"`
+}
+
+type Glance struct {
+	Name	string
+	Title	string
+	Read	func(ctx context.Context, machine Machine) (string, error)
+}
+
+type Grant string
+
+type History struct {
+	Name	string
+	Keeps	int
+}
+
+type Job struct {
+	Name	string
+	Run	func(ctx context.Context, machine Machine, at time.Time) error
+}
+
+type Key struct {
+	Name	string
+	Plan	func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)
+}
+
+type Kind struct {
+	Name	string
+	Shipped	fs.FS
+	Accepts	func(document json.RawMessage) error
+}
+
+type Machine interface {
+	Name() string
+
+	Run(ctx context.Context, command ...string) (Ran, error)
+
+	Entries(ctx context.Context, kind string) ([]Entry, error)
+
+	Configuration() Values
+
+	Remember(ctx context.Context, history string, document json.RawMessage) error
+
+	History(ctx context.Context, history string) ([]json.RawMessage, error)
+}
+
+type Outline struct {
+	Kinds		[]string
+	Calls		[]string
+	Keys		[]string
+	Tabs		[]string
+	Checks		[]string
+	Configuration	[]string
+	Awaits		[]string
+}
+
+type Ran struct {
+	Output	string	`json:"output"`
+	Exit	int	`json:"exit"`
+}
+
+type Tab struct {
+	ID	string
+	Title	string
+	Answers	string
+	Display	string
+}

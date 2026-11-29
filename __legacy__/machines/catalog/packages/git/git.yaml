@@ -1,0 +1,21 @@
+package: station.package/v1
+kind: app
+name: git
+description: Distributed version control system
+agent: 'Version control: git status, git diff, git log --oneline, git commit -m <message>'
+provides: [git]
+version-read:
+    args: [git, --version]
+    pattern: git version (\S+)
+methods:
+    - os: macos
+      script:
+          run: xcode-select -p >/dev/null 2>&1 || xcode-select --install
+    - family: debian
+      needs: [sudo]
+      apt: { packages: [git] }
+disk:
+    paths:
+        - path: ~/.gitconfig
+          level: settings
+    no-erase: 'nothing to erase: keys and logins are kept'

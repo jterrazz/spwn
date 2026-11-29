@@ -1,0 +1,8 @@
+description: the retired auth status subcommand returns a clean error
+runs:
+    - command: auth status
+      exit: 1
+      stderr: |4+
+          
+            Error: unknown command "status" for "spwn auth"
+

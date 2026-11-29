@@ -1,0 +1,82 @@
+.rows {
+    display: flex;
+    flex-direction: column;
+}
+
+.row {
+    display: flex;
+    gap: var(--space-12);
+    align-items: center;
+    min-width: 0;
+    padding: var(--space-12) var(--space-12);
+    font-size: var(--text-body);
+    border-top: 1px solid var(--hair);
+    transition: background var(--motion-hover) var(--ease);
+}
+
+.row:first-child {
+    border-top: 0;
+}
+
+.open {
+    cursor: pointer;
+}
+
+.open:hover {
+    background: var(--s2);
+}
+
+.open:has(.ring:checked) {
+    background: var(--s3);
+}
+
+.open .line {
+    color: var(--t2);
+}
+
+.ring {
+    appearance: none;
+    flex: none;
+    box-sizing: border-box;
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    border: 1.5px solid var(--t4);
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+}
+
+.ring:checked {
+    border-color: var(--t1);
+    background: radial-gradient(circle, var(--t1) 0 38%, transparent 44%);
+}
+
+.ring:disabled {
+    border-color: transparent;
+    cursor: default;
+}
+
+.title {
+    flex: none;
+    max-width: 50%;
+    overflow: hidden;
+    color: var(--t1);
+    font-weight: var(--weight-medium);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.line {
+    flex: 1;
+    min-width: 0;
+    color: var(--t3);
+    font-size: var(--text-meta);
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.held .title {
+    color: var(--t3);
+    font-weight: var(--weight-regular);
+}

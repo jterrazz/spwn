@@ -1,0 +1,48 @@
+- banner:
+  - navigation "Spaces":
+    - button "Machine" [disabled] [pressed]
+    - button "Agent soon" [disabled]: Agent
+    - button "OS soon" [disabled]: OS
+  - button "Pin the column" [pressed]
+  - button "Back" [disabled]
+  - button "Forward" [disabled]
+  - navigation "Path":
+    - list:
+      - listitem: Home
+  - status "No engine on this Mac"
+  - button "Inbox" [disabled]
+  - button "Find" [disabled]
+  - button "Settings" [disabled]
+- navigation "Column":
+  - group "Machines":
+    - text: Machines
+    - paragraph: None yet
+  - group "Library":
+    - text: Library
+    - button "Apps" [disabled]
+    - button "Skills" [disabled]
+    - button "Machine settings" [disabled]
+    - button "Machine files" [disabled]
+    - button "Storage" [disabled]
+    - button "Passwords" [disabled]
+  - region "Engine state":
+    - img "not installed"
+    - text: No engine on this Mac
+- main:
+  - region "Spwn on this Mac":
+    - heading "Spwn is not installed on this Mac." [level=1]
+    - paragraph: This window shows the machines the Spwn engine runs. Install it here, then start the engine.
+    - paragraph: What it puts on this Mac
+    - list "What it puts on this Mac":
+      - listitem: "station The engine and its CLI: the machines ~/.local/bin"
+      - listitem: spwn The agents ~/.local/bin
+      - listitem: Links spwn-machines, spwn-agents ~/.local/bin
+      - listitem: "Shell profile One PATH line and two aliases, under # Added by spwn installer ~/.zshrc on zsh"
+    - list "What the install promises":
+      - listitem: No admin password
+      - listitem: Nothing is installed unless every checksum matches
+      - listitem: The engine is not started yet
+    - code: curl -fsSL https://spwn.sh/install.sh | bash
+    - button "Copy the install command": Copy
+    - button "Install"
+    - button "I'll install it from the terminal"

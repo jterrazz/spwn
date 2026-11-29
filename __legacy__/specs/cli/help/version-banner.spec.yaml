@@ -1,0 +1,6 @@
+description: --version prints the spwn version line
+runs:
+    - command: --version
+      exit: 0
+      stdout: |
+          spwn version {{string}}
