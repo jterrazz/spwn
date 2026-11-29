@@ -124,6 +124,11 @@ svg {
     transition: none;
 }
 
+.win.drag * {
+    user-select: none;
+    -webkit-user-select: none;
+}
+
 .nav {
     position: relative;
     display: flex;
@@ -453,8 +458,7 @@ svg {
     color: var(--t3);
 }
 
-.ib:hover,
-.ib[aria-current] {
+.ib:hover {
     background: var(--s2);
     color: var(--t1);
 }

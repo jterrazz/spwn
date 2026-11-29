@@ -182,6 +182,10 @@
     align-items: start;
 }
 
+.ui-tiles:not(:has(.ui-series)) {
+    align-items: stretch;
+}
+
 .ui-tiles > * {
     grid-column: span 3;
 }
