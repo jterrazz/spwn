@@ -1,0 +1,18 @@
+description: 'station agents create --on another Mac''s VM is refused from a project shared with this Mac''s VM of that name: nothing is made under this Mac''s share'
+env:
+    - two-computers-one-name-on-macbook
+    - engine
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq ".macs[\"macbook\"].vms[\"development-linux\"].kept.mounts = [{\"computer\": env.HOME, \"guest\": \"/srv/work\"}]" world.json > shared.json && /bin/mv shared.json world.json && /bin/mkdir site && /usr/bin/touch site/spwn.yaml && cd site && "$STATION" agents create neo --on development-linux.mini'
+      exit: 2
+      stderr: |
+          Error: the project at ~/site is not shared with development-linux.mini
+          Hint: run it on development-linux.mini, from a project of its own
+    - command: '--version >/dev/null; /usr/bin/jq -c ".macs[\"development-linux\"].stores.agents // {} | keys" world.json'
+      exit: 0
+      stdout: |
+          []
+    - command: '--version >/dev/null; cd site && "$STATION" agents create neo --on macbook.mini'
+      exit: 2
+      stderr: |
+          Error: macbook is a computer, not a VM of mini
