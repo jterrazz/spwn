@@ -34,6 +34,9 @@ type ShelfOptions struct {
 	// value: whether station's ledger records installing the app by the
 	// method, for a Machinefile (ADR-034); nil holds nothing.
 	HeldByLedger func(ctx context.Context, app string, m catalog.Method) (bool, error)
+	// value: a path as the catalog writes it (`~/`, `{config}`), said as
+	// this machine holds it; nil says it as written.
+	Shown func(declared string) string
 }
 
 type Configurer interface {

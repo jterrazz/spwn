@@ -39,3 +39,7 @@ runs:
 
     - command: 'machinefile plan'
       exit: 0
+      stdout: |
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs

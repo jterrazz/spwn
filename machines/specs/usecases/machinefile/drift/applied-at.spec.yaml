@@ -18,6 +18,9 @@ runs:
     - command: 'machinefile apply --machinefile macbook-pro'
       exit: 0
       stdout: |
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ●	homebrew	5.0.1	script	the manager of gh
           ◐	gh	2.97.0	brew	outdated
     - command: 'guest serve --stdio | /usr/bin/jq -c ''.out | {applied: (.Applied | type), inPlan: (.Plan.Applied | type)}'''

@@ -148,8 +148,14 @@ type UpgradeRequest struct {
 }
 
 // invariant: a step's progress detail is typed lines, worded by the binary
-// that prints them: `required-by gh, ghostty`, then `needs sudo` per need.
+// that prints them: `required-by gh, ghostty`, then `needs sudo` per need,
+// then what it writes: `brought-by starship` for a setting an app brings,
+// `writes ` and the files its package declares, or `undeclared-writes` for
+// a script whose package declares none.
 const (
 	ReasonRequiredBy = "required-by "
 	ReasonNeeds      = "needs "
+	ReasonBroughtBy  = "brought-by "
+	ReasonWrites     = "writes "
+	ReasonUndeclared = "undeclared-writes"
 )

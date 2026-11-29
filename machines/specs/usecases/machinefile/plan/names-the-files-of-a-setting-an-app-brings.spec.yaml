@@ -1,0 +1,36 @@
+description: 'the plan names, under an app, each file of a setting the app brings, and apply writes that file'
+fixture: ../../__fixtures__/homebrew/
+env: two-macs
+runs:
+    - command: 'world edit macbook-pro machinefiles/macbook-pro.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: macbook-pro
+          machine: { kind: computer, system: { os: macos } }
+          apps: [tmux]
+      exit: 0
+    - command: 'machinefile plan | /usr/bin/grep tmux'
+      exit: 0
+      stdout: |
+          ○	tmux	brew
+          ○	tmux-dotfiles	file	~/.tmux.conf · new · whole · brought by tmux
+    - command: 'machinefile plan --diff | /usr/bin/grep tmux'
+      exit: 0
+      stdout: |
+          # tmux-dotfiles, brought by tmux, writes ~/.tmux.conf, new, whole
+    - command: 'machinefile plan --json | /usr/bin/jq -c ''.lines[] | select(.package == "tmux") | .writes[] | [.setting, .path, .state, .part]'''
+      exit: 0
+      stdout: |
+          ["tmux-dotfiles","~/.tmux.conf","new","whole"]
+    - command: 'init > /dev/null'
+      exit: 0
+    - command: 'machinefile apply > /dev/null'
+      exit: 0
+    - command: '--version >/dev/null; /bin/ls .tmux.conf'
+      exit: 0
+      stdout: |
+          .tmux.conf
+    - command: 'machinefile plan | /usr/bin/grep -c tmux'
+      exit: 1
+      stdout: |
+          0

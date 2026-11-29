@@ -13,4 +13,7 @@ runs:
     - command: 'machinefile apply'
       exit: 0
       stdout: |
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ✗	spwn		skill	not written: open ~/.agents/skills/spwn/SKILL.md: permission denied

@@ -10,7 +10,8 @@ runs:
           scrollback
       exit: 0
       stdout: |
-          ▸ Installing homebrew · required by gh · asks your password once
+          ▸ Installing homebrew · required by gh · asks your password once · runs a script: its writes are nod
+          ▸ Applying github-login · brought by gh · writes ~/.config/gh/hosts.yml
           ✓ Installed 2 apps on This Mac
 
           Changes

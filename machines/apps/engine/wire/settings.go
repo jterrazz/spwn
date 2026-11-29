@@ -66,6 +66,15 @@ func (a settingsAsk) Values(it catalog.Setting) (map[string]string, error) {
 }
 
 func settingsOf(m machine) *settingscalls.Catalogue {
+	// invariant: every story is a check of what a setting writes: in a
+	// world, its appliers write through witnessed files, and an apply that
+	// wrote a file its package does not declare fails as that.
+	var seen *written
+	var watch func() func([]string) []string
+	if m.world != nil {
+		seen = &written{}
+		watch = m.watching(seen)
+	}
 	return settingscalls.NewCatalogue(m.cat.Settings, settingscalls.CatalogueOptions{
 		ThisMachine: m.kind,
 		Admin:       m.sys.Env.Euid() == 0,
@@ -73,7 +82,8 @@ func settingsOf(m machine) *settingscalls.Catalogue {
 		HeldBy:      m.cat.HeldBy,
 		Laptop:      m.profile.Caps.Battery,
 		Defaults:    settingsDefaults(m),
-		Appliers:    settingAppliers(m),
+		Appliers:    settingAppliers(m, seen),
+		Watch:       watch,
 		Off: func(setting string) bool {
 			names, _ := settingscontract.OffHere(m.stores.prefs).Get()
 			return slices.Contains(names, setting)
@@ -111,14 +121,19 @@ func (m machine) effects() []settingscontract.Applier {
 // value: the Applier of every effect of the catalogue on this machine; in
 // a world, every procedure is a fake over the Mac's slice: no world runs a
 // procedure of the real machine.
-func settingAppliers(m machine) []settingscontract.Applier {
+func settingAppliers(m machine, seen *written) []settingscontract.Applier {
 	// invariant: "dotfiles" is the embedded root, so Sub cannot fail.
 	files, _ := fs.Sub(catalog.DotfilesFS, "dotfiles")
+	// invariant: every Applier that writes a file through the machine's
+	// files writes it through these, so a witness sees each.
+	fsys := m.settingFiles(seen)
+	zshrc := m.zshrc()
+	zshrc.fs = fsys
 	appliers := []settingscontract.Applier{
-		touch.New(m.sys.FS, m.sys.Env.Home(), filepath.Join(m.paths.State, "touched")),
-		gitaliases.New(m.sys.FS, m.sys.Env.Home()),
-		zshblock.New(m.zshrc(), zshblock.Options{Home: m.sys.Env.Home(), OS: machineOf(m.profile).System.OS, Arch: machineOf(m.profile).System.Arch}),
-		dotfile.New(lockable{m.sys.FS}, m.sys.Run, dotfile.Options{Home: m.sys.Env.Home(), Ours: files, Record: filepath.Join(m.paths.State, "merged.json"), Own: stationsOwn(m.paths)}),
+		touch.New(fsys, m.sys.Env.Home(), filepath.Join(m.paths.State, "touched")),
+		gitaliases.New(fsys, m.sys.Env.Home()),
+		zshblock.New(zshrc, zshblock.Options{Home: m.sys.Env.Home(), OS: machineOf(m.profile).System.OS, Arch: machineOf(m.profile).System.Arch}),
+		dotfile.New(lockable{fsys}, m.sys.Run, dotfile.Options{Home: m.sys.Env.Home(), Ours: files, Record: filepath.Join(m.paths.State, "merged.json"), Own: stationsOwn(m.paths)}),
 		neversleeps.New(m.stores.neverSleeps()),
 	}
 	// invariant: a world's files are the run's own: none is given away.
@@ -148,7 +163,7 @@ func settingAppliers(m machine) []settingscontract.Applier {
 	return append(appliers,
 		git.NewIdentity(m.sys.Run),
 		settingsgh.NewLogin(m.sys.Run, m.sharedRead()),
-		settingstailscale.New(m.sys.FS, settingstailscale.Options{
+		settingstailscale.New(fsys, settingstailscale.Options{
 			Bin: m.paths.Bin, Shown: m.expander().Display(filepath.Join(m.paths.Bin, catalog.TailnetCLI)),
 			AppStoreCLI: m.tailnetCLI().AppStoreCLI, LookPath: m.sys.Run.LookPath,
 		}),

@@ -36,9 +36,14 @@ runs:
       stdout: |
           # To set
           ○	dock-left	file
+          ○	dock-left	file	~/.dock-left · new · whole
           ○	dock-small	file
+          ○	dock-small	file	~/.dock-small · new · whole
           # Once applied
           	the Dock restarts
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ●	dock-left		file	~/.dock-left: created
           ●	dock-small		file	~/.dock-small: created
           # Once applied

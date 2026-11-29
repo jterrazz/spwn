@@ -50,6 +50,12 @@ func Reasons(lines []string) []string {
 			out = append(out, RequiredBy(strings.Split(strings.TrimPrefix(l, apps.ReasonRequiredBy), ", ")))
 		case l == apps.ReasonNeeds+string(catalog.NeedSudo):
 			out = append(out, "asks your password once")
+		case strings.HasPrefix(l, apps.ReasonBroughtBy):
+			out = append(out, "brought by "+strings.TrimPrefix(l, apps.ReasonBroughtBy))
+		case strings.HasPrefix(l, apps.ReasonWrites):
+			out = append(out, "writes "+strings.TrimPrefix(l, apps.ReasonWrites))
+		case l == apps.ReasonUndeclared:
+			out = append(out, catalog.WritesUndeclared)
 		}
 	}
 	return out
