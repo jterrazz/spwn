@@ -1,6 +1,8 @@
 packages:
     - 'apps/*'
     - 'apps/gate/*'
+    - 'primitives/*/package'
+    - 'primitives/*/web'
     - 'specs'
 
 minimumReleaseAgeExclude:
