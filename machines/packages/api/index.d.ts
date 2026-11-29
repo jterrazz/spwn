@@ -422,28 +422,6 @@ export type AgentsSlept = {
 
 export type Answer = HelloFrame | ProgressFrame | OutFrame | ErrorFrame | DoneFrame;
 
-export type ApprovalsFix = {
-    args?: Record<string, string>;
-    call: string | null;
-    command: string | null;
-    pane?: string;
-    path: string | null;
-};
-
-export type ApprovalsListing = {
-    mac: string;
-    rows: ApprovalsRow[] | null;
-};
-
-export type ApprovalsRow = {
-    fix: ApprovalsFix;
-    holder: string;
-    id: 'local-network';
-    required: boolean;
-    sentence: string;
-    state: 'approved' | 'refused' | 'checking' | 'unknown';
-};
-
 export type AppsCallsInstallIn = {
     Interactive?: boolean;
     Method?: string;
@@ -1060,7 +1038,7 @@ export type CatalogVersionRead = {
 };
 
 export type CoreCallWireError = {
-    code?: 'agents.archive-exists' | 'agents.bad-archive' | 'agents.bad-name' | 'agents.exists' | 'agents.not-found' | 'agents.not-shared' | 'agents.nothing-asked' | 'agents.unknown-harness' | 'apps.lives-elsewhere' | 'apps.no-method' | 'apps.not-installed' | 'apps.unknown' | 'apps.unpinnable' | 'automations.invalid-project' | 'automations.not-found' | 'automations.not-unique' | 'awake.no-battery' | 'awake.no-lid' | 'awake.out-of-bounds' | 'awake_guard' | 'awake_range' | 'awake_unsupported' | 'background.is-the-engine' | 'background.root-scope' | 'background.unknown' | 'broke' | 'call.bad-frame' | 'call.bad-input' | 'call.bad-output' | 'call.needs' | 'call.too-large' | 'call.unknown' | 'catalog.invalid' | 'catalog.newer-schema' | 'confirm.declined' | 'confirm.mismatch' | 'confirm.needed' | 'confirm.yes-needed' | 'devices.add-here-only' | 'devices.bad-channels' | 'devices.bad-key' | 'devices.bad-name' | 'devices.duplicate' | 'devices.no-presence' | 'devices.own-key' | 'devices.presence-refused' | 'devices.unknown' | 'disk.app-running' | 'disk.destination-held' | 'disk.linked' | 'disk.lives-elsewhere' | 'disk.names-needed' | 'disk.never-touched' | 'disk.not-freeable' | 'disk.not-misplaced' | 'disk.nothing-to-erase' | 'disk.nothing-to-free' | 'disk.record-unreadable' | 'disk.unknown' | 'engine.release-unreachable' | 'engine.start-failed' | 'engine.state-no-key' | 'engine.state-unknown-key' | 'grant.cannot-deliver' | 'grant.machine-stopped' | 'grant.many-passwords' | 'grant.no-password' | 'grant.no-presence' | 'grant.not-granted' | 'grant.other-mac' | 'grant.presence-refused' | 'grant.signed-in-here' | 'grant.to-server' | 'grant.unknown-entry' | 'grant.unknown-machine' | 'guest_absent' | 'guest_output_too_large' | 'guest_timeout' | 'ignored_port' | 'image.binary-not-found' | 'image.in-use' | 'image.no-hypervisor' | 'image.no-linux-binary' | 'image.no-recipe' | 'image.old-record' | 'image.unknown' | 'internal' | 'journal.bad-day' | 'journal.unknown-mac' | 'journal.unknown-machine' | 'journal.unreadable' | 'local_network' | 'login.already-signed-in' | 'login.busy' | 'login.by-grant' | 'login.code-refused' | 'login.expired' | 'login.failed' | 'login.granted' | 'login.machine-stopped' | 'login.no-exchange' | 'login.not-asking' | 'login.not-installed' | 'login.not-signed-in' | 'login.other-mac' | 'login.site-refused' | 'login.unknown-program' | 'machinefile.another-kind' | 'machinefile.bad-phase' | 'machinefile.bad-value' | 'machinefile.busy' | 'machinefile.chain-too-long' | 'machinefile.cycle' | 'machinefile.invalid' | 'machinefile.mixin' | 'machinefile.name-taken' | 'machinefile.needs-terminal' | 'machinefile.newer-schema' | 'machinefile.no-method' | 'machinefile.not-a-template' | 'machinefile.not-found' | 'machinefile.outside-the-source' | 'machinefile.siblings-differ' | 'machinefile.source-held' | 'machinefile.source-invalid' | 'machinefile.source-sign-in' | 'machinefile.source-unavailable' | 'machinefile.source-unknown' | 'machinefile.source-unreachable' | 'machinefile.unknown-key' | 'machinefile.unknown-package' | 'machinefile.unpinnable' | 'machinefile.upgrade-on-a-computer' | 'machinefile.vm-on-a-computer' | 'machines.bad-check' | 'machines.bad-creator' | 'machines.bad-lifetime' | 'machines.bad-name' | 'machines.bad-network' | 'machines.bad-purpose' | 'machines.being-created' | 'machines.check-for-servers' | 'machines.engine-down' | 'machines.name-taken' | 'machines.no-hypervisor' | 'machines.no-image' | 'machines.not-enough-memory' | 'machines.not-finished' | 'machines.one-vm-name' | 'machines.server-bridged' | 'machines.server-needs-name' | 'machines.server-template' | 'machines.template-name' | 'machines.too-little-memory' | 'machines.unknown-image' | 'not_allowed' | 'port.audience-inside-vm' | 'port.audience-not-kept' | 'port.engine-too-old' | 'port.needs-route' | 'port.needs-vm' | 'port.not-declared' | 'port.not-found' | 'port.on-another-mac' | 'port.range-full' | 'port.signed-out' | 'port.unknown-audience' | 'port.unknown-route' | 'project.bad-name' | 'project.example-declares-harness' | 'project.exists' | 'project.folders-invalid' | 'project.invalid' | 'project.link-in-the-way' | 'project.not-a-file' | 'project.not-a-folder' | 'project.not-found' | 'project.not-written' | 'project.old-layout' | 'project.too-large' | 'project.unknown-example' | 'project.unknown-harness' | 'range_full' | 'remote.ambiguous-name' | 'remote.bad-mac-name' | 'remote.caller-too-old' | 'remote.far-too-old' | 'remote.no-station' | 'remote.no-such-vm' | 'remote.not-a-vm' | 'remote.unchecked' | 'remote.unreachable' | 'remote.vm-mac-unreachable' | 'section.not-for-this-machine' | 'setting.checked' | 'setting.needs-admin' | 'setting.needs-terminal' | 'setting.not-for-this-machine' | 'setting.unknown' | 'skills.bad-name' | 'skills.exists' | 'skills.not-found' | 'teams.not-found' | 'unknown_op' | 'unknown_page' | 'unknown_vm' | 'usage.entry-without-verb' | 'usage.missing-argument' | 'usage.needs-terminal' | 'usage.unknown-command' | 'vault.cannot-capture' | 'vault.empty-label' | 'vault.empty-value' | 'vault.label-taken' | 'vault.not-signed-in' | 'vault.unknown' | 'vm_stopped';
+    code?: 'agents.archive-exists' | 'agents.bad-archive' | 'agents.bad-name' | 'agents.exists' | 'agents.not-found' | 'agents.not-shared' | 'agents.nothing-asked' | 'agents.unknown-harness' | 'apps.lives-elsewhere' | 'apps.no-method' | 'apps.not-installed' | 'apps.unknown' | 'apps.unpinnable' | 'automations.invalid-project' | 'automations.not-found' | 'automations.not-unique' | 'awake.no-battery' | 'awake.no-lid' | 'awake.out-of-bounds' | 'awake_guard' | 'awake_range' | 'awake_unsupported' | 'background.is-the-engine' | 'background.root-scope' | 'background.unknown' | 'broke' | 'call.bad-frame' | 'call.bad-input' | 'call.bad-output' | 'call.needs' | 'call.too-large' | 'call.unknown' | 'catalog.invalid' | 'catalog.newer-schema' | 'confirm.declined' | 'confirm.mismatch' | 'confirm.needed' | 'confirm.yes-needed' | 'devices.add-here-only' | 'devices.bad-channels' | 'devices.bad-key' | 'devices.bad-name' | 'devices.duplicate' | 'devices.no-presence' | 'devices.own-key' | 'devices.presence-refused' | 'devices.unknown' | 'disk.app-running' | 'disk.destination-held' | 'disk.linked' | 'disk.lives-elsewhere' | 'disk.names-needed' | 'disk.never-touched' | 'disk.not-freeable' | 'disk.not-misplaced' | 'disk.nothing-to-erase' | 'disk.nothing-to-free' | 'disk.record-unreadable' | 'disk.unknown' | 'engine.release-unreachable' | 'engine.start-failed' | 'engine.state-no-key' | 'engine.state-unknown-key' | 'grant.cannot-deliver' | 'grant.machine-stopped' | 'grant.many-passwords' | 'grant.no-password' | 'grant.no-presence' | 'grant.not-granted' | 'grant.other-mac' | 'grant.presence-refused' | 'grant.signed-in-here' | 'grant.to-server' | 'grant.unknown-entry' | 'grant.unknown-machine' | 'guest_absent' | 'guest_output_too_large' | 'guest_timeout' | 'ignored_port' | 'image.binary-not-found' | 'image.in-use' | 'image.no-hypervisor' | 'image.no-linux-binary' | 'image.no-recipe' | 'image.old-record' | 'image.unknown' | 'internal' | 'journal.bad-day' | 'journal.unknown-mac' | 'journal.unknown-machine' | 'journal.unreadable' | 'local_network' | 'login.already-signed-in' | 'login.busy' | 'login.by-grant' | 'login.code-refused' | 'login.expired' | 'login.failed' | 'login.granted' | 'login.machine-stopped' | 'login.no-exchange' | 'login.not-asking' | 'login.not-installed' | 'login.not-signed-in' | 'login.other-mac' | 'login.site-refused' | 'login.unknown-program' | 'machinefile.another-kind' | 'machinefile.bad-phase' | 'machinefile.bad-value' | 'machinefile.busy' | 'machinefile.chain-too-long' | 'machinefile.cycle' | 'machinefile.invalid' | 'machinefile.mixin' | 'machinefile.name-taken' | 'machinefile.needs-terminal' | 'machinefile.newer-schema' | 'machinefile.no-method' | 'machinefile.not-a-template' | 'machinefile.not-found' | 'machinefile.outside-the-source' | 'machinefile.siblings-differ' | 'machinefile.source-held' | 'machinefile.source-invalid' | 'machinefile.source-sign-in' | 'machinefile.source-unavailable' | 'machinefile.source-unknown' | 'machinefile.source-unreachable' | 'machinefile.unknown-key' | 'machinefile.unknown-package' | 'machinefile.unpinnable' | 'machinefile.upgrade-on-a-computer' | 'machinefile.vm-on-a-computer' | 'machines.bad-check' | 'machines.bad-creator' | 'machines.bad-lifetime' | 'machines.bad-name' | 'machines.bad-network' | 'machines.bad-purpose' | 'machines.being-created' | 'machines.check-for-servers' | 'machines.engine-down' | 'machines.name-taken' | 'machines.no-hypervisor' | 'machines.no-image' | 'machines.not-enough-memory' | 'machines.not-finished' | 'machines.one-vm-name' | 'machines.server-bridged' | 'machines.server-needs-name' | 'machines.server-template' | 'machines.template-name' | 'machines.too-little-memory' | 'machines.unknown-image' | 'not_allowed' | 'permissions.cannot-ask-here' | 'permissions.not-reported' | 'port.audience-inside-vm' | 'port.audience-not-kept' | 'port.engine-too-old' | 'port.needs-route' | 'port.needs-vm' | 'port.not-declared' | 'port.not-found' | 'port.on-another-mac' | 'port.range-full' | 'port.signed-out' | 'port.unknown-audience' | 'port.unknown-route' | 'project.bad-name' | 'project.example-declares-harness' | 'project.exists' | 'project.folders-invalid' | 'project.invalid' | 'project.link-in-the-way' | 'project.not-a-file' | 'project.not-a-folder' | 'project.not-found' | 'project.not-written' | 'project.old-layout' | 'project.too-large' | 'project.unknown-example' | 'project.unknown-harness' | 'range_full' | 'remote.ambiguous-name' | 'remote.bad-mac-name' | 'remote.caller-too-old' | 'remote.far-too-old' | 'remote.here-only' | 'remote.no-station' | 'remote.no-such-vm' | 'remote.not-a-vm' | 'remote.unchecked' | 'remote.unreachable' | 'remote.vm-mac-unreachable' | 'section.not-for-this-machine' | 'setting.checked' | 'setting.needs-admin' | 'setting.needs-terminal' | 'setting.not-for-this-machine' | 'setting.unknown' | 'skills.bad-name' | 'skills.exists' | 'skills.not-found' | 'teams.not-found' | 'unknown_op' | 'unknown_page' | 'unknown_vm' | 'usage.entry-without-verb' | 'usage.missing-argument' | 'usage.needs-terminal' | 'usage.unknown-command' | 'vault.cannot-capture' | 'vault.empty-label' | 'vault.empty-value' | 'vault.label-taken' | 'vault.not-signed-in' | 'vault.unknown' | 'vm_stopped';
     detail?: Record<string, string>;
     exit?: number;
     field?: 'label' | 'value' | 'keys';
@@ -1498,8 +1476,8 @@ export type EngineHello = {
     book_state?: '' | 'changed' | 'unchecked' | 'unreadable' | 'newer';
     calls?: string[];
     executable?: string;
-    local_network?: string;
     page?: number;
+    permissions?: PermissionsRead[];
     pid: number;
     started_at: string;
     version: string;
@@ -1559,6 +1537,17 @@ export type EnginePagesIn = {
     pages?: string[];
 };
 
+export type EnginePermissionAsked = {
+    asked: boolean;
+    over_ssh?: boolean;
+    read: PermissionsRead;
+};
+
+export type EnginePermissionIn = {
+    id?: 'local-network' | 'open-at-login' | 'notifications' | 'touch-id' | 'automation' | 'folders';
+    state?: 'approved' | 'refused' | 'checking' | 'not-asked' | 'cannot-ask-here' | 'unknown';
+};
+
 export type EngineReading = {
     Agent: MachinesAgent;
     AwakeUntil: string | null;
@@ -1582,8 +1571,8 @@ export type EngineRestartReport = {
     Already: boolean;
     Bundled?: boolean;
     Installed: EngineInstalled;
-    LocalNetwork: string;
     PID: number;
+    Permissions: PermissionsRead[] | null;
     VMs: number;
     Version: string;
 };
@@ -1601,8 +1590,8 @@ export type EngineStartReport = {
     Already: boolean;
     Bundled?: boolean;
     Installed: EngineInstalled;
-    LocalNetwork: string;
     PID: number;
+    Permissions: PermissionsRead[] | null;
     Version: string;
 };
 
@@ -2542,7 +2531,7 @@ export type MachinesEdited = {
 export type MachinesEngineView = {
     Agent?: MachinesAgent;
     Bundled?: boolean;
-    LocalNetwork?: string;
+    Permissions?: PermissionsRead[];
     State?: 'running' | 'stopped' | 'not-installed';
     Version: string;
 };
@@ -2568,7 +2557,7 @@ export type MachinesFirstStartApp = {
 };
 
 export type MachinesFirstStartGrant = {
-    Code?: 'agents.archive-exists' | 'agents.bad-archive' | 'agents.bad-name' | 'agents.exists' | 'agents.not-found' | 'agents.not-shared' | 'agents.nothing-asked' | 'agents.unknown-harness' | 'apps.lives-elsewhere' | 'apps.no-method' | 'apps.not-installed' | 'apps.unknown' | 'apps.unpinnable' | 'automations.invalid-project' | 'automations.not-found' | 'automations.not-unique' | 'awake.no-battery' | 'awake.no-lid' | 'awake.out-of-bounds' | 'awake_guard' | 'awake_range' | 'awake_unsupported' | 'background.is-the-engine' | 'background.root-scope' | 'background.unknown' | 'broke' | 'call.bad-frame' | 'call.bad-input' | 'call.bad-output' | 'call.needs' | 'call.too-large' | 'call.unknown' | 'catalog.invalid' | 'catalog.newer-schema' | 'confirm.declined' | 'confirm.mismatch' | 'confirm.needed' | 'confirm.yes-needed' | 'devices.add-here-only' | 'devices.bad-channels' | 'devices.bad-key' | 'devices.bad-name' | 'devices.duplicate' | 'devices.no-presence' | 'devices.own-key' | 'devices.presence-refused' | 'devices.unknown' | 'disk.app-running' | 'disk.destination-held' | 'disk.linked' | 'disk.lives-elsewhere' | 'disk.names-needed' | 'disk.never-touched' | 'disk.not-freeable' | 'disk.not-misplaced' | 'disk.nothing-to-erase' | 'disk.nothing-to-free' | 'disk.record-unreadable' | 'disk.unknown' | 'engine.release-unreachable' | 'engine.start-failed' | 'engine.state-no-key' | 'engine.state-unknown-key' | 'grant.cannot-deliver' | 'grant.machine-stopped' | 'grant.many-passwords' | 'grant.no-password' | 'grant.no-presence' | 'grant.not-granted' | 'grant.other-mac' | 'grant.presence-refused' | 'grant.signed-in-here' | 'grant.to-server' | 'grant.unknown-entry' | 'grant.unknown-machine' | 'guest_absent' | 'guest_output_too_large' | 'guest_timeout' | 'ignored_port' | 'image.binary-not-found' | 'image.in-use' | 'image.no-hypervisor' | 'image.no-linux-binary' | 'image.no-recipe' | 'image.old-record' | 'image.unknown' | 'internal' | 'journal.bad-day' | 'journal.unknown-mac' | 'journal.unknown-machine' | 'journal.unreadable' | 'local_network' | 'login.already-signed-in' | 'login.busy' | 'login.by-grant' | 'login.code-refused' | 'login.expired' | 'login.failed' | 'login.granted' | 'login.machine-stopped' | 'login.no-exchange' | 'login.not-asking' | 'login.not-installed' | 'login.not-signed-in' | 'login.other-mac' | 'login.site-refused' | 'login.unknown-program' | 'machinefile.another-kind' | 'machinefile.bad-phase' | 'machinefile.bad-value' | 'machinefile.busy' | 'machinefile.chain-too-long' | 'machinefile.cycle' | 'machinefile.invalid' | 'machinefile.mixin' | 'machinefile.name-taken' | 'machinefile.needs-terminal' | 'machinefile.newer-schema' | 'machinefile.no-method' | 'machinefile.not-a-template' | 'machinefile.not-found' | 'machinefile.outside-the-source' | 'machinefile.siblings-differ' | 'machinefile.source-held' | 'machinefile.source-invalid' | 'machinefile.source-sign-in' | 'machinefile.source-unavailable' | 'machinefile.source-unknown' | 'machinefile.source-unreachable' | 'machinefile.unknown-key' | 'machinefile.unknown-package' | 'machinefile.unpinnable' | 'machinefile.upgrade-on-a-computer' | 'machinefile.vm-on-a-computer' | 'machines.bad-check' | 'machines.bad-creator' | 'machines.bad-lifetime' | 'machines.bad-name' | 'machines.bad-network' | 'machines.bad-purpose' | 'machines.being-created' | 'machines.check-for-servers' | 'machines.engine-down' | 'machines.name-taken' | 'machines.no-hypervisor' | 'machines.no-image' | 'machines.not-enough-memory' | 'machines.not-finished' | 'machines.one-vm-name' | 'machines.server-bridged' | 'machines.server-needs-name' | 'machines.server-template' | 'machines.template-name' | 'machines.too-little-memory' | 'machines.unknown-image' | 'not_allowed' | 'port.audience-inside-vm' | 'port.audience-not-kept' | 'port.engine-too-old' | 'port.needs-route' | 'port.needs-vm' | 'port.not-declared' | 'port.not-found' | 'port.on-another-mac' | 'port.range-full' | 'port.signed-out' | 'port.unknown-audience' | 'port.unknown-route' | 'project.bad-name' | 'project.example-declares-harness' | 'project.exists' | 'project.folders-invalid' | 'project.invalid' | 'project.link-in-the-way' | 'project.not-a-file' | 'project.not-a-folder' | 'project.not-found' | 'project.not-written' | 'project.old-layout' | 'project.too-large' | 'project.unknown-example' | 'project.unknown-harness' | 'range_full' | 'remote.ambiguous-name' | 'remote.bad-mac-name' | 'remote.caller-too-old' | 'remote.far-too-old' | 'remote.no-station' | 'remote.no-such-vm' | 'remote.not-a-vm' | 'remote.unchecked' | 'remote.unreachable' | 'remote.vm-mac-unreachable' | 'section.not-for-this-machine' | 'setting.checked' | 'setting.needs-admin' | 'setting.needs-terminal' | 'setting.not-for-this-machine' | 'setting.unknown' | 'skills.bad-name' | 'skills.exists' | 'skills.not-found' | 'teams.not-found' | 'unknown_op' | 'unknown_page' | 'unknown_vm' | 'usage.entry-without-verb' | 'usage.missing-argument' | 'usage.needs-terminal' | 'usage.unknown-command' | 'vault.cannot-capture' | 'vault.empty-label' | 'vault.empty-value' | 'vault.label-taken' | 'vault.not-signed-in' | 'vault.unknown' | 'vm_stopped';
+    Code?: 'agents.archive-exists' | 'agents.bad-archive' | 'agents.bad-name' | 'agents.exists' | 'agents.not-found' | 'agents.not-shared' | 'agents.nothing-asked' | 'agents.unknown-harness' | 'apps.lives-elsewhere' | 'apps.no-method' | 'apps.not-installed' | 'apps.unknown' | 'apps.unpinnable' | 'automations.invalid-project' | 'automations.not-found' | 'automations.not-unique' | 'awake.no-battery' | 'awake.no-lid' | 'awake.out-of-bounds' | 'awake_guard' | 'awake_range' | 'awake_unsupported' | 'background.is-the-engine' | 'background.root-scope' | 'background.unknown' | 'broke' | 'call.bad-frame' | 'call.bad-input' | 'call.bad-output' | 'call.needs' | 'call.too-large' | 'call.unknown' | 'catalog.invalid' | 'catalog.newer-schema' | 'confirm.declined' | 'confirm.mismatch' | 'confirm.needed' | 'confirm.yes-needed' | 'devices.add-here-only' | 'devices.bad-channels' | 'devices.bad-key' | 'devices.bad-name' | 'devices.duplicate' | 'devices.no-presence' | 'devices.own-key' | 'devices.presence-refused' | 'devices.unknown' | 'disk.app-running' | 'disk.destination-held' | 'disk.linked' | 'disk.lives-elsewhere' | 'disk.names-needed' | 'disk.never-touched' | 'disk.not-freeable' | 'disk.not-misplaced' | 'disk.nothing-to-erase' | 'disk.nothing-to-free' | 'disk.record-unreadable' | 'disk.unknown' | 'engine.release-unreachable' | 'engine.start-failed' | 'engine.state-no-key' | 'engine.state-unknown-key' | 'grant.cannot-deliver' | 'grant.machine-stopped' | 'grant.many-passwords' | 'grant.no-password' | 'grant.no-presence' | 'grant.not-granted' | 'grant.other-mac' | 'grant.presence-refused' | 'grant.signed-in-here' | 'grant.to-server' | 'grant.unknown-entry' | 'grant.unknown-machine' | 'guest_absent' | 'guest_output_too_large' | 'guest_timeout' | 'ignored_port' | 'image.binary-not-found' | 'image.in-use' | 'image.no-hypervisor' | 'image.no-linux-binary' | 'image.no-recipe' | 'image.old-record' | 'image.unknown' | 'internal' | 'journal.bad-day' | 'journal.unknown-mac' | 'journal.unknown-machine' | 'journal.unreadable' | 'local_network' | 'login.already-signed-in' | 'login.busy' | 'login.by-grant' | 'login.code-refused' | 'login.expired' | 'login.failed' | 'login.granted' | 'login.machine-stopped' | 'login.no-exchange' | 'login.not-asking' | 'login.not-installed' | 'login.not-signed-in' | 'login.other-mac' | 'login.site-refused' | 'login.unknown-program' | 'machinefile.another-kind' | 'machinefile.bad-phase' | 'machinefile.bad-value' | 'machinefile.busy' | 'machinefile.chain-too-long' | 'machinefile.cycle' | 'machinefile.invalid' | 'machinefile.mixin' | 'machinefile.name-taken' | 'machinefile.needs-terminal' | 'machinefile.newer-schema' | 'machinefile.no-method' | 'machinefile.not-a-template' | 'machinefile.not-found' | 'machinefile.outside-the-source' | 'machinefile.siblings-differ' | 'machinefile.source-held' | 'machinefile.source-invalid' | 'machinefile.source-sign-in' | 'machinefile.source-unavailable' | 'machinefile.source-unknown' | 'machinefile.source-unreachable' | 'machinefile.unknown-key' | 'machinefile.unknown-package' | 'machinefile.unpinnable' | 'machinefile.upgrade-on-a-computer' | 'machinefile.vm-on-a-computer' | 'machines.bad-check' | 'machines.bad-creator' | 'machines.bad-lifetime' | 'machines.bad-name' | 'machines.bad-network' | 'machines.bad-purpose' | 'machines.being-created' | 'machines.check-for-servers' | 'machines.engine-down' | 'machines.name-taken' | 'machines.no-hypervisor' | 'machines.no-image' | 'machines.not-enough-memory' | 'machines.not-finished' | 'machines.one-vm-name' | 'machines.server-bridged' | 'machines.server-needs-name' | 'machines.server-template' | 'machines.template-name' | 'machines.too-little-memory' | 'machines.unknown-image' | 'not_allowed' | 'permissions.cannot-ask-here' | 'permissions.not-reported' | 'port.audience-inside-vm' | 'port.audience-not-kept' | 'port.engine-too-old' | 'port.needs-route' | 'port.needs-vm' | 'port.not-declared' | 'port.not-found' | 'port.on-another-mac' | 'port.range-full' | 'port.signed-out' | 'port.unknown-audience' | 'port.unknown-route' | 'project.bad-name' | 'project.example-declares-harness' | 'project.exists' | 'project.folders-invalid' | 'project.invalid' | 'project.link-in-the-way' | 'project.not-a-file' | 'project.not-a-folder' | 'project.not-found' | 'project.not-written' | 'project.old-layout' | 'project.too-large' | 'project.unknown-example' | 'project.unknown-harness' | 'range_full' | 'remote.ambiguous-name' | 'remote.bad-mac-name' | 'remote.caller-too-old' | 'remote.far-too-old' | 'remote.here-only' | 'remote.no-station' | 'remote.no-such-vm' | 'remote.not-a-vm' | 'remote.unchecked' | 'remote.unreachable' | 'remote.vm-mac-unreachable' | 'section.not-for-this-machine' | 'setting.checked' | 'setting.needs-admin' | 'setting.needs-terminal' | 'setting.not-for-this-machine' | 'setting.unknown' | 'skills.bad-name' | 'skills.exists' | 'skills.not-found' | 'teams.not-found' | 'unknown_op' | 'unknown_page' | 'unknown_vm' | 'usage.entry-without-verb' | 'usage.missing-argument' | 'usage.needs-terminal' | 'usage.unknown-command' | 'vault.cannot-capture' | 'vault.empty-label' | 'vault.empty-value' | 'vault.label-taken' | 'vault.not-signed-in' | 'vault.unknown' | 'vm_stopped';
     Program: string;
     Subject?: string;
 };
@@ -3309,6 +3298,45 @@ export type PageWhen = {
     value?: string;
 };
 
+export type PermissionsCallsAskIn = {
+    id?: 'local-network' | 'open-at-login' | 'notifications' | 'touch-id' | 'automation' | 'folders';
+};
+
+export type PermissionsCallsReportIn = {
+    id?: 'local-network' | 'open-at-login' | 'notifications' | 'touch-id' | 'automation' | 'folders';
+    state?: 'approved' | 'refused' | 'checking' | 'not-asked' | 'cannot-ask-here' | 'unknown';
+};
+
+export type PermissionsFix = {
+    args?: Record<string, string>;
+    call: string | null;
+    command: string | null;
+    pane?: string;
+    path: string | null;
+};
+
+export type PermissionsListing = {
+    mac: string;
+    rows: PermissionsRow[] | null;
+};
+
+export type PermissionsRead = {
+    id: '' | 'local-network' | 'open-at-login' | 'notifications' | 'touch-id' | 'automation' | 'folders';
+    state: '' | 'approved' | 'refused' | 'checking' | 'not-asked' | 'cannot-ask-here' | 'unknown';
+};
+
+export type PermissionsRow = {
+    fix: PermissionsFix;
+    grant: '' | 'ask' | 'at-use';
+    holder: string;
+    id: '' | 'local-network' | 'open-at-login' | 'notifications' | 'touch-id' | 'automation' | 'folders';
+    read_by: '' | 'engine' | 'window' | 'menu-bar' | 'no-one';
+    reason?: string;
+    required: boolean;
+    sentence: string;
+    state: '' | 'approved' | 'refused' | 'checking' | 'not-asked' | 'cannot-ask-here' | 'unknown';
+};
+
 export type PortsAllMachines = {
     macs: PortsMacPorts[] | null;
     schema: string;
@@ -3904,8 +3932,6 @@ export type AgentsShowInput = AgentsCallsShowIn;
 export type AgentsShowOutput = AgentsMind;
 export type AgentsSleepInput = AgentsCallsSleepIn;
 export type AgentsSleepOutput = AgentsSlept;
-export type ApprovalsListInput = Record<string, never>;
-export type ApprovalsListOutput = ApprovalsListing;
 export type AppsInstallInput = AppsCallsInstallIn;
 export type AppsInstallOutput = AppsOutcome[] | null;
 export type AppsListInput = AppsCallsListIn;
@@ -3970,6 +3996,10 @@ export type EngineHelloInput = Record<string, never>;
 export type EngineHelloOutput = EngineHello;
 export type EngineLogInput = EngineCallsLogIn;
 export type EngineLogOutput = EngineLog;
+export type EnginePermissionAskInput = EnginePermissionIn;
+export type EnginePermissionAskOutput = EnginePermissionAsked;
+export type EnginePermissionTellInput = EnginePermissionIn;
+export type EnginePermissionTellOutput = PermissionsRead;
 export type EnginePortsInput = EngineVMIn;
 export type EnginePortsOutput = PortsMacPorts;
 export type EngineReadInput = EngineCallsReadIn;
@@ -4092,6 +4122,12 @@ export type OverviewReadInput = OverviewCallsReadIn;
 export type OverviewReadOutput = OverviewCallsReadOut;
 export type PageInput = EnginePageWatchIn;
 export type PageOutput = EngineOpened | PageEvent | SampleEvent | TickEvent | NoticeEvent;
+export type PermissionsAskInput = PermissionsCallsAskIn;
+export type PermissionsAskOutput = PermissionsRead;
+export type PermissionsListInput = Record<string, never>;
+export type PermissionsListOutput = PermissionsListing;
+export type PermissionsReportInput = PermissionsCallsReportIn;
+export type PermissionsReportOutput = PermissionsRead;
 export type PortsDeclareInput = PortsCallsDeclareIn;
 export type PortsDeclareOutput = PortsCallsDeclareOut;
 export type PortsListInput = PortsCallsListIn;
@@ -4169,7 +4205,6 @@ export interface Calls {
     'agents.list': { in: AgentsListInput; out: AgentsListOutput; watch: false };
     'agents.show': { in: AgentsShowInput; out: AgentsShowOutput; watch: false };
     'agents.sleep': { in: AgentsSleepInput; out: AgentsSleepOutput; watch: false };
-    'approvals.list': { in: ApprovalsListInput; out: ApprovalsListOutput; watch: false };
     'apps.install': { in: AppsInstallInput; out: AppsInstallOutput; watch: false };
     'apps.list': { in: AppsListInput; out: AppsListOutput; watch: true };
     'apps.matrix': { in: AppsMatrixInput; out: AppsMatrixOutput; watch: false };
@@ -4202,6 +4237,8 @@ export interface Calls {
     'engine.guides': { in: EngineGuidesInput; out: EngineGuidesOutput; watch: false };
     'engine.hello': { in: EngineHelloInput; out: EngineHelloOutput; watch: false; own: true };
     'engine.log': { in: EngineLogInput; out: EngineLogOutput; watch: false };
+    'engine.permission-ask': { in: EnginePermissionAskInput; out: EnginePermissionAskOutput; watch: false; own: true };
+    'engine.permission-tell': { in: EnginePermissionTellInput; out: EnginePermissionTellOutput; watch: false; own: true };
     'engine.ports': { in: EnginePortsInput; out: EnginePortsOutput; watch: false; own: true };
     'engine.read': { in: EngineReadInput; out: EngineReadOutput; watch: false };
     'engine.read-release': { in: EngineReadReleaseInput; out: EngineReadReleaseOutput; watch: false };
@@ -4263,6 +4300,9 @@ export interface Calls {
     'machines.wake': { in: MachinesWakeInput; out: MachinesWakeOutput; watch: false };
     'overview.read': { in: OverviewReadInput; out: OverviewReadOutput; watch: true };
     'page': { in: PageInput; out: PageOutput; watch: true; own: true };
+    'permissions.ask': { in: PermissionsAskInput; out: PermissionsAskOutput; watch: false };
+    'permissions.list': { in: PermissionsListInput; out: PermissionsListOutput; watch: false };
+    'permissions.report': { in: PermissionsReportInput; out: PermissionsReportOutput; watch: false };
     'ports.declare': { in: PortsDeclareInput; out: PortsDeclareOutput; watch: false };
     'ports.list': { in: PortsListInput; out: PortsListOutput; watch: false };
     'ports.set-https': { in: PortsSetHttpsInput; out: PortsSetHttpsOutput; watch: false };
@@ -4314,10 +4354,6 @@ export type AccountsStepKind = 'device-code' | 'link' | 'paste';
 
 export type AccountsTargetFit = 'fits' | 'no';
 
-export type ApprovalsID = 'local-network';
-
-export type ApprovalsState = 'approved' | 'refused' | 'checking' | 'unknown';
-
 export type CatalogAfterApply = 'restart-dock' | 'restart-finder' | 'restart-menu-bar' | 'logout' | 'reboot';
 
 export type CatalogAppKind = 'app' | 'manager' | 'skill';
@@ -4342,7 +4378,7 @@ export type CatalogNeed = 'sudo' | 'terminal' | 'license' | 'app-store-login';
 
 export type CatalogOS = 'macos' | 'ubuntu' | 'debian' | 'any';
 
-export type CoreFailCode = 'agents.archive-exists' | 'agents.bad-archive' | 'agents.bad-name' | 'agents.exists' | 'agents.not-found' | 'agents.not-shared' | 'agents.nothing-asked' | 'agents.unknown-harness' | 'apps.lives-elsewhere' | 'apps.no-method' | 'apps.not-installed' | 'apps.unknown' | 'apps.unpinnable' | 'automations.invalid-project' | 'automations.not-found' | 'automations.not-unique' | 'awake.no-battery' | 'awake.no-lid' | 'awake.out-of-bounds' | 'awake_guard' | 'awake_range' | 'awake_unsupported' | 'background.is-the-engine' | 'background.root-scope' | 'background.unknown' | 'broke' | 'call.bad-frame' | 'call.bad-input' | 'call.bad-output' | 'call.needs' | 'call.too-large' | 'call.unknown' | 'catalog.invalid' | 'catalog.newer-schema' | 'confirm.declined' | 'confirm.mismatch' | 'confirm.needed' | 'confirm.yes-needed' | 'devices.add-here-only' | 'devices.bad-channels' | 'devices.bad-key' | 'devices.bad-name' | 'devices.duplicate' | 'devices.no-presence' | 'devices.own-key' | 'devices.presence-refused' | 'devices.unknown' | 'disk.app-running' | 'disk.destination-held' | 'disk.linked' | 'disk.lives-elsewhere' | 'disk.names-needed' | 'disk.never-touched' | 'disk.not-freeable' | 'disk.not-misplaced' | 'disk.nothing-to-erase' | 'disk.nothing-to-free' | 'disk.record-unreadable' | 'disk.unknown' | 'engine.release-unreachable' | 'engine.start-failed' | 'engine.state-no-key' | 'engine.state-unknown-key' | 'grant.cannot-deliver' | 'grant.machine-stopped' | 'grant.many-passwords' | 'grant.no-password' | 'grant.no-presence' | 'grant.not-granted' | 'grant.other-mac' | 'grant.presence-refused' | 'grant.signed-in-here' | 'grant.to-server' | 'grant.unknown-entry' | 'grant.unknown-machine' | 'guest_absent' | 'guest_output_too_large' | 'guest_timeout' | 'ignored_port' | 'image.binary-not-found' | 'image.in-use' | 'image.no-hypervisor' | 'image.no-linux-binary' | 'image.no-recipe' | 'image.old-record' | 'image.unknown' | 'internal' | 'journal.bad-day' | 'journal.unknown-mac' | 'journal.unknown-machine' | 'journal.unreadable' | 'local_network' | 'login.already-signed-in' | 'login.busy' | 'login.by-grant' | 'login.code-refused' | 'login.expired' | 'login.failed' | 'login.granted' | 'login.machine-stopped' | 'login.no-exchange' | 'login.not-asking' | 'login.not-installed' | 'login.not-signed-in' | 'login.other-mac' | 'login.site-refused' | 'login.unknown-program' | 'machinefile.another-kind' | 'machinefile.bad-phase' | 'machinefile.bad-value' | 'machinefile.busy' | 'machinefile.chain-too-long' | 'machinefile.cycle' | 'machinefile.invalid' | 'machinefile.mixin' | 'machinefile.name-taken' | 'machinefile.needs-terminal' | 'machinefile.newer-schema' | 'machinefile.no-method' | 'machinefile.not-a-template' | 'machinefile.not-found' | 'machinefile.outside-the-source' | 'machinefile.siblings-differ' | 'machinefile.source-held' | 'machinefile.source-invalid' | 'machinefile.source-sign-in' | 'machinefile.source-unavailable' | 'machinefile.source-unknown' | 'machinefile.source-unreachable' | 'machinefile.unknown-key' | 'machinefile.unknown-package' | 'machinefile.unpinnable' | 'machinefile.upgrade-on-a-computer' | 'machinefile.vm-on-a-computer' | 'machines.bad-check' | 'machines.bad-creator' | 'machines.bad-lifetime' | 'machines.bad-name' | 'machines.bad-network' | 'machines.bad-purpose' | 'machines.being-created' | 'machines.check-for-servers' | 'machines.engine-down' | 'machines.name-taken' | 'machines.no-hypervisor' | 'machines.no-image' | 'machines.not-enough-memory' | 'machines.not-finished' | 'machines.one-vm-name' | 'machines.server-bridged' | 'machines.server-needs-name' | 'machines.server-template' | 'machines.template-name' | 'machines.too-little-memory' | 'machines.unknown-image' | 'not_allowed' | 'port.audience-inside-vm' | 'port.audience-not-kept' | 'port.engine-too-old' | 'port.needs-route' | 'port.needs-vm' | 'port.not-declared' | 'port.not-found' | 'port.on-another-mac' | 'port.range-full' | 'port.signed-out' | 'port.unknown-audience' | 'port.unknown-route' | 'project.bad-name' | 'project.example-declares-harness' | 'project.exists' | 'project.folders-invalid' | 'project.invalid' | 'project.link-in-the-way' | 'project.not-a-file' | 'project.not-a-folder' | 'project.not-found' | 'project.not-written' | 'project.old-layout' | 'project.too-large' | 'project.unknown-example' | 'project.unknown-harness' | 'range_full' | 'remote.ambiguous-name' | 'remote.bad-mac-name' | 'remote.caller-too-old' | 'remote.far-too-old' | 'remote.no-station' | 'remote.no-such-vm' | 'remote.not-a-vm' | 'remote.unchecked' | 'remote.unreachable' | 'remote.vm-mac-unreachable' | 'section.not-for-this-machine' | 'setting.checked' | 'setting.needs-admin' | 'setting.needs-terminal' | 'setting.not-for-this-machine' | 'setting.unknown' | 'skills.bad-name' | 'skills.exists' | 'skills.not-found' | 'teams.not-found' | 'unknown_op' | 'unknown_page' | 'unknown_vm' | 'usage.entry-without-verb' | 'usage.missing-argument' | 'usage.needs-terminal' | 'usage.unknown-command' | 'vault.cannot-capture' | 'vault.empty-label' | 'vault.empty-value' | 'vault.label-taken' | 'vault.not-signed-in' | 'vault.unknown' | 'vm_stopped';
+export type CoreFailCode = 'agents.archive-exists' | 'agents.bad-archive' | 'agents.bad-name' | 'agents.exists' | 'agents.not-found' | 'agents.not-shared' | 'agents.nothing-asked' | 'agents.unknown-harness' | 'apps.lives-elsewhere' | 'apps.no-method' | 'apps.not-installed' | 'apps.unknown' | 'apps.unpinnable' | 'automations.invalid-project' | 'automations.not-found' | 'automations.not-unique' | 'awake.no-battery' | 'awake.no-lid' | 'awake.out-of-bounds' | 'awake_guard' | 'awake_range' | 'awake_unsupported' | 'background.is-the-engine' | 'background.root-scope' | 'background.unknown' | 'broke' | 'call.bad-frame' | 'call.bad-input' | 'call.bad-output' | 'call.needs' | 'call.too-large' | 'call.unknown' | 'catalog.invalid' | 'catalog.newer-schema' | 'confirm.declined' | 'confirm.mismatch' | 'confirm.needed' | 'confirm.yes-needed' | 'devices.add-here-only' | 'devices.bad-channels' | 'devices.bad-key' | 'devices.bad-name' | 'devices.duplicate' | 'devices.no-presence' | 'devices.own-key' | 'devices.presence-refused' | 'devices.unknown' | 'disk.app-running' | 'disk.destination-held' | 'disk.linked' | 'disk.lives-elsewhere' | 'disk.names-needed' | 'disk.never-touched' | 'disk.not-freeable' | 'disk.not-misplaced' | 'disk.nothing-to-erase' | 'disk.nothing-to-free' | 'disk.record-unreadable' | 'disk.unknown' | 'engine.release-unreachable' | 'engine.start-failed' | 'engine.state-no-key' | 'engine.state-unknown-key' | 'grant.cannot-deliver' | 'grant.machine-stopped' | 'grant.many-passwords' | 'grant.no-password' | 'grant.no-presence' | 'grant.not-granted' | 'grant.other-mac' | 'grant.presence-refused' | 'grant.signed-in-here' | 'grant.to-server' | 'grant.unknown-entry' | 'grant.unknown-machine' | 'guest_absent' | 'guest_output_too_large' | 'guest_timeout' | 'ignored_port' | 'image.binary-not-found' | 'image.in-use' | 'image.no-hypervisor' | 'image.no-linux-binary' | 'image.no-recipe' | 'image.old-record' | 'image.unknown' | 'internal' | 'journal.bad-day' | 'journal.unknown-mac' | 'journal.unknown-machine' | 'journal.unreadable' | 'local_network' | 'login.already-signed-in' | 'login.busy' | 'login.by-grant' | 'login.code-refused' | 'login.expired' | 'login.failed' | 'login.granted' | 'login.machine-stopped' | 'login.no-exchange' | 'login.not-asking' | 'login.not-installed' | 'login.not-signed-in' | 'login.other-mac' | 'login.site-refused' | 'login.unknown-program' | 'machinefile.another-kind' | 'machinefile.bad-phase' | 'machinefile.bad-value' | 'machinefile.busy' | 'machinefile.chain-too-long' | 'machinefile.cycle' | 'machinefile.invalid' | 'machinefile.mixin' | 'machinefile.name-taken' | 'machinefile.needs-terminal' | 'machinefile.newer-schema' | 'machinefile.no-method' | 'machinefile.not-a-template' | 'machinefile.not-found' | 'machinefile.outside-the-source' | 'machinefile.siblings-differ' | 'machinefile.source-held' | 'machinefile.source-invalid' | 'machinefile.source-sign-in' | 'machinefile.source-unavailable' | 'machinefile.source-unknown' | 'machinefile.source-unreachable' | 'machinefile.unknown-key' | 'machinefile.unknown-package' | 'machinefile.unpinnable' | 'machinefile.upgrade-on-a-computer' | 'machinefile.vm-on-a-computer' | 'machines.bad-check' | 'machines.bad-creator' | 'machines.bad-lifetime' | 'machines.bad-name' | 'machines.bad-network' | 'machines.bad-purpose' | 'machines.being-created' | 'machines.check-for-servers' | 'machines.engine-down' | 'machines.name-taken' | 'machines.no-hypervisor' | 'machines.no-image' | 'machines.not-enough-memory' | 'machines.not-finished' | 'machines.one-vm-name' | 'machines.server-bridged' | 'machines.server-needs-name' | 'machines.server-template' | 'machines.template-name' | 'machines.too-little-memory' | 'machines.unknown-image' | 'not_allowed' | 'permissions.cannot-ask-here' | 'permissions.not-reported' | 'port.audience-inside-vm' | 'port.audience-not-kept' | 'port.engine-too-old' | 'port.needs-route' | 'port.needs-vm' | 'port.not-declared' | 'port.not-found' | 'port.on-another-mac' | 'port.range-full' | 'port.signed-out' | 'port.unknown-audience' | 'port.unknown-route' | 'project.bad-name' | 'project.example-declares-harness' | 'project.exists' | 'project.folders-invalid' | 'project.invalid' | 'project.link-in-the-way' | 'project.not-a-file' | 'project.not-a-folder' | 'project.not-found' | 'project.not-written' | 'project.old-layout' | 'project.too-large' | 'project.unknown-example' | 'project.unknown-harness' | 'range_full' | 'remote.ambiguous-name' | 'remote.bad-mac-name' | 'remote.caller-too-old' | 'remote.far-too-old' | 'remote.here-only' | 'remote.no-station' | 'remote.no-such-vm' | 'remote.not-a-vm' | 'remote.unchecked' | 'remote.unreachable' | 'remote.vm-mac-unreachable' | 'section.not-for-this-machine' | 'setting.checked' | 'setting.needs-admin' | 'setting.needs-terminal' | 'setting.not-for-this-machine' | 'setting.unknown' | 'skills.bad-name' | 'skills.exists' | 'skills.not-found' | 'teams.not-found' | 'unknown_op' | 'unknown_page' | 'unknown_vm' | 'usage.entry-without-verb' | 'usage.missing-argument' | 'usage.needs-terminal' | 'usage.unknown-command' | 'vault.cannot-capture' | 'vault.empty-label' | 'vault.empty-value' | 'vault.label-taken' | 'vault.not-signed-in' | 'vault.unknown' | 'vm_stopped';
 
 export type CoreFailField = 'label' | 'value' | 'keys';
 
@@ -4449,8 +4485,6 @@ export type StationWords = {
     AccountsProgramState: Record<AccountsProgramState, StationWord>;
     AccountsStepKind: Record<AccountsStepKind, StationWord>;
     AccountsTargetFit: Record<AccountsTargetFit, StationWord>;
-    ApprovalsID: Record<ApprovalsID, StationWord>;
-    ApprovalsState: Record<ApprovalsState, StationWord>;
     CatalogAfterApply: Record<CatalogAfterApply, StationWord>;
     CatalogAppKind: Record<CatalogAppKind, StationWord>;
     CatalogArch: Record<CatalogArch, StationWord>;

@@ -128,7 +128,7 @@ func (g *Guests) notApproved(vm string) bool {
 	g.w.Lock()
 	defer g.w.Unlock()
 	mac := g.w.HolderFrom(g.mac, vm)
-	return mac != "" && g.w.Macs[mac].LocalNetwork == machines.LocalNetworkNotApproved
+	return mac != "" && g.w.Macs[mac].RefusesLocalNetwork()
 }
 
 func (g *Guests) answering(vm string) (*world.Guest, bool) {

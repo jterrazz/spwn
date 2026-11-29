@@ -1,4 +1,4 @@
-description: 'the DNS profile is written under the state folder and opened for approval'
+description: 'the DNS profile is written under the state folder and opened for the owner to install'
 fixture: ./__fixtures__/settings-dns/
 runs:
     - command: 'settings apply dns'

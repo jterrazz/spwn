@@ -1,0 +1,13 @@
+description: 'until the menu bar tells the engine, Notifications reads unknown and names who reads it'
+env:
+    - engine-stopped
+    - engine
+runs:
+    - command: 'engine start >/dev/null'
+      exit: 0
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error else .out.rows[] | select(.id == "notifications") end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.list","in":{}}
+      exit: 0
+      stdout: |
+          {"id":"notifications","state":"unknown","holder":"Spwn Menu","required":false,"sentence":"Spwn tells you when a long act ends or needs you.","read_by":"menu-bar","grant":"ask","reason":"the menu bar reads it, and has told this engine nothing yet","fix":{"call":null,"command":null,"path":null}}

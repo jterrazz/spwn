@@ -101,7 +101,7 @@
     - button "opencode Open-source AI coding agent CLI not installed"
     - paragraph: AI Tooling 11
     - button "agent-browser Browser automation CLI for AI agents not installed"
-    - button "agent-desktop Desktop automation CLI for AI agents; macOS needs the Accessibility approval Machines names, never grants not installed"
+    - button "agent-desktop Desktop automation CLI for AI agents; macOS needs the Accessibility permission Machines names, never grants not installed"
     - button "browser-use AI agent library for browser automation not installed"
     - button "ccusage Claude Code's token use and cost, read from its local logs not installed"
     - button "inferrs TurboQuant LLM inference server not installed"

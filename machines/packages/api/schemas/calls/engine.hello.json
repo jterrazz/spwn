@@ -34,11 +34,14 @@
         "executable": {
           "type": "string"
         },
-        "local_network": {
-          "type": "string"
-        },
         "page": {
           "type": "integer"
+        },
+        "permissions": {
+          "items": {
+            "$ref": "#/$defs/permissions.Read"
+          },
+          "type": "array"
         },
         "pid": {
           "type": "integer"
@@ -84,6 +87,40 @@
         }
       },
       "required": [
+        "state"
+      ],
+      "type": "object"
+    },
+    "permissions.Read": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "enum": [
+            "",
+            "local-network",
+            "open-at-login",
+            "notifications",
+            "touch-id",
+            "automation",
+            "folders"
+          ],
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "",
+            "approved",
+            "refused",
+            "checking",
+            "not-asked",
+            "cannot-ask-here",
+            "unknown"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
         "state"
       ],
       "type": "object"

@@ -7,6 +7,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/core/call"
 	"github.com/jterrazz/studio-station/apps/engine/core/fail"
 	enginecalls "github.com/jterrazz/studio-station/apps/engine/engine/calls"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 )
 
 func CodesSorted() []fail.Code {
@@ -68,7 +69,7 @@ func engineTitle(code fail.Code) (string, bool) {
 	case enginecalls.GuestOutputTooLarge:
 		return "Command output too large", true
 	case enginecalls.LocalNetwork:
-		return "Local Network not approved", true
+		return permissions.LocalNetwork.Title(), true
 	case enginecalls.IgnoredPort:
 		return "Port never shared", true
 	case enginecalls.NotAllowed:

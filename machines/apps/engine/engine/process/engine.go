@@ -16,12 +16,12 @@ import (
 	awakecontract "github.com/jterrazz/studio-station/apps/engine/awake/contract"
 
 	"github.com/jterrazz/studio-station/apps/engine/activity"
-	"github.com/jterrazz/studio-station/apps/engine/approvals"
 	awakecalls "github.com/jterrazz/studio-station/apps/engine/awake/calls"
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/core/journal"
 	"github.com/jterrazz/studio-station/apps/engine/engine"
 	model "github.com/jterrazz/studio-station/apps/engine/machines"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 	"github.com/jterrazz/studio-station/apps/engine/ports"
 	portscalls "github.com/jterrazz/studio-station/apps/engine/ports/calls"
 
@@ -192,10 +192,16 @@ type Options struct {
 	// value: the readers that keep the engine's store warm (ADR-070), run
 	// at every tick; nil keeps no store.
 	Reading Reading
-	// value: how this Mac stands with macOS's Local Network approval of
-	// the engine, read now by the approvals family's probe; nil where it
+	// value: how this Mac stands with macOS's Local Network permission of
+	// the engine, read now by the permissions family's probe; nil where it
 	// cannot tell.
-	LocalNetwork func(ctx context.Context) approvals.State
+	LocalNetwork func(ctx context.Context) permissions.State
+	// value: whether this Mac can ask its owner's presence, read without
+	// asking it; nil where it cannot tell.
+	Presence func(ctx context.Context) permissions.State
+	// value: whether this engine was started inside an ssh session, where
+	// macOS charges its dials to sshd and asks no one.
+	OverSSH bool
 }
 
 type Reading interface {
@@ -291,9 +297,11 @@ type Engine struct {
 	// value: the engine is ending: it boots nothing more onto its Mac's
 	// network.
 	ending bool
-	// value: this Mac's Local Network approval as last read, and when.
-	localNetwork   model.LocalNetwork
+	// value: this Mac's permissions as last read, and when Local Network
+	// was.
+	permissions    map[permissions.ID]permissions.State
 	localNetworkAt time.Time
+	presenceAt     time.Time
 	agent          model.Agent
 }
 
@@ -442,7 +450,8 @@ func (d *Engine) Begin(ctx context.Context, note func(line string)) error {
 	// adoption, so a switch made before Serve is ever on is judged from it.
 	d.servedMode = d.policy().HTTPS
 	d.refreshSelf(ctx)
-	d.readLocalNetwork(ctx)
+	d.readSession()
+	d.readPresence(ctx)
 	d.adopt(ctx)
 	d.forgetStops()
 	d.sweepOwed(ctx)
@@ -556,6 +565,7 @@ func (d *Engine) step(ctx context.Context, tick int) {
 	d.awakeJob.Tick()
 	d.tellBack(ctx)
 	d.rereadLocalNetwork(ctx)
+	d.readPresence(ctx)
 	d.watchState()
 	if d.o.Reading != nil {
 		d.o.Reading.Tick(ctx, d.hub.listening())

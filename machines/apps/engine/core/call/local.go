@@ -13,6 +13,9 @@ import (
 
 const (
 	Unknown fail.Code = "call.unknown"
+	// value: a call served only to the machine it runs on, asked from
+	// another one.
+	HereOnly fail.Code = "remote.here-only"
 	// value: a machine that does not answer, or whose station API does not.
 	Unreachable fail.Code = "remote.unreachable"
 	// value: a VM whose Mac does not answer, so nothing reaches it.
@@ -155,6 +158,9 @@ func typed[In any](m Meta, target machine.Profile, in any) (In, error) {
 }
 
 func (b bound[D, In, Out]) run(ctx context.Context, target machine.Profile, in any, p Progress) (any, error) {
+	if err := ownMachine(ctx, b.meta); err != nil {
+		return nil, err
+	}
 	v, err := typed[In](b.meta, target, in)
 	if err != nil {
 		return nil, err

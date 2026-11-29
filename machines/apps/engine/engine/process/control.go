@@ -8,6 +8,7 @@ import (
 	"time"
 
 	awakecontract "github.com/jterrazz/studio-station/apps/engine/awake/contract"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 
 	"github.com/jterrazz/studio-station/apps/engine/engine"
 	model "github.com/jterrazz/studio-station/apps/engine/machines"
@@ -218,7 +219,7 @@ func (c *Control) stopDirect(ctx context.Context, w engine.Work) []engine.Stoppe
 func (c *Control) Start(ctx context.Context) (engine.StartReport, error) {
 	if p, err := c.c.Hello(ctx); err == nil {
 		p = c.settled(ctx, p)
-		return engine.StartReport{Already: true, Version: p.Version, PID: p.PID, LocalNetwork: p.LocalNetwork, Bundled: model.InBundle(p.Executable), Agent: p.Agent}, nil
+		return engine.StartReport{Already: true, Version: p.Version, PID: p.PID, Permissions: p.Permissions, Bundled: model.InBundle(p.Executable), Agent: p.Agent}, nil
 	}
 	if !c.job.Loaded(ctx) {
 		if err := c.job.Load(ctx); err != nil {
@@ -231,7 +232,7 @@ func (c *Control) Start(ctx context.Context) (engine.StartReport, error) {
 	for waited := time.Duration(0); waited < startWait; waited += controlPoll {
 		if p, err := c.c.Hello(ctx); err == nil {
 			p = c.settled(ctx, p)
-			return engine.StartReport{Version: p.Version, PID: p.PID, LocalNetwork: p.LocalNetwork, Bundled: model.InBundle(p.Executable), Agent: p.Agent}, nil
+			return engine.StartReport{Version: p.Version, PID: p.PID, Permissions: p.Permissions, Bundled: model.InBundle(p.Executable), Agent: p.Agent}, nil
 		}
 		if err := c.h.Sleep(ctx, controlPoll); err != nil {
 			return engine.StartReport{}, err
@@ -243,7 +244,7 @@ func (c *Control) Start(ctx context.Context) (engine.StartReport, error) {
 // invariant: a start reports the engine's Local Network read once it has
 // settled, waiting for it 5 s at most: past them it reports it checking.
 func (c *Control) settled(ctx context.Context, p engine.Hello) engine.Hello {
-	for waited := time.Duration(0); p.LocalNetwork == model.LocalNetworkChecking && waited < localNetworkSettleWait; waited += controlPoll {
+	for waited := time.Duration(0); p.Permissions.Of(permissions.LocalNetwork) == permissions.Checking && waited < localNetworkSettleWait; waited += controlPoll {
 		if c.h.Sleep(ctx, controlPoll) != nil {
 			return p
 		}

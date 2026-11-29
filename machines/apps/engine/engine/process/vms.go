@@ -16,6 +16,7 @@ import (
 	"time"
 
 	model "github.com/jterrazz/studio-station/apps/engine/machines"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/engine"
@@ -717,7 +718,8 @@ func (d *Engine) awaitGuest(ctx context.Context, vm string) error {
 	d.locked(func() { blocked = v.blocked })
 	if blocked == model.LocalNetworkBlock {
 		mac := d.m.ThisMacName()
-		return fault(enginecalls.LocalNetwork, model.NotApproved(mac, model.InBundle(d.o.Executable)), model.LocalNetworkFix(mac, model.InBundle(d.o.Executable)))
+		bundled := model.InBundle(d.o.Executable)
+		return fault(enginecalls.LocalNetwork, permissions.NotApproved(permissions.LocalNetwork, mac, bundled), permissions.Gesture(permissions.LocalNetwork, mac, bundled))
 	}
 	return fault(enginecalls.GuestTimeout, vm+"'s guest did not connect in "+strconv.Itoa(int(guestReady.Seconds()))+" s", "station machines "+vm)
 }
@@ -1180,10 +1182,9 @@ func (d *Engine) guestFailed(ctx context.Context, v *vmState, reason string) {
 	}
 }
 
-// invariant: a VM is blocked by its Mac's Local Network, or by its Mac's
-// refused VM user, from the dial that was refused so until one that is
-// not, read in this run's session only. A dial with no route is the
-// Local Network's block only when the Mac's approval, read again now,
+// invariant: a VM is blocked by its Mac's Local Network, from the dial
+// that was refused so until one that is not, read in this run's session only. A dial with no route is the
+// Local Network's block only when the Mac's permission, read again now,
 // says it has not approved; the errno alone says nothing of why.
 func (d *Engine) blockedBy(ctx context.Context, v *vmState, gen int, err error) {
 	noRoute := errors.As(err, new(*contract.NoRouteError))
@@ -1196,7 +1197,7 @@ func (d *Engine) blockedBy(ctx context.Context, v *vmState, gen int, err error) 
 		return
 	}
 	v.blocked = ""
-	if noRoute && d.localNetwork == model.LocalNetworkNotApproved {
+	if noRoute && d.permissions[permissions.LocalNetwork].Missing() {
 		v.blocked = model.LocalNetworkBlock
 	}
 }

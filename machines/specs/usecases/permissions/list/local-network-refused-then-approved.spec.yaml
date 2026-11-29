@@ -1,0 +1,29 @@
+description: 'a refusal is read again every 30 s, so a permission reads approved without a restart'
+env:
+    - engine-stopped
+    - engine
+runs:
+    - command: 'world permission macbook-pro local-network refused'
+      exit: 0
+    - command: 'engine start >/dev/null'
+      exit: 0
+    - command: 'world advance 90s'
+      exit: 0
+    - command: 'permissions ask local-network >/dev/null'
+      exit: 0
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | .out // .error'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.list","in":{}}
+      exit: 0
+      stdout: |
+          {"mac":"macbook-pro","rows":[{"id":"local-network","state":"refused","holder":"station","required":true,"sentence":"Spwn reaches the VMs it runs on this Mac and your Macs nearby.","read_by":"engine","grant":"ask","fix":{"call":null,"command":null,"path":"approve station on macbook-pro's screen, or in System Settings > Privacy & Security > Local Network","pane":"x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension"}},{"id":"open-at-login","state":"unknown","holder":"Spwn","required":false,"sentence":"Spwn opens when you log in, in the menu bar.","read_by":"window","grant":"ask","reason":"Spwn's window reads it, and has told this engine nothing yet","fix":{"call":null,"command":null,"path":null}},{"id":"notifications","state":"unknown","holder":"Spwn Menu","required":false,"sentence":"Spwn tells you when a long act ends or needs you.","read_by":"menu-bar","grant":"ask","reason":"the menu bar reads it, and has told this engine nothing yet","fix":{"call":null,"command":null,"path":null}},{"id":"touch-id","state":"unknown","holder":"station","required":false,"sentence":"Touch ID, or your login password, confirms each password or key that leaves this Mac.","read_by":"engine","grant":"at-use","reason":"the engine's read could not tell","fix":{"call":null,"command":null,"path":null}},{"id":"automation","state":"unknown","holder":"Spwn Menu","required":false,"sentence":"The menu bar opens Terminal with a line typed for you.","read_by":"no-one","grant":"at-use","reason":"macOS tells nothing before its first use, and asks then","fix":{"call":null,"command":null,"path":null}},{"id":"folders","state":"unknown","holder":"station","required":false,"sentence":"A VM can read the folder you share with it.","read_by":"no-one","grant":"at-use","reason":"macOS tells nothing before its first use, and asks then","fix":{"call":null,"command":null,"path":null}}]}
+    - command: 'world permission macbook-pro local-network approved'
+      exit: 0
+    - command: 'world advance 30s'
+      exit: 0
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | .out // .error'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.list","in":{}}
+      exit: 0
+      stdout: |
+          {"mac":"macbook-pro","rows":[{"id":"local-network","state":"approved","holder":"station","required":true,"sentence":"Spwn reaches the VMs it runs on this Mac and your Macs nearby.","read_by":"engine","grant":"ask","fix":{"call":null,"command":null,"path":null}},{"id":"open-at-login","state":"unknown","holder":"Spwn","required":false,"sentence":"Spwn opens when you log in, in the menu bar.","read_by":"window","grant":"ask","reason":"Spwn's window reads it, and has told this engine nothing yet","fix":{"call":null,"command":null,"path":null}},{"id":"notifications","state":"unknown","holder":"Spwn Menu","required":false,"sentence":"Spwn tells you when a long act ends or needs you.","read_by":"menu-bar","grant":"ask","reason":"the menu bar reads it, and has told this engine nothing yet","fix":{"call":null,"command":null,"path":null}},{"id":"touch-id","state":"unknown","holder":"station","required":false,"sentence":"Touch ID, or your login password, confirms each password or key that leaves this Mac.","read_by":"engine","grant":"at-use","reason":"the engine's read could not tell","fix":{"call":null,"command":null,"path":null}},{"id":"automation","state":"unknown","holder":"Spwn Menu","required":false,"sentence":"The menu bar opens Terminal with a line typed for you.","read_by":"no-one","grant":"at-use","reason":"macOS tells nothing before its first use, and asks then","fix":{"call":null,"command":null,"path":null}},{"id":"folders","state":"unknown","holder":"station","required":false,"sentence":"A VM can read the folder you share with it.","read_by":"no-one","grant":"at-use","reason":"macOS tells nothing before its first use, and asks then","fix":{"call":null,"command":null,"path":null}}]}

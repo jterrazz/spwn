@@ -21,7 +21,7 @@ var (
 type NoRouteError struct {
 	// value: a dial a Mac refused with the errno macOS answers a process
 	// it keeps off the local network, as the dial said it. It says nothing
-	// of why: only a read of the Mac's Local Network approval does.
+	// of why: only a read of the Mac's Local Network permission does.
 	Err error
 }
 

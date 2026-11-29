@@ -128,7 +128,7 @@ type EngineVM struct {
 
 type Engine interface {
 	// value: the engine as its hello says it: running, its version and its
-	// Mac's Local Network approval.
+	// Mac's Local Network permission.
 	Hello(ctx context.Context) (model.EngineView, error)
 	VMs(ctx context.Context) (map[string]EngineVM, error)
 	Do(ctx context.Context, op, vm string) error

@@ -156,30 +156,6 @@
       "Tone": "plain"
     }
   },
-  "ApprovalsID": {
-    "local-network": {
-      "Word": "Local Network",
-      "Tone": "plain"
-    }
-  },
-  "ApprovalsState": {
-    "approved": {
-      "Word": "approved",
-      "Tone": "ok"
-    },
-    "checking": {
-      "Word": "checking",
-      "Tone": "plain"
-    },
-    "refused": {
-      "Word": "refused",
-      "Tone": "warn"
-    },
-    "unknown": {
-      "Word": "unknown",
-      "Tone": "plain"
-    }
-  },
   "CatalogAfterApply": {
     "logout": {
       "Word": "a log out",
@@ -1135,6 +1111,16 @@
       "Word": "Port outside its rights",
       "Tone": "plain"
     },
+    "permissions.cannot-ask-here": {
+      "Word": "cannot ask here",
+      "Detail": "permissions",
+      "Tone": "plain"
+    },
+    "permissions.not-reported": {
+      "Word": "not reported",
+      "Detail": "permissions",
+      "Tone": "plain"
+    },
     "port.audience-inside-vm": {
       "Word": "audience inside VM",
       "Detail": "port",
@@ -1286,6 +1272,11 @@
     },
     "remote.far-too-old": {
       "Word": "far too old",
+      "Detail": "remote",
+      "Tone": "plain"
+    },
+    "remote.here-only": {
+      "Word": "here only",
       "Detail": "remote",
       "Tone": "plain"
     },

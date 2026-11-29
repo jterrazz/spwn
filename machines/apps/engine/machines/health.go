@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/jterrazz/studio-station/apps/engine/core/verdict"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 )
 
 const (
@@ -196,7 +197,7 @@ func HealthVerdict(vm VM, bundled bool) *verdict.Verdict {
 	case !steps.SSH:
 		v = verdict.Verdict{Tone: verdict.Bad, Sentence: SentenceNoSSH}
 		if vm.Blocked == LocalNetworkBlock {
-			v.Line = NotApproved(vm.Mac, bundled) + "."
+			v.Line = permissions.NotApproved(permissions.LocalNetwork, vm.Mac, bundled) + "."
 		}
 	case vm.Check == "":
 		v.Line = LineNoCheck
