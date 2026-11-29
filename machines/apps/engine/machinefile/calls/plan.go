@@ -280,6 +280,7 @@ func judgedOnce(ctx context.Context, d Deps, this machinefile.Machine, asked str
 		return machinefile.Plan{}, Worded(err)
 	}
 	p.Left = left
+	p = d.withFiles(ctx, p)
 	// invariant: whether the machine asks a password is read when a run of
 	// this plan, an apply or an upgrade, would ask one.
 	sudo := func(a machinefile.Asked) bool { return a.Need == catalog.NeedSudo }
@@ -292,8 +293,35 @@ func judgedOnce(ctx context.Context, d Deps, this machinefile.Machine, asked str
 			return machinefile.Plan{}, Worded(err)
 		}
 		p.Left = left
+		p = d.withFiles(ctx, p)
 	}
 	return p, nil
+}
+
+// invariant: whether a file a line writes is there is this machine's own
+// answer, read where the plan is judged, so a plan asked `--on` a VM reads
+// the VM's files; with no reader, each stays unread.
+// invariant: the plan names the machine's `spwn` skill too, each copy the
+// run writes at its end, wherever a run of its phase writes one: it is
+// there once a run wrote it. A plan no line of which acts names them
+// still: its apply writes a copy that differs all the same.
+func (d Deps) withFiles(ctx context.Context, p machinefile.Plan) machinefile.Plan {
+	if d.Skill != nil && p.Phase != catalog.PhaseImage {
+		state := machinefile.FileNew
+		if _, ok, err := d.Skill.Read(ctx); err != nil {
+			state = machinefile.FileUnread
+		} else if ok {
+			state = machinefile.FileExists
+		}
+		p.Skill = nil
+		for _, at := range catalog.SpwnSkillFiles {
+			p.Skill = append(p.Skill, machinefile.FileWrite{FileWrite: catalog.FileWrite{Path: at, Level: catalog.LevelKept, Part: catalog.PartWhole}, State: state})
+		}
+	}
+	if d.There == nil {
+		return p
+	}
+	return p.Files(d.There)
 }
 
 // invariant: what each package reads is its family's own read, the one

@@ -1,0 +1,27 @@
+description: 'a plan asked --on another Mac names its files as that Mac''s plan read them'
+env: two-macs
+runs:
+    - command: '--version >/dev/null; printf ''[user]\n\tname = me\n'' > .gitconfig'
+      exit: 0
+    - command: 'world edit macbook-pro machinefiles/macbook-pro.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: macbook-pro
+          machine: { kind: computer, system: { os: macos } }
+          settings: { git-shortcuts: {} }
+      exit: 0
+    - command: 'world edit mac-mini machinefiles/mac-mini.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: mac-mini
+          machine: { kind: computer, system: { os: macos } }
+          settings: { git-shortcuts: {} }
+      exit: 0
+    - command: 'machinefile plan | /usr/bin/grep "git-shortcuts	file"'
+      exit: 0
+      stdout: |
+          ○	git-shortcuts	file	~/.gitconfig · exists · block alias
+    - command: 'machinefile plan --on mac-mini | /usr/bin/grep "git-shortcuts	file"'
+      exit: 0
+      stdout: |
+          ○	git-shortcuts	file	~/.gitconfig · exists · block alias

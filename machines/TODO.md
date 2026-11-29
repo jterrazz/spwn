@@ -2,6 +2,26 @@
 
 Decided with the owner and left for later, each with what starts it.
 
+## A bridged macOS guest: what ADR-118 leaves (2026-11-29)
+
+- **The real read of a bridged address is owed.** HYPOTHESIS (2026-11-29): `tart ip <vm> --resolver arp` reads a bridged guest's address (`apps/engine/machines/adapter/tart/tart.go`, `addressArgs`). Settles it: that command, and `--resolver agent`, against a locked, bridged throwaway guest on a real Mac. Until then a bridged VM whose address is not read is stopped after 60 s with that cause.
+- **The real-Mac proof of ADR-118 is owed**: one throwaway headless guest from `base-macos`, `--network bridged`; `ps` shows two `tart run` lines, the first without `--net-bridged`; before the second boot the guest has no LAN address; after it, `ssh -o PreferredAuthentications=password admin@<ip>` is refused and 5900 is closed.
+- **An image with no default login** (ADR-118's option B, ADR-084's deferred macOS recipe): lock the fetched base once, at `images update`, and seal it, so no run of any VM ever takes `admin`/`admin`. It closes the window ADR-087 leaves behind the Mac, and is what would let a bridged start skip its boot behind the Mac.
+- **The second boot of every bridged start.** ADR-118 boots a bridged macOS VM twice at every start; a way to skip the first boot that needs no stored fact about the disk is not designed.
+- **The stop's cause in the list.** A VM the engine stops for its lockdown outside a create or a start (found running unlocked at the engine's start, unread at its end) reads `Stopped` in `station machines` with its cause in the engine's log only.
+
+## A plan names its files: what ADR-119 leaves (2026-11-29)
+
+- **The measure of an install's writes is owed.** A package's `writes` rows are its promise; nothing measures what a third-party installer or a manager's package writes in the home beyond them (`~/.cargo/env` was seen). The measure: in a throwaway Linux guest, list the home by path and sha256, apply the built-in Machinefiles, list it again, and fail on any path outside the plan's files and the packages' own Disk folders.
+- **The scripts that declare nothing.** Every app whose method is a `script` and that declares no `writes` reads `runs a script: its writes are not declared`; each is to be read and declared, oh-my-zsh and rustup first, since they write shell files.
+- **No way to refuse one write.** `apps install` says the settings an app brings and their files before it applies them, and applies them; a flag that installs without what the app brings is not decided.
+- **An install off a terminal says nothing before it writes**: its lines of what runs are a terminal's alone.
+- **A setting an app brings is not read new or there** before an install, as a plan reads it: the line names the path and how much of it.
+- **`authorized-key` and the real macOS procedures** write past the witnessed files (a folder handle, a system program), so no story watches what they write; the list is `unwitnessed`, `apps/engine/catalog/witnessed_test.go`.
+- **An apply does not ask before a script whose writes are not declared.** The plan says the line; apply confirms removals alone. Asking would stop every unattended apply (a VM's first boot, the night), so where it asks is the owner's to rule.
+- **The skill's rows do not say whether a copy differs**: every plan names both copies, `only where it differs`, since the plan does not compose the skill.
+- **A setting an app brings that declares no file has no row in the plan.**
+
 ## Station becomes Machines, past the display name
 The owner's ask (2026-11-20): rename station to machines everywhere, now
 that Machines is the app's name. The display name landed in v0.21.0-alpha.2

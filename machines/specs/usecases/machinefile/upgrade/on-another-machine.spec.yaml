@@ -15,6 +15,9 @@ runs:
           	On mac-mini:
           # To install
           ○	jq	brew
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           	On mac-mini:
           ●	homebrew	5.0.1	script	the manager of jq
           ●	jq	1.0.0	brew

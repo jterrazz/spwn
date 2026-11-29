@@ -418,6 +418,10 @@ func (c *guest) lockdown(cmd contract.GuestCommand) (contract.GuestResult, bool,
 		g.Login, g.Unlocked, g.Closed = nil, true, false
 		g.HostKeys++
 		return contract.GuestResult{Code: 1, Stdout: HostKey(c.name, g.HostKeys), Stderr: "the lockdown was cut after its key\n"}, true, nil
+	case world.CutUnmarked:
+		g.Login, g.Unlocked, g.Closed = nil, true, false
+		g.HostKeys++
+		return contract.GuestResult{Stdout: HostKey(c.name, g.HostKeys)}, true, nil
 	}
 	g.Login, g.Unlocked, g.Closed = nil, false, false
 	g.HostKeys++

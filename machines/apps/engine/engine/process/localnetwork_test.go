@@ -17,7 +17,7 @@ import (
 
 type addressed struct{ *fakeHypervisor }
 
-func (addressed) Address(context.Context, string, time.Duration) (netip.Addr, error) {
+func (addressed) Address(context.Context, string, model.Network, time.Duration) (netip.Addr, error) {
 	return netip.MustParseAddr("192.168.64.3"), nil
 }
 
@@ -25,13 +25,15 @@ type dialing struct {
 	err   error
 	guest Guest
 	grant approvals.State
+	// value: whether its dial read a lockdown's marker.
+	locked bool
 }
 
-func (g *dialing) Dial(context.Context, string, netip.AddrPort) (Guest, error) {
+func (g *dialing) Dial(context.Context, string, netip.AddrPort, model.Network) (Guest, bool, error) {
 	if g.err != nil {
-		return nil, g.err
+		return nil, false, g.err
 	}
-	return g.guest, nil
+	return g.guest, g.locked, nil
 }
 
 type unattached struct{ Guest }

@@ -1,0 +1,18 @@
+description: 'a bridged workspace whose image cannot be read is not run, on any network'
+env: bridged-macos
+runs:
+    - command: 'machines stop macos-1 --yes'
+      exit: 0
+      stdout: |
+          ●	macos-1	stopped, kept
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].vms["macos-1"].kept.image = "base-gone"'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'machines start macos-1'
+      exit: 1
+      stderr: |
+          Error: macos-1 is asked onto your network and its lockdown cannot be read, so it is not run: unknown image "base-gone"
+          Hint: station machines
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["macos-1"] | {runs, pid}'' world.json'
+      exit: 0
+      stdout: |
+          {"runs":null,"pid":null}

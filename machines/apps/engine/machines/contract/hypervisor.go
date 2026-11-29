@@ -2,6 +2,7 @@ package contract
 
 import (
 	"context"
+	"errors"
 	"net/netip"
 	"time"
 
@@ -32,18 +33,23 @@ type Hypervisor interface {
 	Forget(ctx context.Context, vm string) error
 	Resize(ctx context.Context, vm string, s machines.Size) error
 	Rename(ctx context.Context, from, to string) error
+	// invariant: a bridged Boot runs on the Mac's network or not at all: with
+	// no interface to bridge it is ErrNoBridge, never a run behind the Mac.
 	Boot(ctx context.Context, vm string, o BootOptions) (Run, error)
 	Adopt(ctx context.Context, vm string) (Run, bool)
 	Shutdown(ctx context.Context, vm string, grace time.Duration) error
 	// invariant: Delete refuses a running VM; its caller stops the run first.
 	Delete(ctx context.Context, vm string) error
 	Discard(ctx context.Context, img imagescontract.ImageLocation) error
-	Address(ctx context.Context, vm string, wait time.Duration) (netip.Addr, error)
+	// value: the address of a running VM on the network its run was given.
+	Address(ctx context.Context, vm string, on machines.Network, wait time.Duration) (netip.Addr, error)
 	// invariant: Console is the last n meaningful lines of each of the VM's
 	// two outputs, its serial console then the hypervisor's own, all of them
 	// for n 0 or less; a VM that never ran has none.
 	Console(ctx context.Context, vm string, n int) ([]string, error)
 }
+
+var ErrNoBridge = errors.New("this Mac has no default network interface to bridge")
 
 type DiskState string
 

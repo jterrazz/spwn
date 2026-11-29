@@ -158,6 +158,9 @@ func (it Package) app(category Category) App {
 	if it.Disk != nil {
 		t.Disk = diskOn(*it.Disk)
 	}
+	// invariant: a file the app's install writes is a row of its disk too,
+	// said once, under `writes`.
+	t.Disk.Paths = append(t.Disk.Paths, storedOn(it.Writes)...)
 	return t
 }
 

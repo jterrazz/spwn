@@ -12,7 +12,11 @@ runs:
       exit: 0
       stdout: |
           # To install
-          ○	tart	shell
+          ○	tart	shell	runs a script: its writes are not declared
+          ○	tart-launcher	file	~/.local/bin/tart · new · whole · brought by tart
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ●	tart	1.0.0	shell
     - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].apps.shell |= (.behind = (.installed | map_values("1.1.0")))'' world.json > w.json && /bin/mv w.json world.json'
       exit: 0

@@ -1,0 +1,25 @@
+description: 'a bridged Linux workspace starts on the network at once, and is left running unread'
+env: bridged-macos
+runs:
+    - command: 'machines stop macos-1 --yes'
+      exit: 0
+      stdout: |
+          ●	macos-1	stopped, kept
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].vms["api"].kept.network = "bridged"'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'world fault Hypervisor.BridgedAddress'
+      exit: 0
+    - command: 'machines start api'
+      exit: 1
+      stderr: |
+          Error: api's guest did not connect in 60 s
+          Hint: station machines api
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["api"] | {runs, running: (.pid != null), want: .kept.want}'' world.json'
+      exit: 0
+      stdout: |
+          {"runs":["bridged"],"running":true,"want":"running"}
+    - command: 'machines --this-mac | /usr/bin/grep api'
+      exit: 0
+      stdout: |
+          ◐	api	Workspace	macbook-pro	Running · persistent	4 CPU	8 GB	Has an address failing: no ip: the VM got no address, as the world scripted it
+          ◐	api	fails SSH answers	station machines restart api

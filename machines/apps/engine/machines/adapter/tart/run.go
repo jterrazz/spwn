@@ -58,6 +58,15 @@ func wrapped(argv []string, exitFile string) local.Cmd {
 }
 
 func (h *hypervisor) Boot(ctx context.Context, vm string, o contract.BootOptions) (contract.Run, error) {
+	bridge := ""
+	if o.Network.Bridged {
+		// invariant: a run asked onto the Mac's network is given an interface
+		// or is not begun: without --net-bridged tart runs it behind the Mac,
+		// a network nobody asked and no caller reads its address on.
+		if bridge = h.defaultInterface(ctx); bridge == "" {
+			return nil, contract.ErrNoBridge
+		}
+	}
 	console := h.files.console(vm)
 	for _, dir := range []string{h.files.runs(), path.Dir(console), path.Dir(h.files.log(vm))} {
 		if err := h.fs.MkdirAll(dir, 0o700); err != nil {
@@ -75,10 +84,8 @@ func (h *hypervisor) Boot(ctx context.Context, vm string, o contract.BootOptions
 	}
 	_ = h.fs.Remove(h.files.exit(vm))
 	argv := []string{h.bin(), "run", "--no-graphics", "--no-audio", "--serial-path", console}
-	if o.Network.Bridged {
-		if iface := h.defaultInterface(ctx); iface != "" {
-			argv = append(argv, "--net-bridged="+iface)
-		}
+	if bridge != "" {
+		argv = append(argv, "--net-bridged="+bridge)
 	}
 	for i, m := range o.Mounts {
 		share := m.Computer + ":"

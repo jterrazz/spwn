@@ -34,6 +34,18 @@ func (e *WrongLivesOnError) Error() string {
 	return e.Package + " lives on " + strings.Join(kinds, ", ") + "; here is " + e.ThisMachine.Article()
 }
 
+// value: an apply wrote files its package does not declare, so no plan
+// named them before it ran.
+
+type UndeclaredWriteError struct {
+	Package string
+	Paths   []string
+}
+
+func (e *UndeclaredWriteError) Error() string {
+	return e.Package + " wrote " + strings.Join(e.Paths, ", ") + ", which its package does not declare"
+}
+
 type NotReversibleError struct{ Package string }
 
 func (e *NotReversibleError) Error() string { return e.Package + " cannot be uninstalled by Machines" }
