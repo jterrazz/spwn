@@ -25,7 +25,7 @@ type Product struct {
 	// value: the folder of these laws, which is the skeleton's and no zone: the root `specs/` is today's suite.
 	Laws   string `yaml:"laws"`
 	Legacy string `yaml:"legacy"`
-	Parts   []Part   `yaml:"parts"`
+	Parts  []Part `yaml:"parts"`
 }
 
 type Part struct {
