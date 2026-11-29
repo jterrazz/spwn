@@ -166,5 +166,6 @@ The records of decisions this repository alone took go in [`decisions/`](decisio
 - [117 The heavy gate refuses cheapest first, and says what each step cost](decisions/117-the-heavy-gate-refuses-cheapest-first-and-says-what-each-step-cost.md) (Proposed)
 - [118 A macOS guest reaches the LAN only from a lockdown read on that start](decisions/118-a-macos-guest-reaches-the-lan-only-from-a-lockdown-read-on-that-start.md) (Proposed)
 - [119 A plan names the files its packages declare](decisions/119-a-plan-names-the-files-its-packages-declare.md) (Proposed)
+- [121 What another Mac reports acts on nothing here](decisions/121-what-another-mac-reports-acts-on-nothing-here.md) (Proposed)
 
 A decision spanning several repositories is recorded by the corpus that spans them. What was left for later is `TODO.md` at the repository root.
