@@ -1878,6 +1878,11 @@ var fixtures = []fixture{
 	{refusing, "a command of an extension that does not say what it refuses with", func(f map[string]string) {
 		f["extensions/accounts/extension.yaml"] = strings.Replace(f["extensions/accounts/extension.yaml"], ", refuses: []", "", 1)
 	}, "extensions/accounts/extension.yaml: says how accounts.list is commanded and not what it refuses with", ""},
+	{refusing, "a call that refuses with a code its `refuses` does not say", func(f map[string]string) {
+		f["core/machine/machine/contract/list.go"] = "package contract\n\nimport \"spwn.sh/core/kernel/call\"\n\n" +
+			"var Lost = call.Mode{Code: \"machines.lost\", Type: call.Failed, When: \"the machine is lost\", Repair: \"find it\"}\n\n" +
+			"var List = call.Declaration[None, Fleet]{\n\tName:   \"machines.list\",\n\tErrors: []call.Mode{Lost},\n}\n"
+	}, "core/machine/machine/brick.yaml: machines.list refuses with machines.lost, which its declaration in Go names and `refuses` does not", "A call refuses with a code it does not declare"},
 
 	{questioned, "a call that asks and says no question", asking(""),
 		"core/machine/machine/brick.yaml: machines.list asks before it runs and does not say its question", "A call asks and says no question"},

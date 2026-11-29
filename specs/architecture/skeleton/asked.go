@@ -2,7 +2,12 @@ package skeleton
 
 import (
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io/fs"
 	"maps"
+	"path"
 	"slices"
 	"strings"
 )
@@ -17,26 +22,135 @@ func (o Offer) refused() []string {
 	return *o.Refuses
 }
 
+func declared(expr ast.Expr) bool {
+	switch e := expr.(type) {
+	case *ast.IndexExpr:
+		return typeName(e.X) == "Declaration"
+	case *ast.IndexListExpr:
+		return typeName(e.X) == "Declaration"
+	}
+	return typeName(expr) == "Declaration"
+}
+
+// value: the failures each call names in its declaration in Go, by the name of the call, wherever the code says them
+// plainly: a `Declaration` whose `Name` is a text and whose `Errors` lists failures by name, each a `Mode` whose
+// `Code` is a text, of its own package or of a package named once. A failure named in any other way is not read.
+func (t Tree) namedErrors() map[string][]string {
+	type said struct {
+		dir, call string
+		errors    []ast.Expr
+	}
+	modes := map[string]map[string]string{}
+	qualified := map[string][]string{}
+	var calls []said
+	for _, file := range t.zoneFiles(isGo) {
+		if t.proof(file) {
+			continue
+		}
+		raw, _ := fs.ReadFile(t.FS, file)
+		parsed, err := parser.ParseFile(token.NewFileSet(), file, raw, parser.SkipObjectResolution)
+		if err != nil {
+			continue
+		}
+		dir := path.Dir(file)
+		ast.Inspect(parsed, func(node ast.Node) bool {
+			switch n := node.(type) {
+			case *ast.ValueSpec:
+				for i, name := range n.Names {
+					lit, is := valueAt(n.Values, i).(*ast.CompositeLit)
+					if !is || typeName(lit.Type) != "Mode" {
+						continue
+					}
+					if code, coded := writtenText(keyed(lit, "Code")); coded {
+						if modes[dir] == nil {
+							modes[dir] = map[string]string{}
+						}
+						modes[dir][name.Name] = code
+						qualified[path.Base(dir)+"."+name.Name] = append(qualified[path.Base(dir)+"."+name.Name], code)
+					}
+				}
+			case *ast.CompositeLit:
+				if !declared(n.Type) {
+					return true
+				}
+				name, named := writtenText(keyed(n, "Name"))
+				listed, is := keyed(n, "Errors").(*ast.CompositeLit)
+				if named && is {
+					calls = append(calls, said{dir: dir, call: name, errors: listed.Elts})
+				}
+			}
+			return true
+		})
+	}
+	named := map[string][]string{}
+	for _, c := range calls {
+		for _, expr := range c.errors {
+			switch e := expr.(type) {
+			case *ast.Ident:
+				if code, known := modes[c.dir][e.Name]; known {
+					named[c.call] = append(named[c.call], code)
+				}
+			case *ast.SelectorExpr:
+				if codes := qualified[typeName(e.X)+"."+e.Sel.Name]; len(codes) == 1 {
+					named[c.call] = append(named[c.call], codes[0])
+				}
+			}
+		}
+	}
+	return named
+}
+
+func valueAt(values []ast.Expr, i int) ast.Expr {
+	if i < len(values) {
+		return values[i]
+	}
+	return nil
+}
+
+func keyed(lit *ast.CompositeLit, key string) ast.Expr {
+	for _, elt := range lit.Elts {
+		if pair, is := elt.(*ast.KeyValueExpr); is && typeName(pair.Key) == key {
+			return pair.Value
+		}
+	}
+	return nil
+}
+
 // invariant: every call says what it refuses with, in the declaration of the unit that owns it: a brick holds one
 // entry per call under `refuses`, an extension writes `refuses` in the entry of each command, and the entry of a call
 // that refuses with nothing of its own is empty. A call that does not say is refused: a typed action shows the
-// failures of its own call, and an absent list is not an empty one.
+// failures of its own call, and an absent list is not an empty one. Each failure its declaration in Go names is on
+// that list: a list that leaves one out says less than the call refuses with.
 func (t Tree) refusing() []string {
 	var v []string
+	named := t.namedErrors()
 	for _, brickPath := range t.brickPaths() {
 		brick := t.Bricks[brickPath]
 		if m := brick.Extension; m != nil {
 			for _, c := range m.Commands {
 				if c.Refuses == nil {
 					v = append(v, fmt.Sprintf("%s/extension.yaml: says how %s is commanded and not what it refuses with: `refuses` is written for every call, empty for one that refuses with nothing of its own", brickPath, c.Call))
+					continue
+				}
+				for _, code := range named[c.Call] {
+					if !slices.Contains(c.refused(), code) {
+						v = append(v, fmt.Sprintf("%s/extension.yaml: %s refuses with %s, which its declaration in Go names and `refuses` does not", brickPath, c.Call, code))
+					}
 				}
 			}
 			continue
 		}
 		p := brick.Publishes
 		for _, name := range slices.Concat(p.Calls, p.Owed) {
-			if _, said := p.Refuses[name]; !said {
+			refuses, said := p.Refuses[name]
+			if !said {
 				v = append(v, fmt.Sprintf("%s/%s: declares %s and not what it refuses with: `refuses` holds one entry per call, empty for a call that refuses with nothing of its own", brickPath, brick.Declaration(), name))
+				continue
+			}
+			for _, code := range named[name] {
+				if !slices.Contains(refuses, code) {
+					v = append(v, fmt.Sprintf("%s/%s: %s refuses with %s, which its declaration in Go names and `refuses` does not", brickPath, brick.Declaration(), name, code))
+				}
 			}
 		}
 	}

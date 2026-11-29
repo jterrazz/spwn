@@ -59,7 +59,7 @@ func Extension() extension.Extension {
 		Grants:   []extension.Grant{extension.RunOnMachine},
 		Kinds:    []extension.Kind{extension.KindOf[greeting]("greeting", shipped)},
 		Calls:    []extension.Call{extension.Bind(read, answer)},
-		Commands: []extension.Command{{Call: read.Name, On: extension.OnMachine, Refuses: []string{}}},
+		Commands: []extension.Command{{Call: read.Name, On: extension.OnMachine, Refuses: []string{"example.unanswered"}}},
 		Keys:     []extension.Key{extension.KeyOf("example", plan)},
 		Pages:    []extension.Page{{ID: "example", Title: "Example", Pattern: extension.Listing, Answers: read.Name, Blocks: drawn, Brief: greeted}},
 		Checks:   []extension.Check{{Name: "welcomed", Read: welcomed}},

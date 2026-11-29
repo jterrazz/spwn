@@ -12,7 +12,8 @@ calls:
 commands:
     - call: example.read
       on: machine
-      refuses: []
+      refuses:
+          - example.unanswered
 keys:
     - example
 pages:

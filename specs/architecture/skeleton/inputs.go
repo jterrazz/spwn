@@ -187,6 +187,7 @@ func (t Tree) shaped() []string {
 	for _, failure := range t.declaredSentences().failures {
 		failures[failure.code] = failure.unit
 	}
+	named := t.namedErrors()
 	for _, brickPath := range t.brickPaths() {
 		brick := t.Bricks[brickPath]
 		if m := brick.Extension; m != nil {
@@ -195,7 +196,7 @@ func (t Tree) shaped() []string {
 					v = append(v, fmt.Sprintf("%s/extension.yaml: %s %s", brickPath, c.Call, fault))
 				}
 				for _, code := range c.refused() {
-					if failures[code] == "" {
+					if failures[code] == "" && !slices.Contains(named[c.Call], code) {
 						v = append(v, fmt.Sprintf("%s/extension.yaml: says %s refuses with %s, which is no failure a unit declares", brickPath, c.Call, code))
 					}
 				}
@@ -230,7 +231,7 @@ func (t Tree) shaped() []string {
 				v = append(v, fmt.Sprintf("%s: says what %s refuses with, and does not declare it", declaration, name))
 			}
 			for _, code := range p.Refuses[name] {
-				if failures[code] == "" {
+				if failures[code] == "" && !slices.Contains(named[name], code) {
 					v = append(v, fmt.Sprintf("%s: says %s refuses with %s, which is no failure a unit declares", declaration, name, code))
 				}
 			}
