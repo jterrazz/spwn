@@ -19,7 +19,9 @@ The window, the Guide and the menu bar are parts of one app and one process, so 
 
 ## The build named Spwn Next
 
-`native/` builds an application named Spwn Next, `com.jterrazz.spwn.next`, that sits beside Spwn and changes nothing of it: it starts no engine, installs and updates nothing, shows no menu bar, and writes its own log alone. It opens one dark window that says the line of the engine the Mac already runs: running with its version, stopped, absent, or one the engine judges this build cannot read. `specs/bench/build-next.sh` builds it, on a Mac.
+`native/` builds an application named Spwn Next, `com.jterrazz.spwn.next`, that sits beside Spwn and changes nothing of it: it starts no engine, installs and updates nothing, shows no menu bar, and its own code writes its log alone. It opens one dark window that says the line of the engine the Mac already runs: running with its version, stopped, absent, one that answers and has given no verdict yet, or one the engine judges this build cannot read, with the revision of the state this build reads and which side to update. `specs/bench/build-next.sh` builds it, on a Mac.
+
+Still false: to say that one line, the adapter follows every view of the engine. The verdict comes with the stream `engine.state`, which the replaced desktop opens on all its views at once, and the adapter holds that stream as it is.
 
 ## The Linux entry, said plainly
 
@@ -32,7 +34,7 @@ Nothing ships a Linux desktop of Spwn. `src/linux.ts` exists so that the app has
 - `src/application/gateway/shell.ts`: the system the app runs on, as the app needs it; `src/application/gateway/engine.ts`: the engine's line, a closed list of states that carries facts and no sentence.
 - `src/infrastructure/inbound/window/window.ts`: the asking, and the frame a display is drawn in; `engine-line.ts`: the sentence of each state of the engine, and the one line the window writes.
 - `src/infrastructure/outbound/shell/`: one adapter of the shell per system.
-- `src/infrastructure/outbound/replaced-engine/`: the adapter that fills the gateway of the engine; `native.json` there is all the process knows of that engine: the calls it lets through and where its socket is.
+- `src/infrastructure/outbound/replaced-engine/`: the adapter that fills the gateway of the engine; `native.json` there holds the calls the process lets through and where the socket is. The rest of what the process knows of that engine is in `native/src/`: four frames in all, each in the envelope `v: 2`, which are the hello it says itself, `engine.hello`, the call `engine.read`, the stream `engine.state`, and the frame that cancels a request; and the longest line each side reads.
 - `native/`: the process, in Rust, and what packs it as an application.
 - `index.html` and `vite.config.ts`: the page the process loads, and its build into `dist/`.
 - `specs/bench/build-next.sh`: the build of the application, run on a Mac.

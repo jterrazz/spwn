@@ -308,7 +308,7 @@ fn a_rest_with_no_end_ends_on_a_cut_and_a_timed_rest_never_does() {
 
 #[test]
 fn a_wake_cuts_the_supervisors_rest_short_once() {
-    // Given - a relay whose supervisor rests a minute, and a core started meanwhile
+    // Given - a relay whose supervisor rests a minute, and the application opened again meanwhile
     let relay = Relay::new();
     let waker = Arc::clone(&relay);
     let started = Instant::now();

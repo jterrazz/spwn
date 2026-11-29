@@ -349,7 +349,7 @@ struct Rung {
     cut: bool,
 }
 
-// value: what ends the supervisor's rest: a wake (a core started, a move ran), or a cut, which only a rest with no end
+// value: what ends the supervisor's rest: a wake (the application opened again), or a cut, which only a rest with no end
 // value: of its own listens for: the held engine.state stream cut by the engine's side, an open no engine answers, or
 // value: the engine's socket changed while no state stream is held.
 #[derive(Default)]
