@@ -23,6 +23,7 @@ every key it reads: docs/reference/plugin-manifest.md
 1. `schema.go`: the combinators, and `Document`, which judges the kind first and then every key.
 2. `node.go`: the strict reading of the bytes into a tree that knows each line and column, and `Refusal`.
 3. `shape.go`: the description as data, `Property`, what each property owes, and `Exercises`, which holds a case to its claim.
+4. `proof.go`: `Proof`, the proof that a property changes a system, and `Bites`, which runs it again without the property and wants it red.
 
 ## Owns
 
@@ -30,6 +31,7 @@ every key it reads: docs/reference/plugin-manifest.md
 - The strict reading: one document a file, no anchor, no alias, no merge key, no key written twice, and a key that is not described is refused with the nearest one.
 - A refusal: its file, its line, its column, its path, its sentence, the nearest name and the page of the document; and every refusal of a file answered at once.
 - The list of properties of a document, each with the proofs it owes.
+- The bite of a proof on a system: a run that stays green once the property it claims is taken out proves nothing.
 - `Retired`: the words a key that is gone is refused with.
 
 ## Never

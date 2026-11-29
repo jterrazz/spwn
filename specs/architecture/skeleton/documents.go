@@ -19,16 +19,18 @@ import (
 // proves, and which wait.
 const SupportPage = "docs/reference/schema-coverage.md"
 
-// value: one document described once: its description, the folder that owns it, and the name its files carry.
+// value: one document described once: its description, the folder that owns it, the name its files carry, and the
+// proofs that one of its properties changes a system, each run on a fake one.
 type Described struct {
 	Document schema.Described
 	Folder   string
 	Name     string
+	Effects  []schema.Proof
 }
 
 // value: every document of the tree that is described on the schema of the kernel; the next ones are the
 // Machinefile, then the state the engine keeps.
-var Documents = []Described{{plugin.Document, pluginAPI, "manifest"}}
+var Documents = []Described{{Document: plugin.Document, Folder: pluginAPI, Name: "manifest"}}
 
 // value: the committed JSON Schema of the document, generated.
 func (d Described) Schema() string { return d.Folder + "/" + d.Name + ".schema.json" }
@@ -132,6 +134,21 @@ func (t Tree) ledger(d Described) ledger {
 			}
 		}
 	}
+	for _, proof := range d.Effects {
+		faults := proof.Bites()
+		for _, fault := range faults {
+			l.untrue = append(l.untrue, d.Folder+": "+fault)
+		}
+		for _, claimed := range proof.Proves {
+			path, _, _ := strings.Cut(claimed, " ")
+			switch _, known := properties[path]; {
+			case !slices.Contains(l.owed, claimed) || !known:
+				l.unowed = append(l.unowed, fmt.Sprintf("%s: the proof %q proves `%s`, which the document does not owe", d.Folder, proof.Does, claimed))
+			case len(faults) == 0:
+				l.proved[claimed] = proof.Does
+			}
+		}
+	}
 	raw, _ := fs.ReadFile(t.FS, d.Pending())
 	for _, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
 		waiting, mine := strings.CutPrefix(line, d.Document.Named()+" ")
@@ -181,7 +198,7 @@ func (t Tree) shrinking() []string {
 }
 
 // invariant: a case is true: its document is read with exactly the refusals it says, and it exercises each proof it
-// claims.
+// claims; an effect proof is true when it bites.
 func (t Tree) truthful() []string {
 	return t.accounted(func(l ledger) []string { return l.untrue })
 }

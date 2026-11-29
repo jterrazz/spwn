@@ -263,6 +263,57 @@ func TestTheIndependentJudgeSeesADerivationThatLies(t *testing.T) {
 	}
 }
 
+// value: what the gate says of the tree, by one rule, once the manifest is held to these effect proofs.
+func heldTo(t *testing.T, rule string, proofs ...schema.Proof) []string {
+	t.Helper()
+	kept := skeleton.Documents[0].Effects
+	skeleton.Documents[0].Effects = proofs
+	defer func() { skeleton.Documents[0].Effects = kept }()
+	tree, err := skeleton.Load(os.DirFS(root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, each := range skeleton.Rules {
+		if each.Name == rule {
+			return each.Check(tree)
+		}
+	}
+	t.Fatalf("no rule %q", rule)
+	return nil
+}
+
+// value: a fake system that applies the values of a setting, and answers whether it was handed `utc`.
+func zoned(document []byte) error {
+	read, _, refusals := plugin.Document.Parse("entry.yaml", document)
+	if len(refusals) > 0 {
+		return refusals
+	}
+	for _, setting := range read.Settings {
+		if slices.Contains(setting.Values, "utc") {
+			return nil
+		}
+	}
+	return fmt.Errorf("no value `utc` was applied")
+}
+
+// invariant: an effect proof bites, or it is refused: one that stays green without the property it claims is no
+// proof, and one that bites proves the property's `effect`, so its pending line must go.
+func TestAnEffectProofIsHeldToItsBite(t *testing.T) {
+	zone := "kind: plugin\nname: clock\nsummary: 'The clock.'\nsettings:\n    - {name: zone, summary: 'The zone.', values: [utc]}\n"
+	lying := schema.Proof{Does: "a zone nothing applies", Proves: []string{"settings.values effect"}, Given: zone, Run: func([]byte) error { return nil }}
+	if got, want := heldTo(t, truthful, lying), []string{"core/plugin: the proof \"a zone nothing applies\" claims `settings.values effect`, and its run stays green without `settings.values`: claimed, not exercised"}; !slices.Equal(got, want) {
+		t.Errorf("a proof that does not bite:\n got %q\nwant %q", got, want)
+	}
+	biting := schema.Proof{Does: "a zone applied", Proves: []string{"settings.values effect"}, Given: zone, Run: zoned}
+	if got, want := heldTo(t, shrinking, biting), []string{"core/plugin/specs/schema/pending.txt: `plugin settings.values effect` is pending, and the case \"a zone applied\" proves it: remove the line"}; !slices.Equal(got, want) {
+		t.Errorf("a proof that bites:\n got %q\nwant %q", got, want)
+	}
+	unowed := schema.Proof{Does: "a name applied", Proves: []string{"name effect"}, Given: zone, Run: zoned}
+	if got, want := heldTo(t, owedAlone, unowed), []string{"core/plugin: the proof \"a name applied\" proves `name effect`, which the document does not owe"}; !slices.Equal(got, want) {
+		t.Errorf("a proof of what is owed by no property:\n got %q\nwant %q", got, want)
+	}
+}
+
 // invariant: every contribution point of the manifest is written by at least one plugin of the store: a key the API
 // holds and no plugin uses is a key no plugin needed.
 func TestEveryContributionPointIsUsedByAPluginOfTheStore(t *testing.T) {

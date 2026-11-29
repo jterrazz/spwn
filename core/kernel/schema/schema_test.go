@@ -1,6 +1,7 @@
 package schema_test
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -173,6 +174,50 @@ func TestARetiredKeyIsWordsAndABindingIsWhole(t *testing.T) {
 			schema.Optional(f, "tells", &n.Says, schema.String(), "The word.", schema.Label)
 		})
 	})
+}
+
+// value: a fake kitchen: it lights the fire a recipe asks for, and answers what it saw.
+func lit(want string) func([]byte) error {
+	return func(document []byte) error {
+		read, _, refusals := recipes.Parse("soup.yaml", document)
+		switch {
+		case len(refusals) > 0:
+			return refusals
+		case read.Heat != want:
+			return errors.New("the fire is `" + read.Heat + "`, where `" + want + "` was asked")
+		}
+		return nil
+	}
+}
+
+// invariant: an effect proof bites: its run passes on its document, and goes red on the same document once each
+// property it claims is taken out; a run that stays green without the property proves nothing.
+func TestAnEffectProofBites(t *testing.T) {
+	hot := "kind: recipe\nname: soup\nsteps:\n    - boil: water\nheat: high\ntags: [winter]\n"
+	for _, c := range []struct {
+		does  string
+		proof schema.Proof
+		says  []string
+	}{
+		{"a fire that is lit", schema.Proof{Does: "a hot soup", Proves: []string{"heat effect"}, Given: hot, Run: lit("high")}, nil},
+		{"a run that sees nothing", schema.Proof{Does: "a soup", Proves: []string{"heat effect"}, Given: hot, Run: func([]byte) error { return nil }}, []string{
+			"the proof \"a soup\" claims `heat effect`, and its run stays green without `heat`: claimed, not exercised",
+		}},
+		{"a run red on its own document", schema.Proof{Does: "a cold soup", Proves: []string{"heat effect"}, Given: hot, Run: lit("low")}, []string{
+			"the proof \"a cold soup\" is red on its own document: the fire is `high`, where `low` was asked",
+		}},
+		{"a property its document does not write", schema.Proof{Does: "a hot soup", Proves: []string{"note.says effect"}, Given: hot, Run: lit("high")}, []string{
+			"the proof \"a hot soup\" claims `note.says effect`, and its document does not write `note.says`",
+		}},
+		{"a claim that is no effect", schema.Proof{Does: "a hot soup", Proves: []string{"heat accepted"}, Given: hot, Run: lit("high")}, []string{
+			"the proof \"a hot soup\" claims `heat accepted`: a run on a system proves an `effect`, and a case proves the rest",
+		}},
+		{"a property below a list, taken out of every item", schema.Proof{Does: "two pans", Proves: []string{"steps.fry effect"}, Given: "kind: recipe\nname: soup\nsteps:\n    - fry: onions\n    - fry: leeks\nheat: low\n", Run: lit("low")}, nil},
+	} {
+		if got := c.proof.Bites(); !slices.Equal(got, c.says) {
+			t.Errorf("%s:\n got %q\nwant %q", c.does, got, c.says)
+		}
+	}
 }
 
 // invariant: the properties are the description, flattened: one row a path, with every proof its shape owes, and a
