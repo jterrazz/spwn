@@ -1,4 +1,4 @@
-api: 1
+api: 2
 
 const (
 	Refused		= failure.Refused
@@ -12,7 +12,7 @@ const (
 	HostFiles	Grant	= "host-files"
 )
 
-const API = 1
+const API = 2
 
 func Bind[In, Out any](declared Declaration[In, Out], run func(context.Context, Machine, In) (Out, error)) Call
 
@@ -22,9 +22,13 @@ func Configured[Shape any](summary string) Section
 
 func EntriesOf[Document any](ctx context.Context, machine Machine, kind string) ([]Document, error)
 
+func HistoryOf[Document any](ctx context.Context, machine Machine, history string) ([]Document, error)
+
 func KeyOf[Wanted any](name string, plan func(context.Context, Machine, Wanted) ([]Step, error)) Key
 
 func KindOf[Document any](name string, shipped fs.FS) Kind
+
+func Remember[Document any](ctx context.Context, machine Machine, history string, document Document) error
 
 type (
 	Declaration[In, Out any]	= call.Declaration[In, Out]
@@ -52,13 +56,16 @@ type Entry struct {
 type Extension struct {
 	Name	string
 
-	Summary	string
-	Grants	[]Grant
-	Kinds	[]Kind
-	Calls	[]Call
-	Keys	[]Key
-	Tabs	[]Tab
-	Checks	[]Check
+	Summary		string
+	Grants		[]Grant
+	Kinds		[]Kind
+	Calls		[]Call
+	Keys		[]Key
+	Tabs		[]Tab
+	Checks		[]Check
+	Glances		[]Glance
+	Jobs		[]Job
+	Histories	[]History
 
 	Configuration	Section
 
@@ -70,7 +77,23 @@ type Finding struct {
 	Repair	string	`json:"repair"`
 }
 
+type Glance struct {
+	Name	string
+	Title	string
+	Read	func(ctx context.Context, machine Machine) (string, error)
+}
+
 type Grant string
+
+type History struct {
+	Name	string
+	Keeps	int
+}
+
+type Job struct {
+	Name	string
+	Run	func(ctx context.Context, machine Machine, at time.Time) error
+}
 
 type Key struct {
 	Name	string
@@ -91,6 +114,10 @@ type Machine interface {
 	Entries(ctx context.Context, kind string) ([]Entry, error)
 
 	Configuration() Values
+
+	Remember(ctx context.Context, history string, document json.RawMessage) error
+
+	History(ctx context.Context, history string) ([]json.RawMessage, error)
 }
 
 type Outline struct {

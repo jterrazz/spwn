@@ -10,6 +10,13 @@ How the Machine core runs.
 
 - `engine.hypervisor` (text, default `tart`), set by `SPWN_ENGINE_HYPERVISOR`: the program that runs the machines, a name of the PATH or a path.
 
+## activity
+
+How activity is sampled on this host.
+
+- `activity.every` (number, default `60`), set by `SPWN_ACTIVITY_EVERY`: the seconds between two samples of a machine.
+- `activity.overloaded` (number, default `90`), set by `SPWN_ACTIVITY_OVERLOADED`: the percentage of its processors a machine keeps busy, three samples in a row, before it is said overloaded.
+
 ## storage
 
 How storage runs on this host.
@@ -22,5 +29,7 @@ How storage runs on this host.
 This list is every variable the program reads, and it reads no other.
 
 - `SPWN_ENGINE_HYPERVISOR`
+- `SPWN_ACTIVITY_EVERY`
+- `SPWN_ACTIVITY_OVERLOADED`
 - `SPWN_STORAGE_IMAGES`
 - `SPWN_STORAGE_NEARLY_FULL`

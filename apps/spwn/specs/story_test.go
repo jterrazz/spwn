@@ -31,9 +31,9 @@ whoami) [ -e "$signed" ] && echo ada@example.com || exit 1 ;;
 login) touch "$signed"; echo 1A2B-3C4D ;;
 esac
 `,
-	"gh":  "exit 4\n",
-	"git": "exit 0\n",
-	"df":  "echo 'Filesystem 1024-blocks Used Available Capacity Mounted on'\necho '/dev/disk1 10485760 9728000 757760 93% /'\n",
+	"gh":    "exit 4\n",
+	"git":   "exit 0\n",
+	"df":    "echo 'Filesystem 1024-blocks Used Available Capacity Mounted on'\necho '/dev/disk1 10485760 9728000 757760 93% /'\n",
 	"cat":   "echo '8.00 4.00 2.00 3/200 4242'\n",
 	"nproc": "echo 4\n",
 }

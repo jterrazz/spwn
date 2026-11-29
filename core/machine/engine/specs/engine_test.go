@@ -42,7 +42,7 @@ func world(t *testing.T) bench {
 	return bench{
 		source: fake.Configuration{Variables: map[string]string{"SPWN_ENGINE_HYPERVISOR": hypervisor}},
 		clock:  &fake.Clock{At: time.Unix(0, 0), Step: time.Minute},
-		world: engine.World{Project: t.TempDir(), Effects: []effect.Effect{mode}},
+		world:  engine.World{Project: t.TempDir(), Effects: []effect.Effect{mode}},
 	}
 }
 
@@ -134,14 +134,14 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 			`{"name":"dev","state":"running","tabs":[{"id":"overview","title":"Overview","display":"overview","call":"overview.read"},{"id":"example","title":"Example","display":"example","call":"example.read"}]}` + "\n", ""},
 		{"what the build holds", []string{"engine", "extensions", "--json"}, 0,
 			`{"api":2,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"tabs":[{"id":"example","title":"Example","display":"example","call":"example.read"}],"checks":["welcomed"],"glances":["greeted"],"jobs":["greet"],"histories":["greetings"]}]}` + "\n", ""},
-			{"a glance, before any beat of the clock", []string{"overview", "glance", "dev"}, 0, "machine: dev\ngreeted  Example  never greeted\n", ""},
-			{"a job, told the time by the core", []string{"engine", "beat", "dev"}, 0, "machine: dev\nexample.greet\n", ""},
-			{"the clock beats again", []string{"engine", "beat", "dev"}, 0, "machine: dev\nexample.greet\n", ""},
-			{"and a third time", []string{"engine", "beat", "dev"}, 0, "machine: dev\nexample.greet\n", ""},
-			{"a history, kept by the core no longer than it was declared, read by a glance", []string{"overview", "glance", "dev", "--json"}, 0,
-				`{"machine":"dev","lines":[{"glance":"greeted","title":"Example","says":"2 greetings kept, the last at 1970-01-01T00:02:00Z"}]}` + "\n", ""},
-			{"a beat on a machine this host does not have", []string{"engine", "beat", "ghost"}, 2, "",
-				"error: extension.no-machine: ghost\n  this host has no machine of that name\n  repair: run `machine list` to read the names\n"},
+		{"a glance, before any beat of the clock", []string{"overview", "glance", "dev"}, 0, "machine: dev\ngreeted  Example  never greeted\n", ""},
+		{"a job, told the time by the core", []string{"engine", "beat", "dev"}, 0, "machine: dev\nexample.greet\n", ""},
+		{"the clock beats again", []string{"engine", "beat", "dev"}, 0, "machine: dev\nexample.greet\n", ""},
+		{"and a third time", []string{"engine", "beat", "dev"}, 0, "machine: dev\nexample.greet\n", ""},
+		{"a history, kept by the core no longer than it was declared, read by a glance", []string{"overview", "glance", "dev", "--json"}, 0,
+			`{"machine":"dev","lines":[{"glance":"greeted","title":"Example","says":"2 greetings kept, the last at 1970-01-01T00:02:00Z"}]}` + "\n", ""},
+		{"a beat on a machine this host does not have", []string{"engine", "beat", "ghost"}, 2, "",
+			"error: extension.no-machine: ghost\n  this host has no machine of that name\n  repair: run `machine list` to read the names\n"},
 		{"a call, run on the machine, with an entry it ships", []string{"example", "read", "dev"}, 0, "machine: dev\ngreeting: hello\nanswer: welcome\nword: welcome\n", ""},
 		{"a check, read by the overview", []string{"overview", "read", "dev"}, 0, "machine: dev\n", ""},
 		{"the effect of a plugin of the store, set by the core", []string{"setting", "set", "dev", "example-mode", "on"}, 0, "machine: dev\nname: example-mode\nvalue: on\neffect: say the word of welcome\n", ""},

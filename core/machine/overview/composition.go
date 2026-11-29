@@ -17,6 +17,6 @@ func Compose(checks []extension.Check, glances []extension.Glance) extension.Ext
 			extension.Bind(contract.Read, overviews.Read),
 			extension.Bind(contract.Glance, overviews.Glance),
 		},
-		Tabs:    []extension.Tab{{ID: "overview", Title: "Overview", Answers: contract.Read.Name, Display: "overview"}},
+		Tabs: []extension.Tab{{ID: "overview", Title: "Overview", Answers: contract.Read.Name, Display: "overview"}},
 	}
 }

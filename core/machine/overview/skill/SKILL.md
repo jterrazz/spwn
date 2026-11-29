@@ -25,3 +25,20 @@ When it fails:
 
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machine list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machine list` shows it running, then run it again.
+
+## overview glance
+
+Read the one line each part of the program says of a machine, for the menu bar.
+
+```sh
+spwn overview glance dev
+```
+
+Usage: `spwn overview glance <machine> [--json]`
+
+- `<machine>`: the machine
+
+When it fails:
+
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machine list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machine list` shows it running, then run it again.

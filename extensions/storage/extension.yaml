@@ -1,6 +1,6 @@
 extension: storage
 summary: 'See what a machine keeps, and free what it can rebuild.'
-api: 1
+api: 2
 status: living
 grants:
     - run-on-machine

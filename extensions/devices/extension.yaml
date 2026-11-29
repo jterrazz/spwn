@@ -1,6 +1,6 @@
 extension: devices
 summary: 'Say which devices may reach a machine, and forget one.'
-api: 1
+api: 2
 status: outline
 grants:
     - run-on-machine
