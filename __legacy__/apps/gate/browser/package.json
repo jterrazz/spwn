@@ -1,0 +1,17 @@
+{
+    "name": "spwn-gate-browser",
+    "version": "0.1.0",
+    "private": true,
+    "description": "The Playwright sidecar inside the Spwn gate: an HTTP service any catalog tool calls to drive a Chromium page loaded with the user's session cookies.",
+    "type": "module",
+    "scripts": {
+        "start": "node src/index.ts",
+        "test": "vitest --run"
+    },
+    "dependencies": {
+        "playwright": "1.63.0"
+    },
+    "devDependencies": {
+        "@types/node": "^26.6.5"
+    }
+}

@@ -1,0 +1,10 @@
+description: --agent naming an agent that does not exist lists the real ones
+fixture: ../__fixtures__/severance/
+runs:
+    - command: install qmd --agent ghost
+      exit: 1
+      stderr: |4+
+          
+            Error: agent "ghost" is not in this project.
+          known: dylan, helly, irving, mark
+

@@ -1,0 +1,70 @@
+- banner:
+  - navigation "Spaces":
+    - button "Machine" [pressed]
+    - button "Agent soon": Agent
+    - button "OS soon": OS
+  - button "Pin the column" [pressed]
+  - button "Back" [disabled]
+  - button "Forward" [disabled]
+  - navigation "Path":
+    - list:
+      - listitem:
+        - button "Engine"
+  - button "Inbox 1"
+  - button "Find"
+  - button "Settings"
+- navigation "Column":
+  - group "Needs you 1":
+    - text: Needs you 1
+    - button "com.example.brain.x-snapshot is failing, last exit 2"
+  - group "Machines":
+    - text: Machines
+    - button "macbook-pro's machines" [expanded]
+    - button "macbook-pro online":
+      - text: macbook-pro
+      - img "online"
+    - button "api stopped"
+    - button "linux-1 running":
+      - text: linux-1
+      - img "running"
+    - button "mac-mini's machines" [expanded]
+    - button "mac-mini online":
+      - text: mac-mini
+      - img "online"
+    - button "infra healthy":
+      - text: infra
+      - img "healthy"
+  - group "Library":
+    - text: Library
+    - button "Apps 9"
+    - button "Skills 0"
+    - button "Machine settings 3"
+    - button "Machine files"
+    - button "Storage"
+    - button "Passwords"
+  - region "Engine state":
+    - button "Engine running · v0.21.0"
+  - button "v0.22.0 available Update"
+- main:
+  - region "macbook-pro":
+    - heading "macbook-pro" [level=2]
+    - heading "Spwn v0.22.0 is out." [level=1]
+    - paragraph:
+      - img "Spwn v0.22.0 is out."
+      - text: This Mac runs v0.21.0.
+    - region "Update":
+      - heading "Update the public installer installs Spwn" [level=2]
+      - button "What changed"
+      - button "Update"
+    - region "Engine":
+      - heading "Engine" [level=2]
+      - text: Engine v0.21.0
+      - img "running"
+      - text: Latest release Checked 4 Nov, 09:00
+      - button "Check now"
+  - region "mac-mini":
+    - heading "mac-mini" [level=2]
+    - region "Engine":
+      - heading "Engine" [level=2]
+      - text: Engine dev
+      - img "running"

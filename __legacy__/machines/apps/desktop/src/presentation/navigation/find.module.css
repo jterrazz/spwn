@@ -1,0 +1,63 @@
+.pop {
+    max-height: 100%;
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    border: 1px solid var(--edge);
+    box-shadow: var(--lift-2);
+}
+.input {
+    all: unset;
+    box-sizing: border-box;
+    width: 100%;
+    padding: var(--space-16) var(--space-16);
+    font-size: var(--text-section);
+    color: var(--t1);
+    border-bottom: 1px solid var(--hair);
+    flex: none;
+}
+.input::placeholder {
+    color: var(--t3);
+}
+.list {
+    padding: var(--space-8);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    overflow-y: auto;
+}
+.result {
+    box-sizing: border-box;
+    cursor: pointer;
+    display: flex;
+    gap: var(--space-12);
+    align-items: center;
+    height: 36px;
+    padding: 0 var(--space-12);
+    border-radius: var(--radius-control);
+    color: var(--t2);
+}
+.result[aria-selected='true'] {
+    background: var(--s3-press);
+    color: var(--t1);
+}
+.label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.detail {
+    color: var(--t3);
+    font-size: var(--text-meta);
+    white-space: nowrap;
+}
+.none {
+    margin: 0;
+    padding: var(--space-12);
+    color: var(--t3);
+}
+.input:focus-visible {
+    outline: none;
+}

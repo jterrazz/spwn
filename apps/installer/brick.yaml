@@ -1,0 +1,6 @@
+brick: installer
+purpose: 'The script that puts the program on a machine, and checks what it fetched before it runs it.'
+status: outline
+language: shell
+decided-by: chair, to confirm
+needs: []

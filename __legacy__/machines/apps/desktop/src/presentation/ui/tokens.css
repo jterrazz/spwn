@@ -1,0 +1,166 @@
+:root {
+    color-scheme: dark;
+
+    --system: #45474b;
+
+    --s0: #131417;
+    --s1: #1a1b1f;
+    --s2: #222328;
+    --s3: #2c2d33;
+    --s3-hover: #36373e;
+    --s3-press: #3d3e45;
+
+    --desk: #0d0e10;
+
+    --hair: rgb(255 255 255 / 6%);
+    --edge: rgb(255 255 255 / 9%);
+
+    --t1: #f4f4f5;
+    --t2: #b8bac0;
+    --t3: #9699a1;
+    /* value: decoration only (a disabled label, a plain dot, a chart's mark): 3:1 on --s0 to --s2, under the 4.5:1 text asks, and never drawn on --s3, where it falls to 2.69:1 */
+    --t4: #6b6e76;
+
+    --you: #ff9f0a;
+    --on-you: #1c1100;
+    --busy: #4cc2f5;
+
+    --ok: #4ad68a;
+    --bad: #ff6d63;
+    --bad-hover: #ff8a82;
+    --on-bad: #1c0806;
+
+    --on-primary: #0b0b0d;
+    --primary: #f4f4f5;
+    --primary-hover: #ffffff;
+    --primary-press: #dcdde0;
+    --scrim: rgb(6 7 9 / 58%);
+    --lift-1: 0 1px 0 rgb(255 255 255 / 4%) inset;
+    --lift-2: 0 12px 32px rgb(0 0 0 / 38%), 0 2px 6px rgb(0 0 0 / 30%);
+    --lift-3: 0 30px 80px rgb(0 0 0 / 55%), 0 4px 12px rgb(0 0 0 / 30%);
+    --lift-primary: 0 1px 0 rgb(255 255 255 / 30%) inset, 0 4px 12px rgb(0 0 0 / 30%);
+    /* value: what floats (a popover, Find) is glass: the board's tint at 84 %, not its 70 %, the least share at which --t1 and --t2 keep 4.5:1 and --t3 3:1 over the white primary button, the brightest thing glass floats over, plus one step against the alpha's 8-bit rounding */
+    --lift-sheet: 0 -1px 0 rgb(255 255 255 / 8%), 0 -24px 60px rgb(0 0 0 / 45%);
+    --glass: rgb(36 37 43 / 84%);
+    --blur: blur(22px) saturate(160%);
+
+    --art-ink: #e3e4e8;
+    --art-dim: #8a8c93;
+    --art-top: #2e2f34;
+    --art-left: #25262a;
+    --art-right: #1e1f23;
+    --art-shadow: #0a0b0d;
+    --art-lit-top: #35312b;
+    --art-lit-left: #2c2925;
+    --art-lit-right: #252320;
+    --art-well: #1a1b1f;
+    --art-stroke: 1.4px;
+
+    --id-blue: #4a98fb;
+    --id-purple: #b877f2;
+    --id-teal: #45c9dc;
+    --id-indigo: #7f7cf2;
+    --id-pink: #ff82b4;
+    --id-sky: #84c7ff;
+    --id-lilac: #d6a0f6;
+    --id-slate: #9ea8b9;
+
+    --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+    --text-meta: 12px;
+    --text-body: 13px;
+    --text-section: 15px;
+    --text-title: 20px;
+    --text-headline: 28px;
+
+    --weight-regular: 400;
+    --weight-medium: 500;
+    --weight-strong: 600;
+
+    --radius-mark: 2px;
+    --radius-small: 6px;
+    --radius-control: 8px;
+    --radius-row: 12px;
+    --radius-tile: 16px;
+    --radius-sheet: 20px;
+    --radius-pill: 999px;
+
+    --space-4: 4px;
+    --space-8: 8px;
+    --space-12: 12px;
+    --space-16: 16px;
+    --space-24: 24px;
+
+    --region: rgb(255 255 255 / 2.2%);
+    --grid-dot: rgb(255 255 255 / 10%);
+    --grid-pitch: 22px;
+    --dim-unread: 0.6;
+    --dim-recede: 0.55;
+
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --spring: cubic-bezier(0.2, 1.2, 0.3, 1);
+    --ease-sheet: cubic-bezier(0.22, 1.1, 0.36, 1);
+    --motion-hover: 120ms;
+    --motion-pop: 200ms;
+    --motion-press: scale(0.97);
+    --motion-wait: 2.4s ease-in-out infinite;
+
+    --chrome-row: 48px;
+    --focus-offset: 2px;
+
+    --row-height: 40px;
+    --row-pad: var(--space-8);
+}
+
+[data-density='compact'] {
+    --row-height: 32px;
+    --row-pad: var(--space-4);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    :root {
+        --glass: var(--s2);
+        --blur: none;
+    }
+}
+
+[data-identity='blue'] {
+    --c: var(--id-blue);
+}
+[data-identity='purple'] {
+    --c: var(--id-purple);
+}
+[data-identity='teal'] {
+    --c: var(--id-teal);
+}
+[data-identity='indigo'] {
+    --c: var(--id-indigo);
+}
+[data-identity='pink'] {
+    --c: var(--id-pink);
+}
+[data-identity='sky'] {
+    --c: var(--id-sky);
+}
+[data-identity='lilac'] {
+    --c: var(--id-lilac);
+}
+[data-identity='slate'] {
+    --c: var(--id-slate);
+}
+[data-identity='system'] {
+    --c: var(--system);
+}
+[data-step='t2'] {
+    --c: var(--t2);
+}
+[data-step='t3'] {
+    --c: var(--t3);
+}
+[data-step='t4'] {
+    --c: var(--t4);
+}
+[data-step='s3'] {
+    --c: var(--s3);
+}

@@ -1,0 +1,7 @@
+.type {
+    font-size: var(--text-meta);
+    color: var(--t3);
+    line-height: 18px;
+    white-space: nowrap;
+    flex: none;
+}

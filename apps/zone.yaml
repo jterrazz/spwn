@@ -1,0 +1,11 @@
+zone: apps
+purpose: 'What the repository ships: the one program with its faces, and the tools that are not the program.'
+imports:
+    - core/kernel
+    - core/extension
+    - core/machine
+    - core/agent
+    - primitives
+    - extensions
+    - ui
+    - store

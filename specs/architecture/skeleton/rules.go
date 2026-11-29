@@ -1,0 +1,1218 @@
+package skeleton
+
+import (
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io/fs"
+	"path"
+	"regexp"
+	"slices"
+	"strings"
+)
+
+// value: one border of the skeleton: its name in plain words, what it protects, and the check that refuses a tree
+// which crosses it.
+type Rule struct {
+	Name     string
+	Protects string
+	Check    func(Tree) []string
+}
+
+var Rules = []Rule{
+	{"a folder is its README and its declaration", "a reader learns what a unit is for from one sentence, and the sentence cannot drift from the declaration", Tree.described},
+	{"a brick holds only the names of the anatomy", "every brick reads the same way, in Go and in TypeScript", Tree.anatomy},
+	{"an outline is its README and its declaration, a living unit holds code", "code enters a unit in a pull request that flips its status, never unseen", Tree.emptiness},
+	{"zones import downward only", "core/kernel <- core/extension <- core/machine <- core/agent <- apps; a primitive and the store see the kernel alone, an extension the API alone, and ui sees nothing", Tree.zoneOrder},
+	{"a primitive needs no brick", "a primitive stands alone: it can be used, and judged, with nothing else of the product", Tree.standalone},
+	{"no cycle of needs", "every brick can be built, proved and read before the bricks that need it", Tree.acyclic},
+	{"one noun, one owner", "a call is answered by exactly one unit, the one it is named after", Tree.nouns},
+	{"a brick reaches another through its contract, and only if it needs it", "a brick can change everything behind its contract without breaking a neighbour, and its declaration tells the truth about what it depends on", Tree.throughContracts},
+	{"layers import leftward only", "contract <- domain <- application <- infrastructure <- composition: a rule never depends on a technology", Tree.layers},
+	{"a contract and a domain do no I/O", "what is true with nothing running stays true: no file, no network, no clock, no process", Tree.purity},
+	{"a contract, a domain and an application speak the vocabulary of the kernel", "the machinery that derives programs is for adapters, proofs and programs alone", Tree.vocabulary},
+	{"only the composition root names an adapter", "a technology is swapped in one file, and the fake is linked by proofs alone", Tree.adapters},
+	{"an extension imports the API, the standard library and itself", "an extension can be read, proved and deleted alone: it knows no brick of the core and no other extension", Tree.extensionImports},
+	{"an extension exports one value", "everything an extension adds to a program is the value its `extension.go` answers, so one file says what it is", Tree.extensionValue},
+	{"an extension reaches the world through its grants", "the handle is the only way to a machine, and a file of the host is touched by an adapter of an extension that declared it", Tree.extensionWorld},
+	{"only the list of a program names an extension", "an extension is added or deleted with an empty diff in the core, the primitives, ui and the hosts", Tree.unnamed},
+	{"only the adapter of the configuration reads the environment", "how the program runs is read once, in one place, and each unit is handed its own section: no unit reads a variable of its own", Tree.environment},
+	{"a configuration key is no setting and no key of a Machinefile", "how the PROGRAM runs is kept apart, by name, from a state of the owner's machine and from what a machine should be", Tree.configured},
+	{"a display never fetches", "a display draws the document it is given, so every host shows the same thing: it imports its own files, the generated types of its contract, the API and ui", Tree.displays},
+	{"a host holds no rule", "a page of the web and the window of the app are thin: a display, ui, and the asking", Tree.hosts},
+	{"TypeScript keeps the same layers", "a brick reads the same in both languages: the same folder names, the same direction", Tree.scriptLayers},
+	{"the store is entries, each declared", "everything installable by name is a folder and a manifest, of a kind the shelf lists", Tree.shelf},
+	{"a plugin is a document, and its effect speaks the vocabulary of effects alone", "a plugin of the store is read, proved and deleted alone: its code is one effect beside its document, listed by one line of the store, that knows no extension, no API and no brick but the one that says what an effect is", Tree.packages},
+	{"an extension is a feature, never a thing a machine can have", "the list of extensions stays the short list of what spwn can do: an app, a setting or a skill is held by a plugin of the store", Tree.features},
+	{"the store nests one way", "the four sizes of the store are read alone and compose upward: an image, a plugin, a kit of plugins, a template of an image and kits; nothing names what is above it, or beside it but a plugin it requires", Tree.nested},
+	{"the tree says plugin", "one word for the one installable thing, in every zone, in the manual and at the root: the word it replaced stays only where a tool or the anatomy fixes it, each on a short list", Tree.worded},
+	{"the skeleton imports nothing it replaces", "the new tree builds and is read with the old one deleted", Tree.apart},
+	{"the skeleton never points back", "the new tree is read as if nothing came before it: nothing outside the folder of what it replaces names that folder, the one line that sets it aside for the toolchain excepted", Tree.silent},
+	{"the migration map gives every path one owner", "what is replaced has exactly one destination, and the map cannot rot", Tree.owners},
+	{"everything that is replaced has a row", "nothing of the product is left without a home: every unit of the code set aside goes to a unit of the skeleton, or is deleted with its reason", Tree.placed},
+}
+
+var (
+	statuses  = []string{"outline", "living"}
+	languages = []string{"go", "typescript", "swift", "shell", "markdown"}
+	// value: the one way a unit says its home was a choice the owner has not confirmed.
+	chair = "chair, to confirm"
+	// value: the names of the anatomy an extension may carry too. A text cannot tell the layer from the extension, so
+	// the rule that reads names does not read these.
+	shared = []string{"ports"}
+	rings  = []string{"vocabulary", "machinery"}
+	// value: the names a brick's folder may hold, and nothing else.
+	facets = []string{"README.md", "brick.yaml", "contract", "internal", "composition.go", "specs", "standin", "skill", "display", "web", "package"}
+	// value: the names the folder of an extension may hold: the same anatomy, declared by its one value.
+	extensionFacets = []string{"README.md", "extension.yaml", "extension.go", "contract", "internal", "specs", "skill", "display", "store"}
+	// value: the names the folder of a program may hold, beside its binaries.
+	programFacets = []string{"README.md", "brick.yaml", "extensions.go", "program.go", "specs"}
+	// value: the layers of a brick, each importing only the ones before it; the last two are proofs.
+	layers = []string{"contract", "internal/domain", "internal/application", "internal/infrastructure", ".", "specs", "standin"}
+	// value: the libraries the module may require, and the places that import each.
+	// invariant: the folder of these rules may import each of them too.
+	libraries = map[string][]string{"go.yaml.in/yaml/v3": {
+		"primitives/store", "core/extension/host", configurationAdapter,
+		"core/machine/setting/internal/infrastructure/files", "core/machine/machinefile/internal/infrastructure/files",
+	}}
+	// value: what the standard library reaches the world through, closed to a contract and a domain.
+	impure = []string{"os", "os/exec", "os/signal", "net", "net/http", "io/fs", "time", "math/rand", "math/rand/v2", "syscall"}
+	// value: what reaches a machine or the host without the handle, closed to an extension; `os` opens to its adapters
+	// with the grant below.
+	reaching = []string{"os", "os/exec", "os/signal", "net", "net/http", "syscall"}
+)
+
+const (
+	domainLayer         = 1
+	applicationLayer    = 2
+	infrastructureLayer = 3
+	compositionLayer    = 4
+	specsLayer          = 5
+
+	// value: the zone of the vocabulary and the machinery, whose bricks are one flat package each.
+	kernel = "core/kernel"
+	// value: the module's path of the API, and of the suite every extension runs.
+	api          = "core/extension"
+	conformance  = "core/extension/extensiontest"
+	scriptAPI    = "@spwn/extension"
+	hostFiles    = "host-files"
+	programsList = "extensions.go"
+	// value: what a plugin of the store is written with, the one file of the store that lists the effects, the
+	// file an effect is, and the kind of the settings.
+	effects     = "core/kernel/effect"
+	storesList  = "store.go"
+	effectFile  = "effect.go"
+	settingKind = "setting"
+	// value: the one folder that reads the file of the configuration and the environment.
+	configurationAdapter = "core/machine/engine/internal/infrastructure/process"
+	// value: the one file outside the folder of what is replaced that names it: the toolchain is told to leave it.
+	toolchain = "studio.config.ts"
+	// value: the one page that says where each unit comes from, generated from the migration map.
+	MapPage = "docs/reference/map.md"
+)
+
+// value: how much a README owes: its purpose alone, what it owns and never does, or the contract of an outline.
+type form int
+
+const (
+	bare form = iota
+	bordered
+	outlined
+)
+
+func formOf(status string, living form) form {
+	if status == "outline" {
+		return outlined
+	}
+	return living
+}
+
+// value: what is wrong with a declaration every unit makes: its status, and who placed it.
+func (t Tree) declared(file, status, decidedBy string) []string {
+	var v []string
+	if !slices.Contains(statuses, status) {
+		v = append(v, fmt.Sprintf("%s: status %q is not one of %v", file, status, statuses))
+	}
+	if decidedBy != "" && decidedBy != chair {
+		v = append(v, fmt.Sprintf("%s: decided-by %q: a home the owner has not confirmed is said `%s`", file, decidedBy, chair))
+	}
+	return v
+}
+
+func (t Tree) described() []string {
+	var v []string
+	for _, zonePath := range t.zonePaths() {
+		zone := t.Zones[zonePath]
+		if zone.Path != zonePath {
+			v = append(v, fmt.Sprintf("%s/zone.yaml: declares the zone %q", zonePath, zone.Path))
+		}
+		v = append(v, t.readme(zonePath, zonePath, zone.Purpose, bordered)...)
+	}
+	for _, brickPath := range t.brickPaths() {
+		brick := t.Bricks[brickPath]
+		if brick.Extension != nil {
+			if brick.Name != path.Base(brickPath) {
+				v = append(v, fmt.Sprintf("%s/extension.yaml: declares the extension %q: run `make skeleton-generate`", brickPath, brick.Name))
+			}
+			v = append(v, t.declared(brickPath+"/extension.yaml", brick.Status, "")...)
+			v = append(v, t.readme(brickPath, path.Base(brickPath), brick.Purpose, formOf(brick.Status, bordered))...)
+			continue
+		}
+		if brick.Name != path.Base(brickPath) {
+			v = append(v, fmt.Sprintf("%s/brick.yaml: declares the brick %q", brickPath, brick.Name))
+		}
+		v = append(v, t.declared(brickPath+"/brick.yaml", brick.Status, brick.DecidedBy)...)
+		if !slices.Contains(languages, brick.Language) {
+			v = append(v, fmt.Sprintf("%s/brick.yaml: language %q is not one of %v", brickPath, brick.Language, languages))
+		}
+		if (brick.Zone == kernel) != slices.Contains(rings, brick.Ring) {
+			v = append(v, fmt.Sprintf("%s/brick.yaml: a brick of the kernel, and only one, declares its ring, one of %v", brickPath, rings))
+		}
+		living := bordered
+		if brick.Zone == kernel {
+			living = bare
+		}
+		v = append(v, t.readme(brickPath, brick.Name, brick.Purpose, formOf(brick.Status, living))...)
+	}
+	for _, hostPath := range t.hostPaths() {
+		host := t.Hosts[hostPath]
+		if host.Name != path.Base(hostPath) {
+			v = append(v, fmt.Sprintf("%s/host.yaml: declares the host %q", hostPath, host.Name))
+		}
+		v = append(v, t.declared(hostPath+"/host.yaml", host.Status, host.DecidedBy)...)
+		if !slices.Contains(languages, host.Language) {
+			v = append(v, fmt.Sprintf("%s/host.yaml: language %q is not one of %v", hostPath, host.Language, languages))
+		}
+		v = append(v, t.readme(hostPath, host.Name, host.Purpose, formOf(host.Status, bordered))...)
+	}
+	for _, unitPath := range t.unitPaths() {
+		unit := t.Units[unitPath]
+		if unit.Inline {
+			v = append(v, t.declared("product.yaml: the unit "+unitPath, unit.Status, unit.DecidedBy)...)
+			if _, err := fs.Stat(t.FS, unitPath); err != nil && unit.Status == "living" {
+				v = append(v, fmt.Sprintf("product.yaml: the unit %s is declared living, and is no folder", unitPath))
+			}
+			continue
+		}
+		if unit.Name != path.Base(unitPath) {
+			v = append(v, fmt.Sprintf("%s/unit.yaml: declares the unit %q", unitPath, unit.Name))
+		}
+		v = append(v, t.declared(unitPath+"/unit.yaml", unit.Status, unit.DecidedBy)...)
+		v = append(v, t.readme(unitPath, unit.Name, unit.Purpose, formOf(unit.Status, bare))...)
+	}
+	for _, zonePath := range t.zonePaths() {
+		for _, kind := range t.Zones[zonePath].Kinds {
+			_, isBrick := t.Bricks[kind.Owner]
+			if !isBrick {
+				v = append(v, fmt.Sprintf("%s/zone.yaml: the kind %s is read by %q, which is no brick", zonePath, kind.Name, kind.Owner))
+			}
+			v = append(v, t.declared(zonePath+"/zone.yaml: the kind "+kind.Name, kind.Status, kind.DecidedBy)...)
+			v = append(v, t.readme(zonePath+"/"+kind.Name, kind.Name, kind.Purpose, bare)...)
+		}
+	}
+	for _, parent := range t.parents() {
+		if raw, _ := fs.ReadFile(t.FS, parent+"/README.md"); !strings.HasPrefix(string(raw), "# "+parent+"\n\n") {
+			v = append(v, parent+"/README.md: a folder of zones opens with its title and says what its zones are")
+		}
+	}
+	if _, err := fs.Stat(t.FS, t.Product.Laws+"/README.md"); err != nil {
+		v = append(v, "product.yaml: the laws live in "+t.Product.Laws+", which holds no README")
+	}
+	for _, part := range t.Product.Parts {
+		if !slices.Contains([]string{"running", "being-made"}, part.State) || !slices.Contains([]string{"machine", "agent", "os"}, part.Space) {
+			v = append(v, fmt.Sprintf("product.yaml: the part %s has state %q in space %q", part.Name, part.State, part.Space))
+		}
+		for _, home := range part.Home {
+			_, isZone := t.Zones[home]
+			if _, isBrick := t.Bricks[home]; !isZone && !isBrick {
+				v = append(v, fmt.Sprintf("product.yaml: the part %s lives in %s, which is no zone and no brick", part.Name, home))
+			}
+		}
+	}
+	return v
+}
+
+// invariant: a README opens with its title and its purpose. A zone and a living unit then say what they own and
+// what they never do; an outline says its contract in three lines: what it owns, what it imports, what imports it.
+func (t Tree) readme(dir, title, purpose string, owes form) []string {
+	var v []string
+	if end := strings.TrimSuffix(purpose, "."); purpose == "" || end == purpose || strings.ContainsAny(end, "\n?!") || strings.Contains(end, ". ") {
+		v = append(v, dir+": its purpose is not one sentence")
+	}
+	raw, _ := fs.ReadFile(t.FS, dir+"/README.md")
+	opening := "# " + title + "\n\n" + purpose + "\n"
+	rest, opens := strings.CutPrefix(string(raw), opening)
+	switch {
+	case !opens:
+		v = append(v, dir+"/README.md: does not open with its title and its purpose, word for word")
+	case owes == bordered && (!strings.Contains(rest, "\n## Owns\n\n- ") || !strings.Contains(rest, "\n## Never\n\n- ")):
+		v = append(v, dir+"/README.md: does not say what it owns and what it never does, under `## Owns` and `## Never`")
+	case owes == outlined && !contract.MatchString(rest):
+		v = append(v, dir+"/README.md: an outline says its contract in three lines, under `## Contract`: `- Owns:`, `- Imports:`, `- Imported by:`")
+	}
+	return v
+}
+
+var contract = regexp.MustCompile(`^\n## Contract\n\n- Owns: [^\n]+\n- Imports: [^\n]+\n- Imported by: [^\n]+\n`)
+
+// value: the folders that hold zones and are none: `core`, which holds four.
+func (t Tree) parents() []string {
+	var parents []string
+	for _, zonePath := range t.zonePaths() {
+		if parent := path.Dir(zonePath); parent != "." && !slices.Contains(parents, parent) {
+			parents = append(parents, parent)
+		}
+	}
+	return parents
+}
+
+func (t Tree) anatomy() []string {
+	var v []string
+	for _, zonePath := range t.zonePaths() {
+		zone := t.Zones[zonePath]
+		for _, entry := range t.entries(zonePath) {
+			name := entry.Name()
+			_, isBrick := t.Bricks[zonePath+"/"+name]
+			ofTheAPI := zone.API && !entry.IsDir() && (isGo(name) || name == "api.txt")
+			ofTheShelf := zone.Effects != nil && name == storesList
+			if !isBrick && !ofTheAPI && !ofTheShelf && name != "README.md" && name != "zone.yaml" && !slices.Contains(zone.Holds, name) && !zone.kind(name) {
+				v = append(v, fmt.Sprintf("%s/%s: neither a brick nor a name its zone declares", zonePath, name))
+			}
+		}
+	}
+	for _, parent := range t.parents() {
+		for _, entry := range t.entries(parent) {
+			if _, isZone := t.Zones[parent+"/"+entry.Name()]; !isZone && entry.Name() != "README.md" {
+				v = append(v, fmt.Sprintf("%s/%s: sits among zones and is not one", parent, entry.Name()))
+			}
+		}
+	}
+	for _, brickPath := range t.brickPaths() {
+		brick := t.Bricks[brickPath]
+		for _, entry := range t.entries(brickPath) {
+			name := entry.Name()
+			known := slices.Contains(facets, name)
+			switch {
+			case brick.Extension != nil:
+				known = slices.Contains(extensionFacets, name)
+			case brick.Zone == kernel:
+				known = name == "README.md" || name == "brick.yaml" || !entry.IsDir() && isGo(name)
+			case brick.Zone == "apps":
+				known = slices.Contains(programFacets, name) || slices.Contains(brick.Hosts, name)
+			}
+			if !known {
+				v = append(v, fmt.Sprintf("%s/%s: not a name of the anatomy", brickPath, name))
+			}
+		}
+		for _, entry := range t.entries(brickPath + "/internal") {
+			if !slices.Contains(layers, "internal/"+entry.Name()) {
+				v = append(v, fmt.Sprintf("%s/internal/%s: not a layer", brickPath, entry.Name()))
+			}
+		}
+	}
+	return v
+}
+
+func (t Tree) emptiness() []string {
+	var v []string
+	outline := func(dir string, declaration ...string) {
+		for _, name := range t.files(dir, func(string) bool { return true }) {
+			if name != dir+"/README.md" && !slices.Contains(declaration, strings.TrimPrefix(name, dir+"/")) {
+				v = append(v, name+": inside an outline, which holds its README and its declaration alone")
+			}
+		}
+	}
+	for _, brickPath := range t.brickPaths() {
+		brick := t.Bricks[brickPath]
+		switch held := t.files(brickPath, func(string) bool { return true }); {
+		case brick.Status == "outline" && brick.Extension != nil:
+			outline(brickPath, "extension.yaml", "extension.go")
+		case brick.Status == "outline":
+			outline(brickPath, "brick.yaml")
+		case brick.Status == "living" && !slices.ContainsFunc(held, isCode):
+			v = append(v, brickPath+": declared living, and holds no code")
+		}
+	}
+	for _, hostPath := range t.hostPaths() {
+		switch held := t.files(hostPath, isCode); {
+		case t.Hosts[hostPath].Status == "outline":
+			outline(hostPath, "host.yaml")
+		case t.Hosts[hostPath].Status == "living" && len(held) == 0:
+			v = append(v, hostPath+": declared living, and holds no code")
+		}
+	}
+	for _, unitPath := range t.unitPaths() {
+		if unit := t.Units[unitPath]; unit.Status == "outline" && !unit.Inline {
+			outline(unitPath, "unit.yaml")
+		}
+	}
+	return v
+}
+
+func (t Tree) zoneOrder() []string {
+	var v []string
+	for _, zonePath := range t.zonePaths() {
+		for _, imported := range t.Zones[zonePath].Imports {
+			if _, isZone := t.Zones[imported]; !isZone || imported == zonePath {
+				v = append(v, fmt.Sprintf("%s/zone.yaml: imports %s, which is no other zone", zonePath, imported))
+			} else if slices.Contains(t.Zones[imported].Imports, zonePath) {
+				v = append(v, fmt.Sprintf("%s/zone.yaml: imports %s, which imports it back", zonePath, imported))
+			}
+		}
+	}
+	for _, brickPath := range t.brickPaths() {
+		brick := t.Bricks[brickPath]
+		for _, need := range brick.Needs {
+			target, isBrick := t.Bricks[need]
+			switch {
+			case !isBrick || need == brickPath:
+				v = append(v, fmt.Sprintf("%s: needs %s, which is no other brick", brickPath, need))
+			case target.Zone != brick.Zone && !slices.Contains(t.Zones[brick.Zone].Imports, target.Zone):
+				v = append(v, fmt.Sprintf("%s: needs %s, and %s does not import %s: zones import downward only", brickPath, need, brick.Zone, target.Zone))
+			}
+		}
+	}
+	for _, file := range t.zoneFiles(isGo) {
+		from := t.zoneOf(file)
+		for _, imported := range t.imports(file) {
+			inside, isLocal := local(imported)
+			to := t.zoneOf(inside)
+			if !isLocal || to == "" || to == from || slices.Contains(t.Zones[from].Imports, to) || t.specimenInAProof(file, inside) {
+				continue
+			}
+			v = append(v, fmt.Sprintf("%s: imports %s, and %s does not import %s: zones import downward only", file, inside, from, to))
+		}
+	}
+	return v
+}
+
+func proof(file string) bool {
+	return strings.HasSuffix(file, "_test.go") || strings.Contains(file, "/specs/")
+}
+
+// value: whether an import is the specimen extension, named by a proof: the one extension anything but a program's
+// list may name, so that no proof of the core names an extension a program ships.
+func (t Tree) specimenInAProof(file, inside string) bool {
+	zone := t.Zones[t.zoneOf(inside)]
+	return zone.Specimen != "" && proof(file) && strings.HasPrefix(inside+"/", zone.Path+"/"+zone.Specimen+"/")
+}
+
+func (t Tree) standalone() []string {
+	var v []string
+	for _, brickPath := range t.brickPaths() {
+		brick := t.Bricks[brickPath]
+		for _, need := range brick.Needs {
+			if t.Bricks[need].Zone == brick.Zone && t.Zones[brick.Zone].Standalone {
+				v = append(v, fmt.Sprintf("%s: needs %s, and a brick of %s needs no brick of it", brickPath, need, brick.Zone))
+			}
+		}
+	}
+	return v
+}
+
+func (t Tree) acyclic() []string {
+	var v []string
+	for _, brickPath := range t.brickPaths() {
+		if loop := t.cycle(brickPath, []string{brickPath}); loop != nil {
+			v = append(v, "a cycle of needs: "+strings.Join(loop, " -> "))
+		}
+	}
+	return v
+}
+
+func (t Tree) cycle(start string, trail []string) []string {
+	for _, need := range t.Bricks[trail[len(trail)-1]].Needs {
+		if need == start {
+			return append(trail, need)
+		}
+		if _, isBrick := t.Bricks[need]; !isBrick || slices.Contains(trail, need) {
+			continue
+		}
+		if loop := t.cycle(start, append(slices.Clone(trail), need)); loop != nil {
+			return loop
+		}
+	}
+	return nil
+}
+
+func (t Tree) nouns() []string {
+	var v []string
+	named := map[string]string{}
+	for _, brickPath := range t.brickPaths() {
+		brick := t.Bricks[brickPath]
+		if other, taken := named[brick.Name]; taken {
+			v = append(v, fmt.Sprintf("%s: %s already has that name, and a call is named <brick>.<verb>", brickPath, other))
+		}
+		named[brick.Name] = brickPath
+		for _, published := range brick.Publishes.Calls {
+			if !strings.HasPrefix(published, brick.Name+".") {
+				v = append(v, fmt.Sprintf("%s/brick.yaml: publishes the call %s, which is not named %s.<verb>", brickPath, published, brick.Name))
+			}
+		}
+	}
+	return v
+}
+
+func (t Tree) throughContracts() []string {
+	var v []string
+	for _, file := range t.goFiles() {
+		home := t.brickOf(file)
+		for _, imported := range t.imports(file) {
+			inside, isLocal := local(imported)
+			owner := t.brickOf(inside)
+			if !isLocal || home == "" || owner == "" || owner == home || t.Bricks[owner].Extension != nil || t.Bricks[home].Extension != nil {
+				continue
+			}
+			door := strings.TrimPrefix(strings.TrimPrefix(inside, owner), "/")
+			lists := t.Bricks[home].Zone == "apps" || t.Bricks[home].Composes
+			switch target := t.Bricks[owner]; {
+			case !slices.Contains(t.Bricks[home].Needs, owner):
+				v = append(v, fmt.Sprintf("%s: imports %s, which %s/brick.yaml does not need", file, owner, home))
+			case target.Zone != kernel && door == "" && !lists:
+				v = append(v, fmt.Sprintf("%s: imports the composition root of %s, which a program or the brick that composes its zone alone lists: a brick reaches another through its contract", file, owner))
+			case target.Zone != kernel && door == "standin" && !proof(file):
+				v = append(v, fmt.Sprintf("%s: imports %s/standin, which stands in for the brick in proofs alone", file, owner))
+			case target.Zone != kernel && door != "" && door != "contract" && door != "standin":
+				v = append(v, fmt.Sprintf("%s: imports %s/%s: a brick reaches another through its contract alone", file, owner, door))
+			}
+		}
+	}
+	return v
+}
+
+// value: the layered units: the live bricks in Go outside the kernel and the programs, and every extension.
+func (t Tree) layered() []string {
+	return slices.DeleteFunc(t.brickPaths(), func(brickPath string) bool {
+		brick := t.Bricks[brickPath]
+		return brick.Status != "living" || brick.Language != "go" || brick.Zone == kernel || brick.Zone == "apps"
+	})
+}
+
+func (t Tree) extensions() []string {
+	return slices.DeleteFunc(t.brickPaths(), func(brickPath string) bool { return t.Bricks[brickPath].Extension == nil })
+}
+
+// value: every import of every Go file of the layered bricks, with the layer of the file and, for an import of
+// the same brick, the folder it reaches.
+func (t Tree) eachImport(visit func(file string, layer int, dir, imported, within string, own bool)) []string {
+	var v []string
+	for _, brickPath := range t.layered() {
+		for _, file := range t.files(brickPath, isGo) {
+			dir := path.Dir(strings.TrimPrefix(file, brickPath+"/"))
+			layer := layerOf(dir)
+			if layer < 0 {
+				v = append(v, file+": in no layer of the brick")
+				continue
+			}
+			for _, imported := range t.imports(file) {
+				inside, isLocal := local(imported)
+				within, own := strings.CutPrefix(inside+"/", brickPath+"/")
+				within = strings.TrimSuffix(within, "/")
+				if within == "" {
+					within = "."
+				}
+				visit(file, layer, dir, imported, within, isLocal && own)
+			}
+		}
+	}
+	return v
+}
+
+func (t Tree) layers() []string {
+	var v []string
+	outside := t.eachImport(func(file string, layer int, _, _, within string, own bool) {
+		if own && layerOf(within) > layer {
+			v = append(v, fmt.Sprintf("%s: imports %s: a layer imports only the layers before it (%s)", file, within, "contract <- domain <- application <- infrastructure <- composition"))
+		}
+	})
+	return append(outside, v...)
+}
+
+func (t Tree) purity() []string {
+	var v []string
+	t.eachImport(func(file string, layer int, _, imported, _ string, _ bool) {
+		if layer <= domainLayer && slices.Contains(impure, imported) {
+			v = append(v, fmt.Sprintf("%s: imports %s: a contract and a domain do no I/O; what needs the world is a port of the application, filled by an adapter", file, imported))
+		}
+	})
+	return v
+}
+
+func (t Tree) vocabulary() []string {
+	var v []string
+	t.eachImport(func(file string, layer int, _, imported, _ string, _ bool) {
+		inside, isLocal := local(imported)
+		if isLocal && layer <= applicationLayer && t.Bricks[t.brickOf(inside)].Ring == "machinery" {
+			v = append(v, fmt.Sprintf("%s: imports %s, machinery of core: a contract, a domain and an application speak its vocabulary alone", file, inside))
+		}
+	})
+	return v
+}
+
+func (t Tree) adapters() []string {
+	var v []string
+	t.eachImport(func(file string, layer int, dir, _, within string, own bool) {
+		proof := layer == specsLayer || strings.HasSuffix(file, "_test.go")
+		switch {
+		case !own || adapter(within) == "" || adapter(within) == adapter(dir):
+		case adapter(within) == "fake" && !proof:
+			v = append(v, fmt.Sprintf("%s: imports %s: the fake is linked by proofs alone", file, within))
+		case layer == infrastructureLayer:
+			v = append(v, fmt.Sprintf("%s: imports %s: an adapter never imports another", file, within))
+		case layer != compositionLayer && !proof:
+			v = append(v, fmt.Sprintf("%s: imports %s: only the composition root names an adapter", file, within))
+		}
+	})
+	return v
+}
+
+func (t Tree) extensionImports() []string {
+	var v []string
+	for _, brickPath := range t.extensions() {
+		for _, file := range t.files(brickPath, isGo) {
+			for _, imported := range t.imports(file) {
+				inside, isLocal := local(imported)
+				first, _, _ := strings.Cut(imported, "/")
+				switch {
+				case !isLocal && !strings.Contains(first, "."), inside == api, inside == conformance && proof(file), strings.HasPrefix(inside+"/", brickPath+"/"):
+				case t.Bricks[t.brickOf(inside)].Extension != nil:
+					v = append(v, fmt.Sprintf("%s: imports %s: an extension never imports another", file, inside))
+				default:
+					v = append(v, fmt.Sprintf("%s: imports %s: an extension imports the API (%s), the standard library and itself", file, imported, api))
+				}
+			}
+		}
+	}
+	return v
+}
+
+func (t Tree) extensionValue() []string {
+	var v []string
+	for _, brickPath := range t.extensions() {
+		var exported []string
+		for _, entry := range t.entries(brickPath) {
+			name := brickPath + "/" + entry.Name()
+			if entry.IsDir() || !isGo(name) || strings.HasSuffix(name, "_test.go") {
+				continue
+			}
+			raw, _ := fs.ReadFile(t.FS, name)
+			parsed, err := parser.ParseFile(token.NewFileSet(), name, raw, parser.SkipObjectResolution)
+			if err != nil {
+				v = append(v, name+": unreadable: "+err.Error())
+				continue
+			}
+			for _, declared := range parsed.Decls {
+				switch declared := declared.(type) {
+				case *ast.FuncDecl:
+					if declared.Name.IsExported() && declared.Recv == nil {
+						exported = append(exported, declared.Name.Name)
+					}
+				case *ast.GenDecl:
+					for _, spec := range declared.Specs {
+						switch spec := spec.(type) {
+						case *ast.TypeSpec:
+							if spec.Name.IsExported() {
+								exported = append(exported, spec.Name.Name)
+							}
+						case *ast.ValueSpec:
+							for _, name := range spec.Names {
+								if name.IsExported() {
+									exported = append(exported, name.Name)
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+		if !slices.Equal(exported, []string{"Extension"}) {
+			v = append(v, fmt.Sprintf("%s: exports %v: an extension exports one value, the `Extension` of its extension.go", brickPath, exported))
+		}
+	}
+	return v
+}
+
+func (t Tree) extensionWorld() []string {
+	var v []string
+	t.eachImport(func(file string, layer int, _, imported, _ string, _ bool) {
+		home := t.Bricks[t.brickOf(file)]
+		if home.Extension == nil || proof(file) || !slices.Contains(reaching, imported) {
+			return
+		}
+		switch {
+		case layer <= applicationLayer:
+			v = append(v, fmt.Sprintf("%s: imports %s: the contract, the domain and the application of an extension reach a machine through the handle, and the host through a port", file, imported))
+		case imported != "os":
+			v = append(v, fmt.Sprintf("%s: imports %s: no grant opens it to an extension; a command runs on a machine through the handle", file, imported))
+		case layer != infrastructureLayer || !slices.Contains(home.Extension.Grants, hostFiles):
+			v = append(v, fmt.Sprintf("%s: imports os: only an adapter of an extension that declares the grant `%s` touches a file of the host", file, hostFiles))
+		}
+	})
+	return v
+}
+
+var environment = regexp.MustCompile(`\bos\.(Getenv|LookupEnv|Environ|ExpandEnv)\b|\bprocess\.env\b|\bimport\.meta\.env\b`)
+
+func (t Tree) environment() []string {
+	var v []string
+	for _, file := range t.zoneFiles(isCode) {
+		if strings.HasPrefix(file, configurationAdapter+"/") || proof(file) || strings.Contains(file, ".test.") {
+			continue
+		}
+		raw, _ := fs.ReadFile(t.FS, file)
+		if said := environment.FindString(string(raw)); said != "" {
+			v = append(v, fmt.Sprintf("%s: says %s: only %s reads the environment; a unit declares its section of the configuration and is handed its values", file, said, configurationAdapter))
+		}
+	}
+	return v
+}
+
+func (t Tree) configured() []string {
+	var v []string
+	owners := map[string]string{}
+	for _, entryPath := range t.entryPaths() {
+		for _, setting := range t.document(entryPath).Settings {
+			owners[setting.Name] = "the setting " + setting.Name + " of " + entryPath
+		}
+	}
+	for _, brickPath := range t.extensions() {
+		for _, key := range t.Bricks[brickPath].Extension.Keys {
+			owners[key] = "the Machinefile key of " + brickPath
+		}
+	}
+	for _, brickPath := range t.extensions() {
+		for _, key := range t.Bricks[brickPath].Extension.Configuration {
+			if other, taken := owners[key]; taken {
+				v = append(v, fmt.Sprintf("%s/extension.yaml: the configuration key %s has the name of %s: how the program runs is neither a state of a machine nor what a machine should be", brickPath, key, other))
+			}
+		}
+	}
+	return v
+}
+
+func (t Tree) unnamed() []string {
+	var v []string
+	type name struct {
+		extension, word string
+		says            *regexp.Regexp
+	}
+	var names []name
+	home := ""
+	for _, brickPath := range t.extensions() {
+		brick := t.Bricks[brickPath]
+		if home = brick.Zone; t.Zones[home].Specimen == path.Base(brickPath) {
+			continue
+		}
+		for _, given := range brick.Extension.Names() {
+			if !slices.Contains(shared, given) {
+				names = append(names, name{brickPath, given, word(given)})
+			}
+		}
+	}
+	for _, file := range t.zoneFiles(func(string) bool { return true }) {
+		program := t.Bricks[t.brickOf(file)].Zone == "apps"
+		if t.zoneOf(file) == home || strings.Contains(file, ".generated.") || program && (path.Base(file) == programsList || proof(file)) {
+			continue
+		}
+		raw, _ := fs.ReadFile(t.FS, file)
+		for _, name := range names {
+			if name.says.Match(raw) {
+				v = append(v, fmt.Sprintf("%s: says %q, a name %s gives: only the list of a program, `%s`, names an extension", file, name.word, name.extension, programsList))
+			}
+		}
+	}
+	return v
+}
+
+func word(key string) *regexp.Regexp {
+	return regexp.MustCompile(`(^|[^a-z0-9-])` + regexp.QuoteMeta(key) + `($|[^a-z0-9-])`)
+}
+
+// value: every entry of a shelf: the store's, and the ones an extension ships for a kind it owns.
+func (t Tree) entryPaths() []string {
+	var entries []string
+	for _, zonePath := range t.zonePaths() {
+		for _, kind := range t.Zones[zonePath].Kinds {
+			for _, entry := range t.entries(zonePath + "/" + kind.Name) {
+				if entry.Name() != "README.md" {
+					entries = append(entries, zonePath+"/"+kind.Name+"/"+entry.Name())
+				}
+			}
+		}
+	}
+	for _, brickPath := range t.extensions() {
+		for _, kind := range t.entries(brickPath + "/store") {
+			for _, entry := range t.entries(brickPath + "/store/" + kind.Name()) {
+				entries = append(entries, brickPath+"/store/"+kind.Name()+"/"+entry.Name())
+			}
+		}
+	}
+	return entries
+}
+
+func (t Tree) shelf() []string {
+	var v []string
+	for _, brickPath := range t.extensions() {
+		for _, kind := range t.entries(brickPath + "/store") {
+			if !slices.Contains(t.Bricks[brickPath].Extension.Kinds, kind.Name()) {
+				v = append(v, fmt.Sprintf("%s/store/%s: an extension ships entries of the kinds it declares alone", brickPath, kind.Name()))
+			}
+		}
+	}
+	for _, entryPath := range t.entryPaths() {
+		var entry struct {
+			Kind string `yaml:"kind"`
+			Name string `yaml:"name"`
+		}
+		raw, _ := fs.ReadFile(t.FS, entryPath+"/entry.yaml")
+		if err := decodeLoose(raw, &entry); err != nil || !slices.Contains([]string{entry.Kind, entry.Kind + "s"}, path.Base(path.Dir(entryPath))) || entry.Name != path.Base(entryPath) {
+			v = append(v, fmt.Sprintf("%s: an entry is a folder with an entry.yaml that declares its own kind and name", entryPath))
+		}
+	}
+	return v
+}
+
+// value: what the document of an entry of the store names: the sizes it is made of, and what it holds.
+type document struct {
+	Image    string   `yaml:"image"`
+	Kits     []string `yaml:"kits"`
+	Plugins  []string `yaml:"plugins"`
+	Requires []string `yaml:"requires"`
+	Provides []string `yaml:"provides"`
+	Settings []struct {
+		Name string `yaml:"name"`
+	} `yaml:"settings"`
+}
+
+func (t Tree) document(entryPath string) document {
+	var d document
+	raw, _ := fs.ReadFile(t.FS, entryPath+"/entry.yaml")
+	_ = decodeLoose(raw, &d)
+	return d
+}
+
+// value: the sizes of the store, the smallest first, and what each may name: the shelf it reaches, by the key that
+// names it. A template names an image and kits, a kit names plugins, a plugin names the plugins it requires.
+var nesting = map[string]map[string]string{
+	"images":    {},
+	"plugins":   {"requires": "plugins"},
+	"kits":      {"plugins": "plugins"},
+	"templates": {"image": "images", "kits": "kits"},
+}
+
+// invariant: the store nests one way. An entry names only what its size may name, and every name it gives is an
+// entry of the shelf below.
+func (t Tree) nested() []string {
+	var v []string
+	for _, entryPath := range t.entryPaths() {
+		shelf := path.Dir(entryPath)
+		allowed, sized := nesting[path.Base(shelf)]
+		if !sized || t.Bricks[t.brickOf(entryPath)].Extension != nil {
+			continue
+		}
+		d := t.document(entryPath)
+		named := map[string][]string{"kits": d.Kits, "plugins": d.Plugins, "requires": d.Requires}
+		if d.Image != "" {
+			named["image"] = []string{d.Image}
+		}
+		for _, key := range []string{"image", "kits", "plugins", "requires"} {
+			below, may := allowed[key]
+			for _, name := range named[key] {
+				if !may {
+					v = append(v, fmt.Sprintf("%s: names %s under `%s`, which an entry of %s never does: a template names an image and kits, a kit names plugins, a plugin names the plugins it requires", entryPath, name, key, path.Base(shelf)))
+				} else if !slices.Contains(t.entryPaths(), path.Dir(shelf)+"/"+below+"/"+name) {
+					v = append(v, fmt.Sprintf("%s: names %s under `%s`, which is no entry of %s/%s", entryPath, name, key, path.Dir(shelf), below))
+				}
+			}
+		}
+	}
+	return v
+}
+
+// value: the word the plugin replaced, as a word: a path that holds it (`package.json`, `package/src`) is not it.
+var retired = regexp.MustCompile(`(?i)(^|[^/\w-])packages?($|[^/.\w-])`)
+
+// value: the short list of what still says the word, each a name a tool or the anatomy fixes: the clause that opens
+// a Go file, in a file or in the text of one a proof writes; the key of the workspace of pnpm; the folder of the
+// anatomy a zone says it holds.
+var fixed = []*regexp.Regexp{
+	regexp.MustCompile(`(?m)(^|")package [a-z_]+($|\\n)`),
+	regexp.MustCompile(`(?m)^packages:$`),
+	regexp.MustCompile(`(?m)^ +- package$`),
+}
+
+// value: the files of the root a tool writes whole, which nobody words.
+var locked = []string{"pnpm-lock.yaml", "go.sum"}
+
+// invariant: the tree says plugin: the word it replaced is in no file of a zone, of the manual or of the root, but
+// in the forms of the short list. What is replaced and the map of where it goes are not read, nor are these laws,
+// which must say the word to refuse it.
+func (t Tree) worded() []string {
+	var v []string
+	read := slices.Concat(t.zoneFiles(func(string) bool { return true }), t.files("docs", func(string) bool { return true }))
+	for _, entry := range t.entries(".") {
+		if !entry.IsDir() && !slices.Contains(locked, entry.Name()) {
+			read = append(read, entry.Name())
+		}
+	}
+	for _, file := range read {
+		raw, _ := fs.ReadFile(t.FS, file)
+		for _, form := range fixed {
+			raw = form.ReplaceAll(raw, nil)
+		}
+		if retired.Match(raw) {
+			v = append(v, file+": says `package`: a thing a machine can have is a plugin")
+		}
+	}
+	return v
+}
+
+// value: the zones that are a shelf: the ones that list kinds.
+func (t Tree) shelves() []string {
+	return slices.DeleteFunc(t.zonePaths(), func(zonePath string) bool { return len(t.Zones[zonePath].Kinds) == 0 })
+}
+
+// invariant: the code of a shelf is its list and the effects it lists. An effect is one file beside the document of
+// its plugin, imports the vocabulary of effects and the standard library, and is listed.
+func (t Tree) packages() []string {
+	var v []string
+	for _, zonePath := range t.shelves() {
+		list := zonePath + "/" + storesList
+		listed := t.imports(list)
+		for _, file := range t.files(zonePath, isGo) {
+			dir := path.Dir(file)
+			isEntry := slices.Contains(t.entryPaths(), dir)
+			isEffect := isEntry && (path.Base(file) == effectFile || proof(file))
+			if isEffect && t.Zones[zonePath].Effects == nil {
+				v = append(v, fmt.Sprintf("%s: an effect, in a shelf whose `zone.yaml` declares no effects", file))
+			}
+			if file != list && !isEffect {
+				v = append(v, fmt.Sprintf("%s: code of the store is the list, `%s`, and an `%s` beside the document of a plugin", file, list, effectFile))
+				continue
+			}
+			for _, imported := range t.imports(file) {
+				inside, isLocal := local(imported)
+				first, _, _ := strings.Cut(imported, "/")
+				switch {
+				case !isLocal && !strings.Contains(first, "."), inside == effects, inside == dir && proof(file):
+				case file == list && slices.Contains(t.entryPaths(), inside):
+				default:
+					v = append(v, fmt.Sprintf("%s: imports %s: a plugin of the store imports the vocabulary of effects (%s) and the standard library, never the API of extensions, an extension or a brick", file, imported, effects))
+				}
+			}
+			if isEffect && !proof(file) && !slices.Contains(listed, Module+"/"+dir) {
+				v = append(v, fmt.Sprintf("%s: an effect no line of %s lists", file, list))
+			}
+		}
+	}
+	return v
+}
+
+// invariant: no extension has the name of a plugin of the store, or of a command a plugin provides.
+func (t Tree) features() []string {
+	var v []string
+	had := map[string]string{}
+	for _, entryPath := range t.entryPaths() {
+		if t.Bricks[t.brickOf(entryPath)].Extension != nil {
+			continue
+		}
+		var entry struct {
+			Provides []string `yaml:"provides"`
+		}
+		raw, _ := fs.ReadFile(t.FS, entryPath+"/entry.yaml")
+		_ = decodeLoose(raw, &entry)
+		for _, name := range append(entry.Provides, path.Base(entryPath)) {
+			had[name] = entryPath
+		}
+	}
+	for _, brickPath := range t.extensions() {
+		if entryPath, isPackage := had[path.Base(brickPath)]; isPackage {
+			v = append(v, fmt.Sprintf("%s: has the name of what the plugin %s gives a machine: an extension adds a capability to the program, and a thing a machine can have is a plugin of the store", brickPath, entryPath))
+		}
+	}
+	return v
+}
+
+var (
+	scriptImport = regexp.MustCompile(`(?m)^\s*(?:import|export)\b[^'"\n;=]*?\bfrom\s+['"]([^'"]+)['"]|^\s*import\s+['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]`)
+	fetches      = regexp.MustCompile(`\b(fetch|XMLHttpRequest|WebSocket|EventSource)\b`)
+)
+
+func isScript(name string) bool {
+	return path.Ext(name) == ".ts" || path.Ext(name) == ".tsx"
+}
+
+// value: what a TypeScript file imports, a relative import as its path from the root.
+func (t Tree) scriptImports(file string) []string {
+	raw, _ := fs.ReadFile(t.FS, file)
+	var imports []string
+	for _, match := range scriptImport.FindAllStringSubmatch(string(raw), -1) {
+		spec := match[1] + match[2] + match[3]
+		if strings.HasPrefix(spec, ".") {
+			spec = path.Join(path.Dir(file), spec)
+		}
+		imports = append(imports, spec)
+	}
+	return imports
+}
+
+func (t Tree) displays() []string {
+	var v []string
+	for _, brickPath := range t.brickPaths() {
+		display := brickPath + "/display"
+		for _, file := range t.files(display, isScript) {
+			raw, _ := fs.ReadFile(t.FS, file)
+			if said := fetches.FindString(string(raw)); said != "" {
+				v = append(v, fmt.Sprintf("%s: says %s: a display never fetches; it draws the document it is given, and a host does the asking", file, said))
+			}
+			for _, spec := range t.scriptImports(file) {
+				if !strings.HasPrefix(spec, display+"/") && t.zoneOf(spec) != "ui" && spec != scriptAPI {
+					v = append(v, fmt.Sprintf("%s: imports %s: a display imports its own files, the generated types of its contract, the API (%s) and ui", file, spec, scriptAPI))
+				}
+			}
+		}
+	}
+	return v
+}
+
+// value: the folders that host a display: the source of the `web` of a brick, and of the window of a program.
+func (t Tree) hostFolders() []string {
+	var hosts []string
+	for _, brickPath := range t.brickPaths() {
+		for _, name := range []string{"web/src", "window/src"} {
+			if _, err := fs.Stat(t.FS, brickPath+"/"+name); err == nil {
+				hosts = append(hosts, brickPath+"/"+name)
+			}
+		}
+	}
+	return hosts
+}
+
+func (t Tree) hosts() []string {
+	var v []string
+	for _, host := range t.hostFolders() {
+		for _, file := range t.files(host, isScript) {
+			for _, spec := range t.scriptImports(file) {
+				inside := strings.TrimPrefix(spec, t.brickOf(spec)+"/")
+				test := strings.Contains(file, ".test.") && spec == "vitest"
+				if !strings.HasPrefix(spec, host+"/") && !strings.HasPrefix(inside, "display/") && !strings.HasPrefix(spec, "node:") && t.zoneOf(spec) != "ui" && spec != scriptAPI && !test {
+					v = append(v, fmt.Sprintf("%s: imports %s: a host holds no rule; it imports a display, the API, ui, its own files, and what the runtime gives it to ask with", file, spec))
+				}
+			}
+		}
+	}
+	return v
+}
+
+func (t Tree) scriptLayers() []string {
+	var v []string
+	for _, brickPath := range t.brickPaths() {
+		source := brickPath + "/package/src"
+		for _, file := range t.files(source, isScript) {
+			if strings.Contains(file, ".test.") {
+				continue
+			}
+			dir := strings.TrimPrefix(strings.TrimPrefix(path.Dir(file), source), "/")
+			if dir == "" {
+				dir = "."
+			}
+			layer := layerOf(dir)
+			if layer < 0 {
+				v = append(v, file+": in no layer of the brick")
+				continue
+			}
+			for _, spec := range t.scriptImports(file) {
+				within, own := strings.CutPrefix(path.Dir(spec), source)
+				target := strings.TrimPrefix(within, "/")
+				if target == "" {
+					target = "."
+				}
+				if own && layerOf(target) > layer {
+					v = append(v, fmt.Sprintf("%s: imports %s: a layer imports only the layers before it (%s)", file, target, "contract <- domain <- application <- infrastructure <- composition"))
+				}
+			}
+			raw, _ := fs.ReadFile(t.FS, file)
+			if said := regexp.MustCompile(`['"]node:(fs|net|http|child_process)[^'"]*['"]`).FindString(string(raw)); said != "" && layer <= domainLayer {
+				v = append(v, fmt.Sprintf("%s: imports %s: a contract and a domain do no I/O; what needs the world is a port of the application, filled by an adapter", file, strings.Trim(said, `'"`)))
+			}
+		}
+	}
+	return v
+}
+
+func (t Tree) apart() []string {
+	var v []string
+	for _, file := range t.goFiles() {
+		for _, imported := range t.imports(file) {
+			inside, isLocal := local(imported)
+			first, _, _ := strings.Cut(imported, "/")
+			_, listed := libraries[imported]
+			allowed := listed && strings.HasPrefix(file, t.Product.Laws+"/") ||
+				slices.ContainsFunc(libraries[imported], func(place string) bool { return strings.HasPrefix(file, place+"/") })
+			switch {
+			case strings.HasPrefix(imported, "unreadable: "):
+				v = append(v, file+": "+imported)
+			case isLocal && t.zoneOf(inside) == "":
+				v = append(v, fmt.Sprintf("%s: imports %s, which is not the skeleton", file, imported))
+			case !isLocal && strings.Contains(first, ".") && !allowed:
+				v = append(v, fmt.Sprintf("%s: imports %s, a library the skeleton does not list for it", file, imported))
+			}
+		}
+	}
+	module, _ := fs.ReadFile(t.FS, "go.mod")
+	for _, line := range strings.Split(string(module), "\n") {
+		for i, word := range strings.Fields(line) {
+			_, listed := libraries[word]
+			if i == 0 && word == "replace" || strings.Contains(word, "/") && !strings.HasPrefix(word, "//") && !listed {
+				v = append(v, "go.mod: "+strings.TrimSpace(line)+": the module requires the listed libraries alone, and replaces none")
+				break
+			}
+		}
+	}
+	return v
+}
+
+var unspoken = regexp.MustCompile(`(?i)\b(legacy|today|todays|migrat\w*|station)\b`)
+
+func (t Tree) silent() []string {
+	var v []string
+	for _, file := range append(t.zoneFiles(func(string) bool { return true }), "product.yaml") {
+		raw, _ := fs.ReadFile(t.FS, file)
+		if said := unspoken.FindString(string(raw)); said != "" {
+			v = append(v, fmt.Sprintf("%s: says %q, and the skeleton never points back", file, said))
+		}
+	}
+	outside := t.files("docs", func(string) bool { return true })
+	for _, entry := range t.entries(".") {
+		if !entry.IsDir() && entry.Name() != toolchain {
+			outside = append(outside, entry.Name())
+		}
+	}
+	for _, file := range slices.Concat(t.zoneFiles(func(string) bool { return true }), outside) {
+		raw, _ := fs.ReadFile(t.FS, file)
+		if file != MapPage && strings.Contains(string(raw), Legacy) {
+			v = append(v, fmt.Sprintf("%s: names %s: nothing outside the folder of what is replaced imports it or points to it", file, Legacy))
+		}
+	}
+	return v
+}
+
+func (t Tree) owners() []string {
+	var v []string
+	owner := map[string]string{}
+	for _, origin := range t.Origins {
+		p := origin.Path
+		_, err := fs.Stat(t.FS, p)
+		switch other, taken := owner[p]; {
+		case taken:
+			v = append(v, fmt.Sprintf("%s: %s is listed twice, for %s and for %s", Migration, p, other, origin.Destination))
+		case p != path.Clean(p) || !fs.ValidPath(p) || t.brickOf(p) != "" || strings.HasPrefix(p+"/", t.Product.Laws+"/"):
+			v = append(v, fmt.Sprintf("%s: %s is not a path outside the skeleton, from the root", Migration, p))
+		case err != nil && !strings.HasPrefix(p, "@"):
+			v = append(v, fmt.Sprintf("%s: %s does not exist", Migration, p))
+		case origin.Destination == Deleted && origin.Because == "":
+			v = append(v, fmt.Sprintf("%s: %s is deleted, and the row does not say why", Migration, p))
+		case origin.Destination != Deleted && t.Kind(origin.Destination) == "":
+			v = append(v, fmt.Sprintf("%s: %s goes to %s, which is no brick, no zone, no host, no unit of the skeleton, and not `%s`", Migration, p, origin.Destination, Deleted))
+		}
+		owner[p] = origin.Destination
+	}
+	return v
+}
+
+// value: the destination of what goes nowhere.
+const Deleted = "deleted"
+
+// value: what a path of the skeleton is, as the map says it; empty for a path that is no unit.
+func (t Tree) Kind(p string) string {
+	if brick, isBrick := t.Bricks[p]; isBrick {
+		switch {
+		case brick.Extension != nil:
+			return "extension"
+		case brick.Zone == "apps":
+			return "app"
+		case brick.Zone == "primitives":
+			return "primitive"
+		case strings.HasPrefix(brick.Zone, "core/"):
+			return "core"
+		}
+		return brick.Zone
+	}
+	if _, isHost := t.Hosts[p]; isHost {
+		return "host"
+	}
+	if _, isUnit := t.Units[p]; isUnit {
+		return path.Dir(p)
+	}
+	if zone, isZone := t.Zones[p]; isZone {
+		if zone.API {
+			return "core"
+		}
+		return "zone"
+	}
+	if zone, isZone := t.Zones[path.Dir(p)]; isZone && zone.kind(path.Base(p)) {
+		return "kind"
+	}
+	return ""
+}
+
+// value: the row of the migration map a path has, and whether it has one.
+func (t Tree) Row(p string) (Origin, bool) {
+	i := slices.IndexFunc(t.Origins, func(o Origin) bool { return o.Path == p })
+	if i < 0 {
+		return Origin{}, false
+	}
+	return t.Origins[i], true
+}
+
+// value: every folder of what is replaced that has no row: a folder is placed by its own row, or by a row for every
+// folder it holds; a file follows its folder.
+func (t Tree) unplaced(p string) []string {
+	if _, placed := t.Row(p); placed {
+		return nil
+	}
+	var missing []string
+	whole := true
+	for _, entry := range t.entries(p) {
+		if entry.IsDir() {
+			child := p + "/" + entry.Name()
+			found := t.unplaced(child)
+			whole = whole && slices.Equal(found, []string{child})
+			missing = append(missing, found...)
+		}
+	}
+	if whole {
+		return []string{p}
+	}
+	return missing
+}
+
+func (t Tree) placed() []string {
+	var v []string
+	for _, p := range t.unplaced(Legacy) {
+		if _, err := fs.Stat(t.FS, p); err == nil {
+			v = append(v, fmt.Sprintf("%s: %s has no row: it goes to a unit of the skeleton, or it is `%s` with its reason", Migration, p, Deleted))
+		}
+	}
+	return v
+}
+
+func layerOf(dir string) int {
+	for i, layer := range layers {
+		if dir == layer || layer != "." && strings.HasPrefix(dir, layer+"/") {
+			return i
+		}
+	}
+	return -1
+}
+
+// value: the adapter a folder of the infrastructure layer belongs to.
+func adapter(dir string) string {
+	inside, found := strings.CutPrefix(dir, "internal/infrastructure/")
+	if !found {
+		return ""
+	}
+	name, _, _ := strings.Cut(inside, "/")
+	return name
+}

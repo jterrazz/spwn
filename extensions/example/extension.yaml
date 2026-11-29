@@ -1,0 +1,22 @@
+extension: example
+summary: 'The smallest extension that gives one of everything.'
+api: 1
+status: living
+grants:
+    - run-on-machine
+kinds:
+    - greeting
+calls:
+    - example.read
+keys:
+    - example
+tabs:
+    - id: example
+      title: 'Example'
+      display: example
+      call: example.read
+checks:
+    - welcomed
+configuration:
+    - word
+    - token

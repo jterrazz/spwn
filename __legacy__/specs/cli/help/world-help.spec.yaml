@@ -1,0 +1,25 @@
+description: world --help lists the lifecycle subcommands
+runs:
+    - command: world --help
+      exit: 0
+      stdout: |+
+          
+          ⬡ world - ephemeral runtime instances
+
+          Usage:
+            spwn world [command]
+
+          Lifecycle:
+            list                             List active worlds
+            rename <id> <name>               Rename (empty name clears)
+
+          Observe:
+            inspect <id>                     Inspect a running world's composition and state
+            logs <id>                        Show event log for a world
+            enter <id>                       Open an interactive shell inside a world
+
+          Examples:
+            spwn up --agent neo -w .         Spawn neo in current dir
+            spwn up --agent morpheus --agent neo -w .
+            spwn world list                  See what's running
+

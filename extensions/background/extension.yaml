@@ -1,0 +1,11 @@
+extension: background
+summary: 'See what a machine runs with no window, and remove what should not.'
+api: 1
+status: outline
+grants:
+    - run-on-machine
+calls:
+    - background.list
+    - background.remove
+tabs:
+    - id: background

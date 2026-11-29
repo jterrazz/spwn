@@ -1,0 +1,11 @@
+description: talk to an agent with no world fails with a helpful error
+fixture: ./__fixtures__/home-agent/
+runs:
+    - command: agent talk neo hello
+      exit: 1
+      stderr: |4+
+          
+            Error: agent "neo" is not in any active world
+
+            Spawn one with: spwn up --agent neo -w <workspace>
+

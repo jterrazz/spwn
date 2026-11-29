@@ -1,0 +1,38 @@
+- banner:
+  - navigation "Spaces":
+    - button "Machine" [disabled] [pressed]
+    - button "Agent soon" [disabled]: Agent
+    - button "OS soon" [disabled]: OS
+  - button "Pin the column" [pressed]
+  - button "Back" [disabled]
+  - button "Forward" [disabled]
+  - navigation "Path":
+    - list:
+      - listitem: Home
+  - status "Engine older than this app"
+  - button "Inbox" [disabled]
+  - button "Find" [disabled]
+  - button "Settings" [disabled]
+- navigation "Column":
+  - group "Machines":
+    - text: Machines
+    - paragraph: Update station to see them
+  - group "Library":
+    - text: Library
+    - button "Apps" [disabled]
+    - button "Skills" [disabled]
+    - button "Machine settings" [disabled]
+    - button "Machine files" [disabled]
+    - button "Storage" [disabled]
+    - button "Passwords" [disabled]
+  - region "Engine state":
+    - img "engine older than this app"
+    - text: Engine older than this app
+- main:
+  - region "The engine on this Mac":
+    - text: engine older than this app
+    - heading "Update station here" [level=1]
+    - paragraph: The engine on this Mac runs, and speaks an older revision of its pages than this window draws. Update station to see your machines.
+    - code: curl -fsSL https://spwn.sh/install.sh | bash
+    - button "Copy the install command": Copy
+    - button "Update"

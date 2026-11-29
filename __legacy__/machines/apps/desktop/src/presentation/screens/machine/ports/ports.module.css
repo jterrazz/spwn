@@ -1,0 +1,30 @@
+.trail {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+}
+.shared {
+    border-top: 1px solid var(--hair);
+    padding-bottom: var(--space-8);
+}
+.shared > :first-child {
+    border-top: 0;
+}
+.address {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-4) 0 var(--space-4) calc(56px + var(--space-12));
+}
+.links {
+    font-size: var(--text-meta);
+    color: var(--t3);
+    white-space: pre-wrap;
+}
+.empty {
+    margin: 0;
+    color: var(--t3);
+    padding: var(--space-8) 0 var(--space-12);
+    border-top: 1px solid var(--hair);
+}

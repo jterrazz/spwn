@@ -1,0 +1,6 @@
+zone: extensions
+purpose: 'Every feature of the program that is not the core, each one a folder that gives the core one value through the API.'
+imports:
+    - core/extension
+extensions: true
+specimen: example

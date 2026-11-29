@@ -1,0 +1,17 @@
+extension: ports
+summary: 'See what listens on a machine, and share a port beyond it.'
+api: 1
+status: outline
+grants:
+    - run-on-machine
+calls:
+    - ports.list
+    - ports.declare
+    - ports.undeclare
+    - ports.share
+    - ports.stop-sharing
+    - ports.set-https
+tabs:
+    - id: ports
+awaits:
+    - 'a way to reach a port from outside the machine, given by a technology: the local network, a private network, a tunnel'

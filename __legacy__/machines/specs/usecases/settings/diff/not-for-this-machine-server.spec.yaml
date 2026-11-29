@@ -1,0 +1,8 @@
+description: 'inside a server, a diff is refused'
+env: in-server
+runs:
+    - command: 'settings diff hushlogin'
+      exit: 2
+      stderr: |
+          Error: infra is a server: Machines does not manage its settings
+          Hint: run station overview for what infra has

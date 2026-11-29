@@ -1,0 +1,21 @@
+{
+    "$schema": "https://turborepo.dev/schema.json",
+    "agentGuidance": false,
+    "cacheDir": ".artifacts/turbo",
+    "tasks": {
+        "//#lint": {
+            "cache": false
+        },
+        "test": {}
+    },
+    "globalPassThroughEnv": [
+        "STATION_SPEC_BUILT",
+        "STATION_SPEC_HYPERVISOR",
+        "STATION_REQUIRE_MENUBAR",
+        "STATION_WORLD",
+        "TEST_UPDATE",
+        "VITEST_MAX_WORKERS",
+        "GOFLAGS",
+        "GOOS"
+    ]
+}

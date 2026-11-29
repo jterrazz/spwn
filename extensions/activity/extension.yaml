@@ -1,0 +1,11 @@
+extension: activity
+summary: 'See how hard a machine works, now and over the last hours.'
+api: 1
+status: outline
+grants:
+    - run-on-machine
+calls:
+    - activity.read
+    - activity.sample
+tabs:
+    - id: activity

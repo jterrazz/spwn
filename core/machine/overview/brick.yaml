@@ -1,0 +1,10 @@
+brick: overview
+purpose: 'One read of everything a machine needs from its owner.'
+status: living
+language: go
+needs:
+    - core/kernel/call
+publishes:
+    calls:
+        - overview.read
+        - overview.glance

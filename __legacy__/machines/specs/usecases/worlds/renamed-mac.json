@@ -1,0 +1,26 @@
+{
+    "now": "2026-11-04T10:00:00Z",
+    "this_mac": "macbook",
+    "user": "you",
+    "macs": {
+        "macbook": {
+            "stores": {
+                "release": {
+                    "Read": "2026-11-04T10:00:00Z"
+                }
+            },
+            "engine": {},
+            "preferences": {
+                "name": "studio-laptop",
+                "vm_user": "you"
+            },
+            "power": {
+                "Lid": "open",
+                "Source": "ac",
+                "HasBattery": true,
+                "Percent": 96,
+                "Charging": true
+            }
+        }
+    }
+}

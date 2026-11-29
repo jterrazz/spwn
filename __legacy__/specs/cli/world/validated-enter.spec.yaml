@@ -1,0 +1,9 @@
+description: world enter validates the world before printing any banner
+fixture: ../__fixtures__/single-agent/
+runs:
+    - command: world enter nonexistent
+      exit: 1
+      stderr: |4+
+            ✗ Enter failed             world nonexistent not found
+              Check running worlds with "spwn world list"
+

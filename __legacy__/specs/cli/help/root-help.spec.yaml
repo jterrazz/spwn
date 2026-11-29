@@ -1,0 +1,35 @@
+description: root --help renders the grouped help page
+runs:
+    - command: --help
+      exit: 0
+      stdout: |+
+          
+          ⬡ spwn - the building blocks of agent intelligence
+
+          Quick Start:
+            station project create site      Make a new project
+            station agents create neo        Create an agent
+            spwn up                          Bring up every world in spwn.yaml
+            spwn agent neo                   Start the world that contains neo
+
+          Entities:
+            agent                            Composed minds (talk, logs)
+            world                            Deployable groupings (list, inspect, enter)
+
+          Building blocks:
+            install <ref>                    Install a dependency (spwn:unix, github.com/...)
+            uninstall <ref>                  Remove a dependency
+
+          Worlds:
+            up [name]                        Start every world (or one)
+            down [name]                      Stop every world (or one)
+
+          Coordination:
+            logs                             System event log (--world, --agent, --type)
+
+          System:
+            auth                             Manage credentials
+            upgrade                          Update the CLI
+
+          Run "spwn <command> --help" for details.
+

@@ -1,0 +1,4 @@
+host: cli
+purpose: 'The command line of the program: one binary, every command derived from a call.'
+status: living
+language: go

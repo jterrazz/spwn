@@ -1,0 +1,60 @@
+- banner:
+  - navigation "Spaces":
+    - button "Machine" [pressed]
+    - button "Agent soon": Agent
+    - button "OS soon": OS
+  - button "Pin the column" [pressed]
+  - button "Back" [disabled]
+  - button "Forward" [disabled]
+  - navigation "Path":
+    - list:
+      - listitem:
+        - button "Engine"
+  - button "Engine stopped"
+  - button "Inbox 2"
+  - button "Find"
+  - button "Settings"
+- navigation "Column":
+  - group "Needs you 2":
+    - text: Needs you 2
+    - button "com.example.brain.x-snapshot is failing, last exit 2"
+    - button "Engine stopped"
+  - group "Machines":
+    - text: Machines
+    - button "macbook-pro's machines" [expanded]
+    - button "macbook-pro engine stopped"
+    - button "api stopped"
+    - button "linux-1 running":
+      - text: linux-1
+      - img "running"
+    - button "mac-mini's machines" [expanded]
+    - button "mac-mini online":
+      - text: mac-mini
+      - img "online"
+    - button "infra healthy":
+      - text: infra
+      - img "healthy"
+  - group "Library":
+    - text: Library
+    - button "Apps 9"
+    - button "Skills 0"
+    - button "Machine settings 3"
+    - button "Machine files"
+    - button "Storage"
+    - button "Passwords"
+  - region "Engine state":
+    - button "Engine stopped"
+- main:
+  - region "macbook-pro":
+    - heading "macbook-pro" [level=2]
+    - heading "The latest release is not known yet." [level=1]
+    - region "Engine":
+      - heading "Engine" [level=2]
+      - text: Engine stopped Latest release
+      - button "Check now"
+  - region "mac-mini":
+    - heading "mac-mini" [level=2]
+    - region "Engine":
+      - heading "Engine" [level=2]
+      - text: Engine dev
+      - img "running"

@@ -1,0 +1,25 @@
+- main:
+  - heading "Elsewhere, 1 Mac not seen." [level=1]
+  - paragraph:
+    - img "Elsewhere, 1 Mac not seen."
+    - text: 2 machines on macbook-pro
+  - group "Which machines":
+    - button "All machines" [pressed]
+    - button "macbook-pro"
+    - button "mac-mini"
+  - region "Needs you":
+    - heading "Needs you a gesture is due" [level=2]
+    - paragraph: No need is listed.
+  - region "Upkeep":
+    - heading "Upkeep 2" [level=2]
+    - button "Upkeep 1 mise update waiting macbook-pro · Apps":
+      - img "Upkeep"
+      - text: 1 mise update waiting macbook-pro · Apps
+    - button "Update mise": Update
+    - button "Upkeep 1 brew update waiting macbook-pro · Apps":
+      - img "Upkeep"
+      - text: 1 brew update waiting macbook-pro · Apps
+    - button "Update brew": Update
+  - region "History":
+    - heading "History what happened, newest first" [level=2]
+    - paragraph: mac-mini does not answer

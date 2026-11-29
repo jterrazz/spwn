@@ -1,0 +1,8 @@
+description: world logs with no world id is refused by arity
+runs:
+    - command: world logs
+      exit: 1
+      stderr: |4+
+          
+            Error: accepts 1 arg(s), received 0
+

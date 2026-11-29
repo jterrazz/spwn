@@ -1,0 +1,66 @@
+- banner:
+  - navigation "Spaces":
+    - button "Machine" [pressed]
+    - button "Agent soon": Agent
+    - button "OS soon": OS
+  - button "Pin the column" [pressed]
+  - button "Back"
+  - button "Forward" [disabled]
+  - navigation "Path":
+    - list:
+      - listitem:
+        - button "Fleet"
+      - listitem:
+        - button "mac-mini not seen":
+          - text: mac-mini
+          - img "not seen"
+  - button "Inbox"
+  - button "Find"
+  - button "Settings"
+- navigation "Column":
+  - group "Machines":
+    - text: Machines
+    - button "macbook-pro's machines" [expanded]
+    - button "macbook-pro online":
+      - text: macbook-pro
+      - img "online"
+    - button "api stopped"
+    - button "linux-1 running":
+      - text: linux-1
+      - img "running"
+    - button "mac-mini's machines" [expanded]
+    - button "mac-mini not seen"
+    - button "infra not seen"
+  - group "Library":
+    - text: Library
+    - button "Apps 9"
+    - button "Skills 0"
+    - button "Machine settings 0"
+    - button "Machine files"
+    - button "Storage"
+    - button "Passwords"
+  - region "Engine state":
+    - button "Engine running · dev"
+- main:
+  - heading "mac-mini not seen" [level=2]
+  - paragraph: Not seen for 6 h. Asleep or off the network.
+  - button "Keep mac-mini awake": Awake…
+  - button "New machine on mac-mini": New machine
+  - tablist "Tabs":
+    - tab "Overview" [selected]
+    - tab "Activity"
+    - tab "Packages"
+    - tab "Ports"
+    - tab "Sign-ins"
+  - tabpanel "Overview":
+    - heading "mac-mini has not been seen for 6 h." [level=1]
+    - paragraph:
+      - img "mac-mini has not been seen for 6 h."
+      - text: "Nothing proves it is down: it may be asleep, or off your network."
+    - text: CPU no answer Memory no answer Disk no answer Its machines 1machine
+    - region "Its machines":
+      - heading "Its machines" [level=2]
+      - button "infra not seen"
+    - region "Packages":
+      - heading "Packages" [level=2]
+      - text: unreachable mac-mini does not answer.

@@ -1,0 +1,41 @@
+.at {
+    font-family: var(--font-mono);
+    font-size: var(--text-meta);
+    color: var(--t3);
+    font-variant-numeric: tabular-nums;
+}
+.tail {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-12);
+    min-width: 0;
+}
+.end {
+    font-size: var(--text-meta);
+    color: var(--t3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.dayHead {
+    margin: 0;
+    display: flex;
+    gap: var(--space-8);
+    align-items: baseline;
+    padding: var(--space-16) 0 var(--space-8);
+    border-top: 1px solid var(--hair);
+    font-size: var(--text-meta);
+    font-weight: var(--weight-regular);
+    color: var(--t2);
+}
+.sum {
+    color: var(--t3);
+}
+.older {
+    padding-top: var(--space-16);
+    border-top: 1px solid var(--hair);
+}
+.dayHead + * {
+    border-top: 0;
+}
