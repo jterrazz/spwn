@@ -1,0 +1,19 @@
+brick: workflow
+purpose: 'What runs with no person asking: a workflow, listed, shown, read and run by hand.'
+status: outline
+language: go
+needs:
+    - core/os/project
+publishes:
+    calls:
+        - workflows.list
+        - workflows.show
+        - workflows.logs
+        - workflows.run
+    far:
+        - workflows.list
+        - workflows.show
+        - workflows.logs
+        - workflows.run
+    plans:
+        - workflows.run

@@ -1,667 +1,316 @@
-# Commands
-
-Every command of the `spwn` binary, as `spwn <command> --help` prints it. The page is projected from the Cobra command tree by `make docs` and is never edited by hand; the grammar the commands follow is [the CLI](cli.md).
-
-## spwn
-
-spwn - run AI agents in isolated worlds you declare.
-
-```text
-The spwn command is Agents, the Spwn app that runs one agent, or a
-team of agents, in isolated Docker worlds. Each world has its own
-rules (network, filesystem, tools), and each agent keeps its Mind
-(its identity and memory) from one world to the next.
-```
-
-- [spwn agent](#spwn-agent): Spawn an agent into a world, or open a session with one.
-- [spwn auth](#spwn-auth): Manage credentials: dashboard, login, use, logout, disable.
-- [spwn automation](#spwn-automation): Trigger-driven agent wakeups (cron + filesystem).
-- [spwn down](#spwn-down): Destroy a world.
-- [spwn gate](#spwn-gate): Manage the host-side credential broker (start/stop/status/logs/restart).
-- [spwn install](#spwn-install): Install a dependency into the project.
-- [spwn logs](#spwn-logs): Show the system event log across worlds and agents.
-- [spwn uninstall](#spwn-uninstall): Remove a dependency from the project.
-- [spwn up](#spwn-up): Spawn a world - an isolated container for agents.
-- [spwn upgrade](#spwn-upgrade): Upgrade Spwn to the latest version.
-- [spwn world](#spwn-world): Manage worlds - ephemeral runtime instances for agents.
-
-## spwn agent
-
-Spawn an agent into a world, or open a session with one.
-
-```text
-Spawn an agent into an existing world.
-```
-
-```text
-An agent is backed by a Mind - a persistent directory holding its SOUL.md
-(purpose, voice, principles), playbooks/, and journal/. The agent survives
-after the world is destroyed. Skills are build-time dependencies injected
-into /world/skills/; knowledge lives at /world/knowledge/ inside each
-world when the manifest opts in via worlds.<name>.knowledge; the path
-resolves relative to the project root and is shared across every agent
-in that world.
-```
-
-```text
-spwn agent [name] [flags]
-```
-
-```text
-      --backend string     Override the runtime backend for this session (e.g. claude-code, codex).
-      --ephemeral string   Run as ephemeral agent - no Mind, no memory, just execute this task
-      --import string      Import Mind from tar.gz before spawning
-  -n, --name string        Agent name (default: default)
-  -u, --world string       Target world ID
-```
-
-- [spwn agent deploy](#spwn-agent-deploy): Deploy an agent to a running world.
-- [spwn agent logs](#spwn-agent-logs): Show the event log for a specific agent.
-- [spwn agent talk](#spwn-agent-talk): Talk to a running agent - interactive or one-shot.
-
-## spwn agent deploy
-
-Deploy an agent to a running world.
-
-```text
-Adds an agent to an already-running world. The agent's mind is
-mounted and a Claude Code session starts in the background.
-```
-
-```text
-The world must be running (idle or active). The agent must not already
-be deployed in that world.
-```
-
-```text
-spwn agent deploy <agent-name> <world-id> [flags]
-```
-
-```text
-      --role string   Agent role in the world organization (default "worker")
-```
-
-## spwn agent logs
-
-Show the event log for a specific agent.
-
-```text
-spwn agent logs <agent-name> [flags]
-```
-
-```text
-  -n, --limit int   Number of events to show (default 50)
-```
-
-## spwn agent talk
-
-Talk to a running agent - interactive or one-shot.
-
-```text
-Open a conversation with a named agent running inside a world.
-```
-
-```text
-If a message is provided, runs a one-shot query and prints the response.
-If no message is provided, opens an interactive session inside the container.
-```
-
-```text
-spwn agent talk <agent-name> [message] [flags]
-```
-
-```text
-      --output-format string   Output format: text (default) or stream-json
-      --world string           World ID to target (disambiguates when the same agent exists in multiple worlds)
-```
-
-## spwn auth
-
-Manage credentials: dashboard, login, use, logout, disable.
-
-```text
-spwn auth
-```
-
-- [spwn auth default](#spwn-auth-default): Pick which provider Spwn prefers when multiple are authenticated.
-- [spwn auth disable](#spwn-auth-disable): Tell Spwn not to use this provider, even if creds exist.
-- [spwn auth enable](#spwn-auth-enable): Reverse a previous `disable`.
-- [spwn auth login](#spwn-auth-login): Set up credentials for a provider.
-- [spwn auth logout](#spwn-auth-logout): Clear stored credentials for a provider.
-- [spwn auth use](#spwn-auth-use): Pick which credential method Spwn should prefer.
-
-## spwn auth default
-
-Pick which provider Spwn prefers when multiple are authenticated.
-
-```text
-Set a soft preference for which provider's runtime Spwn picks
-when you're logged into more than one and no runtime is pinned at the
-project or agent level.
-```
-
-```text
-This is the durable answer to the "multiple providers authenticated
-and no runtime pinned" error. Set it once and Spwn will quietly
-resolve ambiguity in that provider's favour. Does NOT disable the
-other provider or override agent.yaml / spwn.yaml pins.
-```
-
-```text
-Example:
-  spwn auth default anthropic        # prefer claude-code
-  spwn auth default --clear          # revert to auto-resolve
-```
-
-```text
-spwn auth default [provider] [flags]
-```
-
-```text
-      --clear   Remove the default preference (revert to auto-resolve)
-```
-
-## spwn auth disable
-
-Tell Spwn not to use this provider, even if creds exist.
-
-```text
-Opt a provider out without touching credentials. Useful when
-you want Spwn to ignore (say) codex OAuth on your machine but leave
-the codex CLI working.
-```
-
-```text
-spwn auth disable <provider>
-```
-
-## spwn auth enable
-
-Reverse a previous `disable`.
-
-```text
-spwn auth enable <provider>
-```
-
-## spwn auth login
-
-Set up credentials for a provider.
-
-```text
-Register credentials for a provider. The simplest path is an
-API key:
-```
-
-```text
-  spwn auth login anthropic --api-key sk-ant-...
-```
-
-```text
-For OAuth-backed subscription access (Claude.ai / ChatGPT Plus via codex),
-run the upstream CLI login first, then re-run this command; Spwn will
-detect the new credential and record it:
-```
-
-```text
-  claude login   # then: spwn auth login anthropic
-  codex login    # then: spwn auth login openai
-```
-
-```text
-For hosted MCP providers (Notion, ...), the command runs the OAuth dance
-itself in a one-shot helper container: click the link it prints,
-approve in your browser, the token persists for every world:
-```
-
-```text
-  spwn auth login notion
-```
-
-```text
-spwn auth login <provider> [flags]
-```
-
-```text
-      --api-key string   Save an API key for this provider
-```
-
-## spwn auth logout
-
-Clear stored credentials for a provider.
-
-```text
-Remove every stored credential for a provider: cache file,
-macOS keychain entry, runtime-CLI auth files. Does NOT unset env vars
-(the shell owns those); any active env vars are surfaced so you know
-to unset them manually.
-```
-
-```text
-  spwn auth logout anthropic
-  spwn auth logout openai
-  spwn auth logout anthropic --method api_key   # spare keychain
-```
-
-```text
-spwn auth logout <provider> [flags]
-```
-
-```text
-      --method string   Scope logout to a single method (oauth | api_key)
-```
-
-## spwn auth use
-
-Pick which credential method Spwn should prefer.
-
-```text
-Flip the active method for a provider. Run without a method
-to clear the preference (back to auto-select).
-```
-
-```text
-Example:
-  spwn auth use anthropic oauth
-  spwn auth use openai api_key
-```
-
-```text
-spwn auth use <provider> <method>
-```
-
-## spwn automation
-
-Trigger-driven agent wakeups (cron + filesystem).
-
-```text
-Automations bind a trigger (cron expression or filesystem watch)
-to one of your project's agents. The command "spwn automation daemon" fires them as
-events arrive and writes a receipt for every dispatch.
-```
-
-```text
-Declare automations under spwn.yaml#worlds.<name>.automations. See
-docs/guides/automations.md for the full schema. "station automations" lists
-them and the runs written for them.
-```
-
-- [spwn automation daemon](#spwn-automation-daemon): Run the engine for the current project until interrupted.
-
-## spwn automation daemon
-
-Run the engine for the current project until interrupted.
-
-```text
-Loads the project's automations from spwn.yaml, registers them
-with the engine, and blocks. Triggers fire as configured (cron
-expressions evaluated against the host clock; filesystem watches via
-fsnotify). Each fire writes a receipt to .spwn/runs.jsonl.
-```
-
-```text
-Stop with Ctrl-C: the engine drains in-flight dispatches before
-exiting.
-```
-
-```text
-Catch-up: on startup, every cron automation that fired before is
-checked for missed slots. With catchup: collapse (the default), one
-fire is dispatched on resume regardless of how many slots elapsed
-during downtime, with the missed count exposed to the prompt
-template via {{ .Missed }}. catchup: skip drops missed slots and
-resumes at the next scheduled time.
-```
-
-```text
-spwn automation daemon [flags]
-```
-
-```text
-      --yes   Allow, for this run only, the watch folders outside the project that spwn.yaml names, printing each; never kept
-```
-
-## spwn down
-
-Destroy a world.
-
-```text
-spwn down [name-or-id] [flags]
-```
-
-```text
-      --all   Destroy all running worlds
-```
-
-## spwn gate
-
-Manage the host-side credential broker (start/stop/status/logs/restart).
-
-```text
-Manage the host-side credential broker.
-```
-
-```text
-The gate is a long-running container that holds OAuth credentials,
-hosts upstream MCP servers, and exposes them to world containers as
-authenticated MCP endpoints. World containers never see credentials;
-they get tiny CLI wrappers that route through the gate.
-```
-
-```text
-Auto-started on first `spwn up`; explicit lifecycle commands let you
-inspect, restart, or troubleshoot.
-```
-
-- [spwn gate logs](#spwn-gate-logs): Stream gate logs (docker logs).
-- [spwn gate restart](#spwn-gate-restart): Stop + start the gate container; --rebuild forces a fresh image build first.
-- [spwn gate start](#spwn-gate-start): Build the gate image (if missing) and start the container.
-- [spwn gate status](#spwn-gate-status): Show whether the gate is running.
-- [spwn gate stop](#spwn-gate-stop): Stop and remove the gate container (image stays on disk).
-
-## spwn gate logs
-
-Stream gate logs (docker logs).
-
-```text
-spwn gate logs [flags]
-```
-
-```text
-  -f, --follow     Follow log output
-  -n, --tail int   Number of lines from the tail (0 = all) (default 50)
-```
-
-## spwn gate restart
-
-Stop + start the gate container; --rebuild forces a fresh image build first.
-
-```text
-spwn gate restart [flags]
-```
-
-```text
-      --rebuild   Force a fresh image build before restart
-```
-
-## spwn gate start
-
-Build the gate image (if missing) and start the container.
-
-```text
-spwn gate start [flags]
-```
-
-```text
-      --rebuild   Force a fresh image build (use after a spwn binary upgrade)
-```
-
-## spwn gate status
-
-Show whether the gate is running.
-
-```text
-spwn gate status
-```
-
-## spwn gate stop
-
-Stop and remove the gate container (image stays on disk).
-
-```text
-spwn gate stop
-```
-
-## spwn install
-
-Install a dependency into the project.
-
-```text
-Add a catalog, GitHub, or local dependency to agent manifests and pin it in spwn.lock.
-```
-
-```text
-Bare names resolve to the spwn: catalog ("spwn install qmd" installs spwn:qmd).
-Without --agent, the ref is added to every agent in the project.
-Local refs (skill/, tool/, hook/) require --agent to pick a target.
-```
-
-```text
-Examples:
-  spwn install python                         # catalog dep, every agent
-  spwn install spwn:python                    # explicit form, every agent
-  spwn install github:jterrazz/research-skills
-  spwn install qmd --agent mark               # catalog dep, only mark
-  spwn install skill/refine --agent dylan     # local skill, only dylan
-```
-
-```text
-spwn install <ref> [flags]
-```
-
-```text
-      --agent string   Target a single agent instead of every agent in the project
-```
-
-## spwn logs
-
-Show the system event log across worlds and agents.
-
-```text
-Show the Spwn event log - spawned worlds, created agents, dream cycles,
-snapshots, messages, and every other discrete thing that happened.
-```
-
-```text
-Scope it with --world or --agent, or use the per-entity shortcuts:
-  spwn world logs <id>        events for one world
-  spwn agent logs <name>      events for one agent
-```
-
-```text
-spwn logs [flags]
-```
-
-```text
-  -a, --agent string                 Filter by agent name
-  -n, --limit int                    Number of events to show (default 20)
-  -t, --type string                  Filter by event type (e.g. agent.dreamed)
-  -w, --world spwn world logs <id>   Filter by world config name (e.g. 'matrix' from spwn.yaml#worlds). Use spwn world logs <id> to filter by a runtime world ID.
-```
-
-## spwn uninstall
-
-Remove a dependency from the project.
-
-```text
-Remove a dependency from agent manifests. When no agent still carries the
-ref, the lockfile pin is dropped too.
-```
-
-```text
-Without --agent, the ref is removed from every agent. Pass --agent <name>
-to detach it from a single agent while leaving others untouched.
-```
-
-```text
-Examples:
-  spwn uninstall python                     # every agent
-  spwn uninstall skill/refine --agent mark  # only mark
-```
-
-```text
-spwn uninstall <ref> [flags]
-```
-
-```text
-      --agent string   Target a single agent instead of every agent in the project
-```
-
-## spwn up
-
-Spawn a world - an isolated container for agents.
-
-```text
-Spawn a world: an isolated container and the agents declared in it.
-```
-
-```text
-Inside a Spwn project:
-  spwn up             brings up every world declared in spwn.yaml
-  spwn up <name>      brings up a specific world from spwn.yaml
-```
-
-```text
-Outside a project, the legacy global-mode flags still work and spawn
-a one-off world from ~/.spwn/worlds/<config>.yaml.
-```
-
-```text
-spwn up [name] [flags]
-```
-
-```text
-  -a, --agent stringArray       Agent name (repeatable; first agent becomes chief in multi-agent worlds)
-      --backend string          Override the runtime backend for this spawn (e.g. claude-code, codex). Skips the auth-state auto-resolver.
-  -c, --config string           Named world config (default: default)
-      --force-rebuild           Ignore the image cache and rebuild the world image from scratch
-  -i, --interactive             Drop into the agent's session after spawn
-  -n, --name string             Display name for the world
-  -w, --workspace stringArray   Host directory to mount. Repeatable. Forms: "path", "name=path", "name=path:ro". Omit for ephemeral.
-  -u, --world string            Explicit path to a YAML config file
-      --yes                     Allow, for this run only, the host paths outside the project that spwn.yaml mounts, printing each; never kept
-```
-
-## spwn upgrade
-
-Upgrade Spwn to the latest version.
-
-```text
-Downloads and installs the latest Spwn release from GitHub.
-```
-
-```text
-Fetches the release binary for your OS/architecture, verifies its SHA256
-against the checksums published with the release, and atomically replaces
-the current binary. Running worlds are stopped gracefully before the swap.
-```
-
-```text
-spwn upgrade [flags]
-```
-
-```text
-      --channel string   Release channel: stable or beta (default "stable")
-      --check            Check for updates but do not install
-      --force            Install even if already up to date
-```
-
-## spwn world
-
-Manage worlds - ephemeral runtime instances for agents.
-
-- [spwn world create](#spwn-world-create): Declare a new world in spwn.yaml.
-- [spwn world enter](#spwn-world-enter): Open an interactive shell inside a running world.
-- [spwn world inspect](#spwn-world-inspect): Inspect a running world - agents, workspaces, status.
-- [spwn world list](#spwn-world-list): List declared worlds and their running status.
-- [spwn world logs](#spwn-world-logs): Show the event log for a specific world.
-- [spwn world rename](#spwn-world-rename): Rename a world (omit name to clear).
-- [spwn world rm](#spwn-world-rm): Remove a world declaration from spwn.yaml.
-
-## spwn world create
-
-Declare a new world in spwn.yaml.
-
-```text
-Append a worlds.<name> entry to the project's spwn.yaml.
-```
-
-```text
-This is a pure config write - no container is created. Once declared,
-spawn the world with "spwn up <name>".
-```
-
-```text
-The agents listed via --agent must already exist on disk under
-agents/<name>/ (the agents folder spwn.yaml's folders: names, if it
-renames it). Use "station agents create" first if they don't.
-```
-
-```text
-spwn world create <name> [flags]
-```
-
-```text
-  -a, --agent stringArray       Agent name (repeatable). Must already exist in the agents folder
-  -w, --workspace stringArray   Workspace mount. Forms: "path", "name=path", "name=path:ro"
-```
-
-## spwn world enter
-
-Open an interactive shell inside a running world.
-
-```text
-spwn world enter <world-id>
-```
-
-## spwn world inspect
-
-Inspect a running world - agents, workspaces, status.
-
-```text
-spwn world inspect <world-id>
-```
-
-## spwn world list
-
-List declared worlds and their running status.
-
-```text
-spwn world list [flags]
-```
-
-```text
-      --json   Emit results as structured JSON on stdout
-```
-
-## spwn world logs
-
-Show the event log for a specific world.
-
-```text
-spwn world logs <world-id> [flags]
-```
-
-```text
-  -n, --limit int   Number of events to show (default 50)
-```
-
-## spwn world rename
-
-Rename a world (omit name to clear).
-
-```text
-spwn world rename <world-id> [name]
-```
-
-## spwn world rm
-
-Remove a world declaration from spwn.yaml.
-
-```text
-Remove the worlds.<name> entry from spwn.yaml.
-```
-
-```text
-This only edits config - it does NOT stop a running container. If
-the world is currently running, stop it first with "spwn down
-<name>".
-```
-
-```text
-The agents listed by the world stay on disk; their minds are
-preserved. Other worlds may still reference them.
-```
-
-```text
-spwn world rm <name>
-```
+# The commands
+
+Generated by `make skeleton-generate` from `app/cli/commands.yaml`, the calls every brick declares and the manifest of every extension a program lists; never edited by hand.
+
+A command is its call, name for name: `spwn <noun> <verb>` is the call `<noun>.<verb>`, and a word that stands alone is a call of the engine. A call written plain is answered; `(owed)` is declared by a living unit and not written; `(outline)` is declared by an outline. A command runs on this Mac unless a call of it is marked far. Its options and its refusals are derived from the marks of its calls. A story is a document of `@jterrazz/test` (`*.spec.yaml`) that crosses the built program; the last column counts what is told among what the command owes: itself, each option and each refusal.
+
+## Machine
+
+| Command                                     | Call                                                        | Reaches                        | Options                        | Refuses with                                       | Closed | Stories      |
+| ------------------------------------------- | ----------------------------------------------------------- | ------------------------------ | ------------------------------ | -------------------------------------------------- | ------ | ------------ |
+| `spwn machines list`, `spwn machines`       | `machines.list`; also `machines.watch`                      | a paired Mac too               | `--watch`                      | `not-open`                                         |        | 0 of 3       |
+| `spwn machines show`                        | `machines.show`; also `overview.read`                       | a paired Mac too               |                                | `not-open`                                         |        | 0 of 2       |
+| `spwn machines create`                      | `machines.create` (owed)                                    | a paired Mac too               | `--plan`                       | `not-open`                                         |        | 0 of 3       |
+| `spwn machines start`                       | `machines.start`                                            | a paired Mac too               | `--plan`                       | `not-open`                                         |        | 0 of 3       |
+| `spwn machines stop`                        | `machines.stop` (owed)                                      | a paired Mac too               | `--plan`, `--yes`, `--confirm` | `not-open`, `needs-confirmation`                   |        | 0 of 6       |
+| `spwn machines restart`                     | `machines.restart` (owed)                                   | a paired Mac too               | `--plan`, `--yes`, `--confirm` | `not-open`, `needs-confirmation`                   |        | 0 of 6       |
+| `spwn machines edit`                        | `machines.edit` (owed)                                      | a paired Mac too               | `--plan`                       | `not-open`                                         |        | 0 of 3       |
+| `spwn machines delete`                      | `machines.delete`                                           | a paired Mac too               | `--plan`, `--confirm`          | `not-open`, `needs-confirmation`                   |        | 0 of 5       |
+| `spwn machines cleanup`                     | `machines.cleanup` (owed)                                   | a paired Mac too               | `--plan`, `--yes`              | `not-open`, `needs-confirmation`                   |        | 0 of 5       |
+| `spwn machines ssh`                         | `machines.ssh` (owed)                                       | a paired Mac too               |                                | `not-open`, `needs-terminal`                       |        | 0 of 3       |
+| `spwn machines exec`                        | `machines.exec` (owed)                                      | a paired Mac too               |                                | `not-open`                                         |        | 0 of 2       |
+| `spwn machines cp`                          | `machines.cp` (owed)                                        | a paired Mac too               | `--plan`                       | `not-open`                                         |        | 0 of 3       |
+| `spwn machines logs`                        | `machines.logs` (owed)                                      | a paired Mac too               |                                | `not-open`                                         |        | 0 of 2       |
+| `spwn machines unlock`                      | `machines.unlock` (owed)                                    | this Mac                       |                                | `not-open`                                         |        | 0 of 2       |
+| `spwn machines wake`                        | `machines.wake` (owed)                                      | a paired Mac too               |                                | `not-open`                                         |        | 0 of 2       |
+| `spwn machinefile list`, `spwn machinefile` | `machinefile.list` (owed)                                   | a paired Mac too               |                                | `not-open`                                         |        | 0 of 2       |
+| `spwn machinefile plan`                     | `machinefile.plan`                                          | a paired Mac too               |                                | `not-open`                                         |        | 0 of 2       |
+| `spwn machinefile apply`                    | `machinefile.apply`                                         | a paired Mac too               | `--plan`, `--yes`              | `not-open`, `needs-confirmation`                   |        | 0 of 5       |
+| `spwn machinefile diff`                     | `machinefile.diff` (outline)                                | a paired Mac too               |                                | `not-open`                                         |        | 0 of 2       |
+| `spwn machinefile update`                   | `machinefile.update` (outline)                              | a paired Mac too               | `--plan`                       | `not-open`                                         |        | 0 of 3       |
+| `spwn machinefile explain`                  | `machinefile.explain` (owed)                                | this Mac                       |                                | `not-open`                                         |        | 0 of 2       |
+| `spwn machinefile follow`                   | `machinefile.follow` (outline); also `provisioning.nightly` | a paired Mac too               | `--plan`                       | `not-open`                                         |        | 0 of 3       |
+| `spwn machinefile unfollow`                 | `machinefile.unfollow` (outline)                            | a paired Mac too               | `--plan`, `--yes`              | `not-open`, `needs-confirmation`                   |        | 0 of 5       |
+| `spwn machinefile validate`                 | `machinefile.validate` (owed)                               | this Mac                       |                                | `not-open`                                         |        | 0 of 2       |
+| `spwn plugins list`, `spwn plugins`         | `plugins.list` (outline); also `plugins.matrix`             | a paired Mac too               | `--all-machines`               | `not-open`, `one-machine-or-all`                   |        | 0 of 4       |
+| `spwn plugins show`                         | `plugins.show` (outline)                                    | a paired Mac too               |                                | `not-open`                                         |        | 0 of 2       |
+| `spwn plugins install`                      | `plugins.install` (outline)                                 | a paired Mac too               | `--plan`                       | `not-open`                                         |        | 0 of 3       |
+| `spwn plugins update`                       | `plugins.update` (outline)                                  | a paired Mac too               | `--plan`, `--all-machines`     | `not-open`, `one-machine-or-all`                   |        | 0 of 5       |
+| `spwn plugins remove`                       | `plugins.remove` (outline)                                  | a paired Mac too               | `--plan`, `--yes`              | `not-open`, `needs-confirmation`                   |        | 0 of 5       |
+| `spwn plugins move`                         | `plugins.move` (outline)                                    | a paired Mac too               | `--plan`                       | `not-open`                                         |        | 0 of 3       |
+| `spwn settings list`, `spwn settings`       | `settings.list` (owed)                                      | a paired Mac too               | `--all-machines`               | `not-open`, `one-machine-or-all`                   |        | 0 of 4       |
+| `spwn settings show`                        | `settings.show`                                             | a paired Mac too               |                                | `not-open`                                         |        | 0 of 2       |
+| `spwn settings diff`                        | `settings.diff` (owed)                                      | a paired Mac too               |                                | `not-open`                                         |        | 0 of 2       |
+| `spwn settings set`                         | `settings.set`                                              | a paired Mac too               | `--plan`, `--all-machines`     | `not-open`, `needs-terminal`, `one-machine-or-all` |        | 0 of 6       |
+| `spwn settings unset`                       | `settings.unset`                                            | a paired Mac too               | `--plan`                       | `not-open`                                         |        | 0 of 3       |
+| `spwn images list`, `spwn images`           | `images.list` (outline)                                     | a paired Mac too               |                                | `not-open`                                         |        | 0 of 2       |
+| `spwn images show`                          | `images.show` (outline)                                     | a paired Mac too               |                                | `not-open`                                         |        | 0 of 2       |
+| `spwn images update`                        | `images.update` (outline)                                   | a paired Mac too               | `--plan`                       | `not-open`                                         |        | 0 of 3       |
+| `spwn images build`                         | `images.build` (outline)                                    | a paired Mac too               | `--plan`                       | `not-open`                                         |        | 0 of 3       |
+| `spwn images delete`                        | `images.delete` (outline)                                   | a paired Mac too               | `--plan`, `--yes`              | `not-open`, `needs-confirmation`                   |        | 0 of 5       |
+| `spwn vault list`, `spwn vault`             | `vault.list` (outline)                                      | this Mac                       |                                | `not-open`                                         |        | 0 of 2       |
+| `spwn vault add`                            | `vault.add` (outline)                                       | this Mac                       | `--plan`                       | `not-open`, `needs-terminal`                       |        | 0 of 4       |
+| `spwn vault remove`                         | `vault.remove` (outline)                                    | this Mac                       | `--plan`, `--yes`              | `not-open`, `needs-confirmation`                   |        | 0 of 5       |
+| `spwn vault grant`                          | `vault.grant` (outline)                                     | this Mac                       | `--plan`                       | `not-open`                                         |        | 0 of 3       |
+| `spwn vault revoke`                         | `vault.revoke` (outline)                                    | this Mac                       | `--plan`, `--yes`              | `not-open`, `needs-confirmation`                   |        | 0 of 5       |
+| `spwn accounts list`, `spwn accounts`       | `accounts.list`                                             | a machine, of a paired Mac too |                                | `not-open`                                         |        | 0 of 2       |
+| `spwn accounts sign-in`                     | `accounts.sign-in`                                          | a machine of this Mac          | `--plan`                       | `not-open`, `needs-terminal`                       |        | 0 of 4       |
+| `spwn accounts sign-out`                    | `accounts.sign-out`                                         | a machine of this Mac          | `--plan`                       | `not-open`                                         |        | 0 of 3       |
+| `spwn activity show`, `spwn activity`       | `activity.show`                                             | a machine, of a paired Mac too |                                | `not-open`                                         |        | 0 of 2       |
+| `spwn automations list`, `spwn automations` | `automations.list` (outline)                                | a machine, of a paired Mac too |                                | `not-open`                                         |        | not owed yet |
+| `spwn automations remove`                   | `automations.remove` (outline)                              | a machine, of a paired Mac too | `--plan`, `--yes`              | `not-open`, `needs-confirmation`                   |        | not owed yet |
+| `spwn awake show`, `spwn awake`             | `awake.show` (outline)                                      | a machine of this Mac          |                                | `not-open`                                         |        | not owed yet |
+| `spwn awake keep`                           | `awake.keep` (outline)                                      | a machine of this Mac          | `--plan`                       | `not-open`                                         |        | not owed yet |
+| `spwn awake off`                            | `awake.off` (outline)                                       | a machine of this Mac          | `--plan`                       | `not-open`                                         |        | not owed yet |
+| `spwn ports list`, `spwn ports`             | `ports.list` (outline)                                      | a machine, of a paired Mac too |                                | `not-open`                                         |        | not owed yet |
+| `spwn ports share`                          | `ports.share` (outline)                                     | a machine, of a paired Mac too | `--plan`                       | `not-open`                                         |        | not owed yet |
+| `spwn ports unshare`                        | `ports.unshare` (outline)                                   | a machine, of a paired Mac too | `--plan`                       | `not-open`                                         |        | not owed yet |
+| `spwn ports declare`                        | `ports.declare` (outline)                                   | a machine, of a paired Mac too | `--plan`                       | `not-open`                                         |        | not owed yet |
+| `spwn ports undeclare`                      | `ports.undeclare` (outline)                                 | a machine, of a paired Mac too | `--plan`                       | `not-open`                                         |        | not owed yet |
+| `spwn ports https`                          | `ports.https` (outline)                                     | a machine, of a paired Mac too | `--plan`                       | `not-open`                                         |        | not owed yet |
+| `spwn servers list`, `spwn servers`         | `servers.list` (outline)                                    | a machine, of a paired Mac too |                                | `not-open`                                         |        | not owed yet |
+| `spwn servers enable`                       | `servers.enable` (outline)                                  | a machine, of a paired Mac too | `--plan`                       | `not-open`                                         |        | not owed yet |
+| `spwn servers disable`                      | `servers.disable` (outline)                                 | a machine, of a paired Mac too | `--plan`, `--yes`              | `not-open`, `needs-confirmation`                   |        | not owed yet |
+| `spwn storage show`, `spwn storage`         | `storage.show`                                              | a machine, of a paired Mac too |                                | `not-open`                                         |        | 0 of 2       |
+| `spwn storage free`                         | `storage.free`                                              | a machine, of a paired Mac too | `--plan`, `--yes`              | `not-open`, `needs-confirmation`                   |        | 0 of 5       |
+| `spwn storage erase`                        | `storage.erase` (owed)                                      | a machine of this Mac          | `--plan`, `--confirm`          | `not-open`, `needs-confirmation`                   |        | 0 of 5       |
+| `spwn storage move`                         | `storage.move` (owed)                                       | a device of this Mac           | `--plan`                       | `not-open`                                         |        | 0 of 3       |
+
+## Agent
+
+| Command                                 | Call                         | Reaches             | Options               | Refuses with                     | Closed | Stories      |
+| --------------------------------------- | ---------------------------- | ------------------- | --------------------- | -------------------------------- | ------ | ------------ |
+| `spwn agents list`, `spwn agents`       | `agents.list` (owed)         | a paired Mac too    |                       | `not-open`                       |        | 0 of 2       |
+| `spwn agents show`                      | `agents.show` (owed)         | a paired Mac too    |                       | `not-open`                       |        | 0 of 2       |
+| `spwn agents create`                    | `agents.create` (owed)       | this Mac            | `--plan`              | `not-open`                       |        | 0 of 3       |
+| `spwn agents edit`                      | `agents.edit` (owed)         | this Mac            | `--plan`              | `not-open`                       |        | 0 of 3       |
+| `spwn agents delete`                    | `agents.delete` (owed)       | this Mac            | `--plan`, `--confirm` | `not-open`, `needs-confirmation` |        | 0 of 5       |
+| `spwn agents fork`                      | `agents.fork` (owed)         | this Mac            | `--plan`              | `not-open`                       |        | 0 of 3       |
+| `spwn agents export`                    | `agents.export` (owed)       | this Mac            |                       | `not-open`                       |        | 0 of 2       |
+| `spwn agents import`                    | `agents.import` (owed)       | this Mac            | `--plan`              | `not-open`                       |        | 0 of 3       |
+| `spwn agents dream`                     | `agents.dream` (owed)        | this Mac            |                       | `not-open`                       |        | 0 of 2       |
+| `spwn agents sleep`                     | `agents.sleep` (owed)        | this Mac            |                       | `not-open`                       |        | 0 of 2       |
+| `spwn agents start`                     | `agents.start`               | a paired Mac too    | `--plan`              | `not-open`                       |        | 0 of 3       |
+| `spwn agents stop`                      | `agents.stop` (owed)         | a paired Mac too    | `--plan`, `--yes`     | `not-open`, `needs-confirmation` |        | 0 of 5       |
+| `spwn agents talk`                      | `agents.talk` (owed)         | a paired Mac too    |                       | `not-open`, `needs-terminal`     |        | 0 of 3       |
+| `spwn agents logs`                      | `agents.logs` (owed)         | a paired Mac too    |                       | `not-open`                       |        | 0 of 2       |
+| `spwn skills list`, `spwn skills`       | `skills.list` (outline)      | a paired Mac too    |                       | `not-open`                       |        | 0 of 2       |
+| `spwn skills show`                      | `skills.show` (outline)      | a paired Mac too    |                       | `not-open`                       |        | 0 of 2       |
+| `spwn skills create`                    | `skills.create` (outline)    | this Mac            | `--plan`              | `not-open`                       |        | 0 of 3       |
+| `spwn skills delete`                    | `skills.delete` (outline)    | this Mac            | `--plan`, `--confirm` | `not-open`, `needs-confirmation` |        | 0 of 5       |
+| `spwn teams list`, `spwn teams`         | `teams.list` (outline)       | a paired Mac too    |                       | `not-open`                       |        | 0 of 2       |
+| `spwn teams show`                       | `teams.show` (outline)       | a paired Mac too    |                       | `not-open`                       |        | 0 of 2       |
+| `spwn sandboxes list`, `spwn sandboxes` | `sandboxes.list` (outline)   | a paired Mac too    |                       | `not-open`                       |        | 0 of 2       |
+| `spwn sandboxes show`                   | `sandboxes.show` (outline)   | a paired Mac too    |                       | `not-open`                       |        | 0 of 2       |
+| `spwn sandboxes create`                 | `sandboxes.create` (outline) | a paired Mac too    | `--plan`              | `not-open`                       |        | 0 of 3       |
+| `spwn sandboxes enter`                  | `sandboxes.enter` (outline)  | a paired Mac too    |                       | `not-open`, `needs-terminal`     |        | 0 of 3       |
+| `spwn sandboxes logs`                   | `sandboxes.logs` (outline)   | a paired Mac too    |                       | `not-open`                       |        | 0 of 2       |
+| `spwn sandboxes edit`                   | `sandboxes.edit` (outline)   | a paired Mac too    | `--plan`              | `not-open`                       |        | 0 of 3       |
+| `spwn sandboxes delete`                 | `sandboxes.delete` (outline) | a paired Mac too    | `--plan`, `--confirm` | `not-open`, `needs-confirmation` |        | 0 of 5       |
+| `spwn bridge list`, `spwn bridge`       | `bridge.list` (outline)      | a agent of this Mac |                       | `not-open`                       |        | not owed yet |
+| `spwn bridge start`                     | `bridge.start` (outline)     | a agent of this Mac | `--plan`              | `not-open`                       |        | not owed yet |
+| `spwn bridge stop`                      | `bridge.stop` (outline)      | a agent of this Mac | `--plan`              | `not-open`                       |        | not owed yet |
+
+## OS
+
+| Command                                 | Call                        | Reaches          | Options           | Refuses with                     | Closed | Stories |
+| --------------------------------------- | --------------------------- | ---------------- | ----------------- | -------------------------------- | ------ | ------- |
+| `spwn projects list`, `spwn projects`   | `projects.list` (outline)   | a paired Mac too |                   | `not-open`                       |        | 0 of 2  |
+| `spwn projects show`                    | `projects.show` (outline)   | a paired Mac too |                   | `not-open`                       |        | 0 of 2  |
+| `spwn projects create`                  | `projects.create` (outline) | this Mac         | `--plan`          | `not-open`                       |        | 0 of 3  |
+| `spwn projects plan`                    | `projects.plan` (outline)   | a paired Mac too |                   | `not-open`                       |        | 0 of 2  |
+| `spwn projects apply`                   | `projects.apply` (outline)  | a paired Mac too | `--plan`, `--yes` | `not-open`, `needs-confirmation` |        | 0 of 5  |
+| `spwn projects diff`                    | `projects.diff` (outline)   | a paired Mac too |                   | `not-open`                       |        | 0 of 2  |
+| `spwn workflows list`, `spwn workflows` | `workflows.list` (outline)  | a paired Mac too |                   | `not-open`                       |        | 0 of 2  |
+| `spwn workflows show`                   | `workflows.show` (outline)  | a paired Mac too |                   | `not-open`                       |        | 0 of 2  |
+| `spwn workflows logs`                   | `workflows.logs` (outline)  | a paired Mac too |                   | `not-open`                       |        | 0 of 2  |
+| `spwn workflows run`                    | `workflows.run` (outline)   | a paired Mac too | `--plan`          | `not-open`                       |        | 0 of 3  |
+| `spwn studio show`, `spwn studio`       | `studio.show` (outline)     | a paired Mac too |                   | `not-open`                       |        | 0 of 2  |
+| `spwn board read`                       | `board.read`                | a paired Mac too |                   | `not-open`                       |        | 0 of 2  |
+| `spwn board post`                       | `board.post`                | a paired Mac too |                   | `not-open`                       |        | 0 of 2  |
+
+## Spwn itself
+
+| Command                                         | Call                                                                                                 | Reaches          | Options               | Refuses with                     | Closed | Stories |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------- | --------------------- | -------------------------------- | ------ | ------- |
+| `spwn overview`                                 | `overview.read`, excepted; also `needs.list`                                                         | a paired Mac too |                       | `not-open`                       |        | 0 of 2  |
+| `spwn open`                                     | none: it starts the desktop app, which starts the engine: nothing answers a call before it           | this Mac         |                       |                                  | yes    | pending |
+| `spwn quit`                                     | `engine.quit` (owed)                                                                                 | this Mac         | `--plan`, `--yes`     | `not-open`, `needs-confirmation` |        | 0 of 5  |
+| `spwn restart`                                  | `engine.restart` (owed)                                                                              | this Mac         | `--plan`              | `not-open`                       |        | 0 of 3  |
+| `spwn status`                                   | `engine.status` (owed)                                                                               | this Mac         |                       |                                  | yes    | pending |
+| `spwn upgrade`                                  | `engine.upgrade` (owed)                                                                              | this Mac         | `--plan`              | `not-open`                       |        | 0 of 3  |
+| `spwn doctor`                                   | `engine.doctor` (owed); also `permissions.list`, `needs.list`, `devices.list`                        | a paired Mac too |                       |                                  | yes    | pending |
+| `spwn logs`                                     | `engine.logs` (owed)                                                                                 | this Mac         |                       |                                  | yes    | pending |
+| `spwn reset`                                    | `memory.reset` (outline), excepted                                                                   | this Mac         | `--plan`, `--confirm` | `not-open`, `needs-confirmation` |        | 0 of 5  |
+| `spwn uninstall`                                | `engine.uninstall` (owed)                                                                            | this Mac         | `--plan`, `--confirm` | `needs-confirmation`             | yes    | 0 of 4  |
+| `spwn init`                                     | `setup.init` (outline), excepted                                                                     | this Mac         | `--plan`              | `not-open`                       |        | 0 of 3  |
+| `spwn use`                                      | none: it keeps the machine a terminal works on, which is the state of that terminal and of no engine | this Mac         |                       |                                  | yes    | pending |
+| `spwn completion`                               | none: it is generated from the declaration of every call, and asks nothing                           | this Mac         |                       |                                  | yes    | pending |
+| `spwn configuration show`, `spwn configuration` | `configuration.show`                                                                                 | this Mac         |                       | `not-open`                       |        | 0 of 2  |
+| `spwn preferences show`, `spwn preferences`     | `preferences.show` (owed)                                                                            | this Mac         |                       | `not-open`                       |        | 0 of 2  |
+| `spwn preferences edit`                         | none: it opens a file of the owner in his editor, and Spwn never rewrites one                        | this Mac         |                       | `needs-terminal`                 | yes    | 0 of 2  |
+| `spwn extensions list`, `spwn extensions`       | `extensions.list`                                                                                    | this Mac         |                       | `not-open`                       |        | 0 of 2  |
+| `spwn extensions show`                          | `extensions.show` (owed)                                                                             | this Mac         |                       | `not-open`                       |        | 0 of 2  |
+| `spwn needs list`, `spwn needs`                 | `needs.list` (outline)                                                                               | a paired Mac too |                       | `not-open`                       |        | 0 of 2  |
+| `spwn needs show`                               | `needs.show` (outline)                                                                               | a paired Mac too |                       | `not-open`                       |        | 0 of 2  |
+| `spwn needs fix`                                | `needs.fix` (outline)                                                                                | this Mac         | `--plan`              | `not-open`                       |        | 0 of 3  |
+| `spwn needs clear`                              | `needs.clear` (outline)                                                                              | this Mac         | `--plan`              | `not-open`                       |        | 0 of 3  |
+| `spwn permissions list`, `spwn permissions`     | `permissions.list`                                                                                   | this Mac         |                       | `not-open`                       |        | 0 of 2  |
+| `spwn permissions ask`                          | `permissions.ask`                                                                                    | this Mac         |                       | `not-open`                       |        | 0 of 2  |
+| `spwn journal show`, `spwn journal`             | `journal.show` (outline)                                                                             | a paired Mac too |                       | `not-open`                       |        | 0 of 2  |
+| `spwn devices list`, `spwn devices`             | `devices.list` (outline)                                                                             | this Mac         |                       | `not-open`                       |        | 0 of 2  |
+| `spwn devices show`                             | `devices.show` (outline)                                                                             | this Mac         |                       | `not-open`                       |        | 0 of 2  |
+| `spwn devices pair`                             | `devices.pair` (outline)                                                                             | this Mac         | `--plan`              | `not-open`                       |        | 0 of 3  |
+| `spwn devices forget`                           | `devices.forget` (outline)                                                                           | this Mac         | `--plan`, `--confirm` | `not-open`, `needs-confirmation` |        | 0 of 5  |
+| `spwn library list`, `spwn library`             | `library.list` (outline)                                                                             | this Mac         |                       | `not-open`                       |        | 0 of 2  |
+| `spwn library show`                             | `library.show` (outline)                                                                             | this Mac         |                       | `not-open`                       |        | 0 of 2  |
+| `spwn library new`                              | `library.new` (outline)                                                                              | this Mac         | `--plan`              | `not-open`                       |        | 0 of 3  |
+| `spwn library copy`                             | `library.copy` (outline)                                                                             | this Mac         | `--plan`              | `not-open`                       |        | 0 of 3  |
+| `spwn library edit`                             | `library.edit` (outline)                                                                             | this Mac         |                       | `not-open`, `needs-terminal`     |        | 0 of 3  |
+| `spwn library validate`                         | `library.validate` (outline)                                                                         | this Mac         |                       | `not-open`                       |        | 0 of 2  |
+| `spwn sources list`, `spwn sources`             | `sources.list` (outline)                                                                             | this Mac         |                       | `not-open`                       |        | 0 of 2  |
+| `spwn sources add`                              | `sources.add` (outline)                                                                              | this Mac         | `--plan`              | `not-open`                       |        | 0 of 3  |
+| `spwn sources remove`                           | `sources.remove` (outline)                                                                           | this Mac         | `--plan`, `--yes`     | `not-open`, `needs-confirmation` |        | 0 of 5  |
+| `spwn sources update`                           | `sources.update` (outline)                                                                           | this Mac         | `--plan`              | `not-open`                       |        | 0 of 3  |
+
+## Developer
+
+| Command            | Call                                                                                                        | Reaches  | Options | Refuses with | Closed | Stories |
+| ------------------ | ----------------------------------------------------------------------------------------------------------- | -------- | ------- | ------------ | ------ | ------- |
+| `spwn schema`      | none: it prints the description of a document, generated by the kernel from the one place that describes it | this Mac |         |              | yes    | pending |
+| `spwn call`        | none: it asks any call by its name, so it is every call and none of its own                                 | this Mac |         | `not-open`   |        | 0 of 2  |
+| `spwn memory dump` | `memory.dump` (outline)                                                                                     | this Mac |         |              | yes    | pending |
+| `spwn replay`      | none: it reads a recorded run back, and asks the engine nothing                                             | this Mac |         | `not-open`   |        | 0 of 2  |
+
+## Hidden
+
+A program runs these and no person types them: `spwn --help` lists none. Each starts a process or carries a stream; none is a call of the engine, so nothing reaches one through the gateway.
+
+| Command                | Call                                                                                                     | Reaches  | Options | Refuses with | Closed | Stories |
+| ---------------------- | -------------------------------------------------------------------------------------------------------- | -------- | ------- | ------------ | ------ | ------- |
+| `spwn internal engine` | none: the process that holds the composed core while the program is open: the desktop app starts it      | this Mac |         |              | yes    | pending |
+| `spwn internal guest`  | none: the same program inside a machine, which answers one call at a time for the engine of its Mac      | this Mac |         |              | yes    | pending |
+| `spwn internal pipe`   | none: the stream between a Mac and one of its machines, which a remote shell can only start as a command | this Mac |         |              | yes    | pending |
+| `spwn internal shell`  | none: what a shell runs when it starts, to learn the terminal it is and the machine it works on          | this Mac |         |              | yes    | pending |
+
+157 commands: 132 of the program, 25 given by extensions.
+
+## Accepted and not declared
+
+| Command                | Because                                                                                            |
+| ---------------------- | -------------------------------------------------------------------------------------------------- |
+| `spwn internal prompt` | the record of the day the design was accepted drops it: the header of `spwn use` says what it said |
+
+## The commands whose call has another name
+
+Every other command is its call, name for name.
+
+| Command         | Call            | Because                                                                                               |
+| --------------- | --------------- | ----------------------------------------------------------------------------------------------------- |
+| `spwn overview` | `overview.read` | a word that stands alone names no verb, and the overview is a brick of the Machine space that is read |
+| `spwn reset`    | `memory.reset`  | what is emptied is what the engine remembers, and the brick that keeps it owns the act                |
+| `spwn init`     | `setup.init`    | the first run on a machine is a brick of the Machine space, and no act of the engine                  |
+
+## The calls no command is
+
+| Call              | Of                       | Asked by                                                                                                    |
+| ----------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `engine.beat`     | `core/engine/engine`     | the face that holds the engine, on its timer, to tell every job the time                                    |
+| `navigation.read` | `core/engine/navigation` | the desktop app, which draws its trees and what Find lists from it                                          |
+| `overview.glance` | `core/machine/overview`  | the menu bar of the desktop app, for the one line it says of each machine                                   |
+| `journal.kept`    | `primitives/journal`     | a developer, by hand through `spwn call`: it says how long lines are kept, and no page of the help needs it |
+
+## The options
+
+No command declares one of these: a mark of a call offers it. What a command takes beside them is the inputs of its call.
+
+| Option           | Offered when                                                    | Story       |
+| ---------------- | --------------------------------------------------------------- | ----------- |
+| `--json`         | every command                                                   | pending     |
+| `--quiet`        | every command                                                   | pending     |
+| `--on`           | every command                                                   | pending     |
+| `--help`         | every command                                                   | pending     |
+| `--version`      | every command                                                   | pending     |
+| `--plan`         | a call of the command changes something: `plans`                | per command |
+| `--yes`          | a call of the command asks yes or no before it runs: `confirms` | per command |
+| `--confirm`      | a call of the command asks a name typed before it runs: `names` | per command |
+| `--all-machines` | a call of the command answers for every machine at once: `fans` | per command |
+| `--watch`        | a call of the command answers again at each change: `watches`   | per command |
+
+## The messages of the command line
+
+What the command line says by itself, from `app/cli/messages.yaml`: the sentence word for word, or what it must say while the sentence is owed. A refusal of a command is one of these, told once per command that gives it.
+
+| Message              | Exit | Says                                                                                                     | Story   |
+| -------------------- | ---- | -------------------------------------------------------------------------------------------------------- | ------- |
+| `not-open`           | 3    | Spwn is not open. Open it: spwn open                                                                     | pending |
+| `unknown-command`    | 2    | (owed) that no command has this name, and the one it meant when one is near                              | pending |
+| `bad-input`          | 2    | (owed) which input is missing, unknown or said twice, and the usage of the command                       | pending |
+| `needs-terminal`     | 2    | (owed) that the question cannot be asked here, and the option that answers it                            | pending |
+| `needs-confirmation` | 2    | (owed) what would be lost, and the option that confirms it                                               | pending |
+| `declined`           | 1    | (owed) that nothing was changed, since the answer was no                                                 | pending |
+| `one-machine-or-all` | 2    | (owed) that a command runs on one machine or on all of them, never both                                  | pending |
+| `working-on`         | 0    | (owed) the header of a command that runs where `spwn use` pointed this terminal: the machine it works on | pending |
+
+## The exit statuses
+
+| Status | Means                                                                            | Story   |
+| ------ | -------------------------------------------------------------------------------- | ------- |
+| 0      | Done; or a read, even one that found things that need its owner.                 | pending |
+| 1      | It ran and failed, a machine did not answer, or the answer to a question was no. | pending |
+| 2      | Refused before any effect.                                                       | pending |
+| 3      | Spwn is not open.                                                                | pending |
+| 130    | Interrupted: nothing more is printed, and what finished stays done.              | pending |
+
+## The sentences of the engine
+
+Every other sentence a person reads is a failure a call declares, with what happened and its repair. Its owner is the unit whose code declares it, and it owes a story like a message: a run that prints its code.
+
+| Failure                         | Declared by                 | Story   |
+| ------------------------------- | --------------------------- | ------- |
+| `accounts.already-signed-in`    | `extensions/accounts`       | pending |
+| `accounts.machine-failed`       | `extensions/accounts`       | pending |
+| `accounts.no-provider`          | `extensions/accounts`       | pending |
+| `accounts.not-signed-in`        | `extensions/accounts`       | pending |
+| `activity.unreadable`           | `extensions/activity`       | pending |
+| `agent.fleet-failed`            | `core/agent/agent`          | pending |
+| `agent.machine-stopped`         | `core/agent/agent`          | pending |
+| `agent.no-machine`              | `core/agent/agent`          | pending |
+| `board.bad-channel`             | `primitives/board`          | pending |
+| `board.empty-text`              | `primitives/board`          | pending |
+| `board.no-channel`              | `primitives/board`          | pending |
+| `board.no-project`              | `primitives/board`          | pending |
+| `board.store-failed`            | `primitives/board`          | pending |
+| `call.bad-input`                | `core/kernel/call`          | pending |
+| `call.undeclared-failure`       | `core/kernel/call`          | pending |
+| `call.unknown`                  | `core/kernel/call`          | pending |
+| `command.bad-usage`             | `core/kernel/command`       | pending |
+| `command.unknown`               | `core/kernel/command`       | pending |
+| `configuration.refused`         | `core/kernel/configuration` | pending |
+| `confirmation.needed`           | `core/kernel/confirmation`  | pending |
+| `engine.job-failed`             | `core/engine/engine`        | pending |
+| `extension.machine-unreachable` | `core/engine/host`          | pending |
+| `extension.no-machine`          | `core/engine/host`          | pending |
+| `extension.not-granted`         | `core/engine/host`          | pending |
+| `extension.refused`             | `core/engine/host`          | pending |
+| `failure.unexpected`            | `core/kernel/failure`       | pending |
+| `machine.already-running`       | `core/machine/machine`      | pending |
+| `machine.bad-name`              | `core/machine/machine`      | pending |
+| `machine.host-failed`           | `core/machine/machine`      | pending |
+| `machine.no-machine`            | `core/machine/machine`      | pending |
+| `machine.not-running`           | `core/machine/machine`      | pending |
+| `machinefile.bad-file`          | `core/machine/machinefile`  | pending |
+| `machinefile.key-refused`       | `core/machine/machinefile`  | pending |
+| `machinefile.no-file`           | `core/machine/machinefile`  | pending |
+| `machinefile.step-failed`       | `core/machine/machinefile`  | pending |
+| `machinefile.unknown-key`       | `core/machine/machinefile`  | pending |
+| `permissions.already-granted`   | `core/engine/permissions`   | pending |
+| `permissions.machine-failed`    | `core/engine/permissions`   | pending |
+| `permissions.no-permission`     | `core/engine/permissions`   | pending |
+| `settings.bad-value`            | `core/machine/setting`      | pending |
+| `settings.not-applied`          | `core/machine/setting`      | pending |
+| `settings.not-set`              | `core/machine/setting`      | pending |
+| `settings.store-failed`         | `core/machine/setting`      | pending |
+| `settings.unknown-setting`      | `core/machine/setting`      | pending |
+| `storage.not-freed`             | `extensions/storage`        | pending |
+| `storage.unreadable`            | `extensions/storage`        | pending |

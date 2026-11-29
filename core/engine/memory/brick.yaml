@@ -1,0 +1,16 @@
+brick: memory
+purpose: 'What the engine remembers, in one embedded database file: each row a document read by its one description.'
+status: outline
+language: go
+decided-by: chair, to confirm
+needs:
+    - core/kernel/call
+    - core/kernel/schema
+publishes:
+    calls:
+        - memory.dump
+        - memory.reset
+    plans:
+        - memory.reset
+    names:
+        - memory.reset

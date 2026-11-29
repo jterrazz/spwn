@@ -1,0 +1,319 @@
+package host
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"regexp"
+	"slices"
+	"strings"
+
+	"spwn.sh/core/extension"
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/failure"
+)
+
+var (
+	Refused = failure.Mode{
+		Code:   "extension.refused",
+		Type:   failure.Failed,
+		When:   "an extension of this build declares what the core cannot hold",
+		Repair: "fix what the message names, in the `extension.go` of that extension",
+	}
+	NotGranted = failure.Mode{
+		Code:   "extension.not-granted",
+		Type:   failure.Failed,
+		When:   "an extension reached for what its grants do not declare",
+		Repair: "add the grant to its `extension.go`, or remove the reach",
+	}
+	NoMachine = failure.Mode{
+		Code:   "extension.no-machine",
+		Type:   failure.NotFound,
+		When:   "this host has no machine of that name",
+		Repair: "run `machines list` to read the names",
+	}
+	Unreachable = failure.Mode{
+		Code:   "extension.machine-unreachable",
+		Type:   failure.Failed,
+		When:   "the machine could not be reached, so nothing was asked of it",
+		Repair: "check that `machines list` shows it running, then run it again",
+	}
+)
+
+// value: how the core opens the machine a call names, before the extension hears of it.
+type Open func(ctx context.Context, machine string) (extension.Machine, error)
+
+var (
+	noun    = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
+	display = regexp.MustCompile(`^[a-z][a-z0-9]*$`)
+)
+
+// value: every grant the API knows.
+var Grants = []extension.Grant{extension.RunOnMachine, extension.HostFiles}
+
+// invariant: the program is composed only of extensions the core can hold: every refusal is made here, once, before
+// any call runs, and names the extension and the declaration at fault.
+func Validate(extensions ...extension.Extension) error {
+	owners := map[string]string{}
+	for _, e := range extensions {
+		if wrong := refusal(e); wrong != "" {
+			return Refused.Of(e.Name + ": " + wrong)
+		}
+		for _, claimed := range Nouns(e) {
+			if other, taken := owners[claimed]; taken {
+				return Refused.Of(fmt.Sprintf("%s: %s is already given by %s", e.Name, claimed, other))
+			}
+			owners[claimed] = e.Name
+		}
+	}
+	for _, e := range extensions {
+		for _, key := range configured(e) {
+			if other, taken := owners["the key "+key]; taken {
+				return Refused.Of(fmt.Sprintf("%s: the configuration key %s has the name of the key %s given by %s: how the program runs is not what a machine should be", e.Name, key, key, other))
+			}
+		}
+	}
+	return nil
+}
+
+// value: the keys of the configuration an extension declares, or will.
+func configured(e extension.Extension) []string {
+	if e.Outline != nil {
+		return e.Outline.Configuration
+	}
+	keys := make([]string, len(e.Configuration.Keys))
+	for i, key := range e.Configuration.Keys {
+		keys[i] = key.Name
+	}
+	return keys
+}
+
+// value: what is wrong with an outline: it gives names alone, each one a name its concept could carry.
+func outlined(e extension.Extension) string {
+	if len(e.Kinds)+len(e.Calls)+len(e.Keys)+len(e.Tabs)+len(e.Checks)+len(e.Glances)+len(e.Jobs)+len(e.Histories)+len(e.Configuration.Keys) > 0 {
+		return "it is an outline and gives more than names: an outline holds nothing that runs"
+	}
+	for _, named := range e.Outline.Calls {
+		if brick, verb, _ := strings.Cut(named, "."); brick != e.Name || !noun.MatchString(verb) {
+			return fmt.Sprintf("the call %s is not named %s.<verb>", named, e.Name)
+		}
+	}
+	o := e.Outline
+	for _, named := range slices.Concat(o.Kinds, o.Keys, o.Tabs, o.Checks, o.Configuration) {
+		if !noun.MatchString(named) {
+			return fmt.Sprintf("the name %q is not lowercase letters, digits and dashes", named)
+		}
+	}
+	return ""
+}
+
+// value: the section of the configuration an extension declares, named after it: the one name a section can have.
+func Section(e extension.Extension) extension.Section {
+	section := e.Configuration
+	section.Name = e.Name
+	return section
+}
+
+// value: every noun an extension gives the program, each said with its concept.
+func Nouns(e extension.Extension) []string {
+	nouns := []string{"the name " + e.Name}
+	if o := e.Outline; o != nil {
+		for concept, names := range map[string][]string{"the kind ": o.Kinds, "the key ": o.Keys, "the tab ": o.Tabs} {
+			for _, named := range names {
+				nouns = append(nouns, concept+named)
+			}
+		}
+		slices.Sort(nouns[1:])
+	}
+	for _, kind := range e.Kinds {
+		nouns = append(nouns, "the kind "+kind.Name)
+	}
+	for _, key := range e.Keys {
+		nouns = append(nouns, "the key "+key.Name)
+	}
+	for _, tab := range e.Tabs {
+		nouns = append(nouns, "the tab "+tab.ID)
+	}
+	return nouns
+}
+
+func refusal(e extension.Extension) string {
+	summary := strings.TrimSuffix(e.Summary, ".")
+	switch {
+	case !noun.MatchString(e.Name):
+		return "its name is not lowercase letters, digits and dashes"
+	case summary == "" || summary == e.Summary || strings.Contains(summary, ". "):
+		return "its summary is not one sentence"
+	}
+	for i, grant := range e.Grants {
+		if !slices.Contains(Grants, grant) || slices.Contains(e.Grants[:i], grant) {
+			return fmt.Sprintf("the grant %q is unknown, or declared twice", grant)
+		}
+	}
+	if e.Outline != nil {
+		return outlined(e)
+	}
+	runs := slices.Contains(e.Grants, extension.RunOnMachine)
+	var calls []string
+	for _, bound := range e.Calls {
+		meta := bound(nil).Meta()
+		calls = append(calls, meta.Name)
+		if meta.Brick() != e.Name {
+			return fmt.Sprintf("the call %s is not named %s.<verb>", meta.Name, e.Name)
+		}
+		if slices.ContainsFunc(meta.Inputs, func(in call.Input) bool { return in.Name == "machine" }) {
+			return fmt.Sprintf("the call %s reads an input named machine, which the core reads first", meta.Name)
+		}
+	}
+	for _, kind := range e.Kinds {
+		if !noun.MatchString(kind.Name) || kind.Accepts == nil {
+			return fmt.Sprintf("the kind %q has no name or no schema", kind.Name)
+		}
+		if _, err := Entries(kind, nil); err != nil {
+			return fmt.Sprintf("the kind %s ships an entry it does not accept: %v", kind.Name, err)
+		}
+	}
+	for _, key := range e.Keys {
+		switch {
+		case !noun.MatchString(key.Name) || key.Plan == nil:
+			return fmt.Sprintf("the key %q has no name or no plan", key.Name)
+		case !runs:
+			return fmt.Sprintf("the key %s needs the grant %s: its steps run on the machine", key.Name, extension.RunOnMachine)
+		}
+	}
+	for _, tab := range e.Tabs {
+		switch {
+		case !noun.MatchString(tab.ID) || !display.MatchString(tab.Display) || tab.Title == "":
+			return fmt.Sprintf("the tab %q has no id, no title or no display", tab.ID)
+		case !slices.Contains(calls, tab.Answers):
+			return fmt.Sprintf("the tab %s is answered by %q, which is no call of the extension", tab.ID, tab.Answers)
+		}
+	}
+	for _, check := range e.Checks {
+		if !noun.MatchString(check.Name) || check.Read == nil {
+			return fmt.Sprintf("the check %q has no name or no read", check.Name)
+		}
+	}
+	for _, glance := range e.Glances {
+		if !noun.MatchString(glance.Name) || glance.Title == "" || glance.Read == nil {
+			return fmt.Sprintf("the glance %q has no name, no title or no read", glance.Name)
+		}
+	}
+	for _, job := range e.Jobs {
+		if !noun.MatchString(job.Name) || job.Run == nil {
+			return fmt.Sprintf("the job %q has no name or nothing to run", job.Name)
+		}
+	}
+	for i, history := range e.Histories {
+		switch {
+		case !noun.MatchString(history.Name) || history.Keeps < 1:
+			return fmt.Sprintf("the history %q has no name, or keeps nothing", history.Name)
+		case slices.ContainsFunc(e.Histories[:i], func(other extension.History) bool { return other.Name == history.Name }):
+			return fmt.Sprintf("the history %s is declared twice", history.Name)
+		}
+	}
+	if err := Section(e).Sound(); err != nil {
+		return "its configuration: " + err.Error()
+	}
+	for _, key := range e.Configuration.Keys {
+		if !noun.MatchString(key.Name) {
+			return fmt.Sprintf("the configuration key %q is not lowercase letters, digits and dashes", key.Name)
+		}
+	}
+	return ""
+}
+
+// invariant: the handle an extension is given reaches what its grants declare, and nothing else.
+func Scoped(e extension.Extension, machine extension.Machine) extension.Machine {
+	return scoped{Machine: machine, of: e}
+}
+
+type scoped struct {
+	extension.Machine
+	of extension.Extension
+}
+
+func (s scoped) Run(ctx context.Context, command ...string) (extension.Ran, error) {
+	if !slices.Contains(s.of.Grants, extension.RunOnMachine) {
+		return extension.Ran{}, NotGranted.Of(s.of.Name + ": " + string(extension.RunOnMachine))
+	}
+	return s.Machine.Run(ctx, command...)
+}
+
+func (s scoped) Entries(ctx context.Context, kind string) ([]extension.Entry, error) {
+	if !slices.ContainsFunc(s.of.Kinds, func(declared extension.Kind) bool { return declared.Name == kind }) {
+		return nil, NotGranted.Of(s.of.Name + ": the kind " + kind)
+	}
+	return s.Machine.Entries(ctx, kind)
+}
+
+func (s scoped) Remember(ctx context.Context, history string, document json.RawMessage) error {
+	if _, err := Keeps(s.of, history); err != nil {
+		return err
+	}
+	return s.Machine.Remember(ctx, history, document)
+}
+
+func (s scoped) History(ctx context.Context, history string) ([]json.RawMessage, error) {
+	if _, err := Keeps(s.of, history); err != nil {
+		return nil, err
+	}
+	return s.Machine.History(ctx, history)
+}
+
+// value: how many documents a history keeps, as its extension declared it; one it did not declare is refused.
+func Keeps(e extension.Extension, history string) (int, error) {
+	for _, declared := range e.Histories {
+		if declared.Name == history {
+			return declared.Keeps, nil
+		}
+	}
+	return 0, NotGranted.Of(e.Name + ": the history " + history)
+}
+
+// value: the calls of an extension as the program hears them: each reads the machine first, opens it, and hands
+// the extension its scoped handle.
+func Calls(e extension.Extension, open Open) []call.Handler {
+	handlers := make([]call.Handler, len(e.Calls))
+	for i, bound := range e.Calls {
+		handlers[i] = onMachine{of: e, bound: bound, open: open}
+	}
+	return handlers
+}
+
+type onMachine struct {
+	of    extension.Extension
+	bound extension.Call
+	open  Open
+}
+
+func (h onMachine) Meta() call.Meta {
+	meta := h.bound(nil).Meta()
+	meta.Inputs = append([]call.Input{{Name: "machine", Argument: true, Help: "the machine"}}, meta.Inputs...)
+	meta.Errors = append(slices.Clone(meta.Errors), NoMachine, Unreachable)
+	return meta
+}
+
+func (h onMachine) Invoke(ctx context.Context, raw json.RawMessage, each func(any)) (any, error) {
+	name := h.bound(nil).Meta().Name
+	fields := map[string]json.RawMessage{}
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &fields); err != nil {
+			return nil, call.BadInput.Because(name, err)
+		}
+	}
+	var machine string
+	if err := json.Unmarshal(fields["machine"], &machine); err != nil {
+		return nil, call.BadInput.Because(name, err)
+	}
+	delete(fields, "machine")
+	rest, err := json.Marshal(fields)
+	if err != nil {
+		return nil, call.BadInput.Because(name, err)
+	}
+	opened, err := h.open(ctx, machine)
+	if err != nil {
+		return nil, err
+	}
+	return h.bound(Scoped(h.of, opened)).Invoke(ctx, rest, each)
+}

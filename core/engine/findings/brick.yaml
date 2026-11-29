@@ -1,0 +1,19 @@
+brick: findings
+purpose: 'What needs the owner: ranked, counted per scope, and cleared only from this Mac.'
+status: outline
+language: go
+needs:
+    - core/kernel/call
+    - core/engine/device
+publishes:
+    calls:
+        - needs.list
+        - needs.show
+        - needs.fix
+        - needs.clear
+    far:
+        - needs.list
+        - needs.show
+    plans:
+        - needs.fix
+        - needs.clear

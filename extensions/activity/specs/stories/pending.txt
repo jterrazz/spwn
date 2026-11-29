@@ -1,0 +1,3 @@
+command activity show
+refusal activity show not-open
+failure activity.unreadable

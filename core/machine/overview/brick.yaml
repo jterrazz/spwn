@@ -1,0 +1,14 @@
+brick: overview
+purpose: 'One read of everything a machine needs from its owner.'
+status: living
+language: go
+needs:
+    - core/kernel/call
+publishes:
+    calls:
+        - overview.read
+        - overview.glance
+    far:
+        - overview.read
+    uncommanded:
+        overview.glance: 'the menu bar of the desktop app, for the one line it says of each machine'

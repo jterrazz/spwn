@@ -1,0 +1,27 @@
+brick: project
+purpose: 'The project an agent works in, its declaration at the root of a repository, read, checked and built.'
+status: outline
+language: go
+needs: []
+publishes:
+    calls:
+        - projects.list
+        - projects.show
+        - projects.create
+        - projects.plan
+        - projects.apply
+        - projects.diff
+    far:
+        - projects.list
+        - projects.show
+        - projects.plan
+        - projects.apply
+        - projects.diff
+    plans:
+        - projects.create
+        - projects.apply
+    confirms:
+        - projects.apply
+    kinds:
+        - project
+        - tool

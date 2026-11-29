@@ -1,0 +1,13 @@
+brick: studio
+purpose: 'One read of a studio: its projects, what runs in each, and what needs its owner.'
+status: outline
+language: go
+decided-by: chair, to confirm
+needs:
+    - core/os/project
+    - core/os/workflow
+publishes:
+    calls:
+        - studio.show
+    far:
+        - studio.show

@@ -1,0 +1,7 @@
+kind: sign-in
+name: gh
+label: GitHub
+who: [gh, api, user, --jq, .login]
+expired-exit: 4
+sign-in: [gh, auth, login, --web]
+sign-out: [gh, auth, logout]

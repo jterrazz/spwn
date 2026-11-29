@@ -1,0 +1,23 @@
+extension: awake
+summary: 'Keep a machine from sleeping while work runs on it, and say when it is kept.'
+api: 4
+status: outline
+space: machine
+grants:
+    - run-on-machine
+calls:
+    - awake.show
+    - awake.keep
+    - awake.off
+commands:
+    - call: awake.show
+      on: machine
+      bare: true
+    - call: awake.keep
+      on: machine
+      plans: true
+    - call: awake.off
+      on: machine
+      plans: true
+tabs:
+    - id: awake

@@ -1,0 +1,47 @@
+brick: agent
+purpose: 'The agents of a project, with their identity, their mind and their runs.'
+status: living
+language: go
+needs:
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/failure
+    - core/machine/machine
+publishes:
+    calls:
+        - agents.start
+    owed:
+        - agents.list
+        - agents.show
+        - agents.create
+        - agents.edit
+        - agents.delete
+        - agents.fork
+        - agents.export
+        - agents.import
+        - agents.dream
+        - agents.sleep
+        - agents.stop
+        - agents.talk
+        - agents.logs
+    far:
+        - agents.start
+        - agents.list
+        - agents.show
+        - agents.stop
+        - agents.talk
+        - agents.logs
+    plans:
+        - agents.start
+        - agents.create
+        - agents.edit
+        - agents.delete
+        - agents.fork
+        - agents.import
+        - agents.stop
+    confirms:
+        - agents.stop
+    names:
+        - agents.delete
+    terminal:
+        - agents.talk

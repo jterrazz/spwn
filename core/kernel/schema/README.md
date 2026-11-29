@@ -1,0 +1,44 @@
+# schema
+
+A document described once: its strict reading, every refusal with its place, and the list of what is supported.
+
+A file a person writes is described in one place, with the combinators of this brick, and everything else is derived from that description: the reading, the sentences of its refusals, its page, its JSON Schema, and the table of what it owes as proofs.
+
+```go
+var Document = schema.Document[Manifest]{Kind: "plugin", Address: "docs/reference/plugin-manifest.md", Root: schema.Object("a plugin", "…",
+    func(m *Manifest, f *schema.Fields) {
+        schema.Required(f, "name", &m.Name, name, "The name of its folder.", schema.Label)
+    },
+)}
+```
+
+```text
+zed/entry.yaml:4:1: `sumary` is no key of a plugin; the nearest is `summary`
+zed/entry.yaml:9:11: `app.methods[0]` has exactly one way, and it has `cask` and `bun`
+every key it reads: docs/reference/plugin-manifest.md
+```
+
+## Read it in five minutes
+
+1. `schema.go`: the combinators, and `Document`, which judges the kind first and then every key.
+2. `node.go`: the strict reading of the bytes into a tree that knows each line and column, and `Refusal`.
+3. `shape.go`: the description as data, `Property`, what each property owes, and `Exercises`, which holds a case to its claim.
+
+## Owns
+
+- The closed set of types a document is described with: text, yes or no, a word of a list, a list, an object, a key that may be absent, keys of which exactly one is written, a rule across keys.
+- The strict reading: one document a file, no anchor, no alias, no merge key, no key written twice, and a key that is not described is refused with the nearest one.
+- A refusal: its file, its line, its column, its path, its sentence, the nearest name and the page of the document; and every refusal of a file answered at once.
+- The list of properties of a document, each with the proofs it owes.
+- `Retired`: the words a key that is gone is refused with.
+
+## Never
+
+- A number of format: a file says its `kind`, and one shape per kind is read.
+- A rewrite of a file: what no longer fits is refused in a sentence that says what to change by hand.
+- A second name for a key: a field bound by two keys panics when it is described.
+- A value read under a retired key: `Retired` takes no field and no type, and a document that binds a key it retires panics.
+- A retired key among the live ones: the hints of a document are one list in a `retired.go` beside its description, and a rule refuses `schema.Retired` anywhere else.
+- A file opened: it reads bytes it is handed, and whoever holds the file names it.
+- A combinator no document uses: a number, a map and a tagged union arrive with the first document that needs one.
+- A rule about one document: each stays with the unit that owns the document, written with `Rule`.

@@ -1,0 +1,42 @@
+extension: storage
+summary: 'See what a machine keeps, and free what it can rebuild.'
+api: 4
+status: living
+space: machine
+grants:
+    - run-on-machine
+    - host-files
+calls:
+    - storage.show
+    - storage.free
+commands:
+    - call: storage.show
+      on: machine
+      bare: true
+      far: true
+    - call: storage.free
+      on: machine
+      far: true
+      plans: true
+      confirms: true
+    - call: storage.erase
+      on: machine
+      plans: true
+      names: true
+      owed: true
+    - call: storage.move
+      on: device
+      plans: true
+      owed: true
+keys:
+    - storage
+tabs:
+    - id: storage
+      title: 'Storage'
+      display: storage
+      call: storage.show
+checks:
+    - nearly-full
+configuration:
+    - images
+    - nearly-full

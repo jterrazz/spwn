@@ -1,0 +1,13 @@
+command accounts list
+refusal accounts list not-open
+command accounts sign-in
+option accounts sign-in --plan
+refusal accounts sign-in not-open
+refusal accounts sign-in needs-terminal
+command accounts sign-out
+option accounts sign-out --plan
+refusal accounts sign-out not-open
+failure accounts.already-signed-in
+failure accounts.machine-failed
+failure accounts.no-provider
+failure accounts.not-signed-in

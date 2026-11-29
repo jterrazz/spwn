@@ -1,0 +1,208 @@
+commands:
+    - { name: overview, group: spwn, also: [needs.list] }
+    - {
+          name: open,
+          group: spwn,
+          closed: true,
+          because: 'it starts the desktop app, which starts the engine: nothing answers a call before it',
+      }
+    - { name: quit, group: spwn }
+    - { name: restart, group: spwn }
+    - { name: status, group: spwn, closed: true }
+    - { name: upgrade, group: spwn }
+    - {
+          name: doctor,
+          group: spwn,
+          closed: true,
+          also: [permissions.list, needs.list, devices.list],
+      }
+    - { name: logs, group: spwn, closed: true }
+    - { name: reset, group: spwn }
+    - { name: uninstall, group: spwn, closed: true }
+    - { name: init, group: spwn }
+    - {
+          name: use,
+          group: spwn,
+          closed: true,
+          because: 'it keeps the machine a terminal works on, which is the state of that terminal and of no engine',
+      }
+    - {
+          name: completion,
+          group: spwn,
+          closed: true,
+          because: 'it is generated from the declaration of every call, and asks nothing',
+      }
+    - { name: configuration show, group: spwn, bare: true }
+    - { name: preferences show, group: spwn, bare: true }
+    - {
+          name: preferences edit,
+          group: spwn,
+          closed: true,
+          terminal: true,
+          because: 'it opens a file of the owner in his editor, and Spwn never rewrites one',
+      }
+    - { name: extensions list, group: spwn, bare: true }
+    - { name: extensions show, group: spwn }
+    - { name: needs list, group: spwn, bare: true }
+    - { name: needs show, group: spwn }
+    - { name: needs fix, group: spwn }
+    - { name: needs clear, group: spwn }
+    - { name: permissions list, group: spwn, bare: true }
+    - { name: permissions ask, group: spwn }
+    - { name: journal show, group: spwn, bare: true }
+    - { name: devices list, group: spwn, bare: true }
+    - { name: devices show, group: spwn }
+    - { name: devices pair, group: spwn }
+    - { name: devices forget, group: spwn }
+    - { name: library list, group: spwn, bare: true }
+    - { name: library show, group: spwn }
+    - { name: library new, group: spwn }
+    - { name: library copy, group: spwn }
+    - { name: library edit, group: spwn }
+    - { name: library validate, group: spwn }
+    - { name: sources list, group: spwn, bare: true }
+    - { name: sources add, group: spwn }
+    - { name: sources remove, group: spwn }
+    - { name: sources update, group: spwn }
+    - { name: machines list, group: machine, bare: true, also: [machines.watch] }
+    - { name: machines show, group: machine, also: [overview.read] }
+    - { name: machines create, group: machine }
+    - { name: machines start, group: machine }
+    - { name: machines stop, group: machine }
+    - { name: machines restart, group: machine }
+    - { name: machines edit, group: machine }
+    - { name: machines delete, group: machine }
+    - { name: machines cleanup, group: machine }
+    - { name: machines ssh, group: machine }
+    - { name: machines exec, group: machine }
+    - { name: machines cp, group: machine }
+    - { name: machines logs, group: machine }
+    - { name: machines unlock, group: machine }
+    - { name: machines wake, group: machine }
+    - { name: machinefile list, group: machine, bare: true }
+    - { name: machinefile plan, group: machine }
+    - { name: machinefile apply, group: machine }
+    - { name: machinefile diff, group: machine }
+    - { name: machinefile update, group: machine }
+    - { name: machinefile explain, group: machine }
+    - { name: machinefile follow, group: machine, also: [provisioning.nightly] }
+    - { name: machinefile unfollow, group: machine }
+    - { name: machinefile validate, group: machine }
+    - { name: plugins list, group: machine, bare: true, also: [plugins.matrix] }
+    - { name: plugins show, group: machine }
+    - { name: plugins install, group: machine }
+    - { name: plugins update, group: machine }
+    - { name: plugins remove, group: machine }
+    - { name: plugins move, group: machine }
+    - { name: settings list, group: machine, bare: true }
+    - { name: settings show, group: machine }
+    - { name: settings diff, group: machine }
+    - { name: settings set, group: machine }
+    - { name: settings unset, group: machine }
+    - { name: images list, group: machine, bare: true }
+    - { name: images show, group: machine }
+    - { name: images update, group: machine }
+    - { name: images build, group: machine }
+    - { name: images delete, group: machine }
+    - { name: vault list, group: machine, bare: true }
+    - { name: vault add, group: machine }
+    - { name: vault remove, group: machine }
+    - { name: vault grant, group: machine }
+    - { name: vault revoke, group: machine }
+    - { name: agents list, group: agent, bare: true }
+    - { name: agents show, group: agent }
+    - { name: agents create, group: agent }
+    - { name: agents edit, group: agent }
+    - { name: agents delete, group: agent }
+    - { name: agents fork, group: agent }
+    - { name: agents export, group: agent }
+    - { name: agents import, group: agent }
+    - { name: agents dream, group: agent }
+    - { name: agents sleep, group: agent }
+    - { name: agents start, group: agent }
+    - { name: agents stop, group: agent }
+    - { name: agents talk, group: agent }
+    - { name: agents logs, group: agent }
+    - { name: skills list, group: agent, bare: true }
+    - { name: skills show, group: agent }
+    - { name: skills create, group: agent }
+    - { name: skills delete, group: agent }
+    - { name: teams list, group: agent, bare: true }
+    - { name: teams show, group: agent }
+    - { name: sandboxes list, group: agent, bare: true }
+    - { name: sandboxes show, group: agent }
+    - { name: sandboxes create, group: agent }
+    - { name: sandboxes enter, group: agent }
+    - { name: sandboxes logs, group: agent }
+    - { name: sandboxes edit, group: agent }
+    - { name: sandboxes delete, group: agent }
+    - { name: projects list, group: os, bare: true }
+    - { name: projects show, group: os }
+    - { name: projects create, group: os }
+    - { name: projects plan, group: os }
+    - { name: projects apply, group: os }
+    - { name: projects diff, group: os }
+    - { name: workflows list, group: os, bare: true }
+    - { name: workflows show, group: os }
+    - { name: workflows logs, group: os }
+    - { name: workflows run, group: os }
+    - { name: studio show, group: os, bare: true }
+    - { name: board read, group: os }
+    - { name: board post, group: os }
+    - {
+          name: schema,
+          group: developer,
+          closed: true,
+          because: 'it prints the description of a document, generated by the kernel from the one place that describes it',
+      }
+    - {
+          name: call,
+          group: developer,
+          because: 'it asks any call by its name, so it is every call and none of its own',
+      }
+    - { name: memory dump, group: developer, closed: true }
+    - {
+          name: replay,
+          group: developer,
+          because: 'it reads a recorded run back, and asks the engine nothing',
+      }
+    - {
+          name: internal engine,
+          group: internal,
+          closed: true,
+          because: 'the process that holds the composed core while the program is open: the desktop app starts it',
+      }
+    - {
+          name: internal guest,
+          group: internal,
+          closed: true,
+          because: 'the same program inside a machine, which answers one call at a time for the engine of its Mac',
+      }
+    - {
+          name: internal pipe,
+          group: internal,
+          closed: true,
+          because: 'the stream between a Mac and one of its machines, which a remote shell can only start as a command',
+      }
+    - {
+          name: internal shell,
+          group: internal,
+          closed: true,
+          because: 'what a shell runs when it starts, to learn the terminal it is and the machine it works on',
+      }
+exceptions:
+    - {
+          command: overview,
+          call: overview.read,
+          because: 'a word that stands alone names no verb, and the overview is a brick of the Machine space that is read',
+      }
+    - {
+          command: reset,
+          call: memory.reset,
+          because: 'what is emptied is what the engine remembers, and the brick that keeps it owns the act',
+      }
+    - {
+          command: init,
+          call: setup.init,
+          because: 'the first run on a machine is a brick of the Machine space, and no act of the engine',
+      }

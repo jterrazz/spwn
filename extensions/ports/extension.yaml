@@ -1,0 +1,43 @@
+extension: ports
+summary: 'See what listens on a machine, and share a port beyond it.'
+api: 4
+status: outline
+space: machine
+grants:
+    - run-on-machine
+calls:
+    - ports.list
+    - ports.share
+    - ports.unshare
+    - ports.declare
+    - ports.undeclare
+    - ports.https
+commands:
+    - call: ports.list
+      on: machine
+      bare: true
+      far: true
+    - call: ports.share
+      on: machine
+      far: true
+      plans: true
+    - call: ports.unshare
+      on: machine
+      far: true
+      plans: true
+    - call: ports.declare
+      on: machine
+      far: true
+      plans: true
+    - call: ports.undeclare
+      on: machine
+      far: true
+      plans: true
+    - call: ports.https
+      on: machine
+      far: true
+      plans: true
+tabs:
+    - id: ports
+awaits:
+    - 'a way to reach a port from outside the machine, given by a technology: the local network, a private network, a tunnel'

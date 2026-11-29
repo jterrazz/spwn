@@ -1,124 +1,150 @@
-# Architecture
+# The architecture
 
-Spwn is a polyglot monorepo (Go domain modules plus the gate's Node sidecar) wired together with Go workspaces (`go.work`), pnpm (`pnpm-workspace.yaml`), and a top-level `Makefile` that is the single entry point for both toolchains. CI calls the Makefile's gestures directly, one per job of [`.github/workflows/check.yaml`](../../.github/workflows/check.yaml).
+Spwn is a strong core extended through one API: the core is what the product is with nothing added, an extension adds a feature of the program, and what a machine can have is a plugin of the store.
 
-## Repository layout
-
-The surfaces end users reach are `apps/`, at layer L7:
+Every unit, living or outline, is listed in [the map](../reference/map.md), generated.
 
 ```text
-apps/
-├── cli/                 # Go: the `spwn` binary (cmd/spwn, cobra commands, ui)
-└── gate/                # the host-side broker, its Node SDK and its browser sidecar
+app/ ── extensions.go ── the only file that names an extension
+    │
+    ├── extensions/   accounts · storage · activity · ports · awake · automations · bridge
+    │        │  a FEATURE each; imports core/extension, the standard library, itself
+    │        ▼
+    ├── core/extension    THE API: Extension{Grants, Kinds, Calls, Keys, Tabs, Checks, Glances, Jobs, Histories, Configuration}
+    │        ▲  the core's own bricks give through it too
+
+    ├── core/os           THE OS SPACE: composes primitives, machines and agents: project, an outline
+    ├── core/agent        THE AGENT SPACE: agent
+    ├── core/machine      THE MACHINE SPACE: machine · setting · machinefile · overview
+    ├── core/engine       THE ENGINE, under the spaces: engine · permissions, and eight outlines; it names no brick of a space
+    ├── core/kernel       call · failure · confirmation · configuration · effect · schema · command · generator
+    ├── core/plugin       THE API OF A PLUGIN: Document{app, settings, skills, service, permissions, requires, provides, internal}, Effect
+    │        ▲  a plugin is a manifest of it; store.go lists the few that hold an effect, written with it alone
+    ├── store/            images · plugins · kits · templates: four sizes that nest, each a document
+    └── primitives/       board · spec       (stand alone: the kernel and nothing else)
 ```
 
-The Go domain modules they import are `packages/`:
+## The engine, under the three spaces
 
-```text
-packages/
-├── platform/                           # cross-cutting primitives (paths, IDs, env)
-├── activity/ authentication/ upgrade/  # the event log, credentials, self-update
-├── migration/                          # ~/.spwn schema migrations
-├── dependency/ agent/                  # the dependency schema and lockfile; the agent's mind
-├── project/                            # spwn.yaml: parsing, validation, scaffolding, teams
-├── compile/ transpile/ runtimes/       # the image build, the provider-neutral tree, the adapters
-├── container/                          # the Docker backend adapter
-├── automation/                         # the trigger engine (cron + fs), receipts, catch-up
-├── gate/                               # the host-side gate logic
-└── world/ architect/                   # container lifecycle and labels; the orchestration daemon
+The core is four parts: the kernel, the two APIs, the engine, and the three spaces. The engine, `core/engine`, is what belongs to the Mac the program runs on, whatever the space: the holding of every part, the permissions, the devices it paired with, its secrets, its memory, what needs its owner, and the one door to each real system. It names no brick of a space and no extension, and it composes whole with none. The spaces stand on it, and one file hands it their bricks, `core/core.go`, which is what a program composes.
+
+## The three spaces
+
+The product is three spaces, and each is a zone of the core: Machine in `core/machine`, Agent in `core/agent`, OS in `core/os`. They lean one way: Agent may lean on Machine, OS on both, never the reverse. The OS space composes primitives, machines and agents; its first brick is `project`, an outline.
+
+An extension says which space it adds a capability to, by `Space` in its value, and [the map](../reference/map.md) shows it as a column.
+
+## Extension or plugin
+
+Does it add a capability to spwn? It is an extension: `accounts`, `storage`, `ports`. Is it something a machine can have? It is a plugin of the store: `git`, `zed`, `agent-browser`, `git-signing`. The table of the border is in [the map](../reference/map.md) and in `specs/architecture/skeleton/borders.md`, and two rules hold it: an extension never has the name of a plugin, and a plugin never imports the API of extensions.
+
+Each has one API, and each API is read as one page generated from its code. An extension is a value, `extension.Extension`, each field a concept: [the API of extensions](../reference/extension-api.md). A plugin is a manifest, described once by `plugin.Document`, each key a contribution point: [the manifest of a plugin](../reference/plugin-manifest.md). Nothing else can be given or declared: an extension imports `core/extension` alone, the code of a plugin `core/plugin` alone, and a manifest holds no key its API does not have.
+
+## A document is described once
+
+A file a person writes is described in one place, with `core/kernel/schema`, and nothing about it is said a second time. The reading, the refusals, the page of the manual, the JSON Schema an editor uses and the list of what is supported are all derived from that description. The manifest of a plugin is the first document on it; the Machinefile is next.
+
+- **A file says its kind, and no number.** One shape per kind is read. A file that does not fit is refused, every fault at once, each with its file, its line, its column, the nearest key and the page of the document. Spwn never rewrites a file of its owner: the sentence says what to change by hand.
+- **What is supported is a list.** Each property of a description is a row of [what each document supports](../reference/schema-coverage.md), with the proofs its shape owes. A proof is a case, or a line of a pending list that only shrinks; a proof that is neither fails the gate. A proof that needs a real system, `effect`, is pending for every property until a case can run on one.
+- **What is derived is checked by a stranger.** The generated JSON Schema is held against a judge that knows nothing of the reading, on every case and every manifest of the store.
+- **What is retired is kept apart.** A key a document no longer has is the words of a refusal, said out of kindness, in the one `retired.go` beside the description. Nothing reads what is written under it, and no live description names an old shape.
+
+Two things stand on it and are outlines. Between two devices, `core/kernel/channel`: each channel carries a mark taken from its descriptions, so two Macs on different builds keep talking where they agree and switch off the one channel that differs. For what the engine remembers, `core/engine/memory` and `core/engine/migrations`: one embedded database file whose rows are described documents, and numbered steps, forward only, between two shapes.
+
+## To understand X, open Y
+
+| To understand                             | Open                                                |
+| ----------------------------------------- | --------------------------------------------------- |
+| the whole API                             | `core/extension/extension.go`                       |
+| the whole manifest of a plugin            | `core/plugin/manifest.go`                           |
+| how a document is described and refused   | `core/kernel/schema/README.md`                      |
+| what the program asks of a machine        | `core/engine/permissions/composition.go`            |
+| what an extension looks like              | `extensions/accounts/extension.go`                  |
+| the same form on another shape            | `extensions/storage/extension.go`                   |
+| an extension on the clock, with a history | `extensions/activity/extension.go`                  |
+| which extension uses which concept        | `docs/reference/api-coverage.md`, generated         |
+| a plugin of the store with an effect      | `store/plugins/git-signing/`, then `store/store.go` |
+| where the core honours the API            | `core/engine/engine/composition.go`                 |
+| where the spaces are handed to the engine | `core/core.go`                                      |
+| the core using its own API                | `core/machine/overview/composition.go`              |
+| what the core refuses, and when           | `core/engine/host/host.go`                          |
+| what every extension must pass            | `core/engine/specs/extensiontest/conforms.go`       |
+| what the program is                       | `app/extensions.go`, then `app/program.go`          |
+| a face that names nothing                 | `app/desktop/src/infrastructure/inbound/window/`    |
+| what only the assembly can prove          | `app/specs/`                                        |
+| how the program is configured             | `docs/reference/configuration.md`, generated        |
+| every border and what crossing it prints  | `specs/architecture/skeleton/borders.md`, generated |
+
+## The API
+
+| Concept         | An extension gives                                                 | Example                                      |
+| --------------- | ------------------------------------------------------------------ | -------------------------------------------- |
+| `Call`          | one declared act on a machine                                      | `accounts.sign-in`, `storage.free`           |
+| `Tab`           | a place on every machine: a call and the name of a display         | `sign-ins`, `storage`; the core's `overview` |
+| `Key`           | a key of a Machinefile and its plan, as steps the core runs        | `signins`, `storage`                         |
+| `Check`         | what is wrong on a machine, with the repair                        | `expired`, `nearly-full`                     |
+| `Glance`        | one line the menu bar says of a machine                            | `busy`, of `activity`                        |
+| `Job`           | what the core does again for a machine on its clock, told the time | `sample`, of `activity`                      |
+| `History`       | documents the core keeps for it, per machine, bounded              | `samples`, of `activity`                     |
+| `Kind`          | a kind of store entry, and the entries it ships                    | `sign-in`: `gh`, `npm`                       |
+| `Configuration` | its section of how the program runs                                | `storage.images`, `storage.nearly-full`      |
+| `Grant`         | what it reaches beyond documents                                   | `run-on-machine`, `host-files`               |
+
+Its exported surface is `core/extension/api.txt`, generated and committed: a change of it without `API` raised fails.
+
+Every concept is used by at least one living extension, the specimen of the proofs not counting: [the coverage](../reference/api-coverage.md), generated, is the table, and `TestEveryConceptOfTheAPIIsUsedByALivingExtension` fails on a concept nothing uses. `Glance`, `Job` and `History` entered the API with `activity`, the extension that needed them.
+
+## The authoring form
+
+An extension is a typed value. The alternative is a function that registers into a host. Both, side by side:
+
+```go
+func Extension() extension.Extension {
+	return extension.Extension{
+		Name:   "storage",
+		Grants: []extension.Grant{extension.RunOnMachine, extension.HostFiles},
+		Calls:  []extension.Call{extension.Bind(contract.UsageOf, disk.Usage)},
+		Tabs:   []extension.Tab{{ID: "storage", Title: "Storage", Answers: contract.UsageOf.Name, Display: "storage"}},
+	}
+}
 ```
 
-Beside them, `catalog/` holds the shipped worlds and the `spwn:*` blocks, `specs/` the CLI specification ([Test architecture](../reference/test-architecture.md)), `docker/` the test image, and `docs/` this manual. `go.work`, `pnpm-workspace.yaml` and the `Makefile` tie them together.
-
-`machines/` is the other product of the repository, Machines, the `station` binary that sets up and runs a Mac and its VMs. It is a repository of its own nested here with its history ([ADR-017](../decisions/017-one-repository-station-moves-in-under-machines.md)): its own `go.work`, npm workspace, Turborepo graph and `Makefile`, which none of the root's lists name, and its own manual at [`machines/docs/`](../../machines/docs/README.md).
-
-Each `packages/` module exposes its public API in the root `.go` file; implementation details live under `internal/`, which the Go compiler itself keeps private.
-
-## Layered dependency graph
-
-Imports flow **downward only**, across seven layers. This is enforced at three levels, in order of strength:
-
-1. **depguard** ([`.golangci.yml`](../../.golangci.yml)): lint-time deny rules per layer. **This file is the mechanical source of truth**; a violation fails lint and blocks PRs (e.g. `L3 (domain) must not import L5 (build)`).
-2. **Go `internal/`**: compile-time privacy for implementation packages.
-3. **This document**: review-time ground truth for intent.
-
-```text
-L7 Surface     apps/cli · apps/gate                            (imports anything)
-   ──────────────────────────────────────────────────────────────────────────
-L6 Runtime     world · architect                               (orchestration hub)
-   ──────────────────────────────────────────────────────────────────────────
-L5 Build       compile · transpile · runtimes · container      (project → image)
-   ──────────────────────────────────────────────────────────────────────────
-L4 Project     project                                         (manifest + validation)
-   ──────────────────────────────────────────────────────────────────────────
-L3 Domain      dependency · agent                              (deps + agents)
-   ──────────────────────────────────────────────────────────────────────────
-L2 Platform    activity · auth · upgrade · migration           (platform utilities)
-   ──────────────────────────────────────────────────────────────────────────
-L1 Foundation  platform                                        (constants + IDs)
+```go
+func Register(host extension.Host) {
+	host.Grant(extension.RunOnMachine, extension.HostFiles)
+	host.Call(contract.UsageOf, disk.Usage)
+	host.Tab("storage", "Storage", contract.UsageOf.Name, "storage")
+}
 ```
 
-`automation` and `gate` are cross-cutting subsystems consumed at the runtime/surface layers. When the exact deny rules or a package's layer is in question, read `.golangci.yml`: it is what actually runs.
+The value is what the tree holds: it can be read, compared, validated whole before anything runs, printed as a manifest, and it cannot act while it is declared. The function reads as well and can branch, which is the reason it was not taken.
 
-## Data flow: `spwn up`
+## Four tests of what a unit is
 
-Every arrow crosses a layer boundary; every layer has one job.
+- **Core**: the program composes and passes its proofs with no extension. `TestTheCoreComposesWithNoExtension`.
+- **Extension**: its folder and its line can be deleted, and nothing written by hand in the core, the primitives, ui or the hosts changes. `TestEveryExtensionCanBeDeleted`, once per living extension and once for all.
+- **Plugin**: its folder can be deleted, and with an effect its line of `store/store.go`, with the same empty diff. `TestEveryEffectOfAPluginCanBeDeleted`.
+- **Primitive**: it needs the kernel and no other brick. The rule "a primitive needs no brick".
 
-```text
-spwn.yaml + agents/**  →  project.Load       →  project.Manifest + []AgentRef
-project.Manifest       →  project/resolve    →  []string (merged deps)
-merged deps            →  dependency.Parse   →  *dependency.Parsed (schema + files)
-*dependency.Parsed     →  compile ToolFrom…  →  tool set
-tool set               →  image build        →  Docker image
-Docker image           →  compile.Render     →  compile.Tree (in-memory files)
-compile.Tree           →  world.Spawn        →  running container + synced agents (architect)
-```
+## Configuration, setting, key
 
-## Container architecture: Docker-outside-of-Docker (DooD)
+- **Configuration** is how the PROGRAM runs. Each unit declares its section; the engine reads everything once, from the defaults, `configuration.yaml`, then the environment, in one adapter; each unit is handed its own section. A host reads it through `configuration.show`, where a secret says only that it is set.
+- **Setting** is a state of the owner's MACHINE. It is a plugin of the store, never given by an extension.
+- **Machinefile key** is what a machine SHOULD be.
 
-Spwn uses **DooD**, not DinD ([ADR-012](../decisions/012-dood-over-dind.md)). The host's Docker daemon is shared via socket mount (`/var/run/docker.sock`); every container is a **sibling** on the same daemon: no nesting, no privilege escalation, no performance overhead.
+A configuration key that takes the name of a setting or a key is refused.
 
-```text
-Host machine
-└── Docker daemon (/var/run/docker.sock)
-    └── World containers (siblings, created by `spwn up` from the host)
-```
+## What breaks if you cross a border
 
-The [gate](gate.md) is a separate long-running host container that owns cookie-bearing tools and the shared browser primitive.
+`specs/architecture/skeleton/borders.md` prints, from the real rules run on a tree with one thing wrong, what each crossing says. `make skeleton-borders` gives the verdict of every rule and every proof on the repository.
 
-## Key invariants
+## For the owner to judge
 
-- **Per-repository.** Agents and local blocks live in folders at the repository's root, beside `spwn.yaml`, not in `~/.spwn/`.
-- **Declared deps only.** An agent can use only the dependencies in its (unioned) `dependencies:` list; unlisted means physically absent from the image.
-- **Transitive resolution.** Dependency dependencies are resolved recursively and topologically sorted.
-- **Lock file is text.** `spwn.lock` holds one dep per line, trivially diffable.
-- **Labels are truth.** World state comes from Docker labels, not on-disk state.
-- **Compile is deterministic.** The same input gives the same output, covered by golden tests.
-- **Layers flow downward.** Enforced by depguard; no upward imports.
-- **External systems sit behind ports.** Every dependency on the outside world is a Go interface defined in the domain that uses it, with the adapter injected at startup: no domain package names a concrete backend ([ADR-010](../decisions/010-ports-and-adapters.md)).
-
-## What the architecture does not do
-
-The boundaries are as load-bearing as the layers:
-
-- **It does not implement agent reasoning.** The runtime does the thinking, planning, and tool use; Spwn creates the reality it operates in.
-- **It does not run inference.** No model call happens in the machinery; the runtime manages its own.
-- **It does not schedule work.** Worlds are created on demand, by an operator or by a declared trigger ([Automations](../guides/automations.md)).
-- **It does not network worlds together.** Each world is isolated; anything between two worlds goes through the host.
-- **It does not persist worlds.** The Soul and the Mind persist; worlds are disposable.
-- **It does not restrict behaviour through rules.** What an agent cannot do, it cannot do because the capability is absent from the image ([Physics](physics.md)).
-
-## Planned surfaces
-
-Thin SDKs are designed, not shipped: language wrappers (TypeScript first, then Python) over the same domain APIs the CLI consumes, so code can act as an operator (spawn a world, assign a task, collect the result) without shelling out. Today the shipped operator surface is the CLI.
-
-The runtime stack has further designed-but-unshipped layers, each with its own record: a runtime normalization layer inside worlds ([ADR-007](../decisions/007-rivet-runtime-layer.md)), multi-provider and subscription auth behind it ([ADR-009](../decisions/009-pi-mono-multi-provider.md)), and the Architect's messaging channels ([ADR-008](../decisions/008-zeroclaw-as-claw.md), [ADR-011](../decisions/011-organization-manifest.md)).
-
-## Related
-
-- [Develop](../guides/develop.md): the toolchain, which file a change opens, the code style these layers hold to.
-- [Test](../guides/test.md): how the layers are covered.
-- [Release](../guides/release.md) · [Update system](update-system.md): how the binary ships and updates itself.
-- [Concepts](domain-model.md): the abstractions these packages implement.
-- [Gate](gate.md): the host-side broker container.
-- [Decisions](../decisions/): why the stack, the layering, and the container model are what they are.
+- [ ] The authoring form: the typed value above, against `func(Host)`.
+- [ ] `setting`, `app`, `permissions` as bricks of the core, not extensions.
+- [ ] `Location` (where images live) kept as a contract inside `storage`, not a concept of the API, until a second place is asked for.
+- [ ] The manifest `extension.yaml` generated from the value, never written.
+- [ ] The names `core/kernel` and `core/machine`.
+- [ ] The zone order: `core/extension` below `core/machine`, so the core gives through its own API.
+- [ ] Configuration as typed sections, one per unit, declared by struct tags and read once by the engine. Rejected: one central typed configuration, as in an application with one composition root, because every extension added would edit the core's type, and the deletion test would fail.
+- [ ] A machine argument first on every call of an extension (`accounts list dev`).

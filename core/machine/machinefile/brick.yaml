@@ -1,0 +1,24 @@
+brick: machinefile
+purpose: 'The file that declares a machine, read key by key, planned and applied.'
+status: living
+language: go
+needs:
+    - core/kernel/call
+    - core/kernel/confirmation
+    - core/kernel/failure
+publishes:
+    calls:
+        - machinefile.plan
+        - machinefile.apply
+    owed:
+        - machinefile.list
+        - machinefile.explain
+        - machinefile.validate
+    far:
+        - machinefile.plan
+        - machinefile.apply
+        - machinefile.list
+    plans:
+        - machinefile.apply
+    confirms:
+        - machinefile.apply

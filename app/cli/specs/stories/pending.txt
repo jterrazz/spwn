@@ -1,0 +1,420 @@
+command overview
+refusal overview not-open
+command open
+command quit
+option quit --plan
+option quit --yes
+refusal quit not-open
+refusal quit needs-confirmation
+command restart
+option restart --plan
+refusal restart not-open
+command status
+command upgrade
+option upgrade --plan
+refusal upgrade not-open
+command doctor
+command logs
+command reset
+option reset --plan
+option reset --confirm
+refusal reset not-open
+refusal reset needs-confirmation
+command uninstall
+option uninstall --plan
+option uninstall --confirm
+refusal uninstall needs-confirmation
+command init
+option init --plan
+refusal init not-open
+command use
+command completion
+command configuration show
+refusal configuration show not-open
+command preferences show
+refusal preferences show not-open
+command preferences edit
+refusal preferences edit needs-terminal
+command extensions list
+refusal extensions list not-open
+command extensions show
+refusal extensions show not-open
+command needs list
+refusal needs list not-open
+command needs show
+refusal needs show not-open
+command needs fix
+option needs fix --plan
+refusal needs fix not-open
+command needs clear
+option needs clear --plan
+refusal needs clear not-open
+command permissions list
+refusal permissions list not-open
+command permissions ask
+refusal permissions ask not-open
+command journal show
+refusal journal show not-open
+command devices list
+refusal devices list not-open
+command devices show
+refusal devices show not-open
+command devices pair
+option devices pair --plan
+refusal devices pair not-open
+command devices forget
+option devices forget --plan
+option devices forget --confirm
+refusal devices forget not-open
+refusal devices forget needs-confirmation
+command library list
+refusal library list not-open
+command library show
+refusal library show not-open
+command library new
+option library new --plan
+refusal library new not-open
+command library copy
+option library copy --plan
+refusal library copy not-open
+command library edit
+refusal library edit not-open
+refusal library edit needs-terminal
+command library validate
+refusal library validate not-open
+command sources list
+refusal sources list not-open
+command sources add
+option sources add --plan
+refusal sources add not-open
+command sources remove
+option sources remove --plan
+option sources remove --yes
+refusal sources remove not-open
+refusal sources remove needs-confirmation
+command sources update
+option sources update --plan
+refusal sources update not-open
+command machines list
+option machines list --watch
+refusal machines list not-open
+command machines show
+refusal machines show not-open
+command machines create
+option machines create --plan
+refusal machines create not-open
+command machines start
+option machines start --plan
+refusal machines start not-open
+command machines stop
+option machines stop --plan
+option machines stop --yes
+option machines stop --confirm
+refusal machines stop not-open
+refusal machines stop needs-confirmation
+command machines restart
+option machines restart --plan
+option machines restart --yes
+option machines restart --confirm
+refusal machines restart not-open
+refusal machines restart needs-confirmation
+command machines edit
+option machines edit --plan
+refusal machines edit not-open
+command machines delete
+option machines delete --plan
+option machines delete --confirm
+refusal machines delete not-open
+refusal machines delete needs-confirmation
+command machines cleanup
+option machines cleanup --plan
+option machines cleanup --yes
+refusal machines cleanup not-open
+refusal machines cleanup needs-confirmation
+command machines ssh
+refusal machines ssh not-open
+refusal machines ssh needs-terminal
+command machines exec
+refusal machines exec not-open
+command machines cp
+option machines cp --plan
+refusal machines cp not-open
+command machines logs
+refusal machines logs not-open
+command machines unlock
+refusal machines unlock not-open
+command machines wake
+refusal machines wake not-open
+command machinefile list
+refusal machinefile list not-open
+command machinefile plan
+refusal machinefile plan not-open
+command machinefile apply
+option machinefile apply --plan
+option machinefile apply --yes
+refusal machinefile apply not-open
+refusal machinefile apply needs-confirmation
+command machinefile diff
+refusal machinefile diff not-open
+command machinefile update
+option machinefile update --plan
+refusal machinefile update not-open
+command machinefile explain
+refusal machinefile explain not-open
+command machinefile follow
+option machinefile follow --plan
+refusal machinefile follow not-open
+command machinefile unfollow
+option machinefile unfollow --plan
+option machinefile unfollow --yes
+refusal machinefile unfollow not-open
+refusal machinefile unfollow needs-confirmation
+command machinefile validate
+refusal machinefile validate not-open
+command plugins list
+option plugins list --all-machines
+refusal plugins list not-open
+refusal plugins list one-machine-or-all
+command plugins show
+refusal plugins show not-open
+command plugins install
+option plugins install --plan
+refusal plugins install not-open
+command plugins update
+option plugins update --plan
+option plugins update --all-machines
+refusal plugins update not-open
+refusal plugins update one-machine-or-all
+command plugins remove
+option plugins remove --plan
+option plugins remove --yes
+refusal plugins remove not-open
+refusal plugins remove needs-confirmation
+command plugins move
+option plugins move --plan
+refusal plugins move not-open
+command settings list
+option settings list --all-machines
+refusal settings list not-open
+refusal settings list one-machine-or-all
+command settings show
+refusal settings show not-open
+command settings diff
+refusal settings diff not-open
+command settings set
+option settings set --plan
+option settings set --all-machines
+refusal settings set not-open
+refusal settings set needs-terminal
+refusal settings set one-machine-or-all
+command settings unset
+option settings unset --plan
+refusal settings unset not-open
+command images list
+refusal images list not-open
+command images show
+refusal images show not-open
+command images update
+option images update --plan
+refusal images update not-open
+command images build
+option images build --plan
+refusal images build not-open
+command images delete
+option images delete --plan
+option images delete --yes
+refusal images delete not-open
+refusal images delete needs-confirmation
+command vault list
+refusal vault list not-open
+command vault add
+option vault add --plan
+refusal vault add not-open
+refusal vault add needs-terminal
+command vault remove
+option vault remove --plan
+option vault remove --yes
+refusal vault remove not-open
+refusal vault remove needs-confirmation
+command vault grant
+option vault grant --plan
+refusal vault grant not-open
+command vault revoke
+option vault revoke --plan
+option vault revoke --yes
+refusal vault revoke not-open
+refusal vault revoke needs-confirmation
+command agents list
+refusal agents list not-open
+command agents show
+refusal agents show not-open
+command agents create
+option agents create --plan
+refusal agents create not-open
+command agents edit
+option agents edit --plan
+refusal agents edit not-open
+command agents delete
+option agents delete --plan
+option agents delete --confirm
+refusal agents delete not-open
+refusal agents delete needs-confirmation
+command agents fork
+option agents fork --plan
+refusal agents fork not-open
+command agents export
+refusal agents export not-open
+command agents import
+option agents import --plan
+refusal agents import not-open
+command agents dream
+refusal agents dream not-open
+command agents sleep
+refusal agents sleep not-open
+command agents start
+option agents start --plan
+refusal agents start not-open
+command agents stop
+option agents stop --plan
+option agents stop --yes
+refusal agents stop not-open
+refusal agents stop needs-confirmation
+command agents talk
+refusal agents talk not-open
+refusal agents talk needs-terminal
+command agents logs
+refusal agents logs not-open
+command skills list
+refusal skills list not-open
+command skills show
+refusal skills show not-open
+command skills create
+option skills create --plan
+refusal skills create not-open
+command skills delete
+option skills delete --plan
+option skills delete --confirm
+refusal skills delete not-open
+refusal skills delete needs-confirmation
+command teams list
+refusal teams list not-open
+command teams show
+refusal teams show not-open
+command sandboxes list
+refusal sandboxes list not-open
+command sandboxes show
+refusal sandboxes show not-open
+command sandboxes create
+option sandboxes create --plan
+refusal sandboxes create not-open
+command sandboxes enter
+refusal sandboxes enter not-open
+refusal sandboxes enter needs-terminal
+command sandboxes logs
+refusal sandboxes logs not-open
+command sandboxes edit
+option sandboxes edit --plan
+refusal sandboxes edit not-open
+command sandboxes delete
+option sandboxes delete --plan
+option sandboxes delete --confirm
+refusal sandboxes delete not-open
+refusal sandboxes delete needs-confirmation
+command projects list
+refusal projects list not-open
+command projects show
+refusal projects show not-open
+command projects create
+option projects create --plan
+refusal projects create not-open
+command projects plan
+refusal projects plan not-open
+command projects apply
+option projects apply --plan
+option projects apply --yes
+refusal projects apply not-open
+refusal projects apply needs-confirmation
+command projects diff
+refusal projects diff not-open
+command workflows list
+refusal workflows list not-open
+command workflows show
+refusal workflows show not-open
+command workflows logs
+refusal workflows logs not-open
+command workflows run
+option workflows run --plan
+refusal workflows run not-open
+command studio show
+refusal studio show not-open
+command board read
+refusal board read not-open
+command board post
+refusal board post not-open
+command schema
+command call
+refusal call not-open
+command memory dump
+command replay
+refusal replay not-open
+command internal engine
+command internal guest
+command internal pipe
+command internal shell
+message not-open
+message unknown-command
+message bad-input
+message needs-terminal
+message needs-confirmation
+message declined
+message one-machine-or-all
+message working-on
+exit 0
+exit 1
+exit 2
+exit 3
+exit 130
+option --json
+option --quiet
+option --on
+option --help
+option --version
+failure agent.fleet-failed
+failure agent.machine-stopped
+failure agent.no-machine
+failure board.bad-channel
+failure board.empty-text
+failure board.no-channel
+failure board.no-project
+failure board.store-failed
+failure call.bad-input
+failure call.undeclared-failure
+failure call.unknown
+failure command.bad-usage
+failure command.unknown
+failure configuration.refused
+failure confirmation.needed
+failure engine.job-failed
+failure extension.machine-unreachable
+failure extension.no-machine
+failure extension.not-granted
+failure extension.refused
+failure failure.unexpected
+failure machine.already-running
+failure machine.bad-name
+failure machine.host-failed
+failure machine.no-machine
+failure machine.not-running
+failure machinefile.bad-file
+failure machinefile.key-refused
+failure machinefile.no-file
+failure machinefile.step-failed
+failure machinefile.unknown-key
+failure permissions.already-granted
+failure permissions.machine-failed
+failure permissions.no-permission
+failure settings.bad-value
+failure settings.not-applied
+failure settings.not-set
+failure settings.store-failed
+failure settings.unknown-setting

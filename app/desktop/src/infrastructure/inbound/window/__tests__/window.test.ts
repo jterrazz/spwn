@@ -1,0 +1,45 @@
+import { describe, expect, test } from 'vitest';
+
+import { machine } from '../window.ts';
+
+describe('window', () => {
+    test('draws each tab the core answers with the display its name gives, and says how the program runs', () => {
+        // Given - a core that answers one tab of its own, one tab this build has no display for, and its configuration
+        const asked: string[][] = [];
+        const ask = (words: string[]): unknown => {
+            asked.push(words);
+            const answers: Record<string, unknown> = {
+                'configuration show': {
+                    sections: [{ keys: [{ name: 'hypervisor', value: 'tart' }], name: 'engine' }],
+                },
+                'machines show dev': {
+                    name: 'dev',
+                    tabs: [
+                        {
+                            call: 'overview.read',
+                            display: 'overview',
+                            id: 'overview',
+                            title: 'Overview',
+                        },
+                        { call: 'moon.read', display: 'moon', id: 'moon', title: 'Moon' },
+                    ],
+                },
+                'overview read dev': { findings: [], machine: 'dev' },
+            };
+            return answers[words.join(' ')];
+        };
+
+        // When - the window of the machine is drawn
+        const html = machine(ask, 'dev');
+
+        // Then - the tab with a display was asked by its own call, the other said missing unasked, and the value came from the engine
+        expect(asked).toStrictEqual([
+            ['machines', 'show', 'dev'],
+            ['overview', 'read', 'dev'],
+            ['configuration', 'show'],
+        ]);
+        expect(html).toBe(
+            '<main class="machine"><section id="overview"><h2>Overview</h2><section class="overview"><h1>dev</h1><p>Nothing needs you.</p></section></section><section id="moon"><h2>Moon</h2><p>This build has no display named moon.</p></section><footer>hypervisor: tart</footer></main>',
+        );
+    });
+});

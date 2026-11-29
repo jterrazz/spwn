@@ -1,0 +1,24 @@
+brick: vault
+purpose: 'The secrets this Mac keeps, and the grant of a name to a machine, never of a value.'
+status: outline
+language: go
+needs:
+    - core/kernel/secret
+    - core/engine/device
+publishes:
+    calls:
+        - vault.list
+        - vault.add
+        - vault.remove
+        - vault.grant
+        - vault.revoke
+    plans:
+        - vault.add
+        - vault.remove
+        - vault.grant
+        - vault.revoke
+    confirms:
+        - vault.remove
+        - vault.revoke
+    terminal:
+        - vault.add

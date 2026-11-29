@@ -1,0 +1,34 @@
+extension: accounts
+summary: 'Sign a machine in to the services its tools need.'
+api: 4
+status: living
+space: machine
+grants:
+    - run-on-machine
+kinds:
+    - sign-in
+calls:
+    - accounts.list
+    - accounts.sign-in
+    - accounts.sign-out
+commands:
+    - call: accounts.list
+      on: machine
+      bare: true
+      far: true
+    - call: accounts.sign-in
+      on: machine
+      plans: true
+      terminal: true
+    - call: accounts.sign-out
+      on: machine
+      plans: true
+keys:
+    - signins
+tabs:
+    - id: sign-ins
+      title: 'Sign-ins'
+      display: signins
+      call: accounts.list
+checks:
+    - expired

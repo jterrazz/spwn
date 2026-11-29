@@ -1,0 +1,20 @@
+{
+    "name": "@spwn/desktop",
+    "version": "0.1.0",
+    "private": true,
+    "description": "The one desktop app of the program: its window, the Guide of its first launch and its menu bar, with one entry per system.",
+    "type": "module",
+    "exports": {
+        ".": "./src/macos.ts",
+        "./linux": "./src/linux.ts"
+    },
+    "scripts": {
+        "test": "vitest --run"
+    },
+    "dependencies": {
+        "@spwn/extension": "workspace:*"
+    },
+    "devDependencies": {
+        "@types/node": "^26.6.5"
+    }
+}

@@ -1,0 +1,27 @@
+brick: image
+purpose: 'The images a virtual machine is born from, built, kept and removed.'
+status: outline
+language: go
+needs:
+    - core/machine/hypervisor
+publishes:
+    calls:
+        - images.list
+        - images.show
+        - images.build
+        - images.update
+        - images.delete
+    far:
+        - images.list
+        - images.show
+        - images.build
+        - images.update
+        - images.delete
+    plans:
+        - images.build
+        - images.update
+        - images.delete
+    confirms:
+        - images.delete
+    tabs:
+        - images

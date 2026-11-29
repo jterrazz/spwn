@@ -1,0 +1,31 @@
+brick: sandbox
+purpose: 'The closed place an agent works in, made, entered, read and removed.'
+status: outline
+language: go
+needs:
+    - core/agent/agent
+publishes:
+    calls:
+        - sandboxes.list
+        - sandboxes.show
+        - sandboxes.create
+        - sandboxes.enter
+        - sandboxes.logs
+        - sandboxes.edit
+        - sandboxes.delete
+    far:
+        - sandboxes.list
+        - sandboxes.show
+        - sandboxes.create
+        - sandboxes.enter
+        - sandboxes.logs
+        - sandboxes.edit
+        - sandboxes.delete
+    plans:
+        - sandboxes.create
+        - sandboxes.edit
+        - sandboxes.delete
+    names:
+        - sandboxes.delete
+    terminal:
+        - sandboxes.enter

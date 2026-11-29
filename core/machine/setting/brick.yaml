@@ -1,0 +1,30 @@
+brick: setting
+purpose: 'The settings of a machine, each one a named value that is set, read and taken back.'
+status: living
+language: go
+needs:
+    - core/kernel/call
+    - core/kernel/effect
+    - core/kernel/failure
+publishes:
+    calls:
+        - settings.set
+        - settings.show
+        - settings.unset
+    owed:
+        - settings.list
+        - settings.diff
+    far:
+        - settings.set
+        - settings.show
+        - settings.unset
+        - settings.list
+        - settings.diff
+    plans:
+        - settings.set
+        - settings.unset
+    fans:
+        - settings.list
+        - settings.set
+    terminal:
+        - settings.set
