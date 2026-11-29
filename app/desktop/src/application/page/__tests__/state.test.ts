@@ -30,7 +30,10 @@ const SILENT: readonly EngineLine[] = [
 
 const EVERY: readonly EngineLine[] = [...ANSWERING, ...SILENT, { state: 'connecting' }];
 
-const UNREAD: readonly PageRead[] = [{ state: 'loading' }, { state: 'unread', why: 'refused' }];
+const UNREAD: readonly PageRead[] = [
+    { state: 'loading' },
+    { marked: 'failed', state: 'unread', why: 'refused' },
+];
 
 describe('state', () => {
     test('a page the engine gives no document for is unbuilt, whatever the engine says', () => {
@@ -78,14 +81,17 @@ describe('state', () => {
         ]);
     });
 
-    test('under an engine that answers, a page not read is loading, or unread in the words of the engine', () => {
+    test('under an engine that answers, a page not read is loading, or unread with the words and the mark of the engine', () => {
         // Given - an engine that runs, one that says it is stopped, one that says it is not installed
 
         // When - a page still read, then a page refused, is shown under each
         const states = ANSWERING.map((line) => UNREAD.map((read) => showing(line, read)));
 
         // Then - the first is loading and the second unread, under all three
-        const answered = [{ state: 'loading' }, { state: 'unread', why: 'refused' }];
+        const answered = [
+            { state: 'loading' },
+            { marked: 'failed', state: 'unread', why: 'refused' },
+        ];
         expect(states).toStrictEqual([answered, answered, answered]);
     });
 

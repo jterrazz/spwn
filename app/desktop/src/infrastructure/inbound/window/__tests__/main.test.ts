@@ -7,6 +7,7 @@ import { opened, START, switched } from '../../../../application/navigation/stat
 import type { Navigated } from '../../../../application/navigation/state.ts';
 import type { PageRead } from '../../../../application/page/document.ts';
 import { Page, Top } from '../main.tsx';
+import { dated as said } from '../page.tsx';
 
 const NAVIGATION: Navigation = {
     agent: [
@@ -159,16 +160,25 @@ describe('main', () => {
         expect(drawn).toContain('aria-busy="true" aria-label="Reading Overview"');
     });
 
-    test('a page the engine refused says the refusal in the words of the engine', () => {
-        // Given - the first page, refused with a reason, then with none
-        const reasoned = page(START, RUNNING, { state: 'unread', why: 'the record is unreadable' });
-        const bare = page(START, RUNNING, { state: 'unread', why: undefined });
+    test('a page the engine refused says the words of the engine, or its mark as a mark, and no cause it did not say', () => {
+        // Given - the first page, refused in the words of the engine, then with a mark alone, then with neither
+        const reasoned = page(START, RUNNING, {
+            marked: 'failed',
+            state: 'unread',
+            why: 'the record is unreadable',
+        });
+        const marked = page(START, RUNNING, { marked: 'failed', state: 'unread', why: undefined });
+        const bare = page(START, RUNNING, { marked: undefined, state: 'unread', why: undefined });
 
-        // Then - both say it could not be read, and only the first gives a reason
+        // Then - all say it could not be read, and only the first says the engine said something
         expect(reasoned).toContain('<h3>Overview</h3><p>Machine · not read</p>');
         expect(reasoned).toContain(
             '<b>Overview could not be read</b><span>The engine said: the record is unreadable</span>',
         );
+        expect(marked).toContain(
+            '<b>Overview could not be read</b><span>The engine marked it failed, and sent no cause.</span>',
+        );
+        expect(marked).not.toContain('The engine said');
         expect(bare).toContain('<span>The engine refused it, and said no more.</span>');
     });
 
@@ -211,14 +221,35 @@ describe('main', () => {
         const undated = page(START, line, { ...READ, at: undefined, kept: true });
 
         // Then - the head dates the sentence, the engine says once why it is not read, and the blocks stay
-        expect(dated).toMatch(
-            /<p>Read on 4 Nov 2026, \d\d:\d\d, and not since: 2 things need you\. The rest is fine\.<\/p>/u,
+        expect(dated).toContain(
+            `<p>Read ${said('2026-11-04T10:00:00Z')}, and not since: 2 things need you. The rest is fine.</p>`,
         );
         expect(undated).toContain(
             '<p>Read at a time the engine did not give, and not since: 2 things need you. The rest is fine.</p>',
         );
         expect(dated.split('data-engine="absent"')).toHaveLength(2);
         expect(dated).toContain('<b>npm sign-in fails</b>');
+    });
+
+    test('an instant is said in the language and the zone of who reads it, the zone named beside it', () => {
+        // Given - one instant the engine wrote, one it wrote in no form a clock reads, and one it did not give
+        const instant = '2026-11-04T10:00:00Z';
+
+        // When - it is said for a reader in Paris, one in Tokyo, and as written or not given
+        const dates = [
+            said(instant, 'en-GB', 'Europe/Paris'),
+            said(instant, 'en-GB', 'Asia/Tokyo'),
+            said('this morning'),
+            said(undefined),
+        ];
+
+        // Then - each reader has the day and the minute of their own clock with its zone, and nothing is invented
+        expect(dates).toStrictEqual([
+            'on 4 Nov 2026, 11:00 CET',
+            'on 4 Nov 2026, 19:00 GMT+9',
+            'at this morning',
+            'at a time the engine did not give',
+        ]);
     });
 
     test('over a page drawn as read, an engine that says it is stopped is not said a second time', () => {

@@ -90,17 +90,40 @@ function Blocks({ document }: { readonly document: PageDocument }): ReactElement
     );
 }
 
-// invariant: an instant is said as the day and the minute of this Mac's clock; one the engine wrote in no form a
-// invariant: clock reads is said as it was written, and one it did not give is said not given. No age is counted:
-// invariant: the head of a page is not drawn again as time passes, and an age would go false while it stands.
-export function dated(at: string | undefined): string {
+// invariant: an instant is formed here, by the window, for who reads it: the day and the minute in the language and
+// invariant: the zone of this Mac, the zone named beside them. `language` and `zone` are this Mac's own when not
+// invariant: given. An instant the engine wrote in no form a clock reads is said as it was written, and one it did
+// invariant: not give is said not given. No age is counted: the head of a page is not drawn again as time passes,
+// invariant: and an age would go false while it stands.
+export function dated(at: string | undefined, language?: string, zone?: string): string {
     if (at === undefined) {
         return 'at a time the engine did not give';
     }
     const instant = new Date(at);
-    return Number.isNaN(instant.getTime())
-        ? `at ${at}`
-        : `on ${instant.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}`;
+    if (Number.isNaN(instant.getTime())) {
+        return `at ${at}`;
+    }
+    const clock = new Intl.DateTimeFormat(language, {
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        month: 'short',
+        timeZone: zone,
+        timeZoneName: 'short',
+        year: 'numeric',
+    });
+    return `on ${clock.format(instant)}`;
+}
+
+// invariant: a refusal is said for what it is: the engine's own words when it gave some, the mark it left when that
+// invariant: is all it sent, and never a cause the engine did not say.
+function refused(why: string | undefined, marked: string | undefined): string {
+    if (why !== undefined) {
+        return `The engine said: ${why}`;
+    }
+    return marked === undefined
+        ? 'The engine refused it, and said no more.'
+        : `The engine marked it ${marked}, and sent no cause.`;
 }
 
 /**
@@ -173,11 +196,7 @@ export function Read({
         case 'unread': {
             return (
                 <Blank
-                    detail={
-                        shown.why === undefined
-                            ? 'The engine refused it, and said no more.'
-                            : `The engine said: ${shown.why}`
-                    }
+                    detail={refused(shown.why, shown.marked)}
                     mark={mark}
                     title={`${entry.label} could not be read`}
                 />

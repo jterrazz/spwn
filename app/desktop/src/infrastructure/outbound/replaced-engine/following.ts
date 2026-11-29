@@ -101,49 +101,24 @@ function listed(mirror: StateMirror): Navigation {
     );
 }
 
-// invariant: what a page asks beyond the stream. `asked` opens the watch of one view, to hear the refusal the stream
-// invariant: only marks, and holds it no longer than its first answer or the page. `silenced` tells whether the
-// invariant: engine is one nothing is read from, by the judgement the line is said with.
-function consulted(client: Client, mirror: StateMirror): Parameters<typeof paged>[3] {
-    return {
-        asked: (view, said) => {
-            const held = { close: (): void => undefined };
-            const watch = client.watch(
-                view,
-                {},
-                {
-                    error: (error) => {
-                        said(error.message);
-                        held.close();
-                    },
-                    out: () => {
-                        held.close();
-                    },
-                },
-            );
-            held.close = () => {
-                watch.close();
-            };
-            return () => {
-                held.close();
-            };
-        },
-        silenced: (told) => {
-            let link: Link | undefined;
-            const say = (): void => {
-                const fit = link?.kind === 'open' ? mirror.fitOf(link.hello) : undefined;
-                told(link !== undefined && met(link, fit) !== undefined);
-            };
-            const unjudge = mirror.subscribeFit(say);
-            const unlink = client.link((next) => {
-                link = next;
-                say();
-            });
-            return () => {
-                unlink();
-                unjudge();
-            };
-        },
+// invariant: whether the engine is one nothing is read from, told by the judgement the line is said with. A page
+// invariant: asks nothing else beyond the stream, and no frame is sent for it.
+function silenced(client: Client, mirror: StateMirror): Parameters<typeof paged>[3] {
+    return (told) => {
+        let link: Link | undefined;
+        const say = (): void => {
+            const fit = link?.kind === 'open' ? mirror.fitOf(link.hello) : undefined;
+            told(link !== undefined && met(link, fit) !== undefined);
+        };
+        const unjudge = mirror.subscribeFit(say);
+        const unlink = client.link((next) => {
+            link = next;
+            say();
+        });
+        return () => {
+            unlink();
+            unjudge();
+        };
     };
 }
 
@@ -158,7 +133,7 @@ export function following(transport: Transport): Engine {
                 heard(listed(mirror));
             });
         },
-        read: (page, heard) => paged(mirror, page, heard, consulted(client, mirror)),
+        read: (page, heard) => paged(mirror, page, heard, silenced(client, mirror)),
         follow: (heard) => {
             let link: Link | undefined;
             let asked = {};

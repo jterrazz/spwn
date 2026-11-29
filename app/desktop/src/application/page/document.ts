@@ -64,9 +64,9 @@ export type PageDocument = {
 
 /**
  * What the engine answers for a page: `absent` when it gives no document for it; `loading` while it has not read it;
- * `unread` when it refused, `why` in its own words when it gave some; `read` with the document, `at` the instant
- * the engine read it, as the engine wrote it, when it gave one, and `kept` when the engine has stopped answering
- * since, so the document is the one read last.
+ * `unread` when it refused, `why` in its own words when it gave some and `marked` the mark it left when it gave
+ * one; `read` with the document, `at` the instant the engine read it, as the engine wrote it, when it gave one, and
+ * `kept` when the engine has stopped answering since, so the document is the one read last.
  */
 export type PageRead =
     | {
@@ -75,6 +75,10 @@ export type PageRead =
           readonly kept: boolean;
           readonly state: 'read';
       }
+    | {
+          readonly marked: string | undefined;
+          readonly state: 'unread';
+          readonly why: string | undefined;
+      }
     | { readonly state: 'absent' }
-    | { readonly state: 'loading' }
-    | { readonly state: 'unread'; readonly why: string | undefined };
+    | { readonly state: 'loading' };
