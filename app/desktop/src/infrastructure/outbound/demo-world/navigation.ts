@@ -68,7 +68,7 @@ function entry(house: House): NavigationEntry {
     };
 }
 
-type Domain = { readonly entry: NavigationEntry; readonly says: string };
+type Domain = { readonly entry: NavigationEntry; readonly says: string | undefined };
 
 // invariant: the domains of a machine are the extensions of the program that add to Machine, in the order the
 // invariant: program lists them: each is opened under the page of the machine.
@@ -105,15 +105,24 @@ function rooms(house: House): Domain[] {
     ];
 }
 
-/** The sections of a machine, as cards: its own pages after the first, then its domains, each with what is said of it. */
+/**
+ * The sections of a machine, as cards: its own pages after the first, then the domains the demo world reads
+ * something of, each with what is said of it.
+ */
 export function sections(house: House, contributions: readonly Contribution[]): Card[] {
-    return [...rooms(house), ...domains(house, contributions)].map((section): Card => ({
-        label: section.entry.label,
-        line: section.says,
-        mark: section.entry.mark,
-        nested: false,
-        opens: section.entry.page,
-    }));
+    return [...rooms(house), ...domains(house, contributions)].flatMap((section): Card[] =>
+        section.says === undefined
+            ? []
+            : [
+                  {
+                      label: section.entry.label,
+                      line: section.says,
+                      mark: section.entry.mark,
+                      nested: false,
+                      opens: section.entry.page,
+                  },
+              ],
+    );
 }
 
 function place(house: House, contributions: readonly Contribution[]): NavigationPlace {

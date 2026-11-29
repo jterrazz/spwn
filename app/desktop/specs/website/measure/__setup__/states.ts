@@ -194,25 +194,6 @@ export const ACCEPTED: readonly Accepted[] = [
         words: [],
     },
     {
-        parts: ['column', 'first-cells', 'row-button'],
-        states: ['06', '07'],
-        why: 'The demo world names no extension and answers only the checks and the glances one declares; an outline declares neither, so the health of a Mac opens no page of how it sleeps, and the table has no column of buttons.',
-        words: [
-            ['heldOpen', 'held'],
-            ['policyOpen', 'policy'],
-        ],
-    },
-    {
-        parts: ['tile', 'card-mark'],
-        states: ['08'],
-        why: 'A machine has a section for every extension of Machine the program lists, one more than the reference draws, and an outline, which declares nothing the demo world answers, says it is not built yet where the reference says what it will read.',
-        words: [
-            ['2 listening · 1 shared', 'Not built yet'],
-            ['1 job runs by itself', 'Not built yet'],
-            ['Automations', 'AwakeNot built yetAutomations'],
-        ],
-    },
-    {
         parts: ['head-button'],
         states: ['13', '14', '16', '18', '19', '20'],
         why: 'The owner removed Publish and Reveal in Finder from the Library (2026-11-29): publishing waits for the Store, and revealing has no command. A file of yours is headed by its other buttons, moved over to the right edge.',
