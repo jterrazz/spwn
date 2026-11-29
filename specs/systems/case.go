@@ -93,7 +93,7 @@ func Verify(fsys fs.FS) (findings []string, ran []string) {
 			continue
 		}
 		for _, system := range runnable {
-			machine := system.Boot(laid(system, ground))
+			machine := system.Boot(ground)
 			for i, r := range c.Runs {
 				where := fmt.Sprintf("%s on %s, run %d `%s`", name, system.Name, i+1, r.Command)
 				answer, err := machine.Run(append([]string{program}, strings.Fields(r.Command)...), r.Stdin)
@@ -138,15 +138,6 @@ func fixture(fsys fs.FS, dir, named string) (map[string]string, error) {
 		return err
 	})
 	return files, err
-}
-
-// value: the files of a ground, each laid under the home of the system's user.
-func laid(system System, files map[string]string) map[string]string {
-	placed := map[string]string{}
-	for name, content := range files {
-		placed[system.Ground.Home+"/"+name] = content
-	}
-	return placed
 }
 
 // value: the claims of the models that no case ran, each in the words a person reads.

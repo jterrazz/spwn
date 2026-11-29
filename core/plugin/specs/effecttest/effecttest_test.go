@@ -39,7 +39,34 @@ func TestAnEffectThatLeavesAKeyBehindIsRefusedOnEachSystem(t *testing.T) {
 	got := check(editor([]plugin.Step{setEditor, setPager}, unsetEditor), "vi")
 	want := []string{
 		"git-editor on ubuntu-24.04: set \"vi\" then undo leaves git: core.pager=less, where a fresh machine had git: nothing",
+		"git-editor on ubuntu-24.04, on the ground git/signed: set \"vi\" then undo leaves git: gpg.format=ssh, commit.gpgsign=true, core.pager=less, where it had git: gpg.format=ssh, commit.gpgsign=true",
 		"git-editor on macos: set \"vi\" then undo leaves git: core.pager=less, where a fresh machine had git: nothing",
+		"git-editor on macos, on the ground git/signed: set \"vi\" then undo leaves git: gpg.format=ssh, commit.gpgsign=true, core.pager=less, where it had git: gpg.format=ssh, commit.gpgsign=true",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+}
+
+func TestAnUndoThatTakesWhatTheMachineAlreadyHeldIsRefusedOnThatGround(t *testing.T) {
+	signing := plugin.Effect{
+		Name:    "git-signing",
+		Summary: "Whether the machine signs its commits.",
+		Set: func(string) ([]plugin.Step, error) {
+			return []plugin.Step{
+				{Does: "sign with ssh", Run: []string{"git", "config", "--global", "gpg.format", "ssh"}},
+				{Does: "sign every commit", Run: []string{"git", "config", "--global", "commit.gpgsign", "true"}},
+			}, nil
+		},
+		Undo: []plugin.Step{
+			{Does: "sign as git does by default", Run: []string{"git", "config", "--global", "--unset-all", "commit.gpgsign"}},
+			{Does: "sign with the default format", Run: []string{"git", "config", "--global", "--unset-all", "gpg.format"}},
+		},
+	}
+	got := check(signing, "on")
+	want := []string{
+		"git-signing on ubuntu-24.04, on the ground git/signed: set \"on\" then undo leaves git: nothing, where it had git: gpg.format=ssh, commit.gpgsign=true",
+		"git-signing on macos, on the ground git/signed: set \"on\" then undo leaves git: nothing, where it had git: gpg.format=ssh, commit.gpgsign=true",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("got %q\nwant %q", got, want)
@@ -50,8 +77,10 @@ func TestAStepThatFailsAndAValueRefusedAreSaid(t *testing.T) {
 	got := check(editor([]plugin.Step{setEditor}, unsetEditor, unsetPager), "vi", "emacs")
 	want := []string{
 		"git-editor on ubuntu-24.04: undo \"vi\", step 2 (page with the default): nobody has proven what `git config --global --unset-all core.pager` answers on ubuntu-24.04: add a case",
+		"git-editor on ubuntu-24.04, on the ground git/signed: undo \"vi\", step 2 (page with the default): nobody has proven what `git config --global --unset-all core.pager` answers on ubuntu-24.04: add a case",
 		"git-editor on ubuntu-24.04: \"emacs\" is refused: it is `vi`",
 		"git-editor on macos: undo \"vi\", step 2 (page with the default): nobody has proven what `git config --global --unset-all core.pager` answers on macos: add a case",
+		"git-editor on macos, on the ground git/signed: undo \"vi\", step 2 (page with the default): nobody has proven what `git config --global --unset-all core.pager` answers on macos: add a case",
 		"git-editor on macos: \"emacs\" is refused: it is `vi`",
 	}
 	if !slices.Equal(got, want) {
@@ -71,8 +100,12 @@ func TestAManifestRunsEachEffectItSaysWithEachValueItTakes(t *testing.T) {
 	leaving := []plugin.Effect{editor([]plugin.Step{setEditor}, unsetPager)}
 	want := "git-editor on ubuntu-24.04: undo \"vi\", step 1 (page with the default): nobody has proven what `git config --global --unset-all core.pager` answers on ubuntu-24.04: add a case; " +
 		"git-editor on ubuntu-24.04: set \"vi\" then undo leaves git: core.editor=vi, where a fresh machine had git: nothing; " +
+		"git-editor on ubuntu-24.04, on the ground git/signed: undo \"vi\", step 1 (page with the default): nobody has proven what `git config --global --unset-all core.pager` answers on ubuntu-24.04: add a case; " +
+		"git-editor on ubuntu-24.04, on the ground git/signed: set \"vi\" then undo leaves git: gpg.format=ssh, commit.gpgsign=true, core.editor=vi, where it had git: gpg.format=ssh, commit.gpgsign=true; " +
 		"git-editor on macos: undo \"vi\", step 1 (page with the default): nobody has proven what `git config --global --unset-all core.pager` answers on macos: add a case; " +
-		"git-editor on macos: set \"vi\" then undo leaves git: core.editor=vi, where a fresh machine had git: nothing"
+		"git-editor on macos: set \"vi\" then undo leaves git: core.editor=vi, where a fresh machine had git: nothing; " +
+		"git-editor on macos, on the ground git/signed: undo \"vi\", step 1 (page with the default): nobody has proven what `git config --global --unset-all core.pager` answers on macos: add a case; " +
+		"git-editor on macos, on the ground git/signed: set \"vi\" then undo leaves git: gpg.format=ssh, commit.gpgsign=true, core.editor=vi, where it had git: gpg.format=ssh, commit.gpgsign=true"
 	if err := Run(leaving)([]byte(editorManifest)); err == nil || err.Error() != want {
 		t.Errorf("an effect that leaves a key: got %v", err)
 	}
@@ -83,7 +116,9 @@ func TestAStepNoClaimCoversIsSaidInItsWords(t *testing.T) {
 	got := check(editor([]plugin.Step{setEditor, listed}, unsetEditor), "vi")
 	want := []string{
 		"git-editor on ubuntu-24.04: set \"vi\", step 2 (list them): nobody has proven what `git config --list` answers on ubuntu-24.04: add a case",
+		"git-editor on ubuntu-24.04, on the ground git/signed: set \"vi\", step 2 (list them): nobody has proven what `git config --list` answers on ubuntu-24.04: add a case",
 		"git-editor on macos: set \"vi\", step 2 (list them): nobody has proven what `git config --list` answers on macos: add a case",
+		"git-editor on macos, on the ground git/signed: set \"vi\", step 2 (list them): nobody has proven what `git config --list` answers on macos: add a case",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("got %q\nwant %q", got, want)

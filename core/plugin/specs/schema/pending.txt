@@ -116,6 +116,7 @@ plugin settings.files.to empty-text
 plugin settings.files.to effect
 plugin settings.effect accepted
 plugin settings.effect wrong-type
+plugin settings.effect effect
 plugin skills wrong-type
 plugin skills empty
 plugin skills unknown-key

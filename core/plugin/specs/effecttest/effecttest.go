@@ -45,15 +45,21 @@ func Run(effects []plugin.Effect) func(document []byte) error {
 	}
 }
 
-// invariant: an effect is proved on every fake system that has the programs its steps run: from a fresh machine, each
-// value is set, then taken back, and every step exits 0. What each program reads of the machine after the taking back
-// is what it read before the value was set. Every finding is said, system by system, value by value.
+// invariant: an effect is proved on every fake system that has the programs its steps run, from a fresh machine and
+// from each ground a case of a program the system has lays: each value is set, then taken back, and every step exits
+// 0. What each program reads of the machine after the taking back is what it read before the value was set, so an
+// undo that takes away what the machine already held is refused. Every finding is said, system by system, value by
+// value, ground by ground.
 func check(given plugin.Effect, values ...string) []string {
 	if err := given.Sound(); err != nil {
 		return []string{given.Name + ": " + err.Error()}
 	}
 	if len(values) == 0 {
 		return []string{given.Name + ": proved with no value: name each value the effect takes"}
+	}
+	grounds, err := systems.Grounds()
+	if err != nil {
+		return []string{given.Name + ": " + err.Error()}
 	}
 	var findings []string
 	ran := false
@@ -68,12 +74,21 @@ func check(given plugin.Effect, values ...string) []string {
 				continue
 			}
 			ran = true
-			machine := system.Boot(nil)
-			before := machine.Observe()
-			findings = append(findings, run(machine, given.Name, value, "set", steps)...)
-			findings = append(findings, run(machine, given.Name, value, "undo", given.Undo)...)
-			if after := machine.Observe(); !maps.EqualFunc(before, after, slices.Equal) {
-				findings = append(findings, fmt.Sprintf("%s on %s: set %q then undo leaves %s, where a fresh machine had %s", given.Name, system.Name, value, said(after), said(before)))
+			for _, ground := range append([]string{""}, slices.Sorted(maps.Keys(grounds))...) {
+				if program, _, _ := strings.Cut(ground, "/"); ground != "" && !system.Has([]string{program}) {
+					continue
+				}
+				where, had := given.Name+" on "+system.Name, "a fresh machine had"
+				if ground != "" {
+					where, had = where+", on the ground "+ground, "it had"
+				}
+				machine := system.Boot(grounds[ground])
+				before := machine.Observe()
+				findings = append(findings, run(machine, where, value, "set", steps)...)
+				findings = append(findings, run(machine, where, value, "undo", given.Undo)...)
+				if after := machine.Observe(); !maps.EqualFunc(before, after, slices.Equal) {
+					findings = append(findings, fmt.Sprintf("%s: set %q then undo leaves %s, where %s %s", where, value, said(after), had, said(before)))
+				}
 			}
 		}
 	}
@@ -83,15 +98,15 @@ func check(given plugin.Effect, values ...string) []string {
 	return findings
 }
 
-func run(machine *systems.Machine, name, value, phase string, steps []plugin.Step) []string {
+func run(machine *systems.Machine, where, value, phase string, steps []plugin.Step) []string {
 	var findings []string
 	for i, step := range steps {
 		answer, err := machine.Run(step.Run, "")
 		switch {
 		case err != nil:
-			findings = append(findings, fmt.Sprintf("%s on %s: %s %q, step %d (%s): %v", name, machine.System.Name, phase, value, i+1, step.Does, err))
+			findings = append(findings, fmt.Sprintf("%s: %s %q, step %d (%s): %v", where, phase, value, i+1, step.Does, err))
 		case answer.Exit != 0:
-			findings = append(findings, fmt.Sprintf("%s on %s: %s %q, step %d (%s): `%s` exits %d", name, machine.System.Name, phase, value, i+1, step.Does, strings.Join(step.Run, " "), answer.Exit))
+			findings = append(findings, fmt.Sprintf("%s: %s %q, step %d (%s): `%s` exits %d", where, phase, value, i+1, step.Does, strings.Join(step.Run, " "), answer.Exit))
 		}
 	}
 	return findings

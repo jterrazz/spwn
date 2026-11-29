@@ -1,7 +1,10 @@
 package systems
 
 import (
+	"embed"
 	"fmt"
+	"io/fs"
+	"path"
 	"slices"
 	"strings"
 
@@ -56,13 +59,34 @@ type Machine struct {
 	Ran    []string
 }
 
-// value: a fresh machine of the system, its ground laid with what a proof adds to it.
-func (s System) Boot(files map[string]string) *Machine {
+// value: a fresh machine of the system, with the files of a ground laid under the home of its user, each by its path
+// there.
+func (s System) Boot(ground map[string]string) *Machine {
 	state := s.Ground.Clone()
-	for name, content := range files {
-		state.Files[name] = content
+	for name, content := range ground {
+		state.Files[s.Ground.Home+"/"+name] = content
 	}
 	return &Machine{System: s, State: state}
+}
+
+//go:embed all:programs
+var programsFolder embed.FS
+
+// value: every ground a case lays, named by its program and its folder under the `__fixtures__/` of the cases, as
+// `git/signed`: what a machine already holds, as the real run of that case finds it, each file by its path under the
+// home.
+func Grounds() (map[string]map[string]string, error) {
+	grounds := map[string]map[string]string{}
+	folders, _ := fs.Glob(programsFolder, "programs/*/cases/__fixtures__/*")
+	for _, folder := range folders {
+		cases := path.Dir(path.Dir(folder))
+		files, err := fixture(programsFolder, cases, "./__fixtures__/"+path.Base(folder)+"/")
+		if err != nil {
+			return nil, err
+		}
+		grounds[path.Base(path.Dir(cases))+"/"+path.Base(folder)] = files
+	}
+	return grounds, nil
 }
 
 // invariant: a run is answered by the one claim of its program's model that matches it. A program the system does not

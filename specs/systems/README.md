@@ -22,7 +22,8 @@ specs/systems/
   programs/<program>/model.go            one program, as a function: (state, argv, stdin) -> (answer, new state)
   programs/<program>/cases/*.spec.yaml   one behaviour each, a spec document of the shared test framework:
                                          its fixture laid as the home, runs with their exit and exact streams
-  systems.go                             Ubuntu(), MacOS(): a ground and capabilities; the fake machine a proof boots
+  systems.go                             Ubuntu(), MacOS(): a ground and capabilities; the fake machine a proof boots;
+                                         Grounds(), every fixture a case lays, for a proof that starts from one
   case.go                                the reader of a case, and the checks that hold each model to its cases
   pending.txt                            the cases no real run attested yet
 ```
