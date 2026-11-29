@@ -67,7 +67,8 @@ var Rules = []Rule{
 	{"every property of a document is proved or pending", "what is supported is exactly the properties a description lists, and each owes its proofs: a proof with no case and no pending line blocks", Tree.supported},
 	{"a proof names what its document owes", "a key that leaves a description takes its cases and its pending lines with it, in the same change", Tree.owedAlone},
 	{"the pending list only shrinks", "a proof that waits is a line someone removes: a line a case already proves, or a line written twice, fails", Tree.shrinking},
-	{"a case proves what it claims", "a case is a small document, the exact refusals it is read with, and the proofs it claims: a sentence that changed, or a claim its document does not exercise, fails", Tree.truthful},
+	{"a case proves what it claims", "a case is a small document, the exact refusals it is read with, and the proofs it claims: a sentence that changed, or a claim its document does not exercise, fails; and an `effect` it claims is proved by the one run on fake systems, which bites: red without the property, red again with its word swapped", Tree.truthful},
+	{"every described document is held to its proofs", "a document described on the schema is listed in `Documents`, so its properties are on the page of what is supported and each is proved or pending: a description the gate does not hold is a set of properties nothing proves", Tree.heldDocuments},
 	{"what is retired is kept apart", "a key a document no longer has is the words of a refusal, said out of kindness: every one is in the `retired.go` beside its description, which imports the schema alone, and no live description names an old shape", Tree.retiredApart},
 	{"the code of a plugin imports the plugin API alone", "a plugin of the store is read, proved and deleted alone: its code is one effect beside its manifest, listed by one line of the store, that knows the plugin API and the standard library, and no extension, no API of extensions, no kernel and no brick", Tree.packages},
 	{"an extension is a feature, never a thing a machine can have", "the list of extensions stays the short list of what spwn can do: an app, a setting or a skill is held by a plugin of the store", Tree.features},
@@ -121,12 +122,17 @@ var (
 	testOnly = []string{"fake", "standin"}
 	// value: the clause that names the Go code of a folder, its tests excepted: a suite is a name that ends in `test`.
 	clause = regexp.MustCompile(`(?m)^package (\w+)$`)
-	// value: the libraries the module may require, and the places that import each.
+	// value: the libraries the module may require, and the places that import each. The validator of JSON Schema,
+	// and what it is built on, are held by these rules alone: they judge the generated schemas with it.
 	// invariant: the folder of these rules may import each of them too.
-	libraries = map[string][]string{"go.yaml.in/yaml/v3": {
-		"core/kernel/schema", "primitives/library", "core/engine/host", configurationAdapter,
-		"core/machine/setting/internal/infrastructure/files", "core/machine/machinefile/internal/infrastructure/files",
-	}}
+	libraries = map[string][]string{
+		"go.yaml.in/yaml/v3": {
+			"core/kernel/schema", "primitives/library", "core/engine/host", configurationAdapter,
+			"core/machine/setting/internal/infrastructure/files", "core/machine/machinefile/internal/infrastructure/files",
+		},
+		"github.com/santhosh-tekuri/jsonschema/v6": {},
+		"golang.org/x/text":                        {},
+	}
 	// value: what the standard library reaches the world through, closed to a contract and a domain.
 	impure = []string{"os", "os/exec", "os/signal", "net", "net/http", "io/fs", "time", "math/rand", "math/rand/v2", "syscall"}
 	// value: what reaches a machine or the host without the handle, closed to an extension; `os` opens to its adapters

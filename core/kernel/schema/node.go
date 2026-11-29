@@ -144,15 +144,58 @@ func (r Refusals) sorted() Refusals {
 	return r
 }
 
+// value: what one refusal is about, as a document that keeps its own words for it reads it: the rule, the path, the
+// text written there, and for a key group or a closed list what was written and what could be.
+type Fault struct {
+	Rule string
+	Path string
+	Text string
+	Has  []string
+	Arms []string
+	// value: every word of the closed list a `no-word` refusal names.
+	Words []string
+}
+
+// value: the property the fault is at, the indexes of the lists dropped.
+func (f Fault) Property() string {
+	return indexed.ReplaceAllString(f.Path, "")
+}
+
+// value: the place, counted from 1, of the last list item on the path; 0 when the path opens no list.
+func (f Fault) Item() int {
+	found := indexed.FindAllString(f.Path, -1)
+	if len(found) == 0 {
+		return 0
+	}
+	at, _ := strconv.Atoi(strings.Trim(found[len(found)-1], "[]"))
+	return at + 1
+}
+
 type reading struct {
 	file     string
 	see      string
 	head     string
 	retired  []Hint
+	words    func(Fault) string
 	refusals Refusals
 }
 
 func (r *reading) refuse(at *Node, path, rule, says, nearest string) {
+	r.refused(at, Fault{Rule: rule, Path: path}, says, nearest)
+}
+
+// invariant: a document that keeps its own words for a refusal is asked first; its sentence replaces the reading's,
+// and the nearest name is still said after it.
+func (r *reading) refused(at *Node, fault Fault, says, nearest string) {
+	path, rule := fault.Path, fault.Rule
+	if at != nil {
+		fault.Text = at.Text
+	}
+	if r.words != nil {
+		if own := r.words(fault); own != "" {
+			says = own
+		}
+	}
 	if nearest != "" {
 		says += "; the nearest is `" + nearest + "`"
 	}

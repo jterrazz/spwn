@@ -261,6 +261,15 @@ func TestTheIndependentJudgeSeesADerivationThatLies(t *testing.T) {
 			t.Errorf("a schema where %s became %s agrees with the reading on every document", lie[0], lie[1])
 		}
 	}
+	for _, broken := range [][2]string{
+		{`"type": "string"`, `"type": "text"`},
+		{`"minItems": 1`, `"minItems": -1`},
+		{`"pattern": "^`, `"pattern": "(^`},
+	} {
+		if _, err := skeleton.Judged(strings.Replace(generated, broken[0], broken[1], 1), []byte("kind: plugin\n")); err == nil {
+			t.Errorf("a schema where %s became %s is no JSON Schema, and it is judged with", broken[0], broken[1])
+		}
+	}
 }
 
 // invariant: every contribution point of the manifest is written by at least one plugin of the store: a key the API
@@ -512,7 +521,7 @@ func page(t *testing.T, tree skeleton.Tree) string {
 		}
 		files := sound()
 		fixture.do(files)
-		said := slices.DeleteFunc(judge(t, files)[fixture.rule], func(violation string) bool { return !strings.Contains(violation, fixture.says) })
+		said := slices.DeleteFunc(judgeOn(t, files, effects[fixture.breaks])[fixture.rule], func(violation string) bool { return !strings.Contains(violation, fixture.says) })
 		fmt.Fprintf(&b, "\n### %s\n\nRule: %s.\n\n```text\n%s\n```\n", fixture.shown, fixture.rule, strings.Join(said, "\n"))
 	}
 	b.WriteString("\n## Who may see whom\n\nA band is a zone, with its living units; an arrow is a zone it may import. An arrow that is not drawn is an import that is refused.\n\n```mermaid\n")
@@ -741,6 +750,12 @@ func TestTheSoundFixtureKeepsEveryRule(t *testing.T) {
 
 func judge(t *testing.T, files map[string]string) map[string][]string {
 	t.Helper()
+	return judgeOn(t, files, nil)
+}
+
+// value: what every rule says of a tree whose cases are judged by this run on fake systems.
+func judgeOn(t *testing.T, files map[string]string, effects func(document []byte) error) map[string][]string {
+	t.Helper()
 	fsys := fstest.MapFS{}
 	for name, content := range files {
 		fsys[name] = &fstest.MapFile{Data: []byte(content)}
@@ -749,6 +764,7 @@ func judge(t *testing.T, files map[string]string) map[string][]string {
 	if err != nil {
 		t.Fatal(err)
 	}
+	tree.Effects = effects
 	verdict := map[string][]string{}
 	for _, rule := range skeleton.Rules {
 		verdict[rule.Name] = rule.Check(tree)
@@ -802,6 +818,7 @@ const (
 	shrinking    = "the pending list only shrinks"
 	truthful     = "a case proves what it claims"
 	retiredApart = "what is retired is kept apart"
+	held         = "every described document is held to its proofs"
 	// value: one true case of the manifest, as a fixture writes it: a document with no kind, and the refusal it is
 	// read with.
 	noKind     = "- does: 'no kind'\n  proves: ['. no-kind']\n  given: \"name: clock\\nsummary: 'The clock.'\\nsettings:\\n    - {name: zone, summary: 'The zone.'}\\n\"\n  says: ['1:1: it has no `kind`: a plugin opens with `kind: plugin`']\n"
@@ -853,6 +870,33 @@ type fixture struct {
 	// value: the title the crossing carries on the page of the borders; empty for a fixture the page leaves out.
 	shown string
 }
+
+// value: the run on fake systems a fixture's cases are judged by, named by what the fixture breaks; a fixture not
+// named here is judged by the run each document is handed.
+var effects = map[string]func(document []byte) error{
+	"a run on a system that stays green without the property": func([]byte) error { return nil },
+	"a run on a system that sees a word written, never which": installs(""),
+	"a pending line a run on a system already proves":         installs("cask"),
+}
+
+// value: a fake system that installs the ways an app gives, and answers whether it was handed this one; any way, for
+// nothing.
+func installs(way string) func(document []byte) error {
+	return func(document []byte) error {
+		read, _, refusals := plugin.Document.Parse("entry.yaml", document)
+		switch {
+		case len(refusals) > 0:
+			return refusals
+		case read.App == nil || len(read.App.Installs) == 0:
+			return fmt.Errorf("no way was installed")
+		case way != "" && !slices.Contains(read.App.Installs, way):
+			return fmt.Errorf("the ways installed are %v, and `%s` is not one", read.App.Installs, way)
+		}
+		return nil
+	}
+}
+
+const installsCask = "- does: 'a tool that gives casks'\n  proves: ['app.installs effect']\n  given: \"kind: plugin\\nname: tool\\nsummary: 'A tool.'\\napp:\\n    installs: [cask]\\n    methods:\\n        - {os: macos, cask: tool}\\n\"\n  says: []\n"
 
 var fixtures = []fixture{
 	{described, "a purpose of two sentences", func(f map[string]string) {
@@ -1614,7 +1658,7 @@ var fixtures = []fixture{
 	}, "store/plugins/timezone/entry.yaml:1:1: it has no `kind`: a plugin opens with `kind: plugin`", ""},
 	{manifests, "a method that installs an app two ways", func(f map[string]string) {
 		f["store/plugins/timezone/entry.yaml"] += "app:\n    methods:\n        - {os: macos, cask: clock, bun: clock}\n"
-	}, "store/plugins/timezone/entry.yaml:8:36: `app.methods[0]` has exactly one way, and it has `cask` and `bun`", "A method installs an app two ways"},
+	}, "store/plugins/timezone/entry.yaml:8:36: the method 1 of its app has the ways [cask bun], and a method has exactly one of [apt cask bun script path]", "A method installs an app two ways"},
 	{supported, "a proof that is owed, with no case and no pending line", func(f map[string]string) {
 		f["core/plugin/specs/schema/pending.txt"] = strings.Replace(f["core/plugin/specs/schema/pending.txt"], "plugin permissions effect\n", "", 1)
 	}, "core/plugin/specs/schema/pending.txt: `plugin permissions effect` is owed: no case proves it, and no line says it is pending", "A property is neither proved nor pending"},
@@ -1636,15 +1680,30 @@ var fixtures = []fixture{
 	{truthful, "a case whose sentence is no longer the one read", func(f map[string]string) {
 		f["core/plugin/specs/schema/manifest.cases.yaml"] = strings.Replace(noKind, "opens with", "starts with", 1)
 	}, "core/plugin/specs/schema/manifest.cases.yaml: the case \"no kind\" says [\"1:1: it has no `kind`: a plugin starts with `kind: plugin`\"], and its document is read with [\"1:1: it has no `kind`: a plugin opens with `kind: plugin`\"]", ""},
-	{truthful, "a proof on a system claimed by a document alone", func(f map[string]string) {
-		f["core/plugin/specs/schema/manifest.cases.yaml"] = "- does: 'a clock'\n  proves: ['settings effect']\n  given: \"kind: plugin\\nname: clock\\nsummary: 'The clock.'\\nsettings:\\n    - {name: zone, summary: 'The zone.'}\\n\"\n"
-	}, "the case \"a clock\" does not prove `settings effect`: `effect` is proved on a system, never by a document alone", "A document alone claims a proof on a system"},
+	{truthful, "a proof on a system claimed with no run on one", func(f map[string]string) {
+		f["core/plugin/specs/schema/manifest.cases.yaml"] = installsCask
+	}, "the case \"a tool that gives casks\" does not prove `app.installs effect`: `effect` is proved by a run on the fake systems, and no run is handed the documents of `plugin` yet", "A case claims a proof on a system no run makes"},
+	{truthful, "a run on a system that stays green without the property", func(f map[string]string) {
+		f["core/plugin/specs/schema/manifest.cases.yaml"] = installsCask
+	}, "the case \"a tool that gives casks\" does not prove `app.installs effect`: its run stays green without `app.installs`: claimed, not exercised", "A run on a system stays green without its property"},
+	{truthful, "a run on a system that sees a word written, never which", func(f map[string]string) {
+		f["core/plugin/specs/schema/manifest.cases.yaml"] = installsCask
+	}, "the case \"a tool that gives casks\" does not prove `app.installs effect`: its run stays green with each value at `app.installs` swapped for the next word of `apt`, `cask`, `bun`, `script`, `path`: claimed, not exercised", "A run on a system stays green with another word"},
+	{shrinking, "a pending line a run on a system already proves", func(f map[string]string) {
+		f["core/plugin/specs/schema/manifest.cases.yaml"] = installsCask
+	}, "core/plugin/specs/schema/pending.txt: `plugin app.installs effect` is pending, and the case \"a tool that gives casks\" proves it: remove the line", ""},
 	{retiredApart, "a retired key written among the live ones", func(f map[string]string) {
 		f["core/plugin/plugin.go"] += "\nvar gone = schema.Retired(\"colour\", \"it is gone\")\n"
 	}, "core/plugin/plugin.go: names a retired key: the keys a document no longer has are one list, in the `retired.go` beside its description", "A retired key sits among the live ones"},
 	{retiredApart, "a list of retired keys that imports more than the schema", func(f map[string]string) {
 		f["core/plugin/retired.go"] = "package plugin\n\nimport (\n\t_ \"os\"\n\n\t\"spwn.sh/core/kernel/schema\"\n)\n\nvar retired = []schema.Hint{}\n"
 	}, "core/plugin/retired.go: imports [os spwn.sh/core/kernel/schema]: the list of retired keys imports the schema alone, and reads nothing", ""},
+	{held, "a document described and held by no gate", func(f map[string]string) {
+		f["core/machine/machinefile/contract/document.go"] = "package contract\n\nimport \"spwn.sh/core/kernel/schema\"\n\nvar Document = schema.Document[struct{}]{Kind: \"machinefile\"}\n"
+	}, "core/machine/machinefile/contract/document.go: describes a document `Documents` does not list: its properties are on no page of what is supported, and none is proved or pending", "A document is described and held by no gate"},
+	{held, "a document described under another name of the schema", func(f map[string]string) {
+		f["core/machine/machinefile/contract/document.go"] = "package contract\n\nimport described \"spwn.sh/core/kernel/schema\"\n\ntype file = described.Document[struct{}]\n\nvar Document = file{Kind: \"machinefile\"}\n"
+	}, "core/machine/machinefile/contract/document.go: describes a document `Documents` does not list", ""},
 	{manifests, "a setting that says it has an effect, with none in the folder", func(f map[string]string) {
 		delete(f, "store/plugins/timezone/effect.go")
 	}, "store/plugins/timezone/entry.yaml: a setting says `effect: true`, and the folder holds no `effect.go`", ""},
@@ -2158,7 +2217,7 @@ func TestEveryRuleBites(t *testing.T) {
 	for _, fixture := range fixtures {
 		files := sound()
 		fixture.do(files)
-		verdict := judge(t, files)
+		verdict := judgeOn(t, files, effects[fixture.breaks])
 		if !slices.ContainsFunc(verdict[fixture.rule], func(violation string) bool { return strings.Contains(violation, fixture.says) }) {
 			t.Errorf("%q does not refuse %s: it says %q, want %q", fixture.rule, fixture.breaks, verdict[fixture.rule], fixture.says)
 		}

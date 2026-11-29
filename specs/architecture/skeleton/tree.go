@@ -353,6 +353,9 @@ type Tree struct {
 	Faces   map[string]Face
 	Units   map[string]Unit
 	Origins []Origin
+	// value: a run on fake systems a fixture hands in place of each document's own, so a case that claims an effect
+	// is judged on a tree written for the proof; nil for the repository.
+	Effects func(document []byte) error
 }
 
 var row = regexp.MustCompile("(?m)^\\| `([^`]+)` +\\| `([^`]+)` +\\| ([^|\n]*)\\|$")
