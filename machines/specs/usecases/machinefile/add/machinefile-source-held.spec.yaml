@@ -1,0 +1,19 @@
+description: 'a Mac reads one shared source: adding another is refused, exit 2, and the first stays'
+env: two-macs
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].preferences.machinefile = {source: {name: "studio", url: "https://example.com/studio.git"}} | .sources = {"https://example.com/other.git": {head: "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", commits: {"1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d": {}}}}'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'machinefile add other https://example.com/other.git'
+      exit: 2
+      stderr: |
+          Error: this machine already reads the shared source studio, and it reads one: other is not added
+          Hint: station machinefile forget studio, then add the other
+    - command: 'machinefile add studio https://example.com/other.git'
+      exit: 2
+      stderr: |
+          Error: this machine already reads the shared source studio, and it reads one: studio is not added
+          Hint: station machinefile forget studio, then add the other
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs["macbook-pro"].preferences.machinefile'' world.json'
+      exit: 0
+      stdout: |
+          {"source":{"name":"studio","url":"https://example.com/studio.git"}}

@@ -1,0 +1,13 @@
+description: 'a url that holds no repository ends the add with the words of git, and nothing is written'
+fixture:
+    - ./__fixtures__/stub/
+    - ./__fixtures__/gone/
+runs:
+    - command: 'machinefile add studio https://example.com/studio.git'
+      exit: 1
+      stderr: |
+          Error: the source studio is not added: https://example.com/studio.git cannot be read: fatal: repository 'https://example.com/studio.git/' not found
+          Hint: nothing was written: check its url, then add it again
+      files:
+          .config/station/preferences.json: absent
+          .cache/station/sources/studio: absent

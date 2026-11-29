@@ -32,7 +32,10 @@ type Deps struct {
 	// path is copied into, the vault a `vault:` reference is read from,
 	// whether a line run as root asks a password here, the turn one apply,
 	// upgrade or night holds at a time, and the clock.
-	Prefs    contract.SourcePrefs
+	Prefs contract.SourcePrefs
+	// value: the repositories a shared source is asked at before it is
+	// registered.
+	Remote   contract.Remote
 	Ledger   contract.Ledger
 	Locks    contract.Locks
 	Owned    contract.Owned
@@ -242,7 +245,7 @@ func load(ctx context.Context, d Deps, asked string) (name string, lib machinefi
 }
 
 func All(d Deps) []call.Handler {
-	return []call.Handler{call.Bind(Explain, d), call.Bind(Plan, d), call.Bind(Apply, d), call.Bind(Drift, d), call.Bind(Upgrade, d), call.Bind(LastNight, d), call.Bind(ListFiles, d)}
+	return []call.Handler{call.Bind(Explain, d), call.Bind(Plan, d), call.Bind(Apply, d), call.Bind(Drift, d), call.Bind(Upgrade, d), call.Bind(LastNight, d), call.Bind(ListFiles, d), call.Bind(Add, d), call.Bind(Forget, d)}
 }
 
 func Worded(err error) error {

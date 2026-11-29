@@ -25,9 +25,11 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/remote/each"
 	"github.com/jterrazz/studio-station/apps/engine/surface/cli/kit"
 	machinefilecmd "github.com/jterrazz/studio-station/apps/engine/surface/cli/machinefile"
+	machinefileadd "github.com/jterrazz/studio-station/apps/engine/surface/cli/machinefile/add"
 	"github.com/jterrazz/studio-station/apps/engine/surface/cli/machinefile/apply"
 	"github.com/jterrazz/studio-station/apps/engine/surface/cli/machinefile/drift"
 	"github.com/jterrazz/studio-station/apps/engine/surface/cli/machinefile/explain"
+	machinefileforget "github.com/jterrazz/studio-station/apps/engine/surface/cli/machinefile/forget"
 	"github.com/jterrazz/studio-station/apps/engine/surface/cli/machinefile/plan"
 	"github.com/jterrazz/studio-station/apps/engine/surface/cli/machinefile/update"
 )
@@ -216,7 +218,7 @@ func judgeEach(ctx context.Context, keys []string, ask func(ctx context.Context,
 func (m machine) machinefileDeps(calls call.Router) machinefilecalls.Deps {
 	return machinefilecalls.Deps{
 		Sources: m.machinefileSources, Machine: machineOf(m.profile), Name: m.profile.Ref.Name, Kind: m.profile.Kind,
-		Prefs: machinefilecontract.NewSourcePrefs(m.stores.prefs), Ledger: m.stores.ledger, Locks: m.locks(), Owned: m.owned(), Vault: m.vault(),
+		Prefs: machinefilecontract.NewSourcePrefs(m.stores.prefs), Remote: m.remote(), Ledger: m.stores.ledger, Locks: m.locks(), Owned: m.owned(), Vault: m.vault(),
 		Password: m.password(), Turn: m.turn(), Shell: m.phaseShell(), Now: m.sys.Clock.Now, Calls: calls, Far: farRouter{m}, MacOf: m.macAt, AllMachines: settingsAllMachines{m}.Machines, Judge: judgeEach, Zshrc: m.zshrc(), Home: m.sys.Env.Home(),
 		Skill: m.spwnSkill(), RunsOn: m.runsOn,
 	}
@@ -266,6 +268,15 @@ func (m machine) phaseShell() machinefilecontract.Shell {
 	return bash.New(m.sys.Run, m.sys.Env.Home())
 }
 
+// value: the repositories a shared source is asked at, by git from this
+// machine; in a world, the world's.
+func (m machine) remote() machinefilecontract.Remote {
+	if m.world != nil {
+		return m.world.remote()
+	}
+	return git.NewRemote(m.sys.Run, m.sys.FS, m.paths.Cache)
+}
+
 // value: whether a line run as root asks a password here, as sudo answers
 // it; in a world, its Mac's.
 func (m machine) password() machinefilecontract.Password {
@@ -310,5 +321,7 @@ func machinefileCommand(env kit.Env, m machine) *cobra.Command {
 		drift.Command(drift.Deps{ThisMachine: m.where}, env),
 		update.Command(update.Deps{ThisMachine: m.where}, env),
 		explain.Command(explain.Deps{ThisMachine: m.where}, env),
+		machinefileadd.Command(machinefileadd.Deps{ThisMachine: m.where}, env),
+		machinefileforget.Command(machinefileforget.Deps{ThisMachine: m.where}, env),
 	)
 }

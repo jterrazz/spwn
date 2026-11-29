@@ -1,0 +1,19 @@
+description: 'a name that is not the source read here is refused before the question, naming the one that is'
+env: two-macs
+runs:
+    - command: 'machinefile forget studio --yes'
+      exit: 2
+      stderr: |
+          Error: this machine reads no shared source
+          Hint: station machinefile
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].preferences.machinefile = {source: {name: "studio", url: "https://example.com/studio.git"}}'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'machinefile forget other'
+      exit: 2
+      stderr: |
+          Error: this machine reads no shared source named "other": the one it reads is studio
+          Hint: station machinefile forget studio
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs["macbook-pro"].preferences.machinefile'' world.json'
+      exit: 0
+      stdout: |
+          {"source":{"name":"studio","url":"https://example.com/studio.git"}}

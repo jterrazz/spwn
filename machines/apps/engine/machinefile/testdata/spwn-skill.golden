@@ -68,4 +68,4 @@ Its command here is `station`: `station <noun> [<verb>] [<name>...]`. `station h
 - `station init`: Make this machine known to station: its name, the ~/.zshrc block, the XDG folders.
 - `station use [<machine>|-]`: Choose the machine this terminal's commands run on.
 - `station journal`: What was done on every Mac and its VMs, by day, kept thirty days.
-- `station machinefile`: The Machinefiles this Mac reads: what each makes, where it is read, and whether its machines match it. `plan`, `apply`, `drift`, `update`, `explain [<key>]`
+- `station machinefile`: The Machinefiles this Mac reads: what each makes, where it is read, and whether its machines match it; then its shared source. `plan`, `apply`, `drift`, `update`, `explain [<key>]`, `add <name> <url>`, `forget <name>`

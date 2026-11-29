@@ -1,0 +1,23 @@
+description: 'the call adds a source with its folder, and the Machinefile this Mac is bound to stays bound'
+env: two-macs
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].preferences.machinefile = {name: "macbook-pro", bound_at: "2026-11-10T09:12:00Z"} | .sources = {"git@example.com:jane/studio.git": {head: "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", commits: {"1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d": {"infra/kits/essentials.kit.yaml": "machinefile: station.machinefile/v1\nname: essentials\napps: [jq]\n"}}}}'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'guest serve --stdio | /usr/bin/jq -c ''.out // .error'''
+      stdin: |
+          {"v":2,"id":"1","call":"machinefile.add","target":{},"in":{"Name":"studio","URL":"git@example.com:jane/studio.git","Folder":"infra"}}
+      exit: 0
+      stdout: |
+          {"Source":{"name":"studio","url":"git@example.com:jane/studio.git","path":"infra"},"Already":false}
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs["macbook-pro"].preferences.machinefile'' world.json'
+      exit: 0
+      stdout: |
+          {"source":{"name":"studio","url":"git@example.com:jane/studio.git","path":"infra"},"name":"macbook-pro","bound_at":"2026-11-10T09:12:00Z"}
+    - command: 'machinefile | /usr/bin/sed -n ''/essentials/p;/^# Shared source/,$p'''
+      exit: 0
+      stdout: |
+          	essentials	mixin	shared	No machine follows it.
+          # Shared source
+          name	studio
+          url	git@example.com:jane/studio.git
+          folder	infra

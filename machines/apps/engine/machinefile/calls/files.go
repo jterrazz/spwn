@@ -9,6 +9,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/core/machine"
 	"github.com/jterrazz/studio-station/apps/engine/core/verdict"
 	"github.com/jterrazz/studio-station/apps/engine/machinefile"
+	"github.com/jterrazz/studio-station/apps/engine/machinefile/contract"
 	"github.com/jterrazz/studio-station/apps/engine/machines"
 )
 
@@ -25,6 +26,9 @@ type FilesIn struct{}
 type Files struct {
 	Files   []machinefile.FileView
 	Verdict verdict.Verdict
+	// value: the shared source this machine reads, as preferences.json
+	// names it; nil when it reads none.
+	Source *contract.SharedSource `json:",omitempty"`
 }
 
 var ListFiles = call.Call[Deps, FilesIn, Files]{
@@ -75,7 +79,11 @@ var ListFiles = call.Call[Deps, FilesIn, Files]{
 		for i := range files {
 			files[i].Verdict = machinefile.FollowersVerdict(files[i].Followers)
 		}
-		return Files{Files: files, Verdict: machinefile.FilesVerdict(files)}, nil
+		out := Files{Files: files, Verdict: machinefile.FilesVerdict(files)}
+		if src, ok, err := d.Prefs.Get(); err == nil && ok {
+			out.Source = &src
+		}
+		return out, nil
 	},
 }
 

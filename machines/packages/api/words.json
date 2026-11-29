@@ -971,8 +971,33 @@
       "Detail": "machinefile",
       "Tone": "plain"
     },
+    "machinefile.source-held": {
+      "Word": "source held",
+      "Detail": "machinefile",
+      "Tone": "plain"
+    },
+    "machinefile.source-invalid": {
+      "Word": "source invalid",
+      "Detail": "machinefile",
+      "Tone": "plain"
+    },
+    "machinefile.source-sign-in": {
+      "Word": "source sign in",
+      "Detail": "machinefile",
+      "Tone": "plain"
+    },
     "machinefile.source-unavailable": {
       "Word": "source unavailable",
+      "Detail": "machinefile",
+      "Tone": "plain"
+    },
+    "machinefile.source-unknown": {
+      "Word": "source unknown",
+      "Detail": "machinefile",
+      "Tone": "plain"
+    },
+    "machinefile.source-unreachable": {
+      "Word": "source unreachable",
       "Detail": "machinefile",
       "Tone": "plain"
     },

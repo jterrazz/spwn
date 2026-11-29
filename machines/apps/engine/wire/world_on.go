@@ -538,6 +538,8 @@ func (m *worldMac) owned() machinefilecontract.Owned { return machinefilefake.Ow
 
 func (m *worldMac) locks() machinefilecontract.Locks { return machinefilefake.LocksOf(m.run.w, m.name) }
 
+func (m *worldMac) remote() machinefilecontract.Remote { return machinefilefake.RemoteOf(m.run.w) }
+
 // value: a machine's `spwn` skill in its own stores, a VM's in its slice,
 // since a VM a create made runs its calls on its Mac's files.
 func (m *worldMac) spwnSkill(machine string) machinefilecontract.Skill {

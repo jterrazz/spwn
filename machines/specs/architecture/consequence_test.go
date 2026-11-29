@@ -21,7 +21,7 @@ func consequences() map[confirm.Action]confirm.Consequence {
 		confirm.Undeclare: confirm.Reversible, confirm.BuildImage: confirm.Reversible, confirm.Relocate: confirm.Reversible,
 		confirm.Stop: confirm.StopsOthers, confirm.OffHere: confirm.StopsOthers, confirm.RestartServer: confirm.StopsOthers,
 		confirm.Remove: confirm.StopsOthers, confirm.SignOut: confirm.StopsOthers, confirm.RemovePassword: confirm.StopsOthers,
-		confirm.RemoveGrant: confirm.StopsOthers, confirm.Overwrite: confirm.StopsOthers, confirm.Forget: confirm.StopsOthers,
+		confirm.RemoveGrant: confirm.StopsOthers, confirm.Overwrite: confirm.StopsOthers, confirm.Forget: confirm.StopsOthers, confirm.ForgetSource: confirm.StopsOthers,
 		confirm.DeleteImage: confirm.StopsOthers, confirm.RestartMac: confirm.StopsOthers, confirm.StopEngine: confirm.StopsOthers,
 		confirm.Cleanup: confirm.StopsOthers, confirm.FreeUnused: confirm.StopsOthers,
 		confirm.Delete: confirm.Destroys, confirm.DeleteAgent: confirm.Destroys, confirm.DeleteSkill: confirm.Destroys, confirm.Erase: confirm.Destroys, confirm.ForgetDevice: confirm.Destroys,

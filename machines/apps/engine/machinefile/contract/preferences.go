@@ -70,3 +70,25 @@ func (s SourcePrefs) Bind(name string, at time.Time) error {
 	}
 	return s.p.Write(GroupSource, g)
 }
+
+func (s SourcePrefs) Follow(src SharedSource) error {
+	// invariant: the shared source is written whole, name, url and folder
+	// together, and the Machinefile this machine is bound to stays as it was.
+	var g group
+	if err := s.p.Read(GroupSource, &g); err != nil {
+		return err
+	}
+	g.Source = &src
+	return s.p.Write(GroupSource, g)
+}
+
+func (s SourcePrefs) Forget() error {
+	// invariant: forgetting the shared source keeps the Machinefile this
+	// machine is bound to, and when it was bound.
+	var g group
+	if err := s.p.Read(GroupSource, &g); err != nil {
+		return err
+	}
+	g.Source = nil
+	return s.p.Write(GroupSource, g)
+}

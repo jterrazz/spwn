@@ -1,0 +1,21 @@
+description: 'the call forgets for any surface: unanswered it names the confirmation, answered the source'
+env: two-macs
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].preferences.machinefile = {source: {name: "studio", url: "https://example.com/studio.git"}}'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'guest serve --stdio | /usr/bin/jq -c ''.out // (.error | {type, code, subject})'''
+      stdin: |
+          {"v":2,"id":"1","call":"machinefile.forget","target":{},"in":{"Name":"studio"}}
+      exit: 0
+      stdout: |
+          {"type":"needs-confirmation","code":"confirm.yes-needed","subject":"studio"}
+    - command: 'guest serve --stdio | /usr/bin/jq -c ''.out // (.error | {type, code, subject})'''
+      stdin: |
+          {"v":2,"id":"1","call":"machinefile.forget","target":{},"in":{"Name":"studio","Confirm":"yes"}}
+      exit: 0
+      stdout: |
+          {"Source":{"name":"studio","url":"https://example.com/studio.git"}}
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs["macbook-pro"].preferences.machinefile'' world.json'
+      exit: 0
+      stdout: |
+          null

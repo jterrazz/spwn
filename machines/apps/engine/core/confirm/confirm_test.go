@@ -37,6 +37,7 @@ func TestEachGestureAsksWhatItCanLose(t *testing.T) {
 		{"delete a server", confirm.Delete, machine.Server, nil, confirm.TypeName},
 		{"remove an app", confirm.Remove, machine.Computer, nil, confirm.YesNo},
 		{"forget a Mac", confirm.Forget, machine.Computer, nil, confirm.YesNo},
+		{"forget the shared source", confirm.ForgetSource, machine.Computer, nil, confirm.YesNo},
 		{"delete an image", confirm.DeleteImage, machine.Computer, nil, confirm.YesNo},
 		{"erase an app's data", confirm.Erase, machine.Computer, nil, confirm.TypeName},
 		{"build the image a create needs", confirm.BuildImage, machine.Workspace, nil, confirm.None},

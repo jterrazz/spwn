@@ -14,7 +14,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/platform/local/localtest"
 )
 
-func disk() jsonfile.Files { return local.New(nil, nil, nil, nil).FS }
+func disk() jsonfile.PreferenceFiles { return local.New(nil, nil, nil, nil).FS }
 
 func TestPreferences(t *testing.T) {
 	contracttest.Preferences(t, func(t *testing.T, groups []string) contract.Preferences {
@@ -71,19 +71,55 @@ func TestPreferencesOfANewerStationAreRefusedNeverRewritten(t *testing.T) {
 }
 
 type openedFiles struct {
-	jsonfile.Files
+	jsonfile.PreferenceFiles
 	reads int
 }
 
 func (o *openedFiles) ReadFile(p string) ([]byte, error) {
 	o.reads++
-	return o.Files.ReadFile(p)
+	return o.PreferenceFiles.ReadFile(p)
+}
+
+func TestPreferencesThatAreALinkStayALinkAndKeepTheirMode(t *testing.T) {
+	dir, dotfiles := t.TempDir(), t.TempDir()
+	target, at := filepath.Join(dotfiles, "preferences.json"), filepath.Join(dir, "preferences.json")
+	files := local.New(nil, nil, nil, nil).FS
+	if err := os.WriteFile(target, []byte(`{"here":"x"}`), 0o400); err != nil {
+		t.Fatal(err)
+	}
+	if err := files.Symlink(target, at); err != nil {
+		t.Fatal(err)
+	}
+	if err := jsonfile.NewPreferences(files, dir, []string{"here"}).Write("here", "y"); err != nil {
+		t.Fatal(err)
+	}
+	if to, err := files.Readlink(at); err != nil || to != target {
+		t.Errorf("preferences.json reads as a link to %q (%v); want it still a link to %s", to, err, target)
+	}
+	got, _ := os.ReadFile(target)
+	info, err := files.Stat(target)
+	if err != nil || string(got) != "{\n  \"here\": \"y\"\n}\n" || info.Mode().Perm() != 0o400 {
+		t.Errorf("the link's target holds %q with mode %v (%v); want the new document and its own mode, 0400", got, info, err)
+	}
+}
+
+func TestAWriteLeavesNoFileBesideThePreferences(t *testing.T) {
+	dir := t.TempDir()
+	files := disk()
+	if err := jsonfile.NewPreferences(files, dir, []string{"here"}).Write("here", "y"); err != nil {
+		t.Fatal(err)
+	}
+	entries, _ := os.ReadDir(dir)
+	info, err := files.Stat(filepath.Join(dir, "preferences.json"))
+	if len(entries) != 1 || err != nil || info.Mode().Perm() != 0o600 {
+		t.Errorf("after a write the folder holds %d entries (%v); want preferences.json alone, made 0600", len(entries), err)
+	}
 }
 
 func TestPreferencesAreReadAgainOnlyWhenTheFileChanged(t *testing.T) {
 	dir := t.TempDir()
 	at := filepath.Join(dir, "preferences.json")
-	files := &openedFiles{Files: disk()}
+	files := &openedFiles{PreferenceFiles: disk()}
 	p := jsonfile.NewPreferences(files, dir, []string{"here"})
 	var here string
 	read := func() string {

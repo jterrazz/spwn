@@ -1,0 +1,14 @@
+description: 'forget piped without --yes is refused, exit 2, and the source stays read'
+env: two-macs
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].preferences.machinefile = {source: {name: "studio", url: "https://example.com/studio.git"}}'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'machinefile forget studio'
+      exit: 2
+      stderr: |
+          Error: refusing to forget without --yes
+          Hint: re-run with --yes
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs["macbook-pro"].preferences.machinefile'' world.json'
+      exit: 0
+      stdout: |
+          {"source":{"name":"studio","url":"https://example.com/studio.git"}}

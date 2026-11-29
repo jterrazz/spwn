@@ -1,0 +1,23 @@
+description: 'a clone left by a forgotten source is never read as another url: the add is refused'
+fixture:
+    - ./__fixtures__/stub/
+    - ./__fixtures__/source/
+runs:
+    - command: 'machinefile explain machine.kind --machinefile base-macos'
+      exit: 0
+      stdout: |
+          # base-macos
+          	machine.kind	workspace	built-in	base-macos
+    - command: 'machinefile forget studio --yes'
+      exit: 0
+      stdout: |
+          ●	studio	forgotten · a clone made of it stays in Machines' cache, under sources/studio
+    - command: 'machinefile add studio https://example.com/other.git'
+      exit: 1
+      stderr: |
+          Error: the source studio is not added: https://example.com/other.git cannot be read: a clone of another url stands at {{workdir}}/.cache/station/sources/studio: delete it, and Machines clones this one there
+          Hint: nothing was written: check its url, then add it again
+    - command: 'machinefile add studio https://example.com/studio.git'
+      exit: 0
+      stdout: |
+          ●	studio	added · https://example.com/studio.git
