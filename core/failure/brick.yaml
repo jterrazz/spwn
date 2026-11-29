@@ -4,5 +4,3 @@ state: live
 language: go
 ring: vocabulary
 needs: []
-today:
-    - machines/apps/engine/core/fail

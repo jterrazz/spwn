@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"spwn.sh/core/call"
+	"spwn.sh/core/confirmation"
 	"spwn.sh/core/failure"
 )
 
@@ -74,7 +75,9 @@ func (p Program) Run(ctx context.Context, args []string) failure.Exit {
 
 func (p Program) answer(ctx context.Context, words []string, flags map[string]string, asJSON bool) error {
 	_, help := flags["help"]
+	_, yes := flags["yes"]
 	delete(flags, "help")
+	delete(flags, "yes")
 	if len(words) == 0 {
 		fmt.Fprint(p.Out, p.index())
 		return nil
@@ -92,14 +95,30 @@ func (p Program) answer(ctx context.Context, words []string, flags map[string]st
 	if err != nil {
 		return err
 	}
-	out, err := handler.Invoke(ctx, in)
+	if yes {
+		ctx = confirmation.Given(ctx)
+	}
+	write := func(document any) {
+		if asJSON {
+			writeJSON(p.Out, document)
+		} else {
+			fmt.Fprint(p.Out, text(document))
+		}
+	}
+	// invariant: a watch prints its whole document each time it changes, one JSON line each with `--json`, a blank
+	// line between two as text.
+	seen := 0
+	out, err := handler.Invoke(ctx, in, func(document any) {
+		if seen++; seen > 1 && !asJSON {
+			fmt.Fprintln(p.Out)
+		}
+		write(document)
+	})
 	if err != nil {
 		return err
 	}
-	if asJSON {
-		writeJSON(p.Out, out)
-	} else {
-		fmt.Fprint(p.Out, text(out))
+	if !meta.Watch {
+		write(out)
 	}
 	return nil
 }
@@ -116,9 +135,8 @@ func (p Program) lookup(words []string) (call.Handler, bool) {
 	return nil, false
 }
 
-// invariant: a word that opens with `--` is a flag; `--json` and `--help`
-// take no value, every other flag takes the next word or what follows `=`,
-// and is incomplete without one.
+// invariant: a word that opens with `--` is a flag; `--json`, `--help` and `--yes` take no value, every other flag
+// takes the next word or what follows `=`, and is incomplete without one.
 func parse(args []string) (words []string, flags map[string]string, complete bool) {
 	flags, complete = map[string]string{}, true
 	for i := 0; i < len(args); i++ {
@@ -128,7 +146,7 @@ func parse(args []string) (words []string, flags map[string]string, complete boo
 			continue
 		}
 		name, value, inline := strings.Cut(name, "=")
-		if !inline && name != "json" && name != "help" {
+		if !inline && name != "json" && name != "help" && name != "yes" {
 			if i+1 == len(args) {
 				complete = false
 				continue
@@ -174,6 +192,9 @@ func Usage(program string, meta call.Meta) string {
 			usage += " [--" + in.Name + " <" + in.Name + ">]"
 		}
 	}
+	if meta.Confirms {
+		usage += " [--yes]"
+	}
 	return usage + " [--json]"
 }
 
@@ -186,6 +207,12 @@ func Help(program string, meta call.Meta) string {
 			name = "--" + in.Name
 		}
 		fmt.Fprintf(&b, "  %s: %s\n", name, in.Help)
+	}
+	if meta.Confirms {
+		b.WriteString("  --yes: confirm what the call destroys; without it the call lists the loss and stops\n")
+	}
+	if meta.Watch {
+		b.WriteString("\nIt keeps answering: the whole document again each time it changes, until it is interrupted.\n")
 	}
 	fmt.Fprintf(&b, "\nExample\n  %s %s\n\nErrors\n", program, meta.Example)
 	for _, mode := range meta.Errors {

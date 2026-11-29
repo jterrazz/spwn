@@ -53,7 +53,7 @@ func TestTheInputsAreDerivedFromTheInputType(t *testing.T) {
 }
 
 func TestACallAnswersItsOutput(t *testing.T) {
-	out, err := greeter(nil).Invoke(context.Background(), json.RawMessage(`{"name":"ada"}`))
+	out, err := greeter(nil).Invoke(context.Background(), json.RawMessage(`{"name":"ada"}`), nil)
 	if err != nil || out != (greeting{Text: "hello ada"}) {
 		t.Errorf("got %+v, %v", out, err)
 	}
@@ -71,7 +71,7 @@ func TestACallFailsOnlyByAModeItDeclares(t *testing.T) {
 		"an unknown input is refused":    {`{"colour":"red"}`, nil, call.BadInput.Code},
 	}
 	for name, c := range cases {
-		_, err := greeter(c.fail).Invoke(context.Background(), json.RawMessage(c.in))
+		_, err := greeter(c.fail).Invoke(context.Background(), json.RawMessage(c.in), nil)
 		if got := failure.From(err).Mode.Code; got != c.want {
 			t.Errorf("%s: got %q, want %q", name, got, c.want)
 		}

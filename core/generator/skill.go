@@ -24,6 +24,12 @@ func Skill(program, brick, purpose string, calls []call.Meta) string {
 			}
 			fmt.Fprintf(&b, "- `%s`: %s\n", name, in.Help)
 		}
+		if meta.Confirms {
+			b.WriteString("- `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.\n")
+		}
+		if meta.Watch {
+			b.WriteString("\nIt keeps answering, the whole document again each time it changes, until it is interrupted.\n")
+		}
 		b.WriteString("\nWhen it fails:\n\n")
 		for _, mode := range meta.Errors {
 			fmt.Fprintf(&b, "- `%s` (%s, exit %d): %s. Repair: %s.\n", mode.Code, mode.Type, mode.Type.Exit(), mode.When, mode.Repair)
