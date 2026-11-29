@@ -2,7 +2,9 @@ import { describe, expect, test } from 'vitest';
 
 import { page } from '../index.ts';
 
-describe('page', () => {
+const errorDocument = (): unknown => ({ error: { code: 'board.no-channel' } });
+
+describe('index', () => {
     test('asks for the channel and draws the document with the display of the brick', () => {
         // Given - a program that answers `board read general` with two messages, one holding markup
         const asked: string[][] = [];
@@ -29,9 +31,8 @@ describe('page', () => {
 
     test('refuses an answer that is no thread', () => {
         // Given - a program that answers an error document
-        const ask = (): unknown => ({ error: { code: 'board.no-channel' } });
 
         // Then - nothing is drawn
-        expect(() => page(ask, 'general')).toThrow('board read general did not answer a thread');
+        expect(() => page(errorDocument, 'general')).toThrow('board read general did not answer a thread');
     });
 });
