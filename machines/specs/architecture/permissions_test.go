@@ -220,6 +220,95 @@ func TestPermissionsAllowlistOnlyShrinks(t *testing.T) {
 	}
 }
 
+func permissionReads() []string {
+	// value: the permissions calls another machine may make: they read names
+	// and states and change nothing.
+	return []string{"permissions.list"}
+}
+
+func marksHereOnly(lit *ast.CompositeLit) bool {
+	for _, e := range lit.Elts {
+		kv, ok := e.(*ast.KeyValueExpr)
+		if !ok {
+			continue
+		}
+		key, _ := kv.Key.(*ast.Ident)
+		value, _ := kv.Value.(*ast.Ident)
+		if key != nil && key.Name == "HereOnly" && value != nil && value.Name == "true" {
+			return true
+		}
+	}
+	return false
+}
+
+func permissionCallOf(lit *ast.CompositeLit) (string, bool) {
+	for _, e := range lit.Elts {
+		kv, ok := e.(*ast.KeyValueExpr)
+		if !ok {
+			continue
+		}
+		if key, _ := kv.Key.(*ast.Ident); key == nil || key.Name != "Name" {
+			continue
+		}
+		name, ok := foldedString(kv.Value)
+		return name, ok && strings.HasPrefix(name, "permissions.")
+	}
+	return "", false
+}
+
+func namesAPermission(args []ast.Expr) bool {
+	for _, a := range args {
+		if sel, ok := a.(*ast.SelectorExpr); ok && strings.Contains(sel.Sel.Name, "Permission") {
+			return true
+		}
+	}
+	return false
+}
+
+// invariant: rule 25: a permission is written or asked on its own Mac. A call
+// the permissions family declares carries the here-only mark unless it is one
+// of the family's reads, and an engine op named for a permission is declared
+// by ownHere, never by own, so the call gate refuses each to another machine.
+// It reads declarations: it does not prove the gate runs, which the engine's
+// own tests and the on-another-machine stories do.
+func rulePermissionsWrittenHere(w *world) []finding {
+	var out []finding
+	rels := make([]string, 0, len(w.raw))
+	for rel := range w.raw {
+		if strings.HasPrefix(rel, "apps/engine/permissions/calls/") || strings.HasPrefix(rel, "apps/engine/engine/process/") {
+			rels = append(rels, rel)
+		}
+	}
+	slices.Sort(rels)
+	for _, rel := range rels {
+		fset := token.NewFileSet()
+		syntax, err := parser.ParseFile(fset, rel, w.raw[rel], parser.SkipObjectResolution)
+		if err != nil {
+			out = append(out, finding{"permissions-here", rel, "does not parse: " + err.Error()})
+			continue
+		}
+		at := func(p token.Pos) string { return rel + ":" + strconv.Itoa(fset.Position(p).Line) }
+		ast.Inspect(syntax, func(n ast.Node) bool {
+			switch n := n.(type) {
+			case *ast.CompositeLit:
+				name, ok := permissionCallOf(n)
+				if ok && !slices.Contains(permissionReads(), name) && !marksHereOnly(n) {
+					out = append(out, finding{"permissions-here", at(n.Pos()), name + " writes or asks a permission and carries no HereOnly: true"})
+				}
+			case *ast.CallExpr:
+				if fn, ok := n.Fun.(*ast.Ident); ok && fn.Name == "own" && namesAPermission(n.Args) {
+					out = append(out, finding{"permissions-here", at(n.Pos()), "an engine op named for a permission is declared by ownHere, never by own"})
+				}
+			}
+			return true
+		})
+	}
+	return out
+}
+
+func TestPermissionsWrittenHere(t *testing.T)      { judge(t, "PermissionsWrittenHere") }
+func TestPermissionsWrittenHereOwnOp(t *testing.T) { judge(t, "PermissionsWrittenHereOwnOp") }
+
 // invariant: every permission of the table tells a story of each state it can
 // read in, under permissions.list.
 func TestEveryPermissionTellsEachState(t *testing.T) {
