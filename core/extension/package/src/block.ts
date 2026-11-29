@@ -144,7 +144,6 @@ export type Block =
           readonly kind: 'facts';
           readonly title: string;
       }
-    | { readonly kind: 'split'; readonly main: readonly Block[]; readonly side: readonly Block[] }
     | {
           readonly foot: string;
           readonly kind: 'steps';
@@ -152,4 +151,5 @@ export type Block =
           readonly steps: readonly Stage[];
           readonly title: string;
       }
+    | { readonly kind: 'split'; readonly main: readonly Block[]; readonly side: readonly Block[] }
     | { readonly kind: 'tiles'; readonly tiles: readonly Tile[] };
