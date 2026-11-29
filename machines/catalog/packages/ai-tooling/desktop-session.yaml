@@ -8,6 +8,7 @@ methods:
     # outside: check answers presence, the marker or a unit file, so a run that failed half-way reads installed and its undo takes back what it left; whether the session is healthy is the run's own output, which names what failed.
     # outside: a started Xvfb unit is active before its server holds :99, and one that loses :99 to another server fails a moment later, so the run returns only once the unit's main process is the pid /tmp/.X99-lock names, and fails when the unit fails or after 10 s.
     # outside: the state folder holds `linger`, written once the first enable succeeded, `ours` when lingering was off before it and `yours` when it was on; the undo takes lingering back only on `ours`, so a missing or unreadable marker leaves it on; and `made`, the rc files the run created; a linked rc file is rewritten as its target, never replaced, and only when that target is a regular file of the home; a file with more than one hard link is rewritten through its own inode.
+    # outside: between its two marker lines the block holds only lines Machines wrote, today's or an earlier form's (`ours`): the run and the undo refuse, before they change anything, an rc file whose block holds any other line, or whose marker lines end in CRLF, which neither would match; an rc file that became a link out of the home is not followed by the undo, which says so once everything else is taken back.
     - family: debian
       machine: [workspace, server]
       needs: [sudo]
@@ -51,10 +52,30 @@ methods:
               balanced() {
                 awk -v h="$H" -v e="$E" '$0==h{if(s)bad=1;s=1;next} $0==e{s=0} END{exit (bad||s)}' "$1"
               }
+              ours=$(printf '%s\n' 'export DISPLAY="${DISPLAY:-:99}"' 'export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$UID/bus}"' 'export DISPLAY=:99')
+              crlf() {
+                awk -v h="$H" -v e="$E" '{l=$0; if (sub(/\r$/,"",l) && (l==h||l==e)) f=1} END{exit !f}' "$1"
+              }
+              foreign() {
+                OURS=$ours awk -v h="$H" -v e="$E" 'BEGIN{n=split(ENVIRON["OURS"],a,"\n"); for(i=1;i<=n;i++)o[a[i]]=1} $0==h{s=1;next} $0==e{s=0;next} s&&!($0 in o){f=1} END{exit !f}' "$1"
+              }
+              unfollowed=
               for rc in .zshenv .bashrc; do
-                t=$(rcfile "$rc") || continue
-                if [ -f "$t" ] && ! balanced "$t"; then
+                if ! t=$(rcfile "$rc"); then
+                  unfollowed="$unfollowed ~/$rc"
+                  continue
+                fi
+                [ -f "$t" ] || continue
+                if ! balanced "$t"; then
                   echo "$t holds a start line of the desktop-session block with no end line after it: remove that line, or add its end, and undo again; nothing was removed." >&2
+                  exit 1
+                fi
+                if crlf "$t"; then
+                  echo "$t holds the desktop-session block with lines ending in CRLF, which Machines does not rewrite: give the file LF line ends, or remove that block yourself, and undo again; nothing was removed." >&2
+                  exit 1
+                fi
+                if foreign "$t"; then
+                  echo "$t holds lines Machines did not write between the two marker lines of the desktop-session block, and the undo would drop them: move them out of the block, and undo again; nothing was removed." >&2
                   exit 1
                 fi
               done
@@ -93,12 +114,23 @@ methods:
               fi
               rm -f "$st/linger" "$st/made"
               rmdir "$st" 2>/dev/null || true
+              if [ -n "$unfollowed" ]; then
+                echo "${unfollowed# } is a link Machines does not follow, since it does not name a file of your home: a desktop-session block in the file it names, if there is one, is left there, yours to remove; everything else was taken back." >&2
+                exit 1
+              fi
           run: |
               set -eu
               u=$(id -un)
               H='# >>> station:desktop-session >>>'
               E='# <<< station:desktop-session <<<'
+              ours=$(printf '%s\n' 'export DISPLAY="${DISPLAY:-:99}"' 'export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$UID/bus}"' 'export DISPLAY=:99')
               block=$(printf '%s\n' "$H" 'export DISPLAY="${DISPLAY:-:99}"' 'export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$UID/bus}"' "$E")
+              crlf() {
+                awk -v h="$H" -v e="$E" '{l=$0; if (sub(/\r$/,"",l) && (l==h||l==e)) f=1} END{exit !f}' "$1"
+              }
+              foreign() {
+                OURS=$ours awk -v h="$H" -v e="$E" 'BEGIN{n=split(ENVIRON["OURS"],a,"\n"); for(i=1;i<=n;i++)o[a[i]]=1} $0==h{s=1;next} $0==e{s=0;next} s&&!($0 in o){f=1} END{exit !f}' "$1"
+              }
               st=${XDG_STATE_HOME:-}
               case $st in /*) ;; *) st=$HOME/.local/state ;; esac
               st=$st/station/desktop-session
@@ -144,6 +176,14 @@ methods:
                 fi
                 if [ -f "$t" ] && ! balanced "$t"; then
                   echo "$t holds a start line of the desktop-session block with no end line after it: remove that line, or add its end, and run again." >&2
+                  exit 1
+                fi
+                if [ -f "$t" ] && crlf "$t"; then
+                  echo "$t holds the desktop-session block with lines ending in CRLF, which Machines does not rewrite: give the file LF line ends, or remove that block yourself, and run again." >&2
+                  exit 1
+                fi
+                if [ -f "$t" ] && foreign "$t"; then
+                  echo "$t holds lines Machines did not write between the two marker lines of the desktop-session block, and a run would drop them: move them out of the block, and run again." >&2
                   exit 1
                 fi
               done
@@ -225,7 +265,7 @@ methods:
                 done
               }
               if ! systemctl --user "$verb" station-xvfb.service station-matchbox.service || ! up; then
-                echo "the virtual screen :99 did not start: another X server may hold :99 (journalctl --user -u station-xvfb)" >&2
+                echo "the virtual screen :99 did not start: another X server may hold :99 (journalctl --user -u station-xvfb). Its units, lingering and DISPLAY=:99 in ~/.config/environment.d are left as this run made them: station apps remove desktop-session takes them back." >&2
                 exit 1
               fi
               for rc in .zshenv .bashrc; do
