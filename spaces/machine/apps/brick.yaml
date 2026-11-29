@@ -1,0 +1,13 @@
+brick: apps
+purpose: 'The software installed on a machine, by the method its store entry names.'
+state: empty
+language: go
+needs:
+    - spaces/machine/machinefile
+    - spaces/machine/machines
+    - spaces/machine/settings
+today:
+    - machines/apps/engine/apps
+    - machines/apps/engine/surface/cli/apps
+    - machines/apps/engine/pages/apps
+    - machines/specs/usecases/apps

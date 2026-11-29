@@ -1,0 +1,15 @@
+brick: accounts
+purpose: 'The sign-ins of a machine, its passwords and what each agent is granted.'
+state: empty
+language: go
+needs:
+    - spaces/machine/machines
+today:
+    - machines/apps/engine/accounts
+    - machines/apps/engine/surface/cli/accounts
+    - machines/apps/engine/pages/accounts
+    - machines/specs/usecases/accounts
+    - machines/apps/engine/vault
+    - machines/specs/usecases/vault
+    - machines/apps/engine/grants
+    - machines/specs/usecases/grants

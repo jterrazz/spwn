@@ -1,0 +1,11 @@
+brick: ports
+purpose: 'What listens on a machine, and which of its ports are shared with another.'
+state: empty
+language: go
+needs:
+    - spaces/machine/machines
+today:
+    - machines/apps/engine/ports
+    - machines/apps/engine/surface/cli/ports
+    - machines/apps/engine/pages/ports
+    - machines/specs/usecases/ports

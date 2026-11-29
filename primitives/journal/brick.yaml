@@ -1,0 +1,10 @@
+brick: journal
+purpose: 'What happened, one line per act, kept and read back by time and by subject.'
+state: empty
+language: go
+needs: []
+today:
+    - machines/apps/engine/journal
+    - machines/apps/engine/surface/cli/journal
+    - machines/apps/engine/pages/journal
+    - machines/specs/usecases/journal

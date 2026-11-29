@@ -1,0 +1,11 @@
+brick: awake
+purpose: 'What keeps a machine awake, and for how long.'
+state: empty
+language: go
+needs: []
+today:
+    - machines/apps/engine/awake
+    - machines/apps/engine/surface/cli/awake
+    - machines/apps/engine/pages/awake
+    - machines/specs/usecases/awake
+    - machines/apps/engine/pages/keepawake

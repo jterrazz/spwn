@@ -1,0 +1,13 @@
+brick: project
+purpose: 'The project an agent works in, its declaration at the root of a repository, read, checked and built.'
+state: empty
+language: go
+needs: []
+today:
+    - machines/apps/engine/project
+    - machines/apps/engine/surface/cli/project
+    - machines/apps/engine/pages/project
+    - machines/specs/usecases/project
+    - packages/project
+    - packages/transpile
+    - packages/runtimes

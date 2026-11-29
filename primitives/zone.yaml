@@ -1,0 +1,5 @@
+zone: primitives
+purpose: 'Bricks that stand alone, each needing the core and no other brick.'
+imports:
+    - core
+standalone: true

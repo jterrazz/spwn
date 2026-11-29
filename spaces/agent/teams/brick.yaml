@@ -1,0 +1,11 @@
+brick: teams
+purpose: 'The teams of a project, a chief, its workers and who answers to whom.'
+state: empty
+language: go
+needs:
+    - spaces/agent/project
+today:
+    - machines/apps/engine/teams
+    - machines/apps/engine/surface/cli/teams
+    - machines/apps/engine/pages/teams
+    - machines/specs/usecases/teams
