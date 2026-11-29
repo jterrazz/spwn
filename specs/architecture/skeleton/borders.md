@@ -84,6 +84,7 @@ flowchart BT
 
     subgraph primitives_zone["primitives"]
         board
+        spec
     end
 
     subgraph spaces_machine_zone["spaces/machine"]

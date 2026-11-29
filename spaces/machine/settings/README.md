@@ -21,10 +21,10 @@ It is the example of a brick that needs another, and of a slot: `settings` asks 
 
 ## The slot, filled twice
 
-| Filled by | Where                                             | What it takes to add one                          |
-| --------- | ------------------------------------------------- | ------------------------------------------------- |
-| data      | `store/setting/<name>/entry.yaml`                 | a folder and a file: no code, no rebuild          |
-| code      | a `Filler` a brick offers, listed by the program  | an adapter in its brick, one line in `apps/spwn/` |
+| Filled by | Where                                            | What it takes to add one                          |
+| --------- | ------------------------------------------------ | ------------------------------------------------- |
+| data      | `store/setting/<name>/entry.yaml`                | a folder and a file: no code, no rebuild          |
+| code      | a `Filler` a brick offers, listed by the program | an adapter in its brick, one line in `apps/spwn/` |
 
 Adding either leaves this brick untouched, and a rule refuses a file here that names a key filled by code.
 

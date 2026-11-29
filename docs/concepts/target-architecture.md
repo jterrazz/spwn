@@ -6,26 +6,26 @@ The tree is a skeleton: every brick is declared, and a few are alive, each one t
 
 ## Which example shows what
 
-| To understand                                                           | Open                                                              |
-| ----------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| a primitive that stands alone, with a real adapter and a fake           | `primitives/board`                                                |
-| a brick with everything: a rule, a port, two adapters                   | `spaces/machine/machines`                                         |
-| a call that destroys: the loss listed, the refusal without `--yes`      | `machines.delete`, in `spaces/machine/machines/contract`          |
-| a call that keeps answering                                             | `machines.watch`                                                  |
-| a brick that needs another, through its contract only                   | `spaces/machine/settings/internal/application/settings.go`        |
-| a slot a brick publishes                                                | `spaces/machine/settings/contract/slot.go`                        |
-| the slot filled by data, with no code                                   | `store/setting/timezone/entry.yaml`                               |
-| the same slot filled by code, one line in the program                   | `spaces/machine/accounts`, then `apps/spwn/composition`           |
-| a brick with no ceremony: the layers it does not need are absent        | `spaces/machine/accounts` (a rule and a root), `spaces/agent/agents` (no port) |
-| an Agent brick over a Machine brick                                     | `spaces/agent/agents`                                             |
-| entries of the store of other kinds                                     | `store/kit/web`, `store/template/blank`                           |
-| a primitive in TypeScript, with the package a stranger installs alone   | `primitives/spec/package`                                         |
-| types generated for the other language                                  | `primitives/board/display/contract.ts`, from `core/generator`     |
-| a display that never fetches, hosted twice                              | `primitives/board/display`, `primitives/board/web`, `apps/spwn/screens` |
-| the program as an explicit list of bricks and fillers                   | `apps/spwn/composition/composition.go`                            |
-| the proofs of each layer                                                | any living brick: `internal/domain/*_test.go`, `ports/portstest`, `specs/` |
-| a story across bricks, through the built binary                         | `apps/spwn/specs/story_test.go`                                   |
-| an error with its code, its exit status and its repair                  | below, and every `contract/errors.go`                             |
+| To understand                                                         | Open                                                                           |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| a primitive that stands alone, with a real adapter and a fake         | `primitives/board`                                                             |
+| a brick with everything: a rule, a port, two adapters                 | `spaces/machine/machines`                                                      |
+| a call that destroys: the loss listed, the refusal without `--yes`    | `machines.delete`, in `spaces/machine/machines/contract`                       |
+| a call that keeps answering                                           | `machines.watch`                                                               |
+| a brick that needs another, through its contract only                 | `spaces/machine/settings/internal/application/settings.go`                     |
+| a slot a brick publishes                                              | `spaces/machine/settings/contract/slot.go`                                     |
+| the slot filled by data, with no code                                 | `store/setting/timezone/entry.yaml`                                            |
+| the same slot filled by code, one line in the program                 | `spaces/machine/accounts`, then `apps/spwn/composition`                        |
+| a brick with no ceremony: the layers it does not need are absent      | `spaces/machine/accounts` (a rule and a root), `spaces/agent/agents` (no port) |
+| an Agent brick over a Machine brick                                   | `spaces/agent/agents`                                                          |
+| entries of the store of other kinds                                   | `store/kit/web`, `store/template/blank`                                        |
+| a primitive in TypeScript, with the package a stranger installs alone | `primitives/spec/package`                                                      |
+| types generated for the other language                                | `primitives/board/display/contract.ts`, from `core/generator`                  |
+| a display that never fetches, hosted twice                            | `primitives/board/display`, `primitives/board/web`, `apps/spwn/screens`        |
+| the program as an explicit list of bricks and fillers                 | `apps/spwn/composition/composition.go`                                         |
+| the proofs of each layer                                              | any living brick: `internal/domain/*_test.go`, `ports/portstest`, `specs/`     |
+| a story across bricks, through the built binary                       | `apps/spwn/specs/story_test.go`                                                |
+| an error with its code, its exit status and its repair                | below, and every `contract/errors.go`                                          |
 
 Each living brick opens its README with one sentence, then the order to read it in five minutes.
 
@@ -62,11 +62,11 @@ specs/architecture/skeleton/   the rules of the skeleton
 
 Every folder of the skeleton is a `README.md`, whose first lines are its title and its purpose in one sentence, and a declaration:
 
-| File           | Declares                                                                                  |
-| -------------- | ----------------------------------------------------------------------------------------- |
-| `product.yaml` | the zones, and the six parts with their space, their state and where each lives           |
-| `zone.yaml`    | a zone: its purpose, the zones it imports, the kinds of entry it shelves                  |
-| `brick.yaml`   | a brick: its purpose, its `state`, and its border: `needs:`, `publishes:`, `fills:`       |
+| File           | Declares                                                                            |
+| -------------- | ----------------------------------------------------------------------------------- |
+| `product.yaml` | the zones, and the six parts with their space, their state and where each lives     |
+| `zone.yaml`    | a zone: its purpose, the zones it imports, the kinds of entry it shelves            |
+| `brick.yaml`   | a brick: its purpose, its `state`, and its border: `needs:`, `publishes:`, `fills:` |
 
 A brick is `empty` (a README and its declaration, nothing else) or `live` (it holds code). A zone and a live brick say what they own and what they never do, under `## Owns` and `## Never`.
 
@@ -109,16 +109,16 @@ A brick is `empty` (a README and its declaration, nothing else) or `live` (it ho
   package/                         what a stranger installs alone; the same folder names under `src/`
 ```
 
-| Layer          | Owns                                                 | May import                                    | Never                                                     |
-| -------------- | ---------------------------------------------------- | --------------------------------------------- | --------------------------------------------------------- |
-| contract       | the calls, their documents, the errors, the slots    | the vocabulary of core                        | a rule, a file, a clock, another layer                    |
-| domain         | the values and the rules                             | its contract                                  | I/O of any kind, a port                                   |
-| application    | one use case per call, the ports                     | contract, domain, the contracts it needs      | an adapter, the machinery of core                         |
-| infrastructure | one adapter per technology, and `fake`               | the layers before it, the listed libraries    | another adapter, the composition root                     |
-| composition    | `Compose`: which adapter fills which port            | everything of its brick but `fake`            | a rule, a use case                                        |
-| specs          | the proofs through the derived command               | anything of its brick, `fake` included        | the `internal/` of another brick                          |
-| display        | the components                                       | its own files, the generated types, `ui/`     | a request, a host, a domain                               |
-| web, screens   | the asking, and the frame                            | a display, `ui/`, its own files               | a rule, a component of its own                            |
+| Layer          | Owns                                              | May import                                 | Never                                  |
+| -------------- | ------------------------------------------------- | ------------------------------------------ | -------------------------------------- |
+| contract       | the calls, their documents, the errors, the slots | the vocabulary of core                     | a rule, a file, a clock, another layer |
+| domain         | the values and the rules                          | its contract                               | I/O of any kind, a port                |
+| application    | one use case per call, the ports                  | contract, domain, the contracts it needs   | an adapter, the machinery of core      |
+| infrastructure | one adapter per technology, and `fake`            | the layers before it, the listed libraries | another adapter, the composition root  |
+| composition    | `Compose`: which adapter fills which port         | everything of its brick but `fake`         | a rule, a use case                     |
+| specs          | the proofs through the derived command            | anything of its brick, `fake` included     | the `internal/` of another brick       |
+| display        | the components                                    | its own files, the generated types, `ui/`  | a request, a host, a domain            |
+| web, screens   | the asking, and the frame                         | a display, `ui/`, its own files            | a rule, a component of its own         |
 
 A layer a brick does not need is absent: an empty folder is never kept for symmetry.
 
@@ -135,19 +135,19 @@ make skeleton-build      # the specimen binary, .artifacts/go/spwn-next
 
 Where a thing a feature touches lives, one home each:
 
-| A feature touches               | It lives in                                                        |
-| ------------------------------- | ------------------------------------------------------------------ |
-| a rule                          | `<brick>/internal/domain`                                          |
-| a call, its errors              | `<brick>/contract`                                                 |
-| a use case                      | `<brick>/internal/application`                                     |
-| what is kept, a technology      | `<brick>/internal/infrastructure/<technology>`, behind a port      |
-| a command, its help             | nowhere: derived by `core/command` from the contract               |
-| the skill an agent reads        | nowhere: generated into `<brick>/skill`                            |
-| a component                     | `<brick>/display`, or `ui/components` when it names no product noun |
-| a page, a screen                | `<brick>/web`, `apps/spwn/screens`                                 |
-| an entry installable by name    | `store/<kind>/<name>`                                              |
-| which bricks and fillers ship   | `apps/spwn/composition`                                            |
-| a proof                         | beside what it proves: the domain's test, `portstest`, `specs/`    |
+| A feature touches             | It lives in                                                         |
+| ----------------------------- | ------------------------------------------------------------------- |
+| a rule                        | `<brick>/internal/domain`                                           |
+| a call, its errors            | `<brick>/contract`                                                  |
+| a use case                    | `<brick>/internal/application`                                      |
+| what is kept, a technology    | `<brick>/internal/infrastructure/<technology>`, behind a port       |
+| a command, its help           | nowhere: derived by `core/command` from the contract                |
+| the skill an agent reads      | nowhere: generated into `<brick>/skill`                             |
+| a component                   | `<brick>/display`, or `ui/components` when it names no product noun |
+| a page, a screen              | `<brick>/web`, `apps/spwn/screens`                                  |
+| an entry installable by name  | `store/<kind>/<name>`                                               |
+| which bricks and fillers ship | `apps/spwn/composition`                                             |
+| a proof                       | beside what it proves: the domain's test, `portstest`, `specs/`     |
 
 The root module is run with `GOWORK=off`, which the targets set, and no existing gate runs these targets yet. The TypeScript members (`primitives/*/package`, `primitives/*/web`) are members of the pnpm workspace and are judged by the repository's own `make lint`.
 

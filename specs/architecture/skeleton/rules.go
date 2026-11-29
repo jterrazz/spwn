@@ -533,11 +533,11 @@ func (t Tree) displays() []string {
 	return v
 }
 
-// value: the folders that host a display: the `web` of a brick, and the screens of a program.
+// value: the folders that host a display: the source of the `web` of a brick, and the screens of a program.
 func (t Tree) hostFolders() []string {
 	var hosts []string
 	for _, brickPath := range t.brickPaths() {
-		for _, name := range []string{"web", "screens"} {
+		for _, name := range []string{"web/src", "screens"} {
 			if _, err := fs.Stat(t.FS, brickPath+"/"+name); err == nil {
 				hosts = append(hosts, brickPath+"/"+name)
 			}

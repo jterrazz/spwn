@@ -160,8 +160,9 @@ func sound() map[string]string {
 		"primitives/board/specs/board_test.go":                       "package specs_test\n\nimport (\n\t_ \"spwn.sh/primitives/board\"\n\t_ \"spwn.sh/primitives/board/internal/infrastructure/fake\"\n)\n",
 		"primitives/board/display/contract.ts":                       "export interface Thread {}\n",
 		"primitives/board/display/thread.ts":                         "import type { Thread } from './contract';\nimport { tone } from '../../../ui/theme/package/src/tone';\n",
-		"primitives/board/web/main.ts":                               "import { thread } from '../display/thread';\nimport { ask } from './ask';\n",
-		"primitives/board/web/ask.ts":                                "export const ask = () => fetch('/board');\n",
+		"primitives/board/web/vitest.config.ts":                      "import { vitestConfig } from '@jterrazz/test/vitest';\n",
+		"primitives/board/web/src/main.ts":                           "import { thread } from '../../display/thread';\nimport { ask } from './ask';\n",
+		"primitives/board/web/src/ask.ts":                            "import { execFileSync } from 'node:child_process';\nexport const ask = () => fetch('/board');\n",
 
 		"primitives/spec/README.md":                                 bordered("spec", "It is spec."),
 		"primitives/spec/brick.yaml":                                strings.Replace(brick("spec", "live"), "language: go", "language: typescript", 1),
@@ -427,15 +428,15 @@ var fixtures = []fixture{
 		f["primitives/board/display/thread.ts"] += "export const load = () => fetch('/call/board.read');\n"
 	}, "primitives/board/display/thread.ts: says fetch: a display never fetches", "A display calls the engine"},
 	{displays, "a display that imports a host", func(f map[string]string) {
-		f["primitives/board/display/thread.ts"] += "import { ask } from '../web/ask';\n"
-	}, "primitives/board/display/thread.ts: imports primitives/board/web/ask: a display imports its own files", ""},
+		f["primitives/board/display/thread.ts"] += "import { ask } from '../web/src/ask';\n"
+	}, "primitives/board/display/thread.ts: imports primitives/board/web/src/ask: a display imports its own files", ""},
 
 	{hosts, "a screen that imports a domain", func(f map[string]string) {
 		f["apps/spwn/screens/board.ts"] += "import { rule } from '../../../primitives/spec/package/src/internal/domain/rule';\n"
 	}, "apps/spwn/screens/board.ts: imports primitives/spec/package/src/internal/domain/rule: a host holds no rule", ""},
 	{hosts, "a page that imports a library", func(f map[string]string) {
-		f["primitives/board/web/main.ts"] += "import moment from 'moment';\n"
-	}, "primitives/board/web/main.ts: imports moment: a host holds no rule", ""},
+		f["primitives/board/web/src/main.ts"] += "import moment from 'moment';\n"
+	}, "primitives/board/web/src/main.ts: imports moment: a host holds no rule", ""},
 
 	{scriptLayers, "a TypeScript contract that imports its domain", func(f map[string]string) {
 		f["primitives/spec/package/src/contract/finding.ts"] = "import { rule } from '../internal/domain/rule';\n"
