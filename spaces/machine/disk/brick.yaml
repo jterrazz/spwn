@@ -1,6 +1,0 @@
-brick: disk
-purpose: 'The space a machine uses, by what holds it, and what can be given back.'
-state: empty
-language: go
-needs:
-    - spaces/machine/apps
