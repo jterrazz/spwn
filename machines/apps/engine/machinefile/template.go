@@ -42,6 +42,9 @@ type Template struct {
 	Files []File
 	// value: the names of the Machinefiles its chain reads, itself last.
 	Chain []string
+	// value: a fleet's machine file, `machines/<computer>/<vm>.machine.yaml`,
+	// one machine and no template others follow (ADR-109 §3).
+	OneVM bool
 	Lock  []byte
 	SHA   string
 }
@@ -50,12 +53,17 @@ func TemplateOf(lib Library, name string, lock []byte) (Template, error) {
 	// invariant: a template is a Machinefile of a VM (a workspace or a
 	// server) that says the image its disk starts from; a mixin, a
 	// computer's, or one that names no image is none. It carries the
-	// overlays of its files alone, never a machine's own changes.
+	// overlays of its files alone, never a machine's own changes. A chain
+	// the resolution refuses is refused here the same, before any image or
+	// VM is made from it.
 	files, err := lib.chain(name, "")
 	if err != nil {
 		return Template{}, err
 	}
 	m := merge(files)
+	if refused := m.judged(lib.Catalog, m.systemFor(name, Machine{})); refused != nil {
+		return Template{}, refused
+	}
 	kind := catalog.MachineRole(m.values["machine.kind"].Text)
 	from := m.values["vm.image.from"].Text
 	switch {
@@ -68,6 +76,7 @@ func TemplateOf(lib Library, name string, lock []byte) (Template, error) {
 		Name: name, From: from, OS: catalog.OS(m.values["machine.system.os"].Text), Kind: kind, Lock: lock,
 		Lifetime: catalog.Lifetime(m.values["vm.lifetime"].Text), Network: catalog.Network(m.values["vm.network"].Text),
 		Memory: m.values["vm.resources.memory"].Text, Disk: m.values["vm.resources.disk"].Text, Mounts: m.mounts,
+		OneVM: lib.Machinefiles[name].Slot == catalog.SlotVM,
 	}
 	t.CPUs, _ = strconv.Atoi(m.values["vm.resources.cpus"].Text)
 	t.SignIns, t.Grants = m.programs(signInKey), m.programs(grantKey)
@@ -85,6 +94,9 @@ func TemplateOf(lib Library, name string, lock []byte) (Template, error) {
 			t.Chain = append(t.Chain, f.File.Name)
 		}
 		file := path.Base(f.Path)
+		if f.Kind != Overlay {
+			file = f.File.Name + catalog.MachinefileSuffix
+		}
 		h.Write([]byte(file + "\x00"))
 		h.Write(f.Body)
 		h.Write([]byte{0})
@@ -98,7 +110,8 @@ func TemplateOf(lib Library, name string, lock []byte) (Template, error) {
 }
 
 func (l Library) Templates() []string {
-	// value: the names of every template the library holds, in name order.
+	// value: the names of every template the library holds, in name order,
+	// a refused chain none.
 	var out []string
 	for _, name := range sortedNames(l.Machinefiles) {
 		if _, err := TemplateOf(l, name, nil); err == nil {
@@ -141,8 +154,8 @@ func GivenOf(lib Library, name, machine string) (Given, error) {
 		return Given{}, err
 	}
 	m := merge(files)
-	if m.refused != nil {
-		return Given{}, m.refused
+	if refused := m.judged(lib.Catalog, m.systemFor(name, Machine{})); refused != nil {
+		return Given{}, refused
 	}
 	return Given{Ports: m.ports, SignIns: m.programs(signInKey), Grants: m.programs(grantKey), Server: catalog.MachineRole(m.values["machine.kind"].Text) == catalog.RoleServer}, nil
 }

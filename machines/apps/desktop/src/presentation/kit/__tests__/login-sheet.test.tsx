@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { pageOver } from '../../../composition/__tests__/page-over';
 import { recordingsOf } from '../../../infrastructure/outbound/engine-replay/recordings';
 import { NO_OPENER } from '../../../infrastructure/outbound/opener-tauri/tauri-opener';
+import { routeTo } from '../../navigation/__tests__/routes';
 
 const recordingFor = await recordingsOf('sign-ins', 'two-macs');
 
@@ -15,12 +16,7 @@ const PACE = { gestureFrame: 600 };
 const HELD = { gestureFrame: 5000 };
 
 function signInsOver(world: string, pace = PACE) {
-    return pageOver(
-        recordingFor(world),
-        { machine: 'linux-1', page: 'machine', tab: 'Sign-ins' },
-        NO_OPENER,
-        pace,
-    );
+    return pageOver(recordingFor(world), routeTo('linux-1', 'Sign-ins'), NO_OPENER, pace);
 }
 
 const PASTE = 'Sign in to claude on linux-1';

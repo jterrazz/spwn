@@ -43,7 +43,7 @@ func TestJournal_ListReturnsNewestFirst(t *testing.T) {
 		Execute()
 
 	// When - listing journal entries
-	mindPath := agent.AgentDir("journal-order")
+	mindPath := setup.MindDir(t, "journal-order")
 	entries, err := agent.ListJournal(mindPath, 0)
 	if err != nil {
 		t.Fatalf("Failed to list journal: %v", err)

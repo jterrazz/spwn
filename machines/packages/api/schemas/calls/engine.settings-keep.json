@@ -281,6 +281,12 @@
           ],
           "type": "string"
         },
+        "Left": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "Name": {
           "type": "string"
         },
@@ -308,6 +314,9 @@
             "checked"
           ],
           "type": "string"
+        },
+        "Taken": {
+          "type": "boolean"
         },
         "Value": {
           "type": "string"

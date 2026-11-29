@@ -6,6 +6,7 @@ import { recordingsOf } from '../../../../../infrastructure/outbound/engine-repl
 import { recordingOf } from '../../../../../infrastructure/outbound/engine-replay/replay';
 import type { Recording } from '../../../../../infrastructure/outbound/engine-replay/replay';
 import { tauriOpener } from '../../../../../infrastructure/outbound/opener-tauri/tauri-opener';
+import { routeTo } from '../../../../navigation/__tests__/routes';
 import type { Route } from '../../../../navigation/route';
 import { LOCAL_ELSEWHERE } from '../shared-row';
 
@@ -15,8 +16,8 @@ const SHARED = 'https://macbook-pro.tail1234.ts.net:40001';
 const ON_THE_MINI = 'https://mac-mini.tail77a797.ts.net:40001';
 const LOCAL = 'http://127.0.0.1:40001';
 
-const LINUX_1: Route = { machine: 'linux-1', page: 'machine', tab: 'Ports' };
-const LINUX_3: Route = { machine: 'linux-3', page: 'machine', tab: 'Ports' };
+const LINUX_1: Route = routeTo('linux-1', 'Ports');
+const LINUX_3: Route = routeTo('linux-3', 'Ports');
 
 type Invoked = { command: string; args: Record<string, unknown> | undefined };
 

@@ -632,6 +632,7 @@ func TestEngine_CommandResolverLoadsBody(t *testing.T) {
 	disp := NewMockDispatcher()
 	rec := NewMemoryReceiptWriter()
 	state := NewMemoryStateStore()
+	must(t, state.RecordFire("brain", "brief", mustParse(t, testEpoch)))
 
 	// Fake resolver returns a templated body from the "filesystem".
 	resolver := CommandResolverFunc(func(ref string) (string, error) {
@@ -694,6 +695,7 @@ func TestEngine_CommandResolverErrorWritesFailedReceipt(t *testing.T) {
 	disp := NewMockDispatcher()
 	rec := NewMemoryReceiptWriter()
 	state := NewMemoryStateStore()
+	must(t, state.RecordFire("brain", "brief", mustParse(t, testEpoch)))
 
 	resolver := CommandResolverFunc(func(ref string) (string, error) {
 		return "", errors.New("file not found")
@@ -741,6 +743,9 @@ func TestEngine_CommandResolverErrorWritesFailedReceipt(t *testing.T) {
 	}
 	if recs[0].OK {
 		t.Errorf("receipt should be OK=false on resolver error")
+	}
+	if recs[0].Reason != "on-time" {
+		t.Errorf("reason = %q, want on-time", recs[0].Reason)
 	}
 	if disp.Count() != 0 {
 		t.Errorf("dispatch should not be called when resolver fails")

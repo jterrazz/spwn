@@ -1,6 +1,7 @@
 import type { MachinesAdded } from '@jterrazz/station-api';
 import { useState } from 'react';
 
+import { keyTyped } from '../../../domain/machines/machines';
 import { useGesture } from '../../dependencies/use-gesture';
 import { GestureButton, GestureOutcome } from '../../kit/gestures';
 import { machineRoute } from '../../navigation/route';
@@ -63,7 +64,7 @@ export function AddMac({ go, onClose }: AddMacProps) {
         input: addInputOf(draft),
         onDone: (out: MachinesAdded) => {
             onClose();
-            go(machineRoute(out.Name));
+            go(machineRoute(keyTyped(out.Name)));
         },
         rereads: [],
         subject: name,

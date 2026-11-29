@@ -2,7 +2,7 @@ import type { EngineReadOutput, MachinesMacView } from '@jterrazz/station-api';
 import { Fragment, useId, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import type { ComponentType, KeyboardEvent, ReactNode, RefObject } from 'react';
 
-import { machineNamesOf } from '../../domain/machines/machines';
+import { keyTyped, machineNamesOf } from '../../domain/machines/machines';
 import type { Found } from '../../domain/machines/machines';
 import type { Reading } from '../dependencies/dependencies';
 import { focusablesIn, moveFocus, moveOfKey } from '../ui/focus';
@@ -59,7 +59,7 @@ function SiblingsOf({ segment, opened, opens }: SiblingsProps) {
     const { macs, route, go } = opens;
     const current = currentOf(route);
     const toMachine = (machine: string) => {
-        go(machineRoute(machine));
+        go(machineRoute(keyTyped(machine)));
     };
     switch (segment.siblings) {
         case 'fleet': {

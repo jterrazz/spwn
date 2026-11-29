@@ -8,7 +8,7 @@ runs:
       exit: 0
       stdout: |
           ●	tart	2.42.0	shell
-          ●	tart-launcher			~/.local/bin/tart
+          ●	tart-launcher			~/.local/bin/tart: written
     - command: '--version >/dev/null; /bin/ls -i .local/share/station/tart/tart.app/Contents/MacOS/tart > .before; "$STATION" apps update tart; /bin/ls -i .local/share/station/tart/tart.app/Contents/MacOS/tart | /usr/bin/cmp - .before && echo untouched'
       exit: 0
       stdout: |

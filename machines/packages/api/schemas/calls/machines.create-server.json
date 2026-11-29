@@ -150,6 +150,12 @@
     "machines.Created": {
       "additionalProperties": false,
       "properties": {
+        "AlsoOn": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "Boot": {
           "anyOf": [
             {
@@ -233,6 +239,15 @@
             "null"
           ]
         },
+        "SkillFailed": {
+          "type": "string"
+        },
+        "SkillLeft": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "Template": {
           "type": "string"
         },
@@ -281,6 +296,7 @@
       "properties": {
         "Code": {
           "enum": [
+            "agents.archive-exists",
             "agents.bad-archive",
             "agents.bad-name",
             "agents.exists",
@@ -387,9 +403,11 @@
             "login.other-mac",
             "login.site-refused",
             "login.unknown-program",
+            "machinefile.another-kind",
             "machinefile.bad-phase",
             "machinefile.bad-value",
             "machinefile.busy",
+            "machinefile.chain-too-long",
             "machinefile.cycle",
             "machinefile.invalid",
             "machinefile.mixin",
@@ -399,10 +417,13 @@
             "machinefile.no-method",
             "machinefile.not-a-template",
             "machinefile.not-found",
+            "machinefile.outside-the-source",
+            "machinefile.siblings-differ",
             "machinefile.source-unavailable",
             "machinefile.unknown-key",
             "machinefile.unknown-package",
             "machinefile.unpinnable",
+            "machinefile.upgrade-on-a-computer",
             "machinefile.vm-on-a-computer",
             "machines.bad-check",
             "machines.bad-creator",
@@ -418,6 +439,7 @@
             "machines.no-image",
             "machines.not-enough-memory",
             "machines.not-finished",
+            "machines.one-vm-name",
             "machines.server-bridged",
             "machines.server-needs-name",
             "machines.server-template",
@@ -440,19 +462,26 @@
             "project.bad-name",
             "project.example-declares-harness",
             "project.exists",
+            "project.folders-invalid",
             "project.invalid",
             "project.link-in-the-way",
             "project.not-a-file",
             "project.not-a-folder",
             "project.not-found",
             "project.not-written",
+            "project.old-layout",
+            "project.too-large",
             "project.unknown-example",
             "project.unknown-harness",
             "range_full",
+            "remote.ambiguous-name",
             "remote.bad-mac-name",
             "remote.caller-too-old",
             "remote.far-too-old",
             "remote.no-station",
+            "remote.no-such-vm",
+            "remote.not-a-vm",
+            "remote.unchecked",
             "remote.unreachable",
             "remote.vm-mac-unreachable",
             "section.not-for-this-machine",

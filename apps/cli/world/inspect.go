@@ -14,6 +14,14 @@ func init() {
 	Cmd.AddCommand(inspectCmd)
 }
 
+func agentHome(name string) string {
+	dir, err := agent.AgentDir(name)
+	if err != nil {
+		return err.Error()
+	}
+	return dir
+}
+
 var inspectCmd = &cobra.Command{
 	Use:   "inspect <world-id>",
 	Short: "Inspect a running world - agents, workspaces, status",
@@ -65,10 +73,10 @@ var inspectCmd = &cobra.Command{
 			case len(u.Agents) > 0:
 				s.Info("Agent homes:", "")
 				for _, rec := range u.Agents {
-					s.Info("  "+rec.Name+":", agent.AgentDir(rec.Name)+" → /agents/"+rec.Name)
+					s.Info("  "+rec.Name+":", agentHome(rec.Name)+" → /agents/"+rec.Name)
 				}
 			case u.Agent != "":
-				s.Info("Agent home:", agent.AgentDir(u.Agent)+" → /agents/"+u.Agent)
+				s.Info("Agent home:", agentHome(u.Agent)+" → /agents/"+u.Agent)
 			}
 		}
 

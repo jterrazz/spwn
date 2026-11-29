@@ -1,6 +1,7 @@
 import type { MachinesMacView } from '@jterrazz/station-api';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
+import { machineKey } from '../../domain/machines/machines';
 import { Card } from './card';
 import { useShortcuts } from './keys';
 import type { Acts } from './keys';
@@ -34,7 +35,7 @@ export function useSpaceKeys(
         card.seen(route);
         card.close();
     }, [route, card]);
-    const firstMac = macs[0]?.Name;
+    const firstMac = macs[0] && machineKey(macs[0]);
     const onSpace = useCallback(
         (space: Space) => {
             if (!opensNow(space)) {

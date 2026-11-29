@@ -67,7 +67,7 @@ func TestAgent_ExportWithExclude(t *testing.T) {
 	tc := setup.NewTestContext(t)
 	tc.InitAgent("exclude-agent")
 
-	journalDir := filepath.Join(agent.AgentDir("exclude-agent"), "journal")
+	journalDir := filepath.Join(setup.MindDir(t, "exclude-agent"), "journal")
 	os.WriteFile(filepath.Join(journalDir, "test.md"), []byte("test"), 0644)
 
 	// When - exporting with the journal excluded

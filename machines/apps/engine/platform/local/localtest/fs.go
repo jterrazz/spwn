@@ -1,6 +1,7 @@
 package localtest
 
 import (
+	"bytes"
 	"context"
 	"io/fs"
 	"maps"
@@ -30,6 +31,11 @@ func (f *FS) ReadFile(p string) ([]byte, error) { return f.Files.ReadFile(key(p)
 
 func (f *FS) Readlink(string) (string, error) { return "", fs.ErrNotExist }
 
+func (f *FS) OpenUnfollowed(name string) (fs.File, error) {
+	// value: Open, since this tree holds no link to follow.
+	return f.Open(name)
+}
+
 func (f *FS) Symlink(string, string) error { return fs.ErrInvalid }
 
 func (f *FS) WriteFile(p string, data []byte, perm fs.FileMode) error {
@@ -50,6 +56,14 @@ func (f *FS) Replace(p string, data []byte, perm fs.FileMode) error {
 		perm = file.Mode.Perm()
 	}
 	return f.WriteFile(p, data, perm)
+}
+
+func (f *FS) Swap(p string, seen local.Seen, data []byte, perm fs.FileMode) error {
+	file, there := f.Files[key(p)]
+	if there != seen.There || (there && !bytes.Equal(file.Data, seen.Data)) {
+		return local.ErrChanged
+	}
+	return f.Replace(p, data, perm)
 }
 
 func (f *FS) MkdirAll(p string, perm fs.FileMode) error {

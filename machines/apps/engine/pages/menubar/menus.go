@@ -392,10 +392,7 @@ func macRowMenu(p page.Page, h model.MacView, label string) menu {
 		a.Key = "cmd+n"
 		m.add(a)
 	}
-	open := openIn()
-	if !h.ThisMac {
-		open = openIn("--on", label)
-	}
+	open := openIn(aimMac(h))
 	m.add(menuCopy(open, menuID(open.ID, h.Name), "", "terminal"))
 	return m
 }

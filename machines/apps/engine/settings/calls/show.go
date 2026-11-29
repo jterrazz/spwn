@@ -24,6 +24,6 @@ var Show = call.Call[Deps, ShowIn, settings.Row]{
 			return settings.Row{}, err
 		}
 		row, _ := judge(ctx, d, it, offThisMac(d))
-		return row, nil
+		return withLeft(row, leftOf(ctx, d)), nil
 	},
 }

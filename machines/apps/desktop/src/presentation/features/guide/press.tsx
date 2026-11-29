@@ -1,7 +1,7 @@
 import type { CallName, CoreGuideGesture, MachinesMacView } from '@jterrazz/station-api';
 import type { ReactNode } from 'react';
 
-import { findMachine, targetOf } from '../../../domain/machines/machines';
+import { findMachine, keyTyped, machineKey, targetOf } from '../../../domain/machines/machines';
 import { useGesture } from '../../dependencies/use-gesture';
 import { useStart } from '../../kit/gestures';
 import { machineRoute } from '../../navigation/route';
@@ -41,7 +41,11 @@ function Repairing({ gesture, macs, go, leave, repair, children }: Run) {
             go(
                 repair.call === 'machines.delete'
                     ? { page: 'home' }
-                    : machineRoute(repair.input.VM ?? ''),
+                    : machineRoute(
+                          found === undefined || found.vm !== undefined
+                              ? keyTyped(repair.input.VM ?? '')
+                              : machineKey(found.mac, repair.input.VM ?? ''),
+                      ),
             );
         },
         rereads: REPAIR_REREADS,

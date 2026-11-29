@@ -78,7 +78,7 @@
               "signal": "failing"
             },
             "verb": "down:infra",
-            "nav": "menubar.machine:infra"
+            "nav": "menubar.machine:infra.mac-mini"
           }
         }
       ],
@@ -209,7 +209,7 @@
               "dot": "fill"
             },
             "verb": "down:infra",
-            "nav": "menubar.machine:infra",
+            "nav": "menubar.machine:infra.mac-mini",
             "menu": [
               "title:infra",
               "open:infra",
@@ -252,7 +252,7 @@
             },
             "trail": "cpu",
             "quick": "attach:linux-3",
-            "nav": "menubar.machine:linux-3",
+            "nav": "menubar.machine:linux-3.mac-mini",
             "menu": [
               "title:linux-3",
               "open:linux-3",
@@ -299,7 +299,7 @@
             },
             "trail": "cpu",
             "quick": "attach:review-bot",
-            "nav": "menubar.machine:review-bot",
+            "nav": "menubar.machine:review-bot.mac-mini",
             "menu": [
               "title:review-bot",
               "open:review-bot",
@@ -1908,7 +1908,7 @@
               "kind": "workspace"
             },
             "trail": "cpu",
-            "nav": "menubar.machine:linux-3"
+            "nav": "menubar.machine:linux-3.mac-mini"
           }
         },
         {
@@ -1947,7 +1947,7 @@
               "kind": "server"
             },
             "trail": "cpu",
-            "nav": "menubar.machine:infra"
+            "nav": "menubar.machine:infra.mac-mini"
           }
         },
         {
@@ -1969,7 +1969,7 @@
               "kind": "workspace"
             },
             "trail": "cpu",
-            "nav": "menubar.machine:review-bot"
+            "nav": "menubar.machine:review-bot.mac-mini"
           }
         }
       ],
@@ -2571,7 +2571,7 @@
           "terminal": true,
           "argv": [
             "--on",
-            "{Request.Name}"
+            "{Request.Name}.mac-mini"
           ],
           "target": {
             "name": "mac-mini"
@@ -3621,7 +3621,7 @@
           "terminal": true,
           "argv": [
             "--on",
-            "{Request.Name}"
+            "{Request.Name}.mac-mini"
           ],
           "target": {
             "name": "mac-mini"
@@ -3964,7 +3964,7 @@
           "terminal": true,
           "argv": [
             "--on",
-            "{Name}"
+            "{Name}.mac-mini"
           ],
           "target": {
             "name": "mac-mini"
@@ -4130,7 +4130,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "linux-3"
+          "linux-3.mac-mini"
         ],
         "target": {
           "name": "mac-mini"
@@ -4160,7 +4160,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "review-bot"
+          "review-bot.mac-mini"
         ],
         "target": {
           "name": "mac-mini"
@@ -4633,7 +4633,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "linux-3"
+          "linux-3.mac-mini"
         ]
       },
       "icon": "terminal",
@@ -4661,7 +4661,7 @@
       "on": "menu",
       "id": "copy-ssh@linux-3",
       "run": {
-        "copy": "ssh linux-3"
+        "copy": "ssh linux-3.mac-mini"
       },
       "icon": "terminal",
       "hud": {
@@ -4669,7 +4669,7 @@
         "items": [
           {
             "kind": "text",
-            "text": "Copied ssh linux-3"
+            "text": "Copied ssh linux-3.mac-mini"
           }
         ]
       }
@@ -4846,7 +4846,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "review-bot"
+          "review-bot.mac-mini"
         ]
       },
       "icon": "terminal",
@@ -4865,7 +4865,7 @@
       "on": "menu",
       "id": "copy-ssh@review-bot",
       "run": {
-        "copy": "ssh review-bot"
+        "copy": "ssh review-bot.mac-mini"
       },
       "icon": "terminal",
       "hud": {
@@ -4873,7 +4873,7 @@
         "items": [
           {
             "kind": "text",
-            "text": "Copied ssh review-bot"
+            "text": "Copied ssh review-bot.mac-mini"
           }
         ]
       }

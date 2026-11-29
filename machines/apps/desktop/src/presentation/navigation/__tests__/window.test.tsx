@@ -13,6 +13,7 @@ import {
 import { describe, expect, test } from 'vitest';
 
 import { composeReplay } from '../../../composition/compose';
+import { keyTyped } from '../../../domain/machines/machines';
 import { recordingsOf } from '../../../infrastructure/outbound/engine-replay/recordings';
 import type { Recording } from '../../../infrastructure/outbound/engine-replay/replay';
 import { EngineProvider } from '../../dependencies/dependencies';
@@ -106,7 +107,7 @@ describe('Window', () => {
         // Given - the window on This Mac over one-mac
         const result = await component.render(
             windowOver('one-mac', {
-                machine: 'macbook-pro',
+                machine: keyTyped('macbook-pro'),
                 page: 'machine',
                 tab: 'Overview',
             }),
@@ -263,7 +264,11 @@ describe('Window', () => {
     test('a route to a machine the engine no longer lists lands on Home with one line saying so', async () => {
         // Given - the window reopened on a machine two-macs does not hold
         const result = await component.render(
-            windowOver('two-macs', { machine: 'gate9', page: 'machine', tab: 'Activity' }),
+            windowOver('two-macs', {
+                machine: keyTyped('gate9'),
+                page: 'machine',
+                tab: 'Activity',
+            }),
             async (visitor) => {
                 // When - machines.list has answered whole
                 await visitor.see(content('2 things need you.'));

@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { pageOver } from '../../../../composition/__tests__/page-over';
 import { recordingsOf } from '../../../../infrastructure/outbound/engine-replay/recordings';
 import { tauriOpener } from '../../../../infrastructure/outbound/opener-tauri/tauri-opener';
+import { routeTo } from '../../../navigation/__tests__/routes';
 
 const recordingFor = await recordingsOf('two-macs');
 
@@ -17,11 +18,7 @@ function overviewOf(machine: string) {
             return await Promise.resolve(null);
         },
     });
-    const page = pageOver(
-        recordingFor('two-macs'),
-        { machine, page: 'machine', tab: 'Overview' },
-        opener,
-    );
+    const page = pageOver(recordingFor('two-macs'), routeTo(machine, 'Overview'), opener);
     return { invoked, page };
 }
 

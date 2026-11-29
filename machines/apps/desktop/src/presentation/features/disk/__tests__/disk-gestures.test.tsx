@@ -12,6 +12,7 @@ import {
 import { describe, expect, test } from 'vitest';
 
 import { pageOver } from '../../../../composition/__tests__/page-over';
+import { keyTyped } from '../../../../domain/machines/machines';
 import { recordingsOf } from '../../../../infrastructure/outbound/engine-replay/recordings';
 
 const recordingFor = await recordingsOf('two-macs');
@@ -27,7 +28,11 @@ function storageOver(world: string) {
 }
 
 function tabOver(world: string, machine: string) {
-    return pageOver(recordingFor(world), { machine, page: 'machine', tab: 'Storage' });
+    return pageOver(recordingFor(world), {
+        machine: keyTyped(machine),
+        page: 'machine',
+        tab: 'Storage',
+    });
 }
 
 describe('disk gestures', () => {

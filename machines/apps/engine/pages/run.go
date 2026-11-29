@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
@@ -19,6 +20,14 @@ type Run struct {
 	Empty string
 	Extra []page.Section
 	Next  []page.Hint
+}
+
+func LeftCount(n int) string {
+	// value: the closing line of a run that left settings as they are.
+	if n == 1 {
+		return "1 left as it is"
+	}
+	return strconv.Itoa(n) + " left as they are"
 }
 
 type RunHead struct {

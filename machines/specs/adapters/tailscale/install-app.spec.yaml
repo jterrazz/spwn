@@ -12,7 +12,7 @@ runs:
       exit: 0
       stdout: |
           ●	tailscale	1.90.0	cask
-          ●	tailscale-cli			~/.local/bin/tailscale
+          ●	tailscale-cli			~/.local/bin/tailscale: the app brings its own command
       files:
           .calls:
               contains:

@@ -24,20 +24,24 @@ func (s *Machinist) lookup(name string) (Machine, error) {
 	if err != nil {
 		return Machine{}, err
 	}
+	// invariant: a VM this Mac holds comes before any Mac of that name,
+	// whole or short, the order a bare name is read in everywhere
+	// (ADR-109); machines.Find reads All machines in the same one. Records
+	// that do not read still leave a Mac its whole name.
+	records, unread := s.records()
+	for _, r := range records {
+		if r.Name == name {
+			return Machine{Name: name, Kind: s.kindOfImage(r.Image), Mac: cfg.ThisMachine, Lifetime: r.Lifetime}, nil
+		}
+	}
 	if h, ok := cfg.Macs[name]; ok {
 		if why := macRefused(cfg, name, h); why != "" {
 			return Machine{}, &model.BadSSHTargetError{Why: why}
 		}
 		return Machine{Name: name, Kind: catalog.Mac, ThisMachine: name == cfg.ThisMachine, User: h.User, Key: h.Key, LAN: h.LAN}, nil
 	}
-	records, err := s.records()
-	if err != nil {
-		return Machine{}, err
-	}
-	for _, r := range records {
-		if r.Name == name {
-			return Machine{Name: name, Kind: s.kindOfImage(r.Image), Mac: cfg.ThisMachine, Lifetime: r.Lifetime}, nil
-		}
+	if unread != nil {
+		return Machine{}, unread
 	}
 	// value: a Mac answers to its short name too, the one All machines shows
 	// (mac-mini for sam-mac-mini).

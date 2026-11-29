@@ -1,6 +1,7 @@
 package menubar
 
 import (
+	"slices"
 	"strconv"
 	"time"
 
@@ -46,14 +47,11 @@ func Ports(l ports.Listing, of PortsOf, thisMac page.Context) page.Page {
 	sc := portsScope{Self: thisMac.Machine, Now: of.Now, Asks: of.Asks}
 	where := "All machines"
 	if of.Machine != "" {
-		where = of.Machine
-		sc.VM = of.Machine
-		for _, h := range l.AllMachines.Macs {
-			if h.Name == of.Machine {
-				sc.VM, sc.Mac = "", h.Name
-				where = macWord(h, sc.Self)
-			}
+		all := machinesListed(l.AllMachines)
+		if of.Machines != nil {
+			all = *of.Machines
 		}
+		sc, where = sc.found(all, of.Machine)
 	}
 	b := portsOf(l.AllMachines, sc)
 	facts := []page.Value{dropFirst(page.Text(where), 1), page.Text(strconv.Itoa(b.Public) + " public"), page.Text(strconv.Itoa(b.Private) + " on your tailnet")}
@@ -64,11 +62,9 @@ func Ports(l ports.Listing, of PortsOf, thisMac page.Context) page.Page {
 		Header: &page.Header{Back: Back, Title: "Ports", Glyph: page.Glyph{Kind: "symbol:network"}, Buttons: []string{ActionMenu}},
 		Footer: &page.Footer{Kind: page.FooterTerminals, Buttons: []string{ActionFullList, ActionShare}}}
 	p.Sections = append([]page.Section{{ID: SectionSummary, Title: "Ports", Role: page.Summary, Caption: facts}}, b.Sections...)
-	full := []string{"ports"}
-	if of.Machine == "" {
-		full = append(full, "--all-machines")
-	} else if sc.Mac == "" || sc.Mac != thisMac.Machine {
-		full = append(full, "--on", of.Machine)
+	full := []string{"ports", "--all-machines"}
+	if of.Machine != "" {
+		full = sc.aim(of.Machine).on("ports")
 	}
 	var running []workspace
 	if of.Machines != nil {
@@ -90,11 +86,8 @@ func Ports(l ports.Listing, of PortsOf, thisMac page.Context) page.Page {
 	return page.Seal(portsMenu(p))
 }
 
-func review(machine string, rows []string) page.Action {
-	argv := []string{"ports"}
-	if machine != "" {
-		argv = append(argv, "--on", machine)
-	}
+func review(at aim, rows []string) page.Action {
+	argv := at.on("ports")
 	return page.Action{ID: ActionReview, Label: "Review", On: page.OnRow, Rows: rows, Priority: 1, Run: &page.Run{Terminal: true, Argv: argv}}
 }
 
@@ -136,4 +129,60 @@ func stopSharing(s ports.SharedPort, mac string, levels Levels) page.Action {
 	port := strconv.Itoa(s.GuestPort)
 	return stopShare(s.VM, port).action(levels, page.Action{ID: ActionStopSharing + id, Label: "Stop sharing", On: page.OnRow, Rows: []string{id}, Priority: 3, Mutates: true,
 		Run: &page.Run{Call: CallStopSharing, In: map[string]string{"VM": strconv.Quote(s.VM), "Port": strconv.Quote(port), "Mac": strconv.Quote(mac)}}})
+}
+
+func (sc portsScope) found(all model.AllMachines, name string) (of portsScope, where string) {
+	// invariant: the page's machine is found by model.Find: a VM is scoped
+	// with the Mac that holds it, so another Mac's VM of its name lists
+	// nothing here; a name it does not find lists nothing.
+	found, ok := model.FindTyped(all, name)
+	switch {
+	case !ok:
+		sc.VM = name
+		return sc, name
+	case found.IsVM:
+		sc.VM, sc.On = found.VM.Name, found.Mac.Name
+		return sc, found.VM.Name
+	case found.Mac.ThisMac:
+		sc.Mac = found.Mac.Name
+		return sc, page.ThisMac
+	}
+	sc.Mac = found.Mac.Name
+	return sc, page.MacName(found.Mac.Name, sc.Self)
+}
+
+// value: the machines a listing names, each Mac with the VMs whose ports
+// or shares it lists, for a page drawn with no machines read.
+func machinesListed(l ports.AllMachines) model.AllMachines {
+	var all model.AllMachines
+	for _, h := range l.Macs {
+		mac := model.MacView{Name: h.Name, ThisMac: h.ThisMac, Reachable: h.Reachable}
+		names := make([]string, 0, len(h.Shared)+len(h.Ports))
+		for _, s := range h.Shared {
+			names = append(names, s.VM)
+		}
+		for _, p := range h.Ports {
+			if p.Machine.On != "" {
+				names = append(names, p.Machine.Name)
+			}
+		}
+		slices.Sort(names)
+		for _, n := range slices.Compact(names) {
+			mac.VMs = append(mac.VMs, model.VM{Name: n})
+		}
+		all.Macs = append(all.Macs, mac)
+	}
+	return all
+}
+
+// value: the machine the page is of, as its terminal names it: the Mac or
+// the VM the scope found, else the name as it was given.
+func (sc portsScope) aim(given string) aim {
+	switch {
+	case sc.VM != "" && sc.On != "":
+		return aimNamed(sc.On, sc.Self).holding(sc.VM)
+	case sc.Mac != "":
+		return aimNamed(sc.Mac, sc.Self)
+	}
+	return aim{mac: given}
 }

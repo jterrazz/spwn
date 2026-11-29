@@ -33,6 +33,12 @@
     "catalog.Copy": {
       "additionalProperties": false,
       "properties": {
+        "Earlier": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "From": {
           "type": "string"
         },
@@ -93,7 +99,8 @@
           "enum": [
             "",
             "file",
-            "block"
+            "block",
+            "merge"
           ],
           "type": "string"
         },
@@ -637,6 +644,31 @@
       ],
       "type": "object"
     },
+    "machinefile.AccountLine": {
+      "additionalProperties": false,
+      "properties": {
+        "By": {
+          "$ref": "#/$defs/machinefile.Origin"
+        },
+        "Cleared": {
+          "type": "boolean"
+        },
+        "Key": {
+          "type": "string"
+        },
+        "Programs": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "By",
+        "Key"
+      ],
+      "type": "object"
+    },
     "machinefile.Applied": {
       "additionalProperties": false,
       "properties": {
@@ -668,13 +700,12 @@
           "$ref": "#/$defs/machinefile.Plan"
         },
         "Ran": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/machinefile.Ran"
-            },
-            {
-              "type": "null"
-            }
+          "items": {
+            "$ref": "#/$defs/machinefile.Ran"
+          },
+          "type": [
+            "array",
+            "null"
           ]
         },
         "Removed": {
@@ -685,6 +716,15 @@
             "array",
             "null"
           ]
+        },
+        "SkillFailed": {
+          "type": "string"
+        },
+        "SkillLeft": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -1016,6 +1056,28 @@
       ],
       "type": "object"
     },
+    "machinefile.Leftover": {
+      "additionalProperties": false,
+      "properties": {
+        "Detail": {
+          "type": "string"
+        },
+        "Files": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "Package": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "Detail",
+        "Package"
+      ],
+      "type": "object"
+    },
     "machinefile.Line": {
       "additionalProperties": false,
       "properties": {
@@ -1122,6 +1184,12 @@
     "machinefile.Plan": {
       "additionalProperties": false,
       "properties": {
+        "Accounts": {
+          "items": {
+            "$ref": "#/$defs/machinefile.AccountLine"
+          },
+          "type": "array"
+        },
         "Applied": {
           "format": "date-time",
           "type": "string"
@@ -1143,6 +1211,12 @@
             "array",
             "null"
           ]
+        },
+        "Left": {
+          "items": {
+            "$ref": "#/$defs/machinefile.Leftover"
+          },
+          "type": "array"
         },
         "Lines": {
           "items": {
@@ -1566,6 +1640,9 @@
           "type": "string"
         },
         "Remove": {
+          "type": "boolean"
+        },
+        "SaysSkill": {
           "type": "boolean"
         },
         "Within": {

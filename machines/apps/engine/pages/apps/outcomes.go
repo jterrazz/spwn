@@ -146,3 +146,13 @@ func EveryMachine(updates []MachineUpdate, thisMac page.Context) page.Page {
 	}
 	return pages.Outcome("apps update", thisMac, nil, rows, "machines to update")
 }
+
+func RemoveConfirm(names, settings []string) page.Confirm {
+	// value: the question a removal asks, naming the settings applied here
+	// that are taken back with the apps.
+	q := "Remove " + strings.Join(names, ", ") + "?"
+	if len(settings) > 0 {
+		q += " Taken back with it: " + strings.Join(settings, ", ")
+	}
+	return page.Confirm{Question: q, Yes: "remove"}
+}

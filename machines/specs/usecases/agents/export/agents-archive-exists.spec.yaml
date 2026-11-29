@@ -1,0 +1,24 @@
+description: 'station agents export onto an archive already there is refused, exit 2, and the archive is kept'
+env: two-macs
+runs:
+    - command: 'agents create neo --team web'
+      exit: 0
+      stdout: |
+          ●	neo	created	~/.spwn/agents/neo
+    - command: 'agents export neo --to backups'
+      exit: 0
+      stdout: |
+          ●	neo	exported	backups/neo.tar.gz
+    - command: 'agents edit neo --team ops'
+      exit: 0
+      stdout: |
+          ●	neo	team ops, harness claude-code
+    - command: 'agents export neo --to backups'
+      exit: 2
+      stderr: |
+          Error: backups/neo.tar.gz is already there
+          Hint: move it away, or --to another folder: an export never writes over a file
+    - command: '--version >/dev/null; /usr/bin/jq -c ".macs[\"macbook-pro\"].stores.agent_archives | map_values(.Team)" world.json'
+      exit: 0
+      stdout: |
+          {"backups/neo.tar.gz":"web"}

@@ -54,7 +54,7 @@
               "signal": "failing"
             },
             "verb": "down:infra",
-            "nav": "menubar.machine:infra"
+            "nav": "menubar.machine:infra.mac-mini"
           }
         }
       ],

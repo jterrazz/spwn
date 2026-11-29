@@ -137,7 +137,7 @@ func Build(args, env []string, stdin, stdout, stderr *os.File, ends func(code in
 	// invariant: the owner's packages are layered before the search is built,
 	// so the folders an owner's package lands its commands in (`path:`) are
 	// searched as a built-in package's are.
-	invoking := local.Invoking{User: catalog.SudoUser, UID: catalog.SudoUID, GID: catalog.SudoGID}
+	invoking := local.Invoking{User: catalog.SudoUser, UID: catalog.SudoUID}
 	unsearched := local.NewSearching(env, nil, nil, nil, local.Search{}, invoking)
 	cat, broken := layerCatalog(userSource(world, unsearched.FS, pathsOf(unsearched.Env.Home(), vars).Prefs), builtin)
 	thisMac := resolve(local.NewSearching(env, childIn, stdout, stderr, landing(cat, vars), invoking), darwin.NewDoor(env), vars, world, cat)
@@ -146,7 +146,7 @@ func Build(args, env []string, stdin, stdout, stderr *os.File, ends func(code in
 		Out:         writer,
 		Prompt:      output.Terminal(stdin, stderr, vars["TERM"] == "dumb"),
 		Interactive: inTTY && errTTY,
-		On:          &kit.On{ThisMachine: thisMac.thisMac(), Known: thisMac.known},
+		On:          &kit.On{ThisMachine: thisMac.thisMac(), Known: thisMac.known, Check: thisMac.checked},
 		Use:         thisMac.uses(),
 		Stdin:       frameIn,
 		Stdout:      frames,

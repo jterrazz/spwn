@@ -7,7 +7,7 @@ import type {
 
 import type { Reading as Answered } from '../../../../application/use-cases/entry';
 import { sentence } from '../../../../domain/format';
-import { isStopped, targetOf } from '../../../../domain/machines/machines';
+import { isStopped, machineKey, targetOf } from '../../../../domain/machines/machines';
 import type { Found } from '../../../../domain/machines/machines';
 import { needsYou } from '../../../../domain/overview/upkeep';
 import { useWatch } from '../../../dependencies/dependencies';
@@ -126,7 +126,7 @@ function StoppedOverview({ mac, vm, go }: VmProps) {
         <Page density="comfortable">
             <VmHead vm={vm} />
             <FailedCreate birth={vm.Birth} />
-            <FileChapters drift={undefined} go={go} vm={vm.Name} />
+            <FileChapters at={machineKey(mac, vm.Name)} drift={undefined} go={go} />
             <DeleteGesture go={go} key={vm.Name} mac={mac} vm={vm} />
         </Page>
     );
@@ -159,7 +159,7 @@ function VmOverview({ mac, vm, go }: VmProps) {
                             <>
                                 <ItsFile found={found} go={go} />
                                 <SharedPorts found={found} go={go} vm={vm.Name} />
-                                <SignInsPanel found={found} go={go} vm={vm.Name} />
+                                <SignInsPanel found={found} go={go} />
                             </>
                         )}
                     </HeldOutcomes>

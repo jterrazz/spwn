@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"spwn.sh/packages/dependency/refs"
+	"spwn.sh/packages/platform"
 )
 
 func TestParse(t *testing.T) {
@@ -79,14 +80,14 @@ func TestSplitVersion(t *testing.T) {
 
 func TestResolveTool_LocalTool(t *testing.T) {
 	root := t.TempDir()
-	mustMkdir(t, filepath.Join(root, "spwn", "tools", "present"))
+	mustMkdir(t, filepath.Join(root, "tools", "present"))
 
-	got := refs.ResolveTool(root, refs.ParseRef("tool/present"), nil, false)
+	got := refs.ResolveTool(root, platform.Folders{Agents: "agents", Skills: "skills", Tools: "tools", Hooks: "hooks", Commands: "commands", Profiles: "profiles"}, refs.ParseRef("tool/present"), nil, false)
 	if got != refs.ResolveOK {
 		t.Errorf("present local tool: want OK, got %v", got)
 	}
 
-	got = refs.ResolveTool(root, refs.ParseRef("tool/missing"), nil, false)
+	got = refs.ResolveTool(root, platform.Folders{Agents: "agents", Skills: "skills", Tools: "tools", Hooks: "hooks", Commands: "commands", Profiles: "profiles"}, refs.ParseRef("tool/missing"), nil, false)
 	if got != refs.ResolveNotFound {
 		t.Errorf("missing local tool: want NotFound, got %v", got)
 	}
@@ -94,17 +95,17 @@ func TestResolveTool_LocalTool(t *testing.T) {
 
 func TestResolveTool_LocalSkill(t *testing.T) {
 	root := t.TempDir()
-	mustMkdir(t, filepath.Join(root, "spwn", "skills"))
-	if err := os.WriteFile(filepath.Join(root, "spwn", "skills", "focus.md"), []byte("# focus"), 0o644); err != nil {
+	mustMkdir(t, filepath.Join(root, "skills"))
+	if err := os.WriteFile(filepath.Join(root, "skills", "focus.md"), []byte("# focus"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
-	got := refs.ResolveTool(root, refs.ParseRef("skill/focus"), nil, false)
+	got := refs.ResolveTool(root, platform.Folders{Agents: "agents", Skills: "skills", Tools: "tools", Hooks: "hooks", Commands: "commands", Profiles: "profiles"}, refs.ParseRef("skill/focus"), nil, false)
 	if got != refs.ResolveOK {
 		t.Errorf("present local skill: want OK, got %v", got)
 	}
 
-	got = refs.ResolveTool(root, refs.ParseRef("skill/missing"), nil, false)
+	got = refs.ResolveTool(root, platform.Folders{Agents: "agents", Skills: "skills", Tools: "tools", Hooks: "hooks", Commands: "commands", Profiles: "profiles"}, refs.ParseRef("skill/missing"), nil, false)
 	if got != refs.ResolveNotFound {
 		t.Errorf("missing local skill: want NotFound, got %v", got)
 	}
@@ -112,18 +113,18 @@ func TestResolveTool_LocalSkill(t *testing.T) {
 
 func TestResolveTool_LocalHook(t *testing.T) {
 	root := t.TempDir()
-	mustMkdir(t, filepath.Join(root, "spwn", "hooks"))
+	mustMkdir(t, filepath.Join(root, "hooks"))
 	body := []byte("event: SessionStart\ncommand: echo hi\n")
-	if err := os.WriteFile(filepath.Join(root, "spwn", "hooks", "pre-spawn.yaml"), body, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "hooks", "pre-spawn.yaml"), body, 0o644); err != nil {
 		t.Fatal(err)
 	}
 
-	got := refs.ResolveTool(root, refs.ParseRef("hook/pre-spawn"), nil, false)
+	got := refs.ResolveTool(root, platform.Folders{Agents: "agents", Skills: "skills", Tools: "tools", Hooks: "hooks", Commands: "commands", Profiles: "profiles"}, refs.ParseRef("hook/pre-spawn"), nil, false)
 	if got != refs.ResolveOK {
 		t.Errorf("present local hook: want OK, got %v", got)
 	}
 
-	got = refs.ResolveTool(root, refs.ParseRef("hook/missing"), nil, false)
+	got = refs.ResolveTool(root, platform.Folders{Agents: "agents", Skills: "skills", Tools: "tools", Hooks: "hooks", Commands: "commands", Profiles: "profiles"}, refs.ParseRef("hook/missing"), nil, false)
 	if got != refs.ResolveNotFound {
 		t.Errorf("missing local hook: want NotFound, got %v", got)
 	}
@@ -131,18 +132,18 @@ func TestResolveTool_LocalHook(t *testing.T) {
 
 func TestResolveTool_LocalCommand(t *testing.T) {
 	root := t.TempDir()
-	mustMkdir(t, filepath.Join(root, "spwn", "commands"))
+	mustMkdir(t, filepath.Join(root, "commands"))
 	body := []byte("# Refactor\n\nRefactor the selected code while preserving behaviour.\n")
-	if err := os.WriteFile(filepath.Join(root, "spwn", "commands", "refactor.md"), body, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "commands", "refactor.md"), body, 0o644); err != nil {
 		t.Fatal(err)
 	}
 
-	got := refs.ResolveTool(root, refs.ParseRef("command/refactor"), nil, false)
+	got := refs.ResolveTool(root, platform.Folders{Agents: "agents", Skills: "skills", Tools: "tools", Hooks: "hooks", Commands: "commands", Profiles: "profiles"}, refs.ParseRef("command/refactor"), nil, false)
 	if got != refs.ResolveOK {
 		t.Errorf("present local command: want OK, got %v", got)
 	}
 
-	got = refs.ResolveTool(root, refs.ParseRef("command/missing"), nil, false)
+	got = refs.ResolveTool(root, platform.Folders{Agents: "agents", Skills: "skills", Tools: "tools", Hooks: "hooks", Commands: "commands", Profiles: "profiles"}, refs.ParseRef("command/missing"), nil, false)
 	if got != refs.ResolveNotFound {
 		t.Errorf("missing local command: want NotFound, got %v", got)
 	}
@@ -150,11 +151,11 @@ func TestResolveTool_LocalCommand(t *testing.T) {
 
 func TestResolveTool_InvalidBareName(t *testing.T) {
 	root := t.TempDir()
-	// Even if a file named "present" existed in spwn/tools/, a bare
+	// Even if a file named "present" existed in tools/, a bare
 	// ref must NOT resolve: the grammar rejects it up front.
-	mustMkdir(t, filepath.Join(root, "spwn", "tools", "present"))
+	mustMkdir(t, filepath.Join(root, "tools", "present"))
 
-	got := refs.ResolveTool(root, refs.ParseRef("present"), nil, false)
+	got := refs.ResolveTool(root, platform.Folders{Agents: "agents", Skills: "skills", Tools: "tools", Hooks: "hooks", Commands: "commands", Profiles: "profiles"}, refs.ParseRef("present"), nil, false)
 	if got != refs.ResolveInvalid {
 		t.Errorf("bare ref: want ResolveInvalid, got %v", got)
 	}
@@ -165,10 +166,10 @@ func TestResolveTool_RetiredColonForm(t *testing.T) {
 	// The retired `tool:foo` colon-form must not resolve, even if the
 	// matching directory exists. The grammar gates it as invalid so
 	// the user gets a hint pointing at the new form.
-	mustMkdir(t, filepath.Join(root, "spwn", "tools", "present"))
+	mustMkdir(t, filepath.Join(root, "tools", "present"))
 
 	for _, in := range []string{"tool:present", "skill:focus", "hook:pre-spawn"} {
-		if got := refs.ResolveTool(root, refs.ParseRef(in), nil, false); got != refs.ResolveInvalid {
+		if got := refs.ResolveTool(root, platform.Folders{Agents: "agents", Skills: "skills", Tools: "tools", Hooks: "hooks", Commands: "commands", Profiles: "profiles"}, refs.ParseRef(in), nil, false); got != refs.ResolveInvalid {
 			t.Errorf("retired form %q: want ResolveInvalid, got %v", in, got)
 		}
 	}
@@ -180,24 +181,24 @@ func TestResolveTool_Builtin(t *testing.T) {
 		"spwn:git":  {},
 	}
 
-	got := refs.ResolveTool("", refs.ParseRef("spwn:unix"), builtin, true)
+	got := refs.ResolveTool("", platform.Folders{Agents: "agents", Skills: "skills", Tools: "tools", Hooks: "hooks", Commands: "commands", Profiles: "profiles"}, refs.ParseRef("spwn:unix"), builtin, true)
 	if got != refs.ResolveOK {
 		t.Errorf("known builtin: want OK, got %v", got)
 	}
 
-	got = refs.ResolveTool("", refs.ParseRef("spwn:nonesuch"), builtin, true)
+	got = refs.ResolveTool("", platform.Folders{Agents: "agents", Skills: "skills", Tools: "tools", Hooks: "hooks", Commands: "commands", Profiles: "profiles"}, refs.ParseRef("spwn:nonesuch"), builtin, true)
 	if got != refs.ResolveNotFound {
 		t.Errorf("unknown builtin with catalog: want NotFound, got %v", got)
 	}
 
-	got = refs.ResolveTool("", refs.ParseRef("spwn:nonesuch"), nil, false)
+	got = refs.ResolveTool("", platform.Folders{Agents: "agents", Skills: "skills", Tools: "tools", Hooks: "hooks", Commands: "commands", Profiles: "profiles"}, refs.ParseRef("spwn:nonesuch"), nil, false)
 	if got != refs.ResolveOK {
 		t.Errorf("unknown builtin without catalog: want OK (permissive), got %v", got)
 	}
 }
 
 func TestResolveTool_Registry(t *testing.T) {
-	got := refs.ResolveTool("", refs.ParseRef("github:acme/foo"), nil, false)
+	got := refs.ResolveTool("", platform.Folders{Agents: "agents", Skills: "skills", Tools: "tools", Hooks: "hooks", Commands: "commands", Profiles: "profiles"}, refs.ParseRef("github:acme/foo"), nil, false)
 	if got != refs.ResolveRegistryUnsupported {
 		t.Errorf("registry ref: want RegistryUnsupported, got %v", got)
 	}
@@ -207,29 +208,29 @@ func TestResolveSkill_PathForm(t *testing.T) {
 	root := t.TempDir()
 
 	// skill/ form: file.
-	mustMkdir(t, filepath.Join(root, "spwn", "skills"))
-	if err := os.WriteFile(filepath.Join(root, "spwn", "skills", "focus.md"), []byte("# focus"), 0o644); err != nil {
+	mustMkdir(t, filepath.Join(root, "skills"))
+	if err := os.WriteFile(filepath.Join(root, "skills", "focus.md"), []byte("# focus"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	got := refs.ResolveSkill(root, refs.ParseRef("skill/focus"), nil, false)
+	got := refs.ResolveSkill(root, platform.Folders{Agents: "agents", Skills: "skills", Tools: "tools", Hooks: "hooks", Commands: "commands", Profiles: "profiles"}, refs.ParseRef("skill/focus"), nil, false)
 	if got != refs.ResolveOK {
 		t.Errorf("skill/ form resolves: want OK, got %v", got)
 	}
 
 	// tool/ form: directory.
-	mustMkdir(t, filepath.Join(root, "spwn", "tools", "debug"))
-	got = refs.ResolveSkill(root, refs.ParseRef("tool/debug"), nil, false)
+	mustMkdir(t, filepath.Join(root, "tools", "debug"))
+	got = refs.ResolveSkill(root, platform.Folders{Agents: "agents", Skills: "skills", Tools: "tools", Hooks: "hooks", Commands: "commands", Profiles: "profiles"}, refs.ParseRef("tool/debug"), nil, false)
 	if got != refs.ResolveOK {
 		t.Errorf("tool/ form resolves: want OK, got %v", got)
 	}
 
 	// Bare name is rejected outright.
-	got = refs.ResolveSkill(root, refs.ParseRef("focus"), nil, false)
+	got = refs.ResolveSkill(root, platform.Folders{Agents: "agents", Skills: "skills", Tools: "tools", Hooks: "hooks", Commands: "commands", Profiles: "profiles"}, refs.ParseRef("focus"), nil, false)
 	if got != refs.ResolveInvalid {
 		t.Errorf("bare ref via ResolveSkill: want ResolveInvalid, got %v", got)
 	}
 
-	got = refs.ResolveSkill(root, refs.ParseRef("skill/missing"), nil, false)
+	got = refs.ResolveSkill(root, platform.Folders{Agents: "agents", Skills: "skills", Tools: "tools", Hooks: "hooks", Commands: "commands", Profiles: "profiles"}, refs.ParseRef("skill/missing"), nil, false)
 	if got != refs.ResolveNotFound {
 		t.Errorf("missing skill/ form: want NotFound, got %v", got)
 	}

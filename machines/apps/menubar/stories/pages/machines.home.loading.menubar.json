@@ -214,7 +214,7 @@
             },
             "mac": "mac-mini",
             "trail": "value",
-            "nav": "menubar.machine:infra",
+            "nav": "menubar.machine:infra.mac-mini",
             "menu": [
               "title:infra",
               "open:infra",
@@ -577,7 +577,7 @@
             },
             "mac": "mac-mini",
             "trail": "value",
-            "nav": "menubar.machine:linux-3",
+            "nav": "menubar.machine:linux-3.mac-mini",
             "signal": "stale"
           }
         },
@@ -686,7 +686,7 @@
             },
             "mac": "mac-mini",
             "trail": "value",
-            "nav": "menubar.machine:review-bot",
+            "nav": "menubar.machine:review-bot.mac-mini",
             "signal": "stale"
           }
         },
@@ -2728,7 +2728,7 @@
           "terminal": true,
           "argv": [
             "--on",
-            "{Request.Name}"
+            "{Request.Name}.mac-mini"
           ],
           "target": {
             "name": "mac-mini"
@@ -3071,7 +3071,7 @@
           "terminal": true,
           "argv": [
             "--on",
-            "{Name}"
+            "{Name}.mac-mini"
           ],
           "target": {
             "name": "mac-mini"
@@ -3365,7 +3365,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "infra"
+          "infra.mac-mini"
         ],
         "target": {
           "name": "mac-mini"
@@ -3395,7 +3395,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "linux-3"
+          "linux-3.mac-mini"
         ],
         "target": {
           "name": "mac-mini"
@@ -3425,7 +3425,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "review-bot"
+          "review-bot.mac-mini"
         ],
         "target": {
           "name": "mac-mini"
@@ -3727,7 +3727,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "infra"
+          "infra.mac-mini"
         ]
       },
       "icon": "terminal"
@@ -3746,7 +3746,7 @@
       "on": "menu",
       "id": "copy-ssh@infra",
       "run": {
-        "copy": "ssh infra"
+        "copy": "ssh infra.mac-mini"
       },
       "icon": "terminal",
       "hud": {
@@ -3754,7 +3754,7 @@
         "items": [
           {
             "kind": "text",
-            "text": "Copied ssh infra"
+            "text": "Copied ssh infra.mac-mini"
           }
         ]
       }
