@@ -1,0 +1,107 @@
+import { describe, expect, test } from 'vitest';
+
+import type { EngineLine } from '../../gateway/engine.ts';
+import type { PageDocument, PageRead } from '../document.ts';
+import { showing } from '../state.ts';
+
+const DOCUMENT: PageDocument = {
+    blocks: [{ kind: 'tiles', tiles: [] }],
+    says: 'Everything is fine.',
+};
+
+const NOTHING: PageDocument = { blocks: [], says: '' };
+
+const RUNNING: EngineLine = { state: 'running', version: 'dev' };
+
+const ANSWERING: readonly EngineLine[] = [
+    RUNNING,
+    { state: 'stopped' },
+    { at: undefined, state: 'absent' },
+];
+
+const SILENT: readonly EngineLine[] = [
+    { at: '/Users/you/engine.sock', state: 'absent' },
+    { older: 'desktop', reads: 2, state: 'incompatible' },
+    { state: 'judging' },
+    { said: 'refused', state: 'unread' },
+];
+
+const EVERY: readonly EngineLine[] = [...ANSWERING, ...SILENT, { state: 'connecting' }];
+
+const UNREAD: readonly PageRead[] = [{ state: 'loading' }, { state: 'unread', why: 'refused' }];
+
+describe('state', () => {
+    test('a page the engine gives no document for is unbuilt, whatever the engine says', () => {
+        // Given - every line an engine can say
+
+        // When - a page with no document is shown under each
+        const states = EVERY.map((line) => showing(line, { state: 'absent' }).state);
+
+        // Then - the page is unbuilt under all eight
+        expect(states).toStrictEqual(Array.from({ length: 8 }, () => 'unbuilt'));
+    });
+
+    test('a document is drawn, or empty when it holds no block, whatever the engine says', () => {
+        // Given - a document with a block and one with none, neither said kept
+
+        // When - each is shown under every line
+        const drawn = EVERY.map((line) =>
+            showing(line, { document: DOCUMENT, kept: false, state: 'read' }),
+        );
+        const empty = EVERY.map(
+            (line) => showing(line, { document: NOTHING, kept: false, state: 'read' }).state,
+        );
+
+        // Then - the first is drawn and the second empty, under all eight
+        expect(drawn).toStrictEqual(
+            Array.from({ length: 8 }, () => ({ document: DOCUMENT, state: 'drawn' })),
+        );
+        expect(empty).toStrictEqual(Array.from({ length: 8 }, () => 'empty'));
+    });
+
+    test('a document said kept is shown as the one read last, empty or not', () => {
+        // Given - the two documents, said kept by who read them
+
+        // When - each is shown under an engine that runs
+        const states = [DOCUMENT, NOTHING].map((document) =>
+            showing(RUNNING, { document, kept: true, state: 'read' }),
+        );
+
+        // Then - both are kept
+        expect(states).toStrictEqual([
+            { document: DOCUMENT, state: 'kept' },
+            { document: NOTHING, state: 'kept' },
+        ]);
+    });
+
+    test('under an engine that answers, a page not read is loading, or unread in the words of the engine', () => {
+        // Given - an engine that runs, one that says it is stopped, one that says it is not installed
+
+        // When - a page still read, then a page refused, is shown under each
+        const states = ANSWERING.map((line) => UNREAD.map((read) => showing(line, read)));
+
+        // Then - the first is loading and the second unread, under all three
+        const answered = [{ state: 'loading' }, { state: 'unread', why: 'refused' }];
+        expect(states).toStrictEqual([answered, answered, answered]);
+    });
+
+    test('while the engine is looked for, a refusal is not said yet', () => {
+        // Given - an engine still looked for
+
+        // When - a page still read, then a page refused, is shown
+        const states = UNREAD.map((read) => showing({ state: 'connecting' }, read));
+
+        // Then - both are loading
+        expect(states).toStrictEqual([{ state: 'loading' }, { state: 'loading' }]);
+    });
+
+    test('under an engine the desktop reads nothing from, a page never read is lost', () => {
+        // Given - no engine answering, one this build cannot read, one not judged yet, one that refused
+
+        // When - a page still read, then a page refused, is shown under each
+        const states = SILENT.map((line) => UNREAD.map((read) => showing(line, read).state));
+
+        // Then - both are lost, under all four
+        expect(states).toStrictEqual(Array.from({ length: 4 }, () => ['lost', 'lost']));
+    });
+});

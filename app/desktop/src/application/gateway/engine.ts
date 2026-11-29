@@ -1,3 +1,5 @@
+import type { PageRead } from '../page/document.ts';
+
 /**
  * What the engine says of itself, as the desktop needs it: one state of a closed list, each with the facts the
  * engine gave and no sentence. `absent` carries where nobody answered, when the app knows it; `judging` is an
@@ -46,9 +48,12 @@ export type Navigation = Readonly<Record<Space, readonly NavigationGroup[]>>;
 
 /**
  * The engine the desktop asks: it is followed, and says its line again each time it changes; its navigation is
- * followed the same way, said once at first and again each time a machine comes or goes.
+ * followed the same way, said once at first and again each time a machine comes or goes; a page is read by the
+ * name its entry opens, answered once at first, before `read` returns, and again each time what it holds changes.
+ * Reading asks the engine for nothing it would do: no page is a gesture.
  */
 export type Engine = {
     readonly follow: (heard: (line: EngineLine) => void) => () => void;
     readonly navigate: (heard: (navigation: Navigation) => void) => () => void;
+    readonly read: (page: string, heard: (read: PageRead) => void) => () => void;
 };

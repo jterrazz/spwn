@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest';
 import type { Engine, EngineLine, Navigation } from '../../../../application/gateway/engine.ts';
 import type { Shell } from '../../../../application/gateway/shell.ts';
 import { opened, restored, START, switched } from '../../../../application/navigation/state.ts';
+import type { PageRead } from '../../../../application/page/document.ts';
 import { desk } from '../desk.ts';
 import { Desktop } from '../desktop.tsx';
 import { keyed } from '../moves.ts';
@@ -32,13 +33,33 @@ type Spoken = {
     readonly following: () => number;
     readonly line: (line: EngineLine) => void;
     readonly navigation: (navigation: Navigation) => void;
+    readonly page: (page: string, read: PageRead) => void;
+    readonly reading: () => string[];
+};
+
+const DOCUMENT: PageRead = {
+    document: { blocks: [{ kind: 'tiles', tiles: [] }], says: 'Everything is fine.' },
+    kept: false,
+    state: 'read',
 };
 
 function spoken(): Spoken {
     const lines = new Set<(line: EngineLine) => void>();
     const navigations = new Set<(navigation: Navigation) => void>();
+    const pages = new Map<string, (read: PageRead) => void>();
     return {
+        page: (page, read) => {
+            pages.get(page)?.(read);
+        },
+        reading: () => [...pages.keys()],
         engine: {
+            read: (page, heard) => {
+                heard({ state: page === 'machine/overview' ? 'loading' : 'absent' });
+                pages.set(page, heard);
+                return () => {
+                    pages.delete(page);
+                };
+            },
             follow: (heard) => {
                 lines.add(heard);
                 return () => {
@@ -52,7 +73,7 @@ function spoken(): Spoken {
                 };
             },
         },
-        following: () => lines.size + navigations.size,
+        following: () => lines.size + navigations.size + pages.size,
         line: (line) => {
             for (const heard of lines) {
                 heard(line);
@@ -119,7 +140,7 @@ describe('desktop', () => {
     });
 
     test('stops following the engine when it is closed', () => {
-        // Given - a desk that follows the line and the navigation of its engine
+        // Given - a desk that follows the line and the navigation of its engine, and reads its open page
         const said = spoken();
         const held = desk(said.engine, shelled().shell);
         const before = said.following();
@@ -127,9 +148,43 @@ describe('desktop', () => {
         // When - it is closed
         held.close();
 
-        // Then - the engine is followed by nobody
-        expect(before).toBe(2);
+        // Then - the engine is followed and read by nobody
+        expect(before).toBe(3);
         expect(said.following()).toBe(0);
+    });
+
+    test('reads the open page and no other, and holds what the engine answers for it', () => {
+        // Given - a watched desk on the first page, which the engine has not read yet
+        const said = spoken();
+        const held = desk(said.engine, shelled().shell);
+        let told = 0;
+        held.watch(() => {
+            told += 1;
+        });
+        const first = held.held().read;
+
+        // When - the engine answers the page
+        said.page('machine/overview', DOCUMENT);
+
+        // Then - the page was loading, its document is held, and who watches was told once
+        expect(first).toStrictEqual({ state: 'loading' });
+        expect(said.reading()).toStrictEqual(['machine/overview']);
+        expect(held.held().read).toBe(DOCUMENT);
+        expect(told).toBe(1);
+    });
+
+    test('a page that is left is read no more, and the next one is held as the engine first answers it', () => {
+        // Given - a desk whose first page was read
+        const said = spoken();
+        const held = desk(said.engine, shelled().shell);
+        said.page('machine/overview', DOCUMENT);
+
+        // When - a page the engine gives no document for is opened
+        held.act((state) => opened(state, 'agent/overview'));
+
+        // Then - that page alone is read, and it is held absent in the same move
+        expect(said.reading()).toStrictEqual(['agent/overview']);
+        expect(held.held().read).toStrictEqual({ state: 'absent' });
     });
 
     test('draws the bar, its switch, its tree and its foot, the top bar and the page, from its desk', () => {
