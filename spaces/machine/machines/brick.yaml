@@ -4,8 +4,3 @@ state: empty
 language: go
 needs:
     - spaces/machine/hypervisor
-today:
-    - machines/apps/engine/machines
-    - machines/apps/engine/surface/cli/machines
-    - machines/apps/engine/pages/machines
-    - machines/specs/usecases/machines

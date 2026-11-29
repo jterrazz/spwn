@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"maps"
 	"path"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -16,16 +17,20 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-const Module = "spwn.sh"
+const (
+	Module = "spwn.sh"
+	// value: the one folder that holds the code the skeleton replaces, and the map of where each path of it goes.
+	Legacy    = "__legacy__"
+	Migration = Legacy + "/MIGRATION.md"
+)
 
 type Product struct {
 	Product string   `yaml:"product"`
 	Program string   `yaml:"program"`
 	Zones   []string `yaml:"zones"`
-	// value: the folder of these laws, which is the skeleton's and no zone: the root `specs/` is today's suite.
-	Laws   string `yaml:"laws"`
-	Legacy string `yaml:"legacy"`
-	Parts  []Part `yaml:"parts"`
+	// value: the folder of these laws, which is the skeleton's and no zone.
+	Laws  string `yaml:"laws"`
+	Parts []Part `yaml:"parts"`
 }
 
 type Part struct {
@@ -41,11 +46,10 @@ type Zone struct {
 	Imports []string `yaml:"imports"`
 	// value: a zone whose bricks need no brick of it.
 	Standalone bool `yaml:"standalone"`
-	// value: the folders and files of today's code that share the zone's name until the quiet window.
-	Beside []string `yaml:"beside"`
 	// value: the folders of the zone that are no brick.
 	Holds []string `yaml:"holds"`
-	Today []string `yaml:"today"`
+	// value: the kinds of entry a zone of data shelves, each a folder of entries.
+	Kinds []string `yaml:"kinds"`
 }
 
 type Brick struct {
@@ -56,12 +60,29 @@ type Brick struct {
 	Ring     string   `yaml:"ring"`
 	Programs []string `yaml:"programs"`
 	Needs    []string `yaml:"needs"`
-	// value: the paths of today's code that will migrate into the brick.
-	Today []string `yaml:"today"`
-	// value: what will enter it from outside this repository.
-	Outside []string `yaml:"outside"`
-	Path    string   `yaml:"-"`
-	Zone    string   `yaml:"-"`
+	// value: the border as data: what the brick offers, and the slots of others it fills.
+	Publishes Published `yaml:"publishes"`
+	Fills     []Fill    `yaml:"fills"`
+	Path      string    `yaml:"-"`
+	Zone      string    `yaml:"-"`
+}
+
+type Published struct {
+	Calls []string `yaml:"calls"`
+	// value: the slots, each filled by data of the store or by an adapter the program lists.
+	Slots []string `yaml:"slots"`
+}
+
+// value: one slot of another brick, named `<brick>.<slot>`, and the key this brick answers under.
+type Fill struct {
+	Slot string `yaml:"slot"`
+	Key  string `yaml:"key"`
+}
+
+// value: one row of the migration map: a path of the code the skeleton replaces, and where it goes.
+type Origin struct {
+	Path        string
+	Destination string
 }
 
 type Tree struct {
@@ -69,14 +90,22 @@ type Tree struct {
 	Product Product
 	Zones   map[string]Zone
 	Bricks  map[string]Brick
+	Origins []Origin
 }
 
+var row = regexp.MustCompile("(?m)^\\| `([^`]+)` +\\| `([^`]+)` +\\|$")
+
 // invariant: the tree is read from its declarations alone: `product.yaml` lists the zones, a zone's `zone.yaml`
-// declares it, and a folder of a zone is a brick when it holds a `brick.yaml`.
+// declares it, and a folder of a zone is a brick when it holds a `brick.yaml`. What the skeleton replaces is known
+// from the migration map alone, which sits outside every zone.
 func Load(fsys fs.FS) (Tree, error) {
 	t := Tree{FS: fsys, Zones: map[string]Zone{}, Bricks: map[string]Brick{}}
 	if err := decode(fsys, "product.yaml", &t.Product); err != nil {
 		return t, err
+	}
+	table, _ := fs.ReadFile(fsys, Migration)
+	for _, cells := range row.FindAllStringSubmatch(string(table), -1) {
+		t.Origins = append(t.Origins, Origin{Path: cells[1], Destination: cells[2]})
 	}
 	for _, zonePath := range t.Product.Zones {
 		var zone Zone
@@ -86,7 +115,7 @@ func Load(fsys fs.FS) (Tree, error) {
 		t.Zones[zonePath] = zone
 		for _, entry := range t.entries(zonePath) {
 			brick := Brick{Path: zonePath + "/" + entry.Name(), Zone: zonePath}
-			if !entry.IsDir() || slices.Contains(zone.Beside, entry.Name()) {
+			if !entry.IsDir() || t.replaced(brick.Path) {
 				continue
 			}
 			if err := decode(fsys, brick.Path+"/brick.yaml", &brick); errors.Is(err, fs.ErrNotExist) {
@@ -113,9 +142,17 @@ func decode(fsys fs.FS, name string, into any) error {
 	return nil
 }
 
-// invariant: what a run leaves on a checkout is never judged: a dot name, a `node_modules`.
+func decodeLoose(raw []byte, into any) error {
+	if len(raw) == 0 {
+		return fs.ErrNotExist
+	}
+	return yaml.Unmarshal(raw, into)
+}
+
+// invariant: what a run leaves on a checkout is never judged: a dot name, a `node_modules`, a build's `dist`.
 func artefact(name string) bool {
-	return strings.HasPrefix(path.Base(name), ".") || path.Base(name) == "node_modules"
+	base := path.Base(name)
+	return strings.HasPrefix(base, ".") || base == "node_modules" || base == "dist"
 }
 
 func (t Tree) entries(dir string) []fs.DirEntry {
@@ -126,22 +163,24 @@ func (t Tree) entries(dir string) []fs.DirEntry {
 func (t Tree) zonePaths() []string  { return slices.Sorted(maps.Keys(t.Zones)) }
 func (t Tree) brickPaths() []string { return slices.Sorted(maps.Keys(t.Bricks)) }
 
-// value: the zone a path from the root is in, the folder of the laws standing for its own; empty for today's code,
-// a folder beside a zone included.
+// value: whether a path is, or is inside, a path the migration map lists.
+func (t Tree) replaced(p string) bool {
+	return slices.ContainsFunc(t.Origins, func(o Origin) bool { return strings.HasPrefix(p+"/", o.Path+"/") })
+}
+
+// value: the zone a path from the root is in, the folder of the laws standing for its own; empty outside the
+// skeleton.
 func (t Tree) zoneOf(p string) string {
+	if t.replaced(p) {
+		return ""
+	}
 	if strings.HasPrefix(p+"/", t.Product.Laws+"/") {
 		return t.Product.Laws
 	}
-	for zonePath, zone := range t.Zones {
-		inside, found := strings.CutPrefix(p+"/", zonePath+"/")
-		if !found {
-			continue
+	for zonePath := range t.Zones {
+		if strings.HasPrefix(p+"/", zonePath+"/") {
+			return zonePath
 		}
-		first, _, _ := strings.Cut(inside, "/")
-		if slices.Contains(zone.Beside, first) {
-			return ""
-		}
-		return zonePath
 	}
 	return ""
 }
@@ -160,7 +199,7 @@ func (t Tree) files(dir string, keep func(name string) bool) []string {
 	_ = fs.WalkDir(t.FS, dir, func(name string, entry fs.DirEntry, err error) error {
 		switch {
 		case err != nil:
-		case entry.IsDir() && artefact(name) && name != dir:
+		case entry.IsDir() && name != dir && (artefact(name) || t.replaced(name)):
 			return fs.SkipDir
 		case !entry.IsDir() && !artefact(name) && keep(name):
 			files = append(files, name)
@@ -176,13 +215,17 @@ func isCode(name string) bool {
 	return slices.Contains([]string{".go", ".ts", ".tsx", ".swift"}, path.Ext(name))
 }
 
-// value: the Go files of the skeleton: these laws and every zone, minus the folders of today's code beside it.
-func (t Tree) goFiles() []string {
+// value: every file of the skeleton: these laws excepted, each zone and the product's declaration.
+func (t Tree) zoneFiles(keep func(name string) bool) []string {
 	var files []string
-	for _, zonePath := range append(t.zonePaths(), t.Product.Laws) {
-		files = append(files, t.files(zonePath, func(name string) bool { return isGo(name) && t.zoneOf(name) != "" })...)
+	for _, zonePath := range t.zonePaths() {
+		files = append(files, t.files(zonePath, keep)...)
 	}
 	return files
+}
+
+func (t Tree) goFiles() []string {
+	return append(t.zoneFiles(isGo), t.files(t.Product.Laws, isGo)...)
 }
 
 func (t Tree) imports(file string) []string {

@@ -4,8 +4,3 @@ state: empty
 language: go
 needs:
     - spaces/machine/machines
-today:
-    - machines/apps/engine/ports
-    - machines/apps/engine/surface/cli/ports
-    - machines/apps/engine/pages/ports
-    - machines/specs/usecases/ports

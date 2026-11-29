@@ -5,7 +5,3 @@ language: go
 needs:
     - spaces/machine/disk
     - spaces/machine/settings
-today:
-    - machines/apps/engine/setup
-    - machines/apps/engine/pages/setup
-    - machines/specs/usecases/setup

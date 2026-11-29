@@ -3,9 +3,3 @@ purpose: 'The language of the file a machine is built from, with its keys, its o
 state: empty
 language: go
 needs: []
-today:
-    - machines/apps/engine/machinefile/origin.go
-    - machines/apps/engine/machinefile/lock.go
-    - machines/apps/engine/machinefile/template.go
-    - machines/apps/engine/machinefile/shelf.go
-    - machines/apps/engine/machinefile/resolve.go

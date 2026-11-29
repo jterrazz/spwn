@@ -9,8 +9,3 @@ needs:
     - spaces/machine/apps
     - spaces/machine/ports
     - spaces/machine/accounts
-today:
-    - machines/apps/engine/machinefile
-    - machines/apps/engine/surface/cli/machinefile
-    - machines/apps/engine/pages/machinefile
-    - machines/specs/usecases/machinefile

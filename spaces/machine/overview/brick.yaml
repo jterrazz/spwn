@@ -16,6 +16,3 @@ needs:
     - spaces/machine/ports
     - spaces/machine/settings
     - spaces/machine/setup
-today:
-    - machines/apps/engine/overview
-    - machines/specs/usecases/overview

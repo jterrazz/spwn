@@ -10,7 +10,6 @@ zones:
     - store
     - apps
 laws: specs/architecture/skeleton
-legacy: __legacy__
 parts:
     - name: Machines
       space: machine

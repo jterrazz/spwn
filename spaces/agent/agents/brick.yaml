@@ -4,9 +4,3 @@ state: empty
 language: go
 needs:
     - spaces/agent/project
-today:
-    - machines/apps/engine/agents
-    - machines/apps/engine/surface/cli/agents
-    - machines/apps/engine/pages/agents
-    - machines/specs/usecases/agents
-    - packages/agent

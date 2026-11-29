@@ -4,6 +4,9 @@ state: live
 language: go
 needs:
     - core/call
-    - core/failure
     - core/command
-today: []
+    - core/failure
+publishes:
+    calls:
+        - board.post
+        - board.read
