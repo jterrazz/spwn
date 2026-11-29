@@ -1,0 +1,52 @@
+# core/plugin
+
+The one API a plugin of the store is: the manifest its document is read as, and what its code is written with.
+
+A plugin is a document, described once, by `plugin.Document`, with the schema of the kernel, and read as one value, `plugin.Manifest`. Each key of it is a contribution point; an absent key is an absent contribution, and a key the description does not have is refused, with its line, its column and the nearest key. The document says `kind: plugin` and carries no number. The few plugins that need code hold one effect, written with this folder and the standard library alone.
+
+| Contribution point | What a plugin declares                                                     | Who in the core reads it          |
+| ------------------ | -------------------------------------------------------------------------- | --------------------------------- |
+| `app`              | the one app it installs, with one method per system and one way per method | the brick that owns apps          |
+| `settings`         | named values of a machine: the values each takes, the files it puts there  | the brick that owns settings      |
+| `settings.effect`  | that a setting needs a procedure: the `effect.go` of its folder            | the brick that owns settings      |
+| `skills`           | files an agent reads to use what the plugin installs                       | the brick that owns skills        |
+| `service`          | one service of the host shown to an agent as a command: what starts it     | the extension that relays it      |
+| `service.cookies`  | the cookies of a browser session the host keeps for it: domains and names  | the extension that keeps secrets  |
+| `permissions`      | what it needs granted in the machine, asked for when it is installed       | the brick that owns permissions   |
+| `requires`         | the plugins put on the machine before it                                   | the brick that owns apps          |
+| `provides`         | the commands a machine has once it is there                                | the rule of the names, the checks |
+| `internal`         | that it is plumbing, which nobody picks                                    | the store                         |
+
+Every key, with what it holds, is [the manifest of a plugin](../../docs/reference/plugin-manifest.md), generated from the description. Which plugin of the store uses which key is [the coverage](../../docs/reference/api-coverage.md), generated: a key no plugin writes fails a test. Which proofs each key owes, and which still wait, is [what each document supports](../../docs/reference/schema-coverage.md), generated.
+
+## Read it in five minutes
+
+1. `manifest.go`: the struct a manifest is read as, and `Document`, its one description: every key, every closed list of words, the two rules across keys.
+2. `retired.go`: the keys a manifest no longer has, each the words of a refusal; the only file here that names an old shape.
+3. `manifest.schema.json`: the JSON Schema an editor completes a manifest with, generated from the description.
+4. `specs/schema/`: the cases, each a small document with the exact refusals it is read with and the proofs it claims, and `pending.txt`, the proofs still owed, which only shrinks.
+5. `plugin.go`: the number `API`, and the two types an effect is written with, `Effect` and `Step`.
+6. `api.txt`: the exported surface, generated and committed. A diff of it without `API` raised fails the gate.
+
+## Its own surface, not a part of the API of extensions
+
+decided-by: chair, to confirm.
+
+A plugin has an API of its own, this folder, instead of a named part of `core/extension`. The two things are kept apart by a rule the owner set: an extension adds a capability to the program, in code, with a handle on a machine and grants; a plugin is something a machine can have, as data, and its code answers steps and runs none. A part of the other API would be one import for both, so the rule "a plugin never imports the API of extensions" could no longer be read from an import, and a plugin would see a handle it must never hold. Two surfaces also move apart: a new contribution point changes the description of the manifest and leaves every extension untouched. What the two share is the kernel's `Step`, which each gives under its own import.
+
+## Owns
+
+- The one description of a manifest, and everything derived from it: its reading, its refusals, its page, its JSON Schema, the proofs it owes.
+- The rules across the keys of a manifest: it holds something, and a service provides its command.
+- The types an effect is written with, and the number `API` of that surface.
+
+## Never
+
+- A plugin: the store holds them, and this folder names none.
+- A way to run a step: an effect answers steps, and the core shows and runs them.
+- A handle on a machine, a grant, a call or a tab: they belong to the API of extensions.
+- A cookie or a secret: a service declares which cookies sign it in, and their values stay on the host, with the extension that keeps them.
+- A key no plugin of the store uses: one is added when a plugin needs it.
+- A number in a manifest, a conversion or a rewrite of a file: a manifest that no longer fits is told what to change.
+- A grant given: a manifest says the permissions a plugin needs, and the brick that owns permissions asks for them.
+- A second way to say what a plugin holds: a kit and a template name plugins, and say nothing of their contents.

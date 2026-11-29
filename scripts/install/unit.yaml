@@ -1,0 +1,3 @@
+unit: install
+purpose: 'The script that puts the program on a machine, and checks the release it fetched before it runs anything of it.'
+status: outline

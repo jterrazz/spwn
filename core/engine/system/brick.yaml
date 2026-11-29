@@ -1,0 +1,5 @@
+brick: system
+purpose: 'The one door to the programs and the files of a computer, and the record of each write.'
+status: outline
+language: go
+needs: []

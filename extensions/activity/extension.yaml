@@ -1,0 +1,25 @@
+extension: activity
+summary: 'See how hard a machine works, now and over the last hours.'
+api: 3
+status: living
+space: machine
+grants:
+    - run-on-machine
+calls:
+    - activity.read
+tabs:
+    - id: activity
+      title: 'Activity'
+      display: activity
+      call: activity.read
+checks:
+    - overloaded
+glances:
+    - busy
+jobs:
+    - sample
+histories:
+    - samples
+configuration:
+    - every
+    - overloaded

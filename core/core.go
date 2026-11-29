@@ -1,0 +1,82 @@
+package core
+
+import (
+	"context"
+	"errors"
+
+	"spwn.sh/core/agent/agent"
+	"spwn.sh/core/engine/engine"
+	"spwn.sh/core/engine/host"
+	"spwn.sh/core/extension"
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/failure"
+	"spwn.sh/core/machine/machine"
+	machines "spwn.sh/core/machine/machine/contract"
+	"spwn.sh/core/machine/machinefile"
+	"spwn.sh/core/machine/overview"
+	"spwn.sh/core/machine/setting"
+)
+
+type (
+	World = engine.World
+	Core  = engine.Core
+)
+
+// invariant: this file is the only place of the repository, outside the spaces and their proofs, that names a brick
+// of a space. The engine is handed the bricks here and knows none of them; a program composes the core and never
+// reaches into a space.
+var spaces = engine.Spaces{
+	Parts: func(given engine.Given) []extension.Extension {
+		return []extension.Extension{
+			overview.Compose(given.Checks, given.Glances),
+			setting.Compose(given.Project, given.Effects),
+			machinefile.Compose(given.Project, given.Keys),
+		}
+	},
+	Fleet: func(hypervisor string, tabs []engine.Tab) engine.Fleet {
+		shown := make([]machines.Tab, len(tabs))
+		for i, tab := range tabs {
+			shown[i] = machines.Tab{ID: tab.ID, Title: tab.Title, Display: tab.Display, Call: tab.Call}
+		}
+		fleet := machine.Compose(hypervisor, shown)
+		return engine.Fleet{
+			Calls: fleet.Calls,
+			Find: func(ctx context.Context, name string) error {
+				return said(name, fleet.Find(ctx, name))
+			},
+			Run: func(ctx context.Context, name string, command []string) (string, int, error) {
+				ran, err := fleet.Run(ctx, name, command)
+				return ran.Output, ran.Exit, said(name, err)
+			},
+		}
+	},
+}
+
+// invariant: the core is the engine with the bricks of the spaces standing on it; it holds whatever extensions it
+// is handed, none by name, and the empty list included.
+func Compose(world World, extensions ...extension.Extension) (Core, error) {
+	return engine.Compose(world, spaces, extensions...)
+}
+
+// invariant: the same core, with the configuration and the time read from where a proof says.
+func Over(source engine.Configuration, clock engine.Clock, world World, extensions ...extension.Extension) (Core, error) {
+	return engine.Over(source, clock, world, spaces, extensions...)
+}
+
+// value: the calls of the Agent space, which asks the Machine space through the calls the core answers.
+func Agents(composed Core) []call.Handler {
+	return agent.Compose(composed.Peers)
+}
+
+// invariant: a machine that is not there, or cannot be reached, is said in the words of the API, whichever brick
+// was asked.
+func said(name string, err error) error {
+	var known *failure.Error
+	switch {
+	case err == nil:
+		return nil
+	case errors.As(err, &known) && (known.Mode.Code == machines.NoMachine.Code || known.Mode.Code == machines.BadName.Code):
+		return host.NoMachine.Of(name)
+	}
+	return host.Unreachable.Because(name, err)
+}

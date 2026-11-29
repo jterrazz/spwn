@@ -1,0 +1,409 @@
+package skeleton
+
+import (
+	"encoding/json"
+	"fmt"
+	"io/fs"
+	"regexp"
+	"slices"
+	"strings"
+
+	"go.yaml.in/yaml/v3"
+
+	"spwn.sh/core/kernel/schema"
+	"spwn.sh/core/plugin"
+)
+
+// value: the page that lists every property of every described document, with the proofs each owes: which a case
+// proves, and which wait.
+const SupportPage = "docs/reference/schema-coverage.md"
+
+// value: one document described once: its description, the folder that owns it, and the name its files carry.
+type Described struct {
+	Document schema.Described
+	Folder   string
+	Name     string
+}
+
+// value: every document of the tree that is described on the schema of the kernel; the next ones are the
+// Machinefile, then the state the engine keeps.
+var Documents = []Described{{plugin.Document, pluginAPI, "manifest"}}
+
+// value: the committed JSON Schema of the document, generated.
+func (d Described) Schema() string { return d.Folder + "/" + d.Name + ".schema.json" }
+
+// value: the cases of the document: each a small document, the refusals it is read with, and what it proves.
+func (d Described) Cases() string { return d.Folder + "/specs/schema/" + d.Name + ".cases.yaml" }
+
+// value: the proofs still owed, one a line, as `<kind> <property> <proof>`; the document itself is written `.`.
+func (d Described) Pending() string { return d.Folder + "/specs/schema/pending.txt" }
+
+// value: one case: a document as a person would write it, the exact refusals it is read with, none for a document
+// that is read whole, and the proofs it claims, each as `<property> <proof>`.
+type Case struct {
+	Does   string   `yaml:"does"`
+	Proves []string `yaml:"proves"`
+	Given  string   `yaml:"given"`
+	Says   []string `yaml:"says"`
+}
+
+func claim(path, obligation string) string {
+	if path == "" {
+		path = "."
+	}
+	return path + " " + obligation
+}
+
+// value: every proof a document owes, each as a case claims it, in the order of its properties.
+func (d Described) Owed() []string {
+	var owed []string
+	for _, property := range d.Document.Properties() {
+		for _, obligation := range property.Owes {
+			owed = append(owed, claim(property.Path, obligation))
+		}
+	}
+	return owed
+}
+
+// value: the pending list of a document with nothing proved yet: every proof it owes.
+func (d Described) AllPending() string {
+	var b strings.Builder
+	for _, owed := range d.Owed() {
+		b.WriteString(d.Document.Named() + " " + owed + "\n")
+	}
+	return b.String()
+}
+
+// value: the account of one document: what it owes, what each case proves, what waits, and everything wrong in it,
+// by the check that refuses it.
+type ledger struct {
+	owed     []string
+	proved   map[string]string
+	pending  []string
+	unowed   []string
+	shrunk   []string
+	unproved []string
+	untrue   []string
+}
+
+func (t Tree) cases(d Described) ([]Case, error) {
+	raw, err := fs.ReadFile(t.FS, d.Cases())
+	if err != nil {
+		return nil, nil
+	}
+	var cases []Case
+	decoder := yaml.NewDecoder(strings.NewReader(string(raw)))
+	decoder.KnownFields(true)
+	if err := decoder.Decode(&cases); err != nil {
+		return nil, fmt.Errorf("%s: %w", d.Cases(), err)
+	}
+	return cases, nil
+}
+
+func (t Tree) ledger(d Described) ledger {
+	l := ledger{owed: d.Owed(), proved: map[string]string{}}
+	properties := map[string]schema.Property{}
+	for _, property := range d.Document.Properties() {
+		properties[property.Path] = property
+	}
+	cases, err := t.cases(d)
+	if err != nil {
+		l.untrue = append(l.untrue, strings.Join(strings.Fields(err.Error()), " "))
+	}
+	for _, c := range cases {
+		root, refusals := d.Document.Judge("entry.yaml", []byte(c.Given))
+		if said := refusals.Sentences(); !slices.Equal(said, c.Says) {
+			l.untrue = append(l.untrue, fmt.Sprintf("%s: the case %q says %q, and its document is read with %q", d.Cases(), c.Does, c.Says, said))
+		}
+		if len(c.Proves) == 0 {
+			l.untrue = append(l.untrue, fmt.Sprintf("%s: the case %q proves nothing", d.Cases(), c.Does))
+		}
+		for _, claimed := range c.Proves {
+			path, obligation, _ := strings.Cut(claimed, " ")
+			property, known := properties[strings.TrimPrefix(path, ".")]
+			switch {
+			case !slices.Contains(l.owed, claimed) || !known:
+				l.unowed = append(l.unowed, fmt.Sprintf("%s: the case %q proves `%s`, which the document does not owe", d.Cases(), c.Does, claimed))
+			case schema.Exercises(property, obligation, root, refusals) != nil:
+				l.untrue = append(l.untrue, fmt.Sprintf("%s: the case %q does not prove `%s`: %s", d.Cases(), c.Does, claimed, schema.Exercises(property, obligation, root, refusals)))
+			default:
+				l.proved[claimed] = c.Does
+			}
+		}
+	}
+	raw, _ := fs.ReadFile(t.FS, d.Pending())
+	for _, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
+		waiting, mine := strings.CutPrefix(line, d.Document.Named()+" ")
+		switch by, proved := l.proved[waiting]; {
+		case line == "":
+		case !mine || !slices.Contains(l.owed, waiting):
+			l.unowed = append(l.unowed, fmt.Sprintf("%s: `%s` is owed by no property of a document", d.Pending(), line))
+		case slices.Contains(l.pending, waiting):
+			l.shrunk = append(l.shrunk, fmt.Sprintf("%s: `%s` is written twice", d.Pending(), line))
+		case proved:
+			l.shrunk = append(l.shrunk, fmt.Sprintf("%s: `%s` is pending, and the case %q proves it: remove the line", d.Pending(), line, by))
+		default:
+			l.pending = append(l.pending, waiting)
+		}
+	}
+	for _, owed := range l.owed {
+		if _, proved := l.proved[owed]; !proved && !slices.Contains(l.pending, owed) {
+			l.unproved = append(l.unproved, fmt.Sprintf("%s: `%s %s` is owed: no case proves it, and no line says it is pending", d.Pending(), d.Document.Named(), owed))
+		}
+	}
+	return l
+}
+
+func (t Tree) accounted(pick func(ledger) []string) []string {
+	var v []string
+	for _, d := range Documents {
+		v = append(v, pick(t.ledger(d))...)
+	}
+	return v
+}
+
+// invariant: every property a document supports owes its proofs, and each proof is a case or a pending line: a
+// property with neither blocks.
+func (t Tree) supported() []string {
+	return t.accounted(func(l ledger) []string { return l.unproved })
+}
+
+// invariant: a case and a pending line name a proof the document owes: a key that leaves the schema takes its
+// cases and its lines with it.
+func (t Tree) owedAlone() []string {
+	return t.accounted(func(l ledger) []string { return l.unowed })
+}
+
+// invariant: the pending list only shrinks: a line a case already proves is removed, and none is written twice.
+func (t Tree) shrinking() []string {
+	return t.accounted(func(l ledger) []string { return l.shrunk })
+}
+
+// invariant: a case is true: its document is read with exactly the refusals it says, and it exercises each proof it
+// claims.
+func (t Tree) truthful() []string {
+	return t.accounted(func(l ledger) []string { return l.untrue })
+}
+
+// value: the page of what is supported: one row per property of each described document, with what it holds and
+// the proofs it owes, those a case proves and those that wait.
+func (t Tree) Support() string {
+	var b strings.Builder
+	b.WriteString("# What each document supports, and its proofs\n\nGenerated by `make skeleton-generate` from the description of each document, its cases and its pending list; never edited by hand.\n\n")
+	b.WriteString("A property is supported when it is a row here: the reading refuses every other key. Each row owes proofs, read from its shape: a case proves one, or a line of the pending list says it waits. A proof that is neither fails `make skeleton`, the pending list only shrinks, and nothing is released while it has a line.\n")
+	for _, d := range Documents {
+		l := t.ledger(d)
+		var rows [][]string
+		properties := d.Document.Properties()
+		for _, property := range properties {
+			var proved, waiting []string
+			for _, obligation := range property.Owes {
+				if _, isProved := l.proved[claim(property.Path, obligation)]; isProved {
+					proved = append(proved, "`"+obligation+"`")
+				} else {
+					waiting = append(waiting, "`"+obligation+"`")
+				}
+			}
+			name, role := "`"+property.Path+"`", property.Role.String()
+			if property.Path == "" {
+				name, role = "the document", ""
+			}
+			rows = append(rows, []string{name, property.Type, string(property.Presence), role, strings.Join(proved, " "), strings.Join(waiting, " ")})
+		}
+		fmt.Fprintf(&b, "\n## %s\n\nDescribed in `%s`; its cases are `%s`, its pending list `%s`.\n\n", d.Document.Named(), d.Folder, d.Cases(), d.Pending())
+		b.WriteString(table([]string{"Property", "Holds", "Presence", "Role", "Proved", "Pending"}, rows))
+		fmt.Fprintf(&b, "\n%d properties, %d proofs owed, %d proved, %d pending.\n", len(properties), len(l.owed), len(l.proved), len(l.pending))
+	}
+	return b.String()
+}
+
+func holds(field schema.Field) string {
+	shape, said := field.Shape, ""
+	if shape.Form == "list" {
+		said, shape = "list of ", *shape.Of
+	}
+	switch shape.Form {
+	case "object":
+		said += shape.Noun
+	case "word":
+		words := make([]string, len(shape.Words))
+		for i, word := range shape.Words {
+			words[i] = "`" + word.Value + "`"
+		}
+		said += "one of " + strings.Join(words, ", ")
+	case "yes-or-no":
+		said += "`true` or `false`"
+	default:
+		said += "text"
+	}
+	for _, limit := range slices.Concat(field.Shape.Limits, shape.Limits) {
+		if !strings.Contains(said, limit.Says) {
+			said += ", " + limit.Says
+		}
+	}
+	return said
+}
+
+// value: the part of a page that lists every key of a document, object by object, written from its description:
+// what each key holds, whether it is owed, and what it is; then the keys of which exactly one is written, the rules
+// across keys, and the keys that are gone.
+func Keys(d schema.Described) string {
+	var b strings.Builder
+	var seen []string
+	var section func(shape schema.Shape, title string)
+	section = func(shape schema.Shape, title string) {
+		if slices.Contains(seen, shape.Noun) {
+			return
+		}
+		seen = append(seen, shape.Noun)
+		fmt.Fprintf(&b, "\n### %s\n\n%s\n\n", title, shape.Says)
+		var rows [][]string
+		for _, field := range shape.Fields {
+			presence := string(field.Presence)
+			if field.Presence == schema.Fallback {
+				presence = "optional, `" + field.Default + "` when absent"
+			}
+			rows = append(rows, []string{"`" + field.Key + "`", holds(field), presence, field.Says})
+		}
+		b.WriteString(table([]string{"Key", "Holds", "Presence", "What it is"}, rows))
+		for _, group := range shape.Groups {
+			fmt.Fprintf(&b, "\nIt %s: exactly one of `%s`.\n", group.Says, strings.Join(group.Arms, "`, `"))
+		}
+		for _, field := range shape.Fields {
+			inner := field.Shape
+			if inner.Form == "list" {
+				inner = *inner.Of
+			}
+			if inner.Form == "object" {
+				section(inner, strings.ToUpper(inner.Noun[:1])+inner.Noun[1:])
+			}
+		}
+	}
+	root := d.Describe()
+	fmt.Fprintf(&b, "A file opens with `kind: %s`, and carries no number: one shape is read, and a file that does not fit is refused with its line, its column and what to change.\n", d.Named())
+	section(root, "The keys of "+root.Noun)
+	if gone := d.Gone(); len(gone) > 0 {
+		b.WriteString("\n### The keys that are gone\n\nEach is refused with these words, and nothing under it is read.\n\n")
+		for _, hint := range gone {
+			fmt.Fprintf(&b, "- `%s`: %s.\n", hint.Path, hint.Says)
+		}
+	}
+	return b.String()
+}
+
+// value: the one file of a folder that names an old shape: the list of the keys its document no longer has.
+const retiredFile = "retired.go"
+
+// invariant: what is retired is kept apart from what lives: `schema.Retired` is called in a `retired.go` and nowhere
+// else, the brick that gives it and proofs excepted, and that file imports the schema alone, so it can read nothing.
+func (t Tree) retiredApart() []string {
+	var v []string
+	for _, file := range t.zoneFiles(isGo) {
+		raw, _ := fs.ReadFile(t.FS, file)
+		names := strings.Contains(string(raw), "schema.Retired(")
+		switch isTheFile := strings.HasSuffix(file, "/"+retiredFile); {
+		case proof(file), strings.HasPrefix(file, kernel+"/schema/"):
+		case names && !isTheFile:
+			v = append(v, fmt.Sprintf("%s: names a retired key: the keys a document no longer has are one list, in the `%s` beside its description", file, retiredFile))
+		case isTheFile && !slices.Equal(t.imports(file), []string{Module + "/" + kernel + "/schema"}):
+			v = append(v, fmt.Sprintf("%s: imports %v: the list of retired keys imports the schema alone, and reads nothing", file, t.imports(file)))
+		}
+	}
+	return v
+}
+
+// invariant: a judge that knows nothing of the reading: it holds a document against the generated JSON Schema, by
+// the keywords of JSON Schema alone. Where it and the reading disagree on the structure of a document, the
+// derivation is wrong.
+func Judged(generated string, document []byte) (bool, error) {
+	var root map[string]any
+	if err := json.Unmarshal([]byte(generated), &root); err != nil {
+		return false, err
+	}
+	var held any
+	if err := yaml.Unmarshal(document, &held); err != nil {
+		return false, nil
+	}
+	return valid(root, held), nil
+}
+
+func valid(s map[string]any, held any) bool {
+	if constant, owed := s["const"]; owed && constant != held {
+		return false
+	}
+	switch s["type"] {
+	case "string":
+		text, isText := held.(string)
+		if !isText {
+			return false
+		}
+		if least, owed := s["minLength"].(float64); owed && len(text) < int(least) {
+			return false
+		}
+		if pattern, owed := s["pattern"].(string); owed && !regexp.MustCompile(pattern).MatchString(text) {
+			return false
+		}
+		if words, owed := s["enum"].([]any); owed && !slices.Contains(words, held) {
+			return false
+		}
+	case "boolean":
+		if _, isYesNo := held.(bool); !isYesNo {
+			return false
+		}
+	case "array":
+		list, isList := held.([]any)
+		if !isList {
+			return false
+		}
+		if least, owed := s["minItems"].(float64); owed && len(list) < int(least) {
+			return false
+		}
+		seen := map[string]bool{}
+		for _, item := range list {
+			if once, _ := s["uniqueItems"].(bool); once && seen[fmt.Sprint(item)] {
+				return false
+			}
+			seen[fmt.Sprint(item)] = true
+			if !valid(s["items"].(map[string]any), item) {
+				return false
+			}
+		}
+	case "object":
+		keys, isMap := held.(map[string]any)
+		if !isMap {
+			return false
+		}
+		properties, _ := s["properties"].(map[string]any)
+		for key, under := range keys {
+			property, known := properties[key].(map[string]any)
+			if !known && s["additionalProperties"] == false || known && !valid(property, under) {
+				return false
+			}
+		}
+	}
+	if required, owed := s["required"].([]any); owed {
+		keys, _ := held.(map[string]any)
+		for _, key := range required {
+			if _, written := keys[key.(string)]; !written {
+				return false
+			}
+		}
+	}
+	if all, owed := s["allOf"].([]any); owed {
+		for _, each := range all {
+			if !valid(each.(map[string]any), held) {
+				return false
+			}
+		}
+	}
+	if one, owed := s["oneOf"].([]any); owed {
+		count := 0
+		for _, each := range one {
+			if valid(each.(map[string]any), held) {
+				count++
+			}
+		}
+		return count == 1
+	}
+	return true
+}

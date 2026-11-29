@@ -1,0 +1,8 @@
+brick: link
+purpose: 'Two engines talking: the door, the hello, the verdict per channel, and the mirror of a far Mac.'
+status: outline
+language: go
+needs:
+    - core/kernel/call
+    - core/kernel/channel
+    - core/engine/device

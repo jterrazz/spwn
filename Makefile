@@ -1,80 +1,44 @@
 .DEFAULT_GOAL := help
 
-# outside: Turborepo reads go.work and pnpm-workspace.yaml into one task graph, caches every result under
-# .artifacts/turbo, and names the workspace as a whole `go-workspace`, a scope that owns no directory.
-GOLANGCI_VERSION := v2.15.0
-GOLANGCI         := $(shell go env GOPATH)/bin/golangci-lint
-TURBO            := GOLANGCI_VERSION=$(GOLANGCI_VERSION) PATH="$(shell go env GOPATH)/bin:$$PATH" pnpm exec turbo
-GO_PACKAGES      := 'go-workspace...'
+# invariant: the repository is one Go module, `spwn.sh`, and one pnpm workspace of the members that hold TypeScript.
+FOLDERS := core primitives extensions store app specs
+GO      := $(FOLDERS:%=./%/...)
 
-.PHONY: help install build fix lint test mutation check
-.PHONY: generate uninstall clean docs test-pkg test-image test-go-e2e test-compile-e2e test-smoke
-.PHONY: machines-check machines-build
+.PHONY: help install build fix lint test check skeleton skeleton-borders skeleton-generate skeleton-build
 
 help: ## Show this help
-	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} \
-		/^[a-zA-Z0-9_-]+:.*?##/ { printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
+	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-install: ## Install both toolchains' dependencies
-	go work sync
+install: ## Install the dependencies of the TypeScript members
 	pnpm install --frozen-lockfile
 
-build: ## Build the spwn binary into .artifacts/go/spwn
-	@$(TURBO) run build --filter=cli
+build: skeleton-build ## Build the specimen binary
 
-generate: ## Run every //go:generate directive (refreshes the embedded catalog)
-	@$(TURBO) run generate --filter=dependency
-
-fix: ## Repair what a fixer can: every fixer of the TypeScript toolchain
+fix: ## Repair what a fixer can: gofmt, and every fixer of the TypeScript toolchain
+	gofmt -w $(FOLDERS)
 	pnpm run lint:fix
 
-lint: ## golangci-lint across go.work, every gate of the TypeScript toolchain, then the gate scripts' own test
-	@$(GOLANGCI) --version 2>/dev/null | grep -q "$(GOLANGCI_VERSION:v%=%)" || \
-		go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_VERSION)
-	@$(TURBO) run lint --filter='!go-workspace'
-	@scripts/gates/test.sh
+lint: ## gofmt, go vet, and every gate of the TypeScript toolchain
+	@test -z "$$(gofmt -l $(FOLDERS))" || { gofmt -l $(FOLDERS); exit 1; }
+	go vet $(GO)
+	pnpm run lint
 
-test: build test-image ## Go unit tests, the gate module tests, the cli specs
-	@$(TURBO) run test --filter='!go-workspace'
+test: ## Every test: the Go module, then each TypeScript member
+	go test -count=1 $(GO)
+	pnpm -r run test
 
-mutation: ## The mutation verdict over the change, member by member
-	pnpm exec typescript mutation
+check: lint test ## Everything
 
-check: lint test mutation ## Everything CI runs
+skeleton: ## The Go of the tree: gofmt, vet, the rules with their fixtures, every test, the deletion of each extension
+	@test -z "$$(gofmt -l $(FOLDERS))" || { gofmt -l $(FOLDERS); exit 1; }
+	go vet $(GO)
+	go test -count=1 $(GO)
 
-test-pkg: generate ## Verbose go test for one package, e.g. make test-pkg PKG=agent
-	@if [ -z "$(PKG)" ]; then echo "usage: make test-pkg PKG=<module-path-or-name>" >&2; exit 1; fi
-	@if [ -d "packages/$(PKG)" ]; then cd packages/$(PKG) && go test -v ./...; \
-	elif [ -d "$(PKG)" ]; then cd $(PKG) && go test -v ./...; \
-	else echo "no such package: $(PKG)" >&2; exit 1; fi
+skeleton-borders: ## Print every border: its verdict, its fixtures, what it protects; then run the proofs that build the program
+	@go run ./specs/architecture/skeleton/borders
 
-test-image: ## Build spwn-test:latest, the base image holding the mock Claude and Codex runtimes
-	docker build --quiet -t spwn-test:latest -f docker/spwn-test/Dockerfile docker/spwn-test
+skeleton-generate: ## Rewrite what is generated: manifests, skills, types, the displays of the window, the reference of the configuration, the surface and the page of each of the two APIs, their coverage, the page of the borders, the map of every unit
+	go test -count=1 -run TestWhatIsGeneratedIsFresh ./specs/architecture/skeleton -update
 
-test-go-e2e: generate test-image ## Go world E2E (//go:build e2e), Docker required
-	cd packages/world && go test -v -tags=e2e -timeout=30m ./tests/e2e/...
-	cd packages/container && go test -v -tags=e2e -timeout=5m ./backend/...
-
-test-compile-e2e: generate ## Go image-build E2E (compile and Dockerfile rendering), Docker required
-	cd packages/compile && go test -v -tags=e2e -timeout=15m ./e2e/...
-
-test-smoke: build ## Real image builds: the scaffold brought up, tool probe (~10 minutes cold)
-	SPWN_SMOKE=1 pnpm -C specs exec vitest --run --project cli
-
-install-binary: build ## Install the built binary into ~/.local/bin
-	@scripts/install.sh
-
-uninstall: ## Remove the installed binary
-	@rm -f $${INSTALL_DIR:-$$HOME/.local/bin}/spwn
-
-clean: ## Remove .artifacts/, the turbo cache included
-	rm -rf .artifacts/
-
-docs: generate ## Regenerate docs/reference/commands.md from the Cobra tree
-	cd apps/cli && go run ./cmd/gen-docs ../../docs/reference/commands.md
-
-machines-check: ## Machines' own `make check`, run inside machines/ with its toolchain
-	@$(MAKE) -C machines check
-
-machines-build: ## Machines' own `make build`, into machines/.artifacts/go/station
-	@$(MAKE) -C machines build
+skeleton-build: ## Build the specimen binary into .artifacts/go/spwn
+	go build -o .artifacts/go/spwn ./app/cli

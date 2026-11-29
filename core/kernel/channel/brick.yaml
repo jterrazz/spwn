@@ -1,0 +1,9 @@
+brick: channel
+purpose: 'The contract of one channel between two computers, compared when they meet, so that only a channel that differs is switched off.'
+status: outline
+language: go
+ring: vocabulary
+decided-by: chair, to confirm
+needs:
+    - core/kernel/call
+    - core/kernel/schema

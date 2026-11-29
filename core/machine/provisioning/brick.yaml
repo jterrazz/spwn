@@ -1,0 +1,16 @@
+brick: provisioning
+purpose: 'Plans and applies a Machinefile to a machine, and says where the machine has drifted from it.'
+status: outline
+language: go
+needs:
+    - core/machine/machinefile
+    - core/machine/machine
+    - core/machine/setting
+    - core/machine/app
+publishes:
+    calls:
+        - provisioning.drift
+        - provisioning.upgrade
+        - provisioning.nightly
+    checks:
+        - drift
