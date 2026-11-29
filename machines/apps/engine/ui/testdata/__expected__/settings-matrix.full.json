@@ -95,14 +95,14 @@
         },
         {
           "row": {
-            "id": "macbook-pro/authorized-key",
+            "id": "macbook-pro/tmux-dotfiles",
             "mark": "attention",
             "label": "macbook-pro",
             "short": "This Mac",
             "cells": [
               {
                 "kind": "text",
-                "text": "authorized-key"
+                "text": "tmux-dotfiles"
               },
               {
                 "kind": "text",
@@ -111,7 +111,7 @@
             ],
             "reason": "differs",
             "hint": {
-              "command": "station settings diff authorized-key"
+              "command": "station settings diff tmux-dotfiles"
             }
           }
         },
@@ -243,14 +243,14 @@
         },
         {
           "row": {
-            "id": "mac-mini/authorized-key",
+            "id": "mac-mini/tmux-dotfiles",
             "mark": "attention",
             "label": "mac-mini",
             "short": "mac-mini",
             "cells": [
               {
                 "kind": "text",
-                "text": "authorized-key"
+                "text": "tmux-dotfiles"
               },
               {
                 "kind": "text",
@@ -259,7 +259,7 @@
             ],
             "reason": "differs",
             "hint": {
-              "command": "station settings diff authorized-key --on mac-mini"
+              "command": "station settings diff tmux-dotfiles --on mac-mini"
             }
           }
         },
@@ -391,14 +391,14 @@
         },
         {
           "row": {
-            "id": "linux-1/authorized-key",
+            "id": "linux-1/tmux-dotfiles",
             "mark": "attention",
             "label": "linux-1",
             "short": "linux-1",
             "cells": [
               {
                 "kind": "text",
-                "text": "authorized-key"
+                "text": "tmux-dotfiles"
               },
               {
                 "kind": "text",
@@ -407,7 +407,7 @@
             ],
             "reason": "differs",
             "hint": {
-              "command": "station settings diff authorized-key --on linux-1"
+              "command": "station settings diff tmux-dotfiles --on linux-1"
             }
           }
         },
@@ -479,14 +479,14 @@
         },
         {
           "row": {
-            "id": "api/authorized-key",
+            "id": "api/tmux-dotfiles",
             "mark": "attention",
             "label": "api",
             "short": "api",
             "cells": [
               {
                 "kind": "text",
-                "text": "authorized-key"
+                "text": "tmux-dotfiles"
               },
               {
                 "kind": "text",
@@ -777,9 +777,9 @@
         },
         {
           "row": {
-            "id": "authorized-key",
+            "id": "tmux-dotfiles",
             "mark": "attention",
-            "label": "authorized-key",
+            "label": "tmux-dotfiles",
             "cells": [
               {
                 "kind": "text",
@@ -1126,6 +1126,7 @@
         "git-shortcuts",
         "ghostty-dotfiles",
         "hushlogin",
+        "rtk-claude-hook",
         "starship-dotfiles",
         "tmux-dotfiles",
         "authorized-key",
@@ -1159,6 +1160,7 @@
         "git-shortcuts",
         "ghostty-dotfiles",
         "hushlogin",
+        "rtk-claude-hook",
         "starship-dotfiles",
         "tmux-dotfiles",
         "authorized-key",

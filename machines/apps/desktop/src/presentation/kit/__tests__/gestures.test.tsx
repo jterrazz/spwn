@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest';
 
 import { pageOver } from '../../../composition/__tests__/page-over';
 import { composeReplay } from '../../../composition/compose';
+import { keyTyped } from '../../../domain/machines/machines';
 import { recordingsOf } from '../../../infrastructure/outbound/engine-replay/recordings';
 import { EngineProvider } from '../../dependencies/dependencies';
 import { useGesture } from '../../dependencies/use-gesture';
@@ -95,7 +96,7 @@ describe('gestures', () => {
         let after = 0;
         const result = await component.render(
             pageOver(recordingFor('two-macs'), {
-                machine: 'linux-1',
+                machine: keyTyped('linux-1'),
                 page: 'machine',
                 tab: 'Sign-ins',
             }),
@@ -124,7 +125,7 @@ describe('gestures', () => {
         // Given - linux-1's Ports over two-macs, :5173 shared
         const result = await component.render(
             pageOver(recordingFor('two-macs'), {
-                machine: 'linux-1',
+                machine: keyTyped('linux-1'),
                 page: 'machine',
                 tab: 'Ports',
             }),

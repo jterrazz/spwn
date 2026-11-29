@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	spwnproject "spwn.sh/packages/project"
+
 	"github.com/jterrazz/studio-station/apps/engine/platform/local"
 	"github.com/jterrazz/studio-station/apps/engine/skills"
 	"github.com/jterrazz/studio-station/apps/engine/skills/adapter/files"
@@ -13,9 +15,19 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/skills/contract/contracttest"
 )
 
+// value: the layout of a project as the root module holds it, which the
+// project family's adapter words: an adapter's test imports no other
+// adapter.
+type rootModule struct{}
+
+func (rootModule) Within(root string, act func() error) error {
+	_, err := spwnproject.Within(root, func() (struct{}, error) { return struct{}{}, act() })
+	return err
+}
+
 func open(t *testing.T) contract.Files {
 	t.Setenv("SPWN_HOME", t.TempDir())
-	return files.New(local.New(nil, nil, nil, nil).FS)
+	return files.New(local.New(nil, nil, nil, nil).FS, rootModule{})
 }
 
 func TestANameThatClimbsOutOfTheSkillsNamesNoSkill(t *testing.T) {
@@ -24,7 +36,7 @@ func TestANameThatClimbsOutOfTheSkillsNamesNoSkill(t *testing.T) {
 	if _, err := skillsOf.Create(t.Context(), root, "focus"); err != nil {
 		t.Fatal(err)
 	}
-	beside := filepath.Join(root, "spwn", "x"+skills.Suffix)
+	beside := filepath.Join(root, "x"+skills.Suffix)
 	if err := os.WriteFile(beside, []byte("---\nname: x\n---\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +63,7 @@ func TestALinkOnTheWayToTheSkillsIsNeverFollowed(t *testing.T) {
 	if err := disk.MkdirAll(filepath.Join(root, "spwn"), 0o750); err != nil {
 		t.Fatal(err)
 	}
-	if err := disk.Symlink(away, filepath.Join(root, "spwn", "skills")); err != nil {
+	if err := disk.Symlink(away, filepath.Join(root, "skills")); err != nil {
 		t.Fatal(err)
 	}
 	skillsOf := open(t)
@@ -85,13 +97,13 @@ func TestTheUsersOwnSkillsAreThoseOfNoProject(t *testing.T) {
 	})
 }
 
-func TestAProjectKeepsItsSkillsUnderItsSpwnFolder(t *testing.T) {
+func TestAProjectKeepsItsSkillsInItsLayoutsSkillsFolder(t *testing.T) {
 	root := t.TempDir()
 	made, err := open(t).Create(t.Context(), root, "focus")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := filepath.Join(root, "spwn", "skills", "focus"+skills.Suffix); made.Path != want {
+	if want := filepath.Join(root, "skills", "focus"+skills.Suffix); made.Path != want {
 		t.Errorf("Path = %q; want %q", made.Path, want)
 	}
 	if _, err := os.ReadFile(made.Path); err != nil {
@@ -99,19 +111,25 @@ func TestAProjectKeepsItsSkillsUnderItsSpwnFolder(t *testing.T) {
 	}
 }
 
-func TestOnlyMarkdownFilesAreSkills(t *testing.T) {
+func TestOnlyMarkdownFilesItsFrontMatterNamesAreSkills(t *testing.T) {
 	root := t.TempDir()
-	dir := filepath.Join(root, "spwn", "skills")
+	dir := filepath.Join(root, "skills")
 	if err := os.MkdirAll(filepath.Join(dir, "nested"), 0o750); err != nil {
 		t.Fatal(err)
 	}
-	for name, body := range map[string]string{"paper-reading.md": "# Paper Reading", "notes.txt": "ignore"} {
+	for name, body := range map[string]string{
+		"paper-reading.md": "---\nname: paper-reading\n---\n# Paper Reading",
+		"notes.txt":        "ignore",
+		"prose.md":         "# Just prose",
+		"unnamed.md":       "---\ndescription: no name\n---\n",
+		"README.md":        "---\nname: readme\n---\n",
+	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
 	list, err := open(t).List(t.Context(), root)
 	if err != nil || len(list) != 1 || list[0].Name != "paper-reading" {
-		t.Errorf("List = %+v, %v; want paper-reading alone", list, err)
+		t.Errorf("List = %+v, %v; want paper-reading alone, as the project loads its skills", list, err)
 	}
 }

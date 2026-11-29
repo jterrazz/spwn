@@ -1,0 +1,32 @@
+description: a removal takes back what the record holds of a setting that is off here, and leaves it off
+fixture: ../../__fixtures__/rtk/
+env: two-macs
+runs:
+    - command: '--version >/dev/null; /bin/mkdir -p .claude; printf ''{\n  "theme": "dark"\n}\n'' > .claude/settings.json; /bin/cp .claude/settings.json mine'
+      exit: 0
+    - command: 'apps install rtk'
+      exit: 0
+      stdout: |
+          ●	rtk	1.0.0	brew
+          ●	rtk-claude-hook			~/.claude/settings.json: merged an entry in /hooks/PreToolUse
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].preferences.off_here = ["rtk-claude-hook"]'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'settings rtk-claude-hook | /usr/bin/sed -n 1p'
+      exit: 0
+      stdout: |
+          ⊘	rtk-claude-hook	off here
+    - command: 'apps remove rtk --yes'
+      exit: 0
+      stdout: |
+          ●	rtk		brew
+          ●	rtk-claude-hook			~/.claude/settings.json: taken back
+    - command: '--version >/dev/null; /usr/bin/cmp .claude/settings.json mine && echo same'
+      exit: 0
+      stdout: |
+          same
+      files:
+          .local/state/station/merged.json: absent
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs["macbook-pro"].preferences.off_here'' world.json'
+      exit: 0
+      stdout: |
+          ["rtk-claude-hook"]

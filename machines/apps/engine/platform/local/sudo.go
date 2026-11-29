@@ -10,9 +10,9 @@ import (
 
 type Invoking struct {
 	// value: the names of the variables sudo sets for the account that
-	// typed its line, its name, uid and gid; their owner declares them and
-	// wire hands them here.
-	User, UID, GID string
+	// typed its line, its name and uid; their owner declares them and wire
+	// hands them here.
+	User, UID string
 }
 
 type invoker struct {
@@ -24,29 +24,43 @@ type invoker struct {
 // invariant: under sudo (euid 0 and SUDO_USER an account other than root)
 // station acts for the owner who typed the line: their home, their name,
 // and what it writes under that home is theirs, so an admin apply records
-// into the owner's state, never root's. Any other run has no invoker.
+// into the owner's state, never root's. The owner is the account SUDO_UID
+// names, which must be SUDO_USER's by the account database, and what is
+// given is that account's uid and its primary gid there: SUDO_GID is the
+// group the line was typed under (newgrp, sg) and is never read. A
+// SUDO_UID absent, 0 or another account's leaves the run with no invoker,
+// root's (Unclaimed says so). Any other run has no invoker.
 func invokerOf(vars map[string]string, names Invoking, euid int, lookup func(name string) (*user.User, error)) *invoker {
 	name := vars[names.User]
 	if euid != 0 || name == "" || name == "root" {
 		return nil
 	}
 	u, err := lookup(name)
-	if err != nil || u.HomeDir == "" {
+	if err != nil || u.HomeDir == "" || vars[names.UID] == "" || vars[names.UID] != u.Uid {
 		return nil
 	}
-	uid, uerr := strconv.Atoi(cmpOr(vars[names.UID], u.Uid))
-	gid, gerr := strconv.Atoi(cmpOr(vars[names.GID], u.Gid))
+	uid, uerr := strconv.Atoi(u.Uid)
+	gid, gerr := strconv.Atoi(u.Gid)
 	if uerr != nil || gerr != nil {
 		return nil
 	}
 	return &invoker{name: name, home: filepath.Clean(u.HomeDir), uid: uid, gid: gid, chown: os.Lchown}
 }
 
-func cmpOr(a, b string) string {
-	if a != "" {
-		return a
+func (s System) HomeOwner() Owner {
+	// value: who owns what this run makes under its home: under sudo the
+	// owner who typed the line, else this process.
+	if s.owner == nil {
+		return Self()
 	}
-	return b
+	return Owner{UID: s.owner.uid, GID: s.owner.gid}
+}
+
+func (s System) Unclaimed() string {
+	// value: under sudo, the account that typed the line when this run
+	// could not act for it (its SUDO_UID absent, 0 or another account's),
+	// so what it writes lands in root's home; empty for every other run.
+	return s.unclaimed
 }
 
 func (o *invoker) owns(path string) bool {

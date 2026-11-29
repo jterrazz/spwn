@@ -1,0 +1,45 @@
+description: apps remove rtk over a settings.json that does not parse keeps the hook and names the retry
+fixture: ../../__fixtures__/rtk/
+env: two-macs
+runs:
+    - command: '--version >/dev/null; /bin/mkdir -p .claude; printf ''{\n  "theme": "dark"\n}\n'' > .claude/settings.json; /bin/cp .claude/settings.json mine'
+      exit: 0
+    - command: 'apps install rtk'
+      exit: 0
+      stdout: |
+          ●	rtk	1.0.0	brew
+          ●	rtk-claude-hook			~/.claude/settings.json: merged an entry in /hooks/PreToolUse
+    - command: 'settings apply rtk-claude-hook'
+      exit: 0
+      stdout: |
+          ●	rtk-claude-hook	~/.claude/settings.json: as Machines wrote it: nothing written
+    - command: '--version >/dev/null; /bin/cp .claude/settings.json hooked; printf ''{ "theme": \n'' > .claude/settings.json; /bin/cp .claude/settings.json broken; /bin/cp .local/state/station/merged.json record'
+      exit: 0
+    - command: 'apps remove rtk --yes'
+      exit: 1
+      stdout: |
+          ●	rtk		brew
+          ✗	rtk-claude-hook			failed: ~/.claude/settings.json is not strict JSON (a comment, a trailing comma, a key twice): Machines writes nothing into it
+      stderr: |
+          Error: 1 of 1 settings not taken back
+          Hint: mend its file, then: station settings off rtk-claude-hook, which also turns it off here until station settings apply rtk-claude-hook
+    - command: '--version >/dev/null; /usr/bin/cmp .claude/settings.json broken && /usr/bin/cmp .local/state/station/merged.json record && echo same'
+      exit: 0
+      stdout: |
+          same
+    - command: '--version >/dev/null; /bin/cp hooked .claude/settings.json'
+      exit: 0
+    - command: 'settings off rtk-claude-hook --yes'
+      exit: 0
+      stdout: |
+          ●	rtk-claude-hook	~/.claude/settings.json: taken back
+    - command: '--version >/dev/null; /usr/bin/cmp .claude/settings.json mine && echo same'
+      exit: 0
+      stdout: |
+          same
+      files:
+          .local/state/station/merged.json: absent
+    - command: 'settings rtk-claude-hook | /usr/bin/sed -n 1p'
+      exit: 0
+      stdout: |
+          ⊘	rtk-claude-hook	off here

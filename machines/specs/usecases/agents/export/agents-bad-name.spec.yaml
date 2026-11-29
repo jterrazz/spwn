@@ -1,0 +1,21 @@
+description: 'station agents export of a path is refused, exit 2, and no archive is written'
+env: two-macs
+runs:
+    - command: 'agents create neo'
+      exit: 0
+      stdout: |
+          ●	neo	created	~/.spwn/agents/neo
+    - command: 'agents export .. --to backups'
+      exit: 2
+      stderr: |
+          Error: ".." is not the name of an agent
+          Hint: one name: no /, : or \, and not . or ..
+    - command: 'agents export ../skills --to backups'
+      exit: 2
+      stderr: |
+          Error: "../skills" is not the name of an agent
+          Hint: one name: no /, : or \, and not . or ..
+    - command: '--version >/dev/null; /usr/bin/jq -c "(.macs[\"macbook-pro\"].stores.agent_archives // {}) | keys" world.json'
+      exit: 0
+      stdout: |
+          []

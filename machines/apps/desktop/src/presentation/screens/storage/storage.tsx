@@ -7,7 +7,7 @@ import type {
 } from '@jterrazz/station-api';
 
 import { bytes, sentence } from '../../../domain/format';
-import { targetOf } from '../../../domain/machines/machines';
+import { machineKey, targetOf } from '../../../domain/machines/machines';
 import type { Found } from '../../../domain/machines/machines';
 import { shortDay } from '../../../domain/when';
 import { useReach, useRead, useWatch } from '../../dependencies/dependencies';
@@ -145,7 +145,7 @@ function VmLine({ mac, vm, station, go }: LineProps & { vm: MachinesVM }) {
             kind={caches.pill}
             lead={<MachineIcon identity={identityOf(vm.Name)} kind={machineKindOf(vm)} />}
             onOpen={() => {
-                go(machineRoute(vm.Name, 'Storage'));
+                go(machineRoute(machineKey(mac, vm.Name), 'Storage'));
             }}
             sentence={sentence([vm.Purpose, caches.said])}
             title={vm.Name}

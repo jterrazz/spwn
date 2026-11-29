@@ -33,6 +33,7 @@ runs:
           # Left as it is
           ◐	git-shortcuts	git-aliases	~/.gitconfig [alias]
           ◐	git-shortcuts		git-aliases	~/.gitconfig [alias]
+          ◐	1 left as it is
     - command: '--version >/dev/null; /usr/bin/grep -c "m mine" .gitconfig'
       exit: 0
       stdout: |

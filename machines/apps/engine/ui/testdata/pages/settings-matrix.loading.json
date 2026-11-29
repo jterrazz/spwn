@@ -85,7 +85,7 @@
         },
         {
           "row": {
-            "id": "macbook-pro/authorized-key",
+            "id": "macbook-pro/tmux-dotfiles",
             "mark": "pending",
             "label": "macbook-pro",
             "short": "This Mac",
@@ -199,7 +199,7 @@
         },
         {
           "row": {
-            "id": "mac-mini/authorized-key",
+            "id": "mac-mini/tmux-dotfiles",
             "mark": "pending",
             "label": "mac-mini",
             "short": "mac-mini",
@@ -313,7 +313,7 @@
         },
         {
           "row": {
-            "id": "linux-1/authorized-key",
+            "id": "linux-1/tmux-dotfiles",
             "mark": "pending",
             "label": "linux-1",
             "short": "linux-1",
@@ -389,7 +389,7 @@
         },
         {
           "row": {
-            "id": "api/authorized-key",
+            "id": "api/tmux-dotfiles",
             "mark": "pending",
             "label": "api",
             "short": "api",
@@ -647,9 +647,9 @@
         },
         {
           "row": {
-            "id": "authorized-key",
+            "id": "tmux-dotfiles",
             "mark": "pending",
-            "label": "authorized-key",
+            "label": "tmux-dotfiles",
             "cells": [
               {
                 "kind": "pending"
@@ -987,6 +987,7 @@
         "git-shortcuts",
         "ghostty-dotfiles",
         "hushlogin",
+        "rtk-claude-hook",
         "starship-dotfiles",
         "tmux-dotfiles",
         "authorized-key",
@@ -1020,6 +1021,7 @@
         "git-shortcuts",
         "ghostty-dotfiles",
         "hushlogin",
+        "rtk-claude-hook",
         "starship-dotfiles",
         "tmux-dotfiles",
         "authorized-key",

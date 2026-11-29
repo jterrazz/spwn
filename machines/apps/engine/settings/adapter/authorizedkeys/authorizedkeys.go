@@ -515,7 +515,7 @@ func (a *Applier) Observe(_ context.Context, it catalog.Setting) (settings.Obser
 	return o, nil
 }
 
-func (a *Applier) Apply(ctx context.Context, it catalog.Setting, values map[string]string) (settings.Change, error) {
+func (a *Applier) Apply(ctx context.Context, it catalog.Setting, values map[string]string, _ settings.Write) (settings.Change, error) {
 	// invariant: every value is read, and refused, before the first write:
 	// a key that does not parse never reaches the file sshd reads.
 	k, err := of(it)

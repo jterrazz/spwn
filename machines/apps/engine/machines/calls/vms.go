@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/jterrazz/studio-station/apps/engine/core/journal"
+	"github.com/jterrazz/studio-station/apps/engine/core/machine"
 	"github.com/jterrazz/studio-station/apps/engine/core/secret"
 	model "github.com/jterrazz/studio-station/apps/engine/machines"
 	"github.com/jterrazz/studio-station/apps/engine/machines/contract"
@@ -321,7 +322,7 @@ func (s *Machinist) Remove(ctx context.Context, name string) (model.DeleteReport
 			report.Warnings = append(report.Warnings, err.Error())
 		}
 	}
-	if err := blocksFailure(s.o.SSHConfig.Remove(ctx, name), false); err != nil {
+	if err := blocksFailure(s.o.SSHConfig.Remove(ctx, name, machine.Ref{Name: name, On: s.ThisMacName()}.Address()), false); err != nil {
 		report.Warnings = append(report.Warnings, err.Error())
 	}
 	return report, nil

@@ -246,6 +246,9 @@ type NameTakenError struct {
 }
 
 func (e *NameTakenError) Error() string {
+	if e.Mac && e.On != "" && e.On != e.Name {
+		return "\"" + e.Name + "\" already names a Mac, " + e.On + " by its short name"
+	}
 	if e.Mac {
 		return "\"" + e.Name + "\" already names a Mac"
 	}

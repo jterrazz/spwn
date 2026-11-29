@@ -48,7 +48,7 @@ func (t machineTemplates) Template(ctx context.Context, name string) (model.Temp
 	for _, mt := range got.Mounts {
 		out.Mounts = append(out.Mounts, model.Mount{Computer: t.onMac(mt.Computer), Guest: mt.Guest, ReadOnly: mt.ReadOnly})
 	}
-	out.SignIns, out.Grants, out.Chain = got.SignIns, got.Grants, got.Chain
+	out.SignIns, out.Grants, out.Chain, out.OneVM = got.SignIns, got.Grants, got.Chain, got.OneVM
 	for _, f := range got.Files {
 		out.Files = append(out.Files, model.TemplateFile{Path: f.Path, Body: f.Body})
 	}
@@ -192,12 +192,12 @@ func (m machine) signedIn(ctx context.Context, vm string) (map[string]bool, erro
 // through this Mac's engine: what would ask the owner is left, and the
 // guest ends its packages at the bound given and answers with what it
 // did.
-func (m machine) applyAt(ctx context.Context, vm, file string, within time.Duration) (machinefile.Applied, error) {
+func (m machine) applyAt(ctx context.Context, vm, file string, within time.Duration, saysSkill bool) (machinefile.Applied, error) {
 	r := m.far.router
 	if r == nil {
 		return machinefile.Applied{}, errors.New("this Mac's engine does not answer")
 	}
-	return call.Invoke(ctx, r, coremachine.Ref{Name: vm}, machinefilecalls.Apply, machinefilecalls.ApplyIn{Machinefile: file, LeaveAsking: true, Within: within}, nil)
+	return call.Invoke(ctx, r, coremachine.Ref{Name: vm}, machinefilecalls.Apply, machinefilecalls.ApplyIn{Machinefile: file, LeaveAsking: true, Within: within, SaysSkill: saysSkill}, nil)
 }
 
 // value: the kind of machine a VM is: its image's, and Linux for an image

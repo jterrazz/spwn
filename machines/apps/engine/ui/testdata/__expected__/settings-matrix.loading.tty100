@@ -24,7 +24,7 @@ Needs a look
 Machines  ◌ 5 · This Mac, mac-mini, linux-1, api, infra
 Set by Machines
   ◌ git-shortcuts
-  ◌ authorized-key
+  ◌ tmux-dotfiles
   ◌ spotlight-exclude
   ◌ dock-spacer
   ◌ 15 more

@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/jterrazz/studio-station/apps/engine/awake"
-	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	model "github.com/jterrazz/studio-station/apps/engine/machines"
 	"github.com/jterrazz/studio-station/apps/engine/overview"
 	"github.com/jterrazz/studio-station/apps/engine/page"
@@ -27,7 +26,7 @@ func workspacePage(m Machine, h model.MacView, vm model.VM) page.Page {
 	p.Header = &page.Header{Back: Back, Title: vm.Name, Glyph: page.Glyph{Kind: "workspace", Signal: page.SignalQuiet}, Buttons: []string{ActionMenu}}
 	p.Sections = []page.Section{{ID: SectionSummary, Title: vm.Name, Role: page.Summary, Caption: workspaceFacts(m, h, vm, label)}}
 	menu := page.Action{ID: ActionMenu, Label: "More options for " + vm.Name, Icon: "ellipsis", On: page.OnPage}
-	shared, grants := len(workspacePorts(m, vm).Shares), grantedOn(m, vm.Name)
+	shared, grants := len(workspacePorts(m, h, vm).Shares), grantedOn(m, vm.Name)
 	stop := page.Action{ID: ActionStop, Label: "Stop", On: page.OnPage, Priority: 1, Mutates: true,
 		Run: &page.Run{Call: CallStopVM, In: map[string]string{"VM": vm.Name}, Target: target(h)}, Hud: hud(vm.Name + " is stopping")}
 	running := vm.State == model.Running
@@ -52,7 +51,7 @@ func workspacePage(m Machine, h model.MacView, vm model.VM) page.Page {
 	if needs := vmNeeds(m, h, vm, label); needs != nil {
 		p.Sections = append(p.Sections, *needs)
 	}
-	shares := workspacePorts(m, vm)
+	shares := workspacePorts(m, h, vm)
 	p.Sections = append(p.Sections, vmGauges(m, vm), workspacePortsCard(shares), footnote(m, vm, label))
 	p.Sections = append(p.Sections, shares.Sections...)
 	signIns := vmAccountsSection(m, h, vm)
@@ -66,11 +65,11 @@ func workspacePage(m Machine, h model.MacView, vm model.VM) page.Page {
 	}
 	p.Actions = append(p.Actions, vmAccountActions(m, h, vm)...)
 	p.Actions = append(p.Actions, shares.Actions...)
-	shell := openIn("--on", vm.Name)
+	shell := openIn(aimVM(h, vm))
 	shell.Key, shell.Icon, shell.Hud = "cmd+enter", "terminal", opened(vm.Name)
 	p.Actions = append(p.Actions, shell)
 	p.Footer = &page.Footer{Kind: page.FooterSSH, Buttons: []string{ActionOpenStation}}
-	if ssh, err := catalog.SSHCommand("", vm.Name); err == nil {
+	if ssh, err := aimVM(h, vm).ssh("", ""); err == nil {
 		p.Actions = append(p.Actions, copied(ActionCopySSH, "Copy "+ssh, ssh))
 		p.Footer.Copy = &page.Value{Kind: page.KindCommand, Text: ssh}
 	}

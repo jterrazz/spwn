@@ -14,6 +14,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Out } from '../../../../../application/ports/engine.port';
 import { pageOver } from '../../../../../composition/__tests__/page-over';
+import { keyTyped } from '../../../../../domain/machines/machines';
 import { keyOf } from '../../../../../domain/request-key';
 import { recordingsOf } from '../../../../../infrastructure/outbound/engine-replay/recordings';
 import { Screen } from '../../../../ui/index';
@@ -47,7 +48,11 @@ function builtIn<N extends 'machinefile.drift' | 'machinefile.plan'>(call: N): O
 }
 
 function windowOver(world: string, machine: string) {
-    return pageOver(recordingFor(world), { machine, page: 'machine', tab: 'Packages' });
+    return pageOver(recordingFor(world), {
+        machine: keyTyped(machine),
+        page: 'machine',
+        tab: 'Packages',
+    });
 }
 
 describe('Packages', () => {

@@ -500,11 +500,11 @@ func roomiest(all *model.AllMachines, self string) string {
 
 // value: Open in Terminal: a new terminal runs station, on the machine
 // these words name; the one way the menu bar starts a program.
-func openIn(words ...string) page.Action {
-	return page.Action{ID: ActionOpenStation, Key: "cmd+t", Label: "Open in Terminal", On: page.OnPage, Priority: 2, Run: &page.Run{Terminal: true, Argv: words}}
+func openIn(at aim) page.Action {
+	return page.Action{ID: ActionOpenStation, Key: "cmd+t", Label: "Open in Terminal", On: page.OnPage, Priority: 2, Run: &page.Run{Terminal: true, Argv: at.on()}}
 }
 
-func openStation() page.Action { return openIn() }
+func openStation() page.Action { return openIn(aim{this: true}) }
 
 func start() page.Action {
 	return page.Action{ID: ActionStart, Label: "Start the engine", On: page.OnPage, Priority: 1, Mutates: true, Run: &page.Run{Terminal: true, Argv: []string{"engine", "start"}}}

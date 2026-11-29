@@ -8,7 +8,7 @@ runs:
       exit: 0
       stdout: |
           ●	tart	2.42.0	shell
-          ●	tart-launcher			~/.local/bin/tart
+          ●	tart-launcher			~/.local/bin/tart: written
     - command: '--version >/dev/null; : > .release-down; echo 2.43.0 > .release; "$STATION" apps update tart'
       exit: 1
       stdout: |

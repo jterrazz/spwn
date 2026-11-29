@@ -11,6 +11,7 @@ import {
 import { composeReplay } from '../../../../../composition/compose';
 import { recordingsOf } from '../../../../../infrastructure/outbound/engine-replay/recordings';
 import { EngineProvider } from '../../../../dependencies/dependencies';
+import { routeTo } from '../../../../navigation/__tests__/routes';
 import type { Route } from '../../../../navigation/route';
 import { Window } from '../../../../navigation/window';
 import { PAGES } from '../../../registry';
@@ -18,7 +19,7 @@ import { PAGES } from '../../../registry';
 const recordingFor = await recordingsOf('stories', 'two-macs');
 
 function machineOver(world: string, machine: string) {
-    const initial: Route = { machine, page: 'machine', tab: 'Overview' };
+    const initial: Route = routeTo(machine, 'Overview');
     const dependencies = composeReplay({ recording: recordingFor(world) });
     return (
         <EngineProvider dependencies={dependencies}>
@@ -30,7 +31,7 @@ function machineOver(world: string, machine: string) {
 describe('overview', () => {
     test('the page never gets shorter at its first answer, and grows by the needs it adds', async () => {
         // Given - macbook-pro's Overview over stories, its overview.read held unread
-        const route: Route = { machine: 'macbook-pro', page: 'machine', tab: 'Overview' };
+        const route: Route = routeTo('macbook-pro', 'Overview');
         const { held, stage, ui } = heldPageOver(recordingFor('stories'), route, 'overview.read');
         const needs = 'Needs you, on this Mac';
         let heights: number[] = [];

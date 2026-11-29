@@ -54,8 +54,13 @@ func Using(env Env, next func(*cobra.Command, []string) error) func(*cobra.Comma
 			return nil
 		}
 		if gone, ok := goneOf(c.Context(), env, choice); ok {
-			env.Out.Note(choice.Machine+" is gone"+gone, "back on This Mac")
-			return env.Use.Write(Choice{})
+			// invariant: a command typed for a machine that is gone runs
+			// nowhere: it is refused, the choice cleared, and the words say
+			// both, so This Mac takes only a command typed after them.
+			if err := env.Use.Write(Choice{}); err != nil {
+				return err
+			}
+			return usage(choice.Machine+" is gone"+gone+": nothing ran, and this terminal is back on This Mac", "run it again for This Mac, or station use <machine>")
 		}
 		env.On.Used = choice.Machine
 		return env.Use.Write(choice)

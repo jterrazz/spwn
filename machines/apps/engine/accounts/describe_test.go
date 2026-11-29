@@ -38,6 +38,7 @@ func TestAProgramSignedInOnlyByAGrantIsNeverOfferedASignIn(t *testing.T) {
 		"signed out in a workspace": {accounts.Facts{Program: byGrant, State: accounts.ProgramSignedOut}, accounts.Where{Kind: machine.Workspace}, accounts.ActionNone, "Grant it a password from its Mac"},
 		"broken":                    {accounts.Facts{Program: byGrant, State: accounts.ProgramBroken, Reason: "Refused at the provider"}, accounts.Where{Kind: machine.Workspace}, accounts.ActionNone, "Refused at the provider"},
 		"granted":                   {accounts.Facts{Program: byGrant, State: accounts.ProgramSignedIn, How: accounts.HowGranted}, accounts.Where{Kind: machine.Workspace}, accounts.ActionRemove, ""},
+		"granted on another Mac":    {accounts.Facts{Program: byGrant, State: accounts.ProgramSignedIn, How: accounts.HowGranted}, accounts.Where{Kind: machine.Workspace, FarMac: "mini"}, accounts.ActionNone, "Sign in from mini"},
 		"signed in by hand":         {accounts.Facts{Program: byGrant, State: accounts.ProgramSignedIn, How: accounts.HowOwn}, accounts.Where{Kind: machine.Computer}, accounts.ActionSignOut, ""},
 	} {
 		row := accounts.Describe(c.facts, c.where)

@@ -21,6 +21,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/output"
 	overviewcalls "github.com/jterrazz/studio-station/apps/engine/overview/calls"
 	"github.com/jterrazz/studio-station/apps/engine/platform/local"
+	"github.com/jterrazz/studio-station/apps/engine/ports/adapter/guest"
 	"github.com/jterrazz/studio-station/apps/engine/remote/each"
 	"github.com/jterrazz/studio-station/apps/engine/surface/cli/kit"
 	machinefilecmd "github.com/jterrazz/studio-station/apps/engine/surface/cli/machinefile"
@@ -49,15 +50,15 @@ func builtinSource() machinefilecontract.Source {
 }
 
 // invariant: the sources strongest first: the owner's, the shared source
-// preferences.json names (read from its clone in the cache), the
-// built-in.
+// preferences.json names (a repository read from its clone in the cache,
+// by this machine's own name), the built-in.
 func (m machine) machinefileSources() []machinefilecontract.Source {
 	sources := []machinefilecontract.Source{m.userSource()}
 	if shared, ok, err := machinefilecontract.NewSourcePrefs(m.stores.prefs).Get(); err == nil && ok {
 		if m.world != nil {
 			sources = append(sources, m.world.sharedSource(shared))
 		} else {
-			sources = append(sources, git.New(m.sys.Run, m.sys.FS, m.paths.Cache, shared))
+			sources = append(sources, git.New(m.sys.Run, m.sys.FS, m.paths.Cache, shared, m.profile.Ref.Name))
 		}
 	}
 	return append(sources, builtinSource())
@@ -216,8 +217,35 @@ func (m machine) machinefileDeps(calls call.Router) machinefilecalls.Deps {
 	return machinefilecalls.Deps{
 		Sources: m.machinefileSources, Machine: machineOf(m.profile), Name: m.profile.Ref.Name, Kind: m.profile.Kind,
 		Prefs: machinefilecontract.NewSourcePrefs(m.stores.prefs), Ledger: m.stores.ledger, Locks: m.locks(), Owned: m.owned(), Vault: m.vault(),
-		Password: m.password(), Turn: m.turn(), Shell: m.phaseShell(), Now: m.sys.Clock.Now, Calls: calls, Far: farRouter{m}, MacOf: m.macOf, AllMachines: settingsAllMachines{m}.Machines, Judge: judgeEach, Zshrc: m.zshrc(), Home: m.sys.Env.Home(),
+		Password: m.password(), Turn: m.turn(), Shell: m.phaseShell(), Now: m.sys.Clock.Now, Calls: calls, Far: farRouter{m}, MacOf: m.macAt, AllMachines: settingsAllMachines{m}.Machines, Judge: judgeEach, Zshrc: m.zshrc(), Home: m.sys.Env.Home(),
+		Skill: m.spwnSkill(), RunsOn: m.runsOn,
 	}
+}
+
+// value: the name of the Mac this VM runs on, as the hello of that Mac's
+// engine wrote it in the guest's guest.json at its last connection; in a
+// world, as the world's guest was last told it; empty on a Mac, and before
+// any hello.
+// invariant: display text only: the `spwn` skill says it, and nothing
+// routes, judges or grants by it; ports read their placement on their own.
+func (m machine) runsOn() string {
+	switch {
+	case m.kind == catalog.Mac:
+		return ""
+	case m.world != nil:
+		return m.world.helloMac()
+	}
+	return guest.New(m.sys, guest.Options{State: m.paths.State}).Placement().Mac
+}
+
+// value: the machine's `spwn` skill, in each agent skill folder of its
+// user, reached from their home without following a link and given them,
+// under sudo too; in a world, the machine's store.
+func (m machine) spwnSkill() machinefilecontract.Skill {
+	if m.world != nil {
+		return m.world.spwnSkill(m.profile.Ref.Name)
+	}
+	return files.NewSkill(local.Beneath{}, m.sys.Env.Home(), m.sys.HomeOwner(), catalog.SpwnSkillInHome()...).Unclaimed(m.sys.Unclaimed())
 }
 
 // value: the machine's one turn of apply, upgrade and the night, across

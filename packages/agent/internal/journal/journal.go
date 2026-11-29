@@ -1,8 +1,9 @@
 package journal
 
 import (
+	"errors"
 	"fmt"
-	"os"
+	"io/fs"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -73,9 +74,11 @@ func Append(mindPath, worldID string, exitCode int, duration time.Duration) erro
 // If n <= 0, returns all entries.
 func List(mindPath string, n int) ([]Entry, error) {
 	dir := filepath.Join(mindPath, "journal")
-	entries, err := os.ReadDir(dir)
+	files := platform.DataFiles()
+	defer files.Close()
+	entries, err := files.ReadDir(dir)
 	if err != nil {
-		if os.IsNotExist(err) {
+		if errors.Is(err, fs.ErrNotExist) {
 			return nil, nil
 		}
 		return nil, err
@@ -86,7 +89,7 @@ func List(mindPath string, n int) ([]Entry, error) {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") {
 			continue
 		}
-		entry, err := parseEntry(dir, e.Name())
+		entry, err := parseEntry(files, dir, e.Name())
 		if err != nil {
 			continue
 		}
@@ -103,8 +106,8 @@ func List(mindPath string, n int) ([]Entry, error) {
 	return parsed, nil
 }
 
-func parseEntry(dir, filename string) (*Entry, error) {
-	data, err := os.ReadFile(filepath.Join(dir, filename))
+func parseEntry(files platform.Files, dir, filename string) (*Entry, error) {
+	data, err := files.ReadFile(filepath.Join(dir, filename))
 	if err != nil {
 		return nil, err
 	}

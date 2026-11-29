@@ -20,7 +20,9 @@ const (
 )
 
 type Configurer interface {
-	Configure(ctx context.Context, pkg string, interactive bool) error
+	// value: left is why the setting was not written (Off here), in the
+	// words the move says; empty once it is written.
+	Configure(ctx context.Context, pkg string, interactive bool) (left string, err error)
 }
 
 func (s *Provisioner) placedApps() []catalog.App {
@@ -178,8 +180,12 @@ func (s *Provisioner) moveMisplaced(ctx context.Context, interactive bool) (move
 				if s.o.Configurer == nil {
 					continue
 				}
-				if err := s.o.Configurer.Configure(ctx, pkg, interactive); err != nil {
+				left, err := s.o.Configurer.Configure(ctx, pkg, interactive)
+				if err != nil {
 					return moved, notes, err
+				}
+				if left != "" && !slices.Contains(notes, left) {
+					notes = append(notes, left)
 				}
 			}
 		}

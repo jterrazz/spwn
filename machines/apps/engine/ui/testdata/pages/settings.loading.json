@@ -113,6 +113,16 @@
         },
         {
           "row": {
+            "id": "rtk-claude-hook",
+            "mark": "pending",
+            "label": "rtk-claude-hook",
+            "detail": {
+              "kind": "pending"
+            }
+          }
+        },
+        {
+          "row": {
             "id": "starship-dotfiles",
             "mark": "pending",
             "label": "starship-dotfiles",

@@ -1,5 +1,6 @@
 import type { OverviewNeed } from '@jterrazz/station-api';
 
+import { keyTyped } from '../../../domain/machines/machines';
 import { machineRoute } from '../../navigation/route';
 import type { Route, Tab } from '../../navigation/route';
 
@@ -22,7 +23,7 @@ export function tabOf({ Section }: Pick<OverviewNeed, 'Section'>): Tab {
 }
 
 export function routeOfNeed(need: OverviewNeed): Route {
-    return machineRoute(need.Machine, tabOf(need));
+    return machineRoute(keyTyped(need.Machine), tabOf(need));
 }
 
 export type Held = { Name: string; VMs: null | readonly { Name: string }[] };

@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/jterrazz/studio-station/apps/engine/settings/adapter/authorizedkeys"
@@ -17,6 +18,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/core/call/lanes"
 	pagesettings "github.com/jterrazz/studio-station/apps/engine/pages/settings"
 	"github.com/jterrazz/studio-station/apps/engine/platform/local"
+	"github.com/jterrazz/studio-station/apps/engine/settings"
 	settingsdefaults "github.com/jterrazz/studio-station/apps/engine/settings/adapter/defaults"
 	"github.com/jterrazz/studio-station/apps/engine/settings/adapter/dotfile"
 	"github.com/jterrazz/studio-station/apps/engine/settings/adapter/git"
@@ -26,6 +28,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/settings/adapter/touch"
 	settingscalls "github.com/jterrazz/studio-station/apps/engine/settings/calls"
 	settingscontract "github.com/jterrazz/studio-station/apps/engine/settings/contract"
+	"github.com/jterrazz/studio-station/apps/engine/setup"
 	"github.com/jterrazz/studio-station/apps/engine/surface/cli/kit"
 	settingscmd "github.com/jterrazz/studio-station/apps/engine/surface/cli/settings"
 	settingsapply "github.com/jterrazz/studio-station/apps/engine/surface/cli/settings/apply"
@@ -66,10 +69,31 @@ func settingsOf(m machine) *settingscalls.Catalogue {
 		ThisMachine: m.kind,
 		Admin:       m.sys.Env.Euid() == 0,
 		Has:         m.has,
+		HeldBy:      m.cat.HeldBy,
 		Laptop:      m.profile.Caps.Battery,
 		Defaults:    settingsDefaults(m),
 		Appliers:    settingAppliers(m),
+		Off: func(setting string) bool {
+			names, _ := settingscontract.OffHere(m.stores.prefs).Get()
+			return slices.Contains(names, setting)
+		},
+		Applied: func(ctx context.Context, setting string) *settings.Applied {
+			if m.stores.applied == nil {
+				return nil
+			}
+			a, err := m.stores.applied.Get(ctx, setting)
+			if err != nil {
+				return nil
+			}
+			return &a
+		},
 	})
+}
+
+// value: station's own folders on this run, where its XDG variables put
+// them.
+func stationsOwn(p setup.Paths) []string {
+	return slices.DeleteFunc([]string{p.Prefs, p.Data, p.State, p.Cache}, func(dir string) bool { return dir == "" })
 }
 
 // value: the Applier of every effect of the catalogue on this machine; in
@@ -82,7 +106,7 @@ func settingAppliers(m machine) []settingscontract.Applier {
 		touch.New(m.sys.FS, m.sys.Env.Home()),
 		gitaliases.New(m.sys.FS, m.sys.Env.Home()),
 		zshblock.New(m.zshrc(), zshblock.Options{Home: m.sys.Env.Home(), OS: machineOf(m.profile).System.OS, Arch: machineOf(m.profile).System.Arch}),
-		dotfile.New(m.sys.FS, m.sys.Run, dotfile.Options{Home: m.sys.Env.Home(), Ours: files}),
+		dotfile.New(lockable{m.sys.FS}, m.sys.Run, dotfile.Options{Home: m.sys.Env.Home(), Ours: files, Record: filepath.Join(m.paths.State, "merged.json"), Own: stationsOwn(m.paths)}),
 		neversleeps.New(m.stores.neverSleeps()),
 	}
 	// invariant: a world's files are the run's own: none is given away.

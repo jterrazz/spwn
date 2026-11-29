@@ -20,7 +20,11 @@ type ProgramsIn struct {
 var Programs = call.Watch[Deps, ProgramsIn, accounts.ProgramsRead]{
 	Name: "accounts.list", Section: section.Accounts, Where: call.AtTarget, Applies: accounts.Applies,
 	Run: func(ctx context.Context, d Deps, in ProgramsIn, _ call.Progress) (<-chan call.Update[accounts.ProgramsRead], error) {
-		read, err := d.SignIns.Read(ctx, in.Machine)
+		name, err := d.machine(ctx, in.Machine)
+		if err != nil {
+			return nil, err
+		}
+		read, err := d.SignIns.Read(ctx, name)
 		if err != nil {
 			return nil, err
 		}
@@ -55,12 +59,16 @@ var Login = call.Watch[Deps, LoginIn, accounts.LoginRead]{
 		if !in.Program.SignsInItself() {
 			return nil, accounts.Refusal(fail.Refused, accounts.LoginByGrant, string(in.Program))
 		}
-		if where, known := d.SignIns.Where(ctx, in.Machine); known && in.Machine != "" && where.FarMac == "" {
-			if err := call.Gate(call.Meta{Name: "accounts.login", Section: section.Accounts, Applies: accounts.Applies}, machine.Profile{Ref: machine.Ref{Name: in.Machine}, Kind: where.Kind}); err != nil {
+		name, err := d.machine(ctx, in.Machine)
+		if err != nil {
+			return nil, err
+		}
+		if where, known := d.SignIns.Where(ctx, name); known && name != "" && where.FarMac == "" {
+			if err = call.Gate(call.Meta{Name: "accounts.login", Section: section.Accounts, Applies: accounts.Applies}, machine.Profile{Ref: machine.Ref{Name: name}, Kind: where.Kind}); err != nil {
 				return nil, err
 			}
 		}
-		started, err := d.SignIns.Login(ctx, in.Machine, in.Program)
+		started, err := d.SignIns.Login(ctx, name, in.Program)
 		if err != nil {
 			return nil, err
 		}
@@ -96,13 +104,17 @@ var Logout = call.Call[Deps, LogoutIn, accounts.ProgramRow]{
 		if !in.Program.Known() {
 			return accounts.ProgramRow{}, accounts.Refusal(fail.NotFound, accounts.LoginUnknownProgram, string(in.Program))
 		}
-		if err := d.SignIns.CheckSignOut(ctx, in.Machine, in.Program); err != nil {
+		name, err := d.machine(ctx, in.Machine)
+		if err != nil {
+			return accounts.ProgramRow{}, err
+		}
+		if err := d.SignIns.CheckSignOut(ctx, name, in.Program); err != nil {
 			return accounts.ProgramRow{}, err
 		}
 		if err := confirm.Require(confirm.Of(confirm.SignOut, d.Kind), in.Program.Label(), in.Confirm); err != nil {
 			return accounts.ProgramRow{}, err
 		}
-		return d.SignIns.SignOut(ctx, in.Machine, in.Program)
+		return d.SignIns.SignOut(ctx, name, in.Program)
 	},
 }
 
@@ -115,7 +127,11 @@ var Open = call.Call[Deps, OpenIn, accounts.Opened]{
 	Name: "accounts.open", Section: section.Accounts, Where: call.InEngine, Applies: accounts.OnAMac,
 	Errors: []fail.Code{accounts.LoginNoExchange, accounts.LoginOtherMac, accounts.LoginExpired},
 	Run: func(ctx context.Context, d Deps, in OpenIn, _ call.Progress) (accounts.Opened, error) {
-		site, err := d.SignIns.Open(ctx, in.Machine, in.Exchange)
+		name, err := d.machine(ctx, in.Machine)
+		if err != nil {
+			return accounts.Opened{}, err
+		}
+		site, err := d.SignIns.Open(ctx, name, in.Exchange)
 		return accounts.Opened{Site: site}, err
 	},
 }
@@ -130,6 +146,10 @@ var Answer = call.Call[Deps, AnswerIn, accounts.Answered]{
 	Name: "accounts.answer", Section: section.Accounts, Where: call.InEngine, Applies: accounts.OnAMac,
 	Errors: []fail.Code{accounts.LoginNoExchange, accounts.LoginNotAsking, accounts.LoginCodeRefused},
 	Run: func(ctx context.Context, d Deps, in AnswerIn, _ call.Progress) (accounts.Answered, error) {
-		return accounts.Answered{}, d.SignIns.Answer(ctx, in.Machine, in.Exchange, in.Code)
+		name, err := d.machine(ctx, in.Machine)
+		if err != nil {
+			return accounts.Answered{}, err
+		}
+		return accounts.Answered{}, d.SignIns.Answer(ctx, name, in.Exchange, in.Code)
 	},
 }

@@ -91,9 +91,9 @@
         },
         {
           "row": {
-            "id": "authorized-key",
+            "id": "tmux-dotfiles",
             "mark": "attention",
-            "label": "authorized-key",
+            "label": "tmux-dotfiles",
             "cells": [
               {
                 "kind": "text",
@@ -102,7 +102,7 @@
             ],
             "reason": "differs",
             "hint": {
-              "command": "station settings diff authorized-key"
+              "command": "station settings diff tmux-dotfiles"
             }
           }
         },
@@ -234,9 +234,9 @@
         },
         {
           "row": {
-            "id": "authorized-key",
+            "id": "tmux-dotfiles",
             "mark": "attention",
-            "label": "authorized-key",
+            "label": "tmux-dotfiles",
             "cells": [
               {
                 "kind": "text",
@@ -245,7 +245,7 @@
             ],
             "reason": "differs",
             "hint": {
-              "command": "station settings diff authorized-key"
+              "command": "station settings diff tmux-dotfiles"
             }
           }
         },
@@ -301,9 +301,9 @@
         },
         {
           "row": {
-            "id": "dns",
+            "id": "authorized-key",
             "mark": "absent",
-            "label": "dns",
+            "label": "authorized-key",
             "cells": [
               {
                 "kind": "text",
@@ -311,7 +311,7 @@
               }
             ],
             "hint": {
-              "command": "station settings apply dns"
+              "command": "station settings apply authorized-key"
             }
           }
         },
@@ -371,9 +371,9 @@
         },
         {
           "row": {
-            "id": "tmux-dotfiles",
+            "id": "starship-dotfiles",
             "mark": "ok",
-            "label": "tmux-dotfiles",
+            "label": "starship-dotfiles",
             "cells": [
               {
                 "kind": "list",
@@ -384,7 +384,7 @@
                   },
                   {
                     "kind": "text",
-                    "text": "~/.tmux-dotfiles"
+                    "text": "~/.starship-dotfiles"
                   }
                 ]
               }
@@ -450,9 +450,9 @@
         },
         {
           "row": {
-            "id": "git-identity",
+            "id": "dns",
             "mark": "off-here",
-            "label": "git-identity",
+            "label": "dns",
             "cells": [
               {
                 "kind": "text",

@@ -8,9 +8,10 @@ import { EngineProvider } from '../../dependencies/dependencies';
 import { PAGES } from '../../screens/registry';
 import { carriesCommand } from '../../ui/command';
 import { codesOf, wordOf } from '../../words/engine-words';
-import { machineRoute, PLAIN_PAGES, TABS, tabsOf } from '../route';
+import { PLAIN_PAGES, TABS, tabsOf } from '../route';
 import type { Route } from '../route';
 import { Window } from '../window';
+import { routeTo } from './routes';
 
 export const WORLDS = Object.keys(
     import.meta.glob('../../../fixtures/worlds/*/engine.read.json'),
@@ -62,8 +63,8 @@ function routesOf(recording: Recording): Route[] {
     const { macs, vms } = listedIn(recording);
     return [
         ...PLAIN_PAGES.filter((page) => page !== 'gallery').map((page): Route => ({ page })),
-        ...macs.flatMap((mac) => tabsOf(undefined).map((tab) => machineRoute(mac, tab))),
-        ...vms.flatMap((vm) => TABS.map((tab) => machineRoute(vm, tab))),
+        ...macs.flatMap((mac) => tabsOf(undefined).map((tab) => routeTo(mac, tab))),
+        ...vms.flatMap((vm) => TABS.map((tab) => routeTo(vm, tab))),
     ];
 }
 

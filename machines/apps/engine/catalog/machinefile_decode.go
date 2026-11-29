@@ -42,18 +42,66 @@ var (
 const PublicPorts = 3
 
 func DecodeMachinefile(file string, body []byte) (Machinefile, error) {
-	var mf Machinefile
-	if _, _, ok := MachinefileOf(file); !ok {
+	name, overlay, ok := MachinefileOf(file)
+	if !ok {
 		return Machinefile{}, MisnamedMachinefile(file, "<name>"+MachinefileSuffix)
 	}
+	return decodeMachinefile(file, name, overlay, "", body)
+}
+
+// value: the slot a shared source's file stands in, which says what it may
+// say (ADR-109): a kit, `kits/<name>.kit.yaml`, only ever extended; a
+// computer's own file, `machines/<computer>/host.machine.yaml`; a VM of
+// that computer, `machines/<computer>/<vm>.machine.yaml`.
+
+type Slot string
+
+const (
+	SlotKit      Slot = "kit"
+	SlotComputer Slot = "computer"
+	SlotVM       Slot = "vm"
+)
+
+func DecodeSlottedMachinefile(file, name string, slot Slot, body []byte) (Machinefile, error) {
+	// invariant: a shared source's file is named by its slot, never by its
+	// file's base, and its slot bounds what it says.
+	return decodeMachinefile(file, name, false, slot, body)
+}
+
+func decodeMachinefile(file, name string, overlay bool, slot Slot, body []byte) (Machinefile, error) {
+	var mf Machinefile
 	doc, err := strict(file, body, machinefiles, &mf)
 	if err != nil {
 		return Machinefile{}, err
 	}
-	if err := checkMachinefile(file, doc, mf); err != nil {
+	if err := checkMachinefile(file, name, overlay, doc, mf); err != nil {
 		return Machinefile{}, err
 	}
+	if problem, key := checkSlot(slot, mf); problem != "" {
+		return Machinefile{}, refused(file, doc, key, problem)
+	}
 	return mf, nil
+}
+
+// value: what a slot refuses, and the key it is refused at: a kit that
+// says what a machine is or how it runs, a computer's file that says no
+// computer, a VM's that says no workspace or server.
+func checkSlot(slot Slot, mf Machinefile) (problem, key string) {
+	kind := RoleComputer
+	if mf.Machine != nil {
+		kind = mf.Machine.Kind
+	}
+	switch {
+	case slot == SlotKit && mf.Machine != nil:
+		return "a kit composes what a machine carries: `machine` is a machine file's, under machines/<computer>/", "machine"
+	case slot == SlotKit && mf.VM != nil:
+		return "a kit composes what a machine carries: `vm` is a machine file's, under machines/<computer>/", "vm"
+	case slot == SlotComputer && (mf.Machine == nil || kind != RoleComputer):
+		return "`host.machine.yaml` is its computer's own file: it says `machine: { kind: computer }`", "machine"
+	case slot == SlotVM && (mf.Machine == nil || kind == RoleComputer):
+		return "a VM's file says `machine: { kind: workspace }` or `server`: a computer's own file is `host.machine.yaml`", "machine"
+	}
+	return "", ""
 }
 
 func MisnamedMachinefile(file, rule string) *FileError {
@@ -78,8 +126,7 @@ func MachinefileOf(file string) (name string, overlay, ok bool) {
 // it judges. What needs the catalog or the files a Machinefile extends (an
 // package, an option, a method for the system, vm on a computer) is the
 // resolution's, never the file's.
-func checkMachinefile(file string, doc *yaml.Node, mf Machinefile) error {
-	name, overlay, _ := MachinefileOf(file)
+func checkMachinefile(file, name string, overlay bool, doc *yaml.Node, mf Machinefile) error {
 	if problem := checkHead(mf, name, overlay); problem != "" {
 		key := "name"
 		if overlay {
@@ -91,10 +138,13 @@ func checkMachinefile(file string, doc *yaml.Node, mf Machinefile) error {
 		for _, k := range []struct {
 			key string
 			set bool
-		}{{"machine", mf.Machine != nil}, {"vm", mf.VM != nil}, {"extends", len(mf.Extends) > 0}, {"prefer", len(mf.Prefer) > 0}, {"run", mf.Run != nil}} {
+		}{{"machine", mf.Machine != nil}, {"vm", mf.VM != nil}, {"extends", len(mf.Extends) > 0}, {"prefer", len(mf.Prefer) > 0}} {
 			if k.set {
 				return refused(file, doc, k.key, "an overlay changes apps, settings, accounts and ports: `"+k.key+"` is its Machinefile's")
 			}
+		}
+		if r := mf.Run; r != nil && r.GivesLines() {
+			return refused(file, doc, "run", "an overlay clears a phase's lines (`boot: \"\"`) and gives none: its lines are its Machinefile's")
 		}
 	}
 	if m := mf.Machine; m != nil {
@@ -107,9 +157,12 @@ func checkMachinefile(file string, doc *yaml.Node, mf Machinefile) error {
 			return refused(file, doc, "vm", problem)
 		}
 	}
-	for _, e := range mf.Extends {
-		if !machinefileName.MatchString(e) || e == name {
+	for i, e := range mf.Extends {
+		switch {
+		case !machinefileName.MatchString(e) || e == name:
 			return refused(file, doc, "extends", fmt.Sprintf("extends %q, which is no other Machinefile's name", e))
+		case slices.Contains(mf.Extends[:i], e):
+			return refused(file, doc, "extends", "extends "+e+" twice")
 		}
 	}
 	if problem := checkPrefer(mf.Prefer); problem != "" {
@@ -135,7 +188,7 @@ func checkMachinefile(file string, doc *yaml.Node, mf Machinefile) error {
 			return refused(file, doc, "ports", problem)
 		}
 	}
-	if r := mf.Run; r != nil && strings.TrimSpace(r.Image+r.Boot+r.Upgrade) == "" {
+	if r := mf.Run; r != nil && len(r.Phases()) == 0 {
 		return refused(file, doc, "run", "run names the lines of a phase: image, boot or upgrade")
 	}
 	return nil

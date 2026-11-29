@@ -26,7 +26,7 @@ func (failing) Needs(catalog.Setting) string {
 	return ""
 }
 func (failing) Admit(string, bool) error { return nil }
-func (failing) Apply(context.Context, string, map[string]string, bool) (settings.Change, error) {
+func (failing) Apply(context.Context, string, map[string]string, bool, bool) (settings.Change, error) {
 	return settings.Change{}, errors.New("defaults write com.apple.dock --token " + token + ": refused")
 }
 

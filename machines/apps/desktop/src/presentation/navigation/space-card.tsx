@@ -1,6 +1,7 @@
 import type { EngineReadOutput, MachinesMacView } from '@jterrazz/station-api';
 import { useState } from 'react';
 
+import { keyTyped, machineKey } from '../../domain/machines/machines';
 import type { Reading } from '../dependencies/dependencies';
 import { Icon } from '../ui/icon';
 import type { IconName } from '../ui/icon';
@@ -74,7 +75,7 @@ function currentOf(route: Route): Section {
 // value: when it is not fine; Fleet is greyed only when there is no machine to go to.
 function sectionRows(route: Route, said: Said): readonly PopoverRow[] {
     const current = currentOf(route);
-    const fleet = fleetRoute(said.lastMachine(), said.macs[0]?.Name);
+    const fleet = fleetRoute(said.lastMachine(), said.macs[0] && machineKey(said.macs[0]));
     return SECTIONS[spaceOfRoute(route) ?? 'machine'].map((section) => ({
         current: section === current,
         disabled: section === 'fleet' && fleet === undefined,
@@ -88,13 +89,13 @@ function sectionRows(route: Route, said: Said): readonly PopoverRow[] {
 
 function routeOf(id: string, said: Said): Route | undefined {
     if (id.startsWith(AT_MACHINE)) {
-        return machineRoute(id.slice(AT_MACHINE.length));
+        return machineRoute(keyTyped(id.slice(AT_MACHINE.length)));
     }
     const section = Object.values(SECTIONS)
         .flat()
         .find((one) => `${AT_SECTION}${one}` === id);
     if (section === 'fleet') {
-        return fleetRoute(said.lastMachine(), said.macs[0]?.Name);
+        return fleetRoute(said.lastMachine(), said.macs[0] && machineKey(said.macs[0]));
     }
     return section === undefined ? undefined : { page: section };
 }

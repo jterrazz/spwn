@@ -1,0 +1,13 @@
+description: an install never replaces a file of the owner's where its setting writes a whole one
+env: two-macs
+runs:
+    - command: '--version >/dev/null; /bin/mkdir -p .config && printf ''# mine\n'' > .config/starship.toml'
+      exit: 0
+    - command: 'apps install starship | /usr/bin/grep starship-dotfiles'
+      exit: 0
+      stdout: |
+          ◐	starship-dotfiles			left: ~/.config/starship.toml is there and not as Machines wrote it: not replaced; station settings apply starship-dotfiles replaces it
+    - command: '--version >/dev/null; /bin/cat .config/starship.toml'
+      exit: 0
+      stdout: |
+          # mine

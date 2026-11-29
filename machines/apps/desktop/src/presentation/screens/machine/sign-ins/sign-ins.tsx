@@ -2,6 +2,7 @@ import type { AccountsProgramRow, CallName } from '@jterrazz/station-api';
 import { useState } from 'react';
 
 import { aimed } from '../../../../domain/machines/aim';
+import { addressOf } from '../../../../domain/machines/machines';
 import type { Found } from '../../../../domain/machines/machines';
 import { useWatch } from '../../../dependencies/dependencies';
 import { useGesture } from '../../../dependencies/use-gesture';
@@ -166,7 +167,7 @@ function ProgramRow({ row, found, go, onSignIn }: RowProps) {
         subject: row.Program,
     });
     const removeGrant = useGesture('grants.remove', {
-        input: { Entry: row.Entry ?? '', To: found.vm?.Name ?? found.mac.Name },
+        input: { Entry: row.Entry ?? '', To: addressOf(found) },
         rereads: GRANT_REREADS,
         subject: row.Entry ?? row.Program,
     });

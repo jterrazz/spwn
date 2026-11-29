@@ -51,7 +51,7 @@ func (s *Signing) values(ctx context.Context) []settings.KeyValue {
 	return out
 }
 
-func (s *Signing) Apply(ctx context.Context, _ catalog.Setting, _ map[string]string) (settings.Change, error) {
+func (s *Signing) Apply(ctx context.Context, _ catalog.Setting, _ map[string]string, _ settings.Write) (settings.Change, error) {
 	person, err := s.identity.Get()
 	if err != nil {
 		return settings.Change{}, err
@@ -141,7 +141,7 @@ func (l *Login) Observe(ctx context.Context, it catalog.Setting) (settings.Obser
 	return o, nil
 }
 
-func (l *Login) Apply(ctx context.Context, _ catalog.Setting, _ map[string]string) (settings.Change, error) {
+func (l *Login) Apply(ctx context.Context, _ catalog.Setting, _ map[string]string, _ settings.Write) (settings.Change, error) {
 	if err := local.Attach(ctx, l.run, local.Command("gh", "auth", "login", "--hostname", catalog.GitHubDomain, "--git-protocol=ssh", "--web", "--skip-ssh-key")); err != nil {
 		return settings.Change{}, err
 	}
