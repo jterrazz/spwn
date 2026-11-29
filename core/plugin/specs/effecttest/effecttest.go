@@ -6,26 +6,15 @@ import (
 	"maps"
 	"slices"
 	"strings"
-	"testing"
 
 	"spwn.sh/core/plugin"
 	"spwn.sh/specs/systems"
 )
 
-// invariant: an effect is proved on every fake system that has the programs its steps run: from a fresh machine, each
-// value is set, then taken back, and every step exits 0. What each program reads of the machine after the taking back
-// is what it read before the value was set.
-func Proves(t testing.TB, given plugin.Effect, values ...string) {
-	t.Helper()
-	for _, finding := range Check(given, values...) {
-		t.Errorf("%s", finding)
-	}
-}
-
-// invariant: a manifest proves its effects on the fake systems when every setting it says has an effect is set to
-// each value it takes and taken back, by the effect of that name, and leaves each system as it was. A document no
-// setting of which has an effect proves nothing, so taking `effect` out of it turns the run red. This is the one run
-// a proof of the document on a system is: the gate hands it the document, and reads nil as the effect seen.
+// invariant: the one run of a manifest on the fake systems, which the gate hands each case that claims an effect:
+// every setting the document says has an effect is set to each value it takes and taken back, by the effect of that
+// name, and leaves each system as it was. A document that sets nothing on a system is red: nil says an effect was
+// seen.
 func Run(effects []plugin.Effect) func(document []byte) error {
 	return func(document []byte) error {
 		manifest, _, refused := plugin.Document.Parse("manifest", document)
@@ -43,7 +32,7 @@ func Run(effects []plugin.Effect) func(document []byte) error {
 				findings = append(findings, "the setting "+setting.Name+" has an effect, and no effect has its name")
 				continue
 			}
-			findings = append(findings, Check(effects[at], setting.Values...)...)
+			findings = append(findings, check(effects[at], setting.Values...)...)
 			proved++
 		}
 		if proved == 0 && len(findings) == 0 {
@@ -56,8 +45,10 @@ func Run(effects []plugin.Effect) func(document []byte) error {
 	}
 }
 
-// value: what is wrong with an effect, on each system, value by value; nothing when it is proved.
-func Check(given plugin.Effect, values ...string) []string {
+// invariant: an effect is proved on every fake system that has the programs its steps run: from a fresh machine, each
+// value is set, then taken back, and every step exits 0. What each program reads of the machine after the taking back
+// is what it read before the value was set. Every finding is said, system by system, value by value.
+func check(given plugin.Effect, values ...string) []string {
 	if err := given.Sound(); err != nil {
 		return []string{given.Name + ": " + err.Error()}
 	}

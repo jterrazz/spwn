@@ -347,3 +347,15 @@
       [
           '7:57: `app.methods[0].script` is fetched from a `url` or written as a `run`, and it has `url` and `run`',
       ]
+- does: 'a setting whose effect, set to each of its values then undone, leaves every fake system as it was'
+  proves: ['settings.effect effect']
+  given: |
+      kind: plugin
+      name: git-signing
+      summary: 'Sign every commit, with the own key of the machine.'
+      requires: [git]
+      settings:
+          - name: git-signing
+            summary: 'Whether the machine signs its commits.'
+            values: ['on', 'off']
+            effect: true

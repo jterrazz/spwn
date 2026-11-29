@@ -176,8 +176,6 @@ const (
 	pluginsKind = "plugins"
 	storesList  = "store.go"
 	effectFile  = "effect.go"
-	// value: the kit a proof of an effect runs it with, on the fake systems.
-	effectKit = pluginAPI + "/" + marker + "/effecttest"
 	// value: the one folder that reads the file of the configuration and the environment.
 	configurationAdapter = "core/engine/engine/internal/infrastructure/process"
 	// value: the one file outside the folder of what is replaced that names it: the toolchain is told to leave it.
@@ -1300,7 +1298,7 @@ func (t Tree) packages() []string {
 				inside, isLocal := local(imported)
 				first, _, _ := strings.Cut(imported, "/")
 				switch {
-				case !isLocal && !strings.Contains(first, "."), inside == pluginAPI, inside == dir && t.proof(file), inside == effectKit && t.proof(file):
+				case !isLocal && !strings.Contains(first, "."), inside == pluginAPI, inside == dir && t.proof(file):
 				case file == list && slices.Contains(t.entryPaths(), inside):
 				default:
 					v = append(v, fmt.Sprintf("%s: imports %s: the code of a plugin imports the plugin API (%s) and the standard library, never the kernel, the API of extensions, an extension or a brick", file, imported, pluginAPI))

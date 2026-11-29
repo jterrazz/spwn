@@ -523,7 +523,7 @@ func page(t *testing.T, tree skeleton.Tree) string {
 		}
 		files := sound()
 		fixture.do(files)
-		said := slices.DeleteFunc(judgeOn(t, files, effects[fixture.breaks])[fixture.rule], func(violation string) bool { return !strings.Contains(violation, fixture.says) })
+		said := slices.DeleteFunc(judgeOn(t, files, fixture.breaks)[fixture.rule], func(violation string) bool { return !strings.Contains(violation, fixture.says) })
 		fmt.Fprintf(&b, "\n### %s\n\nRule: %s.\n\n```text\n%s\n```\n", fixture.shown, fixture.rule, strings.Join(said, "\n"))
 	}
 	b.WriteString("\n## Who may see whom\n\nA band is a zone, with its living units; an arrow is a zone it may import. An arrow that is not drawn is an import that is refused.\n\n```mermaid\n")
@@ -752,11 +752,12 @@ func TestTheSoundFixtureKeepsEveryRule(t *testing.T) {
 
 func judge(t *testing.T, files map[string]string) map[string][]string {
 	t.Helper()
-	return judgeOn(t, files, nil)
+	return judgeOn(t, files, "")
 }
 
-// value: what every rule says of a tree whose cases are judged by this run on fake systems.
-func judgeOn(t *testing.T, files map[string]string, effects func(document []byte) error) map[string][]string {
+// value: what every rule says of a tree whose cases are judged by the run on fake systems the fixture that breaks
+// this hands, else by each document's own.
+func judgeOn(t *testing.T, files map[string]string, breaks string) map[string][]string {
 	t.Helper()
 	fsys := fstest.MapFS{}
 	for name, content := range files {
@@ -766,7 +767,9 @@ func judgeOn(t *testing.T, files map[string]string, effects func(document []byte
 	if err != nil {
 		t.Fatal(err)
 	}
-	tree.Effects = effects
+	if run, handed := effects[breaks]; handed {
+		tree.Effects = &run
+	}
 	verdict := map[string][]string{}
 	for _, rule := range skeleton.Rules {
 		verdict[rule.Name] = rule.Check(tree)
@@ -875,9 +878,10 @@ type fixture struct {
 	shown string
 }
 
-// value: the run on fake systems a fixture's cases are judged by, named by what the fixture breaks; a fixture not
-// named here is judged by the run each document is handed.
+// value: the run on fake systems a fixture's cases are judged by, named by what the fixture breaks, nil for none; a
+// fixture not named here is judged by the run each document is handed.
 var effects = map[string]func(document []byte) error{
+	"a proof on a system claimed with no run on one":          nil,
 	"a run on a system that stays green without the property": func([]byte) error { return nil },
 	"a run on a system that sees a word written, never which": installs(""),
 	"a pending line a run on a system already proves":         installs("cask"),
@@ -2252,7 +2256,7 @@ func TestEveryRuleBites(t *testing.T) {
 	for _, fixture := range fixtures {
 		files := sound()
 		fixture.do(files)
-		verdict := judgeOn(t, files, effects[fixture.breaks])
+		verdict := judgeOn(t, files, fixture.breaks)
 		if !slices.ContainsFunc(verdict[fixture.rule], func(violation string) bool { return strings.Contains(violation, fixture.says) }) {
 			t.Errorf("%q does not refuse %s: it says %q, want %q", fixture.rule, fixture.breaks, verdict[fixture.rule], fixture.says)
 		}
@@ -2317,9 +2321,6 @@ var kept = []struct {
 	}},
 	{apart, "a proof that runs on the fake systems the root shares", func(f map[string]string) {
 		f["extensions/accounts/specs/accounts_test.go"] = "package specs_test\n\nimport (\n\t_ \"spwn.sh/extensions/accounts\"\n\t_ \"spwn.sh/specs/systems\"\n)\n"
-	}},
-	{packages, "the proof of an effect, which runs the kit of effects", func(f map[string]string) {
-		f["store/plugins/timezone/effect_test.go"] = "package timezone_test\n\nimport (\n\t_ \"spwn.sh/core/plugin/specs/effecttest\"\n\t_ \"spwn.sh/store/plugins/timezone\"\n)\n"
 	}},
 	{marked, "the folder TypeScript marks its tests with", func(f map[string]string) {
 		f["primitives/spec/package/src/__tests__/check.test.ts"] = "import { check } from '../index';\n"

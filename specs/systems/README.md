@@ -27,7 +27,7 @@ specs/systems/
   pending.txt                            the cases no real run attested yet
 ```
 
-The one program is `git config --global`: a key set, read back, listed and unset. A plugin's effect is proved on these systems with `effecttest.Proves`, the kit of the plugin API (`core/plugin/specs/effecttest`).
+The one program is `git config --global`: a key set, read back, listed and unset. A plugin's effect is proved on these systems by `effecttest.Run`, the kit of the plugin API (`core/plugin/specs/effecttest`), which the gate hands each case of a manifest that claims an effect.
 
 ## What holds in it
 

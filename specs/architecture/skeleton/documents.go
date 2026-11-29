@@ -18,6 +18,8 @@ import (
 
 	"spwn.sh/core/kernel/schema"
 	"spwn.sh/core/plugin"
+	"spwn.sh/core/plugin/specs/effecttest"
+	"spwn.sh/store"
 )
 
 // value: the page that lists every property of every described document, with the proofs each owes: which a case
@@ -26,7 +28,7 @@ const SupportPage = "docs/reference/schema-coverage.md"
 
 // value: one document described once: its description, the folder that owns it, the name its files carry, and the
 // run of one of its documents on the fake systems, which answers nil when what the document asks is seen there. A
-// case that claims the `effect` of a property is judged by that run; nil while no run is handed in.
+// case that claims the `effect` of a property is judged by that run; a document with no run refuses that claim.
 type Described struct {
 	Document schema.Described
 	Folder   string
@@ -37,14 +39,14 @@ type Described struct {
 // value: the run the cases of a document are judged by: the one a fixture hands the tree, else the document's own.
 func (t Tree) run(d Described) func(document []byte) error {
 	if t.Effects != nil {
-		return t.Effects
+		return *t.Effects
 	}
 	return d.Effects
 }
 
 // value: every document of the tree that is described on the schema of the kernel; the next ones are the
 // Machinefile, then the state the engine keeps.
-var Documents = []Described{{Document: plugin.Document, Folder: pluginAPI, Name: "manifest"}}
+var Documents = []Described{{Document: plugin.Document, Folder: pluginAPI, Name: "manifest", Effects: effecttest.Run(store.Effects)}}
 
 // value: the committed JSON Schema of the document, generated.
 func (d Described) Schema() string { return d.Folder + "/" + d.Name + ".schema.json" }

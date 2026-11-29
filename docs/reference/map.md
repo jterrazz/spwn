@@ -208,7 +208,7 @@ The space `os`, one of the three: machine <- agent <- os.
 The test system is designed: programs a machine runs are answered in proofs by models written here, in `specs/systems`, and every answer a model gives is attested by a run on a real system.
 
 - **Landed (S0)**: test-only code is under a folder named `specs`, in each unit and at the root, held by two rules.
-- **Landed (S1, its fast half)**: one program modelled, `git config --global`, on a fake Ubuntu and a fake macOS, with its cases and the list of the cases not attested yet; `effecttest.Proves`, which proved `git-signing` wrong and then right; a case is attested or pending, and a proof reaches no real machine and no network, each a rule.
+- **Landed (S1, its fast half)**: one program modelled, `git config --global`, on a fake Ubuntu and a fake macOS, with its cases and the list of the cases not attested yet; `effecttest.Run`, the one run a case of a manifest that claims an effect is judged by, which proved `git-signing` wrong and then right; a case is attested or pending, and a proof reaches no real machine and no network, each a rule.
 - **Next (S1, its real half)**: one real run in a throwaway guest of each system, and its two attestations.
 
 Four decisions wait for the owner's word, each with what is recommended:
