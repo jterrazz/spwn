@@ -45,6 +45,11 @@ var List = call.Call[Deps, ListIn, ports.Listing]{
 		l.Verdict = ports.VerdictOf(l.AllMachines)
 		return l, err
 	},
+	Afar: func(out ports.Listing, _ call.Reporter) ports.Listing {
+		// invariant: a listing another computer answered carries no address
+		// as that computer wrote it, on every surface that asked for it.
+		return out.Reported()
+	},
 }
 
 func (d Deps) scope(ctx context.Context, of string) (scope ports.Scope, held bool, err error) {

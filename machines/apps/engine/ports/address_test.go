@@ -1,4 +1,4 @@
-package menubar
+package ports
 
 import "testing"
 
@@ -18,7 +18,7 @@ func TestAnAddressAnotherMacWroteIsBuiltAgainFromItsPartsOrIsNone(t *testing.T) 
 		"infra:5432",
 		"192.168.64.7:22",
 	} {
-		if got, ok := builtHere(plain); !ok || got != plain {
+		if got, ok := BuiltHere(plain); !ok || got != plain {
 			t.Errorf("the plain address %q is built as %q, %v: want itself", plain, got, ok)
 		}
 	}
@@ -47,7 +47,7 @@ func TestAnAddressAnotherMacWroteIsBuiltAgainFromItsPartsOrIsNone(t *testing.T) 
 		"a quote":                        "https://example.com/'x'",
 		"a percent":                      "https://example.com/%0a",
 	} {
-		if got, ok := builtHere(written); ok || got != "" {
+		if got, ok := BuiltHere(written); ok || got != "" {
 			t.Errorf("%q, %s, is built as the address %q", written, said, got)
 		}
 	}

@@ -359,9 +359,11 @@ func (b *portsBody) linkVerbs(row *page.Row, name, key, link string, web bool) [
 	// invariant: a link of another Mac's port is that Mac's word: it is
 	// never opened in a click, whatever it says it is, and it is copied
 	// only as the address built again here from its parts; one that is no
-	// such address has no verb.
+	// such address has no verb. The engine builds it where another Mac's
+	// ports come in; a page builds it again, since it draws whatever
+	// reading it is handed.
 	if b.away {
-		built, ok := builtHere(link)
+		built, ok := ports.BuiltHere(link)
 		if !ok {
 			return nil
 		}

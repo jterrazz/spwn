@@ -15,6 +15,11 @@ func (f *Far) decode(mac string, k store.Key, raw json.RawMessage) (any, error) 
 	// names a machine, or carries a call, only for one that Mac's keys are
 	// admitted for: itself, or a VM it lists and no other machine claims.
 	v, err := decode(k.Family(), raw)
+	if heard, ports := v.(macPorts); err == nil && ports {
+		// invariant: the ports copied from another Mac's link are held as
+		// reported ones: no address of theirs is held as that Mac wrote it.
+		return heard.Reported(), nil
+	}
 	kept, overview := v.(overviewKept)
 	if err != nil || !overview {
 		return v, err

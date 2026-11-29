@@ -80,6 +80,8 @@ type Call[D, In, Out any] struct {
 	// and its subject as the input names it; nil for a call that repairs
 	// no act.
 	Repairs func(in In) (family, subject string)
+	// value: as a Watch's.
+	Afar func(out Out, from Reporter) Out
 }
 
 type Asker interface {
@@ -152,7 +154,7 @@ type Meta struct {
 	// value: the call's Repairs over its In, its Go value or its wire form;
 	// nil for a call that repairs no act.
 	Repairs func(in any) (family, subject string)
-	// value: the watch's Afar over the wire form of its Out; nil for a call
+	// value: the call's Afar over the wire form of its Out; nil for a call
 	// whose answer from another computer is kept whole.
 	Afar func(out json.RawMessage, from Reporter) (json.RawMessage, error)
 }
@@ -232,7 +234,7 @@ func Bind[D, In, Out any](c Call[D, In, Out], d D) Handler {
 		HereOnly: c.HereOnly,
 		In:       reflect.TypeFor[In]().Name(), Out: reflect.TypeFor[Out]().Name(), InType: reflect.TypeFor[In](), OutType: reflect.TypeFor[Out](),
 		Document: c.Document, Abilities: c.Abilities, Journal: lifted(c.Journal), Guide: c.Guide,
-		Repairs: repairing(c.Repairs),
+		Repairs: repairing(c.Repairs), Afar: afar(c.Afar),
 	}, runFn: c.Run, deps: d}
 }
 

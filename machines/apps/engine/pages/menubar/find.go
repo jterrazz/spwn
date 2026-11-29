@@ -297,7 +297,7 @@ func (f finder) ports() []entry {
 			// address is no entry, an entry being its verb.
 			own := h.ThisMac || h.Name == f.self
 			if !own {
-				built, ok := builtHere(url)
+				built, ok := ports.BuiltHere(url)
 				if !ok {
 					continue
 				}

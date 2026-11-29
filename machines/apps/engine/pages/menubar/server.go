@@ -529,7 +529,7 @@ func (s serverView) copies(link string) (string, bool) {
 	if s.h.ThisMac {
 		return link, true
 	}
-	return builtHere(link)
+	return ports.BuiltHere(link)
 }
 
 // invariant: a link opens in a click only when it is a web address of a
