@@ -180,7 +180,7 @@ func Import(name string, archivePath string) error {
 	}
 	err = taken(files, name, dir)
 	if err == nil {
-		// A rename onto a name taken since is refused by the system, a
+		// hazard: a rename onto a name taken since is refused by the system, a
 		// folder that holds nothing aside, which it replaces: nothing of
 		// anyone's is in one.
 		if err = files.Rename(staged, dir); err != nil {
@@ -200,9 +200,9 @@ func Import(name string, archivePath string) error {
 	return nil
 }
 
-// importing opens the name of the folder an import extracts into, beside
-// the agent's own; platform.CheckName refuses it as an agent's, and List
-// leaves it out.
+// value: what opens the name of the folder an import extracts into,
+// beside the agent's own; platform.CheckName refuses it as an agent's, and
+// List leaves it out.
 const importing = ".importing-"
 
 func taken(files platform.Files, name, dir string) error {
@@ -214,9 +214,9 @@ func taken(files platform.Files, name, dir string) error {
 	return nil
 }
 
-// stage extracts the entries into a new folder beside dir, named for it
-// and for this import alone, and answers that folder; on a failure it
-// removes the folder it made.
+// invariant: stage extracts the entries into a new folder beside dir,
+// named for it and for this import alone, and answers that folder; on a
+// failure it removes the folder it made.
 func stage(files platform.Files, dir string, entries []importEntry) (string, error) {
 	staged := filepath.Join(filepath.Dir(dir), importing+filepath.Base(dir)+"-"+rand.Text())
 	if err := files.MkdirAll(staged, 0o755); err != nil {
