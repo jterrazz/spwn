@@ -192,6 +192,7 @@ func builtinCatalog() (Catalog, error) {
 				Kind:        "manager",
 				AppKind:     "manager",
 				Description: "Polyglot runtime manager: node, go, python, bun, rust, java",
+				Agent:       "Pin a runtime per project: mise use node@22 writes mise.toml, mise install installs what it pins, mise exec -- <command> runs under it",
 				Category:    "Package Managers",
 				Installs: []LivesOn{
 					{
@@ -286,6 +287,7 @@ func builtinCatalog() (Catalog, error) {
 				Kind:        "app",
 				AppKind:     "app",
 				Description: "Fast, disk space efficient Node package manager",
+				Agent:       "Node packages where a project has pnpm-lock.yaml: pnpm install, pnpm run <script>",
 				Category:    "Package Managers",
 				Installs: []LivesOn{
 					{
@@ -402,6 +404,7 @@ func builtinCatalog() (Catalog, error) {
 				Kind:        "manager",
 				AppKind:     "manager",
 				Description: "Fast Python package and project manager",
+				Agent:       "Python projects and their commands, no pip: uv run <script>, uv add <package>, uvx <package> runs one once",
 				Category:    "Package Managers",
 				Installs: []LivesOn{
 					{
@@ -446,6 +449,7 @@ func builtinCatalog() (Catalog, error) {
 				Kind:        "manager",
 				AppKind:     "manager",
 				Description: "Fast JavaScript runtime and package manager",
+				Agent:       "Run TypeScript or JavaScript and install packages where a project has bun.lock: bun run <script>, bun install, bunx <package>",
 				Category:    "Runtimes",
 				Installs: []LivesOn{
 					{
@@ -545,6 +549,7 @@ func builtinCatalog() (Catalog, error) {
 				Kind:        "app",
 				AppKind:     "app",
 				Description: "Compiled systems programming language by Google",
+				Agent:       "Build and test Go: go build ./..., go test ./..., go run .",
 				Category:    "Runtimes",
 				Installs: []LivesOn{
 					{
@@ -753,6 +758,7 @@ func builtinCatalog() (Catalog, error) {
 				Kind:        "manager",
 				AppKind:     "manager",
 				Description: "JavaScript runtime built on Chrome's V8 engine",
+				Agent:       "Node.js with npm and npx: node <file>, npm install, npm run <script>, npx <package>",
 				Category:    "Runtimes",
 				Installs: []LivesOn{
 					{
@@ -866,6 +872,7 @@ func builtinCatalog() (Catalog, error) {
 				Kind:        "app",
 				AppKind:     "app",
 				Description: "Python programming language runtime",
+				Agent:       "Python 3 is python3, not python: python3 <script>, python3 -m venv .venv; a project with uv runs uv run",
 				Category:    "Runtimes",
 				Installs: []LivesOn{
 					{
@@ -919,6 +926,7 @@ func builtinCatalog() (Catalog, error) {
 				Kind:        "app",
 				AppKind:     "app",
 				Description: "Systems programming language for safety and speed",
+				Agent:       "Build and test Rust with cargo: cargo build, cargo test, cargo run",
 				Category:    "Runtimes",
 				Installs: []LivesOn{
 					{
@@ -1131,6 +1139,7 @@ func builtinCatalog() (Catalog, error) {
 				Kind:        "app",
 				AppKind:     "app",
 				Description: "Terminal multiplexer for persistent sessions",
+				Agent:       "Keep a long command alive past your shell: tmux new -d -s <name> '<command>', tmux ls, tmux attach -t <name>",
 				Category:    "Shell & Terminal",
 				Installs: []LivesOn{
 					{
@@ -1208,6 +1217,7 @@ func builtinCatalog() (Catalog, error) {
 				Kind:        "app",
 				AppKind:     "app",
 				Description: "Cat clone with syntax highlighting",
+				Agent:       "Show a file to a human, highlighted and numbered: bat <file>; to read one yourself, plain cat is enough",
 				Category:    "Command line",
 				Replaces:    "cat (for humans)",
 				Installs: []LivesOn{
@@ -1371,6 +1381,7 @@ func builtinCatalog() (Catalog, error) {
 				Kind:        "app",
 				AppKind:     "app",
 				Description: "Fast find alternative",
+				Agent:       "Find files by name, .gitignore respected: fd <pattern> [path]; fd -e <extension> by extension",
 				Category:    "Command line",
 				Replaces:    "find",
 				Installs: []LivesOn{
@@ -1397,6 +1408,7 @@ func builtinCatalog() (Catalog, error) {
 				Kind:        "app",
 				AppKind:     "app",
 				Description: "Command-line JSON processor",
+				Agent:       "Read or reshape JSON: jq '.key' <file>, or <command> | jq -r '.items[].name'",
 				Category:    "Command line",
 				Installs: []LivesOn{
 					{
@@ -1427,6 +1439,7 @@ func builtinCatalog() (Catalog, error) {
 				Kind:        "app",
 				AppKind:     "app",
 				Description: "Fast grep, the rg agents and editors shell out to",
+				Agent:       "Search file contents, .gitignore respected: rg <pattern> [path]; rg -l <pattern> lists only the files",
 				Category:    "Command line",
 				Replaces:    "grep (what agents and editors call)",
 				Installs: []LivesOn{
@@ -1561,10 +1574,36 @@ func builtinCatalog() (Catalog, error) {
 							Delete: []string{
 								"{state}/yazi/*"}}}}},
 			{
+				Name:        "zstd",
+				Kind:        "app",
+				AppKind:     "app",
+				Description: "Fast lossless compression, the zstd command",
+				Category:    "Command line",
+				Installs: []LivesOn{
+					{
+						Kinds: []MachineKind{
+							"mac"},
+						Install: BrewInstall{
+							Formula: "zstd"}},
+					{
+						Kinds: []MachineKind{
+							"linux"},
+						Install: AptInstall{
+							Packages: []string{
+								"zstd"}}},
+					{
+						Kinds: []MachineKind{
+							"macos"},
+						Install: BrewInstall{
+							Formula: "zstd"}}},
+				Provides: []string{
+					"zstd"}},
+			{
 				Name:        "gh",
 				Kind:        "app",
 				AppKind:     "app",
 				Description: "GitHub CLI for repository management",
+				Agent:       "Anything on GitHub from the shell, signed in: gh pr create, gh pr view, gh issue list, gh run view, gh api <path>",
 				Category:    "Git",
 				Replaces:    "raw GitHub API / web UI",
 				Installs: []LivesOn{
@@ -1616,6 +1655,7 @@ func builtinCatalog() (Catalog, error) {
 				Kind:        "app",
 				AppKind:     "app",
 				Description: "Distributed version control system",
+				Agent:       "Version control: git status, git diff, git log --oneline, git commit -m <message>",
 				Category:    "Git",
 				Installs: []LivesOn{
 					{
@@ -1972,6 +2012,7 @@ func builtinCatalog() (Catalog, error) {
 				Kind:        "app",
 				AppKind:     "app",
 				Description: "Container engine, inside the Linux VM",
+				Agent:       "Run containers on this VM: docker run --rm <image>, docker ps, docker compose up -d",
 				Category:    "Containers & VMs",
 				Installs: []LivesOn{
 					{
@@ -2837,8 +2878,14 @@ func builtinCatalog() (Catalog, error) {
 				Kind:        "app",
 				AppKind:     "app",
 				Description: "Browser automation CLI for AI agents",
+				Agent:       "Drive a real browser from the shell: agent-browser open <url>, then agent-browser snapshot; agent-browser --help lists the rest",
 				Category:    "AI Tooling",
 				Installs: []LivesOn{
+					{
+						Kinds: []MachineKind{
+							"mac"},
+						Install: BunInstall{
+							Package: "agent-browser"}},
 					{
 						Kinds: []MachineKind{
 							"linux"},
@@ -2858,12 +2905,46 @@ func builtinCatalog() (Catalog, error) {
 						"~/.agent-browser/browsers"},
 					NoErase: "the browsers are the app: station apps remove agent-browser"}},
 			{
+				Name:        "agent-desktop",
+				Kind:        "app",
+				AppKind:     "app",
+				Description: "Desktop automation CLI for AI agents; macOS needs the Accessibility approval Machines names, never grants",
+				Category:    "AI Tooling",
+				Installs: []LivesOn{
+					{
+						Kinds: []MachineKind{
+							"mac"},
+						Install: BrewInstall{
+							Formula: "agent-desktop"}},
+					{
+						Kinds: []MachineKind{
+							"linux"},
+						Install: GitHubReleaseInstall{
+							Repo:  "vercel-labs/agent-desktop",
+							Asset: "agent-desktop-v*-aarch64-unknown-linux-gnu.tar.gz",
+							Commands: []string{
+								"agent-desktop",
+								"agent-desktop-linux-clipboard-owner"}}},
+					{
+						Kinds: []MachineKind{
+							"macos"},
+						Install: BrewInstall{
+							Formula: "agent-desktop"}}},
+				Provides: []string{
+					"agent-desktop"}},
+			{
 				Name:        "browser-use",
 				Kind:        "app",
 				AppKind:     "app",
 				Description: "AI agent library for browser automation",
+				Agent:       "Hand a browser task to an AI agent, in Python or from the shell: browser-use --help",
 				Category:    "AI Tooling",
 				Installs: []LivesOn{
+					{
+						Kinds: []MachineKind{
+							"mac"},
+						Install: UvInstall{
+							Package: "browser-use"}},
 					{
 						Kinds: []MachineKind{
 							"linux"},
@@ -2882,6 +2963,101 @@ func builtinCatalog() (Catalog, error) {
 					Pattern: "browser-use (\\d+\\.\\d+\\.\\d+)"},
 				Requires: []string{
 					"uv"}},
+			{
+				Name:        "desktop-session",
+				Kind:        "app",
+				AppKind:     "app",
+				Description: "A virtual screen on :99, the display xvfb-run uses by default, and its window manager kept running for the user of a Linux VM, from its start and with no login, so every process of that user, a non-interactive ssh command included, finds the display and the session bus",
+				Category:    "AI Tooling",
+				Installs: []LivesOn{
+					{
+						Kinds: []MachineKind{
+							"linux"},
+						Install: ShellInstall{
+							Line:  "set -eu\nu=$(id -un)\nH='# >>> station:desktop-session >>>'\nE='# <<< station:desktop-session <<<'\nblock=$(printf '%s\\n' \"$H\" 'export DISPLAY=\"${DISPLAY:-:99}\"' 'export DBUS_SESSION_BUS_ADDRESS=\"${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$UID/bus}\"' \"$E\")\nst=${XDG_STATE_HOME:-}\ncase $st in /*) ;; *) st=$HOME/.local/state ;; esac\nst=$st/station/desktop-session\nhome=$(readlink -f -- \"$HOME\")\ntmp=\ntrap '[ -z \"$tmp\" ] || rm -f \"$tmp\"' EXIT\nrcfile() {\n  f=$HOME/$1\n  if [ -L \"$f\" ]; then\n    t=$(readlink -f -- \"$f\") || return 1\n    case $t in \"$home\"/*) [ -f \"$t\" ] && printf '%s\\n' \"$t\" ;; *) return 1 ;; esac\n  else\n    printf '%s\\n' \"$f\"\n  fi\n}\nland() {\n  if [ \"$(stat -c %h -- \"$1\")\" -gt 1 ]; then\n    cat -- \"$tmp\" > \"$1\"\n    rm -f \"$tmp\"\n  else\n    chmod --reference=\"$1\" \"$tmp\"\n    chown --reference=\"$1\" \"$tmp\"\n    mv -f \"$tmp\" \"$1\"\n  fi\n  tmp=\n}\nbalanced() {\n  awk -v h=\"$H\" -v e=\"$E\" '$0==h{if(s)bad=1;s=1;next} $0==e{s=0} END{exit (bad||s)}' \"$1\"\n}\nfor rc in .zshenv .bashrc; do\n  if ! rcfile \"$rc\" > /dev/null; then\n    echo \"~/$rc is a link to $(readlink -- \"$HOME/$rc\"), not to a file of your home, and Machines writes no block through it: make ~/$rc a file, or point it at a file of your home.\" >&2\n    exit 1\n  fi\n  t=$(rcfile \"$rc\")\n  if [ -d \"$t\" ]; then\n    echo \"~/$rc is a folder, not a file, and Machines writes its block into a file: move it away, and run again.\" >&2\n    exit 1\n  fi\n  if [ -e \"$t\" ] && { [ ! -O \"$t\" ] || [ ! -w \"$t\" ]; }; then\n    echo \"~/$rc is not a file you own and can write ($(stat -c '%U, %A' -- \"$t\")), and Machines writes its block into it: give it to $u with write for its owner, and run again.\" >&2\n    exit 1\n  fi\n  if [ -f \"$t\" ] && ! balanced \"$t\"; then\n    echo \"$t holds a start line of the desktop-session block with no end line after it: remove that line, or add its end, and run again.\" >&2\n    exit 1\n  fi\ndone\nwas=ours\n[ ! -e \"/var/lib/systemd/linger/$u\" ] || was=yours\nsudo -n loginctl enable-linger \"$u\"\nmkdir -p \"$st\"\n[ -e \"$st/linger\" ] || echo \"$was\" > \"$st/linger\"\nexport XDG_RUNTIME_DIR=/run/user/$(id -u)\ni=0\nuntil [ -S \"$XDG_RUNTIME_DIR/systemd/private\" ]; do\n  i=$((i+1))\n  [ \"$i\" -le 100 ] || { echo \"the user manager of $u did not start\" >&2; exit 1; }\n  sleep 0.1\ndone\nunits=$HOME/.config/systemd/user\nmkdir -p \"$units\" \"$HOME/.config/environment.d\"\nchanged=\nput() {\n  tmp=$(mktemp \"${1%/*}/.station-desktop-session.XXXXXX\")\n  cat > \"$tmp\"\n  if cmp -s \"$tmp\" \"$1\"; then\n    rm -f \"$tmp\"\n  else\n    chmod 0644 \"$tmp\"\n    mv -f \"$tmp\" \"$1\"\n    changed=\"$changed ${1##*/}\"\n  fi\n  tmp=\n}\nput \"$units/station-xvfb.service\" <<'UNIT'\n[Unit]\nDescription=Xvfb, the virtual screen :99 of the desktop session\nWants=station-matchbox.service\nStartLimitIntervalSec=30\nStartLimitBurst=3\n\n[Service]\nExecStart=/usr/bin/Xvfb :99 -screen 0 1280x800x24\nRestart=on-failure\nRestartSec=1\n\n[Install]\nWantedBy=default.target\nUNIT\nput \"$units/station-matchbox.service\" <<'UNIT'\n[Unit]\nDescription=matchbox, the window manager of the desktop session\nBindsTo=station-xvfb.service\nAfter=station-xvfb.service\n\n[Service]\nEnvironment=DISPLAY=:99\nExecStartPre=/usr/bin/timeout 10 /bin/sh -c 'until [ -S /tmp/.X11-unix/X99 ]; do sleep 0.1; done'\nExecStart=/usr/bin/matchbox-window-manager\nRestart=on-failure\n\n[Install]\nWantedBy=default.target\nUNIT\nunitschanged=$changed\nput \"$HOME/.config/environment.d/60-station-desktop-session.conf\" <<< DISPLAY=:99\n[ -z \"$changed\" ] || systemctl --user daemon-reload\nsystemctl --user enable station-xvfb.service station-matchbox.service\nverb=start\n[ -z \"$unitschanged\" ] || verb=restart\nsystemctl --user reset-failed station-xvfb.service station-matchbox.service 2> /dev/null || true\nup() {\n  i=0\n  while :; do\n    mp=$(systemctl --user show -p MainPID --value station-xvfb.service)\n    lp=\n    [ ! -r /tmp/.X99-lock ] || read -r lp < /tmp/.X99-lock || true\n    [ \"$mp\" = 0 ] || [ \"$mp\" != \"$lp\" ] || return 0\n    ! systemctl --user is-failed -q station-xvfb.service || return 1\n    i=$((i+1))\n    [ \"$i\" -le 100 ] || return 1\n    sleep 0.1\n  done\n}\nif ! systemctl --user \"$verb\" station-xvfb.service station-matchbox.service || ! up; then\n  echo \"the virtual screen :99 did not start: another X server may hold :99 (journalctl --user -u station-xvfb)\" >&2\n  exit 1\nfi\nfor rc in .zshenv .bashrc; do\n  t=$(rcfile \"$rc\")\n  if [ ! -e \"$t\" ]; then\n    : > \"$t\"\n    grep -qxF \"$rc\" \"$st/made\" 2>/dev/null || echo \"$rc\" >> \"$st/made\"\n  fi\n  if grep -qxF \"$H\" \"$t\"; then\n    [ \"$(sed -n \"/^$H\\$/,/^$E\\$/p\" \"$t\")\" != \"$block\" ] || continue\n    tmp=$(mktemp \"${t%/*}/.station-desktop-session.XXXXXX\")\n    BLOCK=$block awk -v h=\"$H\" -v e=\"$E\" '$0==h{print ENVIRON[\"BLOCK\"];s=1;next} s{if($0==e)s=0;next} 1' \"$t\" > \"$tmp\"\n    if [ -n \"$(tail -c 1 -- \"$t\")\" ]; then\n      truncate -s -1 -- \"$tmp\"\n    fi\n  else\n    tmp=$(mktemp \"${t%/*}/.station-desktop-session.XXXXXX\")\n    { printf '%s\\n' \"$block\"; cat \"$t\"; } > \"$tmp\"\n  fi\n  land \"$t\"\ndone\n",
+							Check: "st=${XDG_STATE_HOME:-}\ncase $st in /*) ;; *) st=$HOME/.local/state ;; esac\nunits=$HOME/.config/systemd/user\ntest -e \"$st/station/desktop-session/linger\" || test -e \"$units/station-xvfb.service\" || test -e \"$units/station-matchbox.service\"\n",
+							Undo:  "set -eu\nu=$(id -un)\nH='# >>> station:desktop-session >>>'\nE='# <<< station:desktop-session <<<'\nst=${XDG_STATE_HOME:-}\ncase $st in /*) ;; *) st=$HOME/.local/state ;; esac\nst=$st/station/desktop-session\nhome=$(readlink -f -- \"$HOME\")\ntmp=\ntrap '[ -z \"$tmp\" ] || rm -f \"$tmp\"' EXIT\nrcfile() {\n  f=$HOME/$1\n  if [ -L \"$f\" ]; then\n    t=$(readlink -f -- \"$f\") || return 1\n    case $t in \"$home\"/*) [ -f \"$t\" ] && printf '%s\\n' \"$t\" ;; *) return 1 ;; esac\n  else\n    printf '%s\\n' \"$f\"\n  fi\n}\nland() {\n  if [ \"$(stat -c %h -- \"$1\")\" -gt 1 ]; then\n    cat -- \"$tmp\" > \"$1\"\n    rm -f \"$tmp\"\n  else\n    chmod --reference=\"$1\" \"$tmp\"\n    chown --reference=\"$1\" \"$tmp\"\n    mv -f \"$tmp\" \"$1\"\n  fi\n  tmp=\n}\nbalanced() {\n  awk -v h=\"$H\" -v e=\"$E\" '$0==h{if(s)bad=1;s=1;next} $0==e{s=0} END{exit (bad||s)}' \"$1\"\n}\nfor rc in .zshenv .bashrc; do\n  t=$(rcfile \"$rc\") || continue\n  if [ -f \"$t\" ] && ! balanced \"$t\"; then\n    echo \"$t holds a start line of the desktop-session block with no end line after it: remove that line, or add its end, and undo again; nothing was removed.\" >&2\n    exit 1\n  fi\ndone\nlinger=\n[ \"$(cat \"$st/linger\" 2>/dev/null)\" != ours ] || linger=1\nif [ -n \"$linger\" ] && ! sudo -n true 2> /dev/null; then\n  echo \"sudo asks a password, so lingering cannot be taken back: nothing was removed\" >&2\n  exit 1\nfi\nexport XDG_RUNTIME_DIR=/run/user/$(id -u)\nunits=$HOME/.config/systemd/user\nif [ -S \"$XDG_RUNTIME_DIR/systemd/private\" ]; then\n  systemctl --user disable --now station-matchbox.service station-xvfb.service 2>/dev/null || true\nfi\nrm -f \"$units/default.target.wants/station-xvfb.service\" \"$units/default.target.wants/station-matchbox.service\" \"$units/station-xvfb.service\" \"$units/station-matchbox.service\" \"$HOME/.config/environment.d/60-station-desktop-session.conf\"\nif [ -S \"$XDG_RUNTIME_DIR/systemd/private\" ]; then\n  systemctl --user daemon-reload\nfi\nfor rc in .zshenv .bashrc; do\n  t=$(rcfile \"$rc\") || continue\n  [ -f \"$t\" ] || continue\n  if grep -qxF \"$H\" \"$t\" && grep -qxF \"$E\" \"$t\"; then\n    tmp=$(mktemp \"${t%/*}/.station-desktop-session.XXXXXX\")\n    awk -v h=\"$H\" -v e=\"$E\" '$0==h{s=1;next} s{if($0==e)s=0;next} 1' \"$t\" > \"$tmp\"\n    if [ -n \"$(tail -c 1 -- \"$t\")\" ] && [ -s \"$tmp\" ]; then\n      truncate -s -1 -- \"$tmp\"\n    fi\n    land \"$t\"\n  fi\n  if [ ! -L \"$HOME/$rc\" ] && [ ! -s \"$t\" ] && grep -qxF \"$rc\" \"$st/made\" 2>/dev/null; then\n    rm -f \"$t\"\n  fi\ndone\nif [ -n \"$linger\" ]; then\n  sudo -n loginctl disable-linger \"$u\"\nfi\nrm -f \"$st/linger\" \"$st/made\"\nrmdir \"$st\" 2>/dev/null || true\n"}}},
+				Requires: []string{
+					"desktop-session-deps"},
+				Disk: Disk{
+					Paths: []Stored{
+						{
+							Path:  "~/.zshenv",
+							Level: "settings",
+							On: []MachineKind{
+								"linux"},
+							Note: "the block station:desktop-session, between its two marker lines, at the top; in a linked file's target when that is a file of the home; a zsh whose ZDOTDIR points elsewhere, and a fish or dash login shell, read neither this file nor ~/.bashrc, so they do not see the session"},
+						{
+							Path:  "~/.bashrc",
+							Level: "settings",
+							On: []MachineKind{
+								"linux"},
+							Note: "the block station:desktop-session, between its two marker lines, at the top, before the interactive guard; in a linked file's target when that is a file of the home"},
+						{
+							Path:  "~/.config/systemd/user/station-xvfb.service",
+							Level: "settings",
+							On: []MachineKind{
+								"linux"},
+							Note: "the virtual screen :99, a unit enabled in default.target.wants"},
+						{
+							Path:  "~/.config/systemd/user/station-matchbox.service",
+							Level: "settings",
+							On: []MachineKind{
+								"linux"},
+							Note: "the window manager, a unit enabled in default.target.wants"},
+						{
+							Path:  "~/.config/systemd/user/default.target.wants/station-*.service",
+							Level: "settings",
+							On: []MachineKind{
+								"linux"},
+							Note: "the two links `systemctl --user enable` makes; undo removes them"},
+						{
+							Path:  "~/.config/systemd/user",
+							Level: "kept",
+							On: []MachineKind{
+								"linux"},
+							Note: "made when missing, and left by undo, empty or not"},
+						{
+							Path:  "~/.config/environment.d",
+							Level: "kept",
+							On: []MachineKind{
+								"linux"},
+							Note: "made when missing, and left by undo, empty or not"},
+						{
+							Path:  "~/.config/environment.d/60-station-desktop-session.conf",
+							Level: "settings",
+							On: []MachineKind{
+								"linux"},
+							Note: "DISPLAY=:99 for the user's units and the bus's activations"},
+						{
+							Path:  "{state}/station/desktop-session",
+							Level: "kept",
+							On: []MachineKind{
+								"linux"},
+							Note: "`linger`, `ours` when Machines enabled lingering the person did not have, and `made`, the rc files the run created: undo reads both to take back only what Machines did, then removes the folder and leaves `{state}/station`"},
+						{
+							Path:  "/var/lib/systemd/linger/*",
+							Level: "settings",
+							On: []MachineKind{
+								"linux"},
+							Note: "lingering, by `loginctl enable-linger`; undo disables it only when the state folder's `linger` says `ours`, and leaves it on otherwise"}},
+					NoErase: "nothing to erase: undo takes back what the run wrote"}},
+			{
+				Name:        "desktop-session-deps",
+				Kind:        "app",
+				AppKind:     "app",
+				Description: "The virtual screen, the window manager and the session and accessibility buses a desktop session runs on Linux, installed and not started",
+				Category:    "AI Tooling",
+				Installs: []LivesOn{
+					{
+						Kinds: []MachineKind{
+							"linux"},
+						Install: AptInstall{
+							Packages: []string{
+								"xvfb",
+								"at-spi2-core",
+								"dbus-user-session",
+								"matchbox-window-manager"}}}}},
 			{
 				Name:        "inferrs",
 				Kind:        "app",
@@ -2908,6 +3084,7 @@ func builtinCatalog() (Catalog, error) {
 				Kind:        "app",
 				AppKind:     "app",
 				Description: "Convert files to Markdown for LLMs",
+				Agent:       "Read a PDF, Word, Excel, PowerPoint or HTML file as Markdown: markitdown <file> -o <file>.md",
 				Category:    "AI Tooling",
 				Installs: []LivesOn{
 					{
@@ -2933,6 +3110,7 @@ func builtinCatalog() (Catalog, error) {
 				Kind:        "app",
 				AppKind:     "app",
 				Description: "Any MCP server exposed as command-line subcommands",
+				Agent:       "Call an MCP server as shell subcommands, with no MCP client: mcp2cli --help says how to name a server and list what it offers",
 				Category:    "AI Tooling",
 				Installs: []LivesOn{
 					{
@@ -3078,8 +3256,14 @@ func builtinCatalog() (Catalog, error) {
 				Kind:        "app",
 				AppKind:     "app",
 				Description: "Chromium runtime for website specs (@jterrazz/test)",
+				Agent:       "The Chromium that Playwright tests run in is already here: run the specs (npx playwright test), never download a browser",
 				Category:    "AI Tooling",
 				Installs: []LivesOn{
+					{
+						Kinds: []MachineKind{
+							"mac"},
+						Install: ShellInstall{
+							Line: "npx playwright install chromium"}},
 					{
 						Kinds: []MachineKind{
 							"linux"},
@@ -3149,8 +3333,14 @@ func builtinCatalog() (Catalog, error) {
 				Kind:        "app",
 				AppKind:     "app",
 				Description: "Browser automation for AI agents via MCP",
+				Agent:       "A browser over MCP: add @playwright/mcp to the MCP servers your agent reads, or call it from the shell through mcp2cli",
 				Category:    "AI Tooling",
 				Installs: []LivesOn{
+					{
+						Kinds: []MachineKind{
+							"mac"},
+						Install: NpmInstall{
+							Package: "@playwright/mcp"}},
 					{
 						Kinds: []MachineKind{
 							"linux"},
@@ -3168,6 +3358,7 @@ func builtinCatalog() (Catalog, error) {
 				Kind:        "app",
 				AppKind:     "app",
 				Description: "Local semantic search over markdown",
+				Agent:       "Search Markdown notes and docs by meaning, not by string: qmd search <words>; qmd --help for collections",
 				Category:    "AI Tooling",
 				Replaces:    "grep over markdown notes",
 				Installs: []LivesOn{
@@ -3209,6 +3400,7 @@ func builtinCatalog() (Catalog, error) {
 				Kind:        "app",
 				AppKind:     "app",
 				Description: "Token-optimized CLI proxy for agents",
+				Agent:       "Prefix a noisy dev command to get its output compacted, fewer tokens: rtk <command>, as in rtk git status",
 				Category:    "AI Tooling",
 				Replaces:    "raw dev commands (token-heavy output)",
 				Installs: []LivesOn{
@@ -3232,6 +3424,8 @@ func builtinCatalog() (Catalog, error) {
 							Formula: "rtk"}}},
 				Provides: []string{
 					"rtk"},
+				Then: []string{
+					"rtk-claude-hook"},
 				Disk: Disk{
 					Paths: []Stored{
 						{
@@ -3707,6 +3901,24 @@ func builtinCatalog() (Catalog, error) {
 						Install: CaskInstall{
 							Token: "betterdisplay"}}},
 				Bundle: "BetterDisplay"},
+			{
+				Name:        "font-jetbrains-mono",
+				Kind:        "app",
+				AppKind:     "app",
+				Description: "JetBrains Mono, the monospaced typeface for code",
+				Category:    "System Utilities",
+				Installs: []LivesOn{
+					{
+						Kinds: []MachineKind{
+							"mac"},
+						Install: CaskInstall{
+							Token: "font-jetbrains-mono"}},
+					{
+						Kinds: []MachineKind{
+							"linux"},
+						Install: AptInstall{
+							Packages: []string{
+								"fonts-jetbrains-mono"}}}}},
 			{
 				Name:        "linux-kernel",
 				Kind:        "app",
@@ -4322,6 +4534,22 @@ func builtinCatalog() (Catalog, error) {
 						Path:  "~/.hushlogin",
 						Level: "settings"}}},
 			{
+				Name:        "rtk-claude-hook",
+				Description: "Claude Code's Bash commands go through rtk, by the hook rtk's own init writes",
+				Category:    "Terminal",
+				Kinds: []MachineKind{
+					"mac",
+					"linux",
+					"macos"},
+				Requires: "rtk",
+				Effect: Dotfiles{
+					Files: []Copy{
+						{
+							From: "rtk/claude-settings.json",
+							To:   "~/.claude/settings.json"}},
+					Mode: "merge"},
+				Reversible: true},
+			{
 				Name:        "starship-dotfiles",
 				Description: "The Starship prompt settings",
 				Category:    "Terminal",
@@ -4407,6 +4635,42 @@ func builtinCatalog() (Catalog, error) {
 					{
 						Key:   "encrypted DNS",
 						Value: "Quad9 DoH"}}},
+			{
+				Name:        "git-identity",
+				Description: "The name and email every commit carries, for the whole user",
+				Category:    "Security",
+				Kinds: []MachineKind{
+					"mac",
+					"linux",
+					"macos"},
+				Requires: "git",
+				Inputs: []Input{
+					{
+						Name:     "name",
+						Label:    "Name on commits",
+						Required: true},
+					{
+						Name:     "email",
+						Label:    "Email on commits",
+						Required: true}},
+				Effect:     Procedure("git-identity"),
+				Reversible: true,
+				Writes: []Stored{
+					{
+						Path:  "~/.gitconfig",
+						Level: "settings",
+						Note:  "`git config --global` user.name and user.email where Machines wrote them, and station.identity, those keys and the digest of their values, which off checks before it takes them back; an identity git already holds that Machines did not write, in a file `git config --global` includes or one its `[includeIf]` reads for some repositories too, is refused, never replaced"},
+					{
+						Path:  "{config}/git/config",
+						Level: "settings",
+						Note:  "instead of `~/.gitconfig` when only this file exists: `git config --global` writes here then"}},
+				Sets: []Value{
+					{
+						Key:   "user.name",
+						Value: "the name option"},
+					{
+						Key:   "user.email",
+						Value: "the email option"}}},
 			{
 				Name:        "git-signing",
 				Description: "Sign every commit with a GPG key",
@@ -4576,7 +4840,9 @@ func builtinCatalog() (Catalog, error) {
 						{
 							From: "tart/tart",
 							To:   "~/.local/bin/tart",
-							Mode: 493}}}},
+							Mode: 493,
+							Earlier: []string{
+								"tart/tart-in-local-opt"}}}}},
 			{
 				Name:        "autologin",
 				Description: "GUI auto-login for a user (FileVault-aware)",
@@ -4930,6 +5196,7 @@ func builtinCatalog() (Catalog, error) {
 					Kind:        "manager",
 					Name:        "mise",
 					Description: "Polyglot runtime manager: node, go, python, bun, rust, java",
+					Agent:       "Pin a runtime per project: mise use node@22 writes mise.toml, mise install installs what it pins, mise exec -- <command> runs under it",
 					Provides: []string{
 						"mise"},
 					Manages: []ManagerKey{
@@ -5020,6 +5287,7 @@ func builtinCatalog() (Catalog, error) {
 					Kind:        "app",
 					Name:        "pnpm",
 					Description: "Fast, disk space efficient Node package manager",
+					Agent:       "Node packages where a project has pnpm-lock.yaml: pnpm install, pnpm run <script>",
 					Provides: []string{
 						"pnpm"},
 					Methods: []MethodSpec{
@@ -5129,6 +5397,7 @@ func builtinCatalog() (Catalog, error) {
 					Kind:        "manager",
 					Name:        "uv",
 					Description: "Fast Python package and project manager",
+					Agent:       "Python projects and their commands, no pip: uv run <script>, uv add <package>, uvx <package> runs one once",
 					Provides: []string{
 						"uv"},
 					Manages: []ManagerKey{
@@ -5178,6 +5447,7 @@ func builtinCatalog() (Catalog, error) {
 					Kind:        "manager",
 					Name:        "bun",
 					Description: "Fast JavaScript runtime and package manager",
+					Agent:       "Run TypeScript or JavaScript and install packages where a project has bun.lock: bun run <script>, bun install, bunx <package>",
 					Provides: []string{
 						"bun"},
 					Manages: []ManagerKey{
@@ -5268,6 +5538,7 @@ func builtinCatalog() (Catalog, error) {
 					Kind:        "app",
 					Name:        "go",
 					Description: "Compiled systems programming language by Google",
+					Agent:       "Build and test Go: go build ./..., go test ./..., go run .",
 					Provides: []string{
 						"go"},
 					Methods: []MethodSpec{
@@ -5452,6 +5723,7 @@ func builtinCatalog() (Catalog, error) {
 					Kind:        "manager",
 					Name:        "node",
 					Description: "JavaScript runtime built on Chrome's V8 engine",
+					Agent:       "Node.js with npm and npx: node <file>, npm install, npm run <script>, npx <package>",
 					Provides: []string{
 						"node",
 						"npm",
@@ -5571,6 +5843,7 @@ func builtinCatalog() (Catalog, error) {
 					Kind:        "app",
 					Name:        "python",
 					Description: "Python programming language runtime",
+					Agent:       "Python 3 is python3, not python: python3 <script>, python3 -m venv .venv; a project with uv runs uv run",
 					Provides: []string{
 						"python3"},
 					Version: &VersionRead{
@@ -5614,6 +5887,7 @@ func builtinCatalog() (Catalog, error) {
 					Kind:        "app",
 					Name:        "rust",
 					Description: "Systems programming language for safety and speed",
+					Agent:       "Build and test Rust with cargo: cargo build, cargo test, cargo run",
 					Provides: []string{
 						"rustc",
 						"cargo"},
@@ -5798,6 +6072,7 @@ func builtinCatalog() (Catalog, error) {
 					Kind:        "app",
 					Name:        "tmux",
 					Description: "Terminal multiplexer for persistent sessions",
+					Agent:       "Keep a long command alive past your shell: tmux new -d -s <name> '<command>', tmux ls, tmux attach -t <name>",
 					Provides: []string{
 						"tmux"},
 					Then: []string{
@@ -5872,6 +6147,7 @@ func builtinCatalog() (Catalog, error) {
 					Kind:        "app",
 					Name:        "bat",
 					Description: "Cat clone with syntax highlighting",
+					Agent:       "Show a file to a human, highlighted and numbered: bat <file>; to read one yourself, plain cat is enough",
 					Replaces:    "cat (for humans)",
 					Provides: []string{
 						"bat"},
@@ -6045,6 +6321,7 @@ func builtinCatalog() (Catalog, error) {
 					Kind:        "app",
 					Name:        "fd",
 					Description: "Fast find alternative",
+					Agent:       "Find files by name, .gitignore respected: fd <pattern> [path]; fd -e <extension> by extension",
 					Replaces:    "find",
 					Provides: []string{
 						"fd"},
@@ -6072,6 +6349,7 @@ func builtinCatalog() (Catalog, error) {
 					Kind:        "app",
 					Name:        "jq",
 					Description: "Command-line JSON processor",
+					Agent:       "Read or reshape JSON: jq '.key' <file>, or <command> | jq -r '.items[].name'",
 					Provides: []string{
 						"jq"},
 					Version: &VersionRead{
@@ -6101,6 +6379,7 @@ func builtinCatalog() (Catalog, error) {
 					Kind:        "app",
 					Name:        "ripgrep",
 					Description: "Fast grep, the rg agents and editors shell out to",
+					Agent:       "Search file contents, .gitignore respected: rg <pattern> [path]; rg -l <pattern> lists only the files",
 					Replaces:    "grep (what agents and editors call)",
 					Provides: []string{
 						"rg"},
@@ -6234,8 +6513,33 @@ func builtinCatalog() (Catalog, error) {
 				Package: Package{
 					Package:     "station.package/v1",
 					Kind:        "app",
+					Name:        "zstd",
+					Description: "Fast lossless compression, the zstd command",
+					Provides: []string{
+						"zstd"},
+					Methods: []MethodSpec{
+						{
+							Selector: Selector{
+								OS: "macos"},
+							Brew: "zstd"},
+						{
+							Selector: Selector{
+								Family: "debian"},
+							Needs: []Need{
+								"sudo"},
+							Apt: &AptMethod{
+								Packages: []string{
+									"zstd"}}}}},
+				Folder: "command-line",
+				File:   "packages/command-line/zstd.yaml",
+				Origin: "built-in"},
+			{
+				Package: Package{
+					Package:     "station.package/v1",
+					Kind:        "app",
 					Name:        "gh",
 					Description: "GitHub CLI for repository management",
+					Agent:       "Anything on GitHub from the shell, signed in: gh pr create, gh pr view, gh issue list, gh run view, gh api <path>",
 					Replaces:    "raw GitHub API / web UI",
 					Provides: []string{
 						"gh"},
@@ -6286,6 +6590,7 @@ func builtinCatalog() (Catalog, error) {
 					Kind:        "app",
 					Name:        "git",
 					Description: "Distributed version control system",
+					Agent:       "Version control: git status, git diff, git log --oneline, git commit -m <message>",
 					Provides: []string{
 						"git"},
 					Version: &VersionRead{
@@ -6626,6 +6931,7 @@ func builtinCatalog() (Catalog, error) {
 					Kind:        "app",
 					Name:        "docker",
 					Description: "Container engine, inside the Linux VM",
+					Agent:       "Run containers on this VM: docker run --rm <image>, docker ps, docker compose up -d",
 					Provides: []string{
 						"docker"},
 					Version: &VersionRead{
@@ -7473,6 +7779,7 @@ func builtinCatalog() (Catalog, error) {
 					Kind:        "app",
 					Name:        "agent-browser",
 					Description: "Browser automation CLI for AI agents",
+					Agent:       "Drive a real browser from the shell: agent-browser open <url>, then agent-browser snapshot; agent-browser --help lists the rest",
 					Provides: []string{
 						"agent-browser"},
 					Requires: []string{
@@ -7480,10 +7787,7 @@ func builtinCatalog() (Catalog, error) {
 					Methods: []MethodSpec{
 						{
 							Selector: Selector{
-								OS: "macos",
-								Machine: Roles{
-									"workspace",
-									"server"}},
+								OS: "macos"},
 							Bun: "agent-browser"},
 						{
 							Selector: Selector{
@@ -7500,8 +7804,55 @@ func builtinCatalog() (Catalog, error) {
 				Package: Package{
 					Package:     "station.package/v1",
 					Kind:        "app",
+					Name:        "agent-desktop",
+					Description: "Desktop automation CLI for AI agents; macOS needs the Accessibility approval Machines names, never grants",
+					Provides: []string{
+						"agent-desktop"},
+					Methods: []MethodSpec{
+						{
+							Selector: Selector{
+								OS: "macos"},
+							Brew: "agent-desktop"},
+						{
+							Selector: Selector{
+								Family: "debian",
+								Arch:   "arm64",
+								Machine: Roles{
+									"workspace",
+									"server"}},
+							Provides: []string{
+								"agent-desktop",
+								"agent-desktop-linux-clipboard-owner"},
+							Requires: []string{
+								"desktop-session"},
+							GitHubRelease: &GitHubReleaseMethod{
+								Repo:  "vercel-labs/agent-desktop",
+								Asset: "agent-desktop-v*-aarch64-unknown-linux-gnu.tar.gz"}},
+						{
+							Selector: Selector{
+								Family: "debian",
+								Arch:   "amd64",
+								Machine: Roles{
+									"workspace",
+									"server"}},
+							Provides: []string{
+								"agent-desktop",
+								"agent-desktop-linux-clipboard-owner"},
+							Requires: []string{
+								"desktop-session"},
+							GitHubRelease: &GitHubReleaseMethod{
+								Repo:  "vercel-labs/agent-desktop",
+								Asset: "agent-desktop-v*-x86_64-unknown-linux-gnu.tar.gz"}}}},
+				Folder: "ai-tooling",
+				File:   "packages/ai-tooling/agent-desktop.yaml",
+				Origin: "built-in"},
+			{
+				Package: Package{
+					Package:     "station.package/v1",
+					Kind:        "app",
 					Name:        "browser-use",
 					Description: "AI agent library for browser automation",
+					Agent:       "Hand a browser task to an AI agent, in Python or from the shell: browser-use --help",
 					Provides: []string{
 						"browser-use"},
 					Requires: []string{
@@ -7511,10 +7862,7 @@ func builtinCatalog() (Catalog, error) {
 					Methods: []MethodSpec{
 						{
 							Selector: Selector{
-								OS: "macos",
-								Machine: Roles{
-									"workspace",
-									"server"}},
+								OS: "macos"},
 							Uv: "browser-use"},
 						{
 							Selector: Selector{
@@ -7525,6 +7873,117 @@ func builtinCatalog() (Catalog, error) {
 								Undo:  "uv tool uninstall browser-use"}}}},
 				Folder: "ai-tooling",
 				File:   "packages/ai-tooling/browser-use.yaml",
+				Origin: "built-in"},
+			{
+				Package: Package{
+					Package:     "station.package/v1",
+					Kind:        "app",
+					Name:        "desktop-session",
+					Description: "A virtual screen on :99, the display xvfb-run uses by default, and its window manager kept running for the user of a Linux VM, from its start and with no login, so every process of that user, a non-interactive ssh command included, finds the display and the session bus",
+					Requires: []string{
+						"desktop-session-deps"},
+					Methods: []MethodSpec{
+						{
+							Selector: Selector{
+								Family: "debian",
+								Machine: Roles{
+									"workspace",
+									"server"}},
+							Needs: []Need{
+								"sudo"},
+							Script: &ScriptMethod{
+								Check: "st=${XDG_STATE_HOME:-}\ncase $st in /*) ;; *) st=$HOME/.local/state ;; esac\nunits=$HOME/.config/systemd/user\ntest -e \"$st/station/desktop-session/linger\" || test -e \"$units/station-xvfb.service\" || test -e \"$units/station-matchbox.service\"\n",
+								Run:   "set -eu\nu=$(id -un)\nH='# >>> station:desktop-session >>>'\nE='# <<< station:desktop-session <<<'\nblock=$(printf '%s\\n' \"$H\" 'export DISPLAY=\"${DISPLAY:-:99}\"' 'export DBUS_SESSION_BUS_ADDRESS=\"${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$UID/bus}\"' \"$E\")\nst=${XDG_STATE_HOME:-}\ncase $st in /*) ;; *) st=$HOME/.local/state ;; esac\nst=$st/station/desktop-session\nhome=$(readlink -f -- \"$HOME\")\ntmp=\ntrap '[ -z \"$tmp\" ] || rm -f \"$tmp\"' EXIT\nrcfile() {\n  f=$HOME/$1\n  if [ -L \"$f\" ]; then\n    t=$(readlink -f -- \"$f\") || return 1\n    case $t in \"$home\"/*) [ -f \"$t\" ] && printf '%s\\n' \"$t\" ;; *) return 1 ;; esac\n  else\n    printf '%s\\n' \"$f\"\n  fi\n}\nland() {\n  if [ \"$(stat -c %h -- \"$1\")\" -gt 1 ]; then\n    cat -- \"$tmp\" > \"$1\"\n    rm -f \"$tmp\"\n  else\n    chmod --reference=\"$1\" \"$tmp\"\n    chown --reference=\"$1\" \"$tmp\"\n    mv -f \"$tmp\" \"$1\"\n  fi\n  tmp=\n}\nbalanced() {\n  awk -v h=\"$H\" -v e=\"$E\" '$0==h{if(s)bad=1;s=1;next} $0==e{s=0} END{exit (bad||s)}' \"$1\"\n}\nfor rc in .zshenv .bashrc; do\n  if ! rcfile \"$rc\" > /dev/null; then\n    echo \"~/$rc is a link to $(readlink -- \"$HOME/$rc\"), not to a file of your home, and Machines writes no block through it: make ~/$rc a file, or point it at a file of your home.\" >&2\n    exit 1\n  fi\n  t=$(rcfile \"$rc\")\n  if [ -d \"$t\" ]; then\n    echo \"~/$rc is a folder, not a file, and Machines writes its block into a file: move it away, and run again.\" >&2\n    exit 1\n  fi\n  if [ -e \"$t\" ] && { [ ! -O \"$t\" ] || [ ! -w \"$t\" ]; }; then\n    echo \"~/$rc is not a file you own and can write ($(stat -c '%U, %A' -- \"$t\")), and Machines writes its block into it: give it to $u with write for its owner, and run again.\" >&2\n    exit 1\n  fi\n  if [ -f \"$t\" ] && ! balanced \"$t\"; then\n    echo \"$t holds a start line of the desktop-session block with no end line after it: remove that line, or add its end, and run again.\" >&2\n    exit 1\n  fi\ndone\nwas=ours\n[ ! -e \"/var/lib/systemd/linger/$u\" ] || was=yours\nsudo -n loginctl enable-linger \"$u\"\nmkdir -p \"$st\"\n[ -e \"$st/linger\" ] || echo \"$was\" > \"$st/linger\"\nexport XDG_RUNTIME_DIR=/run/user/$(id -u)\ni=0\nuntil [ -S \"$XDG_RUNTIME_DIR/systemd/private\" ]; do\n  i=$((i+1))\n  [ \"$i\" -le 100 ] || { echo \"the user manager of $u did not start\" >&2; exit 1; }\n  sleep 0.1\ndone\nunits=$HOME/.config/systemd/user\nmkdir -p \"$units\" \"$HOME/.config/environment.d\"\nchanged=\nput() {\n  tmp=$(mktemp \"${1%/*}/.station-desktop-session.XXXXXX\")\n  cat > \"$tmp\"\n  if cmp -s \"$tmp\" \"$1\"; then\n    rm -f \"$tmp\"\n  else\n    chmod 0644 \"$tmp\"\n    mv -f \"$tmp\" \"$1\"\n    changed=\"$changed ${1##*/}\"\n  fi\n  tmp=\n}\nput \"$units/station-xvfb.service\" <<'UNIT'\n[Unit]\nDescription=Xvfb, the virtual screen :99 of the desktop session\nWants=station-matchbox.service\nStartLimitIntervalSec=30\nStartLimitBurst=3\n\n[Service]\nExecStart=/usr/bin/Xvfb :99 -screen 0 1280x800x24\nRestart=on-failure\nRestartSec=1\n\n[Install]\nWantedBy=default.target\nUNIT\nput \"$units/station-matchbox.service\" <<'UNIT'\n[Unit]\nDescription=matchbox, the window manager of the desktop session\nBindsTo=station-xvfb.service\nAfter=station-xvfb.service\n\n[Service]\nEnvironment=DISPLAY=:99\nExecStartPre=/usr/bin/timeout 10 /bin/sh -c 'until [ -S /tmp/.X11-unix/X99 ]; do sleep 0.1; done'\nExecStart=/usr/bin/matchbox-window-manager\nRestart=on-failure\n\n[Install]\nWantedBy=default.target\nUNIT\nunitschanged=$changed\nput \"$HOME/.config/environment.d/60-station-desktop-session.conf\" <<< DISPLAY=:99\n[ -z \"$changed\" ] || systemctl --user daemon-reload\nsystemctl --user enable station-xvfb.service station-matchbox.service\nverb=start\n[ -z \"$unitschanged\" ] || verb=restart\nsystemctl --user reset-failed station-xvfb.service station-matchbox.service 2> /dev/null || true\nup() {\n  i=0\n  while :; do\n    mp=$(systemctl --user show -p MainPID --value station-xvfb.service)\n    lp=\n    [ ! -r /tmp/.X99-lock ] || read -r lp < /tmp/.X99-lock || true\n    [ \"$mp\" = 0 ] || [ \"$mp\" != \"$lp\" ] || return 0\n    ! systemctl --user is-failed -q station-xvfb.service || return 1\n    i=$((i+1))\n    [ \"$i\" -le 100 ] || return 1\n    sleep 0.1\n  done\n}\nif ! systemctl --user \"$verb\" station-xvfb.service station-matchbox.service || ! up; then\n  echo \"the virtual screen :99 did not start: another X server may hold :99 (journalctl --user -u station-xvfb)\" >&2\n  exit 1\nfi\nfor rc in .zshenv .bashrc; do\n  t=$(rcfile \"$rc\")\n  if [ ! -e \"$t\" ]; then\n    : > \"$t\"\n    grep -qxF \"$rc\" \"$st/made\" 2>/dev/null || echo \"$rc\" >> \"$st/made\"\n  fi\n  if grep -qxF \"$H\" \"$t\"; then\n    [ \"$(sed -n \"/^$H\\$/,/^$E\\$/p\" \"$t\")\" != \"$block\" ] || continue\n    tmp=$(mktemp \"${t%/*}/.station-desktop-session.XXXXXX\")\n    BLOCK=$block awk -v h=\"$H\" -v e=\"$E\" '$0==h{print ENVIRON[\"BLOCK\"];s=1;next} s{if($0==e)s=0;next} 1' \"$t\" > \"$tmp\"\n    if [ -n \"$(tail -c 1 -- \"$t\")\" ]; then\n      truncate -s -1 -- \"$tmp\"\n    fi\n  else\n    tmp=$(mktemp \"${t%/*}/.station-desktop-session.XXXXXX\")\n    { printf '%s\\n' \"$block\"; cat \"$t\"; } > \"$tmp\"\n  fi\n  land \"$t\"\ndone\n",
+								Undo:  "set -eu\nu=$(id -un)\nH='# >>> station:desktop-session >>>'\nE='# <<< station:desktop-session <<<'\nst=${XDG_STATE_HOME:-}\ncase $st in /*) ;; *) st=$HOME/.local/state ;; esac\nst=$st/station/desktop-session\nhome=$(readlink -f -- \"$HOME\")\ntmp=\ntrap '[ -z \"$tmp\" ] || rm -f \"$tmp\"' EXIT\nrcfile() {\n  f=$HOME/$1\n  if [ -L \"$f\" ]; then\n    t=$(readlink -f -- \"$f\") || return 1\n    case $t in \"$home\"/*) [ -f \"$t\" ] && printf '%s\\n' \"$t\" ;; *) return 1 ;; esac\n  else\n    printf '%s\\n' \"$f\"\n  fi\n}\nland() {\n  if [ \"$(stat -c %h -- \"$1\")\" -gt 1 ]; then\n    cat -- \"$tmp\" > \"$1\"\n    rm -f \"$tmp\"\n  else\n    chmod --reference=\"$1\" \"$tmp\"\n    chown --reference=\"$1\" \"$tmp\"\n    mv -f \"$tmp\" \"$1\"\n  fi\n  tmp=\n}\nbalanced() {\n  awk -v h=\"$H\" -v e=\"$E\" '$0==h{if(s)bad=1;s=1;next} $0==e{s=0} END{exit (bad||s)}' \"$1\"\n}\nfor rc in .zshenv .bashrc; do\n  t=$(rcfile \"$rc\") || continue\n  if [ -f \"$t\" ] && ! balanced \"$t\"; then\n    echo \"$t holds a start line of the desktop-session block with no end line after it: remove that line, or add its end, and undo again; nothing was removed.\" >&2\n    exit 1\n  fi\ndone\nlinger=\n[ \"$(cat \"$st/linger\" 2>/dev/null)\" != ours ] || linger=1\nif [ -n \"$linger\" ] && ! sudo -n true 2> /dev/null; then\n  echo \"sudo asks a password, so lingering cannot be taken back: nothing was removed\" >&2\n  exit 1\nfi\nexport XDG_RUNTIME_DIR=/run/user/$(id -u)\nunits=$HOME/.config/systemd/user\nif [ -S \"$XDG_RUNTIME_DIR/systemd/private\" ]; then\n  systemctl --user disable --now station-matchbox.service station-xvfb.service 2>/dev/null || true\nfi\nrm -f \"$units/default.target.wants/station-xvfb.service\" \"$units/default.target.wants/station-matchbox.service\" \"$units/station-xvfb.service\" \"$units/station-matchbox.service\" \"$HOME/.config/environment.d/60-station-desktop-session.conf\"\nif [ -S \"$XDG_RUNTIME_DIR/systemd/private\" ]; then\n  systemctl --user daemon-reload\nfi\nfor rc in .zshenv .bashrc; do\n  t=$(rcfile \"$rc\") || continue\n  [ -f \"$t\" ] || continue\n  if grep -qxF \"$H\" \"$t\" && grep -qxF \"$E\" \"$t\"; then\n    tmp=$(mktemp \"${t%/*}/.station-desktop-session.XXXXXX\")\n    awk -v h=\"$H\" -v e=\"$E\" '$0==h{s=1;next} s{if($0==e)s=0;next} 1' \"$t\" > \"$tmp\"\n    if [ -n \"$(tail -c 1 -- \"$t\")\" ] && [ -s \"$tmp\" ]; then\n      truncate -s -1 -- \"$tmp\"\n    fi\n    land \"$t\"\n  fi\n  if [ ! -L \"$HOME/$rc\" ] && [ ! -s \"$t\" ] && grep -qxF \"$rc\" \"$st/made\" 2>/dev/null; then\n    rm -f \"$t\"\n  fi\ndone\nif [ -n \"$linger\" ]; then\n  sudo -n loginctl disable-linger \"$u\"\nfi\nrm -f \"$st/linger\" \"$st/made\"\nrmdir \"$st\" 2>/dev/null || true\n"}}},
+					Disk: &Disk{
+						Paths: []Stored{
+							{
+								Path:  "~/.zshenv",
+								Level: "settings",
+								Placed: Selector{
+									Family: "linux"},
+								Note: "the block station:desktop-session, between its two marker lines, at the top; in a linked file's target when that is a file of the home; a zsh whose ZDOTDIR points elsewhere, and a fish or dash login shell, read neither this file nor ~/.bashrc, so they do not see the session"},
+							{
+								Path:  "~/.bashrc",
+								Level: "settings",
+								Placed: Selector{
+									Family: "linux"},
+								Note: "the block station:desktop-session, between its two marker lines, at the top, before the interactive guard; in a linked file's target when that is a file of the home"},
+							{
+								Path:  "~/.config/systemd/user/station-xvfb.service",
+								Level: "settings",
+								Placed: Selector{
+									Family: "linux"},
+								Note: "the virtual screen :99, a unit enabled in default.target.wants"},
+							{
+								Path:  "~/.config/systemd/user/station-matchbox.service",
+								Level: "settings",
+								Placed: Selector{
+									Family: "linux"},
+								Note: "the window manager, a unit enabled in default.target.wants"},
+							{
+								Path:  "~/.config/systemd/user/default.target.wants/station-*.service",
+								Level: "settings",
+								Placed: Selector{
+									Family: "linux"},
+								Note: "the two links `systemctl --user enable` makes; undo removes them"},
+							{
+								Path:  "~/.config/systemd/user",
+								Level: "kept",
+								Placed: Selector{
+									Family: "linux"},
+								Note: "made when missing, and left by undo, empty or not"},
+							{
+								Path:  "~/.config/environment.d",
+								Level: "kept",
+								Placed: Selector{
+									Family: "linux"},
+								Note: "made when missing, and left by undo, empty or not"},
+							{
+								Path:  "~/.config/environment.d/60-station-desktop-session.conf",
+								Level: "settings",
+								Placed: Selector{
+									Family: "linux"},
+								Note: "DISPLAY=:99 for the user's units and the bus's activations"},
+							{
+								Path:  "{state}/station/desktop-session",
+								Level: "kept",
+								Placed: Selector{
+									Family: "linux"},
+								Note: "`linger`, `ours` when Machines enabled lingering the person did not have, and `made`, the rc files the run created: undo reads both to take back only what Machines did, then removes the folder and leaves `{state}/station`"},
+							{
+								Path:  "/var/lib/systemd/linger/*",
+								Level: "settings",
+								Placed: Selector{
+									Family: "linux"},
+								Note: "lingering, by `loginctl enable-linger`; undo disables it only when the state folder's `linger` says `ours`, and leaves it on otherwise"}},
+						NoErase: "nothing to erase: undo takes back what the run wrote"}},
+				Folder: "ai-tooling",
+				File:   "packages/ai-tooling/desktop-session.yaml",
+				Origin: "built-in"},
+			{
+				Package: Package{
+					Package:     "station.package/v1",
+					Kind:        "app",
+					Name:        "desktop-session-deps",
+					Description: "The virtual screen, the window manager and the session and accessibility buses a desktop session runs on Linux, installed and not started",
+					Methods: []MethodSpec{
+						{
+							Selector: Selector{
+								Family: "debian",
+								Machine: Roles{
+									"workspace",
+									"server"}},
+							Needs: []Need{
+								"sudo"},
+							Apt: &AptMethod{
+								Packages: []string{
+									"xvfb",
+									"at-spi2-core",
+									"dbus-user-session",
+									"matchbox-window-manager"}}}}},
+				Folder: "ai-tooling",
+				File:   "packages/ai-tooling/desktop-session-deps.yaml",
 				Origin: "built-in"},
 			{
 				Package: Package{
@@ -7549,6 +8008,7 @@ func builtinCatalog() (Catalog, error) {
 					Kind:        "app",
 					Name:        "markitdown",
 					Description: "Convert files to Markdown for LLMs",
+					Agent:       "Read a PDF, Word, Excel, PowerPoint or HTML file as Markdown: markitdown <file> -o <file>.md",
 					Provides: []string{
 						"markitdown"},
 					Requires: []string{
@@ -7579,6 +8039,7 @@ func builtinCatalog() (Catalog, error) {
 					Kind:        "app",
 					Name:        "mcp2cli",
 					Description: "Any MCP server exposed as command-line subcommands",
+					Agent:       "Call an MCP server as shell subcommands, with no MCP client: mcp2cli --help says how to name a server and list what it offers",
 					Provides: []string{
 						"mcp2cli"},
 					Requires: []string{
@@ -7733,6 +8194,7 @@ func builtinCatalog() (Catalog, error) {
 					Kind:        "app",
 					Name:        "playwright-browsers",
 					Description: "Chromium runtime for website specs (@jterrazz/test)",
+					Agent:       "The Chromium that Playwright tests run in is already here: run the specs (npx playwright test), never download a browser",
 					Requires: []string{
 						"node"},
 					Version: &VersionRead{
@@ -7740,10 +8202,7 @@ func builtinCatalog() (Catalog, error) {
 					Methods: []MethodSpec{
 						{
 							Selector: Selector{
-								OS: "macos",
-								Machine: Roles{
-									"workspace",
-									"server"}},
+								OS: "macos"},
 							Script: &ScriptMethod{
 								Run: "npx playwright install chromium"}},
 						{
@@ -7816,15 +8275,13 @@ func builtinCatalog() (Catalog, error) {
 					Kind:        "app",
 					Name:        "playwright-mcp",
 					Description: "Browser automation for AI agents via MCP",
+					Agent:       "A browser over MCP: add @playwright/mcp to the MCP servers your agent reads, or call it from the shell through mcp2cli",
 					Requires: []string{
 						"node"},
 					Methods: []MethodSpec{
 						{
 							Selector: Selector{
-								OS: "macos",
-								Machine: Roles{
-									"workspace",
-									"server"}},
+								OS: "macos"},
 							Npm: "@playwright/mcp"},
 						{
 							Selector: Selector{
@@ -7839,6 +8296,7 @@ func builtinCatalog() (Catalog, error) {
 					Kind:        "app",
 					Name:        "qmd",
 					Description: "Local semantic search over markdown",
+					Agent:       "Search Markdown notes and docs by meaning, not by string: qmd search <words>; qmd --help for collections",
 					Replaces:    "grep over markdown notes",
 					Provides: []string{
 						"qmd"},
@@ -7870,9 +8328,12 @@ func builtinCatalog() (Catalog, error) {
 					Kind:        "app",
 					Name:        "rtk",
 					Description: "Token-optimized CLI proxy for agents",
+					Agent:       "Prefix a noisy dev command to get its output compacted, fewer tokens: rtk <command>, as in rtk git status",
 					Replaces:    "raw dev commands (token-heavy output)",
 					Provides: []string{
 						"rtk"},
+					Then: []string{
+						"rtk-claude-hook"},
 					Methods: []MethodSpec{
 						{
 							Selector: Selector{
@@ -8501,6 +8962,30 @@ func builtinCatalog() (Catalog, error) {
 				Package: Package{
 					Package:     "station.package/v1",
 					Kind:        "app",
+					Name:        "font-jetbrains-mono",
+					Description: "JetBrains Mono, the monospaced typeface for code",
+					Methods: []MethodSpec{
+						{
+							Selector: Selector{
+								OS: "macos",
+								Machine: Roles{
+									"computer"}},
+							Cask: "font-jetbrains-mono"},
+						{
+							Selector: Selector{
+								Family: "debian"},
+							Needs: []Need{
+								"sudo"},
+							Apt: &AptMethod{
+								Packages: []string{
+									"fonts-jetbrains-mono"}}}}},
+				Folder: "system-utilities",
+				File:   "packages/system-utilities/font-jetbrains-mono.yaml",
+				Origin: "built-in"},
+			{
+				Package: Package{
+					Package:     "station.package/v1",
+					Kind:        "app",
 					Name:        "linux-kernel",
 					Description: "The one kernel a Linux VM boots, Ubuntu's hardware-enablement kernel without the firmware and headers of a physical machine",
 					Phase:       "image",
@@ -9007,6 +9492,28 @@ func builtinCatalog() (Catalog, error) {
 				Package: Package{
 					Package:     "station.package/v1",
 					Kind:        "setting",
+					Name:        "rtk-claude-hook",
+					Description: "Claude Code's Bash commands go through rtk, by the hook rtk's own init writes",
+					Requires: []string{
+						"rtk"},
+					Reversible: true,
+					Methods: []MethodSpec{
+						{
+							Selector: Selector{
+								OS: "any"},
+							File: &FileMethod{
+								Copy: []Copy{
+									{
+										From: "rtk/claude-settings.json",
+										To:   "~/.claude/settings.json"}},
+								Mode: "merge"}}}},
+				Folder: "terminal",
+				File:   "packages/terminal/rtk-claude-hook.yaml",
+				Origin: "built-in"},
+			{
+				Package: Package{
+					Package:     "station.package/v1",
+					Kind:        "setting",
 					Name:        "starship-dotfiles",
 					Description: "The Starship prompt settings",
 					Requires: []string{
@@ -9119,6 +9626,50 @@ func builtinCatalog() (Catalog, error) {
 							Note:  "installed as the profile `com.jterrazz.dns.quad9`"}}},
 				Folder: "security",
 				File:   "packages/security/dns.yaml",
+				Origin: "built-in"},
+			{
+				Package: Package{
+					Package:     "station.package/v1",
+					Kind:        "setting",
+					Name:        "git-identity",
+					Description: "The name and email every commit carries, for the whole user",
+					Requires: []string{
+						"git"},
+					Reversible: true,
+					Options: []Option{
+						{
+							Name:     "name",
+							Label:    "Name on commits",
+							Type:     "string",
+							Required: true},
+						{
+							Name:     "email",
+							Label:    "Email on commits",
+							Type:     "string",
+							Required: true}},
+					Sets: []Value{
+						{
+							Key:   "user.name",
+							Value: "the name option"},
+						{
+							Key:   "user.email",
+							Value: "the email option"}},
+					Methods: []MethodSpec{
+						{
+							Selector: Selector{
+								OS: "any"},
+							Builtin: "git-identity"}},
+					Writes: []Stored{
+						{
+							Path:  "~/.gitconfig",
+							Level: "settings",
+							Note:  "`git config --global` user.name and user.email where Machines wrote them, and station.identity, those keys and the digest of their values, which off checks before it takes them back; an identity git already holds that Machines did not write, in a file `git config --global` includes or one its `[includeIf]` reads for some repositories too, is refused, never replaced"},
+						{
+							Path:  "{config}/git/config",
+							Level: "settings",
+							Note:  "instead of `~/.gitconfig` when only this file exists: `git config --global` writes here then"}}},
+				Folder: "security",
+				File:   "packages/security/git-identity.yaml",
 				Origin: "built-in"},
 			{
 				Package: Package{
@@ -9354,7 +9905,9 @@ func builtinCatalog() (Catalog, error) {
 									{
 										From: "tart/tart",
 										To:   "~/.local/bin/tart",
-										Mode: 493}}}}}},
+										Mode: 493,
+										Earlier: []string{
+											"tart/tart-in-local-opt"}}}}}}},
 				Folder: "system",
 				File:   "packages/system/tart-launcher.yaml",
 				Origin: "built-in"},

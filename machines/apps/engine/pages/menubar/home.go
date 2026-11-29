@@ -194,7 +194,7 @@ func runs(s model.VMStanding) bool { return s == model.StandingRunning || s == m
 // and ends in its CPU, a spark from its Mac's readings; every other
 // standing says its lifetime, or what it waits on, and lists no key.
 func (h homeReading) vmRow(m model.MacView, vm model.VM) page.Row {
-	row := page.Row{ID: vm.Name, Label: vm.Name, Mac: page.MacName(m.Name, h.self), Mark: page.OK, Nav: machinePage(vm.Name),
+	row := page.Row{ID: vm.Name, Label: vm.Name, Mac: page.MacName(m.Name, h.self), Mark: page.OK, Nav: machinePage(model.AddressOf(m, vm.Name)),
 		Glyph: page.Glyph{Dot: page.DotFill, Signal: toneSignal(string(vm.Standing.Tone()))}}
 	word := page.Text(vm.Standing.Word())
 	readings := h.r.Samples[m.Name]
@@ -350,9 +350,9 @@ func (h homeReading) portsRow() *page.Row {
 			case p.Reach == ports.ThisMachine:
 			case p.Declared != nil || p.Device:
 				shared++
-				if vm, ok := h.vm(p.Machine.Name); ok && vm.Restart != nil {
+				if found, ok := model.Find(*h.r.All, p.Machine); ok && found.IsVM && found.VM.Restart != nil {
 					starting++
-				} else if ok && vm.Standing == model.StandingDown {
+				} else if ok && found.IsVM && found.VM.Standing == model.StandingDown {
 					unreachable++
 				}
 			}
@@ -371,17 +371,6 @@ func (h homeReading) portsRow() *page.Row {
 	}
 	row.Cells = []page.Value{cell}
 	return row
-}
-
-func (h homeReading) vm(name string) (model.VM, bool) {
-	for _, m := range h.r.All.Macs {
-		for _, vm := range m.VMs {
-			if vm.Name == name {
-				return vm, true
-			}
-		}
-	}
-	return model.VM{}, false
 }
 
 // value: the Accounts row: what is signed out on any Mac, as its upkeep

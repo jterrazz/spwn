@@ -1,3 +1,4 @@
+import { keyTyped } from '../../domain/machines/machines';
 import { machineRoute, plainPageOf, plainRoute, tabOf } from './route';
 import type { Route } from './route';
 
@@ -25,7 +26,7 @@ function routeOf(value: unknown): Route | undefined {
     if (page === 'machine') {
         const known = tabOf(tab);
         return typeof machine === 'string' && machine !== '' && known
-            ? machineRoute(machine, known)
+            ? machineRoute(keyTyped(machine), known)
             : undefined;
     }
     const plain = plainPageOf(page);

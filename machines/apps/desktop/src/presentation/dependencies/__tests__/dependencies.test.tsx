@@ -12,6 +12,7 @@ import { stagedReplay } from '../../../infrastructure/outbound/engine-replay/rep
 import type { Recording } from '../../../infrastructure/outbound/engine-replay/replay';
 import { NO_OPENER } from '../../../infrastructure/outbound/opener-tauri/tauri-opener';
 import { PINNED } from '../../navigation/__tests__/pinned';
+import { routeTo } from '../../navigation/__tests__/routes';
 import { Window } from '../../navigation/window';
 import { PAGES } from '../../screens/registry';
 import { EngineProvider, useRead } from '../dependencies';
@@ -341,10 +342,7 @@ describe('dependencies', () => {
                         commits += 1;
                     }}
                 >
-                    <Window
-                        initial={{ machine: 'linux-1', page: 'machine', tab: 'Ports' }}
-                        pages={PAGES}
-                    />
+                    <Window initial={routeTo('linux-1', 'Ports')} pages={PAGES} />
                 </Profiler>
             </EngineProvider>,
             async (visitor) => {

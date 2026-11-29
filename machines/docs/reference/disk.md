@@ -96,7 +96,7 @@ Nothing already under `~/Library/Caches` or another `~/Library` folder moves: go
 
 ## Tart
 
-Tart's app and its `LICENSE` live in `~/.local/share/station/tart/`, its home (`TART_HOME`) is `~/.local/share/station/vms`: the VMs and images, the OCI and IPSW caches and `tmp`, so a clone from the cache stays an APFS clone. The launcher `~/.local/bin/tart`, written by the setting `tart-launcher`, sets `TART_HOME` itself: a launchd agent, `--on` over ssh and a GUI all get it, with no shell variable. `station disk move ~/.tart` (and `station init`) moves an existing `~/.tart` and `~/.local/opt/tart.app` where they stand, one rename each, never a copy and never a pull; it refuses while `tart` runs, onto a destination that holds anything, and across volumes.
+Tart's app and its `LICENSE` live in `~/.local/share/station/tart/`, its home (`TART_HOME`) is `~/.local/share/station/vms`: the VMs and images, the OCI and IPSW caches and `tmp`, so a clone from the cache stays an APFS clone. The launcher `~/.local/bin/tart`, written by the setting `tart-launcher`, sets `TART_HOME` itself: a launchd agent, `--on` over ssh and a GUI all get it, with no shell variable. `station disk move ~/.tart` (and `station init`) moves an existing `~/.tart` and `~/.local/opt/tart.app` where they stand, one rename each, never a copy and never a pull; it refuses while `tart` runs, onto a destination that holds anything, and across volumes. The move then writes the launcher again when the one there is the one Machines wrote for `~/.local/opt`, byte for byte; any other launcher is yours, left as it is and said (`not replaced`), with `station settings apply tart-launcher` to replace it.
 
 ## `station disk`
 

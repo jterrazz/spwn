@@ -28,7 +28,7 @@ func laptopReaching(t *testing.T, miniVersion string) (r *remote.Router, macs, e
 		t.Fatal(err)
 	}
 	macs, engine = fake.New(), fake.New()
-	macs.Serve(mini, fake.Mac{Registry: contracttest.Far(), Profile: contracttest.Mini, Version: miniVersion})
+	macs.Serve(mini, fake.Mac{Registry: contracttest.Far(), Profile: contracttest.Mini, Version: miniVersion, VMs: []string{infra.Ref.Name}})
 	engine.Serve(laptop.Ref.Name, fake.Mac{Registry: contracttest.Far(), Profile: linux1, Version: "v0.21.0"})
 	r = remote.NewRouter(registry, laptop, remote.Reach{
 		Macs: macs, Engine: engine, Version: "v0.21.0",
@@ -84,6 +84,24 @@ func TestAFarBinaryWithoutTheCallIsTooOldAndSaysItsVersion(t *testing.T) {
 	}
 }
 
+func TestAFarAnswerInAnotherShapeIsAnotherReleasesDocument(t *testing.T) {
+	r, _, _, _ := laptopReaching(t, "dev")
+	_, err := call.Invoke(t.Context(), r, machine.Ref{Name: mini}, call.Call[struct{}, contracttest.InstallIn, []string]{Name: farInstall.Name}, contracttest.InstallIn{App: "jq"}, nil)
+	var e *fail.Error
+	if !errors.As(err, &e) || e.Code != call.FarTooOld || e.Subject != mini || e.Detail["document"] != farInstall.Name || e.Detail["version"] != "dev" {
+		t.Errorf("an answer this station cannot read from another version: %v, want far-too-old naming the mini, its version and the call's document", err)
+	}
+}
+
+func TestAnUnreadableAnswerFromTheSameReleaseIsBadOutput(t *testing.T) {
+	r, _, _, _ := laptopReaching(t, "v0.21.0")
+	_, err := call.Invoke(t.Context(), r, machine.Ref{Name: mini}, call.Call[struct{}, contracttest.InstallIn, []string]{Name: farInstall.Name}, contracttest.InstallIn{App: "jq"}, nil)
+	var e *fail.Error
+	if !errors.As(err, &e) || e.Code != call.BadOutput || e.Subject != farInstall.Name {
+		t.Errorf("an answer the same release cannot read: %v, want bad output naming the call, never a rebuild", err)
+	}
+}
+
 func TestAFarMacOnAnotherReleaseIsRefusedAndTheSideBehindIsNamed(t *testing.T) {
 	for _, c := range []struct {
 		version string
@@ -127,7 +145,7 @@ func TestAMacThatDoesNotAnswerIsUnreachableNamed(t *testing.T) {
 
 func TestAServerRunsAFrameForItsOwnMachineHereAndForItsVMOverItsEngine(t *testing.T) {
 	r, _, _, ran := laptopReaching(t, "v0.21.0")
-	if _, err := r.Serve(t.Context(), machine.Ref{Name: "laptop-alias"}, "apps.install-at-target", []byte(`{"App":"jq"}`), nil); err != nil || *ran != 1 {
+	if _, err := r.Serve(t.Context(), machine.Ref{}, "apps.install-at-target", []byte(`{"App":"jq"}`), nil); err != nil || *ran != 1 {
 		t.Errorf("a frame for the laptop itself: %v, ran %d; want it run here once", err, *ran)
 	}
 	v, err := r.Serve(t.Context(), machine.Ref{Name: "linux-1"}, "apps.install", []byte(`{"App":"jq"}`), nil)
@@ -334,4 +352,95 @@ func TestAWatchOfAVMBeingCreatedStaysOpenThroughItsCreateThenIsItsGuests(t *test
 	if _, err := r.ServeWatch(t.Context(), machine.Ref{Name: "linux-1"}, "activity.read", nil, nil); err == nil || !slices.Equal(engine.Dialed(), []string{laptop.Ref.Name}) {
 		t.Errorf("a VM with no create running: %v, dialed %v; want its guest asked over the engine", err, engine.Dialed())
 	}
+}
+
+func TestAnAddressWhoseVMHalfIsAComputerIsRefusedAndNothingRuns(t *testing.T) {
+	r, macs, engine, ran := laptopReaching(t, "v0.21.0")
+	for _, target := range []machine.Ref{{Name: laptop.Ref.Name, On: mini}, {Name: mini, On: laptop.Ref.Name}, {Name: mini, On: mini}} {
+		_, err := call.Invoke(t.Context(), r, target, farInstall, contracttest.InstallIn{App: "jq"}, nil)
+		var e *fail.Error
+		if !errors.As(err, &e) || e.Code != call.NotAVM || e.Subject != target.Name || e.Detail["on"] != target.On {
+			t.Errorf("a call at %s answered %v, want it refused as %s is a computer", target.Address(), err, target.Name)
+		}
+		_, err = r.Serve(t.Context(), target, farInstall.Name, json.RawMessage(`{"App":"jq"}`), nil)
+		if !errors.As(err, &e) || e.Code != call.NotAVM {
+			t.Errorf("a frame for %s answered %v, want it refused as %s is a computer", target.Address(), err, target.Name)
+		}
+		_, err = r.ServeWatch(t.Context(), target, "activity.read", nil, nil)
+		if !errors.As(err, &e) || e.Code != call.NotAVM {
+			t.Errorf("a watch for %s answered %v, want it refused as %s is a computer", target.Address(), err, target.Name)
+		}
+	}
+	if *ran != 0 || len(macs.Dialed()) != 0 || len(engine.Dialed()) != 0 {
+		t.Errorf("ran %d here, dialed %v and %v; want nothing run nor dialed", *ran, macs.Dialed(), engine.Dialed())
+	}
+}
+
+func TestAnAddressOfAnotherComputerNeverReachesThisMacsVMOfThatName(t *testing.T) {
+	r, macs, engine, _ := laptopReaching(t, "v0.21.0")
+	_, _ = r.Serve(t.Context(), machine.Ref{Name: "linux-1", On: mini}, farInstall.Name, json.RawMessage(`{"App":"jq"}`), nil)
+	if len(engine.Dialed()) != 0 || len(macs.Dialed()) != 0 {
+		t.Errorf("a frame for linux-1.%s dialed %v and %v; want it never handed to this Mac's linux-1", mini, engine.Dialed(), macs.Dialed())
+	}
+}
+
+func TestAVMItsComputerDoesNotHoldIsRefusedByThatComputerAndRunsNowhere(t *testing.T) {
+	r, macs, engine, ran := laptopReaching(t, "v0.21.0")
+	refused := func(what string, err error, vm string) {
+		t.Helper()
+		var e *fail.Error
+		if !errors.As(err, &e) || e.Code != call.NoSuchVM || e.Subject != vm {
+			t.Errorf("%s answered %v, want it refused as no VM named %s", what, err, vm)
+		}
+	}
+	_, err := call.Invoke(t.Context(), r, machine.Ref{Name: "nope", On: mini}, farInstall, contracttest.InstallIn{App: "jq"}, nil)
+	refused("a call at nope."+mini, err, "nope")
+	if got := macs.Dialed(); !slices.Equal(got, []string{mini}) {
+		t.Errorf("nope.%s dialed %q, want the mini asked, which refuses it", mini, got)
+	}
+	for _, target := range []machine.Ref{{Name: "nope", On: laptop.Ref.Name}, {Name: infra.Ref.Name, On: laptop.Ref.Name}} {
+		_, err = call.Invoke(t.Context(), r, target, farInstall, contracttest.InstallIn{App: "jq"}, nil)
+		refused("a call at "+target.Address(), err, target.Name)
+	}
+	_, err = call.Invoke(t.Context(), r, machine.Ref{Name: "linux-1", On: "nowhere"}, farInstall, contracttest.InstallIn{App: "jq"}, nil)
+	refused("a call at linux-1.nowhere", err, "nowhere")
+	frames := []machine.Ref{{Name: "nope"}, {Name: mini}, {Name: "laptop-alias"}, {Name: "nope", On: laptop.Ref.Name}, {Name: "nope", On: "laptop-alias"}, {Name: infra.Ref.Name, On: mini}, {Name: "linux-1", On: mini}}
+	for _, frame := range frames {
+		subject := frame.Name
+		if frame.On == mini {
+			subject = frame.Address()
+		}
+		_, err = r.Serve(t.Context(), frame, "apps.install-at-target", json.RawMessage(`{"App":"jq"}`), nil)
+		refused("a frame for "+frame.Address(), err, subject)
+		_, err = r.ServeWatch(t.Context(), frame, "apps.list", nil, nil)
+		refused("a watch for "+frame.Address(), err, subject)
+	}
+	if *ran != 0 || len(engine.Dialed()) != 0 || len(macs.Dialed()) != 1 {
+		t.Errorf("ran %d here, dialed %v and %v; want nothing run here, no VM asked and the mini dialed once", *ran, engine.Dialed(), macs.Dialed())
+	}
+}
+
+func TestAComputerIsAskedForItselfWithNoAddressAndItsVMWithItsOwn(t *testing.T) {
+	r, macs, _, _ := laptopReaching(t, "v0.21.0")
+	var frames []machine.Ref
+	macs.Serve(mini, fake.Mac{Registry: contracttest.Far(), Profile: machine.Profile{Ref: machine.Ref{Name: "mac-001"}, Kind: machine.Computer}, Version: "v0.21.0", Relay: seen{&frames}})
+	for _, target := range []machine.Ref{{Name: mini}, {Name: infra.Ref.Name}, {Name: infra.Ref.Name, On: mini}} {
+		if _, err := call.Invoke(t.Context(), r, target, farInstall, contracttest.InstallIn{App: "jq"}, nil); err != nil {
+			t.Errorf("a call at %s on a mini that names itself mac-001: %v, want it answered", target.Address(), err)
+		}
+	}
+	if want := []machine.Ref{{Name: infra.Ref.Name, On: mini}, {Name: infra.Ref.Name, On: mini}}; !slices.Equal(frames, want) {
+		t.Errorf("the mini's routing was handed %+v, want %+v: its own frame carries no address, its VM's the address typed", frames, want)
+	}
+}
+
+type seen struct{ frames *[]machine.Ref }
+
+func (s seen) Invoke(_ context.Context, target machine.Ref, _ string, _ json.RawMessage, _ call.Progress) (any, error) {
+	*s.frames = append(*s.frames, target)
+	return contracttest.InstallOut{App: "jq"}, nil
+}
+
+func (s seen) Watch(context.Context, machine.Ref, string, json.RawMessage, call.Progress) (<-chan call.Update[any], error) {
+	return nil, errNoMachine
 }

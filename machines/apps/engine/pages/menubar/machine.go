@@ -83,15 +83,12 @@ func MachinePage(m Machine) page.Page {
 	// invariant: SPEC A4's page of one machine: a Mac's, a workspace's or a
 	// server's, each with only the actions its kind takes, each naming its
 	// call and asking at the level the call asks.
-	for _, h := range m.All.Macs {
-		if h.Name == m.Name {
-			return macPage(m, h)
-		}
-		for _, vm := range h.VMs {
-			if vm.Name == m.Name {
-				return vmPage(m, h, vm)
-			}
-		}
+	// invariant: the page's machine is found by model.Find, an address read
+	// in the one order: its actions are aimed at the Mac that find names.
+	if found, ok := model.FindTyped(*m.All, m.Name); ok && found.IsVM {
+		return vmPage(m, found.Mac, found.VM)
+	} else if ok {
+		return macPage(m, found.Mac)
 	}
 	return page.Seal(page.Page{ID: MachineID, Command: "menubar", Context: page.Context{Machine: m.Name},
 		Error: &page.Error{Message: "no machine is named " + m.Name, Hint: "station machines"}})
@@ -259,14 +256,10 @@ func macPage(m Machine, h model.MacView) page.Page {
 		p.Header.Buttons = append(p.Header.Buttons, ActionNewVM)
 	}
 	if locked(m, h) {
-		p.Actions = append(p.Actions, page.Action{ID: ActionUnlock, Label: "Unlock the disk", On: page.OnPage, Priority: 1, Mutates: true, Run: &page.Run{Terminal: true, Argv: []string{"machines", "unlock", label}}})
+		p.Actions = append(p.Actions, page.Action{ID: ActionUnlock, Label: "Unlock the disk", On: page.OnPage, Priority: 1, Mutates: true, Run: &page.Run{Terminal: true, Argv: aimMac(h).named("machines", "unlock")}})
 		menu.Submenu = append(menu.Submenu, ActionUnlock)
 	}
-	if !h.ThisMac {
-		p.Actions = append(p.Actions, openIn("--on", label))
-	} else {
-		p.Actions = append(p.Actions, openIn())
-	}
+	p.Actions = append(p.Actions, openIn(aimMac(h)))
 	menu.Submenu = append(menu.Submenu, ActionOpenStation)
 	for _, a := range macAlerts(m, h, label) {
 		p.Actions = append(p.Actions, a)

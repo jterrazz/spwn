@@ -1,19 +1,20 @@
-# Set by Machines	4 ●	4 ◐	4 ○	3 ⊘
+# Set by Machines	4 ●	4 ◐	4 ○	4 ⊘
 ◐	git-shortcuts	changed since 2 d ago	station settings diff git-shortcuts
-◐	authorized-key	changed since 2 d ago	station settings diff authorized-key
-◐	ssh-key	changed since 2 d ago	station settings diff ssh-key
-◐	tart-launcher	changed since 2 d ago	station settings diff tart-launcher
+◐	tmux-dotfiles	changed since 2 d ago	station settings diff tmux-dotfiles
+◐	github-login	changed since 2 d ago	station settings diff github-login
+◐	dock-reset	changed since 2 d ago	station settings diff dock-reset
 ○	ghostty-dotfiles	not applied	station settings apply ghostty-dotfiles
-○	dns	not applied	station settings apply dns
-○	zed-dotfiles	not applied	station settings apply zed-dotfiles
-○	tailscale-cli	not applied	station settings apply tailscale-cli
+○	authorized-key	not applied	station settings apply authorized-key
+○	spotlight-exclude	not applied	station settings apply spotlight-exclude
+○	dock-spacer	not applied	station settings apply dock-spacer
 ●	docker-shortcuts	applied · ~/.docker-shortcuts
-●	tmux-dotfiles	applied · ~/.tmux-dotfiles
-●	spotlight-exclude	applied · ~/.spotlight-exclude
-●	dock-spacer	applied · ~/.dock-spacer
+●	starship-dotfiles	applied · ~/.starship-dotfiles
+●	git-signing	applied · ~/.git-signing
+●	backup-exclusions	applied · ~/.backup-exclusions
 ⊘	hushlogin	off here
-⊘	git-signing	off here
-⊘	backup-exclusions	off here
+⊘	dns	off here
+⊘	ssh-key	off here
+⊘	tart-launcher	off here
 # Always-on Mac
 ○	Always-on Mac	5 · for a Mac that hosts servers
 # Checked	5 ●	2 ◐	1 ⊘	1 ?
@@ -27,4 +28,4 @@
 ●	macos-updates	as expected · up to date
 ⊘	gatekeeper	off here · not checked on this machine
 # Not for this machine
-–	3 not for this machine	VMs only
+–	4 not for this machine	VMs only

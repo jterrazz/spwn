@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -31,6 +32,17 @@ type Deps struct {
 type Input struct {
 	Names       []string
 	AllMachines bool
+	// value: the settings changed since the call said a yes overwrites,
+	// read from its refusal so the question names exactly them.
+	changed []string
+}
+
+func (in *Input) asked(err error) error {
+	var e *fail.Error
+	if errors.As(err, &e) && e.Type == fail.NeedsConfirmation && e.Subject != "" {
+		in.changed = strings.Split(e.Subject, ", ")
+	}
+	return err
 }
 
 func Command(d Deps, env kit.Env) *cobra.Command {
@@ -44,7 +56,7 @@ func Command(d Deps, env kit.Env) *cobra.Command {
 		},
 		Bind:     func(in *Input, args []string) error { in.Names = args; return nil },
 		Asks:     true,
-		Confirm:  func(in *Input) string { return pagesettings.ApplyConfirm(in.Names).Question },
+		Confirm:  func(in *Input) string { return pagesettings.ApplyConfirm(in.Names, in.changed).Question },
 		Complete: func([]string, string) []string { return d.Names() },
 		Run: func(ctx context.Context, in *Input, io kit.IO) error {
 			if in.AllMachines {
@@ -52,8 +64,8 @@ func Command(d Deps, env kit.Env) *cobra.Command {
 			}
 			var changes []settings.Change
 			err := io.Confirmed(func(answer string) (err error) {
-				changes, err = call.Invoke(ctx, env.Calls, env.Target(), settingscalls.Apply, settingscalls.ApplyIn{Names: in.Names, Interactive: io.Interactive, Confirm: answer}, nil)
-				return err
+				changes, err = call.Invoke(ctx, env.Calls, env.Target(), settingscalls.Apply, settingscalls.ApplyIn{Names: in.Names, Interactive: io.Interactive, Confirm: answer, Replace: true}, nil)
+				return in.asked(err)
 			})
 			if err != nil {
 				return err
@@ -94,7 +106,7 @@ func everyMachine(ctx context.Context, env kit.Env, d Deps, in *Input, io kit.IO
 			if len(names) == 0 && len(in.Names) > 0 {
 				break
 			}
-			if refusedOn(&a, applyLiving(ctx, env, p, names, io, &a)) {
+			if refusedOn(&a, applyLiving(ctx, env, in, p, names, io, &a)) {
 				failed++
 			}
 			if brokenOf(a.Changes) > 0 {
@@ -121,11 +133,11 @@ func everyMachine(ctx context.Context, env kit.Env, d Deps, in *Input, io kit.IO
 // invariant: a setting that does not live on the machine is dropped and
 // said, and the rest are applied there; the machine is asked again, as it
 // alone knows which of its settings live there.
-func applyLiving(ctx context.Context, env kit.Env, p settings.LivesOn, names []string, io kit.IO, a *pagesettings.MachineApply) error {
+func applyLiving(ctx context.Context, env kit.Env, in *Input, p settings.LivesOn, names []string, io kit.IO, a *pagesettings.MachineApply) error {
 	for {
 		err := io.Confirmed(func(answer string) (err error) {
-			a.Changes, err = call.Invoke(ctx, env.Calls, p.Ref, settingscalls.Apply, settingscalls.ApplyIn{Names: names, Interactive: io.Interactive, Confirm: answer}, nil)
-			return err
+			a.Changes, err = call.Invoke(ctx, env.Calls, p.Ref, settingscalls.Apply, settingscalls.ApplyIn{Names: names, Interactive: io.Interactive, Confirm: answer, Replace: true}, nil)
+			return in.asked(err)
 		})
 		var refused *fail.Error
 		if !errors.As(err, &refused) || refused.Code != settingscalls.NotForThisMachine || !slices.Contains(names, refused.Subject) {

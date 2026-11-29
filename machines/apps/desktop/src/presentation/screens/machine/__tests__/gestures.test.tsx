@@ -27,6 +27,7 @@ import type { Recording } from '../../../../infrastructure/outbound/engine-repla
 import { NO_OPENER } from '../../../../infrastructure/outbound/opener-tauri/tauri-opener';
 import { EngineProvider } from '../../../dependencies/dependencies';
 import { PINNED } from '../../../navigation/__tests__/pinned';
+import { routeTo } from '../../../navigation/__tests__/routes';
 import type { Route } from '../../../navigation/route';
 import { Window } from '../../../navigation/window';
 import { PAGES } from '../../registry';
@@ -35,7 +36,7 @@ const recordingFor = await recordingsOf('creating', 'engine-stopped', 'two-macs'
 const column = navigation('Column');
 
 function machineOver(world: string, machine: string) {
-    const initial: Route = { machine, page: 'machine', tab: 'Overview' };
+    const initial: Route = routeTo(machine, 'Overview');
     const dependencies = composeReplay({ recording: recordingFor(world) });
     return (
         <EngineProvider dependencies={dependencies}>
@@ -50,7 +51,7 @@ function linuxOneOver(transport: Transport) {
         opener: NO_OPENER,
         presence: documentPresence(),
     };
-    const initial: Route = { machine: 'linux-1', page: 'machine', tab: 'Overview' };
+    const initial: Route = routeTo('linux-1', 'Overview');
     return (
         <EngineProvider dependencies={dependencies}>
             <Window initial={initial} memory={PINNED} pages={PAGES} />
@@ -315,10 +316,7 @@ describe('gestures', () => {
         const sick = unhealthy(recordingFor('two-macs'));
         const result = await component.render(
             <EngineProvider dependencies={composeReplay({ recording: sick })}>
-                <Window
-                    initial={{ machine: 'infra', page: 'machine', tab: 'Overview' }}
-                    pages={PAGES}
-                />
+                <Window initial={routeTo('infra', 'Overview')} pages={PAGES} />
             </EngineProvider>,
             async (visitor) => {
                 await visitor.see(enabled(button('Restart')));

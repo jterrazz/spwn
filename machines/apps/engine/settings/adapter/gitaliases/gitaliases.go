@@ -117,7 +117,7 @@ func (a *Applier) Observe(_ context.Context, it catalog.Setting) (settings.Obser
 	return o, nil
 }
 
-func (a *Applier) Apply(_ context.Context, it catalog.Setting, _ map[string]string) (settings.Change, error) {
+func (a *Applier) Apply(_ context.Context, it catalog.Setting, _ map[string]string, _ settings.Write) (settings.Change, error) {
 	g, err := of(it)
 	if err != nil {
 		return settings.Change{}, err

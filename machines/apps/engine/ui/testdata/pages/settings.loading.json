@@ -36,7 +36,7 @@
                 "items": [
                   {
                     "kind": "text",
-                    "text": "18 set by Machines here"
+                    "text": "20 set by Machines here"
                   },
                   {
                     "kind": "text",
@@ -113,6 +113,16 @@
         },
         {
           "row": {
+            "id": "rtk-claude-hook",
+            "mark": "pending",
+            "label": "rtk-claude-hook",
+            "detail": {
+              "kind": "pending"
+            }
+          }
+        },
+        {
+          "row": {
             "id": "starship-dotfiles",
             "mark": "pending",
             "label": "starship-dotfiles",
@@ -146,6 +156,16 @@
             "id": "dns",
             "mark": "pending",
             "label": "dns",
+            "detail": {
+              "kind": "pending"
+            }
+          }
+        },
+        {
+          "row": {
+            "id": "git-identity",
+            "mark": "pending",
+            "label": "git-identity",
             "detail": {
               "kind": "pending"
             }
@@ -255,7 +275,7 @@
       "counts": [
         {
           "mark": "pending",
-          "n": 18
+          "n": 20
         }
       ],
       "pipe_counts": true

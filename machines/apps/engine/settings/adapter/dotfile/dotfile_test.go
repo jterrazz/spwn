@@ -1,6 +1,7 @@
 package dotfile_test
 
 import (
+	"bytes"
 	"context"
 	"io/fs"
 	"testing"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/platform/local"
+	"github.com/jterrazz/studio-station/apps/engine/settings"
 	"github.com/jterrazz/studio-station/apps/engine/settings/adapter/dotfile"
 	"github.com/jterrazz/studio-station/apps/engine/settings/contract/contracttest"
 )
@@ -19,6 +21,13 @@ func newMemory() *memory { return &memory{files: map[string][]byte{}} }
 func (m *memory) ReadFile(p string) ([]byte, error) {
 	if b, ok := m.files[p]; ok {
 		return b, nil
+	}
+	return nil, &fs.PathError{Op: "open", Path: p, Err: fs.ErrNotExist}
+}
+
+func (m *memory) Open(p string) (fs.File, error) {
+	if b, ok := m.files[p]; ok {
+		return fstest.MapFS{"f": {Data: b}}.Open("f")
 	}
 	return nil, &fs.PathError{Op: "open", Path: p, Err: fs.ErrNotExist}
 }
@@ -35,8 +44,24 @@ func (m *memory) WriteFile(p string, b []byte, _ fs.FileMode) error {
 	return nil
 }
 
-func (*memory) MkdirAll(string, fs.FileMode) error { return nil }
-func (*memory) Chmod(string, fs.FileMode) error    { return nil }
+func (m *memory) Replace(p string, b []byte, perm fs.FileMode) error { return m.WriteFile(p, b, perm) }
+
+func (*memory) MkdirAll(string, fs.FileMode) error    { return nil }
+func (*memory) Chmod(string, fs.FileMode) error       { return nil }
+func (*memory) ReadDir(string) ([]fs.DirEntry, error) { return nil, nil }
+
+func (m *memory) Swap(p string, seen local.Seen, b []byte, perm fs.FileMode) error {
+	if have, there := m.files[p]; there != seen.There || !bytes.Equal(have, seen.Data) {
+		return local.ErrChanged
+	}
+	return m.WriteFile(p, b, perm)
+}
+
+func (*memory) Hold(context.Context, string) (func(), error) { return func() {}, nil }
+
+func (*memory) Readlink(p string) (string, error) {
+	return "", &fs.PathError{Op: "readlink", Path: p, Err: fs.ErrInvalid}
+}
 
 func (m *memory) Remove(p string) error {
 	if _, ok := m.files[p]; !ok {
@@ -68,7 +93,7 @@ func TestAFileTheSettingGainsLeavesTheFingerprintAsStationLastWroteIt(t *testing
 	a := dotfile.New(files, silent{}, dotfile.Options{Home: "/home/u", Ours: ours})
 	one := catalog.Setting{Name: "tool", Effect: catalog.Dotfiles{Files: []catalog.Copy{{From: "tool/a.conf", To: "~/.a.conf"}}}}
 	two := catalog.Setting{Name: "tool", Effect: catalog.Dotfiles{Files: []catalog.Copy{{From: "tool/a.conf", To: "~/.a.conf"}, {From: "tool/b.conf", To: "~/.b.conf"}}}}
-	if _, err := a.Apply(t.Context(), one, nil); err != nil {
+	if _, err := a.Apply(t.Context(), one, nil, settings.Write{}); err != nil {
 		t.Fatal(err)
 	}
 	applied, _ := a.Observe(t.Context(), one)

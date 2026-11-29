@@ -14,12 +14,14 @@ import { describe, expect, test } from 'vitest';
 
 import { settled } from '../../../composition/__tests__/page-over';
 import { composeReplay } from '../../../composition/compose';
+import { keyTyped } from '../../../domain/machines/machines';
 import { Client } from '../../../infrastructure/outbound/engine-link/client';
 import { recordingsOf } from '../../../infrastructure/outbound/engine-replay/recordings';
 import { CHANGES, opened } from '../../dependencies/__tests__/over-a-replay';
 import { pushed } from '../../dependencies/__tests__/pushed';
 import { EngineProvider } from '../../dependencies/dependencies';
 import { HIDDEN, PINNED } from '../../navigation/__tests__/pinned';
+import { routeTo } from '../../navigation/__tests__/routes';
 import type { Route } from '../../navigation/route';
 import type { Memory } from '../../navigation/route-memory';
 import { Window } from '../../navigation/window';
@@ -36,7 +38,7 @@ const COMMAND_2 = 'Meta>}2{/Meta';
 const COMMAND_L = 'Meta>}l{/Meta';
 
 const HOME: Route = { page: 'home' };
-const MAC_MINI: Route = { machine: 'mac-mini', page: 'machine', tab: 'Overview' };
+const MAC_MINI: Route = routeTo('mac-mini', 'Overview');
 
 // value: the most React commits and component renders a gesture may cost, from its first render to the page settled,
 // value: each the count measured when it was last lowered: a change that costs more fails here, one that costs less
@@ -177,7 +179,7 @@ describe('registry', () => {
     test("a Mac's Activity tab opens within its budget of commits and renders", async () => {
         // Given - mac-mini's Overview over stories, drawn whole
         const over = talliedOver('stories', {
-            machine: 'mac-mini',
+            machine: keyTyped('mac-mini'),
             page: 'machine',
             tab: 'Overview',
         });
@@ -273,7 +275,7 @@ describe('registry', () => {
     test("switching to Agent and back draws the bar's spaces within their budget, and never the page", async () => {
         // Given - mac-mini's Overview over stories, drawn whole
         const over = talliedOver('stories', {
-            machine: 'mac-mini',
+            machine: keyTyped('mac-mini'),
             page: 'machine',
             tab: 'Overview',
         });

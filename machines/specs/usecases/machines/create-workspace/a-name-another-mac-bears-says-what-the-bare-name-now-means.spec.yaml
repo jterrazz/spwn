@@ -1,0 +1,23 @@
+description: 'a create that takes a name a VM of another Mac bears says the bare name is now this Mac''s'
+env: two-macs
+runs:
+    - command: 'machines ssh infra'
+      exit: 0
+      stdout: |
+          ssh jterrazz.agent@infra
+    - command: 'machines create infra --memory 4G'
+      exit: 0
+      stdout: |
+          ●	Running
+          ●	Has an address	192.168.64.5
+          ●	SSH answers
+          ◐	infra now names macbook-pro's	the other by its address	infra.mac-mini
+          ●	infra	Created	Ephemeral · 4 CPU · 4 GB · 20 GB
+    - command: 'machines ssh infra'
+      exit: 0
+      stdout: |
+          ssh you@infra
+    - command: 'machines ssh infra.mac-mini'
+      exit: 0
+      stdout: |
+          ssh jterrazz.agent@infra.mac-mini

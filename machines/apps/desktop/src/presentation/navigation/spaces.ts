@@ -1,3 +1,4 @@
+import type { MachineKey } from '../../domain/machines/machines';
 import { machineRoute } from './route';
 import type { PlainPage, Route } from './route';
 
@@ -49,7 +50,7 @@ export function spaceOfRoute(route: Route): Space | undefined {
 
 // value: where the Machine space opens: the last of its pages this window showed, else the first Mac listed, else
 // value: Machine files.
-export function landingOf(last: Route | undefined, firstMac: string | undefined): Route {
+export function landingOf(last: Route | undefined, firstMac: MachineKey | undefined): Route {
     if (last !== undefined) {
         return last;
     }

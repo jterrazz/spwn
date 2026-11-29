@@ -1,5 +1,6 @@
 import type { CoreGuideGuide } from '@jterrazz/station-api';
 
+import { keyTyped } from '../../../domain/machines/machines';
 import { machineRoute } from '../../navigation/route';
 import type { Route } from '../../navigation/route';
 import type { GuideAction, GuideProps } from '../../ui/guide';
@@ -10,7 +11,7 @@ const MACHINE_PAGE = 'machine:';
 // outside: a Guide's gesture names a page as the menu bar's pages are named, `machine:<name>` (apps/engine/machines/guide.go).
 export function routeOfNav(nav: string): Route | undefined {
     const name = nav.startsWith(MACHINE_PAGE) ? nav.slice(MACHINE_PAGE.length) : '';
-    return name === '' ? undefined : machineRoute(name);
+    return name === '' ? undefined : machineRoute(keyTyped(name));
 }
 
 export type Pressed = {

@@ -17,10 +17,13 @@ const commandLane = 16
 type ShelfOptions struct {
 	Pool        *lanes.Pool
 	ThisMachine catalog.MachineKind
-	Root        string
-	Installers  contract.Installers
-	Bundler     contract.Bundler
-	VMs         VMs
+	// value: this machine's system, its version and arch, as the plan reads
+	// it: the method an install's links are read from is the one chosen there.
+	System     catalog.System
+	Root       string
+	Installers contract.Installers
+	Bundler    contract.Bundler
+	VMs        VMs
 	// value: the folder of each app's log, `<app>.log`; empty keeps none.
 	Logs string
 	// value: by method, the folders its manager keeps its own copies and
@@ -35,6 +38,9 @@ type ShelfOptions struct {
 
 type Configurer interface {
 	Configure(ctx context.Context, pkg string, interactive bool) (apps.Step, error)
+	// value: the settings applied here that an app carries, taken back
+	// once it is removed, a step each.
+	TakeBack(ctx context.Context, app string) ([]apps.Step, error)
 }
 
 type VMs interface {
@@ -51,14 +57,17 @@ type Shelf struct {
 }
 
 func NewShelf(m Machine, cat catalog.Catalog, cfg Configurer, o ShelfOptions) *Shelf {
+	all := make([]catalog.App, 0, len(cat.Apps))
 	byName := make(map[string]catalog.App, len(cat.Apps))
 	for _, t := range cat.Apps {
+		t = cat.OnSystem(t, o.ThisMachine, o.System)
+		all = append(all, t)
 		byName[t.Name] = t
 	}
 	if o.Pool == nil {
 		o.Pool = lanes.NewPool(context.Background(), m, commandLane, 1)
 	}
-	return &Shelf{m: m, cat: cat, apps: cat.Apps, byName: byName, cfg: cfg, o: o}
+	return &Shelf{m: m, cat: cat, apps: all, byName: byName, cfg: cfg, o: o}
 }
 
 func (s *Shelf) Placed() []catalog.App {

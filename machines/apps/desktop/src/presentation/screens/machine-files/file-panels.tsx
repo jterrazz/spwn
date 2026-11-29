@@ -1,6 +1,7 @@
 import type { MachinefileFileView } from '@jterrazz/station-api';
 
 import { sentence } from '../../../domain/format';
+import { keyTyped } from '../../../domain/machines/machines';
 import { dayAndClock } from '../../../domain/when';
 import { machineRoute } from '../../navigation/route';
 import type { Route } from '../../navigation/route';
@@ -112,7 +113,16 @@ export function Followers({ view, go }: { view: MachinefileFileView; go: (to: Ro
                         <Row
                             key={`${follower.Mac}-${follower.Machine}`}
                             onOpen={() => {
-                                go(machineRoute(follower.Machine, 'Packages'));
+                                go(
+                                    machineRoute(
+                                        keyTyped(
+                                            follower.Machine === follower.Mac
+                                                ? follower.Machine
+                                                : `${follower.Machine}.${follower.Mac}`,
+                                        ),
+                                        'Packages',
+                                    ),
+                                );
                             }}
                             sentence={sentence([
                                 follower.Machine === follower.Mac

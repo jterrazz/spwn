@@ -32,7 +32,7 @@ func (d Dock) Observe(_ context.Context, it catalog.Setting) (settings.Observati
 	}, nil
 }
 
-func (d Dock) Apply(ctx context.Context, it catalog.Setting, _ map[string]string) (settings.Change, error) {
+func (d Dock) Apply(ctx context.Context, it catalog.Setting, _ map[string]string, _ settings.Write) (settings.Change, error) {
 	// outside: `defaults delete` fails when the domain is already absent, which is the
 	// state the reset asks for.
 	if d.of == catalog.ProcDockReset {

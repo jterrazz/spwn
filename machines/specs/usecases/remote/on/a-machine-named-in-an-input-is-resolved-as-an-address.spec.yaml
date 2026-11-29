@@ -1,0 +1,53 @@
+description: 'a VM named in a call''s input is its address: one name on two Macs never reads or signs in the other'
+env:
+    - two-computers-one-name-on-macbook
+    - engine
+runs:
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .out then [.id, .out.Verdict.Sentence, .out.Programs[0].Action] else [.id, .error.code, .error.subject] end'' | /usr/bin/sort'
+      stdin: |
+          {"v":2,"id":"1 bare","watch":"accounts.list","in":{"Machine":"development-linux"}}
+          {"v":2,"id":"2 own","watch":"accounts.list","in":{"Machine":"development-linux.macbook"}}
+          {"v":2,"id":"3 far","watch":"accounts.list","in":{"Machine":"development-linux.mini"}}
+          {"v":2,"id":"4 none","watch":"accounts.list","in":{"Machine":"nope.macbook"}}
+          {"v":2,"id":"5 far none","watch":"accounts.list","in":{"Machine":"nope.mini"}}
+          {"v":2,"id":"6 computer","watch":"accounts.list","in":{"Machine":"macbook.mini"}}
+      exit: 0
+      stdout: |
+          ["1 bare","Signed in to no program","sign-in"]
+          ["2 own","Signed in to no program","sign-in"]
+          ["3 far","Signed in to no program","none"]
+          ["4 none","remote.no-such-vm","nope"]
+          ["5 far none","remote.no-such-vm","nope"]
+          ["6 computer","remote.not-a-vm","macbook"]
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .out then [.id, "ran"] else [.id, .error.code, .error.subject] end'' | /usr/bin/sort -u'
+      stdin: |
+          {"v":2,"id":"1 login far","watch":"accounts.login","in":{"Machine":"development-linux.mini","Program":"gh"}}
+          {"v":2,"id":"2 logout far","call":"accounts.logout","in":{"Machine":"development-linux.mini","Program":"gh","Confirm":"yes"}}
+          {"v":2,"id":"3 open far","call":"accounts.open","in":{"Machine":"development-linux.mini","Exchange":"ex-1"}}
+          {"v":2,"id":"4 answer far","call":"accounts.answer","in":{"Machine":"development-linux.mini","Exchange":"ex-1","Code":"good"}}
+          {"v":2,"id":"5 logout none","call":"accounts.logout","in":{"Machine":"nope.mini","Program":"gh","Confirm":"yes"}}
+          {"v":2,"id":"6 login none","watch":"accounts.login","in":{"Machine":"nope.macbook","Program":"gh"}}
+      exit: 0
+      stdout: |
+          ["1 login far","login.other-mac","mini"]
+          ["2 logout far","login.other-mac","mini"]
+          ["3 open far","login.other-mac","mini"]
+          ["4 answer far","login.no-exchange","ex-1"]
+          ["5 logout none","remote.no-such-vm","nope"]
+          ["6 login none","remote.no-such-vm","nope"]
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .out then [.id, .out.Machine, .out.Verdict.Sentence] else [.id, .error.code, .error.message] end'' | /usr/bin/sort'
+      stdin: |
+          {"v":2,"id":"1 none","call":"machinefile.drift","in":{"Machine":"nope.mini"}}
+          {"v":2,"id":"2 computer","call":"machinefile.drift","in":{"Machine":"macbook.mini"}}
+      exit: 0
+      stdout: |
+          ["1 none","remote.no-such-vm","mini has no VM named nope"]
+          ["2 computer","remote.not-a-vm","macbook is a computer, not a VM of mini"]
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .out then [.id, .out.Command] else [.id, .error.code, .error.subject] end'' | /usr/bin/sort'
+      stdin: |
+          {"v":2,"id":"1 ssh bare","call":"machines.ssh","in":{"Name":"development-linux"}}
+          {"v":2,"id":"2 ssh far","call":"machines.ssh","in":{"Name":"development-linux.mini"}}
+      exit: 0
+      stdout: |
+          ["1 ssh bare","ssh you@development-linux"]
+          ["2 ssh far","ssh you@development-linux.mini"]

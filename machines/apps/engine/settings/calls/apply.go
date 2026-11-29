@@ -2,6 +2,7 @@ package calls
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
@@ -21,6 +22,10 @@ type ApplyIn struct {
 	Values      map[string]map[string]string
 	Interactive bool
 	Confirm     string
+	// value: the owner's own word for the settings he names: a whole file
+	// of his where one writes is replaced. Without it, and always with no
+	// name, such a file is left and said.
+	Replace bool `json:",omitempty"`
 }
 
 var Apply = call.Call[Deps, ApplyIn, []settings.Change]{
@@ -37,7 +42,7 @@ var Apply = call.Call[Deps, ApplyIn, []settings.Change]{
 		}
 		var changed []string
 		for _, t := range targets {
-			if t.row.State == settings.StateChangedSince {
+			if t.row.State == settings.StateChangedSince && t.left == nil {
 				changed = append(changed, t.it.Name)
 			}
 		}
@@ -48,13 +53,17 @@ var Apply = call.Call[Deps, ApplyIn, []settings.Change]{
 		}
 		changes := make([]settings.Change, 0, len(targets))
 		for _, t := range targets {
+			if t.left != nil {
+				changes = append(changes, settings.Change{Package: t.it.Name, Verb: "apply", Result: catalog.StateDegraded, Steps: []settings.ChangeStep{settings.LeftStep(t.left, t.it.Name)}})
+				continue
+			}
 			values, given := in.Values[t.it.Name]
 			if !given && asks(t.it) && in.Interactive && d.Ask != nil && len(t.it.Inputs) > 0 {
 				if values, err = d.Ask.Values(t.it); err != nil {
 					return nil, err
 				}
 			}
-			change, err := d.Settings.Apply(ctx, t.it.Name, values, in.Interactive || answered(t.it, in))
+			change, err := d.Settings.Apply(ctx, t.it.Name, values, in.Interactive || answered(t.it, in), in.Replace && len(in.Names) > 0)
 			change.Package, change.Verb = t.it.Name, "apply"
 			if err != nil {
 				change.Result = catalog.StateBroken
@@ -64,7 +73,19 @@ var Apply = call.Call[Deps, ApplyIn, []settings.Change]{
 				changes = append(changes, change)
 				continue
 			}
+			// invariant: a setting held by an app that is not here wrote
+			// nothing, and neither did a write that left a file of the
+			// owner's: it is neither recorded nor turned back on.
+			if change.Result == catalog.StateAbsent || change.Left() {
+				changes = append(changes, change)
+				continue
+			}
+			// invariant: the result follows the steps: one that did not
+			// take (a value of the owner's kept) leaves the apply not OK.
 			change.Result = catalog.StateOK
+			if slices.ContainsFunc(change.Steps, func(s settings.ChangeStep) bool { return s.State == catalog.StateDegraded }) {
+				change.Result = catalog.StateDegraded
+			}
 			if off[t.it.Name] {
 				delete(off, t.it.Name)
 				if err := setOff(d, off); err != nil {
@@ -96,6 +117,9 @@ func answered(it catalog.Setting, in ApplyIn) bool {
 type target struct {
 	it  catalog.Setting
 	row settings.Row
+	// value: the whole files of the owner's a bare apply leaves, so the
+	// setting is said and not written.
+	left []string
 }
 
 func targetsOf(ctx context.Context, d Deps, in ApplyIn, off map[string]bool) ([]target, error) {
@@ -105,8 +129,20 @@ func targetsOf(ctx context.Context, d Deps, in ApplyIn, off map[string]bool) ([]
 			if settings.GroupOf(it) != settings.SetByStation || asks(it) {
 				continue
 			}
-			row, _ := judge(ctx, d, it, off)
-			if (row.State == settings.StateNotApplied && row.Needs == "") || row.State == settings.StateChangedSince {
+			row, now := judge(ctx, d, it, off)
+			// invariant: a whole file that is not Machines' own, never
+			// applied or changed by the owner since, is never written: no
+			// apply without the setting's name replaces it, so none asks
+			// to, and the run says it left it.
+			if theirs := settings.Theirs(now, record(ctx, d, it.Name)); len(theirs) > 0 {
+				if (row.State == settings.StateNotApplied && row.Needs == "") || row.State == settings.StateChangedSince {
+					out = append(out, target{it: it, row: row, left: theirs})
+				}
+				continue
+			}
+			// invariant: a value of the owner's kept (Why) is left out:
+			// an apply would keep it again.
+			if (row.State == settings.StateNotApplied && row.Needs == "" && row.Why == "") || row.State == settings.StateChangedSince {
 				out = append(out, target{it: it, row: row})
 			}
 		}

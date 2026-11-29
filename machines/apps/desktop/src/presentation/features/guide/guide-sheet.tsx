@@ -1,6 +1,6 @@
 import type { CoreGuideGuide } from '@jterrazz/station-api';
 
-import { macsOf } from '../../../domain/machines/machines';
+import { keyTyped, macsOf } from '../../../domain/machines/machines';
 import { useRead, useWatch } from '../../dependencies/dependencies';
 import type { Route } from '../../navigation/route';
 import { machineRoute } from '../../navigation/route';
@@ -32,7 +32,7 @@ export function GuideSheet({ act, go, onClose, served }: Props) {
     const macs = macsOf(machines.kind === 'read' ? machines.out : undefined);
     const onHide = () => {
         onClose();
-        go(machineRoute(guide.subject));
+        go(machineRoute(keyTyped(guide.subject)));
     };
     const ground = { go, leave: onClose, macs };
     return (

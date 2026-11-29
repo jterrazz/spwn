@@ -89,17 +89,44 @@ var (
 	// value: a name on a rendered file's way that holds a file, where apply
 	// makes a folder: never removed, as it is the owner's.
 	ErrNotAFolder = errors.New("is a file where apply makes a folder")
+	// value: a name of the declaration past its budget: one more than
+	// MaxNames, deeper than MaxDepth, or a file larger than MaxFileSize.
+	ErrTooLarge = errors.New("is past the budget of a project's declaration")
 )
 
-func Declaration() []string {
-	// value: the files and the folder a project is declared in, from its
-	// root; everything else at the root is the owner's.
-	return []string{ManifestName, "spwn.lock", "spwn"}
+const (
+	// value: the most names the folders of a layout hold together.
+	MaxNames = 4096
+	// value: the most names a slash path of the declaration has, from the
+	// root.
+	MaxDepth = 16
+	// value: the largest file of the declaration, in bytes.
+	MaxFileSize = 4 << 20
+)
+
+// value: what a walk of a layout's folders has counted so far.
+
+type Budget struct{ names int }
+
+// value: true when rel, the next name a walk of a layout's folders visits,
+// a folder itself included, as a slash path from the root holding size
+// bytes, is past the budget; each call counts one name.
+
+func (b *Budget) Past(rel string, size int64) bool {
+	b.names++
+	return b.names > MaxNames || strings.Count(rel, "/") >= MaxDepth || size > MaxFileSize
 }
 
-func Declared(p string) bool {
+func Declaration(folders []string) []string {
+	// value: the files and the folders a project is declared in, from its
+	// root: its manifest, its lock, then the folders its layout names;
+	// everything else at the root is the owner's.
+	return append([]string{ManifestName, LockName}, folders...)
+}
+
+func Declared(folders []string, p string) bool {
 	// value: p, a slash path from the root, is the declaration or under it.
-	for _, d := range Declaration() {
+	for _, d := range Declaration(folders) {
 		if p == d || strings.HasPrefix(p, d+"/") {
 			return true
 		}
@@ -107,10 +134,25 @@ func Declared(p string) bool {
 	return false
 }
 
+// value: a project the root module refuses to read by its layout: Old,
+// its root holds the old layout's spwn/ folder; else Key, the folders:
+// entry of its spwn.yaml that names no folder. Said is the root module's
+// own sentence.
+
+type LayoutRefused struct {
+	Old  bool
+	Key  string
+	Said string
+}
+
+func (e *LayoutRefused) Error() string { return e.Said }
+
 type Unwritten struct {
 	// value: the path from the project's root a call cannot reach, read or
-	// write, and why.
+	// write, and why; Kind, the kind of the layout's folder Path sits in,
+	// which folders: in spwn.yaml moves, "" outside them.
 	Path string
+	Kind string
 	Err  error
 }
 

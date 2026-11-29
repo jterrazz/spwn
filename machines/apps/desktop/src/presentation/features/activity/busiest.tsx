@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { busiestWithVms, vmOf } from '../../../domain/activity/measures';
 import type { Busy } from '../../../domain/activity/measures';
+import { machineKey } from '../../../domain/machines/machines';
 import type { Found } from '../../../domain/machines/machines';
 import { useIdentityOf } from '../../kit/identity';
 import { machineRoute } from '../../navigation/route';
@@ -74,7 +75,7 @@ function Process({
             }
             leadSize="machine"
             onOpen={() => {
-                go(machineRoute(name, 'Activity'));
+                go(machineRoute(machineKey(found.mac, name), 'Activity'));
             }}
             sentence="a machine of this Mac"
             title={name}

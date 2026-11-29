@@ -10,6 +10,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Reading as Answered } from '../../../application/use-cases/entry';
+import type { MachineKey } from '../../../domain/machines/machines';
+import { keyTyped, machineKey } from '../../../domain/machines/machines';
 import { useWatch } from '../../dependencies/dependencies';
 import { useGesture } from '../../dependencies/use-gesture';
 import type { Gesture } from '../../dependencies/use-gesture';
@@ -66,7 +68,7 @@ function placeOf(gesture: Gesture<unknown>, answer: MachinesCallsNewMachine): Re
 // invariant: begun or answered, and a refusal comes before either, so it is drawn in the sheet.
 function useLaunch({ go, onClose, onGuide }: Pick<NewMachineProps, 'go' | 'onClose' | 'onGuide'>) {
     const launched = useRef(false);
-    return (name: string, first: Progress | undefined) => {
+    return (name: MachineKey, first: Progress | undefined) => {
         const act = first?.act;
         if (launched.current || (name === '' && act === undefined)) {
             return;
@@ -87,13 +89,16 @@ function useCreate(props: SheetProps) {
     const memory = on === undefined ? undefined : memoryOf(answer, on, draft);
     const name = nameOf(answer, draft);
     const launch = useLaunch(props);
+    const target = on === undefined ? undefined : targetOfOn(on);
+    const keyed = (vm: string) =>
+        on === undefined || target === undefined ? keyTyped(vm) : machineKey({ Name: on.Mac }, vm);
     const shared = {
         onDone: (out: MachinesCreated) => {
-            launch(out.VM.Name, undefined);
+            launch(keyed(out.VM.Name), undefined);
         },
         rereads: CREATE_REREADS,
         subject: name,
-        target: on === undefined ? undefined : targetOfOn(on),
+        target,
     };
     const asked = { answer, draft, memory };
     const workspace = useGesture('machines.create-workspace', {
@@ -105,7 +110,7 @@ function useCreate(props: SheetProps) {
     const first = gesture.state.kind === 'running' ? gesture.state.progress.at(0) : undefined;
     useEffect(() => {
         if (first !== undefined) {
-            launch(name, first);
+            launch(keyed(name), first);
         }
     });
     const ready =

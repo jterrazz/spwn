@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
+	"github.com/jterrazz/studio-station/apps/engine/settings"
 	"github.com/jterrazz/studio-station/apps/engine/settings/adapter/gitaliases"
 	"github.com/jterrazz/studio-station/apps/engine/settings/contract/contracttest"
 )
@@ -54,7 +55,7 @@ func TestTheOwnersOwnConfigStaysAroundStationsBlock(t *testing.T) {
 	files := &memory{files: map[string][]byte{"/home/u/.gitconfig": []byte(owners)}}
 	a := gitaliases.New(files, "/home/u")
 
-	if _, err := a.Apply(ctx, pkg(), nil); err != nil {
+	if _, err := a.Apply(ctx, pkg(), nil, settings.Write{}); err != nil {
 		t.Fatal(err)
 	}
 	applied := string(files.files["/home/u/.gitconfig"])

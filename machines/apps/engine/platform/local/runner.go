@@ -120,15 +120,20 @@ func (r *runner) withLanding(env []string) []string {
 	return env
 }
 
-func run(cmd *exec.Cmd, track string) error {
-	if track == "" {
-		return cmd.Run()
-	}
-	if err := os.MkdirAll(track, 0o700); err != nil {
-		return err
+func run(cmd *exec.Cmd, track string, started func(pid int)) error {
+	if track != "" {
+		if err := os.MkdirAll(track, 0o700); err != nil {
+			return err
+		}
 	}
 	if err := cmd.Start(); err != nil {
 		return err
+	}
+	if started != nil {
+		started(cmd.Process.Pid)
+	}
+	if track == "" {
+		return cmd.Wait()
 	}
 	// invariant: a tracked child's file lives while it runs, so a parent killed
 	// with -9 leaves the record its next start reaps.
@@ -183,7 +188,7 @@ func (r *runner) Output(ctx context.Context, c Cmd) (Output, error) {
 	if c.Stdin != "" {
 		cmd.Stdin = strings.NewReader(c.Stdin)
 	}
-	code, err := exitOf(ctx, run(cmd, c.Track))
+	code, err := exitOf(ctx, run(cmd, c.Track, nil))
 	return Output{Stdout: stdout.String(), Stderr: stderr.String(), ExitCode: code}, err
 }
 
@@ -234,11 +239,13 @@ func (r *runner) Attach(ctx context.Context, c Cmd, out Stream) (Attached, error
 		cmd.Stdin = strings.NewReader(c.Stdin)
 	}
 	var silent *answer
+	var started func(pid int)
 	if c.Answer > 0 {
 		silent = awaitAnswer(cmd, c.Answer)
+		started = silent.arm
 		defer silent.stop()
 	}
-	code, err := exitOf(ctx, run(cmd, c.Track))
+	code, err := exitOf(ctx, run(cmd, c.Track, started))
 	if silent.passed() {
 		return Attached{ExitCode: -1, LastStderr: stderr.last()}, ErrSilent
 	}
@@ -249,8 +256,12 @@ func (r *runner) Attach(ctx context.Context, c Cmd, out Stream) (Attached, error
 // process group, and the whole group is told to stop (SIGTERM, which sudo
 // relays to what it runs as root) when the bound passes in silence; a
 // grandchild that keeps the output open cannot hold the run past WaitDelay.
-// Whatever the command says after its first word is free.
+// Whatever the command says after its first word is free. The bound is
+// counted from the command's start and given the pid it started with, so the
+// stop never reads the command while it is being started, and a bound shorter
+// than the start still stops it.
 type answer struct {
+	bound  time.Duration
 	timer  *time.Timer
 	heard  atomic.Bool
 	silent atomic.Bool
@@ -258,7 +269,7 @@ type answer struct {
 }
 
 func awaitAnswer(cmd *exec.Cmd, bound time.Duration) *answer {
-	a := &answer{}
+	a := &answer{bound: bound}
 	cmd.Stdout = &heard{w: cmd.Stdout, a: a}
 	cmd.Stderr = &heard{w: cmd.Stderr, a: a}
 	if cmd.SysProcAttr == nil {
@@ -266,12 +277,16 @@ func awaitAnswer(cmd *exec.Cmd, bound time.Duration) *answer {
 	}
 	cmd.SysProcAttr.Setpgid = true
 	cmd.WaitDelay = 5 * time.Second
-	a.timer = time.AfterFunc(bound, func() {
-		if a.heard.Load() || cmd.Process == nil {
+	return a
+}
+
+func (a *answer) arm(pid int) {
+	group := -pid
+	a.timer = time.AfterFunc(a.bound, func() {
+		if a.heard.Load() {
 			return
 		}
 		a.silent.Store(true)
-		group := -cmd.Process.Pid
 		_ = syscall.Kill(group, syscall.SIGTERM)
 		time.AfterFunc(5*time.Second, func() {
 			if !a.ended.Load() {
@@ -279,12 +294,13 @@ func awaitAnswer(cmd *exec.Cmd, bound time.Duration) *answer {
 			}
 		})
 	})
-	return a
 }
 
 func (a *answer) stop() {
 	a.ended.Store(true)
-	a.timer.Stop()
+	if a.timer != nil {
+		a.timer.Stop()
+	}
 }
 
 func (a *answer) passed() bool { return a != nil && a.silent.Load() }

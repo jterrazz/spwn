@@ -81,6 +81,7 @@ Modern replacements are on every machine; prefer them over the defaults:
 - **tgrep**: Trigram-indexed grep for large codebases
 - **vite**: Frontend bundler and dev server
 - **yazi**: Terminal file manager
+- **zstd**: Fast lossless compression, the zstd command
 
 ### Git
 
@@ -129,7 +130,10 @@ Modern replacements are on every machine; prefer them over the defaults:
 ### AI Tooling
 
 - **agent-browser**: Browser automation CLI for AI agents
+- **agent-desktop**: Desktop automation CLI for AI agents; macOS needs the Accessibility approval Machines names, never grants
 - **browser-use**: AI agent library for browser automation
+- **desktop-session**: A virtual screen on :99, the display xvfb-run uses by default, and its window manager kept running for the user of a Linux VM, from its start and with no login, so every process of that user, a non-interactive ssh command included, finds the display and the session bus
+- **desktop-session-deps**: The virtual screen, the window manager and the session and accessibility buses a desktop session runs on Linux, installed and not started
 - **inferrs**: TurboQuant LLM inference server
 - **markitdown**: Convert files to Markdown for LLMs
 - **mcp2cli**: Any MCP server exposed as command-line subcommands
@@ -194,6 +198,7 @@ Modern replacements are on every machine; prefer them over the defaults:
 ### System Utilities
 
 - **betterdisplay**: Flexible HiDPI scaling and display management
+- **font-jetbrains-mono**: JetBrains Mono, the monospaced typeface for code
 - **linux-kernel**: The one kernel a Linux VM boots, Ubuntu's hardware-enablement kernel without the firmware and headers of a physical machine
 - **mole**: Tidy, uninstall, analyze, and optimize macOS from the terminal
 - **pipifier**: Picture-in-Picture for Safari

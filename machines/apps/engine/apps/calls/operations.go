@@ -88,15 +88,18 @@ func (s *Shelf) Install(ctx context.Context, r apps.InstallRequest, p call.Progr
 		}
 		for i := range done {
 			o := done[i]
-			if o.Result == catalog.StateOK {
-				o.Steps = s.then(ctx, s.byName[o.Name], r.Interactive)
-			}
 			outcomes[o.Name] = &o
 		}
 	}
+	// invariant: each app's then runs once every app of the run is
+	// installed, so a setting held by another app of the run (rtk's hook in
+	// Claude Code's file) finds it there, whatever the order named.
 	result := make([]apps.Outcome, 0, len(ordered))
 	for _, t := range ordered {
 		o := outcomes[t.Name]
+		if o.Result == catalog.StateOK && o.Detail != apps.AlreadyInstalled {
+			o.Steps = s.then(ctx, s.byName[o.Name], r.Interactive)
+		}
 		if o.Result == catalog.StateOK {
 			o.Steps = append(o.Steps, s.supersede(ctx, t)...)
 		}
@@ -247,9 +250,25 @@ func (s *Shelf) Uninstall(ctx context.Context, names []string, word bool) ([]app
 	for _, held := range held {
 		o := s.undone(ctx, held, s.run(ctx, verbUninstall, held, word, contract.Installer.Remove), true)
 		o.Method = s.install(held).Method()
+		if o.Result == catalog.StateOK {
+			o.Steps = append(o.Steps, s.takeBack(ctx, held.Name)...)
+		}
 		out = append(out, o)
 	}
 	return out, nil
+}
+
+// invariant: the settings an app carries go with it, once it is removed;
+// one that fails to go is said on its row and never hides the removal.
+func (s *Shelf) takeBack(ctx context.Context, app string) []apps.Step {
+	if s.cfg == nil {
+		return nil
+	}
+	steps, err := s.cfg.TakeBack(ctx, app)
+	if err != nil {
+		steps = append(steps, apps.Step{Package: app, Result: catalog.StateBroken, Detail: "its settings not taken back: " + err.Error()})
+	}
+	return steps
 }
 
 func (s *Shelf) Upgrade(ctx context.Context, r apps.UpgradeRequest) ([]apps.Outcome, error) {
@@ -486,7 +505,7 @@ func (s *Shelf) then(ctx context.Context, t catalog.App, interactive bool) []app
 // method's manager while that manager is missing here, its provider, then
 // what it requires (an app requires none of a group: only a setting does).
 func (s *Shelf) requirements(ctx context.Context, t catalog.App) []string {
-	links := s.cat.InstallLinks(t, s.install(t))
+	links := s.cat.InstallLinks(t, s.install(t), s.o.System)
 	missing := errors.Is(s.installer(t).Ready(ctx), contract.ErrMissing)
 	var reqs []string
 	for _, kind := range []catalog.LinkKind{catalog.LinkManager, catalog.LinkProvidedBy, catalog.LinkRequires} {

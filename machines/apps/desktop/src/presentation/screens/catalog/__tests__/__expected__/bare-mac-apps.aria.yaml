@@ -3,19 +3,19 @@
   - searchbox "Search the catalog"
   - group "Show":
     - button "On your machines1"
-    - button "Everything96" [pressed]
+    - button "Everything103" [pressed]
   - group "Category":
-    - button "All apps96" [pressed]
+    - button "All apps103" [pressed]
     - button "Package Managers8"
     - button "Runtimes7"
     - button "Shell & Terminal5"
-    - button "Command line12"
+    - button "Command line13"
     - button "Git4"
     - button "Editors & IDEs5"
     - button "Containers & VMs6"
     - button "Deploy4"
     - button "AI Agents8"
-    - button "AI Tooling5"
+    - button "AI Tooling10"
     - button "AI Apps3"
     - button "Browsers2"
     - button "Communication4"
@@ -23,7 +23,7 @@
     - button "Media5"
     - button "Remote Access3"
     - button "Security3"
-    - button "System Utilities5"
+    - button "System Utilities6"
   - region "Apps":
     - paragraph: Package Managers 8
     - button "cocoapods Dependency manager for iOS and macOS projects not installed"
@@ -50,7 +50,7 @@
     - button "starship Cross-shell prompt (path, git branch/status, versions) not installed"
     - button "tmux Terminal multiplexer for persistent sessions not installed"
     - button "zoxide Smarter cd command not installed"
-    - paragraph: Command line 12
+    - paragraph: Command line 13
     - button "bat Cat clone with syntax highlighting not installed"
     - button "difftastic Structural diff not installed"
     - button "dust Intuitive disk usage viewer not installed"
@@ -63,6 +63,7 @@
     - button "tgrep Trigram-indexed grep for large codebases not installed"
     - button "vite Frontend bundler and dev server not installed"
     - button "yazi Terminal file manager not installed"
+    - button "zstd Fast lossless compression, the zstd command not installed"
     - paragraph: Git 4
     - button "gh GitHub CLI for repository management not installed"
     - button "git Distributed version control system not installed"
@@ -95,10 +96,15 @@
     - button "herdr-app Desktop app that keeps coding agents running in the background not installed"
     - button "herdr-core Herdr's engine and its hc command not installed"
     - button "opencode Open-source AI coding agent CLI not installed"
-    - paragraph: AI Tooling 5
+    - paragraph: AI Tooling 10
+    - button "agent-browser Browser automation CLI for AI agents not installed"
+    - button "agent-desktop Desktop automation CLI for AI agents; macOS needs the Accessibility approval Machines names, never grants not installed"
+    - button "browser-use AI agent library for browser automation not installed"
     - button "inferrs TurboQuant LLM inference server not installed"
     - button "ollama Run large language models locally, on the Mac's GPU not installed"
     - button "plannotator Review AI agent plans and code before committing not installed"
+    - button "playwright-browsers Chromium runtime for website specs (@jterrazz/test) not installed"
+    - button "playwright-mcp Browser automation for AI agents via MCP not installed"
     - button "qmd Local semantic search over markdown not installed"
     - button "rtk Token-optimized CLI proxy for agents not installed"
     - paragraph: AI Apps 3
@@ -135,8 +141,9 @@
     - button "adguard Ad blocker for Safari not installed"
     - button "bitwarden Password manager not installed"
     - button "passepartout VPN client not installed"
-    - paragraph: System Utilities 5
+    - paragraph: System Utilities 6
     - button "betterdisplay Flexible HiDPI scaling and display management not installed"
+    - button "font-jetbrains-mono JetBrains Mono, the monospaced typeface for code not installed"
     - button "mole Tidy, uninstall, analyze, and optimize macOS from the terminal not installed"
     - button "pipifier Picture-in-Picture for Safari not installed"
     - button "snippety Code snippet manager not installed"

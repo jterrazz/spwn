@@ -40,7 +40,7 @@
               "signal": "failing"
             },
             "verb": "need:down:infra",
-            "nav": "menubar.machine:infra"
+            "nav": "menubar.machine:infra.mac-mini"
           }
         }
       ],
@@ -357,7 +357,7 @@
               "dot": "fill"
             },
             "verb": "open:infra",
-            "nav": "menubar.machine:infra"
+            "nav": "menubar.machine:infra.mac-mini"
           }
         },
         {
@@ -403,7 +403,7 @@
             },
             "verb": "open:linux-3",
             "quick": "attach:linux-3",
-            "nav": "menubar.machine:linux-3"
+            "nav": "menubar.machine:linux-3.mac-mini"
           }
         },
         {
@@ -449,7 +449,7 @@
             },
             "verb": "open:review-bot",
             "quick": "attach:review-bot",
-            "nav": "menubar.machine:review-bot"
+            "nav": "menubar.machine:review-bot.mac-mini"
           }
         }
       ],
@@ -827,7 +827,7 @@
               "kind": "port:traefik"
             },
             "verb": "open-ports:infra:443",
-            "nav": "menubar.ports:infra"
+            "nav": "menubar.ports:infra.mac-mini"
           }
         },
         {
@@ -878,7 +878,7 @@
               "kind": "port:kubernetes"
             },
             "verb": "open-ports:infra:6443",
-            "nav": "menubar.ports:infra"
+            "nav": "menubar.ports:infra.mac-mini"
           }
         },
         {
@@ -1749,7 +1749,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "linux-3"
+          "linux-3.mac-mini"
         ]
       },
       "hud": {
@@ -1782,7 +1782,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "review-bot"
+          "review-bot.mac-mini"
         ]
       },
       "hud": {
@@ -2712,7 +2712,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "linux-3"
+          "linux-3.mac-mini"
         ]
       },
       "hud": {
@@ -2767,7 +2767,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "review-bot"
+          "review-bot.mac-mini"
         ]
       },
       "hud": {
@@ -3315,7 +3315,7 @@
           "terminal": true,
           "argv": [
             "--on",
-            "{Request.Name}"
+            "{Request.Name}.mac-mini"
           ],
           "target": {
             "name": "mac-mini"
@@ -3650,7 +3650,7 @@
           "terminal": true,
           "argv": [
             "--on",
-            "{Name}"
+            "{Name}.mac-mini"
           ],
           "target": {
             "name": "mac-mini"
@@ -3995,7 +3995,7 @@
           "terminal": true,
           "argv": [
             "--on",
-            "{Request.Name}"
+            "{Request.Name}.macbook-air"
           ],
           "target": {
             "name": "macbook-air"
@@ -4330,7 +4330,7 @@
           "terminal": true,
           "argv": [
             "--on",
-            "{Name}"
+            "{Name}.macbook-air"
           ],
           "target": {
             "name": "macbook-air"

@@ -1,0 +1,14 @@
+description: 'apps install rtk claude: rtk''s then runs once Claude Code is there too, so the hook lands'
+fixture: ../../__fixtures__/rtk-alone/
+env: two-macs
+runs:
+    - command: 'apps install rtk claude'
+      exit: 0
+      stdout: |
+          ●	rtk	1.0.0	brew
+          ●	rtk-claude-hook			~/.claude/settings.json: merged an entry in /hooks/PreToolUse
+          ●	claude	1.0.0	script
+    - command: 'settings rtk-claude-hook | /usr/bin/sed -n 1p'
+      exit: 0
+      stdout: |
+          ●	rtk-claude-hook	applied · ~/.claude/settings.json

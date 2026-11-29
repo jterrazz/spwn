@@ -93,7 +93,7 @@ func overviewActions(m Machine, h model.MacView, label string) []page.Action {
 
 // value: Open in Terminal on a VM, its row's quick slot.
 func attach(h model.MacView, vm model.VM) page.Action {
-	argv := []string{"--on", vm.Name}
+	argv := aimVM(h, vm).on()
 	return page.Action{ID: ActionAttach + vm.Name, Label: "Open " + vm.Name + " in Terminal", Icon: "terminal", Key: "cmd+enter", On: page.OnRow, Rows: []string{vm.Name},
 		Priority: 2, Run: &page.Run{Terminal: true, Argv: argv, Target: target(h)}, Hud: opened(vm.Name)}
 }
@@ -218,7 +218,7 @@ func rank(vm model.VM) int {
 // value: a VM on its Mac's page: the status dot, what it does now, its CPU as a share of the Mac, Open in Terminal in its
 // quick slot; a creating VM its ring and birth bar, a ready one its check.
 func (o macOverview) vmRow(vm model.VM) page.Row {
-	row := page.Row{ID: vm.Name, Label: vm.Name, Mark: page.OK, Nav: machinePage(vm.Name), Trail: "cpu",
+	row := page.Row{ID: vm.Name, Label: vm.Name, Mark: page.OK, Nav: machinePage(model.AddressOf(o.h, vm.Name)), Trail: "cpu",
 		Cells: []page.Value{o.cpu(vm)}}
 	if vm.State == model.Running || vm.State == model.Creating {
 		row.Quick = ActionAttach + vm.Name

@@ -1843,7 +1843,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "review-bot"
+          "review-bot.mac-mini"
         ]
       },
       "icon": "terminal",
@@ -1858,12 +1858,12 @@
       }
     },
     {
-      "label": "Copy ssh review-bot",
+      "label": "Copy ssh review-bot.mac-mini",
       "on": "page",
       "priority": 4,
       "id": "copy-ssh",
       "run": {
-        "copy": "ssh review-bot"
+        "copy": "ssh review-bot.mac-mini"
       },
       "icon": "doc.on.doc",
       "hud": {
@@ -1871,7 +1871,7 @@
         "items": [
           {
             "kind": "text",
-            "text": "Copied ssh review-bot"
+            "text": "Copied ssh review-bot.mac-mini"
           }
         ]
       }
@@ -1901,7 +1901,7 @@
       "on": "menu",
       "id": "copy-ssh@menu",
       "run": {
-        "copy": "ssh review-bot"
+        "copy": "ssh review-bot.mac-mini"
       },
       "icon": "doc.on.doc",
       "hud": {
@@ -1909,7 +1909,7 @@
         "items": [
           {
             "kind": "text",
-            "text": "Copied ssh review-bot"
+            "text": "Copied ssh review-bot.mac-mini"
           }
         ]
       }
@@ -2058,7 +2058,7 @@
     "kind": "ssh",
     "copy": {
       "kind": "command",
-      "text": "ssh review-bot"
+      "text": "ssh review-bot.mac-mini"
     },
     "buttons": [
       "open-station"

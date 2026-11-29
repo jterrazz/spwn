@@ -14,7 +14,7 @@ import { describe, expect, test } from 'vitest';
 import { composeReplay } from '../../../../composition/compose';
 import { recordingsOf } from '../../../../infrastructure/outbound/engine-replay/recordings';
 import { EngineProvider } from '../../../dependencies/dependencies';
-import { machineRoute } from '../../../navigation/route';
+import { routeTo } from '../../../navigation/__tests__/routes';
 import type { Route } from '../../../navigation/route';
 import { Window } from '../../../navigation/window';
 import { PAGES } from '../../registry';
@@ -80,7 +80,7 @@ describe('New machine', () => {
     test("from a Mac's page the create is sent to that Mac, and the sheet hands over to the machine it made there, which no Guide follows", async () => {
         // Given - the mini's page over two-macs
         const result = await component.render(
-            windowOver('two-macs', machineRoute('mac-mini')),
+            windowOver('two-macs', routeTo('mac-mini')),
             async (visitor) => {
                 // When - its New machine opens the sheet on it, and gate5 of 8 GB is launched there
                 await visitor.click(button('New machine on mac-mini'));

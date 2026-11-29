@@ -77,7 +77,7 @@ func TestAnAnchorAnAliasOrAMergeKeyIsRefused(t *testing.T) {
 func TestAYAML11ScalarIsRefusedForItsTwoReadings(t *testing.T) {
 	setting := "package: station.package/v1\nkind: setting\nname: gh\ndescription: d\nreversible: yes\nmethods:\n    - os: any\n      builtin: dns\n"
 	refusedFor(t, setting, `"yes" reads differently in YAML 1.1`)
-	copied := "package: station.package/v1\nkind: setting\nname: gh\ndescription: d\nmethods:\n    - os: any\n      file:\n        copy:\n            - {from: a, to: b, permissions: 0755}\n"
+	copied := "package: station.package/v1\nkind: setting\nname: gh\ndescription: d\nmethods:\n    - os: any\n      file:\n        copy:\n            - {from: a, to: ~/b, permissions: 0755}\n"
 	refusedFor(t, copied, `"0755" reads differently in YAML 1.1`)
 	if err := decoded(t, strings.Replace(copied, "0755", "0o755", 1)); err != nil {
 		t.Errorf("a YAML 1.2 octal is refused: %v", err)
@@ -99,6 +99,67 @@ func TestANewerSchemaIsRefusedWithUpdateStation(t *testing.T) {
 		t.Errorf("a v2 package with keys v1 refuses decoded with %v, want update station first", err)
 	}
 	refusedFor(t, strings.Replace(gh, "package: station.package/v1\n", "", 1), "names no schema")
+}
+
+func TestAFragmentGoesIntoAFileOfItsKindAndLeavesItsModeAlone(t *testing.T) {
+	setting := func(file string) string {
+		return "package: station.package/v1\nkind: setting\nname: gh\ndescription: d\nmethods:\n    - os: any\n      file: " + file + "\n"
+	}
+	if err := decoded(t, setting("{copy: [{from: a/b.json, to: ~/.b.json}], mode: merge}")); err != nil {
+		t.Errorf("a merge into JSON: %v", err)
+	}
+	for _, to := range []string{"~/.b.conf", "~/.config/ghostty/config", "~/.gitconfig", "~/.config/starship.TOML"} {
+		if err := decoded(t, setting("{copy: [{from: a/b.conf, to: "+to+"}], mode: block}")); err != nil {
+			t.Errorf("a block into %s, a file whose comments open with #: %v", to, err)
+		}
+	}
+	for _, to := range []string{"~/.b.txt", "~/.vimrc", "~/.config/app/init.lua", "~/notes"} {
+		refusedFor(t, setting("{copy: [{from: a/b.conf, to: "+to+"}], mode: block}"), "is no file known to take `#` comments")
+	}
+	for file, want := range map[string]string{
+		"{copy: [{from: a/b.conf, to: ~/.b.conf}], mode: merge}":                                  "mode merge writes JSON",
+		"{copy: [{from: a/b.conf, to: ~/.b.json}], mode: merge}":                                  "mode merge writes JSON",
+		"{copy: [{from: a/b.json, to: ~/.b.json}], mode: block}":                                  "is no file known to take `#` comments",
+		"{copy: [{from: a/b.json, to: ~/.b.json, permissions: 0o600}], mode: merge}":              "its permissions stay yours",
+		"{copy: [{from: a/b.json, to: ~/.b.json}, {from: a/c.json, to: ~/.b.json}], mode: merge}": "is named twice",
+	} {
+		refusedFor(t, setting(file), want)
+	}
+}
+
+func TestAFileASettingWritesStaysInTheHomeAndOutOfStationsOwn(t *testing.T) {
+	setting := func(mode, to string) string {
+		return "package: station.package/v1\nkind: setting\nname: gh\ndescription: d\nmethods:\n    - os: any\n      file: {copy: [{from: a/b.json, to: '" + to + "'}], mode: " + mode + "}\n"
+	}
+	for _, mode := range []string{"file", "merge"} {
+		for to, want := range map[string]string{
+			"/etc/x.json":                         "is not under your home",
+			"~other/x.json":                       "is not under your home",
+			"~":                                   "is not under your home",
+			"~/../../etc/x.json":                  "an empty, `.` or `..` segment",
+			"~/.config/../../x.json":              "an empty, `.` or `..` segment",
+			"~/./x.json":                          "an empty, `.` or `..` segment",
+			"~/.config//x.json":                   "an empty, `.` or `..` segment",
+			"~/.config/station/x.json":            "station's own",
+			"~/.Config/Station/x.json":            "station's own",
+			"~/.local/state/station/merged.json":  "station's own",
+			"~/.local/state/station/vm/disk.json": "station's own",
+		} {
+			refusedFor(t, setting(mode, to), want)
+		}
+	}
+	for _, c := range [][2]string{{"merge", "~/.ssh/x.json"}, {"block", "~/.zshrc"}, {"block", "~/.SSH/config"}, {"merge", "~/.Ssh/x.json"}} {
+		refusedFor(t, setting(c[0], c[1]), "another part of Machines writes it")
+	}
+	if err := decoded(t, setting("block", "~/.ssh/config.conf")); err == nil || !strings.Contains(err.Error(), "another part of Machines writes it") {
+		t.Errorf("a block into ~/.ssh: %v", err)
+	}
+	if err := decoded(t, setting("file", "~/.zshrc")); err != nil {
+		t.Errorf("a whole file at ~/.zshrc: %v", err)
+	}
+	if err := decoded(t, setting("merge", "~/.config/stationery/x.json")); err != nil {
+		t.Errorf("a file beside station's folder: %v", err)
+	}
 }
 
 func TestAPackageIsJudgedAlone(t *testing.T) {
@@ -161,6 +222,7 @@ func TestAPackageIsJudgedAlone(t *testing.T) {
 	}
 	refusedFor(t, strings.Replace(setting, "bundle: GH", "requires: [gh]\nrequires-one-of: [gh, hub]", 1), "requires and requires-one-of, one of them")
 	refusedFor(t, strings.Replace(setting, "bundle: GH", "needs: [root]", 1), `need "root" is none of`)
+	refusedFor(t, strings.Replace(strings.Replace(setting, "bundle: GH\n", "", 1), "builtin: dns", "requires: [gh]\n      builtin: dns", 1), "a setting's method requires nothing: its package's `requires` does")
 	if err := decoded(t, strings.Replace(strings.Replace(setting, "bundle: GH\n", "", 1), "builtin: dns", "builtin: nope", 1)); err != nil {
 		t.Errorf("a builtin a newer station carries is refused at decode: %v", err)
 	}
@@ -172,6 +234,28 @@ func TestAPackageIsJudgedAlone(t *testing.T) {
 	refusedFor(t, strings.Replace(defaults, "option.size", "option.width", 1), "${option.width} names no option of the package")
 	refusedFor(t, strings.Replace(defaults, "os: macos", "os: any", 1), "macos-defaults is for os: macos")
 	refusedFor(t, defaults+"writes: [{path: ~/x, level: settings, os: macos, family: linux}]\n", "~/x: names an os and a family")
+}
+
+func TestAnAgentLineIsOneShortLine(t *testing.T) {
+	agent := func(line string) string {
+		return strings.Replace(gh, "provides: [gh]", "provides: [gh]\nagent: "+line, 1)
+	}
+	for line, want := range map[string]string{
+		"'" + strings.Repeat("a", 161) + "'": "an agent line is at most 160 bytes, this one 161",
+		`"open a PR\nthen merge"`:            "an agent line is one line, with no control character",
+		`"tab\there"`:                        "an agent line is one line, with no control character",
+		`"ends with a blank "`:               "an agent line opens and ends with a word, not a blank",
+		"'gh pr create, then `gh pr merge`'": "an agent line holds no backtick",
+		"|\n    a block scalar\n":            "an agent line is one line, with no control character",
+	} {
+		refusedFor(t, agent(line), want)
+	}
+	it, err := catalog.Decode("packages/git/gh.yaml", []byte(agent("'"+strings.Repeat("a", 160)+"'")))
+	if err != nil || len(it.Agent) != catalog.AgentMax {
+		t.Errorf("a line of exactly 160 bytes decoded to %q, %v", it.Agent, err)
+	}
+	setting := "package: station.package/v1\nkind: setting\nname: gh\ndescription: d\nagent: use it\nmethods:\n    - os: any\n      builtin: dns\n"
+	refusedFor(t, setting, "`agent` is not a key of a setting")
 }
 
 func TestAPathInsideAnotherAppsContainerIsRefused(t *testing.T) {
@@ -228,6 +312,7 @@ func TestEveryKeyOfTheFormatDecodes(t *testing.T) {
 kind: app
 name: gh
 description: GitHub CLI
+agent: 'GitHub from the shell: gh pr create, gh issue list'
 provides: [gh]
 requires: [git]
 after: [tmux]
@@ -257,6 +342,7 @@ methods:
       upgrade: gh extension upgrade --all
       pin: version
       needs: [sudo]
+      requires: [git]
       apt: {packages: [gh]}
     - family: linux
       arch: arm64
@@ -268,7 +354,7 @@ methods:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if it.Methods[1].Machine[1] != catalog.RoleServer || it.Methods[0].Machine[0] != catalog.RoleComputer || it.Methods[2].GitHubRelease.Repo != "cli/cli" {
+	if it.Methods[1].Machine[1] != catalog.RoleServer || it.Methods[0].Machine[0] != catalog.RoleComputer || it.Methods[2].GitHubRelease.Repo != "cli/cli" || !slices.Equal(it.Methods[1].Requires, []string{"git"}) {
 		t.Errorf("decoded %+v", it.Methods)
 	}
 }
@@ -300,6 +386,7 @@ func TestThePackagesAreJudgedTogether(t *testing.T) {
 		{"package-managers/brew.yaml": manager("brew", "[brew, cask]", "1"), "package-managers/tap.yaml": manager("tap", "[cask]", "2")}: "brew and tap both manage cask",
 		{"package-managers/brew.yaml": manager("brew", "[brew]", "1"), "package-managers/mas.yaml": manager("mas", "[mas]", "1")}:        "brew and mas both stand at 1 on macos",
 		{"git/gh.yaml": strings.Replace(gh, "provides: [gh]", "deprecated: {why: gone, use: hub}", 1)}:                                   `gh says to use "hub", which is no package`,
+		{"git/gh.yaml": strings.Replace(gh, "brew: gh", "requires: [git]\n      brew: gh", 1)}:                                           `packages/git/gh.yaml: gh's method 1 requires "git", which is no app`,
 	} {
 		if _, err := catalogOf(*files); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("loaded with %v, want %q", err, want)
