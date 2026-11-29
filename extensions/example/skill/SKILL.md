@@ -14,10 +14,10 @@ Every command takes `--json` to answer a document; a failure carries its code, i
 Read the word of welcome of a machine, beside the greeting the specimen ships.
 
 ```sh
-spwn-next example read dev
+spwn example read dev
 ```
 
-Usage: `spwn-next example read <machine> [--json]`
+Usage: `spwn example read <machine> [--json]`
 
 - `<machine>`: the machine
 

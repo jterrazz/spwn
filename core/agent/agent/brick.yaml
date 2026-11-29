@@ -1,6 +1,6 @@
 brick: agent
 purpose: 'The agents of a project, with their identity, their mind and their runs.'
-state: live
+status: living
 language: go
 needs:
     - core/kernel/call

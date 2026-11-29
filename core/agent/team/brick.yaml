@@ -1,6 +1,6 @@
 brick: team
 purpose: 'The teams of a project, a chief, its workers and who answers to whom.'
-state: empty
+status: outline
 language: go
 needs:
     - core/agent/project

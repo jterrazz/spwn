@@ -5,9 +5,9 @@ See what a machine keeps, and free what it can rebuild.
 It is the second extension, in the same form as `accounts` with a different shape: numbers instead of rows, a call that destroys, and something of the host to read, which it reaches through a port of its own with two adapters. Nothing of the API was changed to hold it.
 
 ```sh
-.artifacts/go/spwn-next storage usage dev
-.artifacts/go/spwn-next storage free dev            # says what is lost, and stops
-.artifacts/go/spwn-next storage free dev --yes
+.artifacts/go/spwn storage usage dev
+.artifacts/go/spwn storage free dev            # says what is lost, and stops
+.artifacts/go/spwn storage free dev --yes
 ```
 
 ## Read it in five minutes

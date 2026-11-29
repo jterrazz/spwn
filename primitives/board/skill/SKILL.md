@@ -14,10 +14,10 @@ Every command takes `--json` to answer a document; a failure carries its code, i
 Post a message to a channel of a project's board.
 
 ```sh
-spwn-next board post general "the build is green"
+spwn board post general "the build is green"
 ```
 
-Usage: `spwn-next board post <channel> <text> [--project <project>] [--json]`
+Usage: `spwn board post <channel> <text> [--project <project>] [--json]`
 
 - `<channel>`: the channel, in lowercase letters, digits and dashes
 - `<text>`: the message
@@ -35,10 +35,10 @@ When it fails:
 Read the messages of a channel, oldest first.
 
 ```sh
-spwn-next board read general
+spwn board read general
 ```
 
-Usage: `spwn-next board read <channel> [--project <project>] [--json]`
+Usage: `spwn board read <channel> [--project <project>] [--json]`
 
 - `<channel>`: the channel to read
 - `--project`: the project folder; the current folder when absent

@@ -1,6 +1,6 @@
 brick: failure
 purpose: 'One error, with its code, its type, its exit status and its repair.'
-state: live
+status: living
 language: go
 ring: vocabulary
 needs: []

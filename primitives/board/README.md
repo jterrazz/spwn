@@ -6,8 +6,8 @@ It is the example of a primitive that stands alone, with a real adapter over fil
 
 ```sh
 make skeleton-build
-.artifacts/go/spwn-next board post general "the build is green"
-.artifacts/go/spwn-next board read general --json
+.artifacts/go/spwn board post general "the build is green"
+.artifacts/go/spwn board read general --json
 ```
 
 ## Read it in five minutes

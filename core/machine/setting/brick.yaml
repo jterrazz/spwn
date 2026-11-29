@@ -1,6 +1,6 @@
 brick: setting
 purpose: 'The settings of a machine, each one a named value that is set, read and taken back.'
-state: live
+status: living
 language: go
 needs:
     - core/kernel/call

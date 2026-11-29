@@ -1,6 +1,6 @@
 brick: generator
 purpose: 'What is generated from the declarations of a brick: its skill, and its documents for the other language.'
-state: live
+status: living
 language: go
 ring: machinery
 needs:

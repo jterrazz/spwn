@@ -1,9 +1,9 @@
 brick: spwn
 purpose: 'The one program, as the core, its primitives and the list of its extensions, and the specimen binary that runs them.'
-state: live
+status: living
 language: go
 programs:
-    - spwn-next
+    - spwn
 needs:
     - core/kernel/call
     - core/kernel/command

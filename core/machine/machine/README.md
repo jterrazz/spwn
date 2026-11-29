@@ -5,12 +5,12 @@ A computer Spwn knows, a Mac or one of its virtual machines: its name, its state
 It is the example of a core brick with everything: a rule of its own, a port with two adapters, a call that destroys and a call that keeps answering. It is also where a host learns what to draw: `machine.read` answers the tabs of a machine as open strings.
 
 ```sh
-.artifacts/go/spwn-next machine list
-.artifacts/go/spwn-next machine read dev --json     # its state, and tabs: [{id, title, display, call}]
-.artifacts/go/spwn-next machine start dev
-.artifacts/go/spwn-next machine delete dev          # lists what is lost, and stops
-.artifacts/go/spwn-next machine delete dev --yes
-.artifacts/go/spwn-next machine watch --json        # the fleet, then again at each change
+.artifacts/go/spwn machine list
+.artifacts/go/spwn machine read dev --json     # its state, and tabs: [{id, title, display, call}]
+.artifacts/go/spwn machine start dev
+.artifacts/go/spwn machine delete dev          # lists what is lost, and stops
+.artifacts/go/spwn machine delete dev --yes
+.artifacts/go/spwn machine watch --json        # the fleet, then again at each change
 ```
 
 ## Read it in five minutes

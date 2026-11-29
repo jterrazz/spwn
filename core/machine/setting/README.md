@@ -5,9 +5,9 @@ The settings of a machine, each one a named value that is set, read and taken ba
 It is the example of a core concept that is extended: what makes a name a setting comes from outside, as data (an entry of the store) or as code (a `Setting` an extension gives through `core/extension`), and this brick knows neither by name.
 
 ```sh
-.artifacts/go/spwn-next setting set dev timezone utc
-.artifacts/go/spwn-next setting get dev timezone --json
-.artifacts/go/spwn-next setting unset dev timezone
+.artifacts/go/spwn setting set dev timezone utc
+.artifacts/go/spwn setting get dev timezone --json
+.artifacts/go/spwn setting unset dev timezone
 ```
 
 ## Read it in five minutes

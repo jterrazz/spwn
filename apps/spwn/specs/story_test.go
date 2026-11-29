@@ -37,8 +37,8 @@ esac
 
 func build(t *testing.T, tree string) string {
 	t.Helper()
-	binary := filepath.Join(t.TempDir(), "spwn-next")
-	command := exec.Command("go", "build", "-o", binary, "./apps/spwn/spwn-next")
+	binary := filepath.Join(t.TempDir(), "spwn")
+	command := exec.Command("go", "build", "-o", binary, "./apps/spwn/cli")
 	command.Dir, command.Env = tree, append(os.Environ(), "GOWORK=off")
 	if out, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("the program does not build: %v\n%s", err, out)

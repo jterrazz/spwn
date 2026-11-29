@@ -154,7 +154,7 @@ func Load(fsys fs.FS) (Tree, error) {
 				if err := decode(fsys, brick.Path+"/extension.yaml", &manifest); err != nil && !errors.Is(err, fs.ErrNotExist) {
 					return t, err
 				}
-				brick.Name, brick.Purpose, brick.State, brick.Language, brick.Extension = manifest.Name, manifest.Summary, "live", "go", &manifest
+				brick.Name, brick.Purpose, brick.State, brick.Language, brick.Extension = manifest.Name, manifest.Summary, "living", "go", &manifest
 				brick.Publishes.Calls = manifest.Calls
 				t.Bricks[brick.Path] = brick
 				continue

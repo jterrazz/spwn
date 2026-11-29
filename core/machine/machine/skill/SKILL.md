@@ -14,10 +14,10 @@ Every command takes `--json` to answer a document; a failure carries its code, i
 List the machines of this host, and the state of each.
 
 ```sh
-spwn-next machine list
+spwn machine list
 ```
 
-Usage: `spwn-next machine list [--json]`
+Usage: `spwn machine list [--json]`
 
 When it fails:
 
@@ -28,10 +28,10 @@ When it fails:
 Read one machine: its state, and every tab this build shows for it.
 
 ```sh
-spwn-next machine read dev
+spwn machine read dev
 ```
 
-Usage: `spwn-next machine read <name> [--json]`
+Usage: `spwn machine read <name> [--json]`
 
 - `<name>`: the machine
 
@@ -46,10 +46,10 @@ When it fails:
 Start a machine that is stopped.
 
 ```sh
-spwn-next machine start dev
+spwn machine start dev
 ```
 
-Usage: `spwn-next machine start <name> [--json]`
+Usage: `spwn machine start <name> [--json]`
 
 - `<name>`: the machine
 
@@ -65,10 +65,10 @@ When it fails:
 Delete a machine and its disk, for good.
 
 ```sh
-spwn-next machine delete dev --yes
+spwn machine delete dev --yes
 ```
 
-Usage: `spwn-next machine delete <name> [--yes] [--json]`
+Usage: `spwn machine delete <name> [--yes] [--json]`
 
 - `<name>`: the machine
 - `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
@@ -84,10 +84,10 @@ When it fails:
 Answer the fleet, then again each time a machine changes.
 
 ```sh
-spwn-next machine watch
+spwn machine watch
 ```
 
-Usage: `spwn-next machine watch [--json]`
+Usage: `spwn machine watch [--json]`
 
 It keeps answering, the whole document again each time it changes, until it is interrupted.
 

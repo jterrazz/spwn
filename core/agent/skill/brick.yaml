@@ -1,6 +1,6 @@
 brick: skill
 purpose: 'The skills an agent is given, listed and installed.'
-state: empty
+status: outline
 language: go
 needs:
     - core/agent/project

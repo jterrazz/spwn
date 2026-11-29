@@ -1,6 +1,6 @@
 brick: machine
 purpose: 'A computer Spwn knows, a Mac or one of its virtual machines: its name, its state, its life.'
-state: live
+status: living
 language: go
 needs:
     - core/kernel/call

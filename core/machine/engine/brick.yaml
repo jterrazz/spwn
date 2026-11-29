@@ -1,6 +1,6 @@
 brick: engine
 purpose: 'The Machine core as one thing, its bricks composed and the extensions it is handed held through the API.'
-state: live
+status: living
 language: go
 composes: true
 needs:

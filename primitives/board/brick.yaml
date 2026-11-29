@@ -1,6 +1,6 @@
 brick: board
 purpose: 'Channels of messages kept in a project folder, posted and read by people and agents alike.'
-state: live
+status: living
 language: go
 needs:
     - core/kernel/call

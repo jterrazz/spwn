@@ -14,10 +14,10 @@ Every command takes `--json` to answer a document; a failure carries its code, i
 Set a setting on a machine, and say what it did.
 
 ```sh
-spwn-next setting set dev timezone utc
+spwn setting set dev timezone utc
 ```
 
-Usage: `spwn-next setting set <machine> <name> <value> [--json]`
+Usage: `spwn setting set <machine> <name> <value> [--json]`
 
 - `<machine>`: the machine
 - `<name>`: the setting
@@ -37,10 +37,10 @@ When it fails:
 Read the value a setting has on a machine.
 
 ```sh
-spwn-next setting get dev timezone
+spwn setting get dev timezone
 ```
 
-Usage: `spwn-next setting get <machine> <name> [--json]`
+Usage: `spwn setting get <machine> <name> [--json]`
 
 - `<machine>`: the machine
 - `<name>`: the setting
@@ -58,10 +58,10 @@ When it fails:
 Take a setting back from a machine, and say what was undone.
 
 ```sh
-spwn-next setting unset dev timezone
+spwn setting unset dev timezone
 ```
 
-Usage: `spwn-next setting unset <machine> <name> [--json]`
+Usage: `spwn setting unset <machine> <name> [--json]`
 
 - `<machine>`: the machine
 - `<name>`: the setting

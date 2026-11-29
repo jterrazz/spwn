@@ -1,6 +1,6 @@
 brick: app
 purpose: 'The software installed on a machine, by the method its store entry names.'
-state: empty
+status: outline
 language: go
 needs:
     - core/machine/machinefile

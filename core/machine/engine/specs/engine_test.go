@@ -28,7 +28,7 @@ func run(t *testing.T, on bench, extensions []extension.Extension, args ...strin
 		t.Fatal(err)
 	}
 	var stdout, stderr bytes.Buffer
-	program := command.Program{Name: "spwn-next", Calls: core.Calls, Out: &stdout, Err: &stderr}
+	program := command.Program{Name: "spwn", Calls: core.Calls, Out: &stdout, Err: &stderr}
 	return int(program.Run(context.Background(), args)), stdout.String(), stderr.String()
 }
 

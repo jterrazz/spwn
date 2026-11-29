@@ -5,10 +5,10 @@ Sign a machine in to the services its tools need.
 It is the specimen of an extension: everything it adds to the program is the one value of `extension.go`, each line a concept of the API. Delete this folder and its line in `apps/spwn/extensions.go`: the program builds, and nothing of the core or of a host changes.
 
 ```sh
-.artifacts/go/spwn-next accounts list dev
-.artifacts/go/spwn-next accounts sign-in dev gh      # answers the code the provider asks to be pasted
-.artifacts/go/spwn-next accounts sign-out dev gh
-.artifacts/go/spwn-next machine read dev --json      # its tab, among the tabs of the machine
+.artifacts/go/spwn accounts list dev
+.artifacts/go/spwn accounts sign-in dev gh      # answers the code the provider asks to be pasted
+.artifacts/go/spwn accounts sign-out dev gh
+.artifacts/go/spwn machine read dev --json      # its tab, among the tabs of the machine
 ```
 
 ## Read it in five minutes

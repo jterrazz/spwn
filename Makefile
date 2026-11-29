@@ -40,5 +40,5 @@ skeleton-borders: ## Print every border: its verdict, its fixtures, what it prot
 skeleton-generate: ## Rewrite what is generated: manifests, skills, types, the displays of the window, the reference of the configuration, the surface of the API, the page of the borders
 	go test -count=1 -run TestWhatIsGeneratedIsFresh ./specs/architecture/skeleton -update
 
-skeleton-build: ## Build the specimen binary into .artifacts/go/spwn-next
-	go build -o .artifacts/go/spwn-next ./apps/spwn/spwn-next
+skeleton-build: ## Build the specimen binary into .artifacts/go/spwn
+	go build -o .artifacts/go/spwn ./apps/spwn/cli

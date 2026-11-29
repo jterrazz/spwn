@@ -1,6 +1,6 @@
 brick: machinefile
 purpose: 'The file that declares a machine, read key by key, planned and applied.'
-state: live
+status: living
 language: go
 needs:
     - core/kernel/call

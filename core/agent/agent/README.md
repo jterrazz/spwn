@@ -5,7 +5,7 @@ The agents of a project, with their identity, their mind and their runs.
 It is the example of a brick of one space that needs a brick of the space below: `agent.place` puts an agent on a machine, and learns what it must of the machine from `machine.list`.
 
 ```sh
-.artifacts/go/spwn-next agent place ada dev
+.artifacts/go/spwn agent place ada dev
 ```
 
 ## Read it in five minutes

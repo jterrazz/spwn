@@ -1,6 +1,6 @@
 brick: provisioning
 purpose: 'Plans and applies a Machinefile to a machine, and says where the machine has drifted from it.'
-state: empty
+status: outline
 language: go
 needs:
     - core/machine/machinefile

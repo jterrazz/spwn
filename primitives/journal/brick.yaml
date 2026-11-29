@@ -1,5 +1,5 @@
 brick: journal
 purpose: 'What happened, one line per act, kept and read back by time and by subject.'
-state: empty
+status: outline
 language: go
 needs: []

@@ -16,7 +16,7 @@ A strong core, extended through one API.
 ```sh
 make skeleton           # gofmt, vet, the rules, every test, the deletion of each extension
 make skeleton-borders   # every border, its verdict, what it protects
-make skeleton-build     # .artifacts/go/spwn-next
+make skeleton-build     # .artifacts/go/spwn
 ```
 
 Start with [`core/extension/extension.go`](core/extension/extension.go), then [`extensions/accounts/extension.go`](extensions/accounts/extension.go).

@@ -14,10 +14,10 @@ Every command takes `--json` to answer a document; a failure carries its code, i
 Read everything a machine needs from its owner, each finding with its repair.
 
 ```sh
-spwn-next overview read dev
+spwn overview read dev
 ```
 
-Usage: `spwn-next overview read <machine> [--json]`
+Usage: `spwn overview read <machine> [--json]`
 
 - `<machine>`: the machine
 

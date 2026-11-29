@@ -12,7 +12,7 @@ import (
 )
 
 // value: the name the specimen program answers to.
-const Program = "spwn-next"
+const Program = "spwn"
 
 // value: the program, composed: every call it answers, and every part that gives through the API, the core's own
 // first, which is what a host is generated from.

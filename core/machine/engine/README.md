@@ -5,7 +5,7 @@ The Machine core as one thing, its bricks composed and the extensions it is hand
 It is where the API is honoured: `Compose` takes a list of `extension.Extension` it has never heard of, refuses what the core cannot hold, hands each concept to the brick that owns it, and gives every handler a machine scoped by its grants. The one call of its own tells a host what this build is made of.
 
 ```sh
-.artifacts/go/spwn-next engine extensions --json
+.artifacts/go/spwn engine extensions --json
 ```
 
 ## Read it in five minutes

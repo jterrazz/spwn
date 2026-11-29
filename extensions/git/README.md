@@ -5,8 +5,8 @@ Set how a machine signs what it commits.
 It is the smallest real extension: one setting, given to the core's `setting` brick, which owns the calls that set, read and undo it. It has a domain and nothing else, on purpose: no call of its own, so no contract; no use case, so no application; nothing of the host, so no infrastructure. A layer exists when something lives in it.
 
 ```sh
-.artifacts/go/spwn-next setting set dev git-signing on
-.artifacts/go/spwn-next setting unset dev git-signing
+.artifacts/go/spwn setting set dev git-signing on
+.artifacts/go/spwn setting unset dev git-signing
 ```
 
 ## Read it in two minutes

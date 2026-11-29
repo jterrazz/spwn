@@ -5,10 +5,10 @@ The file that declares a machine, read key by key, planned and applied.
 It is the example of a core concept whose every word comes from outside: the file is a document of top-level keys, each key is given by a part of the program through `core/extension`, and this brick knows none by name. A file that uses a key nothing owns is refused whole, by the name of that key.
 
 ```sh
-.artifacts/go/spwn-next machinefile plan dev                 # what would change, and nothing changes
-.artifacts/go/spwn-next machinefile apply dev                # says it changes the machine, and stops
-.artifacts/go/spwn-next machinefile apply dev --yes
-.artifacts/go/spwn-next machinefile plan dev --file lab.yaml
+.artifacts/go/spwn machinefile plan dev                 # what would change, and nothing changes
+.artifacts/go/spwn machinefile apply dev                # says it changes the machine, and stops
+.artifacts/go/spwn machinefile apply dev --yes
+.artifacts/go/spwn machinefile plan dev --file lab.yaml
 ```
 
 ## Read it in five minutes

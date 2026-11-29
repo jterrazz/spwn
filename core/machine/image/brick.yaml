@@ -1,6 +1,6 @@
 brick: image
 purpose: 'The images a virtual machine is born from, built, kept and removed.'
-state: empty
+status: outline
 language: go
 needs:
     - core/machine/hypervisor

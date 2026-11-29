@@ -49,7 +49,7 @@ var Rules = []Rule{
 }
 
 var (
-	states    = []string{"empty", "live"}
+	states    = []string{"outline", "living"}
 	languages = []string{"go", "typescript", "swift"}
 	rings     = []string{"vocabulary", "machinery"}
 	// value: the names a brick's folder may hold, and nothing else.
@@ -121,7 +121,7 @@ func (t Tree) described() []string {
 		if (brick.Zone == kernel) != slices.Contains(rings, brick.Ring) {
 			v = append(v, fmt.Sprintf("%s/brick.yaml: a brick of the kernel, and only one, declares its ring, one of %v", brickPath, rings))
 		}
-		v = append(v, t.readme(brickPath, brick.Name, brick.Purpose, brick.State == "live" && brick.Zone != kernel)...)
+		v = append(v, t.readme(brickPath, brick.Name, brick.Purpose, brick.State == "living" && brick.Zone != kernel)...)
 	}
 	for _, parent := range t.parents() {
 		if raw, _ := fs.ReadFile(t.FS, parent+"/README.md"); !strings.HasPrefix(string(raw), "# "+parent+"\n\n") {
@@ -228,7 +228,7 @@ func (t Tree) emptiness() []string {
 	for _, brickPath := range t.brickPaths() {
 		brick := t.Bricks[brickPath]
 		switch held := t.files(brickPath, func(string) bool { return true }); brick.State {
-		case "empty":
+		case "outline":
 			for _, name := range held {
 				if name != brickPath+"/README.md" && name != brickPath+"/brick.yaml" {
 					v = append(v, name+": inside a brick declared empty")
@@ -237,7 +237,7 @@ func (t Tree) emptiness() []string {
 			if len(brick.Publishes.Calls) > 0 {
 				v = append(v, brickPath+"/brick.yaml: an empty brick publishes nothing yet")
 			}
-		case "live":
+		case "living":
 			if !slices.ContainsFunc(held, isCode) {
 				v = append(v, brickPath+": declared live, and holds no code")
 			}
@@ -381,7 +381,7 @@ func (t Tree) throughContracts() []string {
 func (t Tree) layered() []string {
 	return slices.DeleteFunc(t.brickPaths(), func(brickPath string) bool {
 		brick := t.Bricks[brickPath]
-		return brick.State != "live" || brick.Language != "go" || brick.Zone == kernel || brick.Zone == "apps"
+		return brick.State != "living" || brick.Language != "go" || brick.Zone == kernel || brick.Zone == "apps"
 	})
 }
 

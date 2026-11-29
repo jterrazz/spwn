@@ -94,7 +94,7 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 	proven := map[string]bool{}
 	for _, o := range outcomes {
 		var stdout, stderr bytes.Buffer
-		program := command.Program{Name: "spwn-next", Calls: o.calls, Out: &stdout, Err: &stderr}
+		program := command.Program{Name: "spwn", Calls: o.calls, Out: &stdout, Err: &stderr}
 		exit := program.Run(context.Background(), o.args)
 		if exit != o.exit || stdout.String() != o.stdout || stderr.String() != o.stderr {
 			t.Errorf("%s, %s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", o.call, o.outcome, exit, o.exit, stdout.String(), o.stdout, stderr.String(), o.stderr)

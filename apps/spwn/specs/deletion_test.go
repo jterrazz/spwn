@@ -147,7 +147,7 @@ func TestEveryExtensionCanBeDeleted(t *testing.T) {
 			}
 			for _, step := range [][]string{
 				{"go", "test", "-count=1", "-run", "TestWhatIsGeneratedIsFresh", "./specs/architecture/skeleton", "-update"},
-				{"go", "build", "-o", filepath.Join(t.TempDir(), "spwn-next"), "./apps/spwn/spwn-next"},
+				{"go", "build", "-o", filepath.Join(t.TempDir(), "spwn"), "./apps/spwn/cli"},
 				{"go", "vet", "./core/...", "./primitives/...", "./apps/spwn/..."},
 				{"go", "test", "-count=1", "./core/...", "./primitives/..."},
 			} {

@@ -71,7 +71,7 @@ func TestEveryDeclaredOutcomeOfTheBoard(t *testing.T) {
 	proven := map[string]bool{}
 	for _, o := range outcomes {
 		var stdout, stderr bytes.Buffer
-		program := command.Program{Name: "spwn-next", Calls: o.calls, Out: &stdout, Err: &stderr}
+		program := command.Program{Name: "spwn", Calls: o.calls, Out: &stdout, Err: &stderr}
 		exit := program.Run(context.Background(), o.args)
 		gotOut, gotErr := strings.ReplaceAll(stdout.String(), project, "PROJECT"), strings.ReplaceAll(stderr.String(), project, "PROJECT")
 		if exit != o.exit || gotOut != o.stdout || gotErr != o.stderr {

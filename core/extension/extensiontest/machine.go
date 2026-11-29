@@ -95,7 +95,7 @@ func (m *Machine) Command(args ...string) (exit int, stdout, stderr string) {
 		}
 		return m, nil
 	}
-	program := command.Program{Name: "spwn-next", Calls: host.Calls(m.of, open), Out: &out, Err: &err}
+	program := command.Program{Name: "spwn", Calls: host.Calls(m.of, open), Out: &out, Err: &err}
 	exit = int(program.Run(context.Background(), args))
 	return exit, out.String(), err.String()
 }
