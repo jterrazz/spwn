@@ -215,6 +215,9 @@ func (s *Machinist) checkCreate(ctx context.Context, r model.CreateRequest) (mod
 	if r.Size.MemoryBytes < model.MinMemoryBytes {
 		return r, claims{}, &model.TooLittleMemoryError{AskedBytes: r.Size.MemoryBytes}
 	}
+	if floor := img.Defaults.DiskBytes; !server && img.Recipe == "" && r.Size.DiskBytes < floor {
+		return r, claims{}, &model.TooLittleDiskError{Image: img.Name, AskedBytes: r.Size.DiskBytes, FloorBytes: floor}
+	}
 	network, err := networkFor(img, r.Network)
 	if err != nil {
 		return r, claims{}, err

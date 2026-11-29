@@ -122,6 +122,19 @@ func (e *TooLittleMemoryError) Error() string {
 	return "a VM takes at least " + strconv.Itoa(MinMemoryBytes>>30) + " GB of memory"
 }
 
+// invariant: FloorBytes, the disk the Machinefile of an image Machines only
+// fetches gives it: a clone's disk only grows, so a workspace of it takes at
+// least that disk.
+
+type TooLittleDiskError struct {
+	Image                  string
+	AskedBytes, FloorBytes int64
+}
+
+func (e *TooLittleDiskError) Error() string {
+	return "a workspace of " + e.Image + " takes at least the " + strconv.FormatInt(e.FloorBytes/1e9, 10) + " GB of disk its Machinefile gives it: a fetched disk only grows"
+}
+
 type TooBigError struct {
 	Mac             string
 	AskedGB, LeftGB int

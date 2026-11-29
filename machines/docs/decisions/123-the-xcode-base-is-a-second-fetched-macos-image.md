@@ -20,6 +20,7 @@ Three ways were weighed. Accepting any registry reference as `--image` gives a d
 3. **An image Machines only fetches never enters the catalogue open.** The catalogue is refused when such an image's upstream is not pinned by digest or when it carries no first login; a new pin is a commit, never a tag.
 4. **The catalogue says nothing of what the image carries.** No key tells that Xcode is in it: a Machinefile that extends it does not list `xcode`, so nothing it says is false.
 5. **A macOS Machinefile names its base by what it extends**, as ADR-122 matches it: one that extends `base-macos-xcode` is a clone of it, its record names it, and a base not fetched is said with its own `station images update`.
+6. **A workspace of a fetched image takes at least the disk that image's Machinefile gives it.** A clone's disk only grows, so a create asking less is refused before anything is cloned, `machines.too-little-disk`, naming that disk. The floor is the Machinefile's, the one size the catalogue knows before a clone: for `base-macos-xcode` it is the image's own 140 GB; for `base-macos` it is 80 GB, above the 50 GB its upstream holds, so a workspace of it under 80 GB, which a clone could hold, is refused too. A server is not judged by it: its unasked disk is a server's own 50 GB.
 
 ## Consequences
 
@@ -30,3 +31,5 @@ Three ways were weighed. Accepting any registry reference as `--image` gives a d
 ## What is not proved
 
 The stories run over the fake world. On a real guest of the pinned image, each of these is still to be read: that `xcodebuild -version` and `-license check` still answer once the lockdown deleted the login keychain and changed the password; that the simulators run over ssh with no GUI login; and what the image carries that the lockdown does not close (other accounts, sudoers files, listening daemons, `buildkite-agent`).
+
+HYPOTHESIS (2026-11-29): `tart set --disk-size` under a clone's disk fails rather than shrinks it. Settles it: that command on a throwaway clone of the image. Decision 6 holds either way; it decides whether a server of a fetched image asked under its disk fails at its resize or is cut.

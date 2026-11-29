@@ -2,6 +2,12 @@
 
 Decided with the owner and left for later, each with what starts it.
 
+## The Xcode base: what ADR-123 leaves (2026-11-30)
+
+- **The real-guest proof of `base-macos-xcode` is owed**: on a throwaway guest made with `--network nat`, after its lockdown, `xcodebuild -version` and `-license check`, `xcrun simctl list runtimes`, a `swift build`, a login shell's `which flutter pod node`, then `dscl . list /Users`, `lsof -iTCP -sTCP:LISTEN`, `ls /etc/sudoers.d` and `launchctl list`, each surprise a line of the lockdown or a refusal.
+- **A floor that is the disk's own.** The floor of ADR-123 is the Machinefile's disk, 80 GB on `base-macos` over a 50 GB upstream; the disk a fetched image actually holds is not read before a clone.
+- **A server of a fetched image** is not judged by that floor.
+
 ## A bridged macOS guest: what ADR-118 leaves (2026-11-29)
 
 - **The real read of a bridged address is owed.** HYPOTHESIS (2026-11-29): `tart ip <vm> --resolver arp` reads a bridged guest's address (`apps/engine/machines/adapter/tart/tart.go`, `addressArgs`). Settles it: that command, and `--resolver agent`, against a locked, bridged throwaway guest on a real Mac. Until then a bridged VM whose address is not read is stopped after 60 s with that cause.
