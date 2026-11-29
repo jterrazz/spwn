@@ -315,6 +315,7 @@ func landing(cat catalog.Catalog, vars map[string]string) local.Search {
 	}
 	if home := vars["HOME"]; filepath.IsAbs(home) {
 		s.Home = []string{catalog.InstallDirIn(home), filepath.Join(appData(home, vars[catalog.AppDataVar]), catalog.AppShims)}
+		s.Kept = filepath.Join(pathsOf(home, vars).State, "kept")
 	}
 	if onMacOS(vars["STATION_MACHINE_KIND"]) {
 		shims := catalog.XcodeShims()

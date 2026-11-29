@@ -27,6 +27,10 @@ type Search struct {
 	// value: the names of those shims: each runs only while the developer
 	// directory holds its program.
 	Shims []string
+	// value: a folder of Machines' own state, this user's, where a file
+	// written where it stands has its old bytes kept meanwhile when its own
+	// folder takes no new file; empty refuses such a file.
+	Kept string
 }
 
 func New(env []string, stdin io.Reader, stdout, stderr io.Writer) System {
@@ -64,7 +68,7 @@ func NewSearching(env []string, stdin io.Reader, stdout, stderr io.Writer, searc
 	}
 	return System{
 		Run:       &runner{env: env, dirs: searched(vars["PATH"], system, landing), system: system, landing: landing, shims: shims, shimNames: names, root: root, stdin: stdin, stdout: stdout, stderr: stderr},
-		FS:        disk{owner: owner},
+		FS:        disk{owner: owner, kept: search.Kept},
 		Env:       identity{vars: vars, sudo: owner},
 		Net:       network{most: 512 << 20},
 		Sockets:   sockets{},

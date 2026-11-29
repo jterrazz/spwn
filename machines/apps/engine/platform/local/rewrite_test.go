@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"syscall"
 	"testing"
 )
@@ -135,13 +136,55 @@ func TestAFileInAFolderStationMayNotWriteInIsRewrittenWhereItStands(t *testing.T
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) }) //nolint:gosec // value: the test's folder, emptied by its cleanup.
-	if err := Rewrite(disk{}, at, 0o644, replaceWith("new\n")); err != nil {
-		t.Fatalf("Rewrite = %v, want the file overwritten where it stands", err)
+	if err := Rewrite(disk{}, at, 0o644, replaceWith("new\n")); err == nil || !strings.Contains(err.Error(), "left as it is") {
+		t.Fatalf("Rewrite with no folder to keep the old bytes in = %v, want it refused and said left as it is", err)
+	}
+	holds(t, "old\n", at)
+	kept := filepath.Join(t.TempDir(), "state", "kept")
+	if err := Rewrite(disk{kept: kept}, at, 0o644, replaceWith("new\n")); err != nil {
+		t.Fatalf("Rewrite = %v, want the file written where it stands", err)
 	}
 	info, err := os.Stat(at)
 	if data, _ := os.ReadFile(at); err != nil || string(data) != "new\n" || info.Mode().Perm() != 0o600 {
 		t.Errorf("the file holds %q, %v", data, err)
 	}
+	if left := names(t, kept); len(left) != 0 {
+		t.Errorf("left %v in the folder that kept the old bytes", left)
+	}
+}
+
+func TestAFileInAFolderStationMayNotWriteInWhoseWriteFailsIsPutBackOrNamedWithItsKeptBytes(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root writes in any folder")
+	}
+	dir, at := oldFile(t)
+	if err := os.Chmod(dir, 0o500); err != nil { //nolint:gosec // value: a folder its owner may read and search, never write in.
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) }) //nolint:gosec // value: the test's folder, emptied by its cleanup.
+	kept, full, failures := t.TempDir(), errors.New("no space left on device"), 1
+	d := durable{kept: kept, sync: func(f *os.File) error {
+		if f.Name() == at && failures > 0 {
+			failures--
+			return full
+		}
+		return f.Sync()
+	}}
+	if err := d.replace(at, []byte("new\n"), 0o644); !errors.Is(err, full) {
+		t.Fatalf("replace = %v, want the disk's error", err)
+	}
+	holds(t, "old\n", at)
+	if left := names(t, kept); len(left) != 0 {
+		t.Errorf("left %v kept after the file was put back", left)
+	}
+
+	failures = 2
+	err := d.replace(at, []byte("new\n"), 0o644)
+	left := names(t, kept)
+	if !errors.Is(err, full) || len(left) != 1 || !strings.Contains(err.Error(), filepath.Join(kept, left[0])) {
+		t.Fatalf("replace = %v with %v kept; want the error to name the one file that keeps the old bytes", err, left)
+	}
+	holds(t, "old\n", filepath.Join(kept, left[0]))
 }
 
 func TestARewriteKeepsTheFilesGroup(t *testing.T) {

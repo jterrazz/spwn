@@ -165,7 +165,9 @@ func (c *sshFile) tilde(p string) string {
 // ends, so two edits at once never drop each other's block nor read a file
 // half written; a wait for that lock ends with ctx. The file lands whole,
 // in the file a link names, with its own mode and owner (local.Rewrite): a
-// write that fails leaves the owner's file byte for byte as it was.
+// write that fails leaves the owner's file byte for byte as it was, or,
+// for a file written where it stands that could not be put back, names
+// the file that keeps what it held (local's through).
 func (c *sshFile) edit(ctx context.Context, upsert []contract.MachineBlock, prune bool, remove []string) error {
 	if len(remove) == 0 {
 		if err := c.fs.MkdirAll(c.o.KnownHosts, 0o700); err != nil {
