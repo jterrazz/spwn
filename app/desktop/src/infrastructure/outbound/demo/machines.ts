@@ -1,4 +1,4 @@
-import type { Action, Asked, Block, Card, PageDocument, Tile } from '@spwn/extension';
+import type { Action, Asked, Block, Card, PageDocument, PageLine, Tile } from '@spwn/extension';
 
 import { badge, call, count, gigabytes, opening, pressed, quiet } from './cells.ts';
 import { housed, HOUSES } from './houses.ts';
@@ -8,32 +8,25 @@ import { libraried } from './shelves.ts';
 
 /**
  * What a page of a house is handed: the page of the extension that declares a check, by the name of the check;
- * the glances the extensions of Machine declare, each with the page of its extension; and the sections of its tree.
+ * the line the page of each extension of Machine reads on the house, with that page; and the sections of its tree.
  */
 export type Around = {
     readonly checked: (check: string) => string | undefined;
-    readonly glanced: readonly { readonly glance: string; readonly page: string }[];
+    readonly read: readonly { readonly line: PageLine; readonly page: string }[];
     readonly sections: readonly Card[];
 };
 
-// invariant: the health of a house is its first check, whether it answers, then a row for each glance an extension
-// invariant: of Machine declares that the house reads, opening that extension's page, then its other checks.
+// invariant: the health of a house is its first check, whether it answers, then a row for each extension of
+// invariant: Machine whose page reads a line on the house, opening that page, then its other checks.
 function checks(house: House, around: Around): Check[] {
     const [first, ...rest] = house.health;
-    const contributed = around.glanced.flatMap(({ glance, page }): Check[] => {
-        const read = house.glances?.[glance];
-        return read === undefined
-            ? []
-            : [
-                  {
-                      label: 'Open',
-                      read: read.read,
-                      state: read.state,
-                      tone: 'ok',
-                      way: { kind: 'opens', page },
-                  },
-              ];
-    });
+    const contributed = around.read.map(({ line, page }): Check => ({
+        label: 'Open',
+        read: line.says,
+        state: line.state?.text ?? '',
+        tone: line.state?.tone ?? 'ok',
+        way: { kind: 'opens', page },
+    }));
     return first === undefined ? contributed : [first, ...contributed, ...rest];
 }
 

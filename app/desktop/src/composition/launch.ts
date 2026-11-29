@@ -1,9 +1,8 @@
 import type { Engine } from '../application/gateway/engine.ts';
 import type { Shell } from '../application/gateway/shell.ts';
-import { demoEngine, VARIANTS } from '../infrastructure/outbound/demo/demo.ts';
-import type { Variant } from '../infrastructure/outbound/demo/demo.ts';
+import { VARIANTS } from '../infrastructure/outbound/demo/variant.ts';
+import type { Variant } from '../infrastructure/outbound/demo/variant.ts';
 import { replacedEngine } from '../infrastructure/outbound/replaced-engine/engine.ts';
-import { contributions } from './contributions.generated.ts';
 
 /**
  * What a launch asks of the desktop: the `source` it draws; the `variant` the demo answers in; the `page` it
@@ -55,11 +54,12 @@ export function launched(profile: Profile, words: readonly string[]): Launch {
     };
 }
 
-/** The engine a launch draws: the demo, with the extensions of the program, or the engine the Mac runs. */
-export function chosen(launch: Launch): Engine {
-    return launch.source === 'engine'
-        ? replacedEngine()
-        : demoEngine(launch.variant, contributions);
+/** The demo, as an entry that holds it hands it to the desktop: an engine, in the variant a launch asks for. */
+export type Demo = (variant: Variant) => Engine;
+
+/** The engine a launch draws: the `demo` its entry handed in, if any and asked for, or the engine the Mac runs. */
+export function chosen(launch: Launch, demo: Demo | undefined): Engine {
+    return launch.source === 'demo' && demo !== undefined ? demo(launch.variant) : replacedEngine();
 }
 
 function read(text: string | undefined): Record<string, unknown> {

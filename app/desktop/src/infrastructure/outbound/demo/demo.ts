@@ -13,16 +13,8 @@ import { lodge } from './machines.ts';
 import { navigation, sections } from './navigation.ts';
 import { libraried } from './shelves.ts';
 import { WORK, WORKFORCE } from './spaces.ts';
-
-/**
- * How the demo answers: `drawn`, every page with its document; `loading`, no page read yet; `empty`, every
- * page read and holding nothing; `failed`, no page answered in time; `refusing`, every page drawn and every call
- * refused.
- */
-export type Variant = 'drawn' | 'empty' | 'failed' | 'loading' | 'refusing';
-
-/** The variants of the demo, by name. */
-export const VARIANTS: readonly Variant[] = ['drawn', 'empty', 'failed', 'loading', 'refusing'];
+import type { StandIns } from './stand-in.ts';
+import type { Variant } from './variant.ts';
 
 type Written = (asked: Asked) => PageDocument | undefined;
 
@@ -33,7 +25,11 @@ const SPACES: readonly Space[] = ['machine', 'agent', 'os'];
 
 // invariant: a page of a Mac or a machine is its first, or one under it by the name of a page of its own; its
 // invariant: sections are its own pages and the extensions of the program that have a page on one machine.
-function lodged(page: string, contributions: readonly Contribution[]): undefined | Written {
+function lodged(
+    page: string,
+    contributions: readonly Contribution[],
+    standIns: StandIns,
+): undefined | Written {
     const kept = HOUSES.find(
         (known) => page === housed(known.name) || page.startsWith(`${housed(known.name)}/`),
     );
@@ -44,15 +40,13 @@ function lodged(page: string, contributions: readonly Contribution[]): undefined
     return (asked) =>
         lodge(kept, own, asked, {
             checked: (check) => checked(contributions, check)?.page,
-            glanced: contributions
+            read: contributions
                 .filter((contribution) => contribution.space === 'machine')
-                .flatMap((contribution) =>
-                    contribution.glances.map((glance) => ({
-                        glance,
-                        page: contributed(contribution),
-                    })),
-                ),
-            sections: sections(kept, contributions),
+                .flatMap((contribution) => {
+                    const line = standIns[contribution.name]?.onMac?.[kept.name];
+                    return line === undefined ? [] : [{ line, page: contributed(contribution) }];
+                }),
+            sections: sections(kept, contributions, standIns),
         });
 }
 
@@ -78,6 +72,7 @@ function needed(contributions: readonly Contribution[]): Need | undefined {
 function written(
     page: string,
     contributions: readonly Contribution[],
+    standIns: StandIns,
     memory: Memory,
 ): undefined | Written {
     const opening: Readonly<Record<string, Written>> = {
@@ -101,7 +96,7 @@ function written(
     return (
         opening[page] ??
         (extension === undefined ? undefined : recorded(extension)) ??
-        lodged(page, contributions)
+        lodged(page, contributions, standIns)
     );
 }
 
@@ -182,15 +177,27 @@ async function acknowledged(asked: Call, variant: Variant, memory: Memory): Prom
 }
 
 // invariant: the pages the demo lists are the sections of each Mac and machine, each by the name its card opens,
-// invariant: with the line its card says.
-function listed(contributions: readonly Contribution[]): ListedPage[] {
-    return HOUSES.flatMap((house) =>
-        sections(house, contributions).flatMap((card): ListedPage[] =>
+// invariant: with the line its card says, then the page of each extension a Mac reads a line of, with that line.
+function listed(contributions: readonly Contribution[], standIns: StandIns): ListedPage[] {
+    return HOUSES.flatMap((house) => [
+        ...sections(house, contributions, standIns).flatMap((card): ListedPage[] =>
             card.opens === undefined
                 ? []
                 : [{ page: card.opens, reading: { says: card.line }, title: card.label }],
         ),
-    );
+        ...contributions.flatMap((contribution): ListedPage[] => {
+            const reading = standIns[contribution.name]?.onMac?.[house.name];
+            return reading === undefined
+                ? []
+                : [
+                      {
+                          page: `${housed(house.name)}/${contribution.name}`,
+                          reading,
+                          title: contribution.title,
+                      },
+                  ];
+        }),
+    ]);
 }
 
 // invariant: the Guide is the program's own words, which no engine holds nothing of or fails to read: it is
@@ -198,10 +205,15 @@ function listed(contributions: readonly Contribution[]): ListedPage[] {
 /**
  * The demo: the content of the reference, held as documents and answered at once, with no engine behind it.
  * It says it is the demo, gives the navigation of the reference with the extensions the program contributes,
- * and answers each page it writes in the `variant` asked, under what is asked of it. A call is acknowledged a
- * moment later, or refused in the variant that refuses, and does nothing.
+ * reads of their pages what `standIns` says, by the name each is handed under, and answers each page it writes
+ * in the `variant` asked, under what is asked of it. A call is acknowledged a moment later, or refused in the
+ * variant that refuses, and does nothing.
  */
-export function demoEngine(variant: Variant, contributions: readonly Contribution[]): Engine {
+export function demoEngine(
+    variant: Variant,
+    contributions: readonly Contribution[],
+    standIns: StandIns,
+): Engine {
     const memory: Memory = { fresh: new Set() };
     return {
         act: async (asked) => await acknowledged(asked, variant, memory),
@@ -210,7 +222,7 @@ export function demoEngine(variant: Variant, contributions: readonly Contributio
             return () => undefined;
         },
         list: (heard) => {
-            heard(listed(contributions));
+            heard(listed(contributions, standIns));
             return () => undefined;
         },
         navigate: (heard) => {
@@ -218,7 +230,7 @@ export function demoEngine(variant: Variant, contributions: readonly Contributio
             return () => undefined;
         },
         read: (page, asked, heard) => {
-            const document = written(page, contributions, memory)?.(asked);
+            const document = written(page, contributions, standIns, memory)?.(asked);
             const how = guided(page) === undefined ? variant : 'drawn';
             heard(document === undefined ? { state: 'absent' } : varied(document, how));
             return () => undefined;

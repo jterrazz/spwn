@@ -8,7 +8,9 @@ export default defineConfig({
     typescript: {
         knip: {
             entry: {
-                'src/composition/proof.ts':
+                'specs/website/__setup__/next.ts':
+                    'loaded by the page of a build of development, in place of `src/macos.ts`; no script imports it',
+                'specs/website/__setup__/proof.ts':
                     'loaded by `proof.html`, the page of the proof build; no script imports it',
             },
         },

@@ -16,9 +16,6 @@ type Way =
     | { readonly kind: 'none' }
     | { readonly kind: 'opens'; readonly page: string };
 
-/** What a glance of an extension reads on a house: its state, and what was read. */
-export type Glanced = { readonly read: string; readonly state: string };
-
 /** One check of the health of a house: its state under a tone, what was read, and the button that answers it. */
 export type Check = {
     readonly label: string;
@@ -31,8 +28,7 @@ export type Check = {
 /**
  * A Mac or a machine of the reference: its name, the colour it is known by when it is a machine, the Mac it is
  * `on`, what is said under its name, its state, the Machinefile it follows and what is said of it in a card, what
- * its card shows, its figures, its checks, what the glances of extensions read on it, by their declared names, and
- * its facts.
+ * its card shows, its figures, its checks, and its facts.
  */
 export type House = {
     readonly badge: { readonly text: string; readonly tone: Tone };
@@ -41,7 +37,6 @@ export type House = {
     readonly facts: readonly { readonly label: string; readonly value: Cell }[];
     readonly figures?: readonly { readonly reads: Reading; readonly title: string }[];
     readonly follows?: string;
-    readonly glances?: Readonly<Record<string, Glanced>>;
     readonly health: readonly Check[];
     readonly name: string;
     readonly on?: string;
@@ -103,7 +98,6 @@ export const HOUSES: readonly House[] = [
     {
         badge: { text: 'Online', tone: 'ok' },
         facts: MAC,
-        glances: { sleep: { read: 'no keep-awake held', state: 'Sleeps normally' } },
         health: [
             {
                 label: '',
@@ -173,7 +167,6 @@ export const HOUSES: readonly House[] = [
     {
         badge: { text: 'Online', tone: 'ok' },
         facts: MAC,
-        glances: { sleep: { read: 'the always-on policy', state: 'Never sleeps' } },
         health: [{ ...REACHABLE, read: 'answers in 31 ms' }],
         name: 'Mac mini',
         says: 'Mac mini · always on · reached from This Mac',

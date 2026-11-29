@@ -10,6 +10,7 @@
     },
     "scripts": {
         "build": "vite build",
+        "build:next": "vite build --mode next",
         "build:proof": "vite build --mode proof",
         "tauri": "tauri",
         "test": "vitest --run --project unit --project component",

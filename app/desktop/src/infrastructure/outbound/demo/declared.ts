@@ -41,15 +41,6 @@ const FINDINGS: Readonly<Record<string, readonly Found[]>> = {
     ],
 };
 
-// value: what a card of a machine says of an extension, by the name of a glance or a check it declares.
-const CARDED: Readonly<Record<string, string>> = {
-    expired: '1 sign-in needs you',
-    jobs: '1 job runs by itself',
-    listening: '2 listening · 1 shared',
-    'nearly-full': '41 of 64 GB',
-    overloaded: 'CPU 22 % · 6.1 GB',
-};
-
 // value: the page the demo writes for an extension, by the name of a history it declares: the one that
 // value: measures, for the extension that keeps samples.
 const KEPT: Readonly<Record<string, (asked: Asked) => PageDocument>> = { samples: measured };
@@ -69,15 +60,6 @@ export function declared(contributions: readonly Contribution[]): Declared[] {
         findings: contribution.checks.flatMap((check) => FINDINGS[check] ?? []),
         page: contributed(contribution),
     }));
-}
-
-// invariant: a card says what a glance of the extension reads on a machine, then what a check of it reads; an
-// invariant: extension the demo reads nothing of on a machine has no card there.
-/** What a card of a machine says of an extension, when the demo reads something of it there. */
-export function carded(contribution: Contribution): string | undefined {
-    return [...contribution.glances, ...contribution.checks]
-        .map((name) => CARDED[name])
-        .find((line) => line !== undefined);
 }
 
 /** The page the demo writes for an extension, when it keeps a history the demo draws. */

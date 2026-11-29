@@ -1,9 +1,10 @@
-import type { Asked, Navigation, PageRead } from '@spwn/extension';
+import type { Asked, Block, ListedPage, Navigation, PageRead } from '@spwn/extension';
 import { describe, expect, test } from 'vitest';
 
 import type { Contribution } from '../../../../application/gateway/engine.ts';
 import { demoEngine } from '../demo.ts';
-import type { Variant } from '../demo.ts';
+import type { StandIns } from '../stand-in.ts';
+import type { Variant } from '../variant.ts';
 
 // value: two extensions as a program would list them: one that keeps the samples the demo draws and declares
 // value: the check that found the expired sign-in, and an outline it answers nothing for.
@@ -28,9 +29,17 @@ const LISTED: readonly Contribution[] = [
     },
 ];
 
+// value: what stands in for the two: a line on every machine for the first, a line on one Mac for the second.
+const STOOD: StandIns = {
+    measures: { onMachine: { says: '1 sign-in needs you' } },
+    unknown: {
+        onMac: { 'This Mac': { says: 'held by nothing', state: { text: 'Kept', tone: 'ok' } } },
+    },
+};
+
 function answered(page: string, variant: Variant, asked: Asked = {}): PageRead {
     let heard: PageRead = { state: 'loading' };
-    demoEngine(variant, LISTED).read(page, asked, (read) => {
+    demoEngine(variant, LISTED, STOOD).read(page, asked, (read) => {
         heard = read;
     });
     return heard;
@@ -38,6 +47,12 @@ function answered(page: string, variant: Variant, asked: Asked = {}): PageRead {
 
 function kinds(read: PageRead): string[] {
     return read.state === 'read' ? read.document.blocks.map((block) => block.kind) : [];
+}
+
+function first(read: PageRead, kind: string): Block | undefined {
+    return read.state === 'read'
+        ? read.document.blocks.find((known) => known.kind === kind)
+        : undefined;
 }
 
 function rows(read: PageRead): number[] {
@@ -68,7 +83,7 @@ describe('demo', () => {
     test('the tree lists the extensions the program contributes, in its order, and writes none of its own', () => {
         // Given - the navigation of the demo handed two contributions
         let heard: Navigation | undefined;
-        demoEngine('drawn', LISTED).navigate((navigation) => {
+        demoEngine('drawn', LISTED, STOOD).navigate((navigation) => {
             heard = navigation;
         });
 
@@ -150,8 +165,8 @@ describe('demo', () => {
             target: 'linux-dev',
         } as const;
         const [done, refused] = await Promise.all([
-            demoEngine('drawn', LISTED).act(call),
-            demoEngine('refusing', LISTED).act(call),
+            demoEngine('drawn', LISTED, STOOD).act(call),
+            demoEngine('refusing', LISTED, STOOD).act(call),
         ]);
 
         // Then - each names the call and what it was made on, and neither did anything
@@ -167,7 +182,7 @@ describe('demo', () => {
 
     test('a name typed to confirm is held against the name of what the call is made on', async () => {
         // Given - a delete confirmed under another name, and one under the name of its machine
-        const demo = demoEngine('drawn', LISTED);
+        const demo = demoEngine('drawn', LISTED, STOOD);
         const call = { arguments: {}, call: 'machines.delete', target: 'linux-dev' } as const;
         const [wrong, right] = await Promise.all([
             demo.act({ ...call, confirmed: { kind: 'name', name: 'macos-dev' } }),
@@ -185,7 +200,7 @@ describe('demo', () => {
     test('a Mac and a machine each have a tree of their own, its domains the extensions the program lists', () => {
         // Given - the navigation of the demo handed two contributions, one of which has a page on a machine
         let heard: Navigation | undefined;
-        demoEngine('drawn', LISTED).navigate((navigation) => {
+        demoEngine('drawn', LISTED, STOOD).navigate((navigation) => {
             heard = navigation;
         });
         const place = heard?.places?.find((known) => known.entry.label === 'linux-dev');
@@ -235,6 +250,44 @@ describe('demo', () => {
             ['machines.delete', 'name'],
         ]);
         expect(missing).toStrictEqual({ state: 'absent' });
+    });
+
+    test('what stands in for a page is the card of a machine, a row of health of a Mac, and the line it is listed with', () => {
+        // Given - the home of a Mac and of a machine, and the pages the demo lists
+        const [mac, machine] = [
+            answered('machine/at:This Mac', 'drawn'),
+            answered('machine/at:linux-dev', 'drawn'),
+        ];
+        let listed: readonly ListedPage[] = [];
+        demoEngine('drawn', LISTED, STOOD).list((pages) => {
+            listed = pages;
+        });
+        const health = first(mac, 'table');
+        const cards = first(machine, 'cards');
+
+        // Then - the Mac's health holds the row its stand-in reads, opening the page; the machine's card says its line
+        expect(health?.kind === 'table' ? health.rows[1] : []).toStrictEqual([
+            { kind: 'badge', text: 'Kept', tone: 'ok' },
+            { kind: 'text', quiet: true, text: 'held by nothing' },
+            {
+                action: { kind: 'open', label: 'Open', page: 'machine/unknown', weight: 'plain' },
+                kind: 'action',
+            },
+        ]);
+        expect(
+            cards?.kind === 'cards' ? cards.cards.map((card) => [card.label, card.line]) : [],
+        ).toStrictEqual([
+            ['Plugins', '4 carried · 1 not in its file'],
+            ['Machinefile', 'web-workstation · 2 lines drifted'],
+            ['Measures', '1 sign-in needs you'],
+        ]);
+        expect(listed.filter((page) => page.page.endsWith('/unknown'))).toStrictEqual([
+            {
+                page: 'machine/at:This Mac/unknown',
+                reading: { says: 'held by nothing', state: { text: 'Kept', tone: 'ok' } },
+                title: 'Unknown',
+            },
+        ]);
     });
 
     test('the plugins of a machine are cut by the tab asked, and its Machinefile is the file of the Library', () => {
@@ -293,7 +346,7 @@ describe('demo', () => {
 
     test('a copy to Yours answers with the page of the copy, which then says it was copied', async () => {
         // Given - the demo, the page of the copy before any call, then the copy made
-        const demo = demoEngine('drawn', LISTED);
+        const demo = demoEngine('drawn', LISTED, STOOD);
         const page = 'machine/library/yours/packs/agent-ready';
         const noticed = (): string[] => {
             const heard: PageRead[] = [];

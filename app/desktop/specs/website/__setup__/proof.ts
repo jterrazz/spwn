@@ -1,15 +1,16 @@
-import type { Engine } from '../application/gateway/engine.ts';
+import type { Engine } from '../../../src/application/gateway/engine.ts';
+import { compose } from '../../../src/composition/compose.ts';
+import { chosen, launched, starting } from '../../../src/composition/launch.ts';
+import type { Launch } from '../../../src/composition/launch.ts';
 import {
     droppedEngine,
     replayedEngine,
     unansweredEngine,
     unlistedEngine,
     unsummedEngine,
-} from '../infrastructure/outbound/replaced-engine/replayed.ts';
-import { shell } from '../infrastructure/outbound/shell/macos.ts';
-import { compose } from './compose.ts';
-import { chosen, launched, starting } from './launch.ts';
-import type { Launch } from './launch.ts';
+} from '../../../src/infrastructure/outbound/replaced-engine/replayed.ts';
+import { shell } from '../../../src/infrastructure/outbound/shell/macos.ts';
+import { demoed } from './demoed.ts';
 
 // invariant: a proof draws the demo, as a launch does, unless its page asks for a recording of the
 // invariant: replaced engine, played back in place of an engine: `?source=none` is no engine answering, `?unlisted`
@@ -19,7 +20,7 @@ import type { Launch } from './launch.ts';
 async function asking(asked: URLSearchParams, launch: Launch): Promise<Engine> {
     const source = asked.get('source') ?? 'demo';
     if (source === 'demo') {
-        return chosen(launch);
+        return chosen(launch, demoed);
     }
     if (source === 'none') {
         return unansweredEngine('/Users/you/engine.sock');

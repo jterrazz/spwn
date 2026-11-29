@@ -10,10 +10,11 @@ import type {
 import type { Contribution } from '../../../application/gateway/engine.ts';
 import { AROUND, first } from '../../../application/navigation/state.ts';
 import { count } from './cells.ts';
-import { carded, declared, EXTENDING } from './declared.ts';
+import { declared, EXTENDING } from './declared.ts';
 import { housed, HOUSES } from './houses.ts';
 import type { House } from './houses.ts';
 import { libraried } from './shelves.ts';
+import type { StandIns } from './stand-in.ts';
 
 type Listed = readonly (readonly [name: string, label: string, mark: string, note?: number])[];
 
@@ -71,8 +72,13 @@ function entry(house: House): NavigationEntry {
 type Domain = { readonly entry: NavigationEntry; readonly says: string | undefined };
 
 // invariant: the domains of a machine are the extensions of the program that add to Machine, in the order the
-// invariant: program lists them: each is opened under the page of the machine.
-function domains(house: House, contributions: readonly Contribution[]): Domain[] {
+// invariant: program lists them: each is opened under the page of the machine, and says the line its page reads
+// invariant: on a machine, when something stands in for it.
+function domains(
+    house: House,
+    contributions: readonly Contribution[],
+    standIns: StandIns,
+): Domain[] {
     return contributions
         .filter((contribution) => contribution.space === 'machine')
         .map((contribution) => ({
@@ -82,7 +88,7 @@ function domains(house: House, contributions: readonly Contribution[]): Domain[]
                 nested: false,
                 page: `${housed(house.name)}/${contribution.name}`,
             },
-            says: carded(contribution),
+            says: standIns[contribution.name]?.onMachine?.says,
         }));
 }
 
@@ -106,22 +112,27 @@ function owned(house: House): Domain[] {
 }
 
 /**
- * The sections of a machine, as cards: its own pages after the first, then the domains the demo reads
- * something of, each with what is said of it.
+ * The sections of a machine, as cards: its own pages after the first, then the domains something stands in
+ * for, each with the line its page reads on a machine.
  */
-export function sections(house: House, contributions: readonly Contribution[]): Card[] {
-    return [...owned(house), ...domains(house, contributions)].flatMap((section): Card[] =>
-        section.says === undefined
-            ? []
-            : [
-                  {
-                      label: section.entry.label,
-                      line: section.says,
-                      mark: section.entry.mark,
-                      nested: false,
-                      opens: section.entry.page,
-                  },
-              ],
+export function sections(
+    house: House,
+    contributions: readonly Contribution[],
+    standIns: StandIns,
+): Card[] {
+    return [...owned(house), ...domains(house, contributions, standIns)].flatMap(
+        (section): Card[] =>
+            section.says === undefined
+                ? []
+                : [
+                      {
+                          label: section.entry.label,
+                          line: section.says,
+                          mark: section.entry.mark,
+                          nested: false,
+                          opens: section.entry.page,
+                      },
+                  ],
     );
 }
 
@@ -141,7 +152,7 @@ function place(house: House, contributions: readonly Contribution[]): Navigation
                 entries: [home, ...owned(house).map((own) => own.entry)],
             },
             {
-                entries: domains(house, contributions).map((domain) => domain.entry),
+                entries: domains(house, contributions, {}).map((domain) => domain.entry),
                 title: 'Its domains',
             },
         ],
