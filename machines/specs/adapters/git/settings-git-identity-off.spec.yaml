@@ -16,8 +16,8 @@ runs:
       exit: 0
       stdout: |
           user.name=Jane Doe
-          user.email=jane@example.com
           station.identity=user.email
+          user.email=jane@example.com
           0
     - command: 'settings off git-identity --yes'
       exit: 0
