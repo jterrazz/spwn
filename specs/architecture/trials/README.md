@@ -1,6 +1,6 @@
 # Architecture trials
 
-The specimens of the trials that settled the architecture panel's open hypotheses, kept because a later lot runs them again; what each one found is [the trials page](../../../docs/architecture/trials.md).
+The specimens of the trials that settled the architecture panel's open hypotheses, kept because a later lot runs them again; what each one found is [the trials page](../../../docs/reference/rework-trials.md).
 
 | Specimen                      | Trial      | Run it                                                                                                 |
 | ----------------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
