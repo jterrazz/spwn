@@ -2,8 +2,31 @@
 
 The generic components every display is drawn with.
 
-## Contract
+A page of the desktop has a frame only Spwn draws, and a body made of these. They are React components, each drawn from the values it is handed.
 
-- Owns: the components with no product noun in their name: a row, a list, a badge, a panel, a chart.
-- Imports: `ui/theme`.
-- Imported by: every `display/`, and the hosts that draw them.
+| Component | Draws                                                                             |
+| --------- | --------------------------------------------------------------------------------- |
+| `Notice`  | one thing said above the rest, under its tone                                     |
+| `Tiles`   | a row of short readings, four to a line                                           |
+| `Table`   | rows under a title, and one sentence in their place when there is none            |
+| `Badge`   | a few words under a tone, as a pill                                               |
+| `Named`   | a thing by its name, behind the mark its host hands                               |
+| `Loading` | the body of a page being read: its shapes, empty                                  |
+| `Blank`   | a body with nothing to draw: a mark, what is the case, and why or what comes next |
+
+A tone is one of `ok`, `warn`, `bad`, `new` and `plain`, carried as `data-tone`, and `components.css` gives each its colour.
+
+Still false: the colours and sizes these are drawn with are read from the host's stylesheet as custom properties, since `ui/theme` generates none yet.
+
+## Owns
+
+- `package/src/blocks.tsx`: the blocks a body is made of, and the two things a cell of a table is drawn with.
+- `package/src/states.tsx`: what stands in place of a body that is being read, or that has nothing to draw.
+- `package/src/components.css`: how each is drawn, every class under the prefix `ui-`.
+
+## Never
+
+- A component that names a product noun: it is a `display/`, in the brick that owns the noun.
+- A request, or a state it keeps of what was read: a component is drawn from what it is handed.
+- An icon: the mark of a thing is handed by the host that draws it.
+- A sentence of its own: every word drawn is handed.

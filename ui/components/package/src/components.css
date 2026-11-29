@@ -1,0 +1,267 @@
+[data-tone='ok'] {
+    --tone: var(--ok);
+}
+
+[data-tone='warn'] {
+    --tone: var(--warn);
+}
+
+[data-tone='bad'] {
+    --tone: var(--bad);
+}
+
+[data-tone='new'] {
+    --tone: var(--acc);
+}
+
+.ui-notice {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 16px;
+    border: 1px solid color-mix(in srgb, var(--tone, var(--t4)) 40%, transparent);
+    border-radius: var(--radius-card);
+    background: color-mix(in srgb, var(--tone, var(--t4)) 9%, transparent);
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+.ui-notice > div {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.ui-notice b {
+    font-weight: 600;
+}
+
+.ui-notice div > span {
+    color: var(--t2);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.ui-pip {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+}
+
+.ui-pip::after {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--tone, var(--t4));
+    content: '';
+}
+
+.ui-badge {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    min-height: 20px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--tone, var(--t3)) 14%, transparent);
+    color: var(--tone, var(--t2));
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.ui-badge::before {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--tone, var(--t4));
+    content: '';
+}
+
+.ui-named {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    font-weight: 500;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.ui-tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.ui-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--hair);
+    border-radius: var(--radius-card);
+    background: var(--s1);
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+.ui-card.ui-flush {
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+.ui-quiet {
+    color: var(--t3);
+    font-size: 12px;
+    line-height: 16px;
+    overflow-wrap: anywhere;
+}
+
+.ui-value {
+    font-weight: 600;
+    font-size: 15px;
+    line-height: 20px;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+}
+
+.ui-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.ui-section h4 {
+    display: flex;
+    align-items: center;
+    min-height: 28px;
+    margin: 0;
+    font-weight: 600;
+    font-size: 15px;
+    line-height: 20px;
+}
+
+.ui-none {
+    margin: 0;
+    padding: 12px 16px;
+    color: var(--t3);
+}
+
+.ui-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.ui-table th {
+    height: 32px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--hair);
+    color: var(--t3);
+    font-weight: 500;
+    font-size: 11px;
+    line-height: 16px;
+    letter-spacing: 0.06em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.ui-table td {
+    height: 40px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--hair);
+}
+
+.ui-table tr:last-child td {
+    border-bottom: 0;
+}
+
+.ui-table .ui-quiet {
+    font-size: inherit;
+    line-height: inherit;
+}
+
+.ui-loading,
+.ui-bones {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.ui-loading {
+    gap: 24px;
+}
+
+.ui-bones {
+    gap: 12px;
+}
+
+.ui-bone {
+    display: block;
+    border-radius: var(--radius-in);
+    background: var(--s2);
+    animation: ui-bone 1.6s ease-in-out infinite;
+}
+
+.ui-bone-tile {
+    height: 124px;
+    border-radius: var(--radius-card);
+}
+
+.ui-bone-row {
+    height: 40px;
+}
+
+@keyframes ui-bone {
+    50% {
+        opacity: 0.55;
+    }
+}
+
+.ui-blank {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 24px;
+    color: var(--t3);
+    text-align: center;
+}
+
+.ui-blank b {
+    color: var(--t1);
+    font-weight: 600;
+    font-size: 15px;
+    line-height: 20px;
+}
+
+.ui-blank-mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-card);
+    background: var(--s2);
+    color: var(--t2);
+}
+
+.ui-blank-mark svg {
+    width: 16px;
+    height: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ui-bone {
+        animation: none;
+    }
+}
