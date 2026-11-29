@@ -45,6 +45,9 @@ func TestAnOverviewAnotherMacSendsIsHeldWithNoLineToRunHere(t *testing.T) {
 	if name := kept.Summary.Head.Name; name != "mac-mini" {
 		t.Errorf("the mini's Overview is held under the name %q it wrote, want the mini's, the key it was admitted at", name)
 	}
+	if kept.Summary.Head.ThisMac || kept.Summary.By != "mac-mini" {
+		t.Errorf("the mini's Overview, which said it was This Mac's, is held as %+v reported by %q", kept.Summary.Head, kept.Summary.By)
+	}
 	for _, n := range kept.Summary.Needs {
 		if n.Command != "" || n.InTerminal || n.Pane != "" || n.Object != "" {
 			t.Errorf("the mini's need %q is held with what acts here: command %q, in terminal %v, pane %q", n.Subject, n.Command, n.InTerminal, n.Pane)

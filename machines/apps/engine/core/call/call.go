@@ -116,10 +116,12 @@ type Watch[D, In, Out any] struct {
 type Reporter struct {
 	// value: the computer an answer came from, as the Router that asked
 	// resolved it, and whether a machine is that computer's to speak for:
-	// itself, or a VM this Mac's records hold as its own. Neither is a word
-	// of the answer.
+	// itself, or a VM this Mac's records hold as its own; and the machine
+	// the answer is of, that computer or the VM of it that was addressed.
+	// None is a word of the answer.
 	Computer string
 	Theirs   func(machine string) bool
+	Machine  string
 }
 
 func (w Watch[D, In, Out]) Schema() string { return schema(w.Name, w.Document) }

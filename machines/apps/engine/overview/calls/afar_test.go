@@ -18,7 +18,10 @@ func TestAnOverviewAnotherComputerAnsweredIsAReportedOneWhoseCallsRunWhereItMayS
 	if Read.Afar == nil {
 		t.Fatal("overview.read keeps an answer from another computer whole")
 	}
-	got := Read.Afar(answered, call.Reporter{Computer: "mac-mini", Theirs: func(name string) bool { return name == "mac-mini" }}).Summary
+	got := Read.Afar(answered, call.Reporter{Computer: "mac-mini", Machine: "mac-mini", Theirs: func(name string) bool { return name == "mac-mini" }}).Summary
+	if got.Head.Name != "mac-mini" || got.Head.ThisMac || got.By != "mac-mini" {
+		t.Errorf("the answer's head, which said it was This Mac's by the name macbook-pro, is kept as %+v reported by %q: want the machine the Router addressed, never This Mac", got.Head, got.By)
+	}
 	if n := got.Needs[0]; n.Command != "" || n.InTerminal || n.Theirs != line || n.By != "mac-mini" || n.Machine != "" {
 		t.Errorf("the answer's line is kept as %+v, want its words alone, said by the mini and of no machine of This Mac", n)
 	}

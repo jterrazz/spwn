@@ -165,7 +165,7 @@ func (r *Router) afar(t call.Target, name string, answer json.RawMessage) (json.
 	if !ok || h.Meta().Afar == nil || t.Row() != call.OtherComputer && t.Row() != call.FarVM {
 		return answer, nil
 	}
-	return h.Meta().Afar(answer, call.Reporter{Computer: t.Computer(), Theirs: func(machine string) bool { return r.theirs(t, machine) }})
+	return h.Meta().Afar(answer, call.Reporter{Computer: t.Computer(), Machine: t.Name(), Theirs: func(machine string) bool { return r.theirs(t, machine) }})
 }
 
 // invariant: a name an answer of t's computer gives is that computer's to

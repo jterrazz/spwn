@@ -20,13 +20,12 @@ func (f *Far) decode(mac string, k store.Key, raw json.RawMessage) (any, error) 
 		return v, err
 	}
 	c := f.claims()
-	kept.Summary = kept.Summary.Reported(mac, func(machine string) bool {
+	kept.Summary = kept.Summary.Reported(k.Machine(), mac, func(machine string) bool {
 		if machine == "" {
 			return false
 		}
 		why, _ := c.refusal(mac, store.Of(store.FamilyOverview, machine))
 		return why == ""
 	})
-	kept.Summary.Head.Name = k.Machine()
 	return kept, nil
 }

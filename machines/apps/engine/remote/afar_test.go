@@ -17,6 +17,7 @@ import (
 type hinted struct {
 	Line string
 	On   []string
+	Of   string
 }
 
 var hints = call.Watch[struct{}, struct{}, hinted]{
@@ -28,7 +29,7 @@ var hints = call.Watch[struct{}, struct{}, hinted]{
 		return call.Updates(ctx, out), nil
 	},
 	Afar: func(out hinted, from call.Reporter) hinted {
-		kept := hinted{}
+		kept := hinted{Of: from.Machine}
 		for _, name := range out.On {
 			if from.Theirs(name) {
 				kept.On = append(kept.On, name)
@@ -112,6 +113,8 @@ func TestAnAnswerAnotherComputerGaveKeepsOnlyWhatItsCallKeepsFromAfar(t *testing
 				t.Errorf("%s answer, %s, is %+v: want it whole", c.said, how, got)
 			case c.far && (got.Line != "" || len(got.On) != 2 || got.On[0] != "mac-mini" || got.On[1] != "infra"):
 				t.Errorf("%s answer, %s, is %+v: want no line, and the mini and its VM alone, never this Mac, its VM, no name or a name no record holds", c.said, how, got)
+			case c.far && got.Of != c.target.Name:
+				t.Errorf("%s answer, %s, is said of %q: want the machine the Router addressed, %q", c.said, how, got.Of, c.target.Name)
 			}
 		}
 	}

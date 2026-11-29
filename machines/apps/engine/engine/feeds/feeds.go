@@ -161,10 +161,9 @@ func (v view) reported(name string, h machines.MacView) *overview.Summary {
 	if s == nil {
 		return nil
 	}
-	reported := s.Reported(h.Name, func(machine string) bool {
+	reported := s.Reported(name, h.Name, func(machine string) bool {
 		return machine == h.Name || slices.ContainsFunc(h.VMs, func(vm machines.VM) bool { return vm.Name == machine })
 	})
-	reported.Head.Name = name
 	return &reported
 }
 

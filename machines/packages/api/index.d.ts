@@ -2903,6 +2903,7 @@ export type OverviewPart = {
 };
 
 export type OverviewSummary = {
+    By?: string;
     Engine: '' | 'running' | 'stopped';
     Head: OverviewHead;
     Lines: OverviewLine[] | null;

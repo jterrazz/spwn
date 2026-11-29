@@ -33,6 +33,10 @@ type Summary struct {
 	// machines; and when this reading was made.
 	Verdict verdict.Verdict
 	Read    time.Time `json:",omitzero"`
+	// value: the computer that reported it, as the engine that took the
+	// report names it; empty for the Overview of This Mac or of one of its
+	// VMs.
+	By string `json:",omitempty"`
 }
 
 type Head struct {

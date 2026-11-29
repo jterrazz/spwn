@@ -46,8 +46,9 @@ var Read = call.Watch[*Overview, ReadIn, ReadOut]{
 	},
 	Afar: func(out ReadOut, from call.Reporter) ReadOut {
 		// invariant: an Overview another computer answered is a reported
-		// one on every surface that asked for it, the command line included.
-		out.Summary = out.Summary.Reported(from.Computer, from.Theirs)
+		// one on every surface that asked for it, the command line included:
+		// of the machine the Router addressed, never of the one it says.
+		out.Summary = out.Summary.Reported(from.Machine, from.Computer, from.Theirs)
 		return out
 	},
 }
