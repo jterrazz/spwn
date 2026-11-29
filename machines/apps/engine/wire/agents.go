@@ -10,6 +10,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/agents/adapter/mind"
 	agentscalls "github.com/jterrazz/studio-station/apps/engine/agents/calls"
 	"github.com/jterrazz/studio-station/apps/engine/agents/contract"
+	"github.com/jterrazz/studio-station/apps/engine/core/call"
 	"github.com/jterrazz/studio-station/apps/engine/core/fail"
 	coremachine "github.com/jterrazz/studio-station/apps/engine/core/machine"
 	"github.com/jterrazz/studio-station/apps/engine/platform/local"
@@ -55,31 +56,45 @@ func agentsCommand(env kit.Env, m machine) *cobra.Command {
 // of this Mac the guest folder a share of its start puts it at. A project
 // no share reaches, or a target that is not this Mac's own VM, is refused:
 // the target would act on other agents than this folder's.
+// invariant: the machine is the one the Router resolves the target to,
+// its Mac included: a VM of another Mac is never read in this Mac's
+// records, whatever VM of this Mac bears its name, and an address the
+// Router refuses is refused in the Router's words.
 func (m machine) agentsProject(ctx context.Context, target coremachine.Ref) (string, error) {
 	root, err := m.projectRoot()
 	if err != nil || root == "" {
 		return "", err
 	}
-	if target.Name == "" || target.Name == m.profile.Ref.Name {
+	at, err := m.resolved(ctx, target)
+	if err != nil {
+		return "", err
+	}
+	if at.Self() {
 		return root, nil
 	}
-	refused := func(vm bool) error {
+	refused := func(subject string, vm bool) error {
 		detail := map[string]string{"path": m.homeWord(root)}
 		if vm {
 			detail["vm"] = "true"
 		}
-		return fail.New(fail.Refused, agentscalls.NotShared, target.Name, detail)
+		return fail.New(fail.Refused, agentscalls.NotShared, subject, detail)
 	}
-	record, err := m.stores.machines.Get(ctx, target.Name)
+	if at.Row() == call.FarVM {
+		return "", refused(at.Ref().Address(), false)
+	}
+	if at.Row() != call.OwnVM {
+		return "", refused(at.Name(), false)
+	}
+	record, err := m.stores.machines.Get(ctx, at.VM())
 	if err != nil {
-		return "", refused(false)
+		return "", refused(at.VM(), false)
 	}
 	for _, share := range record.Mounts {
 		if rest, ok := within(root, share.Computer); ok {
 			return strings.TrimSuffix(share.Guest, "/") + rest, nil
 		}
 	}
-	return "", refused(true)
+	return "", refused(at.VM(), true)
 }
 
 func within(path, folder string) (string, bool) {

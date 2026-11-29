@@ -1,0 +1,19 @@
+description: 'agents delete --on another Mac''s VM never reads the share of this Mac''s VM of that name'
+env:
+    - two-computers-one-name-on-macbook
+    - engine
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq ".macs[\"macbook\"].vms[\"development-linux\"].kept.mounts = [{\"computer\": env.HOME, \"guest\": \"/srv/work\"}] | .macs[\"development-linux\"] = {\"self\": {\"kind\": \"workspace\", \"system\": {\"OS\": \"linux\"}}}" world.json > shared.json && /bin/mv shared.json world.json && /bin/mkdir site && /usr/bin/touch site/spwn.yaml && cd site && "$STATION" agents create neo --on development-linux'
+      exit: 0
+      stdout: |
+          	On development-linux:
+          ●	neo	created	/srv/work/site/agents/neo
+    - command: '--version >/dev/null; cd site && "$STATION" agents delete neo --confirm=neo --on development-linux.mini'
+      exit: 2
+      stderr: |
+          Error: the project at ~/site is not shared with development-linux.mini
+          Hint: run it on development-linux.mini, from a project of its own
+    - command: '--version >/dev/null; /usr/bin/jq -c ".macs[\"development-linux\"].stores.agents[\"/srv/work/site\"] | length" world.json'
+      exit: 0
+      stdout: |
+          1
