@@ -5,17 +5,13 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/jterrazz/studio-station/apps/engine/engine"
 )
 
-const (
-	revisionPath = "packages/api/revision.json"
-	viewsSource  = "apps/desktop/src/domain/views.ts"
-)
+const revisionPath = "packages/api/revision.json"
 
 // value: revision.json: the state revision both peers speak, and what an
 // older peer of it cannot ignore, each pin as it was first generated at
@@ -25,27 +21,11 @@ type revisionRecord struct {
 	Pins  map[string]string `json:"pins"`
 }
 
-var viewKeys = regexp.MustCompile(`(?s)export const VIEW_KEYS = \[(.*?)\] as const`)
-
-// value: the views the window asks in its one engine.state request, read
-// from its source, since an engine refuses the whole request for one view
-// it does not know.
-func windowViews(root string) []string {
-	source, err := os.ReadFile(filepath.Join(root, viewsSource))
-	if err != nil {
-		panic(err)
-	}
-	block := viewKeys.FindSubmatch(source)
-	if block == nil {
-		panic(viewsSource + " declares no VIEW_KEYS")
-	}
-	all := regexp.MustCompile(`'([^']+)'`).FindAllSubmatch(block[1], -1)
-	out := make([]string, 0, len(all))
-	for _, quoted := range all {
-		out = append(out, string(quoted[1]))
-	}
-	slices.Sort(out)
-	return out
+// value: the views the window asks in its one engine.state request, as
+// views.json hands them to it, since an engine refuses the whole request
+// for one view it does not know.
+func windowViews() []string {
+	return slices.Sorted(slices.Values(viewsTable()))
 }
 
 func normalized(doc any) map[string]any {
@@ -122,8 +102,8 @@ func defsPins(pins map[string]string, doc map[string]any) {
 // value: every pin of this tree: the window's views, each confirmed call's
 // forms, each call's in and out, and every type of the calls, the frame
 // and the events.
-func pinsOf(root string, d wireDocuments) map[string]string {
-	pins := map[string]string{"views": strings.Join(windowViews(root), " ")}
+func pinsOf(d wireDocuments) map[string]string {
+	pins := map[string]string{"views": strings.Join(windowViews(), " ")}
 	for name, c := range confirmsTable() {
 		forms := make([]string, 0, 1+len(c.Kinds))
 		forms = append(forms, c.Form)
