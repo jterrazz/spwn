@@ -126,6 +126,7 @@ func TestWhatIsGeneratedIsFresh(t *testing.T) {
 		}
 	}
 	fresh(t, "app/desktop/src/composition/pages.generated.ts", coded(t, composed.Parts, units))
+	fresh(t, "app/desktop/src/composition/contributions.generated.ts", contributions(composed.Parts))
 	script, err := skeleton.ScriptSurface(os.DirFS(root))
 	if err != nil {
 		t.Fatal(err)
@@ -433,6 +434,23 @@ func coded(t *testing.T, parts []extension.Extension, units map[string]string) s
 	return "import type { CodedPage } from '@spwn/extension';\n\n" + strings.Join(imports, "") +
 		"\n/** The body of every coded page this build draws, by the name its page gives; written by `make skeleton-generate` from the list of the program. */\n" +
 		"export const pages: Record<string, CodedPage> = { " + strings.Join(names, ", ") + " };\n"
+}
+
+// invariant: what an extension contributes to the desktop is read from the list of the program, in its order: its
+// name, the space it adds to and the title of its entry, its name with its first letter raised. A brick of the core
+// says no space and contributes no entry.
+func contributions(parts []extension.Extension) string {
+	var rows []string
+	for _, part := range parts {
+		if part.Space == "" {
+			continue
+		}
+		title := strings.ToUpper(part.Name[:1]) + part.Name[1:]
+		rows = append(rows, fmt.Sprintf("    { name: '%s', space: '%s', title: '%s' },\n", part.Name, part.Space, title))
+	}
+	return "import type { Contribution } from '../application/gateway/engine.ts';\n" +
+		"\n/** Every extension of the program, in its order, with the space it adds to and the title of its entry; written by `make skeleton-generate` from the list of the program. */\n" +
+		"export const contributions: readonly Contribution[] = [\n" + strings.Join(rows, "") + "];\n"
 }
 
 func fresh(t *testing.T, file, want string) {
@@ -1556,6 +1574,12 @@ var fixtures = []fixture{
 		bridge(f)
 		f["app/desktop/src/application/page/state.ts"] = "import { engine } from '../../infrastructure/outbound/replaced-engine/engine';\n"
 	}, "app/desktop/src/application/page/state.ts: imports " + bridgePath + "/engine: a bridge is named by the composition alone", ""},
+	{composed, "what the owner touches that imports what stands in for the engine", func(f map[string]string) {
+		f["app/desktop/src/infrastructure/inbound/window/tree.ts"] = "import { demoWorld } from '../../outbound/demo-world/world';\n"
+	}, "app/desktop/src/infrastructure/inbound/window/tree.ts: imports app/desktop/src/infrastructure/outbound/demo-world/world: what stands in for the engine is named by the composition alone", "A part of the desktop names what stands in for the engine"},
+	{composed, "the application that imports what stands in for the engine", func(f map[string]string) {
+		f["app/desktop/src/application/page/state.ts"] = "import { demoWorld } from '../../infrastructure/outbound/demo-world/world';\n"
+	}, "app/desktop/src/application/page/state.ts: imports app/desktop/src/infrastructure/outbound/demo-world/world: what stands in for the engine is named by the composition alone", ""},
 	{composed, "a bridge that exports a type of the wire", func(f map[string]string) {
 		bridge(f)
 		f[bridgePath+"/engine.ts"] += "export interface Frame { id: string }\n"

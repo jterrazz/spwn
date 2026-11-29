@@ -1,7 +1,18 @@
 use std::cell::{Cell, RefCell};
 use std::time::Duration;
 
-use super::{capped, measure, Shown, HARD_CAP};
+use super::{capped, measure, worded, Shown, HARD_CAP};
+
+#[test]
+fn a_release_reads_no_word_of_its_launch_and_a_development_build_reads_them_all() {
+    let started = || {
+        ["spwn-next", "--world", "demo"]
+            .iter()
+            .map(|word| word.to_string())
+    };
+    assert!(worded(false, started()).is_empty());
+    assert_eq!(worded(true, started()), vec!["--world", "demo"]);
+}
 
 #[test]
 fn a_launch_is_sized_by_the_number_after_its_flag_and_by_nothing_else() {

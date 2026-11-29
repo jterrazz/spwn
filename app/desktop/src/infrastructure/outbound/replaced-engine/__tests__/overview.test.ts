@@ -56,11 +56,10 @@ describe('overview', () => {
 
         // Then - the tile holds no figure, says it was not read, and why
         expect(tile).toStrictEqual({
-            figure: undefined,
             line: 'The engine gave no size.',
+            reads: { figure: undefined, kind: 'said', words: 'Not read' },
             series: undefined,
             title: 'Disk',
-            unit: 'Not read',
         });
     });
 
@@ -82,9 +81,8 @@ describe('overview', () => {
 
         // Then - the size is said, the part with no bytes is not read and says why, and the count stands
         expect(tile).toMatchObject({
-            figure: '388',
             line: 'can rebuild: Not read, the engine gave no size · 1 misplaced',
-            unit: 'GB free',
+            reads: { figure: '388', words: 'GB free' },
         });
     });
 

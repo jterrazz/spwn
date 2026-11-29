@@ -394,7 +394,8 @@ svg {
     --c: var(--ok);
 }
 
-[data-engine='connecting'] {
+[data-engine='connecting'],
+[data-engine='demo'] {
     --c: var(--busy);
 }
 
@@ -466,7 +467,6 @@ svg {
 
 .ib:disabled {
     background: none;
-    color: var(--t4);
 }
 
 .rz {
@@ -733,12 +733,30 @@ svg {
 }
 
 .told {
-    position: absolute;
+    position: fixed;
+    right: 24px;
+    bottom: 16px;
+    max-width: 480px;
+    padding: 8px 12px;
+    border-radius: var(--radius);
+    background: var(--s2);
+    box-shadow: 0 0 0 1px var(--edge);
+    color: var(--t2);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.told[data-state='none'] {
     width: 1px;
     height: 1px;
+    padding: 0;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+}
+
+.told[data-state='refused'] {
+    color: var(--bad);
 }
 
 .n {

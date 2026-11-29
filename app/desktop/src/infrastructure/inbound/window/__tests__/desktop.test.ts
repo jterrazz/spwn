@@ -2,7 +2,12 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 
-import type { Engine, EngineLine, Navigation } from '../../../../application/gateway/engine.ts';
+import type {
+    Asked,
+    Engine,
+    EngineLine,
+    Navigation,
+} from '../../../../application/gateway/engine.ts';
 import type { Shell } from '../../../../application/gateway/shell.ts';
 import { opened, restored, START, switched } from '../../../../application/navigation/state.ts';
 import type { PageRead } from '../../../../application/page/document.ts';
@@ -29,6 +34,8 @@ const NAVIGATION: Navigation = {
 };
 
 type Spoken = {
+    readonly answer: () => Promise<void>;
+    readonly asks: Asked[];
     readonly engine: Engine;
     readonly following: () => number;
     readonly line: (line: EngineLine) => void;
@@ -48,14 +55,24 @@ function spoken(): Spoken {
     const lines = new Set<(line: EngineLine) => void>();
     const navigations = new Set<(navigation: Navigation) => void>();
     const pages = new Map<string, (read: PageRead) => void>();
+    const asks: Asked[] = [];
+    const { promise: answer, resolve: answered } = Promise.withResolvers<undefined>();
     return {
+        answer: async () => {
+            answered(undefined);
+            await new Promise<void>((resolve) => {
+                setTimeout(resolve, 0);
+            });
+        },
+        asks,
         page: (page, read) => {
             pages.get(page)?.(read);
         },
         reading: () => [...pages.keys()],
         engine: {
-            read: (page, heard) => {
+            read: (page, asked, heard) => {
                 heard({ state: page === 'machine/overview' ? 'loading' : 'absent' });
+                asks.push(asked);
                 pages.set(page, heard);
                 return () => {
                     pages.delete(page);
@@ -67,7 +84,12 @@ function spoken(): Spoken {
                     lines.delete(heard);
                 };
             },
-            intend: (intent) => `heard ${intent}`,
+            act: async (call) => {
+                await answer;
+                return call.call === 'machines.delete'
+                    ? { state: 'refused', why: `refused ${call.target ?? ''}` }
+                    : { says: `made ${call.call}`, state: 'done' };
+            },
             navigate: (heard) => {
                 navigations.add(heard);
                 return () => {
@@ -187,6 +209,89 @@ describe('desktop', () => {
         // Then - that page alone is read, and it is held absent in the same move
         expect(said.reading()).toStrictEqual(['agent/overview']);
         expect(held.held().read).toStrictEqual({ state: 'absent' });
+    });
+
+    test('a call is pending from its press to the answer of the engine, then holds what it became', async () => {
+        // Given - a desk, and a call pressed that the engine has not answered yet
+        const said = spoken();
+        const held = desk(said.engine, shelled().shell);
+        held.make({
+            call: 'machines.stop',
+            confirms: false,
+            kind: 'call',
+            label: 'Stop',
+            target: 'linux-dev',
+            weight: 'plain',
+        });
+        const before = held.held();
+
+        // When - the engine answers
+        await said.answer();
+
+        // Then - it was pending under its call and its target, and is now done in the engine's sentence
+        expect(before.pending).toStrictEqual(['machines.stop:linux-dev']);
+        expect(before.told.state).toBe('none');
+        expect(held.held().pending).toStrictEqual([]);
+        expect(held.held().told).toStrictEqual({ says: 'made machines.stop', state: 'done' });
+    });
+
+    test('a call the engine refuses holds its sentence, and one that asks to be confirmed is not made', async () => {
+        // Given - a desk, a call the engine refuses, then one that asks to be confirmed
+        const said = spoken();
+        const held = desk(said.engine, shelled().shell);
+        const refused = {
+            call: 'machines.delete',
+            confirms: false,
+            kind: 'call',
+            label: 'Delete',
+            target: 'demo',
+            weight: 'plain',
+        } as const;
+
+        // When - the first is answered, then the second is pressed
+        held.make(refused);
+        await said.answer();
+        const first = held.held().told;
+        held.make({ ...refused, confirms: true });
+
+        // Then - the refusal is held in the engine's words, and the second is said to wait for its sheet
+        expect(first).toStrictEqual({ says: 'refused demo', state: 'refused' });
+        expect(held.held().pending).toStrictEqual([]);
+        expect(held.held().told.state).toBe('asks');
+    });
+
+    test('a button that opens a page moves the desktop there, and makes no call', () => {
+        // Given - a desk on the first page
+        const said = spoken();
+        const held = desk(said.engine, shelled().shell);
+
+        // When - a button that opens the first page of Agent is pressed
+        held.make({ kind: 'open', label: 'Open Agent', page: 'agent/overview', weight: 'plain' });
+
+        // Then - the desktop is on that page, and nothing is pending
+        expect(held.held().state.page).toBe('agent/overview');
+        expect(held.held().pending).toStrictEqual([]);
+    });
+
+    test('a span or a scope picked reads the page again under it, and is left with its page', () => {
+        // Given - a desk on the first page
+        const said = spoken();
+        const held = desk(said.engine, shelled().shell);
+
+        // When - a span then a scope are picked, the page is read again, and another page is opened
+        held.pick('span', '1h');
+        held.pick('scope', 'linux-dev');
+        held.again();
+        held.act((state) => opened(state, 'agent/overview'));
+
+        // Then - each read asked what was picked so far, and the next page is asked nothing
+        expect(said.asks).toStrictEqual([
+            {},
+            { span: '1h' },
+            { scope: 'linux-dev', span: '1h' },
+            { scope: 'linux-dev', span: '1h' },
+            {},
+        ]);
     });
 
     test('draws the bar, its switch, its tree and its foot, the top bar and the page, from its desk', () => {

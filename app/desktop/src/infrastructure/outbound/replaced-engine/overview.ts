@@ -32,7 +32,12 @@ function titled(section: string): string {
 }
 
 function unread(title: string, why: string): Tile {
-    return { figure: undefined, line: why, series: undefined, title, unit: UNREAD };
+    return tiled(title, undefined, UNREAD, why);
+}
+
+// invariant: this engine gives its figures inside its sentences: a tile reads its words, never a number formed here.
+function tiled(title: string, figure: string | undefined, words: string, line: string): Tile {
+    return { line, reads: { figure, kind: 'said', words }, series: undefined, title };
 }
 
 // invariant: a size is the one thing formed from a number of the engine: its bytes, said in gigabytes or megabytes.
@@ -89,14 +94,14 @@ function measuring(line: unknown): boolean {
 // invariant: and its unit are the engine's own letters. A measure no line of the engine words is not read, and says
 // invariant: that the engine gave none.
 function measure(summary: unknown, name: string, title: string): Tile {
-    const said = rowed(summary, 'Lines')
+    const cut = rowed(summary, 'Lines')
         .flatMap((line) => rowed(line, 'Parts'))
         .map((part) => measured(part))
         .find((groups) => groups?.name === name);
-    const figure = said?.figure;
+    const figure = cut?.figure;
     return figure === undefined
         ? unread(title, `The engine gave no ${title} figure.`)
-        : { figure, line: '', series: undefined, title, unit: said?.unit ?? '' };
+        : tiled(title, figure, cut?.unit ?? '', '');
 }
 
 // invariant: the machines running are counted from the rows the engine lists, each marked running or not by the
@@ -107,13 +112,12 @@ function running(summary: unknown): Tile {
     if (!Array.isArray(machines)) {
         return unread(title, 'The engine listed no machine of this Mac.');
     }
-    return {
-        figure: String(machines.filter((machine) => field(machine, 'Running') === true).length),
-        line: '',
-        series: undefined,
+    return tiled(
         title,
-        unit: `of ${machines.length} machines`,
-    };
+        String(machines.filter((machine) => field(machine, 'Running') === true).length),
+        `of ${machines.length} machines`,
+        '',
+    );
 }
 
 function sizing(summary: unknown): Tile {
@@ -129,13 +133,12 @@ function sizing(summary: unknown): Tile {
         return unread(title, 'The engine gave no size.');
     }
     const size = sized(bytes);
-    return {
-        figure: size.figure,
-        line: rest.map((part) => parted(part, true)).join(' · '),
-        series: undefined,
+    return tiled(
         title,
-        unit: `${size.unit} ${worded(first, 'Word')}`.trim(),
-    };
+        size.figure,
+        `${size.unit} ${worded(first, 'Word')}`.trim(),
+        rest.map((part) => parted(part, true)).join(' · '),
+    );
 }
 
 // invariant: which lines of the engine are figures is this list, until the engine's lines carry a figure: the page

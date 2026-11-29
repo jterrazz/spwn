@@ -4,9 +4,30 @@ import type { Shell } from '../../application/gateway/shell.ts';
 import { launched, starting } from '../launch.ts';
 
 describe('launch', () => {
-    test('a launch with no word draws the demo world as drawn, where the shell kept the desktop', () => {
-        // Given - a launch started with no word of its own
-        const launch = launched(['spwn-next']);
+    test('a release draws the engine and reads no word of its launch', () => {
+        // Given - a release started with every word a build of development reads
+        const launch = launched('release', [
+            '--world',
+            'demo',
+            '--variant',
+            'failed',
+            '--page',
+            'os/overview',
+            '--collapsed',
+        ]);
+
+        // Then - none of them is read: the engine, where the shell kept the desktop
+        expect(launch).toStrictEqual({
+            collapsed: false,
+            page: undefined,
+            variant: 'drawn',
+            world: 'engine',
+        });
+    });
+
+    test('a build of development with no word draws the demo world as drawn', () => {
+        // Given - a build of development started with no word of its own
+        const launch = launched('dev', []);
 
         // Then - nothing is asked for but the demo world
         expect(launch).toStrictEqual({
@@ -17,9 +38,9 @@ describe('launch', () => {
         });
     });
 
-    test('a launch reads its world, its variant, its page and its bar from its words, and no unknown variant', () => {
+    test('a build of development reads its world, its variant, its page and its bar, and no unknown variant', () => {
         // Given - a launch that asks for each, and one that asks for a variant the demo world has not
-        const asked = launched([
+        const asked = launched('dev', [
             '--world',
             'engine',
             '--variant',
@@ -28,7 +49,7 @@ describe('launch', () => {
             'os/overview',
             '--collapsed',
         ]);
-        const unknown = launched(['--variant', 'broken', '--world', 'elsewhere']);
+        const unknown = launched('dev', ['--variant', 'broken', '--world', 'elsewhere']);
 
         // Then - each word is read, and what is unknown falls back to the demo world as drawn
         expect(asked).toStrictEqual({
@@ -50,7 +71,7 @@ describe('launch', () => {
             kept: () => kept,
             system: 'macos',
         };
-        const started = starting(shell, launched(['--page', 'agent/overview']));
+        const started = starting(shell, launched('dev', ['--page', 'agent/overview']));
 
         // Then - the first read opens the page asked and keeps the rest, and the next is the shell's own
         expect(JSON.parse(started.kept() ?? '')).toStrictEqual({
@@ -59,6 +80,6 @@ describe('launch', () => {
             width: 300,
         });
         expect(started.kept()).toBe(kept);
-        expect(starting(shell, launched([]))).toBe(shell);
+        expect(starting(shell, launched('dev', []))).toBe(shell);
     });
 });

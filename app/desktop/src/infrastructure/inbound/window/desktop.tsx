@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 
 import type { Engine } from '../../../application/gateway/engine.ts';
 import type { Shell } from '../../../application/gateway/shell.ts';
-import { dragged, opened, toggled } from '../../../application/navigation/state.ts';
+import { dragged, toggled } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
 import { desk, WAITING } from './desk.ts';
 import type { Desk } from './desk.ts';
@@ -90,19 +90,14 @@ export function Desktop({
     readonly held: Desk;
     readonly shell: Shell;
 }): ReactElement {
-    const { line, navigation, read, state, told } = useSyncExternalStore(
+    const { line, navigation, pending, read, state, told } = useSyncExternalStore(
         held.watch,
         held.held,
         held.held,
     );
     const hands = useMemo(
-        () => ({
-            intend: held.intend,
-            open: (page: string) => {
-                held.act((from) => opened(from, page));
-            },
-        }),
-        [held],
+        () => ({ act: held.make, again: held.again, pending, pick: held.pick }),
+        [held, pending],
     );
     const [dragging, drag] = useState(false);
     const win = useRef<HTMLDivElement>(null);
@@ -120,7 +115,12 @@ export function Desktop({
                 <div className="nav-top" data-tauri-drag-region />
                 <Switch act={held.act} space={state.space} />
                 <Tree act={held.act} navigation={navigation} state={state} />
-                <Foot act={held.act} line={line} state={state} />
+                <Foot
+                    act={held.act}
+                    line={line}
+                    state={state}
+                    waits={navigation.waiting?.settings ?? 0}
+                />
                 <Edge act={held.act} drag={drag} state={state} />
             </aside>
             <section className="main">

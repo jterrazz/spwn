@@ -20,7 +20,7 @@ type Paged = {
 
 function paged(engine: Engine, page: string): Paged {
     let heard: PageRead | undefined;
-    const close = engine.read(page, (read) => {
+    const close = engine.read(page, {}, (read) => {
         heard = read;
     });
     return { close, heard: () => heard };
@@ -193,7 +193,7 @@ describe('pages', () => {
         const kept: { readonly at: string | undefined; readonly kept: boolean }[] = [];
 
         // When - the opening page is read until it is said kept
-        const close = engine.read(OPENING, (read) => {
+        const close = engine.read(OPENING, {}, (read) => {
             if (read.state === 'read') {
                 kept.push({ at: read.at, kept: read.kept });
             }

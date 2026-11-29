@@ -8,7 +8,7 @@ trap 'rm -rf native/gen' EXIT
 
 pnpm install --frozen-lockfile
 pnpm run build
-pnpm run tauri build
+pnpm run tauri build --features dev
 
 app="$CARGO_TARGET_DIR/release/bundle/macos/Spwn Next.app"
 codesign --verify --deep --strict "$app"

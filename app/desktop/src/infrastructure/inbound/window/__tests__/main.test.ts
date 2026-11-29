@@ -8,6 +8,7 @@ import type { Navigated } from '../../../../application/navigation/state.ts';
 import type { PageRead } from '../../../../application/page/document.ts';
 import { Page, Top } from '../main.tsx';
 import { dated as said } from '../page.tsx';
+import { DECLARED } from './declared.ts';
 
 const NAVIGATION: Navigation = {
     agent: [
@@ -51,11 +52,10 @@ const READ: PageRead = {
                 kind: 'tiles',
                 tiles: [
                     {
-                        figure: '388',
                         line: '1 misplaced',
+                        reads: { figure: '388', kind: 'said', words: 'GB free' },
                         series: undefined,
                         title: 'Disk',
-                        unit: 'GB free',
                     },
                 ],
             },
@@ -83,15 +83,20 @@ const READ: PageRead = {
     state: 'read',
 };
 
-function page(state: Navigated, line: EngineLine, read: PageRead = ABSENT): string {
+function page(
+    state: Navigated,
+    line: EngineLine,
+    read: PageRead = ABSENT,
+    pending: readonly string[] = [],
+): string {
     return renderToStaticMarkup(
         createElement(Page, {
-            hands: { intend: () => undefined, open: () => undefined },
+            hands: { act: still, again: still, pending, pick: still },
             line,
             navigation: NAVIGATION,
             read,
             state,
-            told: '',
+            told: { says: '', state: 'none' },
         }),
     );
 }
@@ -120,6 +125,22 @@ describe('main', () => {
         expect(drawn).toContain(
             '<button aria-disabled="true" aria-label="Inbox" class="ib" title="The inbox is not built yet"',
         );
+        expect(drawn).not.toContain('class="pip"');
+    });
+
+    test('marks the inbox while something waits there, and says how many', () => {
+        // Given - the top bar of a navigation that counts two things waiting in the inbox
+        const drawn = renderToStaticMarkup(
+            createElement(Top, {
+                act: still,
+                navigation: { ...NAVIGATION, waiting: { inbox: 2, settings: 0 } },
+                state: START,
+            }),
+        );
+
+        // Then - the inbox says the count and carries its mark
+        expect(drawn).toContain('aria-label="Inbox, 2 need you"');
+        expect(drawn).toContain('<span class="pip"></span></button>');
     });
 
     test('a page says it is not built yet, under its own name, and shows no sample', () => {
@@ -161,22 +182,8 @@ describe('main', () => {
     });
 
     test('a page draws the buttons, the span and the scope its document declares, and no other', () => {
-        // Given - a document that declares two buttons, a span and a scope
-        const drawn = page(START, RUNNING, {
-            at: undefined,
-            document: {
-                actions: [
-                    { intent: 'first', label: 'New machine', weight: 'primary' },
-                    { intent: 'second', label: 'Add a Mac', weight: 'plain' },
-                ],
-                blocks: [{ kind: 'tiles', tiles: [] }],
-                says: 'Two Macs.',
-                scope: { intent: 'scope', options: ['All machines', 'This Mac'], picked: 0 },
-                span: { intent: 'span', options: ['6 min', '1 h'], picked: 1 },
-            },
-            kept: false,
-            state: 'read',
-        });
+        // Given - a document that declares a call, a way to a page, a span and a scope
+        const drawn = page(START, RUNNING, DECLARED);
 
         // Then - the head ends on the span then the buttons, the first leading, and the scope stands under it
         expect(drawn).toContain(
@@ -186,6 +193,55 @@ describe('main', () => {
             '<button class="ui-btn" data-weight="primary" type="button">New machine</button><button class="ui-btn" data-weight="plain" type="button">Add a Mac</button></div></div><div class="scp"><span>Scope</span>',
         );
         expect(drawn).toContain('<button aria-pressed="true" type="button">All machines</button>');
+        expect(drawn).toContain('<button aria-pressed="true" type="button">1 h</button>');
+    });
+
+    test('a call that is being made keeps its button, busy, and takes no press', () => {
+        // Given - the same document while the call of its leading button is pending
+        const drawn = page(START, RUNNING, DECLARED, ['machines.create:']);
+
+        // Then - that button alone says it is busy
+        expect(drawn).toContain(
+            '<button aria-busy="true" class="ui-btn" data-weight="primary" disabled="" type="button">New machine</button>',
+        );
+        expect(drawn.match(/aria-busy="true"/gu)).toHaveLength(1);
+    });
+
+    test('the window forms what a number, an instant, a length of time and a series are read as', () => {
+        // Given - a row of a number, an instant twelve minutes before the read, eight minutes, a series and a share
+        const drawn = page(START, RUNNING, DECLARED);
+
+        // Then - each is said as it is read, the columns of numbers end at their right, and the bars are shares
+        expect(drawn).toContain(
+            '<th scope="col">Took</th><th class="ui-end" scope="col">CPU</th><th class="ui-end" scope="col">Memory</th>',
+        );
+        expect(drawn).toContain(
+            '<span class="ui-quiet" title="12 min ago">12 min ago</span></td><td><span class="ui-quiet" title="8 min">8 min</span>',
+        );
+        expect(drawn).toContain(
+            'data-colour="blue"><i style="height:50%"></i><i style="height:25%"></i></span><span>38 %</span>',
+        );
+        expect(drawn).toContain(
+            'data-colour="purple"><i style="width:25%"></i></span><span>8 GB</span>',
+        );
+    });
+
+    test('a page the engine did not answer keeps its head, says so, and offers to read it again', () => {
+        // Given - the same page, not answered in five seconds, with the document it gave last
+        const drawn = page(START, RUNNING, {
+            after: 5,
+            document: { ...DECLARED.document, blocks: [] },
+            state: 'unanswered',
+        });
+
+        // Then - the head stands, then the notice with its way back, then that there is nothing to show
+        expect(drawn).toContain('<h3>Overview</h3><p>Two Macs.</p>');
+        expect(drawn).toContain(
+            '<b>The engine did not answer</b><span>This page could not be read: no answer in 5 s. What you saw last is kept.</span></div><button class="ui-btn ui-sm" data-weight="plain" type="button">Try again</button>',
+        );
+        expect(drawn).toContain(
+            '<b>Nothing to show</b><span>The engine runs on this Mac. Start it, then try again.</span><button class="ui-btn" data-weight="primary" type="button">Start the engine</button>',
+        );
     });
 
     test('a page being read holds the shapes of its head and its body, with no word in them', () => {
@@ -220,19 +276,29 @@ describe('main', () => {
         expect(bare).toContain('<span>The engine refused it, and said no more.</span>');
     });
 
-    test('a page read as holding nothing says so', () => {
-        // Given - the first page, read, its document without a block
-        const drawn = page(START, RUNNING, {
+    test('a page read as holding nothing says so, in its own words when it has some, with the way to what explains', () => {
+        // Given - the first page, read, its document without a row, with and without its own sentence
+        const bare = page(START, RUNNING, {
             at: undefined,
-            document: { blocks: [], says: '' },
+            document: { blocks: [{ kind: 'tiles', tiles: [] }], says: '' },
+            kept: false,
+            state: 'read',
+        });
+        const worded = page(START, RUNNING, {
+            at: undefined,
+            document: { blocks: [], none: 'A Mac appears here once paired.', says: 'No Mac yet.' },
             kept: false,
             state: 'read',
         });
 
-        // Then - it says nothing is in it yet, and that the engine read it
-        expect(drawn).toContain('<p>Machine · nothing yet</p>');
-        expect(drawn).toContain(
+        // Then - each says nothing is in it yet; the second keeps its sentence and says its own words
+        expect(bare).toContain('<p>Machine · nothing yet</p>');
+        expect(bare).toContain(
             '<b>Nothing in Overview yet</b><span>The engine read it, and lists nothing.</span>',
+        );
+        expect(worded).toContain('<p>No Mac yet.</p>');
+        expect(worded).toContain(
+            '<span>A Mac appears here once paired.</span><button class="ui-btn" data-weight="plain" type="button">Read how it fills</button>',
         );
     });
 

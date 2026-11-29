@@ -1,32 +1,89 @@
-import type { Action, Cell, Tile, Tone } from '../../../application/page/document.ts';
+import type {
+    Action,
+    Cell,
+    Quantity,
+    Series,
+    Tile,
+    Tone,
+} from '../../../application/page/document.ts';
 
 // value: how the reference draws a series it has no reading for: a number walked from a seed, each point between 16
-// value: and 96 out of a hundred. The demo world holds the same seeds, so its bars are the reference's own.
+// value: and 96 out of a hundred of its ceiling. The demo world holds the same seeds, so its bars are the
+// value: reference's own.
 const WALK = { add: 17, floor: 16, modulo: 101, scale: 0.8, times: 73 } as const;
-
-/** The series of a seed, `points` long, as the reference draws it. */
-export function series(seed: number, points: number): number[] {
-    const walked: number[] = [];
-    let at = seed;
-    for (let place = 0; place < points; place += 1) {
-        at = (at * WALK.times + WALK.add) % WALK.modulo;
-        walked.push(WALK.floor + Math.round(at * WALK.scale));
-    }
-    return walked;
-}
 
 // value: the points of a tile's series, and of the short one a row holds.
 const LONG = 24;
 const SHORT = 12;
 
-/** The page an entry of a space opens, from its label. */
-export function paged(space: string, label: string): string {
-    return `${space}/${label.toLowerCase()}`;
+// value: the instant every page of the demo world was read at, and every age it says is counted from.
+export const READ = '2026-11-29T18:00:00.000Z';
+
+/** The instant so many minutes before the demo world was read. */
+export function ago(minutes: number): string {
+    return new Date(Date.parse(READ) - minutes * 60_000).toISOString();
 }
 
-/** A button, by its label and the intent it hands back. */
-export function act(label: string, intent: string, weight: Action['weight'] = 'plain'): Action {
-    return { intent, label, weight };
+/**
+ * The series of a seed: `points` values of a measure, each a share of the `ceiling` the reference walks from the
+ * seed.
+ */
+export function series(
+    seed: number,
+    points: number,
+    drawn: { readonly ceiling: number; readonly measure: number },
+): Series {
+    const walked: number[] = [];
+    let at = seed;
+    for (let place = 0; place < points; place += 1) {
+        at = (at * WALK.times + WALK.add) % WALK.modulo;
+        walked.push(((WALK.floor + Math.round(at * WALK.scale)) * drawn.ceiling) / 100);
+    }
+    return { ceiling: drawn.ceiling, measure: drawn.measure, points: walked };
+}
+
+/** A share of a hundred. */
+export function percent(value: number): Quantity {
+    return { unit: 'percent', value };
+}
+
+/** A size in gigabytes, of a whole when it has one. */
+export function gigabytes(value: number, of?: number, note?: string): Quantity {
+    return {
+        unit: 'GB',
+        value,
+        ...(of === undefined ? {} : { of }),
+        ...(note === undefined ? {} : { note }),
+    };
+}
+
+/** A count of things, of a whole when it has one, with the word said of it. */
+export function count(
+    value: number,
+    said: { readonly note?: string; readonly of?: number; readonly things?: string } = {},
+): Quantity {
+    return { unit: 'count', value, ...said };
+}
+
+/** A button that makes a call of the program, on a target when it has one. */
+export function call(
+    label: string,
+    name: string,
+    made: { readonly target?: string; readonly weight?: Action['weight'] } = {},
+): Action {
+    return {
+        call: name,
+        confirms: false,
+        kind: 'call',
+        label,
+        weight: made.weight ?? 'plain',
+        ...(made.target === undefined ? {} : { target: made.target }),
+    };
+}
+
+/** A button that opens a page. */
+export function opening(label: string, page: string): Action {
+    return { kind: 'open', label, page, weight: 'plain' };
 }
 
 /** A Mac or anything known by an icon, and the page its row opens when it has one. */
@@ -60,34 +117,40 @@ export function badge(tone: Tone, text: string): Cell {
     return { kind: 'badge', text, tone };
 }
 
-/** A short series beside its last figure. */
-export function spark(seed: number, colour: string, text: string): Cell {
-    return { colour, kind: 'spark', series: series(seed, SHORT), text };
+/** A number in its unit. */
+export function amount(of: Quantity): Cell {
+    return { amount: of, kind: 'amount' };
 }
 
-/** A share of a whole beside its figure. */
-export function meter(share: number, colour: string, text: string): Cell {
-    return { colour, kind: 'meter', share, text };
+/** A share of a hundred beside its short series, the first measure of its page. */
+export function spark(seed: number, value: number): Cell {
+    return {
+        amount: percent(value),
+        kind: 'spark',
+        series: series(seed, SHORT, { ceiling: 100, measure: 1 }),
+    };
+}
+
+/** A size drawn as its share of its whole, the second measure of its page. */
+export function meter(value: number, of: number): Cell {
+    return { amount: gigabytes(value, of), kind: 'meter', measure: 2 };
 }
 
 /** A small button at the end of a row. */
-export function pressed(label: string, intent: string, weight: Action['weight'] = 'plain'): Cell {
-    return { action: act(label, intent, weight), kind: 'action' };
+export function pressed(action: Action): Cell {
+    return { action, kind: 'action' };
 }
 
-/** A tile: its title, its figure and unit, and the seed and colour of its series when it draws one. */
+/** A tile that reads a number, with the seed, the ceiling and the measure of its series when it draws one. */
 export function tile(
     title: string,
-    figure: string,
-    unit: string,
-    drawn?: { readonly colour: string; readonly seed: number },
+    reads: Quantity,
+    drawn?: { readonly ceiling: number; readonly measure: number; readonly seed: number },
 ): Tile {
     return {
-        figure,
         line: '',
-        series: drawn === undefined ? undefined : series(drawn.seed, LONG),
+        reads: { amount: reads, kind: 'amount' },
+        series: drawn === undefined ? undefined : series(drawn.seed, LONG, drawn),
         title,
-        unit,
-        ...(drawn === undefined ? {} : { colour: drawn.colour }),
     };
 }

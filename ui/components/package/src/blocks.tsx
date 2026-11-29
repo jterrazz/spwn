@@ -3,13 +3,18 @@ import type { ReactElement, ReactNode } from 'react';
 /** What a mark or a notice means, as a colour: none for `plain`. */
 export type Tone = 'bad' | 'busy' | 'new' | 'ok' | 'plain' | 'warn';
 
-/** A button: its label, how much it weighs, small in a row or a notice, and what a press does. */
+/**
+ * A button: its label, how much it weighs, small in a row or a notice, and what a press does. While `busy`, what it
+ * asked is being done: it says so and takes no press.
+ */
 export function Button({
+    busy,
     label,
     press,
     small,
     weight,
 }: {
+    readonly busy?: boolean;
     readonly label: string;
     readonly press: () => void;
     readonly small: boolean;
@@ -17,8 +22,10 @@ export function Button({
 }): ReactElement {
     return (
         <button
+            aria-busy={busy === true ? true : undefined}
             className={small ? 'ui-btn ui-sm' : 'ui-btn'}
             data-weight={weight}
+            disabled={busy === true}
             onClick={(event) => {
                 event.stopPropagation();
                 press();
@@ -39,7 +46,7 @@ export function Segment({
 }: {
     readonly label: string;
     readonly options: readonly string[];
-    readonly pick: (option: string) => void;
+    readonly pick: (option: string, at: number) => void;
     readonly picked: number;
 }): ReactElement {
     return (
@@ -49,7 +56,7 @@ export function Segment({
                     aria-pressed={at === picked}
                     key={option}
                     onClick={() => {
-                        pick(option);
+                        pick(option, at);
                     }}
                     type="button"
                 >

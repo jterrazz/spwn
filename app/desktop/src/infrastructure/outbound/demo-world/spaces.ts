@@ -1,5 +1,5 @@
 import type { Cell, PageDocument, Tone } from '../../../application/page/document.ts';
-import { act, badge, marked, plain, pressed, quiet, tile } from './cells.ts';
+import { ago, badge, call, count, marked, plain, pressed, quiet, tile } from './cells.ts';
 
 type Said = readonly [first: string, second: string, third: string, fourth: string, fifth: string];
 
@@ -15,10 +15,10 @@ function agent([name, role, ...rest]: Said, tone: Tone, state: string): readonly
 
 /** The page that opens Agent, as the reference draws it, its worlds said as sandboxes. */
 export const WORKFORCE: PageDocument = {
-    actions: [act('New agent', 'agents.new', 'primary')],
+    actions: [call('New agent', 'agents.create', { weight: 'primary' })],
     blocks: [
         {
-            action: act('Answer', 'agents.answer:wiki-owner'),
+            action: call('Answer', 'agents.talk', { target: 'wiki-owner' }),
             detail: 'It asks which of two page titles to keep.',
             kind: 'notice',
             title: 'wiki-owner waits for you',
@@ -27,9 +27,9 @@ export const WORKFORCE: PageDocument = {
         {
             kind: 'tiles',
             tiles: [
-                tile('Working', '2', 'of 6 agents'),
-                tile('Sandboxes', '2', 'running'),
-                tile('Waiting on you', '1', 'question'),
+                tile('Working', count(2, { of: 6, things: 'agents' })),
+                tile('Sandboxes', count(2, { note: 'running' })),
+                tile('Waiting on you', count(1, { things: 'question' })),
             ],
         },
         {
@@ -59,20 +59,36 @@ export const WORKFORCE: PageDocument = {
             title: 'Workforce',
         },
     ],
+    none: 'An agent appears here as soon as one is made.',
     says: '6 agents · 3 teams · 2 sandboxes running',
 };
 
-// value: a workflow of the reference: its name, its project, its last run, how long it took and the button of its
-// value: row, then its state.
-function workflow([name, ...rest]: Said, tone: Tone, state: string): readonly Cell[] {
-    const press = rest.at(-1) ?? '';
+type Run = {
+    readonly ended: number;
+    readonly name: string;
+    readonly project: string;
+    readonly took: number;
+};
+
+// value: a workflow of the reference: its name, its project, how many minutes ago it last ran and how many seconds
+// value: it took, then its state and the call of its row: one that runs is stopped, any other is run.
+function workflow(run: Run, tone: Tone, state: string): readonly Cell[] {
+    const running = tone === 'busy';
     return [
-        marked('flow', name),
-        ...rest.slice(0, -1).map((word) => quiet(word)),
+        marked('flow', run.name),
+        quiet(run.project),
+        { at: ago(run.ended), kind: 'instant' },
+        { kind: 'duration', seconds: run.took },
         badge(tone, state),
-        pressed(press, `workflows.${press.toLowerCase()}:${name}`),
+        pressed(
+            call(running ? 'Stop' : 'Run', running ? 'workflows.stop' : 'workflows.run', {
+                target: run.name,
+            }),
+        ),
     ];
 }
+
+const DAY = 1440;
 
 /** The page that opens OS, as the reference draws it. */
 export const WORK: PageDocument = {
@@ -80,23 +96,35 @@ export const WORK: PageDocument = {
         {
             kind: 'tiles',
             tiles: [
-                tile('Projects', '2', '1 active'),
-                tile('Workflows', '3', '1 running'),
-                tile('Library', '4', 'files from 3 sources'),
+                tile('Projects', count(2, { note: '1 active' })),
+                tile('Workflows', count(3, { note: '1 running' })),
+                tile('Library', count(4, { note: 'from 3 sources', things: 'files' })),
             ],
         },
         {
             columns: ['Workflow', 'Project', 'Last run', 'Took', 'State', ''],
-            ends: [5],
             kind: 'table',
             none: 'No workflow is listed.',
             rows: [
-                workflow(['release pass', 'spwn', '12 min ago', '8 min', 'Run'], 'ok', 'Passed'),
-                workflow(['docs gate', 'spwn', 'now', '3 min', 'Stop'], 'busy', 'Running'),
-                workflow(['weekly retro', 'site', '6 days ago', '21 min', 'Run'], 'bad', 'Failed'),
+                workflow(
+                    { ended: 12, name: 'release pass', project: 'spwn', took: 480 },
+                    'ok',
+                    'Passed',
+                ),
+                workflow(
+                    { ended: 0, name: 'docs gate', project: 'spwn', took: 180 },
+                    'busy',
+                    'Running',
+                ),
+                workflow(
+                    { ended: 6 * DAY, name: 'weekly retro', project: 'site', took: 1260 },
+                    'bad',
+                    'Failed',
+                ),
             ],
             title: 'Workflows',
         },
     ],
+    none: 'A project appears here as soon as one is made.',
     says: '2 projects · 3 workflows · the Library holds 4 files',
 };

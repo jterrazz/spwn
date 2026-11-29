@@ -1,4 +1,4 @@
-import { button, content, heading, table, within } from '@jterrazz/test';
+import { button, content, disabled, heading, table, within } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
@@ -16,29 +16,58 @@ describe('window', () => {
             await visitor.see(within(table('Fleet'), content('linux-dev')));
         });
 
-        // Then - it says what the reference says, and nothing went wrong
+        // Then - it says what the reference says, says it is the demo world, and nothing went wrong
         expect(result.content.text).toContain('2 Macs · 3 machines · 1 thing needs you');
         expect(result.content.text).toContain('GitHub sign-in expired on linux-dev');
-        expect(result.content.text).toContain('412');
         expect(result.content.text).toContain('Linux workspace · on Mac mini');
+        expect(result.content.text).toContain('Demo world');
         expect(result.errors.text).toBe('');
     });
 
-    test('a declared button is handed back and does nothing else', async () => {
+    test('a button that calls is busy until the world answers, then says what its call became', async () => {
         // Given - the Overview of Machine
         const result = await website.visit(OPENING, async (visitor) => {
-            // When - the leading button of its head is pressed, then the button of its need
+            // When - the leading button of its head is pressed
             await visitor.click(button('New machine'));
-            await visitor.see(content('machines.new', { exact: false }));
-            await visitor.click(button('Open Accounts'));
-            await visitor.see(content('open:machine/accounts', { exact: false }));
+            await visitor.see(disabled(button('New machine')));
+            await visitor.see(content('machines.create', { exact: false }));
         });
 
-        // Then - the demo world acknowledged the last intent, and the page did not move
+        // Then - the call was acknowledged by its name, and the page did not move
         expect(result.content.text).toContain(
-            'Acknowledged by the demo world, and wired to nothing yet: open:machine/accounts',
+            'Acknowledged by the demo world, and wired to nothing: machines.create',
         );
         expect(result.content.text).toContain('2 Macs · 3 machines · 1 thing needs you');
+        expect(result.errors.text).toBe('');
+    });
+
+    test('a call the world refuses says the sentence of its refusal', async () => {
+        // Given - the Overview of Machine, in a world that refuses every call
+        const result = await website.visit(`${OPENING}&variant=refusing`, async (visitor) => {
+            // When - the leading button of its head is pressed
+            await visitor.click(button('New machine'));
+            await visitor.see(content('refuses every call', { exact: false }));
+        });
+
+        // Then - the refusal names the call, and the page is still drawn
+        expect(result.content.text).toContain(
+            'The demo world refuses every call in this variant: machines.create',
+        );
+        expect(result.content.text).toContain('Fleet');
+        expect(result.errors.text).toBe('');
+    });
+
+    test('the button of a need opens the page it names, and makes no call', async () => {
+        // Given - the Overview of Machine
+        const result = await website.visit(OPENING, async (visitor) => {
+            // When - the button of its need is pressed
+            await visitor.click(button('Open Accounts'));
+            await visitor.see(heading('Accounts'));
+        });
+
+        // Then - the page of the sign-ins is open, and nothing was acknowledged
+        expect(result.content.text).toContain('Accounts is not built yet');
+        expect(result.content.text).not.toContain('Acknowledged');
         expect(result.errors.text).toBe('');
     });
 
@@ -70,21 +99,22 @@ describe('window', () => {
         expect(result.errors.text).toBe('');
     });
 
-    test('a key opens OS on its Overview, each workflow with the button of its row', async () => {
+    test('a key opens OS on its Overview, and the button of a row calls on its workflow', async () => {
         // Given - the desktop on Machine
         const result = await website.visit(OPENING, async (visitor) => {
             // When - the third space is asked for by its key, and the button of a row is pressed
             await visitor.press('Meta+3');
             await visitor.see(within(table('Workflows'), content('weekly retro')));
             await visitor.click(within(table('Workflows'), button('Stop')));
-            await visitor.see(content('workflows.stop:docs gate', { exact: false }));
+            await visitor.see(content('on docs gate', { exact: false }));
         });
 
-        // Then - the page that opens OS is drawn, and the press was handed back
+        // Then - the page that opens OS is drawn, and the call was made on the workflow of its row
         expect(result.content.text).toContain(
             '2 projects · 3 workflows · the Library holds 4 files',
         );
-        expect(result.content.text).toContain('workflows.stop:docs gate');
+        expect(result.content.text).toContain('12 min ago');
+        expect(result.content.text).toContain('workflows.stop on docs gate');
         expect(result.errors.text).toBe('');
     });
 
@@ -93,9 +123,9 @@ describe('window', () => {
         const result = await website.visit(OPENING, async (visitor) => {
             // When - the handle of its edge is pressed, then pressed again
             await visitor.click(button('Collapse or expand the navigation'));
-            await visitor.gone(content('Engine running'));
+            await visitor.gone(content('Demo world'));
             await visitor.click(button('Collapse or expand the navigation'));
-            await visitor.see(content('Engine running'));
+            await visitor.see(content('Demo world'));
         });
 
         // Then - the tree is back, and the page is the one that was open
@@ -112,26 +142,26 @@ describe('window', () => {
         });
 
         // Then - the tree says no label, and the page is whole
-        expect(result.content.text).not.toContain('Engine running');
+        expect(result.content.text).not.toContain('Demo world');
         expect(result.content.text).toContain('Fleet');
         expect(result.errors.text).toBe('');
     });
 
-    test('the page that measures draws four figures, every machine, and the busiest processes', async () => {
+    test('the page that measures reads again under the span that is picked', async () => {
         // Given - the desktop opened from the tree on the page that measures
         const result = await website.visit(OPENING, async (visitor) => {
             // When - its entry is pressed, then another span is picked
             await visitor.click(button('Activity'));
             await visitor.see(within(table('Busiest'), content('Xcode')));
             await visitor.click(button('1 h'));
-            await visitor.see(content('span:1 h', { exact: false }));
+            await visitor.see(content('last 1 h', { exact: false }));
         });
 
-        // Then - it says what the reference says, with its scope, and the pick was handed back
-        expect(result.content.text).toContain('This Mac and 2 running machines · last 6 min');
+        // Then - the page says the span it was read under, with its scope and its figures
+        expect(result.content.text).toContain('This Mac and 2 running machines · last 1 h');
+        expect(result.content.text).not.toContain('last 6 min');
         expect(result.content.text).toContain('All machines');
         expect(result.content.text).toContain('MB/s written');
-        expect(result.content.text).toContain('span:1 h');
         expect(result.errors.text).toBe('');
     });
 
@@ -145,30 +175,31 @@ describe('window', () => {
         expect(result.errors.text).toBe('');
     });
 
-    test('a page with nothing yet keeps its head and says so, with the button that explains', async () => {
+    test('a page with nothing yet keeps its head and says so, and its button opens what explains', async () => {
         // Given - the page that measures, in a world that holds nothing for it
         const result = await website.visit(`${MEASURED}&variant=empty`, async (visitor) => {
-            // When - the button under the sentence is pressed
+            // When - its sentence is seen, then the button under it is pressed
+            await visitor.see(content('Nothing in Activity yet'));
+            await visitor.see(content('last 6 min', { exact: false }));
             await visitor.click(button('Read how it fills'));
-            await visitor.see(content('guide.read', { exact: false }));
+            await visitor.see(heading('Guide'));
         });
 
-        // Then - the head stands, and the body is one sentence
-        expect(result.content.text).toContain('This Mac and 2 running machines · last 6 min');
-        expect(result.content.text).toContain('Nothing in Activity yet');
-        expect(result.content.text).not.toContain('Busiest');
+        // Then - the page that explains is open
+        expect(result.content.text).toContain('Guide is not built yet');
         expect(result.errors.text).toBe('');
     });
 
     test('a page the engine did not answer says so above, then that there is nothing to show', async () => {
         // Given - the page that measures, in a world whose engine did not answer
         const result = await website.visit(`${MEASURED}&variant=failed`, async (visitor) => {
-            // When - the two buttons it offers are seen
-            await visitor.see(button('Try again'));
+            // When - the two buttons it offers are seen, and the first is pressed
             await visitor.see(button('Start the engine'));
+            await visitor.click(button('Try again'));
+            await visitor.see(button('Try again'));
         });
 
-        // Then - both sentences are said, and no figure is
+        // Then - both sentences are said again, and no figure is
         expect(result.content.text).toContain('The engine did not answer');
         expect(result.content.text).toContain('Nothing to show');
         expect(result.content.text).not.toContain('Busiest');

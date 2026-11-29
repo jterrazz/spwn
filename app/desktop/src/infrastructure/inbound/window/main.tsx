@@ -13,6 +13,7 @@ import { showing } from '../../../application/page/state.ts';
 import type { Shown } from '../../../application/page/state.ts';
 import { Acts, Scope } from './cells.tsx';
 import type { Hands } from './cells.tsx';
+import type { Told } from './desk.ts';
 import { said } from './engine-line.ts';
 import { rooted, SHORT } from './frame.tsx';
 import { Icon } from './icons.tsx';
@@ -54,6 +55,7 @@ export function Top({
     readonly navigation: Navigation;
     readonly state: Navigated;
 }): ReactElement {
+    const waits = navigation.waiting?.inbox ?? 0;
     return (
         <div className="bar" data-tauri-drag-region>
             <Step
@@ -89,19 +91,20 @@ export function Top({
             </button>
             <button
                 aria-disabled="true"
-                aria-label="Inbox"
+                aria-label={waits === 0 ? 'Inbox' : `Inbox, ${String(waits)} need you`}
                 className="ib"
                 title="The inbox is not built yet"
                 type="button"
             >
                 <Icon name="inbox" />
+                {waits === 0 ? undefined : <span className="pip" />}
             </button>
         </div>
     );
 }
 
 function Notice({ line }: { readonly line: EngineLine }): ReactElement | undefined {
-    if (line.state === 'running') {
+    if (line.state === 'running' || line.state === 'demo') {
         return undefined;
     }
     return (
@@ -183,11 +186,11 @@ export function Page({
     readonly navigation: Navigation;
     readonly read: PageRead;
     readonly state: Navigated;
-    readonly told: string;
+    readonly told: Told;
 }): ReactElement {
     const entry = entered(navigation, state.page);
     const page = useMemo(() => showing(line, read), [line, read]);
-    const document = page.state === 'drawn' || page.state === 'kept' ? page.document : undefined;
+    const document = 'document' in page ? page.document : undefined;
     return (
         <div className="page">
             {entry === undefined || page.state === 'loading' ? undefined : (
@@ -207,8 +210,8 @@ export function Page({
                 <Notice line={line} />
             )}
             <Body entry={entry} hands={hands} key={state.page} shown={page} />
-            <span className="told" role="status">
-                {told}
+            <span className="told" data-state={told.state} role="status">
+                {told.says}
             </span>
         </div>
     );

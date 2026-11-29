@@ -41,12 +41,36 @@ pub fn window_ready(window: WebviewWindow, shown: State<'_, Shown>) {
 // value: the height a launch that asks for a width alone is given.
 const TALL: f64 = 1000.0;
 
-// invariant: the words a launch was started with are handed to the page as they are, after the name of the
-// invariant: process. The page reads which world, which page and which variant they ask for; the process reads the
-// invariant: size alone.
+// value: whether this process was built for development: the feature `dev` of its build. A build without it is a
+// value: release.
+const DEV: bool = cfg!(feature = "dev");
+
+// value: what a launch asks, as the page is handed it: whether the build is one of development, and the words it
+// value: was started with.
+#[derive(serde::Serialize)]
+pub struct Launch {
+    dev: bool,
+    words: Vec<String>,
+}
+
+// invariant: a build of development reads the words it was started with, after the name of the process; a release
+// invariant: reads none, whatever it was started with, so no word makes it draw anything but the engine.
+pub fn worded(dev: bool, started: impl Iterator<Item = String>) -> Vec<String> {
+    if dev {
+        started.skip(1).collect()
+    } else {
+        Vec::new()
+    }
+}
+
+// invariant: the page reads which world, which page and which variant the words ask for; the process reads the size
+// invariant: alone.
 #[tauri::command]
-pub fn window_asked() -> Vec<String> {
-    std::env::args().skip(1).collect()
+pub fn window_asked() -> Launch {
+    Launch {
+        dev: DEV,
+        words: worded(DEV, std::env::args()),
+    }
 }
 
 pub fn measure(words: &[String], flag: &str) -> Option<f64> {
@@ -57,7 +81,7 @@ pub fn measure(words: &[String], flag: &str) -> Option<f64> {
 // invariant: a launch that asks for `--width`, with or without `--height`, opens its window at that size; one that
 // invariant: asks for neither opens it at the size the configuration gives.
 pub fn sized(app: &AppHandle) {
-    let words = window_asked();
+    let words = worded(DEV, std::env::args());
     if let (Some(window), Some(width)) = (app.get_webview_window(MAIN), measure(&words, "--width"))
     {
         let height = measure(&words, "--height").unwrap_or(TALL);

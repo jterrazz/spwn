@@ -9,15 +9,21 @@ import {
     Spark,
 } from '../../../../../../ui/components/package/src/index.ts';
 import type { Action, Cell, PageDocument, Pick } from '../../../application/page/document.ts';
+import { aged, amounted, barred, called, coloured, lasted, shared } from './formed.ts';
 import { Icon } from './icons.tsx';
 
-/** What a page hands back: a declared button pressed, by its intent, and a page a row opens. */
+/**
+ * What a page hands back: a declared button pressed, which navigates or asks the engine; the names of the calls
+ * still `pending`; a `pick` of its span or its scope, by the id of the option; and `again`, the page read anew.
+ */
 export type Hands = {
-    readonly intend: (intent: string) => void;
-    readonly open: (page: string) => void;
+    readonly act: (action: Action) => void;
+    readonly again: () => void;
+    readonly pending: readonly string[];
+    readonly pick: (which: 'scope' | 'span', id: string) => void;
 };
 
-/** A button a document declares: a press hands its intent back, and decides nothing. */
+/** A button a document declares: a press hands it back, and it waits, busy, while its call is made. */
 export function Pressed({
     action,
     hands,
@@ -29,9 +35,10 @@ export function Pressed({
 }): ReactElement {
     return (
         <Button
+            busy={hands.pending.includes(called(action))}
             label={action.label}
             press={() => {
-                hands.intend(action.intent);
+                hands.act(action);
             }}
             small={small}
             weight={action.weight}
@@ -49,31 +56,58 @@ function marked(cell: Extract<Cell, { readonly kind: 'named' }>): ReactElement {
     );
 }
 
-function celled(cell: Cell, hands: Hands): ReactElement | string | undefined {
+function quiet(text: string): ReactElement {
+    return (
+        <span className="ui-quiet" title={text}>
+            {text}
+        </span>
+    );
+}
+
+type Drawing = { readonly hands: Hands; readonly read: string | undefined };
+
+function measured(cell: Extract<Cell, { readonly kind: 'meter' | 'spark' }>): ReactElement {
+    return cell.kind === 'meter' ? (
+        <Meter
+            colour={coloured(cell.measure)}
+            share={shared(cell.amount)}
+            text={amounted(cell.amount)}
+        />
+    ) : (
+        <Spark
+            colour={coloured(cell.series.measure)}
+            points={barred(cell.series)}
+            text={amounted(cell.amount)}
+        />
+    );
+}
+
+function celled(cell: Cell, { hands, read }: Drawing): ReactElement | string | undefined {
     switch (cell.kind) {
         case 'action': {
             return <Pressed action={cell.action} hands={hands} small />;
         }
+        case 'amount': {
+            return amounted(cell.amount);
+        }
         case 'badge': {
             return cell.text === '' ? undefined : <Badge text={cell.text} tone={cell.tone} />;
         }
-        case 'meter': {
-            return <Meter colour={cell.colour} share={cell.share} text={cell.text} />;
+        case 'duration': {
+            return quiet(lasted(cell.seconds));
+        }
+        case 'instant': {
+            return quiet(aged(cell.at, read));
+        }
+        case 'meter':
+        case 'spark': {
+            return measured(cell);
         }
         case 'named': {
             return <Named label={cell.label} mark={marked(cell)} />;
         }
-        case 'spark': {
-            return <Spark colour={cell.colour} points={cell.series} text={cell.text} />;
-        }
         case 'text': {
-            return cell.quiet ? (
-                <span className="ui-quiet" title={cell.text}>
-                    {cell.text}
-                </span>
-            ) : (
-                cell.text
-            );
+            return cell.quiet ? quiet(cell.text) : cell.text;
         }
     }
 }
@@ -95,38 +129,41 @@ export type Rowed = {
 
 // invariant: a row opens the page its first cell names, when that cell is a named thing that opens one; a row whose
 // invariant: first cell opens nothing is not pressed.
-export function rowed(cells: readonly Cell[], at: number, hands: Hands): Rowed {
+export function rowed(cells: readonly Cell[], at: number, drawing: Drawing): Rowed {
     const [first] = cells;
     const to = first?.kind === 'named' ? first.opens : undefined;
-    const drawn = { cells: cells.map((cell) => celled(cell, hands)), key: keyed(cells, at) };
+    const drawn = { cells: cells.map((cell) => celled(cell, drawing)), key: keyed(cells, at) };
     if (to === undefined) {
         return drawn;
     }
     return {
         ...drawn,
         press: () => {
-            hands.open(to);
+            drawing.hands.act({ kind: 'open', label: '', page: to, weight: 'plain' });
         },
     };
 }
 
 function Picked({
-    hands,
     label,
     pick,
+    picked,
 }: {
-    readonly hands: Hands;
     readonly label: string;
     readonly pick: Pick;
+    readonly picked: (id: string) => void;
 }): ReactElement {
     return (
         <Segment
             label={label}
-            options={pick.options}
-            pick={(option) => {
-                hands.intend(`${pick.intent}:${option}`);
+            options={pick.options.map((option) => option.label)}
+            pick={(_label, at) => {
+                const id = pick.options[at]?.id;
+                if (id !== undefined) {
+                    picked(id);
+                }
             }}
-            picked={pick.picked}
+            picked={pick.options.findIndex((option) => option.id === pick.picked)}
         />
     );
 }
@@ -146,16 +183,22 @@ export function Acts({
     return (
         <div className="acts">
             {document.span === undefined ? undefined : (
-                <Picked hands={hands} label="Span" pick={document.span} />
+                <Picked
+                    label="Span"
+                    pick={document.span}
+                    picked={(id) => {
+                        hands.pick('span', id);
+                    }}
+                />
             )}
             {actions.map((action) => (
-                <Pressed action={action} hands={hands} key={action.intent} small={false} />
+                <Pressed action={action} hands={hands} key={called(action)} small={false} />
             ))}
         </div>
     );
 }
 
-/** The scope of a page, under its head, when its document picks one: every machine, or one. */
+/** The scope of a page, under its head, when its document picks one: everything, or one thing. */
 export function Scope({
     document,
     hands,
@@ -166,7 +209,13 @@ export function Scope({
     return document.scope === undefined ? undefined : (
         <div className="scp">
             <span>Scope</span>
-            <Picked hands={hands} label="Scope" pick={document.scope} />
+            <Picked
+                label="Scope"
+                pick={document.scope}
+                picked={(id) => {
+                    hands.pick('scope', id);
+                }}
+            />
         </div>
     );
 }

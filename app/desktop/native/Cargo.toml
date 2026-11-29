@@ -13,6 +13,11 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
 libc = "0.2"
 
+# value: `dev` makes a build of development: it reads the words of its launch, and draws the demo world unless they
+# ask for the engine. A build without it is a release, which reads no word and draws the engine alone.
+[features]
+dev = []
+
 [dev-dependencies]
 tauri = { version = "2.12.1", features = ["test"] }
 
