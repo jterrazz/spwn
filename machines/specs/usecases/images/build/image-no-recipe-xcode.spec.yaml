@@ -1,0 +1,14 @@
+description: 'the macOS base that carries Xcode has no recipe in station either: it is fetched, never built'
+env:
+    - two-macs
+    - engine
+runs:
+    - command: 'images build base-macos-xcode'
+      exit: 2
+      stderr: |
+          Error: Machines has no recipe for base-macos-xcode: it is fetched, never built here
+          Hint: station images update base-macos-xcode
+    - command: 'images --json | /usr/bin/jq -c ''[.images[]? | select(.built or .fetched) | .name]'''
+      exit: 0
+      stdout: |
+          []

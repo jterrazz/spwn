@@ -15,6 +15,7 @@ runs:
           # Shipped
           	base-debian	workspace · debian	built-in	No machine follows it.
           	base-macos	workspace · macos	built-in	No machine follows it.
+          	base-macos-xcode	workspace · macos	built-in	No machine follows it.
           	base-ubuntu	workspace · ubuntu	built-in	No machine follows it.
     - command: 'machinefile --json | /usr/bin/jq -c ''.schema, .verdict, (.files[] | select(.name == "macbook-pro"))'''
       exit: 0

@@ -47,6 +47,10 @@
                   {
                     "kind": "text",
                     "text": "base-macos not fetched yet"
+                  },
+                  {
+                    "kind": "text",
+                    "text": "base-macos-xcode not fetched yet"
                   }
                 ]
               }
@@ -225,6 +229,21 @@
               "command": "station images update base-macos"
             }
           }
+        },
+        {
+          "row": {
+            "id": "base-macos-xcode",
+            "mark": "absent",
+            "label": "base-macos-xcode",
+            "detail": {
+              "kind": "text",
+              "text": "not fetched yet"
+            },
+            "reason": "missing",
+            "hint": {
+              "command": "station images update base-macos-xcode"
+            }
+          }
         }
       ],
       "counts": [
@@ -234,7 +253,7 @@
         },
         {
           "mark": "absent",
-          "n": 3
+          "n": 4
         }
       ]
     }

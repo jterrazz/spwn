@@ -1,0 +1,36 @@
+description: 'create --from a file extending the Xcode base clones that base and runs the file''s boot phase'
+fixture: ../../__fixtures__/build/
+env: one-mac
+runs:
+    - command: 'world upstream-login admin admin'
+      exit: 0
+    - command: 'world edit macbook-pro machinefiles/studio-xcode.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: studio-xcode
+          machine: { kind: workspace, system: { os: macos, arch: arm64 } }
+          extends: [base-macos-xcode]
+          vm: { network: nat, resources: { cpus: 6, memory: 3G, disk: 256G } }
+          apps: [jq]
+      exit: 0
+    - command: 'images update base-macos-xcode'
+      exit: 0
+      stdout: |
+          ●	base-macos-xcode	26.6.2	fetched
+    - command: 'machines create mac --from studio-xcode'
+      exit: 0
+      stdout: |
+          ●	Running
+          ●	Has an address	192.168.64.5
+          ●	SSH answers
+          ●	Boot phase	studio-xcode	4 apps installed · 2 settings set
+          ●	mac	Created	Persistent · 6 CPU · 3 GB · 256 GB
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["mac"] | {image: .kept.image, template: .kept.template, user: .kept.user, network: .kept.network, runs}'' world.json'
+      exit: 0
+      stdout: |
+          {"image":"base-macos-xcode","template":"studio-xcode","user":"admin","network":"nat","runs":["nat"]}
+    - command: 'images | /usr/bin/grep base-macos'
+      exit: 0
+      stdout: |
+          ●	base-macos-xcode	26.6.2	0 B	macbook-pro	mac
+          ○	base-macos				not fetched yet · station images update base-macos

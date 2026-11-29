@@ -9,17 +9,20 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 )
 
-func TestTheBuiltInImagesAreTheThreeBases(t *testing.T) {
+func TestTheBuiltInImagesAreTheFourBases(t *testing.T) {
 	c, err := catalog.Assemble(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, kind := range map[string]catalog.MachineKind{"base-ubuntu": catalog.Linux, "base-debian": catalog.Linux, "base-macos": catalog.MacOS} {
+	for name, kind := range map[string]catalog.MachineKind{"base-ubuntu": catalog.Linux, "base-debian": catalog.Linux, "base-macos": catalog.MacOS, "base-macos-xcode": catalog.MacOS} {
 		if img, ok := c.Image(name); !ok || img.Machinefile != name || img.Kind != kind {
 			t.Errorf("%s: %+v %v, want the built-in %s image made from its own Machinefile", name, img, ok, kind)
 		}
 	}
-	for name, want := range map[string][2]string{"base-ubuntu": {"ubuntu", "24.04"}, "base-debian": {"debian", "13"}, "base-macos": {"macos", "26.6.2"}} {
+	if len(c.Images) != 4 {
+		t.Errorf("%d built-in images, want the four bases", len(c.Images))
+	}
+	for name, want := range map[string][2]string{"base-ubuntu": {"ubuntu", "24.04"}, "base-debian": {"debian", "13"}, "base-macos": {"macos", "26.6.2"}, "base-macos-xcode": {"macos", "26.6.2"}} {
 		img, _ := c.Image(name)
 		if got := [2]string{string(img.Distro), img.DistroVersion}; got != want {
 			t.Errorf("%s is %v, want the distro %v, its version its Machinefile's", name, got, want)
@@ -71,15 +74,23 @@ func TestAFetchOnlyBaseIsPinnedByDigest(t *testing.T) {
 		if got, ok := c.FetchedFrom(img.Upstream); !ok || got.Name != img.Name {
 			t.Errorf("the image fetched from %s's pin is %q %v, want %s", img.Name, got.Name, ok, img.Name)
 		}
-		if got, ok := c.FetchedFor(catalog.OS(img.Distro)); !ok || got.Name != img.Name {
-			t.Errorf("the image fetched for %s is %q %v, want %s", img.Distro, got.Name, ok, img.Name)
+		if got, ok := c.FetchedFor(catalog.OS(img.Distro)); !ok || got.Distro != img.Distro || !c.FetchedOnly(got.Name) {
+			t.Errorf("the image fetched for %s is %q %v, want one of its system", img.Distro, got.Name, ok)
 		}
 		if img.DistroVersion == "" {
 			t.Errorf("%s says no system.version, want the pinned image's version", img.Name)
 		}
 	}
-	if fetched == 0 {
-		t.Error("no built-in image is fetched only, want base-macos")
+	if fetched != 2 {
+		t.Errorf("%d built-in images are fetched only, want base-macos and base-macos-xcode", fetched)
+	}
+	if got, _ := c.FetchedFor(catalog.OSMacOS); got.Name != catalog.MacOSImage {
+		t.Errorf("a macOS Machinefile that names another disk is told to extend %q, want the plain %s", got.Name, catalog.MacOSImage)
+	}
+	macos, _ := c.Image(catalog.MacOSImage)
+	xcode, _ := c.Image(catalog.MacOSXcodeImage)
+	if xcode.Upstream == macos.Upstream || xcode.FirstLogin != macos.FirstLogin {
+		t.Errorf("base-macos-xcode is fetched from %q and locked by %q, want its own pin and base-macos's lockdown", xcode.Upstream, xcode.FirstLogin)
 	}
 }
 

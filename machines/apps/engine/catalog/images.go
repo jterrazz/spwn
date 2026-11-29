@@ -85,12 +85,13 @@ const (
 func LockdownLine(folder string) string { return AsRoot("-n /bin/bash " + folder + "/lockdown.sh") }
 
 // value: the built-in image a workspace is made of when none is named,
-// and its Machinefile's name; the built-in Debian and macOS images, and
-// theirs.
+// and its Machinefile's name; the built-in Debian and macOS images, the
+// macOS one that carries Xcode, and theirs.
 const (
-	LinuxImage  = "base-ubuntu"
-	DebianImage = "base-debian"
-	MacOSImage  = "base-macos"
+	LinuxImage      = "base-ubuntu"
+	DebianImage     = "base-debian"
+	MacOSImage      = "base-macos"
+	MacOSXcodeImage = "base-macos-xcode"
 )
 
 // value: the images station knows; an image is no package of the catalog's
@@ -123,13 +124,24 @@ var builtinImages = []Image{
 		Kind:        MacOS,
 		Distro:      DistroMacOS,
 	},
+	{
+		Name:        MacOSXcodeImage,
+		Machinefile: MacOSXcodeImage,
+		FirstLogin:  "images/macos-firstlogin.sh",
+		Kind:        MacOS,
+		Distro:      DistroMacOS,
+	},
 }
 
-func sizedImages(files fs.FS) ([]Image, error) {
+func sizedImages(files fs.FS) ([]Image, error) { return sized(files, builtinImages) }
+
+func sized(files fs.FS, images []Image) ([]Image, error) {
 	// invariant: a built-in image is sized by its Machinefile alone, its
 	// vm's resources, and its distro's version and its upstream are that
-	// file's.
-	out := slices.Clone(builtinImages)
+	// file's. An image station only fetches is refused unless that upstream
+	// is pinned by digest and the image carries the first login that locks
+	// it, so no open disk ever reaches the catalogue.
+	out := slices.Clone(images)
 	for i, img := range out {
 		file := path.Join("machines", img.Machinefile+MachinefileSuffix)
 		body, err := fs.ReadFile(files, file)
@@ -150,6 +162,13 @@ func sizedImages(files fs.FS) ([]Image, error) {
 		}
 		if mf.Machine != nil && mf.Machine.System != nil {
 			out[i].DistroVersion = mf.Machine.System.Version
+		}
+		switch {
+		case img.Recipe != "":
+		case !PinnedByDigest(out[i].Upstream):
+			return nil, &FileError{File: file, Problem: "names an image Machines only fetches by no digest: its vm.image.from must pin one"}
+		case img.FirstLogin == "":
+			return nil, &FileError{File: file, Problem: "is an image Machines only fetches with no first login: nothing would lock it"}
 		}
 	}
 	return out, nil

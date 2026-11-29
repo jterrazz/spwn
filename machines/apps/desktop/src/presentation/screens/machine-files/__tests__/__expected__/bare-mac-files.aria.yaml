@@ -5,6 +5,7 @@
   - group "Shipped with Machines":
     - button "base-debian" [pressed]
     - button "base-macos"
+    - button "base-macos-xcode"
     - button "base-ubuntu"
   - region "base-debian.machine.yaml":
     - heading "base-debian.machine.yaml" [level=2]

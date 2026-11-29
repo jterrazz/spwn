@@ -15,6 +15,7 @@ runs:
           ○	base-ubuntu	2026.11.04		macbook-pro	building: Packages, Step 2 of 4
           ○	base-debian				not built yet
           ○	base-macos				not fetched yet · station images update base-macos
+          ○	base-macos-xcode				not fetched yet · station images update base-macos-xcode
     - command: 'images --json | /usr/bin/jq -c ''.images'''
       exit: 0
       stdout: |

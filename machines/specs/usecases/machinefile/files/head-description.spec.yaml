@@ -11,6 +11,7 @@ runs:
           {"name":"base","shelf":"yours","description":""}
           {"name":"base-debian","shelf":"shipped","description":"A Debian 13 machine with Spwn's plumbing and nothing else"}
           {"name":"base-macos","shelf":"shipped","description":"A macOS workspace with Homebrew, git and zsh"}
+          {"name":"base-macos-xcode","shelf":"shipped","description":"A macOS workspace whose image carries Xcode 27.2, its licence accepted"}
           {"name":"base-ubuntu","shelf":"shipped","description":"A Linux workspace with the runtime manager, git, zsh, Docker and headless Chromium's libraries"}
           {"name":"linux-1","shelf":"yours","description":""}
           {"name":"linux-dev","shelf":"yours","description":""}

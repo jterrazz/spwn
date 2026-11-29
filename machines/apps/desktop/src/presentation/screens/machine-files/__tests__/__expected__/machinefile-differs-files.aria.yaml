@@ -10,6 +10,7 @@
   - group "Shipped with Machines":
     - button "base-debian"
     - button "base-macos"
+    - button "base-macos-xcode"
     - button "base-ubuntu"
   - region "macbook-pro.machine.yaml":
     - heading "macbook-pro.machine.yaml" [level=2]

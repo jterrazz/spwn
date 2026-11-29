@@ -1,0 +1,25 @@
+description: 'a file extending the Xcode base, not fetched, names that base to fetch and makes nothing'
+fixture: ../../__fixtures__/build/
+env: one-mac
+runs:
+    - command: 'images update base-macos'
+      exit: 0
+      stdout: |
+          ●	base-macos	26.6.2	fetched
+    - command: 'world edit macbook-pro machinefiles/studio-xcode.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: studio-xcode
+          machine: { kind: workspace, system: { os: macos, arch: arm64 } }
+          extends: [base-macos-xcode]
+          vm: { network: nat }
+      exit: 0
+    - command: 'machines create mac --from studio-xcode'
+      exit: 2
+      stderr: |
+          Error: image base-macos-xcode is not on macbook-pro
+          Hint: station images update base-macos-xcode
+    - command: 'machines --this-mac --json | /usr/bin/jq -c ''[.macs[].vms[].name]'''
+      exit: 0
+      stdout: |
+          []

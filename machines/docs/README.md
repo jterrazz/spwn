@@ -169,5 +169,6 @@ The records of decisions this repository alone took go in [`decisions/`](decisio
 - [120 A VM's user is its image's, recorded per VM](decisions/120-a-vms-user-is-its-images-recorded-per-vm.md) (Proposed)
 - [121 What another Mac reports acts on nothing here](decisions/121-what-another-mac-reports-acts-on-nothing-here.md) (Proposed)
 - [122 A macOS Machinefile's VM is its fetched base, by its pin](decisions/122-a-macos-machinefiles-vm-is-its-fetched-base-by-its-pin.md) (Proposed)
+- [123 The Xcode base is a second fetched macOS image](decisions/123-the-xcode-base-is-a-second-fetched-macos-image.md) (Proposed)
 
 A decision spanning several repositories is recorded by the corpus that spans them. What was left for later is `TODO.md` at the repository root.

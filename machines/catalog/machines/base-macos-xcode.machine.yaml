@@ -1,0 +1,13 @@
+machinefile: station.machinefile/v1
+name: base-macos-xcode
+description: A macOS workspace whose image carries Xcode 27.2, its licence accepted
+extends: [base-macos]
+machine:
+    kind: workspace
+    system: { os: macos, version: '26.6.2', arch: arm64 }
+vm:
+    resources: { cpus: 4, memory: 8G, disk: 140G }
+    image:
+        {
+            from: 'ghcr.io/cirruslabs/macos-tahoe-xcode@sha256:f8315a2f627daf64ab2c4e11d29a4d267953902a16151ee28fcdd7185927c317',
+        }

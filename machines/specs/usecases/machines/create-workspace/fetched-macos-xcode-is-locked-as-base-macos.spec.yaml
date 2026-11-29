@@ -1,0 +1,22 @@
+description: 'a workspace of the Xcode base is its admin, locked as base-macos is, and sized by its Machinefile'
+fixture: ../../__fixtures__/build/
+env: one-mac
+runs:
+    - command: 'world upstream-login admin admin'
+      exit: 0
+    - command: 'images update base-macos-xcode'
+      exit: 0
+      stdout: |
+          ●	base-macos-xcode	26.6.2	fetched
+    - command: 'machines create mac-1 --image base-macos-xcode --network nat --persistent | /usr/bin/tail -1'
+      exit: 0
+      stdout: |
+          ●	mac-1	Created	Persistent · 4 CPU · 8 GB · 140 GB
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["mac-1"] | {image: .kept.image, user: .kept.user, network: .kept.network, runs, disk: .size.Disk, holds_the_key: .guest.user, login: .guest.login, ran: [.guest.ran[]? | select(startswith("/usr/local/bin/station guest") | not) | sub("/tmp/station[.][A-Za-z0-9X]+"; "<folder>")]}'' world.json'
+      exit: 0
+      stdout: |
+          {"image":"base-macos-xcode","user":"admin","network":"nat","runs":["nat"],"disk":140000000000,"holds_the_key":"admin","login":null,"ran":["/usr/bin/mktemp -d <folder>","sudo -n /bin/bash <folder>/lockdown.sh","/bin/test -f /var/db/station/locked","/bin/test -f /var/db/station/locked"]}
+    - command: 'machines --this-mac --json | /usr/bin/jq -c ''.macs[].vms[] | select(.name == "mac-1") | {image, kind, state}'''
+      exit: 0
+      stdout: |
+          {"image":{"name":"base-macos-xcode","version":"26.6.2"},"kind":"workspace","state":"running"}
