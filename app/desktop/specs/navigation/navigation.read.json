@@ -10,7 +10,7 @@
             "entries": [
                 { "label": "Agents", "mark": "agent", "nested": false },
                 { "label": "Teams", "mark": "team", "nested": false },
-                { "label": "Rooms", "mark": "world", "nested": false }
+                { "label": "Sandboxes", "mark": "world", "nested": false }
             ],
             "title": "Workforce"
         },
