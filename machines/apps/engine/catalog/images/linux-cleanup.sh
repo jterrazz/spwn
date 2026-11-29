@@ -4,6 +4,7 @@
 # machine id, no host key, what the image phase did not ask purged.
 set -euo pipefail
 
+[ -e /var/lib/station/locked ] || { echo "the image's account was not locked: /var/lib/station/locked is absent" >&2; exit 1; }
 systemctl disable --now tart-guest-agent.service 2>/dev/null || true
 truncate -s 0 /etc/machine-id
 rm -f /etc/ssh/ssh_host_*

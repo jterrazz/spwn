@@ -255,12 +255,15 @@ func TestTheLinuxPlumbingLocksTheBasesOwnAccountAndMakesNoUser(t *testing.T) {
 		`mv -f "$rule" /etc/sudoers.d/60-station-user`,
 		`sed -i "/^$LOGIN_USER /d" /etc/sudoers.d/90-cloud-init-users`,
 		`sudo -u "$LOGIN_USER" sudo -k -n true || {`,
-		`printf '%s:%s\n' "$LOGIN_USER" "$(head -c 33 /dev/urandom | base64)" | chpasswd`,
+		`passwd -l "$LOGIN_USER" >/dev/null`,
 		`printf '%s\n' "$IMAGE_KEY" > "$home/.ssh/authorized_keys"`,
 		`rm -f "$home/.ssh/authorized_keys2" /root/.ssh/authorized_keys /root/.ssh/authorized_keys2`,
 		"sshd=$(sshd -T)",
 		`for want in 'passwordauthentication no' 'kbdinteractiveauthentication no' 'permitrootlogin no' 'authorizedkeysfile .ssh/authorized_keys'; do`,
 		`printf '%s\n' "$sshd" | grep -qx "$want" || {`,
+		`[ "$(passwd -S "$LOGIN_USER" | cut -d' ' -f2)" = L ] || {`,
+		"systemctl reload ssh.service",
+		"\n: > \"$marker\"\n",
 		"\napt-get update\n",
 	} {
 		next := strings.Index(script, step)
@@ -272,6 +275,22 @@ func TestTheLinuxPlumbingLocksTheBasesOwnAccountAndMakesNoUser(t *testing.T) {
 		default:
 			at = next
 		}
+	}
+	if cleared := strings.Index(script, "marker=/var/lib/station/locked\nrm -f \"$marker\"\n"); cleared < 0 || cleared > account {
+		t.Error("linux.sh does not clear its marker before it touches anything: a run cut would leave an old lock said")
+	}
+	for _, said := range []string{"chpasswd", "urandom"} {
+		if strings.Contains(script, said) {
+			t.Errorf("linux.sh holds %q: the account's password is locked, no secret is made", said)
+		}
+	}
+	cleanup, err := fs.ReadFile(catalog.Recipes, "images/linux-cleanup.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sealing := string(cleanup)
+	if read := strings.Index(sealing, "[ -e /var/lib/station/locked ] || {"); read < 0 || read > strings.Index(sealing, "truncate -s 0 /etc/machine-id") {
+		t.Error("linux-cleanup.sh does not refuse an image without the lock's marker before it seals it")
 	}
 	for _, file := range []string{"images/linux.sh", "images/linux-bake.sh", "images/linux-cleanup.sh", "images/linux-firstboot.sh"} {
 		body, err := fs.ReadFile(catalog.Recipes, file)

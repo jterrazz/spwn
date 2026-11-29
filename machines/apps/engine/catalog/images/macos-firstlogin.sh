@@ -2,7 +2,11 @@
 # invariant: A fetched macOS guest's lockdown: run as root (sudo -n /bin/bash <dir>/lockdown.sh)
 # from the private folder station made and put this script and its own binary in, over the
 # image's own account, by its published default password, or by the key when its marker is
-# absent. Its values come on stdin, one per line, never in a command line. It is idempotent.
+# absent. Its values come on stdin, one per line, never in the command line that runs it.
+# One secret is on a command line, for the instant of one call: the random password it gives
+# the account, since dscl takes a new password in no other way. Every process of the guest
+# can read it then, and each already runs as that account or as root; nobody is told it,
+# and no login takes a password after. It is idempotent.
 # It makes no user: the image's account is the VM's, and it is locked. Once its binary is
 # checked, it first closes what the image's login opens (sshd's password login, the
 # auto-login, Screen Sharing, the default password and the login keychain it still opens,
