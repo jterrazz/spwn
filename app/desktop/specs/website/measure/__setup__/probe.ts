@@ -126,6 +126,9 @@ export async function built(
     for (const name of asked.state.press ?? []) {
         await page.locator('.page').getByRole('button', { exact: true, name }).click();
     }
+    if (asked.state.type !== undefined) {
+        await page.locator('.page input').first().fill(asked.state.type);
+    }
     await page.mouse.move(700, 720);
     await page.waitForTimeout(SETTLES);
     return await measured(page, '.win', 'built');
@@ -154,6 +157,11 @@ export function recorded(state: State, engine: Engine): Measured {
     };
 }
 
+// value: the letters of a text sorted, so two texts that say the same words in another order are the same.
+function worded(text: string): string {
+    return (text.match(/\S/gu) ?? []).toSorted((one, other) => one.localeCompare(other)).join('');
+}
+
 // invariant: a row that differs is a regression unless a difference that was decided covers it: one that holds in
 // invariant: this state and names the part of the row. The words of the reference are replaced by the ones decided
 // invariant: before the two texts are compared, so any other word that changes still turns the state red.
@@ -172,7 +180,8 @@ export function differing(state: State, reference: Measured, drawn: Measured): s
     for (const [from, to] of held.flatMap((accepted) => accepted.words)) {
         expected = expected.replaceAll(from, to);
     }
-    return expected === drawn.text
-        ? rows
-        : [...rows, `text: reference "${expected}", built "${drawn.text}"`];
+    const same = held.some((accepted) => accepted.reorders === true)
+        ? worded(expected) === worded(drawn.text)
+        : expected === drawn.text;
+    return same ? rows : [...rows, `text: reference "${expected}", built "${drawn.text}"`];
 }
