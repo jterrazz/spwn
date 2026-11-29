@@ -118,7 +118,7 @@ final class KeyboardTests: XCTestCase {
             ("backtab", "home", home, nil, .walk(-1)),
             ("left", "a page", mac, nil, .pop),
             ("left", "home", home, nil, .none),
-            ("enter", "a server row", home, .row("infra"), .open("menubar.machine:infra")),
+            ("enter", "a server row", home, .row("infra"), .open("menubar.machine:infra.mac-mini")),
             ("enter", "a need row", Stories["home.down-and-exposed"].state, .row("exposed:macbook-pro:5000"), .run("exposed:macbook-pro:5000")),
             ("enter", "a workspace row", mac, .row("linux-1"), .open("menubar.machine:linux-1")),
             ("enter", "a shortcut row", home, .row("accounts"), .open("menubar.accounts")),

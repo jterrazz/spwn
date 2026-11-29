@@ -23,9 +23,9 @@ tokens:
   Role.listLabel: system 12 regular t2
   Role.listTitle: system 13 regular t1
 tree:
-- group [kit=Popover] [at=24,24] [size=322x399]:
-  - group [kit=WorkspacePage] [at=0,0] [size=322x399]:
-    - group [kit=Panel] [at=0,0] [size=322x399] [fill=color.plate] [corner=Glass.window] [shadow=Pane.shades] [ring=Pane.ring] [rim=Pane.rim]:
+- group [kit=Popover] [at=24,24] [size=322x422]:
+  - group [kit=WorkspacePage] [at=0,0] [size=322x422]:
+    - group [kit=Panel] [at=0,0] [size=322x422] [fill=color.plate] [corner=Glass.window] [shadow=Pane.shades] [ring=Pane.ring] [rim=Pane.rim]:
       - group [kit=Panel.header] [at=0,0] [size=322x123]:
         - group [kit=MachineHeader] [at=14,10] [size=294x105]:
           - text "Back" [at=11.5,0] [size=30x16] [font=Role.back]
@@ -56,10 +56,10 @@ tree:
                 - button "Share" [kit=VerbButton] [at=222,7] [size=60x24]
         - region "Life" [kit=MacOverview] [at=12,184] [size=298x34]:
           - text "Ephemeral: deleted when it powers off from inside; never paused." [at=4,2] [size=290x32] [font=Role.footnote] [lines=2]
-      - group [kit=Panel.footer] [at=0,353] [size=322x46]:
-        - group [kit=PageFooter] [at=12,6] [size=298x28]:
-          - group [kit=CopyFooter] [at=0,0] [size=298x28]:
-            - button "Open in Terminal" [kit=PanelButton] [at=147.5,0] [size=150.5x28]:
+      - group [kit=Panel.footer] [at=0,353] [size=322x69]:
+        - group [kit=PageFooter] [at=12,6] [size=298x51]:
+          - group [kit=CopyFooter] [at=0,0] [size=298x51]:
+            - button "Open in Terminal" [kit=PanelButton] [at=147.5,23] [size=150.5x28]:
               - text "Open in Terminal" [at=37.5,6.5] [size=99x15] [font=Role.button]
       - dialog [kit=SharePortSheet] [at=0,0] [size=322x231.5]:
         - group "Share a port" [kit=SheetCard] [at=0,0] [size=322x231.5]:
