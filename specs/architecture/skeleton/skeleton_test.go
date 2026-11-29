@@ -1210,16 +1210,19 @@ var fixtures = []fixture{
 	}, "primitives/board/internal/domain/checks: a folder of test-only code outside a `specs` folder", ""},
 	{attested, "a case no real run attested and no line lists", func(f map[string]string) {
 		f[fakeCase] = fakeCaseSays
-	}, fakeCase + ": a case no real run attested, and no line of " + fakePending + " lists it", "A case claims what no real system answered"},
+	}, fakeCase + ": a case no real run attested on ubuntu-24.04 nor on macos, and no line of " + fakePending + " lists it", "A case claims what no real system answered"},
 	{attested, "a case edited by hand after its attestation", func(f map[string]string) {
-		f[fakeCase] = fakeCaseSays
-		f[fakeRows] = attestation(strings.Replace(fakeCaseSays, "gpgsign true", "gpgsign false", 1))
-	}, fakeCase + ": a case no real run attested, and no line of " + fakePending + " lists it", ""},
+		attestedOnEach(f)
+		f[fakeRows] = attestation(strings.Replace(fakeCaseSays, "gpgsign true", "gpgsign false", 1), ubuntuImage)
+	}, fakeCase + ": a case no real run attested on ubuntu-24.04, and no line of " + fakePending + " lists it", ""},
+	{attested, "a case attested on one of the two systems that have its program", func(f map[string]string) {
+		attestedOnEach(f)
+		delete(f, fakeRowsMac)
+	}, fakeCase + ": a case no real run attested on macos, and no line of " + fakePending + " lists it", "A case is attested on one system of two"},
 	{attested, "a line a real run attested", func(f map[string]string) {
-		f[fakeCase] = fakeCaseSays
-		f[fakeRows] = attestation(fakeCaseSays)
+		attestedOnEach(f)
 		f[fakePending] = "programs/git/cases/get.spec.yaml\n"
-	}, fakePending + ": programs/git/cases/get.spec.yaml: attested by a real run, so its line leaves the list", ""},
+	}, fakePending + ": programs/git/cases/get.spec.yaml: attested by a real run on each system that has git, so its line leaves the list", ""},
 	{attested, "a line with no case", func(f map[string]string) {
 		f[fakePending] = "programs/git/cases/gone.spec.yaml\n"
 	}, fakePending + ": programs/git/cases/gone.spec.yaml: no case has that path, so its line leaves the list", ""},
@@ -2311,10 +2314,7 @@ var kept = []struct {
 	{marked, "a folder whose name only holds the word fake", func(f map[string]string) {
 		f["primitives/board/internal/infrastructure/fakery/fakery.go"] = "package fakery\n"
 	}},
-	{attested, "a case a real run attested, whose line has left the list", func(f map[string]string) {
-		f[fakeCase] = fakeCaseSays
-		f[fakeRows] = attestation(fakeCaseSays)
-	}},
+	{attested, "a case a real run attested on each system that has its program, whose line has left the list", attestedOnEach},
 	{attested, "a case that waits for a real run on its line", func(f map[string]string) {
 		f[fakeCase] = fakeCaseSays
 		f[fakePending] = "programs/git/cases/get.spec.yaml\n"
@@ -2450,12 +2450,22 @@ const (
 	fakeCaseSays = "description: set\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: config --global commit.gpgsign true\n      exit: 0\n"
 	fakePending  = "specs/systems/pending.txt"
 	fakeRows     = "specs/systems/attested/ubuntu-24.04.yaml"
+	fakeRowsMac  = "specs/systems/attested/macos.yaml"
+	ubuntuImage  = "ghcr.io/cirruslabs/ubuntu:24.04"
+	macosImage   = "ghcr.io/cirruslabs/macos-tahoe-base:latest"
 )
 
-// value: the row a real run writes for the one case of the fixtures, as it was when the run read it.
-func attestation(read string) string {
+// value: the row a real run on an image writes for the one case of the fixtures, as it was when the run read it.
+func attestation(read, image string) string {
 	sum := sha256.Sum256([]byte(read))
-	return "- case: programs/git/cases/get.spec.yaml\n  hash: sha256:" + hex.EncodeToString(sum[:]) + "\n  image: ghcr.io/cirruslabs/ubuntu:24.04\n  program: git 2.43.0\n"
+	return "- case: programs/git/cases/get.spec.yaml\n  hash: sha256:" + hex.EncodeToString(sum[:]) + "\n  image: " + image + "\n  program: git 2.43.0\n"
+}
+
+// value: the one case of the fixtures, attested by a real run on each of the two systems that have git.
+func attestedOnEach(f map[string]string) {
+	f[fakeCase] = fakeCaseSays
+	f[fakeRows] = attestation(fakeCaseSays, ubuntuImage)
+	f[fakeRowsMac] = attestation(fakeCaseSays, macosImage)
 }
 
 // value: the one bridge of the table, sound: it fills a gateway with what is replaced, and the composition names it.

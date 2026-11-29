@@ -17,6 +17,7 @@ import (
 
 	"spwn.sh/core/kernel/schema"
 	"spwn.sh/core/plugin"
+	"spwn.sh/specs/systems"
 )
 
 // value: one border of the skeleton: its name in plain words, what it protects, and the check that refuses a tree
@@ -50,7 +51,7 @@ var Rules = []Rule{
 	{"only the composition root names an adapter", "a technology is swapped in one file", Tree.adapters},
 	{"product code never imports test code", "what ships links nothing written for a proof: a path that holds a `specs` folder is imported by a `_test.go` file or from under a `specs` folder, and by nothing else; the mark is a place, so the folder of a unit named so is the unit and no mark", Tree.unproved},
 	{"test-only code lives in the marked places", "nothing that exists only for tests sits unmarked in the middle of product code: a fake, a stand-in and a suite are under the `specs` folder of their owner, or under the one of the root when several units share them", Tree.marked},
-	{"a case of a fake system is attested or pending", "a fake claims only what a real system answered: a case whose bytes no row a real run wrote hashes is a line of `specs/systems/pending.txt`, and a line a real run attested, a line with no case and a line written twice fail, so the list only shrinks", Tree.attested},
+	{"a case of a fake system is attested or pending", "a fake claims only what a real system answered: a case whose bytes are not hashed by a row a real run wrote on each system that has its program, in that system's own file, is a line of `specs/systems/pending.txt`, and a line a real run attested, a line with no case and a line written twice fail, so the list only shrinks", Tree.attested},
 	{"a proof reaches no real machine and no network", "a test runs on the fakes it is handed: `os/exec`, `net` and `net/http` are imported by the proofs that run the built program alone, each a line of one list that only shrinks", Tree.fenced},
 	{"an extension imports the API, the standard library and itself", "an extension can be read, proved and deleted alone: it knows no brick of the core and no other extension", Tree.extensionImports},
 	{"an extension exports one value", "everything an extension adds to a program is the value its `extension.go` answers, so one file says what it is", Tree.extensionValue},
@@ -826,13 +827,15 @@ const (
 	fakePending = fakeSystems + "/pending.txt"
 )
 
-// invariant: a case is attested when a row a real run wrote names its path and the hash of its bytes, so a case
+// invariant: a case is attested when, on each system that has the program its folder names, a row a real run wrote in
+// the file of that system names its path and the hash of its bytes. A row attests its own system alone, and a case
 // edited by hand is attested no more. No clock is read: what is stale is a hash.
 func (t Tree) attested() []string {
 	var v []string
 	rows := map[string]bool{}
 	written, _ := fs.Glob(t.FS, fakeRows)
 	for _, file := range written {
+		system := strings.TrimSuffix(path.Base(file), ".yaml")
 		raw, _ := fs.ReadFile(t.FS, file)
 		var said []struct {
 			Case string `yaml:"case"`
@@ -842,7 +845,7 @@ func (t Tree) attested() []string {
 			v = append(v, file+": unreadable: "+err.Error())
 		}
 		for _, row := range said {
-			rows[row.Case+" "+row.Hash] = true
+			rows[system+" "+row.Case+" "+row.Hash] = true
 		}
 	}
 	raw, _ := fs.ReadFile(t.FS, fakePending)
@@ -860,11 +863,18 @@ func (t Tree) attested() []string {
 		read, _ := fs.ReadFile(t.FS, file)
 		sum := sha256.Sum256(read)
 		name := strings.TrimPrefix(file, fakeSystems+"/")
-		switch attested := rows[name+" sha256:"+hex.EncodeToString(sum[:])]; {
+		program := strings.Split(name, "/")[1]
+		var missing []string
+		for _, system := range systems.All() {
+			if system.Has([]string{program}) && !rows[system.Name+" "+name+" sha256:"+hex.EncodeToString(sum[:])] {
+				missing = append(missing, system.Name)
+			}
+		}
+		switch attested := len(missing) == 0; {
 		case attested && waiting[name] > 0:
-			v = append(v, fmt.Sprintf("%s: %s: attested by a real run, so its line leaves the list", fakePending, name))
+			v = append(v, fmt.Sprintf("%s: %s: attested by a real run on each system that has %s, so its line leaves the list", fakePending, name, program))
 		case !attested && waiting[name] == 0:
-			v = append(v, fmt.Sprintf("%s: a case no real run attested, and no line of %s lists it: a real run attests it, or it waits on its line", file, fakePending))
+			v = append(v, fmt.Sprintf("%s: a case no real run attested on %s, and no line of %s lists it: a real run on each system that has %s attests it, or it waits on its line", file, strings.Join(missing, " nor on "), fakePending, program))
 		}
 	}
 	for _, line := range lines {
