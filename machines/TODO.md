@@ -2,6 +2,14 @@
 
 Decided with the owner and left for later, each with what starts it.
 
+## A bridged macOS guest: what ADR-118 leaves (2026-11-29)
+
+- **The real read of a bridged address is owed.** HYPOTHESIS (2026-11-29): `tart ip <vm> --resolver arp` reads a bridged guest's address (`apps/engine/machines/adapter/tart/tart.go`, `addressArgs`). Settles it: that command, and `--resolver agent`, against a locked, bridged throwaway guest on a real Mac. Until then a bridged VM whose address is not read is stopped after 60 s with that cause.
+- **The real-Mac proof of ADR-118 is owed**: one throwaway headless guest from `base-macos`, `--network bridged`; `ps` shows two `tart run` lines, the first without `--net-bridged`; before the second boot the guest has no LAN address; after it, `ssh -o PreferredAuthentications=password admin@<ip>` is refused and 5900 is closed.
+- **An image with no default login** (ADR-118's option B, ADR-084's deferred macOS recipe): lock the fetched base once, at `images update`, and seal it, so no run of any VM ever takes `admin`/`admin`. It closes the window ADR-087 leaves behind the Mac, and the one boot ADR-118 leaves to a disk put back to an unlocked state.
+- **The lock's cause in the list.** A VM the engine stops for its lock outside a create (found running unlocked at the engine's start) reads `Stopped` in `station machines` with its cause in the engine's log only.
+- **Three of the lock's clauses have no story that dies without them** (mutants run by hand, 2026-11-29): the marker read again after a lockdown rerun (`apps/engine/wire/guest_dialer.go`, `locked`), the engine's refusal of a dial that read no marker (`apps/engine/engine/process/vms.go`, `keepLock`), and `Save` keeping the stored lock (`apps/engine/machines/calls/create.go`). The first two need a world guest whose lockdown exits 0 and writes no marker, which the fake guest cannot script; the third a `calls` test that saves a record carrying a lock its stored record has not.
+
 ## Station becomes Machines, past the display name
 The owner's ask (2026-11-20): rename station to machines everywhere, now
 that Machines is the app's name. The display name landed in v0.21.0-alpha.2
