@@ -846,6 +846,8 @@ func rules() []rule {
 		{"ApprovalsOwnedIPv4", ruleApprovalsOwned, "apps/engine/engine/process/mutant_mdns_ipv4.go", "package process\n\nimport \"net\"\n\nvar mutantIPv4 = net.IPv4(224, 0, 0, 251)\n", "apps/engine/engine/process/mutant_mdns_ipv4.go"},
 		{"ApprovalsOwnedIPv6", ruleApprovalsOwned, "apps/engine/engine/process/mutant_mdns_ipv6.go", "package process\n\nconst mutantIPv6 = \"[ff02::fb]:5353\"\n", "apps/engine/engine/process/mutant_mdns_ipv6.go"},
 		{"ApprovalsOwnedIdent", ruleApprovalsOwned, "apps/engine/engine/process/mutant_send.go", "package process\n\ntype mutantSockets interface{ SendUDP(address string) error }\n", "apps/engine/engine/process/mutant_send.go"},
+		{"GeneratorReadsEngineOnly", ruleGeneratorReadsEngineOnly, "apps/engine/cmd/generate/mutant_reads.go", "package main\n\nconst mutantSource = \"apps/desktop/src/domain/views.ts\"\n", "apps/engine/cmd/generate/mutant_reads.go"},
+		{"GeneratorReadsEngineOnlyJoin", ruleGeneratorReadsEngineOnly, "apps/engine/cmd/generate/mutant_join.go", "package main\n\nimport \"path/filepath\"\n\nfunc mutantTree(root string) string { return filepath.Join(root, \"apps\", \"menubar\") }\n", "apps/engine/cmd/generate/mutant_join.go"},
 		{"Registries", ruleRegistries, "apps/engine/pages/apps/mutant_registries.go", "package apps\n\nvar mutantRegistry = map[string]int{}\n\nfunc init() { mutantRegistry[\"x\"] = 1 }\n", "apps/engine/pages/apps/mutant_registries.go"},
 	}
 }
