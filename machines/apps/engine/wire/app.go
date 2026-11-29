@@ -180,7 +180,7 @@ func Build(args, env []string, stdin, stdout, stderr *os.File, ends func(code in
 		devicesCommand(kenv, thisMac),
 		imagesCommand(kenv, thisMac),
 		engineCommand(kenv, thisMac),
-		approvalsCommand(kenv, thisMac),
+		permissionsCommand(kenv, thisMac),
 		appsCommand(kenv, thisMac),
 		settingsCommand(kenv, thisMac),
 		diskCommand(kenv, thisMac),

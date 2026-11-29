@@ -23,3 +23,7 @@ Spwn needs consents only macOS gives: Local Network for every dial to a VM and t
 - An engine started over ssh can never be approved; its row will say so (`cannot-ask-here`) and name the gesture that gives an approved engine.
 - The Guide reopens by itself only when a required approval is lost, at most once per app version; every other loss is a "Needs you" finding and its row.
 - [ADR-056](056-station-names-the-local-network-approval-a-mac-withholds.md)'s read is this family's probe; this record amends it, and the deferral of its first read to a press on a fresh Mac will amend it again.
+
+## Amendment: the word is "permissions" (2026-11-29, Proposed)
+
+The owner reversed the name on 2026-11-29: "permissions c'est mieux en termes". So the family is `permissions`, one row is a permission, its calls are `permissions.list` and `permissions.ask`, its command `station permissions`, its rule `permissions-owned`; "approval" joins the retired words `specs/architecture/` refuses, with no alias and no second command. Wherever the text above says "approvals" or "Approvals" for the family, the table, a call or the name the owner reads, read "permissions"; this record keeps its file name, its title and its text as they were written. The states keep their words (`approved`, `refused`), since "approve" stays what a Mac does for Spwn, and a file's mode stays the catalog key `permissions` of a package file, which no sentence the owner reads names.

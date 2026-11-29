@@ -17,7 +17,7 @@ runs:
           devices
           images
           engine
-          approvals
+          permissions
           apps
           settings
           disk

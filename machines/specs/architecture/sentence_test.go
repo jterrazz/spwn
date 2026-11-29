@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jterrazz/studio-station/apps/engine/approvals"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 )
 
 // invariant: the sentence of Local Network is one: the engine's row, the
@@ -24,14 +24,14 @@ func TestLocalNetworkSentenceIsTheBundlesPrompt(t *testing.T) {
 	}
 	_, after, _ = strings.Cut(after, "<string>")
 	prompt, _, _ := strings.Cut(after, "</string>")
-	if prompt != approvals.LocalNetworkSentence {
-		t.Errorf("Info.plist says %q, the approvals table says %q", prompt, approvals.LocalNetworkSentence)
+	if prompt != permissions.LocalNetworkSentence {
+		t.Errorf("Info.plist says %q, the permissions table says %q", prompt, permissions.LocalNetworkSentence)
 	}
 	tier, err := os.ReadFile(filepath.Join(root, "specs", "machine", "macos", "tier.sh"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(tier), `"`+approvals.LocalNetworkSentence+`"`) {
-		t.Errorf("specs/machine/macos/tier.sh does not hold %q", approvals.LocalNetworkSentence)
+	if !strings.Contains(string(tier), `"`+permissions.LocalNetworkSentence+`"`) {
+		t.Errorf("specs/machine/macos/tier.sh does not hold %q", permissions.LocalNetworkSentence)
 	}
 }

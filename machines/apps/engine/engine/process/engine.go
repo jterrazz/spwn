@@ -16,12 +16,12 @@ import (
 	awakecontract "github.com/jterrazz/studio-station/apps/engine/awake/contract"
 
 	"github.com/jterrazz/studio-station/apps/engine/activity"
-	"github.com/jterrazz/studio-station/apps/engine/approvals"
 	awakecalls "github.com/jterrazz/studio-station/apps/engine/awake/calls"
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/core/journal"
 	"github.com/jterrazz/studio-station/apps/engine/engine"
 	model "github.com/jterrazz/studio-station/apps/engine/machines"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 	"github.com/jterrazz/studio-station/apps/engine/ports"
 	portscalls "github.com/jterrazz/studio-station/apps/engine/ports/calls"
 
@@ -186,10 +186,10 @@ type Options struct {
 	// value: the readers that keep the engine's store warm (ADR-070), run
 	// at every tick; nil keeps no store.
 	Reading Reading
-	// value: how this Mac stands with macOS's Local Network approval of
-	// the engine, read now by the approvals family's probe; nil where it
+	// value: how this Mac stands with macOS's Local Network permission of
+	// the engine, read now by the permissions family's probe; nil where it
 	// cannot tell.
-	LocalNetwork func(ctx context.Context) approvals.State
+	LocalNetwork func(ctx context.Context) permissions.State
 }
 
 type Reading interface {
@@ -282,7 +282,7 @@ type Engine struct {
 	// value: whether Begin is still running: no share is made until the
 	// start's reconciliation has run.
 	starting bool
-	// value: this Mac's Local Network approval as last read, and when.
+	// value: this Mac's Local Network permission as last read, and when.
 	localNetwork   model.LocalNetwork
 	localNetworkAt time.Time
 	agent          model.Agent

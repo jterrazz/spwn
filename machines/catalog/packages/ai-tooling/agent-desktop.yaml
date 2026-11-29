@@ -1,7 +1,7 @@
 package: station.package/v1
 kind: app
 name: agent-desktop
-description: Desktop automation CLI for AI agents; macOS needs the Accessibility approval Machines names, never grants
+description: Desktop automation CLI for AI agents; macOS needs the Accessibility permission Machines names, never grants
 provides: [agent-desktop]
 methods:
     - os: macos

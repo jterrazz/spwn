@@ -61,7 +61,7 @@ func TestABlockedServerFailsSSHWithItsMacNamed(t *testing.T) {
 	}
 }
 
-func TestAMacWhoseEngineReadsNoApprovalNeedsALookNamingIt(t *testing.T) {
+func TestAMacWhoseEngineReadsNoPermissionNeedsALookNamingIt(t *testing.T) {
 	for _, tc := range []struct {
 		read LocalNetwork
 		want bool

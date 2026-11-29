@@ -811,7 +811,7 @@ func (d *Engine) guestFailed(ctx context.Context, v *vmState, reason string) {
 // invariant: a VM is blocked by its Mac's Local Network, or by its Mac's
 // refused VM user, from the dial that was refused so until one that is
 // not, read in this run's session only. A dial with no route is the
-// Local Network's block only when the Mac's approval, read again now,
+// Local Network's block only when the Mac's permission, read again now,
 // says it has not approved; the errno alone says nothing of why.
 func (d *Engine) blockedBy(ctx context.Context, v *vmState, gen int, err error) {
 	noRoute := errors.As(err, new(*contract.NoRouteError))

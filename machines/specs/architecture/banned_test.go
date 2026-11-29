@@ -68,6 +68,7 @@ func bannedWords() []banned {
 		{word: "NAT", exact: true},
 		{word: "tailnet", forms: []string{"tailnets"}, allowed: []string{"your tailnet"}},
 		{word: "Station", exact: true, allowed: []string{"Station.app", "Station keeps no agents", "Station reads only its current state", "Station names the Local Network approval"}},
+		{word: "approval", forms: []string{"approvals"}, allowed: []string{"Station names the Local Network approval", "station-names-the-local-network-approval", "macOS approvals have one owner, the engine's approvals table", "macos-approvals-have-one-owner-the-engines-approvals-table"}},
 		{word: "item", forms: []string{"items"}, allowed: []string{"login item", "login items", "status item", "menu item", "keychain item"}, only: `\b(?:an?|the|each|every|one|no|its|this|built-in|owner's|shared|unknown|catalog|\d+)\s+items?\b|\bitems?\s+files?\b`},
 	}
 }

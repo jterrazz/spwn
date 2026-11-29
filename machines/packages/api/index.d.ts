@@ -422,28 +422,6 @@ export type AgentsSlept = {
 
 export type Answer = HelloFrame | ProgressFrame | OutFrame | ErrorFrame | DoneFrame;
 
-export type ApprovalsFix = {
-    args?: Record<string, string>;
-    call: string | null;
-    command: string | null;
-    pane?: string;
-    path: string | null;
-};
-
-export type ApprovalsListing = {
-    mac: string;
-    rows: ApprovalsRow[] | null;
-};
-
-export type ApprovalsRow = {
-    fix: ApprovalsFix;
-    holder: string;
-    id: 'local-network';
-    required: boolean;
-    sentence: string;
-    state: 'approved' | 'refused' | 'checking' | 'unknown';
-};
-
 export type AppsCallsInstallIn = {
     Interactive?: boolean;
     Method?: string;
@@ -3288,6 +3266,28 @@ export type PageWhen = {
     value?: string;
 };
 
+export type PermissionsFix = {
+    args?: Record<string, string>;
+    call: string | null;
+    command: string | null;
+    pane?: string;
+    path: string | null;
+};
+
+export type PermissionsListing = {
+    mac: string;
+    rows: PermissionsRow[] | null;
+};
+
+export type PermissionsRow = {
+    fix: PermissionsFix;
+    holder: string;
+    id: 'local-network';
+    required: boolean;
+    sentence: string;
+    state: 'approved' | 'refused' | 'checking' | 'unknown';
+};
+
 export type PortsAllMachines = {
     macs: PortsMacPorts[] | null;
     schema: string;
@@ -3883,8 +3883,6 @@ export type AgentsShowInput = AgentsCallsShowIn;
 export type AgentsShowOutput = AgentsMind;
 export type AgentsSleepInput = AgentsCallsSleepIn;
 export type AgentsSleepOutput = AgentsSlept;
-export type ApprovalsListInput = Record<string, never>;
-export type ApprovalsListOutput = ApprovalsListing;
 export type AppsInstallInput = AppsCallsInstallIn;
 export type AppsInstallOutput = AppsOutcome[] | null;
 export type AppsListInput = AppsCallsListIn;
@@ -4071,6 +4069,8 @@ export type OverviewReadInput = OverviewCallsReadIn;
 export type OverviewReadOutput = OverviewCallsReadOut;
 export type PageInput = EnginePageWatchIn;
 export type PageOutput = EngineOpened | PageEvent | SampleEvent | TickEvent | NoticeEvent;
+export type PermissionsListInput = Record<string, never>;
+export type PermissionsListOutput = PermissionsListing;
 export type PortsDeclareInput = PortsCallsDeclareIn;
 export type PortsDeclareOutput = PortsCallsDeclareOut;
 export type PortsListInput = PortsCallsListIn;
@@ -4148,7 +4148,6 @@ export interface Calls {
     'agents.list': { in: AgentsListInput; out: AgentsListOutput; watch: false };
     'agents.show': { in: AgentsShowInput; out: AgentsShowOutput; watch: false };
     'agents.sleep': { in: AgentsSleepInput; out: AgentsSleepOutput; watch: false };
-    'approvals.list': { in: ApprovalsListInput; out: ApprovalsListOutput; watch: false };
     'apps.install': { in: AppsInstallInput; out: AppsInstallOutput; watch: false };
     'apps.list': { in: AppsListInput; out: AppsListOutput; watch: true };
     'apps.matrix': { in: AppsMatrixInput; out: AppsMatrixOutput; watch: false };
@@ -4242,6 +4241,7 @@ export interface Calls {
     'machines.wake': { in: MachinesWakeInput; out: MachinesWakeOutput; watch: false };
     'overview.read': { in: OverviewReadInput; out: OverviewReadOutput; watch: true };
     'page': { in: PageInput; out: PageOutput; watch: true; own: true };
+    'permissions.list': { in: PermissionsListInput; out: PermissionsListOutput; watch: false };
     'ports.declare': { in: PortsDeclareInput; out: PortsDeclareOutput; watch: false };
     'ports.list': { in: PortsListInput; out: PortsListOutput; watch: false };
     'ports.set-https': { in: PortsSetHttpsInput; out: PortsSetHttpsOutput; watch: false };
@@ -4292,10 +4292,6 @@ export type AccountsProgramState = 'signed-in' | 'signed-out' | 'broken' | 'read
 export type AccountsStepKind = 'device-code' | 'link' | 'paste';
 
 export type AccountsTargetFit = 'fits' | 'no';
-
-export type ApprovalsID = 'local-network';
-
-export type ApprovalsState = 'approved' | 'refused' | 'checking' | 'unknown';
 
 export type CatalogAfterApply = 'restart-dock' | 'restart-finder' | 'restart-menu-bar' | 'logout' | 'reboot';
 
@@ -4407,6 +4403,10 @@ export type OverviewVerb = 'review' | 'restart' | 'start' | 'try-again' | 'updat
 
 export type PageNoun = 'machine' | 'skill' | 'listener' | 'quiet-listener' | 'restart' | 'line' | 'package' | 'app' | 'setting' | 'password' | 'grant';
 
+export type PermissionsID = 'local-network';
+
+export type PermissionsState = 'approved' | 'refused' | 'checking' | 'unknown';
+
 export type SettingsState = 'applied' | 'changed-since' | 'not-applied' | 'off-here' | 'not-for-this-machine' | 'reading' | 'checked';
 
 export type StationWord = {
@@ -4428,8 +4428,6 @@ export type StationWords = {
     AccountsProgramState: Record<AccountsProgramState, StationWord>;
     AccountsStepKind: Record<AccountsStepKind, StationWord>;
     AccountsTargetFit: Record<AccountsTargetFit, StationWord>;
-    ApprovalsID: Record<ApprovalsID, StationWord>;
-    ApprovalsState: Record<ApprovalsState, StationWord>;
     CatalogAfterApply: Record<CatalogAfterApply, StationWord>;
     CatalogAppKind: Record<CatalogAppKind, StationWord>;
     CatalogArch: Record<CatalogArch, StationWord>;
@@ -4484,5 +4482,7 @@ export type StationWords = {
     OverviewUpkeep: Record<OverviewUpkeep, StationWord>;
     OverviewVerb: Record<OverviewVerb, StationWord>;
     PageNoun: Record<PageNoun, StationWord>;
+    PermissionsID: Record<PermissionsID, StationWord>;
+    PermissionsState: Record<PermissionsState, StationWord>;
     SettingsState: Record<SettingsState, StationWord>;
 };

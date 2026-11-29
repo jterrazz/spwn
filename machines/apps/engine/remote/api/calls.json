@@ -233,12 +233,6 @@
       "out": "Slept"
     },
     {
-      "name": "approvals.list",
-      "schema": "station.approvals.list/v1",
-      "where": "in-engine",
-      "out": "Listing"
-    },
-    {
       "name": "apps.install",
       "schema": "station.apps.install/v1",
       "section": "apps",
@@ -1234,6 +1228,12 @@
       "out": "Opened|Event",
       "watch": true,
       "own": true
+    },
+    {
+      "name": "permissions.list",
+      "schema": "station.permissions.list/v1",
+      "where": "in-engine",
+      "out": "Listing"
     },
     {
       "name": "ports.declare",

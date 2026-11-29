@@ -244,7 +244,7 @@ type LockdownFailure struct {
 type LocalNetwork string
 
 const (
-	// value: how a Mac stands with macOS's Local Network approval of
+	// value: how a Mac stands with macOS's Local Network permission of
 	// station, as its engine read it; checking while a refusal is not yet
 	// its verdict; empty where the read cannot tell (off a Mac).
 	LocalNetworkApproved    LocalNetwork = "approved"
@@ -303,7 +303,7 @@ type EngineView struct {
 	// is not known (another Mac, a Mac with no hypervisor).
 	State   EngineState `json:",omitempty"`
 	Version string
-	// value: how the Mac stands with macOS's Local Network approval of
+	// value: how the Mac stands with macOS's Local Network permission of
 	// station, as its engine last read it; empty where it cannot tell.
 	LocalNetwork LocalNetwork `json:",omitempty"`
 	Agent        Agent        `json:",omitzero"`

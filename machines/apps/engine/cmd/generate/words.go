@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/jterrazz/studio-station/apps/engine/accounts"
-	"github.com/jterrazz/studio-station/apps/engine/approvals"
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/core/fail"
 	"github.com/jterrazz/studio-station/apps/engine/core/finding"
@@ -21,6 +20,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/machines"
 	"github.com/jterrazz/studio-station/apps/engine/overview"
 	"github.com/jterrazz/studio-station/apps/engine/page"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 	"github.com/jterrazz/studio-station/apps/engine/settings"
 	"github.com/jterrazz/studio-station/apps/engine/surface/cli/words"
 )
@@ -157,12 +157,12 @@ func wordedEnums() []worded {
 		{guide.Picture(""), wordsOf(guide.Picture("").Enum(), func(v string) string { return guide.Picture(v).Word() })},
 		{guide.ProgressKind(""), wordsOf(guide.ProgressKind("").Enum(), func(v string) string { return guide.ProgressKind(v).Word() })},
 		{guide.Ended(""), wordsOf(guide.Ended("").Enum(), func(v string) string { return guide.Ended(v).Word() })},
-		{approvals.ID(""), wordsOf(approvals.ID("").Enum(), func(v string) string { return approvals.ID(v).Word() })},
-		{approvals.State(""), map[string]word{
-			string(approvals.Approved): toned(verdict.OK, approvals.Approved.Word()),
-			string(approvals.Refused):  toned(verdict.Warn, approvals.Refused.Word()),
-			string(approvals.Checking): plain(approvals.Checking.Word()),
-			string(approvals.Unknown):  plain(approvals.Unknown.Word()),
+		{permissions.ID(""), wordsOf(permissions.ID("").Enum(), func(v string) string { return permissions.ID(v).Word() })},
+		{permissions.State(""), map[string]word{
+			string(permissions.Approved): toned(verdict.OK, permissions.Approved.Word()),
+			string(permissions.Refused):  toned(verdict.Warn, permissions.Refused.Word()),
+			string(permissions.Checking): plain(permissions.Checking.Word()),
+			string(permissions.Unknown):  plain(permissions.Unknown.Word()),
 		}},
 		{images.BuildStep(""), map[string]word{
 			string(images.BuildBaseSystem): plain(images.BuildBaseSystem.Word()),
