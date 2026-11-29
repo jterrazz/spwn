@@ -1,0 +1,28 @@
+description: 'a setting whose values are from the computer is planned with that word; no apply reads them yet'
+env: in-workspace
+runs:
+    - command: 'world edit linux-1 machinefiles/linux-1.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: linux-1
+          machine: { kind: workspace, system: { os: ubuntu } }
+          apps: [git]
+          settings:
+              git-identity: { from: computer }
+      exit: 0
+    - command: 'machinefile plan'
+      exit: 0
+      stdout: |
+          ?
+    - command: 'machinefile explain settings.git-identity.from'
+      exit: 0
+      stdout: |
+          ?
+    - command: 'machinefile apply --yes'
+      exit: 0
+      stdout: |
+          ?
+    - command: 'machinefile plan'
+      exit: 0
+      stdout: |
+          ?
