@@ -88,6 +88,7 @@ flowchart BT
 
     subgraph spaces_machine_zone["spaces/machine"]
         machines
+        settings
     end
 
     subgraph apps_zone["apps"]
@@ -96,4 +97,7 @@ flowchart BT
 
     spwn --> board
     spwn --> machines
+    spwn --> settings
+    settings --> machines
+    store_setting[("store/setting")] -. "fills setting: data" .-> settings
 ```

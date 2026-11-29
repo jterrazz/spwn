@@ -1,9 +1,15 @@
 brick: settings
 purpose: 'The settings of a machine, each one read, applied and turned off by its declared effect.'
-state: empty
+state: live
 language: go
 needs:
-    - spaces/machine/machinefile
+    - core/call
+    - core/command
+    - core/failure
     - spaces/machine/machines
-    - spaces/machine/background
-    - spaces/machine/awake
+publishes:
+    calls:
+        - settings.set
+        - settings.get
+    slots:
+        - setting

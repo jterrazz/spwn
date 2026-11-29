@@ -9,3 +9,4 @@ needs:
     - core/command
     - primitives/board
     - spaces/machine/machines
+    - spaces/machine/settings
