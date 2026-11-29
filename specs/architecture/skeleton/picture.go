@@ -23,12 +23,14 @@ func Picture(t Tree) string {
 		if held == 0 {
 			fmt.Fprintf(&b, "        %s_itself[\" \"]\n", band(zonePath))
 		}
-		b.WriteString("    end\n")
+		b.WriteString("    end\n\n")
 	}
-	b.WriteString("\n")
 	for _, zonePath := range t.Product.Zones {
 		for _, imported := range t.Zones[zonePath].Imports {
 			fmt.Fprintf(&b, "    %s --> %s\n", band(zonePath), band(imported))
+		}
+		if len(t.Zones[zonePath].Imports) > 0 {
+			b.WriteString("\n")
 		}
 	}
 	return b.String()

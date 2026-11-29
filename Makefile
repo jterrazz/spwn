@@ -4,13 +4,15 @@
 FOLDERS := core primitives extensions apps specs
 GO      := $(FOLDERS:%=./%/...)
 
-.PHONY: help install fix lint test check skeleton skeleton-borders skeleton-generate skeleton-build
+.PHONY: help install build fix lint test check skeleton skeleton-borders skeleton-generate skeleton-build
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 install: ## Install the dependencies of the TypeScript members
 	pnpm install --frozen-lockfile
+
+build: skeleton-build ## Build the specimen binary
 
 fix: ## Repair what a fixer can: gofmt, and every fixer of the TypeScript toolchain
 	gofmt -w $(FOLDERS)

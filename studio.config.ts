@@ -6,6 +6,8 @@ export default defineConfig({
     typescript: {
         knip: {
             ignore: {
+                '__legacy__/**':
+                    'the code the target replaces, placed and not migrated: nothing of the target imports it, so every file of it reads as unused',
                 '**/display/contract.ts':
                     'the documents of a unit written for its display by `make skeleton-generate`, every one of them whether a display draws it yet or not',
             },

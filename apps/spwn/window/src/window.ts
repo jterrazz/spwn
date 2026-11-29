@@ -1,11 +1,14 @@
-import { type Ask, escaped, isDocument, type Tab } from '@spwn/extension';
+import { escaped, isDocument } from '@spwn/extension';
+import type { Ask, Tab } from '@spwn/extension';
 
 import { displays } from './displays.generated.ts';
 
 function isTab(value: unknown): value is Tab {
     return (
         isDocument(value) &&
-        ['call', 'display', 'id', 'title'].every((field) => typeof Reflect.get(value, field) === 'string')
+        ['call', 'display', 'id', 'title'].every(
+            (field) => typeof Reflect.get(value, field) === 'string',
+        )
     );
 }
 
@@ -17,7 +20,9 @@ function tabsOf(document: unknown): Tab[] {
 /** How the program runs, as the engine answers it: the window reads no environment of its own. */
 function running(ask: Ask): string {
     const configuration = ask(['engine', 'configuration']);
-    const sections: unknown = isDocument(configuration) ? Reflect.get(configuration, 'sections') : undefined;
+    const sections: unknown = isDocument(configuration)
+        ? Reflect.get(configuration, 'sections')
+        : undefined;
     const engine: unknown = Array.isArray(sections) ? sections[0] : undefined;
     const keys: unknown = isDocument(engine) ? Reflect.get(engine, 'keys') : undefined;
     const first: unknown = Array.isArray(keys) ? keys[0] : undefined;

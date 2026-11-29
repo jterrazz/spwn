@@ -13,7 +13,11 @@ function isNote(document: unknown): document is Note {
 describe('index', () => {
     test('a display draws the document that is its own', () => {
         // Given - a display declared for a note
-        const note = defineDisplay('note', isNote, (document) => `<p>${escaped(document.says)}</p>`);
+        const note = defineDisplay(
+            'note',
+            isNote,
+            (document) => `<p>${escaped(document.says)}</p>`,
+        );
 
         // When - it is handed a note holding markup
         const drawn = note.draw({ says: 'ship <it>' });

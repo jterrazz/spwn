@@ -21,10 +21,10 @@ It is the example of a core concept that is extended: what makes a name a settin
 
 ## A setting, declared twice
 
-| Declared by | Where                                           | What it takes to add one                             |
-| ----------- | ----------------------------------------------- | ---------------------------------------------------- |
-| data        | `store/setting/<name>/entry.yaml`               | a folder and a file: no code, no rebuild             |
-| code        | the `Settings` of an extension, in `extensions` | its rule in that extension, its line in the program  |
+| Declared by | Where                                           | What it takes to add one                            |
+| ----------- | ----------------------------------------------- | --------------------------------------------------- |
+| data        | `store/setting/<name>/entry.yaml`               | a folder and a file: no code, no rebuild            |
+| code        | the `Settings` of an extension, in `extensions` | its rule in that extension, its line in the program |
 
 Adding either leaves this brick untouched.
 

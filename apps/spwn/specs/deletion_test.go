@@ -59,6 +59,9 @@ func clone(t *testing.T) string {
 			})
 		default:
 			var raw []byte
+			if err = os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
+				break
+			}
 			if raw, err = os.ReadFile(from); err == nil {
 				err = os.WriteFile(to, raw, 0o644)
 			}

@@ -15,7 +15,12 @@ describe('window', () => {
                 'machine read dev': {
                     name: 'dev',
                     tabs: [
-                        { call: 'overview.read', display: 'overview', id: 'overview', title: 'Overview' },
+                        {
+                            call: 'overview.read',
+                            display: 'overview',
+                            id: 'overview',
+                            title: 'Overview',
+                        },
                         { call: 'moon.read', display: 'moon', id: 'moon', title: 'Moon' },
                     ],
                 },
