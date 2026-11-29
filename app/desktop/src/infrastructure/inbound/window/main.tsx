@@ -163,7 +163,8 @@ const Body = memo(Opened);
 
 /**
  * The page: its head, what the engine says when it does not run, and its body, in the state the line of the engine
- * and what it answered for the page put it in.
+ * and what it answered for the page put it in. Over a document drawn as read, the engine is not said again: the
+ * sentence of the document is the engine's own, and one fact is said once.
  */
 export function Page({
     line,
@@ -189,7 +190,7 @@ export function Page({
                     </div>
                 </div>
             )}
-            <Notice line={line} />
+            {page.state === 'drawn' ? undefined : <Notice line={line} />}
             <Body entry={entry} key={state.page} shown={page} />
         </div>
     );

@@ -123,6 +123,53 @@
     overflow-wrap: anywhere;
 }
 
+.ui-figure {
+    font-weight: 600;
+    font-size: 20px;
+    line-height: 28px;
+    letter-spacing: -0.01em;
+}
+
+.ui-figure small {
+    margin-left: 4px;
+    color: var(--t3);
+    font-weight: 400;
+    font-size: 12px;
+    letter-spacing: 0;
+}
+
+.ui-series {
+    display: flex;
+    gap: 4px;
+    align-items: flex-end;
+    height: 40px;
+    margin-top: 8px;
+}
+
+.ui-series i {
+    flex: 1;
+    min-height: 2px;
+    border-radius: 2px;
+    background: var(--t4);
+    opacity: 0.9;
+}
+
+.ui-briefs {
+    flex-flow: row wrap;
+    gap: 8px 24px;
+    padding: 12px 16px;
+}
+
+.ui-brief {
+    display: inline-flex;
+    gap: 8px;
+    align-items: baseline;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 16px;
+    overflow-wrap: anywhere;
+}
+
 .ui-value {
     font-weight: 600;
     font-size: 15px;

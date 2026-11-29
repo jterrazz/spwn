@@ -50,11 +50,19 @@ function tabled(document: PageDocument, title: string): Extract<Block, { kind: '
     return found;
 }
 
-const EXPECTED: unknown = JSON.parse(
-    readFileSync(
-        new URL('../../../../../specs/pages/machine-overview.two-macs.json', import.meta.url),
-        'utf8',
-    ),
+function unread(title: string): unknown {
+    return {
+        figure: undefined,
+        line: 'The engine is stopped.',
+        series: undefined,
+        title,
+        unit: 'Not read',
+    };
+}
+
+const EXPECTED = readFileSync(
+    new URL('../../../../../specs/pages/machine-overview.two-macs.json', import.meta.url),
+    'utf8',
 );
 
 describe('pages', () => {
@@ -65,27 +73,49 @@ describe('pages', () => {
         // When - the opening page of Machine is read
         const document = await documented(engine);
 
-        // Then - it is the expected document: every word and count in it is one the engine gave
-        expect(document).toStrictEqual(EXPECTED);
+        // Then - written as a file is, a figure or a series it has not left out, it is the expected document
+        const written: unknown = JSON.parse(JSON.stringify(document, undefined, 4));
+        expect(written).toStrictEqual(JSON.parse(EXPECTED));
     });
 
-    test('says what the engine says when it is stopped, and that it needs the owner', async () => {
+    test('says a stopped engine once, and no count of it: every figure is not read, and says why', async () => {
         // Given - the recorded world whose engine answers that it is stopped
         const engine = await replayedEngine('engine-stopped');
 
         // When - the opening page is read
         const document = await documented(engine);
 
-        // Then - its sentence and its first notice are the engine's own
+        // Then - the sentence is the engine's, no notice says it again, and nothing is counted
         expect(document.says).toBe(
             'The engine is stopped. Your VMs do not run and nothing is shared until it starts.',
         );
-        expect(document.blocks[0]).toStrictEqual({
-            detail: 'Overview · macbook-pro',
-            kind: 'notice',
-            title: 'Engine stopped',
-            tone: 'warn',
+        expect(document.blocks.slice(0, 2)).toStrictEqual([
+            {
+                kind: 'tiles',
+                tiles: [unread('Running'), unread('CPU'), unread('Memory'), unread('Disk')],
+            },
+            { briefs: [], kind: 'briefs', none: 'Not read. The engine is stopped.' },
+        ]);
+    });
+
+    test('says the cause of a list of machines the engine could not read, in a whole sentence', async () => {
+        // Given - the recorded world where the record of a machine cannot be read
+        const engine = await replayedEngine('record-unreadable');
+        const read = paged(engine, OPENING);
+
+        // When - the opening page is read until the engine has said why
+        const none = await vi.waitFor(() => {
+            const heard = read.heard();
+            const said = heard?.state === 'read' ? tabled(heard.document, 'Fleet').none : '';
+            expect(said).toContain('The engine said');
+            return said;
         });
+        read.close();
+
+        // Then - the fleet says it was not read, and the cause the engine gave
+        expect(none).toBe(
+            'Not read. The engine said: cannot read the VM record ~/.local/state/station/vms/api.json: unexpected end of JSON input',
+        );
     });
 
     test('draws the page with its machines said unread while the engine has not listed them', async () => {
@@ -157,21 +187,22 @@ describe('pages', () => {
     test('says a document kept from the moment the engine stops answering', async () => {
         // Given - an engine that runs, then stops answering
         const engine = await droppedEngine('two-macs', '/Users/you/engine.sock', 150);
-        const kept: boolean[] = [];
+        const kept: { readonly at: string | undefined; readonly kept: boolean }[] = [];
 
         // When - the opening page is read until it is said kept
         const close = engine.read(OPENING, (read) => {
             if (read.state === 'read') {
-                kept.push(read.kept);
+                kept.push({ at: read.at, kept: read.kept });
             }
         });
         await vi.waitFor(() => {
-            expect(kept.at(-1)).toBe(true);
+            expect(kept.at(-1)?.kept).toBe(true);
         });
         close();
 
-        // Then - it was read first as the engine's answer, and kept after
-        expect(kept[0]).toBe(false);
+        // Then - it was read first as the engine's answer, and kept after, with the instant the engine read it
+        expect(kept[0]).toStrictEqual({ at: '2026-11-04T10:00:00Z', kept: false });
+        expect(kept.at(-1)).toStrictEqual({ at: '2026-11-04T10:00:00Z', kept: true });
     });
 
     test('gives no document for any other page', async () => {

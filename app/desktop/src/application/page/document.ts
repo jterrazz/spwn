@@ -15,18 +15,32 @@ export type Cell =
       }
     | { readonly kind: 'text'; readonly quiet: boolean; readonly text: string };
 
-/** One tile: what it is about, the words that matter most, and the rest of what was said. */
+/**
+ * One tile, a summary in one glance: its `title`; one `figure` with its `unit`, or no figure and the words that
+ * matter as its unit; one `line`, the rest of what was said; and a `series`, the figure over time, when one is
+ * given. A summary that was not read has no figure, says so as its unit, and why as its line.
+ */
 export type Tile = {
-    readonly label: string;
-    readonly note: string;
-    readonly value: string;
+    readonly figure: string | undefined;
+    readonly line: string;
+    readonly series: readonly number[] | undefined;
+    readonly title: string;
+    readonly unit: string;
+};
+
+/** One brief: a title and the few words said of it, where a tile would be too much. */
+export type Brief = {
+    readonly says: string;
+    readonly title: string;
 };
 
 /**
- * One block of a page, of a closed list: a `notice`, one thing said above the rest; `tiles`, a row of short
- * readings; a `table` under its title, which says `none` when it has no row.
+ * One block of a page, of a closed list: a `notice`, one thing said above the rest; `tiles`, a row of figures;
+ * `briefs`, one compact line of what carries no figure, which says `none` when it holds no brief; a `table` under
+ * its title, which says `none` when it has no row.
  */
 export type Block =
+    | { readonly briefs: readonly Brief[]; readonly kind: 'briefs'; readonly none: string }
     | {
           readonly columns: readonly string[];
           readonly kind: 'table';
@@ -50,11 +64,17 @@ export type PageDocument = {
 
 /**
  * What the engine answers for a page: `absent` when it gives no document for it; `loading` while it has not read it;
- * `unread` when it refused, `why` in its own words when it gave some; `read` with the document, `kept` when the
- * engine has stopped answering since, so the document is the one read last.
+ * `unread` when it refused, `why` in its own words when it gave some; `read` with the document, `at` the instant
+ * the engine read it, as the engine wrote it, when it gave one, and `kept` when the engine has stopped answering
+ * since, so the document is the one read last.
  */
 export type PageRead =
-    | { readonly document: PageDocument; readonly kept: boolean; readonly state: 'read' }
+    | {
+          readonly at: string | undefined;
+          readonly document: PageDocument;
+          readonly kept: boolean;
+          readonly state: 'read';
+      }
     | { readonly state: 'absent' }
     | { readonly state: 'loading' }
     | { readonly state: 'unread'; readonly why: string | undefined };

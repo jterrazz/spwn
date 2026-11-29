@@ -9,10 +9,10 @@ export function worded(value: unknown, name: string): string {
     return typeof words === 'string' ? words : '';
 }
 
-/** The number of a field, or zero. */
-export function counted(value: unknown, name: string): number {
+/** The number of a field, or `undefined` when the answer holds none: a number that is not there is never a zero. */
+export function counted(value: unknown, name: string): number | undefined {
     const count = field(value, name);
-    return typeof count === 'number' ? count : 0;
+    return typeof count === 'number' ? count : undefined;
 }
 
 /** The rows of a field, or none. */

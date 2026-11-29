@@ -7,7 +7,8 @@ A page of the desktop has a frame only Spwn draws, and a body made of these. The
 | Component | Draws                                                                             |
 | --------- | --------------------------------------------------------------------------------- |
 | `Notice`  | one thing said above the rest, under its tone                                     |
-| `Tiles`   | a row of short readings, four to a line                                           |
+| `Tiles`   | a row of summaries, four to a line: a figure, its unit, a line, a series if given |
+| `Briefs`  | one compact line of titles and their few words, or one sentence when it has none  |
 | `Table`   | rows under a title, and one sentence in their place when there is none            |
 | `Badge`   | a few words under a tone, as a pill                                               |
 | `Named`   | a thing by its name, behind the mark its host hands                               |

@@ -36,7 +36,7 @@ The window is never narrower than 1080: the bar at its widest, 360, beside a pag
 
 One page is built: the Overview that opens Machine. Every other page says it is not built yet, under its own name, and shows no sample.
 
-A page is read through the gateway of the engine, by the name its entry opens, and only while it is open. The engine answers a document, `src/application/page/document.ts`: one sentence, said under the name of the page, and a body of blocks of a closed list, a notice, tiles and a table. Each block is drawn by its component of `ui/components`, in `page.tsx`; a kind with no component does not compile. Spwn draws the frame of a page alone; nothing but blocks is in its body.
+A page is read through the gateway of the engine, by the name its entry opens, and only while it is open. The engine answers a document, `src/application/page/document.ts`: one sentence, said under the name of the page, and a body of blocks of a closed list: a notice, tiles, briefs and a table. A tile is a summary in one glance: a title, one figure with its unit, one line and, when one is given, its series; briefs are one compact line of what carries no figure. Each block is drawn by its component of `ui/components`, in `page.tsx`; a kind with no component does not compile. Spwn draws the frame of a page alone; nothing but blocks is in its body.
 
 A page is shown in one of seven states, decided in `src/application/page/state.ts` from the line of the engine and what it answered:
 
@@ -47,21 +47,41 @@ A page is shown in one of seven states, decided in `src/application/page/state.t
 | `unread`  | the engine refused it                           | "<its name> could not be read", and the refusal in the words of the engine |
 | `empty`   | it was read and holds no block                  | "Nothing in <its name> yet"                                                |
 | `drawn`   | it was read                                     | the sentence of its document, over its blocks                              |
-| `kept`    | it was read, and the engine cannot be read now  | its blocks, under a notice that they were read before, and not since       |
+| `kept`    | it was read, and the engine cannot be read now  | "Read on <the day and the minute>, and not since:", then its sentence      |
 | `lost`    | the engine cannot be read, and nothing was read | "Nothing to show", and that it is drawn as soon as the engine can be read  |
 
-Whether a document is kept is said with it, by the adapter that read it: the answer of the engine carries `kept` from the moment no engine answers, or one answers that the desktop cannot read, until one is read again. An engine that says it is stopped, or that it is not installed, still answers: its page is drawn as read, under the sentence of the engine. A table with no row says one sentence in their place, and the list of machines says the words the navigation says while the engine has not read it.
+Whether a document is kept is said with it, by the adapter that read it: the answer of the engine carries `kept` from the moment no engine answers, or one answers that the desktop cannot read, until one is read again. The answer carries `at` too, the instant the engine read it, and a kept page says it as the day and the minute of this Mac's clock, never as an age: the head is not drawn again as time passes. An engine that says it is stopped, or that it is not installed, still answers: its page is drawn as read.
 
-The Overview is two views of the engine the Mac already runs, mapped in `overview.ts` of its adapter, and no word or count in it is formed by the desktop:
+Two rules hold every sentence of a page:
+
+- **What was not read says "Not read", and why.** A number the engine did not give is never a zero, and a word is never left alone where a figure was due.
+- **One fact is said once.** Over a document drawn as read, the window does not say the engine's line again: the sentence of the document is the engine's own.
+
+The Overview is two views of the engine the Mac already runs, mapped in `overview.ts` and `fleet.ts` of its adapter:
 
 - **Its sentence** is the verdict of the engine, with the Macs elsewhere counted in.
-- **A notice** for each thing the engine marks as needing the owner, under the engine's severity; what can wait is a table at the foot.
-- **A tile** for each line of the engine's summary: its first part, then the others. A part is the engine's word, or its key when it gave no word, with the engine's count, total or bytes.
+- **A notice** for each thing the engine marks as needing the owner, under the engine's severity. Its fix is a call this desktop does not make, and the notice says so. What can wait is a table at the foot.
+- **Four tiles**: the machines running, CPU, memory and disk. The replaced engine gives no CPU figure in its summary and no history, so CPU says "Not read" and why, and no tile draws a series.
+- **Briefs**: every other line of the engine's summary, one compact line under the tiles.
 - **Fleet**: each Mac and machine the engine lists, in the order and colour of the tree, with the engine's sentence under the engine's tone. A Mac the engine gives no tone for is said plainly.
+
+On a stopped engine the verdict says so once, in the head. Its need "Engine stopped" is not said again as a notice, every tile says "Not read" and that the engine is stopped, and the briefs say it once for them all: no count of a stopped engine is said in the present.
+
+The desktop passes the words and the numbers of the engine as they are, a key printed as the engine wrote it when it gave no word. It forms five things, each in the adapter and nowhere else:
+
+| Formed                                     | From                                                         | Where                    |
+| ------------------------------------------ | ------------------------------------------------------------ | ------------------------ |
+| a size, in GB or MB                        | the engine's bytes                                           | `sized`, `overview.ts`   |
+| the count of machines running, and of all  | the rows the engine lists, each marked running or not        | `running`, `overview.ts` |
+| the figure and the unit of a measure       | cut out of the engine's words, "memory 12.4 of 16 GB"        | `measure`, `overview.ts` |
+| the title of a tile, a brief and a section | the engine's section key, its first letter raised or renamed | `titled`, `overview.ts`  |
+| "This Mac", and a kind beside its image    | the engine's mark of the Mac it runs on; its two words       | `fleet.ts`               |
+
+Which lines are tiles is data of the adapter, not of the page: the line that leads with a size and the measures a line words, in two values at the head of `overview.ts`. The engine of this tree will say it with the line.
 
 What it answers for the recorded world of two Macs is `specs/pages/machine-overview.two-macs.json`, held by a test of the adapter.
 
-A page is read and never written: nothing on it is a button, and reading it sends the engine no frame the frame did not already send.
+A page is read and never written: nothing on it is a button. Reading it sends the engine one kind of frame the frame did not already send, and only when the stream marks a view refused: the watch of that view, `machines.list` or `overview.read`, opened once to hear the cause the stream does not carry, and closed at its first answer.
 
 What the navigation answers for the recorded world of two Macs is `specs/navigation/navigation.read.json`, held by a test of the adapter: the document the engine of this tree will have to give, each entry by its label, its mark and whether it is nested.
 

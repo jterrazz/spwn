@@ -38,6 +38,7 @@ type Spoken = {
 };
 
 const DOCUMENT: PageRead = {
+    at: undefined,
     document: { blocks: [{ kind: 'tiles', tiles: [] }], says: 'Everything is fine.' },
     kept: false,
     state: 'read',

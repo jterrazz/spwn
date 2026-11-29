@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import {
     Badge,
     Blank,
+    Briefs,
     Loading,
     Named,
     Notice,
@@ -51,6 +52,9 @@ function keyed(cells: readonly Cell[], at: number): string {
 // invariant: drawn here does not compile.
 function Drawn({ block }: { readonly block: Block }): ReactElement {
     switch (block.kind) {
+        case 'briefs': {
+            return <Briefs briefs={block.briefs} none={block.none} />;
+        }
         case 'notice': {
             return <Notice detail={block.detail} title={block.title} tone={block.tone} />;
         }
@@ -79,19 +83,38 @@ function Blocks({ document }: { readonly document: PageDocument }): ReactElement
             {document.blocks.map((block, at) => (
                 <Drawn
                     block={block}
-                    key={`${at}:${block.kind}:${block.kind === 'tiles' ? '' : block.title}`}
+                    key={`${at}:${block.kind}:${'title' in block ? block.title : ''}`}
                 />
             ))}
         </>
     );
 }
 
-/** What the head of a page says under its name: the document's own sentence once read, its state until then. */
+// invariant: an instant is said as the day and the minute of this Mac's clock; one the engine wrote in no form a
+// invariant: clock reads is said as it was written, and one it did not give is said not given. No age is counted:
+// invariant: the head of a page is not drawn again as time passes, and an age would go false while it stands.
+export function dated(at: string | undefined): string {
+    if (at === undefined) {
+        return 'at a time the engine did not give';
+    }
+    const instant = new Date(at);
+    return Number.isNaN(instant.getTime())
+        ? `at ${at}`
+        : `on ${instant.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}`;
+}
+
+/**
+ * What the head of a page says under its name: the document's own sentence once read, its state until then. A
+ * document kept says first when it was read and that it was not read since, so its sentence is read as of then.
+ */
 export function saying(root: string, shown: Shown): string {
     switch (shown.state) {
-        case 'drawn':
-        case 'kept': {
+        case 'drawn': {
             return shown.document.says === '' ? root : shown.document.says;
+        }
+        case 'kept': {
+            const then = `Read ${dated(shown.at)}, and not since`;
+            return shown.document.says === '' ? `${then}.` : `${then}: ${shown.document.says}`;
         }
         case 'empty': {
             return `${root} · nothing yet`;
@@ -122,7 +145,8 @@ export function Read({
 }): ReactElement {
     const mark = <Icon name={entry.mark} />;
     switch (shown.state) {
-        case 'drawn': {
+        case 'drawn':
+        case 'kept': {
             return <Blocks document={shown.document} />;
         }
         case 'empty': {
@@ -132,18 +156,6 @@ export function Read({
                     mark={mark}
                     title={`Nothing in ${entry.label} yet`}
                 />
-            );
-        }
-        case 'kept': {
-            return (
-                <>
-                    <Notice
-                        detail="The engine cannot be read now, so this may have changed."
-                        title="Read before, and not since"
-                        tone="plain"
-                    />
-                    <Blocks document={shown.document} />
-                </>
             );
         }
         case 'loading': {

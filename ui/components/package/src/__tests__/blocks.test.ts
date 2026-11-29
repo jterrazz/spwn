@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 
-import { Badge, Named, Notice, Table, Tiles } from '../blocks.tsx';
+import { Badge, Briefs, Named, Notice, Table, Tiles } from '../blocks.tsx';
 
 describe('blocks', () => {
     test('a notice says its title and its detail under its tone', () => {
@@ -17,20 +17,57 @@ describe('blocks', () => {
         );
     });
 
-    test('tiles say each reading, and leave out a note that says nothing', () => {
-        // Given - one tile with a note and one without
+    test('a tile draws its figure beside its unit, and its series as one bar per point', () => {
+        // Given - one tile with a figure, a unit, a line and a series of two points
         const drawn = renderToStaticMarkup(
             createElement(Tiles, {
                 tiles: [
-                    { label: 'First', note: 'and the rest', value: '8 ok' },
-                    { label: 'Second', note: '', value: 'Reading' },
+                    { figure: '38', line: 'normal', series: [5, 10], title: 'First', unit: '%' },
                 ],
             }),
         );
 
-        // Then - the first holds three lines and the second two
+        // Then - the figure holds its unit, the line follows, and the bars are as high as their points
         expect(drawn).toBe(
-            '<div class="ui-tiles"><div class="ui-card"><span class="ui-quiet">First</span><span class="ui-value">8 ok</span><span class="ui-quiet">and the rest</span></div><div class="ui-card"><span class="ui-quiet">Second</span><span class="ui-value">Reading</span></div></div>',
+            '<div class="ui-tiles"><div class="ui-card"><span class="ui-quiet">First</span><span class="ui-figure">38<small>%</small></span><span class="ui-quiet">normal</span><span aria-hidden="true" class="ui-series"><i style="height:50%"></i><i style="height:100%"></i></span></div></div>',
+        );
+    });
+
+    test('a tile with no figure says its unit as its words, and draws no series it was not given', () => {
+        // Given - one tile with no figure and no series
+        const drawn = renderToStaticMarkup(
+            createElement(Tiles, {
+                tiles: [
+                    {
+                        figure: undefined,
+                        line: 'and why',
+                        series: undefined,
+                        title: 'Second',
+                        unit: 'Not read',
+                    },
+                ],
+            }),
+        );
+
+        // Then - its words stand where the figure would, and no bar is drawn
+        expect(drawn).toBe(
+            '<div class="ui-tiles"><div class="ui-card"><span class="ui-quiet">Second</span><span class="ui-value">Not read</span><span class="ui-quiet">and why</span></div></div>',
+        );
+    });
+
+    test('briefs are one line of titles and their words, or one sentence when there is none', () => {
+        // Given - a line of one brief, and a line of none
+        const one = renderToStaticMarkup(
+            createElement(Briefs, { briefs: [{ says: '8 ok', title: 'First' }], none: 'None.' }),
+        );
+        const none = renderToStaticMarkup(createElement(Briefs, { briefs: [], none: 'None.' }));
+
+        // Then - the first says its brief, and the second the sentence
+        expect(one).toBe(
+            '<div class="ui-card ui-briefs"><span class="ui-brief"><span class="ui-quiet">First</span>8 ok</span></div>',
+        );
+        expect(none).toBe(
+            '<div class="ui-card ui-briefs"><span class="ui-quiet">None.</span></div>',
         );
     });
 
