@@ -95,7 +95,7 @@ func namedPaths(f *file, tops []string, each func(n ast.Node, path string)) {
 	})
 }
 
-// invariant: rule generator-reads-engine-only (ADR-115): the engine's
+// invariant: rule generator-reads-engine-only (ADR-116): the engine's
 // generator is machinery below every app, so the only paths of the tree its
 // source names are the engine's own, what it writes and the one world it
 // reads: a fact an app's source holds reaches it as an engine declaration

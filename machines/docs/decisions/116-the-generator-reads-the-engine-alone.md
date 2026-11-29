@@ -1,4 +1,4 @@
-# ADR-115: The generator reads the engine alone
+# ADR-116: The generator reads the engine alone
 
 **Status:** Proposed
 **Date:** 2026-11-29
