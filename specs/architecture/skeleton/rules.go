@@ -122,12 +122,17 @@ var (
 	testOnly = []string{"fake", "standin"}
 	// value: the clause that names the Go code of a folder, its tests excepted: a suite is a name that ends in `test`.
 	clause = regexp.MustCompile(`(?m)^package (\w+)$`)
-	// value: the libraries the module may require, and the places that import each.
+	// value: the libraries the module may require, and the places that import each. The validator of JSON Schema,
+	// and what it is built on, are held by these rules alone: they judge the generated schemas with it.
 	// invariant: the folder of these rules may import each of them too.
-	libraries = map[string][]string{"go.yaml.in/yaml/v3": {
-		"core/kernel/schema", "primitives/library", "core/engine/host", configurationAdapter,
-		"core/machine/setting/internal/infrastructure/files", "core/machine/machinefile/internal/infrastructure/files",
-	}}
+	libraries = map[string][]string{
+		"go.yaml.in/yaml/v3": {
+			"core/kernel/schema", "primitives/library", "core/engine/host", configurationAdapter,
+			"core/machine/setting/internal/infrastructure/files", "core/machine/machinefile/internal/infrastructure/files",
+		},
+		"github.com/santhosh-tekuri/jsonschema/v6": {},
+		"golang.org/x/text":                        {},
+	}
 	// value: what the standard library reaches the world through, closed to a contract and a domain.
 	impure = []string{"os", "os/exec", "os/signal", "net", "net/http", "io/fs", "time", "math/rand", "math/rand/v2", "syscall"}
 	// value: what reaches a machine or the host without the handle, closed to an extension; `os` opens to its adapters

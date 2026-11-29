@@ -261,6 +261,15 @@ func TestTheIndependentJudgeSeesADerivationThatLies(t *testing.T) {
 			t.Errorf("a schema where %s became %s agrees with the reading on every document", lie[0], lie[1])
 		}
 	}
+	for _, broken := range [][2]string{
+		{`"type": "string"`, `"type": "text"`},
+		{`"minItems": 1`, `"minItems": -1`},
+		{`"pattern": "^`, `"pattern": "(^`},
+	} {
+		if _, err := skeleton.Judged(strings.Replace(generated, broken[0], broken[1], 1), []byte("kind: plugin\n")); err == nil {
+			t.Errorf("a schema where %s became %s is no JSON Schema, and it is judged with", broken[0], broken[1])
+		}
+	}
 }
 
 // value: what the gate says of the tree, by one rule, once the manifest is held to these effect proofs.

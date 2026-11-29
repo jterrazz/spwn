@@ -1,14 +1,15 @@
 package skeleton
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io/fs"
 	"path"
-	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/santhosh-tekuri/jsonschema/v6"
 	"go.yaml.in/yaml/v3"
 
 	"spwn.sh/core/kernel/schema"
@@ -345,98 +346,34 @@ func (t Tree) retiredApart() []string {
 	return v
 }
 
-// invariant: a judge that knows nothing of the reading: it holds a document against the generated JSON Schema, by
-// the keywords of JSON Schema alone. Where it and the reading disagree on the structure of a document, the
-// derivation is wrong.
+// invariant: a judge that knows nothing of the reading and was not written here: a validator of JSON Schema 2020-12
+// compiles the generated schema, which it refuses when it is no valid JSON Schema, and holds a document against it.
+// Where it and the reading disagree on the structure of a document, the derivation is wrong.
 func Judged(generated string, document []byte) (bool, error) {
-	var root map[string]any
-	if err := json.Unmarshal([]byte(generated), &root); err != nil {
+	compiled, err := jsonschema.UnmarshalJSON(strings.NewReader(generated))
+	if err != nil {
+		return false, err
+	}
+	compiler := jsonschema.NewCompiler()
+	compiler.DefaultDraft(jsonschema.Draft2020)
+	if err := compiler.AddResource("generated.schema.json", compiled); err != nil {
+		return false, err
+	}
+	judge, err := compiler.Compile("generated.schema.json")
+	if err != nil {
 		return false, err
 	}
 	var held any
-	if err := yaml.Unmarshal(document, &held); err != nil {
+	if yaml.Unmarshal(document, &held) != nil {
 		return false, nil
 	}
-	return valid(root, held), nil
-}
-
-func valid(s map[string]any, held any) bool {
-	if constant, owed := s["const"]; owed && constant != held {
-		return false
+	written, err := json.Marshal(held)
+	if err != nil {
+		return false, nil
 	}
-	switch s["type"] {
-	case "string":
-		text, isText := held.(string)
-		if !isText {
-			return false
-		}
-		if least, owed := s["minLength"].(float64); owed && len(text) < int(least) {
-			return false
-		}
-		if pattern, owed := s["pattern"].(string); owed && !regexp.MustCompile(pattern).MatchString(text) {
-			return false
-		}
-		if words, owed := s["enum"].([]any); owed && !slices.Contains(words, held) {
-			return false
-		}
-	case "boolean":
-		if _, isYesNo := held.(bool); !isYesNo {
-			return false
-		}
-	case "array":
-		list, isList := held.([]any)
-		if !isList {
-			return false
-		}
-		if least, owed := s["minItems"].(float64); owed && len(list) < int(least) {
-			return false
-		}
-		seen := map[string]bool{}
-		for _, item := range list {
-			if once, _ := s["uniqueItems"].(bool); once && seen[fmt.Sprint(item)] {
-				return false
-			}
-			seen[fmt.Sprint(item)] = true
-			if !valid(s["items"].(map[string]any), item) {
-				return false
-			}
-		}
-	case "object":
-		keys, isMap := held.(map[string]any)
-		if !isMap {
-			return false
-		}
-		properties, _ := s["properties"].(map[string]any)
-		for key, under := range keys {
-			property, known := properties[key].(map[string]any)
-			if !known && s["additionalProperties"] == false || known && !valid(property, under) {
-				return false
-			}
-		}
+	instance, err := jsonschema.UnmarshalJSON(bytes.NewReader(written))
+	if err != nil {
+		return false, err
 	}
-	if required, owed := s["required"].([]any); owed {
-		keys, _ := held.(map[string]any)
-		for _, key := range required {
-			if _, written := keys[key.(string)]; !written {
-				return false
-			}
-		}
-	}
-	if all, owed := s["allOf"].([]any); owed {
-		for _, each := range all {
-			if !valid(each.(map[string]any), held) {
-				return false
-			}
-		}
-	}
-	if one, owed := s["oneOf"].([]any); owed {
-		count := 0
-		for _, each := range one {
-			if valid(each.(map[string]any), held) {
-				count++
-			}
-		}
-		return count == 1
-	}
-	return true
+	return judge.Validate(instance) == nil, nil
 }
