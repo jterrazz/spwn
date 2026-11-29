@@ -1,7 +1,25 @@
 use std::cell::{Cell, RefCell};
 use std::time::Duration;
 
-use super::{capped, Shown, HARD_CAP};
+use super::{capped, measure, Shown, HARD_CAP};
+
+#[test]
+fn a_launch_is_sized_by_the_number_after_its_flag_and_by_nothing_else() {
+    let words: Vec<String> = [
+        "--page",
+        "machine/overview",
+        "--width",
+        "1180",
+        "--height",
+        "tall",
+    ]
+    .iter()
+    .map(|word| word.to_string())
+    .collect();
+    assert_eq!(measure(&words, "--width"), Some(1180.0));
+    assert_eq!(measure(&words, "--height"), None);
+    assert_eq!(measure(&words, "--depth"), None);
+}
 
 #[test]
 fn the_window_is_claimed_once() {

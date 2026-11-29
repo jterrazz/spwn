@@ -38,7 +38,8 @@ fn main() {
             engine::engine_open,
             engine::engine_cancel,
             engine::engine_close,
-            window::window_ready
+            window::window_ready,
+            window::window_asked
         ])
         .on_page_load(move |webview, payload| {
             if payload.event() == PageLoadEvent::Started {
@@ -51,6 +52,7 @@ fn main() {
             }
         })
         .setup(move |app| {
+            window::sized(app.handle());
             window::backstop(app.handle().clone());
             engine::supervise(app.handle().clone(), relay);
             Ok(())
