@@ -37,8 +37,8 @@ func TestAPeerIsServedOnlyOnThisStationsRelease(t *testing.T) {
 
 func TestABuildOfNoReleaseServesOnlySuchBuilds(t *testing.T) {
 	for _, here := range []string{"dev", "", "dry-run-1018bfdf9", "c09ac16ff"} {
-		if got := machines.SkewOf(here, "v0.21.0-alpha.2"); got != machines.HereBehind {
-			t.Errorf("SkewOf(%q, a release) = %v, want HereBehind", here, got)
+		if got := machines.SkewOf(here, "v0.21.0-alpha.2"); got != machines.HereNoRelease {
+			t.Errorf("SkewOf(%q, a release) = %v, want HereNoRelease", here, got)
 		}
 		if got := machines.SkewOf(here, "dev"); got != machines.Speaks {
 			t.Errorf("SkewOf(%q, dev) = %v, want Speaks", here, got)
