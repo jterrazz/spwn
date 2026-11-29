@@ -21,6 +21,9 @@ runs:
       stdout: |
           # To install
           ○	ripgrep	brew	recorded 14.0.0
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
     - command: 'machinefile explain apps.ripgrep'
       exit: 0
       stdout: |
@@ -33,6 +36,9 @@ runs:
       stdout: |
           # To install
           ○	ripgrep	brew	recorded 14.0.0
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ●	homebrew	5.0.1	script	the manager of ripgrep
           ●	ripgrep	1.0.0	brew
     - command: '--version >/dev/null; /usr/bin/jq -r ''.macs["macbook-pro"].files["machinefiles/macbook-pro.lock"]'' world.json'

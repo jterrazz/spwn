@@ -22,7 +22,7 @@ func (s *Catalogue) handler(it catalog.Setting) (handler, error) {
 	}
 	h := handler{
 		install: func(ctx context.Context, values map[string]string, by settings.Write) (settings.Change, error) {
-			return a.Apply(ctx, it, values, by)
+			return s.declared(it, func() (settings.Change, error) { return a.Apply(ctx, it, values, by) })
 		},
 	}
 	if !it.RunOnce {
@@ -38,6 +38,27 @@ func (s *Catalogue) handler(it catalog.Setting) (handler, error) {
 		h.uninstall = func(ctx context.Context) (settings.Change, error) { return a.Undo(ctx, it) }
 	}
 	return h, nil
+}
+
+// invariant: an apply writes only the files its package declares, the ones
+// a plan names before it runs (catalog.Setting.Files): where the machine's
+// writes are watched, an apply that wrote any other file outside Machines'
+// own folders ends as that error, whatever it answered, naming each.
+func (s *Catalogue) declared(it catalog.Setting, apply func() (settings.Change, error)) (settings.Change, error) {
+	if s.o.Watch == nil {
+		return apply()
+	}
+	since := s.o.Watch()
+	change, err := apply()
+	files := it.Files()
+	paths := make([]string, len(files))
+	for i, f := range files {
+		paths[i] = f.Path
+	}
+	if undeclared := since(paths); len(undeclared) > 0 {
+		return change, &settings.UndeclaredWriteError{Package: it.Name, Paths: undeclared}
+	}
+	return change, err
 }
 
 // value: a procedure no Applier of this program answers is one a newer

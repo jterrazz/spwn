@@ -87,6 +87,12 @@ type Line struct {
 	// Machinefile read it; empty where none waits or no night reads it. Only
 	// a drift fills it.
 	Waiting string
+	// value: the files of the owner's its apply writes, each new or there
+	// already; none for a line apply does not act on.
+	Writes []FileWrite `json:",omitempty"`
+	// value: its method runs a script and its package declares no file: what
+	// the run writes is not known before it runs.
+	Undeclared bool `json:",omitempty"`
 }
 
 // value: one install station made for a Machinefile, as its ledger keeps
@@ -152,7 +158,11 @@ type Plan struct {
 	Extra  []ExtraLine
 	// value: the blocks of ~/.zshrc the lines' methods write, in the plan's
 	// order, then those of a package the plan carries no longer.
-	Blocks       []Block
+	Blocks []Block
+	// value: each copy of the machine's `spwn` skill a run of the plan
+	// writes at its end, where its bytes differ; none where no run of its
+	// phase writes one.
+	Skill        []FileWrite `json:",omitempty"`
 	Skipped      []Skip
 	Restarts     []catalog.AfterApply
 	Passwordless bool
@@ -242,7 +252,7 @@ func Judge(r Resolved, cat catalog.Catalog, seen map[string]Seen, ledger []Insta
 		if !InPhase(s, phase) {
 			l.Action = Leave
 		}
-		p.Lines = append(p.Lines, l)
+		p.Lines = append(p.Lines, written(cat, r.System, l))
 	}
 	var extra []Installed
 	for _, in := range ledger {

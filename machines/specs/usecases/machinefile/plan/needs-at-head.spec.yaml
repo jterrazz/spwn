@@ -15,11 +15,15 @@ runs:
           # Asks you
           ◐	homebrew		asks your password once
           # To install
-          ○	homebrew	script	the manager of jq
+          ○	homebrew	script	the manager of jq · runs a script: its writes are not declared
           ○	fd	brew
           ○	eza	brew
           # To set
           ○	git-shortcuts	git-aliases
+          ○	git-shortcuts	file	~/.gitconfig · new · block alias
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
     - command: 'apps | /usr/bin/grep -e "	fd	" -e "	eza	"'
       exit: 0
       stdout: |

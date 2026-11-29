@@ -1,0 +1,46 @@
+description: 'the plan names each file a script app declares, new or there, and --diff draws its shell block'
+env: in-workspace
+runs:
+    - command: '--version >/dev/null; printf ''# mine\n'' > .bashrc'
+      exit: 0
+    - command: 'world edit linux-1 machinefiles/linux-1.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: linux-1
+          machine: { kind: workspace, system: { os: ubuntu } }
+          apps: [desktop-session]
+      exit: 0
+    - command: 'machinefile plan | /usr/bin/grep "desktop-session	"'
+      exit: 0
+      stdout: |
+          ○	desktop-session	shell
+          ○	desktop-session	file	~/.zshenv · new · block
+          ○	desktop-session	file	~/.bashrc · exists · block
+          ○	desktop-session	file	~/.config/systemd/user/station-xvfb.service · new
+          ○	desktop-session	file	~/.config/systemd/user/station-matchbox.service · new
+          ○	desktop-session	file	~/.config/systemd/user/default.target.wants/station-*.service · new
+          ○	desktop-session	file	~/.config/environment.d/60-station-desktop-session.conf · new
+          ○	desktop-session	file	/var/lib/systemd/linger/* · new
+    - command: 'machinefile plan --diff | /usr/bin/grep -A 6 -e "^--- ~/.bashrc"'
+      exit: 0
+      stdout: |
+          --- ~/.bashrc
+          +++ Machines' ~/.bashrc
+          @@ -1,0 +1,4 @@
+          +# >>> station:desktop-session >>>
+          +export DISPLAY="${DISPLAY:-:99}"
+          +export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$UID/bus}"
+          +# <<< station:desktop-session <<<
+    - command: 'machinefile plan --diff | /usr/bin/grep "^# desktop-session"'
+      exit: 0
+      stdout: |
+          # desktop-session writes ~/.config/systemd/user/station-xvfb.service, new
+          # desktop-session writes ~/.config/systemd/user/station-matchbox.service, new
+          # desktop-session writes ~/.config/systemd/user/default.target.wants/station-*.service, new
+          # desktop-session writes ~/.config/environment.d/60-station-desktop-session.conf, new
+          # desktop-session writes /var/lib/systemd/linger/*, new
+    - command: 'machinefile plan --json | /usr/bin/jq -r ''.lines[] | select(.package == "desktop-session") | .writes[] | select(.block == null and .text != null) | .path + " " + .state + " " + .part'''
+      exit: 0
+      stdout: |
+          ~/.zshenv new block
+          ~/.bashrc exists block

@@ -19,10 +19,15 @@ runs:
           ○	eza	apt
           ○	fd	apt
           ○	gh	apt
+          ○	github-login	file	~/.config/gh/hosts.yml · new · brought by gh
           ○	git	apt
           ○	jq	apt
           ○	postgres	apt
           ○	ripgrep	apt
           ○	sd	apt
           ○	tmux	apt
+          ○	tmux-dotfiles	file	~/.tmux.conf · new · whole · brought by tmux
           ○	zoxide	apt
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs

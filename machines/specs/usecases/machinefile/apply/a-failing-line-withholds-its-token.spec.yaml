@@ -17,6 +17,9 @@ runs:
       stdout: |
           # To run
           ○	export API_KEY=withheld	run.boot	linux-1
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ✗	run.boot		linux-1	1 line · exited 1: bash: line 1: the line failed; station: exit 1 at: export API_KEY=withheld
       stderr: |
           Error: 1 of 1 steps failed

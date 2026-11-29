@@ -16,11 +16,17 @@ runs:
       stdout: |
           # Extra
           ?	ripgrep	brew	installed by Machines for macbook-pro, its manager homebrew is missing: kept
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
     - command: 'machinefile apply --remove --yes'
       exit: 0
       stdout: |
           # Extra
           ?	ripgrep	brew	installed by Machines for macbook-pro, its manager homebrew is missing: kept
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ◐	ripgrep		brew	its manager homebrew is missing: kept, judged again next run
     - command: '--version >/dev/null; /usr/bin/jq -c ''.macs["macbook-pro"].stores.ledger | map(.package)'' world.json'
       exit: 0

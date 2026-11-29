@@ -26,6 +26,9 @@ runs:
 
           Extra  ? lazygit · brew
                    installed by Machines for macbook-pro, listed no longer
+          Written at its end
+            ○ spwn skill  file  ~/.agents/skills/spwn/SKILL.md · new · whole …
+            ○ spwn skill  file  ~/.claude/skills/spwn/SKILL.md · new · whole …
 
           → station machinefile apply --remove  also removes what is extra
           ┃ Remove what the Machinefile lists no longer?

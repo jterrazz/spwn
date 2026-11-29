@@ -1,0 +1,36 @@
+description: 'the plan names each file a setting writes, new or there, then the spwn skill; once applied, none'
+env: two-macs
+runs:
+    - command: '--version >/dev/null; printf ''[user]\n\tname = me\n'' > .gitconfig'
+      exit: 0
+    - command: 'world edit macbook-pro machinefiles/macbook-pro.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: macbook-pro
+          machine: { kind: computer, system: { os: macos } }
+          settings: { git-shortcuts: {}, hushlogin: {}, docker-shortcuts: {} }
+      exit: 0
+    - command: 'machinefile plan | /usr/bin/grep "	file	"'
+      exit: 0
+      stdout: |
+          ○	docker-shortcuts	file	~/.zshrc · new · block station:docker-shortcuts
+          ○	git-shortcuts	file	~/.gitconfig · exists · block alias
+          ○	hushlogin	file	~/.hushlogin · new · whole
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
+    - command: 'machinefile plan --diff | /usr/bin/grep "^# "'
+      exit: 0
+      stdout: |
+          # hushlogin writes ~/.hushlogin, new, whole
+          # the spwn skill writes ~/.agents/skills/spwn/SKILL.md, new, whole, only where it differs
+          # the spwn skill writes ~/.claude/skills/spwn/SKILL.md, new, whole, only where it differs
+    - command: 'init > /dev/null'
+      exit: 0
+    - command: 'machinefile apply > /dev/null'
+      exit: 0
+    - command: 'machinefile plan'
+      exit: 0
+      stdout: |
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs

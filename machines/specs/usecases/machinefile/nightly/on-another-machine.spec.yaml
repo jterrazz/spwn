@@ -15,6 +15,10 @@ runs:
           	On mac-mini:
           # To install
           ○	gh	brew
+          ○	github-login	file	~/.config/gh/hosts.yml · new · brought by gh
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           	On mac-mini:
           ●	homebrew	5.0.1	script	the manager of gh
           ●	gh	1.0.0	brew

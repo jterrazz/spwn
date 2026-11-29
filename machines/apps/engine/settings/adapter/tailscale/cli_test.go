@@ -2,9 +2,11 @@ package tailscale_test
 
 import (
 	"io/fs"
+	"strings"
 	"testing"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
+	"github.com/jterrazz/studio-station/apps/engine/settings"
 	"github.com/jterrazz/studio-station/apps/engine/settings/adapter/tailscale"
 	"github.com/jterrazz/studio-station/apps/engine/settings/contract/contracttest"
 )
@@ -38,6 +40,41 @@ func (m *memory) Remove(p string) error {
 	}
 	delete(m.files, p)
 	return nil
+}
+
+func TestTheCommandIsWrittenOnlyWhereItsPackageDeclares(t *testing.T) {
+	home := "/home/u"
+	c, err := catalog.Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	it, ok := c.Setting(string(catalog.ProcTailscaleCLI))
+	if !ok {
+		t.Fatal("the catalog holds no tailscale-cli")
+	}
+	files := &memory{files: map[string][]byte{}}
+	cli := tailscale.New(files, tailscale.Options{
+		Bin: catalog.InstallDirIn(home), Shown: "~/.local/bin/tailscale",
+		AppStoreCLI: func() string { return "/Applications/Tailscale.app/Contents/MacOS/Tailscale" },
+		LookPath:    func(string) (string, bool) { return "", false },
+	})
+
+	if _, err := cli.Apply(t.Context(), it, nil, settings.Write{}); err != nil {
+		t.Fatal(err)
+	}
+
+	declared := map[string]bool{}
+	for _, f := range it.Files() {
+		declared[strings.Replace(f.Path, "~", home, 1)] = true
+	}
+	if len(files.files) == 0 {
+		t.Fatal("the command was not written")
+	}
+	for at := range files.files {
+		if !declared[at] {
+			t.Errorf("tailscale-cli wrote %s, which its package does not declare (%v)", at, declared)
+		}
+	}
 }
 
 func TestApplier(t *testing.T) {

@@ -19,6 +19,9 @@ runs:
           ○	jq	apt
           # To run
           ○	git clone https://github.com/jterrazz/studio-os.git ~/Developer/studio-os	run.boot	linux-1
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ○	apt		apt	the manager of jq
           ○	jq		apt
           ●	run.boot		linux-1	1 line

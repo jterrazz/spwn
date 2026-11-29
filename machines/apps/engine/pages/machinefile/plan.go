@@ -196,12 +196,16 @@ func Plan(p machinefile.Plan, thisMac page.Context) page.Page {
 	// installs and sets, the apps adopted (there outside their method), what it leaves as it is, what is extra,
 	// the owner's lines its phase runs, each shown before it runs, and what
 	// has to happen once applied, each once; it ends on apply.
-	byAction := func(a machinefile.Action) []page.Row {
-		rows := make([]page.Row, 0, len(p.Lines))
+	// invariant: each file a line writes is a row under it, named before
+	// the apply and never counted: the count is of packages and blocks.
+	byAction := func(a machinefile.Action) (rows []page.Row, count int) {
 		for _, l := range p.Of(a) {
-			rows = append(rows, lineRow(l, why(l), lockedWord(l)))
+			rows = append(rows, lineRow(l, why(l), lockedWord(l), undeclared(l)))
+			rows = append(rows, fileRows(l)...)
+			count++
 		}
-		return append(rows, blockRows(p, a)...)
+		blocks := blockRows(p, a)
+		return append(rows, blocks...), count + len(blocks)
 	}
 	var words []string
 	sections := needsSection(p)
@@ -215,9 +219,9 @@ func Plan(p machinefile.Plan, thisMac page.Context) page.Page {
 		{machinefile.Adopt, "adopt", "Adopted", "adopted", ""},
 		{machinefile.Leave, "leave", "Left as it is", "left as it is", ""},
 	} {
-		if rows := byAction(part.action); len(rows) > 0 {
+		if rows, count := byAction(part.action); len(rows) > 0 {
 			sections = append(sections, section(part.id, part.title, rows))
-			words = append(words, counted(len(rows), part.count))
+			words = append(words, counted(count, part.count))
 		}
 	}
 	if kept := len(p.Of(machinefile.Keep)); kept > 0 {
@@ -243,6 +247,7 @@ func Plan(p machinefile.Plan, thisMac page.Context) page.Page {
 		sections = append(sections, section("accounts", "Accounts", rows))
 	}
 	sections = append(sections, restartsSection(p.Restarts)...)
+	sections = append(sections, skillSection(p)...)
 	mark := page.OK
 	var hints []page.Hint
 	switch {

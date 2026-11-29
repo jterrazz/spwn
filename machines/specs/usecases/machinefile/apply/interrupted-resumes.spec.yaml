@@ -27,6 +27,9 @@ runs:
           To install
             ○ fd   brew
             ○ eza  brew
+          Written at its end
+            ○ spwn skill  file  ~/.agents/skills/spwn/SKILL.md · new · whole …
+            ○ spwn skill  file  ~/.claude/skills/spwn/SKILL.md · new · whole …
 
           → station machinefile apply  carries it out
           ✗ macbook-pro interrupted · 1 changed
@@ -55,6 +58,9 @@ runs:
       stdout: |
           # To install
           ○	eza	brew
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ●	homebrew	5.0.1	script	the manager of fd
           ●	fd	10.3.0	brew
           ●	eza	0.23.4	brew
