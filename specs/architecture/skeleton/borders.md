@@ -92,14 +92,20 @@ flowchart BT
         settings
     end
 
+    subgraph spaces_agent_zone["spaces/agent"]
+        agents
+    end
+
     subgraph apps_zone["apps"]
         spwn
     end
 
     spwn --> board
+    spwn --> agents
     spwn --> accounts
     spwn --> machines
     spwn --> settings
+    agents --> machines
     accounts --> settings
     accounts -. "fills setting: git-signing" .-> settings
     settings --> machines
