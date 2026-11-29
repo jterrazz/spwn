@@ -23,6 +23,8 @@ function followed(engine: Engine): Followed {
         drawn: () => {
             drawn += 1;
         },
+        keep: () => undefined,
+        kept: () => undefined,
         system: 'macos',
     };
     const close = compose(shell, engine).follow((sentence) => {
@@ -152,6 +154,8 @@ describe('compose', () => {
             drawn: () => {
                 drawn += 1;
             },
+            keep: () => undefined,
+            kept: () => undefined,
             system: 'macos',
         };
 

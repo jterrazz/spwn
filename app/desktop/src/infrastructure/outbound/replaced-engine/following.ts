@@ -5,7 +5,8 @@ import {
 } from '../../../../../../__legacy__/machines/apps/desktop/src/application/use-cases/reach.ts';
 import { STATE_REVISION } from '../../../../../../__legacy__/machines/apps/desktop/src/domain/fit.ts';
 import { Client } from '../../../../../../__legacy__/machines/apps/desktop/src/infrastructure/outbound/engine-link/client.ts';
-import type { Engine, EngineLine } from '../../../application/gateway/engine.ts';
+import type { Engine, EngineLine, Navigation } from '../../../application/gateway/engine.ts';
+import { navigationOf } from './navigation.ts';
 
 type Transport = ConstructorParameters<typeof Client>[0];
 
@@ -62,11 +63,48 @@ function met(link: Link | undefined, fit: Fit): EngineLine | undefined {
     }
 }
 
+function field(value: unknown, name: string): unknown {
+    return typeof value === 'object' && value !== null ? Reflect.get(value, name) : undefined;
+}
+
+function named(values: unknown): string[] {
+    return (Array.isArray(values) ? values : [])
+        .map((value) => field(value, 'Name'))
+        .filter((name) => typeof name === 'string');
+}
+
+// invariant: the Macs and their machines are the view `machines.list` of the mirror, read by the names of its
+// invariant: fields; a view not read yet, or refused, lists none, and never one invented.
+function listed(mirror: StateMirror): Navigation {
+    const reading = mirror.reading('machines.list');
+    const macs: unknown = reading.kind === 'read' ? field(field(reading.out, 'All'), 'Macs') : [];
+    return navigationOf(
+        (Array.isArray(macs) ? macs : []).flatMap((mac: unknown) => {
+            const name = field(mac, 'Name');
+            return typeof name === 'string'
+                ? [
+                      {
+                          here: field(mac, 'ThisMac') === true,
+                          machines: named(field(mac, 'VMs')),
+                          name,
+                      },
+                  ]
+                : [];
+        }),
+    );
+}
+
 /** The engine followed over one transport of the replaced desktop's link: a shape changed, never a judgement. */
 export function following(transport: Transport): Engine {
     const client = new Client(transport);
     const mirror = new StateMirror(client);
     return {
+        navigate: (heard) => {
+            heard(listed(mirror));
+            return mirror.subscriberOf('machines.list')(() => {
+                heard(listed(mirror));
+            });
+        },
         follow: (heard) => {
             let link: Link | undefined;
             let asked = {};

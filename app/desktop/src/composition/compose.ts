@@ -2,14 +2,15 @@ import type { Ask, Question } from '@spwn/extension';
 
 import type { Engine } from '../application/gateway/engine.ts';
 import type { Shell } from '../application/gateway/shell.ts';
-import { open, said } from '../infrastructure/inbound/window/engine-line.ts';
+import { open } from '../infrastructure/inbound/window/desktop.ts';
+import { said } from '../infrastructure/inbound/window/engine-line.ts';
 import { machine } from '../infrastructure/inbound/window/window.ts';
 import { replacedEngine } from '../infrastructure/outbound/replaced-engine/engine.ts';
 import { questions } from './questions.generated.ts';
 
 /**
  * The desktop app, composed: the system it runs on, the window of one machine, the line of the engine as the window
- * says it, the window opened in a page, and the `question` a call that asks says before it runs, as its declaration
+ * says it, the desktop opened in a page, and the `question` a call that asks says before it runs, as its declaration
  * writes it; none for a call that asks nothing.
  */
 export type Desktop = {
@@ -22,21 +23,25 @@ export type Desktop = {
 
 /**
  * The one composition of the desktop app: every entry hands it the shell of its system, and nothing else differs.
- * The engine is the one the Mac already runs, unless a proof hands another; it is reached when the line is first
+ * The engine is the one the Mac already runs, unless a proof hands another; it is reached once, when it is first
  * followed, never before, and the shell is told at each sentence that there is something to read.
  */
 export function compose(shell: Shell, engine?: Engine): Desktop {
-    const follow: Desktop['follow'] = (heard) =>
-        (engine ?? replacedEngine()).follow((line) => {
-            heard(said(line));
-            shell.drawn();
-        });
+    let reached = engine;
+    const reach = (): Engine => {
+        reached ??= replacedEngine();
+        return reached;
+    };
     return {
-        follow,
+        follow: (heard) =>
+            reach().follow((line) => {
+                heard(said(line));
+                shell.drawn();
+            }),
         machine,
         open: (page) => {
             const root = page?.querySelector<HTMLElement>('#desktop');
-            return root ? open(root, follow) : () => undefined;
+            return root ? open(root, reach(), shell) : () => undefined;
         },
         question: (call) => questions[call],
         system: shell.system,
