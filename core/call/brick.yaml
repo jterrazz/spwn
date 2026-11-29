@@ -4,6 +4,5 @@ state: live
 language: go
 ring: vocabulary
 needs:
+    - core/confirmation
     - core/failure
-today:
-    - machines/apps/engine/core/call

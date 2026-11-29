@@ -3,6 +3,3 @@ purpose: 'The specification kinds, their runner and their lint rules, which prov
 state: empty
 language: typescript
 needs: []
-today: []
-outside:
-    - '@jterrazz/test'

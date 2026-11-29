@@ -5,8 +5,3 @@ language: go
 needs:
     - spaces/machine/disk
     - spaces/machine/awake
-today:
-    - machines/apps/engine/activity
-    - machines/apps/engine/surface/cli/activity
-    - machines/apps/engine/pages/activity
-    - machines/specs/usecases/activity

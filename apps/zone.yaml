@@ -8,6 +8,3 @@ imports:
     - spaces/os
     - ui
     - store
-beside:
-    - cli
-    - gate

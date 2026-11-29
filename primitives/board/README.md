@@ -2,7 +2,7 @@
 
 Channels of messages kept in a project folder, posted and read by people and agents alike.
 
-It is the first brick that works, and it is here to show the minimal form of one: two calls, `board.post` and `board.read`, each declared once and run end to end.
+It is the example of a primitive that stands alone, with a real adapter over files and a fake: two calls, `board.post` and `board.read`.
 
 ```sh
 make skeleton-build
@@ -10,25 +10,32 @@ make skeleton-build
 .artifacts/go/spwn-next board read general --json
 ```
 
-## The form
+## Read it in five minutes
 
-| Folder                           | Layer          | Holds                                                                                  |
-| -------------------------------- | -------------- | -------------------------------------------------------------------------------------- |
-| `contract/`                      | contract       | the only door: the calls declared, their documents, the ways they fail and the repair  |
-| `internal/domain/`               | domain         | the rules, pure: a channel's name, a message's text, its number                        |
-| `internal/application/`          | application    | one use case per call; it alone speaks to a port                                       |
-| `internal/application/ports/`    | application    | what the brick needs from outside, and the one suite every adapter passes              |
-| `internal/infrastructure/files/` | infrastructure | the adapter that keeps a channel as `board/<channel>.jsonl` in the project folder      |
-| `internal/infrastructure/fake/`  | infrastructure | the adapter of proofs, licensed by the same suite                                      |
-| `composition.go`                 | composition    | `Compose`, the one place adapters meet ports, and all a program knows of the brick     |
-| `specs/`                         | proofs         | every declared outcome of every call, once, through the derived command, streams exact |
-| `skill/SKILL.md`                 | derived        | what an agent reads, generated from the declarations by `make skeleton-generate`       |
+1. `contract/post.go`, `read.go`, `errors.go`: the two calls, their documents, each way they fail and its repair.
+2. `internal/domain/board.go`: the rules, with nothing running: a channel's name, a message's text, its number.
+3. `internal/application/board.go`, then `ports/messages.go`: one use case per call, and the one thing it needs from outside.
+4. `internal/infrastructure/files/` and `fake/`: the two adapters; `ports/portstest/` is the one suite both pass.
+5. `composition.go`: where the adapter meets the port, and all a program knows of the brick.
+6. `specs/board_test.go`: every declared outcome, once, through the derived command, the streams exact.
 
-Imports go leftward only, `contract <- domain <- application <- infrastructure <- composition`, and [the skeleton's laws](../../specs/architecture/skeleton/README.md) refuse the rest.
+`skill/SKILL.md` is generated from the declarations by `make skeleton-generate`.
+
+## Owns
+
+- The channel and the message: the name a channel may have, what a text is, how messages are numbered.
+- The calls `board.post` and `board.read`, and every error code that starts with `board.`.
+- The files `board/<channel>.jsonl` of a project folder: nothing else reads or writes them.
+
+## Never
+
+- Who may post, or which agent is speaking: it goes to the brick of `spaces/agent/` that owns agents, which hands a text to `board.post`.
+- A flow that reacts to a message: it goes to `primitives/flow`, joined to the board by a brick of a space.
+- A command or a flag written by hand: `core/command` derives them from the contract.
+- A generic component (a list, a bubble): it goes to `ui/components`.
 
 ## What is a seed here
 
 - A message is a text and its place in the channel: no author, no date, no thread.
 - Two posts at the same instant both land, since a post only appends; nothing orders them beyond the file.
 - The text a terminal prints is a generic rendering of the answer, until a page vocabulary exists.
-- The proofs are Go tests that drive the derived command in process. They become documents of the `cli` kind in `specs/cli/` once that kind can run inside a brick: today the toolchain refuses a `specs/cli/` folder that has no runner of its own.

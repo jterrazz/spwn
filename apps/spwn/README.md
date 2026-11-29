@@ -2,9 +2,25 @@
 
 The one program, as the list of bricks it links and the specimen binary that runs them.
 
-`composition/` is that list: a brick absent from it is not linked. `spwn-next/` is the specimen binary, named so while today's `spwn` (`apps/cli`) and `station` (`machines/`) still run; its commands, their help and their errors are all derived from the calls of the listed bricks, and none is written by hand.
-
 ```sh
 make skeleton-build
 .artifacts/go/spwn-next
 ```
+
+## Read it in five minutes
+
+1. `composition/composition.go`: the list. A brick absent from it is not linked; a filler absent from it fills nothing.
+2. `spwn-next/main.go`: the binary, which hands the list to `core/command` and exits with what it answers.
+3. `specs/`: the stories that cross bricks, through the built binary.
+
+## Owns
+
+- The list of bricks the program links, in the order of the zones.
+- The choice of what fills each slot by code: one line per filler.
+- The name of the binary.
+
+## Never
+
+- A command, its help or an error: they are derived from the calls of the listed bricks.
+- A rule or a document: they belong to the brick that owns the noun.
+- An adapter: a brick's `composition.go` chooses its own; the program only lists the brick.

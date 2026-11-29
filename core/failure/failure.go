@@ -5,9 +5,10 @@ import "errors"
 type Type string
 
 const (
-	Refused  Type = "refused"
-	NotFound Type = "not-found"
-	Failed   Type = "failed"
+	Refused           Type = "refused"
+	NotFound          Type = "not-found"
+	NeedsConfirmation Type = "needs-confirmation"
+	Failed            Type = "failed"
 )
 
 type Exit int
@@ -21,7 +22,7 @@ const (
 // invariant: the exit code is computed from the type, once, here.
 func (t Type) Exit() Exit {
 	switch t {
-	case Refused, NotFound:
+	case Refused, NotFound, NeedsConfirmation:
 		return ExitUsage
 	default:
 		return ExitFailure

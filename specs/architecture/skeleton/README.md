@@ -1,15 +1,20 @@
 # skeleton
 
-The laws of the skeleton, each one a Go test over the declarations of the tree, proved to bite on a fixture that breaks it.
+The rules of the skeleton, each one a border named in plain words, a check over the declarations and the code, and a fixture that proves it bites.
 
-| Law     | Refuses                                                                                                     |
-| ------- | ----------------------------------------------------------------------------------------------------------- |
-| Shape   | a README that is not the title and the one-sentence purpose, a name the anatomy does not know               |
-| Empty   | a file in a brick declared `empty`, a brick declared `live` with no code                                    |
-| Borders | a need outside the zone order, a primitive that needs a primitive, a cycle, an import the needs do not list |
-| Apart   | an import of today's trees, an unlisted library, a `replace` in `go.mod`                                    |
-| Owners  | a `today:` path that does not exist, is listed twice, or is the skeleton's                                  |
-| Layout  | an import that goes rightward in `contract <- domain <- application <- infrastructure <- composition`       |
-| Skill   | a `skill/SKILL.md` that is not what its brick's declarations generate                                       |
+```sh
+make skeleton-borders    # one line per rule: its verdict, its name, what it protects
+make skeleton            # the same rules as tests, each fixture, and every test of the skeleton
+make skeleton-generate   # the skills, the generated types and borders.md, rewritten from their sources
+```
 
-Run them with `make skeleton`, from the root.
+| File               | Holds                                                                                        |
+| ------------------ | -------------------------------------------------------------------------------------------- |
+| `rules.go`         | `Rules`: the list, in the order a reader meets the borders, each with what it protects       |
+| `tree.go`          | how the tree is read: `product.yaml`, each `zone.yaml` and `brick.yaml`, the migration map   |
+| `picture.go`       | who may see whom, as a diagram drawn from the declarations                                   |
+| `skeleton_test.go` | the smallest tree that keeps every rule, and one fixture per way to cross each               |
+| `borders/`         | the command behind `make skeleton-borders`                                                   |
+| `borders.md`       | generated: the rules, what five tempting crossings print, the diagram of the living bricks   |
+
+A rule reads the border a brick declares (`needs:`, `publishes:`, `fills:`) and the code beside it, so a declaration and the code cannot disagree. Two families are judged by tests of ours where the TypeScript toolchain has no check: what a display and a host may import, and the layers inside a package.
