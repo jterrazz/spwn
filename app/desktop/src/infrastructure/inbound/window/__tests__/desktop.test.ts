@@ -216,8 +216,8 @@ describe('desktop', () => {
         const said = spoken();
         const held = desk(said.engine, shelled().shell);
         held.make({
+            asks: { kind: 'none' },
             call: 'machines.stop',
-            confirms: false,
             kind: 'call',
             label: 'Stop',
             target: 'linux-dev',
@@ -235,29 +235,45 @@ describe('desktop', () => {
         expect(held.held().told).toStrictEqual({ says: 'made machines.stop', state: 'done' });
     });
 
-    test('a call the engine refuses holds its sentence, and one that asks to be confirmed is not made', async () => {
-        // Given - a desk, a call the engine refuses, then one that asks to be confirmed
+    test('a call the engine refuses holds its sentence, and one that asks is held as a question until it is answered', async () => {
+        // Given - a desk, a call the engine refuses, then the same call asking for the name of its target
         const said = spoken();
         const held = desk(said.engine, shelled().shell);
         const refused = {
+            asks: { kind: 'none' },
             call: 'machines.delete',
-            confirms: false,
             kind: 'call',
             label: 'Delete',
             target: 'demo',
             weight: 'plain',
         } as const;
+        const asking = {
+            ...refused,
+            asks: {
+                detail: 'Its disk is lost.',
+                kind: 'name',
+                label: 'Delete',
+                title: 'Delete demo?',
+            },
+        } as const;
 
-        // When - the first is answered, then the second is pressed
+        // When - the first is answered, the second is pressed, its sheet is left, then pressed again and answered
         held.make(refused);
         await said.answer();
         const first = held.held().told;
-        held.make({ ...refused, confirms: true });
+        held.make(asking);
+        const question = held.held();
+        held.answer(undefined);
+        const left = held.held();
+        held.make(asking);
+        held.answer({ kind: 'name', name: 'demo' });
+        const made = held.held();
 
-        // Then - the refusal is held in the engine's words, and the second is said to wait for its sheet
+        // Then - the refusal is in the engine's words; the question made nothing until the name was given
         expect(first).toStrictEqual({ says: 'refused demo', state: 'refused' });
-        expect(held.held().pending).toStrictEqual([]);
-        expect(held.held().told.state).toBe('asks');
+        expect([question.asking, question.pending]).toStrictEqual([asking, []]);
+        expect([left.asking, left.pending]).toStrictEqual([undefined, []]);
+        expect([made.asking, made.pending]).toStrictEqual([undefined, ['machines.delete:demo']]);
     });
 
     test('a button that opens a page moves the desktop there, and makes no call', () => {

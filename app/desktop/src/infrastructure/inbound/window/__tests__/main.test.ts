@@ -231,6 +231,13 @@ describe('main', () => {
         const drawn = page(START, RUNNING, {
             after: 5,
             document: { ...DECLARED.document, blocks: [] },
+            remedy: {
+                asks: { kind: 'none' },
+                call: 'restart',
+                kind: 'call',
+                label: 'Start the engine',
+                weight: 'primary',
+            },
             state: 'unanswered',
         });
 

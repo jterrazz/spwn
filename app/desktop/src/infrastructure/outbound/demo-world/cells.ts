@@ -1,10 +1,12 @@
 import type {
     Action,
+    Asks,
     Cell,
     Quantity,
     Series,
     Tile,
     Tone,
+    Written,
 } from '../../../application/page/document.ts';
 
 // value: how the reference draws a series it has no reading for: a number walked from a seed, each point between 16
@@ -65,25 +67,39 @@ export function count(
     return { unit: 'count', value, ...said };
 }
 
-/** A button that makes a call of the program, on a target when it has one. */
+/**
+ * A button that makes a call of the program, on a target when it has one, with its arguments and what it asks of
+ * the owner first, which is nothing unless it is said.
+ */
 export function call(
     label: string,
     name: string,
-    made: { readonly target?: string; readonly weight?: Action['weight'] } = {},
+    made: {
+        readonly arguments?: Readonly<Record<string, string>>;
+        readonly asks?: Asks;
+        readonly target?: string;
+        readonly weight?: Action['weight'];
+    } = {},
 ): Action {
     return {
+        asks: made.asks ?? { kind: 'none' },
         call: name,
-        confirms: false,
         kind: 'call',
         label,
         weight: made.weight ?? 'plain',
+        ...(made.arguments === undefined ? {} : { arguments: made.arguments }),
         ...(made.target === undefined ? {} : { target: made.target }),
     };
 }
 
 /** A button that opens a page. */
-export function opening(label: string, page: string): Action {
-    return { kind: 'open', label, page, weight: 'plain' };
+export function opening(label: string, page: string, weight: Action['weight'] = 'plain'): Action {
+    return { kind: 'open', label, page, weight };
+}
+
+/** A file, a line of it at a time, as it is written: each line plain. */
+export function lines(text: string): Written[] {
+    return text.split('\n').map((line) => ({ change: 'plain', text: line }));
 }
 
 /** A Mac or anything known by an icon, and the page its row opens when it has one. */

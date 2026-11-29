@@ -57,12 +57,17 @@ describe('state', () => {
 
         // When - it is shown under every line
         const states = EVERY.map((line) =>
-            showing(line, { after: 5, document: NOTHING, state: 'unanswered' }),
+            showing(line, { after: 5, document: NOTHING, remedy: undefined, state: 'unanswered' }),
         );
 
         // Then - it is unanswered under all eight, its seconds and its document kept
         expect(states).toStrictEqual(
-            Array.from({ length: 8 }, () => ({ after: 5, document: NOTHING, state: 'unanswered' })),
+            Array.from({ length: 8 }, () => ({
+                after: 5,
+                document: NOTHING,
+                remedy: undefined,
+                state: 'unanswered',
+            })),
         );
     });
 

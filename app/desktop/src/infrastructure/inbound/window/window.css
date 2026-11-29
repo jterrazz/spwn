@@ -657,10 +657,47 @@ svg {
     font-weight: 500;
 }
 
+.crumb button {
+    pointer-events: auto;
+}
+
+.crumb button:hover {
+    color: var(--t1);
+}
+
 .crumb svg {
     width: 12px;
     height: 12px;
     color: var(--t4);
+}
+
+.mh {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    height: 40px;
+    padding: 0 8px;
+    color: var(--t1);
+}
+
+.mh b {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 600;
+    font-size: 15px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.col .mh {
+    justify-content: center;
+    padding: 0;
+}
+
+.col .mh b,
+.col .mh .ui-badge {
+    display: none;
 }
 
 .find {
@@ -705,6 +742,9 @@ svg {
 }
 
 .ph h3 {
+    display: flex;
+    gap: 12px;
+    align-items: center;
     margin: 0;
     font-weight: 600;
     font-size: 20px;

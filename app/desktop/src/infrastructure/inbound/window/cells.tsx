@@ -7,9 +7,11 @@ import {
     Named,
     Segment,
     Spark,
+    Tabs,
 } from '../../../../../../ui/components/package/src/index.ts';
+import type { Asked } from '../../../application/gateway/engine.ts';
 import type { Action, Cell, PageDocument, Pick } from '../../../application/page/document.ts';
-import { aged, amounted, barred, called, coloured, lasted, shared } from './formed.ts';
+import { aged, amounted, barred, called, coloured, lasted, parted, shared } from './formed.ts';
 import { Icon } from './icons.tsx';
 
 /**
@@ -20,7 +22,7 @@ export type Hands = {
     readonly act: (action: Action) => void;
     readonly again: () => void;
     readonly pending: readonly string[];
-    readonly pick: (which: 'scope' | 'span', id: string) => void;
+    readonly pick: (which: keyof Asked, id: string) => void;
 };
 
 /** A button a document declares: a press hands it back, and it waits, busy, while its call is made. */
@@ -46,12 +48,13 @@ export function Pressed({
     );
 }
 
-function marked(cell: Extract<Cell, { readonly kind: 'named' }>): ReactElement {
-    return cell.nested ? (
-        <span className="idot" data-colour={cell.mark} />
+/** The mark a thing is known by: the dot of its colour when it is nested under another, its icon otherwise. */
+export function marked(known: { readonly mark: string; readonly nested: boolean }): ReactElement {
+    return known.nested ? (
+        <span className="idot" data-colour={known.mark} />
     ) : (
         <span className="nic">
-            <Icon name={cell.mark} />
+            <Icon name={known.mark} />
         </span>
     );
 }
@@ -82,13 +85,14 @@ function measured(cell: Extract<Cell, { readonly kind: 'meter' | 'spark' }>): Re
     );
 }
 
-function celled(cell: Cell, { hands, read }: Drawing): ReactElement | string | undefined {
+/** A cell as it is drawn: by its component, or as the words the window forms from its value. */
+export function celled(cell: Cell, { hands, read }: Drawing): ReactElement | string | undefined {
     switch (cell.kind) {
         case 'action': {
             return <Pressed action={cell.action} hands={hands} small />;
         }
         case 'amount': {
-            return amounted(cell.amount);
+            return parted(cell.amount);
         }
         case 'badge': {
             return cell.text === '' ? undefined : <Badge text={cell.text} tone={cell.tone} />;
@@ -195,6 +199,30 @@ export function Acts({
                 <Pressed action={action} hands={hands} key={called(action)} small={false} />
             ))}
         </div>
+    );
+}
+
+/** The tabs a page is cut in, under its head, when its document has some. */
+export function Tabbed({
+    document,
+    hands,
+}: {
+    readonly document: PageDocument;
+    readonly hands: Hands;
+}): ReactElement | undefined {
+    const { tabs } = document;
+    return tabs === undefined ? undefined : (
+        <Tabs
+            label="Tabs"
+            options={tabs.options.map((option) => option.label)}
+            pick={(_label, at) => {
+                const id = tabs.options[at]?.id;
+                if (id !== undefined) {
+                    hands.pick('tabs', id);
+                }
+            }}
+            picked={tabs.options.findIndex((option) => option.id === tabs.picked)}
+        />
     );
 }
 

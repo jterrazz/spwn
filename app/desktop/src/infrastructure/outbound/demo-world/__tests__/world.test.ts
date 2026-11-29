@@ -7,7 +7,7 @@ import type { Variant } from '../world.ts';
 
 // value: two extensions as a program would list them, one the demo world writes a page for and one it does not.
 const LISTED: readonly Contribution[] = [
-    { name: 'measures', space: 'machine', title: 'Activity' },
+    { name: 'activity', space: 'machine', title: 'Measures' },
     { name: 'unknown', space: 'machine', title: 'Unknown' },
 ];
 
@@ -58,7 +58,7 @@ describe('world', () => {
         // Then - the group of Machine is those two, by the page of each, and OS, which none adds to, has no group
         expect(heard?.machine.at(-1)).toStrictEqual({
             entries: [
-                { label: 'Activity', mark: 'pulse', nested: false, page: 'machine/measures' },
+                { label: 'Measures', mark: 'pulse', nested: false, page: 'machine/activity' },
                 { label: 'Unknown', mark: 'grid', nested: false, page: 'machine/unknown' },
             ],
             title: 'Extensions',
@@ -102,7 +102,7 @@ describe('world', () => {
 
     test('a span asked draws another series, and a scope asked keeps the rows of one machine', () => {
         // Given - the page that measures, as it opens, over another span, and over one machine
-        const page = 'machine/measures';
+        const page = 'machine/activity';
         const [opened, hour, one] = [
             answered(page, 'drawn'),
             answered(page, 'drawn', { span: '1h' }),
@@ -121,7 +121,12 @@ describe('world', () => {
 
     test('a call is acknowledged a moment later, and refused in the variant that refuses', async () => {
         // Given - the same call made in a world that acknowledges and in one that refuses
-        const call = { arguments: {}, call: 'machines.stop', target: 'linux-dev' };
+        const call = {
+            arguments: {},
+            call: 'machines.stop',
+            confirmed: { kind: 'yes' },
+            target: 'linux-dev',
+        } as const;
         const [done, refused] = await Promise.all([
             demoWorld('drawn', LISTED).act(call),
             demoWorld('refusing', LISTED).act(call),
@@ -136,5 +141,162 @@ describe('world', () => {
             state: 'refused',
             why: 'The demo world refuses every call in this variant: machines.stop on linux-dev',
         });
+    });
+
+    test('a name typed to confirm is held against the name of what the call is made on', async () => {
+        // Given - a delete confirmed under another name, and one under the name of its machine
+        const world = demoWorld('drawn', LISTED);
+        const call = { arguments: {}, call: 'machines.delete', target: 'linux-dev' } as const;
+        const [wrong, right] = await Promise.all([
+            world.act({ ...call, confirmed: { kind: 'name', name: 'macos-dev' } }),
+            world.act({ ...call, confirmed: { kind: 'name', name: 'linux-dev' } }),
+        ]);
+
+        // Then - the first is refused, naming what was typed, and the second is acknowledged
+        expect(wrong).toStrictEqual({
+            state: 'refused',
+            why: 'The name typed, macos-dev, is not linux-dev: machines.delete was not made',
+        });
+        expect(right.state).toBe('done');
+    });
+
+    test('a Mac and a machine each have a tree of their own, its domains the extensions the program lists', () => {
+        // Given - the navigation of a world handed two contributions, one of which has a page on a machine
+        let heard: Navigation | undefined;
+        demoWorld('drawn', LISTED).navigate((navigation) => {
+            heard = navigation;
+        });
+        const place = heard?.places?.find((known) => known.entry.label === 'linux-dev');
+
+        // Then - the machine says its state, leads back to Machine, and lists its own pages then that one domain
+        expect(heard?.places?.map((known) => known.entry.label)).toStrictEqual([
+            'This Mac',
+            'linux-dev',
+            'macos-dev',
+            'Mac mini',
+            'demo',
+        ]);
+        expect(place?.badge).toStrictEqual({ text: 'Running', tone: 'ok' });
+        expect(place?.back.page).toBe('machine/overview');
+        expect(
+            place?.groups.map((group) => group.entries.map((entry) => entry.page)),
+        ).toStrictEqual([
+            [
+                'machine/at:linux-dev',
+                'machine/at:linux-dev/plugins',
+                'machine/at:linux-dev/machinefile',
+            ],
+            ['machine/at:linux-dev/activity'],
+        ]);
+    });
+
+    test('the home of a Mac shows its machines as cards, and the home of a machine its sections', () => {
+        // Given - the first page of a Mac, of a machine, and a page under it that the world does not write
+        const [mac, machine, missing] = [
+            answered('machine/at:This Mac', 'drawn'),
+            answered('machine/at:linux-dev', 'drawn'),
+            answered('machine/at:linux-dev/activity', 'drawn'),
+        ];
+
+        // Then - the Mac has no need and two machines; the machine says its last need, and deletes by its name
+        expect(kinds(mac)).toStrictEqual(['tiles', 'cards', 'table', 'facts']);
+        expect(kinds(machine)).toStrictEqual(['notice', 'tiles', 'table', 'cards', 'facts']);
+        expect(
+            machine.state === 'read'
+                ? machine.document.actions?.map(
+                      (action) => action.kind === 'call' && [action.call, action.asks.kind],
+                  )
+                : [],
+        ).toStrictEqual([
+            ['machines.ssh', 'none'],
+            ['machines.stop', 'yes'],
+            ['machines.delete', 'name'],
+        ]);
+        expect(missing).toStrictEqual({ state: 'absent' });
+    });
+
+    test('the plugins of a machine are cut by the tab asked, and its Machinefile is the file of the Library', () => {
+        // Given - the plugins of a machine under two tabs, and the Machinefile of another
+        const [every, settings, file] = [
+            answered('machine/at:linux-dev/plugins', 'drawn'),
+            answered('machine/at:linux-dev/plugins', 'drawn', { tabs: 'settings' }),
+            answered('machine/at:macos-dev/machinefile', 'drawn'),
+        ];
+        const split = file.state === 'read' ? file.document.blocks[0] : undefined;
+        const written = split?.kind === 'split' ? split.main[1] : undefined;
+
+        // Then - four plugins, one of them a setting; the file starts from the image of its Machinefile, quoted
+        expect(rows(every)).toStrictEqual([4]);
+        expect(rows(settings)).toStrictEqual([1]);
+        expect(settings.state === 'read' ? settings.document.tabs?.picked : '').toBe('settings');
+        expect(
+            written?.kind === 'code' ? written.lines.map((line) => line.text) : [],
+        ).toStrictEqual([
+            'kind: machinefile',
+            "image: '@spwn/macos-26'",
+            'packs:',
+            '  - web-development',
+            'plugins:',
+            '  - keyboard-and-dock',
+            'resources: { cpus: 4, memory: 8G, disk: 64G }',
+        ]);
+    });
+
+    test('the Library opens on its first file, a file by its own page, and what is sought cuts its tree', () => {
+        // Given - the Library of Machine as it opens, on a shipped pack, and with a word sought
+        const browsed = (page: string, asked: Asked = {}): string[] => {
+            const read = answered(page, 'drawn', asked);
+            const [block] = read.state === 'read' ? read.document.blocks : [];
+            return block?.kind === 'browser'
+                ? [block.beside.label, block.beside.says, String(block.rows.length)]
+                : [];
+        };
+
+        // Then - a Machinefile of yours; a pack that is read only; and a tree unfolded on what holds the word
+        expect(browsed('machine/library')).toStrictEqual([
+            'web-workstation',
+            'Machinefile · web-workstation · your folder',
+            '18',
+        ]);
+        expect(browsed('machine/library/spwn/packs/agent-ready')).toStrictEqual([
+            'agent-ready',
+            'Plugin pack · @spwn/agent-ready · built in',
+            '16',
+        ]);
+        expect(browsed('machine/library', { sought: 'git' })[2]).toBe('8');
+        expect(answered('machine/library/spwn/packs/none', 'drawn')).toStrictEqual({
+            state: 'absent',
+        });
+    });
+
+    test('a copy to Yours answers with the page of the copy, which then says it was copied', async () => {
+        // Given - a world, the page of the copy before any call, then the copy made
+        const world = demoWorld('drawn', LISTED);
+        const page = 'machine/library/yours/packs/agent-ready';
+        const noticed = (): string[] => {
+            const heard: PageRead[] = [];
+            world.read(page, {}, (read) => {
+                heard.push(read);
+            });
+            const [last] = heard;
+            const [block] = last?.state === 'read' ? last.document.blocks : [];
+            return block?.kind === 'browser'
+                ? block.beside.blocks.flatMap((inner) =>
+                      inner.kind === 'notice' ? [inner.title] : [],
+                  )
+                : [];
+        };
+        const before = noticed();
+        const outcome = await world.act({
+            arguments: {},
+            call: 'library.copy',
+            confirmed: { kind: 'none' },
+            target: '@spwn/agent-ready',
+        });
+
+        // Then - nothing was said before; the call opens the copy, and the copy says where it comes from
+        expect(before).toStrictEqual([]);
+        expect(outcome).toMatchObject({ opens: page, state: 'done' });
+        expect(noticed()).toStrictEqual(['Copied from @spwn/agent-ready']);
     });
 });
