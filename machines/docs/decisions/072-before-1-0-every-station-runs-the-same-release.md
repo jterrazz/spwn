@@ -35,7 +35,7 @@ This amends [ADR-070](070-the-engine-keeps-one-read-model.md): its per-Mac push 
 
 ## Amended, 2026-11-29
 
-**Status of this amendment:** Proposed. The owner has not accepted it; the decision above stays Accepted as he took it.
+**Status of this amendment:** Accepted. Accepted by the owner on 2026-11-29, in his words: "Tout ok sauf :", followed by four other lines, on the questions page whose line "Accepter les deux amendements [ADR-072 et ADR-092], lire les trois autres avec la #31" was not among them.
 
 A station that is a build of no release is no longer told `update station here` when it refuses a released peer: it cannot know that it is behind, so the update is not its repair.
 
