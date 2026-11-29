@@ -313,7 +313,7 @@ var fixtures = []fixture{
 	}, "spaces/shared: sits among zones and is not one", ""},
 	{anatomy, "code placed beside the map of what is replaced", func(f map[string]string) {
 		f["__legacy__/machines/x.go"] = "package machines\n"
-	}, "__legacy__/machines: the folder holds its README and the migration map, nothing else", ""},
+	}, "__legacy__/machines: the folder holds its README, the migration map and the script of the move, nothing else", ""},
 
 	{emptiness, "code in a brick declared empty", func(f map[string]string) {
 		f["primitives/flow/contract/run.go"] = "package contract\n"

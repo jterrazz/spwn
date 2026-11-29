@@ -4,6 +4,8 @@
     "workspaces": [
         "apps/*",
         "apps/gate/*",
+        "primitives/*/package",
+        "primitives/*/web",
         "specs"
     ],
     "type": "module",

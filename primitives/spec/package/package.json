@@ -1,0 +1,13 @@
+{
+    "name": "@spwn/spec",
+    "version": "0.1.0",
+    "private": true,
+    "description": "The rules a folder of specifications is judged by: one function, check, that answers every finding with its repair.",
+    "type": "module",
+    "exports": {
+        ".": "./src/index.ts"
+    },
+    "scripts": {
+        "test": "vitest --run"
+    }
+}

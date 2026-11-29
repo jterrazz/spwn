@@ -2,7 +2,24 @@
 
 Where each path of the code that runs today goes: one row per path, one destination each.
 
-A destination is the brick or the zone that will own the path, `deleted` for what the removal of the old `spwn` binary takes with it, or `unplaced` for what no decision has placed yet. A path inside another row belongs to the longer row. The laws of the skeleton read this table: every path exists, is listed once, and names a declared destination.
+A destination is the brick or the zone that will own the path, `deleted` for what the removal of the old `spwn` binary takes with it, or `unplaced` for what no decision has placed yet. A path inside another row belongs to the longer row. The rules of the skeleton read this table: every path exists, is listed once, and names a declared destination.
+
+## What the move leaves to rewrite
+
+[`move.sh`](move.sh) places the trees of this table under `__legacy__/` with `git mv`, and rewrites nothing. For the moved tree to build again, these name a moved path and follow it in the same commit:
+
+- `go.work`: every `use` line (`machines/go.work` moves with its tree, and keeps its own).
+- The `Makefile`: the targets that enter `packages/`, `apps/cli`, `machines/` or `docker/`.
+- `pnpm-workspace.yaml`, the `workspaces` of `package.json`, and `pnpm-lock.yaml`: the members `apps/gate/*` and `specs`.
+- `studio.config.ts`: the `roots`, and the paths its `oxfmt` and `knip` entries name.
+- `.golangci.yml`: the path globs of its layer rules (`**/packages/compile/**` and the like).
+- `.github/workflows/check.yaml` and `publish.yaml`: every step that enters a moved folder.
+- `scripts/manual-harness.sh`, `scripts/window-update.sh` and `scripts/gates/`: the paths they enter.
+- This table: each path gains the `__legacy__/` prefix.
+
+The list is read from the files with a search for the moved names; nothing was built on a moved tree, so it may be short.
+
+## The table
 
 | Path | Destination |
 | --- | --- |

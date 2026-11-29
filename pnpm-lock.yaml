@@ -40,6 +40,14 @@ importers:
         specifier: ^26.6.5
         version: 26.6.5
 
+  primitives/board/web:
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.5
+
+  primitives/spec/package: {}
+
   specs:
     devDependencies:
       '@types/node':
