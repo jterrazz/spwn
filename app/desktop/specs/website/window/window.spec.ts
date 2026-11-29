@@ -76,11 +76,12 @@ describe('window', () => {
         const result = await website.visit(OPENING, async (visitor) => {
             // When - the row of a machine is pressed
             await visitor.click(within(table('Fleet'), content('linux-dev')));
-            await visitor.see(heading('linux-dev'));
+            await visitor.see(content('Sections'));
         });
 
-        // Then - its page is open, and says it is not built yet
-        expect(result.content.text).toContain('linux-dev is not built yet');
+        // Then - its page is open under its own tree, and says what it needs
+        expect(result.content.text).toContain('All machines');
+        expect(result.content.text).toContain('1 sign-in expired');
         expect(result.errors.text).toBe('');
     });
 

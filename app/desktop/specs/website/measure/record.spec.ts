@@ -17,6 +17,9 @@ async function record(engine: Engine): Promise<number> {
     try {
         const page = await paged(browser, SHEET);
         await page.goto(REFERENCE.href, { waitUntil: 'load' });
+        await page.evaluate(async () => {
+            await document.fonts.ready;
+        });
         await page.waitForTimeout(800);
         for (const state of STATES) {
             const frame = `#${state.id} .win`;
