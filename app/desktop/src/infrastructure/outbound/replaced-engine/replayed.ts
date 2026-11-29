@@ -1,6 +1,9 @@
 import { fittedOf } from '../../../../../../__legacy__/machines/apps/desktop/src/infrastructure/outbound/engine-replay/fitted.ts';
 import { recordingFor } from '../../../../../../__legacy__/machines/apps/desktop/src/infrastructure/outbound/engine-replay/recordings.ts';
-import { replayTransport } from '../../../../../../__legacy__/machines/apps/desktop/src/infrastructure/outbound/engine-replay/replay.ts';
+import {
+    replayTransport,
+    stagedReplay,
+} from '../../../../../../__legacy__/machines/apps/desktop/src/infrastructure/outbound/engine-replay/replay.ts';
 import type { Engine } from '../../../application/gateway/engine.ts';
 import { following } from './following.ts';
 
@@ -29,6 +32,25 @@ export async function unlistedEngine(world: string): Promise<Engine> {
     return following(
         replayTransport(recording, undefined, { gestureFrame: 0, unread: 'machines.list' }),
     );
+}
+
+/** The engine of a recorded world that fits and runs, and has not read what it says of this Mac yet. */
+export async function unsummedEngine(world: string): Promise<Engine> {
+    const recording = await recordingFor(world);
+    return following(
+        replayTransport(recording, undefined, { gestureFrame: 0, unread: 'overview.read' }),
+    );
+}
+
+/** The engine of a recorded world that fits and runs, then stops answering `after` ms later, at the place given. */
+export async function droppedEngine(world: string, at: string, after: number): Promise<Engine> {
+    const recording = await recordingFor(world);
+    const stage = stagedReplay(recording, undefined, { gestureFrame: 0 });
+    setTimeout(() => {
+        stage.show({ kind: 'absent', reason: 'connection refused', retryIn: 1000, socket: at });
+        stage.drop();
+    }, after);
+    return following(stage.transport);
 }
 
 /** An engine that answers at the place given and refuses the hello, in the words given. */

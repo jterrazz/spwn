@@ -11,6 +11,7 @@ The window, the Guide and the menu bar are parts of one app and one process, so 
 | `src/composition/`                             | living  | what an entry is handed, and the generated list of the displays this build draws           |
 | `src/application/gateway/`                     | living  | what the app needs from outside, as types: the system it runs on, and the engine           |
 | `src/application/navigation/`                  | living  | where the desktop is: the space, the page, the bar's width, as values and pure functions   |
+| `src/application/page/`                        | living  | the document of a page, as blocks, and the state a page is shown in                        |
 | `src/infrastructure/inbound/window/`           | living  | the window: the frame, its switch and trees, the engine's line, and a machine tab by tab   |
 | `src/infrastructure/outbound/shell/`           | living  | the shell of each system, behind the gateway                                               |
 | `src/infrastructure/outbound/replaced-engine/` | living  | the engine the Mac already runs, behind the gateway, until the engine of this tree answers |
@@ -27,9 +28,40 @@ It opens one dark window, the frame of the desktop:
 - **The bar**, on the left: the switch of the three spaces as three fixed tabs over the dot ground of the space shown, the tree of that space, and a foot that says the engine in a few words beside Devices and Settings. Its edge drags it from 248 to 360, and under 200 it collapses to a rail of 56.
 - **The trees**: in Machine, the Macs the engine lists and their machines, read from the engine the Mac already runs; the other entries of the three spaces are written in the adapter of that engine, which has no navigation to give. While the engine has not read its machines, or refused to, their group says so, with the refusal in the engine's words, and never that none is listed.
 - **The top bar**: back and forward, and the path of the open page. Find and the inbox are drawn and open nothing.
-- **The page**: every page says it is not built yet, under its own name, and shows no sample. Its body is where a page mounts, `Body` in `main.tsx`: it is drawn again when the open page changes and outlives every line the engine says. When the engine does not run, the page says the engine's whole sentence: stopped, absent, one that answers and has given no verdict yet, or one the engine judges this build cannot read, with the revision of the state this build reads and which side to update.
+- **The page**: its head, what the engine says when it does not run, and its body, `Body` in `main.tsx`, which is replaced when the open page changes and outlives every line the engine says. When the engine does not run, the page says the engine's whole sentence: stopped, absent, one that answers and has given no verdict yet, or one the engine judges this build cannot read, with the revision of the state this build reads and which side to update.
 
 The window is never narrower than 1080: the bar at its widest, 360, beside a page of 720, which leaves a line of 672 between its margins. It is never shorter than 700.
+
+## A page
+
+One page is built: the Overview that opens Machine. Every other page says it is not built yet, under its own name, and shows no sample.
+
+A page is read through the gateway of the engine, by the name its entry opens, and only while it is open. The engine answers a document, `src/application/page/document.ts`: one sentence, said under the name of the page, and a body of blocks of a closed list, a notice, tiles and a table. Each block is drawn by its component of `ui/components`, in `page.tsx`; a kind with no component does not compile. Spwn draws the frame of a page alone; nothing but blocks is in its body.
+
+A page is shown in one of seven states, decided in `src/application/page/state.ts` from the line of the engine and what it answered:
+
+| State     | When                                            | The page says                                                              |
+| --------- | ----------------------------------------------- | -------------------------------------------------------------------------- |
+| `unbuilt` | the engine gives no document for it             | "<its name> is not built yet"                                              |
+| `loading` | nothing was read yet                            | "reading", over the empty shapes of a body                                 |
+| `unread`  | the engine refused it                           | "<its name> could not be read", and the refusal in the words of the engine |
+| `empty`   | it was read and holds no block                  | "Nothing in <its name> yet"                                                |
+| `drawn`   | it was read                                     | the sentence of its document, over its blocks                              |
+| `kept`    | it was read, and the engine cannot be read now  | its blocks, under a notice that they were read before, and not since       |
+| `lost`    | the engine cannot be read, and nothing was read | "Nothing to show", and that it is drawn as soon as the engine can be read  |
+
+Whether a document is kept is said with it, by the adapter that read it: the answer of the engine carries `kept` from the moment no engine answers, or one answers that the desktop cannot read, until one is read again. An engine that says it is stopped, or that it is not installed, still answers: its page is drawn as read, under the sentence of the engine. A table with no row says one sentence in their place, and the list of machines says the words the navigation says while the engine has not read it.
+
+The Overview is two views of the engine the Mac already runs, mapped in `overview.ts` of its adapter, and no word or count in it is formed by the desktop:
+
+- **Its sentence** is the verdict of the engine, with the Macs elsewhere counted in.
+- **A notice** for each thing the engine marks as needing the owner, under the engine's severity; what can wait is a table at the foot.
+- **A tile** for each line of the engine's summary: its first part, then the others. A part is the engine's word, or its key when it gave no word, with the engine's count, total or bytes.
+- **Fleet**: each Mac and machine the engine lists, in the order and colour of the tree, with the engine's sentence under the engine's tone. A Mac the engine gives no tone for is said plainly.
+
+What it answers for the recorded world of two Macs is `specs/pages/machine-overview.two-macs.json`, held by a test of the adapter.
+
+A page is read and never written: nothing on it is a button, and reading it sends the engine no frame the frame did not already send.
 
 What the navigation answers for the recorded world of two Macs is `specs/navigation/navigation.read.json`, held by a test of the adapter: the document the engine of this tree will have to give, each entry by its label, its mark and whether it is nested.
 
@@ -39,12 +71,15 @@ Still false:
 
 - To say one line and list the Macs, the adapter follows every view of the engine. The verdict comes with the stream `engine.state`, which the replaced desktop opens on all its views at once, and the adapter holds that stream as it is.
 - The values of the frame sit in `src/infrastructure/inbound/window/tokens.css`, and `ui/theme` is still an outline: its page says its values are generated, and nothing generates them yet.
-- The frame is drawn with React and with no component of `ui`, which holds none yet.
+- The frame is drawn with no component of `ui`: its own notice of the engine and its "not built yet" are styles of `window.css`, beside the blocks of `ui/components` a body is made of.
+- The Overview shows no gesture: "New machine", "Add a Mac" and the way from a notice to what repairs it are not drawn. It has no graph: the views it reads hold no history. A row of Fleet opens nothing.
+- The tabs of a page, its scope and the sheets that ask or confirm are not built, and no page but the Overview is.
+- The words of the Overview are the replaced engine's own: a tile says "set by Machines", a machine's kind is "linux".
 - Find and the inbox open nothing, and opening a machine does not swap the tree for that machine's own.
 - No budget of size or speed is written or held for the build.
 - The lights of the window are the system's; the page draws none, so a capture in a browser shows none.
 
-`pnpm run build:proof` builds the same desktop over a recorded world into `dist-proof/`, for a browser that has no engine: `proof.html?world=<name>`, with `&unlisted` for an engine that has not read its machines. The build of the application never holds it.
+`pnpm run build:proof` builds the same desktop over a recorded world into `dist-proof/`, for a browser that has no engine: `proof.html?world=<name>`, with `&unlisted` for an engine that has not read its machines, `&unsummed` for one that has not read what it says of this Mac and `&dropped` for one that stops answering after a second and a half. The build of the application never holds it.
 
 ## The Linux entry, said plainly
 
@@ -55,12 +90,13 @@ Nothing ships a Linux desktop of Spwn. `src/linux.ts` exists so that the app has
 - `src/macos.ts` and `src/linux.ts`: one entry per system, each the composition handed its shell; the entry of macOS opens the window in the page that loads it.
 - `src/composition/compose.ts`: what an entry is handed, and the one place that names the adapter of the replaced engine; `src/composition/displays.generated.ts`: every display this build draws, written from the list of the program.
 - `src/composition/proof.ts` and `proof.html`: the desktop of a proof, over a recorded world.
-- `src/application/gateway/shell.ts`: the system the app runs on, as the app needs it, and what the app keeps of its own; `src/application/gateway/engine.ts`: the engine's line, a closed list of states that carries facts and no sentence, and its navigation, the tree of each space.
+- `src/application/gateway/shell.ts`: the system the app runs on, as the app needs it, and what the app keeps of its own; `src/application/gateway/engine.ts`: the engine's line, a closed list of states that carries facts and no sentence, its navigation, the tree of each space, and the reading of a page.
 - `src/application/navigation/state.ts`: where the desktop is, and every move of it: a page opened, a space switched to, back and forward, the edge dragged, the bar collapsed, what is kept and restored.
-- `src/infrastructure/inbound/window/frame.tsx`: the parts of the bar, the switch, the tree and the foot, React components drawn from values; `main.tsx`: the top bar, and the page with the body a page mounts in; `desk.ts`: what the frame is drawn from, the line and the navigation of the engine and where the desktop is, with no React; `moves.ts`: where a key takes it; `desktop.tsx`: the frame whole, its edge, and the frame opened in a page; `icons.tsx`: the icons; `tokens.css`: every colour, size and curve of the frame; `fonts/`: Geist, with its licence.
+- `src/application/page/document.ts`: the document of a page, its blocks and what the engine answers for a page; `state.ts`: the state a page is shown in.
+- `src/infrastructure/inbound/window/frame.tsx`: the parts of the bar, the switch, the tree and the foot, React components drawn from values; `main.tsx`: the top bar, and the page with the body a page mounts in; `page.tsx`: the body of a page that was read, each block drawn by its component, and the sentence of each state; `desk.ts`: what the frame is drawn from, the line and the navigation of the engine, where the desktop is and the open page as read, with no React; `moves.ts`: where a key takes it; `desktop.tsx`: the frame whole, its edge, and the frame opened in a page; `icons.tsx`: the icons; `tokens.css`: every colour, size and curve of the frame; `fonts/`: Geist, with its licence.
 - `src/infrastructure/inbound/window/window.ts`: the asking, and the frame a display is drawn in; `engine-line.ts`: the sentence of each state of the engine.
 - `src/infrastructure/outbound/shell/`: one adapter of the shell per system.
-- `src/infrastructure/outbound/replaced-engine/`: the adapter that fills the gateway of the engine; `native.json` there holds the calls the process lets through and where the socket is. The rest of what the process knows of that engine is in `native/src/`: four frames in all, each in the envelope `v: 2`, which are the hello it says itself, `engine.hello`, the call `engine.read`, the stream `engine.state`, and the frame that cancels a request; and the longest line each side reads.
+- `src/infrastructure/outbound/replaced-engine/`: the adapter that fills the gateway of the engine; `pages.ts` there says which page it gives a document for and from which views, and `overview.ts` maps them; `native.json` there holds the calls the process lets through and where the socket is. The rest of what the process knows of that engine is in `native/src/`: four frames in all, each in the envelope `v: 2`, which are the hello it says itself, `engine.hello`, the call `engine.read`, the stream `engine.state`, and the frame that cancels a request; and the longest line each side reads.
 - `native/`: the process, in Rust, and what packs it as an application.
 - `index.html` and `vite.config.ts`: the page the process loads, and its build into `dist/`, or into `dist-proof/` for a proof.
 - `specs/bench/build-next.sh`: the build of the application, run on a Mac.

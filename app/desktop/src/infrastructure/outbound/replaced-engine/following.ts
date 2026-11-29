@@ -6,7 +6,9 @@ import {
 import { STATE_REVISION } from '../../../../../../__legacy__/machines/apps/desktop/src/domain/fit.ts';
 import { Client } from '../../../../../../__legacy__/machines/apps/desktop/src/infrastructure/outbound/engine-link/client.ts';
 import type { Engine, EngineLine, Navigation } from '../../../application/gateway/engine.ts';
+import { field } from './fields.ts';
 import { navigationOf } from './navigation.ts';
+import { paged } from './pages.ts';
 
 type Transport = ConstructorParameters<typeof Client>[0];
 
@@ -63,10 +65,6 @@ function met(link: Link | undefined, fit: Fit): EngineLine | undefined {
     }
 }
 
-function field(value: unknown, name: string): unknown {
-    return typeof value === 'object' && value !== null ? Reflect.get(value, name) : undefined;
-}
-
 function named(values: unknown): string[] {
     return (Array.isArray(values) ? values : [])
         .map((value) => field(value, 'Name'))
@@ -112,6 +110,23 @@ export function following(transport: Transport): Engine {
                 heard(listed(mirror));
             });
         },
+        read: (page, heard) =>
+            paged(mirror, page, heard, (told) => {
+                let link: Link | undefined;
+                const say = (): void => {
+                    const fit = link?.kind === 'open' ? mirror.fitOf(link.hello) : undefined;
+                    told(link !== undefined && met(link, fit) !== undefined);
+                };
+                const unjudge = mirror.subscribeFit(say);
+                const unlink = client.link((next) => {
+                    link = next;
+                    say();
+                });
+                return () => {
+                    unlink();
+                    unjudge();
+                };
+            }),
         follow: (heard) => {
             let link: Link | undefined;
             let asked = {};

@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest';
 import type { EngineLine, Navigation } from '../../../../application/gateway/engine.ts';
 import { opened, START, switched } from '../../../../application/navigation/state.ts';
 import type { Navigated } from '../../../../application/navigation/state.ts';
+import type { PageRead } from '../../../../application/page/document.ts';
 import { Page, Top } from '../main.tsx';
 
 const NAVIGATION: Navigation = {
@@ -33,8 +34,43 @@ function top(state: Navigated): string {
     return renderToStaticMarkup(createElement(Top, { act: still, navigation: NAVIGATION, state }));
 }
 
-function page(state: Navigated, line: EngineLine): string {
-    return renderToStaticMarkup(createElement(Page, { line, navigation: NAVIGATION, state }));
+const ABSENT: PageRead = { state: 'absent' };
+
+const READ: PageRead = {
+    document: {
+        blocks: [
+            {
+                detail: 'Sign-ins · studio',
+                kind: 'notice',
+                title: 'npm sign-in fails',
+                tone: 'bad',
+            },
+            { kind: 'tiles', tiles: [{ label: 'Apps', note: '2 updates', value: '8 ok' }] },
+            {
+                columns: ['Machine', 'State'],
+                kind: 'table',
+                none: 'The engine lists no Mac.',
+                rows: [
+                    [
+                        { kind: 'named', label: 'This Mac', mark: 'mac', nested: false },
+                        { kind: 'badge', text: 'Engine running.', tone: 'plain' },
+                    ],
+                    [
+                        { kind: 'named', label: 'linux-1', mark: 'blue', nested: true },
+                        { kind: 'badge', text: 'Running.', tone: 'ok' },
+                    ],
+                ],
+                title: 'Fleet',
+            },
+        ],
+        says: '2 things need you. The rest is fine.',
+    },
+    kept: false,
+    state: 'read',
+};
+
+function page(state: Navigated, line: EngineLine, read: PageRead = ABSENT): string {
+    return renderToStaticMarkup(createElement(Page, { line, navigation: NAVIGATION, read, state }));
 }
 
 describe('main', () => {
@@ -81,6 +117,100 @@ describe('main', () => {
         expect(drawn).toContain(
             '<div class="nb" data-engine="absent"><span class="idot"></span><div><b>No engine</b><span>No engine answers at /Users/you/engine.sock. Open Spwn to start it.</span></div></div>',
         );
+    });
+
+    test('a page that was read says the sentence of its document, and draws each block with its component', () => {
+        // Given - the first page, read, the engine running
+        const drawn = page(START, RUNNING, READ);
+
+        // Then - the head says the document's sentence, and the notice, the tiles and the table are drawn in order
+        expect(drawn).toContain('<h3>Overview</h3><p>2 things need you. The rest is fine.</p>');
+        expect(drawn).toContain(
+            '<div class="ui-notice" data-tone="bad"><span class="ui-pip"></span><div><b>npm sign-in fails</b><span>Sign-ins · studio</span></div></div><div class="ui-tiles">',
+        );
+        expect(drawn).toContain('<td><span class="ui-named"><span class="nic"><svg');
+        expect(drawn).toContain(
+            '<td><span class="ui-named"><span class="idot" data-colour="blue"></span>linux-1</span></td><td><span class="ui-badge" data-tone="ok">Running.</span></td>',
+        );
+        expect(drawn).not.toContain('not built yet');
+    });
+
+    test('a page being read says so, and holds its shapes with no word in them', () => {
+        // Given - the first page, which the engine has not read yet
+        const drawn = page(START, RUNNING, { state: 'loading' });
+
+        // Then - the head says it is being read, and the body is announced busy
+        expect(drawn).toContain('<h3>Overview</h3><p>Machine · reading</p>');
+        expect(drawn).toContain('aria-busy="true" aria-label="Reading Overview"');
+    });
+
+    test('a page the engine refused says the refusal in the words of the engine', () => {
+        // Given - the first page, refused with a reason, then with none
+        const reasoned = page(START, RUNNING, { state: 'unread', why: 'the record is unreadable' });
+        const bare = page(START, RUNNING, { state: 'unread', why: undefined });
+
+        // Then - both say it could not be read, and only the first gives a reason
+        expect(reasoned).toContain('<h3>Overview</h3><p>Machine · not read</p>');
+        expect(reasoned).toContain(
+            '<b>Overview could not be read</b><span>The engine said: the record is unreadable</span>',
+        );
+        expect(bare).toContain('<span>The engine refused it, and said no more.</span>');
+    });
+
+    test('a page read as holding nothing says so', () => {
+        // Given - the first page, read, its document without a block
+        const drawn = page(START, RUNNING, {
+            document: { blocks: [], says: '' },
+            kept: false,
+            state: 'read',
+        });
+
+        // Then - it says nothing is in it yet, and that the engine read it
+        expect(drawn).toContain('<p>Machine · nothing yet</p>');
+        expect(drawn).toContain(
+            '<b>Nothing in Overview yet</b><span>The engine read it, and lists nothing.</span>',
+        );
+    });
+
+    test('with no engine answering, a page never read says there is nothing to show', () => {
+        // Given - the first page, no engine answering, nothing read
+        const drawn = page(
+            START,
+            { at: '/Users/you/engine.sock', state: 'absent' },
+            { state: 'loading' },
+        );
+
+        // Then - the sentence of the engine stands above a body that says why it is blank
+        expect(drawn).toContain('data-engine="absent"');
+        expect(drawn).toContain(
+            '<b>Nothing to show</b><span>Overview is read from the engine. It is drawn as soon as the engine can be read.</span>',
+        );
+        expect(drawn).not.toContain('aria-busy');
+    });
+
+    test('a page said kept stays drawn, under a notice that it was read before', () => {
+        // Given - the first page, read, then said kept as no engine answers
+        const drawn = page(
+            START,
+            { at: '/Users/you/engine.sock', state: 'absent' },
+            { ...READ, kept: true },
+        );
+
+        // Then - its blocks stay under a notice that says they were read before and may have changed
+        expect(drawn).toContain(
+            '<div class="ui-notice" data-tone="plain"><span class="ui-pip"></span><div><b>Read before, and not since</b><span>The engine cannot be read now, so this may have changed.</span></div></div>',
+        );
+        expect(drawn).toContain('<b>npm sign-in fails</b>');
+    });
+
+    test('an engine that says it is stopped still answers, and its page is drawn as read', () => {
+        // Given - the first page, read, the engine saying it is stopped
+        const drawn = page(START, { state: 'stopped' }, READ);
+
+        // Then - the sentence of the engine stands above the blocks, and nothing says they are from before
+        expect(drawn).toContain('data-engine="stopped"');
+        expect(drawn).toContain('<b>npm sign-in fails</b>');
+        expect(drawn).not.toContain('Read before');
     });
 
     test('a page nothing opens any more says so', () => {

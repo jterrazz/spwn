@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import type { ReactElement } from 'react';
 
 import type {
@@ -8,10 +8,14 @@ import type {
 } from '../../../application/gateway/engine.ts';
 import { back, entered, forward } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
+import type { PageRead } from '../../../application/page/document.ts';
+import { showing } from '../../../application/page/state.ts';
+import type { Shown } from '../../../application/page/state.ts';
 import { said } from './engine-line.ts';
 import { rooted, SHORT } from './frame.tsx';
 import { Icon } from './icons.tsx';
 import type { Act } from './moves.ts';
+import { Read, saying } from './page.tsx';
 
 function Step({
     none,
@@ -119,7 +123,13 @@ function Tile({ entry }: { readonly entry: NavigationEntry }): ReactElement {
     );
 }
 
-function Unbuilt({ entry }: { readonly entry: NavigationEntry | undefined }): ReactElement {
+function Opened({
+    entry,
+    shown,
+}: {
+    readonly entry: NavigationEntry | undefined;
+    readonly shown: Shown;
+}): ReactElement {
     if (entry === undefined) {
         return (
             <div className="empty">
@@ -130,6 +140,9 @@ function Unbuilt({ entry }: { readonly entry: NavigationEntry | undefined }): Re
                 <span>What it showed is not listed by the engine now.</span>
             </div>
         );
+    }
+    if (shown.state !== 'unbuilt') {
+        return <Read entry={entry} shown={shown} />;
     }
     return (
         <div className="empty">
@@ -142,22 +155,29 @@ function Unbuilt({ entry }: { readonly entry: NavigationEntry | undefined }): Re
     );
 }
 
-// invariant: the body of a page is where a page of a later lot mounts. It is drawn again only when its entry
-// invariant: changes, and it is one element per open page, so what is mounted there outlives every line the engine
-// invariant: says. Until a page is built it says so under its own name; a page nothing opens any more says that.
-const Body = memo(Unbuilt);
+// invariant: the body of a page is where a page mounts. It is drawn again only when its entry or the state it is
+// invariant: shown in changes, and it is one element per open page, so what is mounted there is replaced when the
+// invariant: page changes and outlives every line the engine says. A page the engine gives a document for is drawn
+// invariant: from it; any other says it is not built yet under its own name; one nothing opens any more says that.
+const Body = memo(Opened);
 
-/** The page: its head, what the engine says when it does not run, and its body. */
+/**
+ * The page: its head, what the engine says when it does not run, and its body, in the state the line of the engine
+ * and what it answered for the page put it in.
+ */
 export function Page({
     line,
     navigation,
+    read,
     state,
 }: {
     readonly line: EngineLine;
     readonly navigation: Navigation;
+    readonly read: PageRead;
     readonly state: Navigated;
 }): ReactElement {
     const entry = entered(navigation, state.page);
+    const page = useMemo(() => showing(line, read), [line, read]);
     return (
         <div className="page">
             {entry === undefined ? undefined : (
@@ -165,12 +185,12 @@ export function Page({
                     <Tile entry={entry} />
                     <div>
                         <h3>{entry.label}</h3>
-                        <p>{rooted(state.page)} · not built yet</p>
+                        <p>{saying(rooted(state.page), page)}</p>
                     </div>
                 </div>
             )}
             <Notice line={line} />
-            <Body entry={entry} key={state.page} />
+            <Body entry={entry} key={state.page} shown={page} />
         </div>
     );
 }

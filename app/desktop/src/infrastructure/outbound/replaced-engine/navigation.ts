@@ -58,7 +58,16 @@ const OS: Titled = [
 ];
 
 // value: the data colours a machine's dot takes, in the order machines are listed.
-const COLOURS = ['blue', 'purple', 'teal', 'indigo', 'pink', 'sky', 'lilac', 'slate'] as const;
+export const COLOURS = [
+    'blue',
+    'purple',
+    'teal',
+    'indigo',
+    'pink',
+    'sky',
+    'lilac',
+    'slate',
+] as const;
 
 function group(space: Space, title: string | undefined, listed: Listed): NavigationGroup {
     return {

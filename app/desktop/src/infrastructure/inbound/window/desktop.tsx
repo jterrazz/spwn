@@ -90,7 +90,11 @@ export function Desktop({
     readonly held: Desk;
     readonly shell: Shell;
 }): ReactElement {
-    const { line, navigation, state } = useSyncExternalStore(held.watch, held.held, held.held);
+    const { line, navigation, read, state } = useSyncExternalStore(
+        held.watch,
+        held.held,
+        held.held,
+    );
     const [dragging, drag] = useState(false);
     const win = useRef<HTMLDivElement>(null);
     useLayoutEffect(() => {
@@ -112,7 +116,7 @@ export function Desktop({
             </aside>
             <section className="main">
                 <Top act={held.act} navigation={navigation} state={state} />
-                <Page line={line} navigation={navigation} state={state} />
+                <Page line={line} navigation={navigation} read={read} state={state} />
             </section>
         </div>
     );
