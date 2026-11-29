@@ -1,0 +1,3 @@
+programs/git/cases/set-replaces.spec.yaml
+programs/git/cases/set-then-get.spec.yaml
+programs/git/cases/unset-all.spec.yaml

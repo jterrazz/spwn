@@ -1,6 +1,8 @@
 package skeleton
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"go/ast"
@@ -48,6 +50,8 @@ var Rules = []Rule{
 	{"only the composition root names an adapter", "a technology is swapped in one file", Tree.adapters},
 	{"product code never imports test code", "what ships links nothing written for a proof: a path that holds a `specs` folder is imported by a `_test.go` file or from under a `specs` folder, and by nothing else; the mark is a place, so the folder of a unit named so is the unit and no mark", Tree.unproved},
 	{"test-only code lives in the marked places", "nothing that exists only for tests sits unmarked in the middle of product code: a fake, a stand-in and a suite are under the `specs` folder of their owner, or under the one of the root when several units share them", Tree.marked},
+	{"a case of a fake system is attested or pending", "a fake claims only what a real system answered: a case whose bytes no row a real run wrote hashes is a line of `specs/systems/pending.txt`, and a line a real run attested, a line with no case and a line written twice fail, so the list only shrinks", Tree.attested},
+	{"a proof reaches no real machine and no network", "a test runs on the fakes it is handed: `os/exec`, `net` and `net/http` are imported by the proofs that run the built program alone, each a line of one list that only shrinks", Tree.fenced},
 	{"an extension imports the API, the standard library and itself", "an extension can be read, proved and deleted alone: it knows no brick of the core and no other extension", Tree.extensionImports},
 	{"an extension exports one value", "everything an extension adds to a program is the value its `extension.go` answers, so one file says what it is", Tree.extensionValue},
 	{"an extension reaches the world through its grants", "the handle is the only way to a machine, and a file of the host is touched by an adapter of an extension that declared it", Tree.extensionWorld},
@@ -172,6 +176,8 @@ const (
 	pluginsKind = "plugins"
 	storesList  = "store.go"
 	effectFile  = "effect.go"
+	// value: the kit a proof of an effect runs it with, on the fake systems.
+	effectKit = pluginAPI + "/" + marker + "/effecttest"
 	// value: the one folder that reads the file of the configuration and the environment.
 	configurationAdapter = "core/engine/engine/internal/infrastructure/process"
 	// value: the one file outside the folder of what is replaced that names it: the toolchain is told to leave it.
@@ -813,6 +819,98 @@ func (t Tree) marked() []string {
 	return v
 }
 
+// value: the folder of the fake systems the root shares: the cases of its programs, the rows a real run wrote, and
+// the cases that wait for one.
+const (
+	fakeSystems = marker + "/systems"
+	fakeCases   = fakeSystems + "/programs/*/cases/*.spec.yaml"
+	fakeRows    = fakeSystems + "/attested/*.yaml"
+	fakePending = fakeSystems + "/pending.txt"
+)
+
+// invariant: a case is attested when a row a real run wrote names its path and the hash of its bytes, so a case
+// edited by hand is attested no more. No clock is read: what is stale is a hash.
+func (t Tree) attested() []string {
+	var v []string
+	rows := map[string]bool{}
+	written, _ := fs.Glob(t.FS, fakeRows)
+	for _, file := range written {
+		raw, _ := fs.ReadFile(t.FS, file)
+		var said []struct {
+			Case string `yaml:"case"`
+			Hash string `yaml:"hash"`
+		}
+		if err := decodeLoose(raw, &said); err != nil {
+			v = append(v, file+": unreadable: "+err.Error())
+		}
+		for _, row := range said {
+			rows[row.Case+" "+row.Hash] = true
+		}
+	}
+	raw, _ := fs.ReadFile(t.FS, fakePending)
+	waiting := map[string]int{}
+	var lines []string
+	for _, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
+		if line = strings.TrimSpace(line); line != "" {
+			if waiting[line]++; waiting[line] == 1 {
+				lines = append(lines, line)
+			}
+		}
+	}
+	cases, _ := fs.Glob(t.FS, fakeCases)
+	for _, file := range cases {
+		read, _ := fs.ReadFile(t.FS, file)
+		sum := sha256.Sum256(read)
+		name := strings.TrimPrefix(file, fakeSystems+"/")
+		switch attested := rows[name+" sha256:"+hex.EncodeToString(sum[:])]; {
+		case attested && waiting[name] > 0:
+			v = append(v, fmt.Sprintf("%s: %s: attested by a real run, so its line leaves the list", fakePending, name))
+		case !attested && waiting[name] == 0:
+			v = append(v, fmt.Sprintf("%s: a case no real run attested, and no line of %s lists it: a real run attests it, or it waits on its line", file, fakePending))
+		}
+	}
+	for _, line := range lines {
+		switch {
+		case !slices.Contains(cases, fakeSystems+"/"+line):
+			v = append(v, fmt.Sprintf("%s: %s: no case has that path, so its line leaves the list", fakePending, line))
+		case waiting[line] > 1:
+			v = append(v, fmt.Sprintf("%s: %s: written twice", fakePending, line))
+		}
+	}
+	return v
+}
+
+// value: the proofs that run the built program, or the toolchain that builds it, and why each must; a line leaves
+// when its proof no longer does.
+var runsTheProgram = map[string]string{
+	"app/specs/story_test.go":                     "it builds the program and runs it, as a person does",
+	"app/specs/deletion_test.go":                  "it builds the program with each extension deleted",
+	"specs/architecture/skeleton/borders/main.go": "it runs the proof of each border, as the gate does",
+}
+
+// value: what reaches a real machine or the network from a proof.
+var dialling = []string{"os/exec", "net", "net/http"}
+
+func (t Tree) fenced() []string {
+	var v []string
+	for _, file := range t.goFiles() {
+		if !t.proof(file) {
+			continue
+		}
+		reached := slices.DeleteFunc(t.imports(file), func(imported string) bool { return !slices.Contains(dialling, imported) })
+		_, listed := runsTheProgram[file]
+		switch {
+		case listed && len(reached) == 0:
+			v = append(v, fmt.Sprintf("%s: listed as a proof that runs the built program, and imports none of %s: its line leaves the list", file, strings.Join(dialling, ", ")))
+		case !listed:
+			for _, imported := range reached {
+				v = append(v, fmt.Sprintf("%s: imports %s: a proof reaches no real machine and no network; it runs on the fakes it is handed", file, imported))
+			}
+		}
+	}
+	return v
+}
+
 func (t Tree) extensionImports() []string {
 	var v []string
 	for _, brickPath := range t.extensions() {
@@ -1202,7 +1300,7 @@ func (t Tree) packages() []string {
 				inside, isLocal := local(imported)
 				first, _, _ := strings.Cut(imported, "/")
 				switch {
-				case !isLocal && !strings.Contains(first, "."), inside == pluginAPI, inside == dir && t.proof(file):
+				case !isLocal && !strings.Contains(first, "."), inside == pluginAPI, inside == dir && t.proof(file), inside == effectKit && t.proof(file):
 				case file == list && slices.Contains(t.entryPaths(), inside):
 				default:
 					v = append(v, fmt.Sprintf("%s: imports %s: the code of a plugin imports the plugin API (%s) and the standard library, never the kernel, the API of extensions, an extension or a brick", file, imported, pluginAPI))
@@ -1663,7 +1761,7 @@ func (t Tree) apart() []string {
 			switch {
 			case strings.HasPrefix(imported, "unreadable: "):
 				v = append(v, file+": "+imported)
-			case isLocal && t.zoneOf(inside) == "" && inside != path.Dir(coreFile):
+			case isLocal && t.zoneOf(inside) == "" && inside != path.Dir(coreFile) && !(t.proof(file) && strings.HasPrefix(inside, marker+"/")):
 				v = append(v, fmt.Sprintf("%s: imports %s, which is not the skeleton", file, imported))
 			case !isLocal && strings.Contains(first, ".") && !allowed:
 				v = append(v, fmt.Sprintf("%s: imports %s, a library the skeleton does not list for it", file, imported))

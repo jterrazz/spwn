@@ -1,0 +1,16 @@
+description: a key set again holds its new value, and the other keys of its file stay
+fixture: ./__fixtures__/signed/
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: config --global commit.gpgsign false
+      exit: 0
+    - command: config --global --get commit.gpgsign
+      exit: 0
+      stdout: |
+          false
+    - command: config --global --list
+      exit: 0
+      stdout: |
+          gpg.format=ssh
+          commit.gpgsign=false

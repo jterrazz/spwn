@@ -1,6 +1,8 @@
 package skeleton_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"flag"
 	"fmt"
 	"os"
@@ -714,7 +716,7 @@ func sound() map[string]string {
 		"app/extensions.go":                             "package app\n\nimport (\n\t_ \"spwn.sh/core/extension\"\n\t_ \"spwn.sh/extensions/accounts\"\n\t_ \"spwn.sh/extensions/storage\"\n)\n",
 		"app/program.go":                                "package app\n\nimport (\n\t_ \"spwn.sh/core\"\n\t_ \"spwn.sh/primitives/board\"\n)\n",
 		"app/cli/main.go":                               "package main\n\nimport (\n\t_ \"spwn.sh/app\"\n\t_ \"spwn.sh/core/kernel/command\"\n)\n",
-		"app/specs/story_test.go":                       "package specs_test\n\nimport _ \"spwn.sh/core/machine/machine/specs/standin\"\n\nconst story = \"accounts list dev\"\n",
+		"app/specs/story_test.go":                       "package specs_test\n\nimport (\n\t_ \"os/exec\"\n\t_ \"spwn.sh/core/machine/machine/specs/standin\"\n)\n\nconst story = \"accounts list dev\"\n",
 		"app/cli/README.md":                             bordered("cli", "It is cli."),
 		"app/cli/face.yaml":                             hostOf("cli", "living"),
 		"app/cli/commands.yaml":                         soundCommands,
@@ -796,6 +798,8 @@ const (
 	adapters     = "only the composition root names an adapter"
 	unproved     = "product code never imports test code"
 	marked       = "test-only code lives in the marked places"
+	attested     = "a case of a fake system is attested or pending"
+	fenced       = "a proof reaches no real machine and no network"
 	imports      = "an extension imports the API, the standard library and itself"
 	oneValue     = "an extension exports one value"
 	world        = "an extension reaches the world through its grants"
@@ -1200,6 +1204,37 @@ var fixtures = []fixture{
 		f["primitives/board/internal/domain/checks/checks.go"] = "package boardtest\n"
 		f["primitives/board/internal/domain/board_test.go"] = "package domain_test\n\nimport _ \"spwn.sh/primitives/board/internal/domain/checks\"\n"
 	}, "primitives/board/internal/domain/checks: a folder of test-only code outside a `specs` folder", ""},
+	{attested, "a case no real run attested and no line lists", func(f map[string]string) {
+		f[fakeCase] = fakeCaseSays
+	}, fakeCase + ": a case no real run attested, and no line of " + fakePending + " lists it", "A case claims what no real system answered"},
+	{attested, "a case edited by hand after its attestation", func(f map[string]string) {
+		f[fakeCase] = fakeCaseSays
+		f[fakeRows] = attestation(strings.Replace(fakeCaseSays, "gpgsign true", "gpgsign false", 1))
+	}, fakeCase + ": a case no real run attested, and no line of " + fakePending + " lists it", ""},
+	{attested, "a line a real run attested", func(f map[string]string) {
+		f[fakeCase] = fakeCaseSays
+		f[fakeRows] = attestation(fakeCaseSays)
+		f[fakePending] = "programs/git/cases/get.spec.yaml\n"
+	}, fakePending + ": programs/git/cases/get.spec.yaml: attested by a real run, so its line leaves the list", ""},
+	{attested, "a line with no case", func(f map[string]string) {
+		f[fakePending] = "programs/git/cases/gone.spec.yaml\n"
+	}, fakePending + ": programs/git/cases/gone.spec.yaml: no case has that path, so its line leaves the list", ""},
+	{attested, "a line written twice", func(f map[string]string) {
+		f[fakeCase] = fakeCaseSays
+		f[fakePending] = "programs/git/cases/get.spec.yaml\nprograms/git/cases/get.spec.yaml\n"
+	}, fakePending + ": programs/git/cases/get.spec.yaml: written twice", ""},
+	{fenced, "the proof of an extension that runs a program", func(f map[string]string) {
+		f["extensions/accounts/specs/accounts_test.go"] = "package specs_test\n\nimport (\n\t_ \"os/exec\"\n\t_ \"spwn.sh/extensions/accounts\"\n)\n"
+	}, "extensions/accounts/specs/accounts_test.go: imports os/exec: a proof reaches no real machine and no network; it runs on the fakes it is handed", "A proof runs a real program"},
+	{fenced, "the test of an adapter that opens the network", func(f map[string]string) {
+		f["primitives/board/internal/infrastructure/files/files_test.go"] = "package files_test\n\nimport (\n\t_ \"net/http\"\n\t_ \"spwn.sh/primitives/board/specs/gatewaytest\"\n)\n"
+	}, "primitives/board/internal/infrastructure/files/files_test.go: imports net/http: a proof reaches no real machine and no network; it runs on the fakes it is handed", ""},
+	{fenced, "a kit of a marked folder that dials", func(f map[string]string) {
+		f["primitives/board/specs/gatewaytest/messages.go"] = "package gatewaytest\n\nimport _ \"net\"\n"
+	}, "primitives/board/specs/gatewaytest/messages.go: imports net: a proof reaches no real machine and no network; it runs on the fakes it is handed", ""},
+	{fenced, "a listed proof that no longer runs the program", func(f map[string]string) {
+		f["app/specs/story_test.go"] = "package specs_test\n\nconst story = \"accounts list dev\"\n"
+	}, "app/specs/story_test.go: listed as a proof that runs the built program, and imports none of os/exec, net, net/http: its line leaves the list", ""},
 
 	{imports, "an extension that imports a brick of the core", func(f map[string]string) {
 		f["extensions/accounts/internal/application/signins.go"] = "package application\n\nimport _ \"spwn.sh/core/machine/machine/contract\"\n"
@@ -2272,6 +2307,20 @@ var kept = []struct {
 	{marked, "a folder whose name only holds the word fake", func(f map[string]string) {
 		f["primitives/board/internal/infrastructure/fakery/fakery.go"] = "package fakery\n"
 	}},
+	{attested, "a case a real run attested, whose line has left the list", func(f map[string]string) {
+		f[fakeCase] = fakeCaseSays
+		f[fakeRows] = attestation(fakeCaseSays)
+	}},
+	{attested, "a case that waits for a real run on its line", func(f map[string]string) {
+		f[fakeCase] = fakeCaseSays
+		f[fakePending] = "programs/git/cases/get.spec.yaml\n"
+	}},
+	{apart, "a proof that runs on the fake systems the root shares", func(f map[string]string) {
+		f["extensions/accounts/specs/accounts_test.go"] = "package specs_test\n\nimport (\n\t_ \"spwn.sh/extensions/accounts\"\n\t_ \"spwn.sh/specs/systems\"\n)\n"
+	}},
+	{packages, "the proof of an effect, which runs the kit of effects", func(f map[string]string) {
+		f["store/plugins/timezone/effect_test.go"] = "package timezone_test\n\nimport (\n\t_ \"spwn.sh/core/plugin/specs/effecttest\"\n\t_ \"spwn.sh/store/plugins/timezone\"\n)\n"
+	}},
 	{marked, "the folder TypeScript marks its tests with", func(f map[string]string) {
 		f["primitives/spec/package/src/__tests__/check.test.ts"] = "import { check } from '../index';\n"
 	}},
@@ -2391,6 +2440,21 @@ var kept = []struct {
 	{bridged, "the bridge, which imports what is replaced", bridge},
 	{composed, "the bridge, named by the composition and filling a gateway", bridge},
 	{silent, "the bridge, the one place that says the old words", bridge},
+}
+
+// value: one case of a fake system, as a fixture writes it, the list of what waits for a real run, and the rows a
+// real run writes.
+const (
+	fakeCase     = "specs/systems/programs/git/cases/get.spec.yaml"
+	fakeCaseSays = "description: set\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: config --global commit.gpgsign true\n      exit: 0\n"
+	fakePending  = "specs/systems/pending.txt"
+	fakeRows     = "specs/systems/attested/ubuntu-24.04.yaml"
+)
+
+// value: the row a real run writes for the one case of the fixtures, as it was when the run read it.
+func attestation(read string) string {
+	sum := sha256.Sum256([]byte(read))
+	return "- case: programs/git/cases/get.spec.yaml\n  hash: sha256:" + hex.EncodeToString(sum[:]) + "\n  image: ghcr.io/cirruslabs/ubuntu:24.04\n  program: git 2.43.0\n"
 }
 
 // value: the one bridge of the table, sound: it fills a gateway with what is replaced, and the composition names it.
