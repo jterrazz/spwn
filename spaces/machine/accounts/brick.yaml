@@ -1,6 +1,9 @@
 brick: accounts
 purpose: 'The sign-ins of a machine, its passwords and what each agent is granted.'
-state: empty
+state: live
 language: go
 needs:
-    - spaces/machine/machines
+    - spaces/machine/settings
+fills:
+    - slot: settings.setting
+      key: git-signing

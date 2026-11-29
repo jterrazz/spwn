@@ -27,8 +27,8 @@ type full struct{}
 
 var errFull = errors.New("the disk is full")
 
-func (full) Set(string, string, string) error            { return errFull }
-func (full) Get(string, string) (string, bool, error)    { return "", false, errFull }
+func (full) Set(string, string, string) error         { return errFull }
+func (full) Get(string, string) (string, bool, error) { return "", false, errFull }
 
 // value: a filler of the proofs: the slot is filled by code under a key the brick has never heard of.
 var wallpaper = contract.Filler{Key: "wallpaper", Effect: func(machine, value string) (string, error) {
