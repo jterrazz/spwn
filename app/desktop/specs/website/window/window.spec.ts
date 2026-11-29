@@ -1,4 +1,4 @@
-import { button, content, disabled, heading, table, within } from '@jterrazz/test';
+import { button, content, disabled, heading, navigation, table, within } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
@@ -68,6 +68,43 @@ describe('window', () => {
         // Then - the page of the sign-ins is open, and nothing was acknowledged
         expect(result.content.text).toContain('Accounts is not built yet');
         expect(result.content.text).not.toContain('Acknowledged');
+        expect(result.errors.text).toBe('');
+    });
+
+    test('every row of the three trees opens its page, and one not built says so under its name', async () => {
+        // Given - the desktop on Machine, and the rows of each space with what its page says first
+        const trees: readonly (readonly [key: string, drawn: string[], unbuilt: string[]])[] = [
+            [
+                'Meta+1',
+                ['Overview', 'Library', 'Activity'],
+                ['Accounts', 'Awake', 'Automations', 'Ports', 'Storage'],
+            ],
+            ['Meta+2', ['Overview', 'Library'], ['Agents', 'Teams', 'Sandboxes', 'Bridge']],
+            [
+                'Meta+3',
+                ['Overview', 'Library'],
+                ['Studios', 'Projects', 'Workflows', 'Wiki', 'Specs', 'Design'],
+            ],
+        ];
+        const result = await website.visit(OPENING, async (visitor) => {
+            // When - each row of each tree is pressed in turn
+            for (const [key, drawn, unbuilt] of trees) {
+                await visitor.press(key);
+                for (const label of [...drawn, ...unbuilt]) {
+                    await visitor.click(
+                        within(navigation('Navigation'), button(label, { exact: false })),
+                    );
+                    await visitor.see(
+                        unbuilt.includes(label)
+                            ? content(`${label} is not built yet`)
+                            : heading(label),
+                    );
+                }
+            }
+        });
+
+        // Then - the last row pressed is the page drawn, and nothing went wrong on the way
+        expect(result.content.text).toContain('Design is not built yet');
         expect(result.errors.text).toBe('');
     });
 

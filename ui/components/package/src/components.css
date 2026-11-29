@@ -353,13 +353,14 @@
 }
 
 .ui-table td {
-    max-width: 320px;
     height: 40px;
     padding: 0 16px;
-    overflow: hidden;
     border-bottom: 1px solid var(--hair);
-    text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.ui-table td > .ui-quiet {
+    white-space: normal;
 }
 
 .ui-table td:first-child {
