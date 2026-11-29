@@ -87,6 +87,7 @@ flowchart BT
     end
 
     subgraph spaces_machine_zone["spaces/machine"]
+        accounts
         machines
         settings
     end
@@ -96,8 +97,11 @@ flowchart BT
     end
 
     spwn --> board
+    spwn --> accounts
     spwn --> machines
     spwn --> settings
+    accounts --> settings
+    accounts -. "fills setting: git-signing" .-> settings
     settings --> machines
     store_setting[("store/setting")] -. "fills setting: data" .-> settings
 ```
