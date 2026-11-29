@@ -25,12 +25,21 @@ import (
 const SupportPage = "docs/reference/schema-coverage.md"
 
 // value: one document described once: its description, the folder that owns it, the name its files carry, and the
-// proofs that one of its properties changes a system, each run on a fake one.
+// run of one of its documents on the fake systems, which answers nil when what the document asks is seen there. A
+// case that claims the `effect` of a property is judged by that run; nil while no run is handed in.
 type Described struct {
 	Document schema.Described
 	Folder   string
 	Name     string
-	Effects  []schema.Proof
+	Effects  func(document []byte) error
+}
+
+// value: the run the cases of a document are judged by: the one a fixture hands the tree, else the document's own.
+func (t Tree) run(d Described) func(document []byte) error {
+	if t.Effects != nil {
+		return t.Effects
+	}
+	return d.Effects
 }
 
 // value: every document of the tree that is described on the schema of the kernel; the next ones are the
@@ -129,28 +138,23 @@ func (t Tree) ledger(d Described) ledger {
 		for _, claimed := range c.Proves {
 			path, obligation, _ := strings.Cut(claimed, " ")
 			property, known := properties[strings.TrimPrefix(path, ".")]
+			var faults []string
 			switch {
 			case !slices.Contains(l.owed, claimed) || !known:
 				l.unowed = append(l.unowed, fmt.Sprintf("%s: the case %q proves `%s`, which the document does not owe", d.Cases(), c.Does, claimed))
+				continue
+			case obligation == schema.OnASystem && t.run(d) == nil:
+				faults = []string{"`" + schema.OnASystem + "` is proved by a run on the fake systems, and no run is handed the documents of `" + d.Document.Named() + "` yet"}
+			case obligation == schema.OnASystem:
+				faults = schema.Bites(property, []byte(c.Given), t.run(d))
 			case schema.Exercises(property, obligation, root, refusals) != nil:
-				l.untrue = append(l.untrue, fmt.Sprintf("%s: the case %q does not prove `%s`: %s", d.Cases(), c.Does, claimed, schema.Exercises(property, obligation, root, refusals)))
-			default:
-				l.proved[claimed] = c.Does
+				faults = []string{schema.Exercises(property, obligation, root, refusals).Error()}
 			}
-		}
-	}
-	for _, proof := range d.Effects {
-		faults := proof.Bites()
-		for _, fault := range faults {
-			l.untrue = append(l.untrue, d.Folder+": "+fault)
-		}
-		for _, claimed := range proof.Proves {
-			path, _, _ := strings.Cut(claimed, " ")
-			switch _, known := properties[path]; {
-			case !slices.Contains(l.owed, claimed) || !known:
-				l.unowed = append(l.unowed, fmt.Sprintf("%s: the proof %q proves `%s`, which the document does not owe", d.Folder, proof.Does, claimed))
-			case len(faults) == 0:
-				l.proved[claimed] = proof.Does
+			for _, fault := range faults {
+				l.untrue = append(l.untrue, fmt.Sprintf("%s: the case %q does not prove `%s`: %s", d.Cases(), c.Does, claimed, fault))
+			}
+			if len(faults) == 0 {
+				l.proved[claimed] = c.Does
 			}
 		}
 	}

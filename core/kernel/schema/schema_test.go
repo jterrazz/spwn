@@ -190,31 +190,55 @@ func lit(want string) func([]byte) error {
 	}
 }
 
-// invariant: an effect proof bites: its run passes on its document, and goes red on the same document once each
-// property it claims is taken out; a run that stays green without the property proves nothing.
+// value: a fake kitchen that lights any fire, and sees only that one is lit.
+func anyFire(document []byte) error {
+	if read, _, _ := recipes.Parse("soup.yaml", document); read.Heat == "" {
+		return errors.New("no fire is lit")
+	}
+	return nil
+}
+
+// value: a fake table that serves only a recipe that says it is served.
+func served(document []byte) error {
+	if read, _, _ := recipes.Parse("soup.yaml", document); !read.Serves {
+		return errors.New("nothing is served")
+	}
+	return nil
+}
+
+func property(path string) schema.Property {
+	listed := recipes.Properties()
+	return listed[slices.IndexFunc(listed, func(p schema.Property) bool { return p.Path == path })]
+}
+
+// invariant: a run on a system proves an effect only when it bites: green on its document, red once the property is
+// taken out, red again once each word or yes-or-no written there is swapped; a run that stays green under either
+// mutation proves nothing.
 func TestAnEffectProofBites(t *testing.T) {
 	hot := "kind: recipe\nname: soup\nsteps:\n    - boil: water\nheat: high\ntags: [winter]\n"
 	for _, c := range []struct {
-		does  string
-		proof schema.Proof
-		says  []string
+		does     string
+		path     string
+		document string
+		run      func([]byte) error
+		says     []string
 	}{
-		{"a fire that is lit", schema.Proof{Does: "a hot soup", Proves: []string{"heat effect"}, Given: hot, Run: lit("high")}, nil},
-		{"a run that sees nothing", schema.Proof{Does: "a soup", Proves: []string{"heat effect"}, Given: hot, Run: func([]byte) error { return nil }}, []string{
-			"the proof \"a soup\" claims `heat effect`, and its run stays green without `heat`: claimed, not exercised",
+		{"a fire that is lit as asked", "heat", hot, lit("high"), nil},
+		{"a run that sees nothing", "heat", hot, func([]byte) error { return nil }, []string{
+			"its run stays green without `heat`: claimed, not exercised",
+			"its run stays green with each value at `heat` swapped for the next word of `low`, `high`: claimed, not exercised",
 		}},
-		{"a run red on its own document", schema.Proof{Does: "a cold soup", Proves: []string{"heat effect"}, Given: hot, Run: lit("low")}, []string{
-			"the proof \"a cold soup\" is red on its own document: the fire is `high`, where `low` was asked",
+		{"a run that sees a fire, never which", "heat", hot, anyFire, []string{
+			"its run stays green with each value at `heat` swapped for the next word of `low`, `high`: claimed, not exercised",
 		}},
-		{"a property its document does not write", schema.Proof{Does: "a hot soup", Proves: []string{"note.says effect"}, Given: hot, Run: lit("high")}, []string{
-			"the proof \"a hot soup\" claims `note.says effect`, and its document does not write `note.says`",
+		{"a default the run cannot tell from its absence", "serves", "kind: recipe\nname: soup\nsteps:\n    - boil: water\nserves: true\n", served, []string{
+			"its run stays green without `serves`: claimed, not exercised",
 		}},
-		{"a claim that is no effect", schema.Proof{Does: "a hot soup", Proves: []string{"heat accepted"}, Given: hot, Run: lit("high")}, []string{
-			"the proof \"a hot soup\" claims `heat accepted`: a run on a system proves an `effect`, and a case proves the rest",
-		}},
-		{"a property below a list, taken out of every item", schema.Proof{Does: "two pans", Proves: []string{"steps.fry effect"}, Given: "kind: recipe\nname: soup\nsteps:\n    - fry: onions\n    - fry: leeks\nheat: low\n", Run: lit("low")}, nil},
+		{"a run red on its own document", "heat", hot, lit("low"), []string{"its run is red on its own document: the fire is `high`, where `low` was asked"}},
+		{"a property its document does not write", "note.says", hot, lit("high"), []string{"its document does not write `note.says`"}},
+		{"a property below a list, taken out of every item", "steps.fry", "kind: recipe\nname: soup\nsteps:\n    - fry: onions\n    - fry: leeks\nheat: low\n", lit("low"), nil},
 	} {
-		if got := c.proof.Bites(); !slices.Equal(got, c.says) {
+		if got := schema.Bites(property(c.path), []byte(c.document), c.run); !slices.Equal(got, c.says) {
 			t.Errorf("%s:\n got %q\nwant %q", c.does, got, c.says)
 		}
 	}
