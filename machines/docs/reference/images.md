@@ -54,7 +54,7 @@ A stop is said only once the hypervisor says it: a workspace it does not stop st
 
 ### A macOS Machinefile
 
-A macOS Machinefile of yours or of the shared source makes no image ([ADR-121](../decisions/121-a-macos-machinefiles-vm-is-its-fetched-base-by-its-pin.md)). `machines create --from` clones `base-macos` itself, when the file's merged `vm.image.from` is `base-macos`'s pinned digest: a file that extends `base-macos` and says no `vm.image.from` inherits it.
+A macOS Machinefile of yours or of the shared source makes no image ([ADR-122](../decisions/122-a-macos-machinefiles-vm-is-its-fetched-base-by-its-pin.md)). `machines create --from` clones `base-macos` itself, when the file's merged `vm.image.from` is `base-macos`'s pinned digest: a file that extends `base-macos` and says no `vm.image.from` inherits it.
 
 The workspace's record names `base-macos` as its image and the file as its Machinefile. So its lockdown, its user `admin` and the two boots of a bridged start are read from the built-in image, never from your file, and a file changed or gone after the create changes none of them. With `base-macos` not fetched yet, the create says `image base-macos is not on <mac>` and `station images update base-macos`.
 

@@ -1,4 +1,4 @@
-# ADR-121: A macOS Machinefile's VM is its fetched base, by its pin
+# ADR-122: A macOS Machinefile's VM is its fetched base, by its pin
 
 **Status:** Proposed
 **Date:** 2026-11-29
