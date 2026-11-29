@@ -1,4 +1,4 @@
-import type { Outcome, PageRead } from '../page/document.ts';
+import type { Outcome, PageRead, Quantity, Tone } from '../page/document.ts';
 
 /**
  * What the engine says of itself, as the desktop needs it: one state of a closed list, each with the facts the
@@ -26,14 +26,14 @@ export type Space = 'agent' | 'machine' | 'os';
 
 /**
  * One entry of a navigation tree: the page it opens, its label, and its mark, the name of an icon or, for an entry
- * `nested` under the one above it, the name of a data colour. A `note` is a count or a size said at the end of its row, `urgent` when it waits for the
- * owner.
+ * `nested` under the one above it, the name of a data colour. A `note` is a count or a size said at the end of its
+ * row, as a number in its unit, `urgent` when it waits for the owner.
  */
 export type NavigationEntry = {
     readonly label: string;
     readonly mark: string;
     readonly nested: boolean;
-    readonly note?: { readonly text: string; readonly urgent: boolean };
+    readonly note?: { readonly amount: Quantity; readonly urgent: boolean };
     readonly page: string;
 };
 
@@ -48,23 +48,60 @@ export type NavigationGroup = {
 };
 
 /**
- * The navigation of the program: the tree of each space, as the engine gives it, and how many things are `waiting`
- * for the owner outside any space, in the inbox and in Settings, when the engine counts them.
+ * A place that has a tree of its own, drawn in place of the tree of its space while one of its pages is open: the
+ * `entry` that opens it, which is its first page, the state it is in as a `badge`, its `groups`, and the way
+ * `back` to the tree of its space.
+ */
+export type NavigationPlace = {
+    readonly back: { readonly label: string; readonly page: string };
+    readonly badge: undefined | { readonly text: string; readonly tone: Tone };
+    readonly entry: NavigationEntry;
+    readonly groups: readonly NavigationGroup[];
+};
+
+/**
+ * The navigation of the program: the tree of each space, as the engine gives it; the `places` that have a tree of
+ * their own; how many things are `waiting` for the owner outside any space, in the inbox and in Settings, when the
+ * engine counts them; and the `inbox`, what `needs` the owner then what `waits`, each by the page that answers it.
  */
 export type Navigation = Readonly<Record<Space, readonly NavigationGroup[]>> & {
+    readonly inbox?: {
+        readonly needs: readonly NavigationEntry[];
+        readonly waits: readonly NavigationEntry[];
+    };
+    readonly places?: readonly NavigationPlace[];
     readonly waiting?: { readonly inbox: number; readonly settings: number };
 };
 
-/** What a page is read under: the id of the `span` and of the `scope` its document offers, when one is picked. */
-export type Asked = { readonly scope?: string; readonly span?: string };
+/**
+ * What a page is read under: the id of the `span`, of the `scope` and of the tab its document offers, when one is
+ * picked; what is `sought` in its tree of files; and the folder of it last `unfolded`.
+ */
+export type Asked = {
+    readonly scope?: string;
+    readonly sought?: string;
+    readonly span?: string;
+    readonly tabs?: string;
+    readonly unfolded?: string;
+};
 
 /**
- * One call of the program, as its command line names it, `machines.create`: what it is made on as `target`, and its
- * `arguments`, each by the name of its option.
+ * What the owner answered before a call was made: nothing was asked; `yes`; or the `name` typed, which the engine
+ * holds against the name of what the call is made on.
+ */
+export type Confirmed =
+    | { readonly kind: 'name'; readonly name: string }
+    | { readonly kind: 'none' }
+    | { readonly kind: 'yes' };
+
+/**
+ * One call of the program, as its command line names it, `machines.create`: what it is made on as `target`, its
+ * `arguments`, each by the name of its option, and what the owner `confirmed` first.
  */
 export type Call = {
     readonly arguments: Readonly<Record<string, string>>;
     readonly call: string;
+    readonly confirmed: Confirmed;
     readonly target: string | undefined;
 };
 

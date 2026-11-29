@@ -1,7 +1,7 @@
 /**
  * A state of the reference the desktop draws: the number of its shot, the id of its frame in the reference, what the
- * proof is asked to open on, the width its bar is dragged to when the state is a dragged one, and the buttons
- * pressed once it is drawn.
+ * proof is asked to open on, the width its bar is dragged to when the state is a dragged one, the buttons pressed
+ * once it is drawn, and what is typed in the field of its page.
  */
 export type State = {
     readonly drag?: number;
@@ -9,6 +9,7 @@ export type State = {
     readonly number: string;
     readonly press?: readonly string[];
     readonly query: string;
+    readonly type?: string;
 };
 
 // value: the states of the reference that are built, in its order. A state is added here the day its page is.
@@ -19,8 +20,21 @@ export const STATES: readonly State[] = [
     { id: 'shell-collapsed', number: '03', query: '?page=machine/overview&collapsed' },
     { id: 'agent-overview', number: '04', query: '?page=agent/overview' },
     { id: 'os-overview', number: '05', query: '?page=os/overview' },
+    { id: 'mac', number: '06', query: '?page=machine/at:This%20Mac' },
+    { id: 'mac-remote', number: '07', query: '?page=machine/at:Mac%20mini' },
+    { id: 'machine-home', number: '08', query: '?page=machine/at:linux-dev' },
+    { id: 'machine-plugins', number: '09', query: '?page=machine/at:linux-dev/plugins' },
+    { id: 'machine-machinefile', number: '10', query: '?page=machine/at:macos-dev/machinefile' },
     { id: 'activity-all', number: '11', query: '?page=machine/activity' },
     { id: 'activity-one', number: '12', press: ['linux-dev'], query: '?page=machine/activity' },
+    { id: 'library-tree', number: '13', query: '?page=machine/library' },
+    { id: 'library-file', number: '14', query: '?page=machine/library/yours/packs/web-development' },
+    { id: 'library-shipped', number: '15', query: '?page=machine/library/spwn/packs/agent-ready' },
+    { id: 'library-copy', number: '16', press: ['Copy to Yours'], query: '?page=machine/library/spwn/packs/agent-ready' },
+    { id: 'library-source', number: '17', query: '?page=machine/library/studio' },
+    { id: 'library-search', number: '18', query: '?page=machine/library', type: 'git' },
+    { id: 'library-agent', number: '19', query: '?page=agent/library/yours/teams/core' },
+    { id: 'library-os', number: '20', query: '?page=os/library' },
     { id: 'state-loading', number: '25', query: '?page=machine/activity&variant=loading' },
     { id: 'state-empty', number: '26', query: '?page=machine/activity&variant=empty' },
     { id: 'state-error', number: '27', query: '?page=machine/activity&variant=failed' },
@@ -32,31 +46,64 @@ export const PARTS: readonly (readonly [name: string, reference: string, built: 
     ['tree-entry', '.nl .ni', '.nl .ni'],
     ['tree-title', '.nl .cap', '.nl .cap'],
     ['tree-note', '.nl .ni .n', '.nl .ni .n'],
+    ['place', '.nl .mh', '.nl .mh'],
+    ['place-name', '.nl .mh b', '.nl .mh b'],
+    ['place-badge', '.nl .mh .bdg', '.nl .mh .ui-badge'],
     ['foot-label', '.nf .eng .lb', '.nf .eng .lb'],
     ['crumb', '.bar .crumb > *', '.bar .crumb > *'],
     ['bar-button', '.bar .ib', '.bar .ib'],
-    ['head-tile', '.page .ph .tile', '.page .ph .tile'],
-    ['head-title', '.page .ph h3', '.page .ph h3'],
-    ['head-line', '.page .ph p', '.page .ph p'],
-    ['head-button', '.page .ph .acts .btn', '.page .ph .acts .ui-btn'],
+    ['head-tile', '.page .ph .tile', '.page .ph .tile, .page .ui-head .ui-mark'],
+    ['head-title', '.page .ph h3', '.page .ph h3, .page .ui-head h3'],
+    ['head-badge', '.page .ph .bdg', '.page .ph .ui-badge, .page .ui-head .ui-badge'],
+    ['head-line', '.page .ph p', '.page .ph p, .page .ui-head p'],
+    [
+        'head-button',
+        '.page .ph .acts .btn',
+        '.page .ph .acts .ui-btn, .page .ui-head .ui-acts .ui-btn',
+    ],
     ['head-span', '.page .ph .acts .seg', '.page .ph .acts .ui-seg'],
     ['scope', '.page .scp', '.page .scp'],
     ['scope-option', '.page .scp button', '.page .scp button'],
+    ['tab', '.page .tabs .tab', '.page .ui-tab'],
     ['notice', '.page .nb', '.page .ui-notice'],
     ['notice-button', '.page .nb .btn', '.page .ui-notice .ui-btn'],
-    ['tile', '.page .g12 > .card', '.page .ui-tiles > .ui-card'],
-    ['tile-title', '.page .g12 > .card .k', '.page .ui-tiles > .ui-card .ui-quiet'],
+    ['tile', '.page .g12 > .card', '.page .ui-tiles > .ui-card, .page .ui-cards > .ui-card'],
+    [
+        'tile-title',
+        '.page .g12 > .card .k',
+        '.page .ui-tiles > .ui-card .ui-quiet, .page .ui-cards > .ui-card .ui-quiet',
+    ],
     ['tile-figure', '.page .g12 > .card .v', '.page .ui-tiles > .ui-card .ui-figure'],
     ['tile-series', '.page .g12 > .card > .bars', '.page .ui-tiles > .ui-card > .ui-series'],
+    ['card', '.page .stack > .card.go', '.page .ui-split .ui-cards > .ui-card'],
+    ['card-name', '.page .card b', '.page .ui-card-head b, .page .ui-figures b'],
+    ['card-mark', '.page .card .ch > :first-child', '.page .ui-card-head > :first-child'],
+    ['card-badge', '.page .card .ch .bdg', '.page .ui-card-head .ui-badge'],
+    ['well', '.page .pv', '.page .ui-well'],
+    ['well-says', '.page .pv em', '.page .ui-well em'],
+    ['well-series', '.page .pv .bars', '.page .ui-well .ui-series'],
     ['section-title', '.page .st h4', '.page .ui-section h4'],
+    ['section-aside', '.page .st > :not(h4)', '.page .ui-title > :not(h4)'],
     ['table', '.page .tbl', '.page .ui-table'],
     ['column', '.page .tbl th', '.page .ui-table th'],
     ['row', '.page .tbl tr', '.page .ui-table tr'],
     ['first-cells', '.page .tbl tr:nth-child(2) td', '.page .ui-table tbody tr:first-child td'],
     ['spark', '.page .tbl .bars', '.page .ui-table .ui-series'],
     ['meter', '.page .tbl .meter', '.page .ui-table .ui-meter'],
+    ['meter-fill', '.page .tbl .meter i', '.page .ui-table .ui-meter i'],
     ['badge', '.page .tbl .bdg', '.page .ui-table .ui-badge'],
     ['row-button', '.page .tbl .btn', '.page .ui-table .ui-btn'],
+    ['fact', '.page .fx dt', '.page .ui-facts dt'],
+    ['fact-value', '.page .fx dd', '.page .ui-facts dd'],
+    ['code', '.page .code', '.page .ui-code'],
+    ['words', '.page p.dim', '.page .ui-words'],
+    ['files', '.page .lt', '.page .ui-tree'],
+    ['files-field', '.page .lt .inp', '.page .ui-tree .ui-field'],
+    ['twig', '.page .lt .ni', '.page .ui-twig'],
+    ['twig-note', '.page .lt .ni .n', '.page .ui-twig-note'],
+    ['beside', '.page .ld', '.page .ui-beside'],
+    ['holds', '.page .cr', '.page .ui-held'],
+    ['chip', '.page .chip', '.page .ui-chip'],
     ['blank', '.page > .empty', '.page .ui-blank'],
     ['blank-mark', '.page > .empty .tile', '.page .ui-blank-mark'],
     ['blank-title', '.page > .empty b', '.page .ui-blank b'],
@@ -67,10 +114,11 @@ export const PARTS: readonly (readonly [name: string, reference: string, built: 
 /**
  * A difference from the reference that was decided, and is not a regression: the states it holds in, every one when
  * it names none; the parts whose geometry it lets differ; the words of the reference it replaces, each with the
- * words the desktop says; and why.
+ * words the desktop says; whether it lets the words of the page come in another order; and why.
  */
 export type Accepted = {
     readonly parts: readonly string[];
+    readonly reorders?: true;
     readonly states?: readonly string[];
     readonly why: string;
     readonly words: readonly (readonly [reference: string, built: string])[];
@@ -108,5 +156,12 @@ export const ACCEPTED: readonly Accepted[] = [
             ['World', 'Sandbox'],
             ['world-', 'sandbox-'],
         ],
+    },
+    {
+        parts: [],
+        reorders: true,
+        states: ['08'],
+        why: 'The sections of a machine are its own pages then the extensions the program lists, in its order: the same cards as the reference, each the same size, in another order.',
+        words: [],
     },
 ];

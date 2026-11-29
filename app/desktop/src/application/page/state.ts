@@ -1,5 +1,5 @@
 import type { EngineLine } from '../gateway/engine.ts';
-import type { PageDocument, PageRead } from './document.ts';
+import type { Action, PageDocument, PageRead } from './document.ts';
 
 /**
  * The state a page is shown in, of a closed list: `unbuilt`, no document is given for it; `loading`, nothing was
@@ -12,6 +12,7 @@ export type Shown =
     | {
           readonly after: number;
           readonly document: PageDocument | undefined;
+          readonly remedy: Action | undefined;
           readonly state: 'unanswered';
       }
     | { readonly at: string | undefined; readonly document: PageDocument; readonly state: 'drawn' }
@@ -51,11 +52,14 @@ function answers(line: EngineLine): 'no' | 'not yet' | 'yes' {
 }
 
 // invariant: a document holds nothing when no block of it has anything to draw: no block at all, or tables with no
-// invariant: row and tiles with no tile. A notice or a brief is always something.
+// invariant: row, tiles with no tile and cards with no card. Any other block is always something.
 function holds(document: PageDocument): boolean {
     return document.blocks.some((block) => {
         if (block.kind === 'table') {
             return block.rows.length > 0;
+        }
+        if (block.kind === 'cards') {
+            return block.cards.length > 0;
         }
         return block.kind === 'tiles' ? block.tiles.length > 0 : true;
     });

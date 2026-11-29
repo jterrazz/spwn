@@ -6,12 +6,19 @@ import type {
     Navigation,
     NavigationEntry,
 } from '../../../application/gateway/engine.ts';
-import { back, entered, forward } from '../../../application/navigation/state.ts';
+import { Badge } from '../../../../../../ui/components/package/src/index.ts';
+import {
+    back,
+    entered,
+    forward,
+    opened,
+    placed,
+} from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
 import type { PageRead } from '../../../application/page/document.ts';
 import { showing } from '../../../application/page/state.ts';
 import type { Shown } from '../../../application/page/state.ts';
-import { Acts, Scope } from './cells.tsx';
+import { Acts, Scope, Tabbed } from './cells.tsx';
 import type { Hands } from './cells.tsx';
 import type { Told } from './desk.ts';
 import { said } from './engine-line.ts';
@@ -56,6 +63,8 @@ export function Top({
     readonly state: Navigated;
 }): ReactElement {
     const waits = navigation.waiting?.inbox ?? 0;
+    const place = placed(navigation, state.page);
+    const home = place === undefined || place.entry.page === state.page ? undefined : place.entry;
     return (
         <div className="bar" data-tauri-drag-region>
             <Step
@@ -77,6 +86,17 @@ export function Top({
             <div className="crumb">
                 <span>{rooted(state.page)}</span>
                 <Icon name="forward" />
+                {home === undefined ? undefined : (
+                    <button
+                        onClick={() => {
+                            act((now) => opened(now, home.page));
+                        }}
+                        type="button"
+                    >
+                        {home.label}
+                    </button>
+                )}
+                {home === undefined ? undefined : <Icon name="forward" />}
                 <b>{entered(navigation, state.page)?.label ?? 'Not found'}</b>
             </div>
             <button
@@ -191,13 +211,20 @@ export function Page({
     const entry = entered(navigation, state.page);
     const page = useMemo(() => showing(line, read), [line, read]);
     const document = 'document' in page ? page.document : undefined;
+    const place = placed(navigation, state.page);
+    const headed = place?.entry ?? entry;
     return (
         <div className="page">
-            {entry === undefined || page.state === 'loading' ? undefined : (
+            {headed === undefined || page.state === 'loading' ? undefined : (
                 <div className="ph">
-                    <Tile entry={entry} />
+                    <Tile entry={headed} />
                     <div>
-                        <h3>{entry.label}</h3>
+                        <h3>
+                            {headed.label}
+                            {place?.badge === undefined ? undefined : (
+                                <Badge text={place.badge.text} tone={place.badge.tone} />
+                            )}
+                        </h3>
                         <p>{saying(rooted(state.page), page)}</p>
                     </div>
                     {document === undefined ? undefined : (
@@ -206,6 +233,9 @@ export function Page({
                 </div>
             )}
             {document === undefined ? undefined : <Scope document={document} hands={hands} />}
+            {document === undefined || page.state !== 'drawn' ? undefined : (
+                <Tabbed document={document} hands={hands} />
+            )}
             {page.state === 'drawn' || page.state === 'loading' ? undefined : (
                 <Notice line={line} />
             )}

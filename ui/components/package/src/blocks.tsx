@@ -4,18 +4,23 @@ import type { ReactElement, ReactNode } from 'react';
 export type Tone = 'bad' | 'busy' | 'new' | 'ok' | 'plain' | 'warn';
 
 /**
- * A button: its label, how much it weighs, small in a row or a notice, and what a press does. While `busy`, what it
- * asked is being done: it says so and takes no press.
+ * A button: its label, how much it weighs, small in a row or a notice, `filled` when it is the one that answers a
+ * sheet, and what a press does. While `busy`, what it asked is being done: it says so and takes no press; `off`, it
+ * takes none until what it waits for is given.
  */
 export function Button({
     busy,
+    filled,
     label,
+    off,
     press,
     small,
     weight,
 }: {
     readonly busy?: boolean;
+    readonly filled?: boolean;
     readonly label: string;
+    readonly off?: boolean;
     readonly press: () => void;
     readonly small: boolean;
     readonly weight: 'danger' | 'plain' | 'primary';
@@ -24,8 +29,9 @@ export function Button({
         <button
             aria-busy={busy === true ? true : undefined}
             className={small ? 'ui-btn ui-sm' : 'ui-btn'}
+            data-filled={filled === true ? true : undefined}
             data-weight={weight}
-            disabled={busy === true}
+            disabled={busy === true || off === true}
             onClick={(event) => {
                 event.stopPropagation();
                 press();
@@ -206,7 +212,7 @@ export function Tiles({
         <div className="ui-tiles" data-count={tiles.length}>
             {tiles.map((tile) => (
                 <div className="ui-card" key={tile.title}>
-                    <div>
+                    <div className={tile.line === '' ? undefined : 'ui-told'}>
                         <div className="ui-quiet">{tile.title}</div>
                         {tile.figure === undefined ? (
                             <div className="ui-value">{tile.unit}</div>

@@ -2,112 +2,18 @@ import type { ReactElement } from 'react';
 
 import {
     Blank,
-    Briefs,
     Button,
     Loading,
     Notice,
-    Table,
-    Tiles,
 } from '../../../../../../ui/components/package/src/index.ts';
 import type { NavigationEntry } from '../../../application/gateway/engine.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
-import type { Action, Block, PageDocument, Tile } from '../../../application/page/document.ts';
+import type { Action, PageDocument } from '../../../application/page/document.ts';
 import type { Shown } from '../../../application/page/state.ts';
-import { Pressed, rowed } from './cells.tsx';
+import { Blocks } from './body.tsx';
+import { Pressed } from './cells.tsx';
 import type { Hands } from './cells.tsx';
-import { barred, coloured, ended, figured, united } from './formed.ts';
 import { Icon } from './icons.tsx';
-
-function answered(
-    action: Action | undefined,
-    hands: Hands,
-    small: boolean,
-): ReactElement | undefined {
-    return action === undefined ? undefined : (
-        <Pressed action={action} hands={hands} small={small} />
-    );
-}
-
-// invariant: a tile is formed here from what it reads: a number becomes its figure and what is said beside it; what
-// invariant: the engine said in its own words is passed as it was said. Its series becomes bars in its measure's
-// invariant: colour.
-function tiled(tile: Tile): Parameters<typeof Tiles>[0]['tiles'][number] {
-    const said =
-        tile.reads.kind === 'amount'
-            ? { figure: figured(tile.reads.amount), unit: united(tile.reads.amount) }
-            : { figure: tile.reads.figure, unit: tile.reads.words };
-    return {
-        ...said,
-        line: tile.line,
-        series: tile.series === undefined ? undefined : barred(tile.series),
-        title: tile.title,
-        ...(tile.series === undefined ? {} : { colour: coloured(tile.series.measure) }),
-    };
-}
-
-type Drawing = { readonly hands: Hands; readonly read: string | undefined };
-
-// invariant: every kind of block has its component, and the list is closed: a kind added to a document and not
-// invariant: drawn here does not compile.
-function Drawn({
-    block,
-    drawing,
-}: {
-    readonly block: Block;
-    readonly drawing: Drawing;
-}): ReactElement {
-    switch (block.kind) {
-        case 'briefs': {
-            return <Briefs briefs={block.briefs} none={block.none} />;
-        }
-        case 'notice': {
-            return (
-                <Notice
-                    action={answered(block.action, drawing.hands, true)}
-                    detail={block.detail}
-                    title={block.title}
-                    tone={block.tone}
-                />
-            );
-        }
-        case 'table': {
-            return (
-                <Table
-                    columns={block.columns.map((label, at) => ({
-                        end: ended(block.rows[0]?.[at]),
-                        label,
-                    }))}
-                    none={block.none}
-                    rows={block.rows.map((cells, at) => rowed(cells, at, drawing))}
-                    title={block.title}
-                />
-            );
-        }
-        case 'tiles': {
-            return <Tiles tiles={block.tiles.map((tile) => tiled(tile))} />;
-        }
-    }
-}
-
-function Blocks({
-    document,
-    drawing,
-}: {
-    readonly document: PageDocument;
-    readonly drawing: Drawing;
-}): ReactElement {
-    return (
-        <>
-            {document.blocks.map((block, at) => (
-                <Drawn
-                    block={block}
-                    drawing={drawing}
-                    key={`${at}:${block.kind}:${'title' in block ? block.title : ''}`}
-                />
-            ))}
-        </>
-    );
-}
 
 // value: the language every sentence of the window is written in, so a date inside one is written in it too,
 // value: whatever the language of the Mac: day, month, year, and a clock of 24 hours.
@@ -186,24 +92,18 @@ export function saying(root: string, shown: Shown): string {
     }
 }
 
-// value: the two buttons the window offers of its own: the way to what explains an empty page, and the call that
-// value: starts the program again when its engine does not answer.
+// value: the one button the window offers of its own: the way to what explains an empty page. It opens a page, and
+// value: calls nothing.
 const EXPLAINED: Action = {
     kind: 'open',
     label: 'Read how it fills',
     page: AROUND.guide,
     weight: 'plain',
 };
-const RESTARTED: Action = {
-    call: 'restart',
-    confirms: false,
-    kind: 'call',
-    label: 'Start the engine',
-    weight: 'primary',
-};
 
 // invariant: a page the engine did not answer says so above, with the way to read it again, then that there is
-// invariant: nothing to show and what would change that. What was seen last is said kept only when something was.
+// invariant: nothing to show and what would change that: the remedy the answer names, when it names one, and never
+// invariant: a call the window would invent. What was seen last is said kept only when something was.
 function Unanswered({
     hands,
     shown,
@@ -221,8 +121,16 @@ function Unanswered({
                 tone="bad"
             />
             <Blank
-                action={<Pressed action={RESTARTED} hands={hands} small={false} />}
-                detail="The engine runs on this Mac. Start it, then try again."
+                action={
+                    shown.remedy === undefined ? undefined : (
+                        <Pressed action={shown.remedy} hands={hands} small={false} />
+                    )
+                }
+                detail={
+                    shown.remedy === undefined
+                        ? 'It is drawn as soon as the engine answers.'
+                        : 'The engine runs on this Mac. Start it, then try again.'
+                }
                 mark={<Icon name="bad" />}
                 title="Nothing to show"
             />
@@ -248,7 +156,9 @@ export function Read({
     switch (shown.state) {
         case 'drawn':
         case 'kept': {
-            return <Blocks document={shown.document} drawing={{ hands, read: shown.at }} />;
+            return (
+                <Blocks blocks={shown.document.blocks} drawing={{ hands, read: shown.at }} />
+            );
         }
         case 'empty': {
             return (

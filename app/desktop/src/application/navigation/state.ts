@@ -1,4 +1,9 @@
-import type { Navigation, NavigationEntry, Space } from '../gateway/engine.ts';
+import type {
+    Navigation,
+    NavigationEntry,
+    NavigationPlace,
+    Space,
+} from '../gateway/engine.ts';
 
 /** The three spaces, in the order of the switch. */
 export const SPACES: readonly Space[] = ['machine', 'agent', 'os'];
@@ -159,11 +164,34 @@ export const FOOT: readonly NavigationEntry[] = [
 // value: the page that explains, which a page with nothing yet opens and no entry of the bar does.
 const GUIDE: NavigationEntry = { label: 'Guide', mark: 'book', nested: false, page: AROUND.guide };
 
-/** The entry that opens a page, in the foot or in a navigation; none when nothing opens it. */
+/** The place a page is in, when it is the first page of one or a page under it. */
+export function placed(navigation: Navigation, page: string): NavigationPlace | undefined {
+    return (navigation.places ?? []).find(
+        (place) => page === place.entry.page || page.startsWith(`${place.entry.page}/`),
+    );
+}
+
+// invariant: a page is opened by the entry that names it, in the foot, in a tree of a space or in the tree of a
+// invariant: place; a page no entry names is under the entry of the nearest page above it, so a file of a tree of
+// invariant: files is under the entry that opens that tree.
+/** The entry a page is opened by or is under, in the foot or in a navigation; none when nothing opens it. */
 export function entered(navigation: Navigation, page: string): NavigationEntry | undefined {
-    return [
+    const entries = [
         ...FOOT,
         GUIDE,
         ...SPACES.flatMap((space) => navigation[space]).flatMap((group) => group.entries),
-    ].find((entry) => entry.page === page);
+        ...(navigation.places ?? [])
+            .flatMap((place) => place.groups)
+            .flatMap((group) => group.entries),
+    ];
+    let under = page;
+    while (under !== '') {
+        const at = under;
+        const found = entries.find((entry) => entry.page === at);
+        if (found !== undefined) {
+            return found;
+        }
+        under = under.slice(0, Math.max(0, under.lastIndexOf('/')));
+    }
+    return undefined;
 }
