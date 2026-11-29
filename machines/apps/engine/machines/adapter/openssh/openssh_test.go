@@ -95,6 +95,24 @@ func TestAWriteThatFailsMidwayLeavesTheOwnersFileAsItWas(t *testing.T) {
 	}
 }
 
+func TestABlocksStartLineWithNoEndIsRefusedAndTheOwnersLinesAfterItAreKept(t *testing.T) {
+	disk := files{}
+	mine := "Host work\n  HostName 10.0.0.9\n\n" + beginMarker("mac-mini") + "\nHost mine\n  HostName 10.0.0.7\n  User me\n"
+	write(t, disk, mine)
+	c := adapter(t, disk)
+
+	for range 2 {
+		err := c.Put(t.Context(), []contract.MachineBlock{{Name: "mac-mini", User: "u"}})
+		var refused *contract.SSHConfigError
+		if !errors.As(err, &refused) || refused.Path != configFile || !strings.Contains(err.Error(), beginMarker("mac-mini")) {
+			t.Fatalf("Put = %v, want it refused, naming %s and the start line", err, configFile)
+		}
+		if got := string(read(t, disk)); got != mine {
+			t.Fatalf("after the refused write the owner's file holds\n%q\nwant it as it was\n%q", got, mine)
+		}
+	}
+}
+
 func TestEveryBlockOfWritersAtOnceSurvivesBesideTheOwnersLines(t *testing.T) {
 	dir := t.TempDir()
 	mine := "Host work\n  HostName 10.0.0.9\n"

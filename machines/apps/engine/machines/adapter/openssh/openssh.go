@@ -266,6 +266,12 @@ func upsertBlock(existing []byte, name, block string) (updated []byte, conflict 
 		}
 		return []byte(text[:beginIdx] + block + text[endLine:]), ""
 	}
+	if beginIdx >= 0 {
+		// invariant: a start line with no end line after it is refused: a
+		// block appended now would close it at the next write, and every
+		// line of the owner's in between would be dropped.
+		return existing, fmt.Sprintf("it holds the start line %q with no end line %q after it: remove that line, or add the end line", begin, end)
+	}
 	if clash := foreignBlock(text, name); clash != "" {
 		return existing, clash
 	}

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io/fs"
 	"path"
 	"strings"
@@ -129,6 +130,12 @@ func (a *Applier) Apply(_ context.Context, it catalog.Setting, _ map[string]stri
 	// invariant: the owner's git file is replaced whole (local.Rewrite): a
 	// write that fails leaves it as it was.
 	err = local.Rewrite(a.files, full, 0o644, func(old []byte) ([]byte, bool, error) {
+		// invariant: a start line with no end line after it is refused:
+		// every line after it would read as the block's and be dropped.
+		start, end := markers(it)
+		if _, rest, opened := strings.Cut(string(old), start+"\n"); opened && !strings.Contains(rest, end) {
+			return nil, false, fmt.Errorf("%s holds the start line %q of this block with no end line %q after it, and a write would drop every line after it: remove that line, or add the end line, and apply again", g.File, start, end)
+		}
 		before, _, after, found := split(string(old), it)
 		if !found && before != "" && !strings.HasSuffix(before, "\n") {
 			before += "\n"

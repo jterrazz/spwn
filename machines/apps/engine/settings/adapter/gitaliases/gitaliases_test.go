@@ -47,6 +47,32 @@ func (f fullDisk) WriteFile(p string, b []byte, _ fs.FileMode) error {
 
 func (fullDisk) Replace(string, []byte, fs.FileMode) error { return errFull }
 
+func TestAStartLineWithNoEndIsRefusedAndTheOwnersLinesAfterItAreKept(t *testing.T) {
+	ctx := context.Background()
+	orphan := owners + "# >>> station git-shortcuts >>>\n[core]\n\teditor = vim\n"
+	files := &memory{files: map[string][]byte{"/home/u/.gitconfig": []byte(orphan)}}
+	a := gitaliases.New(files, "/home/u")
+
+	change, err := a.Apply(ctx, pkg(), nil, settings.Write{})
+	if err == nil || len(change.Steps) != 0 {
+		t.Fatalf("Apply = %+v, %v; want it refused, with no step", change, err)
+	}
+	for _, word := range []string{"~/.gitconfig", "# >>> station git-shortcuts >>>", "# <<< station git-shortcuts <<<"} {
+		if !strings.Contains(err.Error(), word) {
+			t.Errorf("the refusal %q does not name %s", err, word)
+		}
+	}
+	if got := string(files.files["/home/u/.gitconfig"]); got != orphan {
+		t.Errorf("after the refused apply the owner's file holds\n%q\nwant it as it was\n%q", got, orphan)
+	}
+	if _, err = a.Undo(ctx, pkg()); err != nil {
+		t.Fatal(err)
+	}
+	if got := string(files.files["/home/u/.gitconfig"]); got != orphan {
+		t.Errorf("after off the owner's file holds\n%q\nwant it as it was\n%q", got, orphan)
+	}
+}
+
 func TestAWriteThatFailsMidwayLeavesTheOwnersGitFileAsItWas(t *testing.T) {
 	ctx := context.Background()
 	files := &memory{files: map[string][]byte{"/home/u/.gitconfig": []byte(owners)}}
