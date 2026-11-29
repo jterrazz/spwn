@@ -57,8 +57,8 @@ func (r Remote) Reach(ctx context.Context, src contract.SharedSource) error {
 			return gone(err)
 		case out.ExitCode != 0:
 			return gone(errors.New("the folder " + dir + " holds a clone that names no origin, so Machines cannot tell which repository it is of" + ways))
-		case !sameRepository(strings.TrimSpace(out.Stdout), src.URL):
-			return gone(errors.New("a clone of another repository stands at " + dir + ways))
+		case !sameURL(strings.TrimSpace(out.Stdout), src.URL):
+			return gone(errors.New("the clone standing at " + dir + " was made from a url that differs from the one given, even if both name one repository" + ways))
 		}
 	}
 	out, err := r.run.Output(ctx, local.Cmd{
@@ -85,11 +85,13 @@ func (r Remote) Reach(ctx context.Context, src contract.SharedSource) error {
 // `url.<base>.insteadOf` rule there does not rewrite what git answers.
 func alone() []string { return []string{"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1"} }
 
-// invariant: two urls name the same repository when they are the same
-// text once a trailing slash, then a trailing `.git`, then a trailing
-// slash are taken off each; nothing else is read as the same: not a
-// letter's case, not another scheme, not another way to write an address.
-func sameRepository(a, b string) bool {
+// invariant: two urls are the same url when they are the same text once
+// a trailing slash, then a trailing `.git`, then a trailing slash are
+// taken off each; nothing else is read as the same: not a letter's case,
+// not another scheme, not another way to write an address. So urls that
+// differ may still name one repository, and a refusal says only that they
+// differ.
+func sameURL(a, b string) bool {
 	bare := func(u string) string {
 		return strings.TrimSuffix(strings.TrimSuffix(strings.TrimSuffix(u, "/"), ".git"), "/")
 	}

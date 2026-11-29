@@ -87,7 +87,7 @@ func TestACloneOfAnotherURLIsRefusedBeforeTheURLIsAsked(t *testing.T) {
 	origin := run.On("git", in(dir, "remote", "get-url", "origin")...).Reply(local.Output{Stdout: "https://example.com/another.git\n"})
 	err := remote(run, cache).Reach(t.Context(), contract.SharedSource{Name: "studio", URL: url})
 	var gone *contract.UnavailableError
-	if !errors.As(err, &gone) || !strings.Contains(err.Error(), "a clone of another repository stands at "+dir) {
+	if !errors.As(err, &gone) || !strings.Contains(err.Error(), "the clone standing at "+dir+" was made from a url that differs from the one given, even if both name one repository") {
 		t.Errorf("reach over a clone of another url: %v; want it refused with the clone's folder", err)
 	}
 	if strings.Contains(err.Error(), "another.git") {
@@ -144,8 +144,12 @@ func TestAnotherRepositoryIsNeverTheSameForLookingAlike(t *testing.T) {
 		run := localtest.NewRunner(t)
 		run.On("git", in(dir, "remote", "get-url", "origin")...).Reply(local.Output{Stdout: stored + "\n"})
 		var gone *contract.UnavailableError
-		if err := remote(run, cache).Reach(t.Context(), contract.SharedSource{Name: "studio", URL: url}); !errors.As(err, &gone) {
-			t.Errorf("a clone of %s asked as %s: %v; want another repository", stored, url, err)
+		err := remote(run, cache).Reach(t.Context(), contract.SharedSource{Name: "studio", URL: url})
+		if !errors.As(err, &gone) {
+			t.Fatalf("a clone of %s asked as %s: %v; want a url that differs", stored, url, err)
+		}
+		if strings.Contains(err.Error(), "another repository") || !strings.Contains(err.Error(), "a url that differs from the one given") {
+			t.Errorf("a clone of %s asked as %s is refused as %q; want only that the urls differ, never that the repository is another", stored, url, err)
 		}
 	}
 }

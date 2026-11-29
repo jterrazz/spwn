@@ -1,0 +1,27 @@
+description: 'one repository asked over ssh above its https clone is said a url that differs, never another one'
+fixture:
+    - ./__fixtures__/stub/
+    - ./__fixtures__/source/
+runs:
+    - command: 'machinefile explain machine.kind --machinefile base-macos'
+      exit: 0
+      stdout: |
+          # base-macos
+          	machine.kind	workspace	built-in	base-macos
+    - command: 'machinefile forget studio --yes'
+      exit: 0
+      stdout: |
+          ●	studio	forgotten · a clone made of it stays in Machines' cache, under sources/studio
+    - command: 'machinefile add studio git@example.com:studio.git'
+      exit: 1
+      stderr: |
+          Error: the source studio is not added: git@example.com:studio.git cannot be read: the clone standing at {{workdir}}/.cache/station/sources/studio was made from a url that differs from the one given, even if both name one repository: add this source under another name, or move that folder away and Machines clones this one there
+          Hint: nothing was written: check its url, then add it again
+    - command: 'machinefile add studio git@example.com:studio.git 2>&1 | /usr/bin/grep -c "another repository"'
+      exit: 1
+      stdout: |
+          0
+      files:
+          .config/station/preferences.json:
+              equals: |
+                  {}

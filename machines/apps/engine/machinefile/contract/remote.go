@@ -67,8 +67,9 @@ type Remote interface {
 	// It asks nobody for a password: a repository that wants a sign-in this
 	// machine does not hold is a *SignInError. A url that does not answer,
 	// one that names no repository, a default branch with no commit, and a
-	// clone of another repository, or one that names no origin, standing
-	// where this source's would be made are each an *UnavailableError.
+	// clone made from a url that differs, or one that names no origin,
+	// standing where this source's would be made are each an
+	// *UnavailableError.
 	Reach(ctx context.Context, src SharedSource) error
 }
 
