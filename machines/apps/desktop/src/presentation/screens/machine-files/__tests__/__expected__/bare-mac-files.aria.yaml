@@ -1,0 +1,35 @@
+- main:
+  - heading "No machine follows a file." [level=1]
+  - text: not found no Machinefile named macbook-pro.
+  - paragraph: Shipped with Machines
+  - group "Shipped with Machines":
+    - button "base-debian" [pressed]
+    - button "base-macos"
+    - button "base-ubuntu"
+  - region "base-debian.machine.yaml":
+    - heading "base-debian.machine.yaml" [level=2]
+    - group "How the file is shown":
+      - button "Fields" [pressed]
+      - button "YAML"
+    - paragraph: A Debian 13 machine with Spwn's plumbing and nothing else
+    - term: Makes
+    - definition: a workspace
+    - term: System
+    - definition: Debian 13 · arm64
+    - term: Size
+    - definition: 4 CPU · 8G · 20G
+    - term: Lifetime
+    - definition: ephemeral
+    - term: Starts from
+    - definition: ghcr.io/cirruslabs/debian@sha256:74f0de37c757af07910e18fec88c80bcf828259ff01a0b0e1daa596b3281c7cb
+  - region "Machines that follow it":
+    - heading "Machines that follow it" [level=2]
+    - paragraph: No machine follows it.
+  - region "What it puts on a machine":
+    - heading "What it puts on a machine the boxed values are the ones you set" [level=2]
+    - group "Chapter":
+      - button "Apps0" [pressed]
+      - button "Skills0"
+      - button "Settings0"
+      - button "Access"
+    - paragraph: None.

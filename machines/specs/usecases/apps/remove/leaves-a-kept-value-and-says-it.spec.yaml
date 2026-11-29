@@ -1,0 +1,20 @@
+description: 'apps remove rtk over an owner''s hooks it never wrote into leaves them and says so'
+fixture: ../../__fixtures__/rtk/
+env: two-macs
+runs:
+    - command: '--version >/dev/null; /bin/mkdir -p .claude; printf ''{\n  "hooks": "x"\n}\n'' > .claude/settings.json; /bin/cp .claude/settings.json mine'
+      exit: 0
+    - command: 'apps install rtk'
+      exit: 0
+      stdout: |
+          ●	rtk	1.0.0	brew
+          ◐	rtk-claude-hook			~/.claude/settings.json /hooks: kept: still yours, not this setting's value, so it does not hold
+    - command: 'apps remove rtk --yes'
+      exit: 0
+      stdout: |
+          ●	rtk		brew
+          ●	rtk-claude-hook			~/.claude/settings.json: yours, kept as it is
+    - command: '--version >/dev/null; /usr/bin/cmp .claude/settings.json mine && echo same'
+      exit: 0
+      stdout: |
+          same

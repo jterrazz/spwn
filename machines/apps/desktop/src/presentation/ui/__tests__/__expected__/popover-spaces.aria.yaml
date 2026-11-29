@@ -1,0 +1,7 @@
+- button "Machine" [expanded]
+- dialog "Spaces":
+  - listbox "Spaces":
+    - group "Spaces":
+      - option "Machine Down" [selected]
+      - option "Agent" [disabled]
+      - option "OS" [disabled]

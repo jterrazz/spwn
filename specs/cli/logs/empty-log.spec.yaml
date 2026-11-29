@@ -1,0 +1,6 @@
+description: an empty log shows a friendly message
+runs:
+    - command: logs
+      exit: 0
+      stdout: |
+          No events yet.

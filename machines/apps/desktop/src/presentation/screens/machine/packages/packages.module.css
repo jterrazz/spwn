@@ -1,0 +1,109 @@
+.compare {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-16);
+    align-items: center;
+    min-height: var(--row-height);
+    padding: var(--row-pad) 0;
+    border-top: 1px solid var(--hair);
+}
+.head {
+    min-height: 26px;
+    border-top: 0;
+    color: var(--t3);
+    font-size: var(--text-meta);
+}
+.item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    min-width: 0;
+}
+.name {
+    color: var(--t1);
+    font-size: var(--text-body);
+}
+.muted {
+    color: var(--t3);
+    font-size: var(--text-meta);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.action {
+    color: var(--t2);
+    white-space: nowrap;
+}
+.will {
+    display: flex;
+    justify-content: flex-end;
+}
+.said {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+}
+.foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-12);
+    padding: var(--space-12) 0 var(--space-4);
+    border-top: 1px solid var(--hair);
+    color: var(--t2);
+}
+.state {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    min-width: 0;
+}
+.fileLink {
+    all: unset;
+    cursor: pointer;
+    color: var(--t2);
+    text-decoration: underline;
+    text-decoration-color: var(--t4);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+}
+.fileLink:hover {
+    text-decoration-color: var(--t1);
+}
+.fileLink:focus-visible {
+    outline: 2px solid var(--you);
+    outline-offset: var(--focus-offset);
+}
+.text {
+    margin: 0;
+    color: var(--t3);
+    padding: var(--space-8) 0 var(--space-12);
+}
+.planHead {
+    padding: var(--space-16) 0 var(--space-4);
+}
+.planTitle {
+    margin: 0;
+    line-height: 1.15;
+    font-size: var(--text-headline);
+    font-weight: var(--weight-medium);
+    letter-spacing: -0.02em;
+}
+.planLine {
+    margin: var(--space-8) 0 0;
+    color: var(--t3);
+    font-size: var(--text-body);
+}
+.step {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+}
+.waiting {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--t4);
+}

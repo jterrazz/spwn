@@ -1,0 +1,13 @@
+{
+    "group": "home",
+    "id": "home.down",
+    "note": "infra is down: its row under Needs you with Restart, and infra down since HH:MM under Servers.",
+    "pages": ["pages/machines.home.down.menubar.json"],
+    "samples": {
+        "cpu:mac-mini": 55,
+        "cpu:macbook-pro": 30,
+        "cpuh:linux-1": 37,
+        "cpuh:linux-3": 60
+    },
+    "schema": "station.story/v1"
+}

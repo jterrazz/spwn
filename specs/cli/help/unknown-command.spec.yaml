@@ -1,0 +1,8 @@
+description: unknown command errors with a helpful cobra message
+runs:
+    - command: nonexistent
+      exit: 1
+      stderr: |4+
+          
+            Error: unknown command "nonexistent" for "spwn"
+

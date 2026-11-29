@@ -1,0 +1,53 @@
+description: the last of two settings to leave a file Machines made removes it
+env: two-macs
+runs:
+    - command: 'world edit macbook-pro catalog/terminal/fmt.yaml'
+      stdin: |
+          package: station.package/v1
+          kind: setting
+          name: fmt
+          description: 'The formatter values'
+          reversible: true
+          methods:
+              - os: any
+                file:
+                    copy:
+                        - from: zed/.oxfmtrc.json
+                          to: ~/.shared/tools.json
+                    mode: merge
+      exit: 0
+    - command: 'world edit macbook-pro catalog/terminal/hooks.yaml'
+      stdin: |
+          package: station.package/v1
+          kind: setting
+          name: hooks
+          description: 'The hook beside them'
+          reversible: true
+          methods:
+              - os: any
+                file:
+                    copy:
+                        - from: rtk/claude-settings.json
+                          to: ~/.shared/tools.json
+                    mode: merge
+      exit: 0
+    - command: 'settings apply fmt'
+      exit: 0
+      stdout: |
+          ●	fmt	~/.shared/tools.json: merged /printWidth, /tabWidth and 4 more
+    - command: 'settings apply hooks'
+      exit: 0
+      stdout: |
+          ●	hooks	~/.shared/tools.json: merged an entry in /hooks/PreToolUse
+    - command: 'settings off fmt --yes'
+      exit: 0
+      stdout: |
+          ●	fmt	~/.shared/tools.json: taken back
+    - command: 'settings off hooks --yes'
+      exit: 0
+      stdout: |
+          ●	hooks	~/.shared/tools.json: removed
+      files:
+          .shared/tools.json: absent
+          .shared: absent
+          .local/state/station/merged.json: absent

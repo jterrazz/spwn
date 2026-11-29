@@ -1,0 +1,40 @@
+- banner:
+  - navigation "Spaces":
+    - button "Machine" [disabled] [pressed]
+    - button "Agent soon" [disabled]: Agent
+    - button "OS soon" [disabled]: OS
+  - button "Pin the column" [pressed]
+  - button "Back" [disabled]
+  - button "Forward" [disabled]
+  - navigation "Path":
+    - list:
+      - listitem: Home
+  - status "No engine on this Mac"
+  - button "Inbox" [disabled]
+  - button "Find" [disabled]
+  - button "Settings" [disabled]
+- navigation "Column":
+  - group "Machines":
+    - text: Machines
+    - paragraph: None yet
+  - group "Library":
+    - text: Library
+    - button "Apps" [disabled]
+    - button "Skills" [disabled]
+    - button "Machine settings" [disabled]
+    - button "Machine files" [disabled]
+    - button "Storage" [disabled]
+    - button "Passwords" [disabled]
+  - region "Engine state":
+    - img "failed"
+    - text: No engine on this Mac
+- main:
+  - region "Spwn on this Mac":
+    - text: failed
+    - 'heading "Error: station-darwin-arm64 does not match its checksum, nothing installed" [level=1]'
+    - paragraph: The installer ended with exit code 1. Its output is kept below.
+    - log "The installer's output": "Detecting the newest release... Version: v0.21.0 Downloading spwn_darwin_arm64.tar.gz... Downloading station-darwin-arm64... Error: station-darwin-arm64 does not match its checksum, nothing installed"
+    - code: curl -fsSL https://spwn.sh/install.sh | bash
+    - button "Copy the install command": Copy
+    - button "Retry"
+    - button "I'll install it from the terminal"

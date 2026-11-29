@@ -1,0 +1,47 @@
+description: every read on a fresh home leaves the home as it found it, with no ~/.spwn
+env: sealed
+runs:
+    - command: auth
+      exit: 0
+      stderr: |4+
+          
+            ⬡ Credentials
+
+            Anthropic
+              · oauth          not set  ·  run `claude login` on the host; Spwn picks up credentials automatically
+              · api_key        not set  ·  spwn auth login anthropic --api-key sk-ant-...
+
+            OpenAI
+              · oauth          not set  ·  run `codex login` on the host; Spwn picks up credentials automatically
+              · api_key        not set  ·  spwn auth login openai --api-key sk-... or export OPENAI_API_KEY=sk-...
+
+            Tools (CLI)
+              · github         not set  ·  spwn auth login github
+              · google         not set  ·  spwn auth login google
+
+            Tools (MCP)
+              · notion         not set  ·  spwn auth login notion
+
+            Default: none set  ·  spwn auth default <provider>
+
+      files:
+          spwn-home: absent
+          empty-home/.spwn: absent
+
+    - command: logs
+      exit: 0
+      stdout: |
+          No events yet.
+      files:
+          spwn-home: absent
+          empty-home/.spwn: absent
+
+    - command: world list
+      exit: 0
+      stderr: |4+
+          
+            ✓ No active worlds.
+
+      files:
+          spwn-home: absent
+          empty-home/.spwn: absent

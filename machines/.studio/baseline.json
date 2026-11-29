@@ -1,0 +1,9 @@
+{
+    "test": {
+        "pixel-goldens/bytes": 2823783
+    },
+    "typescript": {
+        "names/directory-in-kebab-case": 2,
+        "names/specs-root-holds-specifications-and-shared": 2
+    }
+}

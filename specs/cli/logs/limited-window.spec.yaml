@@ -1,0 +1,8 @@
+description: --limit restricts the number of events rendered
+fixture: ./__fixtures__/five-agents/
+runs:
+    - command: logs --limit 2
+      exit: 0
+      stdout: |4
+            {{time}}  agent.created  You created d
+            {{time}}  agent.created  You created e

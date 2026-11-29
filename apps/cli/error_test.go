@@ -1,0 +1,156 @@
+package cli
+
+import (
+	"strings"
+	"testing"
+
+	"spwn.sh/apps/cli/ui"
+)
+
+// --- Error suppression ---
+
+func TestCLI_UnknownCommandNoUsageDump(t *testing.T) {
+	_, stderr, err := executeCommand("nonexistent")
+	if err == nil {
+		t.Fatal("expected error for unknown command")
+	}
+
+	// SilenceUsage should prevent Cobra from dumping the full usage
+	if strings.Contains(stderr, "Available Commands:") {
+		t.Error("unknown command should NOT dump full usage")
+	}
+}
+
+func TestCLI_ErrorNoUsageDump_WorldInspectMissingArg(t *testing.T) {
+	_, stderr, err := executeCommand("world", "inspect")
+	if err == nil {
+		t.Fatal("expected error for missing argument")
+	}
+
+	// Should NOT dump full world help on missing arg
+	if strings.Contains(stderr, "Available Commands:") {
+		t.Error("missing arg should NOT dump full usage")
+	}
+}
+
+// --- DisplayedError ---
+
+func TestDisplayedError_Wraps(t *testing.T) {
+	inner := &ui.DisplayedError{Err: errTest}
+	if inner.Error() != "test error" {
+		t.Errorf("expected 'test error', got %q", inner.Error())
+	}
+	if inner.Unwrap() != errTest {
+		t.Error("Unwrap should return inner error")
+	}
+}
+
+func TestDisplayedError_DetectedByExecute(t *testing.T) {
+	// Verify that Execute() can type-assert on *ui.DisplayedError
+	var err error = &ui.DisplayedError{Err: errTest}
+	_, ok := err.(*ui.DisplayedError)
+	if !ok {
+		t.Error("should be detectable as *ui.DisplayedError")
+	}
+}
+
+var errTest = errorString("test error")
+
+type errorString string
+
+func (e errorString) Error() string { return string(e) }
+
+// --- Help structure tests ---
+
+func TestCLI_WorldHelpGrouped(t *testing.T) {
+	out, _, err := executeCommand("world", "--help")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Should show grouped sections
+	for _, section := range []string{"Lifecycle:", "Observe:"} {
+		assertContains(t, out, section, "world help sections")
+	}
+}
+
+func TestCLI_AgentHelpGrouped(t *testing.T) {
+	out, _, err := executeCommand("agent", "--help")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, section := range []string{"Lifecycle:", "Conversation:", "Observe:", "Mind:"} {
+		assertContains(t, out, section, "agent help sections")
+	}
+}
+
+func TestCLI_InstallHelpShowsAgentFlag(t *testing.T) {
+	out, _, err := executeCommand("install", "--help")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// --agent is the narrowing flag that replaced `agent add`.
+	// It must stay documented in install's help.
+	assertContains(t, out, "--agent", "install --agent flag")
+}
+
+// --- Root help structure ---
+
+func TestCLI_RootHelpSections(t *testing.T) {
+	out, _, err := executeCommand("--help")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, section := range []string{"Quick Start:", "Entities:", "Building blocks:", "Worlds:", "Coordination:", "System:"} {
+		assertContains(t, out, section, "root help sections")
+	}
+}
+
+func TestCLI_RootHelpFooter(t *testing.T) {
+	out, _, err := executeCommand("--help")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	assertContains(t, out, "spwn <command> --help", "root help footer hint")
+}
+
+// --- Subcommand help fallback ---
+
+func TestCLI_WorldListHelp(t *testing.T) {
+	out, _, err := executeCommand("world", "list", "--help")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Should show list-specific help, NOT the grouped world help
+	assertContains(t, out, "list", "world list help")
+	// Should NOT contain the section headers from grouped help
+	if strings.Contains(out, "Observe:") {
+		t.Error("world list --help should show list help, not parent grouped help")
+	}
+}
+
+// --- Bare command shows help ---
+
+func TestCLI_BareWorldShowsHelp(t *testing.T) {
+	out, _, err := executeCommand("world")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Bare "world" with no flags should show help
+	assertContains(t, out, "Lifecycle:", "bare world shows grouped help")
+}
+
+func TestCLI_BareAgentShowsHelp(t *testing.T) {
+	out, _, err := executeCommand("agent")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	assertContains(t, out, "Lifecycle:", "bare agent shows grouped help")
+}

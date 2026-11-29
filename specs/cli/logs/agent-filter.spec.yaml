@@ -1,0 +1,7 @@
+description: --agent keeps one agent's events and drops the rest
+fixture: ./__fixtures__/three-agents/
+runs:
+    - command: logs --agent neo
+      exit: 0
+      stdout: |4
+            {{time}}  agent.created  You created neo

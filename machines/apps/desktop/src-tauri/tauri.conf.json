@@ -1,0 +1,56 @@
+{
+    "$schema": "https://schema.tauri.app/config/2",
+    "productName": "Spwn",
+    "mainBinaryName": "spwn-window",
+    "version": "0.1.0",
+    "identifier": "com.jterrazz.spwn",
+    "build": {
+        "frontendDist": "../dist",
+        "devUrl": "http://localhost:1420",
+        "beforeDevCommand": "npm run dev",
+        "beforeBuildCommand": "npm run build"
+    },
+    "app": {
+        "windows": [
+            {
+                "label": "main",
+                "title": "Spwn",
+                "width": 1440,
+                "height": 1000,
+                "minWidth": 1100,
+                "minHeight": 700,
+                "visible": false,
+                "titleBarStyle": "Overlay",
+                "hiddenTitle": true,
+                "trafficLightPosition": { "x": 18, "y": 26.5 },
+                "theme": "Dark",
+                "backgroundColor": "#131417"
+            }
+        ],
+        "security": { "csp": "default-src 'self'; font-src 'self' data:; img-src 'self' data:" }
+    },
+    "bundle": {
+        "active": true,
+        "targets": ["app"],
+        "icon": [
+            "icons/icon.png",
+            "../../../.artifacts/window/icon/Spwn.icns",
+            "../../../.artifacts/window/icon/Assets.car"
+        ],
+        "macOS": {
+            "minimumSystemVersion": "26.0",
+            "files": {
+                "MacOS/Spwn Engine": "../../../.artifacts/window/engine/station",
+                "Library/LaunchAgents/com.jterrazz.spwn.engine.plist": "agents/com.jterrazz.spwn.engine.plist",
+                "Library/LoginItems/Station.app": "../../../.artifacts/menubar/Station.app"
+            }
+        }
+    },
+    "plugins": {
+        "updater": {
+            "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IERDOTEzNzY4NzQ1QzEzNEMKUldSTUUxeDBhRGVSM0lGYk5FdlpyWU5sSHB1QzlXTTB3eFhWKzZYY1dZMmVlTDBtK3R5b2pTM3QK",
+            "endpoints": ["https://github.com/jterrazz/spwn/releases/latest/download/latest.json"],
+            "requireSignedVersion": true
+        }
+    }
+}

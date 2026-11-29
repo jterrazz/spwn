@@ -1,0 +1,7 @@
+packages:
+    - 'apps/*'
+    - 'apps/gate/*'
+    - 'specs'
+
+minimumReleaseAgeExclude:
+    - '@jterrazz/*'

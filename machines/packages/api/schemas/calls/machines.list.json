@@ -1,0 +1,1452 @@
+{
+  "$defs": {
+    "core.call.WireError": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "agents.archive-exists",
+            "agents.bad-archive",
+            "agents.bad-name",
+            "agents.exists",
+            "agents.not-found",
+            "agents.not-shared",
+            "agents.nothing-asked",
+            "agents.unknown-harness",
+            "apps.lives-elsewhere",
+            "apps.no-method",
+            "apps.not-installed",
+            "apps.unknown",
+            "apps.unpinnable",
+            "automations.invalid-project",
+            "automations.not-found",
+            "automations.not-unique",
+            "awake.no-battery",
+            "awake.no-lid",
+            "awake.out-of-bounds",
+            "awake_guard",
+            "awake_range",
+            "awake_unsupported",
+            "background.is-the-engine",
+            "background.root-scope",
+            "background.unknown",
+            "broke",
+            "call.bad-frame",
+            "call.bad-input",
+            "call.bad-output",
+            "call.needs",
+            "call.too-large",
+            "call.unknown",
+            "catalog.invalid",
+            "catalog.newer-schema",
+            "confirm.declined",
+            "confirm.mismatch",
+            "confirm.needed",
+            "confirm.yes-needed",
+            "devices.add-here-only",
+            "devices.bad-channels",
+            "devices.bad-key",
+            "devices.bad-name",
+            "devices.duplicate",
+            "devices.no-presence",
+            "devices.own-key",
+            "devices.presence-refused",
+            "devices.unknown",
+            "disk.app-running",
+            "disk.destination-held",
+            "disk.linked",
+            "disk.lives-elsewhere",
+            "disk.names-needed",
+            "disk.never-touched",
+            "disk.not-freeable",
+            "disk.not-misplaced",
+            "disk.nothing-to-erase",
+            "disk.nothing-to-free",
+            "disk.record-unreadable",
+            "disk.unknown",
+            "engine.release-unreachable",
+            "engine.start-failed",
+            "engine.state-no-key",
+            "engine.state-unknown-key",
+            "grant.cannot-deliver",
+            "grant.machine-stopped",
+            "grant.many-passwords",
+            "grant.no-password",
+            "grant.no-presence",
+            "grant.not-granted",
+            "grant.other-mac",
+            "grant.presence-refused",
+            "grant.signed-in-here",
+            "grant.to-server",
+            "grant.unknown-entry",
+            "grant.unknown-machine",
+            "guest_absent",
+            "guest_output_too_large",
+            "guest_timeout",
+            "ignored_port",
+            "image.binary-not-found",
+            "image.in-use",
+            "image.no-hypervisor",
+            "image.no-linux-binary",
+            "image.no-recipe",
+            "image.old-record",
+            "image.unknown",
+            "internal",
+            "journal.bad-day",
+            "journal.unknown-mac",
+            "journal.unknown-machine",
+            "journal.unreadable",
+            "local_network",
+            "login.already-signed-in",
+            "login.busy",
+            "login.by-grant",
+            "login.code-refused",
+            "login.expired",
+            "login.failed",
+            "login.granted",
+            "login.machine-stopped",
+            "login.no-exchange",
+            "login.not-asking",
+            "login.not-installed",
+            "login.not-signed-in",
+            "login.other-mac",
+            "login.site-refused",
+            "login.unknown-program",
+            "machinefile.bad-phase",
+            "machinefile.bad-value",
+            "machinefile.busy",
+            "machinefile.cycle",
+            "machinefile.invalid",
+            "machinefile.mixin",
+            "machinefile.name-taken",
+            "machinefile.needs-terminal",
+            "machinefile.newer-schema",
+            "machinefile.no-method",
+            "machinefile.not-a-template",
+            "machinefile.not-found",
+            "machinefile.source-unavailable",
+            "machinefile.unknown-key",
+            "machinefile.unknown-package",
+            "machinefile.unpinnable",
+            "machinefile.vm-on-a-computer",
+            "machines.bad-check",
+            "machines.bad-creator",
+            "machines.bad-lifetime",
+            "machines.bad-name",
+            "machines.bad-network",
+            "machines.bad-purpose",
+            "machines.being-created",
+            "machines.check-for-servers",
+            "machines.engine-down",
+            "machines.name-taken",
+            "machines.no-hypervisor",
+            "machines.no-image",
+            "machines.not-enough-memory",
+            "machines.not-finished",
+            "machines.server-bridged",
+            "machines.server-needs-name",
+            "machines.server-template",
+            "machines.template-name",
+            "machines.too-little-memory",
+            "machines.unknown-image",
+            "not_allowed",
+            "port.audience-inside-vm",
+            "port.audience-not-kept",
+            "port.engine-too-old",
+            "port.needs-route",
+            "port.needs-vm",
+            "port.not-declared",
+            "port.not-found",
+            "port.on-another-mac",
+            "port.range-full",
+            "port.signed-out",
+            "port.unknown-audience",
+            "port.unknown-route",
+            "project.bad-name",
+            "project.example-declares-harness",
+            "project.exists",
+            "project.folders-invalid",
+            "project.invalid",
+            "project.link-in-the-way",
+            "project.not-a-file",
+            "project.not-a-folder",
+            "project.not-found",
+            "project.not-written",
+            "project.old-layout",
+            "project.too-large",
+            "project.unknown-example",
+            "project.unknown-harness",
+            "range_full",
+            "remote.bad-mac-name",
+            "remote.caller-too-old",
+            "remote.far-too-old",
+            "remote.no-station",
+            "remote.unreachable",
+            "remote.vm-mac-unreachable",
+            "section.not-for-this-machine",
+            "setting.checked",
+            "setting.needs-admin",
+            "setting.needs-terminal",
+            "setting.not-for-this-machine",
+            "setting.unknown",
+            "skills.bad-name",
+            "skills.exists",
+            "skills.not-found",
+            "teams.not-found",
+            "unknown_op",
+            "unknown_page",
+            "unknown_vm",
+            "usage.entry-without-verb",
+            "usage.missing-argument",
+            "usage.needs-terminal",
+            "usage.unknown-command",
+            "vault.cannot-capture",
+            "vault.empty-label",
+            "vault.empty-value",
+            "vault.label-taken",
+            "vault.not-signed-in",
+            "vault.unknown",
+            "vm_stopped"
+          ],
+          "type": "string"
+        },
+        "detail": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "exit": {
+          "type": "integer"
+        },
+        "field": {
+          "enum": [
+            "label",
+            "value",
+            "keys"
+          ],
+          "type": "string"
+        },
+        "fix": {
+          "$ref": "#/$defs/core.finding.Fix"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "refused",
+            "not-found",
+            "not-for-this-machine",
+            "needs-confirmation",
+            "needs-terminal",
+            "declined",
+            "unreachable",
+            "engine-stopped",
+            "far-too-old",
+            "failed",
+            "interrupted"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "message"
+      ],
+      "type": "object"
+    },
+    "core.finding.Fix": {
+      "additionalProperties": false,
+      "properties": {
+        "Args": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "Call": {
+          "type": "string"
+        },
+        "Command": {
+          "type": "string"
+        },
+        "Confirm": {
+          "type": "string"
+        },
+        "InTerminal": {
+          "type": "boolean"
+        },
+        "On": {
+          "type": "string"
+        },
+        "Pane": {
+          "type": "string"
+        },
+        "Path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "Args",
+        "Call",
+        "Command",
+        "Confirm",
+        "On",
+        "Path"
+      ],
+      "type": "object"
+    },
+    "core.machine.Hardware": {
+      "additionalProperties": false,
+      "properties": {
+        "CPUs": {
+          "type": "integer"
+        },
+        "Chip": {
+          "type": "string"
+        },
+        "Ether": {
+          "type": "string"
+        },
+        "Memory": {
+          "type": "integer"
+        },
+        "Model": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "CPUs",
+        "Memory"
+      ],
+      "type": "object"
+    },
+    "core.verdict.Verdict": {
+      "additionalProperties": false,
+      "properties": {
+        "Line": {
+          "type": "string"
+        },
+        "Sentence": {
+          "type": "string"
+        },
+        "Tone": {
+          "enum": [
+            "ok",
+            "warn",
+            "bad",
+            "plain",
+            "new"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "Sentence",
+        "Tone"
+      ],
+      "type": "object"
+    },
+    "machines.Agent": {
+      "additionalProperties": false,
+      "properties": {
+        "detail": {
+          "type": "string"
+        },
+        "executable": {
+          "type": "string"
+        },
+        "free": {
+          "type": "string"
+        },
+        "pid": {
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "",
+            "failed",
+            "held",
+            "served"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "type": "object"
+    },
+    "machines.AllMachines": {
+      "additionalProperties": false,
+      "properties": {
+        "Macs": {
+          "items": {
+            "$ref": "#/$defs/machines.MacView"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "Read": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "Refused": {
+          "items": {
+            "$ref": "#/$defs/machines.RefusedMac"
+          },
+          "type": "array"
+        },
+        "Standing": {
+          "$ref": "#/$defs/machines.RollUp"
+        }
+      },
+      "required": [
+        "Macs",
+        "Read"
+      ],
+      "type": "object"
+    },
+    "machines.Asks": {
+      "additionalProperties": false,
+      "properties": {
+        "Delete": {
+          "enum": [
+            "",
+            "none",
+            "yes-no",
+            "type-name"
+          ],
+          "type": "string"
+        },
+        "Restart": {
+          "enum": [
+            "",
+            "none",
+            "yes-no",
+            "type-name"
+          ],
+          "type": "string"
+        },
+        "Stop": {
+          "enum": [
+            "",
+            "none",
+            "yes-no",
+            "type-name"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "Delete",
+        "Restart",
+        "Stop"
+      ],
+      "type": "object"
+    },
+    "machines.Birth": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "cause": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "failed": {
+          "type": "boolean"
+        },
+        "gone": {
+          "type": "boolean"
+        },
+        "last_lines": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "position": {
+          "type": "integer"
+        },
+        "progress": {
+          "type": "integer"
+        },
+        "sentence": {
+          "type": "string"
+        },
+        "step": {
+          "enum": [
+            "building",
+            "cloning",
+            "booting",
+            "address",
+            "ssh"
+          ],
+          "type": "string"
+        },
+        "steps": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "at",
+        "position",
+        "progress",
+        "sentence",
+        "step",
+        "steps"
+      ],
+      "type": "object"
+    },
+    "machines.Capacity": {
+      "additionalProperties": false,
+      "properties": {
+        "Free": {
+          "type": "integer"
+        },
+        "MacOS": {
+          "type": "integer"
+        },
+        "Total": {
+          "type": "integer"
+        },
+        "VMs": {
+          "items": {
+            "$ref": "#/$defs/machines.Share"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "Free",
+        "MacOS",
+        "Total",
+        "VMs"
+      ],
+      "type": "object"
+    },
+    "machines.CheckStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "answer": {
+          "type": "string"
+        },
+        "at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "since": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "waiting",
+            "passing",
+            "failing"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "machines.EngineView": {
+      "additionalProperties": false,
+      "properties": {
+        "Agent": {
+          "$ref": "#/$defs/machines.Agent"
+        },
+        "Bundled": {
+          "type": "boolean"
+        },
+        "LocalNetwork": {
+          "type": "string"
+        },
+        "State": {
+          "enum": [
+            "running",
+            "stopped",
+            "not-installed"
+          ],
+          "type": "string"
+        },
+        "Version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "Version"
+      ],
+      "type": "object"
+    },
+    "machines.Hold": {
+      "additionalProperties": false,
+      "properties": {
+        "By": {
+          "type": "string"
+        },
+        "Sentence": {
+          "type": "string"
+        },
+        "State": {
+          "enum": [
+            "always-on",
+            "held",
+            "free",
+            "yours",
+            "not-seen"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "Sentence",
+        "State"
+      ],
+      "type": "object"
+    },
+    "machines.Incident": {
+      "additionalProperties": false,
+      "properties": {
+        "cause": {
+          "type": "string"
+        },
+        "from": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "to": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from"
+      ],
+      "type": "object"
+    },
+    "machines.KeptDrift": {
+      "additionalProperties": false,
+      "properties": {
+        "At": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "Differences": {
+          "type": "integer"
+        },
+        "Failed": {
+          "type": "string"
+        },
+        "Unbound": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "At",
+        "Differences"
+      ],
+      "type": "object"
+    },
+    "machines.LatencyPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "took": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "at",
+        "took"
+      ],
+      "type": "object"
+    },
+    "machines.MacView": {
+      "additionalProperties": false,
+      "properties": {
+        "Answered": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "Asleep": {
+          "type": "boolean"
+        },
+        "Awake": {
+          "type": "string"
+        },
+        "Engine": {
+          "$ref": "#/$defs/machines.EngineView"
+        },
+        "Hardware": {
+          "$ref": "#/$defs/core.machine.Hardware"
+        },
+        "LAN": {
+          "type": "string"
+        },
+        "Laptop": {
+          "type": "boolean"
+        },
+        "Machines": {
+          "$ref": "#/$defs/machines.RollUp"
+        },
+        "Name": {
+          "type": "string"
+        },
+        "Node": {
+          "$ref": "#/$defs/machines.Node"
+        },
+        "OtherRelease": {
+          "type": "boolean"
+        },
+        "Reachable": {
+          "type": "boolean"
+        },
+        "Sentence": {
+          "type": "string"
+        },
+        "SilentHypervisor": {
+          "type": "string"
+        },
+        "SilentPackage": {
+          "type": "string"
+        },
+        "Standing": {
+          "enum": [
+            "asleep",
+            "not-seen",
+            "engine-stopped",
+            "engine-not-installed",
+            "online"
+          ],
+          "type": "string"
+        },
+        "StationVersion": {
+          "type": "string"
+        },
+        "ThisMac": {
+          "type": "boolean"
+        },
+        "Unseen": {
+          "$ref": "#/$defs/core.verdict.Verdict"
+        },
+        "User": {
+          "type": "string"
+        },
+        "VMs": {
+          "items": {
+            "$ref": "#/$defs/machines.VM"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "Asleep",
+        "Engine",
+        "Hardware",
+        "LAN",
+        "Laptop",
+        "Name",
+        "Node",
+        "Reachable",
+        "StationVersion",
+        "ThisMac",
+        "User",
+        "VMs"
+      ],
+      "type": "object"
+    },
+    "machines.Node": {
+      "additionalProperties": false,
+      "properties": {
+        "IP": {
+          "type": "string"
+        },
+        "Online": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "IP",
+        "Online"
+      ],
+      "type": "object"
+    },
+    "machines.PresetOn": {
+      "additionalProperties": false,
+      "properties": {
+        "Fit": {
+          "enum": [
+            "fits",
+            "no-room"
+          ],
+          "type": "string"
+        },
+        "MemoryBytes": {
+          "type": "integer"
+        },
+        "Preset": {
+          "enum": [
+            "small",
+            "workspace",
+            "gate"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "Fit",
+        "MemoryBytes",
+        "Preset"
+      ],
+      "type": "object"
+    },
+    "machines.RefusedMac": {
+      "additionalProperties": false,
+      "properties": {
+        "Name": {
+          "type": "string"
+        },
+        "Why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "Name",
+        "Why"
+      ],
+      "type": "object"
+    },
+    "machines.Resources": {
+      "additionalProperties": false,
+      "properties": {
+        "CPUs": {
+          "type": "integer"
+        },
+        "DiskBytes": {
+          "type": "integer"
+        },
+        "MemoryBytes": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "CPUs",
+        "DiskBytes",
+        "MemoryBytes"
+      ],
+      "type": "object"
+    },
+    "machines.RestartWalk": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "step": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "at",
+        "step"
+      ],
+      "type": "object"
+    },
+    "machines.Restarts": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "last": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "looping": {
+          "type": "boolean"
+        },
+        "recent": {
+          "items": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "streak": {
+          "type": "integer"
+        },
+        "wait": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "machines.RollUp": {
+      "additionalProperties": false,
+      "properties": {
+        "N": {
+          "type": "integer"
+        },
+        "State": {
+          "enum": [
+            "down",
+            "not-created",
+            "engine-stopped",
+            "not-seen",
+            "engine-not-installed",
+            "empty",
+            "fine"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "State"
+      ],
+      "type": "object"
+    },
+    "machines.Room": {
+      "additionalProperties": false,
+      "properties": {
+        "Capacity": {
+          "$ref": "#/$defs/machines.Capacity"
+        },
+        "Mac": {
+          "type": "string"
+        },
+        "Presets": {
+          "items": {
+            "$ref": "#/$defs/machines.PresetOn"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "RoomFor": {
+          "enum": [
+            "small",
+            "workspace",
+            "gate",
+            "none"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "Capacity",
+        "Mac",
+        "Presets",
+        "RoomFor"
+      ],
+      "type": "object"
+    },
+    "machines.Sections": {
+      "additionalProperties": false,
+      "properties": {
+        "Accounts": {
+          "type": "boolean"
+        },
+        "Activity": {
+          "type": "boolean"
+        },
+        "Apps": {
+          "type": "boolean"
+        },
+        "Awake": {
+          "type": "boolean"
+        },
+        "Background": {
+          "type": "boolean"
+        },
+        "Disk": {
+          "type": "boolean"
+        },
+        "Overview": {
+          "type": "boolean"
+        },
+        "Ports": {
+          "type": "boolean"
+        },
+        "SSH": {
+          "type": "boolean"
+        },
+        "Settings": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "Accounts",
+        "Activity",
+        "Apps",
+        "Awake",
+        "Background",
+        "Disk",
+        "Overview",
+        "Ports",
+        "SSH",
+        "Settings"
+      ],
+      "type": "object"
+    },
+    "machines.Share": {
+      "additionalProperties": false,
+      "properties": {
+        "Bytes": {
+          "type": "integer"
+        },
+        "Name": {
+          "type": "string"
+        },
+        "UsedBytes": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "Bytes",
+        "Name"
+      ],
+      "type": "object"
+    },
+    "machines.Uptime": {
+      "additionalProperties": false,
+      "properties": {
+        "days": {
+          "items": {
+            "$ref": "#/$defs/machines.UptimeDay"
+          },
+          "type": "array"
+        },
+        "incidents": {
+          "items": {
+            "$ref": "#/$defs/machines.Incident"
+          },
+          "type": "array"
+        },
+        "since": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "machines.UptimeCell": {
+      "additionalProperties": false,
+      "properties": {
+        "Date": {
+          "type": "string"
+        },
+        "Down": {
+          "items": {
+            "$ref": "#/$defs/machines.Incident"
+          },
+          "type": "array"
+        },
+        "Mark": {
+          "enum": [
+            "ok",
+            "restart",
+            "down",
+            "none"
+          ],
+          "type": "string"
+        },
+        "Restarts": {
+          "type": "integer"
+        },
+        "Sentence": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "Date",
+        "Mark"
+      ],
+      "type": "object"
+    },
+    "machines.UptimeDay": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "type": "string"
+        },
+        "down_s": {
+          "type": "integer"
+        },
+        "restarts": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "date"
+      ],
+      "type": "object"
+    },
+    "machines.UptimeStrip": {
+      "additionalProperties": false,
+      "properties": {
+        "Availability": {
+          "type": "number"
+        },
+        "Days": {
+          "items": {
+            "$ref": "#/$defs/machines.UptimeCell"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "Sentence": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "Availability",
+        "Days",
+        "Sentence"
+      ],
+      "type": "object"
+    },
+    "machines.VM": {
+      "additionalProperties": false,
+      "properties": {
+        "Asks": {
+          "$ref": "#/$defs/machines.Asks"
+        },
+        "Birth": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/machines.Birth"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "Blocked": {
+          "enum": [
+            "local-network",
+            "vm-user"
+          ],
+          "type": "string"
+        },
+        "BootAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "Cause": {
+          "type": "string"
+        },
+        "Check": {
+          "type": "string"
+        },
+        "CheckStatus": {
+          "$ref": "#/$defs/machines.CheckStatus"
+        },
+        "CreatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "Creator": {
+          "type": "string"
+        },
+        "Detail": {
+          "type": "string"
+        },
+        "Device": {
+          "type": "string"
+        },
+        "Drift": {
+          "$ref": "#/$defs/machines.KeptDrift"
+        },
+        "Gestures": {
+          "items": {
+            "enum": [
+              "start",
+              "stop",
+              "restart",
+              "try-again"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "Guest": {
+          "type": "string"
+        },
+        "GuestError": {
+          "type": "string"
+        },
+        "Head": {
+          "$ref": "#/$defs/core.verdict.Verdict"
+        },
+        "Health": {
+          "$ref": "#/$defs/core.verdict.Verdict"
+        },
+        "Hold": {
+          "$ref": "#/$defs/machines.Hold"
+        },
+        "IP": {
+          "type": "string"
+        },
+        "Image": {
+          "type": "string"
+        },
+        "Kind": {
+          "enum": [
+            "mac",
+            "linux",
+            "macos"
+          ],
+          "type": "string"
+        },
+        "LastLines": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "Latency": {
+          "items": {
+            "$ref": "#/$defs/machines.LatencyPoint"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "LatencyNote": {
+          "type": "string"
+        },
+        "Lifetime": {
+          "enum": [
+            "ephemeral",
+            "persistent",
+            "always-on"
+          ],
+          "type": "string"
+        },
+        "Mac": {
+          "type": "string"
+        },
+        "Machinefile": {
+          "type": "string"
+        },
+        "Name": {
+          "type": "string"
+        },
+        "Network": {
+          "type": "string"
+        },
+        "Pending": {
+          "type": "boolean"
+        },
+        "Purpose": {
+          "type": "string"
+        },
+        "ReadyAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "Resources": {
+          "$ref": "#/$defs/machines.Resources"
+        },
+        "Restart": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/machines.RestartWalk"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "Restarts": {
+          "$ref": "#/$defs/machines.Restarts"
+        },
+        "SSH": {
+          "type": "boolean"
+        },
+        "Sections": {
+          "$ref": "#/$defs/machines.Sections"
+        },
+        "SizeGB": {
+          "type": "integer"
+        },
+        "Standing": {
+          "enum": [
+            "not-seen",
+            "restarting",
+            "creating",
+            "not-created",
+            "down",
+            "stopped",
+            "suspended",
+            "healthy",
+            "running"
+          ],
+          "type": "string"
+        },
+        "State": {
+          "enum": [
+            "running",
+            "stopped",
+            "suspended",
+            "stale",
+            "broken",
+            "creating",
+            "unknown"
+          ],
+          "type": "string"
+        },
+        "Strip": {
+          "$ref": "#/$defs/machines.UptimeStrip"
+        },
+        "Uptime": {
+          "$ref": "#/$defs/machines.Uptime"
+        },
+        "UsedBytes": {
+          "type": "integer"
+        },
+        "Version": {
+          "type": "string"
+        },
+        "Want": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "Birth",
+        "BootAt",
+        "Cause",
+        "Check",
+        "CheckStatus",
+        "CreatedAt",
+        "Creator",
+        "Detail",
+        "Device",
+        "Guest",
+        "IP",
+        "Image",
+        "Kind",
+        "LastLines",
+        "Latency",
+        "Lifetime",
+        "Mac",
+        "Machinefile",
+        "Name",
+        "Network",
+        "Purpose",
+        "ReadyAt",
+        "Resources",
+        "Restart",
+        "Restarts",
+        "SSH",
+        "SizeGB",
+        "State",
+        "Uptime",
+        "Version",
+        "Want"
+      ],
+      "type": "object"
+    },
+    "machines.calls.ListIn": {
+      "additionalProperties": false,
+      "properties": {
+        "ThisMac": {
+          "type": "boolean"
+        },
+        "Unwritten": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "machines.calls.ListOut": {
+      "additionalProperties": false,
+      "properties": {
+        "All": {
+          "$ref": "#/$defs/machines.AllMachines"
+        },
+        "Roomiest": {
+          "type": "string"
+        },
+        "Rooms": {
+          "items": {
+            "$ref": "#/$defs/machines.Room"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "Unrefreshed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/core.call.WireError"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "All",
+        "Roomiest",
+        "Rooms",
+        "Unrefreshed"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/jterrazz/spwn/blob/main/machines/packages/api/schemas/calls/machines.list.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The watch machines.list of station.api/v2: the `in` its request frame carries, and the `out` of each answer. Written by make generate from the Go types the call reads and answers; the frames are frame.json.",
+  "properties": {
+    "in": {
+      "$ref": "#/$defs/machines.calls.ListIn"
+    },
+    "out": {
+      "$ref": "#/$defs/machines.calls.ListOut"
+    }
+  },
+  "required": [
+    "in",
+    "out"
+  ],
+  "title": "machines.list",
+  "type": "object"
+}

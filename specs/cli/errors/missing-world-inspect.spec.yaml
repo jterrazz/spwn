@@ -1,0 +1,10 @@
+description: inspecting a missing world points at spwn world list
+runs:
+    - command: world inspect world-nonexistent-00000
+      exit: 1
+      stderr: |4+
+          
+            Error: world world-nonexistent-00000 not found
+
+            List worlds with: spwn world list
+

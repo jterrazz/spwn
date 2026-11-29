@@ -1,0 +1,14 @@
+description: auth default --clear unsets the preference
+runs:
+    - command: auth default openai
+      exit: 0
+      stderr: |4+
+          
+            ✓ default provider set to openai
+
+    - command: auth default --clear
+      exit: 0
+      stderr: |4+
+          
+            ✓ default provider cleared
+

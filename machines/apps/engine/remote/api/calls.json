@@ -1,0 +1,1542 @@
+{
+  "schema": "station.calls/v1",
+  "calls": [
+    {
+      "name": "accounts.answer",
+      "schema": "station.accounts.answer/v1",
+      "section": "accounts",
+      "where": "in-engine",
+      "errors": [
+        "login.code-refused",
+        "login.no-exchange",
+        "login.not-asking"
+      ],
+      "in": "AnswerIn",
+      "out": "Answered"
+    },
+    {
+      "name": "accounts.list",
+      "schema": "station.accounts.list/v1",
+      "section": "accounts",
+      "where": "at-target",
+      "in": "ProgramsIn",
+      "out": "ProgramsRead",
+      "watch": true
+    },
+    {
+      "name": "accounts.login",
+      "schema": "station.accounts.login/v1",
+      "section": "accounts",
+      "where": "in-engine",
+      "errors": [
+        "login.already-signed-in",
+        "login.busy",
+        "login.by-grant",
+        "login.expired",
+        "login.failed",
+        "login.machine-stopped",
+        "login.not-installed",
+        "login.other-mac",
+        "login.site-refused",
+        "login.unknown-program"
+      ],
+      "in": "LoginIn",
+      "out": "LoginRead",
+      "watch": true
+    },
+    {
+      "name": "accounts.logout",
+      "schema": "station.accounts.logout/v1",
+      "section": "accounts",
+      "where": "in-engine",
+      "confirm": "sign-out",
+      "consequence": "%s is signed out on this machine; its token stays valid at its provider.",
+      "errors": [
+        "confirm.yes-needed",
+        "login.granted",
+        "login.machine-stopped",
+        "login.not-signed-in",
+        "login.other-mac",
+        "login.unknown-program"
+      ],
+      "in": "LogoutIn",
+      "out": "ProgramRow"
+    },
+    {
+      "name": "accounts.open",
+      "schema": "station.accounts.open/v1",
+      "section": "accounts",
+      "where": "in-engine",
+      "errors": [
+        "login.expired",
+        "login.no-exchange",
+        "login.other-mac"
+      ],
+      "in": "OpenIn",
+      "out": "Opened"
+    },
+    {
+      "name": "activity.read",
+      "schema": "station.activity.read/v1",
+      "section": "activity",
+      "where": "at-target",
+      "errors": [
+        "call.too-large"
+      ],
+      "in": "ReadIn",
+      "out": "Report",
+      "watch": true
+    },
+    {
+      "name": "activity.sample",
+      "schema": "station.activity.sample/v1",
+      "section": "activity",
+      "where": "at-target",
+      "in": "SampleIn",
+      "out": "Reading"
+    },
+    {
+      "name": "agents.create",
+      "schema": "station.agents.create/v1",
+      "where": "at-target",
+      "errors": [
+        "agents.bad-name",
+        "agents.exists",
+        "agents.unknown-harness",
+        "project.folders-invalid",
+        "project.old-layout"
+      ],
+      "in": "CreateIn",
+      "out": "Mind"
+    },
+    {
+      "name": "agents.delete",
+      "schema": "station.agents.delete/v1",
+      "where": "at-target",
+      "confirm": "delete-agent",
+      "consequence": "%s's Mind, every layer of it, is deleted for good.",
+      "errors": [
+        "agents.bad-name",
+        "agents.not-found",
+        "confirm.mismatch",
+        "confirm.needed",
+        "project.folders-invalid",
+        "project.old-layout"
+      ],
+      "in": "DeleteIn",
+      "out": "Agent"
+    },
+    {
+      "name": "agents.dream",
+      "schema": "station.agents.dream/v1",
+      "where": "at-target",
+      "errors": [
+        "agents.bad-name",
+        "agents.not-found",
+        "project.folders-invalid",
+        "project.old-layout"
+      ],
+      "in": "DreamIn",
+      "out": "Dreamed"
+    },
+    {
+      "name": "agents.edit",
+      "schema": "station.agents.edit/v1",
+      "where": "at-target",
+      "errors": [
+        "agents.bad-name",
+        "agents.not-found",
+        "agents.nothing-asked",
+        "agents.unknown-harness",
+        "project.folders-invalid",
+        "project.old-layout"
+      ],
+      "in": "EditIn",
+      "out": "Agent"
+    },
+    {
+      "name": "agents.export",
+      "schema": "station.agents.export/v1",
+      "where": "at-target",
+      "errors": [
+        "agents.archive-exists",
+        "agents.bad-name",
+        "agents.not-found",
+        "project.folders-invalid",
+        "project.old-layout"
+      ],
+      "in": "ExportIn",
+      "out": "Exported"
+    },
+    {
+      "name": "agents.fork",
+      "schema": "station.agents.fork/v1",
+      "where": "at-target",
+      "errors": [
+        "agents.bad-name",
+        "agents.exists",
+        "agents.not-found",
+        "project.folders-invalid",
+        "project.old-layout"
+      ],
+      "in": "ForkIn",
+      "out": "Forked"
+    },
+    {
+      "name": "agents.import",
+      "schema": "station.agents.import/v1",
+      "where": "at-target",
+      "errors": [
+        "agents.bad-archive",
+        "agents.bad-name",
+        "agents.exists",
+        "project.folders-invalid",
+        "project.old-layout"
+      ],
+      "in": "ImportIn",
+      "out": "Mind"
+    },
+    {
+      "name": "agents.list",
+      "schema": "station.agents.list/v1",
+      "where": "at-target",
+      "errors": [
+        "project.folders-invalid",
+        "project.old-layout"
+      ],
+      "in": "ListIn"
+    },
+    {
+      "name": "agents.show",
+      "schema": "station.agents.show/v1",
+      "where": "at-target",
+      "errors": [
+        "agents.bad-name",
+        "agents.not-found",
+        "project.folders-invalid",
+        "project.old-layout"
+      ],
+      "in": "ShowIn",
+      "out": "Mind"
+    },
+    {
+      "name": "agents.sleep",
+      "schema": "station.agents.sleep/v1",
+      "where": "at-target",
+      "errors": [
+        "agents.bad-name",
+        "agents.not-found",
+        "project.folders-invalid",
+        "project.old-layout"
+      ],
+      "in": "SleepIn",
+      "out": "Slept"
+    },
+    {
+      "name": "approvals.list",
+      "schema": "station.approvals.list/v1",
+      "where": "in-engine",
+      "out": "Listing"
+    },
+    {
+      "name": "apps.install",
+      "schema": "station.apps.install/v1",
+      "section": "apps",
+      "where": "at-target",
+      "errors": [
+        "apps.lives-elsewhere",
+        "apps.unknown"
+      ],
+      "in": "InstallIn"
+    },
+    {
+      "name": "apps.list",
+      "schema": "station.apps.list/v1",
+      "section": "apps",
+      "where": "at-target",
+      "in": "ListIn",
+      "watch": true
+    },
+    {
+      "name": "apps.matrix",
+      "schema": "station.apps.matrix/v1",
+      "where": "in-process",
+      "in": "MatrixIn",
+      "out": "Matrix"
+    },
+    {
+      "name": "apps.move",
+      "schema": "station.apps.move/v1",
+      "section": "apps",
+      "where": "at-target",
+      "errors": [
+        "apps.lives-elsewhere",
+        "apps.no-method",
+        "apps.not-installed",
+        "apps.unknown"
+      ],
+      "in": "MoveIn"
+    },
+    {
+      "name": "apps.remove",
+      "schema": "station.apps.remove/v1",
+      "section": "apps",
+      "where": "at-target",
+      "confirm": "remove",
+      "consequence": "%s leaves this machine; its data stays.",
+      "errors": [
+        "apps.lives-elsewhere",
+        "apps.not-installed",
+        "apps.unknown",
+        "confirm.yes-needed"
+      ],
+      "in": "RemoveIn"
+    },
+    {
+      "name": "apps.show",
+      "schema": "station.apps.show/v1",
+      "section": "apps",
+      "where": "at-target",
+      "errors": [
+        "apps.unknown"
+      ],
+      "in": "ShowIn",
+      "out": "ShowOut"
+    },
+    {
+      "name": "apps.update",
+      "schema": "station.apps.update/v1",
+      "section": "apps",
+      "where": "at-target",
+      "errors": [
+        "apps.lives-elsewhere",
+        "apps.not-installed",
+        "apps.unknown"
+      ],
+      "in": "UpdateIn",
+      "journal": true
+    },
+    {
+      "name": "automations.list",
+      "schema": "station.automations.list/v1",
+      "where": "at-target",
+      "errors": [
+        "automations.invalid-project"
+      ],
+      "in": "ListIn"
+    },
+    {
+      "name": "automations.log",
+      "schema": "station.automations.log/v1",
+      "where": "at-target",
+      "errors": [
+        "automations.invalid-project",
+        "automations.not-found",
+        "automations.not-unique"
+      ],
+      "in": "LogIn",
+      "out": "Runs"
+    },
+    {
+      "name": "automations.show",
+      "schema": "station.automations.show/v1",
+      "where": "at-target",
+      "errors": [
+        "automations.invalid-project",
+        "automations.not-found",
+        "automations.not-unique"
+      ],
+      "in": "ShowIn",
+      "out": "Automation"
+    },
+    {
+      "name": "awake.keep",
+      "schema": "station.awake.keep/v1",
+      "where": "in-engine",
+      "in": "Request",
+      "out": "Awoken"
+    },
+    {
+      "name": "awake.off",
+      "schema": "station.awake.off/v1",
+      "where": "in-engine",
+      "in": "OffIn",
+      "out": "Slept"
+    },
+    {
+      "name": "awake.read",
+      "schema": "station.awake.read/v1",
+      "where": "in-engine",
+      "in": "ReadIn",
+      "out": "Report",
+      "watch": true
+    },
+    {
+      "name": "background.list",
+      "schema": "station.background.list/v1",
+      "section": "background",
+      "where": "at-target",
+      "in": "ListIn"
+    },
+    {
+      "name": "background.remove",
+      "schema": "station.background.remove/v1",
+      "section": "background",
+      "where": "at-target",
+      "confirm": "remove",
+      "consequence": "%s leaves this machine; its data stays.",
+      "errors": [
+        "background.is-the-engine",
+        "background.root-scope",
+        "background.unknown",
+        "confirm.yes-needed"
+      ],
+      "in": "RemoveIn",
+      "out": "Task"
+    },
+    {
+      "name": "devices.add",
+      "schema": "station.devices.add/v1",
+      "where": "in-engine",
+      "errors": [
+        "devices.add-here-only",
+        "devices.bad-channels",
+        "devices.bad-key",
+        "devices.bad-name",
+        "devices.duplicate",
+        "devices.no-presence",
+        "devices.own-key",
+        "devices.presence-refused"
+      ],
+      "in": "AddIn",
+      "out": "Added",
+      "journal": true
+    },
+    {
+      "name": "devices.forget",
+      "schema": "station.devices.forget/v1",
+      "where": "in-engine",
+      "confirm": "forget-device",
+      "consequence": "%s can open no new login into this Mac's VMs; a session it already holds stays open, and a key of it in this Mac's ~/.ssh/authorized_keys still opens this Mac, and from this Mac its VMs. It is added again with its key and your presence.",
+      "errors": [
+        "confirm.mismatch",
+        "confirm.needed",
+        "devices.unknown"
+      ],
+      "in": "ForgetIn",
+      "out": "Forgotten",
+      "journal": true
+    },
+    {
+      "name": "devices.list",
+      "schema": "station.devices.list/v1",
+      "where": "at-target",
+      "out": "Listing"
+    },
+    {
+      "name": "disk.erase",
+      "schema": "station.disk.erase/v1",
+      "section": "disk",
+      "where": "at-target",
+      "confirm": "erase",
+      "consequence": "The data of %s is deleted for good.",
+      "errors": [
+        "confirm.mismatch",
+        "confirm.needed",
+        "disk.app-running",
+        "disk.lives-elsewhere",
+        "disk.never-touched",
+        "disk.nothing-to-erase",
+        "disk.unknown"
+      ],
+      "in": "EraseIn",
+      "out": "Outcome"
+    },
+    {
+      "name": "disk.free",
+      "schema": "station.disk.free/v1",
+      "section": "disk",
+      "where": "at-target",
+      "errors": [
+        "disk.lives-elsewhere",
+        "disk.nothing-to-free",
+        "disk.unknown"
+      ],
+      "in": "FreeIn",
+      "journal": true
+    },
+    {
+      "name": "disk.free-unused",
+      "schema": "station.disk.free-unused/v1",
+      "section": "disk",
+      "where": "at-target",
+      "confirm": "free-unused",
+      "consequence": "Deleted for good: %s. No machine and no file of yours is touched.",
+      "errors": [
+        "confirm.yes-needed",
+        "disk.names-needed",
+        "disk.not-freeable",
+        "disk.record-unreadable"
+      ],
+      "in": "FreeUnusedIn",
+      "journal": true
+    },
+    {
+      "name": "disk.move",
+      "schema": "station.disk.move/v1",
+      "section": "disk",
+      "where": "at-target",
+      "errors": [
+        "disk.app-running",
+        "disk.destination-held",
+        "disk.linked",
+        "disk.not-misplaced"
+      ],
+      "in": "MoveIn",
+      "out": "Outcome"
+    },
+    {
+      "name": "disk.read",
+      "schema": "station.disk.read/v1",
+      "section": "disk",
+      "where": "at-target",
+      "in": "ReadIn",
+      "out": "Reading",
+      "watch": true
+    },
+    {
+      "name": "engine.activity",
+      "schema": "station.engine.activity/v1",
+      "where": "in-engine",
+      "in": "ActivityIn",
+      "out": "ActivityOut",
+      "own": true
+    },
+    {
+      "name": "engine.awake",
+      "schema": "station.engine.awake/v1",
+      "where": "in-engine",
+      "out": "View",
+      "own": true
+    },
+    {
+      "name": "engine.awake-keep",
+      "schema": "station.engine.awake-keep/v1",
+      "where": "in-engine",
+      "in": "AwakeIn",
+      "out": "Awoken",
+      "own": true
+    },
+    {
+      "name": "engine.awake-off",
+      "schema": "station.engine.awake-off/v1",
+      "where": "in-engine",
+      "out": "AwakeOff",
+      "own": true
+    },
+    {
+      "name": "engine.events",
+      "schema": "station.engine.events/v1",
+      "where": "in-engine",
+      "out": "Opened|Event",
+      "watch": true,
+      "own": true
+    },
+    {
+      "name": "engine.guest-exec",
+      "schema": "station.engine.guest-exec/v1",
+      "where": "in-engine",
+      "in": "ExecIn",
+      "out": "ExecOut",
+      "own": true
+    },
+    {
+      "name": "engine.guides",
+      "schema": "station.engine.guides/v1",
+      "where": "in-engine",
+      "out": "Guides"
+    },
+    {
+      "name": "engine.hello",
+      "schema": "station.engine.hello/v1",
+      "where": "in-engine",
+      "out": "Hello",
+      "own": true
+    },
+    {
+      "name": "engine.log",
+      "schema": "station.engine.log/v1",
+      "where": "at-target",
+      "in": "LogIn",
+      "out": "Log"
+    },
+    {
+      "name": "engine.ports",
+      "schema": "station.engine.ports/v1",
+      "where": "in-engine",
+      "in": "VMIn",
+      "out": "MacPorts",
+      "own": true
+    },
+    {
+      "name": "engine.read",
+      "schema": "station.engine.read/v1",
+      "where": "at-target",
+      "in": "ReadIn",
+      "out": "Reading"
+    },
+    {
+      "name": "engine.read-release",
+      "schema": "station.engine.read-release/v1",
+      "where": "in-engine",
+      "in": "ReleaseIn",
+      "out": "Release"
+    },
+    {
+      "name": "engine.refresh",
+      "schema": "station.engine.refresh/v1",
+      "where": "in-engine",
+      "in": "PagesIn",
+      "own": true
+    },
+    {
+      "name": "engine.refresh-release",
+      "schema": "station.engine.refresh-release/v1",
+      "where": "in-engine",
+      "errors": [
+        "engine.release-unreachable"
+      ],
+      "in": "ReleaseIn",
+      "out": "Release"
+    },
+    {
+      "name": "engine.release",
+      "schema": "station.engine.release/v1",
+      "where": "in-engine",
+      "in": "ReserveIn",
+      "out": "Reservation",
+      "own": true
+    },
+    {
+      "name": "engine.reserve",
+      "schema": "station.engine.reserve/v1",
+      "where": "in-engine",
+      "in": "ReserveIn",
+      "out": "SharedPort",
+      "own": true
+    },
+    {
+      "name": "engine.restart",
+      "schema": "station.engine.restart/v1",
+      "where": "at-target",
+      "errors": [
+        "engine.start-failed"
+      ],
+      "in": "RestartIn",
+      "out": "RestartReport"
+    },
+    {
+      "name": "engine.settings-keep",
+      "schema": "station.engine.settings-keep/v1",
+      "where": "in-engine",
+      "in": "KeepSettingsIn",
+      "own": true
+    },
+    {
+      "name": "engine.settings-last",
+      "schema": "station.engine.settings-last/v1",
+      "where": "in-engine",
+      "in": "VMIn",
+      "out": "LastSettingsOut",
+      "own": true
+    },
+    {
+      "name": "engine.start",
+      "schema": "station.engine.start/v1",
+      "where": "at-target",
+      "errors": [
+        "engine.start-failed"
+      ],
+      "in": "StartIn",
+      "out": "StartReport"
+    },
+    {
+      "name": "engine.state",
+      "schema": "station.engine.state/v1",
+      "where": "in-engine",
+      "errors": [
+        "engine.state-no-key",
+        "engine.state-unknown-key"
+      ],
+      "in": "StateIn",
+      "out": "StateFrame",
+      "watch": true
+    },
+    {
+      "name": "engine.stop",
+      "schema": "station.engine.stop/v1",
+      "where": "at-target",
+      "confirm": "stop-engine",
+      "consequence": "Every VM of this Mac stops, and nothing is shared until the engine starts again.",
+      "errors": [
+        "confirm.yes-needed"
+      ],
+      "in": "StopIn",
+      "out": "StopOut"
+    },
+    {
+      "name": "engine.stop-all",
+      "schema": "station.engine.stop-all/v1",
+      "where": "in-engine",
+      "out": "StopAll",
+      "own": true
+    },
+    {
+      "name": "engine.vm-delete",
+      "schema": "station.engine.vm-delete/v1",
+      "where": "in-engine",
+      "in": "VMIn",
+      "own": true
+    },
+    {
+      "name": "engine.vm-forget",
+      "schema": "station.engine.vm-forget/v1",
+      "where": "in-engine",
+      "in": "VMIn",
+      "own": true
+    },
+    {
+      "name": "engine.vm-ready",
+      "schema": "station.engine.vm-ready/v1",
+      "where": "in-engine",
+      "in": "VMIn",
+      "own": true
+    },
+    {
+      "name": "engine.vm-restart",
+      "schema": "station.engine.vm-restart/v1",
+      "where": "in-engine",
+      "in": "VMIn",
+      "own": true
+    },
+    {
+      "name": "engine.vm-run",
+      "schema": "station.engine.vm-run/v1",
+      "where": "in-engine",
+      "in": "VMIn",
+      "own": true
+    },
+    {
+      "name": "engine.vm-start",
+      "schema": "station.engine.vm-start/v1",
+      "where": "in-engine",
+      "in": "VMIn",
+      "own": true
+    },
+    {
+      "name": "engine.vm-stop",
+      "schema": "station.engine.vm-stop/v1",
+      "where": "in-engine",
+      "in": "VMIn",
+      "own": true
+    },
+    {
+      "name": "engine.vms",
+      "schema": "station.engine.vms/v1",
+      "where": "in-engine",
+      "own": true
+    },
+    {
+      "name": "engine.watch",
+      "schema": "station.engine.watch/v1",
+      "where": "in-engine",
+      "in": "WatchIn",
+      "out": "Watching",
+      "watch": true,
+      "own": true
+    },
+    {
+      "name": "grants.add",
+      "schema": "station.grants.add/v1",
+      "section": "accounts",
+      "where": "in-engine",
+      "errors": [
+        "grant.cannot-deliver",
+        "grant.machine-stopped",
+        "grant.no-presence",
+        "grant.other-mac",
+        "grant.presence-refused",
+        "grant.signed-in-here",
+        "grant.to-server",
+        "grant.unknown-entry",
+        "grant.unknown-machine"
+      ],
+      "in": "GrantAddIn",
+      "out": "Granted"
+    },
+    {
+      "name": "grants.new",
+      "schema": "station.grants.new/v1",
+      "section": "accounts",
+      "where": "in-engine",
+      "errors": [
+        "grant.unknown-entry"
+      ],
+      "in": "GrantNewIn",
+      "out": "GrantOffer",
+      "watch": true
+    },
+    {
+      "name": "grants.remove",
+      "schema": "station.grants.remove/v1",
+      "section": "accounts",
+      "where": "in-engine",
+      "confirm": "remove-grant",
+      "consequence": "The grant of %s ends now; the password stays in this Mac's vault.",
+      "errors": [
+        "confirm.yes-needed",
+        "grant.not-granted",
+        "grant.unknown-entry",
+        "grant.unknown-machine"
+      ],
+      "in": "GrantRemoveIn",
+      "out": "Revoked"
+    },
+    {
+      "name": "images.build",
+      "schema": "station.images.build/v1",
+      "where": "in-engine",
+      "errors": [
+        "image.binary-not-found",
+        "image.no-linux-binary",
+        "image.no-recipe",
+        "image.old-record",
+        "image.unknown"
+      ],
+      "in": "BuildIn",
+      "journal": true
+    },
+    {
+      "name": "images.delete",
+      "schema": "station.images.delete/v1",
+      "where": "in-engine",
+      "confirm": "delete-image",
+      "consequence": "%s is deleted; the next create that needs it builds it again.",
+      "errors": [
+        "confirm.yes-needed",
+        "image.in-use",
+        "image.old-record",
+        "image.unknown"
+      ],
+      "in": "DeleteIn"
+    },
+    {
+      "name": "images.list",
+      "schema": "station.images.list/v1",
+      "where": "at-target",
+      "errors": [
+        "image.old-record"
+      ],
+      "in": "ListIn"
+    },
+    {
+      "name": "images.update",
+      "schema": "station.images.update/v1",
+      "where": "in-engine",
+      "errors": [
+        "image.old-record",
+        "image.unknown"
+      ],
+      "in": "UpdateIn"
+    },
+    {
+      "name": "journal.kept",
+      "schema": "station.journal.kept/v1",
+      "where": "at-target",
+      "errors": [
+        "journal.unreadable"
+      ],
+      "in": "KeptIn",
+      "out": "KeptOut"
+    },
+    {
+      "name": "journal.read",
+      "schema": "station.journal.read/v1",
+      "where": "in-process",
+      "errors": [
+        "journal.bad-day",
+        "journal.unknown-mac",
+        "journal.unknown-machine",
+        "journal.unreadable"
+      ],
+      "in": "ReadIn",
+      "out": "Reading"
+    },
+    {
+      "name": "machinefile.apply",
+      "schema": "station.machinefile.apply/v2",
+      "where": "at-target",
+      "confirm": "remove",
+      "consequence": "%s leaves this machine; its data stays.",
+      "errors": [
+        "confirm.yes-needed",
+        "machinefile.bad-phase",
+        "machinefile.busy",
+        "machinefile.name-taken",
+        "machinefile.needs-terminal",
+        "machinefile.not-found"
+      ],
+      "in": "ApplyIn",
+      "out": "Applied",
+      "journal": true
+    },
+    {
+      "name": "machinefile.drift",
+      "schema": "station.machinefile.drift/v3",
+      "where": "in-process",
+      "errors": [
+        "machinefile.not-found"
+      ],
+      "in": "DriftIn",
+      "out": "Drift"
+    },
+    {
+      "name": "machinefile.explain",
+      "schema": "station.machinefile.explain/v1",
+      "where": "at-target",
+      "errors": [
+        "catalog.invalid",
+        "catalog.newer-schema",
+        "machinefile.bad-value",
+        "machinefile.cycle",
+        "machinefile.invalid",
+        "machinefile.newer-schema",
+        "machinefile.no-method",
+        "machinefile.not-found",
+        "machinefile.source-unavailable",
+        "machinefile.unknown-key",
+        "machinefile.unknown-package",
+        "machinefile.unpinnable",
+        "machinefile.vm-on-a-computer"
+      ],
+      "in": "ExplainIn",
+      "out": "ExplainOut"
+    },
+    {
+      "name": "machinefile.files",
+      "schema": "station.machinefile.files/v1",
+      "where": "in-process",
+      "errors": [
+        "catalog.invalid",
+        "catalog.newer-schema",
+        "machinefile.invalid",
+        "machinefile.newer-schema",
+        "machinefile.source-unavailable"
+      ],
+      "in": "FilesIn",
+      "out": "Files"
+    },
+    {
+      "name": "machinefile.nightly",
+      "schema": "station.machinefile.nightly/v1",
+      "where": "at-target",
+      "in": "NightlyIn",
+      "out": "Nightly"
+    },
+    {
+      "name": "machinefile.plan",
+      "schema": "station.machinefile.plan/v2",
+      "where": "at-target",
+      "errors": [
+        "machinefile.bad-phase",
+        "machinefile.not-found"
+      ],
+      "in": "PlanIn",
+      "out": "Plan"
+    },
+    {
+      "name": "machinefile.upgrade",
+      "schema": "station.machinefile.upgrade/v2",
+      "where": "at-target",
+      "errors": [
+        "machinefile.busy",
+        "machinefile.needs-terminal",
+        "machinefile.not-found"
+      ],
+      "in": "UpgradeIn",
+      "out": "Upgraded",
+      "journal": true
+    },
+    {
+      "name": "machines.add",
+      "schema": "station.machines.add/v1",
+      "where": "in-process",
+      "errors": [
+        "machines.bad-name",
+        "machines.name-taken",
+        "remote.no-station",
+        "remote.unreachable"
+      ],
+      "in": "AddIn",
+      "out": "Added"
+    },
+    {
+      "name": "machines.cleanup",
+      "schema": "station.machines.cleanup/v1",
+      "where": "in-engine",
+      "confirm": "cleanup",
+      "consequence": "Every stopped ephemeral workspace is deleted.",
+      "errors": [
+        "confirm.yes-needed",
+        "machines.not-finished"
+      ],
+      "in": "CleanupIn",
+      "out": "Cleaned"
+    },
+    {
+      "name": "machines.create-server",
+      "schema": "station.machines.create-server/v1",
+      "where": "in-engine",
+      "errors": [
+        "image.no-linux-binary",
+        "machines.bad-check",
+        "machines.bad-creator",
+        "machines.bad-name",
+        "machines.bad-network",
+        "machines.bad-purpose",
+        "machines.engine-down",
+        "machines.name-taken",
+        "machines.no-image",
+        "machines.not-enough-memory",
+        "machines.server-bridged",
+        "machines.server-needs-name",
+        "machines.too-little-memory",
+        "machines.unknown-image"
+      ],
+      "in": "CreateServerIn",
+      "out": "Created",
+      "journal": true
+    },
+    {
+      "name": "machines.create-workspace",
+      "schema": "station.machines.create-workspace/v1",
+      "where": "in-engine",
+      "errors": [
+        "image.no-linux-binary",
+        "machines.bad-creator",
+        "machines.bad-lifetime",
+        "machines.bad-name",
+        "machines.bad-network",
+        "machines.bad-purpose",
+        "machines.check-for-servers",
+        "machines.engine-down",
+        "machines.name-taken",
+        "machines.no-image",
+        "machines.not-enough-memory",
+        "machines.server-template",
+        "machines.template-name",
+        "machines.too-little-memory",
+        "machines.unknown-image"
+      ],
+      "in": "CreateIn",
+      "out": "Created",
+      "journal": true,
+      "guide": "machines.create"
+    },
+    {
+      "name": "machines.delete",
+      "schema": "station.machines.delete/v1",
+      "where": "in-engine",
+      "confirm": "delete",
+      "consequence": "%s and everything on its disk are deleted for good.",
+      "errors": [
+        "confirm.mismatch",
+        "confirm.needed",
+        "machines.being-created"
+      ],
+      "in": "DeleteIn",
+      "out": "DeleteReport",
+      "journal": true
+    },
+    {
+      "name": "machines.edit",
+      "schema": "station.machines.edit/v1",
+      "where": "in-engine",
+      "errors": [
+        "machines.being-created"
+      ],
+      "in": "EditIn",
+      "out": "Edited"
+    },
+    {
+      "name": "machines.forget",
+      "schema": "station.machines.forget/v1",
+      "where": "in-process",
+      "confirm": "forget",
+      "consequence": "%s leaves your machines; nothing on it changes.",
+      "errors": [
+        "confirm.yes-needed"
+      ],
+      "in": "ForgetIn"
+    },
+    {
+      "name": "machines.list",
+      "schema": "station.machines.list/v1",
+      "where": "in-process",
+      "in": "ListIn",
+      "out": "ListOut",
+      "watch": true
+    },
+    {
+      "name": "machines.log",
+      "schema": "station.machines.log/v1",
+      "where": "at-target",
+      "in": "VMIn",
+      "out": "LogOut"
+    },
+    {
+      "name": "machines.new",
+      "schema": "station.machines.new/v1",
+      "where": "in-process",
+      "errors": [
+        "machinefile.not-a-template",
+        "machinefile.not-found",
+        "machines.server-template"
+      ],
+      "in": "NewIn",
+      "out": "NewMachine",
+      "watch": true
+    },
+    {
+      "name": "machines.remind",
+      "schema": "station.machines.remind/v1",
+      "where": "in-process",
+      "in": "RemindIn",
+      "out": "Reminded"
+    },
+    {
+      "name": "machines.restart",
+      "schema": "station.machines.restart/v1",
+      "where": "at-target",
+      "confirm": "restart-mac",
+      "consequence": "%s restarts: its VMs stop, and its servers start again once it is back.",
+      "confirm_by": {
+        "server": "restart-server",
+        "workspace": "restart"
+      },
+      "errors": [
+        "confirm.yes-needed"
+      ],
+      "in": "RestartIn",
+      "out": "RestartReport",
+      "journal": true
+    },
+    {
+      "name": "machines.restart-mac",
+      "schema": "station.machines.restart-mac/v1",
+      "where": "in-process",
+      "confirm": "restart-mac",
+      "consequence": "%s restarts: its VMs stop, and its servers start again once it is back.",
+      "errors": [
+        "confirm.yes-needed"
+      ],
+      "in": "RestartMacIn",
+      "out": "Back"
+    },
+    {
+      "name": "machines.ssh",
+      "schema": "station.machines.ssh/v1",
+      "where": "in-process",
+      "in": "SSHIn",
+      "out": "SSHTarget"
+    },
+    {
+      "name": "machines.start",
+      "schema": "station.machines.start/v1",
+      "where": "in-engine",
+      "in": "VMIn",
+      "out": "StartOut",
+      "journal": true
+    },
+    {
+      "name": "machines.stop",
+      "schema": "station.machines.stop/v1",
+      "where": "in-engine",
+      "confirm": "stop",
+      "consequence": "%s stops: what it serves stops until you start it again.",
+      "errors": [
+        "confirm.yes-needed"
+      ],
+      "in": "StopIn",
+      "out": "StopOut",
+      "journal": true
+    },
+    {
+      "name": "machines.unlock",
+      "schema": "station.machines.unlock/v1",
+      "where": "in-process",
+      "in": "UnlockIn",
+      "out": "Unlocked"
+    },
+    {
+      "name": "machines.wake",
+      "schema": "station.machines.wake/v1",
+      "where": "in-process",
+      "in": "WakeIn",
+      "out": "Woken"
+    },
+    {
+      "name": "overview.read",
+      "schema": "station.overview.read/v1",
+      "section": "overview",
+      "where": "at-target",
+      "in": "ReadIn",
+      "out": "ReadOut",
+      "watch": true
+    },
+    {
+      "name": "page",
+      "schema": "station.page/v1",
+      "where": "in-engine",
+      "in": "PageWatchIn",
+      "out": "Opened|Event",
+      "watch": true,
+      "own": true
+    },
+    {
+      "name": "ports.declare",
+      "schema": "station.ports.declare/v1",
+      "section": "ports",
+      "where": "at-target",
+      "in": "DeclareIn",
+      "out": "DeclareOut"
+    },
+    {
+      "name": "ports.list",
+      "schema": "station.ports.list/v1",
+      "section": "ports",
+      "where": "at-target",
+      "in": "ListIn",
+      "out": "Listing"
+    },
+    {
+      "name": "ports.set-https",
+      "schema": "station.ports.set-https/v1",
+      "section": "ports",
+      "where": "at-target",
+      "in": "SetHTTPSIn",
+      "out": "SetHTTPSOut"
+    },
+    {
+      "name": "ports.share",
+      "schema": "station.ports.share/v1",
+      "section": "ports",
+      "where": "in-engine",
+      "in": "ShareIn",
+      "out": "SharedPort"
+    },
+    {
+      "name": "ports.stop-sharing",
+      "schema": "station.ports.stop-sharing/v1",
+      "section": "ports",
+      "where": "in-engine",
+      "in": "StopSharingIn",
+      "out": "StopSharingOut"
+    },
+    {
+      "name": "ports.undeclare",
+      "schema": "station.ports.undeclare/v1",
+      "section": "ports",
+      "where": "at-target",
+      "in": "UndeclareIn",
+      "out": "UndeclareOut"
+    },
+    {
+      "name": "project.apply",
+      "schema": "station.project.apply/v1",
+      "where": "in-process",
+      "confirm": "overwrite",
+      "consequence": "Your value of %s is replaced by the one the file asks.",
+      "errors": [
+        "confirm.yes-needed",
+        "project.folders-invalid",
+        "project.invalid",
+        "project.link-in-the-way",
+        "project.not-a-file",
+        "project.not-a-folder",
+        "project.not-found",
+        "project.not-written",
+        "project.old-layout",
+        "project.too-large"
+      ],
+      "in": "ApplyIn",
+      "out": "Applied"
+    },
+    {
+      "name": "project.create",
+      "schema": "station.project.create/v1",
+      "where": "in-process",
+      "errors": [
+        "project.bad-name",
+        "project.example-declares-harness",
+        "project.exists",
+        "project.unknown-example",
+        "project.unknown-harness"
+      ],
+      "in": "CreateIn",
+      "out": "Project"
+    },
+    {
+      "name": "project.drift",
+      "schema": "station.project.drift/v1",
+      "where": "in-process",
+      "errors": [
+        "project.folders-invalid",
+        "project.link-in-the-way",
+        "project.not-a-file",
+        "project.not-found",
+        "project.old-layout",
+        "project.too-large"
+      ],
+      "in": "DriftIn",
+      "out": "Drift"
+    },
+    {
+      "name": "project.plan",
+      "schema": "station.project.plan/v1",
+      "where": "in-process",
+      "errors": [
+        "project.folders-invalid",
+        "project.invalid",
+        "project.link-in-the-way",
+        "project.not-a-file",
+        "project.not-a-folder",
+        "project.not-found",
+        "project.old-layout",
+        "project.too-large"
+      ],
+      "in": "PlanIn",
+      "out": "Plan"
+    },
+    {
+      "name": "project.show",
+      "schema": "station.project.show/v1",
+      "where": "in-process",
+      "errors": [
+        "project.folders-invalid",
+        "project.link-in-the-way",
+        "project.not-a-file",
+        "project.not-found",
+        "project.old-layout",
+        "project.too-large"
+      ],
+      "in": "ShowIn",
+      "out": "Project"
+    },
+    {
+      "name": "settings.apply",
+      "schema": "station.settings.apply/v1",
+      "section": "settings",
+      "where": "at-target",
+      "confirm": "overwrite",
+      "consequence": "Your value of %s is replaced by the one the file asks.",
+      "errors": [
+        "confirm.yes-needed",
+        "setting.checked",
+        "setting.needs-admin",
+        "setting.needs-terminal",
+        "setting.not-for-this-machine",
+        "setting.unknown"
+      ],
+      "in": "ApplyIn"
+    },
+    {
+      "name": "settings.diff",
+      "schema": "station.settings.diff/v1",
+      "section": "settings",
+      "where": "at-target",
+      "errors": [
+        "setting.checked",
+        "setting.not-for-this-machine",
+        "setting.unknown"
+      ],
+      "in": "DiffIn",
+      "out": "DiffOut"
+    },
+    {
+      "name": "settings.list",
+      "schema": "station.settings.list/v1",
+      "section": "settings",
+      "where": "at-target",
+      "in": "ListIn",
+      "watch": true
+    },
+    {
+      "name": "settings.matrix",
+      "schema": "station.settings.matrix/v1",
+      "where": "in-process",
+      "in": "MatrixIn",
+      "out": "Matrix"
+    },
+    {
+      "name": "settings.off",
+      "schema": "station.settings.off/v1",
+      "section": "settings",
+      "where": "at-target",
+      "confirm": "off-here",
+      "consequence": "Machines stops applying %s on this machine; its value now stays.",
+      "errors": [
+        "confirm.yes-needed",
+        "setting.needs-admin",
+        "setting.not-for-this-machine",
+        "setting.unknown"
+      ],
+      "in": "OffIn"
+    },
+    {
+      "name": "settings.show",
+      "schema": "station.settings.show/v1",
+      "section": "settings",
+      "where": "at-target",
+      "errors": [
+        "setting.unknown"
+      ],
+      "in": "ShowIn",
+      "out": "Row"
+    },
+    {
+      "name": "settings.zsh-block",
+      "schema": "station.settings.zsh-block/v1",
+      "where": "in-process",
+      "in": "ZshIn",
+      "out": "string"
+    },
+    {
+      "name": "setup.init",
+      "schema": "station.setup.init/v1",
+      "where": "at-target",
+      "in": "InitIn",
+      "out": "Report"
+    },
+    {
+      "name": "skills.create",
+      "schema": "station.skills.create/v1",
+      "where": "at-target",
+      "errors": [
+        "project.folders-invalid",
+        "project.old-layout",
+        "skills.bad-name",
+        "skills.exists"
+      ],
+      "in": "CreateIn",
+      "out": "Skill"
+    },
+    {
+      "name": "skills.delete",
+      "schema": "station.skills.delete/v1",
+      "where": "at-target",
+      "confirm": "delete-skill",
+      "consequence": "%s is deleted for good.",
+      "errors": [
+        "confirm.mismatch",
+        "confirm.needed",
+        "project.folders-invalid",
+        "project.old-layout",
+        "skills.not-found"
+      ],
+      "in": "DeleteIn",
+      "out": "Skill"
+    },
+    {
+      "name": "skills.list",
+      "schema": "station.skills.list/v1",
+      "where": "at-target",
+      "errors": [
+        "project.folders-invalid",
+        "project.old-layout"
+      ],
+      "in": "ListIn"
+    },
+    {
+      "name": "skills.show",
+      "schema": "station.skills.show/v1",
+      "where": "at-target",
+      "errors": [
+        "project.folders-invalid",
+        "project.old-layout",
+        "skills.not-found"
+      ],
+      "in": "ShowIn",
+      "out": "Skill"
+    },
+    {
+      "name": "teams.list",
+      "schema": "station.teams.list/v1",
+      "where": "at-target",
+      "errors": [
+        "project.folders-invalid",
+        "project.old-layout"
+      ],
+      "in": "ListIn"
+    },
+    {
+      "name": "teams.show",
+      "schema": "station.teams.show/v1",
+      "where": "at-target",
+      "errors": [
+        "project.folders-invalid",
+        "project.old-layout",
+        "teams.not-found"
+      ],
+      "in": "ShowIn",
+      "out": "Team"
+    },
+    {
+      "name": "vault.add",
+      "schema": "station.vault.add/v1",
+      "section": "accounts",
+      "where": "in-engine",
+      "errors": [
+        "vault.cannot-capture",
+        "vault.empty-label",
+        "vault.empty-value",
+        "vault.label-taken",
+        "vault.not-signed-in"
+      ],
+      "in": "VaultAddIn",
+      "out": "Added"
+    },
+    {
+      "name": "vault.list",
+      "schema": "station.vault.list/v1",
+      "section": "accounts",
+      "where": "at-target",
+      "in": "VaultListIn",
+      "out": "VaultRead",
+      "watch": true
+    },
+    {
+      "name": "vault.new",
+      "schema": "station.vault.new/v1",
+      "section": "accounts",
+      "where": "in-engine",
+      "in": "VaultNewIn",
+      "out": "VaultOffer",
+      "watch": true
+    },
+    {
+      "name": "vault.remove",
+      "schema": "station.vault.remove/v1",
+      "section": "accounts",
+      "where": "in-engine",
+      "confirm": "remove-password",
+      "consequence": "%s leaves this Mac's vault, and every grant made from it ends.",
+      "errors": [
+        "confirm.yes-needed",
+        "vault.unknown"
+      ],
+      "in": "VaultRemoveIn",
+      "out": "Removed"
+    }
+  ]
+}

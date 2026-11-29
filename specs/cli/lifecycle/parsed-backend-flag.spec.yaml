@@ -1,0 +1,10 @@
+description: --backend on a missing agent fails on the agent, not on the flag
+runs:
+    - command: agent nonexistent --backend codex
+      exit: 1
+      stderr: |4+
+          
+            Error: agent "nonexistent" not found
+
+            Create one with: station agents create nonexistent
+

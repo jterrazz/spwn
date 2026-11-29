@@ -1,0 +1,46 @@
+- banner:
+  - navigation "Spaces":
+    - button "Machine" [disabled] [pressed]
+    - button "Agent soon" [disabled]: Agent
+    - button "OS soon" [disabled]: OS
+  - button "Pin the column" [pressed]
+  - button "Back" [disabled]
+  - button "Forward" [disabled]
+  - navigation "Path":
+    - list:
+      - listitem: Home
+  - status "Engine not started"
+  - button "Inbox" [disabled]
+  - button "Find" [disabled]
+  - button "Settings" [disabled]
+- navigation "Column":
+  - group "Machines":
+    - text: Machines
+    - paragraph: Start the engine to see them
+  - group "Library":
+    - text: Library
+    - button "Apps" [disabled]
+    - button "Skills" [disabled]
+    - button "Machine settings" [disabled]
+    - button "Machine files" [disabled]
+    - button "Storage" [disabled]
+    - button "Passwords" [disabled]
+  - region "Engine state":
+    - img "not started"
+    - text: Engine not started
+- main:
+  - region "Spwn on this Mac":
+    - img "installed"
+    - heading "Spwn is installed. Start the engine next." [level=1]
+    - paragraph: The engine runs your machines. The installer does not start it, so nothing runs yet.
+    - paragraph: On this Mac
+    - list "On this Mac":
+      - listitem: station The engine and its CLI ~/.local/bin
+      - listitem: spwn The agents ~/.local/bin
+    - paragraph: Starting the engine
+    - list "Starting the engine":
+      - listitem: Runs at login From now on the engine starts with the Mac
+      - listitem: Asks once macOS asks to let Machines reach the local network
+    - button "Start the engine"
+    - button "Later"
+    - text: station engine start

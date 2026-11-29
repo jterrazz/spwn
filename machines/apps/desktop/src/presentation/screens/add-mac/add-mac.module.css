@@ -1,0 +1,23 @@
+.login {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+}
+.toggle {
+    all: unset;
+    cursor: pointer;
+    color: var(--t1);
+    text-decoration: underline;
+    text-decoration-color: var(--t4);
+    text-underline-offset: 3px;
+    font-size: var(--text-meta);
+    align-self: flex-start;
+}
+.fields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+}
+.outcome:empty {
+    display: none;
+}

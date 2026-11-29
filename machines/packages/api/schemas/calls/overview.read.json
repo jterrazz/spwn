@@ -1,0 +1,523 @@
+{
+  "$defs": {
+    "core.verdict.Verdict": {
+      "additionalProperties": false,
+      "properties": {
+        "Line": {
+          "type": "string"
+        },
+        "Sentence": {
+          "type": "string"
+        },
+        "Tone": {
+          "enum": [
+            "ok",
+            "warn",
+            "bad",
+            "plain",
+            "new"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "Sentence",
+        "Tone"
+      ],
+      "type": "object"
+    },
+    "machines.Birth": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "cause": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "failed": {
+          "type": "boolean"
+        },
+        "gone": {
+          "type": "boolean"
+        },
+        "last_lines": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "position": {
+          "type": "integer"
+        },
+        "progress": {
+          "type": "integer"
+        },
+        "sentence": {
+          "type": "string"
+        },
+        "step": {
+          "enum": [
+            "building",
+            "cloning",
+            "booting",
+            "address",
+            "ssh"
+          ],
+          "type": "string"
+        },
+        "steps": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "at",
+        "position",
+        "progress",
+        "sentence",
+        "step",
+        "steps"
+      ],
+      "type": "object"
+    },
+    "overview.Check": {
+      "additionalProperties": false,
+      "properties": {
+        "Detail": {
+          "type": "string"
+        },
+        "Name": {
+          "type": "string"
+        },
+        "State": {
+          "enum": [
+            "",
+            "absent",
+            "broken",
+            "degraded",
+            "ok",
+            "pending",
+            "unknown"
+          ],
+          "type": "string"
+        },
+        "Value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "Detail",
+        "Name",
+        "State",
+        "Value"
+      ],
+      "type": "object"
+    },
+    "overview.Head": {
+      "additionalProperties": false,
+      "properties": {
+        "Kind": {
+          "type": "string"
+        },
+        "Name": {
+          "type": "string"
+        },
+        "ThisMac": {
+          "type": "boolean"
+        },
+        "Up": {
+          "type": "integer"
+        },
+        "Verdict": {
+          "$ref": "#/$defs/core.verdict.Verdict"
+        }
+      },
+      "required": [
+        "Kind",
+        "Name",
+        "ThisMac",
+        "Up"
+      ],
+      "type": "object"
+    },
+    "overview.Line": {
+      "additionalProperties": false,
+      "properties": {
+        "Parts": {
+          "items": {
+            "$ref": "#/$defs/overview.Part"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "Pending": {
+          "type": "boolean"
+        },
+        "Section": {
+          "enum": [
+            "overview",
+            "activity",
+            "apps",
+            "settings",
+            "disk",
+            "ports",
+            "accounts",
+            "background",
+            "awake",
+            "ssh",
+            "images"
+          ],
+          "type": "string"
+        },
+        "Unread": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "Parts",
+        "Pending",
+        "Section",
+        "Unread"
+      ],
+      "type": "object"
+    },
+    "overview.Need": {
+      "additionalProperties": false,
+      "properties": {
+        "Args": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "Broken": {
+          "type": "boolean"
+        },
+        "Call": {
+          "type": "string"
+        },
+        "Command": {
+          "type": "string"
+        },
+        "Confirm": {
+          "type": "string"
+        },
+        "Detail": {
+          "type": "string"
+        },
+        "InTerminal": {
+          "type": "boolean"
+        },
+        "Machine": {
+          "type": "string"
+        },
+        "Mark": {
+          "enum": [
+            "exposed",
+            "down",
+            "not-created",
+            "needs-you",
+            "can-wait"
+          ],
+          "type": "string"
+        },
+        "Noun": {
+          "type": "string"
+        },
+        "Object": {
+          "type": "string"
+        },
+        "On": {
+          "type": "string"
+        },
+        "Pane": {
+          "type": "string"
+        },
+        "Path": {
+          "type": "string"
+        },
+        "Section": {
+          "enum": [
+            "overview",
+            "activity",
+            "apps",
+            "settings",
+            "disk",
+            "ports",
+            "accounts",
+            "background",
+            "awake",
+            "ssh",
+            "images"
+          ],
+          "type": "string"
+        },
+        "Severity": {
+          "enum": [
+            "broken",
+            "needs-a-look"
+          ],
+          "type": "string"
+        },
+        "Subject": {
+          "type": "string"
+        },
+        "Text": {
+          "type": "string"
+        },
+        "Upkeep": {
+          "enum": [
+            "needs-you",
+            "can-wait"
+          ],
+          "type": "string"
+        },
+        "Verb": {
+          "enum": [
+            "review",
+            "restart",
+            "start",
+            "try-again",
+            "update",
+            "remove",
+            "delete",
+            "upgrade",
+            "wake",
+            "move",
+            "start-engine",
+            "open-settings",
+            "in-terminal",
+            "fix"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "Args",
+        "Broken",
+        "Call",
+        "Command",
+        "Confirm",
+        "Detail",
+        "InTerminal",
+        "Machine",
+        "Mark",
+        "Noun",
+        "Object",
+        "On",
+        "Pane",
+        "Path",
+        "Section",
+        "Severity",
+        "Subject",
+        "Text",
+        "Upkeep",
+        "Verb"
+      ],
+      "type": "object"
+    },
+    "overview.Part": {
+      "additionalProperties": false,
+      "properties": {
+        "Bytes": {
+          "type": "integer"
+        },
+        "Counted": {
+          "type": "boolean"
+        },
+        "Key": {
+          "type": "string"
+        },
+        "N": {
+          "type": "integer"
+        },
+        "Of": {
+          "type": "integer"
+        },
+        "State": {
+          "enum": [
+            "",
+            "absent",
+            "broken",
+            "degraded",
+            "ok",
+            "pending",
+            "unknown"
+          ],
+          "type": "string"
+        },
+        "Word": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "Bytes",
+        "Counted",
+        "Key",
+        "N",
+        "Of",
+        "State",
+        "Word"
+      ],
+      "type": "object"
+    },
+    "overview.Summary": {
+      "additionalProperties": false,
+      "properties": {
+        "Engine": {
+          "enum": [
+            "",
+            "running",
+            "stopped"
+          ],
+          "type": "string"
+        },
+        "Head": {
+          "$ref": "#/$defs/overview.Head"
+        },
+        "Lines": {
+          "items": {
+            "$ref": "#/$defs/overview.Line"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "Machines": {
+          "type": "string"
+        },
+        "Needs": {
+          "items": {
+            "$ref": "#/$defs/overview.Need"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "Pending": {
+          "type": "boolean"
+        },
+        "Read": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "Readiness": {
+          "items": {
+            "$ref": "#/$defs/overview.Check"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "VMs": {
+          "items": {
+            "$ref": "#/$defs/overview.VM"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "Verdict": {
+          "$ref": "#/$defs/core.verdict.Verdict"
+        }
+      },
+      "required": [
+        "Engine",
+        "Head",
+        "Lines",
+        "Needs",
+        "Pending",
+        "Readiness",
+        "VMs",
+        "Verdict"
+      ],
+      "type": "object"
+    },
+    "overview.VM": {
+      "additionalProperties": false,
+      "properties": {
+        "Failing": {
+          "type": "string"
+        },
+        "Name": {
+          "type": "string"
+        },
+        "Running": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "Failing",
+        "Name",
+        "Running"
+      ],
+      "type": "object"
+    },
+    "overview.calls.ReadIn": {
+      "additionalProperties": false,
+      "properties": {
+        "Elsewhere": {
+          "type": "boolean"
+        },
+        "Fresh": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "overview.calls.ReadOut": {
+      "additionalProperties": false,
+      "properties": {
+        "Creating": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/machines.Birth"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "Summary": {
+          "$ref": "#/$defs/overview.Summary"
+        }
+      },
+      "required": [
+        "Creating",
+        "Summary"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/jterrazz/spwn/blob/main/machines/packages/api/schemas/calls/overview.read.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The watch overview.read of station.api/v2: the `in` its request frame carries, and the `out` of each answer. Written by make generate from the Go types the call reads and answers; the frames are frame.json.",
+  "properties": {
+    "in": {
+      "$ref": "#/$defs/overview.calls.ReadIn"
+    },
+    "out": {
+      "$ref": "#/$defs/overview.calls.ReadOut"
+    }
+  },
+  "required": [
+    "in",
+    "out"
+  ],
+  "title": "overview.read",
+  "type": "object"
+}

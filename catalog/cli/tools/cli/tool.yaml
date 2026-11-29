@@ -1,0 +1,10 @@
+name: "spwn:cli"
+version: latest
+description: "The Spwn CLI for managing worlds and agents"
+
+install:
+  commands:
+    - curl -fsSL https://spwn.sh/install.sh | bash || true
+
+verify:
+  - command -v spwn

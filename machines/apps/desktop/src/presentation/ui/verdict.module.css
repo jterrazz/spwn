@@ -1,0 +1,37 @@
+.verdict {
+    padding: var(--space-16) 0;
+}
+.title {
+    margin: 0;
+    line-height: 1.15;
+    font-weight: var(--weight-medium);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+}
+.page .title {
+    font-size: var(--text-headline);
+}
+.verdict.tab {
+    padding-top: var(--space-8);
+}
+.tab .title {
+    font-size: var(--text-headline);
+}
+.line {
+    margin: var(--space-8) 0 0;
+    color: var(--t3);
+    font-size: var(--text-body);
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+}
+.dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--s2);
+}
+.action {
+    margin-top: var(--space-16);
+}

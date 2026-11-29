@@ -1,0 +1,26 @@
+- banner:
+  - navigation "Spaces":
+    - button "Machine"
+    - button "Agent soon": Agent
+    - button "OS soon": OS
+  - button "Back" [disabled]
+  - button "Forward" [disabled]
+  - navigation "Path":
+    - list:
+      - listitem:
+        - button "Settings"
+  - button "Inbox 2"
+  - button "Find"
+  - button "Settings"
+- main:
+  - region "Menu bar":
+    - heading "Menu bar" [level=2]
+    - text: "Show in menu bar Spwn Menu, at every login Spwn Menu is off: it is not in the menu bar."
+    - group "Show in menu bar":
+      - button "On"
+      - button "Off" [pressed]
+  - region "Engine":
+    - heading "Engine" [level=2]
+    - img "running"
+    - text: Engine running · v4.0.0
+    - button "Open"

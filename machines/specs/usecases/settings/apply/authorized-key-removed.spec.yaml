@@ -1,0 +1,29 @@
+description: 'off removes the block authorized-key wrote, with the empty file and ~/.ssh it made'
+env:
+    - in-workspace
+    - engine
+runs:
+    - command: 'world admin on'
+      exit: 0
+    - command: '--version >/dev/null; umask 022; /bin/mkdir -p root/root'
+      exit: 0
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error)'''
+      stdin: |
+          {"v":2,"id":"1","call":"settings.apply","in":{"Names":["authorized-key"],"Values":{"authorized-key":{"user":"root","key":"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGZ2c8e4bOqkqO0+5N0VXlFz4sVJyDQzH+LVRG4RvMZb ci@deploy"}}}}
+      exit: 0
+      stdout: |
+          {"v":2,"id":"1","out":[{"Package":"authorized-key","Verb":"apply","Result":"ok","Before":null,"After":null,"Steps":[{"Label":"/root/.ssh/authorized_keys","State":"ok","Detail":"written"}]}]}
+    - command: 'settings off authorized-key --yes'
+      exit: 0
+      stdout: |
+          ●	authorized-key
+          ●	/root/.ssh/authorized_keys	removed, and the empty file Machines made
+          ●	/root/.ssh	removed, the empty folder Machines made
+    - command: '--version >/dev/null; /usr/bin/find root/root'
+      exit: 0
+      stdout: |
+          root/root
+    - command: 'settings authorized-key | /usr/bin/sed -n 1p'
+      exit: 0
+      stdout: |
+          ⊘	authorized-key	off here

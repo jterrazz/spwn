@@ -1,0 +1,29 @@
+{
+    "name": "spwn",
+    "private": true,
+    "workspaces": [
+        "apps/*",
+        "apps/gate/*",
+        "specs"
+    ],
+    "type": "module",
+    "scripts": {
+        "lint": "typescript check",
+        "lint:fix": "typescript fix"
+    },
+    "devDependencies": {
+        "@jterrazz/test": "^19.0.1",
+        "@jterrazz/typescript": "^12.3.0",
+        "turbo": "2.11.7",
+        "vite": "^8.3.5",
+        "vitest": "^5.0.5"
+    },
+    "devEngines": {
+        "packageManager": {
+            "name": "pnpm",
+            "version": "10.34.5",
+            "onFail": "download"
+        }
+    },
+    "packageManager": "pnpm@10.34.5"
+}
