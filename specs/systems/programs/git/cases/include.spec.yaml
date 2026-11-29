@@ -1,4 +1,4 @@
-description: a key set in a file of its own is read through an include after the keys already there, and leaves with the include
+description: a key of a file of its own is read through an include, and leaves with it
 fixture: ./__fixtures__/signed/
 env:
     - HOME=$WORKDIR
