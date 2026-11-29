@@ -1,4 +1,4 @@
-api: 10
+api: 11
 
 Action type
 Aside type
@@ -13,10 +13,14 @@ Cell type
 Client type
 CodedPage type
 Navigation type
+NavigationBack type
 NavigationEntry type
 NavigationGroup type
 NavigationInbox type
+NavigationNote type
 NavigationPlace type
+NavigationUnread type
+NavigationWaiting type
 Outcome type
 Page type
 PageDocument type

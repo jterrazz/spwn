@@ -175,11 +175,59 @@ var (
 	blockKind     = regexp.MustCompile(`\) block\(\) string\s*\{ return "(\w+)" \}`)
 	scriptBlocks  = regexp.MustCompile(`(?s)\nexport type Block =(.*?);\n\n`)
 	scriptKind    = regexp.MustCompile(`readonly kind: '(\w+)'`)
-	ownShape      = regexp.MustCompile(`(?m)^export type (Block|PageDocument|Cell|Action|PageRead|Navigation|NavigationEntry|NavigationGroup|NavigationPlace|NavigationInbox) =`)
+	ownShape      = regexp.MustCompile(`(?m)^export type (Block|PageDocument|Cell|Action|PageRead|Navigation|NavigationEntry|NavigationGroup|NavigationPlace|NavigationInbox|NavigationNote|NavigationUnread|NavigationBack|NavigationWaiting) =`)
 	scriptKey     = regexp.MustCompile(`(?m)^    readonly (\w+)\??:`)
+	scriptField   = regexp.MustCompile(`(?m)^    readonly (\w+)(\??): (.+);$`)
+	goField       = regexp.MustCompile("(?m)^\\t\\w+\\s+(\\S+)\\s+`json:\"([a-z]+)(,omitempty)?\"`")
+	spacesOf      = regexp.MustCompile(`Record<Space, (.+?)>>`)
 	// value: each shape of the tree, by the name the kernel writes it under and the name the package reads it under.
-	treeShapes = [][2]string{{"Entry", "NavigationEntry"}, {"Group", "NavigationGroup"}, {"Place", "NavigationPlace"}, {"Inbox", "NavigationInbox"}, {"Navigation", "Navigation"}}
+	treeShapes = [][2]string{
+		{"Note", "NavigationNote"}, {"Entry", "NavigationEntry"}, {"Unread", "NavigationUnread"}, {"Group", "NavigationGroup"},
+		{"Back", "NavigationBack"}, {"Place", "NavigationPlace"}, {"Inbox", "NavigationInbox"}, {"Waiting", "NavigationWaiting"},
+		{"Navigation", "Navigation"},
+	}
 )
+
+// value: a key of a shape as one side writes or reads it: whether it may be left out, and its type in the words of
+// TypeScript, a list written `T[]`.
+type treeKey struct {
+	optional bool
+	is       string
+}
+
+func (k treeKey) String() string {
+	if k.optional {
+		return "optional " + k.is
+	}
+	return "required " + k.is
+}
+
+func scriptType(written string) string {
+	return strings.TrimSpace(strings.ReplaceAll(written, "readonly ", ""))
+}
+
+// value: the type of a field of Go in the words of TypeScript: a pointer is its value, a slice a list, a number one
+// `number`, and a shape of the tree the name the package reads it under.
+func goType(written string) string {
+	written = strings.TrimPrefix(written, "*")
+	if strings.HasPrefix(written, "[]") {
+		return goType(written[2:]) + "[]"
+	}
+	switch written {
+	case "string":
+		return "string"
+	case "bool":
+		return "boolean"
+	case "int", "int64", "float64":
+		return "number"
+	}
+	for _, shape := range treeShapes {
+		if shape[0] == written {
+			return shape[1]
+		}
+	}
+	return written
+}
 
 const (
 	treeFile    = pageBrick + "/navigation.go"
@@ -187,9 +235,11 @@ const (
 	scriptShape = `(?s)\nexport type %s = ([^{\n]*)\{\n(.*?)\n\};`
 )
 
-// invariant: the tree is one shape in both languages: an entry, a group, a place and the navigation are written by
-// the kernel and read by the package of the API under the same keys, so a face draws the tree the engine answered
-// and a key one side adds is added to the other in the same change.
+// invariant: the tree is one shape in both languages: each shape of it (a note, an entry, a group and why it was not
+// read, a place and its way back, the inbox, what waits, the navigation) is written by the kernel and read by the
+// package of the API under the same keys, each left out on one side exactly when it may be on the other
+// (`omitempty`, `?`), and of the same type, so a face draws the tree the engine answered and a key one side changes is
+// changed on the other in the same change.
 func (t Tree) treed() []string {
 	var v []string
 	raw, _ := fs.ReadFile(t.FS, treeFile)
@@ -201,23 +251,40 @@ func (t Tree) treed() []string {
 			continue
 		}
 		writes, reads := []string{}, []string{}
+		writing, reading := map[string]treeKey{}, map[string]treeKey{}
 		if written != nil {
 			for _, tag := range jsonTag.FindAllStringSubmatch(written[1], -1) {
 				writes = append(writes, tag[1])
+			}
+			for _, field := range goField.FindAllStringSubmatch(written[1], -1) {
+				writing[field[2]] = treeKey{optional: field[3] != "", is: goType(field[1])}
 			}
 		}
 		if read != nil {
 			for _, key := range scriptKey.FindAllStringSubmatch(read[2], -1) {
 				reads = append(reads, key[1])
 			}
-			if strings.Contains(read[1], "Record<Space") {
+			for _, field := range scriptField.FindAllStringSubmatch(read[2], -1) {
+				reading[field[1]] = treeKey{optional: field[2] == "?", is: scriptType(field[3])}
+			}
+			if spaces := spacesOf.FindStringSubmatch(read[1]); spaces != nil {
 				reads = append(reads, threeSpaces...)
+				for _, space := range threeSpaces {
+					reading[space] = treeKey{is: scriptType(spaces[1])}
+				}
 			}
 		}
 		slices.Sort(writes)
 		slices.Sort(reads)
 		if !slices.Equal(writes, reads) {
 			v = append(v, fmt.Sprintf("%s: `%s` reads the keys %v, and `%s` of %s writes %v: the tree is one shape in both languages", scriptEntry, shape[1], reads, shape[0], pageBrick, writes))
+			continue
+		}
+		for _, key := range writes {
+			w, r := writing[key], reading[key]
+			if w.is != "" && r.is != "" && w != r {
+				v = append(v, fmt.Sprintf("%s: `%s` reads `%s` as %s, and `%s` of %s writes it as %s: the tree is one shape in both languages", scriptEntry, shape[1], key, r, shape[0], pageBrick, w))
+			}
 		}
 	}
 	return v

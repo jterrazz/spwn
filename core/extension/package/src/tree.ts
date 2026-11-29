@@ -1,23 +1,40 @@
 import type { Stamp } from './block.ts';
 import type { Quantity, Space } from './value.ts';
 
+/** A count or a size said at the end of an entry's row, as a number in its unit, `urgent` when it waits for the owner. */
+export type NavigationNote = {
+    readonly amount: Quantity;
+    readonly urgent: boolean;
+};
+
 /**
  * One entry of a navigation tree, as `core/kernel/page` writes it, key for key: the page it opens, by name, its
- * label, its mark, and a `note`, a count or a size said at the end of its row, `urgent` when it waits for the owner.
+ * label, its mark, and its `note`.
  */
 export type NavigationEntry = {
     readonly label: string;
     readonly mark: string;
     readonly nested: boolean;
-    readonly note?: { readonly amount: Quantity; readonly urgent: boolean };
+    readonly note?: NavigationNote;
     readonly page: string;
+};
+
+/** Why a group lists nothing: the refusal of who was asked, or nothing while it has not answered yet. */
+export type NavigationUnread = {
+    readonly why?: string;
 };
 
 /** A group of entries; one that was not read lists nothing and says so. */
 export type NavigationGroup = {
     readonly entries: readonly NavigationEntry[];
     readonly title?: string;
-    readonly unread?: { readonly why?: string };
+    readonly unread?: NavigationUnread;
+};
+
+/** The way out of the tree of a place: the page of its space it goes back to, and the words that say so. */
+export type NavigationBack = {
+    readonly label: string;
+    readonly page: string;
 };
 
 /**
@@ -25,7 +42,7 @@ export type NavigationGroup = {
  * `entry` that opens it, the state it is in, its `groups`, each page named under its own, and the way `back`.
  */
 export type NavigationPlace = {
-    readonly back: { readonly label: string; readonly page: string };
+    readonly back: NavigationBack;
     readonly badge?: Stamp;
     readonly entry: NavigationEntry;
     readonly groups: readonly NavigationGroup[];
@@ -37,11 +54,17 @@ export type NavigationInbox = {
     readonly waits: readonly NavigationEntry[];
 };
 
+/** How many things wait for the owner outside any space: in the inbox, and in Settings. */
+export type NavigationWaiting = {
+    readonly inbox: number;
+    readonly settings: number;
+};
+
 /** The navigation of the program: the tree of each space, the inbox, the places, and what waits outside them. */
 export type Navigation = Readonly<Record<Space, readonly NavigationGroup[]>> & {
     readonly inbox?: NavigationInbox;
     readonly places?: readonly NavigationPlace[];
-    readonly waiting?: { readonly inbox: number; readonly settings: number };
+    readonly waiting?: NavigationWaiting;
 };
 
 /**
