@@ -421,12 +421,20 @@ func (d *Engine) cut(ctx context.Context, v *vmState, cause string, gone bool) b
 		d.setState(v, engine.StateRunning, said)
 		return false
 	}
-	d.locked(func() { v.run, v.end, v.stopping, v.unstopped = nil, nil, false, "" })
-	d.vmStopped(ctx, v.name)
-	d.setState(v, engine.StateStopped, "")
+	d.cutDone(ctx, v)
 	return true
 }
 
+func (d *Engine) cutDone(ctx context.Context, v *vmState) {
+	d.locked(func() { v.run, v.end, v.stopping, v.unstopped = nil, nil, false, "" })
+	d.vmStopped(ctx, v.name)
+	d.setState(v, engine.StateStopped, "")
+}
+
+// invariant: a VM that could not be stopped is asked of its hypervisor
+// before it is stopped again: one found stopped since (by hand, or by a
+// stop that ended late) is recorded stopped and asked no more, whatever a
+// stop of a stopped VM would answer.
 func (d *Engine) cutAgain(ctx context.Context) {
 	var again []*vmState
 	d.locked(func() {
@@ -437,6 +445,11 @@ func (d *Engine) cutAgain(ctx context.Context) {
 		}
 	})
 	for _, v := range again {
+		if running, err := d.m.EngineRunning(ctx, v.name); err == nil && !running {
+			d.disconnect(v)
+			d.cutDone(context.WithoutCancel(ctx), v)
+			continue
+		}
 		var cause string
 		d.locked(func() { cause = v.unstopped })
 		d.cut(ctx, v, cause, false)
@@ -1096,11 +1109,13 @@ func (d *Engine) keepLock(ctx context.Context, v *vmState, gen int, client Guest
 // behind its Mac reaches the Mac's network by a stop and a second boot,
 // never by a change to a run: the first run never had the network. The
 // permit of that second boot is given only once the hypervisor says the
-// first run is over, so the guest that boots is the one that was read.
+// first run is over, so the guest that boots is the one that was read, and
+// it never outlives this move: a second boot refused before it took the
+// permit (its shared folders not read) leaves none for a later start.
 func (d *Engine) move(ctx context.Context, v *vmState, client Guest) {
 	ctx = context.WithoutCancel(ctx)
 	d.locked(func() { v.moving, v.moved = true, nil })
-	defer d.locked(func() { v.moving = false })
+	defer d.locked(func() { v.moving, v.permit = false, false })
 	d.logf(v.name+" guest", "its lockdown is read: it is run again, on this Mac's network")
 	err := d.endRunBy(ctx, v, client)
 	if err == nil {

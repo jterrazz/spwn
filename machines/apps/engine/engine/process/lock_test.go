@@ -277,10 +277,43 @@ func TestAStopTheHypervisorDoesNotMakeIsNeverSaidStopped(t *testing.T) {
 	if got := h.state("api"); got != engine.StateRunning || h.hv.shutdowns() != cutTries || !strings.Contains(detail, "could not be stopped") {
 		t.Fatalf("%s, %q after %d shutdowns, want running, said not stopped, after %d", got, detail, h.hv.shutdowns(), cutTries)
 	}
-	h.m.stick("api", false)
 	h.d.tick(t.Context())
-	if got := h.state("api"); got != engine.StateStopped {
-		t.Errorf("at the next tick, its hypervisor stopping it: %s, want stopped", got)
+	if got := h.state("api"); got != engine.StateRunning || h.hv.shutdowns() != 2*cutTries {
+		t.Fatalf("at the next tick, still running: %s after %d shutdowns, want running and stopped again, %d", got, h.hv.shutdowns(), 2*cutTries)
+	}
+	h.m.stick("api", false)
+	for range 2 {
+		h.d.tick(t.Context())
+	}
+	if got := h.state("api"); got != engine.StateStopped || h.hv.shutdowns() != 2*cutTries {
+		t.Errorf("found stopped since: %s after %d shutdowns, want stopped and asked no more than the %d before", got, h.hv.shutdowns(), 2*cutTries)
+	}
+}
+
+func TestAPermitNeverOutlivesTheMoveThatGaveIt(t *testing.T) {
+	h, _, v := owingRun(t, false)
+	var mu sync.Mutex
+	gone := true
+	h.d.o.Mounts = func(context.Context, string) (model.MountsRead, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		if gone {
+			return model.MountsRead{}, errors.New("a folder it shares is no folder of this Mac now")
+		}
+		return model.MountsRead{}, nil
+	}
+	h.d.keepLock(t.Context(), v, v.gen, nil, true)
+	if h.runs() != 0 {
+		t.Fatalf("the boot after the read, its folders not read: %d boots, want none", h.runs())
+	}
+	mu.Lock()
+	gone = false
+	mu.Unlock()
+	if err := h.d.start(cancelled(t), v); err != nil {
+		t.Fatal(err)
+	}
+	if h.runs() != 1 || h.hv.onNetwork() != 0 {
+		t.Errorf("the next start: %d boots, %d on the network, want one, behind its Mac", h.runs(), h.hv.onNetwork())
 	}
 }
 
