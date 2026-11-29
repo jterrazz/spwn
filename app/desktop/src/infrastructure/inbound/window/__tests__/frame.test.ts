@@ -88,12 +88,13 @@ describe('frame', () => {
     });
 
     test('says the engine in a few words at the foot, its whole sentence on hover, beside Devices and Settings', () => {
-        // Given - an engine that runs, and Devices open
-        const drawn = foot({ state: 'running', version: '1.2.3' }, opened(START, AROUND.devices));
+        // Given - an engine that runs a build named by a whole commit, and Devices open
+        const version = 'dry-run-2a8e350625dc6d1e1a313e2a4460171e8ad1bcde';
+        const drawn = foot({ state: 'running', version }, opened(START, AROUND.devices));
 
-        // Then - the foot says it runs, keeps the sentence as its title, and marks Devices as the open page
+        // Then - the foot says it runs, keeps the sentence as its title with the commit cut to seven, and marks Devices
         expect(drawn).toContain(
-            '<span class="eng" data-engine="running" title="Engine running · 1.2.3"><span class="idot"></span><span class="lb">Engine running</span></span>',
+            '<span class="eng" data-engine="running" title="Engine running · dry-run-2a8e350"><span class="idot"></span><span class="lb">Engine running</span></span>',
         );
         expect(drawn).toContain('data-page="around/devices" aria-current="page" title="Devices"');
         expect(drawn).toContain('data-page="around/settings" title="Settings"');
