@@ -252,7 +252,14 @@ func (s *Machinist) Remember(_ context.Context, f model.AllMachines) error {
 		}
 		seen := make([]model.SeenVM, 0, len(h.VMs))
 		for _, vm := range model.Ordered(h.VMs) {
-			seen = append(seen, model.SeenVM{Name: vm.Name, Kind: vm.Kind, Lifetime: vm.Lifetime, CPUs: vm.Resources.CPUs, MemoryBytes: vm.Resources.MemoryBytes, User: vm.User})
+			// invariant: a user another Mac names is kept only when it is
+			// one ssh word; any other is not kept, and the VM is then
+			// reached as that Mac's own login.
+			user := vm.User
+			if contract.NotAWord(user) != "" {
+				user = ""
+			}
+			seen = append(seen, model.SeenVM{Name: vm.Name, Kind: vm.Kind, Lifetime: vm.Lifetime, CPUs: vm.Resources.CPUs, MemoryBytes: vm.Resources.MemoryBytes, User: user})
 		}
 		known.Answered, known.VMs = s.h.Now().UTC().Truncate(time.Second), seen
 		known.Laptop, known.Asleep, known.Hardware = h.Laptop, h.Asleep, nil
