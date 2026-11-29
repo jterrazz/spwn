@@ -93,6 +93,28 @@ describe('places', () => {
         expect(result.errors.text).toBe('');
     });
 
+    test('the foot opens the devices this Mac lets in, and what macOS lets Spwn do', async () => {
+        // Given - the page of the devices, then the page of the permissions
+        const devices = await website.visit('/proof.html?page=around/devices', async (visitor) => {
+            await visitor.see(content('Tablet'));
+        });
+        const permissions = await website.visit(
+            '/proof.html?page=around/settings',
+            async (visitor) => {
+                // When - the permission never asked for is asked for
+                await visitor.see(content('Local Network is missing'));
+                await visitor.click(button('Ask'));
+                await visitor.see(content('permissions.ask on Notifications', { exact: false }));
+            },
+        );
+
+        // Then - two devices hold a key, and one required permission is missing
+        expect(devices.content.text).toContain('The other devices this Mac lets into its machines');
+        expect(devices.content.text).toContain('spwn-api · terminal');
+        expect(permissions.content.text).toContain('1 required permission is missing');
+        expect(`${devices.errors.text}${permissions.errors.text}`).toBe('');
+    });
+
     test('a source says what changed in it, and Agent and OS each have a Library of their own', async () => {
         // Given - the shared source of Machine, a team of Agent and the Library of OS
         const source = await website.visit(`${LIBRARY}/studio`, async (visitor) => {

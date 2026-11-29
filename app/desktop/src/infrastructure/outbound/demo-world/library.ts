@@ -80,7 +80,6 @@ function sourced(held: Shelf, at: Source): Panel {
                     title: 'Stop following @studio?',
                 },
                 target: 'studio',
-                weight: 'danger',
             }),
         ],
         yours: [

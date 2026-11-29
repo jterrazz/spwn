@@ -5,7 +5,9 @@ import type {
     Engine,
     Space,
 } from '../../../application/gateway/engine.ts';
+import { AROUND } from '../../../application/navigation/state.ts';
 import type { Outcome, PageDocument, PageRead } from '../../../application/page/document.ts';
+import { PAIRED, PERMITTED } from './around.ts';
 import { call, READ } from './cells.ts';
 import { housed, HOUSES } from './houses.ts';
 import { library, twin } from './library.ts';
@@ -66,6 +68,8 @@ function written(
 ): undefined | Written {
     const needed = contributions.find((contribution) => contribution.name === 'accounts');
     const opening: Readonly<Record<string, Written>> = {
+        [AROUND.devices]: () => PAIRED,
+        [AROUND.settings]: () => PERMITTED,
         'agent/overview': () => WORKFORCE,
         'machine/overview': () => overview(needed === undefined ? undefined : contributed(needed)),
         'os/overview': () => WORK,
