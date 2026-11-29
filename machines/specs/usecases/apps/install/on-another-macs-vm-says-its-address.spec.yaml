@@ -1,0 +1,18 @@
+description: 'apps install --on a VM of another Mac says that address in its head, not a name this Mac holds too'
+fixture:
+    - ../../../__fixtures__/terminal/
+env:
+    - two-computers-one-name-on-macbook
+    - terminal
+runs:
+    - command: '--version >/dev/null; NO_COLOR= terminal --size 100x30 "$STATION" apps install ripgrep --on development-linux.mini'
+      stdin: |
+          scrollback
+      exit: 0
+      stdout: |
+          On development-linux.mini
+
+          ✓ Installed 1 app on development-linux.mini
+
+          Changes
+            ● ripgrep  1.0.0  apt
