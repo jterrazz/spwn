@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/netip"
 	"reflect"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -533,10 +534,20 @@ func stoppingVM(t *testing.T, kind catalog.MachineKind, code int) (harness, *ans
 		t.Fatal(err)
 	}
 	g := &answering{code: code}
-	h.d.mu.Lock()
-	v.client = g
-	h.d.mu.Unlock()
-	return h, g
+	// invariant: the session the start opened on its cancelled context has
+	// ended before the guest is put in, so its end never takes the guest out.
+	for {
+		h.d.mu.Lock()
+		ended := v.cancel == nil
+		if ended {
+			v.client = g
+		}
+		h.d.mu.Unlock()
+		if ended {
+			return h, g
+		}
+		runtime.Gosched()
+	}
 }
 
 func TestAMacOSVMIsPoweredOffByMacOSsOwnShutdown(t *testing.T) {
