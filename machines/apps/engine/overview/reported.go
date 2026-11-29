@@ -2,6 +2,8 @@ package overview
 
 import (
 	"cmp"
+	"strings"
+	"unicode"
 
 	"github.com/jterrazz/studio-station/apps/engine/core/verdict"
 )
@@ -26,7 +28,7 @@ func (s Summary) Reported(name, by string, theirs func(machine string) bool) Sum
 		Needs:     needs,
 		Lines:     each(s.Lines, Line.reported),
 		VMs:       each(s.VMs, VM.reported),
-		Machines:  s.Machines,
+		Machines:  words(s.Machines),
 		Pending:   s.Pending,
 		Readiness: each(s.Readiness, Check.reported),
 		Verdict:   said(s.Verdict),
@@ -54,24 +56,37 @@ func (h Head) reported(name string) Head {
 	return out
 }
 
+func words(s string) string {
+	// invariant: the words of a report are drawn in a terminal, a menu and a
+	// window, so they hold no character that moves what is drawn around it:
+	// every control character, a newline and an escape among them, and
+	// every bidi control is taken out where the report comes in.
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) {
+			return -1
+		}
+		return r
+	}, s)
+}
+
 func said(v verdict.Verdict) verdict.Verdict {
-	return verdict.Verdict{Tone: v.Tone, Sentence: v.Sentence, Line: v.Line}
+	return verdict.Verdict{Tone: v.Tone, Sentence: words(v.Sentence), Line: words(v.Line)}
 }
 
 func (l Line) reported() Line {
-	return Line{Section: l.Section, Parts: each(l.Parts, Part.reported), Pending: l.Pending, Unread: l.Unread}
+	return Line{Section: l.Section, Parts: each(l.Parts, Part.reported), Pending: l.Pending, Unread: words(l.Unread)}
 }
 
 func (p Part) reported() Part {
-	return Part{State: p.State, N: p.N, Word: p.Word, Counted: p.Counted, Bytes: p.Bytes, Key: p.Key, Of: p.Of}
+	return Part{State: p.State, N: p.N, Word: words(p.Word), Counted: p.Counted, Bytes: p.Bytes, Key: p.Key, Of: p.Of}
 }
 
 func (vm VM) reported() VM {
-	return VM{Name: vm.Name, Running: vm.Running, Failing: vm.Failing}
+	return VM{Name: words(vm.Name), Running: vm.Running, Failing: words(vm.Failing)}
 }
 
 func (c Check) reported() Check {
-	return Check{Name: c.Name, State: c.State, Value: c.Value, Detail: c.Detail}
+	return Check{Name: words(c.Name), State: c.State, Value: words(c.Value), Detail: words(c.Detail)}
 }
 
 func (n Need) reported(by string, theirs func(machine string) bool) Need {
@@ -82,10 +97,10 @@ func (n Need) reported(by string, theirs func(machine string) bool) Need {
 	// and a pane are never.
 	out := Need{
 		By:      by,
-		Section: n.Section, Subject: n.Subject, Text: n.Text, Detail: n.Detail,
-		Broken: n.Broken, Severity: n.Severity, Upkeep: n.Upkeep, Verb: n.Verb, Mark: n.Mark, Noun: n.Noun,
-		Path:   n.Path,
-		Theirs: cmp.Or(n.Command, n.Theirs),
+		Section: n.Section, Subject: words(n.Subject), Text: words(n.Text), Detail: words(n.Detail),
+		Broken: n.Broken, Severity: n.Severity, Upkeep: n.Upkeep, Verb: n.Verb, Mark: n.Mark, Noun: words(n.Noun),
+		Path:   words(n.Path),
+		Theirs: words(cmp.Or(n.Command, n.Theirs)),
 	}
 	if theirs(n.Machine) {
 		out.Machine = n.Machine
