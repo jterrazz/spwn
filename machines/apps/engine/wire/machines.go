@@ -200,7 +200,10 @@ func (m machine) sshConfig(knownHosts string) contract.SSHConfig {
 	if m.world != nil {
 		return m.world.sshConfig()
 	}
-	o := openssh.Options{Home: m.sys.Env.Home(), KnownHosts: knownHosts, Executable: m.sys.Env.Executable()}
+	o := openssh.Options{
+		Home: m.sys.Env.Home(), KnownHosts: knownHosts, Executable: m.sys.Env.Executable(),
+		Lock: filepath.Join(m.paths.State, "ssh.lock"),
+	}
 	if m.profile.Kind == coremachine.Computer {
 		o.Agent, o.DeviceKey = AgentSocket(m.paths.State), DeviceKeyFile(m.paths.State)
 	}

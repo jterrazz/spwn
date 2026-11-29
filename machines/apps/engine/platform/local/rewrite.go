@@ -16,14 +16,23 @@ import (
 // gives up, as the kernel's own bound on a path does.
 const linkHops = 32
 
-func Rewrite(files FS, at string, edit func(old []byte) (data []byte, write bool, err error)) error {
+type Rewritable interface {
+	// value: what a rewrite asks of a disk: the file read, a link read,
+	// and the whole-file replace.
+	ReadFile(path string) ([]byte, error)
+	Readlink(path string) (string, error)
+	Replace(path string, data []byte, perm fs.FileMode) error
+}
+
+func Rewrite(files Rewritable, at string, perm fs.FileMode, edit func(old []byte) (data []byte, write bool, err error)) error {
 	// invariant: Rewrite takes no lock: its caller holds the one lock every
 	// writer of that file takes, from its read to its write, or two writers
 	// at once each write the text they read and one drops the other's change.
 	// invariant: edit gets the bytes of the file the path names, a link
 	// followed to its target (nil when there is none), and what it answers
 	// replaces that target whole (FS.Replace), so a link stays a link.
-	// Nothing is written when edit answers write false.
+	// Nothing is written when edit answers write false. A file not there
+	// yet is made with perm; one there keeps its own mode.
 	target, err := linkTarget(files, at)
 	if err != nil {
 		return err
@@ -36,7 +45,7 @@ func Rewrite(files FS, at string, edit func(old []byte) (data []byte, write bool
 	if err != nil || !write {
 		return err
 	}
-	return files.Replace(target, data, 0o644)
+	return files.Replace(target, data, perm)
 }
 
 // value: how a replace pushes a file, then its folder, to the disk itself:
@@ -223,7 +232,7 @@ func (d durable) syncFolder(dir string) error {
 	return errors.Join(d.sync(f), f.Close())
 }
 
-func linkTarget(files FS, at string) (string, error) {
+func linkTarget(files Rewritable, at string) (string, error) {
 	for range linkHops {
 		to, link := readlink(files, at)
 		if !link {
@@ -237,7 +246,7 @@ func linkTarget(files FS, at string) (string, error) {
 	return "", &fs.PathError{Op: "rewrite", Path: at, Err: errors.New("too many links")}
 }
 
-func readlink(files FS, at string) (string, bool) {
+func readlink(files Rewritable, at string) (string, bool) {
 	to, err := files.Readlink(at)
 	return to, err == nil
 }

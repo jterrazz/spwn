@@ -27,7 +27,7 @@ func TestARewriteLandsBesideTheFileALinkNamesAndKeepsItsMode(t *testing.T) {
 		t.Fatal(err)
 	}
 	var seen string
-	err := Rewrite(disk{}, link, func(old []byte) ([]byte, bool, error) {
+	err := Rewrite(disk{}, link, 0o644, func(old []byte) ([]byte, bool, error) {
 		seen = string(old)
 		return []byte("new\n"), true, nil
 	})
@@ -49,13 +49,13 @@ func TestARewriteLandsBesideTheFileALinkNamesAndKeepsItsMode(t *testing.T) {
 
 func TestARewriteOfNoFileMakesItAndOneThatWritesNothingLeavesIt(t *testing.T) {
 	at := filepath.Join(t.TempDir(), ".zshrc")
-	if err := Rewrite(disk{}, at, func([]byte) ([]byte, bool, error) { return nil, false, nil }); err != nil {
+	if err := Rewrite(disk{}, at, 0o644, func([]byte) ([]byte, bool, error) { return nil, false, nil }); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(at); !os.IsNotExist(err) {
 		t.Errorf("a rewrite that wrote nothing made the file: %v", err)
 	}
-	if err := Rewrite(disk{}, at, replaceWith("x\n")); err != nil {
+	if err := Rewrite(disk{}, at, 0o644, replaceWith("x\n")); err != nil {
 		t.Fatal(err)
 	}
 	if info, err := os.Stat(at); err != nil || info.Mode().Perm()&0o600 != 0o600 {
@@ -135,7 +135,7 @@ func TestAFileInAFolderStationMayNotWriteInIsRewrittenWhereItStands(t *testing.T
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) }) //nolint:gosec // value: the test's folder, emptied by its cleanup.
-	if err := Rewrite(disk{}, at, replaceWith("new\n")); err != nil {
+	if err := Rewrite(disk{}, at, 0o644, replaceWith("new\n")); err != nil {
 		t.Fatalf("Rewrite = %v, want the file overwritten where it stands", err)
 	}
 	info, err := os.Stat(at)
@@ -159,7 +159,7 @@ func TestARewriteKeepsTheFilesGroup(t *testing.T) {
 	if err := os.Chown(at, -1, groups[other]); err != nil {
 		t.Fatal(err)
 	}
-	if err := Rewrite(disk{}, at, replaceWith("new\n")); err != nil {
+	if err := Rewrite(disk{}, at, 0o644, replaceWith("new\n")); err != nil {
 		t.Fatal(err)
 	}
 	if got := gidOf(t, at); got != groups[other] {
