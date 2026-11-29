@@ -55,7 +55,7 @@ Any other key a stream names is refused and said once in the engine's log, 64 ke
 - **It ends on the owner's time.** The product has no gesture that dismisses a need, so the line is raised until a day has passed since the last refusal, the Mac is forgotten, or the engine restarts. The count is held in memory only: a restart starts it again.
 - **A shared name has its own sentence.** A VM name two Macs list, or one a Mac lists that This Mac has, is on the same line as a name shared, counted for neither, for as long as both list it.
 - **A VM no machine lists is not counted.** A Mac's new or deleted VM is one until its list says so; it stays in the log.
-- **An Overview is of the Mac its key names.** What another Mac's Overview needs is drawn as that Mac's, whatever its head says, so no Mac raises a need in This Mac's name or a third's.
+- **An Overview is of the Mac its key names.** What another Mac's Overview needs is drawn as that Mac's, whatever its head says, in the pages and in the window's views alike: a need's machine, and the machine its gesture runs at, are that Mac or a VM it lists. So no Mac raises a need in This Mac's name or a third's, or aims a gesture at them.
 
 A stream removes only a copy it wrote. What an earlier engine remembered is judged again by these rules when it is taken and when it is replayed.
 

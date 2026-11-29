@@ -1,6 +1,7 @@
 package feeds
 
 import (
+	"maps"
 	"slices"
 	"time"
 
@@ -143,15 +144,55 @@ func (v view) ports(all *machines.AllMachines) *ports.AllMachines {
 // value: a machine's Overview as of the snapshot's instant; nil while it is
 // not read.
 func (v view) summary(name string) *overview.Summary {
-	kept, sl, ok := value[overview.Kept](v.s, store.Of(store.FamilyOverview, name))
+	kept, sl, ok := v.kept(name)
 	if !ok {
 		return nil
 	}
-	// invariant: an Overview is of the machine its key names, whatever its
-	// value says: what another Mac needs is drawn as that Mac's.
-	kept.Summary.Head.Name = name
 	s := kept.At(v.now, sl.ReadAt)
 	return &s
+}
+
+// invariant: an Overview is of the machine its key names, whatever its value
+// says. One that another Mac wrote, its own or a VM's, names and aims at that
+// Mac alone: a need's machine, and the machine its gesture runs at, are that
+// Mac or a VM it lists, else the key's machine. One This Mac read, its own or
+// a VM's, is as its reader wrote it. Every page and view reads it here.
+func (v view) kept(name string) (overview.Kept, store.Slice, bool) {
+	kept, sl, ok := value[overview.Kept](v.s, store.Of(store.FamilyOverview, name))
+	if !ok {
+		return kept, sl, false
+	}
+	kept.Summary.Head.Name = name
+	lists := func(mac string) []string {
+		h, _, _ := value[machines.MacView](v.s, store.Of(store.FamilyMac, mac))
+		out := make([]string, 0, 1+len(h.VMs))
+		out = append(out, mac)
+		for _, vm := range h.VMs {
+			out = append(out, vm.Name)
+		}
+		return out
+	}
+	if slices.Contains(lists(v.this), name) {
+		return kept, sl, true
+	}
+	its := []string{name}
+	for _, k := range slices.Sorted(maps.Keys(v.s.Slices)) {
+		if mac := k.Machine(); k.Family() == store.FamilyMac && mac != v.this && slices.Contains(lists(mac), name) {
+			its = lists(mac)
+			break
+		}
+	}
+	kept.Summary.Needs = slices.Clone(kept.Summary.Needs)
+	for i := range kept.Summary.Needs {
+		n := &kept.Summary.Needs[i]
+		if !slices.Contains(its, n.Machine) {
+			n.Machine = name
+		}
+		if n.On != "" && !slices.Contains(its, n.On) {
+			n.On = name
+		}
+	}
+	return kept, sl, true
 }
 
 // value: a Mac's Awake as of the snapshot's instant; nil while it is not

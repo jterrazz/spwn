@@ -200,7 +200,7 @@ func (v view) awakeOf(mac string, r awake.Report, read time.Time) awake.Report {
 // value: a machine's Overview as of its own reading: its uptime and the
 // head said from it are those of that instant.
 func (v view) overviewOf(name string) (store.Slice, overview.Summary, bool) {
-	kept, sl, ok := value[overview.Kept](v.s, store.Of(store.FamilyOverview, name))
+	kept, sl, ok := v.kept(name)
 	if !ok {
 		return sl, overview.Summary{}, false
 	}
