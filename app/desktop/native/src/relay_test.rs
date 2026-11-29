@@ -273,7 +273,7 @@ fn a_quiet_watch_ends_its_reader_and_socket_when_its_webview_goes() {
     let (mut engine, _) = listener.accept().expect("the engine accepts");
     let mut asked = vec![0; 1];
     engine.read_exact(&mut asked).expect("the request arrives");
-    // hazard: macOS refuses a read timeout on a socket whose peer has gone, so it is set before the peer closes.
+    // invariant: macOS refuses a read timeout on a socket whose peer has gone, so it is set before the peer closes.
     engine
         .set_read_timeout(Some(SOON))
         .expect("a read timeout sets");
@@ -649,9 +649,9 @@ fn a_watch_of_a_view_the_bridged_list_does_not_name_is_refused_in_the_relays_own
 
 fn full_backlog() -> (UnixListener, PathBuf, Vec<UnixStream>) {
     let (listener, path) = listening();
-    // hazard: std listens with the system's backlog; a backlog of 0 lets one connection wait on Linux, so the next blocks,
-    // hazard: and macOS takes up to its 128 before it refuses the next.
-    // SAFETY: listen on the listener's own open descriptor.
+    // invariant: std listens with the system's backlog; a backlog of 0 lets one connection wait on Linux, so the next
+    // invariant: blocks, and macOS takes up to its 128 before it refuses the next. The listen is made on the
+    // invariant: listener's own open descriptor, which outlives the call.
     let listened = unsafe { libc::listen(std::os::fd::AsRawFd::as_raw_fd(&listener), 0) };
     assert_eq!(listened, 0);
     let mut waiting = Vec::new();

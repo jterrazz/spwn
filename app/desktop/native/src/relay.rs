@@ -245,8 +245,8 @@ fn ends(watch: bool, frame: &RawValue) -> bool {
 pub fn connect_within(path: &Path, within: Duration) -> io::Result<UnixStream> {
     let (sent, connected) = mpsc::channel();
     let owned = path.to_path_buf();
-    // hazard: a unix connect blocks while the engine's backlog is full and std gives it no timeout; the thread
-    // hazard: left behind ends when the engine accepts or goes, and drops what it connected.
+    // invariant: a unix connect blocks while the engine's backlog is full and std gives it no timeout; the thread
+    // invariant: left behind ends when the engine accepts or goes, and drops what it connected.
     thread::spawn(move || {
         let _ = sent.send(UnixStream::connect(owned));
     });
