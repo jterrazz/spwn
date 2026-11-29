@@ -38,6 +38,10 @@ export default defineConfig({
                     'written by `make generate` beside install.json, byte for byte what the packages-api drift test compares',
                 'packages/api/revision.json':
                     'written by `make generate` from the wire it pins, byte for byte what the packages-api drift test compares',
+                'packages/api/views.json':
+                    'written by `make generate` from the views a window asks, byte for byte what the packages-api drift test compares',
+                'packages/api/views.d.ts':
+                    'written by `make generate` beside views.json, byte for byte what the packages-api drift test compares',
                 'packages/api/words.d.ts':
                     'written by `make generate` beside words.json, byte for byte what the packages-api drift test compares',
                 'packages/api/schemas/**':

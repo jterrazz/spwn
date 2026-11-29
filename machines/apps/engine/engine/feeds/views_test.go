@@ -3,6 +3,7 @@ package feeds
 import (
 	"bytes"
 	"encoding/json"
+	"slices"
 	"testing"
 	"time"
 
@@ -54,6 +55,22 @@ func TestTheOwnViewsAreTheSameBytesWhenOnlyTheClockMoves(t *testing.T) {
 		if !bytes.Equal(first[name], later[name]) {
 			t.Errorf("%s moved with the clock alone:\n%s\n%s", name, first[name], later[name])
 		}
+	}
+}
+
+func TestTheEngineKnowsEveryViewAWindowAsks(t *testing.T) {
+	pages := Pages{ThisMachine: page.Context{Machine: thisMac, Kind: "mac"}, Zone: time.UTC}
+	asked := WindowViews()
+	if len(asked) == 0 {
+		t.Fatal("a window asks no view")
+	}
+	for _, name := range asked {
+		if !pages.Known(name) {
+			t.Errorf("a window asks %s, which the engine refuses with its whole request", name)
+		}
+	}
+	if sorted := slices.Compact(slices.Sorted(slices.Values(asked))); len(sorted) != len(asked) {
+		t.Errorf("a window asks a view twice: %v", asked)
 	}
 }
 

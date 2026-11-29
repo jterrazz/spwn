@@ -36,6 +36,26 @@ const (
 	ViewApprovals = "approvals.list"
 )
 
+// value: the views a window of this revision asks in its one engine.state
+// request, every machine's as `<call>:*`: what packages/api hands the window
+// as views.json. A view the engine keeps and no window asks yet is not
+// among them.
+func WindowViews() []string {
+	return []string{
+		ViewMachines,
+		ViewOverview,
+		ViewOverviewElsewhere,
+		viewOverviewOf + "*",
+		ViewPorts,
+		viewPortsOf + "*",
+		ViewAccounts,
+		viewAccountsOf + "*",
+		ViewAwake,
+		viewAwakeOf + "*",
+		ViewGuides,
+	}
+}
+
 type MachinesView struct {
 	// value: the answer the machines.list view holds, the call's own out.
 	All      machines.AllMachines
