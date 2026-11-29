@@ -143,7 +143,7 @@ export function Sheet({
             }}
             role="presentation"
         >
-            <div aria-label={title} aria-modal="true" className="ui-sheet" role="alertdialog">
+            <div aria-label={title} aria-modal="true" className="ui-sheet" role="dialog">
                 <h4>{title}</h4>
                 <p>{detail}</p>
                 {field}
