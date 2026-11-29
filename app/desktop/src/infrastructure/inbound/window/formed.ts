@@ -126,8 +126,8 @@ export function lasted(seconds: number): string {
         : `${String(Math.round(seconds / HOUR))} h`;
 }
 
-function counted(count: number, one: string, many: string): string {
-    return `${String(count)} ${count === 1 ? one : many} ago`;
+function days(count: number): string {
+    return count === 1 ? 'yesterday' : `${String(count)} days ago`;
 }
 
 // invariant: an age is counted from the instant the page was read, never from the clock of the window: a page is
@@ -147,7 +147,7 @@ export function aged(at: string, read: string | undefined): string {
     }
     return seconds < DAY
         ? `${String(Math.round(seconds / HOUR))} h ago`
-        : counted(Math.round(seconds / DAY), 'day', 'days');
+        : days(Math.round(seconds / DAY));
 }
 
 /**

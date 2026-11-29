@@ -5,10 +5,11 @@ import { createRoot } from 'react-dom/client';
 
 import type { Engine } from '../../../application/gateway/engine.ts';
 import type { Shell } from '../../../application/gateway/shell.ts';
-import { dragged, toggled } from '../../../application/navigation/state.ts';
+import { beneath, dragged, over, toggled } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
+import { Blocks } from './body.tsx';
 import { desk, WAITING } from './desk.ts';
-import type { Desk } from './desk.ts';
+import type { Desk, Held } from './desk.ts';
 import { called } from './formed.ts';
 import { Foot, Switch, Tree } from './frame.tsx';
 import { Icon } from './icons.tsx';
@@ -80,6 +81,41 @@ function named(state: Navigated, dragging: boolean): string {
         .join(' ');
 }
 
+// invariant: while the open page is drawn over another, the window is drawn where that other is, from what was read
+// invariant: of it, and takes no press and no key: it is `veiled`, out of reach of a pointer and of a reader.
+function useBeneath(all: Held): {
+    readonly covered: boolean;
+    readonly read: Held['read'];
+    readonly state: Navigated;
+    readonly veiled: { readonly 'aria-hidden'?: true; readonly inert?: true };
+} {
+    const covered = over(all.state.page);
+    const state = useMemo(
+        () => (covered ? { ...all.state, page: beneath(all.state) } : all.state),
+        [all.state, covered],
+    );
+    return {
+        covered,
+        read: covered ? (all.beneath ?? all.read) : all.read,
+        state,
+        veiled: covered ? { 'aria-hidden': true, inert: true } : {},
+    };
+}
+
+// invariant: a page drawn over another is its blocks alone, laid over the whole window, once it was read; the
+// invariant: window draws the page beneath it as the open one meanwhile, in the tree, in the top bar and in the page.
+function Over({
+    hands,
+    read,
+}: {
+    readonly hands: Parameters<typeof Page>[0]['hands'];
+    readonly read: Parameters<typeof Page>[0]['read'];
+}): ReactElement | undefined {
+    return read.state === 'read' ? (
+        <Blocks blocks={read.document.blocks} drawing={{ hands, read: read.at }} />
+    ) : undefined;
+}
+
 /**
  * The desktop, drawn from its desk: the bar with its switch, its tree and its foot, the top bar and the page. Each
  * part is drawn again when what it shows changes and is never replaced, so a row keeps its focus, the page its
@@ -92,11 +128,9 @@ export function Desktop({
     readonly held: Desk;
     readonly shell: Shell;
 }): ReactElement {
-    const { asking, line, navigation, pending, read, state, told } = useSyncExternalStore(
-        held.watch,
-        held.held,
-        held.held,
-    );
+    const all = useSyncExternalStore(held.watch, held.held, held.held);
+    const { asking, line, navigation, pending, told } = all;
+    const { covered, read, state, veiled } = useBeneath(all);
     const hands = useMemo(
         () => ({ act: held.make, again: held.again, pending, pick: held.pick }),
         [held, pending],
@@ -113,7 +147,7 @@ export function Desktop({
     }, [line, shell]);
     return (
         <div className={named(state, dragging)} data-space={state.space} ref={win}>
-            <aside className="nav">
+            <aside className="nav" {...veiled}>
                 <div className="nav-top" data-tauri-drag-region />
                 <Switch act={held.act} space={state.space} />
                 <Tree act={held.act} navigation={navigation} state={state} />
@@ -125,7 +159,7 @@ export function Desktop({
                 />
                 <Edge act={held.act} drag={drag} state={state} />
             </aside>
-            <section className="main">
+            <section className="main" {...veiled}>
                 <Top act={held.act} navigation={navigation} state={state} />
                 <Page
                     hands={hands}
@@ -139,6 +173,7 @@ export function Desktop({
                     <Confirming action={asking} answer={held.answer} key={called(asking)} />
                 )}
             </section>
+            {covered ? <Over hands={hands} read={all.read} /> : undefined}
         </div>
     );
 }

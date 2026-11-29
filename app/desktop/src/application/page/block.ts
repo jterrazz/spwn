@@ -107,7 +107,34 @@ export type Panel = {
 };
 
 /**
- * One block of a page, of a closed list: a `notice`, one thing said above the rest, with the action that answers
+ * One step of a walk through a few things in order: its `label`, the page it `opens`, whether it is the `current`
+ * one, and the `tone` it was left in once it is behind, none while it is ahead.
+ */
+export type Step = {
+    readonly current: boolean;
+    readonly label: string;
+    readonly opens: string;
+    readonly tone: Tone | undefined;
+};
+
+/**
+ * The step a walk is on: its `label`; what is `needed` of it, in a few words, when something is; what it `says`,
+ * then the `detail` of it; the `badge` of its state, or the `field` it has typed, whose text a call of the step
+ * carries as the `argument` named; and its buttons, the first the one that leads.
+ */
+export type Stepped = {
+    readonly actions: readonly Action[];
+    readonly badge?: { readonly text: string; readonly tone: Tone };
+    readonly detail: string;
+    readonly field?: { readonly argument: string; readonly label: string; readonly text: string };
+    readonly label: string;
+    readonly needed: string;
+    readonly says: string;
+};
+
+/**
+ * One block of a page, of a closed list: `steps`, a walk under its `title`, the step it is `on` beside the list of
+ * all of them, over what its `foot` says of the whole; a `notice`, one thing said above the rest, with the action that answers
  * it; `tiles`, a row of figures; `briefs`, one compact line of what carries no figure, which says `none` when it
  * holds no brief; a `table` under its title, which says `none` when it has no row; `cards`, so many `across` a
  * line; `facts`, each a label and what is read of it; `code`, the lines of a file; `holds`, the lines of what a
@@ -167,6 +194,13 @@ export type Block =
     | {
           readonly facts: readonly { readonly label: string; readonly value: Cell }[];
           readonly kind: 'facts';
+          readonly title: string;
+      }
+    | {
+          readonly foot: string;
+          readonly kind: 'steps';
+          readonly on: Stepped;
+          readonly steps: readonly Step[];
           readonly title: string;
       }
     | { readonly kind: 'split'; readonly main: readonly Block[]; readonly side: readonly Block[] }

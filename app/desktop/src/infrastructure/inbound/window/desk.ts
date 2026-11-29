@@ -6,7 +6,7 @@ import type {
     Navigation,
 } from '../../../application/gateway/engine.ts';
 import type { Shell } from '../../../application/gateway/shell.ts';
-import { kept, opened, restored } from '../../../application/navigation/state.ts';
+import { beneath, kept, opened, over, restored } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
 import type { Action, Outcome, PageRead } from '../../../application/page/document.ts';
 import { called } from './formed.ts';
@@ -26,12 +26,13 @@ export type Calling = Extract<Action, { readonly kind: 'call' }>;
 
 /**
  * What the desktop draws: the line of the engine, its navigation, where the desktop is, the open page as read and
- * what was `asked` of it, the call that is `asking` to be confirmed, the calls still `pending`, and what the last
- * one became.
+ * what was `asked` of it, the page `beneath` it as read while the open one is drawn over another, the call that is
+ * `asking` to be confirmed, the calls still `pending`, and what the last one became.
  */
 export type Held = {
     readonly asked: Asked;
     readonly asking: Calling | undefined;
+    readonly beneath: PageRead | undefined;
     readonly line: EngineLine;
     readonly navigation: Navigation;
     readonly pending: readonly string[];
@@ -170,25 +171,59 @@ function answering(engine: Engine, act: Act, holding: Holding): Desk['answer'] {
     };
 }
 
+// invariant: a page drawn over another leaves that one drawn behind it, read as any open page is; any other page
+// invariant: has none beneath it, and the reading of the one there was stops.
+function under(state: Navigated, below: Reader): PageRead | undefined {
+    if (over(state.page)) {
+        return below.turn(beneath(state), {});
+    }
+    below.close();
+    return undefined;
+}
+
 // invariant: a move inside the open page keeps what was read and picked; a move to another reads it, asked nothing,
 // invariant: and leaves the question of a sheet behind.
-function moved(held: Held, next: Navigated, reading: Reader): Held {
-    return next.page === held.state.page
-        ? { ...held, state: next }
-        : {
-              ...held,
-              asked: {},
-              asking: undefined,
-              read: reading.turn(next.page, {}),
-              state: next,
-              told: SILENT,
-          };
+function moved(held: Held, next: Navigated, reading: Reader, below: Reader): Held {
+    if (next.page === held.state.page) {
+        return { ...held, state: next };
+    }
+    const read = reading.turn(next.page, {});
+    return {
+        ...held,
+        asked: {},
+        asking: undefined,
+        beneath: under(next, below),
+        read,
+        state: next,
+        told: SILENT,
+    };
+}
+
+// invariant: an answer is held under the page it is for: the open one, or the one beneath it while the open page is
+// invariant: drawn over another. An answer for a page that was left is never held.
+function readers(
+    engine: Engine,
+    { hold, now }: Holding,
+): { readonly below: Reader; readonly reading: Reader } {
+    return {
+        below: reader(engine, (page, read) => {
+            if (over(now().state.page) && beneath(now().state) === page) {
+                hold({ ...now(), beneath: read });
+            }
+        }),
+        reading: reader(engine, (page, read) => {
+            if (now().state.page === page) {
+                hold({ ...now(), read });
+            }
+        }),
+    };
 }
 
 function started(shell: Shell): Held {
     return {
         asked: {},
         asking: undefined,
+        beneath: undefined,
         line: WAITING,
         navigation: { agent: [], machine: [], os: [] },
         pending: [],
@@ -200,9 +235,10 @@ function started(shell: Shell): Held {
 
 /**
  * The desk of one engine and one shell: it starts where the shell kept the desktop, follows the line and the
- * navigation of the engine, reads the open page and no other, under the span and the scope picked on it, and hands
- * the shell what to keep at each move. A move that goes nowhere tells nobody, an answer for a page that was left is
- * never held, and what was picked on a page is left with it.
+ * navigation of the engine, reads the open page, under the span and the scope picked on it, and with it the one
+ * beneath when the open page is drawn over another, and hands the shell what to keep at each move. A move that goes
+ * nowhere tells nobody, an answer for a page that was left is never held, and what was picked on a page is left
+ * with it.
  */
 export function desk(engine: Engine, shell: Shell): Desk {
     const watching = new Set<() => void>();
@@ -213,11 +249,9 @@ export function desk(engine: Engine, shell: Shell): Desk {
             told();
         }
     };
-    const reading = reader(engine, (page, read) => {
-        if (held.state.page === page) {
-            hold({ ...held, read });
-        }
-    });
+    const holding = { hold, now: () => held };
+    const { below, reading } = readers(engine, holding);
+    held = { ...held, beneath: under(held.state, below) };
     held = { ...held, read: reading.turn(held.state.page, held.asked) };
     const unfollow = engine.follow((line) => {
         hold({ ...held, line });
@@ -231,12 +265,11 @@ export function desk(engine: Engine, shell: Shell): Desk {
             return;
         }
         shell.keep(kept(next));
-        hold(moved(held, next, reading));
+        hold(moved(held, next, reading, below));
     };
     const asking = (asked: Asked): void => {
         hold({ ...held, asked, read: reading.turn(held.state.page, asked) });
     };
-    const holding = { hold, now: () => held };
     return {
         act,
         again: () => {
@@ -247,6 +280,7 @@ export function desk(engine: Engine, shell: Shell): Desk {
             unfollow();
             unnavigate();
             reading.close();
+            below.close();
             watching.clear();
         },
         held: () => held,

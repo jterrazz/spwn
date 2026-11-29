@@ -4,11 +4,13 @@ import type { Navigation } from '../../gateway/engine.ts';
 import {
     AROUND,
     back,
+    beneath,
     dragged,
     entered,
     forward,
     kept,
     opened,
+    over,
     restored,
     START,
     switched,
@@ -16,6 +18,24 @@ import {
 } from '../state.ts';
 
 describe('state', () => {
+    test('the Guide is drawn over the last page left that is not one of its steps, or the first of the space', () => {
+        // Given - the Guide opened from Agent then walked one step, and the Guide a launch opens on
+        const walked = opened(
+            opened(switched(START, 'agent'), AROUND.guide),
+            `${AROUND.guide}/notifications`,
+        );
+        const launched = { ...START, page: AROUND.guide };
+
+        // Then - a step is over a page as the Guide is, Agent stays beneath, and a launch has Machine beneath
+        expect([over(walked.page), over(AROUND.guide), over(AROUND.settings)]).toStrictEqual([
+            true,
+            true,
+            false,
+        ]);
+        expect(beneath(walked)).toBe('agent/overview');
+        expect(beneath(launched)).toBe('machine/overview');
+    });
+
     test('opens on Machine, its first page, the bar at its default width', () => {
         // Given - the desktop as it first opens
 
@@ -151,7 +171,7 @@ describe('state', () => {
         // Then - the entry's label, the foot's names, and none for a page no entry opens
         expect(entered(navigation, 'agent/teams')?.label).toBe('Teams');
         expect(entered(navigation, AROUND.devices)?.label).toBe('Devices');
-        expect(entered(navigation, AROUND.settings)?.label).toBe('Settings');
+        expect(entered(navigation, AROUND.settings)?.label).toBe('Permissions');
         expect(entered(navigation, 'os/nowhere')).toBeUndefined();
     });
 });

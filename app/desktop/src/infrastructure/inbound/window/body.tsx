@@ -23,6 +23,7 @@ import { beside, carded, parted, tiled, twigged } from './drawn.tsx';
 import type { Drawing } from './drawn.tsx';
 import { aged, called, ended, keyed } from './formed.ts';
 import { Icon } from './icons.tsx';
+import { Walked } from './over.tsx';
 
 function Opened({
     drawing,
@@ -239,6 +240,9 @@ function Drawn({
                     side={<Blocks blocks={block.side} drawing={drawing} />}
                 />
             );
+        }
+        case 'steps': {
+            return <Walked block={block} hands={drawing.hands} key={block.on.label} />;
         }
         case 'table': {
             return <Listed block={block} drawing={drawing} />;

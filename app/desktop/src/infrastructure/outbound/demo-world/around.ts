@@ -1,5 +1,5 @@
-import { AROUND } from '../../../application/navigation/state.ts';
-import type { Cell, PageDocument, Tone } from '../../../application/page/document.ts';
+import { AROUND, first } from '../../../application/navigation/state.ts';
+import type { Action, Cell, PageDocument, Tone } from '../../../application/page/document.ts';
 import { ago, badge, call, marked, opening, plain, pressed, quiet } from './cells.ts';
 
 type Device = readonly [name: string, opens: string, seen: number];
@@ -124,3 +124,133 @@ export const PERMITTED: PageDocument = {
     ],
     says: 'What macOS lets Spwn do · 1 required permission is missing',
 };
+
+type Walk = readonly [
+    id: string,
+    label: string,
+    says: string,
+    detail: string,
+    left: Tone | undefined,
+    state: readonly [tone: Tone, text: string],
+    needed: string,
+];
+
+// value: the steps of the Guide of the reference: each its name, what it says and the detail of it, the tone it is
+// value: left in once behind, its state, and what is needed of it.
+const WALK: readonly Walk[] = [
+    [
+        'login',
+        'Open at login',
+        'Spwn opens when you log in, in the menu bar.',
+        'A login item of macOS. Without it you open Spwn yourself after each restart.',
+        'ok',
+        ['ok', 'Granted'],
+        'optional',
+    ],
+    [
+        'notifications',
+        'Notifications',
+        'Spwn tells you when a long act ends or needs you.',
+        'A macOS permission. Its prompt shows only after you press Ask.',
+        undefined,
+        ['plain', 'Not asked'],
+        'optional',
+    ],
+    [
+        'local-network',
+        'Local Network',
+        'Spwn reaches the VMs it runs on this Mac and your Macs nearby.',
+        'A macOS privacy permission. Without it a machine is created and never answers.',
+        'warn',
+        ['busy', 'Checking'],
+        'needed to reach your machines',
+    ],
+    [
+        'name',
+        "This Mac's name",
+        'How this Mac is called in your fleet.',
+        'You can change it later in Settings.',
+        'ok',
+        ['plain', 'Not set'],
+        '',
+    ],
+    [
+        'ready',
+        'Ready',
+        'Spwn runs. One permission is still missing: Local Network.',
+        'Find it in Settings, under Permissions, and in the Inbox under Needs you. Spwn reminds you once per version, never more.',
+        'warn',
+        ['warn', '1 missing'],
+        '',
+    ],
+];
+
+function stepped(id: string): string {
+    return id === WALK[0]?.[0] ? AROUND.guide : `${AROUND.guide}/${id}`;
+}
+
+// invariant: a step that asks macOS for something calls `permissions.ask` on it, the one that names this Mac calls
+// invariant: `init` with the name typed, and every other button opens a page: the next step, the first page of
+// invariant: Machine once the walk ends, or Permissions.
+function leading(at: number, next: string): readonly Action[] {
+    const [id, label] = WALK[at] ?? ['', ''];
+    const skip = opening('Skip', next);
+    if (id === 'notifications' || id === 'local-network') {
+        return [call('Ask', 'permissions.ask', { target: label, weight: 'primary' }), skip];
+    }
+    if (id === 'name') {
+        return [call('Save the name', 'init', { weight: 'primary' }), skip];
+    }
+    if (id === 'ready') {
+        return [
+            opening('Open Spwn', first('machine'), 'primary'),
+            opening('Open Permissions', AROUND.settings),
+        ];
+    }
+    return [opening('Next', next, 'primary'), skip];
+}
+
+/** The Guide of the first launch on the step a page names, as the reference draws it; none for a step it has not. */
+export function guided(page: string): PageDocument | undefined {
+    const at = WALK.findIndex(([id]) => stepped(id) === page);
+    const on = WALK[at];
+    if (on === undefined) {
+        return undefined;
+    }
+    const [id, label, says, detail] = on;
+    const [tone, text] = on[5];
+    const needed = on[6];
+    const counted = `Step ${String(at + 1)} of ${String(WALK.length)}`;
+    return {
+        blocks: [
+            {
+                foot: 'Nothing here is forced: skip any step and Spwn still runs.',
+                kind: 'steps',
+                on: {
+                    actions: leading(at, stepped(WALK[at + 1]?.[0] ?? id)),
+                    detail,
+                    label,
+                    needed: needed === '' ? counted : `${counted} · ${needed}`,
+                    says,
+                    ...(id === 'name'
+                        ? {
+                              field: {
+                                  argument: 'name',
+                                  label: 'The name of this Mac',
+                                  text: 'This Mac',
+                              },
+                          }
+                        : { badge: { text, tone } }),
+                },
+                steps: WALK.map((walk, place) => ({
+                    current: place === at,
+                    label: walk[1],
+                    opens: stepped(walk[0]),
+                    tone: place < at ? walk[4] : undefined,
+                })),
+                title: 'Welcome to Spwn',
+            },
+        ],
+        says: 'The first launch, one step at a time',
+    };
+}

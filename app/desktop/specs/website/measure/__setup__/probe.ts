@@ -123,6 +123,9 @@ export async function built(
     if (asked.state.drag !== undefined) {
         await dragged(page, asked.state.drag);
     }
+    for (const name of asked.state.bar ?? []) {
+        await page.locator('.bar').getByRole('button', { exact: true, name }).click();
+    }
     for (const name of asked.state.press ?? []) {
         await page.locator('.page').getByRole('button', { exact: true, name }).click();
     }

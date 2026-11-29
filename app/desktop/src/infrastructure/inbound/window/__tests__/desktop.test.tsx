@@ -10,7 +10,13 @@ import type {
     Navigation,
 } from '../../../../application/gateway/engine.ts';
 import type { Shell } from '../../../../application/gateway/shell.ts';
-import { opened, restored, START, switched } from '../../../../application/navigation/state.ts';
+import {
+    AROUND,
+    opened,
+    restored,
+    START,
+    switched,
+} from '../../../../application/navigation/state.ts';
 import type { PageRead } from '../../../../application/page/document.ts';
 import { desk } from '../desk.ts';
 import { Desktop } from '../desktop.tsx';
@@ -215,6 +221,26 @@ describe('desktop', () => {
         // Then - that page alone is read, and it is held absent in the same move
         expect(said.reading()).toStrictEqual(['agent/overview']);
         expect(held.held().read).toStrictEqual({ state: 'absent' });
+    });
+
+    test('a page drawn over another keeps that one read beneath it, and leaving it reads the one beneath no more', async () => {
+        // Given - a desk whose first page was read
+        const said = spoken();
+        const held = desk(said.engine, shelled().shell);
+        said.page('machine/overview', DOCUMENT);
+
+        // When - the Guide is opened over it, the engine answers again for the page beneath, and the Guide is left
+        held.act((state) => opened(state, AROUND.guide));
+        const read = said.reading();
+        said.page('machine/overview', DOCUMENT);
+        const { beneath } = held.held();
+        held.act((state) => opened(state, 'agent/overview'));
+
+        // Then - both were read while the Guide was open, the one beneath held as answered, and neither after
+        expect(read).toStrictEqual([AROUND.guide, 'machine/overview']);
+        expect(beneath).toBe(DOCUMENT);
+        expect(said.reading()).toStrictEqual(['agent/overview']);
+        expect(held.held().beneath).toBeUndefined();
     });
 
     test('a call is pending from its press to the answer of the engine, then holds what it became', async () => {
