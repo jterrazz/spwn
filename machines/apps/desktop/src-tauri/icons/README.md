@@ -7,15 +7,23 @@
 The overlapping dots: three dots one behind the other, shrinking away from the big one, the front one orange, flat, on a dark ground. The owner picked it on 2026-11-25: D, "Le verre", flat on a dark ground, in its setting 3, "Toi devant". Its parts follow Apple's layer rules: each layer is a square 1024 canvas with no tile, mask or shadow of its own, and the system draws those.
 
 - **Three groups**, one layer each, an SVG of one filled shape: `front`, `middle` and `back`. Each dot behind is a crescent: its circle with the dot in front of it, grown by a ring of ground, already cut out. No group has glass, specular light, shadow or translucency, so the drawing stays flat.
-- **In light**, a dark tile (`#26262A` to `#0C0C0E`) under an orange front dot (`#FF9F0A`), then `#E9E9EE` and `#8B8E98`.
-- **In dark**, a darker tile (`#1C1C20` to `#050506`) under the same orange, then `#C9CAD1` and `#6D707A`.
+- **In light**, a flat full-bleed tile (`#222226`) under an orange front dot (`#FF9F0A`), then `#E9E9EE` and `#8B8E98`.
+- **In dark**, a darker flat tile (`#141416`) under the same orange, then `#C9CAD1` and `#6D707A`.
+- **The placement** is the owner's "V1 · Recadré" of 2026-11-28 on the 1024 canvas, `[cx, cy, r]`: front `[422.4, 575.3, 207.5]`, middle `[628, 466, 145.2]`, back `[714, 328.3, 101.1]`, and a ring of 22.2 around the dot in front of each crescent.
 - **In clear and tinted**, the dots are white, `#E2E3E8` and `#B9BBC4`, and the system turns them to clear or tinted glass over its own ground.
 
 `icon.json` is edited by hand or in Icon Composer (inside Xcode); `fill` and `fill-specializations` exclude each other, so every colour is a specialization list whose entry with no `appearance` is the default.
 
 ## The drawn sizes
 
-`sizes/spwn-icon-<px>.svg` is the whole icon, tile included, at 16, 32, 64, 128, 256, 512 and 1024 px. The 32 and 16 px ones are fitted by hand: their dots overlap less and land on whole pixels, so each crescent stays at least 2 px thick, where a scaled-down drawing turns to mush. The drawing and its numbers come from the brand's logo work of 2026-11-25.
+`sizes/spwn-icon-<px>.svg` is the whole icon, tile included, at 16, 32, 64, 128, 256, 512 and 1024 px: the document's flat `#222226` tile and its three dots. A pre-masked `.icns` picture carries its own tile, which is not full-bleed: it is painted at 824 of every 1024 px of the canvas (100 to 924), the one convention of this folder, and the dots are the document's placement scaled by 824/1024 about the canvas centre.
+
+The 32 and 16 px ones are fitted by hand to whole pixels inside that tile (the tile itself is 3 to 29 and 1 to 15), so every dot edge lands on a pixel boundary and each crescent stays at least 2 px thick, where a scaled-down drawing turns to mush. `[cx, cy, r]`, ring 1 px:
+
+| px  | front               | middle        | back               |
+| --- | ------------------- | ------------- | ------------------ |
+| 32  | `[13.5, 18.5, 5.5]` | `[19, 15, 4]` | `[22, 11, 3]`      |
+| 16  | `[6, 9, 3]`         | `[10, 7, 2]`  | `[11.5, 3.5, 1.5]` |
 
 ## How it ships
 

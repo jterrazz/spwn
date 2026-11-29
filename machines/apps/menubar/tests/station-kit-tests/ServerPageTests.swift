@@ -38,7 +38,7 @@ final class ServerPageTests: XCTestCase {
             XCTAssertNotNil(page.action("open-station")?.disabled, id)
         }
         let healthy = try XCTUnwrap(Stories["server.healthy"].state.pushed)
-        XCTAssertEqual(healthy.footer?.copy?.text, "ssh admin@infra")
+        XCTAssertEqual(healthy.footer?.copy?.text, "ssh admin@infra.mac-mini")
         XCTAssertNil(healthy.action("open-station")?.disabled)
     }
 
