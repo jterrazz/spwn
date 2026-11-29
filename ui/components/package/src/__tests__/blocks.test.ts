@@ -2,34 +2,82 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 
-import { Badge, Briefs, Named, Notice, Table, Tiles } from '../blocks.tsx';
+import { Badge, Briefs, Button, Meter, Named, Notice, Segment, Spark, Tiles } from '../blocks.tsx';
+import { Table } from '../table.tsx';
+
+const still = (): void => undefined;
 
 describe('blocks', () => {
-    test('a notice says its title and its detail under its tone', () => {
-        // Given - a notice of something broken
-        const drawn = renderToStaticMarkup(
+    test('a notice says its title and its detail under its tone, then the button that answers it', () => {
+        // Given - a notice of something broken, alone and with a button
+        const alone = renderToStaticMarkup(
             createElement(Notice, { detail: 'Where it is', title: 'What broke', tone: 'bad' }),
         );
+        const answered = renderToStaticMarkup(
+            createElement(Notice, {
+                action: createElement(Button, {
+                    label: 'Repair',
+                    press: still,
+                    small: true,
+                    weight: 'plain',
+                }),
+                detail: 'Where it is',
+                title: 'What broke',
+                tone: 'bad',
+            }),
+        );
 
-        // Then - the tone is carried as data, and both lines are said
-        expect(drawn).toBe(
+        // Then - the tone is carried as data, both lines are said, and the button comes last
+        expect(alone).toBe(
             '<div class="ui-notice" data-tone="bad"><span class="ui-pip"></span><div><b>What broke</b><span>Where it is</span></div></div>',
+        );
+        expect(answered).toContain(
+            '</div><button class="ui-btn ui-sm" data-weight="plain" type="button">Repair</button></div>',
         );
     });
 
-    test('a tile draws its figure beside its unit, and its series as one bar per point', () => {
-        // Given - one tile with a figure, a unit, a line and a series of two points
+    test('a button carries its weight as data, and a segment presses the option picked', () => {
+        // Given - a leading button, and a segment of three whose second is picked
+        const button = renderToStaticMarkup(
+            createElement(Button, { label: 'New', press: still, small: false, weight: 'primary' }),
+        );
+        const segment = renderToStaticMarkup(
+            createElement(Segment, {
+                label: 'Span',
+                options: ['6 min', '1 h', '24 h'],
+                pick: still,
+                picked: 1,
+            }),
+        );
+
+        // Then - the button says its weight, and one option alone is pressed
+        expect(button).toBe(
+            '<button class="ui-btn" data-weight="primary" type="button">New</button>',
+        );
+        expect(segment.match(/aria-pressed="true"/gu)).toHaveLength(1);
+        expect(segment).toContain('<button aria-pressed="true" type="button">1 h</button>');
+    });
+
+    test('a tile draws its figure beside its unit, and its series as one bar per point, in its colour', () => {
+        // Given - one tile with a figure, a unit and a series of two points
         const drawn = renderToStaticMarkup(
             createElement(Tiles, {
                 tiles: [
-                    { figure: '38', line: 'normal', series: [5, 10], title: 'First', unit: '%' },
+                    {
+                        colour: 'blue',
+                        figure: '38',
+                        line: '',
+                        series: [50, 120],
+                        title: 'First',
+                        unit: '%',
+                    },
                 ],
             }),
         );
 
-        // Then - the figure holds its unit, the line follows, and the bars are as high as their points
+        // Then - the figure holds its unit, and each bar is as high as its point, never over the whole
         expect(drawn).toBe(
-            '<div class="ui-tiles"><div class="ui-card"><span class="ui-quiet">First</span><span class="ui-figure">38<small>%</small></span><span class="ui-quiet">normal</span><span aria-hidden="true" class="ui-series"><i style="height:50%"></i><i style="height:100%"></i></span></div></div>',
+            '<div class="ui-tiles" data-count="1"><div class="ui-card"><div><div class="ui-quiet">First</div><div class="ui-figure">38 <small>%</small></div></div><span aria-hidden="true" class="ui-series" data-colour="blue"><i style="height:50%"></i><i style="height:100%"></i></span></div></div>',
         );
     });
 
@@ -51,7 +99,7 @@ describe('blocks', () => {
 
         // Then - its words stand where the figure would, and no bar is drawn
         expect(drawn).toBe(
-            '<div class="ui-tiles"><div class="ui-card"><span class="ui-quiet">Second</span><span class="ui-value">Not read</span><span class="ui-quiet">and why</span></div></div>',
+            '<div class="ui-tiles" data-count="1"><div class="ui-card"><div><div class="ui-quiet">Second</div><div class="ui-value">Not read</div><div class="ui-quiet">and why</div></div></div></div>',
         );
     });
 
@@ -71,11 +119,32 @@ describe('blocks', () => {
         );
     });
 
-    test('a table draws a head per column and a row per key', () => {
-        // Given - a table of two columns and one row, its first cell a named thing and its second a badge
+    test('a spark and a meter say their figure beside what they draw', () => {
+        // Given - a series of two points, and a share of two thirds
+        const spark = renderToStaticMarkup(
+            createElement(Spark, { colour: 'blue', points: [20, 40], text: '38 %' }),
+        );
+        const meter = renderToStaticMarkup(
+            createElement(Meter, { colour: 'purple', share: 67, text: '21.4 GB' }),
+        );
+
+        // Then - each is its drawing, in its colour, then its figure
+        expect(spark).toBe(
+            '<span class="ui-measure"><span aria-hidden="true" class="ui-series ui-sm" data-colour="blue"><i style="height:20%"></i><i style="height:40%"></i></span><span>38 %</span></span>',
+        );
+        expect(meter).toBe(
+            '<span class="ui-measure"><span aria-hidden="true" class="ui-meter" data-colour="purple"><i style="width:67%"></i></span><span>21.4 GB</span></span>',
+        );
+    });
+
+    test('a table draws a head per column and a row per key, a column of figures at its end', () => {
+        // Given - a table of two columns, the second of figures, and one row that opens something
         const drawn = renderToStaticMarkup(
             createElement(Table, {
-                columns: ['Thing', 'State'],
+                columns: [
+                    { end: false, label: 'Thing' },
+                    { end: true, label: 'State' },
+                ],
                 none: 'Nothing listed.',
                 rows: [
                     {
@@ -84,17 +153,22 @@ describe('blocks', () => {
                             createElement(Badge, { text: 'Running.', tone: 'ok' }),
                         ],
                         key: 'one',
+                        press: still,
                     },
                 ],
                 title: 'Things',
             }),
         );
 
-        // Then - the title stands above, and the cells are drawn in their columns
-        expect(drawn).toContain('<h4>Things</h4>');
-        expect(drawn).toContain('<th scope="col">Thing</th><th scope="col">State</th>');
+        // Then - the title stands above, the row can be pressed, and a pill holds its whole words in its title
         expect(drawn).toContain(
-            '<tr><td><span class="ui-named">one</span></td><td><span class="ui-badge" data-tone="ok">Running.</span></td></tr>',
+            '<section class="ui-section"><div class="ui-title"><h4>Things</h4></div>',
+        );
+        expect(drawn).toContain(
+            '<th scope="col">Thing</th><th class="ui-end" scope="col">State</th>',
+        );
+        expect(drawn).toContain(
+            '<tr class="ui-go" tabindex="0"><td><span class="ui-named">one</span></td><td class="ui-end"><span class="ui-badge" data-tone="ok" title="Running."><span>Running.</span></span></td></tr>',
         );
         expect(drawn).not.toContain('Nothing listed.');
     });
@@ -103,7 +177,7 @@ describe('blocks', () => {
         // Given - a table nothing is listed in
         const drawn = renderToStaticMarkup(
             createElement(Table, {
-                columns: ['Thing'],
+                columns: [{ end: false, label: 'Thing' }],
                 none: 'Nothing listed.',
                 rows: [],
                 title: 'Things',
@@ -112,7 +186,7 @@ describe('blocks', () => {
 
         // Then - the sentence stands in place of the rows
         expect(drawn).toBe(
-            '<section class="ui-section"><h4>Things</h4><div class="ui-card ui-flush"><p class="ui-none">Nothing listed.</p></div></section>',
+            '<section class="ui-section"><div class="ui-title"><h4>Things</h4></div><div class="ui-card ui-flush"><p class="ui-none">Nothing listed.</p></div></section>',
         );
     });
 });

@@ -7,6 +7,10 @@ A page of the desktop has a frame only Spwn draws, and a body made of these. The
 | Component | Draws                                                                             |
 | --------- | --------------------------------------------------------------------------------- |
 | `Notice`  | one thing said above the rest, under its tone                                     |
+| `Button`  | a button under its weight: `primary`, `plain` or `danger`                         |
+| `Segment` | a few options side by side, one of them picked                                    |
+| `Spark`   | a small series of bars, then its figure                                           |
+| `Meter`   | a share drawn as a bar, then its figure                                           |
 | `Tiles`   | a row of summaries, four to a line: a figure, its unit, a line, a series if given |
 | `Briefs`  | one compact line of titles and their few words, or one sentence when it has none  |
 | `Table`   | rows under a title, and one sentence in their place when there is none            |
@@ -15,13 +19,14 @@ A page of the desktop has a frame only Spwn draws, and a body made of these. The
 | `Loading` | the body of a page being read: its shapes, empty                                  |
 | `Blank`   | a body with nothing to draw: a mark, what is the case, and why or what comes next |
 
-A tone is one of `ok`, `warn`, `bad`, `new` and `plain`, carried as `data-tone`, and `components.css` gives each its colour.
+A tone is one of `ok`, `warn`, `bad`, `new`, `busy` and `plain`, carried as `data-tone`, and `components.css` gives each its colour.
 
 Still false: the colours and sizes these are drawn with are read from the host's stylesheet as custom properties, since `ui/theme` generates none yet.
 
 ## Owns
 
-- `package/src/blocks.tsx`: the blocks a body is made of, and the two things a cell of a table is drawn with.
+- `package/src/blocks.tsx`: the blocks a body is made of, and what a cell of a table is drawn with.
+- `package/src/table.tsx`: the table, and a row of it.
 - `package/src/states.tsx`: what stands in place of a body that is being read, or that has nothing to draw.
 - `package/src/components.css`: how each is drawn, every class under the prefix `ui-`.
 
