@@ -49,12 +49,12 @@ func build(t *testing.T, tree string) string {
 	return binary
 }
 
-// invariant: one story crosses the core and every extension the program lists, through the built binary and nothing
-// else: a machine is started, an agent placed on it, the machine signed in, its pages and its overview read, a
-// setting an extension gives set by the core, the machine deleted.
 // value: what one beat of the clock answers, on a call no presenter draws yet: its document, as data.
 const beat = `{"data":{"machine":"dev","jobs":["activity.sample"]},"citation":null}` + "\n"
 
+// invariant: one story crosses the core and every extension the program lists, through the built binary and nothing
+// else: a machine is started, an agent placed on it, the machine signed in, its pages and its overview read, a
+// setting an extension gives set by the core, the machine deleted.
 func TestOneStoryAcrossTheProgram(t *testing.T) {
 	binary := build(t, root)
 	project := t.TempDir()

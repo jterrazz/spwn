@@ -78,6 +78,7 @@ A value of kind `text` is still free: it says nothing of what the text is, and a
 - `commands.yaml`: every command no extension gives, with the group of the help it is listed in, and the table of exceptions. Beside its own call a command asks the calls of its noun under `also`; a call of another noun goes under `asks` with why, and that never makes the call commanded.
 - `messages.yaml`: the sentences the command line says by itself, when no call answered, its exit statuses and its tones. An entry holds the sentence word for word, or says it is owed.
 - The stories, under `specs/stories/`: documents of `@jterrazz/test`, one `*.spec.yaml` per story, each a list of runs of the built program with the exit status and the output it asserts. A story counts when it has that shape and asserts something. One is owed per command, per option its marks or its inputs give it, per refusal, per message, per exit status, per failure a call declares and per finding a check answers; what has none is a line of the pending list beside them, which only shrinks. A command is told by a run that asserts what it prints, never by a status alone.
+- `specs/forms_test.go`: each presenter, and `blocks.go` on a page, said plain and to a person carries every cell of its view in its order and every value `--json` writes, so the three outputs of one document say the same thing.
 
 A sentence that is not in `messages.yaml` belongs to the unit whose call declares it, as a failure or a finding: it is written where it is declared, as a text a rule reads, and owes a story that asserts its words. The stories of an extension live in the folder of that extension.
 
@@ -93,6 +94,7 @@ A sentence that is not in `messages.yaml` belongs to the unit whose call declare
 ## What is a seed here
 
 - The machinery of the kernel still wants two words and a machine first: a bare noun, `--on`, `--plan`, `--confirm` and the header of `spwn use` are declared here and written nowhere. The exit status 3 is written, and no engine that listens refuses with it yet.
-- No story is written: every command, option, refusal and sentence is a line of a pending list.
+- One story is written, `machinefile apply` refused a file the project does not hold; every other command, option, refusal and sentence is a line of a pending list. `app/specs/stories_test.go` runs each story against the built program; the runner of `@jterrazz/test` does not run them yet.
+- `not-open` and the exit status 3 are proved by `specs/refusals_test.go` with an engine stood in, since no engine listens to refuse them; their lines stay pending.
 - A written call still reads the machine it acts on as its first argument, where the command takes `--on`; an input it is declared with and does not read is marked `owed`.
 - The kernel still answers `Program.Run` beside `Program.Answer`, with its own text, for the specifications of the bricks that read its streams without a face.

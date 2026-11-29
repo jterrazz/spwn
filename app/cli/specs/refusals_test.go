@@ -1,0 +1,77 @@
+package specs_test
+
+import (
+	"bytes"
+	"context"
+	"os"
+	"testing"
+
+	"spwn.sh/app/cli/application/command"
+	"spwn.sh/app/cli/application/gateway"
+	"spwn.sh/app/cli/infrastructure/outbound/data"
+	"spwn.sh/app/cli/infrastructure/outbound/terminal"
+	"spwn.sh/app/cli/presentation/presenter"
+	machinefile "spwn.sh/core/machine/machinefile/contract"
+)
+
+// value: an engine that answers every question with one error.
+type refusing struct{ err error }
+
+func (r refusing) Ask(context.Context, []string, func(gateway.Answer)) error { return r.err }
+
+// value: what the command line prints for some words, with the engine given, for a reader of its streams.
+func ran(t *testing.T, engine gateway.Engine, reader terminal.Reader, args ...string) (exit int, stdout, stderr string) {
+	t.Helper()
+	raw, err := os.ReadFile("../messages.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	said, err := terminal.Messages(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out, errs bytes.Buffer
+	asData := data.JSON{Out: &out}
+	run := command.Run{
+		Engine:  engine,
+		Drawn:   &terminal.Drawn{Out: &out, Err: &errs, Answers: reader, Refusals: reader, Present: presenter.Present, Data: asData},
+		Data:    asData,
+		NotOpen: said["not-open"],
+	}
+	exit = run.Do(context.Background(), args)
+	return exit, out.String(), errs.String()
+}
+
+// invariant: one refusal is said three ways and says the same thing: a person reads its sentence in red, then the
+// repair, a pipe the same words with no escape, and `--json` the one error document with its code; each exits with
+// the status of its type.
+func TestARefusalIsSaidThreeWays(t *testing.T) {
+	noFile := refusing{machinefile.NoFile.Of("absent.yaml")}
+	closed := refusing{gateway.Closed}
+	cases := []struct {
+		does   string
+		engine gateway.Engine
+		reader terminal.Reader
+		args   []string
+		exit   int
+		stdout string
+		stderr string
+	}{
+		{"machinefile apply, its file absent, for a person", noFile, terminal.Person, []string{"machinefile", "apply", "dev", "--file", "absent.yaml", "--yes"}, 2, "",
+			"\x1b[31mthe project holds no file of that name: absent.yaml\x1b[0m\n  repair: write the file, or name another with --file\n"},
+		{"machinefile apply, its file absent, for a pipe", noFile, terminal.Pipe, []string{"machinefile", "apply", "dev", "--file", "absent.yaml", "--yes"}, 2, "",
+			"the project holds no file of that name: absent.yaml\n  repair: write the file, or name another with --file\n"},
+		{"machinefile apply, its file absent, as data", noFile, terminal.Pipe, []string{"machinefile", "apply", "dev", "--file", "absent.yaml", "--yes", "--json"}, 2,
+			`{"error":{"code":"machinefile.no-file","type":"not-found","subject":"absent.yaml","when":"the project holds no file of that name","repair":"write the file, or name another with --file"}}` + "\n", ""},
+		{"Spwn is not open, for a person", closed, terminal.Person, []string{"machines", "list"}, 3, "", "\x1b[31mSpwn is not open. Open it: spwn open\x1b[0m\n"},
+		{"Spwn is not open, for a pipe", closed, terminal.Pipe, []string{"machines", "list"}, 3, "", "Spwn is not open. Open it: spwn open\n"},
+		{"Spwn is not open, as data", closed, terminal.Pipe, []string{"machines", "list", "--json"}, 3,
+			`{"error":{"code":"not-open","type":"not-open","subject":"","when":"Spwn is not open. Open it: spwn open","repair":""}}` + "\n", ""},
+	}
+	for _, c := range cases {
+		exit, stdout, stderr := ran(t, c.engine, c.reader, c.args...)
+		if exit != c.exit || stdout != c.stdout || stderr != c.stderr {
+			t.Errorf("%s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", c.does, exit, c.exit, stdout, c.stdout, stderr, c.stderr)
+		}
+	}
+}
