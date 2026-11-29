@@ -8,6 +8,8 @@
         "install.d.ts",
         "install.json",
         "schemas",
+        "views.d.ts",
+        "views.json",
         "words.d.ts",
         "words.json"
     ],
@@ -24,6 +26,10 @@
         "./install.json": {
             "types": "./install.d.ts",
             "default": "./install.json"
+        },
+        "./views.json": {
+            "types": "./views.d.ts",
+            "default": "./views.json"
         },
         "./words.json": {
             "types": "./words.d.ts",
