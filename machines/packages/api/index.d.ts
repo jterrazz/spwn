@@ -3598,7 +3598,9 @@ export type SettingsCallsDiffOut = {
     Row: SettingsRow;
 };
 
-export type SettingsCallsListIn = Record<string, never>;
+export type SettingsCallsListIn = {
+    Values?: Record<string, Record<string, string>>;
+};
 
 export type SettingsCallsMatrixIn = Record<string, never>;
 

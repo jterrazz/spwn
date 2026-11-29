@@ -404,7 +404,17 @@
     },
     "settings.calls.ListIn": {
       "additionalProperties": false,
-      "properties": {},
+      "properties": {
+        "Values": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "type": "object"
+        }
+      },
       "type": "object"
     }
   },

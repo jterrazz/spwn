@@ -284,6 +284,69 @@ func TestAnotherIdentityMachinesDidNotWriteIsRefusedByItsKey(t *testing.T) {
 	}
 }
 
+func TestTheValuesGivenAreHeldOnlyWhenGitHoldsThem(t *testing.T) {
+	// invariant: Given and Apply answer by one comparison: what Given says
+	// is left is, word for word, what Apply refuses with, and neither
+	// writes; what Given says would be written, Apply writes.
+	jane := map[string]string{"name": "Jane Doe", "email": "jane@example.com"}
+	ctx := context.Background()
+	for name, c := range map[string]struct {
+		keys map[string]string
+		held bool
+		left string
+	}{
+		"git holds what is given":       {map[string]string{"user.name": "Jane Doe", "user.email": "jane@example.com"}, true, ""},
+		"git holds nothing":             {map[string]string{}, false, ""},
+		"git holds another identity":    {map[string]string{"user.name": "Ada Byron", "user.email": "ada@example.org"}, false, "user.name is already set for every repository to another value than the one given, and not by Machines: it is left as it is; unset it with `git config --global --unset user.name`, or drop the git-identity setting"},
+		"git holds another email alone": {map[string]string{"user.name": "Jane Doe", "user.email": "mine@example.com"}, false, "user.email is already set for every repository to another value than the one given, and not by Machines: it is left as it is; unset it with `git config --global --unset user.email`, or drop the git-identity setting"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c2 := &config{keys: maps.Clone(c.keys)}
+			applier := git.NewIdentity(c2)
+			got, err := applier.Given(ctx, identity, jane)
+			if err != nil || got.Held != c.held || got.Left != c.left {
+				t.Fatalf("Given = %+v, %v; want held %v, left %q", got, err, c.held, c.left)
+			}
+			if c2.writes != 0 {
+				t.Fatalf("Given wrote %d keys", c2.writes)
+			}
+			if now, _ := applier.Observe(ctx, identity); c.left != "" && !now.Present() {
+				t.Fatalf("Observe = %+v; the case wants an identity git holds", now)
+			}
+			_, err = applier.Apply(ctx, identity, jane, settings.Write{})
+			switch {
+			case c.left != "" && (err == nil || err.Error() != c.left || c2.writes != 0):
+				t.Fatalf("Apply said %v after %d writes; want Given's own sentence and no write", err, c2.writes)
+			case c.left == "" && err != nil:
+				t.Fatalf("Apply: %v", err)
+			case c.left == "" && c.held != (c2.writes == 0):
+				t.Fatalf("Apply wrote %d keys with held %v", c2.writes, c.held)
+			}
+		})
+	}
+}
+
+func TestAnIdentityMachinesWroteIsNotHeldOnceOtherValuesAreGiven(t *testing.T) {
+	c := &config{keys: map[string]string{}}
+	applier := git.NewIdentity(c)
+	ctx := context.Background()
+	if _, err := applier.Apply(ctx, identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"}, settings.Write{}); err != nil {
+		t.Fatalf("Apply: %v", err)
+	}
+	got, err := applier.Given(ctx, identity, map[string]string{"name": "Jane Doe", "email": "jane@work.example"})
+	if err != nil || got.Held || got.Left != "" {
+		t.Fatalf("Given = %+v, %v; want an identity Machines wrote neither held nor left: apply writes the new one", got, err)
+	}
+}
+
+func TestABadValueGivenIsSaidLeftInApplysWords(t *testing.T) {
+	c := &config{keys: map[string]string{"user.name": "Jane Doe", "user.email": "jane@example.com"}}
+	got, err := git.NewIdentity(c).Given(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": " "})
+	if err != nil || got.Held || got.Left != "email is empty: git needs one" {
+		t.Fatalf("Given = %+v, %v; want the refusal Apply makes of an empty email", got, err)
+	}
+}
+
 func TestAnIdentityAFileGitIncludesHoldsIsRefusedByItsKey(t *testing.T) {
 	c := &config{keys: map[string]string{}, included: map[string]string{"user.name": "Jane Doe", "user.email": "mine@example.com"}}
 	_, err := git.NewIdentity(c).Apply(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"}, settings.Write{})

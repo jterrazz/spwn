@@ -174,6 +174,32 @@ type Row struct {
 	Origin machinefile.Origin
 }
 
+// value: what an apply of the values given for a setting would meet on
+// the machine, read and never written: Held, the machine holds them
+// already; Left, the sentence of a value of the owner's that apply would
+// leave as it is, with the owner's way on; neither, it would write them.
+
+type Given struct {
+	Held bool
+	Left string
+}
+
+func JudgeGiven(row Row, g Given) Row {
+	// invariant: a row read against the values given is Applied only while
+	// the machine holds them: holding others, it is Not applied, and a
+	// value of the owner's an apply would leave is its Why, which no apply
+	// changes. A row that reads off here, changed since, needing an app or
+	// not for this machine keeps its own verdict.
+	if g.Held || row.Needs != "" || (row.State != StateApplied && row.State != StateNotApplied) {
+		return row
+	}
+	row.State, row.Since = StateNotApplied, time.Time{}
+	if g.Left != "" {
+		row.Why = g.Left
+	}
+	return row
+}
+
 const Unlisted = "no longer in the catalogue"
 
 func (r Row) LeftSaid() string {
