@@ -36,7 +36,7 @@
                 "items": [
                   {
                     "kind": "text",
-                    "text": "5 programs"
+                    "text": "6 programs"
                   },
                   {
                     "kind": "text",
@@ -217,12 +217,38 @@
               }
             ]
           }
+        },
+        {
+          "row": {
+            "id": "macbook-pro/eas",
+            "mark": "absent",
+            "label": "eas",
+            "short": "Expo",
+            "cells": [
+              {
+                "kind": "text",
+                "text": "signed out"
+              },
+              {
+                "kind": "none"
+              },
+              {
+                "kind": "none"
+              },
+              {
+                "kind": "none"
+              },
+              {
+                "kind": "none"
+              }
+            ]
+          }
         }
       ],
       "counts": [
         {
           "mark": "absent",
-          "n": 5
+          "n": 6
         }
       ]
     }

@@ -36,7 +36,7 @@
                 "items": [
                   {
                     "kind": "text",
-                    "text": "5 programs"
+                    "text": "6 programs"
                   },
                   {
                     "kind": "text",
@@ -225,12 +225,39 @@
               }
             ]
           }
+        },
+        {
+          "row": {
+            "id": "macbook-pro/eas",
+            "mark": "pending",
+            "label": "eas",
+            "short": "Expo",
+            "cells": [
+              {
+                "kind": "text",
+                "text": "reading"
+              },
+              {
+                "kind": "none"
+              },
+              {
+                "kind": "none"
+              },
+              {
+                "kind": "none"
+              },
+              {
+                "kind": "text",
+                "text": "Reading"
+              }
+            ]
+          }
         }
       ],
       "counts": [
         {
           "mark": "pending",
-          "n": 5
+          "n": 6
         }
       ]
     }

@@ -14,13 +14,13 @@ export type AccountsCallsAnswerIn = {
 
 export type AccountsCallsLoginIn = {
     Machine?: string;
-    Program?: 'gh' | 'npm' | 'claude' | 'wrangler' | 'codex';
+    Program?: 'gh' | 'npm' | 'claude' | 'wrangler' | 'codex' | 'eas';
 };
 
 export type AccountsCallsLogoutIn = {
     Confirm?: string;
     Machine?: string;
-    Program?: 'gh' | 'npm' | 'claude' | 'wrangler' | 'codex';
+    Program?: 'gh' | 'npm' | 'claude' | 'wrangler' | 'codex' | 'eas';
 };
 
 export type AccountsCallsOpenIn = {
@@ -36,7 +36,7 @@ export type AccountsCapture = {
     Kind: 'token' | 'fine-grained' | 'api-key' | 'oauth-token' | 'password';
     KindSentence: string;
     Label: string;
-    Program: 'gh' | 'npm' | 'claude' | 'wrangler' | 'codex';
+    Program: 'gh' | 'npm' | 'claude' | 'wrangler' | 'codex' | 'eas';
     Scopes?: string[];
     Who: string;
 };
@@ -65,7 +65,7 @@ export type AccountsProgramRow = {
     How?: 'own' | 'granted';
     Line?: string;
     Plan?: string;
-    Program: 'gh' | 'npm' | 'claude' | 'wrangler' | 'codex';
+    Program: 'gh' | 'npm' | 'claude' | 'wrangler' | 'codex' | 'eas';
     Scopes?: string[];
     State: 'signed-in' | 'signed-out' | 'broken' | 'reading' | 'waiting';
     Who?: string;
@@ -105,7 +105,7 @@ export type AccountsTypedProgram = {
     Kind: 'token' | 'fine-grained' | 'api-key' | 'oauth-token' | 'password';
     Kinds: ('token' | 'fine-grained' | 'api-key' | 'oauth-token' | 'password')[] | null;
     Label: string;
-    Program: 'gh' | 'npm' | 'claude' | 'wrangler' | 'codex';
+    Program: 'gh' | 'npm' | 'claude' | 'wrangler' | 'codex' | 'eas';
 };
 
 export type AccountsVaultEntry = {
@@ -114,7 +114,7 @@ export type AccountsVaultEntry = {
     ID: string;
     Kind: 'token' | 'fine-grained' | 'api-key' | 'oauth-token' | 'password';
     Label: string;
-    Program: 'gh' | 'npm' | 'claude' | 'wrangler' | 'codex';
+    Program: 'gh' | 'npm' | 'claude' | 'wrangler' | 'codex' | 'eas';
     Reach: 'granted' | 'not-granted';
     RemoveSentence: string;
     Who?: string;
@@ -3787,7 +3787,7 @@ export type VaultCallsVaultAddIn = {
     From?: 'sign-in' | 'typed';
     Kind?: 'token' | 'fine-grained' | 'api-key' | 'oauth-token' | 'password';
     Label?: string;
-    Program?: 'gh' | 'npm' | 'claude' | 'wrangler' | 'codex';
+    Program?: 'gh' | 'npm' | 'claude' | 'wrangler' | 'codex' | 'eas';
     Value?: string;
 };
 
@@ -4236,7 +4236,7 @@ export type AccountsEntryReach = 'granted' | 'not-granted';
 
 export type AccountsKeyKind = 'token' | 'fine-grained' | 'api-key' | 'oauth-token' | 'password';
 
-export type AccountsProgram = 'gh' | 'npm' | 'claude' | 'wrangler' | 'codex';
+export type AccountsProgram = 'gh' | 'npm' | 'claude' | 'wrangler' | 'codex' | 'eas';
 
 export type AccountsProgramAction = 'sign-in' | 'sign-in-again' | 'sign-out' | 'remove' | 'none';
 

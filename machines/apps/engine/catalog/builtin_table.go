@@ -7105,7 +7105,29 @@ func builtinCatalog() (Catalog, error) {
 								Path:  "~/.expo",
 								Level: "kept",
 								Note:  "the eas session"}},
-						NoErase: "nothing to erase: keys and logins are kept"}},
+						NoErase: "nothing to erase: keys and logins are kept"},
+					SignIn: &LoginProgram{
+						Rank:  6,
+						Label: "Expo",
+						Flow:  "link",
+						Site:  "expo.dev",
+						Detect: []string{
+							"whoami"},
+						Reads: SignInRead{
+							Out: "Not logged in"},
+						Login: []string{
+							"login",
+							"--sso"},
+						Remove: []string{
+							"logout"}},
+					Grant: &Delivery{
+						Env: []EnvVar{
+							{
+								Kind: "token",
+								Name: "EXPO_TOKEN"}},
+						Kinds: []string{
+							"token"},
+						Store: "__UNSAFE_EXPO_HOME_DIRECTORY"}},
 				Folder: "deploy",
 				File:   "packages/deploy/eas.yaml",
 				Origin: "built-in"},

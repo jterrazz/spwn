@@ -13,3 +13,19 @@ disk:
           level: kept
           note: the eas session
     no-erase: 'nothing to erase: keys and logins are kept'
+signin:
+    rank: 6
+    label: Expo
+    flow: link
+    site: expo.dev
+    detect: [whoami]
+    reads:
+        out: Not logged in
+    login: [login, --sso]
+    remove: [logout]
+grant:
+    env:
+        - kind: token
+          name: EXPO_TOKEN
+    kinds: [token]
+    store: __UNSAFE_EXPO_HOME_DIRECTORY

@@ -56,7 +56,8 @@
             "npm",
             "claude",
             "wrangler",
-            "codex"
+            "codex",
+            "eas"
           ],
           "type": "string"
         },
@@ -144,7 +145,8 @@
             "npm",
             "claude",
             "wrangler",
-            "codex"
+            "codex",
+            "eas"
           ],
           "type": "string"
         }

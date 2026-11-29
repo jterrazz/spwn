@@ -38,7 +38,7 @@ runs:
     - command: 'machinefile explain'
       exit: 2
       stderr: |
-          Error: ~/.config/station/machinefiles/macbook-pro.machine.yaml:4: grants names "figma", none of gh, npm, claude, wrangler, codex
+          Error: ~/.config/station/machinefiles/macbook-pro.machine.yaml:4: grants names "figma", none of gh, npm, claude, wrangler, codex, eas
           Hint: fix that line: Machines never rewrites a Machinefile
     - command: 'world edit macbook-pro machinefiles/macbook-pro.machine.yaml'
       stdin: |
@@ -51,7 +51,7 @@ runs:
     - command: 'machinefile explain'
       exit: 2
       stderr: |
-          Error: ~/.config/station/machinefiles/macbook-pro.machine.yaml:4: signins names "", none of gh, npm, claude, wrangler, codex
+          Error: ~/.config/station/machinefiles/macbook-pro.machine.yaml:4: signins names "", none of gh, npm, claude, wrangler, codex, eas
           Hint: fix that line: Machines never rewrites a Machinefile
     - command: 'world edit macbook-pro machinefiles/macbook-pro.machine.yaml'
       stdin: |

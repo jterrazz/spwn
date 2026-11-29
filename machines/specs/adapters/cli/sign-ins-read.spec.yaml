@@ -13,6 +13,7 @@ runs:
           ["claude","signed-in","you@example.com","Max plan","sign-out"]
           ["wrangler","signed-out",null,null,"sign-in"]
           ["codex","signed-out",null,null,"none"]
+          ["eas","signed-out",null,null,"sign-in"]
           gh auth status --hostname github.com
           npm whoami
           claude auth status

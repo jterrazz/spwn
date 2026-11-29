@@ -54,6 +54,11 @@
       "Detail": "codex",
       "Tone": "plain"
     },
+    "eas": {
+      "Word": "Expo",
+      "Detail": "eas",
+      "Tone": "plain"
+    },
     "gh": {
       "Word": "GitHub",
       "Detail": "gh",
