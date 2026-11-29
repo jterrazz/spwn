@@ -1,1 +1,7 @@
-{ "extends": "@jterrazz/typescript/tsconfig/node" }
+{
+    "extends": "@jterrazz/typescript/tsconfig/node",
+    "compilerOptions": {
+        "lib": ["DOM", "DOM.Iterable", "ESNext"],
+        "types": ["node", "vite/client"]
+    }
+}
