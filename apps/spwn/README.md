@@ -11,7 +11,8 @@ make skeleton-build
 
 1. `composition/composition.go`: the list. A brick absent from it is not linked; a filler absent from it fills nothing.
 2. `spwn-next/main.go`: the binary, which hands the list to `core/command` and exits with what it answers.
-3. `specs/`: the stories that cross bricks, through the built binary.
+3. `specs/story_test.go`: the story that crosses the bricks, through the built binary.
+4. `screens/board.ts`: a screen, which hosts the display of a brick and draws nothing of its own.
 
 ## Owns
 
