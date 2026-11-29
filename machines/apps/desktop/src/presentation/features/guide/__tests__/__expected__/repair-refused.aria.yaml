@@ -28,7 +28,7 @@
     - heading "Needs you 2" [level=2]
     - 'button "Not created linux-2 was not created: it failed at boot linux-2 · Overview"'
     - button "Try again linux-2": Try again
-    - text: "error vm_user \"root\" in preferences.json is not a VM user: a lowercase short name (a-z first, then up to 31 of a-z, 0-9, _, . and -, never a dot last), never admin or root."
+    - text: "error linux-2 did not boot: the hypervisor refused to boot it, as the world scripted it."
     - button "Dismiss"
     - button "Needs you com.example.brain.x-snapshot is failing, last exit 2 macbook-pro · Background":
       - img "Needs you"
@@ -76,7 +76,7 @@
   - paragraph: Failed
   - button "Hide"
   - heading "Boot failed" [level=3]
-  - paragraph: "vm_user \"root\" in preferences.json is not a VM user: a lowercase short name (a-z first, then up to 31 of a-z, 0-9, _, . and -, never a dot last), never admin or root"
+  - paragraph: "linux-2 did not boot: the hypervisor refused to boot it, as the world scripted it"
   - paragraph: linux-2 is kept, stopped.
   - button "Try again"
   - button "Delete linux-2"

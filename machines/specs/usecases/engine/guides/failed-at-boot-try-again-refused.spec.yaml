@@ -3,7 +3,7 @@ env:
     - two-macs
     - engine
 runs:
-    - command: 'world fault Hypervisor.Boot 1'
+    - command: 'world fault Hypervisor.Boot 2'
       exit: 0
     - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | .error.code // .out.VM.Name'''
       stdin: |
@@ -11,17 +11,15 @@ runs:
       exit: 0
       stdout: |
           null
-    - command: '--version >/dev/null; /usr/bin/jq ''.macs[.this_mac].preferences.vm_user = "root"'' world.json > w.json && /bin/mv w.json world.json'
-      exit: 0
     - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | .error // .out'''
       stdin: |
           {"v":2,"id":"1","call":"machines.start","in":{"VM":"linux-4"}}
       exit: 0
       stdout: |
-          {"Already":false,"Kind":"workspace"}
+          {"message":"linux-4 did not boot: the hypervisor refused to boot it, as the world scripted it","hint":"station machines start linux-4, or station machines delete linux-4","exit":1}
     - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | .out.guides[]? // .error'''
       stdin: |
           {"v":2,"id":"1","call":"engine.guides","in":{}}
       exit: 0
       stdout: |
-          {"id":"machines.create:linux-4","act":"New machine","subject":"linux-4","steps":[{"id":"cloning","label":"Disk","status":"done"},{"id":"booting","label":"Boot","status":"failed"},{"id":"address","label":"Network","status":"next"},{"id":"ssh","label":"SSH","status":"next"}],"view":{"illustration":"boot-failed","headline":{"now":"Boot failed","next":""},"sentence":"linux-4 did not boot: the hypervisor refused to boot it, as the world scripted it","move":"owner","kept":"linux-4 runs, but its set-up did not finish.","action":{"label":"Delete linux-4","call":"machines.delete","args":{"VM":"linux-4"},"on":"macbook-pro","confirm":"linux-4"}},"ended":"failed","line":"Creating linux-4 failed at Boot","live":false}
+          {"id":"machines.create:linux-4","act":"New machine","subject":"linux-4","steps":[{"id":"cloning","label":"Disk","status":"done"},{"id":"booting","label":"Boot","status":"failed"},{"id":"address","label":"Network","status":"next"},{"id":"ssh","label":"SSH","status":"next"}],"view":{"illustration":"boot-failed","headline":{"now":"Boot failed","next":""},"sentence":"linux-4 did not boot: the hypervisor refused to boot it, as the world scripted it","move":"owner","kept":"linux-4 is kept, stopped.","action":{"label":"Try again","call":"machines.start","args":{"VM":"linux-4"},"on":"macbook-pro"},"quiet":{"label":"Delete linux-4","call":"machines.delete","args":{"VM":"linux-4"},"on":"macbook-pro","confirm":"linux-4"}},"ended":"failed","line":"Creating linux-4 failed at Boot","live":false}

@@ -28,7 +28,8 @@ func TestALockedGuestTakesTheKeyAsItsImagesAccountAndNoPassword(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if made, err := g.Exec(t.Context(), contract.GuestCommand{Line: catalog.LockdownFolder}); err != nil || made.Code != 0 {
+	made, err := g.Exec(t.Context(), contract.GuestCommand{Line: catalog.LockdownFolder})
+	if err != nil || made.Code != 0 {
 		t.Fatal(made, err)
 	}
 	values := strings.Join([]string{"ssh-ed25519 AAAA station", login.User, login.Password, "0000"}, "\n") + "\n"
@@ -37,13 +38,13 @@ func TestALockedGuestTakesTheKeyAsItsImagesAccountAndNoPassword(t *testing.T) {
 		t.Fatalf("the lockdown answered %d %q, %v", ran.Code, ran.Stderr, err)
 	}
 
-	if _, err := guests.Dial(t.Context(), byPassword); !errors.Is(err, contract.ErrLoginRefused) {
+	if _, err = guests.Dial(t.Context(), byPassword); !errors.Is(err, contract.ErrLoginRefused) {
 		t.Errorf("a locked guest took its image's default password: %v", err)
 	}
-	if _, err := guests.Dial(t.Context(), contract.GuestTarget{VM: "mac-1", User: "you"}); !errors.Is(err, contract.ErrLoginRefused) {
+	if _, err = guests.Dial(t.Context(), contract.GuestTarget{VM: "mac-1", User: "you"}); !errors.Is(err, contract.ErrLoginRefused) {
 		t.Errorf("a locked guest took station's key as another user: %v", err)
 	}
-	if _, err := guests.Dial(t.Context(), contract.GuestTarget{VM: "mac-1", User: "you", Password: login.Password}); !errors.Is(err, contract.ErrLoginRefused) {
+	if _, err = guests.Dial(t.Context(), contract.GuestTarget{VM: "mac-1", User: "you", Password: login.Password}); !errors.Is(err, contract.ErrLoginRefused) {
 		t.Errorf("a locked guest took a password as another user: %v", err)
 	}
 	locked, err := guests.Dial(t.Context(), byKey)

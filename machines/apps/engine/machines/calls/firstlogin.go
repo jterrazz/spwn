@@ -44,7 +44,7 @@ func (l Lockdown) Failed(code int, stderr string) error {
 	return errors.New("its lockdown exited " + strconv.Itoa(code) + ": " + firstLine(stderr))
 }
 
-func (s *Machinist) GuestTarget(ctx context.Context, vm string, at netip.AddrPort) (contract.GuestTarget, error) {
+func (s *Machinist) GuestTarget(_ context.Context, vm string, at netip.AddrPort) (contract.GuestTarget, error) {
 	// value: the target the engine dials a VM of this Mac by: the user its
 	// record names and the image key, its host key pinned in its own known
 	// hosts. A record that cannot be read is the dial's own error, met

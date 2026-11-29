@@ -37,10 +37,10 @@ type Record struct {
 	User string
 }
 
-// invariant: a VM's user is a fact of its record, never a setting. A record
-// that names none was written before a VM's user was recorded, when every VM
-// of a Mac was made as that Mac's account: it reads as that account.
 func UserOf(recorded, macAccount string) string {
+	// invariant: a VM's user is a fact of its record, never a setting. A record
+	// that names none was written before a VM's user was recorded, when every VM
+	// of a Mac was made as that Mac's account: it reads as that account.
 	if recorded != "" {
 		return recorded
 	}

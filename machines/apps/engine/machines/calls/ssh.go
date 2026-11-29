@@ -41,9 +41,9 @@ func (s *Machinist) SSH(ctx context.Context, name string) (model.SSHTarget, erro
 	}
 	switch t.Row() {
 	case call.OwnVM:
-		rec, err := s.VM(t.VM(), "")
-		if err != nil {
-			return model.SSHTarget{}, err
+		rec, unread := s.VM(t.VM(), "")
+		if unread != nil {
+			return model.SSHTarget{}, unread
 		}
 		return sshTarget(rec.User, block)
 	case call.FarVM:

@@ -218,8 +218,7 @@ func GuestFailing(vm VM) (string, bool) {
 	if !steps.Address {
 		step = StepAddress
 	}
-	switch {
-	case vm.GuestError == "":
+	if vm.GuestError == "" {
 		return step + " failing", true
 	}
 	return step + " failing: " + vm.GuestError, true

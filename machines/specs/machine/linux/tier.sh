@@ -9,7 +9,7 @@
 # outside: the tailnet, the credential store and Claude's sign-in of the Mac are
 # stubs (tailscale, claude in the Mac's bin): what a VM receives is real.
 
-vm_user=e2e.user
+guest_user=admin
 mac="$work/mac"
 far="$work/far"
 real_tart=""
@@ -37,7 +37,7 @@ home_of() {
   cp "$repo/.artifacts/go/station" "$h/.local/bin/station"
   cp "$suite/linux/stubs/"* "$h/.local/bin/"
   chmod +x "$h/.local/bin/"*
-  printf '{"name":"%s","vm_user":"%s"}\n' "$name" "$vm_user" > "$h/.config/station/preferences.json"
+  printf '{"name":"%s"}\n' "$name" > "$h/.config/station/preferences.json"
 }
 as() {
   local h=$1
@@ -84,13 +84,13 @@ bounded=(/usr/bin/perl -e 'alarm shift; exec @ARGV or die "exec $ARGV[0]: $!\n"'
 vm_ssh() {
   local vm=$1
   shift
-  on_mac "${bounded[@]}" 600 /usr/bin/ssh "${ssh_opts[@]}" -i "$key" -o ProxyCommand="$mac/.local/bin/station machines pipe $vm" "$vm_user@$vm" "$@"
+  on_mac "${bounded[@]}" 600 /usr/bin/ssh "${ssh_opts[@]}" -i "$key" -o ProxyCommand="$mac/.local/bin/station machines pipe $vm" "$guest_user@$vm" "$@"
 }
 in_vm() { vm_ssh "$1" "$2" < /dev/null; }
 # value: in_vm_for <seconds> <vm> <command>: in_vm with a bound of its own.
 in_vm_for() {
   local secs=$1 vm=$2
-  on_mac "${bounded[@]}" "$secs" /usr/bin/ssh "${ssh_opts[@]}" -i "$key" -o ProxyCommand="$mac/.local/bin/station machines pipe $vm" "$vm_user@$vm" "$3" < /dev/null
+  on_mac "${bounded[@]}" "$secs" /usr/bin/ssh "${ssh_opts[@]}" -i "$key" -o ProxyCommand="$mac/.local/bin/station machines pipe $vm" "$guest_user@$vm" "$3" < /dev/null
 }
 
 # invariant: a GITHUB_TOKEN the runner holds reaches the station of a workspace, so its

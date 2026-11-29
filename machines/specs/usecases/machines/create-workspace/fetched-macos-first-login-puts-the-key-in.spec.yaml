@@ -1,4 +1,4 @@
-description: 'a fetched macOS workspace is its image''s own account, locked: its first login makes no user, puts the key in and closes the image''s login, and its record names that account'
+description: 'a fetched macOS workspace is its image''s own account, locked at its first login and recorded'
 fixture: ../../__fixtures__/build/
 env: one-mac
 runs:

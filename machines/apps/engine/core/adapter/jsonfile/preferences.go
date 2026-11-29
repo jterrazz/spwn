@@ -53,13 +53,15 @@ func NewPreferences(files PreferenceFiles, dir string, groups []string) *Prefere
 	return &Preferences{files: files, dir: dir, groups: slices.Clone(groups)}
 }
 
-// value: a key the file no longer takes, and what its owner changes by hand.
-type Retired struct{ Key, Do string }
+type Retired struct {
+	// value: a key the file no longer takes, and what its owner changes by hand.
+	Key, Do string
+}
 
-// invariant: a file that still holds a retired key is not read, and so never
-// written: every read and write of it answers a store.RetiredKeyError that
-// names the key and what to change by hand, until its owner did.
 func (p *Preferences) Retiring(keys []Retired) *Preferences {
+	// invariant: a file that still holds a retired key is not read, and so never
+	// written: every read and write of it answers a store.RetiredKeyError that
+	// names the key and what to change by hand, until its owner did.
 	p.retired = slices.Clone(keys)
 	return p
 }

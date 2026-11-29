@@ -69,9 +69,9 @@ func (p *Preferences) load() error {
 	return nil
 }
 
-// invariant: a key station no longer reads stops every call as the file
-// store stops it, by the same error, and the preferences are left as they are.
 func (p *Preferences) Retiring(do map[string]string) *Preferences {
+	// invariant: a key station no longer reads stops every call as the file
+	// store stops it, by the same error, and the preferences are left as they are.
 	p.retired = do
 	return p
 }

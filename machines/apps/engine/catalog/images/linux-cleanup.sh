@@ -4,7 +4,6 @@
 # machine id, no host key, what the image phase did not ask purged.
 set -euo pipefail
 
-# outside: the base runs tart-guest-agent, which runs what its host asks with no login; nothing of station asks it.
 systemctl disable --now tart-guest-agent.service 2>/dev/null || true
 truncate -s 0 /etc/machine-id
 rm -f /etc/ssh/ssh_host_*

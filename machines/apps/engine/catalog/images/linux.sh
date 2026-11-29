@@ -29,7 +29,6 @@ for _ in $(seq 1 "$APT_LOCK_WAIT"); do
     esac
 done
 
-# outside: sshd keeps the first value it reads, and the base's sshd_config includes sshd_config.d/*.conf before its own lines, in name order, cloud-init's 50-cloud-init.conf among them.
 cat > /etc/ssh/sshd_config.d/000-station.conf <<'CONF'
 PasswordAuthentication no
 KbdInteractiveAuthentication no
@@ -39,13 +38,11 @@ AllowTcpForwarding local
 ClientAliveInterval 15
 ClientAliveCountMax 4
 CONF
-# hazard: sudo's includedir skips a file whose name holds a dot: the rule lives in a file of a fixed name.
 rule=$(mktemp /etc/sudoers.d/.60-station-user.XXXXXXXX)
 echo "$LOGIN_USER ALL=(ALL) NOPASSWD:ALL" > "$rule"
 chmod 0440 "$rule"
 visudo -cf "$rule" >/dev/null || { rm -f "$rule"; echo "visudo refuses station's sudo rule" >&2; exit 1; }
 mv -f "$rule" /etc/sudoers.d/60-station-user
-# outside: the base grants its account sudo by a line of cloud-init's file.
 sed -i "/^$LOGIN_USER /d" /etc/sudoers.d/90-cloud-init-users 2>/dev/null || true
 sudo -u "$LOGIN_USER" sudo -k -n true || { echo "sudo asks $LOGIN_USER a password: /etc/sudoers.d/60-station-user is not read" >&2; exit 1; }
 printf '%s:%s\n' "$LOGIN_USER" "$(head -c 33 /dev/urandom | base64)" | chpasswd

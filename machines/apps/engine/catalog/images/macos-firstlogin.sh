@@ -5,7 +5,8 @@
 # absent. Its values come on stdin, one per line, never in a command line. It is idempotent.
 # It makes no user: the image's account is the VM's, and it is locked. Once its binary is
 # checked, it first closes what the image's login opens (sshd's password login, the
-# auto-login, Screen Sharing, the default password, its keys), so a run cut after that block
+# auto-login, Screen Sharing, the default password and the login keychain it still opens,
+# its keys), so a run cut after that block
 # leaves no login of the image's (one cut inside it, before the password changes, leaves the
 # default password to a local login and su); station's own sudo rule is read before the
 # image's is removed, so a run cut between them can run again; it makes the key reachable only
@@ -58,6 +59,7 @@ if /usr/bin/dscl . -authonly "$LOGIN_USER" "$LOGIN_PASSWORD" 2>/dev/null; then
     /usr/bin/dscl . -passwd "/Users/$LOGIN_USER" "$LOGIN_PASSWORD" "$p"
     unset p
 fi
+/bin/rm -f "$home/Library/Keychains/login.keychain-db" "$home/Library/Keychains/login.keychain"
 /usr/bin/install -d -m 0700 -o "$LOGIN_USER" -g staff "$home/.ssh"
 : > "$home/.ssh/authorized_keys"
 /usr/sbin/chown "$LOGIN_USER:staff" "$home/.ssh/authorized_keys"
@@ -97,6 +99,7 @@ if /usr/bin/dscl . -authonly "$LOGIN_USER" "$LOGIN_PASSWORD" 2>/dev/null; then
 fi
 [ -z "$(/usr/bin/defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser 2>/dev/null)" ] || { echo "$LOGIN_USER is still logged in at boot" >&2; exit 1; }
 [ ! -e /etc/kcpassword ] || { echo "/etc/kcpassword is still there" >&2; exit 1; }
+[ ! -e "$home/Library/Keychains/login.keychain-db" ] || { echo "$LOGIN_USER still holds the image's login keychain" >&2; exit 1; }
 ! /bin/launchctl print system/com.apple.screensharing >/dev/null 2>&1 || { echo "Screen Sharing still runs" >&2; exit 1; }
 [ ! -e "/etc/sudoers.d/$LOGIN_USER-nopasswd" ] || { echo "$LOGIN_USER still has the image's sudo rule" >&2; exit 1; }
 [ ! -s /var/root/.ssh/authorized_keys ] || { echo "root still holds a key" >&2; exit 1; }
