@@ -1,14 +1,73 @@
 import type { ReactElement, ReactNode } from 'react';
 
 /** What a mark or a notice means, as a colour: none for `plain`. */
-export type Tone = 'bad' | 'new' | 'ok' | 'plain' | 'warn';
+export type Tone = 'bad' | 'busy' | 'new' | 'ok' | 'plain' | 'warn';
 
-/** One thing said above the rest of a page, under its tone. */
+/** A button: its label, how much it weighs, small in a row or a notice, and what a press does. */
+export function Button({
+    label,
+    press,
+    small,
+    weight,
+}: {
+    readonly label: string;
+    readonly press: () => void;
+    readonly small: boolean;
+    readonly weight: 'danger' | 'plain' | 'primary';
+}): ReactElement {
+    return (
+        <button
+            className={small ? 'ui-btn ui-sm' : 'ui-btn'}
+            data-weight={weight}
+            onClick={(event) => {
+                event.stopPropagation();
+                press();
+            }}
+            type="button"
+        >
+            {label}
+        </button>
+    );
+}
+
+/** One choice among a few, as a segment: the option picked is pressed, and a press on another picks it. */
+export function Segment({
+    label,
+    options,
+    pick,
+    picked,
+}: {
+    readonly label: string;
+    readonly options: readonly string[];
+    readonly pick: (option: string) => void;
+    readonly picked: number;
+}): ReactElement {
+    return (
+        <span aria-label={label} className="ui-seg" role="group">
+            {options.map((option, at) => (
+                <button
+                    aria-pressed={at === picked}
+                    key={option}
+                    onClick={() => {
+                        pick(option);
+                    }}
+                    type="button"
+                >
+                    {option}
+                </button>
+            ))}
+        </span>
+    );
+}
+
+/** One thing said above the rest of a page, under its tone, with the button that answers it when it has one. */
 export function Notice({
+    action,
     detail,
     title,
     tone,
 }: {
+    readonly action?: ReactNode;
     readonly detail: string;
     readonly title: string;
     readonly tone: Tone;
@@ -20,11 +79,12 @@ export function Notice({
                 <b>{title}</b>
                 <span>{detail}</span>
             </div>
+            {action}
         </div>
     );
 }
 
-/** A few words under a tone, as a pill. */
+/** A few words under a tone, as a pill: one line, cut short where its place ends, whole in its title. */
 export function Badge({
     text,
     tone,
@@ -33,8 +93,8 @@ export function Badge({
     readonly tone: Tone;
 }): ReactElement {
     return (
-        <span className="ui-badge" data-tone={tone}>
-            {text}
+        <span className="ui-badge" data-tone={tone} title={text}>
+            <span>{text}</span>
         </span>
     );
 }
@@ -55,29 +115,79 @@ export function Named({
     );
 }
 
-function Series({ points }: { readonly points: readonly number[] }): ReactElement {
-    const most = Math.max(...points, 1);
+function Series({
+    colour,
+    points,
+    small,
+}: {
+    readonly colour: string | undefined;
+    readonly points: readonly number[];
+    readonly small: boolean;
+}): ReactElement {
     return (
-        <span aria-hidden="true" className="ui-series">
+        <span
+            aria-hidden="true"
+            className={small ? 'ui-series ui-sm' : 'ui-series'}
+            data-colour={colour}
+        >
             {points.map((point, at) => (
                 <i
                     key={`${at}:${point}`}
-                    style={{ height: `${Math.round((Math.max(point, 0) / most) * 100)}%` }}
+                    style={{ height: `${Math.min(100, Math.max(0, point))}%` }}
                 />
             ))}
         </span>
     );
 }
 
+/** A short series beside its last figure, at the end of its cell. */
+export function Spark({
+    colour,
+    points,
+    text,
+}: {
+    readonly colour: string;
+    readonly points: readonly number[];
+    readonly text: string;
+}): ReactElement {
+    return (
+        <span className="ui-measure">
+            <Series colour={colour} points={points} small />
+            <span>{text}</span>
+        </span>
+    );
+}
+
+/** A share of a whole, out of a hundred, as a bar beside its figure, at the end of its cell. */
+export function Meter({
+    colour,
+    share,
+    text,
+}: {
+    readonly colour: string;
+    readonly share: number;
+    readonly text: string;
+}): ReactElement {
+    return (
+        <span className="ui-measure">
+            <span aria-hidden="true" className="ui-meter" data-colour={colour}>
+                <i style={{ width: `${Math.min(100, Math.max(0, share))}%` }} />
+            </span>
+            <span>{text}</span>
+        </span>
+    );
+}
+
 /**
- * A row of summaries, four to a line. Each is its title, one figure with its unit, or the unit alone as the words
- * that matter when there is no figure, then one line, and its series as bars when it has one. A tile with no series
- * draws none: never a flat line in its place.
+ * A row of summaries, as many to a line as it holds. Each is its title, one figure with its unit, or the unit alone
+ * as the words that matter when there is no figure, then one line, and its series as bars when it has one. A tile
+ * with no series draws none: never a flat line in its place.
  */
 export function Tiles({
     tiles,
 }: {
     readonly tiles: readonly {
+        readonly colour?: string;
         readonly figure: string | undefined;
         readonly line: string;
         readonly series: readonly number[] | undefined;
@@ -86,21 +196,23 @@ export function Tiles({
     }[];
 }): ReactElement {
     return (
-        <div className="ui-tiles">
+        <div className="ui-tiles" data-count={tiles.length}>
             {tiles.map((tile) => (
                 <div className="ui-card" key={tile.title}>
-                    <span className="ui-quiet">{tile.title}</span>
-                    {tile.figure === undefined ? (
-                        <span className="ui-value">{tile.unit}</span>
-                    ) : (
-                        <span className="ui-figure">
-                            {tile.figure}
-                            {tile.unit === '' ? undefined : <small>{tile.unit}</small>}
-                        </span>
-                    )}
-                    {tile.line === '' ? undefined : <span className="ui-quiet">{tile.line}</span>}
+                    <div>
+                        <div className="ui-quiet">{tile.title}</div>
+                        {tile.figure === undefined ? (
+                            <div className="ui-value">{tile.unit}</div>
+                        ) : (
+                            <div className="ui-figure">
+                                {tile.figure}{' '}
+                                {tile.unit === '' ? undefined : <small>{tile.unit}</small>}
+                            </div>
+                        )}
+                        {tile.line === '' ? undefined : <div className="ui-quiet">{tile.line}</div>}
+                    </div>
                     {tile.series === undefined || tile.series.length === 0 ? undefined : (
-                        <Series points={tile.series} />
+                        <Series colour={tile.colour} points={tile.series} small={false} />
                     )}
                 </div>
             ))}
@@ -129,53 +241,5 @@ export function Briefs({
                 ))
             )}
         </div>
-    );
-}
-
-/**
- * A table under its title: one head per column, one row per key, and the sentence `none` in place of the rows when
- * there is none, so an empty table is never a blank card.
- */
-export function Table({
-    columns,
-    none,
-    rows,
-    title,
-}: {
-    readonly columns: readonly string[];
-    readonly none: string;
-    readonly rows: readonly { readonly cells: readonly ReactNode[]; readonly key: string }[];
-    readonly title: string;
-}): ReactElement {
-    return (
-        <section className="ui-section">
-            <h4>{title}</h4>
-            <div className="ui-card ui-flush">
-                {rows.length === 0 ? (
-                    <p className="ui-none">{none}</p>
-                ) : (
-                    <table className="ui-table">
-                        <thead>
-                            <tr>
-                                {columns.map((column, at) => (
-                                    <th key={`${at}:${column}`} scope="col">
-                                        {column}
-                                    </th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {rows.map((row) => (
-                                <tr key={row.key}>
-                                    {row.cells.map((cell, at) => (
-                                        <td key={`${at}:${columns[at] ?? ''}`}>{cell}</td>
-                                    ))}
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                )}
-            </div>
-        </section>
     );
 }

@@ -18,6 +18,17 @@ describe('states', () => {
         expect(drawn).not.toMatch(/>[^<]+</u);
     });
 
+    test('a page being read holds the shapes of its head above those of its body', () => {
+        // Given - the shapes of a page being read
+        const drawn = renderToStaticMarkup(createElement(Loading, { label: 'Reading it' }));
+
+        // Then - the head comes first: a mark, a title and a line
+        expect(drawn.indexOf('ui-bone-head')).toBeLessThan(drawn.indexOf('ui-bone-tile'));
+        expect(drawn).toContain('ui-bone-mark');
+        expect(drawn).toContain('ui-bone-title');
+        expect(drawn).toContain('ui-bone-line');
+    });
+
     test('a body with nothing to draw says what is the case and why', () => {
         // Given - a blank body
         const drawn = renderToStaticMarkup(
