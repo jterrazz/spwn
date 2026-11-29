@@ -47,7 +47,7 @@ Most settings are data. A few need a procedure a manifest cannot say: `plugins/g
 
 ## Never
 
-- A feature of the program: a tab, a call, a key of a Machinefile is given by an extension, or by the core.
+- A feature of the program: a page, a call, a key of a Machinefile is given by an extension, or by the core.
 - A name upward or sideways: a plugin names no kit, a kit no template; a plugin names only the plugins it requires.
 - An import but the plugin API, `core/plugin`, and the standard library, in an effect; never the kernel, never the API of extensions.
 - A key the plugin API does not have: what a plugin may declare is added there first, on its one description.

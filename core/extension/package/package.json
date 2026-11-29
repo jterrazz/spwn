@@ -2,7 +2,7 @@
     "name": "@spwn/extension",
     "version": "0.1.0",
     "private": true,
-    "description": "The API of extensions for the other language: what a display is, and what a host asks with.",
+    "description": "The API of extensions for TypeScript: the types of a page, and definePage.",
     "type": "module",
     "exports": {
         ".": "./src/index.ts"

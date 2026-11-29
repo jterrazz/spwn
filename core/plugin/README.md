@@ -44,7 +44,7 @@ A plugin has an API of its own, this folder, instead of a named part of `core/ex
 
 - A plugin: the store holds them, and this folder names none.
 - A way to run a step: an effect answers steps, and the core shows and runs them.
-- A handle on a machine, a grant, a call or a tab: they belong to the API of extensions.
+- A handle on a machine, a grant, a call or a page: they belong to the API of extensions.
 - A cookie or a secret: a service declares which cookies sign it in, and their values stay on the host, with the extension that keeps them.
 - A key no plugin of the store uses: one is added when a plugin needs it.
 - A number in a manifest, a conversion or a rewrite of a file: a manifest that no longer fits is told what to change.

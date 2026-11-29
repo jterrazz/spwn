@@ -90,7 +90,7 @@ func configured(e extension.Extension) []string {
 
 // value: what is wrong with an outline: it gives names alone, each one a name its concept could carry.
 func outlined(e extension.Extension) string {
-	if len(e.Kinds)+len(e.Calls)+len(e.Keys)+len(e.Tabs)+len(e.Checks)+len(e.Glances)+len(e.Jobs)+len(e.Histories)+len(e.Configuration.Keys) > 0 {
+	if len(e.Kinds)+len(e.Calls)+len(e.Keys)+len(e.Pages)+len(e.Checks)+len(e.Jobs)+len(e.Histories)+len(e.Configuration.Keys) > 0 {
 		return "it is an outline and gives more than names: an outline holds nothing that runs"
 	}
 	for _, named := range e.Outline.Calls {
@@ -99,7 +99,7 @@ func outlined(e extension.Extension) string {
 		}
 	}
 	o := e.Outline
-	for _, named := range slices.Concat(o.Kinds, o.Keys, o.Tabs, o.Checks, o.Configuration) {
+	for _, named := range slices.Concat(o.Kinds, o.Keys, o.Pages, o.Checks, o.Configuration) {
 		if !noun.MatchString(named) {
 			return fmt.Sprintf("the name %q is not lowercase letters, digits and dashes", named)
 		}
@@ -118,7 +118,7 @@ func Section(e extension.Extension) extension.Section {
 func Nouns(e extension.Extension) []string {
 	nouns := []string{"the name " + e.Name}
 	if o := e.Outline; o != nil {
-		for concept, names := range map[string][]string{"the kind ": o.Kinds, "the key ": o.Keys, "the tab ": o.Tabs} {
+		for concept, names := range map[string][]string{"the kind ": o.Kinds, "the key ": o.Keys, "the page ": o.Pages} {
 			for _, named := range names {
 				nouns = append(nouns, concept+named)
 			}
@@ -131,8 +131,8 @@ func Nouns(e extension.Extension) []string {
 	for _, key := range e.Keys {
 		nouns = append(nouns, "the key "+key.Name)
 	}
-	for _, tab := range e.Tabs {
-		nouns = append(nouns, "the tab "+tab.ID)
+	for _, shown := range e.Pages {
+		nouns = append(nouns, "the page "+shown.ID)
 	}
 	return nouns
 }
@@ -181,22 +181,25 @@ func refusal(e extension.Extension) string {
 			return fmt.Sprintf("the key %s needs the grant %s: its steps run on the machine", key.Name, extension.RunOnMachine)
 		}
 	}
-	for _, tab := range e.Tabs {
+	for _, shown := range e.Pages {
 		switch {
-		case !noun.MatchString(tab.ID) || !display.MatchString(tab.Display) || tab.Title == "":
-			return fmt.Sprintf("the tab %q has no id, no title or no display", tab.ID)
-		case !slices.Contains(calls, tab.Answers):
-			return fmt.Sprintf("the tab %s is answered by %q, which is no call of the extension", tab.ID, tab.Answers)
+		case !noun.MatchString(shown.ID) || shown.Title == "":
+			return fmt.Sprintf("the page %q has no id or no title", shown.ID)
+		case len(shown.Pattern.Holds()) == 0:
+			return fmt.Sprintf("the page %s is laid out in %q, which is none of the six patterns", shown.ID, shown.Pattern)
+		case !slices.Contains(calls, shown.Answers):
+			return fmt.Sprintf("the page %s is answered by %q, which is no call of the extension", shown.ID, shown.Answers)
+		case shown.Blocks != nil && shown.Code != "":
+			return fmt.Sprintf("the page %s is blocks and code together: its body has one author", shown.ID)
+		case shown.Blocks == nil && shown.Code == "":
+			return fmt.Sprintf("the page %s is neither blocks nor code: nothing draws its body", shown.ID)
+		case shown.Code != "" && !display.MatchString(shown.Code):
+			return fmt.Sprintf("the page %s is drawn by the code %q, which is no name of a file of `display/`", shown.ID, shown.Code)
 		}
 	}
 	for _, check := range e.Checks {
 		if !noun.MatchString(check.Name) || check.Read == nil {
 			return fmt.Sprintf("the check %q has no name or no read", check.Name)
-		}
-	}
-	for _, glance := range e.Glances {
-		if !noun.MatchString(glance.Name) || glance.Title == "" || glance.Read == nil {
-			return fmt.Sprintf("the glance %q has no name, no title or no read", glance.Name)
 		}
 	}
 	for _, job := range e.Jobs {

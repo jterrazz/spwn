@@ -75,15 +75,15 @@ publishes:
         machines.delete:
             - { name: name, as: argument, of: machines, required: true, subject: true }
         machines.create:
-            - { name: name, as: argument, takes: text }
+            - { name: name, as: argument, takes: text, grammar: name }
             - { name: from, as: option, of: library }
             - { name: image, as: option, of: images }
             - { name: ephemeral, as: switch }
-            - { name: for, as: option, takes: text }
+            - { name: for, as: option, takes: text, grammar: free }
             - { name: cpus, as: option, takes: number }
             - { name: memory, as: option, takes: size }
             - { name: disk, as: option, takes: size }
-            - { name: network, as: option, takes: text }
+            - { name: network, as: option, takes: text, grammar: free }
             - { name: no-start, as: switch }
         machines.stop:
             - { name: machine, as: argument, of: machines, required: true, subject: true }
@@ -91,7 +91,7 @@ publishes:
             - { name: machine, as: argument, of: machines, required: true, subject: true }
         machines.edit:
             - { name: machine, as: argument, of: machines, required: true, subject: true }
-            - { name: name, as: option, takes: text }
+            - { name: name, as: option, takes: text, grammar: name }
             - { name: cpus, as: option, takes: number }
             - { name: memory, as: option, takes: size }
             - { name: disk, as: option, takes: size }
@@ -101,7 +101,14 @@ publishes:
             - { name: machine, as: argument, of: machines, required: true, subject: true }
         machines.exec:
             - { name: machine, as: argument, of: machines, required: true, subject: true }
-            - { name: command, as: argument, takes: text, required: true, many: true }
+            - {
+                  name: command,
+                  as: argument,
+                  takes: text,
+                  grammar: command,
+                  required: true,
+                  many: true,
+              }
         machines.cp:
             - { name: source, as: argument, takes: path, required: true }
             - { name: destination, as: argument, takes: path, required: true }

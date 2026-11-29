@@ -217,7 +217,7 @@ Every other command is its call, name for name.
 | ---------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `engine.beat`          | `core/engine/engine`        | the face that holds the engine, on its timer, to tell every job the time                                       |
 | `navigation.read`      | `core/engine/navigation`    | the desktop app, which draws its trees and what Find lists from it                                             |
-| `overview.glance`      | `core/machine/overview`     | the menu bar of the desktop app, for the one line it says of each machine                                      |
+| `overview.brief`       | `core/machine/overview`     | the overview and the menu bar of the desktop app, for the one line each page says of a machine                 |
 | `provisioning.nightly` | `core/machine/provisioning` | the command `machinefile follow`, which sets the hour of the night, and the clock of the engine, which runs it |
 | `journal.kept`         | `primitives/journal`        | a developer, by hand through `spwn call`: it says how long lines are kept, and no page of the help needs it    |
 

@@ -91,6 +91,8 @@ type sayings struct {
 	Messages []Message `yaml:"messages"`
 	Exits    []Exit    `yaml:"exits"`
 	Tones    []Tone    `yaml:"tones"`
+	// value: the keys of the envelope `--json` answers in, in their order.
+	Envelope []Slot `yaml:"envelope"`
 }
 
 // value: the groups of the help, in its order: the three spaces, the program itself, what a developer types, and

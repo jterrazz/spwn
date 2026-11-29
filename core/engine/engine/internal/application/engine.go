@@ -28,8 +28,8 @@ func (e Engine) List(context.Context, contract.NoInput) (contract.Build, error) 
 	for i, given := range e.Extensions {
 		listed := contract.Extension{
 			Name: given.Name, Summary: given.Summary, Status: host.Status(given),
-			Grants: []string{}, Kinds: []string{}, Calls: []string{}, Keys: []string{}, Tabs: []contract.Tab{}, Checks: []string{},
-			Glances: []string{}, Jobs: []string{}, Histories: []string{},
+			Grants: []string{}, Kinds: []string{}, Calls: []string{}, Keys: []string{}, Pages: []contract.Page{}, Checks: []string{},
+			Jobs: []string{}, Histories: []string{},
 		}
 		for _, grant := range given.Grants {
 			listed.Grants = append(listed.Grants, string(grant))
@@ -37,8 +37,8 @@ func (e Engine) List(context.Context, contract.NoInput) (contract.Build, error) 
 		if o := given.Outline; o != nil {
 			listed.Kinds, listed.Calls, listed.Keys = append(listed.Kinds, o.Kinds...), append(listed.Calls, o.Calls...), append(listed.Keys, o.Keys...)
 			listed.Checks = append(listed.Checks, o.Checks...)
-			for _, tab := range o.Tabs {
-				listed.Tabs = append(listed.Tabs, contract.Tab{ID: tab})
+			for _, shown := range o.Pages {
+				listed.Pages = append(listed.Pages, contract.Page{ID: shown})
 			}
 		}
 		for _, kind := range given.Kinds {
@@ -50,14 +50,11 @@ func (e Engine) List(context.Context, contract.NoInput) (contract.Build, error) 
 		for _, key := range given.Keys {
 			listed.Keys = append(listed.Keys, key.Name)
 		}
-		for _, tab := range given.Tabs {
-			listed.Tabs = append(listed.Tabs, contract.Tab{ID: tab.ID, Title: tab.Title, Display: tab.Display, Call: tab.Answers})
+		for _, shown := range given.Pages {
+			listed.Pages = append(listed.Pages, contract.Page{ID: shown.ID, Title: shown.Title, Pattern: string(shown.Pattern), Call: shown.Answers, Code: shown.Code})
 		}
 		for _, check := range given.Checks {
 			listed.Checks = append(listed.Checks, check.Name)
-		}
-		for _, glance := range given.Glances {
-			listed.Glances = append(listed.Glances, glance.Name)
 		}
 		for _, job := range given.Jobs {
 			listed.Jobs = append(listed.Jobs, job.Name)

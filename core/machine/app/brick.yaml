@@ -38,7 +38,7 @@ publishes:
         - manager
     keys:
         - apps
-    tabs:
+    pages:
         - apps
     checks:
         - apps
@@ -51,10 +51,10 @@ publishes:
             - { name: plugin, as: argument, of: library, required: true, many: true }
         plugins.update:
             - { name: plugin, as: argument, of: plugins, many: true }
-            - { name: manager, as: option, takes: text, many: true }
+            - { name: manager, as: option, takes: text, grammar: name, many: true }
         plugins.move:
             - { name: plugin, as: argument, of: plugins, required: true, subject: true }
-            - { name: to, as: option, takes: text, required: true }
+            - { name: to, as: option, takes: text, grammar: name, required: true }
         plugins.remove:
             - { name: plugin, as: argument, of: plugins, required: true, many: true }
         plugins.matrix: []

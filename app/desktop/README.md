@@ -10,7 +10,7 @@ The window, the Guide and the menu bar are parts of one app and one process, so 
 | `src/linux.ts`                       | outline | the entry on Linux: the same composition, handed a shell that does nothing yet       |
 | `src/composition/`                   | living  | what an entry is handed, and the generated list of the displays this build draws     |
 | `src/application/gateway/`           | living  | what the app needs of the system it runs on, as a type                               |
-| `src/infrastructure/inbound/window/` | living  | the window: it asks a machine for its tabs and draws each with the display it names  |
+| `src/infrastructure/inbound/window/` | living  | the window: it asks a machine for its pages and draws each with the display it names |
 | `src/infrastructure/outbound/shell/` | living  | the shell of each system, behind the gateway                                         |
 | the Guide                            | outline | the first launch: one step per permission, read from `core/engine/permissions` alone |
 | `native/`                            | outline | the process the system runs, and the menu bar of macOS                               |
@@ -40,7 +40,7 @@ The engine the Mac of the owner runs is not in this tree. Until the engine of th
 
 ## Never
 
-- The name of a display written by hand: a tab carries it, as an open string.
+- The name of a display written by hand: a page carries it, as an open string.
 - A rule, or a request a display makes itself: a display is given its document.
 - A `domain/` folder: a face holds no rule.
 - A value of its own environment: the engine gives it the configuration.

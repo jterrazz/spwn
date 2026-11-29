@@ -54,6 +54,8 @@ var Rules = []Rule{
 	{"only the list of a program names an extension", "an extension is added or deleted with an empty diff in the core, the primitives, ui and the faces", Tree.unnamed},
 	{"only the adapter of the configuration reads the environment", "how the program runs is read once, in one place, and each unit is handed its own section: no unit reads a variable of its own", Tree.environment},
 	{"a configuration key is no setting and no key of a Machinefile", "how the PROGRAM runs is kept apart, by name, from a state of the owner's machine and from what a machine should be", Tree.configured},
+	{"a page is blocks or code", "a page says who draws its body, and no unit says a tab: blocks by default, folded by a presenter in Go that is handed an answer and nothing else, or the code of one named file of `display/`; a body no page names, a presenter beside no page of blocks and TypeScript anywhere else in an extension are refused, so an extension that codes no page holds no TypeScript", Tree.paged},
+	{"the API has one number in both languages", "what an extension imports in Go and in TypeScript is one API: the entry of `@spwn/extension` says the number `core/extension` is committed under, and its surface is read from that one file", Tree.twinned},
 	{"a display never fetches", "a display draws the document it is given, so every face shows the same thing: it imports its own files, the generated types of its contract, the API and ui", Tree.displays},
 	{"a face holds no rule", "the program has three faces, and each is thin: the desktop app holds a display, ui and the asking, and no `domain/`, since every rule is the core's; its application knows neither its shell nor what draws, which `infrastructure/` and the composition import", Tree.faces},
 	{"TypeScript keeps the same layers", "a brick reads the same in both languages: the same folder names, the same direction", Tree.scriptLayers},
@@ -86,6 +88,7 @@ var Rules = []Rule{
 	{"a command crosses its face one way", "parsed, asked through a port, handed to a presenter, drawn by an adapter: what parses knows nothing of what draws, an adapter knows no presenter, and what reaches out is never started by what comes in", Tree.flow},
 	{"what draws does no input and no output", "the generic UI and the presenters answer values an adapter writes, so one document is said the same to a person, to a pipe and as data", Tree.mute},
 	{"`--json` is the data, never the drawing", "the one output that is a contract is the document a call answered, written as it is: its adapter imports nothing that draws, and a drawing is never serialised", Tree.data},
+	{"`--json` answers one envelope", "the wire of `--json` is reserved before any presenter is written: an answer is `data`, the document the call answered, then `citation`, where a person reads the same thing, null until one is printed; the command line declares the two keys and the one brick that writes an answer says both, so a citation breaks no reader the day it comes", Tree.enveloped},
 	{"no code of the command line forms a sentence", "a sentence a person reads has one owner: the unit whose call declares the failure or the finding, or the one list of messages of the command line, where an entry holds the sentence word for word or says it is owed", Tree.sentences},
 	{"the program keeps its files under one leaf", "this tree runs beside the release it replaces and shares no path with it: the product names one folder name, which is not the name of the program, one brick writes it, and no code names another folder of the roots the system gives", Tree.beside},
 	{"a kept record has one owner", "what only the owner can redo is kept in the memory of the engine under a name one brick declares, so the day the old memory is read each of its documents has one place to go: a brick of the engine or of a space keeps a record, a primitive keeps none, and an extension keeps a history", Tree.recorded},
@@ -102,9 +105,9 @@ var (
 	chair = "chair, to confirm"
 	rings = []string{"vocabulary", "machinery"}
 	// value: the names a brick's folder may hold, and nothing else.
-	facets = []string{"README.md", "brick.yaml", "contract", "internal", "composition.go", "specs", "skill", "display", "package"}
+	facets = []string{"README.md", "brick.yaml", "contract", "internal", "composition.go", "specs", "skill", "page", "display", "package"}
 	// value: the names the folder of an extension may hold: the same anatomy, declared by its one value.
-	extensionFacets = []string{"README.md", "extension.yaml", "extension.go", "contract", "internal", "specs", "skill", "display", "store"}
+	extensionFacets = []string{"README.md", "extension.yaml", "extension.go", "contract", "internal", "specs", "skill", "page", "display", "store"}
 	// value: the names the folder of the program may hold, beside its faces.
 	programFacets = []string{"README.md", programFile, programsList, "program.go", "specs"}
 	// value: the layers of a brick, each importing only the ones before it; the last is its proofs, and everything
@@ -1830,6 +1833,9 @@ func (t Tree) placed() []string {
 }
 
 func layerOf(dir string) int {
+	if dir == presenters || strings.HasPrefix(dir, presenters+"/") {
+		return domainLayer
+	}
 	for i, layer := range layers {
 		if dir == layer || layer != "." && strings.HasPrefix(dir, layer+"/") {
 			return i

@@ -10,9 +10,9 @@ import (
 
 type Machines struct {
 	Host gateway.Host
-	// invariant: the tabs are handed in when the program is composed, and answered as they came: no tab is known
+	// invariant: the pages are handed in when the program is composed, and answered as they came: no page is known
 	// here by name.
-	Tabs []contract.Tab
+	Pages []contract.Page
 }
 
 func (m Machines) Read(ctx context.Context, in contract.NameInput) (contract.Detail, error) {
@@ -20,7 +20,7 @@ func (m Machines) Read(ctx context.Context, in contract.NameInput) (contract.Det
 	if err != nil {
 		return contract.Detail{}, err
 	}
-	return contract.Detail{Name: machine.Name, State: string(machine.State), Tabs: append([]contract.Tab{}, m.Tabs...)}, nil
+	return contract.Detail{Name: machine.Name, State: string(machine.State), Pages: append([]contract.Page{}, m.Pages...)}, nil
 }
 
 func (m Machines) Find(ctx context.Context, name string) error {

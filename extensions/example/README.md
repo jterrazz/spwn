@@ -6,7 +6,7 @@ It is the specimen: the proofs of the core and of the hosts are run on it, so no
 
 ## Owns
 
-- One contribution to each concept of the API: a kind and the entry it ships, a call, a key, a tab, a check, a glance, a job, a history, a section of the configuration.
+- One contribution to each concept of the API: a kind and the entry it ships, a call, a key, a page, a check, a job, a history, a section of the configuration.
 
 ## Never
 

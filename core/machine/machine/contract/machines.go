@@ -19,19 +19,20 @@ type Deleted struct {
 	Name string `json:"name"`
 }
 
-// value: one place on a machine, as a host draws it: every field is an open string, given by whoever adds the tab,
-// and this contract names none of them.
-type Tab struct {
+// value: one page of a machine, as a face draws it: every field is an open string, given by whoever adds the page,
+// and this contract names none of them. A page that says no code has a body of blocks.
+type Page struct {
 	ID      string `json:"id"`
 	Title   string `json:"title"`
-	Display string `json:"display"`
+	Pattern string `json:"pattern"`
 	Call    string `json:"call"`
+	Code    string `json:"code,omitempty"`
 }
 
 type Detail struct {
 	Name  string `json:"name"`
 	State string `json:"state"`
-	Tabs  []Tab  `json:"tabs"`
+	Pages []Page `json:"pages"`
 }
 
 // value: what a command answered on a machine: not a call, since only the core runs one, for the part it hosts.
@@ -48,7 +49,7 @@ type NameInput struct {
 
 var Read = call.Declaration[NameInput, Detail]{
 	Name:    "machines.show",
-	Summary: "Read one machine: its state, and every tab this build shows for it.",
+	Summary: "Read one machine: its state, and every page this build shows for it.",
 	Example: "machines show dev",
 	Errors:  []failure.Mode{BadName, NoMachine, HostFailed},
 }

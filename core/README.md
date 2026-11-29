@@ -18,7 +18,7 @@ The engine is under the spaces and names none of their bricks. One file does, `c
 
 The spaces lean one way: Agent may lean on Machine, OS on both, never the reverse, and the kernel and the two APIs import no space. Each says which space it is by `space:` in its `zone.yaml`, an extension says which one it adds a capability to by `Space` in its value, and two rules of [the borders](../specs/architecture/skeleton/borders.md) hold both.
 
-The API sits below the bricks of the core on purpose: the core gives its own tabs, calls and settings through the same `extension.Extension` value an extension gives, so nothing an extension can do is a privilege of the core's own bricks.
+The API sits below the bricks of the core on purpose: the core gives its own pages, calls and settings through the same `extension.Extension` value an extension gives, so nothing an extension can do is a privilege of the core's own bricks.
 
 Two things are added to the product, and each has one API here, read as a page of the manual: an extension is a value of `extension/`, and a plugin of the store is a manifest of `plugin/`. Neither imports the other.
 

@@ -45,9 +45,10 @@ type (
 	Clock         = gateway.Clock
 )
 
-// value: a tab a part gives, as the space that shows the tabs is told it.
-type Tab struct {
-	ID, Title, Display, Call string
+// value: a page a part gives, as the space that shows the pages of a machine is told it: `Code` is empty for a page
+// whose body is blocks.
+type Page struct {
+	ID, Title, Pattern, Call, Code string
 }
 
 // value: the machines, as a space gives them to the engine: the calls that answer for them, whether one is there,
@@ -64,7 +65,8 @@ type Given struct {
 	Effects []effect.Effect
 	Keys    []extension.Key
 	Checks  []extension.Check
-	Glances []extension.Glance
+	// value: the pages that say a line of a machine, each with its line read through the handle of who gave it.
+	Briefs []extension.Page
 }
 
 // value: what stands on the engine, as the one file that names the bricks of the spaces hands it: the parts they
@@ -73,7 +75,7 @@ type Given struct {
 // no machine.
 type Spaces struct {
 	Parts func(Given) []extension.Extension
-	Fleet func(hypervisor string, tabs []Tab) Fleet
+	Fleet func(hypervisor string, pages []Page) Fleet
 }
 
 // value: the section the engine declares for itself, like any unit.
@@ -110,10 +112,10 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		}
 	}
 	var (
-		keys    []extension.Key
-		checks  []extension.Check
-		glances []extension.Glance
-		jobs    []application.Job
+		keys   []extension.Key
+		checks []extension.Check
+		briefs []extension.Page
+		jobs   []application.Job
 	)
 	held := map[string]bool{}
 	for _, given := range world.Effects {
@@ -145,13 +147,16 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 				return check.Read(ctx, own)
 			}})
 		}
-		for _, glance := range given.Glances {
-			glances = append(glances, extension.Glance{Name: glance.Name, Title: glance.Title, Read: func(ctx context.Context, m extension.Machine) (string, error) {
+		for _, shown := range given.Pages {
+			if shown.Brief == nil {
+				continue
+			}
+			briefs = append(briefs, extension.Page{ID: shown.ID, Title: shown.Title, Brief: func(ctx context.Context, m extension.Machine) (string, error) {
 				own, err := open(given)(ctx, m.Name())
 				if err != nil {
 					return "", err
 				}
-				return glance.Read(ctx, own)
+				return shown.Brief(ctx, own)
 			}})
 		}
 		for _, job := range given.Jobs {
@@ -166,16 +171,16 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	}
 	var above []extension.Extension
 	if spaces.Parts != nil {
-		above = spaces.Parts(Given{Project: project, Effects: world.Effects, Keys: keys, Checks: checks, Glances: glances})
+		above = spaces.Parts(Given{Project: project, Effects: world.Effects, Keys: keys, Checks: checks, Briefs: briefs})
 	}
 	parts := slices.Concat(above, []extension.Extension{consents}, extensions)
 	if err := host.Validate(parts...); err != nil {
 		return Core{}, err
 	}
-	var tabs []Tab
+	var pages []Page
 	for _, part := range parts {
-		for _, tab := range part.Tabs {
-			tabs = append(tabs, Tab{ID: tab.ID, Title: tab.Title, Display: tab.Display, Call: tab.Answers})
+		for _, shown := range part.Pages {
+			pages = append(pages, Page{ID: shown.ID, Title: shown.Title, Pattern: string(shown.Pattern), Call: shown.Answers, Code: shown.Code})
 		}
 	}
 	sections := []configuration.Section{section}
@@ -195,7 +200,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	maps.Copy(resolved, read)
 	settled := configuration.Read[contract.Settled](resolved[section.Name])
 	if spaces.Fleet != nil {
-		fleet.given = spaces.Fleet(settled.Hypervisor, tabs)
+		fleet.given = spaces.Fleet(settled.Hypervisor, pages)
 	}
 	engine := application.Engine{Extensions: extensions, Sections: sections, Resolved: resolved, Fleet: fleet, Clock: clock, Jobs: jobs}
 	calls := slices.Concat(fleet.given.Calls, []call.Handler{

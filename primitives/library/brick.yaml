@@ -28,23 +28,23 @@ publishes:
     inputs:
         library.list:
             - { name: source, as: option, of: sources }
-            - { name: kind, as: option, takes: text }
+            - { name: kind, as: option, takes: text, grammar: name }
         library.show:
             - { name: name, as: argument, of: library, required: true, subject: true }
             - { name: text, as: switch }
         library.new:
-            - { name: kind, as: argument, takes: text, required: true }
-            - { name: name, as: argument, takes: text, required: true }
+            - { name: kind, as: argument, takes: text, grammar: name, required: true }
+            - { name: name, as: argument, takes: text, grammar: name, required: true }
         library.copy:
             - { name: name, as: argument, of: library, required: true, subject: true }
-            - { name: new-name, as: argument, takes: text }
+            - { name: new-name, as: argument, takes: text, grammar: name }
         library.edit:
             - { name: name, as: argument, of: library, required: true, subject: true }
         library.validate:
             - { name: name, as: argument, of: library, many: true }
         sources.list: []
         sources.add:
-            - { name: name, as: argument, takes: text, required: true }
+            - { name: name, as: argument, takes: text, grammar: name, required: true }
             - { name: url, as: argument, takes: url, required: true }
             - { name: folder, as: option, takes: path }
         sources.remove:

@@ -15,12 +15,12 @@ func Extension() extension.Extension {
 			}},
 			{Call: "ports.share", On: extension.OnMachine, Far: true, Plans: true, Inputs: []extension.Input{
 				port,
-				{Name: "to", As: extension.AsOption, Takes: extension.TakesText},
+				{Name: "to", As: extension.AsOption, Takes: extension.TakesText, Grammar: extension.AddressGrammar},
 			}},
 			{Call: "ports.unshare", On: extension.OnMachine, Far: true, Plans: true, Inputs: []extension.Input{port}},
 			{Call: "ports.declare", On: extension.OnMachine, Far: true, Plans: true, Inputs: []extension.Input{
 				port,
-				{Name: "via", As: extension.AsOption, Takes: extension.TakesText, Required: true},
+				{Name: "via", As: extension.AsOption, Takes: extension.TakesText, Grammar: extension.FreeGrammar, Required: true},
 				{Name: "url", As: extension.AsOption, Takes: extension.TakesURL},
 			}},
 			{Call: "ports.undeclare", On: extension.OnMachine, Far: true, Plans: true, Inputs: []extension.Input{port}},
@@ -30,7 +30,7 @@ func Extension() extension.Extension {
 		},
 		Outline: &extension.Outline{
 			Calls: []string{"ports.list", "ports.share", "ports.unshare", "ports.declare", "ports.undeclare", "ports.https"},
-			Tabs:  []string{"ports"},
+			Pages: []string{"ports"},
 			Awaits: []string{
 				"a way to reach a port from outside the machine, given by a technology: the local network, a private network, a tunnel",
 				"the ports declared for a machine, which are a key of its Machinefile and no record of this extension; what it reserved is a history of it, and a history that outlives a change of its shape is no concept yet",

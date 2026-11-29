@@ -12,4 +12,4 @@ publishes:
         - setup.init
     inputs:
         setup.init:
-            - { name: name, as: option, takes: text }
+            - { name: name, as: option, takes: text, grammar: name }

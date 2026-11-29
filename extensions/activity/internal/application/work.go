@@ -60,7 +60,7 @@ func (w Work) Overloaded(ctx context.Context, machine extension.Machine) ([]exte
 }
 
 // value: the one line the menu bar says of a machine at work.
-func (w Work) Glance(ctx context.Context, machine extension.Machine) (string, error) {
+func (w Work) Brief(ctx context.Context, machine extension.Machine) (string, error) {
 	_, busy, err := w.kept(ctx, machine)
 	switch {
 	case err != nil:

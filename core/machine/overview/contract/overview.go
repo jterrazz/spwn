@@ -14,24 +14,24 @@ type Overview struct {
 	Findings []Finding `json:"findings"`
 }
 
-// value: one line the menu bar says of a machine: the glance that says it, its title, and the line.
+// value: one line a page says of a machine where it is not open: the page that says it, its title, and the line.
 type Line struct {
-	Glance string `json:"glance"`
-	Title  string `json:"title"`
-	Says   string `json:"says"`
+	Page  string `json:"page"`
+	Title string `json:"title"`
+	Says  string `json:"says"`
 }
 
-type Glances struct {
+type Briefs struct {
 	Machine string `json:"machine"`
 	Lines   []Line `json:"lines"`
 }
 
 type NoInput struct{}
 
-var Glance = call.Declaration[NoInput, Glances]{
-	Name:    "overview.glance",
-	Summary: "Read the one line each part of the program says of a machine, for the menu bar.",
-	Example: "overview glance dev",
+var Brief = call.Declaration[NoInput, Briefs]{
+	Name:    "overview.brief",
+	Summary: "Read the one line each page of the program says of a machine, for the overview and the menu bar.",
+	Example: "overview brief dev",
 }
 
 var Read = call.Declaration[NoInput, Overview]{

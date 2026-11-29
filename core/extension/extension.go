@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 6
+const API = 7
 
 // value: everything one extension adds to the program, as one value: each field is a concept of the core, always in
 // this order, and an absent field is an absent contribution.
@@ -31,9 +31,8 @@ type Extension struct {
 	Calls     []Call
 	Commands  []Command
 	Keys      []Key
-	Tabs      []Tab
+	Pages     []Page
 	Checks    []Check
-	Glances   []Glance
 	Jobs      []Job
 	Histories []History
 	// value: how the program runs this extension: the section of the configuration it declares, named after it. It
@@ -62,7 +61,7 @@ type Outline struct {
 	Kinds         []string
 	Calls         []string
 	Keys          []string
-	Tabs          []string
+	Pages         []string
 	Checks        []string
 	Configuration []string
 	Awaits        []string
@@ -163,7 +162,26 @@ type Input struct {
 	Without []string
 	// value: the document a JSON value is, by the name the extension describes it under.
 	Shape string
+	// value: what a text is held to, by the name of its grammar: a text says one, and no other value does.
+	Grammar Grammar
 }
+
+// value: what a text is held to, of a closed list: an input that takes text says which, so a name is refused where
+// it is typed and never where it is used.
+type Grammar string
+
+const (
+	// value: 1 to 63 lowercase letters, digits and dashes, a dash never first: the name a thing is given.
+	NameGrammar Grammar = "name"
+	// value: a host, or a host and a port.
+	AddressGrammar Grammar = "address"
+	// value: the words of a command, run as they are given.
+	CommandGrammar Grammar = "command"
+	// value: what a person writes for a person or an agent to read.
+	WordsGrammar Grammar = "words"
+	// value: no grammar is written for it yet: it is read as it is given. The list of these only shrinks.
+	FreeGrammar Grammar = "free"
+)
 
 // value: where an input is written on the command line, one of three.
 type Place string
@@ -214,12 +232,28 @@ type Key struct {
 	Plan func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)
 }
 
-// value: a place on every machine: the call that answers its document, and the name of the display that draws it.
-type Tab struct {
-	ID      string
-	Title   string
+// value: a page of the program, for one machine: the call that answers what it shows, the pattern it is laid out
+// in, and who draws its body, one of two. By default it is blocks: a presenter folds the answer into a document, and
+// the program draws it. The escape is code: the body is the file `display/<Code>.ts` of the extension, written
+// against `@spwn/extension`. The frame around a body, its head, its commands and its sheets are the program's either
+// way.
+type Page struct {
+	// invariant: lowercase, and unique in the program.
+	ID    string
+	Title string
+	// value: the layout of the page, one of the six the program draws.
+	Pattern Pattern
+	// invariant: the name of a call of this extension that changes nothing.
 	Answers string
-	Display string
+	// value: the presenter: what the call answered, in; the document of the page, out. It is pure: it asks nothing,
+	// reads no clock, and says nothing the answer did not give.
+	// invariant: nil exactly when `Code` is said.
+	Blocks func(answer json.RawMessage) (Document, error)
+	// value: the name of the file of `display/` that draws the body.
+	Code string
+	// value: the one line the page says of a machine where it is not open: in the overview and in the menu bar,
+	// under its title. A page that says none has no line there.
+	Brief func(ctx context.Context, machine Machine) (string, error)
 }
 
 // value: a read that answers what is wrong on a machine, each finding with its repair. It changes nothing.
@@ -231,13 +265,6 @@ type Check struct {
 type Finding struct {
 	Says   string `json:"says"`
 	Repair string `json:"repair"`
-}
-
-// value: one line the menu bar says of a machine, under its title: a read that answers the line. It changes nothing.
-type Glance struct {
-	Name  string
-	Title string
-	Read  func(ctx context.Context, machine Machine) (string, error)
 }
 
 // value: what the core does again for a machine, at every beat of its clock. An extension never reads the time: it

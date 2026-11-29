@@ -47,7 +47,7 @@ publishes:
         engine.restart: []
         engine.upgrade:
             - { name: check, as: switch }
-            - { name: channel, as: option, takes: text }
+            - { name: channel, as: option, takes: text, grammar: name }
         engine.doctor: []
         engine.logs:
             - { name: follow, as: switch }

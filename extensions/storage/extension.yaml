@@ -1,6 +1,6 @@
 extension: storage
 summary: 'See what a machine keeps, and free what it can rebuild.'
-api: 6
+api: 7
 status: living
 space: machine
 grants:
@@ -55,11 +55,12 @@ commands:
             required: true
 keys:
     - storage
-tabs:
+pages:
     - id: storage
       title: 'Storage'
-      display: storage
+      pattern: dashboard
       call: storage.show
+      blocks: true
 checks:
     - nearly-full
 configuration:

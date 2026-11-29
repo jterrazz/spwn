@@ -5,15 +5,17 @@ The document of a page: four blocks of a closed list, written once for every fac
 ## Contract
 
 - Owns: the shape of a page's document (its sentence, the actions of its head, what is picked, its blocks); the four blocks, `notice`, `tiles`, `briefs` and `table`; the nine cells of a table; a quantity, a series, a tone, a unit; an action, which names a call as the command line names it or opens a page; and `Sound`, which refuses a document before it is sent.
+- Owns: the six patterns of a page (`dashboard`, `table`, `object`, `gallery`, `document`, `settings`), what each holds, and `Fits`, which refuses a block its pattern does not hold, in `pattern.go`.
+- Owns: the navigation of the window (three spaces, their groups, what waits), in `navigation.go`; and what a read of a page and an act answer, each by one word of state, in `read.go`.
 - Imports: nothing.
-- Imported by: a presenter, which folds what a call answered into a document; the engine, which hands the document to a face.
-- For an extension: nothing yet. A page is still a `Tab` of the API, drawn by a display; it becomes blocks or code when a presenter is written.
+- Imported by: the API of extensions, `core/extension`, which gives every name of it to a presenter; the engine, which hands the document to a face.
+- For an extension: the vocabulary of a page of blocks. A presenter under `page/` folds what a call answered into a document, and the conformance suite holds it to `Sound` and to `Fits`.
 
-A document holds no route, no markup and no colour: its types have no place for one. A value of a closed list is written with its `kind` first, and the desktop app tells one from another by that word.
+A document holds no route, no markup and no colour: its types have no place for one. A value of a closed list is written with its `kind` first, and the desktop app tells one from another by that word. A list that holds nothing is written `[]`, never `null`.
 
 ## What it does not hold yet
 
-- **The six patterns** of a page are not declared: their names are in the mock rounds, and none is taken from memory.
+- **Three patterns hold a notice alone**: `gallery`, `document` and `settings` wait for their blocks (`cards`, `prose`, `form`), which come with the first page that needs one.
 - **The block `share`** and the summary of a domain wait for the first presenter that needs them.
 - **The arguments of an action** are text by name. They become the inputs their call declares when the types of a call are generated for TypeScript.
-- **No call answers a document**: the first presenter, and the read of a page, come with the three living extensions.
+- **No call answers a document or the navigation**: the presenters are pure and proved alone; the read of a page, which runs the call and then its presenter, is the engine's and is not written.

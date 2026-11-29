@@ -4,29 +4,30 @@ The one API everything that extends the core is written against, the core's own 
 
 An extension is one value, `extension.Extension{...}`, and each field of it is a concept of the core. An absent field is an absent contribution. Everything that crosses is a document; an extension reaches a machine through the handle and nothing else.
 
-| Concept         | What an extension gives                                                          | Who in the core owns it          |
-| --------------- | -------------------------------------------------------------------------------- | -------------------------------- |
-| `Call`          | one declared act on a machine; its command, wire and skill are derived           | `engine`, through `host.Calls`   |
-| `Tab`           | a place on every machine: the call that answers it, the display that draws it    | `machine`                        |
-| `Key`           | a top-level key of a Machinefile, and the plan that brings a machine to it       | `machinefile`                    |
-| `Check`         | a read that says what is wrong on a machine, with the repair                     | `overview`                       |
-| `Glance`        | one line the menu bar says of a machine, under a title                           | `overview`, by `overview.glance` |
-| `Job`           | what the core does again for a machine at every beat of its clock, told the time | `engine`, by `engine.beat`       |
-| `History`       | documents the core keeps for it, one history per machine, bounded                | `engine`, through the handle     |
-| `Kind`          | a kind of store entry it owns, the entries it ships, what makes a document one   | `host.Entries`                   |
-| `Configuration` | its section of how the program runs: keys, kinds, defaults, which are secret     | `engine`, resolved once          |
-| `Grant`         | what it reaches beyond documents: `run-on-machine`, `host-files`                 | `host.Scoped`, and the rules     |
+| Concept         | What an extension gives                                                          | Who in the core owns it        |
+| --------------- | -------------------------------------------------------------------------------- | ------------------------------ |
+| `Call`          | one declared act on a machine; its command, wire and skill are derived           | `engine`, through `host.Calls` |
+| `Page`          | a place on every machine: a pattern, the call that answers it, blocks or code    | `machine`                      |
+| `Key`           | a top-level key of a Machinefile, and the plan that brings a machine to it       | `machinefile`                  |
+| `Check`         | a read that says what is wrong on a machine, with the repair                     | `overview`                     |
+| `Job`           | what the core does again for a machine at every beat of its clock, told the time | `engine`, by `engine.beat`     |
+| `History`       | documents the core keeps for it, one history per machine, bounded                | `engine`, through the handle   |
+| `Kind`          | a kind of store entry it owns, the entries it ships, what makes a document one   | `host.Entries`                 |
+| `Configuration` | its section of how the program runs: keys, kinds, defaults, which are secret     | `engine`, resolved once        |
+| `Grant`         | what it reaches beyond documents: `run-on-machine`, `host-files`                 | `host.Scoped`, and the rules   |
 
 Beside its calls an extension says how each is commanded, as a `Command`: what the call acts on, the marks its options and its refusals are derived from, and what it takes, input by input. The command line and the desktop app both read that one entry.
 
-Three things wait for a concept and are written nowhere: a page that is blocks or code, in the place of `Tab` and `Glance`; an extension switched on for some machines and not for others, as one read of this API and one fact the engine keeps; and a record only the owner can redo, which an extension does not keep.
+A page has one author for its body: `Blocks`, a presenter in Go under `page/` that folds the answer of its call into a document of the page's pattern, or `Code`, the name of a file of `display/` written with `definePage`. Both together, or neither, is refused when the program is composed. A page may also say one line of a machine, its `Brief`, which the overview reads by `overview.brief`. `page.go` gives a presenter the vocabulary of a document, by the names of `core/kernel/page`. A text input says the grammar it is held to: `name`, `address`, `command`, `words`, or `free`.
+
+Two things wait for a concept and are written nowhere: an extension switched on for some machines and not for others, as one read of this API and one fact the engine keeps; and a record only the owner can redo, which an extension does not keep.
 
 ## Read it in five minutes
 
 1. `extension.go`: the whole API: the value, the handle, each concept.
 2. `bind.go`: the helpers that keep a declaration typed: `Bind`, `KeyOf`, `KindOf`, `EntriesOf`, `Remember`, `HistoryOf`, `Configured` and `ConfigurationOf`.
 3. `api.txt`: the exported surface, generated and committed. A diff of it without `API` raised fails the gate. The same surface as a page, with what each comment says, is [the API of extensions](../../docs/reference/extension-api.md), generated.
-4. `package/`: the same API for the other language, `@spwn/extension`: what a display is.
+4. `package/`: the same API for the other language, `@spwn/extension`: the types of a page as the kernel writes it, and `definePage`, the one way a coded page is written. Its surface is `package/api.txt`, generated, and it says the same number `api` as `API`.
 
 It is a surface and holds no holder. How the core holds an extension, `core/engine/host/`, and the conformance suite the specs of every extension run, `core/engine/specs/extensiontest/`, are the engine's.
 

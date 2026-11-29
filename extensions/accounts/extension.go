@@ -6,6 +6,7 @@ import (
 	"spwn.sh/core/extension"
 	"spwn.sh/extensions/accounts/contract"
 	"spwn.sh/extensions/accounts/internal/application"
+	"spwn.sh/extensions/accounts/page"
 )
 
 //go:embed store
@@ -27,14 +28,14 @@ func Extension() extension.Extension {
 		Commands: []extension.Command{
 			{Call: contract.List.Name, On: extension.OnMachine, Bare: true, Far: true, Refuses: []string{"accounts.machine-failed"}},
 			{Call: contract.SignIn.Name, On: extension.OnMachine, Plans: true, Terminal: true, Refuses: []string{"accounts.no-provider", "accounts.already-signed-in", "accounts.machine-failed"}, Inputs: []extension.Input{
-				{Name: "provider", As: extension.AsArgument, Takes: extension.TakesText, Required: true},
+				{Name: "provider", As: extension.AsArgument, Takes: extension.TakesText, Grammar: extension.NameGrammar, Required: true},
 			}},
 			{Call: contract.SignOut.Name, On: extension.OnMachine, Plans: true, Refuses: []string{"accounts.no-provider", "accounts.not-signed-in", "accounts.machine-failed"}, Inputs: []extension.Input{
-				{Name: "provider", As: extension.AsArgument, Takes: extension.TakesText, Required: true},
+				{Name: "provider", As: extension.AsArgument, Takes: extension.TakesText, Grammar: extension.NameGrammar, Required: true},
 			}},
 		},
 		Keys:   []extension.Key{extension.KeyOf("signins", signins.Plan)},
-		Tabs:   []extension.Tab{{ID: "sign-ins", Title: "Sign-ins", Answers: contract.List.Name, Display: "signins"}},
+		Pages:  []extension.Page{{ID: "sign-ins", Title: "Sign-ins", Pattern: extension.Listing, Answers: contract.List.Name, Blocks: page.SignIns}},
 		Checks: []extension.Check{{Name: "expired", Read: signins.Expired}},
 	}
 }

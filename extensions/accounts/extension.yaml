@@ -1,6 +1,6 @@
 extension: accounts
 summary: 'Sign a machine in to the services its tools need.'
-api: 6
+api: 7
 status: living
 space: machine
 grants:
@@ -26,6 +26,7 @@ commands:
           - name: provider
             as: argument
             takes: text
+            grammar: name
             required: true
       refuses:
           - accounts.no-provider
@@ -38,6 +39,7 @@ commands:
           - name: provider
             as: argument
             takes: text
+            grammar: name
             required: true
       refuses:
           - accounts.no-provider
@@ -45,10 +47,11 @@ commands:
           - accounts.machine-failed
 keys:
     - signins
-tabs:
+pages:
     - id: sign-ins
       title: 'Sign-ins'
-      display: signins
+      pattern: table
       call: accounts.list
+      blocks: true
 checks:
     - expired

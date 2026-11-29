@@ -56,12 +56,40 @@ func Conforms(t *testing.T, e extension.Extension) {
 			}
 		}
 	})
-	t.Run("a tab: the call that answers it destroys nothing", func(t *testing.T) {
-		for _, tab := range e.Tabs {
+	t.Run("a page: the call that answers it destroys nothing", func(t *testing.T) {
+		for _, shown := range e.Pages {
 			for _, bound := range e.Calls {
-				if meta := bound(nil).Meta(); meta.Name == tab.Answers && meta.Confirms {
-					t.Errorf("the tab %s is answered by %s, which asks for a confirmation", tab.ID, meta.Name)
+				if meta := bound(nil).Meta(); meta.Name == shown.Answers && meta.Confirms {
+					t.Errorf("the page %s is answered by %s, which asks for a confirmation", shown.ID, meta.Name)
 				}
+			}
+		}
+	})
+	t.Run("a page of blocks: its presenter answers a sound document of its pattern, for an answer that holds nothing", func(t *testing.T) {
+		for _, shown := range e.Pages {
+			if shown.Blocks == nil {
+				continue
+			}
+			document, err := shown.Blocks(json.RawMessage(`{}`))
+			if err != nil {
+				t.Errorf("the page %s: its presenter fails on an answer that holds nothing: %v", shown.ID, err)
+				continue
+			}
+			if err := document.Sound(); err != nil {
+				t.Errorf("the page %s: %v", shown.ID, err)
+			}
+			if err := document.Fits(shown.Pattern); err != nil {
+				t.Errorf("the page %s: %v", shown.ID, err)
+			}
+		}
+	})
+	t.Run("a page of blocks: its presenter refuses what is no document", func(t *testing.T) {
+		for _, shown := range e.Pages {
+			if shown.Blocks == nil {
+				continue
+			}
+			if _, err := shown.Blocks(json.RawMessage(`[`)); err == nil {
+				t.Errorf("the page %s: its presenter drew what is no document", shown.ID)
 			}
 		}
 	})
@@ -79,10 +107,13 @@ func Conforms(t *testing.T, e extension.Extension) {
 			}
 		}
 	})
-	t.Run("a glance: it says its line on a machine that answers nothing", func(t *testing.T) {
-		for _, glance := range e.Glances {
-			if line, err := glance.Read(ctx, &probe{}); err != nil || line == "" || strings.ContainsAny(line, "\n") {
-				t.Errorf("the glance %s says %q, %v: it owes the menu bar one line", glance.Name, line, err)
+	t.Run("a brief: it says its line on a machine that answers nothing", func(t *testing.T) {
+		for _, shown := range e.Pages {
+			if shown.Brief == nil {
+				continue
+			}
+			if line, err := shown.Brief(ctx, &probe{}); err != nil || line == "" || strings.ContainsAny(line, "\n") {
+				t.Errorf("the page %s says %q, %v: it owes the overview and the menu bar one line", shown.ID, line, err)
 			}
 		}
 	})
@@ -108,8 +139,10 @@ func Conforms(t *testing.T, e extension.Extension) {
 		for _, key := range e.Keys {
 			_, _ = key.Plan(ctx, reached, json.RawMessage(`null`))
 		}
-		for _, glance := range e.Glances {
-			_, _ = glance.Read(ctx, reached)
+		for _, shown := range e.Pages {
+			if shown.Brief != nil {
+				_, _ = shown.Brief(ctx, reached)
+			}
 		}
 		for _, job := range e.Jobs {
 			_ = job.Run(ctx, reached, time.Unix(0, 0))

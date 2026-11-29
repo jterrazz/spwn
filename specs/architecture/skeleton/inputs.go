@@ -15,7 +15,13 @@ var (
 	inputPlaces = []string{"argument", "option", "switch"}
 	inputKinds  = []string{"text", "number", "size", "duration", "time", "path", "url", "json", "secret"}
 	inputName   = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
+	// value: what a text is held to, of a closed list; the last says no grammar is written yet, and only shrinks.
+	inputGrammars = []string{"name", "address", "command", "words", freeGrammar}
+	// value: the inputs whose name says their grammar: a text called so is never free.
+	grammarOfName = map[string]string{"name": "name", "new-name": "name", "address": "address", "host": "address", "command": "command"}
 )
+
+const freeGrammar = "free"
 
 // value: the options no call declares as an input: the ones a mark offers and the ones every command takes.
 func machineryOptions() []string {
@@ -136,6 +142,17 @@ func inputFaults(inputs []Input, nouns map[string]bool, isWritten bool) []string
 			faults = append(faults, fmt.Sprintf("gives a default to `%s`, which it requires or which holds nothing", in.Name))
 		case in.Default != "" && len(in.Among) > 0 && !slices.Contains(in.Among, in.Default):
 			faults = append(faults, fmt.Sprintf("gives `%s` the default %q, which is none of the words it may be", in.Name, in.Default))
+		}
+		switch owed := grammarOfName[in.Name]; {
+		case in.Takes != "text" && in.Grammar != "":
+			faults = append(faults, fmt.Sprintf("gives `%s` a grammar, and it takes no text", in.Name))
+		case in.Takes != "text":
+		case in.Grammar == "":
+			faults = append(faults, fmt.Sprintf("says `%s` takes text and not what the text is held to: `grammar` is one of %v", in.Name, inputGrammars))
+		case !slices.Contains(inputGrammars, in.Grammar):
+			faults = append(faults, fmt.Sprintf("holds `%s` to the grammar %q, which is none of %v", in.Name, in.Grammar, inputGrammars))
+		case owed != "" && in.Grammar != owed:
+			faults = append(faults, fmt.Sprintf("holds `%s` to the grammar %s: an input of that name is held to `%s`", in.Name, in.Grammar, owed))
 		}
 		if in.Subject && subject == "" {
 			subject = in.Name

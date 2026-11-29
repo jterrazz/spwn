@@ -3,6 +3,7 @@ package specs_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -83,11 +84,11 @@ func TestTheConfigurationCrossesThroughTheContractAndASecretNeverDoes(t *testing
 	on.source.Variables["SPWN_EXAMPLE_TOKEN"] = "s3cret-value"
 	hypervisor := on.source.Variables["SPWN_ENGINE_HYPERVISOR"]
 	exit, stdout, stderr := run(t, on, []extension.Extension{example.Extension()}, "configuration", "show", "--json")
-	want := `{"sections":[` +
+	want := `{"data":{"sections":[` +
 		`{"name":"engine","summary":"How the Machine core runs.","keys":[{"name":"hypervisor","kind":"text","value":"` + hypervisor + `","variable":"SPWN_ENGINE_HYPERVISOR","secret":false,"summary":"the program that runs the machines, a name of the PATH or a path"}]},` +
 		`{"name":"example","summary":"How the specimen runs.","keys":[` +
 		`{"name":"word","kind":"text","value":"bonjour","variable":"SPWN_EXAMPLE_WORD","secret":false,"summary":"the word the specimen says beside the machine's own"},` +
-		`{"name":"token","kind":"text","value":"(set)","variable":"SPWN_EXAMPLE_TOKEN","secret":true,"summary":"a secret the specimen holds and never shows"}]}]}` + "\n"
+		`{"name":"token","kind":"text","value":"(set)","variable":"SPWN_EXAMPLE_TOKEN","secret":true,"summary":"a secret the specimen holds and never shows"}]}]},"citation":null}` + "\n"
 	if exit != 0 || stdout != want || stderr != "" {
 		t.Errorf("exit %d\n stdout %s\n   want %s\n stderr %q", exit, stdout, want, stderr)
 	}
@@ -106,11 +107,11 @@ func TestTheCoreComposesWithNoExtension(t *testing.T) {
 		exit   int
 		stdout string
 	}{
-		{[]string{"machines", "show", "dev", "--json"}, 0, `{"name":"dev","state":"running","tabs":[{"id":"overview","title":"Overview","display":"overview","call":"overview.read"}]}` + "\n"},
-		{[]string{"extensions", "list", "--json"}, 0, `{"api":6,"extensions":[]}` + "\n"},
-		{[]string{"overview", "read", "dev", "--json"}, 0, `{"machine":"dev","findings":[]}` + "\n"},
-		{[]string{"overview", "glance", "dev", "--json"}, 0, `{"machine":"dev","lines":[]}` + "\n"},
-		{[]string{"engine", "beat", "dev", "--json"}, 0, `{"machine":"dev","jobs":[]}` + "\n"},
+		{[]string{"machines", "show", "dev", "--json"}, 0, `{"data":{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","pattern":"dashboard","call":"overview.read","code":"overview"}]},"citation":null}` + "\n"},
+		{[]string{"extensions", "list", "--json"}, 0, `{"data":{"api":7,"extensions":[]},"citation":null}` + "\n"},
+		{[]string{"overview", "read", "dev", "--json"}, 0, `{"data":{"machine":"dev","findings":[]},"citation":null}` + "\n"},
+		{[]string{"overview", "brief", "dev", "--json"}, 0, `{"data":{"machine":"dev","lines":[]},"citation":null}` + "\n"},
+		{[]string{"engine", "beat", "dev", "--json"}, 0, `{"data":{"machine":"dev","jobs":[]},"citation":null}` + "\n"},
 	} {
 		if exit, stdout, stderr := run(t, alone, nil, step.args...); exit != step.exit || stdout != step.stdout || stderr != "" {
 			t.Errorf("%v: exit %d, stdout %q, stderr %q", step.args, exit, stdout, stderr)
@@ -130,25 +131,25 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 		stdout string
 		stderr string
 	}{
-		{"a tab, after the core's own", []string{"machines", "show", "dev", "--json"}, 0,
-			`{"name":"dev","state":"running","tabs":[{"id":"overview","title":"Overview","display":"overview","call":"overview.read"},{"id":"example","title":"Example","display":"example","call":"example.read"}]}` + "\n", ""},
+		{"a page of blocks, after the core's own, which is code", []string{"machines", "show", "dev", "--json"}, 0,
+			`{"data":{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","pattern":"dashboard","call":"overview.read","code":"overview"},{"id":"example","title":"Example","pattern":"table","call":"example.read"}]},"citation":null}` + "\n", ""},
 		{"what the build holds", []string{"extensions", "list", "--json"}, 0,
-			`{"api":6,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"tabs":[{"id":"example","title":"Example","display":"example","call":"example.read"}],"checks":["welcomed"],"glances":["greeted"],"jobs":["greet"],"histories":["greetings"]}]}` + "\n", ""},
-		{"a glance, before any beat of the clock", []string{"overview", "glance", "dev"}, 0, "machine: dev\ngreeted  Example  never greeted\n", ""},
+			`{"data":{"api":7,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]},"citation":null}` + "\n", ""},
+		{"the line of its page, before any beat of the clock", []string{"overview", "brief", "dev"}, 0, "machine: dev\nexample  Example  never greeted\n", ""},
 		{"a job, told the time by the core", []string{"engine", "beat", "dev"}, 0, "machine: dev\nexample.greet\n", ""},
 		{"the clock beats again", []string{"engine", "beat", "dev"}, 0, "machine: dev\nexample.greet\n", ""},
 		{"and a third time", []string{"engine", "beat", "dev"}, 0, "machine: dev\nexample.greet\n", ""},
-		{"a history, kept by the core no longer than it was declared, read by a glance", []string{"overview", "glance", "dev", "--json"}, 0,
-			`{"machine":"dev","lines":[{"glance":"greeted","title":"Example","says":"2 greetings kept, the last at 1970-01-01T00:02:00Z"}]}` + "\n", ""},
+		{"a history, kept by the core no longer than it was declared, read by the line of a page", []string{"overview", "brief", "dev", "--json"}, 0,
+			`{"data":{"machine":"dev","lines":[{"page":"example","title":"Example","says":"2 greetings kept, the last at 1970-01-01T00:02:00Z"}]},"citation":null}` + "\n", ""},
 		{"a beat on a machine this host does not have", []string{"engine", "beat", "ghost"}, 2, "",
-			"error: extension.no-machine: ghost\n  this host has no machine of that name\n  repair: run `machines list` to read the names\n"},
+			"this host has no machine of that name: ghost\n  repair: run `machines list` to read the names\n"},
 		{"a call, run on the machine, with an entry it ships", []string{"example", "read", "dev"}, 0, "machine: dev\ngreeting: hello\nanswer: welcome\nword: welcome\n", ""},
 		{"a check, read by the overview", []string{"overview", "read", "dev"}, 0, "machine: dev\n", ""},
 		{"the effect of a plugin of the store, set by the core", []string{"settings", "set", "dev", "example-mode", "on"}, 0, "machine: dev\nname: example-mode\nvalue: on\neffect: say the word of welcome\n", ""},
 		{"a machine this host does not have", []string{"example", "read", "ghost"}, 2, "",
-			"error: extension.no-machine: ghost\n  this host has no machine of that name\n  repair: run `machines list` to read the names\n"},
+			"this host has no machine of that name: ghost\n  repair: run `machines list` to read the names\n"},
 		{"a machine that is stopped", []string{"example", "read", "lab"}, 1, "",
-			"error: example.unanswered: lab: extension.machine-unreachable: lab: machine.not-running: lab\n  the machine did not answer the specimen\n  repair: check that the machine is running, then read again\n"},
+			"the machine did not answer the specimen: lab: the machine could not be reached, so nothing was asked of it: lab: the machine is stopped, and only a running machine runs a command: lab\n  repair: check that the machine is running, then read again\n"},
 	} {
 		if exit, stdout, stderr := run(t, with, specimen, step.args...); exit != step.exit || stdout != step.stdout || stderr != step.stderr {
 			t.Errorf("%s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", step.does, exit, step.exit, stdout, step.stdout, stderr, step.stderr)
@@ -162,7 +163,14 @@ func TestWhatTheCoreCannotHoldIsRefusedAtComposition(t *testing.T) {
 	ungranted := example.Extension()
 	ungranted.Grants = nil
 	twice := example.Extension()
-	twice.Name, twice.Calls, twice.Tabs, twice.Kinds = "second", nil, nil, nil
+	twice.Name, twice.Calls, twice.Pages, twice.Kinds = "second", nil, nil, nil
+	drawn := func(json.RawMessage) (extension.Document, error) { return extension.Document{Says: "It."}, nil }
+	paged := func(page extension.Page) []extension.Extension {
+		shown := example.Extension()
+		page.ID, page.Title, page.Answers = "example", "Example", "example.read"
+		shown.Pages = []extension.Page{page}
+		return []extension.Extension{shown}
+	}
 	stranger := example.Extension()
 	stranger.Name = "stranger"
 	for _, refused := range []struct {
@@ -176,8 +184,16 @@ func TestWhatTheCoreCannotHoldIsRefusedAtComposition(t *testing.T) {
 			"extension.refused: second: the key example is already given by example"},
 		{"a call named outside its extension", []extension.Extension{stranger},
 			"extension.refused: stranger: the call example.read is not named stranger.<verb>"},
-		{"a tab no call of its extension answers", []extension.Extension{{Name: "shadow", Summary: "It shows a place nothing answers.", Tabs: []extension.Tab{{ID: "shadow", Title: "Shadow", Answers: "", Display: "shadow"}}}},
-			"extension.refused: shadow: the tab shadow is answered by \"\", which is no call of the extension"},
+		{"a page no call of its extension answers", []extension.Extension{{Name: "shadow", Summary: "It shows a place nothing answers.", Pages: []extension.Page{{ID: "shadow", Title: "Shadow", Pattern: extension.Listing, Answers: "", Blocks: drawn}}}},
+			"extension.refused: shadow: the page shadow is answered by \"\", which is no call of the extension"},
+		{"a page that is code and blocks together", paged(extension.Page{Pattern: extension.Listing, Blocks: drawn, Code: "example"}),
+			"extension.refused: example: the page example is blocks and code together: its body has one author"},
+		{"a page that is neither", paged(extension.Page{Pattern: extension.Listing}),
+			"extension.refused: example: the page example is neither blocks nor code: nothing draws its body"},
+		{"a coded page whose code names no file", paged(extension.Page{Pattern: extension.Listing, Code: "../other"}),
+			"extension.refused: example: the page example is drawn by the code \"../other\", which is no name of a file of `display/`"},
+		{"a page laid out in no pattern", paged(extension.Page{Pattern: "wall", Blocks: drawn}),
+			"extension.refused: example: the page example is laid out in \"wall\", which is none of the six patterns"},
 		{"a history that keeps nothing", []extension.Extension{{Name: "hollow", Summary: "It remembers nothing.", Histories: []extension.History{{Name: "notes"}}}},
 			"extension.refused: hollow: the history \"notes\" has no name, or keeps nothing"},
 	} {
@@ -193,13 +209,13 @@ func TestAReachThatIsNotGrantedIsRefused(t *testing.T) {
 	reaching := example.Extension()
 	reaching.Grants, reaching.Keys = nil, nil
 	exit, _, stderr := run(t, world(t), []extension.Extension{reaching}, "example", "read", "dev")
-	if exit != 1 || !strings.Contains(stderr, "extension.not-granted: example: run-on-machine") {
+	if exit != 1 || !strings.Contains(stderr, "an extension reached for what its grants do not declare: example: run-on-machine") {
 		t.Errorf("exit %d, stderr %q", exit, stderr)
 	}
 	forgetful := example.Extension()
 	forgetful.Histories = nil
 	exit, _, stderr = run(t, world(t), []extension.Extension{forgetful}, "engine", "beat", "dev")
-	if exit != 1 || !strings.Contains(stderr, "engine.job-failed: example.greet: extension.not-granted: example: the history greetings") {
+	if exit != 1 || !strings.Contains(stderr, "every other job was run: example.greet: an extension reached for what its grants do not declare: example: the history greetings") {
 		t.Errorf("a history it did not declare: exit %d, stderr %q", exit, stderr)
 	}
 }

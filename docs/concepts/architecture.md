@@ -10,7 +10,7 @@ app/ ── extensions.go ── the only file that names an extension
     ├── extensions/   accounts · storage · activity · ports · awake · automations · bridge
     │        │  a FEATURE each; imports core/extension, the standard library, itself
     │        ▼
-    ├── core/extension    THE API: Extension{Grants, Kinds, Calls, Keys, Tabs, Checks, Glances, Jobs, Histories, Configuration}
+    ├── core/extension    THE API: Extension{Grants, Kinds, Calls, Keys, Pages, Checks, Jobs, Histories, Configuration}
     │        ▲  the core's own bricks give through it too
 
     ├── core/os           THE OS SPACE: composes primitives, machines and agents: project, an outline
@@ -80,10 +80,9 @@ Two things stand on it and are outlines. Between two devices, `core/kernel/chann
 | Concept         | An extension gives                                                 | Example                                      |
 | --------------- | ------------------------------------------------------------------ | -------------------------------------------- |
 | `Call`          | one declared act on a machine                                      | `accounts.sign-in`, `storage.free`           |
-| `Tab`           | a place on every machine: a call and the name of a display         | `sign-ins`, `storage`; the core's `overview` |
+| `Page`          | a place on every machine: a pattern, a call, blocks or code        | `sign-ins`, `storage`; the core's `overview` |
 | `Key`           | a key of a Machinefile and its plan, as steps the core runs        | `signins`, `storage`                         |
 | `Check`         | what is wrong on a machine, with the repair                        | `expired`, `nearly-full`                     |
-| `Glance`        | one line the menu bar says of a machine                            | `busy`, of `activity`                        |
 | `Job`           | what the core does again for a machine on its clock, told the time | `sample`, of `activity`                      |
 | `History`       | documents the core keeps for it, per machine, bounded              | `samples`, of `activity`                     |
 | `Kind`          | a kind of store entry, and the entries it ships                    | `sign-in`: `gh`, `npm`                       |
@@ -92,7 +91,7 @@ Two things stand on it and are outlines. Between two devices, `core/kernel/chann
 
 Its exported surface is `core/extension/api.txt`, generated and committed: a change of it without `API` raised fails.
 
-Every concept is used by at least one living extension, the specimen of the proofs not counting: [the coverage](../reference/api-coverage.md), generated, is the table, and `TestEveryConceptOfTheAPIIsUsedByALivingExtension` fails on a concept nothing uses. `Glance`, `Job` and `History` entered the API with `activity`, the extension that needed them.
+Every concept is used by at least one living extension, the specimen of the proofs not counting: [the coverage](../reference/api-coverage.md), generated, is the table, and `TestEveryConceptOfTheAPIIsUsedByALivingExtension` fails on a concept nothing uses. `Job` and `History` entered the API with `activity`, the extension that needed them. A page is blocks, drawn from a document a presenter of `page/` answers, or code, a file of `display/`; the line a page says of a machine is its `Brief`.
 
 ## The authoring form
 

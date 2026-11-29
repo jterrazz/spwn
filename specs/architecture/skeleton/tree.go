@@ -184,9 +184,12 @@ type Published struct {
 	Uncommanded   map[string]string `yaml:"uncommanded"`
 	Kinds         []string          `yaml:"kinds"`
 	Keys          []string          `yaml:"keys"`
-	Tabs          []string          `yaml:"tabs"`
+	Pages         []string          `yaml:"pages"`
 	Checks        []string          `yaml:"checks"`
 	Configuration []string          `yaml:"configuration"`
+	// value: the two words a page replaced, read only to be refused.
+	Tabs    []string `yaml:"tabs"`
+	Glances []string `yaml:"glances"`
 }
 
 // value: every contribution of a declaration, each said with its concept, in the order of the API.
@@ -207,19 +210,19 @@ func contributions(given ...contribution) string {
 
 func (b Brick) Contributes() string {
 	if m := b.Extension; m != nil {
-		tabs := make([]string, len(m.Tabs))
-		for i, tab := range m.Tabs {
-			tabs[i] = tab.ID
+		pages := make([]string, len(m.Pages))
+		for i, shown := range m.Pages {
+			pages[i] = shown.ID
 		}
 		return contributions(
 			contribution{"grants", m.Grants}, contribution{"kinds", m.Kinds}, contribution{"calls", m.Calls}, contribution{"keys", m.Keys},
-			contribution{"tabs", tabs}, contribution{"checks", m.Checks}, contribution{"glances", m.Glances}, contribution{"jobs", m.Jobs},
+			contribution{"pages", pages}, contribution{"checks", m.Checks}, contribution{"jobs", m.Jobs},
 			contribution{"histories", m.Histories}, contribution{"configuration", m.Configuration}, contribution{"awaits", m.Awaits},
 		)
 	}
 	p := b.Publishes
 	return contributions(
-		contribution{"kinds", p.Kinds}, contribution{"calls", p.Calls}, contribution{"keys", p.Keys}, contribution{"tabs", p.Tabs},
+		contribution{"kinds", p.Kinds}, contribution{"calls", p.Calls}, contribution{"keys", p.Keys}, contribution{"pages", p.Pages},
 		contribution{"checks", p.Checks}, contribution{"configuration", p.Configuration},
 	)
 }
@@ -238,19 +241,28 @@ type Manifest struct {
 	Kinds  []string `yaml:"kinds"`
 	Calls  []string `yaml:"calls"`
 	// value: how the command line offers each call the extension gives or owes, one entry per call.
-	Commands []Offer  `yaml:"commands"`
-	Keys     []string `yaml:"keys"`
-	Tabs     []struct {
-		ID      string `yaml:"id"`
-		Title   string `yaml:"title"`
-		Display string `yaml:"display"`
-		Call    string `yaml:"call"`
-	} `yaml:"tabs"`
+	Commands      []Offer  `yaml:"commands"`
+	Keys          []string `yaml:"keys"`
+	Pages         []Shown  `yaml:"pages"`
 	Checks        []string `yaml:"checks"`
-	Glances       []string `yaml:"glances"`
 	Jobs          []string `yaml:"jobs"`
 	Histories     []string `yaml:"histories"`
 	Configuration []string `yaml:"configuration"`
+	// value: the two words a page replaced, read only to be refused.
+	Tabs    []any `yaml:"tabs"`
+	Glances []any `yaml:"glances"`
+}
+
+// value: what a manifest says of one page: the call that answers it, the pattern it is laid out in, and who draws
+// its body, blocks or the code of that name; and whether it says a line where it is not open.
+type Shown struct {
+	ID      string `yaml:"id"`
+	Title   string `yaml:"title"`
+	Pattern string `yaml:"pattern"`
+	Call    string `yaml:"call"`
+	Blocks  bool   `yaml:"blocks"`
+	Code    string `yaml:"code"`
+	Brief   bool   `yaml:"brief"`
 }
 
 // value: what a manifest says of one command: the call it is, what it acts on, and the marks the command line reads
@@ -297,13 +309,15 @@ type Input struct {
 	Without []string `yaml:"without"`
 	// value: the document a `json` value is, by the name its unit describes it under.
 	Shape string `yaml:"shape"`
+	// value: what a text is held to, by the name of its grammar.
+	Grammar string `yaml:"grammar"`
 }
 
 // value: every name an extension gives the program, which nothing but its own folder and the list of a program says.
 func (m Manifest) Names() []string {
 	names := slices.Concat([]string{m.Name}, m.Keys)
-	for _, tab := range m.Tabs {
-		names = append(names, tab.ID, tab.Display)
+	for _, shown := range m.Pages {
+		names = append(names, shown.ID, shown.Code)
 	}
 	names = slices.DeleteFunc(names, func(name string) bool { return name == "" })
 	slices.Sort(names)

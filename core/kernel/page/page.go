@@ -57,14 +57,15 @@ type Series struct {
 	Points  []float64 `json:"points"`
 }
 
-// value: a button a document declares, of two kinds: a call of the program, named as the command line names it, or
-// the opening of a page. What a call takes is given by the names its declaration gives its inputs.
-type Action interface {
+// value: a button a document declares, of two kinds: it asks a call of the program, named as the command line names
+// it, or it opens a page. What a call takes is given by the names its declaration gives its inputs, and the thing it
+// is made on is the value of the input its declaration marks as its subject.
+type Button interface {
 	json.Marshaler
 	action() string
 }
 
-type Call struct {
+type Ask struct {
 	Arguments map[string]string `json:"arguments,omitempty"`
 	Call      string            `json:"call"`
 	Confirms  bool              `json:"confirms"`
@@ -99,7 +100,7 @@ type Cell interface {
 
 type (
 	Pressed struct {
-		Action Action `json:"action"`
+		Action Button `json:"action"`
 	}
 	Amount struct {
 		Amount Quantity `json:"amount"`
@@ -170,7 +171,7 @@ type Block interface {
 
 type (
 	Notice struct {
-		Action Action `json:"action,omitempty"`
+		Action Button `json:"action,omitempty"`
 		Detail string `json:"detail"`
 		Title  string `json:"title"`
 		Tone   Tone   `json:"tone"`
@@ -193,7 +194,7 @@ type (
 // value: the document of a page: the sentence under its name, the actions of its head, what is picked beside and
 // under them, its body as blocks in the order they are drawn, and what it says of itself while it holds none.
 type Document struct {
-	Actions []Action `json:"actions,omitempty"`
+	Actions []Button `json:"actions,omitempty"`
 	Blocks  []Block  `json:"blocks"`
 	None    string   `json:"none,omitempty"`
 	Says    string   `json:"says"`
@@ -201,8 +202,16 @@ type Document struct {
 	Span    *Pick    `json:"span,omitempty"`
 }
 
-func (Call) action() string { return "call" }
+func (Ask) action() string  { return "call" }
 func (Open) action() string { return "open" }
+
+// invariant: a nil list is written as an empty one: what reads a document never meets a null where rows are.
+func listed[T any](items []T) []T {
+	if items == nil {
+		return []T{}
+	}
+	return items
+}
 
 func (Pressed) cell() string  { return "action" }
 func (Amount) cell() string   { return "amount" }
@@ -235,8 +244,8 @@ func kinded(kind string, fields any) ([]byte, error) {
 	return append([]byte(`{"kind":"`+kind+`",`), raw[1:]...), nil
 }
 
-func (v Call) MarshalJSON() ([]byte, error) {
-	type fields Call
+func (v Ask) MarshalJSON() ([]byte, error) {
+	type fields Ask
 	return kinded(v.action(), fields(v))
 }
 
@@ -307,17 +316,26 @@ func (v Notice) MarshalJSON() ([]byte, error) {
 
 func (v Briefs) MarshalJSON() ([]byte, error) {
 	type fields Briefs
+	v.Briefs = listed(v.Briefs)
 	return kinded(v.block(), fields(v))
 }
 
 func (v Table) MarshalJSON() ([]byte, error) {
 	type fields Table
+	v.Columns, v.Rows = listed(v.Columns), listed(v.Rows)
 	return kinded(v.block(), fields(v))
 }
 
 func (v Tiles) MarshalJSON() ([]byte, error) {
 	type fields Tiles
+	v.Tiles = listed(v.Tiles)
 	return kinded(v.block(), fields(v))
+}
+
+func (d Document) MarshalJSON() ([]byte, error) {
+	type fields Document
+	d.Blocks = listed(d.Blocks)
+	return json.Marshal(fields(d))
 }
 
 // invariant: a document is sound before it is sent: it says its sentence, every tone, unit and weight is one of its
@@ -341,9 +359,9 @@ func (d Document) Sound() error {
 	return nil
 }
 
-func soundAction(act Action) error {
+func soundAction(act Button) error {
 	switch a := act.(type) {
-	case Call:
+	case Ask:
 		if a.Call == "" || a.Label == "" || !slices.Contains(weights, a.Weight) {
 			return fmt.Errorf("an action names no call, has no label or has a weight that is none of %v", weights)
 		}

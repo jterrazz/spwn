@@ -31,7 +31,7 @@ publishes:
     inputs:
         settings.set:
             - { name: name, as: argument, of: settings, required: true, subject: true }
-            - { name: value, as: argument, takes: text, required: true }
+            - { name: value, as: argument, takes: text, grammar: free, required: true }
         settings.show:
             - { name: name, as: argument, of: settings, required: true, subject: true }
         settings.unset:

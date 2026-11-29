@@ -19,7 +19,7 @@ func Extension() extension.Extension {
 		},
 		Outline: &extension.Outline{
 			Calls: []string{"awake.show", "awake.keep", "awake.off"},
-			Tabs:  []string{"awake"},
+			Pages: []string{"awake"},
 		},
 	}
 }

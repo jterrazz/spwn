@@ -67,7 +67,7 @@ func TestADestructiveCallAsksAndAWatchKeepsAnswering(t *testing.T) {
 	}{
 		"without the word, the loss is listed and nothing runs": {
 			[]string{"specimen", "burn", "letter"}, 2, "",
-			"error: confirmation.needed: letter and every copy of it\n  the call destroys what is named above, and nothing confirmed it\n  repair: read what is lost, then run it again with --yes\n",
+			"the call destroys what is named above, and nothing confirmed it: letter and every copy of it\n  repair: read what is lost, then run it again with --yes\n",
 		},
 		"without the word, as a document": {
 			[]string{"specimen", "burn", "letter", "--json"}, 2,
@@ -76,7 +76,7 @@ func TestADestructiveCallAsksAndAWatchKeepsAnswering(t *testing.T) {
 		"with the word":              {[]string{"specimen", "burn", "letter", "--yes"}, 0, "name: letter\n", ""},
 		"the help states the word":   {[]string{"specimen", "burn", "--help"}, 0, burnHelp, ""},
 		"a watch, as text":           {[]string{"specimen", "tally"}, 0, "seen: 1\n\nseen: 2\n", ""},
-		"a watch, a line a document": {[]string{"specimen", "tally", "--json"}, 0, `{"seen":1}` + "\n" + `{"seen":2}` + "\n", ""},
+		"a watch, a line a document": {[]string{"specimen", "tally", "--json"}, 0, `{"data":{"seen":1},"citation":null}` + "\n" + `{"data":{"seen":2},"citation":null}` + "\n", ""},
 	}
 	for name, c := range cases {
 		var stdout, stderr bytes.Buffer

@@ -12,21 +12,24 @@ type Overviews struct {
 	// invariant: every check the program was given is read on every reading, in the order it was given; no check
 	// is known here by name.
 	Checks []extension.Check
-	// invariant: every glance the program was given says its line on every reading, in the order it was given.
-	Glances []extension.Glance
+	// invariant: every page that says a line says it on every reading, in the order the pages were given.
+	Briefs []extension.Page
 }
 
-func (o Overviews) Glance(ctx context.Context, machine extension.Machine, _ contract.NoInput) (contract.Glances, error) {
-	glances := contract.Glances{Machine: machine.Name(), Lines: []contract.Line{}}
-	for _, glance := range o.Glances {
-		says, err := glance.Read(ctx, machine)
-		if err != nil {
-			glances.Lines = append(glances.Lines, domain.Unsaid(glance.Name, glance.Title, err))
+func (o Overviews) Brief(ctx context.Context, machine extension.Machine, _ contract.NoInput) (contract.Briefs, error) {
+	briefs := contract.Briefs{Machine: machine.Name(), Lines: []contract.Line{}}
+	for _, shown := range o.Briefs {
+		if shown.Brief == nil {
 			continue
 		}
-		glances.Lines = append(glances.Lines, contract.Line{Glance: glance.Name, Title: glance.Title, Says: says})
+		says, err := shown.Brief(ctx, machine)
+		if err != nil {
+			briefs.Lines = append(briefs.Lines, domain.Unsaid(shown.ID, shown.Title, err))
+			continue
+		}
+		briefs.Lines = append(briefs.Lines, contract.Line{Page: shown.ID, Title: shown.Title, Says: says})
 	}
-	return glances, nil
+	return briefs, nil
 }
 
 func (o Overviews) Read(ctx context.Context, machine extension.Machine, _ contract.NoInput) (contract.Overview, error) {

@@ -46,3 +46,10 @@ tones:
     - { name: error, means: 'It is broken, or it was refused.' }
     - { name: muted, means: 'It matters less than the rows around it.' }
     - { name: strong, means: 'It is what the answer is about.' }
+envelope:
+    - { key: data, holds: 'The document the call answered, as its contract declares it.' }
+    - {
+          key: citation,
+          holds: 'Where a person reads the same thing: the command that answers it again, and its page when one shows it; null until one is printed.',
+          empty: true,
+      }

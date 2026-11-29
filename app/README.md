@@ -9,7 +9,7 @@ make skeleton-build
 .artifacts/go/spwn                         # every command, derived from the calls
 .artifacts/go/spwn extensions list          # what this build holds, living and outlined
 .artifacts/go/spwn configuration show       # how it runs, and the variable that sets each key
-.artifacts/go/spwn machines show dev --json # a machine and its tabs, each an open string
+.artifacts/go/spwn machines show dev --json # a machine and its pages, each an open string
 ```
 
 | Face       | Status  | Is                                                                           |
@@ -26,7 +26,7 @@ The window, the Guide and the menu bar are parts of the desktop, and no longer f
 2. `extensions.go`: the list. An extension is in the program when its line is here.
 3. `program.go`: the composition: the core handed the list, the primitives, the Agent core.
 4. `cli/main.go`: the binary: it composes, and refuses to start on a wrong configuration.
-5. `desktop/src/infrastructure/inbound/window/window.ts`: the window: it asks a machine for its tabs and draws each with the display the generated list gives.
+5. `desktop/src/infrastructure/inbound/window/window.ts`: the window: it asks a machine for its pages and draws each with the display the generated list gives.
 6. `specs/`: the proofs of the assembly, the only ones no brick can hold.
 
 ## Its `specs/`
@@ -55,5 +55,5 @@ Each is listed, with the test that proves it bites, in [the borders](../specs/ar
 - A value read from the environment: a face is given the configuration by the engine, through `configuration.show`.
 - A rule, a document or a call: they belong to the unit that owns the noun.
 - A command written by hand: every command is derived from a call.
-- A display named by hand: the window draws what the generated list gives it, by the name a tab carries.
+- A display named by hand: the window draws what the generated list gives it, by the name a page carries.
 - A second program: a face is a folder here, and what is shipped beside the program is a script of the root.

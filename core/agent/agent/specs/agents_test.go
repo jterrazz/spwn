@@ -35,13 +35,13 @@ func TestEveryDeclaredOutcomeOfAgents(t *testing.T) {
 		stderr  string
 	}{
 		{"done", up, []string{"agents", "start", "ada", "dev"}, 0, "agent: ada\nmachine: dev\n", ""},
-		{"done, as a document", up, []string{"agents", "start", "ada", "dev", "--json"}, 0, `{"agent":"ada","machine":"dev"}` + "\n", ""},
+		{"done, as a document", up, []string{"agents", "start", "ada", "dev", "--json"}, 0, `{"data":{"agent":"ada","machine":"dev"},"citation":null}` + "\n", ""},
 		{"agent.machine-stopped", up, []string{"agents", "start", "ada", "lab"}, 2, "",
-			"error: agent.machine-stopped: lab\n  the machine is not running, and an agent works only on a running machine\n  repair: start it with `machines start <machine>`, then place the agent again\n"},
+			"the machine is not running, and an agent works only on a running machine: lab\n  repair: start it with `machines start <machine>`, then place the agent again\n"},
 		{"agent.no-machine", up, []string{"agents", "start", "ada", "ghost"}, 2, "",
-			"error: agent.no-machine: ghost\n  this host has no machine of that name\n  repair: run `machines list` to read the names\n"},
+			"this host has no machine of that name: ghost\n  repair: run `machines list` to read the names\n"},
 		{"agent.fleet-failed", down, []string{"agents", "start", "ada", "dev"}, 1, "",
-			"error: agent.fleet-failed: dev: machine.host-failed\n  the fleet could not be read, so the machine could not be checked\n  repair: check that `machines list` answers, then run it again\n"},
+			"the fleet could not be read, so the machine could not be checked: dev: what runs the machines on this host did not answer as expected\n  repair: check that `machines list` answers, then run it again\n"},
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {

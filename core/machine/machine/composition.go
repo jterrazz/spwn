@@ -17,14 +17,14 @@ type Fleet struct {
 	machines application.Machines
 }
 
-// value: hypervisor is the program that runs the machines, the `tart` of the PATH when empty; tabs are what every
+// value: hypervisor is the program that runs the machines, the `tart` of the PATH when empty; pages are what every
 // part of the program shows on a machine.
-func Compose(hypervisor string, tabs []contract.Tab) Fleet {
-	return Over(tart.Host{Binary: hypervisor}, tabs)
+func Compose(hypervisor string, pages []contract.Page) Fleet {
+	return Over(tart.Host{Binary: hypervisor}, pages)
 }
 
-func Over(host gateway.Host, tabs []contract.Tab) Fleet {
-	machines := application.Machines{Host: host, Tabs: tabs}
+func Over(host gateway.Host, pages []contract.Page) Fleet {
+	machines := application.Machines{Host: host, Pages: pages}
 	return Fleet{machines: machines, Calls: []call.Handler{
 		call.Bind(contract.List, machines.List),
 		call.Bind(contract.Read, machines.Read),

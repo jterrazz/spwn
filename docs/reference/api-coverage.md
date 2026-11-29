@@ -14,14 +14,13 @@ Every concept of the API is a field of `extension.Extension`, and each one is us
 | `Call`                 | yes        | yes        | yes       | 3       |
 | `Command`              | yes        | yes        | yes       | 3       |
 | `Key`                  | yes        |            | yes       | 2       |
-| `Tab`                  | yes        | yes        | yes       | 3       |
+| `Page`                 | yes        | yes        | yes       | 3       |
 | `Check`                | yes        | yes        | yes       | 3       |
-| `Glance`               |            | yes        |           | 1       |
 | `Job`                  |            | yes        |           | 1       |
 | `History`              |            | yes        |           | 1       |
 | `Configuration`        |            | yes        | yes       | 2       |
 
-12 concepts, 3 living extensions, 0 concepts no living extension uses.
+11 concepts, 3 living extensions, 0 concepts no living extension uses.
 
 ## The manifest of a plugin
 

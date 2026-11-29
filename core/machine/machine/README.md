@@ -2,11 +2,11 @@
 
 A computer Spwn knows, a Mac or one of its virtual machines: its name, its state, its life.
 
-It is the example of a core brick with everything: a rule of its own, a gateway of its application with two adapters, a call that destroys and a call that keeps answering. It is also where a host learns what to draw: `machines.show` answers the tabs of a machine as open strings.
+It is the example of a core brick with everything: a rule of its own, a gateway of its application with two adapters, a call that destroys and a call that keeps answering. It is also where a host learns what to draw: `machines.show` answers the pages of a machine as open strings.
 
 ```sh
 .artifacts/go/spwn machines list
-.artifacts/go/spwn machines show dev --json    # its state, and tabs: [{id, title, display, call}]
+.artifacts/go/spwn machines show dev --json    # its state, and pages: [{id, title, display, call}]
 .artifacts/go/spwn machines start dev
 .artifacts/go/spwn machines delete dev         # lists what is lost, and stops
 .artifacts/go/spwn machines delete dev --yes
@@ -17,7 +17,7 @@ It is the example of a core brick with everything: a rule of its own, a gateway 
 
 1. `contract/machines.go`, `errors.go`: five calls. `Delete` states what it destroys under `Confirm`; `Tab` is four strings.
 2. `internal/domain/machine.go`: the rules, each in one function: a running machine cannot be started, only a running machine runs a command.
-3. `internal/application/machines.go`: one use case per call. `Read` answers the tabs it was handed, as they came.
+3. `internal/application/machines.go`: one use case per call. `Read` answers the pages it was handed, as they came.
 4. `internal/application/gateway/host.go`: the one thing the brick needs from outside.
 5. `internal/infrastructure/tart/`: the technology.
 6. `composition.go`: `Compose` picks `tart`; `Fleet` is the calls, and what the engine alone asks: find a machine, run a command on it.
@@ -29,11 +29,11 @@ It is the example of a core brick with everything: a rule of its own, a gateway 
 - The machine and its state, and the rule of what may be done in which state.
 - The calls `machines.list`, `machines.show`, `machines.start`, `machines.delete`, `machines.watch`, and every error code that starts with `machine.`.
 - The contract `Host` and its adapters: nothing else speaks to what runs the machines.
-- The shape of a tab on the wire: four open strings.
+- The shape of a page on the wire: four open strings.
 
 ## Never
 
-- Which tabs exist: every part of the program gives its own through `core/extension`, and the engine hands the list in.
+- Which pages exist: every part of the program gives its own through `core/extension`, and the engine hands the list in.
 - A value of a machine (a setting, what it keeps): the core brick or the extension that owns the noun.
 - Asking for the confirmation, or reading `--yes`: `core/kernel/command` does, from the `Confirm` of the declaration.
 - An agent placed on a machine: `core/agent/agent`, which needs this brick and is never needed by it.

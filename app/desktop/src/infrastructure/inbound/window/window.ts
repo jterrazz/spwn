@@ -1,20 +1,20 @@
 import { escaped, isDocument } from '@spwn/extension';
-import type { Ask, Tab } from '@spwn/extension';
+import type { Ask, Page } from '@spwn/extension';
 
-import { displays } from '../../../composition/displays.generated.ts';
+import { pages } from '../../../composition/pages.generated.ts';
 
-function isTab(value: unknown): value is Tab {
+function isPage(value: unknown): value is Page {
     return (
         isDocument(value) &&
-        ['call', 'display', 'id', 'title'].every(
+        ['call', 'id', 'pattern', 'title'].every(
             (field) => typeof Reflect.get(value, field) === 'string',
         )
     );
 }
 
-function tabsOf(document: unknown): Tab[] {
-    const tabs: unknown = isDocument(document) ? Reflect.get(document, 'tabs') : undefined;
-    return Array.isArray(tabs) ? tabs.filter((tab) => isTab(tab)) : [];
+function pagesOf(document: unknown): Page[] {
+    const listed: unknown = isDocument(document) ? Reflect.get(document, 'pages') : undefined;
+    return Array.isArray(listed) ? listed.filter((page) => isPage(page)) : [];
 }
 
 function running(ask: Ask): string {
@@ -31,15 +31,23 @@ function running(ask: Ask): string {
     return `<footer>${escaped(String(Reflect.get(first, 'name')))}: ${escaped(String(Reflect.get(first, 'value')))}</footer>`;
 }
 
+function body(ask: Ask, page: Page, name: string): string {
+    if (page.code === undefined) {
+        return `<p>Its body is blocks, laid out as ${escaped(page.pattern)}.</p>`;
+    }
+    const drawn = pages[page.code]?.draw(ask([...page.call.split('.'), name]));
+    return drawn ?? `<p>This build has no code named ${escaped(page.code)}.</p>`;
+}
+
 /**
- * The window of one machine: its tabs asked of the core, each drawn by the display its tab names. It knows no tab and
- * no display by name: what exists is what the program lists.
+ * The window of one machine: its pages asked of the core. A page that says code is drawn by the body the generated
+ * list gives under that name; a page of blocks is asked nothing here, since its document is the frame's to read. It
+ * knows no page and no body by name: what exists is what the program lists.
  */
 export function machine(ask: Ask, name: string): string {
-    const sections = tabsOf(ask(['machines', 'show', name])).map((tab) => {
-        const drawn = displays[tab.display]?.draw(ask([...tab.call.split('.'), name]));
-        const body = drawn ?? `<p>This build has no display named ${escaped(tab.display)}.</p>`;
-        return `<section id="${escaped(tab.id)}"><h2>${escaped(tab.title)}</h2>${body}</section>`;
-    });
+    const sections = pagesOf(ask(['machines', 'show', name])).map(
+        (page) =>
+            `<section id="${escaped(page.id)}"><h2>${escaped(page.title)}</h2>${body(ask, page, name)}</section>`,
+    );
     return `<main class="machine">${sections.join('')}${running(ask)}</main>`;
 }

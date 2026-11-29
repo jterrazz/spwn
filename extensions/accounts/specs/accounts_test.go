@@ -16,9 +16,8 @@ func TestTheExtensionConformsToTheAPI(t *testing.T) {
 }
 
 const (
-	noProvider = "error: accounts.no-provider: eas\n  no entry of the store offers a sign-in under that name\n  repair: run `accounts list <machine>` to read the names, or add `store/sign-in/<name>/entry.yaml`\n"
-	failedTail = "\n  the provider's program did not answer on the machine as its entry says it does\n  repair: check that the machine is running and holds the program, then run it again\n"
-	unplugged  = "error: accounts.machine-failed: off: the machine does not answer" + failedTail
+	noProvider = "no entry of the store offers a sign-in under that name: eas\n  repair: run `accounts list <machine>` to read the names, or add `store/sign-in/<name>/entry.yaml`\n"
+	unplugged  = "the provider's program did not answer on the machine as its entry says it does: off: the machine does not answer\n  repair: check that the machine is running and holds the program, then run it again\n"
 )
 
 // invariant: every declared outcome of every call, once, through the command the core derives, on machines held in
@@ -42,18 +41,18 @@ func TestEveryDeclaredOutcomeOfAccounts(t *testing.T) {
 	}{
 		{"accounts.list", "done", dev, []string{"accounts", "list", "dev"}, 0, "machine: dev\ngh  GitHub  signed-in  a…@example.com\nnpm  npm  signed-out  \n", ""},
 		{"accounts.list", "done, as a document", dev, []string{"accounts", "list", "dev", "--json"}, 0,
-			`{"machine":"dev","signins":[{"provider":"gh","label":"GitHub","state":"signed-in","who":"a…@example.com"},{"provider":"npm","label":"npm","state":"signed-out","who":""}]}` + "\n", ""},
+			`{"data":{"machine":"dev","signins":[{"provider":"gh","label":"GitHub","state":"signed-in","who":"a…@example.com"},{"provider":"npm","label":"npm","state":"signed-out","who":""}]},"citation":null}` + "\n", ""},
 		{"accounts.list", "accounts.machine-failed", off, []string{"accounts", "list", "off"}, 1, "", unplugged},
 
 		{"accounts.sign-in", "done", dev, []string{"accounts", "sign-in", "dev", "npm"}, 0, "machine: dev\nprovider: npm\ncode: 1A2B-3C4D\n", ""},
 		{"accounts.sign-in", "accounts.already-signed-in", dev, []string{"accounts", "sign-in", "dev", "gh"}, 2, "",
-			"error: accounts.already-signed-in: gh as a…@example.com\n  the machine is signed in to this provider already\n  repair: nothing to do, or sign out first with `accounts sign-out`\n"},
+			"the machine is signed in to this provider already: gh as a…@example.com\n  repair: nothing to do, or sign out first with `accounts sign-out`\n"},
 		{"accounts.sign-in", "accounts.no-provider", dev, []string{"accounts", "sign-in", "dev", "eas"}, 2, "", noProvider},
 		{"accounts.sign-in", "accounts.machine-failed", off, []string{"accounts", "sign-in", "off", "gh"}, 1, "", unplugged},
 
-		{"accounts.sign-out", "done", dev, []string{"accounts", "sign-out", "dev", "gh", "--json"}, 0, `{"machine":"dev","provider":"gh"}` + "\n", ""},
+		{"accounts.sign-out", "done", dev, []string{"accounts", "sign-out", "dev", "gh", "--json"}, 0, `{"data":{"machine":"dev","provider":"gh"},"citation":null}` + "\n", ""},
 		{"accounts.sign-out", "accounts.not-signed-in", dev, []string{"accounts", "sign-out", "dev", "npm"}, 2, "",
-			"error: accounts.not-signed-in: npm\n  nobody is signed in to this provider on the machine\n  repair: nothing to do: `accounts list <machine>` shows it signed out\n"},
+			"nobody is signed in to this provider on the machine: npm\n  repair: nothing to do: `accounts list <machine>` shows it signed out\n"},
 		{"accounts.sign-out", "accounts.no-provider", dev, []string{"accounts", "sign-out", "dev", "eas"}, 2, "", noProvider},
 		{"accounts.sign-out", "accounts.machine-failed", off, []string{"accounts", "sign-out", "off", "gh"}, 1, "", unplugged},
 	}

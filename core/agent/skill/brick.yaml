@@ -24,6 +24,6 @@ publishes:
         skills.show:
             - { name: skill, as: argument, of: skills, required: true, subject: true }
         skills.create:
-            - { name: name, as: argument, takes: text, required: true }
+            - { name: name, as: argument, takes: text, grammar: name, required: true }
         skills.delete:
             - { name: skill, as: argument, of: skills, required: true, subject: true }

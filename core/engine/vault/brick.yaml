@@ -25,9 +25,9 @@ publishes:
     inputs:
         vault.list: []
         vault.add:
-            - { name: name, as: argument, takes: text, required: true }
-            - { name: kind, as: option, takes: text }
-            - { name: from-sign-in, as: option, takes: text }
+            - { name: name, as: argument, takes: text, grammar: name, required: true }
+            - { name: kind, as: option, takes: text, grammar: name }
+            - { name: from-sign-in, as: option, takes: text, grammar: name }
         vault.remove:
             - { name: secret, as: argument, of: vault, required: true, subject: true }
         vault.grant:

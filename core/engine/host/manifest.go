@@ -54,7 +54,7 @@ func Manifest(e extension.Extension) string {
 			}
 			for _, in := range command.Inputs {
 				fmt.Fprintf(&b, "          - name: %s\n            as: %s\n", in.Name, in.As)
-				for _, held := range [][2]string{{"of", in.Of}, {"takes", string(in.Takes)}} {
+				for _, held := range [][2]string{{"of", in.Of}, {"takes", string(in.Takes)}, {"grammar", string(in.Grammar)}} {
 					if held[1] != "" {
 						b.WriteString("            " + held[0] + ": " + held[1] + "\n")
 					}
@@ -104,11 +104,11 @@ func Manifest(e extension.Extension) string {
 		list("calls", o.Calls)
 		commands()
 		list("keys", o.Keys)
-		if len(o.Tabs) > 0 {
-			b.WriteString("tabs:\n")
+		if len(o.Pages) > 0 {
+			b.WriteString("pages:\n")
 		}
-		for _, tab := range o.Tabs {
-			b.WriteString("    - id: " + tab + "\n")
+		for _, shown := range o.Pages {
+			b.WriteString("    - id: " + shown + "\n")
 		}
 		list("checks", o.Checks)
 		list("configuration", o.Configuration)
@@ -137,24 +137,28 @@ func Manifest(e extension.Extension) string {
 	list("calls", calls)
 	commands()
 	list("keys", keys)
-	if len(e.Tabs) > 0 {
-		b.WriteString("tabs:\n")
+	if len(e.Pages) > 0 {
+		b.WriteString("pages:\n")
 	}
-	for _, tab := range e.Tabs {
-		fmt.Fprintf(&b, "    - id: %s\n      title: '%s'\n      display: %s\n      call: %s\n", tab.ID, strings.ReplaceAll(tab.Title, "'", "''"), tab.Display, tab.Answers)
+	for _, shown := range e.Pages {
+		fmt.Fprintf(&b, "    - id: %s\n      title: '%s'\n      pattern: %s\n      call: %s\n", shown.ID, strings.ReplaceAll(shown.Title, "'", "''"), shown.Pattern, shown.Answers)
+		if shown.Code != "" {
+			b.WriteString("      code: " + shown.Code + "\n")
+		} else {
+			b.WriteString("      blocks: true\n")
+		}
+		if shown.Brief != nil {
+			b.WriteString("      brief: true\n")
+		}
 	}
 	list("checks", checks)
-	var glances, jobs, histories []string
-	for _, glance := range e.Glances {
-		glances = append(glances, glance.Name)
-	}
+	var jobs, histories []string
 	for _, job := range e.Jobs {
 		jobs = append(jobs, job.Name)
 	}
 	for _, history := range e.Histories {
 		histories = append(histories, history.Name)
 	}
-	list("glances", glances)
 	list("jobs", jobs)
 	list("histories", histories)
 	var configured []string

@@ -50,7 +50,7 @@ func build(t *testing.T, tree string) string {
 }
 
 // invariant: one story crosses the core and every extension the program lists, through the built binary and nothing
-// else: a machine is started, an agent placed on it, the machine signed in, its tabs and its overview read, a
+// else: a machine is started, an agent placed on it, the machine signed in, its pages and its overview read, a
 // setting an extension gives set by the core, the machine deleted.
 func TestOneStoryAcrossTheProgram(t *testing.T) {
 	binary := build(t, root)
@@ -59,34 +59,34 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 	story := []step{
 		{"the fleet holds one machine, stopped", []string{"machines", "list"}, 0, "dev  stopped\n", ""},
 		{"an agent is refused a stopped machine, and told the repair", []string{"agents", "start", "ada", "dev"}, 2, "",
-			"error: agent.machine-stopped: dev\n  the machine is not running, and an agent works only on a running machine\n  repair: start it with `machines start <machine>`, then place the agent again\n"},
+			"the machine is not running, and an agent works only on a running machine: dev\n  repair: start it with `machines start <machine>`, then place the agent again\n"},
 		{"the machine is started", []string{"machines", "start", "dev"}, 0, "name: dev\nstate: running\n", ""},
 		{"the agent is placed", []string{"agents", "start", "ada", "dev"}, 0, "agent: ada\nmachine: dev\n", ""},
-		{"the machine says its tabs, the core's own first, each one an open string", []string{"machines", "show", "dev", "--json"}, 0,
-			`{"name":"dev","state":"running","tabs":[` +
-				`{"id":"overview","title":"Overview","display":"overview","call":"overview.read"},` +
-				`{"id":"sign-ins","title":"Sign-ins","display":"signins","call":"accounts.list"},` +
-				`{"id":"activity","title":"Activity","display":"activity","call":"activity.show"},` +
-				`{"id":"storage","title":"Storage","display":"storage","call":"storage.show"}]}` + "\n", ""},
+		{"the machine says its pages, the core's own first, each one blocks or the code it names", []string{"machines", "show", "dev", "--json"}, 0,
+			`{"data":{"name":"dev","state":"running","pages":[` +
+				`{"id":"overview","title":"Overview","pattern":"dashboard","call":"overview.read","code":"overview"},` +
+				`{"id":"sign-ins","title":"Sign-ins","pattern":"table","call":"accounts.list"},` +
+				`{"id":"activity","title":"Activity","pattern":"dashboard","call":"activity.show","code":"activity"},` +
+				`{"id":"storage","title":"Storage","pattern":"dashboard","call":"storage.show"}]},"citation":null}` + "\n", ""},
 		{"the machine is signed in, and the code its provider asks for is answered", []string{"accounts", "sign-in", "dev", "npm"}, 0,
 			"machine: dev\nprovider: npm\ncode: 1A2B-3C4D\n", ""},
-		{"the document of its tab says so", []string{"accounts", "list", "dev", "--json"}, 0,
-			`{"machine":"dev","signins":[{"provider":"gh","label":"GitHub","state":"expired","who":""},{"provider":"npm","label":"npm","state":"signed-in","who":"a…@example.com"}]}` + "\n", ""},
+		{"the answer its page is drawn from says so", []string{"accounts", "list", "dev", "--json"}, 0,
+			`{"data":{"machine":"dev","signins":[{"provider":"gh","label":"GitHub","state":"expired","who":""},{"provider":"npm","label":"npm","state":"signed-in","who":"a…@example.com"}]},"citation":null}` + "\n", ""},
 		{"the clock beats, and the job of an extension samples the machine", []string{"engine", "beat", "dev"}, 0, "machine: dev\nactivity.sample\n", ""},
 		{"it beats again", []string{"engine", "beat", "dev"}, 0, "machine: dev\nactivity.sample\n", ""},
 		{"and a third time: the core has kept three samples for the extension", []string{"engine", "beat", "dev"}, 0, "machine: dev\nactivity.sample\n", ""},
-		{"the menu bar reads the line of every extension", []string{"overview", "glance", "dev"}, 0, "machine: dev\nbusy  Activity  200% busy, 200% at its peak\n", ""},
+		{"the menu bar reads the line of every page that says one", []string{"overview", "brief", "dev"}, 0, "machine: dev\nactivity  Activity  200% busy, 200% at its peak\n", ""},
 		{"the overview reads the checks of every extension", []string{"overview", "read", "dev", "--json"}, 0,
-			`{"machine":"dev","findings":[` +
+			`{"data":{"machine":"dev","findings":[` +
 				`{"check":"expired","says":"the sign-in to GitHub has expired","repair":"run ` + "`accounts sign-in dev gh`" + `"},` +
 				`{"check":"overloaded","says":"dev is overloaded: its last 3 samples keep more than 90% of its processors busy","repair":"run ` + "`activity show dev`" + `, then stop what works too hard on it"},` +
-				`{"check":"nearly-full","says":"dev is nearly full: 740 MB free of 10240","repair":"run ` + "`storage free dev`" + `"}]}` + "\n", ""},
+				`{"check":"nearly-full","says":"dev is nearly full: 740 MB free of 10240","repair":"run ` + "`storage free dev`" + `"}]},"citation":null}` + "\n", ""},
 		{"the effect of a plugin of the store is run by the core", []string{"settings", "set", "dev", "git-signing", "on"}, 0,
 			"machine: dev\nname: git-signing\nvalue: on\neffect: sign with the machine's own key, then sign every commit\n", ""},
 		{"a call of an extension on no machine is refused in the words of the API", []string{"storage", "show", "ghost"}, 2, "",
-			"error: extension.no-machine: ghost\n  this host has no machine of that name\n  repair: run `machines list` to read the names\n"},
+			"this host has no machine of that name: ghost\n  repair: run `machines list` to read the names\n"},
 		{"deleting the machine lists the loss and stops", []string{"machines", "delete", "dev"}, 2, "",
-			"error: confirmation.needed: the machine dev, its disk and everything on it\n  the call destroys what is named above, and nothing confirmed it\n  repair: read what is lost, then run it again with --yes\n"},
+			"the call destroys what is named above, and nothing confirmed it: the machine dev, its disk and everything on it\n  repair: read what is lost, then run it again with --yes\n"},
 		{"with the word, it is deleted", []string{"machines", "delete", "dev", "--yes"}, 0, "name: dev\n", ""},
 	}
 	for _, s := range story {

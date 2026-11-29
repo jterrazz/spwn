@@ -1,4 +1,4 @@
-import { defineDisplay, escaped, isDocument } from '@spwn/extension';
+import { definePage, escaped, isDocument } from '@spwn/extension';
 
 import type { Overview } from './contract.ts';
 
@@ -10,8 +10,8 @@ function isOverview(document: unknown): document is Overview {
     );
 }
 
-/** The core's own tab, declared the way an extension declares one: what a machine needs from its owner. */
-export const overview = defineDisplay('overview', isOverview, (document) => {
+/** The body of the core's own page, written the way an extension writes one: what a machine needs from its owner. */
+export const overview = definePage('overview', isOverview, (document) => {
     const findings = document.findings
         .map(
             (finding) =>

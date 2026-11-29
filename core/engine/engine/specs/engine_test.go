@@ -33,8 +33,8 @@ func TestTheEngineComposesWithNoSpace(t *testing.T) {
 	}{
 		{"it says what it holds", []string{"extensions", "list"}, 0, ""},
 		{"it says how it runs", []string{"configuration", "show"}, 0, ""},
-		{"no machine is there", []string{"engine", "beat", "dev"}, 2, "error: extension.no-machine: dev\n"},
-		{"and none for a part either", []string{"permissions", "list", "dev"}, 2, "error: extension.no-machine: dev\n"},
+		{"no machine is there", []string{"engine", "beat", "dev"}, 2, "this host has no machine of that name: dev\n"},
+		{"and none for a part either", []string{"permissions", "list", "dev"}, 2, "this host has no machine of that name: dev\n"},
 	} {
 		var stdout, stderr bytes.Buffer
 		program := command.Program{Name: "spwn", Calls: composed.Calls, Out: &stdout, Err: &stderr}

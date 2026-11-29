@@ -125,7 +125,16 @@ func TestWhatIsGeneratedIsFresh(t *testing.T) {
 			t.Errorf("the program composes the call %s, which no unit of the tree declares", meta.Name)
 		}
 	}
-	fresh(t, "app/desktop/src/composition/displays.generated.ts", displays(t, composed.Parts, units))
+	fresh(t, "app/desktop/src/composition/pages.generated.ts", coded(t, composed.Parts, units))
+	script, err := skeleton.ScriptSurface(os.DirFS(root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reported, _ := os.ReadFile(root + "/" + skeleton.ScriptReport)
+	if err := skeleton.Raised(path.Dir(skeleton.ScriptReport), string(reported), script, extension.API); err != nil {
+		t.Fatal(err)
+	}
+	fresh(t, skeleton.ScriptReport, skeleton.Report(script, extension.API))
 	fresh(t, "docs/reference/configuration.md", generator.Reference(app.Program, "configuration.yaml", composed.Sections))
 	for _, exposed := range skeleton.APIs {
 		surface, err := skeleton.Surface(os.DirFS(root), exposed.Folder)
@@ -398,27 +407,31 @@ func TestTheMapSaysAnOldUnitHasNoRow(t *testing.T) {
 	}
 }
 
-// value: the displays of the window, written from the program's list: one import per tab a part of the program
-// gives, from the folder of the unit that gives it. The window names no display by hand.
-func displays(t *testing.T, parts []extension.Extension, units map[string]string) string {
+// value: the bodies of the coded pages of the window, written from the program's list: one import per page a part of
+// the program draws by code, from the folder of the unit that gives it. A page of blocks adds no line, and the window
+// names no body by hand.
+func coded(t *testing.T, parts []extension.Extension, units map[string]string) string {
 	t.Helper()
 	var imports, names []string
 	for _, part := range parts {
-		for _, tab := range part.Tabs {
+		for _, shown := range part.Pages {
+			if shown.Code == "" {
+				continue
+			}
 			unit, known := units[part.Name]
 			if !known {
-				t.Fatalf("%s gives a tab, and is no unit of the tree", part.Name)
+				t.Fatalf("%s gives a page, and is no unit of the tree", part.Name)
 			}
-			imports = append(imports, fmt.Sprintf("import { %s } from '../../../../%s/display/%s.ts';\n", tab.Display, unit, tab.Display))
-			names = append(names, tab.Display)
+			imports = append(imports, fmt.Sprintf("import { %s } from '../../../../%s/display/%s.ts';\n", shown.Code, unit, shown.Code))
+			names = append(names, shown.Code)
 		}
 	}
 	from := func(line string) string { return line[strings.Index(line, " from "):] }
 	slices.SortFunc(imports, func(a, b string) int { return strings.Compare(from(a), from(b)) })
 	slices.Sort(names)
-	return "import type { Display } from '@spwn/extension';\n\n" + strings.Join(imports, "") +
-		"\n/** Every display this build draws, by the name a tab gives; written by `make skeleton-generate` from the list of the program. */\n" +
-		"export const displays: Record<string, Display> = { " + strings.Join(names, ", ") + " };\n"
+	return "import type { CodedPage } from '@spwn/extension';\n\n" + strings.Join(imports, "") +
+		"\n/** The body of every coded page this build draws, by the name its page gives; written by `make skeleton-generate` from the list of the program. */\n" +
+		"export const pages: Record<string, CodedPage> = { " + strings.Join(names, ", ") + " };\n"
 }
 
 func fresh(t *testing.T, file, want string) {
@@ -534,7 +547,7 @@ func manifest(name string, more ...string) string {
 }
 
 const (
-	accountsManifest = "grants: [run-on-machine, host-files]\nkinds: [sign-in]\ncalls: [accounts.list]\nkeys: [signins]\ntabs:\n    - {id: sign-ins, title: Sign-ins, display: signins, call: accounts.list}\ncommands:\n    - {call: accounts.list, on: machine, bare: true}\n"
+	accountsManifest = "grants: [run-on-machine, host-files]\nkinds: [sign-in]\ncalls: [accounts.list]\nkeys: [signins]\npages:\n    - {id: sign-ins, title: Sign-ins, pattern: table, call: accounts.list, code: signins}\ncommands:\n    - {call: accounts.list, on: machine, bare: true}\n"
 	accountsValue    = "package accounts\n\nimport (\n\t_ \"spwn.sh/core/extension\"\n\t_ \"spwn.sh/extensions/accounts/internal/application\"\n\t_ \"spwn.sh/extensions/accounts/internal/infrastructure/local\"\n)\n\nfunc Extension() {}\n"
 	osZone           = "imports: [core/kernel, core/extension, core/engine, core/machine, core/agent, primitives]\nspace: os\n"
 	engineBrick      = "composes: true\nneeds: [core/kernel/call]\n"
@@ -568,7 +581,7 @@ func sound() map[string]string {
 		"core/kernel/call/call.go":       "package call\n",
 		"core/kernel/command/README.md":  readme("command", "It is command."),
 		"core/kernel/command/brick.yaml": brick("command", "living", "ring: machinery\n", "needs: [core/kernel/call]\n"),
-		"core/kernel/command/command.go": "package command\n\nimport _ \"spwn.sh/core/kernel/call\"\n",
+		"core/kernel/command/command.go": soundEnvelope,
 
 		"core/extension/README.md":                           bordered("core/extension", "It is core/extension."),
 		"core/extension/zone.yaml":                           zone("core/extension", "imports: [core/kernel]\n", "api: true\n", "holds:\n    - package\n"),
@@ -628,7 +641,7 @@ func sound() map[string]string {
 		"primitives/flow/README.md":                                    outlined("flow", "It is flow."),
 		"primitives/flow/brick.yaml":                                   brick("flow", "outline"),
 		"primitives/board/README.md":                                   bordered("board", "It is board."),
-		"primitives/board/brick.yaml":                                  brick("board", "living", "needs: [core/kernel/call]\n", "publishes:\n    calls: [board.post]\n    inputs: {board.post: []}\n"),
+		"primitives/board/brick.yaml":                                  brick("board", "living", "needs: [core/kernel/call]\n", "publishes:\n    calls: [board.post]\n    inputs: {board.post: []}\n    pages: [thread]\n"),
 		"primitives/board/contract/post.go":                            "package contract\n\nimport _ \"spwn.sh/core/kernel/call\"\n",
 		"primitives/board/internal/domain/board.go":                    "package domain\n\nimport _ \"spwn.sh/primitives/board/contract\"\n",
 		"primitives/board/internal/application/board.go":               "package application\n\nimport _ \"spwn.sh/primitives/board/internal/domain\"\n",
@@ -665,7 +678,7 @@ func sound() map[string]string {
 		"extensions/accounts/specs/fake/fake.go":                     "package fake\n",
 		"extensions/accounts/specs/accounts_test.go":                 "package specs_test\n\nimport (\n\t_ \"spwn.sh/core/engine/specs/extensiontest\"\n\t_ \"spwn.sh/extensions/accounts\"\n\t_ \"spwn.sh/extensions/accounts/specs/fake\"\n)\n",
 		"extensions/accounts/display/contract.ts":                    "export interface SignIns {}\n",
-		"extensions/accounts/display/signins.ts":                     "import { defineDisplay } from '@spwn/extension';\nimport type { SignIns } from './contract';\n",
+		"extensions/accounts/display/signins.ts":                     "import { definePage } from '@spwn/extension';\nimport type { SignIns } from './contract';\n",
 		"extensions/accounts/store/sign-in/gh/entry.yaml":            "kind: sign-in\nname: gh\n",
 		"extensions/awake/README.md":                                 outlined("awake", "It is awake."),
 		"extensions/awake/extension.yaml":                            strings.Replace(manifest("awake", "keys: [awake]\n"), "living", "outline", 1),
@@ -702,8 +715,8 @@ func sound() map[string]string {
 		"app/desktop/README.md":                         bordered("desktop", "It is desktop."),
 		"app/desktop/face.yaml":                         strings.Replace(hostOf("desktop", "living"), "language: go", "language: typescript", 1),
 		"app/desktop/vitest.config.ts":                  "import { vitestConfig } from '@jterrazz/test/vitest';\n",
-		"app/desktop/src/window.ts":                     "import type { Ask } from '@spwn/extension';\nimport { displays } from './displays.generated';\n",
-		"app/desktop/src/displays.generated.ts":         "import { signins } from '../../../extensions/accounts/display/signins';\n",
+		"app/desktop/src/window.ts":                     "import type { Ask } from '@spwn/extension';\nimport { pages } from './pages.generated';\n",
+		"app/desktop/src/pages.generated.ts":            "import { signins } from '../../../extensions/accounts/display/signins';\n",
 	}
 }
 
@@ -773,6 +786,9 @@ const (
 	environment  = "only the adapter of the configuration reads the environment"
 	configured   = "a configuration key is no setting and no key of a Machinefile"
 	displayed    = "a display never fetches"
+	paged        = "a page is blocks or code"
+	twinned      = "the API has one number in both languages"
+	enveloped    = "`--json` answers one envelope"
 	faces        = "a face holds no rule"
 	scriptLayers = "TypeScript keeps the same layers"
 	twins        = "a generated type has no twin written by hand"
@@ -816,7 +832,9 @@ const (
 	// value: the command line of the sound tree: a command per call a brick declares, one that is no call, the one
 	// sentence it says by itself, the one story it tells, and the list of what waits for its story.
 	soundCommands = "commands:\n    - {name: machines list, group: machine}\n    - {name: board post, group: os}\n    - {name: open, group: spwn, closed: true, because: 'It starts the app.'}\n"
-	soundMessages = "messages:\n    - {id: not-open, exit: 3, says: 'Spwn is not open.'}\nexits:\n    - {code: 0, means: 'Done.'}\n    - {code: 3, means: 'Spwn is not open.'}\ntones:\n    - {name: quiet, means: 'It matters less.'}\n"
+	soundMessages = "messages:\n    - {id: not-open, exit: 3, says: 'Spwn is not open.'}\nexits:\n    - {code: 0, means: 'Done.'}\n    - {code: 3, means: 'Spwn is not open.'}\ntones:\n    - {name: quiet, means: 'It matters less.'}\n" + soundSlots
+	soundSlots    = "envelope:\n    - {key: data, holds: 'The document.'}\n    - {key: citation, holds: 'Where it is read.', empty: true}\n"
+	soundEnvelope = "package command\n\nimport _ \"spwn.sh/core/kernel/call\"\n\ntype envelope struct {\n\tData     any  `json:\"data\"`\n\tCitation *int `json:\"citation\"`\n}\n"
 	soundStory    = "description: 'A message is posted to a channel.'\nruns:\n    - command: 'board post dev hello'\n      exit: 0\n      stdout: |\n          posted\n"
 	soundPending  = "command machines list\nrefusal machines list not-open\nrefusal board post not-open\ncommand open\nmessage not-open\nexit 3\noption --json\noption --quiet\noption --on\noption --help\noption --version\n"
 	owners        = "the migration map gives every path one owner"
@@ -1944,6 +1962,89 @@ var fixtures = []fixture{
 	{silent, "a page that says the old name of the program, in the plural", func(f map[string]string) {
 		f["core/agent/README.md"] += "\nTwo stations ran.\n"
 	}, `core/agent/README.md: says "stations", and the skeleton never points back`, ""},
+
+	{paged, "a manifest that still says a tab", func(f map[string]string) {
+		f["extensions/accounts/extension.yaml"] += "tabs:\n    - {id: old, title: Old, display: old, call: accounts.list}\n"
+	}, "extensions/accounts/extension.yaml: says `tabs` or `glances`", "A unit still says a tab"},
+	{paged, "a brick that still says a glance", func(f map[string]string) {
+		f[machineBrick] += "    glances: [busy]\n"
+	}, "core/machine/machine/brick.yaml: says `tabs` or `glances`", ""},
+	{paged, "a page that is blocks and code together", func(f map[string]string) {
+		f["extensions/accounts/extension.yaml"] = strings.Replace(f["extensions/accounts/extension.yaml"], "code: signins}", "code: signins, blocks: true}", 1)
+	}, "the page sign-ins is blocks and code together", "A page has two authors"},
+	{paged, "a page that is neither blocks nor code", func(f map[string]string) {
+		f["extensions/accounts/extension.yaml"] = strings.Replace(f["extensions/accounts/extension.yaml"], ", code: signins}", "}", 1)
+	}, "the page sign-ins is neither blocks nor code", ""},
+	{paged, "a coded page with no file", func(f map[string]string) {
+		delete(f, "extensions/accounts/display/signins.ts")
+	}, "the page sign-ins is drawn by the code signins, and display/signins.ts is not there", "A coded page has no code"},
+	{paged, "a page laid out in a pattern nothing knows", func(f map[string]string) {
+		f["extensions/accounts/extension.yaml"] = strings.Replace(f["extensions/accounts/extension.yaml"], "pattern: table", "pattern: wall", 1)
+	}, `the page sign-ins is laid out in "wall"`, ""},
+	{paged, "a page answered by a call the extension does not give", func(f map[string]string) {
+		f["extensions/accounts/extension.yaml"] = strings.Replace(f["extensions/accounts/extension.yaml"], "call: accounts.list, code", "call: accounts.free, code", 1)
+	}, `the page sign-ins is answered by "accounts.free"`, ""},
+	{paged, "a body no page names", func(f map[string]string) {
+		f["extensions/accounts/display/other.ts"] = "export const other = 1;\n"
+	}, "extensions/accounts/display/other.ts: a body no page of its unit names", ""},
+	{paged, "TypeScript of an extension outside its coded pages", func(f map[string]string) {
+		f["extensions/accounts/internal/draw.ts"] = "export const drawn = 1;\n"
+	}, "extensions/accounts/internal/draw.ts: the TypeScript of an extension lives in `display/` alone", "An extension holds TypeScript beside its pages"},
+	{paged, "a presenter beside no page of blocks", func(f map[string]string) {
+		f["extensions/accounts/page/signins.go"] = "package page\n\nimport _ \"spwn.sh/core/extension\"\n"
+	}, "extensions/accounts/page/signins.go: a presenter, and no page of its extension is blocks", ""},
+	{paged, "a presenter that imports what asks", func(f map[string]string) {
+		blocks(f)
+		f["extensions/accounts/page/signins.go"] = "package page\n\nimport _ \"spwn.sh/extensions/accounts/internal/application\"\n"
+	}, "extensions/accounts/page/signins.go: imports extensions/accounts/internal/application: a presenter is handed an answer", "A presenter asks"},
+
+	{twinned, "the package that says another number", func(f map[string]string) {
+		f["core/extension/package/src/index.ts"] = "export const api = 1;\n"
+	}, "core/extension/package/src/index.ts: says the API is 1, and core/extension/api.txt says 0", "The API has two numbers"},
+	{twinned, "the package that says no number", func(f map[string]string) {
+		f["core/extension/package/src/index.ts"] = "export const other = 0;\n"
+	}, "core/extension/package/src/index.ts: does not say `export const api = 0;`", ""},
+	{twinned, "the package that exports from another file", func(f map[string]string) {
+		f["core/extension/package/src/index.ts"] += "export * from './more';\n"
+	}, "core/extension/package/src/index.ts: exports from another file", ""},
+
+	{enveloped, "a command line that declares no envelope", func(f map[string]string) {
+		f["app/cli/messages.yaml"] = strings.Replace(soundMessages, soundSlots, "", 1)
+	}, "app/cli/messages.yaml: the envelope of `--json` holds the keys []", "`--json` has no envelope"},
+	{enveloped, "an envelope with a third key", func(f map[string]string) {
+		f["app/cli/messages.yaml"] = soundMessages + "    - {key: drawing, holds: 'The rows.'}\n"
+	}, "app/cli/messages.yaml: the envelope of `--json` holds the keys [data citation drawing]", ""},
+	{enveloped, "data that may be empty", func(f map[string]string) {
+		f["app/cli/messages.yaml"] = strings.Replace(soundMessages, "holds: 'The document.'}", "holds: 'The document.', empty: true}", 1)
+	}, "app/cli/messages.yaml: the key `data` of the envelope says it may be empty: true", ""},
+	{enveloped, "a citation that may not be empty", func(f map[string]string) {
+		f["app/cli/messages.yaml"] = strings.Replace(soundMessages, ", empty: true}", "}", 1)
+	}, "app/cli/messages.yaml: the key `citation` of the envelope says it may be empty: false", ""},
+	{enveloped, "a key that does not say what it holds", func(f map[string]string) {
+		f["app/cli/messages.yaml"] = strings.Replace(soundMessages, "holds: 'Where it is read.'", "holds: ''", 1)
+	}, "app/cli/messages.yaml: the key `citation` of the envelope does not say what it holds", ""},
+	{enveloped, "what answers `--json` and writes no citation", func(f map[string]string) {
+		f["core/kernel/command/command.go"] = strings.Replace(soundEnvelope, "\tCitation *int `json:\"citation\"`\n", "", 1)
+	}, "core/kernel/command: writes no key `citation`", "The wire has no place for a citation"},
+
+	{shaped, "a text held to no grammar", taking("{name: label, as: option, takes: text}"),
+		"core/machine/machine/brick.yaml: machines.list says `label` takes text and not what the text is held to", "A text is free"},
+	{shaped, "a grammar nothing knows", taking("{name: label, as: option, takes: text, grammar: poem}"),
+		"core/machine/machine/brick.yaml: machines.list holds `label` to the grammar \"poem\"", ""},
+	{shaped, "a grammar given to what is no text", taking("{name: lines, as: option, takes: number, grammar: name}"),
+		"core/machine/machine/brick.yaml: machines.list gives `lines` a grammar, and it takes no text", ""},
+	{shaped, "a name said free", taking("{name: name, as: argument, takes: text, grammar: free}"),
+		"core/machine/machine/brick.yaml: machines.list holds `name` to the grammar free: an input of that name is held to `name`", ""},
+}
+
+// value: the sound tree where the one page of the extension is blocks: a presenter in Go, and no TypeScript.
+func blocks(f map[string]string) {
+	f["extensions/accounts/extension.yaml"] = strings.Replace(f["extensions/accounts/extension.yaml"], "code: signins}", "blocks: true}", 1)
+	delete(f, "extensions/accounts/display/signins.ts")
+	delete(f, "extensions/accounts/display/contract.ts")
+	delete(f, "app/desktop/src/pages.generated.ts")
+	f["app/desktop/src/window.ts"] = "import type { Ask } from '@spwn/extension';\n"
+	f["extensions/accounts/page/signins.go"] = "package page\n\nimport (\n\t_ \"spwn.sh/core/extension\"\n\t_ \"spwn.sh/extensions/accounts/contract\"\n)\n"
 }
 
 const machineBrick = "core/machine/machine/brick.yaml"
@@ -2117,6 +2218,13 @@ var kept = []struct {
 		f["app/cli/commands.yaml"] = strings.Replace(soundCommands, "{name: machines list, group: machine}", "{name: machines list, group: machine, asks: {board.post: 'It says what it listed.'}}", 1)
 	}},
 	{shaped, "a call that takes an argument, an option of a kind, a word among a few and a switch", taking("{name: machine, as: argument, of: machines, required: true}, {name: lines, as: option, takes: number}, {name: state, as: option, among: [on, off]}, {name: follow, as: switch}")},
+	{shaped, "a text held to a grammar, and a name held to its own", taking("{name: name, as: argument, takes: text, grammar: name}, {name: label, as: option, takes: text, grammar: free}")},
+	{paged, "an extension whose one page is blocks: a presenter in Go, and no TypeScript", blocks},
+	{layers, "a presenter, which imports the contract of its unit and is imported by its value", func(f map[string]string) {
+		blocks(f)
+		f["extensions/accounts/extension.go"] = strings.Replace(accountsValue, "\t_ \"spwn.sh/extensions/accounts/internal/infrastructure/local\"\n", "\t_ \"spwn.sh/extensions/accounts/internal/infrastructure/local\"\n\t_ \"spwn.sh/extensions/accounts/page\"\n", 1)
+	}},
+	{anatomy, "an extension that holds a folder of presenters", blocks},
 	{unproved, "the program that lists the extension named as the marker", markerNamed},
 	{marked, "the fake of the extension named as the marker, under its own marked folder", markerNamed},
 	{unnamed, "the marked folders of the tree, beside the extension named as the marker", markerNamed},

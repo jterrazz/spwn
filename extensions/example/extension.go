@@ -3,6 +3,7 @@ package example
 import (
 	"context"
 	"embed"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -60,14 +61,25 @@ func Extension() extension.Extension {
 		Calls:    []extension.Call{extension.Bind(read, answer)},
 		Commands: []extension.Command{{Call: read.Name, On: extension.OnMachine}},
 		Keys:     []extension.Key{extension.KeyOf("example", plan)},
-		Tabs:     []extension.Tab{{ID: "example", Title: "Example", Answers: read.Name, Display: "example"}},
+		Pages:    []extension.Page{{ID: "example", Title: "Example", Pattern: extension.Listing, Answers: read.Name, Blocks: drawn, Brief: greeted}},
 		Checks:   []extension.Check{{Name: "welcomed", Read: welcomed}},
-		Glances:  []extension.Glance{{Name: "greeted", Title: "Example", Read: greeted}},
 		Jobs:     []extension.Job{{Name: "greet", Run: greet}},
 
 		Histories:     []extension.History{{Name: greetings, Keeps: 2}},
 		Configuration: extension.Configured[configured]("How the specimen runs."),
 	}
+}
+
+// value: the presenter of the specimen: the answer of its call, folded into one notice.
+func drawn(answer json.RawMessage) (extension.Document, error) {
+	var answered note
+	if err := json.Unmarshal(answer, &answered); err != nil {
+		return extension.Document{}, err
+	}
+	return extension.Document{
+		Says:   "The word of welcome of a machine.",
+		Blocks: []extension.Block{extension.Notice{Title: "Welcome", Detail: answered.Answer, Tone: extension.Plain}},
+	}, nil
 }
 
 const greetings = "greetings"

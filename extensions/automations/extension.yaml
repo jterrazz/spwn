@@ -1,6 +1,6 @@
 extension: automations
 summary: 'See what a machine runs with no window, and remove what should not.'
-api: 6
+api: 7
 status: outline
 space: machine
 grants:
@@ -25,6 +25,7 @@ commands:
           - name: label
             as: argument
             takes: text
+            grammar: free
             required: true
-tabs:
+pages:
     - id: automations

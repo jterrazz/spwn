@@ -1,4 +1,4 @@
-import { defineDisplay, escaped, isDocument } from '@spwn/extension';
+import { definePage, escaped, isDocument } from '@spwn/extension';
 
 import type { Activity } from './contract.ts';
 
@@ -13,8 +13,8 @@ function isActivity(document: unknown): document is Activity {
     );
 }
 
-/** The tab of how hard a machine works, drawn from the document `activity.show` answers, and from nothing else. */
-export const activity = defineDisplay('activity', isActivity, (document) => {
+/** The body of the page of how hard a machine works, drawn from the document `activity.show` answers, and from nothing else. */
+export const activity = definePage('activity', isActivity, (document) => {
     const bars = document.samples
         .map(
             (sample) =>

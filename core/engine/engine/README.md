@@ -10,7 +10,7 @@ It is where the API is honoured: `Over` takes a list of `extension.Extension` it
 
 ## Read it in five minutes
 
-1. `composition.go`: `Over`, top to bottom: the handle, the keys, checks and glances collected, the parts of the spaces listed first, the refusal, the tabs handed to the space that shows them, the calls. `Spaces` is everything it asks of what stands on it.
+1. `composition.go`: `Over`, top to bottom: the handle, the keys, checks and the lines of pages collected, the parts of the spaces listed first, the refusal, the pages handed to the space that shows them, the calls. `Spaces` is everything it asks of what stands on it.
 2. `contract/extensions.go`: the document of a build: every name in it is an open string.
 3. `internal/application/engine.go`: the listing, and `Handle`, the machine a part of the program is handed.
 4. `specs/engine_test.go`: the engine composed with no space. The core composed with its spaces, with nothing and with the specimen, is `core/specs/core_test.go`.

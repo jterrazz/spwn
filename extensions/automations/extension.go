@@ -13,12 +13,12 @@ func Extension() extension.Extension {
 				{Name: "all", As: extension.AsSwitch},
 			}},
 			{Call: "automations.remove", On: extension.OnMachine, Far: true, Plans: true, Confirms: true, Inputs: []extension.Input{
-				{Name: "label", As: extension.AsArgument, Takes: extension.TakesText, Required: true},
+				{Name: "label", As: extension.AsArgument, Takes: extension.TakesText, Grammar: extension.FreeGrammar, Required: true},
 			}},
 		},
 		Outline: &extension.Outline{
 			Calls: []string{"automations.list", "automations.remove"},
-			Tabs:  []string{"automations"},
+			Pages: []string{"automations"},
 		},
 	}
 }

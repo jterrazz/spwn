@@ -16,7 +16,8 @@ const (
 	half   = "Filesystem 1024-blocks    Used Available Capacity Mounted on\n/dev/disk1   10485760 5242880   5242880      50% /\n"
 	full   = "Filesystem 1024-blocks    Used Available Capacity Mounted on\n/dev/disk1   10485760 9728000   757760      93% /\n"
 	sweep  = `rm -rf "$HOME"/.cache/*`
-	unread = "\n  the disk of the machine, or the folder of its images, could not be read\n  repair: check that the machine is running, then run it again\n"
+	unread = "the disk of the machine, or the folder of its images, could not be read: "
+	retry  = "\n  repair: check that the machine is running, then run it again\n"
 )
 
 func TestTheExtensionConformsToTheAPI(t *testing.T) {
@@ -48,16 +49,16 @@ func TestEveryDeclaredOutcomeOfStorage(t *testing.T) {
 		stderr  string
 	}{
 		{"storage.show", "done", dev, []string{"storage", "show", "dev"}, 0, "machine: dev\nused: 5120\nfree: 5120\nimages: 2\n", ""},
-		{"storage.show", "done, as a document", dev, []string{"storage", "show", "dev", "--json"}, 0, `{"machine":"dev","used":5120,"free":5120,"images":2}` + "\n", ""},
-		{"storage.show", "storage.unreadable", off, []string{"storage", "show", "off"}, 1, "", "error: storage.unreadable: off: `df` answered exit 127" + unread},
+		{"storage.show", "done, as a document", dev, []string{"storage", "show", "dev", "--json"}, 0, `{"data":{"machine":"dev","used":5120,"free":5120,"images":2},"citation":null}` + "\n", ""},
+		{"storage.show", "storage.unreadable", off, []string{"storage", "show", "off"}, 1, "", unread + "off: `df` answered exit 127" + retry},
 
 		{"storage.free", "confirmation.needed", dev, []string{"storage", "free", "dev"}, 2, "",
-			"error: confirmation.needed: the caches of the machine, which its tools rebuild at their next run\n  the call destroys what is named above, and nothing confirmed it\n  repair: read what is lost, then run it again with --yes\n"},
+			"the call destroys what is named above, and nothing confirmed it: the caches of the machine, which its tools rebuild at their next run\n  repair: read what is lost, then run it again with --yes\n"},
 		{"storage.free", "done", dev, []string{"storage", "free", "dev", "--yes"}, 0, "machine: dev\nfree: 5120\n", ""},
 		{"storage.free", "storage.not-freed", off, []string{"storage", "free", "off", "--yes"}, 1, "",
-			"error: storage.not-freed: off: exit 127\n  the machine did not let its caches go\n  repair: check what holds them on the machine, then run it again\n"},
+			"the machine did not let its caches go: off: exit 127\n  repair: check what holds them on the machine, then run it again\n"},
 		{"storage.free", "storage.unreadable", extensiontest.NewMachine("mute", e).Answer("", 0, "sh", "-c", sweep), []string{"storage", "free", "mute", "--yes"}, 1, "",
-			"error: storage.unreadable: mute: `df` answered exit 127" + unread},
+			unread + "mute: `df` answered exit 127" + retry},
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {

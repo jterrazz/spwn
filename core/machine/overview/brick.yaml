@@ -7,15 +7,17 @@ needs:
 publishes:
     calls:
         - overview.read
-        - overview.glance
+        - overview.brief
     far:
         - overview.read
     uncommanded:
-        overview.glance: 'the menu bar of the desktop app, for the one line it says of each machine'
+        overview.brief: 'the overview and the menu bar of the desktop app, for the one line each page says of a machine'
+    pages:
+        - overview
     inputs:
         overview.read:
             - { name: all, as: switch, owed: true }
-        overview.glance: []
+        overview.brief: []
     refuses:
-        overview.glance: [extension.no-machine, extension.machine-unreachable]
+        overview.brief: [extension.no-machine, extension.machine-unreachable]
         overview.read: [extension.no-machine, extension.machine-unreachable]

@@ -1,6 +1,6 @@
 extension: example
 summary: 'The smallest extension that gives one of everything.'
-api: 6
+api: 7
 status: living
 space: machine
 grants:
@@ -14,15 +14,15 @@ commands:
       on: machine
 keys:
     - example
-tabs:
+pages:
     - id: example
       title: 'Example'
-      display: example
+      pattern: table
       call: example.read
+      blocks: true
+      brief: true
 checks:
     - welcomed
-glances:
-    - greeted
 jobs:
     - greet
 histories:

@@ -38,9 +38,9 @@ type outcome struct {
 }
 
 const (
-	hostFailed = "error: machine.host-failed: the host is unplugged\n  what runs the machines on this host did not answer as expected\n  repair: check that `machines list` answers, then run it again\n"
-	noMachine  = "error: machine.no-machine: ghost\n  this host has no machine of that name\n  repair: run `machines list` to read the names\n"
-	badName    = "error: machine.bad-name: Dev\n  the machine's name is not 1 to 63 lowercase letters, digits and dashes, a dash never first\n  repair: name it like `dev` or `build-2`\n"
+	hostFailed = "what runs the machines on this host did not answer as expected: the host is unplugged\n  repair: check that `machines list` answers, then run it again\n"
+	noMachine  = "this host has no machine of that name: ghost\n  repair: run `machines list` to read the names\n"
+	badName    = "the machine's name is not 1 to 63 lowercase letters, digits and dashes, a dash never first: Dev\n  repair: name it like `dev` or `build-2`\n"
 )
 
 // invariant: every declared outcome of every call of the brick, once, through the command derived from its
@@ -48,39 +48,39 @@ const (
 func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 	host := fake.New(domain.Machine{Name: "dev", State: domain.Stopped}, domain.Machine{Name: "lab", State: domain.Running})
 	host.Changes = []domain.Machine{{Name: "dev", State: domain.Stopped}}
-	tabs := []contract.Tab{{ID: "notes", Title: "Notes", Display: "notes", Call: "notes.read"}}
-	onHost, offHost := machine.Over(host, tabs).Calls, machine.Over(unplugged{}, tabs).Calls
+	pages := []contract.Page{{ID: "notes", Title: "Notes", Pattern: "table", Call: "notes.read"}, {ID: "graph", Title: "Graph", Pattern: "dashboard", Call: "graph.read", Code: "graph"}}
+	onHost, offHost := machine.Over(host, pages).Calls, machine.Over(unplugged{}, pages).Calls
 	outcomes := []outcome{
-		{"machines.show", "done", onHost, []string{"machines", "show", "dev"}, 0, "name: dev\nstate: stopped\nnotes  Notes  notes  notes.read\n", ""},
+		{"machines.show", "done", onHost, []string{"machines", "show", "dev"}, 0, "name: dev\nstate: stopped\nnotes  Notes  table  notes.read  \ngraph  Graph  dashboard  graph.read  graph\n", ""},
 		{"machines.show", "done, as a document", onHost, []string{"machines", "show", "dev", "--json"}, 0,
-			`{"name":"dev","state":"stopped","tabs":[{"id":"notes","title":"Notes","display":"notes","call":"notes.read"}]}` + "\n", ""},
+			`{"data":{"name":"dev","state":"stopped","pages":[{"id":"notes","title":"Notes","pattern":"table","call":"notes.read"},{"id":"graph","title":"Graph","pattern":"dashboard","call":"graph.read","code":"graph"}]},"citation":null}` + "\n", ""},
 		{"machines.show", "machine.no-machine", onHost, []string{"machines", "show", "ghost"}, 2, "", noMachine},
 		{"machines.show", "machine.bad-name", onHost, []string{"machines", "show", "Dev"}, 2, "", badName},
 		{"machines.show", "machine.host-failed", offHost, []string{"machines", "show", "dev"}, 1, "",
-			"error: machine.host-failed: dev: the host is unplugged\n  what runs the machines on this host did not answer as expected\n  repair: check that `machines list` answers, then run it again\n"},
+			"what runs the machines on this host did not answer as expected: dev: the host is unplugged\n  repair: check that `machines list` answers, then run it again\n"},
 
 		{"machines.list", "done", onHost, []string{"machines", "list"}, 0, "dev  stopped\nlab  running\n", ""},
 		{"machines.list", "done, as a document", onHost, []string{"machines", "list", "--json"}, 0,
-			`{"machines":[{"name":"dev","state":"stopped"},{"name":"lab","state":"running"}]}` + "\n", ""},
+			`{"data":{"machines":[{"name":"dev","state":"stopped"},{"name":"lab","state":"running"}]},"citation":null}` + "\n", ""},
 		{"machines.list", "machine.host-failed", offHost, []string{"machines", "list"}, 1, "", hostFailed},
 
 		{"machines.start", "done", onHost, []string{"machines", "start", "dev"}, 0, "name: dev\nstate: running\n", ""},
 		{"machines.start", "machine.already-running", onHost, []string{"machines", "start", "dev"}, 2, "",
-			"error: machine.already-running: dev\n  the machine is running, and a running machine cannot be started\n  repair: nothing to do: it is up, and `machines list` shows it\n"},
+			"the machine is running, and a running machine cannot be started: dev\n  repair: nothing to do: it is up, and `machines list` shows it\n"},
 		{"machines.start", "machine.already-running, as a document", onHost, []string{"machines", "start", "lab", "--json"}, 2,
 			`{"error":{"code":"machine.already-running","type":"refused","subject":"lab","when":"the machine is running, and a running machine cannot be started","repair":"nothing to do: it is up, and ` + "`machines list`" + ` shows it"}}` + "\n", ""},
 		{"machines.start", "machine.no-machine", onHost, []string{"machines", "start", "ghost"}, 2, "", noMachine},
 		{"machines.start", "machine.bad-name", onHost, []string{"machines", "start", "Dev"}, 2, "", badName},
 		{"machines.start", "machine.host-failed", offHost, []string{"machines", "start", "dev"}, 1, "",
-			"error: machine.host-failed: dev: the host is unplugged\n  what runs the machines on this host did not answer as expected\n  repair: check that `machines list` answers, then run it again\n"},
+			"what runs the machines on this host did not answer as expected: dev: the host is unplugged\n  repair: check that `machines list` answers, then run it again\n"},
 
 		{"machines.watch", "done", onHost, []string{"machines", "watch"}, 0, "dev  running\nlab  running\n\ndev  stopped\nlab  running\n", ""},
 		{"machines.watch", "done, a line a document", onHost, []string{"machines", "watch", "--json"}, 0,
-			`{"machines":[{"name":"dev","state":"stopped"},{"name":"lab","state":"running"}]}` + "\n" + `{"machines":[{"name":"dev","state":"stopped"},{"name":"lab","state":"running"}]}` + "\n", ""},
+			`{"data":{"machines":[{"name":"dev","state":"stopped"},{"name":"lab","state":"running"}]},"citation":null}` + "\n" + `{"data":{"machines":[{"name":"dev","state":"stopped"},{"name":"lab","state":"running"}]},"citation":null}` + "\n", ""},
 		{"machines.watch", "machine.host-failed", offHost, []string{"machines", "watch"}, 1, "", hostFailed},
 
 		{"machines.delete", "confirmation.needed", onHost, []string{"machines", "delete", "lab"}, 2, "",
-			"error: confirmation.needed: the machine lab, its disk and everything on it\n  the call destroys what is named above, and nothing confirmed it\n  repair: read what is lost, then run it again with --yes\n"},
+			"the call destroys what is named above, and nothing confirmed it: the machine lab, its disk and everything on it\n  repair: read what is lost, then run it again with --yes\n"},
 		{"machines.delete", "confirmation.needed, as a document", onHost, []string{"machines", "delete", "lab", "--json"}, 2,
 			`{"error":{"code":"confirmation.needed","type":"needs-confirmation","subject":"the machine lab, its disk and everything on it","when":"the call destroys what is named above, and nothing confirmed it","repair":"read what is lost, then run it again with --yes"}}` + "\n", ""},
 		{"machines.list", "nothing was deleted without the word", onHost, []string{"machines", "list"}, 0, "dev  stopped\nlab  running\n", ""},
@@ -88,7 +88,7 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 		{"machines.delete", "machine.no-machine", onHost, []string{"machines", "delete", "ghost", "--yes"}, 2, "", noMachine},
 		{"machines.delete", "machine.bad-name", onHost, []string{"machines", "delete", "Dev", "--yes"}, 2, "", badName},
 		{"machines.delete", "machine.host-failed", offHost, []string{"machines", "delete", "dev", "--yes"}, 1, "",
-			"error: machine.host-failed: dev: the host is unplugged\n  what runs the machines on this host did not answer as expected\n  repair: check that `machines list` answers, then run it again\n"},
+			"what runs the machines on this host did not answer as expected: dev: the host is unplugged\n  repair: check that `machines list` answers, then run it again\n"},
 		{"machines.list", "the fleet at the end", onHost, []string{"machines", "list"}, 0, "dev  stopped\n", ""},
 	}
 	proven := map[string]bool{}

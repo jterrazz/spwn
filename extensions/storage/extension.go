@@ -5,6 +5,7 @@ import (
 	"spwn.sh/extensions/storage/contract"
 	"spwn.sh/extensions/storage/internal/application"
 	"spwn.sh/extensions/storage/internal/infrastructure/local"
+	"spwn.sh/extensions/storage/page"
 )
 
 func Extension() extension.Extension {
@@ -33,7 +34,7 @@ func Extension() extension.Extension {
 			}},
 		},
 		Keys:   []extension.Key{extension.KeyOf("storage", disk.Plan)},
-		Tabs:   []extension.Tab{{ID: "storage", Title: "Storage", Answers: contract.UsageOf.Name, Display: "storage"}},
+		Pages:  []extension.Page{{ID: "storage", Title: "Storage", Pattern: extension.Dashboard, Answers: contract.UsageOf.Name, Blocks: page.Storage}},
 		Checks: []extension.Check{{Name: "nearly-full", Read: disk.NearlyFull}},
 
 		Configuration: extension.Configured[contract.Configuration]("How storage runs on this host."),

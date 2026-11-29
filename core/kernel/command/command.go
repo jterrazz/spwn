@@ -3,6 +3,7 @@ package command
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -47,6 +48,45 @@ type errorDocument struct {
 	} `json:"error"`
 }
 
+// value: where a person reads what a call answered: the command that answers it again, and the page that shows it,
+// when one does. A command is cited with no page.
+type Citation struct {
+	Command string `json:"command"`
+	Page    string `json:"page,omitempty"`
+}
+
+// invariant: `--json` answers one envelope: the document the call answered under `data`, then `citation`, which is
+// null until a citation is printed. Both keys are always written, so a reader of the wire meets the same two keys
+// the day one comes.
+type envelope struct {
+	Data     any       `json:"data"`
+	Citation *Citation `json:"citation"`
+}
+
+// invariant: a failure is told by its sentence, then what it is about, then its repair: a person never reads a code,
+// which `--json` alone carries.
+func told(e *failure.Error) string {
+	return sentence(e) + "\n  repair: " + e.Mode.Repair + "\n"
+}
+
+// value: the sentence of a failure, then what it is about, then why: a cause that is a failure itself is told by its
+// own sentence, and never by its code.
+func sentence(e *failure.Error) string {
+	said := e.Mode.When
+	if e.Subject != "" {
+		said += ": " + e.Subject
+	}
+	var declared *failure.Error
+	switch {
+	case e.Cause == nil:
+	case errors.As(e.Cause, &declared):
+		said += ": " + sentence(declared)
+	default:
+		said += ": " + e.Cause.Error()
+	}
+	return said
+}
+
 func (p Program) Run(ctx context.Context, args []string) failure.Exit {
 	words, flags, complete := parse(args)
 	_, asJSON := flags["json"]
@@ -68,7 +108,7 @@ func (p Program) Run(ctx context.Context, args []string) failure.Exit {
 		}
 		writeJSON(p.Out, document)
 	} else {
-		fmt.Fprintf(p.Err, "error: %s\n  %s\n  repair: %s\n", e.Error(), e.Mode.When, e.Mode.Repair)
+		fmt.Fprint(p.Err, told(e))
 	}
 	return e.Mode.Type.Exit()
 }
@@ -100,7 +140,7 @@ func (p Program) answer(ctx context.Context, words []string, flags map[string]st
 	}
 	write := func(document any) {
 		if asJSON {
-			writeJSON(p.Out, document)
+			writeJSON(p.Out, envelope{Data: document})
 		} else {
 			fmt.Fprint(p.Out, text(document))
 		}

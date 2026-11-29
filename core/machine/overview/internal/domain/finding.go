@@ -4,9 +4,9 @@ import "spwn.sh/core/machine/overview/contract"
 
 // invariant: a check that cannot be read is itself a finding, shown alone: it never fails the page, and never hides
 // what the other checks found.
-// invariant: a glance that cannot be read still says its line, so that the menu bar never shows a hole.
-func Unsaid(glance, title string, cause error) contract.Line {
-	return contract.Line{Glance: glance, Title: title, Says: "could not be read: " + cause.Error()}
+// invariant: a page whose line cannot be read still says one, so that the menu bar never shows a hole.
+func Unsaid(page, title string, cause error) contract.Line {
+	return contract.Line{Page: page, Title: title, Says: "could not be read: " + cause.Error()}
 }
 
 func Unread(check string, cause error) contract.Finding {

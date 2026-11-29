@@ -20,9 +20,9 @@ publishes:
         devices.show:
             - { name: device, as: argument, of: devices }
         devices.pair:
-            - { name: name, as: argument, takes: text, required: true }
-            - { name: key, as: option, takes: text, required: true }
-            - { name: channels, as: option, takes: text, many: true }
+            - { name: name, as: argument, takes: text, grammar: name, required: true }
+            - { name: key, as: option, takes: text, grammar: free, required: true }
+            - { name: channels, as: option, takes: text, grammar: name, many: true }
         devices.forget:
             - { name: device, as: argument, of: devices, required: true, subject: true }
     records:

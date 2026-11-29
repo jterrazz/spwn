@@ -1,6 +1,6 @@
 extension: activity
 summary: 'See how hard a machine works, now and over the last hours.'
-api: 6
+api: 7
 status: living
 space: machine
 grants:
@@ -18,15 +18,15 @@ commands:
             owed: true
       refuses:
           - activity.unreadable
-tabs:
+pages:
     - id: activity
       title: 'Activity'
-      display: activity
+      pattern: dashboard
       call: activity.show
+      code: activity
+      brief: true
 checks:
     - overloaded
-glances:
-    - busy
 jobs:
     - sample
 histories:

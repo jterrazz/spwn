@@ -23,7 +23,7 @@ publishes:
         - images.delete
     confirms:
         - images.delete
-    tabs:
+    pages:
         - images
     inputs:
         images.list: []

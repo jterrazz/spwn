@@ -16,5 +16,5 @@ publishes:
         - memory.reset
     inputs:
         memory.dump:
-            - { name: store, as: option, takes: text }
+            - { name: store, as: option, takes: text, grammar: name }
         memory.reset: []

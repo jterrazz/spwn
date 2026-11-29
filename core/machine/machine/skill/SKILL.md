@@ -25,7 +25,7 @@ When it fails:
 
 ## machines show
 
-Read one machine: its state, and every tab this build shows for it.
+Read one machine: its state, and every page this build shows for it.
 
 ```sh
 spwn machines show dev

@@ -18,10 +18,9 @@ func Extension() extension.Extension {
 		Commands: []extension.Command{{Call: contract.Read.Name, On: extension.OnMachine, Bare: true, Far: true, Refuses: []string{"activity.unreadable"}, Inputs: []extension.Input{
 			{Name: "history", As: extension.AsSwitch, Owed: true},
 		}}},
-		Tabs:    []extension.Tab{{ID: "activity", Title: "Activity", Answers: contract.Read.Name, Display: "activity"}},
-		Checks:  []extension.Check{{Name: "overloaded", Read: work.Overloaded}},
-		Glances: []extension.Glance{{Name: "busy", Title: "Activity", Read: work.Glance}},
-		Jobs:    []extension.Job{{Name: "sample", Run: work.Sample}},
+		Pages:  []extension.Page{{ID: "activity", Title: "Activity", Pattern: extension.Dashboard, Answers: contract.Read.Name, Code: "activity", Brief: work.Brief}},
+		Checks: []extension.Check{{Name: "overloaded", Read: work.Overloaded}},
+		Jobs:   []extension.Job{{Name: "sample", Run: work.Sample}},
 
 		Histories:     []extension.History{{Name: contract.Samples, Keeps: contract.Kept}},
 		Configuration: extension.Configured[contract.Configuration]("How activity is sampled on this host."),

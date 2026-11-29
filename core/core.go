@@ -28,15 +28,15 @@ type (
 var spaces = engine.Spaces{
 	Parts: func(given engine.Given) []extension.Extension {
 		return []extension.Extension{
-			overview.Compose(given.Checks, given.Glances),
+			overview.Compose(given.Checks, given.Briefs),
 			setting.Compose(given.Project, given.Effects),
 			machinefile.Compose(given.Project, given.Keys),
 		}
 	},
-	Fleet: func(hypervisor string, tabs []engine.Tab) engine.Fleet {
-		shown := make([]machines.Tab, len(tabs))
-		for i, tab := range tabs {
-			shown[i] = machines.Tab{ID: tab.ID, Title: tab.Title, Display: tab.Display, Call: tab.Call}
+	Fleet: func(hypervisor string, pages []engine.Page) engine.Fleet {
+		shown := make([]machines.Page, len(pages))
+		for i, given := range pages {
+			shown[i] = machines.Page{ID: given.ID, Title: given.Title, Pattern: given.Pattern, Call: given.Call, Code: given.Code}
 		}
 		fleet := machine.Compose(hypervisor, shown)
 		return engine.Fleet{

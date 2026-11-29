@@ -1,6 +1,6 @@
 extension: ports
 summary: 'See what listens on a machine, and share a port beyond it.'
-api: 6
+api: 7
 status: outline
 space: machine
 grants:
@@ -32,6 +32,7 @@ commands:
           - name: to
             as: option
             takes: text
+            grammar: address
     - call: ports.unshare
       on: machine
       far: true
@@ -53,6 +54,7 @@ commands:
           - name: via
             as: option
             takes: text
+            grammar: free
             required: true
           - name: url
             as: option
@@ -77,7 +79,7 @@ commands:
                 - 'on'
                 - 'off'
             required: true
-tabs:
+pages:
     - id: ports
 awaits:
     - 'a way to reach a port from outside the machine, given by a technology: the local network, a private network, a tunnel'

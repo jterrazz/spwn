@@ -6,17 +6,17 @@ import (
 	"spwn.sh/core/machine/overview/internal/application"
 )
 
-// invariant: the core takes its own place on a machine the way an extension does: this tab is a `Tab` like any
-// other, and the brick is handed every check and every glance the program was given.
-func Compose(checks []extension.Check, glances []extension.Glance) extension.Extension {
-	overviews := application.Overviews{Checks: checks, Glances: glances}
+// invariant: the core takes its own place on a machine the way an extension does: this page is a `Page` like any
+// other, drawn by code, and the brick is handed every check the program was given and every page that says a line.
+func Compose(checks []extension.Check, briefs []extension.Page) extension.Extension {
+	overviews := application.Overviews{Checks: checks, Briefs: briefs}
 	return extension.Extension{
 		Name:    "overview",
 		Summary: "One read of everything a machine needs from its owner.",
 		Calls: []extension.Call{
 			extension.Bind(contract.Read, overviews.Read),
-			extension.Bind(contract.Glance, overviews.Glance),
+			extension.Bind(contract.Brief, overviews.Brief),
 		},
-		Tabs: []extension.Tab{{ID: "overview", Title: "Overview", Answers: contract.Read.Name, Display: "overview"}},
+		Pages: []extension.Page{{ID: "overview", Title: "Overview", Pattern: extension.Dashboard, Answers: contract.Read.Name, Code: "overview"}},
 	}
 }

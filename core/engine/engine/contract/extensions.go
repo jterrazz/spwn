@@ -2,11 +2,14 @@ package contract
 
 import "spwn.sh/core/kernel/call"
 
-type Tab struct {
+// value: a page an extension gives: its layout, the call that answers it, and the code that draws its body, absent
+// for a page whose body is blocks.
+type Page struct {
 	ID      string `json:"id"`
 	Title   string `json:"title"`
-	Display string `json:"display"`
+	Pattern string `json:"pattern"`
 	Call    string `json:"call"`
+	Code    string `json:"code,omitempty"`
 }
 
 // value: one extension of this build, as a host or a person reads it: every name is an open string given by the
@@ -20,9 +23,8 @@ type Extension struct {
 	Kinds     []string `json:"kinds"`
 	Calls     []string `json:"calls"`
 	Keys      []string `json:"keys"`
-	Tabs      []Tab    `json:"tabs"`
+	Pages     []Page   `json:"pages"`
 	Checks    []string `json:"checks"`
-	Glances   []string `json:"glances"`
 	Jobs      []string `json:"jobs"`
 	Histories []string `json:"histories"`
 }
