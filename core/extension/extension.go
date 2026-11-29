@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 11
+const API = 12
 
 // value: everything one extension adds to the program, as one value: each field is a concept of the core, always in
 // this order, and an absent field is an absent contribution.

@@ -171,8 +171,8 @@ type Brief struct {
 	Title string `json:"title"`
 }
 
-// value: one block of a page, of a closed list of eleven: here a notice, a row of tiles, a line of briefs, a table;
-// the seven others are beside, in `blocks.go`.
+// value: one block of a page, of a closed list of twelve: here a notice, a row of tiles, a line of briefs, a table;
+// the eight others are beside, in `blocks.go`.
 type Block interface {
 	json.Marshaler
 	block() string

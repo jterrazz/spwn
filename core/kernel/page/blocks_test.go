@@ -8,7 +8,7 @@ import (
 	"spwn.sh/core/kernel/page"
 )
 
-// invariant: each of the eleven blocks is written with its kind first and its lists never null, a document that holds
+// invariant: each of the twelve blocks is written with its kind first and its lists never null, a document that holds
 // one of each is sound, and the kinds written are the list the brick declares.
 func TestEveryBlockIsWrittenUnderItsKind(t *testing.T) {
 	aside := page.Text{Quiet: true, Text: "3 of 5"}
@@ -28,6 +28,10 @@ func TestEveryBlockIsWrittenUnderItsKind(t *testing.T) {
 		page.Browser{None: "No file.", Sought: page.Sought{Label: "Search"}, Rows: []page.Twig{{ID: "notes", Label: "Notes", Deep: 0}}, Beside: page.Panel{Label: "Notes", Mark: "n1", Says: "A file."}},
 		page.Facts{Title: "Facts", Facts: []page.Fact{{Label: "Since", Value: page.Instant{At: "2026-11-29T10:00:00Z"}}}},
 		page.Split{Main: []page.Block{page.Words{Title: "Left", Text: "It."}}},
+		page.Steps{Title: "Setup", Foot: "Each can be changed later.", Steps: []page.Stage{
+			{Label: "Welcome", Opens: "guide/welcome", Tone: page.OK},
+			{Label: "Network", Opens: "guide/network", Current: true},
+		}, On: page.Stepped{Label: "Network", Says: "It reaches the machines.", Detail: "macOS asks once.", Badge: &page.Stamp{Text: "Allowed", Tone: page.OK}, Field: &page.Field{Argument: "name", Label: "Name", Text: "studio"}}},
 	}
 	document := page.Document{Says: "It.", Blocks: blocks, Tabs: &page.Pick{Picked: "all", Options: []page.Option{{ID: "all", Label: "All"}}}}
 	if err := document.Sound(); err != nil {
@@ -74,10 +78,13 @@ func TestWhatABlockDoesNotHoldIsRefused(t *testing.T) {
 		t.Errorf("an action that asks nothing is written %s, want %s", silent, want)
 	}
 	for want, block := range map[string]page.Block{
-		`block 1: a line of "File" is "removed", which is none of [added changed plain]`: page.Code{Title: "File", Lines: []page.Written{{Change: "removed"}}},
-		"block 1: an aside is a meter: it is a badge or text":                            page.Words{Title: "About", Text: "It.", Aside: page.Meter{}},
-		"block 1: a row of a tree has no id, no label, or is deeper than a file":         page.Browser{None: "None.", Sought: page.Sought{Label: "Search"}, Rows: []page.Twig{{ID: "a", Label: "A", Deep: 3}}},
-		"block 1: a paragraph has no title or no words":                                  page.Split{Side: []page.Block{page.Words{}}},
+		`block 1: a line of "File" is "removed", which is none of [added changed plain]`:             page.Code{Title: "File", Lines: []page.Written{{Change: "removed"}}},
+		"block 1: an aside is a meter: it is a badge or text":                                        page.Words{Title: "About", Text: "It.", Aside: page.Meter{}},
+		"block 1: a row of a tree has no id, no label, or is deeper than a file":                     page.Browser{None: "None.", Sought: page.Sought{Label: "Search"}, Rows: []page.Twig{{ID: "a", Label: "A", Deep: 3}}},
+		"block 1: a paragraph has no title or no words":                                              page.Split{Side: []page.Block{page.Words{}}},
+		"block 1: a walk has no title, no step, or not exactly one current step":                     page.Steps{Title: "Setup", Steps: []page.Stage{{Label: "A", Opens: "guide/a"}}},
+		"block 1: a step has no label or opens no page":                                              page.Steps{Title: "Setup", Steps: []page.Stage{{Label: "A", Current: true}}},
+		`block 1: a step was left in the tone "loud", which is none of [bad busy new ok plain warn]`: page.Steps{Title: "Setup", Steps: []page.Stage{{Label: "A", Opens: "guide/a", Current: true, Tone: "loud"}}},
 	} {
 		if err := (page.Document{Says: "It.", Blocks: []page.Block{block}}).Sound(); err == nil || err.Error() != want {
 			t.Errorf("it says %v, want %s", err, want)

@@ -61,6 +61,10 @@ type (
 	Facts    = page.Facts
 	Fact     = page.Fact
 	Split    = page.Split
+	Steps    = page.Steps
+	Stage    = page.Stage
+	Stepped  = page.Stepped
+	Field    = page.Field
 )
 
 const (

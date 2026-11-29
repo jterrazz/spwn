@@ -108,11 +108,11 @@ func (n Navigation) List(ctx context.Context, _ contract.NoInput) (contract.Page
 	if err != nil {
 		return contract.Pages{}, contract.Unread.Because("the machines", err)
 	}
-	listed := contract.Pages{Pages: []contract.Listed{}}
+	listed := contract.Pages{Pages: []page.Listed{}}
 	for _, machine := range names {
 		for _, shown := range n.Pages {
 			if shown.Read != nil {
-				listed.Pages = append(listed.Pages, contract.Listed{Page: domain.Named(machine, shown.ID), Title: shown.Title})
+				listed.Pages = append(listed.Pages, page.Listed{Page: domain.Named(machine, shown.ID), Title: shown.Title})
 			}
 		}
 	}

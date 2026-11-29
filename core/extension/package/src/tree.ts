@@ -67,6 +67,22 @@ export type Navigation = Readonly<Record<Space, readonly NavigationGroup[]>> & {
     readonly waiting?: NavigationWaiting;
 };
 
+/** What a page reads in one line where it is not open: what was read, and the state it says, when it says one. */
+export type PageLine = {
+    readonly says: string;
+    readonly state?: Stamp;
+};
+
+/**
+ * One page a face can read, as `pages.list` lists it: the name an entry of the tree opens, the line it reads where it
+ * is not open, when it reads one, and its title.
+ */
+export type ListedPage = {
+    readonly page: string;
+    readonly reading?: PageLine;
+    readonly title: string;
+};
+
 /**
  * What a page is read under: the id of the `span`, of the `scope` and of the tab its document offers, when one is
  * picked; what is `sought` in its tree of files; and the folder of it last `unfolded`.
