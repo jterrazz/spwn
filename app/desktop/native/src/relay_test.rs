@@ -9,8 +9,8 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 
 use super::{
-    connect_within, pump, refusal, Exchanges, Limits, Message, Sink, BRIDGED, LIMITS, NOT_BRIDGED,
-    NOT_OPENED,
+    connect_within, pump, refusal, Exchanges, Limits, Message, Refusal, Sink, BRIDGED, LIMITS,
+    NOT_BRIDGED, NOT_OPENED,
 };
 
 const SOON: Duration = Duration::from_secs(2);
@@ -618,6 +618,33 @@ fn every_call_of_the_bridged_list_passes_and_no_other_name() {
     assert!(unsent
         .iter()
         .all(|name| refused(name).is_some_and(|refusal| refusal.code == NOT_BRIDGED)));
+}
+
+#[test]
+fn a_watch_of_a_view_the_bridged_list_does_not_name_is_refused_in_the_relays_own_words() {
+    // Given - the two views a page is read from, neither a name of the list, each asked as a watch of its own
+    let views = ["machines.list", "overview.read"];
+
+    // When - the watch of each is checked
+    let refusals: Vec<_> = views
+        .iter()
+        .map(|name| refusal(&json!({ "v": 2, "id": "1", "watch": name, "in": {} }), 1024))
+        .collect();
+
+    // Then - each is refused as not bridged, in a sentence of the relay and none of the engine
+    assert_eq!(
+        refusals,
+        [
+            Some(Refusal {
+                code: NOT_BRIDGED,
+                message: "the window does not send machines.list".into(),
+            }),
+            Some(Refusal {
+                code: NOT_BRIDGED,
+                message: "the window does not send overview.read".into(),
+            }),
+        ]
+    );
 }
 
 fn full_backlog() -> (UnixListener, PathBuf, Vec<UnixStream>) {

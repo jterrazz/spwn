@@ -50,16 +50,6 @@ function tabled(document: PageDocument, title: string): Extract<Block, { kind: '
     return found;
 }
 
-function unread(title: string): unknown {
-    return {
-        figure: undefined,
-        line: 'The engine is stopped.',
-        series: undefined,
-        title,
-        unit: 'Not read',
-    };
-}
-
 const EXPECTED = readFileSync(
     new URL('../../../../../specs/pages/machine-overview.two-macs.json', import.meta.url),
     'utf8',
@@ -78,43 +68,56 @@ describe('pages', () => {
         expect(written).toStrictEqual(JSON.parse(EXPECTED));
     });
 
-    test('says a stopped engine once, and no count of it: every figure is not read, and says why', async () => {
+    test('says a stopped engine once: one line in place of its figures and briefs, then the fleet in its own words', async () => {
         // Given - the recorded world whose engine answers that it is stopped
         const engine = await replayedEngine('engine-stopped');
 
         // When - the opening page is read
         const document = await documented(engine);
 
-        // Then - the sentence is the engine's, no notice says it again, and nothing is counted
+        // Then - one line stands for what is not read, no figure, nothing said to wait, the fleet in the engine's words
         expect(document.says).toBe(
             'The engine is stopped. Your VMs do not run and nothing is shared until it starts.',
         );
-        expect(document.blocks.slice(0, 2)).toStrictEqual([
-            {
-                kind: 'tiles',
-                tiles: [unread('Running'), unread('CPU'), unread('Memory'), unread('Disk')],
-            },
-            { briefs: [], kind: 'briefs', none: 'Not read. The engine is stopped.' },
+        expect(document.blocks[0]).toStrictEqual({
+            briefs: [],
+            kind: 'briefs',
+            none: 'Not read: the figures of this Mac and the rest of its summary. They return when the engine starts.',
+        });
+        expect(
+            document.blocks.map((block) => ('title' in block ? block.title : block.kind)),
+        ).toStrictEqual(['briefs', 'Fleet']);
+        expect(
+            tabled(document, 'Fleet').rows.map((cells) => {
+                const state = cells[2];
+                return state?.kind === 'badge' ? state.text : '';
+            }),
+        ).toStrictEqual([
+            'Engine stopped.',
+            'api is stopped.',
+            'linux-1 is stopped.',
+            'Engine running. Never sleeps.',
+            'Healthy.',
         ]);
     });
 
-    test('says the cause of a list of machines the engine could not read, in a whole sentence', async () => {
+    test('says a list of machines the engine refused by its mark, and claims no words of the engine', async () => {
         // Given - the recorded world where the record of a machine cannot be read
         const engine = await replayedEngine('record-unreadable');
         const read = paged(engine, OPENING);
 
-        // When - the opening page is read until the engine has said why
+        // When - the opening page is read until the engine has marked its list
         const none = await vi.waitFor(() => {
             const heard = read.heard();
             const said = heard?.state === 'read' ? tabled(heard.document, 'Fleet').none : '';
-            expect(said).toContain('The engine said');
+            expect(said).toContain('marked');
             return said;
         });
         read.close();
 
-        // Then - the fleet says it was not read, and the cause the engine gave
+        // Then - the fleet says it was not read, with the mark of the engine and no cause the stream did not carry
         expect(none).toBe(
-            'Not read. The engine said: cannot read the VM record ~/.local/state/station/vms/api.json: unexpected end of JSON input',
+            'Not read. The engine marked its list of machines failed, and sent no cause.',
         );
     });
 

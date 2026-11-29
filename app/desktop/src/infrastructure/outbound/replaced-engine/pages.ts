@@ -12,43 +12,30 @@ const LISTING = 'machines.list';
 
 type View = typeof LISTING | typeof SUMMARY;
 
-type Asked = 'machines.list' | 'overview.read';
-
-const CALLS: Readonly<Record<View, Asked>> = {
-    [LISTING]: 'machines.list',
-    [SUMMARY]: 'overview.read',
-};
-
-const VIEWS: readonly View[] = [SUMMARY, LISTING];
-
-type Reader = {
-    readonly causes: ReadonlyMap<View, string>;
-    readonly kept: boolean;
-    readonly mirror: StateMirror;
-};
-
-function cause({ causes, mirror }: Reader, view: View): string | undefined {
+// invariant: the stream says a refused view by a mark and carries no cause, and no other frame is sent to hear one.
+// invariant: So a cause is the engine's words only when the stream itself failed in them; a mark is said as a mark.
+function cause(mirror: StateMirror, view: View): string | undefined {
     const reading = mirror.reading(view);
-    return reading.kind === 'failed' ? reading.error.message : causes.get(view);
+    return reading.kind === 'failed' ? reading.error.message : undefined;
 }
 
-// invariant: a view not read yet is loading, one the engine refused is unread with the cause the engine gave, and
-// invariant: one read is its document. The list of machines is a part of that document: while it is not read, its
-// invariant: table says so, with the cause once the engine gave one, and the rest of the page is drawn.
-function opening(reader: Reader): PageRead {
-    const { kept, mirror } = reader;
+// invariant: a view not read yet is loading, one the engine refused is unread with the mark the engine left on it,
+// invariant: and one read is its document. The list of machines is a part of that document: while it is not read,
+// invariant: its table says so, with that mark once the engine left one, and the rest of the page is drawn.
+function opening(mirror: StateMirror, kept: boolean): PageRead {
     const summary = mirror.reading(SUMMARY);
     if (summary.kind !== 'read') {
-        return summary.kind === 'reading' && mirror.refusedOf(SUMMARY) === undefined
+        const marked = mirror.refusedOf(SUMMARY);
+        return summary.kind === 'reading' && marked === undefined
             ? { state: 'loading' }
-            : { state: 'unread', why: cause(reader, SUMMARY) };
+            : { marked, state: 'unread', why: cause(mirror, SUMMARY) };
     }
     const listing = mirror.reading(LISTING);
     const marked = mirror.refusedOf(LISTING);
-    const why = cause(reader, LISTING);
+    const why = cause(mirror, LISTING);
     const refused =
         why === undefined
-            ? `Not read. The engine marked its list of machines ${marked ?? 'unread'}, and gave no reason.`
+            ? `Not read. The engine marked its list of machines ${marked ?? 'unread'}, and sent no cause.`
             : `Not read. The engine said: ${why}`;
     const unlisted =
         listing.kind === 'reading' && marked === undefined
@@ -71,45 +58,27 @@ function opening(reader: Reader): PageRead {
  * A page of the replaced engine, read through the mirror: answered at once, then again each time one of its views
  * moves. A page this adapter gives no document for is answered absent, once. `silenced` tells when the engine
  * stops answering, or answers and cannot be read, and when it answers again: the mirror keeps what it read, so a
- * document read before is said kept for as long. `asked` asks the engine for a view the stream marks refused, once
- * while the page is open, and hears what the engine said in refusing it: the stream carries the mark and never the
- * cause.
+ * document read before is said kept for as long. Reading a page sends the engine nothing: both views come with the
+ * one stream the mirror already holds.
  */
 export function paged(
     mirror: StateMirror,
     page: string,
     heard: (read: PageRead) => void,
-    engine: {
-        readonly asked: (call: Asked, said: (refusal: string) => void) => () => void;
-        readonly silenced: (told: (silent: boolean) => void) => () => void;
-    },
+    silenced: (told: (silent: boolean) => void) => () => void,
 ): () => void {
     if (page !== OPENING) {
         heard({ state: 'absent' });
         return () => undefined;
     }
-    const causes = new Map<View, string>();
-    const closers = new Map<View, () => void>();
     let kept = false;
     function say(): void {
-        for (const view of VIEWS) {
-            if (mirror.refusedOf(view) !== undefined && !closers.has(view)) {
-                closers.set(view, () => undefined);
-                closers.set(
-                    view,
-                    engine.asked(CALLS[view], (said) => {
-                        causes.set(view, said);
-                        say();
-                    }),
-                );
-            }
-        }
-        heard(opening({ causes, kept, mirror }));
+        heard(opening(mirror, kept));
     }
     say();
     const unsummary = mirror.subscriberOf(SUMMARY)(say);
     const unlisting = mirror.subscriberOf(LISTING)(say);
-    const unsilenced = engine.silenced((silent) => {
+    const unsilenced = silenced((silent) => {
         if (silent !== kept) {
             kept = silent;
             say();
@@ -119,8 +88,5 @@ export function paged(
         unsummary();
         unlisting();
         unsilenced();
-        for (const close of closers.values()) {
-            close();
-        }
     };
 }

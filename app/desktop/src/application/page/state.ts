@@ -10,11 +10,15 @@ import type { PageDocument, PageRead } from './document.ts';
 export type Shown =
     | { readonly at: string | undefined; readonly document: PageDocument; readonly state: 'kept' }
     | { readonly document: PageDocument; readonly state: 'drawn' }
+    | {
+          readonly marked: string | undefined;
+          readonly state: 'unread';
+          readonly why: string | undefined;
+      }
     | { readonly state: 'empty' }
     | { readonly state: 'loading' }
     | { readonly state: 'lost' }
-    | { readonly state: 'unbuilt' }
-    | { readonly state: 'unread'; readonly why: string | undefined };
+    | { readonly state: 'unbuilt' };
 
 // invariant: an engine that runs, one that says it is stopped and one that says it is not installed all answer, the
 // invariant: last being absent from nowhere. One still looked for has said nothing yet. Every other line is an
@@ -60,6 +64,6 @@ export function showing(line: EngineLine, read: PageRead): Shown {
         return { state: 'lost' };
     }
     return read.state === 'unread' && answering === 'yes'
-        ? { state: 'unread', why: read.why }
+        ? { marked: read.marked, state: 'unread', why: read.why }
         : { state: 'loading' };
 }
