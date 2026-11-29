@@ -127,8 +127,11 @@ describe('window', () => {
             await visitor.see(content('Nothing is named like that.'));
             await visitor.fill(field('Find'), 'linux');
             await visitor.see(within(dialog('Pages found'), button('linux-dev', { exact: false })));
+            await visitor.gone(within(dialog('Pages found'), button('Overview', { exact: false })));
             await visitor.press('Enter');
-            await visitor.see(content('All machines'));
+            await visitor.gone(dialog('Pages found'));
+            await visitor.see(heading('linux-dev', { exact: false }));
+            await visitor.gone(heading('Overview'));
 
             // When - Find is opened by its button and a page of another space is pressed
             await visitor.click(button('Find', { exact: false }));
