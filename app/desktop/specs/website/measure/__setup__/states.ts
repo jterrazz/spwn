@@ -219,15 +219,9 @@ export const ACCEPTED: readonly Accepted[] = [
         words: [['EditPublish', 'Edit']],
     },
     {
-        parts: ['table', 'column', 'row', 'first-cells', 'badge', 'meter', 'meter-fill', 'spark'],
-        states: ['02'],
-        why: 'At the widest bar the table of the fleet is 3 pixels wider than its page in the reference: the desktop holds it in its page, so a quiet line of it wraps where the reference runs past the edge.',
-        words: [],
-    },
-    {
-        parts: ['table', 'column', 'row', 'first-cells', 'badge', 'row-button', 'words'],
+        parts: ['table', 'column', 'row', 'first-cells', 'badge', 'row-button'],
         states: ['22'],
-        why: 'The table of the reference is wider than its page by 45 pixels, so its last column is cut and a button of it reads "Open System Settin": the desktop holds the table in its page, every button whole and every sentence too, wrapped on a second line rather than cut, which pushes the words under the table down.',
+        why: 'The table of the reference is wider than its page by 45 pixels, so its last column is cut and a button of it reads "Open System Settin": the desktop holds the table in its page, and every button whole.',
         words: [],
     },
 ];
