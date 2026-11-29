@@ -45,7 +45,7 @@ func Command(d Deps, env kit.Env) *cobra.Command {
 			}
 			run := pageapps.Run{Took: d.Now().Sub(start)}
 			if env.Far() {
-				run.On = env.Target().Name
+				run.On = env.Address()
 			}
 			if err := io.Page(pageapps.Outcomes("move", kit.Worded(outcomes), run, d.ThisMachine), nil); err != nil {
 				return err

@@ -56,7 +56,7 @@ func Command(d Deps, env kit.Env) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return io.Page(pagedevices.Forgotten(out.Name, env.Target().Name, d.ThisMachine), out)
+			return io.Page(pagedevices.Forgotten(out.Name, env.Address(), d.ThisMachine), out)
 		},
 	}, env)
 }

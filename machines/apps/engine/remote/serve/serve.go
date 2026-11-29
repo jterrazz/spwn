@@ -42,7 +42,7 @@ func Stream(ctx context.Context, r io.Reader, w io.Writer, calls Calls, word cal
 	defer running.Wait()
 	s := bufio.NewScanner(r)
 	s.Buffer(make([]byte, 0, 64<<10), maxFrame)
-	caller := ""
+	var refused error
 	answering := requests{ends: map[string]*request{}}
 	for s.Scan() {
 		var f api.Frame
@@ -53,11 +53,13 @@ func Stream(ctx context.Context, r io.Reader, w io.Writer, calls Calls, word cal
 			answering.end(f.ID)
 			continue
 		}
-		if f.Hello != nil && api.SkewOf(calls.Hello().Version, f.Hello.Version) != api.Speaks {
-			caller = f.Hello.Version
+		if f.Hello != nil {
+			if own := calls.Hello().Version; api.SkewOf(own, f.Hello.Version) != api.Speaks {
+				refused = tooOld(own, f.Hello.Version)
+			}
 		}
-		if caller != "" && f.Hello == nil {
-			out.write(api.Frame{ID: f.ID, Error: call.ToWire(tooOld(caller), word)})
+		if refused != nil && f.Hello == nil {
+			out.write(api.Frame{ID: f.ID, Error: call.ToWire(refused, word)})
 			continue
 		}
 		rctx, done := answering.begin(ctx, f.ID)
@@ -183,8 +185,15 @@ func watched(ctx context.Context, f api.Frame, calls Calls, p call.Progress, wor
 	return nil
 }
 
-func tooOld(version string) error {
-	return fail.New(fail.Refused, call.CallerTooOld, "", map[string]string{"version": version})
+func tooOld(own, caller string) error {
+	// value: detail "far" is this station's own version, said only when it
+	// is a build of no release: the caller reads it as the far side's, and
+	// is then never told that it is the one to update.
+	detail := map[string]string{"version": caller}
+	if api.SkewOf(own, caller) == api.HereNoRelease {
+		detail["far"] = own
+	}
+	return fail.New(fail.Refused, call.CallerTooOld, "", detail)
 }
 
 func orNull(raw json.RawMessage) json.RawMessage {

@@ -78,7 +78,7 @@ func Command(d Deps, env kit.Env, children ...*cobra.Command) *cobra.Command {
 			rows = settings.Known(rows, d.Setting)
 			thisMac := d.ThisMachine
 			if env.Far() {
-				thisMac = page.Context{Machine: env.Target().Name}
+				thisMac = page.Context{Machine: env.Address()}
 			}
 			return io.Page(pagesettings.List(rows, d.Now(), in.All, thisMac), pagesettings.ListContract(rows))
 		},

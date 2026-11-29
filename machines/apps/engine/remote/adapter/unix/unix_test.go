@@ -132,6 +132,22 @@ func TestAGuestOnThisMacsReleaseIsServed(t *testing.T) {
 	}
 }
 
+func TestAMacBuiltOfNoReleaseRefusesAReleasedGuestNamingItsOwnBuild(t *testing.T) {
+	for _, own := range []string{"dev", "abc1234"} {
+		e := &engine{vm: serve.Local(contracttest.Far(), contracttest.Mini, contracttest.Version)}
+		ep, _ := unix.New(e, func() contract.Hello { return contract.Hello{Version: own} }, imageOf, nil).Dial(t.Context(), "macbook-pro")
+		in, _ := json.Marshal(contracttest.InstallIn{App: "jq"})
+		_, err := ep.Invoke(t.Context(), machine.Ref{Name: "linux-1"}, "apps.install", in, nil)
+		var f *fail.Error
+		if !errors.As(err, &f) || f.Type != fail.Refused || f.Code != call.CallerTooOld || f.Subject != "linux-1" || f.Detail["version"] != contracttest.Version || f.Detail["build"] != own {
+			t.Errorf("installing jq on a released linux-1 from a Mac built as %s: %v, want %s naming linux-1, its version and this build", own, err, call.CallerTooOld)
+		}
+		if len(e.stdin) != 1 || strings.Contains(e.stdin[0], "apps.install") {
+			t.Errorf("the guest was sent %q, want its hello alone", e.stdin)
+		}
+	}
+}
+
 func imageOf(vm string) string {
 	if vm == "linux-1" {
 		return "base-ubuntu"

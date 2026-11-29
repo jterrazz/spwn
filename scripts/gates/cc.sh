@@ -36,7 +36,7 @@ if [ -z "$ATTACH" ]; then
   scp -q $RUN/$L-cc.bundle $VM:$RS && scp -q $GATE_DIR/cc-remote.sh $VM:$RS$L-cc-remote.sh && scp -q $GATE_DIR/cc-verdict.py $VM:$RS$L-cc-verdict.py && scp -q $GATE_DIR/cc-loop.sh $VM:$RS$L-cc-loop.sh && scp -q $RUN/$L-cc.items $VM:$RS$L-cc.items || exit 91
   rm -f $RUN/$L-cc.bundle $RUN/$L-cc.items
   if [ $# -eq 0 ]; then FILTERS="cli usecases adapters"; else FILTERS="$*"; fi
-  until $SSHP $VM "rm -f $R/$L-cc.log $R/$L-cc.end; CC_HOME=$R CC_WORK=$VM_RAM CHEAP=$CHEAP ONLY=$ONLY UPD=$UPD PAR=$PAR setsid nohup bash $R/$L-cc-loop.sh $L $B $FILTERS > $R/$L-cc.log 2>&1 < /dev/null & echo launched" | grep -q launched; do fails=$((fails+1)); [ $fails -ge 15 ] && { echo "launch failed on $VM"; exit 91; }; sleep 20; done
+  until $SSHP $VM "rm -f $R/$L-cc.log $R/$L-cc.end; CC_HOME=$R CC_WORK=$VM_RAM CC_BASE=$(git -C "$W" merge-base "$BASE" "$B") CHEAP=$CHEAP ONLY=$ONLY UPD=$UPD PAR=$PAR setsid nohup bash $R/$L-cc-loop.sh $L $B $FILTERS > $R/$L-cc.log 2>&1 < /dev/null & echo launched" | grep -q launched; do fails=$((fails+1)); [ $fails -ge 15 ] && { echo "launch failed on $VM"; exit 91; }; sleep 20; done
   launched=1; echo "launched $L on $VM $(date +%T): tier=$TIER commits=$(echo ${PICK:-all}) log $R/$L-cc.log"
 fi
 launched=1; off=0; fails=0; polls=0; : > $RUN/$L-cc.out

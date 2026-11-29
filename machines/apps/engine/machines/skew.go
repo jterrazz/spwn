@@ -14,9 +14,13 @@ const (
 	// value: the peer is on an older release, or on one of the numbering
 	// before the line restarted at v0.1.0: it is the one to update.
 	FarBehind
-	// value: the peer is on a newer release, or this station is a build of
-	// no release: this station is the one to update.
+	// value: the peer is on a newer release: this station is the one to
+	// update.
 	HereBehind
+	// value: the peer is on a release and this station is a build of none:
+	// it is refused as a peer behind is, and neither side is known to be the
+	// older.
+	HereNoRelease
 )
 
 var describedRelease = regexp.MustCompile(`^(.+?)(?:-\d+-g[0-9a-f]+)?(?:-dirty)?$`)
@@ -33,7 +37,7 @@ func SkewOf(own, peer string) Skew {
 	ownRelease, ok := releaseOf(own)
 	switch {
 	case !ok:
-		return HereBehind
+		return HereNoRelease
 	case peerRelease == ownRelease:
 		return Speaks
 	case release(ownRelease).core[0] == 0 && release(peerRelease).core[0] > 0:

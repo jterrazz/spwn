@@ -1,0 +1,19 @@
+description: 'a read inside a VM whose hypervisor does not answer says so, never that the VM is stopped'
+env: two-macs-tart
+runs:
+    - command: 'apps --on api'
+      exit: 0
+      stdout: |
+          ○ api is stopped · start it to read its apps
+    - command: 'world fault Hypervisor.Disks'
+      exit: 0
+    - command: 'apps --on api'
+      exit: 1
+      stderr: |
+          Error: api was not read: tart is not installed or does not answer
+          Hint: station apps install tart
+    - command: 'disk --on api'
+      exit: 1
+      stderr: |
+          Error: api was not read: tart is not installed or does not answer
+          Hint: station apps install tart

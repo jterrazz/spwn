@@ -298,6 +298,10 @@ func (r *Router) endpoint(ctx context.Context, t call.Target, name string, in js
 	case api.HereBehind:
 		r.release(l)
 		return nil, "", fail.New(fail.Refused, call.CallerTooOld, t.Computer(), detail)
+	case api.HereNoRelease:
+		r.release(l)
+		detail["build"] = r.reach.Version
+		return nil, "", fail.New(fail.Refused, call.CallerTooOld, t.Computer(), detail)
 	case api.Speaks:
 	}
 	if lacked := hello.Lacks(name, asks); lacked != "" {
