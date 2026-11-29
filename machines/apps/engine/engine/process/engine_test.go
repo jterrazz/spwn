@@ -229,6 +229,35 @@ func TestAtStartAHypervisorThatDoesNotAnswerKeepsEachVMAsKnownAndBootsNone(t *te
 	}
 }
 
+func TestACommandInsideAVMWhoseHypervisorDoesNotAnswerIsNeverToldItIsStopped(t *testing.T) {
+	h := newHarness(t,
+		model.VMRecord{Name: "api", Lifetime: model.Persistent, Want: model.WantRunning},
+		model.VMRecord{Name: "web", Lifetime: model.Persistent, Want: model.WantRunning},
+	)
+	h.m.silent = &model.NoEngineError{Hypervisor: "tart", Package: "tart"}
+	h.d.Remember(engine.Memory{"api": {State: engine.StateRunning}})
+	h.d.adopt(cancelled(t))
+	for _, vm := range []string{"api", "web"} {
+		_, ran := h.d.GuestExec(t.Context(), vm, "true", "")
+		_, attached := h.d.GuestAttach(t.Context(), vm, "true")
+		for _, err := range []error{ran, attached} {
+			var op *enginecalls.OpError
+			if !errors.As(err, &op) || op.Code != enginecalls.GuestAbsent || op.Message != vm+" was not read: tart is not installed or does not answer" || op.Hint != "station apps install tart" {
+				t.Errorf("a command inside %s under a silent hypervisor answered %+v; want it not read, in the hypervisor's words, with its install", vm, err)
+			}
+		}
+	}
+	h.m.silent = errors.New("vz does not answer")
+	var op *enginecalls.OpError
+	if _, err := h.d.GuestExec(t.Context(), "web", "true", ""); !errors.As(err, &op) || op.Message != "web was not read: vz does not answer" || op.Hint != "station machines" {
+		t.Errorf("a command inside web under a hypervisor no app installs answered %+v; want it not read, and the list as its hint", err)
+	}
+	h.m.silent = nil
+	if _, err := h.d.GuestExec(t.Context(), "web", "true", ""); !errors.As(err, &op) || op.Code != enginecalls.VMStopped {
+		t.Errorf("a command inside web once its hypervisor answers: %+v; want it stopped", err)
+	}
+}
+
 func TestAStopOfAVMWithNoRunRefusesWhileItsHypervisorDoesNotAnswer(t *testing.T) {
 	h := newHarness(t, model.VMRecord{Name: "api", Lifetime: model.Persistent, Want: model.WantRunning})
 	h.m.silent = errors.New("the hypervisor does not answer")
