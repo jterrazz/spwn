@@ -3,6 +3,7 @@ package mind
 import (
 	"archive/tar"
 	"compress/gzip"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"io"
@@ -151,8 +152,14 @@ func (e badArchive) Is(target error) bool { return target == ErrBadArchive }
 // The agent is new. A name already there, a folder, a file or a link, is
 // refused with ErrExists and left as it is, and a name Import cannot tell
 // is free (a link out of the project on its way) is refused with that
-// cause. An import that fails takes back the folder it made and nothing
-// else: what it did not make it never removes.
+// cause.
+//
+// The archive is extracted into a folder of the import's own, beside the
+// agent's (stage), and that folder is renamed to the agent's name once it
+// is whole: an import that fails, or is killed, leaves no agent, and two
+// imports of one name at once land one of them whole while the other is
+// refused with ErrExists. An import removes only the folder it staged:
+// what it did not make it never removes.
 func Import(name string, archivePath string) error {
 	dir, err := AgentDir(name)
 	if err != nil {
@@ -164,21 +171,64 @@ func Import(name string, archivePath string) error {
 	}
 	files := platform.DataFiles()
 	defer files.Close()
+	if err := taken(files, name, dir); err != nil {
+		return err
+	}
+	staged, err := stage(files, dir, entries)
+	if err != nil {
+		return fmt.Errorf("import %q: %w", name, err)
+	}
+	err = taken(files, name, dir)
+	if err == nil {
+		// A rename onto a name taken since is refused by the system, a
+		// folder that holds nothing aside, which it replaces: nothing of
+		// anyone's is in one.
+		if err = files.Rename(staged, dir); err != nil {
+			if since := taken(files, name, dir); since != nil {
+				err = since
+			} else {
+				err = fmt.Errorf("import %q: %w", name, err)
+			}
+		}
+	}
+	if err != nil {
+		if rm := files.RemoveAll(staged); rm != nil {
+			return fmt.Errorf("%w; the unfinished %s could not be removed: %w", err, staged, rm)
+		}
+		return err
+	}
+	return nil
+}
+
+// importing opens the name of the folder an import extracts into, beside
+// the agent's own; platform.CheckName refuses it as an agent's, and List
+// leaves it out.
+const importing = ".importing-"
+
+func taken(files platform.Files, name, dir string) error {
 	if _, err := files.Lstat(dir); err == nil {
 		return fmt.Errorf("agent %q %w", name, ErrExists)
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("agent %q: %w", name, err)
 	}
-	if err := files.MkdirAll(dir, 0o755); err != nil {
-		return fmt.Errorf("create agent dir: %w", err)
-	}
-	if err := extract(files, dir, entries); err != nil {
-		if rm := files.RemoveAll(dir); rm != nil {
-			return fmt.Errorf("import %q: %w; the unfinished %s could not be removed: %w", name, err, dir, rm)
-		}
-		return fmt.Errorf("import %q: %w", name, err)
-	}
 	return nil
+}
+
+// stage extracts the entries into a new folder beside dir, named for it
+// and for this import alone, and answers that folder; on a failure it
+// removes the folder it made.
+func stage(files platform.Files, dir string, entries []importEntry) (string, error) {
+	staged := filepath.Join(filepath.Dir(dir), importing+filepath.Base(dir)+"-"+rand.Text())
+	if err := files.MkdirAll(staged, 0o755); err != nil {
+		return "", fmt.Errorf("create agent dir: %w", err)
+	}
+	if err := extract(files, staged, entries); err != nil {
+		if rm := files.RemoveAll(staged); rm != nil {
+			return "", fmt.Errorf("%w; the unfinished %s could not be removed: %w", err, staged, rm)
+		}
+		return "", err
+	}
+	return staged, nil
 }
 
 func extract(files platform.Files, dir string, entries []importEntry) error {
