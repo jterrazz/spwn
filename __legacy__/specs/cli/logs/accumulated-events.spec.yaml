@@ -1,0 +1,9 @@
+description: every recorded event is listed, oldest first
+fixture: ./__fixtures__/three-agents/
+runs:
+    - command: logs
+      exit: 0
+      stdout: |4
+            {{time}}  agent.created  You created neo
+            {{time}}  agent.created  You created morpheus
+            {{time}}  agent.created  You created trinity

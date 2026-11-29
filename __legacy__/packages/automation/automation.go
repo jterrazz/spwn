@@ -1,0 +1,672 @@
+// Package automation is the trigger-driven agent wakeup engine.
+//
+// `spwn automation daemon` owns the engine: automations only fire while
+// it is running. The engine reads a project's spwn.yaml,
+// registers each declared automation, and dispatches a "wake the
+// agent with this prompt" call when the trigger fires.
+//
+// Phase 2 (this package, in flight): cron triggers + receipts +
+// catch-up math + serialise-per-agent concurrency.
+//
+// Phase 3 (next): fs watcher triggers via fsnotify.
+//
+// # Architecture
+//
+// The package is organised around four collaborators that the engine
+// composes:
+//
+//	Clock       wall time abstraction; production = RealClock,
+//	              tests = FakeClock you advance manually.
+//	Dispatcher  the "send this prompt to this agent in this world"
+//	              callback. Architect-side adapter handles world
+//	              auto-spawn + the actual exec into the runtime.
+//	Receipts    append-only log at <project>/.spwn/runs.jsonl,
+//	              one line per fire (matches studio-os' prior art).
+//	State       last-fired timestamps, used at startup to compute
+//	              missed slots for catch-up.
+//
+// All four are interfaces. The engine has no Docker, fsnotify, or
+// architect imports: it is testable in isolation against fakes.
+//
+// # Catch-up semantics
+//
+// On Engine.Start, for each cron automation:
+//
+//   - Read State.LastFired(world, name).
+//   - If zero: no catch-up; just register with the scheduler.
+//   - If non-zero: count the cron occurrences strictly after the
+//     last fired time and at-or-before clock.Now().
+//   - In "collapse" mode (default), fire ONCE with reason="catchup",
+//     missed=N, last_fired=prev. Mirrors Apple Reminders semantics:
+//     overdue badges collapse, never stack into a notification flood.
+//   - In "skip" mode, no fire. Schedule resumes at the next slot.
+//
+// # Concurrency model
+//
+//   - One goroutine per registered automation, each waiting on its
+//     own clock.After(d) for the next scheduled tick.
+//   - Per-agent serialisation: a sync.Mutex keyed on (world, agent)
+//     gates Dispatch. Two cron expressions both targeting curie at
+//     6am will fire one after the other, never in parallel: agents
+//     can't sensibly talk to themselves twice at once.
+//   - Cross-agent dispatches in the same tick run in parallel.
+package automation
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"log"
+	"os"
+	"path/filepath"
+	"sort"
+	"sync"
+	"time"
+
+	"github.com/robfig/cron/v3"
+
+	"spwn.sh/packages/project"
+)
+
+func promptSHA(prompt string) string {
+	sum := sha256.Sum256([]byte(prompt))
+	return hex.EncodeToString(sum[:])[:12]
+}
+
+func newRunID() string {
+	var b [8]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		now := time.Now().UnixNano()
+		for i := 7; i >= 0; i-- {
+			b[i] = byte(now)
+			now >>= 8
+		}
+	}
+	return hex.EncodeToString(b[:])
+}
+
+// Logger is the engine's minimal sink for non-fatal errors that
+// would otherwise be swallowed (receipt write fails, state cursor
+// fails, fsnotify watcher errors). The default writes a "spwn:
+// automation:" prefixed line to stderr; production callers can
+// inject a structured logger that routes to journald / etc.
+type Logger interface {
+	Warnf(format string, args ...any)
+}
+
+type stderrLogger struct{ l *log.Logger }
+
+func (s stderrLogger) Warnf(format string, args ...any) {
+	s.l.Printf("spwn: automation: "+format, args...)
+}
+
+func defaultLogger() Logger {
+	return stderrLogger{l: log.New(os.Stderr, "", log.LstdFlags|log.Lmsgprefix)}
+}
+
+// Engine is the in-process trigger scheduler. One Engine per
+// `spwn automation daemon`: Register tracked automations before Start, then
+// Stop on shutdown.
+type Engine struct {
+	clock      Clock
+	dispatcher Dispatcher
+	receipts   ReceiptWriter
+	state      StateStore
+	fs         *FSWatcher
+	commands   CommandResolver
+	logger     Logger
+
+	cronParser cron.Parser
+	registered []*registered
+
+	agentLocksMu sync.Mutex
+	agentLocks   map[agentLockKey]*sync.Mutex
+
+	mu      sync.Mutex
+	started bool
+	cancel  context.CancelFunc
+	runCtx  context.Context
+	wg      sync.WaitGroup
+}
+
+type registered struct {
+	World    string
+	Name     string
+	Auto     project.Automation
+	Schedule cron.Schedule
+}
+
+// Config bundles the engine's collaborators. Clock/Dispatcher/
+// Receipts/State are required; FS is optional: projects with only
+// cron automations can leave it nil. New rejects fs-trigger
+// registrations when FS is nil.
+//
+// Commands resolves `command:` refs to their markdown body. Pass
+// nil for in-process tests with prompt-only automations; in
+// production the architect supplies a loader that reads
+// commands/<name>.md from the project root.
+type Config struct {
+	Clock      Clock
+	Dispatcher Dispatcher
+	Receipts   ReceiptWriter
+	State      StateStore
+	FS         *FSWatcher
+	Commands   CommandResolver
+	// Logger receives non-fatal errors that would otherwise be
+	// swallowed (receipt write failure, state cursor write failure).
+	// Defaults to a stderr logger when nil.
+	Logger Logger
+}
+
+// CommandResolver loads the body of a `command/<name>` ref. The
+// engine calls Resolve once per fire (no caching) so authors editing
+// command files mid-session see updates without restarting the
+// architect.
+type CommandResolver interface {
+	Resolve(ref string) (string, error)
+}
+
+// CommandResolverFunc adapts a plain function to CommandResolver.
+type CommandResolverFunc func(ref string) (string, error)
+
+// Resolve calls the underlying function.
+func (f CommandResolverFunc) Resolve(ref string) (string, error) { return f(ref) }
+
+// New constructs an Engine. Returns an error if any collaborator is
+// nil; callers can defer those decisions to a builder, but this
+// package keeps the constructor strict so a missing dependency is a
+// loud panic at boot rather than a silent no-op at trigger time.
+func New(cfg Config) (*Engine, error) {
+	if cfg.Clock == nil {
+		return nil, fmt.Errorf("automation: Clock is required")
+	}
+	if cfg.Dispatcher == nil {
+		return nil, fmt.Errorf("automation: Dispatcher is required")
+	}
+	if cfg.Receipts == nil {
+		return nil, fmt.Errorf("automation: Receipts is required")
+	}
+	if cfg.State == nil {
+		return nil, fmt.Errorf("automation: State is required")
+	}
+	logger := cfg.Logger
+	if logger == nil {
+		logger = defaultLogger()
+	}
+	return &Engine{
+		clock:      cfg.Clock,
+		dispatcher: cfg.Dispatcher,
+		receipts:   cfg.Receipts,
+		state:      cfg.State,
+		fs:         cfg.FS,
+		commands:   cfg.Commands,
+		logger:     logger,
+		cronParser: cron.NewParser(cron.Minute | cron.Hour | cron.Dom | cron.Month | cron.Dow),
+	}, nil
+}
+
+// Register adds a world's automations to the engine. Must be called
+// before Start. fs triggers are tolerated but ignored in Phase 2:
+// they'll be wired in Phase 3 without API changes here.
+func (e *Engine) Register(world string, autos map[string]project.Automation) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.started {
+		return fmt.Errorf("automation: Register called after Start")
+	}
+	for name, a := range autos {
+		r := &registered{World: world, Name: name, Auto: a}
+		switch {
+		case a.On.Cron != "":
+			sched, err := e.cronParser.Parse(a.On.Cron)
+			if err != nil {
+				return fmt.Errorf("automation %s/%s: invalid cron %q: %w", world, name, a.On.Cron, err)
+			}
+			r.Schedule = sched
+		case a.On.FS != nil:
+			if e.fs == nil {
+				return fmt.Errorf("automation %s/%s: fs trigger registered but engine Config.FS is nil", world, name)
+			}
+			rr := r
+			spec := FSWatchSpec{
+				ID:            stateKey(world, name),
+				Path:          a.On.FS.Path,
+				Events:        a.On.FS.Events,
+				Recursive:     a.On.FS.Recursive,
+				Patterns:      a.On.FS.Patterns,
+				Debounce:      a.On.FS.Debounce.AsDuration(),
+				IncludeHidden: a.On.FS.IncludeHidden,
+			}
+			handler := func(ev DebouncedFSEvent) {
+				ctx := e.runCtx
+				if ctx == nil {
+					ctx = context.Background()
+				}
+				now := e.clock.Now()
+				e.fire(ctx, rr, FireSource{
+					Kind:       "fs",
+					Reason:     ev.Kind + ":" + filepath.Base(ev.Paths[0]),
+					Now:        now,
+					Scheduled:  now,
+					EventPaths: ev.Paths,
+					EventKind:  ev.Kind,
+				})
+			}
+			if err := e.fs.Watch(spec, handler); err != nil {
+				return fmt.Errorf("automation %s/%s: fs watch: %w", world, name, err)
+			}
+		default:
+			return fmt.Errorf("automation %s/%s: no trigger (validation should have caught this)", world, name)
+		}
+		e.registered = append(e.registered, r)
+	}
+	sort.Slice(e.registered, func(i, j int) bool {
+		if e.registered[i].World != e.registered[j].World {
+			return e.registered[i].World < e.registered[j].World
+		}
+		return e.registered[i].Name < e.registered[j].Name
+	})
+	return nil
+}
+
+// Start performs catch-up for every cron automation, then launches
+// one scheduler goroutine per registered cron. Returns immediately;
+// goroutines run in the background. Call Stop to drain them.
+//
+// Calling Start twice is a programming error and returns an error.
+// Catch-up errors do NOT abort Start: a single automation with an
+// unreachable Dispatcher shouldn't keep the rest of the project's
+// automations from running.
+func (e *Engine) Start(ctx context.Context) error {
+	e.mu.Lock()
+	if e.started {
+		e.mu.Unlock()
+		return fmt.Errorf("automation: Start called twice")
+	}
+	e.started = true
+	ctx, cancel := context.WithCancel(ctx)
+	e.cancel = cancel
+	e.runCtx = ctx
+	e.mu.Unlock()
+
+	for _, r := range e.registered {
+		if r.Schedule == nil {
+			continue
+		}
+		e.runCatchUp(ctx, r)
+		e.wg.Add(1)
+		go e.runCron(ctx, r)
+	}
+	for _, r := range e.registered {
+		if r.Auto.On.FS == nil {
+			continue
+		}
+		if r.Auto.Catchup == "skip" {
+			continue
+		}
+		e.runFSReplay(ctx, r)
+	}
+	if e.fs != nil {
+		if err := e.fs.Start(ctx); err != nil {
+			return fmt.Errorf("automation: fs Start: %w", err)
+		}
+	}
+	return nil
+}
+
+// Stop cancels the engine's context and waits for every scheduler
+// goroutine to drain. Safe to call before Start (no-op).
+//
+// The fs watcher's Close() is called too: its pump goroutine and
+// any in-flight debounce timers exit before Stop returns.
+func (e *Engine) Stop() {
+	e.mu.Lock()
+	if !e.started {
+		e.mu.Unlock()
+		return
+	}
+	cancel := e.cancel
+	fs := e.fs
+	e.mu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+	if fs != nil {
+		_ = fs.Close()
+	}
+	e.wg.Wait()
+}
+
+func (e *Engine) runCron(ctx context.Context, r *registered) {
+	defer e.wg.Done()
+	for {
+		now := e.clock.Now()
+		next := r.Schedule.Next(now)
+		d := next.Sub(now)
+		if d < 0 {
+			// hazard: Schedule.Next is documented to never return a time
+			// before its argument; guard anyway so a bug elsewhere
+			// can't spin the goroutine.
+			d = 0
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-e.clock.After(d):
+			e.fire(ctx, r, FireSource{
+				Kind:      "cron",
+				Reason:    "on-time",
+				Scheduled: next,
+				Now:       e.clock.Now(),
+			})
+		}
+	}
+}
+
+const catchUpStackCap = 100
+
+const firstBootCatchUpWindow = 24 * time.Hour
+
+func (e *Engine) runCatchUp(ctx context.Context, r *registered) {
+	if r.Auto.Catchup == "skip" {
+		return
+	}
+	last, ok := e.state.LastFired(r.World, r.Name)
+	if !ok {
+		e.runFirstBootCatchUp(ctx, r)
+		return
+	}
+	now := e.clock.Now()
+
+	if r.Auto.Catchup == "stack" {
+		count := 0
+		t := r.Schedule.Next(last)
+		for !t.After(now) {
+			if count >= catchUpStackCap {
+				e.logger.Warnf("catchup stack cap reached for %s/%s after %d fires; remaining missed slots dropped", r.World, r.Name, count)
+				break
+			}
+			e.fire(ctx, r, FireSource{
+				Kind:      "cron",
+				Reason:    "catchup",
+				Scheduled: t,
+				Now:       e.clock.Now(),
+				LastFired: last,
+				Missed:    1,
+			})
+			count++
+			t = r.Schedule.Next(t)
+		}
+		return
+	}
+
+	missed := countMissed(r.Schedule, last, now)
+	if missed == 0 {
+		return
+	}
+	e.fire(ctx, r, FireSource{
+		Kind:      "cron",
+		Reason:    "catchup",
+		Scheduled: lastScheduled(r.Schedule, last, now),
+		Now:       now,
+		Missed:    missed,
+		LastFired: last,
+	})
+}
+
+func (e *Engine) runFirstBootCatchUp(ctx context.Context, r *registered) {
+	now := e.clock.Now()
+	cutoff := now.Add(-firstBootCatchUpWindow)
+	scheduled := lastScheduled(r.Schedule, cutoff, now)
+	if scheduled.IsZero() {
+		return
+	}
+	e.fire(ctx, r, FireSource{
+		Kind:      "cron",
+		Reason:    "catchup",
+		Scheduled: scheduled,
+		Now:       now,
+		Missed:    1,
+	})
+}
+
+func (e *Engine) runFSReplay(ctx context.Context, r *registered) {
+	last, ok := e.state.LastFired(r.World, r.Name)
+	if !ok {
+		return
+	}
+
+	spec := r.Auto.On.FS
+	if spec == nil {
+		return
+	}
+
+	allowsCreate := false
+	events := spec.Events
+	if len(events) == 0 {
+		events = []string{"create"}
+	}
+	for _, ev := range events {
+		if ev == "create" {
+			allowsCreate = true
+			break
+		}
+	}
+	if !allowsCreate {
+		return
+	}
+
+	var paths []string
+	collect := func(path string, info os.FileInfo) {
+		if info.IsDir() {
+			return
+		}
+		if !info.ModTime().After(last) {
+			return
+		}
+		if !matchPatterns(spec.Patterns, filepath.Base(path)) {
+			return
+		}
+		paths = append(paths, path)
+	}
+
+	if spec.Recursive {
+		err := filepath.Walk(spec.Path, func(p string, info os.FileInfo, walkErr error) error {
+			if walkErr != nil {
+				e.logger.Warnf("fs replay walk %s: %v", p, walkErr)
+				return nil
+			}
+			collect(p, info)
+			return nil
+		})
+		if err != nil {
+			e.logger.Warnf("fs replay %s/%s walk failed: %v", r.World, r.Name, err)
+			return
+		}
+	} else {
+		entries, err := os.ReadDir(spec.Path)
+		if err != nil {
+			e.logger.Warnf("fs replay %s/%s readdir %s: %v", r.World, r.Name, spec.Path, err)
+			return
+		}
+		for _, entry := range entries {
+			info, ierr := entry.Info()
+			if ierr != nil {
+				continue
+			}
+			collect(filepath.Join(spec.Path, entry.Name()), info)
+		}
+	}
+
+	if len(paths) == 0 {
+		return
+	}
+	sort.Strings(paths)
+
+	now := e.clock.Now()
+	e.fire(ctx, r, FireSource{
+		Kind:       "fs",
+		Reason:     "replay:" + filepath.Base(paths[0]),
+		Now:        now,
+		Scheduled:  now,
+		EventPaths: paths,
+		EventKind:  "create",
+	})
+}
+
+func (e *Engine) fire(ctx context.Context, r *registered, src FireSource) {
+	body := r.Auto.Prompt
+	if body == "" && r.Auto.Command != "" {
+		if e.commands == nil {
+			e.failFire(r, src, fmt.Errorf("command ref %q used but no CommandResolver configured", r.Auto.Command))
+			return
+		}
+		resolved, err := e.commands.Resolve(r.Auto.Command)
+		if err != nil {
+			e.failFire(r, src, fmt.Errorf("resolve %s: %w", r.Auto.Command, err))
+			return
+		}
+		body = resolved
+	}
+	prompt, renderErr := renderPrompt(body, "", src)
+
+	enqueuedAt := e.clock.Now()
+	mu := e.lockForAgent(r.World, r.Auto.Agent)
+	mu.Lock()
+	defer mu.Unlock()
+
+	rec := Receipt{
+		World:         r.World,
+		Automation:    r.Name,
+		Agent:         r.Auto.Agent,
+		Trigger:       src.Kind,
+		RunID:         newRunID(),
+		EngineVersion: EngineVersion,
+		Scheduled:     src.Scheduled,
+		EnqueuedAt:    enqueuedAt,
+		Fired:         e.clock.Now(),
+		Reason:        src.Reason,
+	}
+	if src.Missed > 0 {
+		rec.Missed = src.Missed
+		rec.LastFired = src.LastFired
+	}
+	if src.Kind == "fs" {
+		rec.EventPaths = append([]string(nil), src.EventPaths...)
+		rec.EventKind = src.EventKind
+	}
+
+	if renderErr != nil {
+		rec.Finished = e.clock.Now()
+		rec.OK = false
+		rec.Error = "render: " + renderErr.Error()
+		if werr := e.receipts.Write(rec); werr != nil {
+			e.logger.Warnf("receipt write failed for %s/%s (render error): %v", r.World, r.Name, werr)
+		}
+		return
+	}
+	rec.PromptSHA = promptSHA(prompt)
+
+	result := e.dispatcher.Dispatch(ctx, DispatchRequest{
+		World:  r.World,
+		Agent:  r.Auto.Agent,
+		Prompt: prompt,
+		Source: src,
+	})
+	rec.Finished = e.clock.Now()
+	rec.DurationMS = rec.Finished.Sub(rec.Fired).Milliseconds()
+	rec.Output = truncateOutput(result.Output)
+	if result.Err != nil {
+		rec.OK = false
+		rec.Error = result.Err.Error()
+	} else {
+		rec.OK = true
+		if serr := e.state.RecordFire(r.World, r.Name, src.Scheduled); serr != nil {
+			e.logger.Warnf("state cursor write failed for %s/%s: %v", r.World, r.Name, serr)
+		}
+	}
+	if werr := e.receipts.Write(rec); werr != nil {
+		e.logger.Warnf("receipt write failed for %s/%s: %v", r.World, r.Name, werr)
+	}
+}
+
+func (e *Engine) failFire(r *registered, src FireSource, cause error) {
+	now := e.clock.Now()
+	rec := Receipt{
+		World:         r.World,
+		Automation:    r.Name,
+		Agent:         r.Auto.Agent,
+		Trigger:       src.Kind,
+		RunID:         newRunID(),
+		EngineVersion: EngineVersion,
+		Scheduled:     src.Scheduled,
+		Fired:         now,
+		Finished:      now,
+		Reason:        src.Reason,
+		OK:            false,
+		Error:         cause.Error(),
+	}
+	if src.Missed > 0 {
+		rec.Missed = src.Missed
+		rec.LastFired = src.LastFired
+	}
+	if src.Kind == "fs" {
+		rec.EventPaths = append([]string(nil), src.EventPaths...)
+		rec.EventKind = src.EventKind
+	}
+	if werr := e.receipts.Write(rec); werr != nil {
+		e.logger.Warnf("receipt write failed for %s/%s (failFire %s): %v", r.World, r.Name, cause, werr)
+	}
+}
+
+type agentLockKey struct {
+	world string
+	agent string
+}
+
+func (e *Engine) lockForAgent(world, agent string) *sync.Mutex {
+	key := agentLockKey{world: world, agent: agent}
+	e.agentLocksMu.Lock()
+	defer e.agentLocksMu.Unlock()
+	if e.agentLocks == nil {
+		e.agentLocks = map[agentLockKey]*sync.Mutex{}
+	}
+	if m, ok := e.agentLocks[key]; ok {
+		return m
+	}
+	m := &sync.Mutex{}
+	e.agentLocks[key] = m
+	return m
+}
+
+const catchUpIterCap = 10_000
+
+func countMissed(schedule cron.Schedule, last, now time.Time) int {
+	count := 0
+	t := schedule.Next(last)
+	for !t.After(now) {
+		count++
+		t = schedule.Next(t)
+		if count >= catchUpIterCap {
+			return count
+		}
+	}
+	return count
+}
+
+func lastScheduled(schedule cron.Schedule, last, now time.Time) time.Time {
+	prev := time.Time{}
+	t := schedule.Next(last)
+	count := 0
+	for !t.After(now) {
+		prev = t
+		t = schedule.Next(t)
+		count++
+		if count >= catchUpIterCap {
+			break
+		}
+	}
+	return prev
+}

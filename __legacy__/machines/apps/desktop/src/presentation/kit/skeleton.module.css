@@ -1,0 +1,21 @@
+/* invariant: the region adds no box, so each piece it holds keeps its place in the page's own column and gaps. */
+.region {
+    display: contents;
+}
+/* invariant: a held answer keeps the page's column and gap, so dimming it moves nothing. */
+.held {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-16);
+    opacity: 0.55;
+    transition: opacity var(--motion-hover) var(--ease);
+}
+.said {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

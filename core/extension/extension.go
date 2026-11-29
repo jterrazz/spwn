@@ -1,0 +1,136 @@
+package extension
+
+import (
+	"context"
+	"encoding/json"
+	"io/fs"
+
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/configuration"
+	"spwn.sh/core/kernel/confirmation"
+	"spwn.sh/core/kernel/failure"
+)
+
+// value: the number every manifest carries. 0 promises nothing; it rises each time the surface of this package
+// changes.
+const API = 0
+
+// value: everything one extension adds to the program, as one value: each field is a concept of the core, always in
+// this order, and an absent field is an absent contribution.
+type Extension struct {
+	// invariant: lowercase, and the prefix of every call it binds.
+	Name string
+	// invariant: one sentence.
+	Summary  string
+	Grants   []Grant
+	Kinds    []Kind
+	Calls    []Call
+	Keys     []Key
+	Settings []Setting
+	Tabs     []Tab
+	Checks   []Check
+	// value: how the program runs this extension: the section of the configuration it declares, named after it. It
+	// is not a setting, which is a state of a machine, nor a key, which is what a machine should be.
+	Configuration Section
+}
+
+// value: what an extension reaches beyond the documents it is handed. What it does not declare is refused.
+type Grant string
+
+const (
+	// value: run a command on the machine, through the handle; a key and a setting need it, since their steps run
+	// there.
+	RunOnMachine Grant = "run-on-machine"
+	// value: read and write files of the host, in its adapters alone.
+	HostFiles Grant = "host-files"
+)
+
+// value: the machine a handler is called for, and the only way an extension reaches one.
+type Machine interface {
+	Name() string
+	// invariant: a command that ran and failed is an answer, with its exit status; an error is a command that could
+	// not run.
+	Run(ctx context.Context, command ...string) (Ran, error)
+	// invariant: the entries of a kind this extension declares, the project's own before the ones it ships.
+	Entries(ctx context.Context, kind string) ([]Entry, error)
+	// invariant: the values of the section this extension declares, and of no other.
+	Configuration() Values
+}
+
+type Ran struct {
+	Output string `json:"output"`
+	Exit   int    `json:"exit"`
+}
+
+type Entry struct {
+	Name     string          `json:"name"`
+	Document json.RawMessage `json:"document"`
+}
+
+// value: one declared act of the extension, for one machine. The core derives its command, its wire, its skill.
+type Call func(Machine) Handler
+
+// value: a top-level key of a Machinefile. Plan answers what would bring the machine to the wanted document, as
+// steps the core orders, shows, and runs once approved: a plan itself changes nothing.
+type Key struct {
+	Name string
+	Plan func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)
+}
+
+// value: one thing to do on a machine, as a document: the words a person approves, and the command the core runs.
+type Step struct {
+	Does string   `json:"does"`
+	Run  []string `json:"run"`
+}
+
+// value: one named value of a machine. Set answers the steps a value takes and refuses a value it does not; Undo
+// takes it back. The core keeps the value: a setting holds no state.
+type Setting struct {
+	Name    string
+	Summary string
+	Set     func(value string) ([]Step, error)
+	Undo    []Step
+}
+
+// value: a place on every machine: the call that answers its document, and the name of the display that draws it.
+type Tab struct {
+	ID      string
+	Title   string
+	Answers string
+	Display string
+}
+
+// value: a read that answers what is wrong on a machine, each finding with its repair. It changes nothing.
+type Check struct {
+	Name string
+	Read func(ctx context.Context, machine Machine) ([]Finding, error)
+}
+
+type Finding struct {
+	Says   string `json:"says"`
+	Repair string `json:"repair"`
+}
+
+// value: a kind of store entry the extension owns: its name, the entries it ships under `store/<kind>/`, and what
+// makes a document one of them.
+type Kind struct {
+	Name    string
+	Shipped fs.FS
+	Accepts func(document json.RawMessage) error
+}
+
+// value: the calling vocabulary of the core, under the one import an extension has.
+type (
+	Declaration[In, Out any] = call.Declaration[In, Out]
+	Handler                  = call.Handler
+	Mode                     = failure.Mode
+	Action                   = confirmation.Action
+	Section                  = configuration.Section
+	Values                   = configuration.Values
+)
+
+const (
+	Refused  = failure.Refused
+	NotFound = failure.NotFound
+	Failed   = failure.Failed
+)

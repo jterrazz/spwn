@@ -1,0 +1,36 @@
+- banner:
+  - navigation "Spaces":
+    - button "Machine" [disabled] [pressed]
+    - button "Agent soon" [disabled]: Agent
+    - button "OS soon" [disabled]: OS
+  - button "Pin the column" [pressed]
+  - button "Back" [disabled]
+  - button "Forward" [disabled]
+  - navigation "Path":
+    - list:
+      - listitem: Home
+  - status "This app older than the engine"
+  - button "Inbox" [disabled]
+  - button "Find" [disabled]
+  - button "Settings" [disabled]
+- navigation "Column":
+  - group "Machines":
+    - text: Machines
+    - paragraph: Update Spwn to see them
+  - group "Library":
+    - text: Library
+    - button "Apps" [disabled]
+    - button "Skills" [disabled]
+    - button "Machine settings" [disabled]
+    - button "Machine files" [disabled]
+    - button "Storage" [disabled]
+    - button "Passwords" [disabled]
+  - region "Engine state":
+    - img "this app older than the engine"
+    - text: This app older than the engine
+- main:
+  - region "The engine on this Mac":
+    - text: this app older than the engine
+    - heading "Update Spwn" [level=1]
+    - paragraph: The engine on this Mac runs, and speaks a newer revision of its pages than this window draws. Update the window to see your machines.
+    - text: This window updates itself from a release build on a Mac; elsewhere, install the latest Spwn_darwin_arm64.zip from its release.

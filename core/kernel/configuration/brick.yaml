@@ -1,0 +1,7 @@
+brick: configuration
+purpose: 'How the program runs, declared as one section per unit and resolved once from the defaults, a file and the environment.'
+state: live
+language: go
+ring: vocabulary
+needs:
+    - core/kernel/failure

@@ -1,0 +1,107 @@
+- banner:
+  - navigation "Spaces":
+    - button "Machine" [pressed]
+    - button "Agent soon": Agent
+    - button "OS soon": OS
+  - button "Pin the column" [pressed]
+  - button "Back" [disabled]
+  - button "Forward" [disabled]
+  - navigation "Path":
+    - list:
+      - listitem:
+        - button "Home"
+  - button "New machine"
+  - button "Inbox 2"
+  - button "Find"
+  - button "Settings"
+- navigation "Column":
+  - group "Needs you 2":
+    - text: Needs you 2
+    - 'button "npm sign-in fails: The token is refused by registry.npmjs.org"'
+    - button "com.example.brain.x-snapshot is failing, last exit 2"
+  - group "Machines":
+    - text: Machines
+    - button "macbook-pro's machines" [expanded]
+    - button "macbook-pro online":
+      - text: macbook-pro
+      - img "online"
+    - button "api stopped"
+    - button "linux-1 running":
+      - text: linux-1
+      - img "running"
+    - button "mac-mini's machines" [expanded]
+    - button "mac-mini online":
+      - text: mac-mini
+      - img "online"
+    - button "infra healthy":
+      - text: infra
+      - img "healthy"
+  - group "Library":
+    - text: Library
+    - button "Apps 10"
+    - button "Skills 0"
+    - button "Machine settings 3"
+    - button "Machine files"
+    - button "Storage"
+    - button "Passwords"
+  - region "Engine state":
+    - button "Engine running · dev"
+- main:
+  - heading "2 things need you." [level=1]
+  - paragraph:
+    - img "2 things need you."
+    - text: The rest is fine. 2 machines on macbook-pro
+  - text: Memory free 40GB
+  - img "Memory each machine holds, and what is free"
+  - text: of 80 CPU, this Mac 34% 10 CPUs Awake, this Mac off on power Disk free, this Mac 388GB
+  - 'meter "Disk free, this Mac: used of its total"'
+  - text: of 994 GB · machines hold 100 GB
+  - region "Needs you":
+    - heading "Needs you 2" [level=2]
+    - 'button "Needs you npm sign-in fails: The token is refused by registry.npmjs.org macbook-pro · Sign-ins"':
+      - img "Needs you"
+      - text: "npm sign-in fails: The token is refused by registry.npmjs.org macbook-pro · Sign-ins"
+    - button "Fix npm": Fix
+    - button "Needs you com.example.brain.x-snapshot is failing, last exit 2 macbook-pro · Background":
+      - img "Needs you"
+      - text: com.example.brain.x-snapshot is failing, last exit 2 macbook-pro · Background
+    - button "Remove com.example.brain.x-snapshot": Remove
+  - region "Machines":
+    - heading "Machines 3" [level=2]
+    - group "Macs":
+      - button "macbook-pro · 2 machines · all running":
+        - text: macbook-pro 2 machines
+        - img "all running"
+      - button "mac-mini · 1 machine · all running":
+        - text: mac-mini 1 machine
+        - img "all running"
+      - img "all running"
+      - text: This Mac
+    - button "macbook-pro"
+    - img "all running"
+    - text: 34 %
+    - img "Memory of macbook-pro"
+    - text: 4 free
+    - button "api"
+    - text: stopped
+    - img "Memory of api"
+    - button "linux-1"
+    - img "running"
+    - img "Memory of linux-1"
+    - text: of 8
+    - button "mac-mini"
+    - img "all running"
+    - text: 21 %
+    - img "Memory of mac-mini"
+    - text: 36 free
+    - button "infra"
+    - img "healthy"
+    - img "Memory of infra"
+    - text: of 24
+    - button "Add a Mac"
+  - region "Last night":
+    - heading "Last night 1 moved, 1 failed" [level=2]
+    - button "All history"
+    - button "03:15 mise download timed out failed macbook-pro"
+    - button "Retry mise": Retry
+    - button "03:12 node 24.11.0 → 24.11.1 2 machines"

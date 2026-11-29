@@ -1,0 +1,16 @@
+brick: machine
+purpose: 'A computer Spwn knows, a Mac or one of its virtual machines: its name, its state, its life.'
+state: live
+language: go
+needs:
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/confirmation
+    - core/kernel/failure
+publishes:
+    calls:
+        - machine.list
+        - machine.read
+        - machine.start
+        - machine.delete
+        - machine.watch

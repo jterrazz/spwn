@@ -1,0 +1,7 @@
+zone: store
+purpose: 'The shelf of everything installable by name, as data and never beside code.'
+imports: []
+kinds:
+    - setting
+    - kit
+    - template

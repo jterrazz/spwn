@@ -1,0 +1,79 @@
+.planFiles {
+    padding-bottom: var(--space-12);
+}
+.planFile + .planFile {
+    margin-top: var(--space-12);
+    padding-top: var(--space-16);
+    border-top: 1px solid var(--hair);
+}
+.line {
+    display: grid;
+    gap: var(--space-12);
+    align-items: center;
+    border-top: 1px solid var(--hair);
+}
+.machine {
+    grid-template-columns: minmax(0, 1.1fr) 120px minmax(0, 1.6fr);
+    min-height: var(--row-height);
+}
+.file {
+    grid-template-columns: minmax(150px, 220px) minmax(0, 1fr) auto;
+    gap: var(--space-16);
+    min-height: var(--row-height);
+}
+.opens {
+    appearance: none;
+    background: none;
+    border: 0;
+    border-top: 1px solid var(--hair);
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    width: calc(100% + 2 * var(--space-8));
+    margin: 0 calc(-1 * var(--space-8));
+    padding-inline: var(--space-8);
+    border-radius: var(--radius-control);
+    transition: background var(--motion-hover) var(--ease);
+}
+.opens:hover {
+    background: var(--s2);
+}
+.opens:active {
+    background: var(--s3-press);
+}
+.name {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    min-width: 0;
+}
+.title {
+    color: var(--t1);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.file .title {
+    font-weight: var(--weight-medium);
+}
+.chip {
+    display: flex;
+    min-width: 0;
+}
+.description {
+    color: var(--t3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.end {
+    display: flex;
+    justify-content: flex-end;
+}
+.none {
+    margin: 0;
+    color: var(--t3);
+    font-size: var(--text-meta);
+    padding: 9px 0;
+}

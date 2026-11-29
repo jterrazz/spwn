@@ -1,0 +1,378 @@
+{
+  "$defs": {
+    "core.verdict.Verdict": {
+      "additionalProperties": false,
+      "properties": {
+        "Line": {
+          "type": "string"
+        },
+        "Sentence": {
+          "type": "string"
+        },
+        "Tone": {
+          "enum": [
+            "ok",
+            "warn",
+            "bad",
+            "plain",
+            "new"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "Sentence",
+        "Tone"
+      ],
+      "type": "object"
+    },
+    "disk.Amount": {
+      "additionalProperties": false,
+      "properties": {
+        "Bytes": {
+          "type": "integer"
+        },
+        "Kind": {
+          "enum": [
+            "system",
+            "apps",
+            "your-data",
+            "caches",
+            "machine-disks",
+            "images",
+            "other-vms",
+            "leftovers",
+            "image-cache",
+            "logs",
+            "free"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "Bytes",
+        "Kind"
+      ],
+      "type": "object"
+    },
+    "disk.CanFree": {
+      "additionalProperties": false,
+      "properties": {
+        "Apps": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "Bytes": {
+          "type": "integer"
+        },
+        "Call": {
+          "type": "string"
+        },
+        "Frees": {
+          "items": {
+            "$ref": "#/$defs/disk.Freeable"
+          },
+          "type": "array"
+        },
+        "Sentence": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "Bytes",
+        "Sentence"
+      ],
+      "type": "object"
+    },
+    "disk.Freeable": {
+      "additionalProperties": false,
+      "properties": {
+        "Bytes": {
+          "type": "integer"
+        },
+        "Holder": {
+          "enum": [
+            "system",
+            "apps",
+            "your-data",
+            "caches",
+            "machine-disks",
+            "images",
+            "other-vms",
+            "leftovers",
+            "image-cache",
+            "logs",
+            "free"
+          ],
+          "type": "string"
+        },
+        "Kind": {
+          "enum": [
+            "image",
+            "disk",
+            "folder"
+          ],
+          "type": "string"
+        },
+        "Name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "Bytes",
+        "Holder",
+        "Kind",
+        "Name"
+      ],
+      "type": "object"
+    },
+    "disk.Kept": {
+      "additionalProperties": false,
+      "properties": {
+        "Name": {
+          "type": "string"
+        },
+        "Sentence": {
+          "type": "string"
+        },
+        "VMs": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "Name",
+        "Sentence",
+        "VMs"
+      ],
+      "type": "object"
+    },
+    "disk.MachineDisk": {
+      "additionalProperties": false,
+      "properties": {
+        "Bytes": {
+          "type": "integer"
+        },
+        "Name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "Bytes",
+        "Name"
+      ],
+      "type": "object"
+    },
+    "disk.Reading": {
+      "additionalProperties": false,
+      "properties": {
+        "CanFree": {
+          "$ref": "#/$defs/disk.CanFree"
+        },
+        "Free": {
+          "type": "integer"
+        },
+        "ImageCache": {
+          "$ref": "#/$defs/disk.CanFree"
+        },
+        "Kinds": {
+          "items": {
+            "$ref": "#/$defs/disk.Amount"
+          },
+          "type": "array"
+        },
+        "Pending": {
+          "type": "boolean"
+        },
+        "Rows": {
+          "items": {
+            "$ref": "#/$defs/disk.Row"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "Station": {
+          "$ref": "#/$defs/disk.StationPart"
+        },
+        "Total": {
+          "type": "integer"
+        },
+        "Used": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "Free",
+        "Pending",
+        "Rows",
+        "Total",
+        "Used"
+      ],
+      "type": "object"
+    },
+    "disk.Row": {
+      "additionalProperties": false,
+      "properties": {
+        "App": {
+          "type": "string"
+        },
+        "Bytes": {
+          "type": "integer"
+        },
+        "Group": {
+          "enum": [
+            "misplaced",
+            "can-rebuild",
+            "your-data",
+            "never-touched"
+          ],
+          "type": "string"
+        },
+        "Label": {
+          "type": "string"
+        },
+        "MoveTo": {
+          "type": "string"
+        },
+        "Note": {
+          "type": "string"
+        },
+        "Paths": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "Pending": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "App",
+        "Bytes",
+        "Group",
+        "MoveTo",
+        "Paths",
+        "Pending"
+      ],
+      "type": "object"
+    },
+    "disk.StationPart": {
+      "additionalProperties": false,
+      "properties": {
+        "CanFree": {
+          "$ref": "#/$defs/disk.CanFree"
+        },
+        "Disks": {
+          "items": {
+            "$ref": "#/$defs/disk.VMDisk"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "Kept": {
+          "items": {
+            "$ref": "#/$defs/disk.Kept"
+          },
+          "type": "array"
+        },
+        "Machines": {
+          "items": {
+            "$ref": "#/$defs/disk.MachineDisk"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "Sentence": {
+          "type": "string"
+        },
+        "Verdict": {
+          "$ref": "#/$defs/core.verdict.Verdict"
+        }
+      },
+      "required": [
+        "CanFree",
+        "Disks",
+        "Machines",
+        "Sentence",
+        "Verdict"
+      ],
+      "type": "object"
+    },
+    "disk.VMDisk": {
+      "additionalProperties": false,
+      "properties": {
+        "Bytes": {
+          "type": "integer"
+        },
+        "Kind": {
+          "enum": [
+            "system",
+            "apps",
+            "your-data",
+            "caches",
+            "machine-disks",
+            "images",
+            "other-vms",
+            "leftovers",
+            "image-cache",
+            "logs",
+            "free"
+          ],
+          "type": "string"
+        },
+        "Name": {
+          "type": "string"
+        },
+        "Note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "Bytes",
+        "Kind",
+        "Name"
+      ],
+      "type": "object"
+    },
+    "disk.calls.ReadIn": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/jterrazz/spwn/blob/main/machines/packages/api/schemas/calls/disk.read.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The watch disk.read of station.api/v2: the `in` its request frame carries, and the `out` of each answer. Written by make generate from the Go types the call reads and answers; the frames are frame.json.",
+  "properties": {
+    "in": {
+      "$ref": "#/$defs/disk.calls.ReadIn"
+    },
+    "out": {
+      "$ref": "#/$defs/disk.Reading"
+    }
+  },
+  "required": [
+    "in",
+    "out"
+  ],
+  "title": "disk.read",
+  "type": "object"
+}

@@ -1,0 +1,5 @@
+brick: hypervisor
+purpose: 'The contract of what runs a virtual machine, below images and machines.'
+state: empty
+language: go
+needs: []

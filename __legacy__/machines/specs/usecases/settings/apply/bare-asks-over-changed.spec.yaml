@@ -1,0 +1,50 @@
+description: 'a bare apply asks before it overwrites a block changed since, and leaves a whole file changed since'
+fixture:
+    - ../../../__fixtures__/terminal/
+env:
+    - two-macs
+    - terminal
+runs:
+    - command: 'settings apply tart-launcher git-shortcuts'
+      exit: 0
+      stdout: |
+          ●	tart-launcher	~/.local/bin/tart: written
+          ●	git-shortcuts	~/.gitconfig [alias]: written
+    - command: '--version >/dev/null; printf ''# mine\n'' >> .local/bin/tart && /usr/bin/sed -i.bak ''s/-m WIP/-m mine/'' .gitconfig'
+      exit: 0
+    - command: '--version >/dev/null; terminal "$STATION" settings apply'
+      stdin: |
+          see yours is lost
+          send y
+          see hushlogin
+          screen
+      exit: 0
+      stdout: |
+          ┃ Apply every setting not applied and overwrite git-shortcuts? It is changed
+          ┃ since: yours is lost
+          ┃
+          ●       docker-shortcuts        ~/.zshrc [station:docker-shortcuts]: written
+          ●       git-shortcuts   ~/.gitconfig [alias]: written
+          ●       hushlogin       ~/.hushlogin: created
+          ●       dns     dns: applied
+          ●       spotlight-exclude       spotlight-exclude: applied
+          ●       backup-exclusions       backup-exclusions: applied
+          ●       dock-reset      dock-reset: applied
+          ●       dock-spacer     dock-spacer: applied
+          ◐       tart-launcher   left: ~/.local/bin/tart is there and not as Machines wrt
+          ◐       1 left as it is
+    - command: 'settings apply'
+      exit: 0
+      stdout: |
+          ◐	tart-launcher	left: ~/.local/bin/tart is there and not as Machines wrote it: not replaced; station settings apply tart-launcher replaces it
+          ◐	1 left as it is
+    - command: 'settings | /usr/bin/grep -e tart-launcher -e git-shortcuts'
+      exit: 0
+      stdout: |
+          ◐	tart-launcher	changed since 1 min ago	station settings diff tart-launcher
+          ●	git-shortcuts	applied · ~/.gitconfig [alias]
+    - command: '--version >/dev/null; /usr/bin/grep -c mine .local/bin/tart .gitconfig'
+      exit: 0
+      stdout: |
+          .local/bin/tart:1
+          .gitconfig:0

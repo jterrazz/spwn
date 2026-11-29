@@ -1,0 +1,7 @@
+description: a recorded event appears in the log
+fixture: ./__fixtures__/one-agent/
+runs:
+    - command: logs
+      exit: 0
+      stdout: |4
+            {{time}}  agent.created  You created neo

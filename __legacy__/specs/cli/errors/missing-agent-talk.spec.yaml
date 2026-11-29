@@ -1,0 +1,10 @@
+description: talking to a missing agent suggests creating one
+runs:
+    - command: agent talk nonexistent hello
+      exit: 1
+      stderr: |4+
+          
+            Error: agent "nonexistent" not found
+
+            Create one with: station agents create nonexistent
+

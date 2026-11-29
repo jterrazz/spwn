@@ -1,0 +1,7 @@
+brick: confirmation
+purpose: 'The question asked before a loss, and the word that answers it.'
+state: live
+language: go
+ring: vocabulary
+needs:
+    - core/kernel/failure

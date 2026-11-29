@@ -1,0 +1,37 @@
+package contract
+
+import "spwn.sh/core/kernel/call"
+
+type Tab struct {
+	ID      string `json:"id"`
+	Title   string `json:"title"`
+	Display string `json:"display"`
+	Call    string `json:"call"`
+}
+
+// value: one extension of this build, as a host or a person reads it: every name is an open string given by the
+// extension itself, and this contract names none.
+type Extension struct {
+	Name     string   `json:"name"`
+	Summary  string   `json:"summary"`
+	Grants   []string `json:"grants"`
+	Kinds    []string `json:"kinds"`
+	Calls    []string `json:"calls"`
+	Keys     []string `json:"keys"`
+	Settings []string `json:"settings"`
+	Tabs     []Tab    `json:"tabs"`
+	Checks   []string `json:"checks"`
+}
+
+type Build struct {
+	API        int         `json:"api"`
+	Extensions []Extension `json:"extensions"`
+}
+
+type NoInput struct{}
+
+var Extensions = call.Declaration[NoInput, Build]{
+	Name:    "engine.extensions",
+	Summary: "List the extensions this build holds, and what each one adds.",
+	Example: "engine extensions",
+}

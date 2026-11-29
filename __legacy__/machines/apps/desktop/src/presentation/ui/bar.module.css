@@ -1,0 +1,68 @@
+.bar {
+    flex: 1;
+    height: 4px;
+    border-radius: var(--radius-mark);
+    background: var(--s3);
+    overflow: hidden;
+    min-width: 20px;
+}
+.fill {
+    display: block;
+    width: var(--fill);
+    height: 100%;
+    background: var(--c, var(--t3));
+    border-radius: var(--radius-mark);
+}
+.ok .fill {
+    background: var(--ok);
+}
+.warn .fill {
+    background: var(--you);
+}
+.bad .fill {
+    background: var(--bad);
+}
+.new .fill {
+    background: var(--busy);
+}
+.fixed {
+    flex: none;
+    width: 72px;
+}
+.share {
+    display: flex;
+    gap: var(--space-4);
+    height: 24px;
+    align-items: stretch;
+    width: 72px;
+    flex: none;
+}
+.part {
+    flex: var(--size) 1 0;
+    border-radius: var(--radius-mark);
+    background: var(--c, var(--s3));
+    min-width: 2px;
+}
+.whole {
+    width: auto;
+    height: 14px;
+    gap: 1px;
+    flex: initial;
+    overflow: hidden;
+    border-radius: var(--radius-small);
+}
+.whole .part {
+    flex: 0 1 var(--share);
+    min-width: var(--space-8);
+    border-radius: 0;
+    background: var(--c, var(--t3));
+}
+.whole .rest {
+    flex-grow: 1;
+    background: var(--s0);
+}
+.low .rest {
+    flex-grow: 0;
+    margin-left: auto;
+    background: var(--you);
+}

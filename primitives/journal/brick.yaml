@@ -1,0 +1,5 @@
+brick: journal
+purpose: 'What happened, one line per act, kept and read back by time and by subject.'
+state: empty
+language: go
+needs: []

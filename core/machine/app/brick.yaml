@@ -1,0 +1,8 @@
+brick: app
+purpose: 'The software installed on a machine, by the method its store entry names.'
+state: empty
+language: go
+needs:
+    - core/machine/machinefile
+    - core/machine/machine
+    - core/machine/setting

@@ -1,0 +1,10 @@
+description: an ephemeral dispatched with no world is refused
+fixture: ../__fixtures__/docker-pilot/
+runs:
+    - command: agent --ephemeral "do something"
+      exit: 1
+      stderr: |4+
+          
+            ✗ Ephemeral requires --world no world specified
+              Run "spwn world list" to see active worlds
+

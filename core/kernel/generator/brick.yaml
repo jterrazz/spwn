@@ -1,0 +1,10 @@
+brick: generator
+purpose: 'What is generated from the declarations of a brick: its skill, and its documents for the other language.'
+state: live
+language: go
+ring: machinery
+needs:
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/configuration
+    - core/kernel/failure

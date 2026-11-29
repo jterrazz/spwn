@@ -1,0 +1,9 @@
+description: an ephemeral agent with no world to attach to is refused
+runs:
+    - command: agent --ephemeral lint-code
+      exit: 1
+      stderr: |4+
+          
+            ✗ Ephemeral requires --world no world specified
+              Run "spwn world list" to see active worlds
+

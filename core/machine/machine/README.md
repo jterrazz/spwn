@@ -1,0 +1,44 @@
+# machine
+
+A computer Spwn knows, a Mac or one of its virtual machines: its name, its state, its life.
+
+It is the example of a core brick with everything: a rule of its own, a port with two adapters, a call that destroys and a call that keeps answering. It is also where a host learns what to draw: `machine.read` answers the tabs of a machine as open strings.
+
+```sh
+.artifacts/go/spwn-next machine list
+.artifacts/go/spwn-next machine read dev --json     # its state, and tabs: [{id, title, display, call}]
+.artifacts/go/spwn-next machine start dev
+.artifacts/go/spwn-next machine delete dev          # lists what is lost, and stops
+.artifacts/go/spwn-next machine delete dev --yes
+.artifacts/go/spwn-next machine watch --json        # the fleet, then again at each change
+```
+
+## Read it in five minutes
+
+1. `contract/machines.go`, `errors.go`: five calls. `Delete` states what it destroys under `Confirm`; `Tab` is four strings.
+2. `internal/domain/machine.go`: the rules, each in one function: a running machine cannot be started, only a running machine runs a command.
+3. `internal/application/machines.go`: one use case per call. `Read` answers the tabs it was handed, as they came.
+4. `internal/application/ports/host.go`: the one thing the brick needs from outside; `portstest/` is the suite every adapter passes.
+5. `internal/infrastructure/tart/` and `fake/`: the technology, and the adapter of proofs.
+6. `composition.go`: `Compose` picks `tart`; `Fleet` is the calls, and what the engine alone asks: find a machine, run a command on it.
+7. `specs/machines_test.go`: every declared outcome, the refusal without `--yes` and the watch included, as text and as a document.
+
+## Owns
+
+- The machine and its state, and the rule of what may be done in which state.
+- The calls `machine.list`, `machine.read`, `machine.start`, `machine.delete`, `machine.watch`, and every error code that starts with `machine.`.
+- The port `Host` and its adapters: nothing else speaks to what runs the machines.
+- The shape of a tab on the wire: four open strings.
+
+## Never
+
+- Which tabs exist: every part of the program gives its own through `core/extension`, and the engine hands the list in.
+- A value of a machine (a setting, what it keeps): the core brick or the extension that owns the noun.
+- Asking for the confirmation, or reading `--yes`: `core/kernel/command` does, from the `Confirm` of the declaration.
+- An agent placed on a machine: `core/agent/agent`, which needs this brick and is never needed by it.
+
+## What is a seed here
+
+- Two states, and no call that creates or stops a machine yet; `hypervisor` and `image` open when one does.
+- The adapter is proved against a stand-in for the `tart` program, never against a real machine.
+- A watch looks at the fleet every second; nothing is pushed by the host.

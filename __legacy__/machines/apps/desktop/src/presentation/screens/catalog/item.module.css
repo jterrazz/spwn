@@ -1,0 +1,99 @@
+.head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-16);
+    padding: var(--space-16) 0;
+}
+.named {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+.name {
+    margin: 0;
+    font-size: var(--text-headline);
+    font-weight: var(--weight-medium);
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    flex-wrap: wrap;
+}
+.about {
+    margin: 0;
+    color: var(--t2);
+}
+.two {
+    display: grid;
+    grid-template-columns: minmax(0, 2.5fr) minmax(0, 1fr);
+    gap: var(--space-16);
+    align-items: start;
+}
+.main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-16);
+    min-width: 0;
+}
+.rail {
+    background: var(--s1);
+    border-radius: var(--radius-tile);
+    padding: var(--space-16) var(--space-16) var(--space-16);
+    min-width: 0;
+}
+.installs {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: var(--space-12);
+    border-bottom: 1px solid var(--hair);
+}
+.install {
+    display: grid;
+    grid-template-columns: 120px auto minmax(0, 1fr);
+    gap: var(--space-12);
+    align-items: baseline;
+    padding: var(--space-8) 0;
+}
+.systems {
+    color: var(--t3);
+    font-size: var(--text-meta);
+}
+.target {
+    font-family: var(--font-mono);
+    font-size: var(--text-meta);
+    color: var(--t2);
+    overflow-wrap: anywhere;
+}
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+}
+.chip {
+    all: unset;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-4) var(--space-8) var(--space-4) var(--space-4);
+    border-radius: var(--radius-control);
+    background: var(--s3);
+    font-size: var(--text-meta);
+}
+.chip:hover {
+    background: var(--s3-hover);
+}
+.chip:focus-visible {
+    outline: 2px solid var(--you);
+    outline-offset: var(--focus-offset);
+}
+.rows {
+    padding-bottom: var(--space-8);
+}
+@media (max-width: 860px) {
+    .two {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

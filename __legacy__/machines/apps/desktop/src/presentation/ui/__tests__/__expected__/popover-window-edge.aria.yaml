@@ -1,0 +1,6 @@
+- button "neo waits for your yes" [expanded]
+- dialog "Needs":
+  - listbox "Needs":
+    - group "Needs you":
+      - option "neo waits for your yes Waiting"
+      - option "port 5000 is reachable outside the tailnet Exposed"

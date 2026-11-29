@@ -1,0 +1,11 @@
+canvas: { scheme: dark, scale: 2, unit: pt, still: true, ground: FlatDesk }
+base: ./home.loaded.dark.view.yaml
+added:
+- in root:
+  - menu [kit=MenuStage] [at=24,24] [size=322x778]:
+    - menu [kit=MenuPreview] [at=85,38] [size=219x115]:
+      - menuitem "New VM…" [kit=MenuPreview.item] [at=5,5] [size=209x23.5] [key=⌘N]
+      - menuitem "Add a Mac…" [kit=MenuPreview.item] [at=5,28.5] [size=209x23.5]
+      - menuitem "Open station in Terminal" [kit=MenuPreview.item] [at=5,52] [size=209x23.5] [key=⌘T]
+      - separator [kit=MenuPreview.line] [at=5,75.5] [size=209x11]
+      - menuitem "Quit Spwn Menu" [kit=MenuPreview.item] [at=5,86.5] [size=209x23.5] [key=⌘Q]

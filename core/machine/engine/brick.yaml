@@ -1,0 +1,18 @@
+brick: engine
+purpose: 'The Machine core as one thing, its bricks composed and the extensions it is handed held through the API.'
+state: live
+language: go
+composes: true
+needs:
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/configuration
+    - core/kernel/failure
+    - core/machine/machine
+    - core/machine/machinefile
+    - core/machine/overview
+    - core/machine/setting
+publishes:
+    calls:
+        - engine.extensions
+        - engine.configuration

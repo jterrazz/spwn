@@ -1,0 +1,14 @@
+{
+    "group": "home",
+    "id": "home.needs",
+    "note": "What needs you leads Home: port 5000 exposed, its red dot and Review over This Mac, then the servers, VMs and Macs.",
+    "pages": ["pages/machines.home.exposed.menubar.json"],
+    "samples": {
+        "cpu:mac-mini": 55,
+        "cpu:macbook-pro": 30,
+        "cpuh:linux-1": 37,
+        "cpuh:linux-3": 60
+    },
+    "schema": "station.story/v1",
+    "tags": ["a11y"]
+}

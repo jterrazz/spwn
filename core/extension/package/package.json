@@ -1,0 +1,16 @@
+{
+    "name": "@spwn/extension",
+    "version": "0.1.0",
+    "private": true,
+    "description": "The API of extensions for the other language: what a display is, and what a host asks with.",
+    "type": "module",
+    "exports": {
+        ".": "./src/index.ts"
+    },
+    "scripts": {
+        "test": "vitest --run"
+    },
+    "devDependencies": {
+        "@types/node": "^26.6.5"
+    }
+}
