@@ -62,7 +62,7 @@ Three facts bound the design:
 
 ## Amended
 
-**Status of this amendment:** Accepted. Accepted by the owner on 2026-11-29, in his words: "Tout ok sauf :", followed by four other lines, on the questions page whose line "Accepter les deux amendements [ADR-072 et ADR-092], lire les trois autres avec la #31" was not among them. The record above it keeps its own status.
+**Status of this amendment:** Accepted. Proposed by an agent on 2026-11-29, and accepted by the owner the same day, in his words: "Tout ok sauf :", followed by four other lines, on the questions page whose line "Accepter les deux amendements, lire les trois autres avec la #31" was not among them; the two are this one and ADR-072's. The record above it still waits for him.
 
 Decision 8 named one signed form of a login, and OpenSSH signs two.
 
