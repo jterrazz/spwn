@@ -139,7 +139,7 @@ func TestAMacBuiltOfNoReleaseRefusesAReleasedGuestNamingItsOwnBuild(t *testing.T
 		in, _ := json.Marshal(contracttest.InstallIn{App: "jq"})
 		_, err := ep.Invoke(t.Context(), machine.Ref{Name: "linux-1"}, "apps.install", in, nil)
 		var f *fail.Error
-		if !errors.As(err, &f) || f.Type != fail.Refused || f.Code != call.CallerTooOld || f.Subject != "linux-1" || f.Detail["version"] != contracttest.Version || f.Detail["here"] != own {
+		if !errors.As(err, &f) || f.Type != fail.Refused || f.Code != call.CallerTooOld || f.Subject != "linux-1" || f.Detail["version"] != contracttest.Version || f.Detail["build"] != own {
 			t.Errorf("installing jq on a released linux-1 from a Mac built as %s: %v, want %s naming linux-1, its version and this build", own, err, call.CallerTooOld)
 		}
 		if len(e.stdin) != 1 || strings.Contains(e.stdin[0], "apps.install") {

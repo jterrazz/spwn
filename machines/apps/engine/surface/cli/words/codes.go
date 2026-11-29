@@ -894,14 +894,14 @@ func Codes() map[fail.Code]Wording {
 		},
 		call.CallerTooOld: func(e *fail.Error) (string, string) {
 			// invariant: a build of no release is never told to update: detail
-			// "here" is this station's own such build, refusing a released
+			// "build" is this station's own such build, refusing a released
 			// peer, and "far" the far station's, refusing this release.
 			far := cmp.Or(e.Detail["label"], e.Subject)
-			if here, unreleased := e.Detail["here"]; unreleased {
-				if here != "" {
-					here = " (" + here + ")"
+			if own, unreleased := e.Detail["build"]; unreleased {
+				if own != "" {
+					own = " (" + own + ")"
 				}
-				return far + " runs station " + e.Detail["version"] + ": this station is a build of no release" + here + ", which speaks only to such builds",
+				return far + " runs station " + e.Detail["version"] + ": this station is a build of no release" + own + ", which speaks only to such builds",
 					"run the same build on both: a release here (" + catalog.InstallLine + "), or this build on " + far
 			}
 			if build := e.Detail["far"]; build != "" {

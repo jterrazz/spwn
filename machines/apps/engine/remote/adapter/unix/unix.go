@@ -191,7 +191,7 @@ func (e endpoint) exchange(ctx context.Context, target machine.Ref, request api.
 // value: a guest on another release than this Mac's station is refused: an
 // older one by its image's repair, a newer one by updating station here; a
 // Mac whose station is a build of no release refuses a released guest the
-// same way, naming its own build (detail "here") instead of an update.
+// same way, naming its own build (detail "build") instead of an update.
 func (e endpoint) skew(target machine.Ref, version string) error {
 	own := Dialer(e).hello().Version
 	switch api.SkewOf(own, version) {
@@ -200,7 +200,7 @@ func (e endpoint) skew(target machine.Ref, version string) error {
 	case api.HereBehind:
 		return fail.New(fail.Refused, call.CallerTooOld, target.Name, map[string]string{"version": version})
 	case api.HereNoRelease:
-		return fail.New(fail.Refused, call.CallerTooOld, target.Name, map[string]string{"version": version, "here": own})
+		return fail.New(fail.Refused, call.CallerTooOld, target.Name, map[string]string{"version": version, "build": own})
 	case api.Speaks:
 	}
 	return nil
