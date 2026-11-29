@@ -1,4 +1,4 @@
-package application_test
+package specs_test
 
 import (
 	"context"
@@ -10,8 +10,6 @@ import (
 	"spwn.sh/extensions/storage/internal/application"
 	"spwn.sh/extensions/storage/internal/infrastructure/fake"
 )
-
-const half = "Filesystem 1024-blocks    Used Available Capacity Mounted on\n/dev/disk1   10485760 5242880   5242880      50% /\n"
 
 var configured = extension.Extension{Name: "storage", Configuration: extension.Configured[contract.Configuration]("How storage runs on this host.")}
 
