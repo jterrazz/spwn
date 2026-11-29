@@ -23,6 +23,14 @@ export async function unjudgedEngine(world: string): Promise<Engine> {
     );
 }
 
+/** The engine of a recorded world that fits and runs, and has not read its machines yet. */
+export async function unlistedEngine(world: string): Promise<Engine> {
+    const recording = await recordingFor(world);
+    return following(
+        replayTransport(recording, undefined, { gestureFrame: 0, unread: 'machines.list' }),
+    );
+}
+
 /** An engine that answers at the place given and refuses the hello, in the words given. */
 export function refusingEngine(at: string, said: string): Engine {
     return following(

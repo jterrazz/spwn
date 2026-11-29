@@ -74,10 +74,16 @@ function named(values: unknown): string[] {
 }
 
 // invariant: the Macs and their machines are the view `machines.list` of the mirror, read by the names of its
-// invariant: fields; a view not read yet, or refused, lists none, and never one invented.
+// invariant: fields. A view not read yet, or refused, lists none and is said unread, with the engine's refusal
+// invariant: when it gave one: a group that lists nothing beside an engine that runs is never read as no machine.
 function listed(mirror: StateMirror): Navigation {
     const reading = mirror.reading('machines.list');
-    const macs: unknown = reading.kind === 'read' ? field(field(reading.out, 'All'), 'Macs') : [];
+    if (reading.kind !== 'read') {
+        const why =
+            reading.kind === 'failed' ? reading.error.message : mirror.refusedOf('machines.list');
+        return navigationOf([], { why });
+    }
+    const macs: unknown = field(field(reading.out, 'All'), 'Macs');
     return navigationOf(
         (Array.isArray(macs) ? macs : []).flatMap((mac: unknown) => {
             const name = field(mac, 'Name');
@@ -91,6 +97,7 @@ function listed(mirror: StateMirror): Navigation {
                   ]
                 : [];
         }),
+        undefined,
     );
 }
 

@@ -1,3 +1,5 @@
+import type { ReactElement } from 'react';
+
 const DOTS = [3.5, 8, 12.5];
 
 // value: the icons of the frame, each one path drawn in a 16 px box with a 1.4 px stroke.
@@ -36,8 +38,19 @@ const PATHS: Readonly<Record<string, string>> = {
     world: 'M8 1.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM1.5 8h13M8 1.5c2 2 2.6 4.2 2.6 6.5S10 12.5 8 14.5C6 12.5 5.4 10.3 5.4 8S6 3.5 8 1.5z',
 };
 
-/** An icon of the frame, as the markup of its drawing; a name that is none draws the grid. */
-export function icon(name: string): string {
-    const path = PATHS[name] ?? PATHS.grid ?? '';
-    return `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+/** An icon of the frame; a name that is none draws the grid. */
+export function Icon({ name }: { readonly name: string }): ReactElement {
+    return (
+        <svg
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.4"
+            viewBox="0 0 16 16"
+        >
+            <path d={PATHS[name] ?? PATHS.grid ?? ''} />
+        </svg>
+    );
 }

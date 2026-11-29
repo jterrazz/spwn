@@ -6,15 +6,22 @@ export default defineConfig({
     platform: 'node',
     presets: [test()],
     typescript: {
+        knip: {
+            entry: {
+                'src/composition/proof.ts':
+                    'loaded by `proof.html`, the page of the proof build; no script imports it',
+            },
+        },
         roots: {
             native: 'the process the system runs for the desktop app, in Rust: it holds the window and the link to the engine, and starts nothing',
         },
         tsconfig: {
             compilerOptions: {
+                jsx: 'react-jsx',
                 lib: ['DOM', 'DOM.Iterable', 'ESNext'],
                 types: ['node', 'vite/client'],
             },
-            reason: 'the page runs in the webview of the process, so it reads the DOM, and it is bundled by vite, whose `import.meta.glob` a proof reads its recorded worlds with',
+            reason: 'the page runs in the webview of the process, so it reads the DOM; its frame is drawn with React, in JSX; and it is bundled by vite, whose `import.meta.glob` a proof reads its recorded worlds with',
         },
     },
 });
