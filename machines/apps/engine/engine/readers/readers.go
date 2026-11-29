@@ -108,6 +108,20 @@ func (s *Set) Held() engine.Held {
 	return s.far.Held()
 }
 
+func (s *Set) Refused() []engine.Refused {
+	if s.far == nil {
+		return nil
+	}
+	return s.far.Refused()
+}
+
+func (s *Set) Shared() []engine.SharedName {
+	if s.far == nil {
+		return nil
+	}
+	return s.far.Shared()
+}
+
 func (s *Set) Ready(ctx context.Context) {
 	// invariant: a stepped engine stands for one that has run all along: its
 	// readers read when its store is first asked, at once, so the answer holds

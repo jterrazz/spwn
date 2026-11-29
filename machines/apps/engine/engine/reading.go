@@ -23,6 +23,11 @@ type Reading struct {
 	// value: how the running engine says its Mac's device book stands
 	// (Hello's BookState).
 	BookState BookState
+	// value: the other Macs whose streams the running engine refuses a
+	// part of (Hello's Refused).
+	Refused []Refused `json:",omitempty"`
+	// value: the VM names more than one other Mac lists (Hello's Shared).
+	Shared []SharedName `json:",omitempty"`
 }
 
 func (r Reading) Skewed() bool {

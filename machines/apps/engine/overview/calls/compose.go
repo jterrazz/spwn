@@ -225,6 +225,7 @@ func (r *Reader[Item]) Compose(ctx context.Context, elsewhere bool) <-chan overv
 
 func summarize(head overview.Head, ids []section.ID, got map[section.ID]answer, reading *engine.Reading, all *machines.AllMachines, rest *machines.RollUp, refused *Refusal) overview.Summary {
 	state, own := engineOf(head, reading)
+	own = append(own, otherMacsRefused(head, reading)...)
 	if refused != nil {
 		// invariant: a file of the owner's refused is never silent where the
 		// engine answers: it is a need, with the file to fix, while the run
@@ -298,6 +299,27 @@ func engineOf(head overview.Head, r *engine.Reading) (overview.Engine, []finding
 	case engine.BookKept:
 	}
 	return overview.EngineRunning, nil
+}
+
+// invariant: another Mac whose stream this engine refuses a part of is never
+// silent: one need per Mac, red, with how many of its keys were refused and
+// what to do, and never a key; it stays while engine.read says so.
+func otherMacsRefused(head overview.Head, r *engine.Reading) []finding.Finding {
+	if r == nil {
+		return nil
+	}
+	out := make([]finding.Finding, 0, len(r.Refused)+len(r.Shared))
+	for _, refused := range r.Refused {
+		out = append(out, finding.Finding{Machine: machine.Ref{Name: head.Name}, Section: section.Overview, Severity: finding.NeedsALook, Urgency: finding.Red,
+			Subject: overview.OtherMacSubject + refused.Mac, Text: refused.Text(), Detail: refused.Detail(), Fix: finding.Fix{Command: "station machines", InTerminal: true}})
+	}
+	// invariant: a VM name two other Macs list accuses neither: one need
+	// per name, naming them, with what ends it and no gesture.
+	for _, shared := range r.Shared {
+		out = append(out, finding.Finding{Machine: machine.Ref{Name: head.Name}, Section: section.Overview, Severity: finding.NeedsALook, Urgency: finding.Red,
+			Subject: overview.SharedNameSubject + shared.Name, Text: shared.Text(), Detail: shared.Detail()})
+	}
+	return out
 }
 
 // value: what a Mac's Overview reads of All machines: its hypervisor's

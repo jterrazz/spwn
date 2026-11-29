@@ -2,9 +2,11 @@ package process
 
 import (
 	"context"
+	"reflect"
 	"testing"
 	"time"
 
+	"github.com/jterrazz/studio-station/apps/engine/awake"
 	"github.com/jterrazz/studio-station/apps/engine/engine"
 	model "github.com/jterrazz/studio-station/apps/engine/machines"
 )
@@ -41,6 +43,37 @@ func TestAnEngineThatDoesNotAnswerIsStoppedWhenItsJobManagerHoldsItsJobWhateverT
 		if checked := c.Check(); (checked == nil) != installed {
 			t.Errorf("installed %v: Check = %v", installed, checked)
 		}
+	}
+}
+
+// value: an engine that answers, and refuses a part of another Mac's stream.
+type refusingPeer struct{ Peer }
+
+func (refusingPeer) Hello(context.Context) (engine.Hello, error) {
+	return engine.Hello{Version: "v3", Refused: []engine.Refused{{Mac: "mac-mini", Keys: 3, Why: "it names mac-studio, another Mac"}},
+		Shared: []engine.SharedName{{Name: "build", Macs: []string{"mac-mini", "mac-studio"}}}}, nil
+}
+
+func (refusingPeer) VMs(context.Context) ([]engine.VMView, error) { return nil, model.ErrEngineDown }
+
+func (refusingPeer) AwakeView(context.Context) (awake.View, error) {
+	return awake.View{}, model.ErrEngineDown
+}
+
+func TestWhatARunningEngineRefusesOfAnotherMacIsInItsHelloAndInItsReading(t *testing.T) {
+	want := []engine.Refused{{Mac: "mac-mini", Keys: 3, Why: "it names mac-studio, another Mac"}}
+	h := newHarness(t, model.VMRecord{Name: "api", Lifetime: model.Persistent})
+	if got := h.d.Hello().Refused; got != nil {
+		t.Errorf("an engine that keeps no store says it refuses %+v, want nothing", got)
+	}
+	shared := []engine.SharedName{{Name: "build", Macs: []string{"mac-mini", "mac-studio"}}}
+	h.d.o.Reading = &fakeReading{refused: want, shared: shared}
+	if got := h.d.Hello(); !reflect.DeepEqual(got.Refused, want) || !reflect.DeepEqual(got.Shared, shared) {
+		t.Errorf("the hello says it refuses %+v and that %+v are shared, want %+v and %+v", got.Refused, got.Shared, want, shared)
+	}
+	r, err := NewControl(bareMac{}, refusingPeer{}, nil, nil, installedJob{installed: true}, ControlOptions{}).Read(t.Context())
+	if err != nil || !reflect.DeepEqual(r.Refused, want) || !reflect.DeepEqual(r.Shared, shared) {
+		t.Errorf("the reading says it refuses %+v and that %+v are shared, %v; want %+v and %+v", r.Refused, r.Shared, err, want, shared)
 	}
 }
 

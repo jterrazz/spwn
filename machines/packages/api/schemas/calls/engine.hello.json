@@ -43,6 +43,18 @@
         "pid": {
           "type": "integer"
         },
+        "refused": {
+          "items": {
+            "$ref": "#/$defs/engine.Refused"
+          },
+          "type": "array"
+        },
+        "shared": {
+          "items": {
+            "$ref": "#/$defs/engine.SharedName"
+          },
+          "type": "array"
+        },
         "started_at": {
           "format": "date-time",
           "type": "string"
@@ -55,6 +67,53 @@
         "pid",
         "started_at",
         "version"
+      ],
+      "type": "object"
+    },
+    "engine.Refused": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "keys": {
+          "type": "integer"
+        },
+        "mac": {
+          "type": "string"
+        },
+        "repeats": {
+          "type": "boolean"
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "mac"
+      ],
+      "type": "object"
+    },
+    "engine.SharedName": {
+      "additionalProperties": false,
+      "properties": {
+        "macs": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "macs",
+        "name"
       ],
       "type": "object"
     },

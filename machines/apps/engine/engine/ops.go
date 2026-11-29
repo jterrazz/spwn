@@ -2,6 +2,7 @@ package engine
 
 import (
 	"path"
+	"strconv"
 	"strings"
 	"time"
 
@@ -34,6 +35,63 @@ type Hello struct {
 	// unreadable, or written by a newer Spwn, refused and written over by
 	// nothing; any way trusted for nothing.
 	BookState BookState `json:"book_state,omitempty"`
+	// value: each other Mac whose stream names what is not its own, as
+	// this engine refuses it; none while every Mac says its own alone.
+	Refused []Refused `json:"refused,omitempty"`
+	// value: each VM name more than one other Mac lists, shown for none of
+	// them while they do.
+	Shared []SharedName `json:"shared,omitempty"`
+}
+
+type SharedName struct {
+	// value: a VM name more than one other Mac lists, and those Macs in
+	// name order. It accuses no one: two Macs may each have a VM so named.
+	Name string   `json:"name"`
+	Macs []string `json:"macs"`
+}
+
+func (s SharedName) Text() string {
+	last := len(s.Macs) - 1
+	if last < 1 {
+		return strings.Join(s.Macs, "") + " names a machine " + s.Name + " another Mac names too"
+	}
+	return strings.Join(s.Macs[:last], ", ") + " and " + s.Macs[last] + " both name a machine " + s.Name
+}
+
+func (s SharedName) Detail() string {
+	return "Neither's " + s.Name + " is shown until one is renamed."
+}
+
+type Refused struct {
+	// value: what this engine refuses of one other Mac's stream.
+	Mac string `json:"mac"`
+	// value: the keys of that stream refused since that Mac is known to
+	// this engine, each once, a count that Mac never lowers; with Repeats,
+	// the refusals: past the keys this engine remembers of a Mac, and for
+	// what is no key at all, a key refused again counts again. Absent a day
+	// after the last refusal.
+	Keys    int  `json:"keys,omitempty"`
+	Repeats bool `json:"repeats,omitempty"`
+	// value: why the last of them was refused, in the engine's words, and
+	// when; why names a family or a Mac, never a key or a value.
+	Why string    `json:"why,omitempty"`
+	At  time.Time `json:"at,omitzero"`
+}
+
+func (r Refused) Text() string {
+	// invariant: one sentence per Mac, in the owner's words, with the count
+	// and never a key.
+	switch {
+	case r.Repeats:
+		return r.Mac + " tried " + strconv.Itoa(r.Keys) + " times to write or speak for things that are not its own"
+	case r.Keys == 1:
+		return r.Mac + " tried to write or speak for 1 thing that is not its own"
+	}
+	return r.Mac + " tried to write or speak for " + strconv.Itoa(r.Keys) + " things that are not its own"
+}
+
+func (r Refused) Detail() string {
+	return "None was written or shown. The last was refused because " + r.Why + ". If two machines share a name, rename one; else update Spwn on " + r.Mac + ", or forget that Mac if it goes on."
 }
 
 type BookState string

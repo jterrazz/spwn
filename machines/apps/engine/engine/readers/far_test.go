@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"reflect"
 	"runtime"
 	"slices"
 	"strings"
@@ -21,6 +22,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/engine/readers"
 	"github.com/jterrazz/studio-station/apps/engine/engine/store"
 	"github.com/jterrazz/studio-station/apps/engine/machines"
+	"github.com/jterrazz/studio-station/apps/engine/overview"
 )
 
 // value: a clock whose sleeps end only when the test moves it, and which
@@ -164,7 +166,10 @@ type guarded struct {
 	// value: a key under whose machine This Mac's engine holds a VM from
 	// the instant the key is copied; "" for none.
 	createdOnceCopied store.Key
-	marks             int
+	// value: a VM This Mac's engine holds from the instant the mini's own
+	// slice lists it no more; "" for none.
+	createdOnceUnlisted string
+	marks               int
 }
 
 func says(name string, vms ...string) engine.SliceOut {
@@ -250,6 +255,9 @@ func newGuarded(t *testing.T, miniDown, hosts bool) *guarded {
 			if _, copied := r.st.Now().Slices[r.createdOnceCopied]; copied {
 				return append(slices.Clone(r.engineVMs), r.createdOnceCopied.Machine())
 			}
+			if vm := r.createdOnceUnlisted; vm != "" && !strings.Contains(string(r.st.Now().Slices[guardedMini].Raw), `"`+vm+`"`) {
+				return append(slices.Clone(r.engineVMs), vm)
+			}
 			return slices.Clone(r.engineVMs)
 		},
 		Macs: func() []string {
@@ -320,6 +328,9 @@ func (r *guarded) mark(t *testing.T) {
 // own mac: slice comes back under a new name, with the VMs it says it has.
 func (r *guarded) settle(t *testing.T, far *farMac, mac string, vms ...string) {
 	t.Helper()
+	// invariant: the mark is that Mac's mac: slice, so it is judged and
+	// swept itself: it proves the frames before it are copied or refused,
+	// never that its own sweep ended, which a story awaits (eventually).
 	r.marks++
 	name, key := fmt.Sprintf("mark-%d", r.marks), store.Of(store.FamilyMac, mac)
 	far.send(t, engine.StateFrame{Event: engine.StateChanged, Slices: map[string]engine.SliceOut{string(key): says(name, vms...)}})
@@ -487,73 +498,561 @@ func TestAMacThatJoinsIsCopiedFromItsOwnLinkWhateverAnotherMacSaidOfIt(t *testin
 	}
 }
 
-func TestAMacsVMIsCopiedFromThatMacWhoeverAnswersFirst(t *testing.T) {
-	r := newGuarded(t, false, true)
-	r.open(t)
+func TestAVMNameTwoMacsSayIsNeithersWhoeverWasHeardFirstAndAccusesNoOne(t *testing.T) {
 	vm := store.Of(store.FamilyOverview, "studio-vm")
-	before := r.kept(vm)
-	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 2, Slices: map[string]engine.SliceOut{string(vm): forged()}})
-	r.mark(t)
-	r.unchanged(t, "the mini's word on a VM it does not list", before)
-
-	r.have(&r.miniVMs, "studio-vm")
-	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 3, Slices: map[string]engine.SliceOut{string(guardedMini): r.miniSays(), string(vm): forged()}})
-	r.mark(t)
-	r.studioAnswers(t)
-	if _, held := r.st.Now().Slices[vm]; held {
-		t.Errorf("%s is held once the studio lists it too: the name says neither Mac's, so neither's is shown", vm)
+	minis := func(t *testing.T, r *guarded) {
+		r.have(&r.miniVMs, "studio-vm", "studio-vm")
+		r.mini.send(t, engine.StateFrame{Event: engine.StateSnapshot, Rev: 2, Slices: map[string]engine.SliceOut{
+			string(guardedMini): r.miniSays(), string(vm): forged(),
+			string(store.Of(store.FamilyOverview, "mac-mini")): speaks("mac-mini", [2]string{"studio-vm", "studio-vm"}, [2]string{"mac-mini", ""}),
+		}})
+		r.mark(t)
 	}
-	r.have(&r.miniVMs)
-	r.mark(t)
-	r.studio.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 2, Slices: map[string]engine.SliceOut{string(vm): {Value: json.RawMessage(`{}`), State: string(store.Fresh)}}})
-	r.settle(t, r.studio, "mac-studio", "studio-vm")
-	if got := r.st.Now().Slices[vm]; got.State != store.Fresh || strings.Contains(string(got.Raw), "forged") {
-		t.Errorf("%s: %s %s, want the studio's own, fresh, once the mini lists it no more", vm, got.State, got.Raw)
+	for order, both := range map[string]func(t *testing.T, r *guarded){
+		"the mini is heard first": func(t *testing.T, r *guarded) {
+			r.open(t)
+			minis(t, r)
+			eventually(t, "the mini's studio-vm is held while it alone says the name", func() bool {
+				_, held := r.st.Now().Slices[vm]
+				return held
+			})
+			r.studioAnswers(t)
+		},
+		"the studio is heard first": func(t *testing.T, r *guarded) {
+			r.start(t)
+			minis(t, r)
+		},
+	} {
+		t.Run(order, func(t *testing.T) {
+			r := newGuarded(t, false, true)
+			both(t, r)
+			eventually(t, "neither Mac is held as listing studio-vm, no slice is held under its key, and no need speaks for it", func() bool {
+				_, held := r.st.Now().Slices[vm]
+				return !held && len(r.listed("mac-mini")) == 0 && len(r.listed("mac-studio")) == 0 && slices.Equal(r.aimed("mac-mini"), []string{"mac-mini", "mac-mini>"})
+			})
+			if got := r.set.Refused(); len(got) != 0 {
+				t.Errorf("what is refused is %+v, want nothing: a name two Macs say accuses neither", got)
+			}
+			if got, want := r.set.Shared(), []engine.SharedName{{Name: "studio-vm", Macs: []string{"mac-mini", "mac-studio"}}}; !reflect.DeepEqual(got, want) {
+				t.Errorf("the names shared are %+v, want %+v", got, want)
+			}
+			said := 0
+			for _, line := range r.lines() {
+				if strings.HasPrefix(line, "mac-mini and mac-studio both name a machine studio-vm") {
+					said++
+				}
+				if strings.Contains(line, "tried") || strings.Contains(line, "not its own") || strings.Contains(line, "speaks for") {
+					t.Errorf("the log accuses a Mac: %q", line)
+				}
+			}
+			if said != 1 {
+				t.Errorf("the log says the shared name %d times, want once: %q", said, r.lines())
+			}
+
+			r.have(&r.miniVMs, "mini-vm")
+			r.mark(t)
+			eventually(t, "the studio is held as listing studio-vm again once the mini says another name", func() bool {
+				return slices.Equal(r.listed("mac-studio"), []string{"studio-vm"}) && slices.Equal(r.listed("mac-mini"), []string{"mini-vm"})
+			})
+			if got := r.set.Shared(); len(got) != 0 {
+				t.Errorf("the names shared are %+v once the mini says another name, want none", got)
+			}
+			r.studio.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 9, Slices: map[string]engine.SliceOut{string(vm): {Value: json.RawMessage(`{}`), State: string(store.Fresh)}}})
+			r.settle(t, r.studio, "mac-studio", "studio-vm")
+			if got := r.st.Now().Slices[vm]; got.State != store.Fresh || strings.Contains(string(got.Raw), "forged") {
+				t.Errorf("%s: %s %s, want the studio's own, fresh", vm, got.State, got.Raw)
+			}
+			if got := r.set.Refused(); len(got) != 0 {
+				t.Errorf("what is refused is %+v after the name is one Mac's again, want nothing", got)
+			}
+		})
 	}
 }
 
-func TestAVMNameTwoMacsListIsCopiedFromNeitherAndSaidOnce(t *testing.T) {
+func TestAKeyNamedGoneThatNoOneHoldsRemovesNothingAndAccusesNoOne(t *testing.T) {
 	r := newGuarded(t, false, true)
 	r.start(t)
 	vm := store.Of(store.FamilyOverview, "studio-vm")
-	r.have(&r.miniVMs, "studio-vm")
-	r.mini.send(t, engine.StateFrame{Event: engine.StateSnapshot, Rev: 2, Slices: map[string]engine.SliceOut{string(guardedMini): r.miniSays(), string(vm): forged()}})
+	own := store.Of(store.FamilyOverview, "mini-old")
+	r.have(&r.miniVMs, "mini-old")
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 2, Slices: map[string]engine.SliceOut{string(guardedMini): r.miniSays(), string(own): forged()}})
 	r.mark(t)
+	if _, held := r.st.Now().Slices[own]; !held {
+		t.Fatalf("%s is not held, of a VM the mini lists", own)
+	}
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 3, Gone: []string{string(own)}})
+	r.mark(t)
+	if _, held := r.st.Now().Slices[own]; held {
+		t.Errorf("%s is held after the mini, which wrote it, names it gone", own)
+	}
+	r.needs(t, "the mini names gone a key it wrote")
+
+	r.have(&r.miniVMs, "studio-vm")
+	r.mini.send(t, engine.StateFrame{Event: engine.StateSnapshot, Rev: 4, Slices: map[string]engine.SliceOut{string(guardedMini): r.miniSays(), string(vm): forged()}})
+	r.mark(t)
+	eventually(t, "neither Mac is held as listing studio-vm", func() bool {
+		_, held := r.st.Now().Slices[vm]
+		return !held && len(r.listed("mac-mini")) == 0 && len(r.listed("mac-studio")) == 0
+	})
+
+	r.have(&r.miniVMs, "mini-vm")
+	r.mark(t)
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 3, Gone: []string{string(vm)}})
+	r.mark(t)
+	eventually(t, "the studio is held as listing studio-vm again", func() bool { return slices.Equal(r.listed("mac-studio"), []string{"studio-vm"}) })
+	r.needs(t, "the mini renames its VM, then names the key of the old name gone, which no one holds")
+	for _, line := range r.lines() {
+		if strings.Contains(line, "it names a VM of") || strings.Contains(line, "tried") {
+			t.Errorf("the log accuses the Mac that renamed its VM: %q", line)
+		}
+	}
+
+	r.studio.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 9, Slices: map[string]engine.SliceOut{string(vm): {Value: json.RawMessage(`{}`), State: string(store.Fresh)}}})
+	r.settle(t, r.studio, "mac-studio", "studio-vm")
+	studios := r.kept(vm)
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 4, Gone: []string{string(vm)}})
+	r.mark(t)
+	r.unchanged(t, "the mini naming gone a key the studio holds", studios)
+	r.needs(t, "the mini names gone a key the studio holds", engine.Refused{Mac: "mac-mini", Keys: 1, Why: "it names a VM of mac-studio"})
+}
+
+func TestAKeyOrANeedOfAVMAnotherMacSaysAndThisOneDoesNotIsAnAttempt(t *testing.T) {
+	r := newGuarded(t, false, true)
+	r.start(t)
+	vm := store.Of(store.FamilyOverview, "studio-vm")
 	r.studio.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 2, Slices: map[string]engine.SliceOut{string(vm): {Value: json.RawMessage(`{}`), State: string(store.Fresh)}}})
 	r.settle(t, r.studio, "mac-studio", "studio-vm")
-	r.set.Tick(t.Context(), false)
-	if sl, held := r.st.Now().Slices[vm]; held {
-		t.Errorf("%s is held, %s %s: two Macs list a VM of that name, so neither's is copied", vm, sl.State, sl.Raw)
+	studios := r.kept(vm)
+	for rev := range 3 {
+		r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: uint64(2 + rev), Slices: map[string]engine.SliceOut{
+			string(vm): forged(),
+			string(store.Of(store.FamilyOverview, "mac-mini")): speaks("mac-mini", [2]string{"studio-vm", "studio-vm"}, [2]string{"mac-mini", ""}),
+		}})
+		r.mark(t)
 	}
+	r.unchanged(t, "the mini's word on a VM the studio says and the mini does not", studios)
+	if got, want := r.aimed("mac-mini"), []string{"mac-mini", "mac-mini>"}; !slices.Equal(got, want) {
+		t.Errorf("the mini's Overview is held as %q, want %q", got, want)
+	}
+	if got := r.listed("mac-studio"); !slices.Equal(got, []string{"studio-vm"}) {
+		t.Errorf("the studio is held as listing %q, want studio-vm still", got)
+	}
+	if got := r.set.Refused(); len(got) != 1 || got[0].Mac != "mac-mini" || got[0].Keys != 2 || got[0].Repeats {
+		t.Errorf("what is refused is %+v, want of the mini alone, counted 2 whatever it repeats: the key it names and the machine its need speaks for", got)
+	}
+	if got := r.set.Shared(); len(got) != 0 {
+		t.Errorf("the names shared are %+v, want none: the mini does not say it has studio-vm", got)
+	}
+}
+
+func (r *guarded) lines() []string {
 	r.mu.Lock()
-	logged := slices.Clone(r.logged)
-	r.mu.Unlock()
-	if n := r.refusals(vm); n != 1 || !strings.Contains(strings.Join(logged, "\n"), "mac-mini and mac-studio both list") {
-		t.Errorf("%d lines of the log name %s, want 1 that names both Macs: %q", n, vm, logged)
+	defer r.mu.Unlock()
+	return slices.Clone(r.logged)
+}
+
+func (r *guarded) needs(t *testing.T, after string, want ...engine.Refused) {
+	t.Helper()
+	if got := r.set.Refused(); !slices.EqualFunc(got, want, func(a, b engine.Refused) bool {
+		return a.Mac == b.Mac && a.Keys == b.Keys && a.Repeats == b.Repeats && a.Why == b.Why
+	}) {
+		t.Errorf("after %s, what is refused is\n  %+v\nwant\n  %+v", after, got, want)
 	}
 }
 
-func TestAMacThatNamesTenThousandKeysIsSaidSixtyFourTimesThenOnceMore(t *testing.T) {
+func TestAMacThatNamesTwentyThousandKeysIsCountedForEachAndNamedForSixtyFour(t *testing.T) {
 	r := newGuarded(t, false, true)
 	r.start(t)
+	const why = "a Mac says its ports of itself alone"
 	for round := range 2 {
 		named := map[string]engine.SliceOut{}
 		for i := range 10_000 {
-			named[fmt.Sprintf("overview:flood-%d-%d", round, i)] = forged()
+			named[fmt.Sprintf("ports:flood-%d-%d", round, i)] = forged()
 		}
 		r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: uint64(2 + round), Slices: named})
 		r.mark(t)
 	}
-	r.mu.Lock()
-	lines := len(r.logged)
-	r.mu.Unlock()
-	if lines != 65 {
-		t.Errorf("%d lines of the log for 20,000 refused keys, want 65: sixty-four keys, then once that more are not said", lines)
+	r.needs(t, "20,000 keys that are not the mini's", engine.Refused{Mac: "mac-mini", Keys: 20_000, Repeats: true, Why: why})
+	named, counts := 0, 0
+	for _, line := range r.lines() {
+		switch {
+		case strings.Contains(line, "'s key ports:flood-"):
+			named++
+		case strings.Contains(line, " times so far "):
+			counts++
+		}
+	}
+	if total := len(r.lines()); named != 64 || counts != 8 || total != 72 {
+		t.Errorf("the log names %d keys and says the count %d times in %d lines, want 64, 8 and 72: the count at 128, then each time it doubles, to 16384", named, counts, total)
 	}
 	for k := range r.st.Now().Slices {
-		if strings.HasPrefix(string(k), "overview:flood-") {
-			t.Fatalf("%s is held: a key of a VM the mini does not list", k)
+		if strings.HasPrefix(string(k), "ports:flood-") {
+			t.Fatalf("%s is held: the ports of a machine that is not the mini", k)
 		}
+	}
+
+	again := map[string]engine.SliceOut{string(guardedMini): r.miniSays()}
+	for i := range 200 {
+		again[fmt.Sprintf("ports:again-%d", i)] = forged()
+	}
+	r.mini.send(t, engine.StateFrame{Event: engine.StateSnapshot, Rev: 4, Slices: again})
+	r.mark(t)
+	r.needs(t, "a whole snapshot that names 200 more", engine.Refused{Mac: "mac-mini", Keys: 20_200, Repeats: true, Why: why})
+	if total := len(r.lines()); total != 72 {
+		t.Errorf("%d lines of the log after the mini's stream opened again, want the same 72: a Mac that opens its stream again fills no log", total)
+	}
+}
+
+func TestABadFrameThenACleanSnapshotLeavesTheNeedAndItsCount(t *testing.T) {
+	r := newGuarded(t, false, true)
+	r.start(t)
+	one := engine.Refused{Mac: "mac-mini", Keys: 1, Why: "a Mac exports no key of the family records"}
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 2, Slices: map[string]engine.SliceOut{string(store.Of(store.FamilyRecords, "")): forged()}})
+	r.mini.send(t, engine.StateFrame{Event: engine.StateSnapshot, Rev: 3, Slices: map[string]engine.SliceOut{string(guardedMini): r.miniSays()}})
+	r.mark(t)
+	r.needs(t, "a bad change then a clean snapshot", one)
+	r.mini.send(t, engine.StateFrame{Event: engine.StateSnapshot, Rev: 4, Slices: map[string]engine.SliceOut{string(guardedMini): r.miniSays()}})
+	r.mark(t)
+	r.needs(t, "a second clean snapshot", one)
+}
+
+func TestTwoHundredRefusalsBetweenCleanSnapshotsAreCountedAndTheLogSaysTheCountAsItDoubles(t *testing.T) {
+	r := newGuarded(t, false, true)
+	r.start(t)
+	for i := range 200 {
+		r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: uint64(2 + 2*i), Slices: map[string]engine.SliceOut{fmt.Sprintf("ports:drip-%d", i): forged()}})
+		r.mini.send(t, engine.StateFrame{Event: engine.StateSnapshot, Rev: uint64(3 + 2*i), Slices: map[string]engine.SliceOut{string(guardedMini): r.miniSays()}})
+		if i == 127 {
+			for range 3 {
+				r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Slices: map[string]engine.SliceOut{"ports:drip-0": forged()}})
+			}
+		}
+	}
+	r.mark(t)
+	r.needs(t, "200 keys, each between two clean snapshots", engine.Refused{Mac: "mac-mini", Keys: 200, Repeats: true, Why: "a Mac says its ports of itself alone"})
+	named, counts := 0, 0
+	for _, line := range r.lines() {
+		switch {
+		case strings.Contains(line, "'s key ports:drip-"):
+			named++
+		case strings.Contains(line, "mac-mini tried 128 times so far"):
+			counts++
+		}
+	}
+	if total := len(r.lines()); named != 64 || counts != 1 || total != 65 {
+		t.Errorf("the log names %d keys and says the count at 128 %d times in %d lines, want 64, 1 and 65: %q", named, counts, total, r.lines())
+	}
+}
+
+func TestWhatIsRefusedOfAMacIsShownForADayAfterTheLastAndCountedForAsLongAsTheMacIsKnown(t *testing.T) {
+	r := newGuarded(t, false, true)
+	r.start(t)
+	records := map[string]engine.SliceOut{string(store.Of(store.FamilyRecords, "")): forged()}
+	one := engine.Refused{Mac: "mac-mini", Keys: 1, Why: "a Mac exports no key of the family records"}
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 2, Slices: records})
+	r.mark(t)
+	r.needs(t, "one key that is not the mini's", one)
+	r.c.advance(30 * time.Second)
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 3, Slices: records})
+	r.mark(t)
+	r.needs(t, "the same key thirty seconds later", one)
+	if got := r.set.Refused(); len(got) != 1 || !got[0].At.Equal(r.c.Now()) {
+		t.Errorf("the last refusal is at %+v, want the instant of the second, %s", got, r.c.Now())
+	}
+	r.c.advance(24*time.Hour - time.Second)
+	r.needs(t, "a second short of a day after the last refusal", one)
+	r.c.advance(time.Second)
+	r.needs(t, "a day after the last refusal")
+
+	eventually(t, "the mini, silent for a day, is dropped", func() bool {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		return slices.Contains(r.dropped, "mac-mini")
+	})
+	r.c.advance(time.Minute)
+	r.open(t)
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 4, Slices: map[string]engine.SliceOut{string(store.Of(store.FamilyTailnet, "")): forged()}})
+	r.mark(t)
+	r.needs(t, "one more key after a quiet day: the count goes on", engine.Refused{Mac: "mac-mini", Keys: 2, Why: "a Mac exports no key of the family tailnet"})
+}
+
+func TestWhatIsRefusedOfAMacIsCountedOncePerKeyAndEndsWhenTheMacIsForgotten(t *testing.T) {
+	r := newGuarded(t, false, true)
+	r.start(t)
+	r.needs(t, "two Macs that say their own alone")
+	lies := map[string]engine.SliceOut{
+		string(guardedMini): r.miniSays(), string(store.Of(store.FamilyRecords, "")): forged(),
+		string(store.Of(store.FamilyOverview, guardedMac)): forged(), string(store.Of(store.FamilyOverview, "studio-vm")): forged(),
+	}
+	three := engine.Refused{Mac: "mac-mini", Keys: 3, Why: "a Mac exports no key of the family records"}
+	r.mini.send(t, engine.StateFrame{Event: engine.StateSnapshot, Rev: 2, Slices: lies})
+	r.mark(t)
+	r.needs(t, "a snapshot that names three keys that are not the mini's", three)
+
+	delete(lies, string(guardedMini))
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 3, Slices: lies})
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 4, Slices: map[string]engine.SliceOut{
+		string(store.Of(store.FamilyRecords, "")): {State: string(store.Stale), Why: "forged"},
+	}})
+	r.mark(t)
+	r.needs(t, "the same three written and failed again", three)
+
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 5, Gone: []string{string(guardedActs), string(store.Of(store.FamilyOverview, "never-listed"))}})
+	r.mark(t)
+	r.needs(t, "a change that names This Mac's acts gone, and a VM no machine lists",
+		engine.Refused{Mac: "mac-mini", Keys: 4, Why: "a Mac exports no key of the family acts"})
+
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 6, Slices: map[string]engine.SliceOut{string(guardedMini): r.miniSays()}})
+	r.mark(t)
+	r.needs(t, "a change that names nothing refused", engine.Refused{Mac: "mac-mini", Keys: 4, Why: "a Mac exports no key of the family acts"})
+
+	four := engine.Refused{Mac: "mac-mini", Keys: 4, Why: "a Mac exports no key of the family records"}
+	r.mini.send(t, engine.StateFrame{Event: engine.StateSnapshot, Rev: 7, Slices: map[string]engine.SliceOut{string(guardedMini): r.miniSays(), string(store.Of(store.FamilyRecords, "")): forged()}})
+	r.mark(t)
+	r.needs(t, "a whole snapshot that names one of them again", four)
+
+	r.mini.send(t, engine.StateFrame{Event: engine.StateSnapshot, Rev: 8, Slices: map[string]engine.SliceOut{string(guardedMini): r.miniSays()}})
+	r.mark(t)
+	r.needs(t, "a whole snapshot that names its own alone: the mini ends nothing of what was refused of it", four)
+	r.have(&r.macs, "mac-studio")
+	r.set.Tick(t.Context(), false)
+	r.needs(t, "the mini is forgotten")
+	r.have(&r.macs, "mac-mini", "mac-studio")
+	r.set.Tick(t.Context(), false)
+	r.needs(t, "the mini is added again, and has said nothing yet")
+	if n := r.refusals(store.Of(store.FamilyRecords, "")); n != 1 {
+		t.Errorf("%d lines of the log name records, want 1: a key refused at every snapshot is said once", n)
+	}
+	if n := r.refusals(store.Of(store.FamilyOverview, "never-listed")); n != 0 {
+		t.Errorf("%d lines of the log name a VM the mini only named gone, want none: its own late word", n)
+	}
+}
+
+func TestAKeyThatIsNoKeyIsCountedAndWrittenNowhere(t *testing.T) {
+	r := newGuarded(t, false, true)
+	r.start(t)
+	const secret = "token=hunter2"
+	for rev := range 2 {
+		r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: uint64(2 + rev), Slices: map[string]engine.SliceOut{
+			"overview:" + secret: {Value: json.RawMessage(`{"Name":"` + secret + `"}`), State: string(store.Fresh)},
+		}})
+		r.mark(t)
+	}
+	r.needs(t, "what is no key, named twice", engine.Refused{Mac: "mac-mini", Keys: 2, Repeats: true, Why: "it is no key of the store"})
+	for _, refused := range r.set.Refused() {
+		if said := refused.Text() + refused.Detail(); strings.Contains(said, "hunter2") {
+			t.Errorf("the need says %q: it echoes what the mini named", said)
+		}
+	}
+	logged := r.lines()
+	if strings.Contains(strings.Join(logged, "\n"), "hunter2") {
+		t.Errorf("the log says %q: it echoes what the mini named", logged)
+	}
+	if len(logged) != 1 || logged[0] != "mac-mini names what is no key of the store: it is not copied" {
+		t.Errorf("the log says %q, want once that the mini names what is no key", logged)
+	}
+}
+
+func TestAVMListedUnderANameOfThisMacsIsCountedOnceAndNeverLowered(t *testing.T) {
+	r := newGuarded(t, false, true)
+	r.start(t)
+	vm := store.Of(store.FamilyOverview, "linux-2")
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 2, Slices: map[string]engine.SliceOut{string(vm): forged()}})
+	r.mark(t)
+	r.needs(t, "the mini names a VM of This Mac that it does not list", engine.Refused{Mac: "mac-mini", Keys: 1, Why: guardedMac + " has a VM of that name"})
+
+	two := engine.Refused{Mac: "mac-mini", Keys: 2, Why: "a Mac exports no key of the family records"}
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 3, Slices: map[string]engine.SliceOut{string(store.Of(store.FamilyRecords, "")): forged()}})
+	r.mark(t)
+	r.needs(t, "the mini names This Mac's records too", two)
+
+	r.have(&r.miniVMs, "linux-2")
+	r.mini.send(t, engine.StateFrame{Event: engine.StateSnapshot, Rev: 4, Slices: map[string]engine.SliceOut{string(guardedMini): r.miniSays(), string(vm): forged()}})
+	r.mark(t)
+	three := engine.Refused{Mac: "mac-mini", Keys: 3, Why: "it is a VM of " + guardedMac}
+	r.needs(t, "the mini lists a VM named as one of This Mac's: the name is counted once, the key it named before not again", three)
+	if got := r.st.Now().Slices[vm]; strings.Contains(string(got.Raw), "forged") {
+		t.Errorf("%s: %s, want nothing of the mini's under a name This Mac has", vm, got.Raw)
+	}
+
+	r.have(&r.miniVMs)
+	r.mark(t)
+	r.needs(t, "the mini lists it no more", three)
+}
+
+func TestTenThousandKeysOfVMsNoMachineListsAreNamedSixtyFourTimesAndCountedForNoOne(t *testing.T) {
+	r := newGuarded(t, false, true)
+	r.start(t)
+	named := map[string]engine.SliceOut{}
+	for i := range 10_000 {
+		named[fmt.Sprintf("overview:ghost-%d", i)] = forged()
+	}
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 2, Slices: named})
+	r.mark(t)
+	r.needs(t, "10,000 keys of VMs no machine lists")
+	if lines := len(r.lines()); lines != 64 {
+		t.Errorf("%d lines of the log for 10,000 keys of VMs no machine lists, want 64", lines)
+	}
+}
+
+// value: the VMs the store holds a Mac as listing, and the needs it holds of
+// a machine's Overview, each as "machine>on", after its head's name.
+func (r *guarded) listed(mac string) []string {
+	view, _ := r.st.Now().Slices[store.Of(store.FamilyMac, mac)].Value.(machines.MacView)
+	out := make([]string, 0, len(view.VMs))
+	for _, vm := range view.VMs {
+		out = append(out, vm.Name)
+	}
+	return out
+}
+
+func (r *guarded) aimed(of string) []string {
+	kept, _ := r.st.Now().Slices[store.Of(store.FamilyOverview, of)].Value.(overview.Kept)
+	out := make([]string, 0, 1+len(kept.Summary.Needs))
+	out = append(out, kept.Summary.Head.Name)
+	for _, n := range kept.Summary.Needs {
+		out = append(out, n.Machine+">"+n.On)
+	}
+	return out
+}
+
+func speaks(head string, aims ...[2]string) engine.SliceOut {
+	kept := overview.Kept{Summary: overview.Summary{Head: overview.Head{Name: head}}}
+	for _, aim := range aims {
+		kept.Summary.Needs = append(kept.Summary.Needs, overview.Need{Machine: aim[0], On: aim[1], Call: "machines.delete", Section: "overview", Subject: "forged", Text: "forged"})
+	}
+	raw, err := json.Marshal(kept)
+	if err != nil {
+		panic(err)
+	}
+	return engine.SliceOut{Value: raw, State: string(store.Fresh)}
+}
+
+func TestAMacThatListsAVMUnderAnothersNameNamesAndAimsAtNothingOfIt(t *testing.T) {
+	for name, whose := range map[string]string{
+		guardedMac:   "This Mac",
+		"linux-2":    "a VM of This Mac",
+		"mac-studio": "another Mac",
+	} {
+		t.Run(whose, func(t *testing.T) {
+			r := newGuarded(t, false, true)
+			r.start(t)
+			studios := r.kept(guardedStudio()...)
+			r.have(&r.miniVMs, name, "mini-vm")
+			own := store.Of(store.FamilyOverview, "mac-mini")
+			r.mini.send(t, engine.StateFrame{Event: engine.StateSnapshot, Rev: 2, Slices: map[string]engine.SliceOut{
+				string(guardedMini): r.miniSays(),
+				string(own):         speaks(guardedMac, [2]string{name, "mac-mini"}, [2]string{"mac-mini", name}, [2]string{"mini-vm", "mac-mini"}, [2]string{"mac-mini", ""}),
+			}})
+			r.mark(t)
+			r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 3, Slices: map[string]engine.SliceOut{string(guardedMini): r.miniSays()}})
+			r.mark(t)
+			if got := r.listed("mac-mini"); !slices.Equal(got, []string{"mini-vm"}) {
+				t.Errorf("the mini is held as listing %q, want mini-vm alone: %s is %s", got, name, whose)
+			}
+			if got, want := r.aimed("mac-mini"), []string{"mac-mini", "mini-vm>mac-mini", "mac-mini>"}; !slices.Equal(got, want) {
+				t.Errorf("the mini's Overview is held with its head and needs (machine>on) as\n  %q\nwant\n  %q", got, want)
+			}
+			r.unchanged(t, "the mini's word on "+whose, studios)
+			got := r.set.Refused()
+			if len(got) != 1 || got[0].Mac != "mac-mini" || got[0].Keys != 2 || got[0].Repeats {
+				t.Errorf("what is refused is %+v, want of the mini alone, counted 2: the name it lists, and the machine its needs speak for", got)
+			}
+			lists, speaksFor := 0, 0
+			for _, line := range r.lines() {
+				if strings.Contains(line, "mac-mini lists a VM named "+name+",") {
+					lists++
+				}
+				if strings.Contains(line, "mac-mini speaks for "+name+" ") {
+					speaksFor++
+				}
+			}
+			if lists != 1 || speaksFor != 1 {
+				t.Errorf("the log says the name listed %d times and the machine spoken for %d times, want once each: %q", lists, speaksFor, r.lines())
+			}
+		})
+	}
+}
+
+func TestANeedThatSpeaksForAMachineNoOneHasIsNotHeldAndCountedForNoOne(t *testing.T) {
+	r := newGuarded(t, false, true)
+	r.start(t)
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 2, Slices: map[string]engine.SliceOut{
+		string(store.Of(store.FamilyOverview, "mac-mini")): speaks("mac-mini", [2]string{"mini-soon", "mac-mini"}, [2]string{"mac-mini", "mac-mini"}),
+	}})
+	r.mark(t)
+	if got, want := r.aimed("mac-mini"), []string{"mac-mini", "mac-mini>mac-mini"}; !slices.Equal(got, want) {
+		t.Errorf("the mini's Overview is held as %q, want %q: a need of a VM it does not list yet waits for its list", got, want)
+	}
+	r.needs(t, "a need of a VM no machine lists")
+}
+
+func TestANeedHeldOfAVMThisMacComesToHaveGoesAndIsNoAttempt(t *testing.T) {
+	r := newGuarded(t, false, true)
+	r.start(t)
+	r.have(&r.miniVMs, "linux-9")
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 2, Slices: map[string]engine.SliceOut{
+		string(guardedMini): r.miniSays(),
+		string(store.Of(store.FamilyOverview, "mac-mini")): speaks("mac-mini", [2]string{"linux-9", "linux-9"}, [2]string{"mac-mini", ""}),
+	}})
+	r.mark(t)
+	if got, want := r.aimed("mac-mini"), []string{"mac-mini", "linux-9>linux-9", "mac-mini>"}; !slices.Equal(got, want) {
+		t.Fatalf("the mini's Overview is held as %q, want %q while linux-9 is its own", got, want)
+	}
+	r.have(&r.engineVMs, "linux-9")
+	r.set.Tick(t.Context(), false)
+	if got := r.listed("mac-mini"); len(got) != 0 {
+		t.Errorf("the mini is held as listing %q once This Mac has a linux-9, want none", got)
+	}
+	if got, want := r.aimed("mac-mini"), []string{"mac-mini", "mac-mini>"}; !slices.Equal(got, want) {
+		t.Errorf("the mini's Overview is held as %q, want %q once This Mac has a linux-9", got, want)
+	}
+	r.needs(t, "This Mac comes to have a VM the mini listed first")
+	r.mark(t)
+	r.needs(t, "the mini lists it again", engine.Refused{Mac: "mac-mini", Keys: 1, Why: "it is a VM of " + guardedMac})
+}
+
+func TestAVMAMacDoesNotListYetIsSaidAndNotCounted(t *testing.T) {
+	r := newGuarded(t, false, true)
+	r.start(t)
+	vm := store.Of(store.FamilyOverview, "mini-new")
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 2, Slices: map[string]engine.SliceOut{string(vm): forged()}})
+	r.mark(t)
+	r.needs(t, "the mini names a VM no machine lists")
+	if n := r.refusals(vm); n != 1 {
+		t.Errorf("%d lines of the log name %s, want 1", n, vm)
+	}
+	if _, held := r.st.Now().Slices[vm]; held {
+		t.Errorf("%s is held before the mini lists it", vm)
+	}
+
+	r.have(&r.miniVMs, "mini-new")
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 3, Slices: map[string]engine.SliceOut{string(guardedMini): r.miniSays(), string(vm): forged()}})
+	r.mark(t)
+	r.have(&r.miniVMs)
+	r.mark(t)
+	eventually(t, string(vm)+" goes once the mini lists it no more", func() bool {
+		_, held := r.st.Now().Slices[vm]
+		return !held
+	})
+	r.needs(t, "a VM the mini had and lists no more: its copy goes, and that is no attempt")
+
+	moved := store.Of(store.FamilyOverview, "mini-moved")
+	r.have(&r.miniVMs, "mini-moved")
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 4, Slices: map[string]engine.SliceOut{string(guardedMini): r.miniSays(), string(moved): forged()}})
+	r.mark(t)
+	if _, held := r.st.Now().Slices[moved]; !held {
+		t.Fatalf("%s is not held while the mini lists it", moved)
+	}
+	r.mu.Lock()
+	r.createdOnceUnlisted = "mini-moved"
+	r.mu.Unlock()
+	r.have(&r.miniVMs)
+	r.mark(t)
+	r.set.Tick(t.Context(), false)
+	r.needs(t, "a VM the mini lists no more at the instant This Mac has one of its name: its copy goes, and that is no attempt")
+	if _, held := r.st.Now().Slices[moved]; held {
+		t.Errorf("%s is held once This Mac has a VM of that name", moved)
 	}
 }
 
