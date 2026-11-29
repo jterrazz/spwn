@@ -100,13 +100,15 @@ describe('window', () => {
         expect(result.errors.text).toBe('');
     });
 
-    test('a key opens OS on its Overview, and the button of a row calls on its workflow', async () => {
+    test('a key opens OS on its Overview, and the Stop of a row asks a yes, then calls on its workflow', async () => {
         // Given - the desktop on Machine
         const result = await website.visit(OPENING, async (visitor) => {
-            // When - the third space is asked for by its key, and the button of a row is pressed
+            // When - the third space is asked for by its key, the Stop of a row is pressed, and its yes given
             await visitor.press('Meta+3');
             await visitor.see(within(table('Workflows'), content('weekly retro')));
             await visitor.click(within(table('Workflows'), button('Stop')));
+            await visitor.see(content('Stop docs gate?'));
+            await visitor.click(button('Stop the run'));
             await visitor.see(content('on docs gate', { exact: false }));
         });
 

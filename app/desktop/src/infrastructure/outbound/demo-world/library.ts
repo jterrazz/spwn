@@ -82,10 +82,7 @@ function sourced(held: Shelf, at: Source): Panel {
                 target: 'studio',
             }),
         ],
-        yours: [
-            call('Publish', 'library.publish', { weight: 'primary' }),
-            call('Reveal in Finder', 'library.reveal'),
-        ],
+        yours: [],
     };
     return {
         actions: actions[at],

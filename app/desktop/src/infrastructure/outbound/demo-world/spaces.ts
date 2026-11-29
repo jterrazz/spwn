@@ -81,9 +81,17 @@ function workflow(run: Run, tone: Tone, state: string): readonly Cell[] {
         { kind: 'duration', seconds: run.took },
         badge(tone, state),
         pressed(
-            call(running ? 'Stop' : 'Run', running ? 'workflows.stop' : 'workflows.run', {
-                target: run.name,
-            }),
+            running
+                ? call('Stop', 'workflows.stop', {
+                      asks: {
+                          detail: 'What it was doing is left where it stopped, and the run is kept in its history.',
+                          kind: 'yes',
+                          label: 'Stop the run',
+                          title: `Stop ${run.name}?`,
+                      },
+                      target: run.name,
+                  })
+                : call('Run', 'workflows.run', { target: run.name }),
         ),
     ];
 }
