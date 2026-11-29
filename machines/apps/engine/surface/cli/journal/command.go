@@ -26,10 +26,11 @@ func Command(d Deps, env kit.Env) *cobra.Command {
 		Pages:   true,
 		Run: func(ctx context.Context, _ *struct{}, io kit.IO) error {
 			// invariant: the journal is read from This Mac, which asks each Mac;
-			// --on narrows it to that Mac and its VMs.
+			// --on narrows it to that Mac and its VMs, or to the one VM its
+			// address names, found as the read finds every machine.
 			in := journalcalls.ReadIn{}
 			if env.Far() {
-				in.Mac = env.Target().Name
+				in.Mac = env.Target().Address()
 			}
 			out, err := call.Invoke(ctx, env.Calls, env.Self, journalcalls.Read, in, nil)
 			if err != nil {

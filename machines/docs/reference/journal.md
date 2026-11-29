@@ -30,11 +30,11 @@ A VM keeps no journal: inside a server or a workspace both calls are refused as 
 
 ## Reading it
 
-`journal.read` asks each Mac you know for its lines (`journal.kept`, four Macs at a time) and answers them grouped. Another Mac's own lines, and the `Retry` that runs on it, read under the name you added it by, whatever name its engine goes by.
+`journal.read` asks each Mac you know for its lines (`journal.kept`, four Macs at a time) and answers them grouped. Another Mac's own lines, and the `Retry` that runs on it, read under the name you added it by, whatever name its engine goes by. A line of another Mac's VM, and the `Retry` that runs on it, reads under that VM's address, `infra.mac-mini`, and This Mac's own VM under its bare name: one name on two Macs is two machines in the journal.
 
 - **By day, newest first.** Each group carries its `Day` (`YYYY-MM-DD`) and its `Title`: `Today`, `Yesterday`, else the day in words.
 - **A night apart from its day.** A night's lines are their own group, `Last night` for the newest, `Night of <day>` before it, with a `Sum` (`2 moved, 1 failed`). Its lines that read alike on several machines (the same subject, upgrade and outcome) are one line whose `On` names each; a failed line stays per machine, so its `Retry` names it.
-- **Narrowed.** `Mac` reads that Mac and its VMs, `Machine` one machine, `Subject` one app's or machine's lines. A narrowed read carries no `Sum`.
+- **Narrowed.** `Mac` reads that Mac and its VMs, `Machine` one machine, `Subject` one app's or machine's lines. A machine is named as every [address](machines.md#on-another-machine) is: a bare name is This Mac's VM first, `<vm>.<mac>` that Mac's VM and no other; `Mac` given a VM reads that VM alone, which is what `station journal --on development-linux.mini` asks. A narrowed read carries no `Sum`.
 - **The newest night alone.** `Night: true` answers only the newest night group of the Macs asked.
 - **Gone.** A subject whose thing no longer exists at the read (a machine no Mac lists, a package the catalog no longer knows) keeps its name and carries `Gone: true`. A gone machine's lines are read by `Subject`, since `Machine` names a machine some Mac still holds.
 
