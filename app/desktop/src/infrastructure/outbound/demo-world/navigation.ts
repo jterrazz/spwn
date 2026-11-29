@@ -193,7 +193,11 @@ export function navigation(contributions: readonly Contribution[]): Navigation {
                 ['projects', 'Projects', 'folder', 3],
                 ['workflows', 'Workflows', 'flow', 3],
             ]),
-            group('os', 'Knowledge', [['wiki', 'Wiki', 'book']]),
+            group('os', 'Knowledge', [
+                ['wiki', 'Wiki', 'book'],
+                ['specs', 'Specs', 'specs'],
+                ['design', 'Design', 'design'],
+            ]),
             ...extended('os', contributions),
         ],
         places: HOUSES.map((house) => place(house, contributions)),

@@ -121,8 +121,8 @@ Still false:
 - The frame is drawn with no component of `ui`: its own notice of the engine and its "not built yet" are styles of `window.css`, beside the blocks of `ui/components` a body is made of.
 - No call does anything: the demo world acknowledges it and is wired to nothing, and under `--world engine` every call is refused.
 - The steps of the Guide are written in the demo world; nothing reads `core/engine/permissions`.
-- On Permissions, a sentence longer than its column is cut with an ellipsis.
-- The list of the program declares no mark, so every extension's entry is drawn under one mark, where the reference gives each its own. Its tree follows the program's order, which is not the reference's, and draws no Specs and no Design in OS, which the program does not list.
+- The list of the program declares no mark, so every extension's entry is drawn under one mark, where the reference gives each its own. Its tree follows the program's order, which is not the reference's.
+- Specs and Design are extensions of OS by the owner's ruling (2026-11-29), and the program lists neither yet: the demo world draws them under Knowledge, where the reference does, each saying it is not built. Named `specs` and `design`, an extension would make the rule "only the list of a program names an extension" refuse every folder named `specs/` and every sentence that says design, so their names are a decision of the skeleton.
 - An outline declares no check and no glance, so the demo world answers nothing for it: its row counts nothing, its card on a machine says it is not built yet, and the health of a Mac opens no page of how it sleeps, where the reference draws all three.
 - The 28 states of the reference are drawn and measured, and nothing past them: the pages of an extension other than Activity, and the entries of Agent and OS other than their Overview and Library, say they are not built yet.
 - Two rules are held by no border: that `application/` names no noun of a brick beyond the names of the extensions, and that a page body is blocks only, which the closed `Block` union holds in the compiler alone.
