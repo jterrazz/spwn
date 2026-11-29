@@ -130,6 +130,8 @@ func Behind(h MacView, thisMac string) (fix string, differs bool) {
 		return "", false
 	case HereBehind:
 		return "update station here (" + catalog.InstallLine + ")", true
+	case HereNoRelease:
+		return "run the same build on both Macs", true
 	case FarBehind:
 	}
 	return "update station there (" + catalog.InstallLine + ")", true

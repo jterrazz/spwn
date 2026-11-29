@@ -215,6 +215,11 @@ func TestACallForAnotherMachineRidesFarAndOneForThisMachineRunsHere(t *testing.T
 
 func streamed(t *testing.T, caller string) (frames map[string]api.Frame, ran int) {
 	t.Helper()
+	return streamedBy(t, "v0.21.0", caller)
+}
+
+func streamedBy(t *testing.T, own, caller string) (frames map[string]api.Frame, ran int) {
+	t.Helper()
 	registry, err := call.NewRegistry([]call.Handler{call.Bind(call.Call[struct{}, struct{}, struct{}]{
 		Name: "ports.declare", Where: call.AtTarget, Applies: machine.Anywhere,
 		Run: func(context.Context, struct{}, struct{}, call.Progress) (struct{}, error) {
@@ -227,7 +232,7 @@ func streamed(t *testing.T, caller string) (frames map[string]api.Frame, ran int
 	}
 	in := `{"v":2,"id":"1","hello":{"version":"` + caller + `"}}` + "\n" + `{"v":2,"id":"2","call":"ports.declare"}` + "\n"
 	var out strings.Builder
-	if err := serve.Stream(t.Context(), strings.NewReader(in), &out, serve.Local(registry, laptop, "v0.21.0"), func(err error) *fail.Error {
+	if err := serve.Stream(t.Context(), strings.NewReader(in), &out, serve.Local(registry, laptop, own), func(err error) *fail.Error {
 		var f *fail.Error
 		errors.As(err, &f)
 		return f
@@ -259,6 +264,19 @@ func TestACallerOnAnotherReleaseIsAnsweredItsHelloAndRefusedEveryCall(t *testing
 	for _, caller := range []string{"v0.21.0", "v0.21.0-2-gabcdef1", "dev"} {
 		if frames, ran := streamed(t, caller); ran != 1 || frames["2"].Error != nil {
 			t.Errorf("a call from a caller at %s ran %d times and answered %+v, want it run", caller, ran, frames["2"].Error)
+		}
+	}
+}
+
+func TestABuildOfNoReleaseRefusesAReleasedCallerNamingItself(t *testing.T) {
+	for _, own := range []string{"dev", "abc1234"} {
+		frames, ran := streamedBy(t, own, "v0.21.0")
+		refused := frames["2"].Error
+		if ran != 0 || refused == nil || refused.Code != call.CallerTooOld || refused.Detail["version"] != "v0.21.0" || refused.Detail["far"] != own {
+			t.Errorf("a station built as %s answered a caller at v0.21.0 %+v after %d runs, want it refused unrun as %s, naming the build that refuses", own, refused, ran, call.CallerTooOld)
+		}
+		if frames, ran := streamedBy(t, own, "dry-run-1018bfdf9"); ran != 1 || frames["2"].Error != nil {
+			t.Errorf("a station built as %s answered a caller of no release %+v after %d runs, want it run", own, frames["2"].Error, ran)
 		}
 	}
 }

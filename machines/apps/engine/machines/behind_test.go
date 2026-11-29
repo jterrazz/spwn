@@ -62,12 +62,20 @@ func TestBehindFollowsTheSkewOfTheReleases(t *testing.T) {
 		{"v0.21.0-alpha.3", "v0.21.0-alpha.4-8-gabc", there},
 		{"v0.21.0-alpha.5", "v0.21.0-alpha.4-8-gabc", here},
 		{"dev", "v0.21.0-alpha.4", ""},
-		{"v0.21.0-alpha.4", "dev", here},
 		{"dev", "dev", ""},
 	} {
 		fix, differs := Behind(MacView{StationVersion: c.peer}, c.own)
 		if fix != c.fix || differs != (c.fix != "") {
 			t.Errorf("Behind(peer %q, here %q) = %q, %v; want %q", c.peer, c.own, fix, differs, c.fix)
+		}
+	}
+}
+
+func TestABuildOfNoReleaseNeverSaysItIsTheSideBehind(t *testing.T) {
+	for _, own := range []string{"dev", "abc1234", "c09ac16ff-dirty", "dry-run-1018bfdf9"} {
+		fix, differs := Behind(MacView{StationVersion: "v3.1.0"}, own)
+		if !differs || fix != "run the same build on both Macs" {
+			t.Errorf("Behind(peer v3.1.0, here %q) = %q, %v; want the same build asked on both, never an update here", own, fix, differs)
 		}
 	}
 }
