@@ -84,6 +84,43 @@ func TestAManifestIsShelvedOnlyWhenItIsReadWhole(t *testing.T) {
 	}
 }
 
+// invariant: a refusal names its file, its line, its column and the nearest key or word, below the root as at it; a
+// `format:` line is no key anywhere; and nothing under the retired `manifest` is read, whatever it holds.
+func TestARefusalSaysItsFileItsPlaceAndTheNearestName(t *testing.T) {
+	given := "format: 2\n" +
+		"kind: plugin\n" +
+		"name: editor\n" +
+		"sumary: 'An editor.'\n" +
+		"app:\n" +
+		"    format: 2\n" +
+		"    installs: [cask]\n" +
+		"    methods:\n" +
+		"        - os: macos\n" +
+		"          cak: editor\n" +
+		"permissions: [screen-recordin]\n" +
+		"manifest: {format: 2, kind: [plugin]}\n"
+	want := "zed/entry.yaml:1:1: it has no `summary`\n" +
+		"zed/entry.yaml:1:1: `format` is no key of a plugin\n" +
+		"zed/entry.yaml:4:1: `sumary` is no key of a plugin; the nearest is `summary`\n" +
+		"zed/entry.yaml:6:5: `app.format` is no key of an app\n" +
+		"zed/entry.yaml:9:11: `app.methods[0]` has exactly one way, and it has none\n" +
+		"zed/entry.yaml:10:11: `app.methods[0].cak` is no key of a method; the nearest is `cask`\n" +
+		"zed/entry.yaml:11:15: `permissions[0]` is `screen-recordin`, and it is one of `accessibility`, `screen-recording`, `full-disk-access`; the nearest is `screen-recording`\n" +
+		"zed/entry.yaml:12:1: `manifest` is no key of a plugin now: a plugin says its kind and no number, so remove the line\n" +
+		"every key it reads: docs/reference/plugin-manifest.md"
+	_, _, refusals := plugin.Document.Parse("zed/entry.yaml", []byte(given))
+	if got := refusals.Error(); got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+	nearest := make([]string, len(refusals))
+	for i, refusal := range refusals {
+		nearest[i] = refusal.Nearest
+	}
+	if want := []string{"", "", "summary", "", "", "cask", "screen-recording", ""}; !slices.Equal(nearest, want) {
+		t.Errorf("the nearest names: got %q, want %q", nearest, want)
+	}
+}
+
 // invariant: what is read is the manifest: the permissions a plugin needs granted, in the order it writes them.
 func TestAManifestSaysThePermissionsItNeeds(t *testing.T) {
 	read, _, refusals := plugin.Document.Parse("entry.yaml", []byte(whole+"permissions: [accessibility, screen-recording]\n"))
