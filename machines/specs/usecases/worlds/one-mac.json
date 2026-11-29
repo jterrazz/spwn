@@ -11,8 +11,7 @@
             },
             "engine": {},
             "preferences": {
-                "name": "macbook-pro",
-                "vm_user": "you"
+                "name": "macbook-pro"
             },
             "power": {
                 "Lid": "open",
@@ -35,8 +34,7 @@
                 "Source": "ac"
             },
             "preferences": {
-                "name": "mac-mini",
-                "vm_user": "you"
+                "name": "mac-mini"
             }
         }
     }

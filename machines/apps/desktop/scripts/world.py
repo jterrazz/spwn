@@ -232,11 +232,12 @@ def boot_held(mac, vm):
     return edit
 
 
-def boot_refused_once():
-    """The next boot of a VM the hypervisor refuses, in place of two-macs' hold of linux-2's boot: a create of it fails at
-    its boot and is kept on the record, as `world fault Hypervisor.Boot 1` leaves it."""
+def boot_refused(times):
+    """The next `times` boots of a VM the hypervisor refuses, in place of two-macs' hold of linux-2's boot: a create of
+    it fails at its boot and is kept on the record, as `world fault Hypervisor.Boot 1` leaves it, and at 2 the start
+    that tries it again is refused too."""
     def edit(content):
-        content["script"] = [{"call": "Hypervisor.Boot", "times": 1}]
+        content["script"] = [{"call": "Hypervisor.Boot", "times": times}]
     return edit
 
 
@@ -492,8 +493,8 @@ WORLDS = {
     "share-local": ("two-macs", None, {}, [kept_local("macbook-pro", "linux-1", 5173)]),
     "create-failed": ("two-macs", None, {}, [failed_at_boot("macbook-pro", "linux-2")]),
     "create-held": ("two-macs", None, {}, [boot_held("macbook-pro", "linux-2")]),
-    "create-failing": ("two-macs", None, {}, [boot_refused_once()]),
-    "create-refused": ("two-macs", None, {}, [boot_refused_once()]),
+    "create-failing": ("two-macs", None, {}, [boot_refused(1)]),
+    "create-refused": ("two-macs", None, {}, [boot_refused(2)]),
     "range-full": ("range-full", None, {}, [listens("macbook-pro", "linux-1", 9000, "node")]),
     "kept-four-hours": ("two-macs", None, {}, [kept_awake("macbook-pro", session={
         "lid": False, "battery": False, "started_at": "2026-11-04T10:00:00Z", "until": "2026-11-04T14:00:00Z",

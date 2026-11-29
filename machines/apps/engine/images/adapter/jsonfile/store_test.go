@@ -5,8 +5,11 @@ import (
 	"errors"
 	"io/fs"
 	"path"
+	"strings"
 	"testing"
 
+	"github.com/jterrazz/studio-station/apps/engine/catalog"
+	corestore "github.com/jterrazz/studio-station/apps/engine/core/store"
 	"github.com/jterrazz/studio-station/apps/engine/images"
 
 	"github.com/jterrazz/studio-station/apps/engine/images/adapter/jsonfile"
@@ -14,6 +17,35 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/images/contract/contracttest"
 	"github.com/jterrazz/studio-station/apps/engine/platform/local"
 )
+
+// invariant: an image record's account cannot be lost to a station that
+// knows none: one that names it is at a version such a station refuses, one
+// at this version that names none is refused, and the version before names
+// none whatever its file holds.
+func TestAnImagesAccountIsNeverReadFromTheShapeThatNamesNone(t *testing.T) {
+	dir := t.TempDir()
+	files := local.New(nil, nil, nil, nil).FS
+	s := jsonfile.New(files, dir)
+	ctx := context.Background()
+	rec := images.Record{Name: "linux", Version: "3", Distro: catalog.DistroUbuntu, User: "admin"}
+	if err := s.Put(ctx, rec); err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := files.ReadFile(path.Join(dir, "linux", "3.json")); !strings.Contains(string(data), `"v": 2`) {
+		t.Fatalf("a record that names its account is not written at version 2:\n%s", data)
+	}
+	if corestore.Current(jsonfile.Version, jsonfile.Before) == nil {
+		t.Fatal("a station at the version before reads this version: it could rewrite a record without its account")
+	}
+	_ = files.WriteFile(path.Join(dir, "linux", "2.json"), []byte(`{"v":2,"Name":"linux","Version":"2","Distro":"ubuntu"}`), 0o600)
+	if _, err := s.Get(ctx, "linux", "2"); err == nil || !strings.Contains(err.Error(), "names no user") {
+		t.Fatalf("a record at this version that names no account = %v; want it refused, never read as the Mac's account", err)
+	}
+	_ = files.WriteFile(path.Join(dir, "linux", "1.json"), []byte(`{"v":1,"Name":"linux","Version":"1","Distro":"ubuntu","User":"admin"}`), 0o600)
+	if got, err := s.Get(ctx, "linux", "1"); err != nil || got.User != "" {
+		t.Fatalf("a record of the version before = %+v, %v; want it read, naming no account", got, err)
+	}
+}
 
 func TestImageStore(t *testing.T) {
 	contracttest.ImageStore(t, func(t *testing.T) contract.ImageStore {

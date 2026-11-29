@@ -36,6 +36,10 @@ type Record struct {
 	// value: fetched from the registry that releases the image, not built
 	// here.
 	Fetched bool `json:"fetched,omitempty"`
+	// value: the account a VM made from the image is reached as, its
+	// base's own; empty in a record written before an image's user was
+	// recorded.
+	User string `json:"user,omitempty"`
 }
 
 func (r Record) Ref() Ref { return Ref{Name: r.Name, Version: r.Version} }

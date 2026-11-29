@@ -11,6 +11,7 @@ import (
 	accountscontract "github.com/jterrazz/studio-station/apps/engine/accounts/contract"
 	corejsonfile "github.com/jterrazz/studio-station/apps/engine/core/adapter/jsonfile"
 	corecontract "github.com/jterrazz/studio-station/apps/engine/core/contract"
+	"github.com/jterrazz/studio-station/apps/engine/core/store"
 	devicesjsonfile "github.com/jterrazz/studio-station/apps/engine/devices/adapter/jsonfile"
 	deviceskeychain "github.com/jterrazz/studio-station/apps/engine/devices/adapter/keychain"
 	devicescontract "github.com/jterrazz/studio-station/apps/engine/devices/contract"
@@ -22,6 +23,7 @@ import (
 	journalcontract "github.com/jterrazz/studio-station/apps/engine/journal/contract"
 	machinefilejsonfile "github.com/jterrazz/studio-station/apps/engine/machinefile/adapter/jsonfile"
 	machinefilecontract "github.com/jterrazz/studio-station/apps/engine/machinefile/contract"
+	"github.com/jterrazz/studio-station/apps/engine/machines"
 	machinesjsonfile "github.com/jterrazz/studio-station/apps/engine/machines/adapter/jsonfile"
 	machinescontract "github.com/jterrazz/studio-station/apps/engine/machines/contract"
 	"github.com/jterrazz/studio-station/apps/engine/platform/local"
@@ -37,7 +39,7 @@ import (
 // each group named by its one owner's contract.
 func preferenceGroups() []string {
 	return []string{
-		setupcontract.GroupName, machinescontract.GroupMacs, machinescontract.GroupVMUser,
+		setupcontract.GroupName, machinescontract.GroupMacs,
 		setupcontract.GroupUserEmail, setupcontract.GroupUserName,
 		portscontract.GroupPorts, settingscontract.GroupOffHere, awakecontract.GroupNeverSleeps, machinefilecontract.GroupSource,
 	}
@@ -46,6 +48,7 @@ func preferenceGroups() []string {
 type preferences interface {
 	corecontract.Preferences
 	File() string
+	Retired() []store.Retired
 }
 
 // value: every store station keeps on this machine, each built once here
@@ -70,7 +73,7 @@ type stores struct {
 
 func newStores(files local.FS, p setup.Paths, anchor devicescontract.Anchor, peer devicesjsonfile.Peer) *stores {
 	return &stores{
-		prefs:        corejsonfile.NewPreferences(files, p.Prefs, preferenceGroups()),
+		prefs:        corejsonfile.NewPreferences(files, p.Prefs, preferenceGroups()).Retiring(retiredPreferences()),
 		machines:     machinesjsonfile.New(lockable{files}, filepath.Join(p.State, "vms")),
 		images:       imagesjsonfile.New(files, filepath.Join(p.State, "images")),
 		marks:        imagesjsonfile.NewMarks(files, filepath.Join(p.State, "builds")),
@@ -95,10 +98,20 @@ func (lockable) Hold(ctx context.Context, path string) (func(), error) {
 	return local.Exclusive(ctx, path)
 }
 
+func (s *stores) retired() []string {
+	// value: each retired key the preferences still set, as it is said: the
+	// file as a page names it, the key, what to change by hand.
+	held := s.prefs.Retired()
+	said := make([]string, 0, len(held))
+	for _, r := range held {
+		said = append(said, r.Said(machines.PreferencesFile))
+	}
+	return said
+}
+
 func (s *stores) name() setupcontract.NamePrefs         { return setupcontract.Name(s.prefs) }
 func (s *stores) identity() setupcontract.IdentityPrefs { return setupcontract.Identity(s.prefs) }
 func (s *stores) macs() machinescontract.MacsPrefs      { return machinescontract.Macs(s.prefs) }
-func (s *stores) vmUser() machinescontract.VMUserPrefs  { return machinescontract.VMUser(s.prefs) }
 
 func (s *stores) ports() portscontract.PortsPrefs { return portscontract.Ports(s.prefs) }
 func (s *stores) neverSleeps() awakecontract.NeverSleepsPrefs {

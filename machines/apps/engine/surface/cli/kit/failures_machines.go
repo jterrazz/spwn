@@ -90,7 +90,6 @@ func vmFailure(err error) (*fail.Error, bool) {
 	var network *model.BadNetworkError
 	var noEngine *model.NoEngineError
 	var serverLifetime *model.ServerLifetimeError
-	var vmUser *model.BadVMUserError
 	var sshTarget *model.BadSSHTargetError
 	if f, ok := pipeFailure(err); ok {
 		return f, true
@@ -110,11 +109,6 @@ func vmFailure(err error) (*fail.Error, bool) {
 		return usage(nothing.Error(), "station machines edit "+nothing.Name+" --memory 8G"), true
 	case errors.As(err, &shrinks):
 		return usage(shrinks.Error(), shrinks.Name+" has "+strconv.FormatFloat(float64(shrinks.Has)/1e9, 'f', 1, 64)+" GB: ask for more"), true
-	case errors.As(err, &vmUser):
-		if vmUser.Account {
-			return failed(vmUser.Error(), "set vm_user in ~/.config/station/preferences.json", err), true
-		}
-		return failed(vmUser.Error(), model.VMUserFix, err), true
 	case errors.As(err, &sshTarget):
 		return failed(sshTarget.Error(), model.MacRecordFix, err), true
 	case errors.As(err, &noBoot):

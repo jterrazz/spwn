@@ -136,6 +136,9 @@ type VM struct {
 	Purpose     string
 	Creator     string
 	Machinefile string
+	// value: the account of its guest it is reached as, as its record says
+	// it; empty from a Mac that does not say it.
+	User string `json:",omitempty"`
 	// value: a server's health in one verdict over its state, address, SSH
 	// and check, nil for a workspace; and what the engine kept of its check
 	// when there is too little of it to draw, empty otherwise.
@@ -222,16 +225,14 @@ const (
 	// value: what refuses a VM's guest its connection, as its Mac's engine
 	// met it: its Mac has not approved station for Local Network.
 	LocalNetworkBlock GuestBlock = "local-network"
-	// value: its Mac's VM user is one the rule refuses, so its engine
-	// dials its guest as no one.
-	VMUserBlock GuestBlock = "vm-user"
 )
 
-const VMUserFix = "set another vm_user in ~/.config/station/preferences.json"
-
-const MacRecordFix = "correct it in ~/.config/station/preferences.json"
-
-func VMUserRefused(mac string) string { return mac + "'s VM user is one the rule refuses" }
+const (
+	MacRecordFix      = "correct it in ~/.config/station/preferences.json"
+	PreferencesFile   = "~/.config/station/preferences.json"
+	RetiredKeyFix     = "delete that line in " + PreferencesFile
+	RetiredKeySubject = "preferences.json"
+)
 
 type LockdownFailure struct {
 	// value: why its engine stopped a VM's run before its guest connected:
@@ -287,6 +288,9 @@ func (e EngineView) Running() bool { return e.State == EngineRunning }
 type MacView struct {
 	Name, User, StationVersion string
 	ThisMac, Reachable         bool
+	// value: each key its preferences still set that station no longer
+	// reads, as it says it itself: the file, the key, why.
+	Retired []string `json:",omitempty"`
 	// value: when this Mac last had its answer; absent for one never heard.
 	Answered time.Time `json:",omitzero"`
 	// value: its address on your LAN, as it reads it; empty when it cannot say.

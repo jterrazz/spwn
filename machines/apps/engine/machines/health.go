@@ -196,11 +196,8 @@ func HealthVerdict(vm VM, bundled bool) *verdict.Verdict {
 		v = verdict.Verdict{Tone: verdict.Warn, Sentence: SentenceNoAddress}
 	case !steps.SSH:
 		v = verdict.Verdict{Tone: verdict.Bad, Sentence: SentenceNoSSH}
-		switch vm.Blocked {
-		case LocalNetworkBlock:
+		if vm.Blocked == LocalNetworkBlock {
 			v.Line = permissions.NotApproved(permissions.LocalNetwork, vm.Mac, bundled) + "."
-		case VMUserBlock:
-			v.Line = VMUserRefused(vm.Mac) + ": " + VMUserFix + "."
 		}
 	case vm.Check == "":
 		v.Line = LineNoCheck
@@ -222,10 +219,7 @@ func GuestFailing(vm VM) (string, bool) {
 	if !steps.Address {
 		step = StepAddress
 	}
-	switch {
-	case vm.Blocked == VMUserBlock:
-		return step + " failing: " + VMUserRefused(vm.Mac), true
-	case vm.GuestError == "":
+	if vm.GuestError == "" {
 		return step + " failing", true
 	}
 	return step + " failing: " + vm.GuestError, true

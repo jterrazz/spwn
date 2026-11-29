@@ -1,0 +1,18 @@
+description: 'a linux workspace of an image built now is recorded and reached as admin, by no preference'
+fixture: ../../__fixtures__/build/
+env: two-macs
+runs:
+    - command: 'images build base-ubuntu --binary $HOME/station-linux'
+      exit: 0
+      stdout: |
+          ●	base-ubuntu	2026.11.04	built
+    - command: 'machines create new-1 --image base-ubuntu --memory 4G >/dev/null'
+      exit: 0
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs["macbook-pro"] | {new: (.vms["new-1"].kept | {version, user}), block: .ssh.blocks["new-1"].user, preference: (.preferences | has("vm_user"))}'' world.json'
+      exit: 0
+      stdout: |
+          {"new":{"version":"2026.11.04","user":"admin"},"block":"admin","preference":false}
+    - command: 'machines ssh new-1'
+      exit: 0
+      stdout: |
+          ssh admin@new-1

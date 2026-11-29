@@ -24,6 +24,5 @@ runs:
                     "macs": {
                       "t": {}
                     },
-                    "v": 2,
-                    "vm_user": "tester"
+                    "v": 2
                   }

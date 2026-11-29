@@ -1,5 +1,5 @@
 #!/bin/bash
-# invariant: The image phase: run as VM_USER (bash -s), its sudo passwordless, once the
+# invariant: The image phase: run as the image's account (bash -s), its sudo passwordless, once the
 # plumbing ran and the build put the Machinefile's chain and lock into the user's
 # folder. Its input is MACHINEFILE, the template's name; it prints the lock the run
 # wrote after the line `--- station lock`, or, when the apply failed, each line it

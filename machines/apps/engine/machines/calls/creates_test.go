@@ -28,11 +28,11 @@ var errNoRun = errors.New("the test runs no VM")
 // value: an image of this Mac, built or not.
 type images struct{ built bool }
 
-func (i *images) Latest(_ context.Context, image string) (disk, version string, err error) {
+func (i *images) Latest(_ context.Context, image string) (disk, version, user string, err error) {
 	if !i.built {
-		return "", "", &model.NoImageError{Image: image}
+		return "", "", "", &model.NoImageError{Image: image}
 	}
-	return image, "v1", nil
+	return image, "v1", "", nil
 }
 
 func (*images) KeyPath() string { return "/home/.ssh/station" }
@@ -118,7 +118,7 @@ func creating(t *testing.T, built bool, hardware ...func(context.Context) corema
 	w := &world.World{ThisMac: "mac"}
 	w.Mac("mac").Images = []string{"base-ubuntu"}
 	prefs := memoryPrefs{}
-	p := machines.Prefs{Name: setupcontract.Name(prefs), Macs: machinescontract.Macs(prefs), VMUser: machinescontract.VMUser(prefs)}
+	p := machines.Prefs{Name: setupcontract.Name(prefs), Macs: machinescontract.Macs(prefs)}
 	if err := p.Name.Set("mac"); err != nil {
 		t.Fatal(err)
 	}

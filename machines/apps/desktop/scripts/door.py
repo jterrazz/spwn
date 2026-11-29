@@ -78,17 +78,6 @@ class Door:
         threading.Thread(target=self.pump, daemon=True).start()
         return self.ask([{"hello": {"version": "dev", "calls": None}}])[0][0]["hello"]["version"]
 
-    def prefer(self, preferences):
-        """Ends this door's engine, sets `preferences` in This Mac's preferences of the world it wrote back, and opens
-        the door again over the same HOME, its acts and records kept: a world the owner changed between two
-        gestures, as a preference set by hand."""
-        self.stop()
-        world = self.home / "world.json"
-        content = json.loads(world.read_text())
-        content["macs"][content["this_mac"]].setdefault("preferences", {}).update(preferences)
-        world.write_text(json.dumps(content, indent=2) + "\n")
-        self.open()
-
     def pump(self):
         for line in self.process.stdout:
             self.lines.put(line)

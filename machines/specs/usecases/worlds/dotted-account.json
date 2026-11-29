@@ -34,8 +34,7 @@
                 "Source": "ac"
             },
             "preferences": {
-                "name": "mac-mini",
-                "vm_user": "you"
+                "name": "mac-mini"
             }
         }
     }

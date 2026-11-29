@@ -56,8 +56,9 @@ const (
 
 func (m machine) machines(_ bool) *machinescalls.Machinist {
 	knownHosts := filepath.Join(m.paths.State, "known_hosts")
-	return machinescalls.New(macSystem{h: m.sys, named: m.named}, m.hypervisor(), machinescalls.Prefs{Name: m.stores.name(), Macs: m.stores.macs(), VMUser: m.stores.vmUser()}, m.stores.machines, macNodes{tailnet: m.tailnet()}, allMachinesImages{images: m.images(), cat: m.cat}, machinesEngine{m.macEngine()}, reservationReleaser{m: m}, machinescalls.Options{
+	return machinescalls.New(macSystem{h: m.sys, named: m.named}, m.hypervisor(), machinescalls.Prefs{Name: m.stores.name(), Macs: m.stores.macs()}, m.stores.machines, macNodes{tailnet: m.tailnet()}, allMachinesImages{images: m.images(), cat: m.cat}, machinesEngine{m.macEngine()}, reservationReleaser{m: m}, machinescalls.Options{
 		Images:      m.cat.Images,
+		Retired:     m.stores.retired,
 		ThisMachine: m.kind,
 		KnownHosts:  knownHosts, Logs: filepath.Join(m.paths.State, "logs"),
 		User:            m.sys.Env.User(),
@@ -408,16 +409,16 @@ func (i allMachinesImages) ImageKey(ctx context.Context) (string, error) {
 	return i.images.ImageKey(ctx)
 }
 
-func (i allMachinesImages) Latest(ctx context.Context, image string) (disk, version string, err error) {
+func (i allMachinesImages) Latest(ctx context.Context, image string) (disk, version, user string, err error) {
 	r, err := i.images.Latest(ctx, image)
 	var unbuilt *images.NotBuiltError
 	if errors.As(err, &unbuilt) {
-		return "", "", &model.NoImageError{Image: image, Fetched: i.cat.FetchedOnly(image)}
+		return "", "", "", &model.NoImageError{Image: image, Fetched: i.cat.FetchedOnly(image)}
 	}
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
-	return imagescalls.DiskName(r.Name, r.Version), r.Version, nil
+	return imagescalls.DiskName(r.Name, r.Version), r.Version, r.User, nil
 }
 
 func createAsker(env kit.Env) kit.Asker {

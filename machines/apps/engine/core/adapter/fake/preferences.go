@@ -19,7 +19,8 @@ type Preferences struct {
 	mu    sync.Locker
 	// value: the Mac's files as text, by name, when the preferences are a
 	// world Mac's: preferences.json as edited by hand.
-	files map[string]string
+	files   map[string]string
+	retired []store.Retired
 }
 
 const (
@@ -62,6 +63,28 @@ func (p *Preferences) load() error {
 	maps.Copy(p.kept, doc)
 	delete(p.files, editedFile)
 	return nil
+}
+
+func (p *Preferences) Retiring(keys []store.Retired) *Preferences {
+	// invariant: a key station no longer reads stops nothing, as in the file
+	// store: no group reads it, it stays among the preferences, and Retired
+	// names it.
+	p.retired = keys
+	return p
+}
+
+func (p *Preferences) Retired() []store.Retired {
+	defer p.lock()()
+	if p.load() != nil {
+		return nil
+	}
+	var held []store.Retired
+	for _, r := range p.retired {
+		if _, set := p.kept[r.Key]; set {
+			held = append(held, r)
+		}
+	}
+	return held
 }
 
 func (p *Preferences) lock() func() {

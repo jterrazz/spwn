@@ -1653,7 +1653,7 @@ export type EngineVMIn = {
 };
 
 export type EngineVMView = {
-    blocked?: 'local-network' | 'vm-user';
+    blocked?: 'local-network';
     boot_at?: string;
     cause?: string;
     check?: MachinesCheckStatus;
@@ -1769,6 +1769,7 @@ export type ImagesRecord = {
     size_gb: number;
     station: string;
     upstream: string;
+    user?: string;
     version: string;
 };
 
@@ -2608,6 +2609,7 @@ export type MachinesMacView = {
     Node: MachinesNode;
     OtherRelease?: boolean;
     Reachable: boolean;
+    Retired?: string[];
     Sentence?: string;
     SilentHypervisor?: string;
     SilentPackage?: string;
@@ -2769,7 +2771,7 @@ export type MachinesUptimeStrip = {
 export type MachinesVM = {
     Asks?: MachinesAsks;
     Birth: MachinesBirth | null;
-    Blocked?: 'local-network' | 'vm-user';
+    Blocked?: 'local-network';
     BootAt: string;
     Cause: string;
     Check: string;
@@ -2810,6 +2812,7 @@ export type MachinesVM = {
     Strip?: MachinesUptimeStrip;
     Uptime: MachinesUptime;
     UsedBytes?: number;
+    User?: string;
     Version: string;
     Want: string;
 };

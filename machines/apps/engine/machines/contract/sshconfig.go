@@ -34,14 +34,25 @@ func Unwritable(b MachineBlock) string {
 		return "the name " + strconv.Quote(b.Name) + anOption
 	}
 	for _, f := range []struct{ what, value string }{{"user", b.User}, {"Mac", b.Behind}} {
-		switch {
-		case strings.Trim(f.value, sshWord) != "":
-			return b.Name + "'s " + f.what + " " + strconv.Quote(f.value) + notOneWord
-		case strings.HasPrefix(f.value, "-"):
-			return b.Name + "'s " + f.what + " " + strconv.Quote(f.value) + anOption
+		if why := NotAWord(f.value); why != "" {
+			return b.Name + "'s " + f.what + " " + strconv.Quote(f.value) + why
 		}
 	}
 	return UnwritableKey(b.Name, b.Key)
+}
+
+func NotAWord(value string) string {
+	// invariant: the one rule a user or a Mac's name is held to wherever it
+	// comes from, another Mac's answer included, which is refused by it
+	// before it is kept: why value is no one ssh word, empty when it is one
+	// (or names nothing).
+	switch {
+	case strings.Trim(value, sshWord) != "":
+		return notOneWord
+	case strings.HasPrefix(value, "-"):
+		return anOption
+	}
+	return ""
 }
 
 func UnwritableKey(owner, key string) string {

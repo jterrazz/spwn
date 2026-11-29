@@ -146,7 +146,7 @@ describe('guide-sheet', () => {
     });
 
     test('a Try again the engine refuses leaves the Guide open on the refusal, the boot still failed and its repairs still offered', async () => {
-        // Given - the failed Guide of linux-2, in a world whose vm_user the engine refuses
+        // Given - the failed Guide of linux-2, in a world whose hypervisor refuses the boot again
         const result = await component.render(windowOver('create-refused'), async (visitor) => {
             await launched(visitor);
             await visitor.see(within(guide, heading('Boot failed')));
@@ -159,7 +159,7 @@ describe('guide-sheet', () => {
                 within(
                     guide,
                     content(
-                        'vm_user "root" in preferences.json is not a VM user: a lowercase short name (a-z first, then up to 31 of a-z, 0-9, _, . and -, never a dot last), never admin or root',
+                        'linux-2 did not boot: the hypervisor refused to boot it, as the world scripted it',
                     ),
                 ),
             );

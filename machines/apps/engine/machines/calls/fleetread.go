@@ -46,7 +46,7 @@ func (s *Machinist) AllMachinesAsItFills(ctx context.Context, thisMacOnly bool, 
 		user = s.h.User()
 	}
 	thisMac := model.MacView{
-		Name: name, User: user, StationVersion: s.o.Version, ThisMac: true, Reachable: true, Node: nodes[name], Engine: info, VMs: vms,
+		Name: name, User: user, StationVersion: s.o.Version, ThisMac: true, Reachable: true, Node: nodes[name], Engine: info, VMs: vms, Retired: s.retired(),
 	}
 	if silent && s.o.ThisMachine == catalog.Mac {
 		thisMac.SilentHypervisor = s.engine.Name()

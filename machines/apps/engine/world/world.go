@@ -593,6 +593,9 @@ type Kept struct {
 	// value: what it is for; the session that made it, empty for the owner.
 	Purpose string `json:"purpose,omitempty"`
 	Creator string `json:"creator,omitempty"`
+	// value: the account of its guest it is reached as; empty in a record
+	// written before a VM's user was recorded.
+	User string `json:"user,omitempty"`
 }
 
 func (v *VM) Running() bool { return v.PID != 0 }
@@ -627,6 +630,9 @@ type Guest struct {
 	// value: takes no login at all: its lockdown closed the image's login
 	// and never put station's key in.
 	Closed bool `json:"closed,omitempty"`
+	// value: the one account it takes station's key as: the one its
+	// lockdown locked, or its image was built with; empty takes it as any.
+	User string `json:"user,omitempty"`
 }
 
 const (

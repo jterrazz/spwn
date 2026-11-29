@@ -10,8 +10,7 @@
             },
             "engine": {},
             "preferences": {
-                "name": "macbook-pro",
-                "vm_user": "you"
+                "name": "macbook-pro"
             },
             "hypervisor": "none"
         }
