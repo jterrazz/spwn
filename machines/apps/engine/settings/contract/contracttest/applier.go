@@ -22,6 +22,17 @@ type Opened struct {
 func Applier(t *testing.T, open func(t *testing.T) Opened) {
 	ctx := context.Background()
 
+	t.Run("it answers to one key, by which its package selects it", func(t *testing.T) {
+		o := open(t)
+		key := o.Applier.Kind()
+		if key == "" || o.Applier.Kind() != key || open(t).Applier.Kind() != key {
+			t.Fatalf("Kind = %q, then %q; want one key, the same at every ask", key, o.Applier.Kind())
+		}
+		if _, ok := contract.NewAppliers(o.Applier).For(o.Package); !ok {
+			t.Fatalf("the package %q does not select the Applier of key %q", o.Package.Name, key)
+		}
+	})
+
 	t.Run("a setting never applied reads absent, and reading it twice changes nothing", func(t *testing.T) {
 		o := open(t)
 		first, err := o.Applier.Observe(ctx, o.Package)
