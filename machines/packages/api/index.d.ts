@@ -2620,6 +2620,7 @@ export type MachinesMacView = {
     Node: MachinesNode;
     OtherRelease?: boolean;
     Reachable: boolean;
+    Retired?: string[];
     Sentence?: string;
     SilentHypervisor?: string;
     SilentPackage?: string;

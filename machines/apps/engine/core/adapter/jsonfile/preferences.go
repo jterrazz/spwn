@@ -33,7 +33,7 @@ type Preferences struct {
 	files   PreferenceFiles
 	dir     string
 	groups  []string
-	retired []Retired
+	retired []store.Retired
 
 	mu     sync.Mutex
 	held   bool
@@ -53,17 +53,34 @@ func NewPreferences(files PreferenceFiles, dir string, groups []string) *Prefere
 	return &Preferences{files: files, dir: dir, groups: slices.Clone(groups)}
 }
 
-type Retired struct {
-	// value: a key the file no longer takes, and what its owner changes by hand.
-	Key, Do string
-}
-
-func (p *Preferences) Retiring(keys []Retired) *Preferences {
-	// invariant: a file that still holds a retired key is not read, and so never
-	// written: every read and write of it answers a store.RetiredKeyError that
-	// names the key and what to change by hand, until its owner did.
+func (p *Preferences) Retiring(keys []store.Retired) *Preferences {
+	// invariant: a retired key the file still holds stops nothing: no group
+	// reads it, every write keeps its line as it stands, after the groups,
+	// and Retired names it until its owner deleted it.
 	p.retired = slices.Clone(keys)
 	return p
+}
+
+func (p *Preferences) Retired() []store.Retired {
+	doc, err := p.load()
+	if err != nil {
+		return nil
+	}
+	var held []store.Retired
+	for _, r := range p.retired {
+		if _, ok := doc[r.Key]; ok {
+			held = append(held, r)
+		}
+	}
+	return held
+}
+
+func (p *Preferences) written() []string {
+	keys := slices.Clone(p.groups)
+	for _, r := range p.retired {
+		keys = append(keys, r.Key)
+	}
+	return keys
 }
 
 func (p *Preferences) File() string { return path.Join(p.dir, FileName) }
@@ -153,11 +170,6 @@ func (p *Preferences) read() (map[string]json.RawMessage, error) {
 	if err := store.Current(version, Version); err != nil {
 		return nil, &store.UnreadableError{Path: p.File(), Cause: err}
 	}
-	for _, r := range p.retired {
-		if _, held := doc[r.Key]; held {
-			return nil, &store.UnreadableError{Path: p.File(), Cause: &store.RetiredKeyError{Key: r.Key, Do: r.Do}}
-		}
-	}
 	return doc, nil
 }
 
@@ -165,7 +177,7 @@ func (p *Preferences) save(doc map[string]json.RawMessage) error {
 	var out bytes.Buffer
 	out.WriteString("{")
 	first := true
-	for _, g := range p.groups {
+	for _, g := range p.written() {
 		raw, ok := doc[g]
 		if !ok {
 			continue

@@ -739,6 +739,12 @@
         "Reachable": {
           "type": "boolean"
         },
+        "Retired": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "Sentence": {
           "type": "string"
         },

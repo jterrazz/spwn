@@ -226,7 +226,12 @@ const (
 	LocalNetworkBlock GuestBlock = "local-network"
 )
 
-const MacRecordFix = "correct it in ~/.config/station/preferences.json"
+const (
+	MacRecordFix      = "correct it in ~/.config/station/preferences.json"
+	PreferencesFile   = "~/.config/station/preferences.json"
+	RetiredKeyFix     = "delete that line in " + PreferencesFile
+	RetiredKeySubject = "preferences.json"
+)
 
 type LockdownFailure struct {
 	// value: why its engine stopped a VM's run before its guest connected:
@@ -314,6 +319,9 @@ func (e EngineView) Running() bool { return e.State == EngineRunning }
 type MacView struct {
 	Name, User, StationVersion string
 	ThisMac, Reachable         bool
+	// value: each key its preferences still set that station no longer
+	// reads, as it says it itself: the file, the key, why.
+	Retired []string `json:",omitempty"`
 	// value: when this Mac last had its answer; absent for one never heard.
 	Answered time.Time `json:",omitzero"`
 	// value: its address on your LAN, as it reads it; empty when it cannot say.

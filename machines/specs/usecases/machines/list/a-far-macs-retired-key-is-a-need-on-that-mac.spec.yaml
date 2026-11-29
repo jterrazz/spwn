@@ -1,0 +1,15 @@
+description: 'another Mac whose preferences.json still sets vm_user answers, and its key is a need on it'
+env: two-macs
+runs:
+    - command: 'world edit mac-mini preferences.json'
+      stdin: |
+          {
+              "name": "mac-mini",
+              "vm_user": "ops"
+          }
+      exit: 0
+    - command: 'machines --json | /usr/bin/jq -c ''.findings[] | select(.subject == "preferences.json") | [.machine, .text]'''
+      exit: 0
+      stdout: |
+          ["mac-mini","~/.config/station/preferences.json still sets \"vm_user\", which station no longer reads: a VM's user is its image's own account, kept in the VM's record, so delete that line"]
+      stderr: ''

@@ -375,11 +375,7 @@ func (m *worldMac) stores(st *stores) {
 	if slice.Files == nil {
 		slice.Files = map[string]string{}
 	}
-	retired := map[string]string{}
-	for _, r := range retiredPreferences() {
-		retired[r.Key] = r.Do
-	}
-	st.prefs = corefake.PreferencesOver(slice.Preferences, m.name, m.run.w).Over(slice.Files).Retiring(retired)
+	st.prefs = corefake.PreferencesOver(slice.Preferences, m.name, m.run.w).Over(slice.Files).Retiring(retiredPreferences())
 	m.run.w.Unlock()
 	w := m.run.w
 	st.machines = machinesfake.StoreOf(w, m.name)

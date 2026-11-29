@@ -205,6 +205,14 @@ func Findings(f AllMachines) []finding.Finding {
 	for _, r := range f.Refused {
 		out = append(out, finding.Finding{Machine: machine.Ref{Name: r.Name}, Section: section.Overview, Severity: finding.NeedsALook, Subject: r.Name, Text: r.Name + " is left out: " + r.Why, Fix: finding.Fix{Path: MacRecordFix}})
 	}
+	for _, h := range f.Macs {
+		// invariant: a key of a Mac's preferences station no longer reads
+		// is a need on every reader of this list, never a stop: the file,
+		// the key, why, and the line to delete, on the Mac that holds it.
+		for _, said := range h.Retired {
+			out = append(out, finding.Finding{Machine: machine.Ref{Name: h.Name}, Section: section.Overview, Severity: finding.NeedsALook, Subject: RetiredKeySubject, Text: said, Fix: finding.Fix{Path: RetiredKeyFix}})
+		}
+	}
 	return finding.Rank(out)
 }
 

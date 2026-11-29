@@ -53,14 +53,15 @@ func (e *OlderError) Error() string {
 	return "written at version " + strconv.Itoa(e.Version) + " by an older station, this one reads " + strconv.Itoa(e.Current)
 }
 
-type RetiredKeyError struct {
-	// invariant: a key of the owner's file station no longer reads is said by
-	// its name with what to change by hand, never dropped nor rewritten.
+type Retired struct {
+	// invariant: a key of the owner's file station no longer reads never
+	// stops a call: it is not read, its line is kept as it stands by every
+	// write, and it is said, by its name with what to change by hand.
 	Key, Do string
 }
 
-func (e *RetiredKeyError) Error() string {
-	return "it still sets " + strconv.Quote(e.Key) + ", which station no longer reads: " + e.Do
+func (r Retired) Said(file string) string {
+	return file + " still sets " + strconv.Quote(r.Key) + ", which station no longer reads: " + r.Do
 }
 
 func OnlyNewer(err error) error {

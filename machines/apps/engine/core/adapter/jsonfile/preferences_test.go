@@ -41,34 +41,34 @@ func TestPreferencesFileReadsAsTodaysPreferences(t *testing.T) {
 	}
 }
 
-// invariant: a file that still holds a retired key is neither read nor
-// written: every read and write names the key and what to change by hand,
-// the file stays as its owner left it, and it reads again once he did.
-func TestAFileThatStillHoldsARetiredKeyIsNeitherReadNorWritten(t *testing.T) {
+// invariant: a retired key the file still holds stops no read and no write:
+// it is named with what to change by hand, a write keeps its line as its
+// owner left it, and it is named no more once he deleted it.
+func TestARetiredKeyStopsNothingIsNamedAndKeptByAWrite(t *testing.T) {
 	dir := t.TempDir()
 	at := filepath.Join(dir, "preferences.json")
-	held := "{\n  \"name\": \"macbook\",\n  \"vm_user\": \"tester\"\n}\n"
-	if err := os.WriteFile(at, []byte(held), 0o600); err != nil {
+	if err := os.WriteFile(at, []byte("{\n  \"name\": \"macbook\",\n  \"vm_user\": \"tester\"\n}\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	p := jsonfile.NewPreferences(disk(), dir, []string{"name"}).Retiring([]jsonfile.Retired{{Key: "vm_user", Do: "delete that line"}})
+	p := jsonfile.NewPreferences(disk(), dir, []string{"name"}).Retiring([]store.Retired{{Key: "vm_user", Do: "delete that line"}})
 	var name string
-	var retired *store.RetiredKeyError
-	var unreadable *store.UnreadableError
-	if err := p.Read("name", &name); !errors.As(err, &retired) || retired.Key != "vm_user" || retired.Do != "delete that line" || !errors.As(err, &unreadable) || unreadable.Path != at || name != "" {
-		t.Fatalf("a read of a file holding a retired key = %q, %v; want it refused, naming the key and what to do", name, err)
+	if err := p.Read("name", &name); err != nil || name != "macbook" {
+		t.Fatalf("a read of a file holding a retired key = %q, %v; want macbook", name, err)
 	}
-	if err := p.Write("name", "other"); !errors.As(err, &retired) {
-		t.Fatalf("a write to a file holding a retired key = %v; want it refused", err)
+	if got := p.Retired(); len(got) != 1 || got[0].Said("f") != `f still sets "vm_user", which station no longer reads: delete that line` {
+		t.Fatalf("the retired keys held = %+v; want vm_user, with what to do", got)
 	}
-	if got, _ := os.ReadFile(at); string(got) != held {
-		t.Fatalf("the file was rewritten:\n%s", got)
+	if err := p.Write("name", "other"); err != nil {
+		t.Fatalf("a write to a file holding a retired key = %v", err)
+	}
+	if got, _ := os.ReadFile(at); string(got) != "{\n  \"name\": \"other\",\n  \"vm_user\": \"tester\"\n}\n" {
+		t.Fatalf("a write did not keep the retired key's line:\n%s", got)
 	}
 	if err := os.WriteFile(at, []byte("{\n  \"name\": \"macbook\"\n}\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := p.Read("name", &name); err != nil || name != "macbook" {
-		t.Fatalf("once the key is gone, the read = %q, %v; want macbook", name, err)
+	if got := p.Retired(); len(got) != 0 {
+		t.Fatalf("once the key is gone, the retired keys held = %+v; want none", got)
 	}
 }
 

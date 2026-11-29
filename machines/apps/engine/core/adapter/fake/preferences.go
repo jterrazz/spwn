@@ -19,9 +19,8 @@ type Preferences struct {
 	mu    sync.Locker
 	// value: the Mac's files as text, by name, when the preferences are a
 	// world Mac's: preferences.json as edited by hand.
-	files map[string]string
-	// value: what to change by hand, by retired key.
-	retired map[string]string
+	files   map[string]string
+	retired []store.Retired
 }
 
 const (
@@ -54,14 +53,11 @@ func (p *Preferences) Over(files map[string]string) *Preferences {
 func (p *Preferences) load() error {
 	text, ok := p.files[editedFile]
 	if !ok {
-		return p.retiredIn(p.kept)
+		return nil
 	}
 	doc := map[string]json.RawMessage{}
 	if err := json.Unmarshal([]byte(text), &doc); err != nil {
 		return &store.UnreadableError{Path: p.File(), Cause: err, Line: store.LineOf([]byte(text), err)}
-	}
-	if err := p.retiredIn(doc); err != nil {
-		return err
 	}
 	clear(p.kept)
 	maps.Copy(p.kept, doc)
@@ -69,20 +65,26 @@ func (p *Preferences) load() error {
 	return nil
 }
 
-func (p *Preferences) Retiring(do map[string]string) *Preferences {
-	// invariant: a key station no longer reads stops every call as the file
-	// store stops it, by the same error, and the preferences are left as they are.
-	p.retired = do
+func (p *Preferences) Retiring(keys []store.Retired) *Preferences {
+	// invariant: a key station no longer reads stops nothing, as in the file
+	// store: no group reads it, it stays among the preferences, and Retired
+	// names it.
+	p.retired = keys
 	return p
 }
 
-func (p *Preferences) retiredIn(doc map[string]json.RawMessage) error {
-	for _, key := range slices.Sorted(maps.Keys(p.retired)) {
-		if _, set := doc[key]; set {
-			return &store.UnreadableError{Path: p.File(), Cause: &store.RetiredKeyError{Key: key, Do: p.retired[key]}}
+func (p *Preferences) Retired() []store.Retired {
+	defer p.lock()()
+	if p.load() != nil {
+		return nil
+	}
+	var held []store.Retired
+	for _, r := range p.retired {
+		if _, set := p.kept[r.Key]; set {
+			held = append(held, r)
 		}
 	}
-	return nil
+	return held
 }
 
 func (p *Preferences) lock() func() {

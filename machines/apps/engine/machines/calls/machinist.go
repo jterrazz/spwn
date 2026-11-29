@@ -32,6 +32,9 @@ type Options struct {
 	Jobs      background.Jobs
 	Unlocker  contract.Unlocker
 	SSHConfig contract.SSHConfig
+	// value: each retired key This Mac's preferences still set, as said; nil
+	// when its preferences are not a file of the owner's.
+	Retired func() []string
 	// value: whether another Mac's station answers now, on a connection of
 	// its own; nil asks its sshd alone.
 	Answers func(ctx context.Context, mac string) bool
@@ -170,6 +173,13 @@ type Prefs struct {
 type prefsView struct {
 	ThisMachine string
 	Macs        map[string]model.MacRecord
+}
+
+func (s *Machinist) retired() []string {
+	if s.o.Retired == nil {
+		return nil
+	}
+	return s.o.Retired()
 }
 
 func (s *Machinist) prefs() (prefsView, error) {
