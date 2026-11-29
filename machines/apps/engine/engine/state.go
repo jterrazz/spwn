@@ -9,6 +9,26 @@ const (
 	StateRevision = 2
 )
 
+func StateViews() []string {
+	// value: the views a window of this revision asks in its one
+	// engine.state request, every machine's as `<call>:*`: what packages/api
+	// hands the window as views.json. A view the engine keeps and no window
+	// asks yet is not among them.
+	return []string{
+		"machines.list",
+		"overview.read",
+		"overview.read+elsewhere",
+		"overview.read:*",
+		"ports.list+all-machines",
+		"ports.list:*",
+		"accounts.list",
+		"accounts.list:*",
+		"awake.read",
+		"awake.read:*",
+		"engine.guides",
+	}
+}
+
 const (
 	StateOpened   = "opened"
 	StateSnapshot = "snapshot"

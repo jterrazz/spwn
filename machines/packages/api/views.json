@@ -1,0 +1,13 @@
+[
+  "machines.list",
+  "overview.read",
+  "overview.read+elsewhere",
+  "overview.read:*",
+  "ports.list+all-machines",
+  "ports.list:*",
+  "accounts.list",
+  "accounts.list:*",
+  "awake.read",
+  "awake.read:*",
+  "engine.guides"
+]
