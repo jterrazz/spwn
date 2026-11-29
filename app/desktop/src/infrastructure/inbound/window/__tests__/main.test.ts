@@ -231,19 +231,31 @@ describe('main', () => {
         expect(dated).toContain('<b>npm sign-in fails</b>');
     });
 
-    test('an instant is said in the language and the zone of who reads it, the zone named beside it', () => {
-        // Given - one instant the engine wrote, one it wrote in no form a clock reads, and one it did not give
+    test('an instant is said in English whatever the language of the Mac, in its zone, the zone named beside it', () => {
+        // Given - a Mac whose own language is French, and one instant the engine wrote
+        const Clock = Intl.DateTimeFormat;
+        class French extends Clock {
+            constructor(language?: string, options?: Intl.DateTimeFormatOptions) {
+                super(language ?? 'fr-FR', options);
+            }
+        }
+        Reflect.set(Intl, 'DateTimeFormat', French);
         const instant = '2026-11-04T10:00:00Z';
 
-        // When - it is said for a reader in Paris, one in Tokyo, and as written or not given
+        // When - the Mac says a month its own way, and the instant is said for Paris, for Tokyo, as written, not given
+        const own = new Intl.DateTimeFormat(undefined, { month: 'short' }).format(
+            new Date(instant),
+        );
         const dates = [
-            said(instant, 'en-GB', 'Europe/Paris'),
-            said(instant, 'en-GB', 'Asia/Tokyo'),
+            said(instant, 'Europe/Paris'),
+            said(instant, 'Asia/Tokyo'),
             said('this morning'),
             said(undefined),
         ];
+        Reflect.set(Intl, 'DateTimeFormat', Clock);
 
-        // Then - each reader has the day and the minute of their own clock with its zone, and nothing is invented
+        // Then - the Mac's month is French, and each date is English, of 24 hours, with the short name of its zone
+        expect(own).toBe('nov.');
         expect(dates).toStrictEqual([
             'on 4 Nov 2026, 11:00 CET',
             'on 4 Nov 2026, 19:00 GMT+9',

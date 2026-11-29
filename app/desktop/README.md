@@ -50,7 +50,7 @@ A page is shown in one of seven states, decided in `src/application/page/state.t
 | `kept`    | it was read, and the engine cannot be read now  | "Read on <the day, the minute and the zone>, and not since:", its sentence |
 | `lost`    | the engine cannot be read, and nothing was read | "Nothing to show", and that it is drawn as soon as the engine can be read  |
 
-Whether a document is kept is said with it, by the adapter that read it: the answer of the engine carries `kept` from the moment no engine answers, or one answers that the desktop cannot read, until one is read again. The answer carries `at` too, the instant the engine read it, as the engine wrote it. The window forms what a kept page says of it, `dated` in `page.tsx`: a time is said for who reads it, so it is the day and the minute in the language and the zone of this Mac, with the zone's short name, and never an age, since the head is not drawn again as time passes. An engine that says it is stopped, or that it is not installed, still answers: its page is drawn as read.
+Whether a document is kept is said with it, by the adapter that read it: the answer of the engine carries `kept` from the moment no engine answers, or one answers that the desktop cannot read, until one is read again. The answer carries `at` too, the instant the engine read it, as the engine wrote it. The window forms what a kept page says of it, `dated` in `page.tsx`: a time is said for who reads it, so it is the day and the minute in the zone of this Mac, with the zone's short name, written in English as every sentence of the window is, whatever the language of the Mac (day, month, year, a clock of 24 hours), and never an age, since the head is not drawn again as time passes. An engine that says it is stopped, or that it is not installed, still answers: its page is drawn as read.
 
 A view the engine refused comes with a mark in the stream, and never with the cause. The page says that mark as a mark, "The engine marked its list of machines failed, and sent no cause.", and says "The engine said" only before words the engine did say.
 
@@ -78,7 +78,7 @@ The desktop passes the words and the numbers of the engine as they are, a key pr
 | the figure and the unit of a measure         | cut out of the engine's words, "memory 12.4 of 16 GB"        | `measure`, `overview.ts` |
 | the title of a tile, a brief and a section   | the engine's section key, its first letter raised or renamed | `titled`, `overview.ts`  |
 | "This Mac", and a kind beside its image      | the engine's mark of the Mac it runs on; its two words       | `fleet.ts`               |
-| the day, the minute and the zone of a moment | the instant the engine wrote, said for this Mac's reader     | `dated`, `page.tsx`      |
+| the day, the minute and the zone of a moment | the instant the engine wrote, in English and this Mac's zone | `dated`, `page.tsx`      |
 
 Which lines are tiles is a list in the adapter of the replaced engine, `FIGURES` in `overview.ts`, until the engine's lines carry a figure: the page draws whatever tiles and briefs its document holds, and `application/` knows none of them. The list cuts a measure out of the engine's prose, so it is work of that adapter and goes with it.
 

@@ -90,12 +90,16 @@ function Blocks({ document }: { readonly document: PageDocument }): ReactElement
     );
 }
 
-// invariant: an instant is formed here, by the window, for who reads it: the day and the minute in the language and
-// invariant: the zone of this Mac, the zone named beside them. `language` and `zone` are this Mac's own when not
+// value: the language every sentence of the window is written in, so a date inside one is written in it too,
+// value: whatever the language of the Mac: day, month, year, and a clock of 24 hours.
+const LANGUAGE = 'en-GB';
+
+// invariant: an instant is formed here, by the window, for who reads it: the day and the minute in the zone of this
+// invariant: Mac, the zone named beside them, in the one language of the window. `zone` is this Mac's own when not
 // invariant: given. An instant the engine wrote in no form a clock reads is said as it was written, and one it did
 // invariant: not give is said not given. No age is counted: the head of a page is not drawn again as time passes,
 // invariant: and an age would go false while it stands.
-export function dated(at: string | undefined, language?: string, zone?: string): string {
+export function dated(at: string | undefined, zone?: string): string {
     if (at === undefined) {
         return 'at a time the engine did not give';
     }
@@ -103,9 +107,10 @@ export function dated(at: string | undefined, language?: string, zone?: string):
     if (Number.isNaN(instant.getTime())) {
         return `at ${at}`;
     }
-    const clock = new Intl.DateTimeFormat(language, {
+    const clock = new Intl.DateTimeFormat(LANGUAGE, {
         day: 'numeric',
         hour: '2-digit',
+        hourCycle: 'h23',
         minute: '2-digit',
         month: 'short',
         timeZone: zone,
