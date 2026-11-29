@@ -106,9 +106,14 @@ func TestACaseNoSystemCanRunOrOutsideItsHomeIsRefused(t *testing.T) {
 func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 	_, ran := systems.Verify(tree(map[string]string{"programs/git/cases/set.spec.yaml": setting}))
 	want := []string{
+		"a claim nobody proved: `git config --file <path> <key> <value>`: add a case that runs it",
+		"a claim nobody proved: `git config --global --add <key> <value>`: add a case that runs it",
+		"a claim nobody proved: `git config --global --fixed-value --unset-all <key> <value>`: add a case that runs it",
 		"a claim nobody proved: `git config --global --get <key>`: add a case that runs it",
+		"a claim nobody proved: `git config --global --includes --list`: add a case that runs it",
 		"a claim nobody proved: `git config --global --list`: add a case that runs it",
 		"a claim nobody proved: `git config --global --unset-all <key>`: add a case that runs it",
+		"a claim nobody proved: `rm -f <path>`: add a case that runs it",
 	}
 	if got := systems.Unexercised(ran); !slices.Equal(got, want) {
 		t.Errorf("got %q\nwant %q", got, want)

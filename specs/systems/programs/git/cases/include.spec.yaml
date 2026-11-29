@@ -1,0 +1,29 @@
+description: a key set in a file of its own is read through an include after the keys already there, and leaves with the include
+fixture: ./__fixtures__/signed/
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: config --file .config/git/spwn-signing commit.gpgsign false
+      exit: 0
+    - command: config --global --add include.path .config/git/spwn-signing
+      exit: 0
+    - command: config --global --list
+      exit: 0
+      stdout: |
+          gpg.format=ssh
+          commit.gpgsign=true
+          include.path=.config/git/spwn-signing
+    - command: config --global --includes --list
+      exit: 0
+      stdout: |
+          gpg.format=ssh
+          commit.gpgsign=true
+          include.path=.config/git/spwn-signing
+          commit.gpgsign=false
+    - command: config --global --fixed-value --unset-all include.path .config/git/spwn-signing
+      exit: 0
+    - command: config --global --includes --list
+      exit: 0
+      stdout: |
+          gpg.format=ssh
+          commit.gpgsign=true

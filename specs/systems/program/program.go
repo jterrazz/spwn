@@ -35,7 +35,7 @@ type Claim struct {
 }
 
 // value: one program, as a function of the state: the shapes of the runs it answers, and what it reads of a state,
-// which is what an undo is held to.
+// which is what an undo is held to; nil for a program that reads nothing.
 type Model struct {
 	Program string
 	Claims  []Claim

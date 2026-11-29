@@ -46,7 +46,7 @@ func Run(effects []plugin.Effect) func(document []byte) error {
 }
 
 // invariant: an effect is proved on every fake system that has the programs its steps run, from a fresh machine and
-// from each ground a case of a program the system has lays: each value is set, then taken back, and every step exits
+// from each ground a case of one of those programs lays: each value is set, then taken back, and every step exits
 // 0. What each program reads of the machine after the taking back is what it read before the value was set, so an
 // undo that takes away what the machine already held is refused. Every finding is said, system by system, value by
 // value, ground by ground.
@@ -70,12 +70,13 @@ func check(given plugin.Effect, values ...string) []string {
 				findings = append(findings, fmt.Sprintf("%s on %s: %q is refused: %v", given.Name, system.Name, value, err))
 				continue
 			}
-			if !system.Has(programs(append(slices.Clone(steps), given.Undo...))) {
+			runs := programs(append(slices.Clone(steps), given.Undo...))
+			if !system.Has(runs) {
 				continue
 			}
 			ran = true
 			for _, ground := range append([]string{""}, slices.Sorted(maps.Keys(grounds))...) {
-				if program, _, _ := strings.Cut(ground, "/"); ground != "" && !system.Has([]string{program}) {
+				if program, _, _ := strings.Cut(ground, "/"); ground != "" && !slices.Contains(runs, program) {
 					continue
 				}
 				where, had := given.Name+" on "+system.Name, "a fresh machine had"

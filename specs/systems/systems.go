@@ -10,12 +10,14 @@ import (
 
 	"spwn.sh/specs/systems/program"
 	"spwn.sh/specs/systems/programs/git"
+	"spwn.sh/specs/systems/programs/rm"
 )
 
 // value: the models of the programs spwn runs on a machine, one line each: a program is added with its folder and its
 // line, and a model never names another.
 var models = []program.Model{
 	git.Model(),
+	rm.Model(),
 }
 
 // value: one system a machine runs, as a proof sees it: its name, said only in what it prints, the programs it has,
@@ -30,11 +32,11 @@ type System struct {
 const user = "admin"
 
 func Ubuntu() System {
-	return System{Name: "ubuntu-24.04", Capabilities: []string{"git"}, Ground: program.State{Home: "/home/" + user, Files: map[string]string{}}}
+	return System{Name: "ubuntu-24.04", Capabilities: []string{"git", "rm"}, Ground: program.State{Home: "/home/" + user, Files: map[string]string{}}}
 }
 
 func MacOS() System {
-	return System{Name: "macos", Capabilities: []string{"git"}, Ground: program.State{Home: "/Users/" + user, Files: map[string]string{}}}
+	return System{Name: "macos", Capabilities: []string{"git", "rm"}, Ground: program.State{Home: "/Users/" + user, Files: map[string]string{}}}
 }
 
 // value: every system there is a fake of, in the order a proof runs them.
@@ -121,11 +123,11 @@ func unproven(argv []string, system string) error {
 	return fmt.Errorf("nobody has proven what `%s` answers on %s: add a case", strings.Join(argv, " "), system)
 }
 
-// value: what each program of the system reads of the machine's state, program by program.
+// value: what each program of the system that reads the machine reads of its state, program by program.
 func (m *Machine) Observe() map[string][]string {
 	seen := map[string][]string{}
 	for _, model := range models {
-		if m.System.Has([]string{model.Program}) {
+		if model.Observe != nil && m.System.Has([]string{model.Program}) {
 			seen[model.Program] = model.Observe(m.State)
 		}
 	}
