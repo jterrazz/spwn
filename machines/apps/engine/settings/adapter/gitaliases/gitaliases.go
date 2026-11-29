@@ -10,13 +10,13 @@ import (
 	"strings"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
+	"github.com/jterrazz/studio-station/apps/engine/platform/local"
 	"github.com/jterrazz/studio-station/apps/engine/settings"
 	"github.com/jterrazz/studio-station/apps/engine/settings/contract"
 )
 
 type Files interface {
-	ReadFile(path string) ([]byte, error)
-	WriteFile(path string, data []byte, perm fs.FileMode) error
+	local.Rewritable
 	MkdirAll(path string, perm fs.FileMode) error
 }
 
@@ -122,19 +122,20 @@ func (a *Applier) Apply(_ context.Context, it catalog.Setting, _ map[string]stri
 	if err != nil {
 		return settings.Change{}, err
 	}
-	text, err := a.read(g)
-	if err != nil {
-		return settings.Change{}, err
-	}
-	before, _, after, found := split(text, it)
-	if !found && before != "" && !strings.HasSuffix(before, "\n") {
-		before += "\n"
-	}
 	full := expand(a.home, g.File)
-	if err := a.files.MkdirAll(path.Dir(full), 0o750); err != nil {
-		return settings.Change{}, err
+	if made := a.files.MkdirAll(path.Dir(full), 0o750); made != nil {
+		return settings.Change{}, made
 	}
-	if err := a.files.WriteFile(full, []byte(before+block(it, g)+after), 0o644); err != nil {
+	// invariant: the owner's git file is replaced whole (local.Rewrite): a
+	// write that fails leaves it as it was.
+	err = local.Rewrite(a.files, full, 0o644, func(old []byte) ([]byte, bool, error) {
+		before, _, after, found := split(string(old), it)
+		if !found && before != "" && !strings.HasSuffix(before, "\n") {
+			before += "\n"
+		}
+		return []byte(before + block(it, g) + after), true, nil
+	})
+	if err != nil {
 		return settings.Change{}, err
 	}
 	return settings.Change{Steps: []settings.ChangeStep{{Label: g.File + " [alias]", State: catalog.StateOK, Detail: "written"}}}, nil
@@ -147,22 +148,23 @@ func (a *Applier) Undo(_ context.Context, it catalog.Setting) (settings.Change, 
 	if err != nil {
 		return settings.Change{}, err
 	}
-	text, err := a.read(g)
-	if err != nil {
+	detail := ""
+	err = local.Rewrite(a.files, expand(a.home, g.File), 0o644, func(old []byte) ([]byte, bool, error) {
+		before, have, after, found := split(string(old), it)
+		switch {
+		case !found:
+			return nil, false, nil
+		case have != block(it, g):
+			detail = "yours, kept"
+			return nil, false, nil
+		}
+		detail = "removed"
+		return []byte(before + after), true, nil
+	})
+	if err != nil || detail == "" {
 		return settings.Change{}, err
 	}
-	label := g.File + " [alias]"
-	before, have, after, found := split(text, it)
-	switch {
-	case !found:
-		return settings.Change{}, nil
-	case have != block(it, g):
-		return settings.Change{Steps: []settings.ChangeStep{{Label: label, State: catalog.StateOK, Detail: "yours, kept"}}}, nil
-	}
-	if err := a.files.WriteFile(expand(a.home, g.File), []byte(before+after), 0o644); err != nil {
-		return settings.Change{}, err
-	}
-	return settings.Change{Steps: []settings.ChangeStep{{Label: label, State: catalog.StateOK, Detail: "removed"}}}, nil
+	return settings.Change{Steps: []settings.ChangeStep{{Label: g.File + " [alias]", State: catalog.StateOK, Detail: detail}}}, nil
 }
 
 func expand(home, p string) string {
