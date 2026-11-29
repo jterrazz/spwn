@@ -267,7 +267,7 @@ Each step runs in `machines/` of the commit's clone. The heavy tier runs them al
 10. `BUILD` (cheap): the spec build, `.artifacts/go/station-test`.
 11. `STORIES`: the specs on Vitest over that build, with the launch's filters.
 
-The first six are the early steps, the cheapest refusals, and none of them waits for the story slot. The heavy tier runs all six, so one run names every early red, then stops if one is red: the later steps print `STEP <name> skip -`, and the `VERDICT` is `RED steps=<the red early steps> not run: <the later steps>`. A green commit runs every step, and a red later step stops nothing: a `FLAKE` is only judged on a commit whose every step ran. The cheap tier never stops, so a commit still learns whether it builds.
+The first six are the early steps, the cheapest refusals, and none of them waits for the story slot ([ADR-115](../decisions/115-the-heavy-gate-refuses-cheapest-first-and-says-what-each-step-cost.md)). The heavy tier runs all six, so one run names every early red, then stops if one is red: the later steps print `STEP <name> skip -`, and the `VERDICT` is `RED steps=<the red early steps> not run: <the later steps>`. A green commit runs every step, and a red later step stops nothing: a `FLAKE` is only judged on a commit whose every step ran. The cheap tier never stops, so a commit still learns whether it builds.
 
 `ONLY` also takes three older names: `STATIC` is `GOFMT,VET,LINT`, `DRIFT` is `GEN` and `1` is `STORIES`. `GOTEST` brings `ARCH` with it, as it ran both before they were two steps, and selecting `STORIES` runs `BUILD` first, since the stories run its binary. `GEN`, `GOTEST`, `RACE` and `STORIES` sit behind the VM's story slot.
 
