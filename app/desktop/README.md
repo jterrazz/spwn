@@ -22,7 +22,7 @@ The window, the Guide and the menu bar are parts of one app and one process, so 
 
 ## The build named Spwn Next
 
-`native/` builds an application named Spwn Next, `com.jterrazz.spwn.next`, that sits beside Spwn and changes nothing of it: it starts no engine, installs and updates nothing, shows no menu bar, and its own code writes its log alone. `specs/bench/build-next.sh` builds it, on a Mac, as a build of development. `specs/bench/build-release.sh` builds the release beside it, under a name and an identifier of its own, Spwn Next Release and `com.jterrazz.spwn.next.release`, so the two are never taken for one another; it has not been run yet, and nothing installs what it builds.
+`native/` builds an application named Spwn Next, `com.jterrazz.spwn.next`, that sits beside Spwn and changes nothing of it: it starts no engine, installs and updates nothing, shows no menu bar, and its own code writes its log alone. `specs/bench/build-next.sh` builds it, on a Mac, as a build of development. `specs/bench/build-release.sh` builds the release beside it, under a name and an identifier of its own, Spwn Next Release and `com.jterrazz.spwn.next.release`, so the two are never taken for one another; it built on a throwaway macOS VM once (2026-11-29, 4.67 MiB, signed ad hoc and not notarised), and nothing installs what it builds.
 
 It opens one dark window, the frame of the desktop:
 
