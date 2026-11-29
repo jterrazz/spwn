@@ -139,9 +139,9 @@ type keyring struct {
 	mu   sync.Mutex
 	up   agent.ExtendedAgent
 	conn local.Conn
-	// value: the sessions this connection was bound to, by their ids; empty
-	// when the client bound none.
-	bound [][]byte
+	// value: the sessions this connection was bound to; empty when the
+	// client bound none.
+	bound []boundSession
 	// value: the connection was bound to a forwarded session: it signs
 	// nothing more.
 	forwarded bool
@@ -207,10 +207,11 @@ func (k *keyring) SignWithFlags(key ssh.PublicKey, data []byte, flags agent.Sign
 }
 
 // invariant: the agent signs an ssh login and nothing else: the data is
-// the whole of RFC 4252 §7's signed request for this key, on a session
-// this connection was bound to when it bound one, and a connection bound
-// to a forwarded session signs nothing. So no file content, seal or
-// SSHSIG blob is ever signed through agent.sock.
+// the whole of the signed request for this key, in one of its two forms,
+// on a session this connection was bound to when it bound one, to the
+// host key that session was bound with when the request names one, and a
+// connection bound to a forwarded session signs nothing. So no file
+// content, seal or SSHSIG blob is ever signed through agent.sock.
 func (k *keyring) mayLogin(key ssh.PublicKey, data []byte) error {
 	k.mu.Lock()
 	forwarded, bound := k.forwarded, k.bound
@@ -218,27 +219,54 @@ func (k *keyring) mayLogin(key ssh.PublicKey, data []byte) error {
 	if forwarded {
 		return errForwarded
 	}
-	session, ok := loginFor(key, data)
+	asked, ok := loginFor(key, data)
 	if !ok {
 		return errNotALogin
 	}
-	if len(bound) > 0 && !slices.ContainsFunc(bound, func(id []byte) bool { return bytes.Equal(id, session) }) {
+	if len(bound) > 0 && !slices.ContainsFunc(bound, asked.within) {
 		return errNotALogin
 	}
 	return nil
 }
 
+// value: one session a connection was bound to: its id, and the host key
+// whose signature over that id verified.
+type boundSession struct {
+	id      []byte
+	hostKey []byte
+}
+
+// value: the login a signed request asks for: the id of its session, and
+// the server's host key when the request carries one, nil otherwise.
+type signIn struct {
+	session []byte
+	hostKey []byte
+}
+
+func (s signIn) within(b boundSession) bool {
+	return bytes.Equal(b.id, s.session) && (s.hostKey == nil || bytes.Equal(b.hostKey, s.hostKey))
+}
+
 // value: the userauth request's byte, SSH_MSG_USERAUTH_REQUEST.
 const msgUserAuthRequest = 50
 
-func loginFor(key ssh.PublicKey, data []byte) (session []byte, ok bool) {
+// value: the two methods a public key login is signed under: RFC 4252
+// §7's, whose request ends at the key, and the one OpenSSH binds to the
+// server, whose request carries the server's host key after it (PROTOCOL,
+// publickey-hostbound-v00@openssh.com).
+const (
+	methodPublicKey   = "publickey"
+	methodWithHostKey = "publickey-hostbound-v00@openssh.com"
+)
+
+func loginFor(key ssh.PublicKey, data []byte) (signIn, bool) {
 	r := wire{data}
-	session, ok = r.string()
+	session, ok := r.string()
 	if !ok || len(session) == 0 {
-		return nil, false
+		return signIn{}, false
 	}
 	if b, ok := r.byte(); !ok || b != msgUserAuthRequest {
-		return nil, false
+		return signIn{}, false
 	}
 	_, okUser := r.string()
 	layer, okLayer := r.string()
@@ -246,13 +274,21 @@ func loginFor(key ssh.PublicKey, data []byte) (session []byte, ok bool) {
 	signed, okSigned := r.byte()
 	_, okAlgo := r.string()
 	blob, okBlob := r.string()
-	if !okUser || !okLayer || !okMethod || !okSigned || !okAlgo || !okBlob || len(r.rest) != 0 {
-		return nil, false
+	if !okUser || !okLayer || !okMethod || !okSigned || !okAlgo || !okBlob {
+		return signIn{}, false
 	}
-	if string(layer) != "ssh-connection" || string(method) != "publickey" || signed != 1 || !bytes.Equal(blob, key.Marshal()) {
-		return nil, false
+	if string(layer) != "ssh-connection" || signed != 1 || !bytes.Equal(blob, key.Marshal()) {
+		return signIn{}, false
 	}
-	return session, true
+	switch string(method) {
+	case methodPublicKey:
+		return signIn{session: session}, len(r.rest) == 0
+	case methodWithHostKey:
+		server, ok := r.hostKey()
+		return signIn{session: session, hostKey: server}, ok && len(r.rest) == 0
+	default:
+		return signIn{}, false
+	}
 }
 
 type wire struct{ rest []byte }
@@ -277,6 +313,21 @@ func (w *wire) string() ([]byte, bool) {
 	s := w.rest[4 : 4+n]
 	w.rest = w.rest[4+n:]
 	return s, true
+}
+
+// invariant: a host key is one string that parses whole as a public key;
+// it is returned as that key writes itself, so two of them compare by
+// their bytes.
+func (w *wire) hostKey() ([]byte, bool) {
+	blob, ok := w.string()
+	if !ok {
+		return nil, false
+	}
+	server, err := ssh.ParsePublicKey(blob)
+	if err != nil {
+		return nil, false
+	}
+	return server.Marshal(), true
 }
 
 func (*keyring) Add(agent.AddedKey) error   { return errHoldsNoOther }
@@ -316,7 +367,7 @@ func (k *keyring) Extension(kind string, contents []byte) ([]byte, error) {
 	}
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	k.bound = append(k.bound, bytes.Clone(bind.SessionID))
+	k.bound = append(k.bound, boundSession{id: bytes.Clone(bind.SessionID), hostKey: server.Marshal()})
 	k.forwarded = k.forwarded || bind.Forwarding
 	return nil, nil
 }
