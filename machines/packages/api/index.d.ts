@@ -2876,6 +2876,7 @@ export type OverviewNeed = {
     Severity: 'broken' | 'needs-a-look';
     Subject: string;
     Text: string;
+    Theirs?: string;
     Upkeep: 'needs-you' | 'can-wait';
     Verb: 'review' | 'restart' | 'start' | 'try-again' | 'update' | 'remove' | 'delete' | 'upgrade' | 'wake' | 'move' | 'start-engine' | 'open-settings' | 'in-terminal' | 'fix';
 };

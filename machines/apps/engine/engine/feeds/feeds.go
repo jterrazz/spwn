@@ -151,6 +151,20 @@ func (v view) summary(name string) *overview.Summary {
 	return &s
 }
 
+func (v view) reported(mac string) *overview.Summary {
+	// invariant: a page draws another Mac's Overview as a reported one,
+	// under the name All machines gives that Mac, whatever the store holds
+	// of it: which Mac is another is All machines' own word, and its
+	// caller's to ask.
+	s := v.summary(mac)
+	if s == nil {
+		return nil
+	}
+	reported := s.Reported()
+	reported.Head.Name = mac
+	return &reported
+}
+
 // value: a Mac's Awake as of the snapshot's instant; nil while it is not
 // read.
 func (v view) awake(mac string) *awake.Report {
@@ -174,7 +188,7 @@ func (v view) elsewhere(all *machines.AllMachines) (macs []awake.Report, away []
 		if r := v.awake(h.Name); r != nil {
 			macs = append(macs, *r)
 		}
-		if s := v.summary(h.Name); s != nil {
+		if s := v.reported(h.Name); s != nil {
 			away = append(away, *s)
 		}
 	}
@@ -344,7 +358,11 @@ func (o Pages) Needs(s *store.Snapshot, subject string) page.Page {
 		if !h.ThisMac && !h.Reachable {
 			continue
 		}
-		if sum := v.summary(h.Name); sum != nil {
+		sum := v.summary(h.Name)
+		if !h.ThisMac {
+			sum = v.reported(h.Name)
+		}
+		if sum != nil {
 			r.Overviews = append(r.Overviews, *sum)
 		}
 	}

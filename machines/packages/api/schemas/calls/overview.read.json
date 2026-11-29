@@ -274,6 +274,9 @@
         "Text": {
           "type": "string"
         },
+        "Theirs": {
+          "type": "string"
+        },
         "Upkeep": {
           "enum": [
             "needs-you",

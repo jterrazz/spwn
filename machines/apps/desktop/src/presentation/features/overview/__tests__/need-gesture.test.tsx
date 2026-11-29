@@ -4,15 +4,20 @@ import { describe, expect, test } from 'vitest';
 import { pageOver } from '../../../../composition/__tests__/page-over';
 import { recordingsOf } from '../../../../infrastructure/outbound/engine-replay/recordings';
 import { NO_OPENER } from '../../../../infrastructure/outbound/opener-tauri/tauri-opener';
+import { routeTo } from '../../../navigation/__tests__/routes';
 import {
+    COPIED,
     DELETE,
+    deleteAimed,
     FIX_LINE,
+    FORGED_MACHINES,
     PANE,
     PATH_ONLY,
     RESTART,
     TRY_AGAIN,
     UPGRADE,
     withNeeds,
+    withNeedsOf,
 } from './need-gesture.fixtures';
 
 const recordingFor = await recordingsOf(
@@ -26,6 +31,8 @@ const recordingFor = await recordingsOf(
 const PACE = { gestureFrame: 600 };
 
 const needs = region('Needs you');
+
+const itsNeeds = region('Needs you, on this Mac');
 
 const waiting = region('Upkeep');
 
@@ -305,6 +312,75 @@ describe('NeedLine', () => {
                 // Then - its button wears Upgrade, and nothing offers the command
                 await visitor.see(within(needs, button('Upgrade macbook-pro')));
                 await visitor.gone(content('Copy the command'));
+            },
+        );
+        expect(result.errors.text).toBe('');
+    });
+
+    test("a line, a pane or a command another Mac reports is drawn as that Mac's, with nothing to run, open or copy here", async () => {
+        // Given - mac-mini's Overview over two-macs, its needs a line to run, a pane and a command to copy
+        const recording = withNeedsOf(
+            recordingFor('two-macs'),
+            'mac-mini',
+            [FIX_LINE, PANE, COPIED].map((need) => ({ ...need, Machine: 'mac-mini', On: '' })),
+        );
+        const result = await component.render(
+            pageOver(recording, routeTo('mac-mini')),
+            async (visitor) => {
+                // Then - each need is listed as fixed on mac-mini, and none carries a gesture of this Mac
+                await visitor.see(within(itsNeeds, content('com.example.vmnetd is left over')));
+                await visitor.see(within(itsNeeds, content('Firewall: off')));
+                await visitor.see(within(itsNeeds, content('com.example.copied is left over')));
+                await visitor.see(within(itsNeeds, content('Fix it on mac-mini')));
+                await visitor.gone(within(itsNeeds, button('Run in Terminal')));
+                await visitor.gone(within(itsNeeds, button('Open Firewall settings')));
+                await visitor.gone(within(itsNeeds, button('Copy the command')));
+                await visitor.gone(within(itsNeeds, content('sudo launchctl', { exact: false })));
+            },
+        );
+        expect(result.errors.text).toBe('');
+    });
+
+    test.each(FORGED_MACHINES)(
+        'a need another Mac reports as of %j still runs, opens and copies nothing here',
+        async (forged) => {
+            // Given - mac-mini's Overview over two-macs, each need naming a machine that is not mac-mini's
+            const recording = withNeedsOf(
+                recordingFor('two-macs'),
+                'mac-mini',
+                [FIX_LINE, PANE, COPIED].map((need) => ({ ...need, Machine: forged, On: forged })),
+            );
+            const result = await component.render(
+                pageOver(recording, routeTo('mac-mini')),
+                async (visitor) => {
+                    // Then - the needs are listed, and none carries a gesture of this Mac
+                    await visitor.see(within(itsNeeds, content('com.example.copied is left over')));
+                    await visitor.gone(within(itsNeeds, button('Run in Terminal')));
+                    await visitor.gone(within(itsNeeds, button('Open Firewall settings')));
+                    await visitor.gone(within(itsNeeds, button('Copy the command')));
+                },
+            );
+            expect(result.errors.text).toBe('');
+        },
+    );
+
+    test("a call another Mac reports runs at that Mac's machines alone, never at this Mac or one of its VMs", async () => {
+        // Given - mac-mini's Overview over two-macs: a restart of its own infra, and deletes aimed at this Mac's machines
+        const recording = withNeedsOf(recordingFor('two-macs'), 'mac-mini', [
+            RESTART,
+            deleteAimed('macbook-pro', 'at-this-mac'),
+            deleteAimed('linux-1', 'at-its-vm'),
+            deleteAimed('', 'at-nothing'),
+        ]);
+        const result = await component.render(
+            pageOver(recording, routeTo('mac-mini')),
+            async (visitor) => {
+                // Then - infra's restart keeps its button, and no delete is offered
+                await visitor.see(within(itsNeeds, button('Restart infra')));
+                await visitor.see(within(itsNeeds, content('at-this-mac was not created')));
+                await visitor.see(within(itsNeeds, content('at-its-vm was not created')));
+                await visitor.see(within(itsNeeds, content('at-nothing was not created')));
+                await visitor.gone(within(itsNeeds, button('Delete', { exact: false })));
             },
         );
         expect(result.errors.text).toBe('');

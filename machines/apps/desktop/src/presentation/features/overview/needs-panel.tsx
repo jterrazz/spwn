@@ -21,6 +21,7 @@ type NeedsProps = {
     on?: string;
     note?: string;
     standsBack?: boolean;
+    away?: string | undefined;
 };
 
 function keyOf(need: OverviewNeed): string {
@@ -40,6 +41,7 @@ export function Needs({
     none,
     note,
     standsBack = false,
+    away,
 }: NeedsProps) {
     if (needs.length === 0 && none === undefined) {
         return null;
@@ -52,6 +54,7 @@ export function Needs({
             ) : (
                 needs.map((need, index) => (
                     <NeedLine
+                        away={away}
                         key={keyOf(need)}
                         macs={macs}
                         named={need.Mark === names}

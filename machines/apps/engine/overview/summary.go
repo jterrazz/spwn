@@ -94,7 +94,11 @@ type Need struct {
 	// value: Command is the owner's to run in a terminal, never run by the
 	// window before the owner presses Return.
 	InTerminal bool
-	Severity   finding.Severity
+	// value: the line another Mac says fixes a need it reported, there:
+	// words a surface shows as that Mac's, and never runs, opens or copies;
+	// empty for a need of This Mac or of one of its VMs.
+	Theirs   string `json:",omitempty"`
+	Severity finding.Severity
 	// value: whether it needs the owner now or can wait, and the word of
 	// its gesture.
 	Upkeep Upkeep
