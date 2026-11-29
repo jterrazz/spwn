@@ -1,4 +1,50 @@
-import type { PageDocument } from '../../../../application/page/document.ts';
+import type { PageDocument, PageRead } from '../../../../application/page/document.ts';
+
+/** A page read whose document holds one block of each of the four first kinds: a notice, tiles, briefs, a table. */
+export const READ: Extract<PageRead, { readonly state: 'read' }> = {
+    at: '2026-11-04T10:00:00Z',
+    document: {
+        blocks: [
+            {
+                detail: 'Sign-ins · studio',
+                kind: 'notice',
+                title: 'npm sign-in fails',
+                tone: 'bad',
+            },
+            {
+                kind: 'tiles',
+                tiles: [
+                    {
+                        line: '1 misplaced',
+                        reads: { figure: '388', kind: 'said', words: 'GB free' },
+                        series: undefined,
+                        title: 'Disk',
+                    },
+                ],
+            },
+            { briefs: [{ says: '8 ok · 2 updates', title: 'Apps' }], kind: 'briefs', none: '' },
+            {
+                columns: ['Machine', 'State'],
+                kind: 'table',
+                none: 'The engine lists no Mac.',
+                rows: [
+                    [
+                        { kind: 'named', label: 'This Mac', mark: 'mac', nested: false },
+                        { kind: 'badge', text: 'Engine running.', tone: 'plain' },
+                    ],
+                    [
+                        { kind: 'named', label: 'linux-1', mark: 'blue', nested: true },
+                        { kind: 'badge', text: 'Running.', tone: 'ok' },
+                    ],
+                ],
+                title: 'Fleet',
+            },
+        ],
+        says: '2 things need you. The rest is fine.',
+    },
+    kept: false,
+    state: 'read',
+};
 
 /**
  * A page read whose document declares a call, a way to a page, a span, a scope, and one row of every value the

@@ -1,5 +1,6 @@
+import { component } from '@jterrazz/test';
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
 import { Badge, Briefs, Button, Meter, Named, Notice, Segment, Spark, Tiles } from '../blocks.tsx';
@@ -7,13 +8,18 @@ import { Table } from '../table.tsx';
 
 const still = (): void => undefined;
 
+async function rendered(drawn: ReactElement): Promise<string> {
+    const result = await component.render(drawn);
+    return result.html.text;
+}
+
 describe('blocks', () => {
-    test('a notice says its title and its detail under its tone, then the button that answers it', () => {
+    test('a notice says its title and its detail under its tone, then the button that answers it', async () => {
         // Given - a notice of something broken, alone and with a button
-        const alone = renderToStaticMarkup(
+        const alone = await rendered(
             createElement(Notice, { detail: 'Where it is', title: 'What broke', tone: 'bad' }),
         );
-        const answered = renderToStaticMarkup(
+        const answered = await rendered(
             createElement(Notice, {
                 action: createElement(Button, {
                     label: 'Repair',
@@ -36,12 +42,12 @@ describe('blocks', () => {
         );
     });
 
-    test('a button carries its weight as data, and a segment presses the option picked', () => {
+    test('a button carries its weight as data, and a segment presses the option picked', async () => {
         // Given - a leading button, and a segment of three whose second is picked
-        const button = renderToStaticMarkup(
+        const button = await rendered(
             createElement(Button, { label: 'New', press: still, small: false, weight: 'primary' }),
         );
-        const segment = renderToStaticMarkup(
+        const segment = await rendered(
             createElement(Segment, {
                 label: 'Span',
                 options: ['6 min', '1 h', '24 h'],
@@ -58,9 +64,9 @@ describe('blocks', () => {
         expect(segment).toContain('<button aria-pressed="true" type="button">1 h</button>');
     });
 
-    test('a tile draws its figure beside its unit, and its series as one bar per point, in its colour', () => {
+    test('a tile draws its figure beside its unit, and its series as one bar per point, in its colour', async () => {
         // Given - one tile with a figure, a unit and a series of two points
-        const drawn = renderToStaticMarkup(
+        const drawn = await rendered(
             createElement(Tiles, {
                 tiles: [
                     {
@@ -77,13 +83,13 @@ describe('blocks', () => {
 
         // Then - the figure holds its unit, and each bar is as high as its point, never over the whole
         expect(drawn).toBe(
-            '<div class="ui-tiles" data-count="1"><div class="ui-card"><div><div class="ui-quiet">First</div><div class="ui-figure">38 <small>%</small></div></div><span aria-hidden="true" class="ui-series" data-colour="blue"><i style="height:50%"></i><i style="height:100%"></i></span></div></div>',
+            '<div class="ui-tiles" data-count="1"><div class="ui-card"><div><div class="ui-quiet">First</div><div class="ui-figure">38 <small>%</small></div></div><span aria-hidden="true" class="ui-series" data-colour="blue"><i style="height: 50%;"></i><i style="height: 100%;"></i></span></div></div>',
         );
     });
 
-    test('a tile with no figure says its unit as its words, and draws no series it was not given', () => {
+    test('a tile with no figure says its unit as its words, and draws no series it was not given', async () => {
         // Given - one tile with no figure and no series
-        const drawn = renderToStaticMarkup(
+        const drawn = await rendered(
             createElement(Tiles, {
                 tiles: [
                     {
@@ -103,12 +109,12 @@ describe('blocks', () => {
         );
     });
 
-    test('briefs are one line of titles and their words, or one sentence when there is none', () => {
+    test('briefs are one line of titles and their words, or one sentence when there is none', async () => {
         // Given - a line of one brief, and a line of none
-        const one = renderToStaticMarkup(
+        const one = await rendered(
             createElement(Briefs, { briefs: [{ says: '8 ok', title: 'First' }], none: 'None.' }),
         );
-        const none = renderToStaticMarkup(createElement(Briefs, { briefs: [], none: 'None.' }));
+        const none = await rendered(createElement(Briefs, { briefs: [], none: 'None.' }));
 
         // Then - the first says its brief, and the second the sentence
         expect(one).toBe(
@@ -119,27 +125,27 @@ describe('blocks', () => {
         );
     });
 
-    test('a spark and a meter say their figure beside what they draw', () => {
+    test('a spark and a meter say their figure beside what they draw', async () => {
         // Given - a series of two points, and a share of two thirds
-        const spark = renderToStaticMarkup(
+        const spark = await rendered(
             createElement(Spark, { colour: 'blue', points: [20, 40], text: '38 %' }),
         );
-        const meter = renderToStaticMarkup(
+        const meter = await rendered(
             createElement(Meter, { colour: 'purple', share: 67, text: '21.4 GB' }),
         );
 
         // Then - each is its drawing, in its colour, then its figure
         expect(spark).toBe(
-            '<span class="ui-measure"><span aria-hidden="true" class="ui-series ui-sm" data-colour="blue"><i style="height:20%"></i><i style="height:40%"></i></span><span>38 %</span></span>',
+            '<span class="ui-measure"><span aria-hidden="true" class="ui-series ui-sm" data-colour="blue"><i style="height: 20%;"></i><i style="height: 40%;"></i></span><span>38 %</span></span>',
         );
         expect(meter).toBe(
-            '<span class="ui-measure"><span aria-hidden="true" class="ui-meter" data-colour="purple"><i style="width:67%"></i></span><span>21.4 GB</span></span>',
+            '<span class="ui-measure"><span aria-hidden="true" class="ui-meter" data-colour="purple"><i style="width: 67%;"></i></span><span>21.4 GB</span></span>',
         );
     });
 
-    test('a table draws a head per column and a row per key, a column of figures at its end', () => {
+    test('a table draws a head per column and a row per key, a column of figures at its end', async () => {
         // Given - a table of two columns, the second of figures, and one row that opens something
-        const drawn = renderToStaticMarkup(
+        const drawn = await rendered(
             createElement(Table, {
                 columns: [
                     { end: false, label: 'Thing' },
@@ -173,9 +179,9 @@ describe('blocks', () => {
         expect(drawn).not.toContain('Nothing listed.');
     });
 
-    test('a table with no row says its sentence, and draws no head', () => {
+    test('a table with no row says its sentence, and draws no head', async () => {
         // Given - a table nothing is listed in
-        const drawn = renderToStaticMarkup(
+        const drawn = await rendered(
             createElement(Table, {
                 columns: [{ end: false, label: 'Thing' }],
                 none: 'Nothing listed.',
