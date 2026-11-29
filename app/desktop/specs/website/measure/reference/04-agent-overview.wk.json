@@ -246,5 +246,5 @@
         "height": 740,
         "width": 1180
     },
-    "text": "Overview6 agents · 3 teams · 2 sandboxes runningNew agentwiki-owner waits for youIt asks which of two page titles to keep.AnswerWorking2 of 6 agentsSandboxes2 runningWaiting on you1 questionWorkforceAgentRoleTeamRuntimeSandboxStatechiefChiefcoreclaude-codenoneIdlemachine-guardGuardcoreclaude-codesandbox-1Workingstore-ownerOwnerstorecodexsandbox-2Workingwiki-ownerOwnerknowledgeclaude-codenoneNeeds youspecs-guardGuardknowledgecodexnoneIdledesign-ownerOwnerknowledgeclaude-codenoneStopped | Engine running"
+    "text": "Overview6 agents · 3 teams · 2 worlds runningNew agentwiki-owner waits for youIt asks which of two page titles to keep.AnswerWorking2 of 6 agentsWorlds2 runningWaiting on you1 questionWorkforceAgentRoleTeamRuntimeWorldStatechiefChiefcoreclaude-codenoneIdlemachine-guardGuardcoreclaude-codeworld-1Workingstore-ownerOwnerstorecodexworld-2Workingwiki-ownerOwnerknowledgeclaude-codenoneNeeds youspecs-guardGuardknowledgecodexnoneIdledesign-ownerOwnerknowledgeclaude-codenoneStopped | Engine running"
 }

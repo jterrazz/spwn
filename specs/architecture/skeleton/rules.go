@@ -1717,10 +1717,24 @@ var (
 	givenUp = regexp.MustCompile(`\b(room|world)\b`)
 )
 
+// value: the records of the reference the desktop is measured against, and the differences decided from them: a
+// record holds what the reference said, words given up since included, and a difference names each word it replaces.
+var Recorded = []string{
+	"app/desktop/specs/website/measure/reference",
+	"app/desktop/specs/website/measure/__setup__/states.ts",
+}
+
+func recorded(p string) bool {
+	return slices.ContainsFunc(Recorded, func(r string) bool { return p == r || strings.HasPrefix(p, r+"/") })
+}
+
 func (t Tree) silent() []string {
 	var v []string
 	for _, file := range append(t.zoneFiles(func(string) bool { return true }), "product.yaml") {
 		raw, _ := fs.ReadFile(t.FS, file)
+		if recorded(file) {
+			continue
+		}
 		if said := unspoken.FindString(string(raw)); said != "" && bridgeOf(file) == "" {
 			v = append(v, fmt.Sprintf("%s: says %q, and the skeleton never points back", file, said))
 		}
@@ -1732,6 +1746,9 @@ func (t Tree) silent() []string {
 			}
 		}
 		raw, _ := fs.ReadFile(t.FS, file)
+		if recorded(file) {
+			continue
+		}
 		if said := givenUp.FindString(string(raw)); said != "" && !isCode(file) && bridgeOf(file) == "" {
 			v = append(v, fmt.Sprintf("%s: says %q, a word the product gave up", file, said))
 		}

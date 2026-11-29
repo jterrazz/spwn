@@ -178,8 +178,13 @@ export const ACCEPTED: readonly Accepted[] = [
             'row',
         ],
         states: ['04'],
-        why: "The Agent space says sandboxes, the owner's word, where the reference drew a shorter one: the record holds the word the desktop says, and the tile, the column and the rows that say it are wider.",
-        words: [],
+        why: "The Agent space says sandboxes, the owner's word, where the reference drew a word the owner gave up: the record holds what the reference said, its words are replaced by the owner's, and the tile, the column and the rows that say them are wider.",
+        words: [
+            ['worlds', 'sandboxes'],
+            ['Worlds', 'Sandboxes'],
+            ['World', 'Sandbox'],
+            ['world-', 'sandbox-'],
+        ],
     },
     {
         parts: ['tile-title', 'card-name'],
