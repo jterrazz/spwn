@@ -1,0 +1,11 @@
+brick: permissions
+purpose: 'The consents macOS gives Spwn on a machine, each one checked and asked for.'
+state: empty
+language: go
+needs:
+    - spaces/machine/machines
+today:
+    - machines/apps/engine/approvals
+    - machines/apps/engine/surface/cli/approvals
+    - machines/apps/engine/pages/approvals
+    - machines/specs/usecases/approvals

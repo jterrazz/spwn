@@ -1,0 +1,8 @@
+brick: failure
+purpose: 'One error, with its code, its type, its exit status and its repair.'
+state: live
+language: go
+ring: vocabulary
+needs: []
+today:
+    - machines/apps/engine/core/fail

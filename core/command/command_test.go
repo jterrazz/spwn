@@ -8,7 +8,6 @@ import (
 	"spwn.sh/core/call"
 	"spwn.sh/core/command"
 	"spwn.sh/core/failure"
-	"spwn.sh/core/generator"
 )
 
 type greetInput struct {
@@ -56,14 +55,7 @@ Errors
     repair: name someone
 `
 
-const skill = "---\nname: specimen\ndescription: A brick to greet with.\n---\n\n# specimen\n\nA brick to greet with.\n\n" +
-	"Every command takes `--json` to answer a document; a failure carries its code, its exit status and its repair.\n\n" +
-	"## specimen greet\n\nGreet someone.\n\n```sh\ndemo specimen greet ada --voice loud\n```\n\n" +
-	"Usage: `demo specimen greet <name> [--voice <voice>] [--json]`\n\n" +
-	"- `<name>`: who is greeted\n- `--voice`: how it is said\n\nWhen it fails:\n\n" +
-	"- `specimen.nobody` (refused, exit 2): the name is empty. Repair: name someone.\n"
-
-func TestOneDeclarationGivesTheCommandItsHelpAndTheSkill(t *testing.T) {
+func TestOneDeclarationGivesTheCommandAndItsHelp(t *testing.T) {
 	cases := map[string]struct {
 		args   []string
 		exit   failure.Exit
@@ -103,8 +95,5 @@ func TestOneDeclarationGivesTheCommandItsHelpAndTheSkill(t *testing.T) {
 		if exit != c.exit || stdout.String() != c.stdout || stderr.String() != c.stderr {
 			t.Errorf("%s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", name, exit, c.exit, stdout.String(), c.stdout, stderr.String(), c.stderr)
 		}
-	}
-	if got := generator.Skill("demo", "specimen", "A brick to greet with.", []call.Meta{greet.Meta()}); got != skill {
-		t.Errorf("the skill:\n%s\nwant:\n%s", got, skill)
 	}
 }

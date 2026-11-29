@@ -1,0 +1,10 @@
+brick: store
+purpose: 'Finds an entry of the store by its kind and its name, the repository of the owner first.'
+state: empty
+language: go
+needs: []
+today:
+    - machines/apps/engine/catalog/catalog.go
+    - machines/apps/engine/catalog/choose.go
+    - machines/apps/engine/catalog/names.go
+    - machines/apps/engine/catalog/categories.go

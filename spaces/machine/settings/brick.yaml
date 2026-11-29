@@ -1,0 +1,14 @@
+brick: settings
+purpose: 'The settings of a machine, each one read, applied and turned off by its declared effect.'
+state: empty
+language: go
+needs:
+    - spaces/machine/machinefile
+    - spaces/machine/machines
+    - spaces/machine/background
+    - spaces/machine/awake
+today:
+    - machines/apps/engine/settings
+    - machines/apps/engine/surface/cli/settings
+    - machines/apps/engine/pages/settings
+    - machines/specs/usecases/settings

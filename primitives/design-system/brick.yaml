@@ -1,0 +1,9 @@
+brick: design-system
+purpose: 'The tokens and the contract of one family of shapes, from which every theme is generated.'
+state: empty
+language: typescript
+needs: []
+today: []
+outside:
+    - '@jterrazz/design'
+    - '@jterrazz/workshop'

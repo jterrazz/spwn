@@ -1,0 +1,5 @@
+zone: spaces/machine
+purpose: 'The Machine space, the bricks that build and run machines.'
+imports:
+    - core
+    - primitives
