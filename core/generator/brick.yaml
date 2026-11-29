@@ -1,0 +1,11 @@
+brick: generator
+purpose: 'The skill of a brick, built from the declarations of its calls.'
+state: live
+language: go
+ring: machinery
+needs:
+    - core/call
+    - core/command
+    - core/failure
+today:
+    - machines/apps/engine/cmd/generate
