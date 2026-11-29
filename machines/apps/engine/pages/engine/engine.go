@@ -189,7 +189,12 @@ func startRows(row page.Row, r engine.StartReport, thisMac page.Context) []page.
 		ln.Label = "local network"
 		ln.Detail = page.Texts("checking", "if macOS asks, "+gesture)
 		rows = append(rows, ln)
-	case permissions.Approved, permissions.Unknown:
+	case permissions.CannotAskHere:
+		ln := pages.Done(LocalNetworkRow, catalog.StateDegraded, "")
+		ln.Label = "local network"
+		ln.Detail = page.Texts("cannot ask here", permissions.Restart(thisMac.Machine))
+		rows = append(rows, ln)
+	case permissions.Approved, permissions.Unknown, permissions.NotAsked:
 	}
 	if r.Agent.Unserved() {
 		agent := pages.Done(AgentRow, catalog.StateDegraded, "")

@@ -190,6 +190,12 @@ type Options struct {
 	// the engine, read now by the permissions family's probe; nil where it
 	// cannot tell.
 	LocalNetwork func(ctx context.Context) permissions.State
+	// value: whether this Mac can ask its owner's presence, read without
+	// asking it; nil where it cannot tell.
+	Presence func(ctx context.Context) permissions.State
+	// value: whether this engine was started inside an ssh session, where
+	// macOS charges its dials to sshd and asks no one.
+	OverSSH bool
 }
 
 type Reading interface {
@@ -286,6 +292,7 @@ type Engine struct {
 	// was.
 	permissions    map[permissions.ID]permissions.State
 	localNetworkAt time.Time
+	presenceAt     time.Time
 	agent          model.Agent
 }
 
@@ -436,6 +443,7 @@ func (d *Engine) Begin(ctx context.Context, note func(line string)) error {
 	d.servedMode = d.policy().HTTPS
 	d.refreshSelf(ctx)
 	d.readLocalNetwork(ctx)
+	d.readPresence(ctx)
 	d.adopt(ctx)
 	d.forgetStops()
 	d.sweepOwed(ctx)
@@ -548,6 +556,7 @@ func (d *Engine) step(ctx context.Context, tick int) {
 	d.awakeJob.Tick()
 	d.tellBack(ctx)
 	d.rereadLocalNetwork(ctx)
+	d.readPresence(ctx)
 	d.watchState()
 	if d.o.Reading != nil {
 		d.o.Reading.Tick(ctx, d.hub.listening())

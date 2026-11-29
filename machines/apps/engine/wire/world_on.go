@@ -414,6 +414,16 @@ func (m *worldMac) localNetwork() func(context.Context) permissions.State {
 	return permissionsfake.LocalNetworkOf(m.run.w, m.name).Read
 }
 
+func (m *worldMac) presenceRead() func(context.Context) permissions.State {
+	return permissionsfake.PresenceOf(m.run.w, m.name).Read
+}
+
+func (m *worldMac) overSSH() bool {
+	m.run.w.Lock()
+	defer m.run.w.Unlock()
+	return m.run.w.Mac(m.name).EngineOverSSH
+}
+
 func (m *worldMac) agent() func(context.Context) (func(context.Context) error, error) {
 	return func(context.Context) (func(context.Context) error, error) {
 		if held := m.slice().AgentHeld; held != nil {
@@ -1003,6 +1013,7 @@ func (m *worldMac) begin(ctx context.Context, s *engineStart, start func() *proc
 		d.RememberExposure(*kept)
 	}
 	d.RememberSettings(m.slice().Engine.Settings)
+	d.RememberPermissionsTold(m.slice().Engine.Told)
 	if err := d.Begin(context.WithValue(ctx, waits{}, true), func(string) {}); err != nil {
 		return nil, false
 	}
@@ -1191,6 +1202,7 @@ func (m *worldMac) down(forget bool) {
 	history := d.History().Hand()
 	read := d.SettingsKept()
 	held := d.Held()
+	told := d.PermissionsTold()
 	if leave := m.takeLeave(); leave != nil {
 		left := m.run.clock().moved.leave()
 		leave()
@@ -1210,8 +1222,10 @@ func (m *worldMac) down(forget bool) {
 	if e := m.run.w.Mac(m.name).Engine; e != nil {
 		e.Memory = memory
 		e.Awake, e.Exposure, e.Activity, e.Settings, e.Held = &kept, &exposure, history, read, held
+		e.Told = told
 		if forget || e.Stopped {
 			e.Awake, e.Exposure, e.Activity, e.Settings, e.Held = nil, nil, nil, nil, nil
+			e.Told = nil
 		}
 	}
 }

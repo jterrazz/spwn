@@ -48,12 +48,127 @@
               "kind": "none"
             }
           }
+        },
+        {
+          "row": {
+            "id": "open-at-login",
+            "mark": "pending",
+            "label": "Open at login",
+            "cells": [
+              {
+                "kind": "pending"
+              },
+              {
+                "kind": "pending"
+              }
+            ],
+            "detail": {
+              "kind": "none"
+            }
+          }
+        },
+        {
+          "note": {
+            "text": "Spwn's window reads it, and has told this engine nothing yet"
+          }
+        },
+        {
+          "row": {
+            "id": "notifications",
+            "mark": "pending",
+            "label": "Notifications",
+            "cells": [
+              {
+                "kind": "pending"
+              },
+              {
+                "kind": "pending"
+              }
+            ],
+            "detail": {
+              "kind": "none"
+            }
+          }
+        },
+        {
+          "note": {
+            "text": "the menu bar reads it, and has told this engine nothing yet"
+          }
+        },
+        {
+          "row": {
+            "id": "touch-id",
+            "mark": "pending",
+            "label": "Touch ID",
+            "cells": [
+              {
+                "kind": "pending"
+              },
+              {
+                "kind": "pending"
+              }
+            ],
+            "detail": {
+              "kind": "none"
+            }
+          }
+        },
+        {
+          "note": {
+            "text": "the engine's read could not tell"
+          }
+        },
+        {
+          "row": {
+            "id": "automation",
+            "mark": "pending",
+            "label": "Automation",
+            "cells": [
+              {
+                "kind": "pending"
+              },
+              {
+                "kind": "pending"
+              }
+            ],
+            "detail": {
+              "kind": "none"
+            }
+          }
+        },
+        {
+          "note": {
+            "text": "macOS tells nothing before its first use, and asks then"
+          }
+        },
+        {
+          "row": {
+            "id": "folders",
+            "mark": "pending",
+            "label": "Files and Folders",
+            "cells": [
+              {
+                "kind": "pending"
+              },
+              {
+                "kind": "pending"
+              }
+            ],
+            "detail": {
+              "kind": "none"
+            }
+          }
+        },
+        {
+          "note": {
+            "text": "macOS tells nothing before its first use, and asks then"
+          }
         }
       ],
       "counts": [
         {
           "mark": "pending",
-          "n": 1
+          "n": 6
         }
       ]
     }

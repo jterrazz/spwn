@@ -69,6 +69,8 @@ func (*worldMac) deviceKey() contract.DeviceKey                          { retur
 
 func specDeviceKey(map[string]string) contract.DeviceKey                            { return nil }
 func (*worldMac) localNetwork() func(context.Context) permissions.State             { return nil }
+func (*worldMac) presenceRead() func(context.Context) permissions.State             { return nil }
+func (*worldMac) overSSH() bool                                                     { return false }
 func (*worldMac) agent() func(context.Context) (func(context.Context) error, error) { return nil }
 func (*worldMac) imageSource(string) imagescontract.ImageSource                     { return nil }
 func (*worldMac) sshConfig() contract.SSHConfig                                     { return nil }

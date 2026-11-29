@@ -33,7 +33,9 @@ func Due(read State, sinceRead time.Duration) bool {
 		return sinceRead >= LocalNetworkRetry
 	case Refused:
 		return sinceRead >= LocalNetworkEvery
-	case Approved, Unknown:
+	case Approved, Unknown, NotAsked, CannotAskHere:
 	}
 	return false
 }
+
+const PresenceEvery = 30 * time.Second

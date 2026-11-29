@@ -1,0 +1,13 @@
+description: 'no one reads Files and Folders before a folder is shared: its row reads unknown'
+env:
+    - engine-stopped
+    - engine
+runs:
+    - command: 'engine start >/dev/null'
+      exit: 0
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error else .out.rows[] | select(.id == "folders") end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.list","in":{}}
+      exit: 0
+      stdout: |
+          {"id":"folders","state":"unknown","holder":"station","required":false,"sentence":"A VM can read the folder you share with it.","read_by":"no-one","grant":"at-use","reason":"macOS tells nothing before its first use, and asks then","fix":{"call":null,"command":null,"path":null}}

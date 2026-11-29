@@ -1,0 +1,13 @@
+description: 'a Mac that can ask its owner''s presence reads Touch ID approved, without asking it'
+env:
+    - engine-stopped
+    - engine
+runs:
+    - command: 'engine start >/dev/null'
+      exit: 0
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error else .out.rows[] | select(.id == "touch-id") end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.list","in":{}}
+      exit: 0
+      stdout: |
+          {"id":"touch-id","state":"approved","holder":"station","required":false,"sentence":"Touch ID, or your login password, confirms each password or key that leaves this Mac.","read_by":"engine","grant":"at-use","fix":{"call":null,"command":null,"path":null}}

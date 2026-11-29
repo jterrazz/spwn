@@ -16,8 +16,8 @@ type Deps struct {
 	ThisMachine page.Context
 }
 
-func Command(d Deps, env kit.Env) *cobra.Command {
-	return kit.Command(kit.Leaf[struct{}]{
+func Command(d Deps, env kit.Env, children ...*cobra.Command) *cobra.Command {
+	cmd := kit.Command(kit.Leaf[struct{}]{
 		Use:     "permissions",
 		Short:   "What macOS lets Spwn do on this Mac, as its engine read it",
 		Example: "  station permissions\n  station permissions --on mac-mini\n  station permissions --json",
@@ -32,4 +32,6 @@ func Command(d Deps, env kit.Env) *cobra.Command {
 			return io.Page(pagepermissions.Page(out, d.ThisMachine), pagepermissions.Document{Schema: permissionscalls.List.Schema(), Listing: out})
 		},
 	}, env)
+	cmd.AddCommand(children...)
+	return cmd
 }

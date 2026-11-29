@@ -1,0 +1,27 @@
+description: 'told Open at login is refused, the row reads refused with its fix, and it is no finding'
+env:
+    - engine-stopped
+    - engine
+runs:
+    - command: 'engine start >/dev/null'
+      exit: 0
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | .out // .error'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.report","in":{"id":"open-at-login","state":"refused"}}
+      exit: 0
+      stdout: |
+          {"id":"open-at-login","state":"refused"}
+    - command: 'world advance 30s'
+      exit: 0
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error else .out.rows[] | select(.id == "open-at-login") end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.list","in":{}}
+      exit: 0
+      stdout: |
+          {"id":"open-at-login","state":"refused","holder":"Spwn","required":false,"sentence":"Spwn opens when you log in, in the menu bar.","read_by":"window","grant":"ask","fix":{"call":null,"command":null,"path":"approve Spwn on macbook-pro's screen, or in System Settings > General > Login Items"}}
+    - command: 'machines --this-mac'
+      exit: 0
+      stdout: |
+          ●	macbook-pro	Mac	macbook-pro	Engine running
+          ○	api	Workspace	macbook-pro	Stopped · persistent	4 CPU	8 GB
+          ○	linux-1	Workspace	macbook-pro	Stopped · ephemeral	4 CPU	8 GB

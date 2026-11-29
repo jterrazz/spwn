@@ -1,0 +1,13 @@
+description: 'asked of another Mac, that Mac''s engine sends its own datagram and answers its own read'
+env:
+    - two-macs
+    - engine
+runs:
+    - command: 'world permission mac-mini local-network approved'
+      exit: 0
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | .out // .error'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.ask","target":{"name":"mac-mini"},"in":{"id":"local-network"}}
+      exit: 0
+      stdout: |
+          {"id":"local-network","state":"approved"}

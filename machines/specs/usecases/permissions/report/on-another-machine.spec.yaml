@@ -1,0 +1,17 @@
+description: 'a report sent to another Mac is answered by that Mac''s engine, and this Mac''s row does not move'
+env:
+    - two-macs
+    - engine
+runs:
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | .out // .error'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.report","target":{"name":"mac-mini"},"in":{"id":"notifications","state":"refused"}}
+      exit: 0
+      stdout: |
+          {"id":"notifications","state":"refused"}
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error else [.out.mac, (.out.rows[] | select(.id == "notifications") | .state)] end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.list","in":{}}
+      exit: 0
+      stdout: |
+          ["macbook-pro","unknown"]

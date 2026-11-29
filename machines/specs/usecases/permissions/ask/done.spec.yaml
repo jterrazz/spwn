@@ -1,0 +1,23 @@
+description: 'asked for Local Network, the engine sends its datagram now and answers what it read'
+env:
+    - engine-stopped
+    - engine
+runs:
+    - command: 'world permission macbook-pro local-network refused'
+      exit: 0
+    - command: 'engine start >/dev/null'
+      exit: 0
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | .out // .error'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.ask","in":{"id":"local-network"}}
+      exit: 0
+      stdout: |
+          {"id":"local-network","state":"checking"}
+    - command: 'world permission macbook-pro local-network approved'
+      exit: 0
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | .out // .error'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.ask","in":{"id":"local-network"}}
+      exit: 0
+      stdout: |
+          {"id":"local-network","state":"approved"}

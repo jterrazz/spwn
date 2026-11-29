@@ -73,8 +73,7 @@ func events() []event {
 		{"reads", []string{"<mac>", "<fact>", "<value>"}, reads},
 		{"unopened", []string{"<mac>", "<app>"}, unopened},
 		{"certificate", []string{"<mac>", "pending|issued"}, certificate},
-		{"permission", []string{"<mac>", "<permission>", "approved|refused"}, permission},
-		{"agent", []string{"<mac>", "served|held", "[<pid>]", "[<executable>]", "[<label>]"}, agentSocket},
+		{"permission", []string{"<mac>", "<permission>", "approved|refused"}, permission}, {"agent", []string{"<mac>", "served|held", "[<pid>]", "[<executable>]", "[<label>]"}, agentSocket},
 		{"admin", []string{"on|off"}, admin},
 		{"release", []string{"<tag>", "[no-asset]"}, releaseTag},
 		{"project", []string{"<root>", "[error|warning|info|drift|render|edit|link|fifo|readonly]", "[<agent>|<path>]", "[<path>|<message>|<content>|<target>|off]", "[<content>|hint:]", "[<hint>]"}, declareProject},
@@ -665,7 +664,7 @@ func permission(w *World, args []string) error {
 		}
 		m.Permissions[id] = s
 		return nil
-	case permissions.Checking, permissions.Unknown:
+	case permissions.Checking, permissions.Unknown, permissions.NotAsked, permissions.CannotAskHere:
 	}
 	return fmt.Errorf("world permission: %q is not approved or refused", args[2])
 }

@@ -940,6 +940,9 @@ func Codes() map[fail.Code]Wording {
 	for code, word := range devicesWords() {
 		all[code] = word
 	}
+	for code, word := range permissionsWords() {
+		all[code] = word
+	}
 	return all
 }
 

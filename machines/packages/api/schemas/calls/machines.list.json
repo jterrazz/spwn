@@ -161,6 +161,8 @@
             "machines.too-little-memory",
             "machines.unknown-image",
             "not_allowed",
+            "permissions.cannot-ask-here",
+            "permissions.not-reported",
             "port.audience-inside-vm",
             "port.audience-not-kept",
             "port.engine-too-old",
@@ -1453,7 +1455,12 @@
       "properties": {
         "id": {
           "enum": [
-            "local-network"
+            "local-network",
+            "open-at-login",
+            "notifications",
+            "touch-id",
+            "automation",
+            "folders"
           ],
           "type": "string"
         },
@@ -1462,6 +1469,8 @@
             "approved",
             "refused",
             "checking",
+            "not-asked",
+            "cannot-ask-here",
             "unknown"
           ],
           "type": "string"

@@ -159,10 +159,12 @@ func wordedEnums() []worded {
 		{guide.Ended(""), wordsOf(guide.Ended("").Enum(), func(v string) string { return guide.Ended(v).Word() })},
 		{permissions.ID(""), wordsOf(permissions.ID("").Enum(), func(v string) string { return permissions.ID(v).Word() })},
 		{permissions.State(""), map[string]word{
-			string(permissions.Approved): toned(verdict.OK, permissions.Approved.Word()),
-			string(permissions.Refused):  toned(verdict.Warn, permissions.Refused.Word()),
-			string(permissions.Checking): plain(permissions.Checking.Word()),
-			string(permissions.Unknown):  plain(permissions.Unknown.Word()),
+			string(permissions.Approved):      toned(verdict.OK, permissions.Approved.Word()),
+			string(permissions.Refused):       toned(verdict.Warn, permissions.Refused.Word()),
+			string(permissions.Checking):      plain(permissions.Checking.Word()),
+			string(permissions.Unknown):       plain(permissions.Unknown.Word()),
+			string(permissions.NotAsked):      plain(permissions.NotAsked.Word()),
+			string(permissions.CannotAskHere): toned(verdict.Warn, permissions.CannotAskHere.Word()),
 		}},
 		{images.BuildStep(""), map[string]word{
 			string(images.BuildBaseSystem): plain(images.BuildBaseSystem.Word()),

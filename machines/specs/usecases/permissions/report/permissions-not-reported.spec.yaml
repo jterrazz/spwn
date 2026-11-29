@@ -1,0 +1,31 @@
+description: 'a report of a permission no app holds, or of a state macOS never answers, is refused with why'
+env:
+    - engine-stopped
+    - engine
+runs:
+    - command: 'engine start >/dev/null'
+      exit: 0
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error | {code, subject, message, hint} else .out end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.report","in":{"id":"local-network","state":"approved"}}
+      exit: 0
+      stdout: |
+          {"code":"permissions.not-reported","subject":"local-network","message":"the engine takes no report of Local Network: the engine reads Local Network itself","hint":"station permissions"}
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error | {code, subject, message, hint} else .out end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.report","in":{"id":"automation","state":"approved"}}
+      exit: 0
+      stdout: |
+          {"code":"permissions.not-reported","subject":"automation","message":"the engine takes no report of Automation: no app can read Automation before its first use","hint":"station permissions"}
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error | {code, subject, message, hint} else .out end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.report","in":{"id":"open-at-login","state":"checking"}}
+      exit: 0
+      stdout: |
+          {"code":"permissions.not-reported","subject":"open-at-login","message":"the engine takes no report of Open at login: checking is no answer macOS gives for Open at login","hint":"station permissions"}
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error else [.out.rows[] | [.id, .state]] end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.list","in":{}}
+      exit: 0
+      stdout: |
+          [["local-network","unknown"],["open-at-login","unknown"],["notifications","unknown"],["touch-id","approved"],["automation","unknown"],["folders","unknown"]]

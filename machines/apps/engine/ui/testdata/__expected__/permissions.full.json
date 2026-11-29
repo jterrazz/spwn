@@ -53,12 +53,126 @@
           "note": {
             "text": "approve Spwn on mac-mini's screen, or in System Settings > Privacy & Security > Local Network"
           }
+        },
+        {
+          "row": {
+            "id": "open-at-login",
+            "mark": "unknown",
+            "label": "Open at login",
+            "cells": [
+              {
+                "kind": "text",
+                "text": "unknown"
+              },
+              {
+                "kind": "text",
+                "text": "Spwn opens when you log in, in the menu bar."
+              }
+            ]
+          }
+        },
+        {
+          "note": {
+            "text": "Spwn's window reads it, and has told this engine nothing yet"
+          }
+        },
+        {
+          "row": {
+            "id": "notifications",
+            "mark": "unknown",
+            "label": "Notifications",
+            "cells": [
+              {
+                "kind": "text",
+                "text": "unknown"
+              },
+              {
+                "kind": "text",
+                "text": "Spwn tells you when a long act ends or needs you."
+              }
+            ]
+          }
+        },
+        {
+          "note": {
+            "text": "the menu bar reads it, and has told this engine nothing yet"
+          }
+        },
+        {
+          "row": {
+            "id": "touch-id",
+            "mark": "unknown",
+            "label": "Touch ID",
+            "cells": [
+              {
+                "kind": "text",
+                "text": "unknown"
+              },
+              {
+                "kind": "text",
+                "text": "Touch ID, or your login password, confirms each password or key that leaves this Mac."
+              }
+            ]
+          }
+        },
+        {
+          "note": {
+            "text": "the engine's read could not tell"
+          }
+        },
+        {
+          "row": {
+            "id": "automation",
+            "mark": "unknown",
+            "label": "Automation",
+            "cells": [
+              {
+                "kind": "text",
+                "text": "unknown"
+              },
+              {
+                "kind": "text",
+                "text": "The menu bar opens Terminal with a line typed for you."
+              }
+            ]
+          }
+        },
+        {
+          "note": {
+            "text": "macOS tells nothing before its first use, and asks then"
+          }
+        },
+        {
+          "row": {
+            "id": "folders",
+            "mark": "unknown",
+            "label": "Files and Folders",
+            "cells": [
+              {
+                "kind": "text",
+                "text": "unknown"
+              },
+              {
+                "kind": "text",
+                "text": "A VM can read the folder you share with it."
+              }
+            ]
+          }
+        },
+        {
+          "note": {
+            "text": "macOS tells nothing before its first use, and asks then"
+          }
         }
       ],
       "counts": [
         {
           "mark": "attention",
           "n": 1
+        },
+        {
+          "mark": "unknown",
+          "n": 5
         }
       ]
     }

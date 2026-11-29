@@ -5,6 +5,7 @@ import (
 
 	"github.com/jterrazz/studio-station/apps/engine/activity"
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 	"github.com/jterrazz/studio-station/apps/engine/settings"
 )
 
@@ -37,7 +38,25 @@ const (
 	// value: the watch a surface holds while it shows a machine's activity:
 	// that machine is sampled every 2 s until it leaves.
 	CallWatch = "engine.watch"
+	// value: what an app tells the engine of a permission it holds, kept in
+	// the engine's memory alone; and the owner's ask of one the engine
+	// holds, which is the read that makes macOS ask.
+	CallTellPermission = "engine.permission-tell"
+	CallAskPermission  = "engine.permission-ask"
 )
+
+type PermissionIn struct {
+	ID    permissions.ID    `json:"id"`
+	State permissions.State `json:"state,omitempty"`
+}
+
+type PermissionAsked struct {
+	Read permissions.Read `json:"read"`
+	// value: whether the engine asked macOS; false where it holds no way
+	// to, and OverSSH says when that is its ssh session.
+	Asked   bool `json:"asked"`
+	OverSSH bool `json:"over_ssh,omitempty"`
+}
 
 const (
 	// value: what the engine's own calls read of an input that an older

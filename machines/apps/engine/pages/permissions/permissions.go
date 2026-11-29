@@ -2,6 +2,7 @@ package permissions
 
 import (
 	"github.com/jterrazz/studio-station/apps/engine/page"
+	"github.com/jterrazz/studio-station/apps/engine/pages"
 	"github.com/jterrazz/studio-station/apps/engine/permissions"
 )
 
@@ -23,9 +24,23 @@ func markOf(s permissions.State) (page.Mark, page.Reason) {
 		return page.Attention, page.Refused
 	case permissions.Checking:
 		return page.Awaiting, ""
+	case permissions.NotAsked:
+		return page.Absent, ""
+	case permissions.CannotAskHere:
+		return page.OffHere, ""
 	case permissions.Unknown:
 	}
 	return page.NotKnown, ""
+}
+
+func Asked(read permissions.Read, thisMac page.Context) page.Page {
+	// invariant: the outcome says what the engine read once it asked, never
+	// that macOS showed its question: macOS asks once, and the engine cannot
+	// see whether it did.
+	mark, reason := markOf(read.State)
+	row := page.Row{ID: string(read.ID), Label: read.ID.Word(), Mark: mark, Reason: reason,
+		Detail: page.Texts(read.State.Word(), "if macOS asks, answer on "+thisMac.Machine+"'s screen")}
+	return pages.Outcome("permissions ask", thisMac, nil, []page.Row{row}, "permission")
 }
 
 func Page(l permissions.Listing, thisMac page.Context) page.Page {
@@ -39,6 +54,9 @@ func Page(l permissions.Listing, thisMac page.Context) page.Page {
 		section.Items = append(section.Items, page.Item{Row: &row})
 		if r.Fix.Path != nil {
 			section.Items = append(section.Items, page.Item{Note: &page.Note{Text: *r.Fix.Path}})
+		}
+		if r.Reason != "" {
+			section.Items = append(section.Items, page.Item{Note: &page.Note{Text: r.Reason}})
 		}
 	}
 	return page.Seal(page.Page{ID: command, Command: command, Context: thisMac, Sections: []page.Section{section}})

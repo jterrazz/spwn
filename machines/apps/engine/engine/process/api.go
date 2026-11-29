@@ -13,6 +13,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/core/fail"
 	"github.com/jterrazz/studio-station/apps/engine/core/machine"
 	"github.com/jterrazz/studio-station/apps/engine/engine"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 	"github.com/jterrazz/studio-station/apps/engine/ports"
 	"github.com/jterrazz/studio-station/apps/engine/remote/serve"
 
@@ -98,6 +99,13 @@ func calls(d *Engine, served []string) []call.Handler {
 		}),
 		own(d, engine.CallRefresh, func(_ context.Context, d *Engine, in engine.PagesIn) (struct{}, error) {
 			return struct{}{}, d.Refresh(in.Pages)
+		}),
+		own(d, engine.CallTellPermission, func(_ context.Context, d *Engine, in engine.PermissionIn) (permissions.Read, error) {
+			return d.TellPermission(in.ID, in.State), nil
+		}),
+		own(d, engine.CallAskPermission, func(ctx context.Context, d *Engine, in engine.PermissionIn) (engine.PermissionAsked, error) {
+			read, asked := d.AskPermission(ctx, in.ID)
+			return engine.PermissionAsked{Read: read, Asked: asked, OverSSH: d.o.OverSSH}, nil
 		}),
 	)
 	for _, verb := range engine.VMVerbs() {

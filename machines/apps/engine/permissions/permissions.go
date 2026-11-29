@@ -11,12 +11,16 @@ const (
 	Refused State = "refused"
 	// value: a refusal that is not yet macOS's verdict.
 	Checking State = "checking"
+	// value: macOS has not been asked yet, so it would still ask the owner.
+	NotAsked State = "not-asked"
+	// value: macOS cannot ask the owner where this engine runs.
+	CannotAskHere State = "cannot-ask-here"
 	// value: a read that cannot tell: off a Mac, or one that did not end.
 	Unknown State = "unknown"
 )
 
 func (State) Enum() []string {
-	return []string{string(Approved), string(Refused), string(Checking), string(Unknown)}
+	return []string{string(Approved), string(Refused), string(Checking), string(NotAsked), string(CannotAskHere), string(Unknown)}
 }
 
 func (s State) Word() string {
@@ -27,6 +31,10 @@ func (s State) Word() string {
 		return "refused"
 	case Checking:
 		return "checking"
+	case NotAsked:
+		return "not asked"
+	case CannotAskHere:
+		return "cannot ask here"
 	case Unknown:
 		return "unknown"
 	}
@@ -34,10 +42,11 @@ func (s State) Word() string {
 }
 
 func (s State) Missing() bool {
-	// invariant: a permission is missing once macOS's verdict is no: a
-	// checking read is not one yet, and a read that cannot tell claims
-	// nothing either way.
-	return s == Refused
+	// invariant: a permission is missing once macOS's answer is no, or can
+	// never be yes here: a checking read is no verdict yet, one never asked
+	// may still be given, and a read that cannot tell claims nothing either
+	// way.
+	return s == Refused || s == CannotAskHere
 }
 
 type Read struct {

@@ -1,4 +1,14 @@
 mac-mini
-                   state    lets
-  ◐ Local Network  refused  Spwn reaches the VMs it runs on this Mac and your Macs nearby.
+                       state
+  ◐ Local Network      refused
   approve Spwn on mac-mini's screen, or in System Settings > Privacy & Security > Local Network
+  ? Open at login      unknown
+  Spwn's window reads it, and has told this engine nothing yet
+  ? Notifications      unknown
+  the menu bar reads it, and has told this engine nothing yet
+  ? Touch ID           unknown
+  the engine's read could not tell
+  ? Automation         unknown
+  macOS tells nothing before its first use, and asks then
+  ? Files and Folders  unknown
+  macOS tells nothing before its first use, and asks then

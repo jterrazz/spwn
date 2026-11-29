@@ -103,8 +103,8 @@ func TestALocalNetworkReadPastItsSecondCannotTell(t *testing.T) {
 		t.Errorf("a read that did not end: hello %q, want none", got)
 	}
 	listed := permissions.ListingOf("mac", h.d.Hello().Permissions, false)
-	if len(listed.Rows) != 1 || listed.Rows[0].State != permissions.Unknown || listed.Rows[0].Fix.Path != nil {
-		t.Errorf("permissions.list after a read that did not end: %+v, want one unknown row owing no fix", listed.Rows)
+	if listed.Rows[0].ID != permissions.LocalNetwork || listed.Rows[0].State != permissions.Unknown || listed.Rows[0].Fix.Path != nil {
+		t.Errorf("permissions.list after a read that did not end: %+v, want Local Network unknown and owing no fix", listed.Rows[0])
 	}
 }
 

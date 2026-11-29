@@ -91,10 +91,13 @@ station engine restart # restart the engine's job, whatever it runs: the VMs tha
 ### `station permissions`
 
 ```sh
-station permissions [--json] # what macOS lets Spwn do on this Mac, one row per permission, as its engine read it
+station permissions [--json]      # what macOS lets Spwn do on this Mac, one row per permission, as its engine read it or was told it
+station permissions ask <permission> # have macOS ask you for a permission the engine holds, on this Mac's screen
 ```
 
-A Mac only, read from its engine, so it needs the engine running (`station engine start`), and with `--on` another Mac's. Each row is a permission (Local Network first), its state (`approved`, `refused`, `checking` while a refusal is not yet macOS's verdict, `unknown` where the engine cannot tell) and what it lets Spwn do; a refused one ends with where to approve it. None stops Spwn from running. `--json` is `station.permissions.list/v1`: `{schema, mac, rows}`, each row `{id, state, holder, required, sentence, fix}`, its `fix` as every document says it (`call`, `command` and `path`, null when unset, and `pane` while one is owed) ([API](api.md)).
+A Mac only, read from its engine, so it needs the engine running (`station engine start`), and with `--on` another Mac's. Each row is a permission (Local Network, Open at login, Notifications, Touch ID, Automation, Files and Folders), its state and what it lets Spwn do. The states are `approved`, `refused`, `checking` while a refusal is not yet macOS's verdict, `not asked` while macOS was never asked, `cannot ask here` where macOS can show no question, and `unknown` where no read can tell; a refused row ends with where to approve it, and a row that is not macOS's answer with why. Only Local Network is required, and none stops Spwn from running. `--json` is `station.permissions.list/v1`: `{schema, mac, rows}`, each row `{id, state, holder, required, sentence, read_by, grant, reason, fix}`, its `fix` as every document says it (`call`, `command` and `path`, null when unset, and `pane` while one is owed) ([API](api.md)).
+
+`ask` is the only way Spwn makes macOS ask, and it is typed, never run for you. The engine asks for Local Network alone, by sending its datagram now, and prints what it read after; for every other permission, and for an engine started over ssh, it refuses with `permissions.cannot-ask-here` and says who asks instead.
 
 ### `station apps`
 

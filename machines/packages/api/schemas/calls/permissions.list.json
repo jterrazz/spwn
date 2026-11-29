@@ -66,13 +66,39 @@
         "fix": {
           "$ref": "#/$defs/permissions.Fix"
         },
+        "grant": {
+          "enum": [
+            "",
+            "ask",
+            "at-use"
+          ],
+          "type": "string"
+        },
         "holder": {
           "type": "string"
         },
         "id": {
           "enum": [
-            "local-network"
+            "local-network",
+            "open-at-login",
+            "notifications",
+            "touch-id",
+            "automation",
+            "folders"
           ],
+          "type": "string"
+        },
+        "read_by": {
+          "enum": [
+            "",
+            "engine",
+            "window",
+            "menu-bar",
+            "no-one"
+          ],
+          "type": "string"
+        },
+        "reason": {
           "type": "string"
         },
         "required": {
@@ -86,6 +112,8 @@
             "approved",
             "refused",
             "checking",
+            "not-asked",
+            "cannot-ask-here",
             "unknown"
           ],
           "type": "string"
@@ -93,8 +121,10 @@
       },
       "required": [
         "fix",
+        "grant",
         "holder",
         "id",
+        "read_by",
         "required",
         "sentence",
         "state"

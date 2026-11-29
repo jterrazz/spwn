@@ -1,0 +1,13 @@
+description: 'no one reads Automation before its first use: its row reads unknown and says macOS asks then'
+env:
+    - engine-stopped
+    - engine
+runs:
+    - command: 'engine start >/dev/null'
+      exit: 0
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error else .out.rows[] | select(.id == "automation") end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.list","in":{}}
+      exit: 0
+      stdout: |
+          {"id":"automation","state":"unknown","holder":"Spwn Menu","required":false,"sentence":"The menu bar opens Terminal with a line typed for you.","read_by":"no-one","grant":"at-use","reason":"macOS tells nothing before its first use, and asks then","fix":{"call":null,"command":null,"path":null}}

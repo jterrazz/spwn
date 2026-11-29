@@ -119,7 +119,12 @@
       "properties": {
         "id": {
           "enum": [
-            "local-network"
+            "local-network",
+            "open-at-login",
+            "notifications",
+            "touch-id",
+            "automation",
+            "folders"
           ],
           "type": "string"
         },
@@ -128,6 +133,8 @@
             "approved",
             "refused",
             "checking",
+            "not-asked",
+            "cannot-ask-here",
             "unknown"
           ],
           "type": "string"

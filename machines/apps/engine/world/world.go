@@ -245,8 +245,11 @@ type Mac struct {
 	WakeSent []string `json:"wake_sent,omitempty"`
 	// value: how this Mac's presence check answers whatever asks it (a
 	// grant, a device added): empty says yes, refused says no, absent has no
-	// way to ask.
+	// way to ask, unreadable cannot tell whether it has one.
 	Presence string `json:"presence,omitempty"`
+	// value: this Mac's engine is started by hand inside an ssh session,
+	// never by its job.
+	EngineOverSSH bool `json:"engine_over_ssh,omitempty"`
 	// value: how this Mac stands with each of macOS's permissions of
 	// station; one it does not name, a read that cannot tell. While Local
 	// Network is refused, its engine's dial to any of its VMs is refused.
@@ -454,6 +457,9 @@ type Engine struct {
 	Recorded *engine.Record `json:"recorded,omitempty"`
 	// value: what the engine knows of its VMs between two commands.
 	Memory engine.Memory `json:"memory,omitempty"`
+	// value: what the apps told the engine that runs now of the permissions
+	// they hold, handed from one stepped engine to the next.
+	Told map[permissions.ID]permissions.State `json:"told,omitempty"`
 	// value: what the engine holds of Awake between two commands.
 	Awake *engine.AwakeKept `json:"awake,omitempty"`
 	// value: what the engine holds of its Mac's device book in its memory
@@ -483,8 +489,15 @@ type Engine struct {
 	Watching []string `json:"watching,omitempty"`
 }
 
+// value: what a Mac's presence says beside yes (empty) and refused: it has
+// no way to ask, or its read cannot tell.
+const (
+	PresenceAbsent     = "absent"
+	PresenceUnreadable = "unreadable"
+)
+
 func (m *Mac) RefusesLocalNetwork() bool {
-	return m != nil && m.Permissions[permissions.LocalNetwork] == permissions.Refused
+	return m != nil && (m.EngineOverSSH || m.Permissions[permissions.LocalNetwork] == permissions.Refused)
 }
 
 func (m *Mac) EngineRuns() bool {

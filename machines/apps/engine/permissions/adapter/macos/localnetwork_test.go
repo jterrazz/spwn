@@ -31,7 +31,7 @@ func TestTheMacOSProbeKeepsTheContract(t *testing.T) {
 			err = localtest.Unreachable()
 		case permissions.Unknown:
 			err = localtest.Refused()
-		case permissions.Approved, permissions.Checking:
+		case permissions.Approved, permissions.Checking, permissions.NotAsked, permissions.CannotAskHere:
 		}
 		return LocalNetwork{Sockets: &sending{err: err}, GOOS: "darwin"}
 	})

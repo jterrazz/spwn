@@ -1,0 +1,13 @@
+description: 'station permissions ask local-network has the engine ask, and says what it read and where to answer'
+env:
+    - engine-stopped
+    - engine
+runs:
+    - command: 'world permission macbook-pro local-network approved'
+      exit: 0
+    - command: 'engine start >/dev/null'
+      exit: 0
+    - command: 'permissions ask local-network'
+      exit: 0
+      stdout: |
+          ●	Local Network	approved · if macOS asks, answer on macbook-pro's screen

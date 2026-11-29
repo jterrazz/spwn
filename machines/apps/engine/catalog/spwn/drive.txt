@@ -13,7 +13,7 @@ Its command here is `station`: `station <noun> [<verb>] [<name>...]`. `station h
 - `station devices`: The other devices this Mac lets into its VMs, and this Mac's own key. `add <name> <public key>`, `forget <name>`
 - `station images`: The VM images of every Mac, with their versions and the VMs made from each. `build [<image>...]`, `update [<image>...]`, `delete <image>[@<version>]`
 - `station engine`: This Mac's engine: it runs the VMs, Awake and the sharing, and serves the other Macs. `start`, `restart`, `stop`
-- `station permissions`: What macOS lets Spwn do on this Mac, as its engine read it.
+- `station permissions`: What macOS lets Spwn do on this Mac, as its engine read it. `ask <permission>`
 - `station apps [<app>]`: The catalogue's apps on this machine, agent skills included; one app's detail. `install <app...>`, `update [<app...>]`, `remove <app...>`, `move <app> --to <manager>`
 - `station settings [<setting>]`: What Machines sets on this machine: applied, changed since, off here. `diff <setting>`, `apply [<setting...>]`, `off <setting...>`
 - `station disk`: What each app keeps on this machine: misplaced, can rebuild, your data, never touched. `free [<app...>]`, `erase <app>`, `move <folder>`

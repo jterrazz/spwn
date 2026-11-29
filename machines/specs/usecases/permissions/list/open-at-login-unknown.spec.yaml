@@ -1,0 +1,13 @@
+description: 'until Spwn''s window tells the engine, Open at login reads unknown and names who reads it'
+env:
+    - engine-stopped
+    - engine
+runs:
+    - command: 'engine start >/dev/null'
+      exit: 0
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error else .out.rows[] | select(.id == "open-at-login") end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.list","in":{}}
+      exit: 0
+      stdout: |
+          {"id":"open-at-login","state":"unknown","holder":"Spwn","required":false,"sentence":"Spwn opens when you log in, in the menu bar.","read_by":"window","grant":"ask","reason":"Spwn's window reads it, and has told this engine nothing yet","fix":{"call":null,"command":null,"path":null}}
