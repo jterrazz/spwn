@@ -1,0 +1,29 @@
+description: 'use takes a VM of a silent Mac it held at its last answer, and refuses one that cannot be checked'
+env: mini-offline
+runs:
+    - command: 'use ghost.mac-mini'
+      exit: 2
+      stderr: |
+          Error: ghost.mac-mini cannot be checked: mac-mini does not answer
+          Hint: station machines mac-mini
+    - command: 'use ghost'
+      exit: 2
+      stderr: |
+          Error: ghost cannot be checked: mac-mini does not answer
+          Hint: station machines mac-mini
+    - command: 'use'
+      exit: 0
+      stdout: |
+          	On This Mac in this terminal.
+    - command: 'use infra.mac-mini'
+      exit: 0
+      stdout: |
+          	On infra.mac-mini in this terminal. Other terminals stay on This Mac.
+    - command: 'use infra'
+      exit: 0
+      stdout: |
+          	On infra in this terminal. Other terminals stay on This Mac.
+    - command: 'use mac-mini'
+      exit: 0
+      stdout: |
+          	On mac-mini in this terminal. Other terminals stay on This Mac.

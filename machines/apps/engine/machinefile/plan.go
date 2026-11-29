@@ -122,6 +122,18 @@ type Asked struct {
 	Packages []string
 }
 
+// value: what one file of the chain gives under one accounts key
+// (`signins`, `grants`): the programs it is the first to list there, in
+// name order; or, Cleared, that the file cleared the key, the programs
+// of the files before it dropped.
+
+type AccountLine struct {
+	Key      string
+	Programs []string `json:",omitempty"`
+	By       Origin
+	Cleared  bool `json:",omitempty"`
+}
+
 // value: a Machinefile against the machine: what it asks of the owner,
 // each line in the order apply runs it, what station installed that it
 // lists no longer, in the order `apply --remove` takes it back, what is
@@ -146,9 +158,22 @@ type Plan struct {
 	Passwordless bool
 	// value: the owner's lines of every phase the Machinefile says.
 	Scripts []Script
+	// value: the accounts its chain gives, one line per key and file;
+	// absent when it gives none and clears none.
+	Accounts []AccountLine `json:",omitempty"`
 	// value: when this machine last applied the Machinefile; absent when
 	// it never did.
 	Applied *time.Time `json:",omitempty"`
+	// value: the settings Machines' record still holds values of and the
+	// catalogue no longer reaches here: no line can name one, so the plan
+	// shows each with the sentence its settings row says.
+	Left []Leftover `json:",omitempty"`
+}
+
+type Leftover struct {
+	Package string
+	Files   []string `json:",omitempty"`
+	Detail  string
 }
 
 func (p Plan) WithWaiting(n Nights) Plan {
@@ -169,22 +194,18 @@ func (p Plan) WithWaiting(n Nights) Plan {
 	return p
 }
 
-func (p Plan) Script() (Script, bool) {
+func (p Plan) PhaseScripts() []Script {
 	// value: the owner's lines this plan's phase runs once its packages are
-	// carried out: the image's as it is built, the boot's at a first
-	// start; apply's phase runs none.
+	// carried out, each file's a step in the chain's order: the image's as
+	// it is built, the boot's at a first start; apply's phase runs none.
 	switch p.Phase {
 	case catalog.PhaseImage:
-		return p.ScriptOf(RunImage)
+		return ScriptsOf(p.Scripts, RunImage)
 	case catalog.PhaseBoot:
-		return p.ScriptOf(RunBoot)
+		return ScriptsOf(p.Scripts, RunBoot)
 	case catalog.PhaseApply:
 	}
-	return Script{}, false
-}
-
-func (p Plan) ScriptOf(phase RunPhase) (Script, bool) {
-	return Resolved{Scripts: p.Scripts}.ScriptOf(phase)
+	return nil
 }
 
 func InPhase(s Step, phase catalog.Phase) bool {
@@ -206,7 +227,7 @@ func Judge(r Resolved, cat catalog.Catalog, seen map[string]Seen, ledger []Insta
 	// package skipped on this system is still listed, so never extra; only
 	// apply's phase has extras, since another phase carries a part.
 	phase = cmp.Or(phase, catalog.PhaseApply)
-	p := Plan{Name: r.Name, Phase: phase, Lock: r.Lock, Source: r.Source, Skipped: r.Skipped, Passwordless: passwordless, Scripts: r.Scripts}
+	p := Plan{Name: r.Name, Phase: phase, Lock: r.Lock, Source: r.Source, Skipped: r.Skipped, Passwordless: passwordless, Scripts: r.Scripts, Accounts: r.Accounts}
 	listed := map[string]bool{}
 	for _, s := range r.Skipped {
 		listed[s.Package] = true
@@ -578,8 +599,7 @@ func (p Plan) Calm() bool {
 	// value: the plan holds nothing for apply to do: no install, no setting
 	// set, no extra `apply --remove` would take back or let go of, no
 	// block to write or let go of, none of the owner's lines to run.
-	_, runs := p.Script()
-	return !runs && !slices.ContainsFunc(p.Lines, Line.Acts) && !slices.ContainsFunc(p.Extra, ExtraLine.Forgets) && !p.WritesBlocks() && !slices.ContainsFunc(p.Blocks, Block.Forgets)
+	return len(p.PhaseScripts()) == 0 && !slices.ContainsFunc(p.Lines, Line.Acts) && !slices.ContainsFunc(p.Extra, ExtraLine.Forgets) && !p.WritesBlocks() && !slices.ContainsFunc(p.Blocks, Block.Forgets)
 }
 
 func (p Plan) Interactive(remove bool) []Asked {
@@ -716,15 +736,35 @@ type Applied struct {
 	Plan    Plan
 	Done    []Done
 	Removed []Done
-	Ran     *Ran
+	// value: each file's lines of the phase as they ended, in the order
+	// they ran.
+	Ran []Ran
 	// value: what each block of ~/.zshrc the plan carries came to.
 	Blocks      []BlockDone
 	Bound       string
 	Interrupted bool
+	// value: why the machine's `spwn` skill was not written at the run's
+	// end, in its error's words; empty, and absent on the wire, when it
+	// was or none is kept. An engine that predates the skill never says
+	// it, so a create asks its apply only of a guest that lists
+	// SkillAbility.
+	SkillFailed string `json:",omitempty"`
+	// value: the `spwn` folder of each copy left unwritten because its
+	// owner made it a link, no failure; absent on the wire when none was.
+	SkillLeft []string `json:",omitempty"`
 }
 
-// value: the owner's lines of a phase once they ran: how they ended, ok,
-// or broken with their exit and the last line they said.
+// value: the ability the hello of a binary that writes the `spwn` skill
+// lists for machinefile.apply, asked by an apply whose caller reads
+// SkillFailed (ApplyIn.SaysSkill).
+
+const SkillAbility = "machinefile.apply.spwn-skill"
+
+// value: one file's lines of a phase once their turn came: how they
+// ended, ok, or broken with their exit and the last line they said, or
+// broken unrun since the phase's bound was spent before their turn,
+// Detail naming the file whose lines spent it; or absent, not run since a
+// file's lines before them failed, Detail naming that file.
 
 type Ran struct {
 	Script Script
@@ -795,11 +835,16 @@ func (p Plan) UpgradeNeeds() []Asked {
 type Upgraded struct {
 	Plan        Plan
 	Done        []Done
-	Ran         *Ran
+	Ran         []Ran
 	Lock        LockDiff
 	Waiting     []Waiting
 	Interrupted bool
 	Unpulled    string
 	// value: the machine is bound to no Machinefile, so no night upgrades it.
 	Unbound bool
+	// value: as Applied's: why the `spwn` skill was not written; absent
+	// on the wire when it was.
+	SkillFailed string `json:",omitempty"`
+	// value: as Applied's: each `spwn` folder left as a link.
+	SkillLeft []string `json:",omitempty"`
 }

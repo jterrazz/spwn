@@ -73,6 +73,31 @@ type ChangeStep struct {
 	Detail string
 }
 
+type Write struct {
+	// value: by whose word an Applier writes. The zero value is every
+	// write nobody asked for by the setting's name (an app's then, a
+	// Machinefile's line, init, a move): a whole file that is there and
+	// not Machines' own is left. Replace is the owner's word for this one
+	// setting by its name, station settings apply <name>, the only write
+	// that goes over such a file.
+
+	Replace bool
+	// value: what Machines recorded when it last applied the setting; a
+	// file that still reads so is Machines' own, and written again.
+	Last *Applied
+}
+
+const StepLeft = "left" // value: the label of the one step of a write that left the owner's file
+
+func LeftStep(files []string, setting string) ChangeStep {
+	return ChangeStep{Label: StepLeft, State: catalog.StateDegraded, Detail: NotReplaced(files, setting)}
+}
+
+func (c Change) Left() bool {
+	// value: the write left a file of the owner's, and wrote nothing.
+	return len(c.Steps) == 1 && c.Steps[0].Label == StepLeft
+}
+
 func Sets(it catalog.Setting) []KeyValue {
 	// value: the values station sets for a setting that writes no file.
 	out := make([]KeyValue, len(it.Sets))

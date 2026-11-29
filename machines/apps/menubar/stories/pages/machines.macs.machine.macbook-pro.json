@@ -3706,7 +3706,7 @@
           "terminal": true,
           "argv": [
             "--on",
-            "{Request.Name}"
+            "{Request.Name}.mac-mini"
           ],
           "target": {
             "name": "mac-mini"
@@ -4049,7 +4049,7 @@
           "terminal": true,
           "argv": [
             "--on",
-            "{Name}"
+            "{Name}.mac-mini"
           ],
           "target": {
             "name": "mac-mini"

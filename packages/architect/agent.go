@@ -16,6 +16,10 @@ import (
 // (`spwn:claude-code`, `spwn:codex`, ...), resolved per-call so one
 // Architect drives heterogeneous worlds without re-instantiation.
 func (a *Architect) SpawnAgent(ctx context.Context, worldID, agentName string) error {
+	agentPath, err := agent.AgentDir(agentName)
+	if err != nil {
+		return err
+	}
 	u, err := a.rstate.Get(worldID)
 	if err != nil {
 		return err
@@ -51,7 +55,6 @@ func (a *Architect) SpawnAgent(ctx context.Context, worldID, agentName string) e
 
 	duration := time.Since(startTime)
 
-	agentPath := agent.AgentDir(agentName)
 	sessID := agent.DeterministicSessionID(agentName, worldID)
 	sess := &agent.Session{
 		ID:        sessID,
@@ -84,6 +87,10 @@ func (a *Architect) SpawnAgent(ctx context.Context, worldID, agentName string) e
 // the exec is accepted by the container: no TTY, no blocking on
 // the runtime process.
 func (a *Architect) SpawnAgentDetached(ctx context.Context, worldID, agentName string) error {
+	agentPath, err := agent.AgentDir(agentName)
+	if err != nil {
+		return err
+	}
 	u, err := a.rstate.Get(worldID)
 	if err != nil {
 		return err
@@ -109,7 +116,6 @@ func (a *Architect) SpawnAgentDetached(ctx context.Context, worldID, agentName s
 
 	env := agentEnv()
 
-	agentPath := agent.AgentDir(agentName)
 	sessID := agent.DeterministicSessionID(agentName, worldID)
 	sess := &agent.Session{
 		ID:        sessID,

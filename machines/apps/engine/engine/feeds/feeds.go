@@ -2,7 +2,6 @@ package feeds
 
 import (
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/jterrazz/studio-station/apps/engine/accounts"
@@ -263,33 +262,25 @@ func (o Pages) Machine(s *store.Snapshot, name string) page.Page {
 	// its live keys, never a projection.
 	v := o.of(s)
 	all := v.machines()
-	m := pagemenubar.Machine{Name: name, Asks: levels, Zone: o.zone(), All: all, Summary: v.summary(name), Activity: v.activity(name), Ports: v.ports(all), Now: v.now}
-	if h, isMac := macOf(*all, name); h.Name != "" {
-		only := h.Name
-		if isMac {
+	found, ok := machines.FindTyped(*all, name)
+	// value: the store keeps a machine's slices under its own name, which an
+	// address ends in its VM half.
+	kept := name
+	if ok && found.IsVM {
+		kept = found.VM.Name
+	} else if ok {
+		kept = found.Mac.Name
+	}
+	m := pagemenubar.Machine{Name: name, Asks: levels, Zone: o.zone(), All: all, Summary: v.summary(kept), Activity: v.activity(kept), Ports: v.ports(all), Now: v.now}
+	if ok {
+		only := found.Mac.Name
+		if !found.IsVM {
 			only = ""
 		}
 		m.SignIns = v.signIns(all, only)
-		m.Awake = v.awake(h.Name)
+		m.Awake = v.awake(found.Mac.Name)
 	}
 	return pagemenubar.MachinePage(m)
-}
-
-// value: the Mac a page's machine is on: itself, or the Mac that runs it.
-func macOf(all machines.AllMachines, name string) (machines.MacView, bool) {
-	for _, h := range all.Macs {
-		if h.Name == name {
-			return h, true
-		}
-	}
-	for _, h := range all.Macs {
-		for _, vm := range h.VMs {
-			if vm.Name == name {
-				return h, false
-			}
-		}
-	}
-	return machines.MacView{}, false
 }
 
 func (o Pages) Ports(s *store.Snapshot, subject string) page.Page {
@@ -306,7 +297,7 @@ func (o Pages) Ports(s *store.Snapshot, subject string) page.Page {
 	}
 	l := ports.Listing{AllMachines: *listed}
 	if subject != "" {
-		l.AllMachines = ports.Of(l.AllMachines, subject)
+		l.AllMachines = portsOf(l.AllMachines, all, subject)
 	}
 	l.Verdict = ports.VerdictOf(l.AllMachines)
 	return pagemenubar.Ports(l, pagemenubar.PortsOf{Machine: subject, Now: v.now, Machines: all, Asks: levels}, o.ThisMachine)
@@ -398,37 +389,31 @@ func silentAwake(h machines.MacView, rec machines.MacRecord, this string) pageaw
 	return s
 }
 
-// value: the machine a needs page is of, by its full name: a Mac named as
-// the interface names it, or a VM; empty is every machine.
+// value: the machine a needs page is of: a Mac by its whole name, however
+// it was named, or a VM by its own name; empty is every machine.
 func needsOf(all machines.AllMachines, subject string) string {
-	if subject == "" {
-		return ""
+	found, ok := machines.FindTyped(all, subject)
+	switch {
+	case !ok:
+		return subject
+	case found.IsVM:
+		return found.VM.Name
 	}
-	for _, h := range all.Macs {
-		if h.Name == subject || strings.HasSuffix(h.Name, "-"+subject) {
-			return h.Name
-		}
-	}
-	return subject
+	return found.Mac.Name
 }
 
-// value: what an accounts page is of: a Mac named in full or as the
-// interface names it, or a VM by the Mac it is on; empty is every Mac.
+// value: what an accounts page is of: a Mac, or a VM by the Mac it is on;
+// empty is every Mac.
 func accountsOf(all machines.AllMachines, subject string) pagemenubar.AccountsOf {
 	if subject == "" {
 		return pagemenubar.AccountsOf{}
 	}
-	for _, h := range all.Macs {
-		if h.Name == subject || strings.HasSuffix(h.Name, "-"+subject) {
-			return pagemenubar.AccountsOf{Mac: h.Name}
-		}
+	found, ok := machines.FindTyped(all, subject)
+	switch {
+	case !ok:
+		return pagemenubar.AccountsOf{Mac: subject}
+	case found.IsVM:
+		return pagemenubar.AccountsOf{Mac: found.Mac.Name, VM: found.VM.Name}
 	}
-	for _, h := range all.Macs {
-		for _, vm := range h.VMs {
-			if vm.Name == subject {
-				return pagemenubar.AccountsOf{Mac: h.Name, VM: vm.Name}
-			}
-		}
-	}
-	return pagemenubar.AccountsOf{Mac: subject}
+	return pagemenubar.AccountsOf{Mac: found.Mac.Name}
 }

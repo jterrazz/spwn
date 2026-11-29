@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jterrazz/studio-station/apps/engine/apps"
@@ -31,11 +32,13 @@ import (
 	appscalls "github.com/jterrazz/studio-station/apps/engine/apps/calls"
 	"github.com/jterrazz/studio-station/apps/engine/apps/contract"
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
+	"github.com/jterrazz/studio-station/apps/engine/core/call"
 	coremachine "github.com/jterrazz/studio-station/apps/engine/core/machine"
 	"github.com/jterrazz/studio-station/apps/engine/machinefile"
 	machinefilecontract "github.com/jterrazz/studio-station/apps/engine/machinefile/contract"
 	"github.com/jterrazz/studio-station/apps/engine/settings"
 	settingscalls "github.com/jterrazz/studio-station/apps/engine/settings/calls"
+	settingscontract "github.com/jterrazz/studio-station/apps/engine/settings/contract"
 	appscmd "github.com/jterrazz/studio-station/apps/engine/surface/cli/apps"
 	appsinstall "github.com/jterrazz/studio-station/apps/engine/surface/cli/apps/install"
 	appsmove "github.com/jterrazz/studio-station/apps/engine/surface/cli/apps/move"
@@ -50,9 +53,30 @@ func appsCommand(env kit.Env, m machine) *cobra.Command {
 	return appscmd.Command(appscmd.Deps{Names: names, ThisMachine: m.where, Apps: m.cat.Apps}, env,
 		appsinstall.Command(appsinstall.Deps{Names: names, ThisMachine: m.where, Now: m.sys.Clock.Now}, env),
 		appsupdate.Command(appsupdate.Deps{ThisMachine: m.where, Now: m.sys.Clock.Now, Managers: m.cat.ManagerKeys()}, env),
-		appsremove.Command(appsremove.Deps{Names: names, ThisMachine: m.where, Now: m.sys.Clock.Now}, env),
+		appsremove.Command(appsremove.Deps{Names: names, ThisMachine: m.where, Now: m.sys.Clock.Now, Takes: func(apps []string) []string { return m.takes(env, apps) }}, env),
 		appsmove.Command(appsmove.Deps{Names: names, ThisMachine: m.where, Now: m.sys.Clock.Now, Managers: m.cat.ManagerKeys()}, env),
 	)
+}
+
+// value: the settings removing the apps takes back, those the catalog says
+// they carry whose row the target reads Taken, the very bit the removal
+// acts on; a read that fails names none, and the removal still says each
+// it takes.
+func (m machine) takes(env kit.Env, names []string) []string {
+	s := settingsOf(m)
+	var out []string
+	for _, name := range names {
+		for _, it := range s.Owed(name) {
+			if slices.Contains(out, it.Name) || !s.Lives(it) {
+				continue
+			}
+			row, err := call.Invoke(context.Background(), env.Calls, env.Target(), settingscalls.Show, settingscalls.ShowIn{Name: it.Name}, nil)
+			if err == nil && row.Taken {
+				out = append(out, it.Name)
+			}
+		}
+	}
+	return out
 }
 
 func placedNames(s *appscalls.Shelf) func() []string {
@@ -72,7 +96,12 @@ func appsOf(env kit.Env, m machine) *appscalls.Shelf {
 		ask = env.Prompt
 	}
 	registry, bundler := installers(m, env.Interactive)
-	return appscalls.NewShelf(appsMachineOf(m), m.cat, configurer{settings: settingsOf(m), ask: ask}, appscalls.ShelfOptions{
+	s := settingsOf(m)
+	taking := settingscalls.Deps{
+		Settings: s, Appliers: s.Appliers(), Applied: m.stores.applied, OffThisMac: settingscontract.OffHere(m.stores.prefs),
+		Now: m.sys.Clock.Now, Kind: m.profile.Kind, Caps: m.profile.Caps, Origin: machinefile.OriginsOf(m.cat),
+	}
+	return appscalls.NewShelf(appsMachineOf(m), m.cat, configurer{settings: s, ask: ask, taking: taking}, appscalls.ShelfOptions{
 		Pool:         m.pool,
 		ThisMachine:  m.kind,
 		System:       systemOf(m.profile),
@@ -194,6 +223,26 @@ func own(cat catalog.Catalog, kind catalog.MachineKind) string {
 type configurer struct {
 	settings *settingscalls.Catalogue
 	ask      kit.Asker
+	// value: the settings family as a removal takes back through it.
+	taking settingscalls.Deps
+}
+
+func (c configurer) TakeBack(ctx context.Context, name string) ([]apps.Step, error) {
+	changes, err := settingscalls.TakeBack(ctx, c.taking, name)
+	steps := make([]apps.Step, 0, len(changes))
+	for _, ch := range changes {
+		step := apps.Step{Package: ch.Package, Result: ch.Result}
+		said := make([]string, 0, len(ch.Steps))
+		for _, s := range ch.Steps {
+			said = append(said, stepWords(s))
+			if s.State != catalog.StateOK && step.Result == catalog.StateOK {
+				step.Result = s.State
+			}
+		}
+		step.Detail = strings.Join(said, "; ")
+		steps = append(steps, step)
+	}
+	return steps, err
 }
 
 func (c configurer) Configure(ctx context.Context, pkg string, interactive bool) (apps.Step, error) {
@@ -202,11 +251,14 @@ func (c configurer) Configure(ctx context.Context, pkg string, interactive bool)
 		return apps.Step{}, err
 	}
 	it := found[0]
-	if c.settings.NeedsInput(it) && !interactive {
+	// invariant: a setting that is Off here asks nothing: Install writes
+	// nothing of it, and its row says so.
+	off := c.settings.IsOff(pkg)
+	if !off && c.settings.NeedsInput(it) && !interactive {
 		return apps.Step{Package: pkg, Result: catalog.StateAbsent, Detail: "needs a terminal: station settings apply " + pkg}, nil
 	}
 	var values map[string]string
-	if len(it.Inputs) > 0 && c.ask != nil {
+	if !off && len(it.Inputs) > 0 && c.ask != nil {
 		if values, err = askInputs(c.ask, pkg, it.Inputs, c.settings.Defaults(pkg)); err != nil {
 			return apps.Step{}, err
 		}
@@ -219,14 +271,31 @@ func (c configurer) Configure(ctx context.Context, pkg string, interactive bool)
 	if err != nil {
 		return apps.Step{}, err
 	}
+	// invariant: a step that did not take (a value of the owner's kept where
+	// the setting sets another) is the row's, its state and its words, so
+	// an install never reads a setting it did not apply as applied.
+	for _, s := range change.Steps {
+		if s.State != catalog.StateOK {
+			return apps.Step{Package: pkg, Result: s.State, Detail: s.Label + ": " + s.Detail}, nil
+		}
+	}
 	detail := ""
 	switch n := len(change.Steps); {
 	case n == 1:
-		detail = change.Steps[0].Label
+		detail = stepWords(change.Steps[0])
 	case n > 1:
-		detail = change.Steps[0].Label + " and " + strconv.Itoa(n-1) + " more"
+		detail = stepWords(change.Steps[0]) + " and " + strconv.Itoa(n-1) + " more"
 	}
 	return apps.Step{Package: pkg, Result: catalog.StateOK, Detail: detail}, nil
+}
+
+// value: a step of a setting as an app's row says it: where, then what
+// was done there.
+func stepWords(s settings.ChangeStep) string {
+	if s.Detail == "" {
+		return s.Label
+	}
+	return s.Label + ": " + s.Detail
 }
 
 func appsMachineOf(m machine) appsMachine {

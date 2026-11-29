@@ -84,7 +84,7 @@ func TestRemoteLoginNeverReadsAsDoneWhenSystemsetupFails(t *testing.T) {
 	}, "systemsetup")
 	sshd := setting(t, "sshd")
 
-	_, err := applierOf(t, run, &memory{files: map[string][]byte{}}, sshd).Apply(context.Background(), sshd, nil)
+	_, err := applierOf(t, run, &memory{files: map[string][]byte{}}, sshd).Apply(context.Background(), sshd, nil, settings.Write{})
 
 	if err == nil || !strings.Contains(err.Error(), "Full Disk Access") {
 		t.Fatalf("a failing systemsetup read as done: %v", err)
@@ -98,7 +98,7 @@ func TestAutologinWritesThePasswordItIsGivenAsTheEncodedKcpassword(t *testing.T)
 	files := &memory{files: map[string][]byte{"/Users/kiosk": nil}}
 	autologin := setting(t, "autologin")
 
-	if _, err := applierOf(t, run, files, autologin).Apply(context.Background(), autologin, map[string]string{"user": "kiosk", "password": "typed"}); err != nil {
+	if _, err := applierOf(t, run, files, autologin).Apply(context.Background(), autologin, map[string]string{"user": "kiosk", "password": "typed"}, settings.Write{}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -114,7 +114,7 @@ func TestAutologinLogsInTheUserItIsGivenAndNeverAnother(t *testing.T) {
 	files := &memory{files: map[string][]byte{"/Users/kiosk": nil}}
 	autologin := setting(t, "autologin")
 
-	_, err := applierOf(t, run, files, autologin).Apply(context.Background(), autologin, map[string]string{"user": "kiosk", "password": "typed"})
+	_, err := applierOf(t, run, files, autologin).Apply(context.Background(), autologin, map[string]string{"user": "kiosk", "password": "typed"}, settings.Write{})
 
 	if err == nil || !strings.Contains(err.Error(), "cross-check failed") {
 		t.Fatalf("autoLoginUser read back as another user than the one given: %v", err)
@@ -197,7 +197,7 @@ func pmsetWrites(t *testing.T, custom string, undo bool) []string {
 	if undo {
 		_, err = a.Undo(context.Background(), power)
 	} else {
-		_, err = a.Apply(context.Background(), power, nil)
+		_, err = a.Apply(context.Background(), power, nil, settings.Write{})
 	}
 	if err != nil {
 		t.Fatal(err)

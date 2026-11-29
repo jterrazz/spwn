@@ -2,6 +2,7 @@ import { button, component, content, dialog, file, within } from '@jterrazz/test
 import { describe, expect, test } from 'vitest';
 
 import { pageOver } from '../../../../composition/__tests__/page-over';
+import { keyTyped } from '../../../../domain/machines/machines';
 import { recordingsOf } from '../../../../infrastructure/outbound/engine-replay/recordings';
 
 const recordingFor = await recordingsOf(
@@ -13,7 +14,11 @@ const recordingFor = await recordingsOf(
 );
 
 function overviewOver(world: string, machine: string) {
-    return pageOver(recordingFor(world), { machine, page: 'machine', tab: 'Overview' });
+    return pageOver(recordingFor(world), {
+        machine: keyTyped(machine),
+        page: 'machine',
+        tab: 'Overview',
+    });
 }
 
 function pressedTerms(): (null | string)[] {

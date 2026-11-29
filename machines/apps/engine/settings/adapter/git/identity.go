@@ -109,7 +109,7 @@ func (i *Identity) ours(ctx context.Context, now []settings.KeyValue) []string {
 	return keys
 }
 
-func (i *Identity) Apply(ctx context.Context, _ catalog.Setting, values map[string]string) (settings.Change, error) {
+func (i *Identity) Apply(ctx context.Context, _ catalog.Setting, values map[string]string, _ settings.Write) (settings.Change, error) {
 	// invariant: a name or an email git already holds that Machines did not
 	// write is the person's: apply refuses to replace it, so off never has
 	// to restore a value it cannot know.

@@ -63,7 +63,7 @@ func (p procedure) Observe(ctx context.Context, it catalog.Setting) (settings.Ob
 	return p.observe(ctx, settings.Sets(it)), nil
 }
 
-func (p procedure) Apply(ctx context.Context, it catalog.Setting, values map[string]string) (settings.Change, error) {
+func (p procedure) Apply(ctx context.Context, it catalog.Setting, values map[string]string, _ settings.Write) (settings.Change, error) {
 	return p.apply(ctx, it, values)
 }
 

@@ -2,8 +2,11 @@ package calls
 
 import (
 	"context"
+	"errors"
 
 	"github.com/jterrazz/studio-station/apps/engine/core/call"
+	"github.com/jterrazz/studio-station/apps/engine/core/fail"
+	"github.com/jterrazz/studio-station/apps/engine/core/machine"
 	"github.com/jterrazz/studio-station/apps/engine/core/section"
 	"github.com/jterrazz/studio-station/apps/engine/ports"
 )
@@ -26,7 +29,15 @@ var List = call.Call[Deps, ListIn, ports.Listing]{
 		node, err := d.Tailnet.Status(ctx)
 		l := ports.Listing{AllMachines: ports.OwnDevices(allMachines, node.Peers), Tailnet: node}
 		if in.Of != "" {
-			l.AllMachines = ports.Of(l.AllMachines, in.Of)
+			scope, held, refused := d.scope(ctx, in.Of)
+			if refused != nil {
+				return ports.Listing{}, refused
+			}
+			if held {
+				l.AllMachines = ports.Of(l.AllMachines, scope)
+			} else {
+				l.AllMachines = ports.AllMachines{Schema: l.AllMachines.Schema}
+			}
 			if len(l.AllMachines.Macs) == 0 || !l.AllMachines.Macs[0].ThisMac {
 				l.Tailnet = ports.Status{}
 			}
@@ -34,4 +45,26 @@ var List = call.Call[Deps, ListIn, ports.Listing]{
 		l.Verdict = ports.VerdictOf(l.AllMachines)
 		return l, err
 	},
+}
+
+func (d Deps) scope(ctx context.Context, of string) (scope ports.Scope, held bool, err error) {
+	// invariant: the machine `Of` names is an address, resolved by the one
+	// Resolver `--on` goes through and nowhere else: this Mac's VM before a
+	// Mac's short name, `<vm>.<mac>` that Mac's alone. A name no machine
+	// bears lists nothing; a name two Macs hold, or one that cannot be
+	// checked, is the resolution's refusal and never a guess.
+	at, err := machine.ParseAddress(of)
+	if err != nil {
+		return ports.Scope{}, false, err
+	}
+	t, err := d.Resolve(ctx, at)
+	var refused *fail.Error
+	if errors.As(err, &refused) && (refused.Code == call.NoSuchVM || refused.Code == call.NotAVM) {
+		return ports.Scope{}, false, nil
+	}
+	if err != nil {
+		return ports.Scope{}, false, err
+	}
+	own := t.Row() == call.ThisMachine || t.Row() == call.OwnVM
+	return ports.Scope{VM: t.VM(), Computer: t.Computer(), ThisComputer: own}, true, nil
 }

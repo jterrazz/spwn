@@ -36,7 +36,7 @@
                 "items": [
                   {
                     "kind": "text",
-                    "text": "19 set by Machines here"
+                    "text": "20 set by Machines here"
                   },
                   {
                     "kind": "text",
@@ -106,6 +106,16 @@
             "id": "hushlogin",
             "mark": "pending",
             "label": "hushlogin",
+            "detail": {
+              "kind": "pending"
+            }
+          }
+        },
+        {
+          "row": {
+            "id": "rtk-claude-hook",
+            "mark": "pending",
+            "label": "rtk-claude-hook",
             "detail": {
               "kind": "pending"
             }
@@ -265,7 +275,7 @@
       "counts": [
         {
           "mark": "pending",
-          "n": 19
+          "n": 20
         }
       ],
       "pipe_counts": true

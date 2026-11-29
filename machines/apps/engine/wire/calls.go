@@ -71,7 +71,7 @@ func (m machine) registry(env kit.Env) *call.Registry {
 		projectcalls.All(projectcalls.Deps{Projects: m.projects()}),
 		teamscalls.All(teamscalls.Deps{Teams: m.teams(), Home: m.sys.Env.Home()}),
 		automationscalls.All(automationscalls.Deps{Automations: m.automations(), Home: m.sys.Env.Home()}),
-		accountscalls.All(accountscalls.Deps{SignIns: m.signIns(), Kind: kind}),
+		accountscalls.All(accountscalls.Deps{SignIns: m.signIns(), Kind: kind, Resolve: m.resolved}),
 		vaultcalls.All(vaultcalls.Deps{Passwords: m.passwords(), SignIns: m.signIns(), Mac: m.where.Machine, Separator: token.Sep, Kind: kind}),
 		grantscalls.All(grantscalls.Deps{Grants: m.grants(), Kind: kind}),
 		devicescalls.All(m.devicesDeps()),
@@ -86,7 +86,7 @@ func (m machine) registry(env kit.Env) *call.Registry {
 		machinefilecalls.All(m.machinefileDeps(thisMac)),
 		machinescalls.All(machinescalls.Deps{Machines: machineCalls{Machinist: m.machines(env.Interactive), m: m}, Images: createImages{imageBuilder{m.images()}}, Kind: kind, OS: m.profile.System.OS, Laptop: m.profile.Caps.Battery, Holdings: holdings{m}, Now: m.sys.Clock.Now}),
 		portscalls.All(portscalls.Deps{Ports: m.portsOf(env), Tailnet: m.tailnetStatus(), Kind: kind,
-			Declarations: m.stores.declarations, Routes: m.routes(), Far: farPorts{m}, Prefs: m.stores.ports()}),
+			Declarations: m.stores.declarations, Routes: m.routes(), Far: farPorts{m}, Prefs: m.stores.ports(), Resolve: m.resolved}),
 		setupcalls.All(setupcalls.Deps{Setup: setupInit{setupOf}, Ask: named}),
 		settingscalls.All(settingscalls.Deps{
 			Settings: settings, Appliers: settings.Appliers(), Applied: m.stores.applied, OffThisMac: settingscontract.OffHere(m.stores.prefs),

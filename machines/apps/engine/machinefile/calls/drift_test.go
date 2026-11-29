@@ -1,6 +1,7 @@
 package calls
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"encoding/json"
@@ -127,8 +128,8 @@ func fleetDeps(f *fleet, kind machine.Kind) Deps {
 	return Deps{
 		Name: "macbook-pro", Kind: kind, Far: f,
 		Sources: func() []contract.Source { return []contract.Source{files{}} },
-		MacOf: func(_ context.Context, name string) (string, bool) {
-			return cmp.Or(f.macOf, "mini"), name == "linux-1"
+		MacOf: func(_ context.Context, at machine.Ref) (string, bool) {
+			return cmp.Or(f.macOf, at.On, "mini"), at.Name == "linux-1"
 		},
 	}
 }
@@ -175,6 +176,41 @@ func TestAVMsDriftJudgesItsPackagesOnItAndItsAccessOnItsMac(t *testing.T) {
 	}
 	if d.Differences != 4 || d.Verdict.Sentence != "4 differences from linux-dev." {
 		t.Errorf("drift %d, %q", d.Differences, d.Verdict.Sentence)
+	}
+}
+
+func TestADriftNamedByAnAddressAsksThatMacAndCountsNoOtherMacsVMOfTheName(t *testing.T) {
+	// invariant: the input's machine is an address. `<vm>.<mac>` has its
+	// plan asked by that address and its accounts of that Mac, and This
+	// Mac's VM of the same name, with its own shares and listeners in the
+	// same listing, changes nothing of what is counted for it.
+	twin := func(m []ports.MacPorts) []ports.MacPorts {
+		return append(m, ports.MacPorts{
+			Name: "macbook-pro", ThisMac: true, Reachable: true, Engine: ports.EngineInfo{Running: true},
+			Shared: []ports.SharedPort{{VM: "linux-1", GuestPort: 3500, To: catalog.AudiencePublic}, {VM: "linux-1", GuestPort: 9999, To: catalog.AudiencePublic}},
+			Ports:  []ports.Port{{Machine: machine.Ref{Name: "linux-1", On: "macbook-pro"}, Port: 8080}},
+		})
+	}
+	alone := &fleet{asked: map[string]machine.Ref{}}
+	want, err := Drift.Run(context.Background(), fleetDeps(alone, machine.Computer), DriftIn{Machine: "linux-1.mini"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &fleet{asked: map[string]machine.Ref{}, macs: twin}
+	got, err := Drift.Run(context.Background(), fleetDeps(f, machine.Computer), DriftIn{Machine: "linux-1.mini"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.asked["machinefile.plan"] != (machine.Ref{Name: "linux-1", On: "mini"}) || f.asked["accounts.list"] != (machine.Ref{Name: "mini"}) {
+		t.Errorf("asked %v; want the plan of linux-1.mini and the accounts of the mini", f.asked)
+	}
+	a, _ := json.Marshal(chapterOf(t, want, machinefile.ChapterPorts))
+	b, _ := json.Marshal(chapterOf(t, got, machinefile.ChapterPorts))
+	if !bytes.Equal(a, b) {
+		t.Errorf("ports with This Mac's linux-1 in the listing:\n%s\nwant those of the mini's alone:\n%s", b, a)
+	}
+	if got.Machine != "linux-1.mini" {
+		t.Errorf("machine %q", got.Machine)
 	}
 }
 

@@ -1,0 +1,24 @@
+description: 'a bare name a second Mac gains loses its ssh block even while the first is silent'
+env: two-computers-one-name
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs.macbook.vms["development-linux"]'' world.json > vm.json && /usr/bin/jq ''del(.macs.macbook.vms["development-linux"])'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'machines >/dev/null'
+      exit: 0
+    - command: '--version >/dev/null; /usr/bin/jq -c ''[.macs[.this_mac].ssh.blocks | keys[]]'' world.json'
+      exit: 0
+      stdout: |
+          ["development-linux","development-linux.mini","macbook","mini"]
+    - command: '--version >/dev/null; /usr/bin/jq --slurpfile v vm.json ''.macs.macbook.vms["development-linux"] = $v[0] | .macs.mini.offline = true | .macs.air.preferences.macs.mini.answered = "2026-11-04T03:12:00Z" | .macs.air.preferences.macs.mini.vms = [{name: "development-linux", kind: "linux", lifetime: "persistent", cpus: 2, memory_bytes: 4294967296}]'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'machines >/dev/null'
+      exit: 0
+    - command: '--version >/dev/null; /usr/bin/jq -c ''[.macs[.this_mac].ssh.blocks | keys[]]'' world.json'
+      exit: 0
+      stdout: |
+          ["development-linux.macbook","development-linux.mini","macbook","mini"]
+    - command: 'machines ssh development-linux'
+      exit: 2
+      stderr: |
+          Error: development-linux is on macbook and mini (mini: no answer, held it at the last): name one, development-linux.macbook
+          Hint: station machines

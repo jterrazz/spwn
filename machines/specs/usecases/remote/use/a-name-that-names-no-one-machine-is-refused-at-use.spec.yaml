@@ -1,0 +1,40 @@
+description: 'use refuses a name two Macs hold, one none holds and a VM its Mac does not list, keeping no choice'
+env: two-computers-one-name
+runs:
+    - command: 'use development-linux'
+      exit: 2
+      stderr: |
+          Error: development-linux is on macbook and mini: name one, development-linux.macbook
+          Hint: station machines
+    - command: 'use nope'
+      exit: 2
+      stderr: |
+          Error: no machine named "nope"
+          Hint: station machines
+    - command: 'use nope.mini'
+      exit: 2
+      stderr: |
+          Error: mini has no VM named nope
+          Hint: station machines
+    - command: 'use development-linux.nowhere'
+      exit: 2
+      stderr: |
+          Error: no machine named "nowhere"
+          Hint: station machines
+    - command: 'use mini.macbook'
+      exit: 2
+      stderr: |
+          Error: mini is a computer, not a VM of macbook
+          Hint: station machines
+    - command: 'use'
+      exit: 0
+      stdout: |
+          	On This Mac in this terminal.
+    - command: 'use development-linux.mini'
+      exit: 0
+      stdout: |
+          	On development-linux.mini in this terminal. Other terminals stay on This Mac.
+    - command: 'use'
+      exit: 0
+      stdout: |
+          	On development-linux.mini in this terminal since 10:01

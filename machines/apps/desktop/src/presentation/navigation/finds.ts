@@ -1,5 +1,6 @@
 import type { MachinesVM, OverviewNeed } from '@jterrazz/station-api';
 
+import { machineKey } from '../../domain/machines/machines';
 import { SEPARATOR } from '../../domain/separator';
 import { machineKindOf } from '../words/provisional';
 import type { MachineKind } from '../words/provisional';
@@ -85,29 +86,29 @@ function machinesOf(held: Held): readonly Result[] {
             kind: 'Machines',
             label: mac.Name,
             machine: { kind: 'mac', name: mac.Name },
-            to: { route: machineRoute(mac.Name) },
+            to: { route: machineRoute(machineKey(mac)) },
         },
         ...(mac.VMs ?? []).map((vm): Result => ({
             detail: `${vmKindWord(vm)} on ${mac.Name}`,
             kind: 'Machines',
             label: vm.Name,
             machine: { kind: machineKindOf(vm), name: vm.Name },
-            to: { route: machineRoute(vm.Name) },
+            to: { route: machineRoute(machineKey(mac, vm.Name)) },
         })),
     ]);
 }
 
 function tabsFound(held: Held): readonly Result[] {
     const machines = held.macs.flatMap((mac) => [
-        { name: mac.Name, vm: undefined },
-        ...(mac.VMs ?? []).map((vm) => ({ name: vm.Name, vm })),
+        { key: machineKey(mac), vm: undefined },
+        ...(mac.VMs ?? []).map((vm) => ({ key: machineKey(mac, vm.Name), vm })),
     ]);
-    return machines.flatMap(({ name, vm }) =>
+    return machines.flatMap(({ key, vm }) =>
         tabsOf(vm).map((tab): Result => ({
             detail: '',
             kind: 'Tabs',
-            label: `${name} › ${tab}`,
-            to: { route: machineRoute(name, tab) },
+            label: `${key} › ${tab}`,
+            to: { route: machineRoute(key, tab) },
         })),
     );
 }

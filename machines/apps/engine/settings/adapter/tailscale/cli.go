@@ -101,7 +101,7 @@ func (c *CLI) Observe(_ context.Context, _ catalog.Setting) (settings.Observatio
 	return o, nil
 }
 
-func (c *CLI) Apply(ctx context.Context, it catalog.Setting, _ map[string]string) (settings.Change, error) {
+func (c *CLI) Apply(ctx context.Context, it catalog.Setting, _ map[string]string, _ settings.Write) (settings.Change, error) {
 	o, err := c.Observe(ctx, it)
 	if err != nil || o.Present() {
 		detail := o.Detail

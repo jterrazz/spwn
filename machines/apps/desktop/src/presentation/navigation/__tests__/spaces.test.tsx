@@ -17,10 +17,10 @@ import { composeReplay } from '../../../composition/compose';
 import { recordingsOf } from '../../../infrastructure/outbound/engine-replay/recordings';
 import { EngineProvider } from '../../dependencies/dependencies';
 import { PAGES } from '../../screens/registry';
-import { machineRoute } from '../route';
 import type { Route } from '../route';
 import { Window } from '../window';
 import { PINNED } from './pinned';
+import { routeTo } from './routes';
 
 const recordingFor = await recordingsOf('two-macs');
 
@@ -68,7 +68,7 @@ describe('spaces', () => {
     test('the underline follows the route: Machine on a machine and on Home, none on Settings, back with Back', async () => {
         // Given - the window on linux-1 over two-macs
         let read: string[][] = [];
-        await component.render(windowOn(machineRoute('linux-1')), async (visitor) => {
+        await component.render(windowOn(routeTo('linux-1')), async (visitor) => {
             await visitor.see(LINUX_1);
             const machine = pressedWords();
 
@@ -93,7 +93,7 @@ describe('spaces', () => {
     test('⌘2 opens the Soon list on Agent and moves nothing, and Escape returns to the word', async () => {
         // Given - the window on linux-1 over two-macs, no page before it
         let pressed: string[] = [];
-        await component.render(windowOn(machineRoute('linux-1')), async (visitor) => {
+        await component.render(windowOn(routeTo('linux-1')), async (visitor) => {
             await visitor.see(LINUX_1);
 
             // When - ⌘2
@@ -140,7 +140,7 @@ describe('spaces', () => {
     test('the arrows move the focus between the words and press none', async () => {
         // Given - the window on linux-1 over two-macs, the focus on Machine
         let pressed: string[] = [];
-        await component.render(windowOn(machineRoute('linux-1')), async (visitor) => {
+        await component.render(windowOn(routeTo('linux-1')), async (visitor) => {
             await visitor.see(LINUX_1);
             words()[0]?.focus();
 
@@ -163,7 +163,7 @@ describe('spaces', () => {
     test('⌘1 from Home returns to the machine I left, and pressing Machine does the same', async () => {
         // Given - the window on linux-1's Ports over two-macs
         let tabs: (null | string | undefined)[] = [];
-        await component.render(windowOn(machineRoute('linux-1', 'Ports')), async (visitor) => {
+        await component.render(windowOn(routeTo('linux-1', 'Ports')), async (visitor) => {
             await visitor.see(LINUX_1);
 
             // When - Home by ⌘0, then ⌘1; Home again by the card's first row, then the Machine word

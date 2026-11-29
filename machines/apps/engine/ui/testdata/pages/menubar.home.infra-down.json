@@ -115,7 +115,7 @@
             },
             "mac": "mac-mini",
             "verb": "down:infra",
-            "nav": "menubar.machine:infra"
+            "nav": "menubar.machine:infra.mac-mini"
           }
         }
       ],
@@ -162,7 +162,7 @@
               "dot": "fill"
             },
             "mac": "mac-mini",
-            "nav": "menubar.machine:infra"
+            "nav": "menubar.machine:infra.mac-mini"
           }
         }
       ],
@@ -2010,7 +2010,7 @@
           "terminal": true,
           "argv": [
             "--on",
-            "{Request.Name}"
+            "{Request.Name}.mac-mini"
           ],
           "target": {
             "name": "mac-mini"
@@ -2329,7 +2329,7 @@
           "terminal": true,
           "argv": [
             "--on",
-            "{Name}"
+            "{Name}.mac-mini"
           ],
           "target": {
             "name": "mac-mini"

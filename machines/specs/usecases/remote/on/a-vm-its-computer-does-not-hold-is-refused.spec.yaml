@@ -1,0 +1,27 @@
+description: 'an address naming a VM its computer does not hold is refused by that computer, which runs nothing'
+env: two-macs
+runs:
+    - command: 'apps --on nope.mac-mini'
+      exit: 2
+      stderr: |
+          Error: mac-mini has no VM named nope
+          Hint: station machines
+    - command: 'machines stop linux-1 --on nope.mac-mini'
+      exit: 2
+      stderr: |
+          Error: mac-mini has no VM named nope
+          Hint: station machines
+    - command: 'apps --on nope.macbook-pro'
+      exit: 2
+      stderr: |
+          Error: macbook-pro has no VM named nope
+          Hint: station machines
+    - command: 'apps --on linux-1.nowhere'
+      exit: 2
+      stderr: |
+          Error: no machine named "nowhere"
+          Hint: station machines
+    - command: '--version >/dev/null; /usr/bin/jq -c ''[.macs["macbook-pro"].vms["linux-1"].pid]'' world.json'
+      exit: 0
+      stdout: |
+          [1001]

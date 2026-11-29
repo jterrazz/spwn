@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 
-import { machineRoute } from '../route';
 import { recalled, remember } from '../route-memory';
 import type { Memory } from '../route-memory';
+import { routeTo } from './routes';
 
 function memoryOf(text?: string): Memory & { held: Map<string, string> } {
     const held = new Map<string, string>();
@@ -22,13 +22,13 @@ describe('route memory', () => {
     test('a route remembered is the route recalled', () => {
         // Given - the window left on linux-1's Storage
         const memory = memoryOf();
-        remember(memory, machineRoute('linux-1', 'Storage'));
+        remember(memory, routeTo('linux-1', 'Storage'));
 
         // When - the next launch reads it back
         const route = recalled(memory, false);
 
         // Then - it opens where it was left
-        expect(route).toStrictEqual(machineRoute('linux-1', 'Storage'));
+        expect(route).toStrictEqual(routeTo('linux-1', 'Storage'));
     });
 
     test('a route naming a tab the window has not is not recalled', () => {

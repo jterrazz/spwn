@@ -1,0 +1,27 @@
+description: 'a delete takes the host keys pinned under the bare name and under the address'
+env: two-macs
+runs:
+    - command: '--version >/dev/null; /bin/mkdir -p .local/state/station/known_hosts && for name in linux-1 linux-1.macbook-pro api; do printf ''%s ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMYRnPRb0woo5J/IbiUEUkSJ8kxETUFsKOWJfNno6nc5\n'' "$name" > .local/state/station/known_hosts/$name; done; /bin/ls .local/state/station/known_hosts'
+      exit: 0
+      stdout: |
+          api
+          linux-1
+          linux-1.macbook-pro
+    - command: 'machines delete linux-1 --confirm=linux-1'
+      exit: 0
+      stdout: |
+          ●	linux-1	deleted
+    - command: '--version >/dev/null; /bin/ls .local/state/station/known_hosts'
+      exit: 0
+      stdout: |
+          api
+    - command: 'machines create linux-1 >/dev/null'
+      exit: 0
+    - command: 'machines ssh linux-1.macbook-pro'
+      exit: 0
+      stdout: |
+          ssh you@linux-1.macbook-pro
+    - command: '--version >/dev/null; /bin/ls .local/state/station/known_hosts'
+      exit: 0
+      stdout: |
+          api

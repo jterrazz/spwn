@@ -28,6 +28,9 @@ type Mac struct {
 	// value: that Mac's own routing, for a call addressed to one of its VMs;
 	// nil runs every call on the Mac itself.
 	Relay Relay
+	// value: the VMs that Mac holds when it relays none: a frame for one
+	// runs on its registry, as its guest would answer it.
+	VMs []string
 	// value: where that Mac keeps a gesture it runs on itself, as its
 	// serving keeps it; nil keeps none.
 	Kept call.Keeper
@@ -127,12 +130,15 @@ func (e endpoint) Invoke(ctx context.Context, target machine.Ref, name string, i
 	if err := e.broken(); err != nil {
 		return nil, err
 	}
-	if target.On != "" && e.m.Relay != nil {
+	if target != (machine.Ref{}) && e.m.Relay != nil {
 		out, err := e.m.Relay.Invoke(ctx, target, name, in, p)
 		if err != nil {
 			return nil, e.over(err)
 		}
 		return e.encoded(out)
+	}
+	if err := e.own(target); err != nil {
+		return nil, e.over(err)
 	}
 	v, err := e.m.Registry.Input(name, in)
 	if err != nil {
@@ -177,14 +183,27 @@ func (e endpoint) Watch(ctx context.Context, target machine.Ref, name string, in
 }
 
 func (e endpoint) stream(ctx context.Context, target machine.Ref, name string, in json.RawMessage, p call.Progress) (<-chan call.Update[any], error) {
-	if target.On != "" && e.m.Relay != nil {
+	if target != (machine.Ref{}) && e.m.Relay != nil {
 		return e.m.Relay.Watch(ctx, target, name, in, p)
+	}
+	if err := e.own(target); err != nil {
+		return nil, err
 	}
 	v, err := e.m.Registry.Input(name, in)
 	if err != nil {
 		return nil, err
 	}
 	return e.m.Registry.Stream(ctx, e.m.Profile, name, v, p)
+}
+
+// invariant: that Mac runs on itself only a frame that is its own, by the
+// serving rule every computer answers by (call.Resolver.Serve), or one for a
+// VM it is said to hold: an address for anything else is refused, nothing
+// run; one that relays judges every addressed frame by its own routing.
+func (e endpoint) own(target machine.Ref) error {
+	holds := func(vm string) bool { return slices.Contains(e.m.VMs, vm) }
+	_, err := call.Resolver{This: e.m.Profile.Ref, Kind: e.m.Profile.Kind, VM: holds}.Serve(target)
+	return err
 }
 
 func (e endpoint) encoded(out any) (json.RawMessage, error) {

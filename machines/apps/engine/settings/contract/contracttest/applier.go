@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
+	"github.com/jterrazz/studio-station/apps/engine/settings"
 	"github.com/jterrazz/studio-station/apps/engine/settings/contract"
 )
 
@@ -35,14 +36,14 @@ func Applier(t *testing.T, open func(t *testing.T) Opened) {
 
 	t.Run("once applied it reads present, exactly as station writes it", func(t *testing.T) {
 		o := open(t)
-		if _, err := o.Applier.Apply(ctx, o.Package, o.Values); err != nil {
+		if _, err := o.Applier.Apply(ctx, o.Package, o.Values, settings.Write{}); err != nil {
 			t.Fatalf("Apply: %v", err)
 		}
 		now, err := o.Applier.Observe(ctx, o.Package)
 		if err != nil || !now.Present() || now.Diff != "" {
 			t.Fatalf("Observe = %+v, %v; want present with no diff", now, err)
 		}
-		again, _ := o.Applier.Apply(ctx, o.Package, o.Values)
+		again, _ := o.Applier.Apply(ctx, o.Package, o.Values, settings.Write{})
 		after, _ := o.Applier.Observe(ctx, o.Package)
 		if after.Digest != now.Digest {
 			t.Fatalf("applying again moved the fingerprint: %s, then %s (%+v)", now.Digest, after.Digest, again)
@@ -54,7 +55,7 @@ func Applier(t *testing.T, open func(t *testing.T) Opened) {
 		if o.Edit == nil {
 			t.Skip("nothing of this setting can be edited by hand")
 		}
-		if _, err := o.Applier.Apply(ctx, o.Package, o.Values); err != nil {
+		if _, err := o.Applier.Apply(ctx, o.Package, o.Values, settings.Write{}); err != nil {
 			t.Fatalf("Apply: %v", err)
 		}
 		before, _ := o.Applier.Observe(ctx, o.Package)
@@ -67,7 +68,7 @@ func Applier(t *testing.T, open func(t *testing.T) Opened) {
 
 	t.Run("undone, it reads absent again", func(t *testing.T) {
 		o := open(t)
-		if _, err := o.Applier.Apply(ctx, o.Package, o.Values); err != nil {
+		if _, err := o.Applier.Apply(ctx, o.Package, o.Values, settings.Write{}); err != nil {
 			t.Fatalf("Apply: %v", err)
 		}
 		if _, err := o.Applier.Undo(ctx, o.Package); err != nil {
@@ -81,12 +82,32 @@ func Applier(t *testing.T, open func(t *testing.T) Opened) {
 		}
 	})
 
+	t.Run("a record holds nothing before Apply, nor once Undo is done", func(t *testing.T) {
+		o := open(t)
+		r, ok := o.Applier.(contract.Recorder)
+		if !ok {
+			t.Skip("it keeps no record of its own")
+		}
+		if held, err := r.Holds(ctx, o.Package); err != nil || held {
+			t.Fatalf("Holds = %v, %v before Apply; want false", held, err)
+		}
+		if _, err := o.Applier.Apply(ctx, o.Package, o.Values, settings.Write{}); err != nil {
+			t.Fatalf("Apply: %v", err)
+		}
+		if _, err := o.Applier.Undo(ctx, o.Package); err != nil {
+			t.Fatalf("Undo: %v", err)
+		}
+		if held, err := r.Holds(ctx, o.Package); err != nil || held {
+			t.Fatalf("Holds = %v, %v once undone; want false", held, err)
+		}
+	})
+
 	t.Run("an edit by hand survives Undo", func(t *testing.T) {
 		o := open(t)
 		if o.Edit == nil {
 			t.Skip("nothing of this setting can be edited by hand")
 		}
-		if _, err := o.Applier.Apply(ctx, o.Package, o.Values); err != nil {
+		if _, err := o.Applier.Apply(ctx, o.Package, o.Values, settings.Write{}); err != nil {
 			t.Fatalf("Apply: %v", err)
 		}
 		o.Edit(t)

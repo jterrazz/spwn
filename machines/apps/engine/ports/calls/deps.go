@@ -20,6 +20,8 @@ type Deps struct {
 	Far          Far
 	// value: this Mac's ports group, where its HTTPS links are kept.
 	Prefs contract.PortsPrefs
+	// value: the Router's resolution of an address, the one `--on` takes.
+	Resolve func(ctx context.Context, at machine.Ref) (call.Target, error)
 }
 
 type Far interface {

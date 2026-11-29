@@ -1,11 +1,13 @@
 package manifest_test
 
 import (
+	"cmp"
 	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -30,6 +32,43 @@ func TestProjects(t *testing.T) {
 	contracttest.Projects(t, func(t *testing.T) (contract.Projects, string) { return open(t), t.TempDir() })
 }
 
+func TestLayouts(t *testing.T) {
+	contracttest.Layouts(t, func(t *testing.T) (contract.Layouts, contract.Projects, string) {
+		t.Setenv("SPWN_HOME", t.TempDir())
+		return manifest.New(), manifest.New(), t.TempDir()
+	})
+}
+
+func TestALayoutThatDoesNotReadIsRefusedAsTheProjectWordsItAndActNeverRuns(t *testing.T) {
+	for name, lay := range map[string]struct {
+		lay  func(root string) error
+		want project.LayoutRefused
+	}{
+		"the old layout": {func(root string) error {
+			if err := os.MkdirAll(filepath.Join(root, "spwn", "tools", "greet"), 0o750); err != nil {
+				return err
+			}
+			return os.WriteFile(filepath.Join(root, "spwn", "tools", "greet", "tool.yaml"), []byte("name: greet\n"), 0o600)
+		}, project.LayoutRefused{Old: true}},
+		"a folders: key": {func(root string) error {
+			return os.WriteFile(filepath.Join(root, project.ManifestName), []byte("name: site\nfolders:\n  agents: spwn/agents\n"), 0o600)
+		}, project.LayoutRefused{Key: "agents"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, m := made(t)
+			if err := lay.lay(m.Root); err != nil {
+				t.Fatal(err)
+			}
+			ran := false
+			err := manifest.New().Within(m.Root, func() error { ran = true; return nil })
+			var refused *project.LayoutRefused
+			if ran || !errors.As(err, &refused) || refused.Old != lay.want.Old || refused.Key != lay.want.Key || refused.Said == "" {
+				t.Fatalf("Within ran %v, = %v; want %+v refused, said, and act not run", ran, err, lay.want)
+			}
+		})
+	}
+}
+
 func TestANameIsTheManifestsRule(t *testing.T) {
 	for _, name := range []string{"site", "2fast", "my-site", "", "Site", "-site", "a/b", "..", "site.md"} {
 		if project.ValidName(name) != spwnproject.IsValidProjectName(name) {
@@ -50,12 +89,12 @@ func made(t *testing.T) (contract.Projects, project.Project) {
 
 func TestANewProjectHoldsTheMindLayoutAndNoMore(t *testing.T) {
 	_, m := made(t)
-	for _, rel := range []string{"spwn/agents/neo/playbooks", "spwn/agents/neo/journal", "spwn/knowledge"} {
+	for _, rel := range []string{"agents/neo/playbooks", "agents/neo/journal", "knowledge"} {
 		if e, err := (local.Beneath{}).Lstat(m.Root, rel); err != nil || !e.Mode.IsDir() {
 			t.Errorf("%s = %v; want the folder", rel, err)
 		}
 	}
-	for _, rel := range []string{"spwn/agents/neo/identity", "spwn/agents/neo/skills", "spwn/agents/neo/knowledge", "knowledge", "spwn/worlds", "spwn/hooks.yaml"} {
+	for _, rel := range []string{"agents/neo/identity", "agents/neo/skills", "agents/neo/knowledge", "spwn", "worlds", "hooks.yaml"} {
 		if _, err := (local.Beneath{}).Lstat(m.Root, rel); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("%s = %v; want it absent", rel, err)
 		}
@@ -64,7 +103,7 @@ func TestANewProjectHoldsTheMindLayoutAndNoMore(t *testing.T) {
 
 func TestABrokenAgentPlansInvalid(t *testing.T) {
 	p, m := made(t)
-	if err := os.WriteFile(filepath.Join(m.Root, "spwn", "agents", project.Starter, "agent.yaml"), []byte("name: [\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(m.Root, "agents", project.Starter, "agent.yaml"), []byte("name: [\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	plan, err := p.Plan(t.Context(), m.Root)
@@ -89,7 +128,7 @@ func TestAMissingPromptIsAnIssueOfTheRender(t *testing.T) {
 				secondAgent(t, m.Root, c.agent)
 			}
 			content := c.content
-			prompt := filepath.Join(m.Root, "spwn", "agents", c.agent, "AGENTS.md")
+			prompt := filepath.Join(m.Root, "agents", c.agent, "AGENTS.md")
 			if content == nil {
 				if err := local.New(nil, nil, nil, nil).FS.Remove(prompt); err != nil {
 					t.Fatal(err)
@@ -100,12 +139,12 @@ func TestAMissingPromptIsAnIssueOfTheRender(t *testing.T) {
 			plan, err := p.Plan(t.Context(), m.Root)
 			missing := func(i project.Issue) bool { return strings.Contains(i.Message, "agent prompt is missing or empty") }
 			if err != nil || plan.Valid || !slices.ContainsFunc(plan.Issues, func(i project.Issue) bool {
-				return i.Source == project.SourceCompile && i.Level == project.Error && missing(i) && strings.Contains(i.Hint, "spwn/agents/"+c.agent+"/AGENTS.md")
+				return i.Source == project.SourceCompile && i.Level == project.Error && missing(i) && strings.Contains(i.Hint, "agents/"+c.agent+"/AGENTS.md")
 			}) {
 				t.Fatalf("Plan = %+v, %v; want a render error naming the prompt to write", plan, err)
 			}
 			for _, i := range plan.Issues {
-				if missing(i) && !strings.Contains(i.Hint, "spwn/agents/"+c.agent+"/") {
+				if missing(i) && !strings.Contains(i.Hint, "agents/"+c.agent+"/") {
 					t.Errorf("issue %+v names another agent than %s", i, c.agent)
 				}
 			}
@@ -115,7 +154,7 @@ func TestAMissingPromptIsAnIssueOfTheRender(t *testing.T) {
 
 func secondAgent(t *testing.T, root, name string) {
 	t.Helper()
-	from, to := filepath.Join(root, "spwn", "agents", project.Starter), filepath.Join(root, "spwn", "agents", name)
+	from, to := filepath.Join(root, "agents", project.Starter), filepath.Join(root, "agents", name)
 	if err := os.MkdirAll(to, 0o750); err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +170,7 @@ func secondAgent(t *testing.T, root, name string) {
 			t.Fatal(err)
 		}
 	}
-	edited(t, filepath.Join(root, project.ManifestName), appended("  "+name+":\n    agents: ["+name+"]\n    workspaces: [.]\n    knowledge: ./spwn/knowledge\n"))
+	edited(t, filepath.Join(root, project.ManifestName), appended("  "+name+":\n    agents: ["+name+"]\n    workspaces: [.]\n    knowledge: ./knowledge\n"))
 }
 
 func ptr(s string) *string { return &s }
@@ -160,7 +199,7 @@ func TestAnAgentIsRenderedByTheHarnessItDeclaresAndByNoOther(t *testing.T) {
 func TestAnUnsupportedBackendPlansInvalidNamingTheSupportedOnes(t *testing.T) {
 	p, m := made(t)
 	agent := "name: " + project.Starter + "\nruntime:\n  backend: \"spwn:fictional-runtime\"\n"
-	if err := os.WriteFile(filepath.Join(m.Root, "spwn", "agents", project.Starter, "agent.yaml"), []byte(agent), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(m.Root, "agents", project.Starter, "agent.yaml"), []byte(agent), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	plan, err := p.Plan(t.Context(), m.Root)
@@ -228,13 +267,13 @@ func appended(tail string) func(string) string {
 func depending(ref string) func(string) string { return appended("\n  - " + ref + "\n") }
 
 func agentFile(root string) string {
-	return filepath.Join(root, "spwn", "agents", project.Starter, "agent.yaml")
+	return filepath.Join(root, "agents", project.Starter, "agent.yaml")
 }
 
 func skillFile(t *testing.T, root, name string) {
 	t.Helper()
 	body := "---\nname: " + name + "\ndescription: One-line description of what this skill does.\n---\n\n# " + name + "\n"
-	if err := os.WriteFile(filepath.Join(root, "spwn", "skills", name+".md"), []byte(body), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "skills", name+".md"), []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -250,7 +289,7 @@ func TestEachRuleOfTheDeclarationIsAnIssueOfThePlan(t *testing.T) {
 		{"an agent with no description", func(t *testing.T, root string) { edited(t, agentFile(root), without("description:")) },
 			project.Error, "is missing a description", ""},
 		{"an agent without its SOUL.md", func(t *testing.T, root string) {
-			if err := local.New(nil, nil, nil, nil).FS.Remove(filepath.Join(root, "spwn", "agents", project.Starter, "SOUL.md")); err != nil {
+			if err := local.New(nil, nil, nil, nil).FS.Remove(filepath.Join(root, "agents", project.Starter, "SOUL.md")); err != nil {
 				t.Fatal(err)
 			}
 		}, project.Error, "missing SOUL.md", ""},
@@ -263,7 +302,7 @@ func TestEachRuleOfTheDeclarationIsAnIssueOfThePlan(t *testing.T) {
 			edited(t, manifestFile(root), func(s string) string { return strings.Replace(s, "\n  "+project.Starter+":\n", "\n  knowledge:\n", 1) })
 		}, project.Error, `world name "knowledge" collides`, ""},
 		{"a local skill with no file", func(t *testing.T, root string) { edited(t, agentFile(root), depending("skill/unknown-local")) },
-			project.Error, `dependency "skill/unknown-local" does not exist`, "spwn/skills/unknown-local.md"},
+			project.Error, `dependency "skill/unknown-local" does not exist`, "skills/unknown-local.md"},
 		{"a bare reference", func(t *testing.T, root string) {
 			skillFile(t, root, "code-review")
 			edited(t, agentFile(root), depending("code-review"))
@@ -346,9 +385,174 @@ func TestReadingAProjectWritesNoHome(t *testing.T) {
 	}
 }
 
+func TestANamePastTheBudgetIsRefusedWithItsKindBeforeAnyRead(t *testing.T) {
+	deep := strings.Repeat("d/", project.MaxDepth)
+	for name, lay := range map[string]struct {
+		lay  func(root string) error
+		want string
+		kind string
+	}{
+		"too deep": {func(root string) error {
+			return os.MkdirAll(filepath.Join(root, "skills", filepath.FromSlash(deep)), 0o750)
+		}, "skills/" + strings.TrimSuffix(deep, "/"), "skills"},
+		"too many": {func(root string) error {
+			dir := filepath.Join(root, "commands")
+			if err := os.MkdirAll(dir, 0o750); err != nil {
+				return err
+			}
+			for i := range project.MaxNames {
+				if err := os.WriteFile(filepath.Join(dir, strconv.Itoa(i)+".md"), nil, 0o600); err != nil {
+					return err
+				}
+			}
+			return nil
+		}, "", "commands"},
+		"too large": {func(root string) error {
+			return os.WriteFile(filepath.Join(root, "agents", "neo", "big.md"), make([]byte, project.MaxFileSize+1), 0o600)
+		}, "agents/neo/big.md", "agents"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			p, m := made(t)
+			if err := lay.lay(m.Root); err != nil {
+				t.Fatal(err)
+			}
+			_, err := p.Plan(t.Context(), m.Root)
+			var at *project.Unwritten
+			if !errors.As(err, &at) || !errors.Is(err, project.ErrTooLarge) || at.Kind != lay.kind || (lay.want != "" && at.Path != lay.want) {
+				t.Fatalf("Plan = %v (%+v); want %s past the budget, kind %s", err, at, cmp.Or(lay.want, "a name"), lay.kind)
+			}
+		})
+	}
+}
+
+func TestANameExactlyAtEachBudgetIsWalkedAndTheNextOneIsRefused(t *testing.T) {
+	// value: the names the walk of a layout's folders counts, a folder
+	// itself included: every name under the six folders, each of them too.
+	var under func(t *testing.T, dir string) int
+	under = func(t *testing.T, dir string) int {
+		t.Helper()
+		entries, err := os.ReadDir(dir)
+		if errors.Is(err, fs.ErrNotExist) {
+			return 0
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		n := 1
+		for _, e := range entries {
+			if e.IsDir() {
+				n += under(t, filepath.Join(dir, e.Name()))
+				continue
+			}
+			n++
+		}
+		return n
+	}
+	counted := func(t *testing.T, root string) int {
+		t.Helper()
+		n := 0
+		for _, kind := range []string{"agents", "skills", "tools", "hooks", "commands", "profiles"} {
+			n += under(t, filepath.Join(root, kind))
+		}
+		return n
+	}
+	refused := func(t *testing.T, p contract.Projects, root, kind, path string) {
+		t.Helper()
+		_, err := p.Plan(t.Context(), root)
+		var at *project.Unwritten
+		if !errors.As(err, &at) || !errors.Is(err, project.ErrTooLarge) || at.Kind != kind || (path != "" && at.Path != path) {
+			t.Fatalf("Plan one past the budget = %v (%+v); want %s past the budget, kind %s", err, at, cmp.Or(path, "a name"), kind)
+		}
+	}
+	walked := func(t *testing.T, p contract.Projects, root string) {
+		t.Helper()
+		if _, err := p.Plan(t.Context(), root); err != nil {
+			t.Fatalf("Plan exactly at the budget = %v; want the declaration walked", err)
+		}
+	}
+
+	t.Run("names", func(t *testing.T) {
+		p, m := made(t)
+		dir := filepath.Join(m.Root, "profiles")
+		if err := os.MkdirAll(dir, 0o750); err != nil {
+			t.Fatal(err)
+		}
+		for i := counted(t, m.Root); i < project.MaxNames; i++ {
+			if err := os.WriteFile(filepath.Join(dir, strconv.Itoa(i)), nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if n := counted(t, m.Root); n != project.MaxNames {
+			t.Fatalf("the layout's folders hold %d names; want exactly %d", n, project.MaxNames)
+		}
+		walked(t, p, m.Root)
+		if err := os.WriteFile(filepath.Join(dir, "one-more"), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		refused(t, p, m.Root, "profiles", "")
+	})
+
+	t.Run("size", func(t *testing.T) {
+		p, m := made(t)
+		at := filepath.Join(m.Root, "agents", project.Starter, "playbooks", "at.md")
+		if err := os.WriteFile(at, make([]byte, project.MaxFileSize), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		walked(t, p, m.Root)
+		if err := os.WriteFile(at, make([]byte, project.MaxFileSize+1), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		refused(t, p, m.Root, "agents", "agents/"+project.Starter+"/playbooks/at.md")
+	})
+
+	t.Run("depth", func(t *testing.T) {
+		p, m := made(t)
+		deepest := "tools/" + strings.TrimSuffix(strings.Repeat("d/", project.MaxDepth-1), "/")
+		if err := os.MkdirAll(filepath.Join(m.Root, filepath.FromSlash(deepest)), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		walked(t, p, m.Root)
+		if err := os.MkdirAll(filepath.Join(m.Root, filepath.FromSlash(deepest), "d"), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		refused(t, p, m.Root, "tools", deepest+"/d")
+	})
+}
+
+func TestARenamedFolderWhoseFirstNameIsALinkOutIsRefusedAtThatNameWithItsKind(t *testing.T) {
+	p, m := made(t)
+	away := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(away, "skills"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(away, "skills", "kept.md"), []byte("---\nname: kept\n---\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := local.New(nil, nil, nil, nil).FS.Symlink(away, filepath.Join(m.Root, "lib")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(m.Root, project.ManifestName), []byte("name: site\nfolders:\n  skills: lib/skills\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for said, act := range map[string]func() error{
+		"Show":  func() error { _, err := p.Show(t.Context(), m.Root); return err },
+		"Plan":  func() error { _, err := p.Plan(t.Context(), m.Root); return err },
+		"Drift": func() error { _, err := p.Drift(t.Context(), m.Root); return err },
+	} {
+		err := act()
+		var at *project.Unwritten
+		if !errors.As(err, &at) || !errors.Is(err, project.ErrLink) || at.Path != "lib" || at.Kind != "skills" {
+			t.Errorf("%s = %v (%+v); want the link refused at lib, kind skills", said, err, at)
+		}
+	}
+	if entries, err := os.ReadDir(filepath.Join(away, "skills")); err != nil || len(entries) != 1 {
+		t.Errorf("the folder lib links to holds %v, %v; want it as it was", entries, err)
+	}
+}
+
 func TestAProjectIsFoundFromAFolderInsideIt(t *testing.T) {
 	p, m := made(t)
-	if root, err := p.Find(t.Context(), filepath.Join(m.Root, "spwn", "agents")); err != nil || root != m.Root {
+	if root, err := p.Find(t.Context(), filepath.Join(m.Root, "agents")); err != nil || root != m.Root {
 		t.Fatalf("Find = %q, %v; want %q", root, err, m.Root)
 	}
 }

@@ -11,6 +11,9 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/jterrazz/studio-station/apps/engine/core/call"
+	"github.com/jterrazz/studio-station/apps/engine/core/fail"
+	coremachine "github.com/jterrazz/studio-station/apps/engine/core/machine"
 	model "github.com/jterrazz/studio-station/apps/engine/machines"
 	"github.com/jterrazz/studio-station/apps/engine/platform/local"
 	"github.com/jterrazz/studio-station/apps/engine/surface/cli/kit"
@@ -116,15 +119,26 @@ func (u *terminalUses) Gone(machine string, at time.Time) {
 // value: whether a machine of that name is known: this Mac's records, else
 // the other Macs' lists; a Mac that does not answer leaves it untold.
 func (m machine) known(ctx context.Context, name string) (bool, error) {
-	if _, known := m.locate(name); known {
-		return true, nil
-	}
-	_, err := m.holder(ctx, name)
+	err := m.checked(ctx, name)
 	var unknown *model.UnknownMachineError
-	if errors.As(err, &unknown) {
+	var refused *fail.Error
+	if errors.As(err, &unknown) || errors.As(err, &refused) && (refused.Code == call.NoSuchVM || refused.Code == call.NotAVM) {
 		return false, nil
 	}
 	return err == nil, err
+}
+
+// invariant: a name a terminal is put on names one machine now, by the
+// Router's own resolution: an address that is no machine's, a bare name two
+// Macs hold, a VM its Mac does not list, and a VM whose Mac is silent and
+// never listed it are each refused with that reason.
+func (m machine) checked(ctx context.Context, name string) error {
+	ref, err := coremachine.ParseAddress(name)
+	if err != nil {
+		return err
+	}
+	_, err = m.far.router.Check(ctx, ref)
+	return err
 }
 
 func useCommand(env kit.Env, m machine) *cobra.Command {
