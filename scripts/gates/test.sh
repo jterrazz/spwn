@@ -181,7 +181,8 @@ ram_case() { local n=$1 ram=$2 disk=$3 want_rc=$4 want_work=$5 want=$6; cc_sb "$
 ram_case ram-ok 50 10 0 @ram "VERDICT lab 1"
 ram_case ram-full 97 10 0 @spwn-gates/clones "RAM-DISK"
 ram_case ram-disk-full 97 95 86 "" "DISK stubvm at 95%"
-ALL="GOFMT VET LINT GEN GOTEST MAKELINT ROOTLINT BUILD STORIES"
+ALL="GOFMT VET LINT MAKELINT ROOTLINT ARCH GEN GOTEST BUILD STORIES"
+[ "$(bash ./cc-remote.sh --steps GOTEST)" = "ARCH GOTEST" ] || bad "cc-remote.sh --steps GOTEST: $(bash ./cc-remote.sh --steps GOTEST 2>&1)"
 [ "$(bash ./cc-remote.sh --steps)" = "$ALL" ] || bad "cc-remote.sh --steps: $(bash ./cc-remote.sh --steps 2>&1)"
 [ "$(bash ./cc-remote.sh --steps STATIC,DRIFT,1)" = "GOFMT VET LINT GEN STORIES" ] || bad "cc-remote.sh --steps STATIC,DRIFT,1: $(bash ./cc-remote.sh --steps STATIC,DRIFT,1 2>&1)"
 bash ./cc-remote.sh --steps NOPE > /dev/null 2>&1; [ $? = 2 ] || bad "cc-remote.sh --steps accepts an unknown step"
@@ -202,10 +203,12 @@ EOF
   cat > "$d/bin/go" <<'EOF'
 #!/bin/bash
 [ "$1 $2" = "tool -n" ] && { echo "$HOME/../bin/golangci"; exit 0; }
-exit $(cat "$HOME/go-$1.rc" 2>/dev/null || echo 0)
+case "$*" in *specs/architecture*) k=arch ;; *) k=$1 ;; esac
+exit $(cat "$HOME/go-$k.rc" 2>/dev/null || echo 0)
 EOF
   printf '#!/bin/bash\nexit $(cat "$HOME/lint.rc" 2>/dev/null || echo 0)\n' > "$d/bin/golangci"
   printf '#!/bin/bash\ncat "$HOME/gofmt.out" 2>/dev/null\nexit 0\n' > "$d/bin/gofmt"
+  printf '#!/bin/bash\necho "$1" >> "$HOME/make.calls"\nexit $(cat "$HOME/make-$1.rc" 2>/dev/null || echo 0)\n' > "$d/bin/make"
   chmod +x "$d/bin/golangci" "$d/bin/gofmt"
 }
 rm_case() { local n=$1 red=$2 want=$3 verdict=$4 k; shift 4; rm_sb "$n"; for k in $red; do echo 1 > "$T/$n/home/$k"; done
@@ -213,16 +216,24 @@ rm_case() { local n=$1 red=$2 want=$3 verdict=$4 k; shift 4; rm_sb "$n"; for k i
   k=$(echo "$out" | awk '$1 == "STEP" { printf "%s=%s ", $2, $3 }')
   [ "$k" = "$want " ] || bad "cc-remote $n: steps '$k', wanted '$want': $(echo "$out" | tail -3)"
   { echo "$out"; echo "REMOTE-RC=0 commit 1"; } > "$T/$n/blk"; v=$(python3 -I ./cc-verdict.py --block "$T/$n/blk")
-  case $v in "$verdict "*) ;; *) bad "cc-remote $n: verdict '$v', wanted '$verdict'" ;; esac
+  case $v in "$verdict"*) ;; *) bad "cc-remote $n: verdict '$v', wanted '$verdict'" ;; esac
 }
-rm_case rm-green "" "NPMCI=0 CLONE=0 GOFMT=0 VET=0 LINT=0 SLOT-WAIT=0 GEN=0 DRIFT=0 GOTEST=0 MAKELINT=0 ROOTLINT=0 BUILD=0 STORIES=0" "GREEN steps=-"
+HEAD_GREEN="NPMCI=0 CLONE=0 GOFMT=0 VET=0 LINT=0 MAKELINT=0 ROOTLINT=0 ARCH=0"; LATE_SKIP="GEN=skip GOTEST=skip BUILD=skip STORIES=skip"
+rm_case rm-green "" "$HEAD_GREEN SLOT-WAIT=0 GEN=0 DRIFT=0 GOTEST=0 BUILD=0 STORIES=0" "GREEN steps=-"
 grep -q -- "--maxWorkers=[0-9]* usecases adapters$" "$T/rm-green/home/npm.calls" || bad "cc-remote rm-green: the stories lost their filters: $(tail -1 "$T/rm-green/home/npm.calls")"
-rm_case rm-lint lint.rc "NPMCI=0 CLONE=0 GOFMT=0 VET=0 LINT=1 SLOT-WAIT=0 GEN=0 DRIFT=0 GOTEST=0 MAKELINT=0 ROOTLINT=0 BUILD=0 STORIES=0" "RED steps=LINT"
-rm_case rm-gofmt gofmt.out "NPMCI=0 CLONE=0 GOFMT=1 VET=0 LINT=0 SLOT-WAIT=0 GEN=0 DRIFT=0 GOTEST=0 MAKELINT=0 ROOTLINT=0 BUILD=0 STORIES=0" "RED steps=GOFMT"
-rm_case rm-vet go-vet.rc "NPMCI=0 CLONE=0 GOFMT=0 VET=1 LINT=0 SLOT-WAIT=0 GEN=0 DRIFT=0 GOTEST=0 MAKELINT=0 ROOTLINT=0 BUILD=0 STORIES=0" "RED steps=VET"
+rm_case rm-lint lint.rc "NPMCI=0 CLONE=0 GOFMT=0 VET=0 LINT=1 MAKELINT=0 ROOTLINT=0 ARCH=0 $LATE_SKIP" "RED steps=LINT not run: GEN,GOTEST,BUILD,STORIES"
+grep -qx generate "$T/rm-green/home/make.calls" || bad "cc-remote rm-green: make generate never ran"
+! grep -qx generate "$T/rm-lint/home/make.calls" || bad "cc-remote rm-lint: make generate ran after a red early step"
+rm_case rm-gofmt gofmt.out "NPMCI=0 CLONE=0 GOFMT=1 VET=0 LINT=0 MAKELINT=0 ROOTLINT=0 ARCH=0 $LATE_SKIP" "RED steps=GOFMT not run: GEN,GOTEST,BUILD,STORIES"
+rm_case rm-vet go-vet.rc "NPMCI=0 CLONE=0 GOFMT=0 VET=1 LINT=0 MAKELINT=0 ROOTLINT=0 ARCH=0 $LATE_SKIP" "RED steps=VET not run: GEN,GOTEST,BUILD,STORIES"
+rm_case rm-two "lint.rc make-lint.rc" "NPMCI=0 CLONE=0 GOFMT=0 VET=0 LINT=1 MAKELINT=1 ROOTLINT=1 ARCH=0 $LATE_SKIP" "RED steps=LINT,MAKELINT,ROOTLINT not run: GEN,GOTEST,BUILD,STORIES"
+rm_case rm-arch go-arch.rc "NPMCI=0 CLONE=0 GOFMT=0 VET=0 LINT=0 MAKELINT=0 ROOTLINT=0 ARCH=1 $LATE_SKIP" "RED steps=ARCH not run: GEN,GOTEST,BUILD,STORIES"
+rm_case rm-gen make-generate.rc "$HEAD_GREEN SLOT-WAIT=0 GEN=1 DRIFT=0 GOTEST=0 BUILD=0 STORIES=0" "RED steps=GEN "
+rm_case rm-gotest go-test.rc "$HEAD_GREEN SLOT-WAIT=0 GEN=0 DRIFT=0 GOTEST=1 BUILD=0 STORIES=0" "RED steps=GOTEST "
 rm_case rm-static "" "NPMCI=0 CLONE=0 GOFMT=0 VET=0 LINT=0" "GREEN steps=-" ONLY=STATIC
 rm_case rm-stories "" "NPMCI=0 CLONE=0 BUILD=0 SLOT-WAIT=0 STORIES=0" "GREEN steps=-" ONLY=1
-rm_case rm-cheap lint.rc "NPMCI=0 CLONE=0 GOFMT=0 VET=0 LINT=1 MAKELINT=0 ROOTLINT=0 BUILD=0" "RED steps=LINT" CHEAP=1
-rm_case rm-only-red go-test.rc "NPMCI=0 CLONE=0 SLOT-WAIT=0 GOTEST=1" "RED steps=GOTEST" ONLY=GOTEST
+rm_case rm-cheap lint.rc "NPMCI=0 CLONE=0 GOFMT=0 VET=0 LINT=1 MAKELINT=0 ROOTLINT=0 BUILD=0" "RED steps=LINT " CHEAP=1
+rm_case rm-only-gotest "" "NPMCI=0 CLONE=0 ARCH=0 SLOT-WAIT=0 GOTEST=0" "GREEN steps=-" ONLY=GOTEST
+rm_case rm-only-arch-red go-arch.rc "NPMCI=0 CLONE=0 ARCH=1 GOTEST=skip" "RED steps=ARCH,INCOMPLETE not run: GOTEST" ONLY=GOTEST
 [ $fail = 0 ] && echo "gate scripts: ok"
 exit $fail

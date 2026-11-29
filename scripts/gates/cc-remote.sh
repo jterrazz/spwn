@@ -1,11 +1,13 @@
 #!/bin/bash
 # invariant: STEPS is the gate's only step list, in the order the steps run: ONLY selects from it, every step it names prints one STEP line (name, exit, seconds), and cc-verdict.py judges the stage line each one prints.
-STEPS="GOFMT VET LINT GEN GOTEST MAKELINT ROOTLINT BUILD STORIES"
+STEPS="GOFMT VET LINT MAKELINT ROOTLINT ARCH GEN GOTEST BUILD STORIES"
+# invariant: EARLY is the head of STEPS: the steps that refuse a change cheapest, none behind the story slot. The heavy tier runs them all, then stops when one is red: the later steps are not run and the verdict names them. A red later step stops nothing, since a FLAKE is only judged on a commit whose every step ran.
+EARLY="GOFMT VET LINT MAKELINT ROOTLINT ARCH"
 pick(){ local s k; SEL=
   for s in ${1//,/ }; do
-    case $s in DRIFT) s=GEN ;; 1) s=STORIES ;; STATIC) s="GOFMT VET LINT" ;; esac
+    case $s in DRIFT) s=GEN ;; 1) s=STORIES ;; STATIC) s="GOFMT VET LINT" ;; GOTEST) s="ARCH GOTEST" ;; esac
     for k in $s; do
-      case " $STEPS " in *" $k "*) SEL="$SEL $k" ;; *) echo "unknown step $k: ONLY takes $STEPS (STATIC is GOFMT,VET,LINT; DRIFT is GEN; 1 is STORIES)" >&2; return 2 ;; esac
+      case " $STEPS " in *" $k "*) SEL="$SEL $k" ;; *) echo "unknown step $k: ONLY takes $STEPS (STATIC is GOFMT,VET,LINT; DRIFT is GEN; 1 is STORIES; GOTEST brings ARCH)" >&2; return 2 ;; esac
     done
   done
   SEL=${SEL# }
@@ -72,7 +74,8 @@ s_GEN(){ local rc; mkdir -p .artifacts/go
   drift=0; [ -n "$(git status --porcelain)" ] && drift=1 && git diff > $R/$L-drift$n.patch && echo "drift diff kept: $R/$L-drift$n.patch"
   return $rc
 }
-s_GOTEST(){ (cd apps/engine && nl timeout 40m go test -p 4 -count=1 -timeout 20m ./... ../../specs/architecture/ > $R/$L-gotest$n.log 2>&1; rc=$?; echo GOTEST=$rc; grep -E "^(--- FAIL|FAIL|panic)" $R/$L-gotest$n.log | head -20; exit $rc); }
+s_ARCH(){ (cd apps/engine && nl timeout 40m go test -count=1 -timeout 20m ../../specs/architecture/ > $R/$L-arch$n.log 2>&1; rc=$?; echo ARCH=$rc; grep -E "^(--- FAIL|FAIL|panic)" $R/$L-arch$n.log | head -20; exit $rc); }
+s_GOTEST(){ (cd apps/engine && nl timeout 40m go test -p 4 -count=1 -timeout 20m ./... > $R/$L-gotest$n.log 2>&1; rc=$?; echo GOTEST=$rc; grep -E "^(--- FAIL|FAIL|panic)" $R/$L-gotest$n.log | head -20; exit $rc); }
 s_MAKELINT(){ local rc; nl make lint >$R/$L-makelint$n.log 2>&1; rc=$?; echo MAKELINT=$rc; sed 's/\x1b\[[0-9;]*m//g' $R/$L-makelint$n.log | grep -vE '^\s*$' | tail -25; return $rc; }
 s_ROOTLINT(){ local rc; (cd "$WT" && nl pnpm install --frozen-lockfile >$R/$L-rootinstall$n.log 2>&1 && nl make lint >$R/$L-rootlint$n.log 2>&1); rc=$?; echo ROOTLINT=$rc; sed 's/\x1b\[[0-9;]*m//g' $R/$L-rootlint$n.log 2>/dev/null | grep -vE '^\s*$' | tail -25; return $rc; }
 s_BUILD(){ local rc; mkdir -p .artifacts/go
@@ -99,11 +102,15 @@ if [ -n "$CK" ]; then WT=$W/cc-wt-s$CK; else WT=$W/$L-cc-wt; fi; rm -rf "${WT:?}
 lane(){ git clone -q -b $B $R/$L-cc.bundle "$WT" && cd "$WT" && git reset -q --hard $sha && git log -1 --oneline && cd machines && cp -al $W/$L-node/machines/node_modules .; }
 timed CLONE lane || exit 9
 [ -n "$SEL" ] && echo "ONLY[${SEL// /,}]"
+red=; left=
 for s in $STEPS; do
   run "$s" || continue
+  early=; case " $EARLY " in *" $s "*) early=1 ;; esac
+  if [ -z "$early" ] && [ -z "$CHEAP" ] && [ -n "$red" ]; then left=$left,$s; echo "STEP $s skip -"; continue; fi
   case " $SLOTTED " in *" $s "*) [ -n "$got" ] || timed SLOT-WAIT take_slot ;; esac
-  timed "$s" "s_$s"
+  timed "$s" "s_$s" || { [ -n "$early" ] && red=$red,$s; }
   [ "$s" = GEN ] && row DRIFT "$drift" 0
 done
+[ -n "$left" ] && echo "NOT-RUN[${left#,}] after a red early step: ${red#,}"
 echo CC-DONE $sha
 exit 0
