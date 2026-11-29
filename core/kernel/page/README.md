@@ -13,11 +13,12 @@ The document of a page: eleven blocks of a closed list, written once for every f
 
 A document holds no route, no markup and no colour: its types have no place for one. A value of a closed list is written with its `kind` first, and the desktop app tells one from another by that word. A list that holds nothing is written `[]`, never `null`.
 
+A document says that a button asks, and never the question: its title, what the call does and what is lost are the declaration of the call, which every face reads.
+
 ## What it does not hold yet
 
 - **What a pattern holds is judged at the top of a page alone**: the blocks inside a `split` or beside a `browser` are held to `Sound`, not to `Fits`.
 - **How many cards stand on a line** is not said: a document holds no layout, so the desktop app picks it.
-- **The question a call asks, and what is lost**, are not in a document: they are the declaration of the call's, and no call declares them as two fields yet.
 - **The blocks `share` and `form`** wait for the first presenter that needs them.
 - **The arguments of an action** are text by name. They become the inputs their call declares when the types of a call are generated for TypeScript.
 - **No call answers a document or the navigation**: the presenters are pure and proved alone; the read of a page, which runs the call and then its presenter, is the engine's and is not written.

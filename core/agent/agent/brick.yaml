@@ -90,4 +90,26 @@ publishes:
             - { name: type, as: option, takes: text, grammar: name }
             - { name: follow, as: switch }
     refuses:
+        agents.list: []
+        agents.show: []
+        agents.create: []
+        agents.edit: []
+        agents.delete: []
+        agents.fork: []
+        agents.export: []
+        agents.import: []
+        agents.dream: []
+        agents.sleep: []
+        agents.stop: []
+        agents.talk: []
+        agents.logs: []
         agents.start: [agent.no-machine, agent.machine-stopped, agent.fleet-failed]
+    questions:
+        agents.delete:
+            title: 'Delete this agent?'
+            detail: 'The agent stops and is removed from its machine.'
+            loses: 'Its conversation, and the work it had not saved.'
+        agents.stop:
+            title: 'Stop this agent?'
+            detail: 'The agent stops where it is.'
+            loses: 'The turn it is in the middle of.'

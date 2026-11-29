@@ -13,3 +13,5 @@ publishes:
     inputs:
         setup.init:
             - { name: name, as: option, takes: text, grammar: name }
+    refuses:
+        setup.init: []

@@ -5,7 +5,17 @@ export type * from './block.ts';
 export type * from './value.ts';
 
 /** The number of the API this surface is written for: the one every manifest carries. */
-export const api = 8;
+export const api = 9;
+
+/**
+ * What a call that asks says before it runs, as its declaration writes it: its question, what the call does in one
+ * sentence, and what is lost once it ran. A document says only that its button asks; the sheet reads the rest here.
+ */
+export type Question = {
+    readonly detail: string;
+    readonly loses: string;
+    readonly title: string;
+};
 
 /** The document of a page, as `core/kernel/page` writes it, key for key. */
 export type PageDocument = {

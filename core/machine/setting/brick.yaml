@@ -43,6 +43,8 @@ publishes:
     records:
         - setting.applied
     refuses:
+        settings.list: []
+        settings.diff: []
         settings.set:
             [
                 settings.unknown-setting,

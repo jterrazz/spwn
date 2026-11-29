@@ -10,21 +10,21 @@ func Extension() extension.Extension {
 		Space:   extension.MachineSpace,
 		Grants:  []extension.Grant{extension.RunOnMachine},
 		Commands: []extension.Command{
-			{Call: "ports.list", On: extension.OnMachine, Bare: true, Far: true, Inputs: []extension.Input{
+			{Call: "ports.list", On: extension.OnMachine, Refuses: []string{}, Bare: true, Far: true, Inputs: []extension.Input{
 				{Name: "all", As: extension.AsSwitch},
 			}},
-			{Call: "ports.share", On: extension.OnMachine, Far: true, Plans: true, Inputs: []extension.Input{
+			{Call: "ports.share", On: extension.OnMachine, Refuses: []string{}, Far: true, Plans: true, Inputs: []extension.Input{
 				port,
 				{Name: "to", As: extension.AsOption, Takes: extension.TakesText, Grammar: extension.AddressGrammar},
 			}},
-			{Call: "ports.unshare", On: extension.OnMachine, Far: true, Plans: true, Inputs: []extension.Input{port}},
-			{Call: "ports.declare", On: extension.OnMachine, Far: true, Plans: true, Inputs: []extension.Input{
+			{Call: "ports.unshare", On: extension.OnMachine, Refuses: []string{}, Far: true, Plans: true, Inputs: []extension.Input{port}},
+			{Call: "ports.declare", On: extension.OnMachine, Refuses: []string{}, Far: true, Plans: true, Inputs: []extension.Input{
 				port,
 				{Name: "via", As: extension.AsOption, Takes: extension.TakesText, Grammar: extension.FreeGrammar, Required: true},
 				{Name: "url", As: extension.AsOption, Takes: extension.TakesURL},
 			}},
-			{Call: "ports.undeclare", On: extension.OnMachine, Far: true, Plans: true, Inputs: []extension.Input{port}},
-			{Call: "ports.https", On: extension.OnMachine, Far: true, Plans: true, Inputs: []extension.Input{
+			{Call: "ports.undeclare", On: extension.OnMachine, Refuses: []string{}, Far: true, Plans: true, Inputs: []extension.Input{port}},
+			{Call: "ports.https", On: extension.OnMachine, Refuses: []string{}, Far: true, Plans: true, Inputs: []extension.Input{
 				{Name: "state", As: extension.AsArgument, Among: []string{"on", "off"}, Required: true},
 			}},
 		},

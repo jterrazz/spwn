@@ -13,3 +13,5 @@ publishes:
         - studio.show
     inputs:
         studio.show: []
+    refuses:
+        studio.show: []

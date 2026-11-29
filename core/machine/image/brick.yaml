@@ -37,3 +37,14 @@ publishes:
             - { name: image, as: argument, of: images, required: true, subject: true }
     records:
         - machine.images
+    refuses:
+        images.list: []
+        images.show: []
+        images.build: []
+        images.update: []
+        images.delete: []
+    questions:
+        images.delete:
+            title: 'Delete this image?'
+            detail: 'The image is removed from this Mac.'
+            loses: 'The image, until it is fetched or built again.'

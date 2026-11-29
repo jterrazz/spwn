@@ -15,3 +15,6 @@ publishes:
         journal.show:
             - { name: since, as: option, takes: duration }
         journal.kept: []
+    refuses:
+        journal.show: []
+        journal.kept: []

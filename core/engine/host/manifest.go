@@ -86,11 +86,21 @@ func Manifest(e extension.Extension) string {
 					b.WriteString("            shape: " + in.Shape + "\n")
 				}
 			}
-			if len(command.Refuses) > 0 {
+			switch {
+			case command.Refuses == nil:
+			case len(command.Refuses) == 0:
+				b.WriteString("      refuses: []\n")
+			default:
 				b.WriteString("      refuses:\n")
 			}
 			for _, code := range command.Refuses {
 				b.WriteString("          - " + code + "\n")
+			}
+			if command.Question != (extension.Question{}) {
+				b.WriteString("      question:\n")
+				for _, said := range [][2]string{{"title", command.Question.Title}, {"detail", command.Question.Detail}, {"loses", command.Question.Loses}} {
+					b.WriteString("          " + said[0] + ": '" + strings.ReplaceAll(said[1], "'", "''") + "'\n")
+				}
 			}
 		}
 	}

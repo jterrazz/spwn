@@ -38,3 +38,18 @@ publishes:
             - { name: from, as: option, of: machines, required: true }
     records:
         - vault.book
+    refuses:
+        vault.list: []
+        vault.add: []
+        vault.remove: []
+        vault.grant: []
+        vault.revoke: []
+    questions:
+        vault.remove:
+            title: 'Remove this secret?'
+            detail: 'The secret is removed from the vault.'
+            loses: 'Its value, which is kept nowhere else.'
+        vault.revoke:
+            title: 'Revoke this access?'
+            detail: 'What was allowed to read the secret no longer is.'
+            loses: 'The access, until it is given again.'

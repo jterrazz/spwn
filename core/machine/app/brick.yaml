@@ -58,3 +58,16 @@ publishes:
         plugins.remove:
             - { name: plugin, as: argument, of: plugins, required: true, many: true }
         plugins.matrix: []
+    refuses:
+        plugins.list: []
+        plugins.show: []
+        plugins.install: []
+        plugins.update: []
+        plugins.move: []
+        plugins.remove: []
+        plugins.matrix: []
+    questions:
+        plugins.remove:
+            title: 'Remove this plugin?'
+            detail: 'The plugin is removed from the machine.'
+            loses: 'What it installed, and the settings it held.'

@@ -9,11 +9,11 @@ func Extension() extension.Extension {
 		Space:   extension.AgentSpace,
 		Grants:  []extension.Grant{extension.RunOnMachine},
 		Commands: []extension.Command{
-			{Call: "bridge.list", On: extension.OnAgent, Bare: true},
-			{Call: "bridge.start", On: extension.OnAgent, Plans: true, Inputs: []extension.Input{
+			{Call: "bridge.list", On: extension.OnAgent, Refuses: []string{}, Bare: true},
+			{Call: "bridge.start", On: extension.OnAgent, Refuses: []string{}, Plans: true, Inputs: []extension.Input{
 				{Name: "service", As: extension.AsArgument, Takes: extension.TakesText, Grammar: extension.NameGrammar},
 			}},
-			{Call: "bridge.stop", On: extension.OnAgent, Plans: true, Inputs: []extension.Input{
+			{Call: "bridge.stop", On: extension.OnAgent, Refuses: []string{}, Plans: true, Inputs: []extension.Input{
 				{Name: "service", As: extension.AsArgument, Takes: extension.TakesText, Grammar: extension.NameGrammar},
 			}},
 		},

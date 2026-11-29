@@ -74,7 +74,7 @@ func (t Tree) RefusesOf(name string) []string {
 	if m := owner.Extension; m != nil {
 		for _, c := range m.Commands {
 			if c.Call == name {
-				return c.Refuses
+				return c.refused()
 			}
 		}
 		return nil
@@ -194,7 +194,7 @@ func (t Tree) shaped() []string {
 				for _, fault := range inputFaults(c.Inputs, nouns, m.Status == "living" && !c.Owed) {
 					v = append(v, fmt.Sprintf("%s/extension.yaml: %s %s", brickPath, c.Call, fault))
 				}
-				for _, code := range c.Refuses {
+				for _, code := range c.refused() {
 					if failures[code] == "" {
 						v = append(v, fmt.Sprintf("%s/extension.yaml: says %s refuses with %s, which is no failure a unit declares", brickPath, c.Call, code))
 					}

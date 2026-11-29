@@ -9,11 +9,11 @@ func Extension() extension.Extension {
 		Space:   extension.MachineSpace,
 		Grants:  []extension.Grant{extension.RunOnMachine},
 		Commands: []extension.Command{
-			{Call: "servers.list", On: extension.OnMachine, Bare: true, Far: true},
-			{Call: "servers.enable", On: extension.OnMachine, Far: true, Plans: true, Inputs: []extension.Input{
+			{Call: "servers.list", On: extension.OnMachine, Refuses: []string{}, Bare: true, Far: true},
+			{Call: "servers.enable", On: extension.OnMachine, Refuses: []string{}, Far: true, Plans: true, Inputs: []extension.Input{
 				{Name: "check", As: extension.AsOption, Takes: extension.TakesText, Grammar: extension.FreeGrammar},
 			}},
-			{Call: "servers.disable", On: extension.OnMachine, Far: true, Plans: true, Confirms: true},
+			{Call: "servers.disable", On: extension.OnMachine, Refuses: []string{}, Question: extension.Question{Title: "Disable this server?", Detail: "The server is stopped and no longer starts with the machine.", Loses: "The connections open to it."}, Far: true, Plans: true, Confirms: true},
 		},
 		Outline: &extension.Outline{
 			Calls: []string{"servers.list", "servers.enable", "servers.disable"},

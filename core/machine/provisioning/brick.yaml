@@ -48,3 +48,14 @@ publishes:
         - provisioning.bound
     uncommanded:
         provisioning.nightly: 'the command `machinefile follow`, which sets the hour of the night, and the clock of the engine, which runs it'
+    refuses:
+        machinefile.diff: []
+        machinefile.update: []
+        machinefile.follow: []
+        machinefile.unfollow: []
+        provisioning.nightly: []
+    questions:
+        machinefile.unfollow:
+            title: 'Stop following this Machinefile?'
+            detail: 'The machine is no longer brought to what the file says.'
+            loses: 'The link between the machine and the file.'

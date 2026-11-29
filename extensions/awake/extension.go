@@ -9,13 +9,13 @@ func Extension() extension.Extension {
 		Space:   extension.MachineSpace,
 		Grants:  []extension.Grant{extension.RunOnMachine},
 		Commands: []extension.Command{
-			{Call: "awake.show", On: extension.OnMachine, Bare: true},
-			{Call: "awake.keep", On: extension.OnMachine, Plans: true, Inputs: []extension.Input{
+			{Call: "awake.show", On: extension.OnMachine, Refuses: []string{}, Bare: true},
+			{Call: "awake.keep", On: extension.OnMachine, Refuses: []string{}, Plans: true, Inputs: []extension.Input{
 				{Name: "for", As: extension.AsArgument, Takes: extension.TakesDuration, Required: true},
 				{Name: "lid", As: extension.AsSwitch},
 				{Name: "battery", As: extension.AsSwitch},
 			}},
-			{Call: "awake.off", On: extension.OnMachine, Plans: true},
+			{Call: "awake.off", On: extension.OnMachine, Refuses: []string{}, Plans: true},
 		},
 		Outline: &extension.Outline{
 			Calls: []string{"awake.show", "awake.keep", "awake.off"},

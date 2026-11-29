@@ -178,6 +178,8 @@ type Published struct {
 	// value: the failures each call refuses with, by their codes: a failure belongs to the call that gives it, and a
 	// typed action shows the ones of its own call.
 	Refuses map[string][]string `yaml:"refuses"`
+	// value: the question each call that asks says before it runs, one entry per call under `confirms` or `names`.
+	Questions map[string]Question `yaml:"questions"`
 	// value: what the brick keeps in the memory of the engine that only the owner can redo, each by its name.
 	Records []string `yaml:"records"`
 	// value: the calls of the brick no command reaches, each with who asks it instead.
@@ -281,8 +283,19 @@ type Offer struct {
 	Owed     bool   `yaml:"owed"`
 	// value: what the call takes; absent for a call that takes nothing.
 	Inputs []Input `yaml:"inputs"`
-	// value: the failures the call refuses with, each by its code.
-	Refuses []string `yaml:"refuses"`
+	// value: the failures the call refuses with, each by its code: written for every call, and empty for one that
+	// refuses with nothing of its own. Absent is a call that does not say.
+	Refuses *[]string `yaml:"refuses"`
+	// value: the question the call says before it runs, when it asks.
+	Question *Question `yaml:"question"`
+}
+
+// value: what a call that asks says before it runs, as its declaration writes it: its question, what the call does in
+// one sentence, and what is lost once it ran.
+type Question struct {
+	Title  string `yaml:"title"`
+	Detail string `yaml:"detail"`
+	Loses  string `yaml:"loses"`
 }
 
 // value: one thing a call takes, as its declaration says it: its name, where it is written on the command line, and

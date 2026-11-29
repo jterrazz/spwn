@@ -37,6 +37,9 @@ publishes:
         machinefile.validate:
             - { name: machinefile, as: argument, of: machinefile, required: true, many: true }
     refuses:
+        machinefile.list: []
+        machinefile.explain: []
+        machinefile.validate: []
         machinefile.apply:
             [
                 machinefile.no-file,
@@ -56,3 +59,8 @@ publishes:
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
+    questions:
+        machinefile.apply:
+            title: 'Apply this Machinefile?'
+            detail: 'The steps of the plan are run on the machine.'
+            loses: 'What the steps replace on the machine.'

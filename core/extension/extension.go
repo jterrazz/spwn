@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 8
+const API = 9
 
 // value: everything one extension adds to the program, as one value: each field is a concept of the core, always in
 // this order, and an absent field is an absent contribution.
@@ -136,7 +136,20 @@ type Command struct {
 	// fields of the desktop app are derived from. A machine is never one of them: what the call acts on is `On`.
 	Inputs []Input
 	// value: the failures the call refuses with, each by its code: the ones a typed action shows as its own.
+	// invariant: written for every call, and empty for one that refuses with nothing of its own.
 	Refuses []string
+	// value: what the call says before it runs.
+	// invariant: said exactly when the call is marked `Confirms` or `Names`.
+	Question Question
+}
+
+// value: what a call that asks says before it runs: its question, what the call does in one sentence, and what is lost
+// once it ran. Every face reads it from here: a document of a page says only that its button asks.
+type Question struct {
+	// invariant: it ends with a question mark.
+	Title  string
+	Detail string
+	Loses  string
 }
 
 // value: one thing a call takes: its name, where it is written on the command line, and what it holds. It holds a

@@ -125,9 +125,37 @@ publishes:
     records:
         - machine.machines
     refuses:
+        machines.create: []
+        machines.stop: []
+        machines.restart: []
+        machines.edit: []
+        machines.cleanup: []
+        machines.ssh: []
+        machines.exec: []
+        machines.cp: []
+        machines.logs: []
+        machines.unlock: []
+        machines.wake: []
         machines.delete: [machine.bad-name, machine.no-machine, machine.host-failed]
         machines.list: [machine.host-failed]
         machines.show: [machine.bad-name, machine.no-machine, machine.host-failed]
         machines.start:
             [machine.bad-name, machine.no-machine, machine.already-running, machine.host-failed]
         machines.watch: [machine.host-failed]
+    questions:
+        machines.delete:
+            title: 'Delete this machine?'
+            detail: 'The machine is stopped and removed.'
+            loses: 'Its disk, and everything on it that is nowhere else.'
+        machines.stop:
+            title: 'Stop this machine?'
+            detail: 'The machine is shut down.'
+            loses: 'What runs on it and was not saved.'
+        machines.restart:
+            title: 'Restart this machine?'
+            detail: 'The machine is shut down, then started again.'
+            loses: 'What runs on it and was not saved.'
+        machines.cleanup:
+            title: 'Clean up these machines?'
+            detail: 'What the machines no longer use is removed.'
+            loses: 'What is removed, which is kept nowhere else.'

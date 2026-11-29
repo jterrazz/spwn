@@ -51,3 +51,19 @@ publishes:
             - { name: name, as: argument, of: sources, required: true, subject: true }
         sources.update:
             - { name: name, as: argument, of: sources, many: true }
+    refuses:
+        library.list: []
+        library.show: []
+        library.new: []
+        library.copy: []
+        library.edit: []
+        library.validate: []
+        sources.list: []
+        sources.add: []
+        sources.remove: []
+        sources.update: []
+    questions:
+        sources.remove:
+            title: 'Remove this source?'
+            detail: 'The source is removed from the library.'
+            loses: 'The entries only it gave.'

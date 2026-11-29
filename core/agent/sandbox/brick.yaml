@@ -48,3 +48,16 @@ publishes:
             - { name: name, as: option, takes: text, grammar: name, required: true }
         sandboxes.delete:
             - { name: sandbox, as: argument, of: sandboxes, required: true, subject: true }
+    refuses:
+        sandboxes.list: []
+        sandboxes.show: []
+        sandboxes.create: []
+        sandboxes.enter: []
+        sandboxes.logs: []
+        sandboxes.edit: []
+        sandboxes.delete: []
+    questions:
+        sandboxes.delete:
+            title: 'Delete this sandbox?'
+            detail: 'The sandbox is removed with everything inside it.'
+            loses: 'The files that exist only in it.'

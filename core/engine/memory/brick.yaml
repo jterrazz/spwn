@@ -18,3 +18,11 @@ publishes:
         memory.dump:
             - { name: store, as: option, takes: text, grammar: name }
         memory.reset: []
+    refuses:
+        memory.dump: []
+        memory.reset: []
+    questions:
+        memory.reset:
+            title: 'Reset the memory?'
+            detail: 'What the program remembers is emptied.'
+            loses: 'Every record only you can redo.'

@@ -26,3 +26,8 @@ publishes:
             - { name: id, as: argument, of: needs, required: true, subject: true }
         needs.clear:
             - { name: id, as: argument, of: needs, required: true, subject: true }
+    refuses:
+        needs.list: []
+        needs.show: []
+        needs.fix: []
+        needs.clear: []

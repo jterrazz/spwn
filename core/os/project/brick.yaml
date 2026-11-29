@@ -36,3 +36,15 @@ publishes:
         projects.plan: []
         projects.apply: []
         projects.diff: []
+    refuses:
+        projects.list: []
+        projects.show: []
+        projects.create: []
+        projects.plan: []
+        projects.apply: []
+        projects.diff: []
+    questions:
+        projects.apply:
+            title: 'Apply this project?'
+            detail: 'The steps of the plan are run for the project.'
+            loses: 'What the steps replace.'

@@ -27,3 +27,13 @@ publishes:
             - { name: device, as: argument, of: devices, required: true, subject: true }
     records:
         - device.book
+    refuses:
+        devices.list: []
+        devices.show: []
+        devices.pair: []
+        devices.forget: []
+    questions:
+        devices.forget:
+            title: 'Forget this Mac?'
+            detail: 'The pairing with the Mac is removed.'
+            loses: 'Its access to this Mac, until it is paired again.'

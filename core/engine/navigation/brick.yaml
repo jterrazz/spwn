@@ -11,3 +11,5 @@ publishes:
         navigation.read: 'the desktop app, which draws its trees and what Find lists from it'
     inputs:
         navigation.read: []
+    refuses:
+        navigation.read: []

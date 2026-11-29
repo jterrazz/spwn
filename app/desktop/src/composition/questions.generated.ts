@@ -1,0 +1,125 @@
+import type { Question } from '@spwn/extension';
+
+/** The question each call that asks says before it runs, by the name of the call; written by `make skeleton-generate` from the declarations. */
+export const questions: Readonly<Record<string, Question>> = {
+    'agents.delete': {
+        detail: 'The agent stops and is removed from its machine.',
+        loses: 'Its conversation, and the work it had not saved.',
+        title: 'Delete this agent?',
+    },
+    'agents.stop': {
+        detail: 'The agent stops where it is.',
+        loses: 'The turn it is in the middle of.',
+        title: 'Stop this agent?',
+    },
+    'automations.remove': {
+        detail: 'The automation no longer runs on the machine.',
+        loses: 'Its schedule and its history.',
+        title: 'Remove this automation?',
+    },
+    'devices.forget': {
+        detail: 'The pairing with the Mac is removed.',
+        loses: 'Its access to this Mac, until it is paired again.',
+        title: 'Forget this Mac?',
+    },
+    'engine.quit': {
+        detail: 'The program stops, and its machines stop with it only when that is asked.',
+        loses: 'What is running and was not saved.',
+        title: 'Quit Spwn?',
+    },
+    'engine.uninstall': {
+        detail: 'The program is removed from this Mac with what it keeps there.',
+        loses: 'What the program keeps on this Mac.',
+        title: 'Uninstall Spwn?',
+    },
+    'images.delete': {
+        detail: 'The image is removed from this Mac.',
+        loses: 'The image, until it is fetched or built again.',
+        title: 'Delete this image?',
+    },
+    'machinefile.apply': {
+        detail: 'The steps of the plan are run on the machine.',
+        loses: 'What the steps replace on the machine.',
+        title: 'Apply this Machinefile?',
+    },
+    'machinefile.unfollow': {
+        detail: 'The machine is no longer brought to what the file says.',
+        loses: 'The link between the machine and the file.',
+        title: 'Stop following this Machinefile?',
+    },
+    'machines.cleanup': {
+        detail: 'What the machines no longer use is removed.',
+        loses: 'What is removed, which is kept nowhere else.',
+        title: 'Clean up these machines?',
+    },
+    'machines.delete': {
+        detail: 'The machine is stopped and removed.',
+        loses: 'Its disk, and everything on it that is nowhere else.',
+        title: 'Delete this machine?',
+    },
+    'machines.restart': {
+        detail: 'The machine is shut down, then started again.',
+        loses: 'What runs on it and was not saved.',
+        title: 'Restart this machine?',
+    },
+    'machines.stop': {
+        detail: 'The machine is shut down.',
+        loses: 'What runs on it and was not saved.',
+        title: 'Stop this machine?',
+    },
+    'memory.reset': {
+        detail: 'What the program remembers is emptied.',
+        loses: 'Every record only you can redo.',
+        title: 'Reset the memory?',
+    },
+    'plugins.remove': {
+        detail: 'The plugin is removed from the machine.',
+        loses: 'What it installed, and the settings it held.',
+        title: 'Remove this plugin?',
+    },
+    'projects.apply': {
+        detail: 'The steps of the plan are run for the project.',
+        loses: 'What the steps replace.',
+        title: 'Apply this project?',
+    },
+    'sandboxes.delete': {
+        detail: 'The sandbox is removed with everything inside it.',
+        loses: 'The files that exist only in it.',
+        title: 'Delete this sandbox?',
+    },
+    'servers.disable': {
+        detail: 'The server is stopped and no longer starts with the machine.',
+        loses: 'The connections open to it.',
+        title: 'Disable this server?',
+    },
+    'skills.delete': {
+        detail: 'The skill is removed from the library.',
+        loses: 'The skill, for every agent that used it.',
+        title: 'Delete this skill?',
+    },
+    'sources.remove': {
+        detail: 'The source is removed from the library.',
+        loses: 'The entries only it gave.',
+        title: 'Remove this source?',
+    },
+    'storage.erase': {
+        detail: 'What the plugin keeps on the machine is deleted.',
+        loses: 'Its data, which nothing rebuilds.',
+        title: 'Erase the data of this plugin?',
+    },
+    'storage.free': {
+        detail: 'What the machine can rebuild is deleted from its disk.',
+        loses: 'Caches and downloads, which are fetched or built again.',
+        title: 'Free this space?',
+    },
+    'vault.remove': {
+        detail: 'The secret is removed from the vault.',
+        loses: 'Its value, which is kept nowhere else.',
+        title: 'Remove this secret?',
+    },
+    'vault.revoke': {
+        detail: 'What was allowed to read the secret no longer is.',
+        loses: 'The access, until it is given again.',
+        title: 'Revoke this access?',
+    },
+};

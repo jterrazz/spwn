@@ -27,3 +27,8 @@ publishes:
             - { name: follow, as: switch }
         workflows.run:
             - { name: workflow, as: argument, of: workflows, required: true, subject: true }
+    refuses:
+        workflows.list: []
+        workflows.show: []
+        workflows.logs: []
+        workflows.run: []

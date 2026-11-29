@@ -27,3 +27,13 @@ publishes:
             - { name: name, as: argument, takes: text, grammar: name, required: true }
         skills.delete:
             - { name: skill, as: argument, of: skills, required: true, subject: true }
+    refuses:
+        skills.list: []
+        skills.show: []
+        skills.create: []
+        skills.delete: []
+    questions:
+        skills.delete:
+            title: 'Delete this skill?'
+            detail: 'The skill is removed from the library.'
+            loses: 'The skill, for every agent that used it.'

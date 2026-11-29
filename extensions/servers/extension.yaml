@@ -1,6 +1,6 @@
 extension: servers
 summary: 'Make a machine a server: one that is kept, reached from outside and brought back when it stops.'
-api: 8
+api: 9
 status: outline
 space: machine
 grants:
@@ -14,6 +14,7 @@ commands:
       on: machine
       bare: true
       far: true
+      refuses: []
     - call: servers.enable
       on: machine
       far: true
@@ -23,11 +24,17 @@ commands:
             as: option
             takes: text
             grammar: free
+      refuses: []
     - call: servers.disable
       on: machine
       far: true
       plans: true
       confirms: true
+      refuses: []
+      question:
+          title: 'Disable this server?'
+          detail: 'The server is stopped and no longer starts with the machine.'
+          loses: 'The connections open to it.'
 awaits:
     - 'an extension switched on for some machines and not for others, which no concept of the API says: one read, whether it is on for the machine a call is for, and one fact, kept by the engine and declared under a key of the Machinefile'
     - 'what watches a server, which is part of that one fact and no record of this extension; how long a server stayed up is a history of it, and a history that outlives a change of its shape is no concept yet'

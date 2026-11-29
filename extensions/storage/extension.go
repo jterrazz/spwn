@@ -23,13 +23,13 @@ func Extension() extension.Extension {
 			{Call: contract.UsageOf.Name, On: extension.OnMachine, Bare: true, Far: true, Refuses: []string{"storage.unreadable"}, Inputs: []extension.Input{
 				{Name: "all", As: extension.AsSwitch, Owed: true},
 			}},
-			{Call: contract.Free.Name, On: extension.OnMachine, Far: true, Plans: true, Confirms: true, Refuses: []string{"storage.unreadable", "storage.not-freed"}, Inputs: []extension.Input{
+			{Call: contract.Free.Name, On: extension.OnMachine, Question: extension.Question{Title: "Free this space?", Detail: "What the machine can rebuild is deleted from its disk.", Loses: "Caches and downloads, which are fetched or built again."}, Far: true, Plans: true, Confirms: true, Refuses: []string{"storage.unreadable", "storage.not-freed"}, Inputs: []extension.Input{
 				{Name: "plugin", As: extension.AsArgument, Of: "plugins", Many: true, Owed: true},
 			}},
-			{Call: "storage.erase", On: extension.OnMachine, Plans: true, Names: true, Owed: true, Inputs: []extension.Input{
+			{Call: "storage.erase", On: extension.OnMachine, Refuses: []string{}, Question: extension.Question{Title: "Erase the data of this plugin?", Detail: "What the plugin keeps on the machine is deleted.", Loses: "Its data, which nothing rebuilds."}, Plans: true, Names: true, Owed: true, Inputs: []extension.Input{
 				{Name: "plugin", As: extension.AsArgument, Of: "plugins", Required: true},
 			}},
-			{Call: "storage.move", On: extension.OnDevice, Plans: true, Owed: true, Inputs: []extension.Input{
+			{Call: "storage.move", On: extension.OnDevice, Refuses: []string{}, Plans: true, Owed: true, Inputs: []extension.Input{
 				{Name: "folder", As: extension.AsArgument, Takes: extension.TakesPath, Required: true},
 			}},
 		},

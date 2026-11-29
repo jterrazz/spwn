@@ -61,7 +61,9 @@ What a command takes beside those is what its call takes, and the unit that owns
 | `without`     | the options of the same call it is never given with                                        |
 | `shape`       | the document a `json` value is, `<noun>.<document>`; a `json` value always names one       |
 
-A `secret` is a kind of value given as an option alone, asked for and never shown. A call marked `names` asks the name of its subject to be typed again. Beside its inputs a call lists the failures it refuses with, under `refuses`: a failure belongs to the call that gives it, and a typed action shows the ones of its own call.
+A `secret` is a kind of value given as an option alone, asked for and never shown. A call marked `names` asks the name of its subject to be typed again. Beside its inputs a call lists the failures it refuses with, under `refuses`: a failure belongs to the call that gives it, and a typed action shows the ones of its own call. Every call writes the entry, and a call that refuses with nothing of its own writes it empty: a rule refuses a call that does not say.
+
+A call marked `confirms` or `names` declares its question, under `questions` in a `brick.yaml` and as `Question` in the entry of an extension's command: its `title`, which ends with a question mark, its `detail`, what the call does in one sentence, and what it `loses`. A call that asks nothing says none. The desktop app reads them from `app/desktop/src/composition/questions.generated.ts`, written from the declarations.
 
 A call that is written is held to all of it by a proof: it reads what its declaration says, name for name, it refuses with what its declaration lists, and what the declaration adds is marked `owed`.
 

@@ -1,4 +1,4 @@
-api: 8
+api: 9
 
 Action type
 Aside type
@@ -25,6 +25,7 @@ Pattern type
 Pick type
 Preview type
 Quantity type
+Question type
 Reading type
 Series type
 Space type

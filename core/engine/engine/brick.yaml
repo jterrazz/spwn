@@ -59,4 +59,24 @@ publishes:
             - { name: extension, as: argument, of: extensions, required: true, subject: true }
         preferences.show: []
     refuses:
+        extensions.list: []
+        configuration.show: []
+        engine.status: []
+        engine.quit: []
+        engine.restart: []
+        engine.upgrade: []
+        engine.doctor: []
+        engine.logs: []
+        engine.uninstall: []
+        extensions.show: []
+        preferences.show: []
         engine.beat: [engine.job-failed, extension.no-machine, extension.machine-unreachable]
+    questions:
+        engine.quit:
+            title: 'Quit Spwn?'
+            detail: 'The program stops, and its machines stop with it only when that is asked.'
+            loses: 'What is running and was not saved.'
+        engine.uninstall:
+            title: 'Uninstall Spwn?'
+            detail: 'The program is removed from this Mac with what it keeps there.'
+            loses: 'What the program keeps on this Mac.'

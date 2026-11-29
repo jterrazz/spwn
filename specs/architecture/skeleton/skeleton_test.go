@@ -162,6 +162,7 @@ func TestWhatIsGeneratedIsFresh(t *testing.T) {
 	fresh(t, tree.Product.Laws+"/borders.md", page(t, tree))
 	fresh(t, skeleton.MapPage, skeleton.Map(tree))
 	fresh(t, skeleton.CommandsPage, skeleton.Commands(tree))
+	fresh(t, skeleton.QuestionsFile, skeleton.QuestionsScript(tree))
 	fresh(t, skeleton.CoveragePage, skeleton.CoverageOf(living(app.Extensions), manifests))
 	for _, described := range skeleton.Documents {
 		fresh(t, described.Schema(), generator.JSONSchema(described.Document))
@@ -547,7 +548,7 @@ func manifest(name string, more ...string) string {
 }
 
 const (
-	accountsManifest = "grants: [run-on-machine, host-files]\nkinds: [sign-in]\ncalls: [accounts.list]\nkeys: [signins]\npages:\n    - {id: sign-ins, title: Sign-ins, pattern: table, call: accounts.list, code: signins}\ncommands:\n    - {call: accounts.list, on: machine, bare: true}\n"
+	accountsManifest = "grants: [run-on-machine, host-files]\nkinds: [sign-in]\ncalls: [accounts.list]\nkeys: [signins]\npages:\n    - {id: sign-ins, title: Sign-ins, pattern: table, call: accounts.list, code: signins}\ncommands:\n    - {call: accounts.list, on: machine, bare: true, refuses: []}\n"
 	accountsValue    = "package accounts\n\nimport (\n\t_ \"spwn.sh/core/extension\"\n\t_ \"spwn.sh/extensions/accounts/internal/application\"\n\t_ \"spwn.sh/extensions/accounts/internal/infrastructure/local\"\n)\n\nfunc Extension() {}\n"
 	osZone           = "imports: [core/kernel, core/extension, core/engine, core/machine, core/agent, primitives]\nspace: os\n"
 	engineBrick      = "composes: true\nneeds: [core/kernel/call]\n"
@@ -608,7 +609,7 @@ func sound() map[string]string {
 		"core/engine/link/brick.yaml":                                   brick("link", "outline"),
 		"core/machine/zone.yaml":                                        zone("core/machine", "imports: [core/kernel, core/extension, core/engine]\n", "space: machine\n"),
 		"core/machine/machine/README.md":                                bordered("machine", "It is machine."),
-		"core/machine/machine/brick.yaml":                               brick("machine", "living", "needs: [core/kernel/call]\n", "publishes:\n    calls: [machines.list]\n    inputs: {machines.list: []}\n"),
+		"core/machine/machine/brick.yaml":                               brick("machine", "living", "needs: [core/kernel/call]\n", "publishes:\n    calls: [machines.list]\n    inputs: {machines.list: []}\n    refuses: {machines.list: []}\n"),
 		"core/machine/machine/contract/list.go":                         "package contract\n\nimport _ \"spwn.sh/core/kernel/call\"\n",
 		"core/machine/machine/composition.go":                           "package machine\n\nimport _ \"spwn.sh/core/machine/machine/contract\"\n",
 		"core/machine/machine/specs/standin/standin.go":                 "package standin\n\nimport _ \"os\"\n",
@@ -641,7 +642,7 @@ func sound() map[string]string {
 		"primitives/flow/README.md":                                    outlined("flow", "It is flow."),
 		"primitives/flow/brick.yaml":                                   brick("flow", "outline"),
 		"primitives/board/README.md":                                   bordered("board", "It is board."),
-		"primitives/board/brick.yaml":                                  brick("board", "living", "needs: [core/kernel/call]\n", "publishes:\n    calls: [board.post]\n    inputs: {board.post: []}\n    pages: [thread]\n"),
+		"primitives/board/brick.yaml":                                  brick("board", "living", "needs: [core/kernel/call]\n", "publishes:\n    calls: [board.post]\n    inputs: {board.post: []}\n    refuses: {board.post: []}\n    pages: [thread]\n"),
 		"primitives/board/contract/post.go":                            "package contract\n\nimport _ \"spwn.sh/core/kernel/call\"\n",
 		"primitives/board/internal/domain/board.go":                    "package domain\n\nimport _ \"spwn.sh/primitives/board/contract\"\n",
 		"primitives/board/internal/application/board.go":               "package application\n\nimport _ \"spwn.sh/primitives/board/internal/domain\"\n",
@@ -802,31 +803,33 @@ const (
 	retiredApart = "what is retired is kept apart"
 	// value: one true case of the manifest, as a fixture writes it: a document with no kind, and the refusal it is
 	// read with.
-	noKind    = "- does: 'no kind'\n  proves: ['. no-kind']\n  given: \"name: clock\\nsummary: 'The clock.'\\nsettings:\\n    - {name: zone, summary: 'The zone.'}\\n\"\n  says: ['1:1: it has no `kind`: a plugin opens with `kind: plugin`']\n"
-	packages  = "the code of a plugin imports the plugin API alone"
-	features  = "an extension is a feature, never a thing a machine can have"
-	nested    = "the store nests one way"
-	worded    = "the tree says plugin"
-	apart     = "the skeleton imports nothing it replaces"
-	silent    = "the skeleton never points back"
-	bridged   = "what is replaced is reached through the bridges of one table"
-	composed  = "a bridge is an adapter the composition alone names"
-	commanded = "a command is its call, name for name, and a call is commanded"
-	shadowed  = "a word of the command line has one owner"
-	machinery = "an extension says how each of its calls is commanded"
-	optioned  = "an option is offered by a mark of its call"
-	reach     = "a call is local unless marked"
-	storied   = "every command, option, refusal and sentence has a story"
-	presented = "a presenter imports no call"
-	flow      = "a command crosses its face one way"
-	mute      = "what draws does no input and no output"
-	data      = "`--json` is the data, never the drawing"
-	sentences = "no code of the command line forms a sentence"
-	shaped    = "every call says what it takes"
-	readable  = "a failure and a finding are written where they are declared"
-	toned     = "a row is given a tone, never a colour"
-	beside    = "the program keeps its files under one leaf"
-	recorded  = "a kept record has one owner"
+	noKind     = "- does: 'no kind'\n  proves: ['. no-kind']\n  given: \"name: clock\\nsummary: 'The clock.'\\nsettings:\\n    - {name: zone, summary: 'The zone.'}\\n\"\n  says: ['1:1: it has no `kind`: a plugin opens with `kind: plugin`']\n"
+	packages   = "the code of a plugin imports the plugin API alone"
+	features   = "an extension is a feature, never a thing a machine can have"
+	nested     = "the store nests one way"
+	worded     = "the tree says plugin"
+	apart      = "the skeleton imports nothing it replaces"
+	silent     = "the skeleton never points back"
+	bridged    = "what is replaced is reached through the bridges of one table"
+	composed   = "a bridge is an adapter the composition alone names"
+	commanded  = "a command is its call, name for name, and a call is commanded"
+	shadowed   = "a word of the command line has one owner"
+	machinery  = "an extension says how each of its calls is commanded"
+	optioned   = "an option is offered by a mark of its call"
+	reach      = "a call is local unless marked"
+	storied    = "every command, option, refusal and sentence has a story"
+	presented  = "a presenter imports no call"
+	flow       = "a command crosses its face one way"
+	mute       = "what draws does no input and no output"
+	data       = "`--json` is the data, never the drawing"
+	sentences  = "no code of the command line forms a sentence"
+	shaped     = "every call says what it takes"
+	refusing   = "every call says what it refuses with"
+	questioned = "a call that asks declares its question"
+	readable   = "a failure and a finding are written where they are declared"
+	toned      = "a row is given a tone, never a colour"
+	beside     = "the program keeps its files under one leaf"
+	recorded   = "a kept record has one owner"
 	// value: a failure of the sound tree, whole, and the file a brick declares one in.
 	goneFile = "core/machine/machine/contract/errors.go"
 	gone     = "package contract\n\nvar Gone = failure.Mode{\n\tCode:   \"machines.gone\",\n\tType:   failure.Refused,\n\tWhen:   \"the machine is gone\",\n\tRepair: \"list them\",\n}\n"
@@ -1865,8 +1868,36 @@ var fixtures = []fixture{
 	{shaped, "an option never given with one the call does not take", taking("{name: all, as: switch, without: [none]}"),
 		"core/machine/machine/brick.yaml: machines.list says `all` is never given with `none`", ""},
 	{shaped, "a call that refuses with a failure nothing declares", func(f map[string]string) {
-		f[machineBrick] += "    refuses: {machines.list: [machines.lost]}\n"
+		f[machineBrick] = strings.Replace(f[machineBrick], "refuses: {machines.list: []}", "refuses: {machines.list: [machines.lost]}", 1)
 	}, "core/machine/machine/brick.yaml: says machines.list refuses with machines.lost, which is no failure a unit declares", "A call refuses with a failure nothing declares"},
+
+	{refusing, "a call of a brick that does not say what it refuses with", func(f map[string]string) {
+		f[machineBrick] = strings.Replace(f[machineBrick], "    refuses: {machines.list: []}\n", "", 1)
+	}, "core/machine/machine/brick.yaml: declares machines.list and not what it refuses with", "A call does not say what it refuses with"},
+	{refusing, "a command of an extension that does not say what it refuses with", func(f map[string]string) {
+		f["extensions/accounts/extension.yaml"] = strings.Replace(f["extensions/accounts/extension.yaml"], ", refuses: []", "", 1)
+	}, "extensions/accounts/extension.yaml: says how accounts.list is commanded and not what it refuses with", ""},
+
+	{questioned, "a call that asks and says no question", asking(""),
+		"core/machine/machine/brick.yaml: machines.list asks before it runs and does not say its question", "A call asks and says no question"},
+	{questioned, "a question that does not say what is lost", asking("    questions: {machines.list: {title: 'Stop it?', detail: 'It stops.'}}\n"),
+		"core/machine/machine/brick.yaml: machines.list asks before it runs and its question does not say what it `loses`", "A question does not say what is lost"},
+	{questioned, "a question with no detail", asking("    questions: {machines.list: {title: 'Stop it?', loses: 'Nothing.'}}\n"),
+		"core/machine/machine/brick.yaml: machines.list asks before it runs and its question has no `detail`", ""},
+	{questioned, "a question whose title asks nothing", asking("    questions: {machines.list: {title: 'Stop it.', detail: 'It stops.', loses: 'Nothing.'}}\n"),
+		"core/machine/machine/brick.yaml: machines.list asks before it runs, and the title of its question is no question", ""},
+	{questioned, "a question said by a call that asks nothing", func(f map[string]string) {
+		f[machineBrick] += "    questions: {machines.list: {title: 'Stop it?', detail: 'It stops.', loses: 'Nothing.'}}\n"
+	}, "core/machine/machine/brick.yaml: machines.list says a question and asks nothing", ""},
+	{questioned, "the question of a call the brick does not declare", func(f map[string]string) {
+		f[machineBrick] += "    questions: {machines.fly: {title: 'Fly?', detail: 'It flies.', loses: 'Nothing.'}}\n"
+	}, "core/machine/machine/brick.yaml: says the question of machines.fly, and does not declare it", ""},
+	{questioned, "an extension whose call asks and says no question", func(f map[string]string) {
+		f["extensions/accounts/extension.yaml"] = strings.Replace(f["extensions/accounts/extension.yaml"], "bare: true", "bare: true, plans: true, confirms: true", 1)
+	}, "extensions/accounts/extension.yaml: accounts.list asks before it runs and does not say its question", ""},
+	{questioned, "an extension whose call says a question and asks nothing", func(f map[string]string) {
+		f["extensions/accounts/extension.yaml"] = strings.Replace(f["extensions/accounts/extension.yaml"], "bare: true", "bare: true, question: {title: 'Stop it?', detail: 'It stops.', loses: 'Nothing.'}", 1)
+	}, "extensions/accounts/extension.yaml: accounts.list says a question and asks nothing", ""},
 	{toned, "a presenter that gives a row a tone nothing declares", func(f map[string]string) {
 		f["app/cli/presentation/presenter/machines.go"] = "package presenter\n\nvar row = Row{Tone: \"loud\"}\n"
 	}, "app/cli/presentation/presenter/machines.go: gives a row the tone \"loud\"", ""},
@@ -2078,6 +2109,13 @@ func taking(inputs string) func(map[string]string) {
 	}
 }
 
+// value: the sound tree where the one call of the machine brick asks yes or no before it runs, with the question given.
+func asking(question string) func(map[string]string) {
+	return func(f map[string]string) {
+		f[machineBrick] += "    plans: [machines.list]\n    confirms: [machines.list]\n" + question
+	}
+}
+
 // invariant: every rule bites: one wrong thing in the sound tree is refused, by the rule that owns it, in its words.
 func TestEveryRuleBites(t *testing.T) {
 	bitten := map[string]bool{}
@@ -2218,7 +2256,11 @@ var kept = []struct {
 	{shaped, "a call that says what it acts on, the shape of its JSON, a secret, a default and what is never given together", func(f map[string]string) {
 		f[goneFile] = gone
 		taking("{name: machine, as: argument, of: machines, required: true, subject: true}, {name: input, as: option, takes: json, shape: machines.wanted}, {name: token, as: option, takes: secret}, {name: state, as: option, among: [on, off], default: on, without: [input]}")(f)
-		f[machineBrick] += "    refuses: {machines.list: [machines.gone]}\n"
+		f[machineBrick] = strings.Replace(f[machineBrick], "refuses: {machines.list: []}", "refuses: {machines.list: [machines.gone]}", 1)
+	}},
+	{questioned, "a call that asks and says its question, what it does and what is lost", asking("    questions: {machines.list: {title: 'Stop it?', detail: 'It stops.', loses: 'What was not saved.'}}\n")},
+	{questioned, "an extension whose call asks and says its question", func(f map[string]string) {
+		f["extensions/accounts/extension.yaml"] = strings.Replace(f["extensions/accounts/extension.yaml"], "bare: true", "bare: true, plans: true, confirms: true, question: {title: 'Stop it?', detail: 'It stops.', loses: 'What was not saved.'}", 1)
 	}},
 	{toned, "a presenter that gives a row a tone the command line declares", func(f map[string]string) {
 		f["app/cli/presentation/presenter/machines.go"] = "package presenter\n\nvar row = Row{Tone: \"quiet\"}\n"
