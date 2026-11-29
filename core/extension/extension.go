@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 5
+const API = 6
 
 // value: everything one extension adds to the program, as one value: each field is a concept of the core, always in
 // this order, and an absent field is an absent contribution.
@@ -136,6 +136,8 @@ type Command struct {
 	// value: what the call takes, in the order a person types it: the one source the options of the command and the
 	// fields of the desktop app are derived from. A machine is never one of them: what the call acts on is `On`.
 	Inputs []Input
+	// value: the failures the call refuses with, each by its code: the ones a typed action shows as its own.
+	Refuses []string
 }
 
 // value: one thing a call takes: its name, where it is written on the command line, and what it holds. It holds a
@@ -153,6 +155,14 @@ type Input struct {
 	Many bool
 	// value: a written call is declared with it and does not read it yet.
 	Owed bool
+	// value: it names what the call acts on, when that is no machine.
+	Subject bool
+	// value: what it holds when nothing is given, as it would be typed.
+	Default string
+	// value: the options of the same call it is never given with.
+	Without []string
+	// value: the document a JSON value is, by the name the extension describes it under.
+	Shape string
 }
 
 // value: where an input is written on the command line, one of three.
@@ -179,6 +189,8 @@ const (
 	TakesPath     Value = "path"
 	TakesURL      Value = "url"
 	TakesJSON     Value = "json"
+	// value: a value asked for and never shown, given as an option alone.
+	TakesSecret Value = "secret"
 )
 
 // value: what a call acts on, one of four.

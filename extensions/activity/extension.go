@@ -15,7 +15,7 @@ func Extension() extension.Extension {
 		Space:   extension.MachineSpace,
 		Grants:  []extension.Grant{extension.RunOnMachine},
 		Calls:   []extension.Call{extension.Bind(contract.Read, work.Read)},
-		Commands: []extension.Command{{Call: contract.Read.Name, On: extension.OnMachine, Bare: true, Far: true, Inputs: []extension.Input{
+		Commands: []extension.Command{{Call: contract.Read.Name, On: extension.OnMachine, Bare: true, Far: true, Refuses: []string{"activity.unreadable"}, Inputs: []extension.Input{
 			{Name: "history", As: extension.AsSwitch, Owed: true},
 		}}},
 		Tabs:    []extension.Tab{{ID: "activity", Title: "Activity", Answers: contract.Read.Name, Display: "activity"}},

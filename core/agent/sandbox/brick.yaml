@@ -32,19 +32,19 @@ publishes:
     inputs:
         sandboxes.list: []
         sandboxes.show:
-            - { name: sandbox, as: argument, of: sandboxes, required: true }
+            - { name: sandbox, as: argument, of: sandboxes, required: true, subject: true }
         sandboxes.create:
             - { name: name, as: argument, takes: text, required: true }
             - { name: agent, as: option, of: agents, many: true }
             - { name: workspace, as: option, takes: path, many: true }
         sandboxes.enter:
-            - { name: sandbox, as: argument, of: sandboxes, required: true }
+            - { name: sandbox, as: argument, of: sandboxes, required: true, subject: true }
         sandboxes.logs:
-            - { name: sandbox, as: argument, of: sandboxes, required: true }
+            - { name: sandbox, as: argument, of: sandboxes, required: true, subject: true }
             - { name: lines, as: option, takes: number }
             - { name: follow, as: switch }
         sandboxes.edit:
-            - { name: sandbox, as: argument, of: sandboxes, required: true }
+            - { name: sandbox, as: argument, of: sandboxes, required: true, subject: true }
             - { name: name, as: option, takes: text, required: true }
         sandboxes.delete:
-            - { name: sandbox, as: argument, of: sandboxes, required: true }
+            - { name: sandbox, as: argument, of: sandboxes, required: true, subject: true }

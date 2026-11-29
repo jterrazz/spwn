@@ -16,3 +16,6 @@ publishes:
         overview.read:
             - { name: all, as: switch, owed: true }
         overview.glance: []
+    refuses:
+        overview.glance: [extension.no-machine, extension.machine-unreachable]
+        overview.read: [extension.no-machine, extension.machine-unreachable]

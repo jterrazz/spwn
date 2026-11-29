@@ -175,6 +175,9 @@ type Published struct {
 	// value: what each call of the brick takes, one entry per call it declares, empty for a call that takes nothing:
 	// the one source the options of its command and the fields of the desktop app are derived from.
 	Inputs map[string][]Input `yaml:"inputs"`
+	// value: the failures each call refuses with, by their codes: a failure belongs to the call that gives it, and a
+	// typed action shows the ones of its own call.
+	Refuses map[string][]string `yaml:"refuses"`
 	// value: what the brick keeps in the memory of the engine that only the owner can redo, each by its name.
 	Records []string `yaml:"records"`
 	// value: the calls of the brick no command reaches, each with who asks it instead.
@@ -266,6 +269,8 @@ type Offer struct {
 	Owed     bool   `yaml:"owed"`
 	// value: what the call takes; absent for a call that takes nothing.
 	Inputs []Input `yaml:"inputs"`
+	// value: the failures the call refuses with, each by its code.
+	Refuses []string `yaml:"refuses"`
 }
 
 // value: one thing a call takes, as its declaration says it: its name, where it is written on the command line, and
@@ -283,6 +288,15 @@ type Input struct {
 	Many bool `yaml:"many"`
 	// value: a living call is declared with it and does not read it yet.
 	Owed bool `yaml:"owed"`
+	// value: it names what the call acts on: the thing a typed action is made on, and the name a call marked `names`
+	// asks to be typed again.
+	Subject bool `yaml:"subject"`
+	// value: what it holds when nothing is given, as it would be typed.
+	Default string `yaml:"default"`
+	// value: the options of the same call it is never given with.
+	Without []string `yaml:"without"`
+	// value: the document a `json` value is, by the name its unit describes it under.
+	Shape string `yaml:"shape"`
 }
 
 // value: every name an extension gives the program, which nothing but its own folder and the list of a program says.

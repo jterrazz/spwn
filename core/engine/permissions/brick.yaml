@@ -14,4 +14,15 @@ publishes:
     inputs:
         permissions.list: []
         permissions.ask:
-            - { name: permission, as: argument, of: permissions, required: true }
+            - { name: permission, as: argument, of: permissions, required: true, subject: true }
+    refuses:
+        permissions.ask:
+            [
+                permissions.no-permission,
+                permissions.already-granted,
+                permissions.machine-failed,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        permissions.list:
+            [permissions.machine-failed, extension.no-machine, extension.machine-unreachable]

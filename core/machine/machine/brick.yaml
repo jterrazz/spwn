@@ -69,11 +69,11 @@ publishes:
         machines.watch:
             - { name: local, as: switch, owed: true }
         machines.show:
-            - { name: name, as: argument, of: machines, required: true }
+            - { name: name, as: argument, of: machines, required: true, subject: true }
         machines.start:
-            - { name: name, as: argument, of: machines, required: true }
+            - { name: name, as: argument, of: machines, required: true, subject: true }
         machines.delete:
-            - { name: name, as: argument, of: machines, required: true }
+            - { name: name, as: argument, of: machines, required: true, subject: true }
         machines.create:
             - { name: name, as: argument, takes: text }
             - { name: from, as: option, of: library }
@@ -86,11 +86,11 @@ publishes:
             - { name: network, as: option, takes: text }
             - { name: no-start, as: switch }
         machines.stop:
-            - { name: machine, as: argument, of: machines, required: true }
+            - { name: machine, as: argument, of: machines, required: true, subject: true }
         machines.restart:
-            - { name: machine, as: argument, of: machines, required: true }
+            - { name: machine, as: argument, of: machines, required: true, subject: true }
         machines.edit:
-            - { name: machine, as: argument, of: machines, required: true }
+            - { name: machine, as: argument, of: machines, required: true, subject: true }
             - { name: name, as: option, takes: text }
             - { name: cpus, as: option, takes: number }
             - { name: memory, as: option, takes: size }
@@ -98,22 +98,29 @@ publishes:
         machines.cleanup:
             - { name: machine, as: argument, of: machines, many: true }
         machines.ssh:
-            - { name: machine, as: argument, of: machines, required: true }
+            - { name: machine, as: argument, of: machines, required: true, subject: true }
         machines.exec:
-            - { name: machine, as: argument, of: machines, required: true }
+            - { name: machine, as: argument, of: machines, required: true, subject: true }
             - { name: command, as: argument, takes: text, required: true, many: true }
         machines.cp:
             - { name: source, as: argument, takes: path, required: true }
             - { name: destination, as: argument, takes: path, required: true }
         machines.logs:
-            - { name: machine, as: argument, of: machines, required: true }
+            - { name: machine, as: argument, of: machines, required: true, subject: true }
             - { name: follow, as: switch }
             - { name: lines, as: option, takes: number }
         machines.unlock:
-            - { name: mac, as: argument, of: devices, required: true }
+            - { name: mac, as: argument, of: devices, required: true, subject: true }
         machines.wake:
-            - { name: mac, as: argument, of: devices, required: true }
+            - { name: mac, as: argument, of: devices, required: true, subject: true }
             - { name: tell, as: switch }
             - { name: no-packet, as: switch }
     records:
         - machine.machines
+    refuses:
+        machines.delete: [machine.bad-name, machine.no-machine, machine.host-failed]
+        machines.list: [machine.host-failed]
+        machines.show: [machine.bad-name, machine.no-machine, machine.host-failed]
+        machines.start:
+            [machine.bad-name, machine.no-machine, machine.already-running, machine.host-failed]
+        machines.watch: [machine.host-failed]

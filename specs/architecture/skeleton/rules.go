@@ -1675,6 +1675,8 @@ func (t Tree) apart() []string {
 var unspoken = regexp.MustCompile(`(?i)\b(legacy|today|todays|migrat(e|es|ed|ing)|stations?|rooms|worlds)\b`)
 
 // value: a command the command line gave up, said as a person would type it.
+var retiredNoun = regexp.MustCompile(`(?i)\b(room|world)\b`)
+
 var typedRetired = regexp.MustCompile("`spwn (help|version)\\b")
 
 // value: the two words the Agent space gave up for the closed place an agent works in, in the singular: no page, no
@@ -1701,6 +1703,9 @@ func (t Tree) silent() []string {
 		raw, _ := fs.ReadFile(t.FS, file)
 		if said := givenUp.FindString(string(raw)); said != "" && !isCode(file) && bridgeOf(file) == "" {
 			v = append(v, fmt.Sprintf("%s: says %q, a word the product gave up", file, said))
+		}
+		if said := retiredNoun.FindString(string(raw)); said != "" && !isCode(file) && bridgeOf(file) == "" {
+			v = append(v, fmt.Sprintf("%s: says %q, a noun the Agent space gave up: a page says a sandbox", file, said))
 		}
 		if said := typedRetired.FindString(string(raw)); said != "" && !isCode(file) && bridgeOf(file) == "" {
 			v = append(v, fmt.Sprintf("%s: says %s`, a command the command line gave up: the help and the version are options", file, said))

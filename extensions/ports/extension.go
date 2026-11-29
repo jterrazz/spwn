@@ -33,7 +33,7 @@ func Extension() extension.Extension {
 			Tabs:  []string{"ports"},
 			Awaits: []string{
 				"a way to reach a port from outside the machine, given by a technology: the local network, a private network, a tunnel",
-				"what it reserved and what was declared for it, which only the owner can redo: a kept record, when an extension keeps a history alone",
+				"the ports declared for a machine, which are a key of its Machinefile and no record of this extension; what it reserved is a history of it, and a history that outlives a change of its shape is no concept yet",
 			},
 		},
 	}

@@ -19,10 +19,10 @@ func Extension() extension.Extension {
 			extension.Bind(contract.Free, disk.Free),
 		},
 		Commands: []extension.Command{
-			{Call: contract.UsageOf.Name, On: extension.OnMachine, Bare: true, Far: true, Inputs: []extension.Input{
+			{Call: contract.UsageOf.Name, On: extension.OnMachine, Bare: true, Far: true, Refuses: []string{"storage.unreadable"}, Inputs: []extension.Input{
 				{Name: "all", As: extension.AsSwitch, Owed: true},
 			}},
-			{Call: contract.Free.Name, On: extension.OnMachine, Far: true, Plans: true, Confirms: true, Inputs: []extension.Input{
+			{Call: contract.Free.Name, On: extension.OnMachine, Far: true, Plans: true, Confirms: true, Refuses: []string{"storage.unreadable", "storage.not-freed"}, Inputs: []extension.Input{
 				{Name: "plugin", As: extension.AsArgument, Of: "plugins", Many: true, Owed: true},
 			}},
 			{Call: "storage.erase", On: extension.OnMachine, Plans: true, Names: true, Owed: true, Inputs: []extension.Input{

@@ -40,7 +40,7 @@ publishes:
         extensions.list: []
         configuration.show: []
         engine.beat:
-            - { name: machine, as: argument, of: machines, required: true }
+            - { name: machine, as: argument, of: machines, required: true, subject: true }
         engine.status: []
         engine.quit:
             - { name: stop-machines, as: switch }
@@ -56,5 +56,7 @@ publishes:
             - { name: extension, as: option, of: extensions }
         engine.uninstall: []
         extensions.show:
-            - { name: extension, as: argument, of: extensions, required: true }
+            - { name: extension, as: argument, of: extensions, required: true, subject: true }
         preferences.show: []
+    refuses:
+        engine.beat: [engine.job-failed, extension.no-machine, extension.machine-unreachable]

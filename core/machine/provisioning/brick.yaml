@@ -35,7 +35,7 @@ publishes:
         machinefile.update:
             - { name: machinefile, as: argument, of: machinefile }
         machinefile.follow:
-            - { name: machinefile, as: argument, of: machinefile, required: true }
+            - { name: machinefile, as: argument, of: machinefile, required: true, subject: true }
             - { name: nightly, as: option, takes: time }
             - { name: no-nightly, as: switch }
         machinefile.unfollow: []

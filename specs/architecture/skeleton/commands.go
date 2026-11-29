@@ -690,7 +690,8 @@ type story struct {
 }
 
 // invariant: a story is counted when it has the shape of the framework and asserts something: a description, and
-// runs that each hold a command with what it must exit with or print. A file named as a story that is none is said.
+// runs that each hold a command with what it must print: a status alone asserts nothing a person reads. A file named
+// as a story that is none is said.
 func (t Tree) stories(folder string) (runs []run, files, malformed []string) {
 	for _, file := range t.files(folder, func(name string) bool { return strings.HasSuffix(name, storySuffix) }) {
 		var told story
@@ -699,7 +700,7 @@ func (t Tree) stories(folder string) (runs []run, files, malformed []string) {
 		whole := strings.TrimSpace(told.Description) != "" && len(told.Runs) > 0
 		var its []run
 		for _, step := range told.Runs {
-			whole = whole && strings.TrimSpace(step.Command) != "" && (step.Exit != nil || step.Stdout != nil || step.Stderr != nil)
+			whole = whole && strings.TrimSpace(step.Command) != "" && (step.Stdout != nil || step.Stderr != nil)
 			one := run{file: file, command: strings.Join(strings.Fields(step.Command), " ")}
 			if step.Exit != nil {
 				one.exit, one.exits = *step.Exit, true
@@ -790,7 +791,8 @@ func (t Tree) owes() map[string][]owing {
 	engine := t.declaredSentences()
 	for _, failure := range engine.failures {
 		owed[failure.list] = append(owed[failure.list], owing{"failure " + failure.code, func(r run) bool {
-			return failure.sentence != "" && !r.takes("--json") && r.exits && r.exit == failure.exit && strings.Contains(r.output, failure.sentence)
+			return failure.sentence != "" && failure.repair != "" && !r.takes("--json") && r.exits && r.exit == failure.exit &&
+				strings.Contains(r.output, failure.sentence) && strings.Contains(r.output, failure.repair)
 		}})
 	}
 	for _, finding := range engine.findings {
@@ -831,7 +833,7 @@ func (t Tree) standings() (map[string]map[string]standing, map[string][]string) 
 			stand[list][owed.line] = at
 		}
 		for _, file := range malformed {
-			said[list] = append(said[list], fmt.Sprintf("%s: is no story: a story is a document of `%s`, a `description` and `runs`, each a `command` with what it must exit with or print", file, framework))
+			said[list] = append(said[list], fmt.Sprintf("%s: is no story: a story is a document of `%s`, a `description` and `runs`, each a `command` with what it must print, since a status alone tells nothing", file, framework))
 		}
 		for _, file := range files {
 			if !tells[file] {
@@ -941,6 +943,11 @@ func (t Tree) toned() []string {
 			continue
 		}
 		raw, _ := fs.ReadFile(t.FS, file)
+		for _, named := range tonePicked.FindAllSubmatch(raw, -1) {
+			if !seen[string(named[1])] {
+				v = append(v, fmt.Sprintf("%s: gives a row the tone %q, which is none the command line declares", file, named[1]))
+			}
+		}
 		if escape.Match(raw) {
 			v = append(v, fmt.Sprintf("%s: writes an escape of the terminal: what draws names a tone, and %s alone turns it into a colour", file, readerAdapter))
 		}
@@ -949,6 +956,9 @@ func (t Tree) toned() []string {
 }
 
 // value: an escape of the terminal, written as code writes it or as the byte itself.
+// value: a tone as a presenter gives it to a row.
+var tonePicked = regexp.MustCompile(`Tone:\s*"([^"]*)"`)
+
 var escape = regexp.MustCompile(`\\x1[bB]|\\033|\\u001[bB]|\\e\[|\x1b`)
 
 // invariant: the command line is drawn apart from what it asks. A presenter imports no call and no command: it is

@@ -24,6 +24,6 @@ publishes:
             - { name: key, as: option, takes: text, required: true }
             - { name: channels, as: option, takes: text, many: true }
         devices.forget:
-            - { name: device, as: argument, of: devices, required: true }
+            - { name: device, as: argument, of: devices, required: true, subject: true }
     records:
         - device.book

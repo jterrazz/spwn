@@ -36,3 +36,23 @@ publishes:
             - { name: file, as: option, of: machinefile }
         machinefile.validate:
             - { name: machinefile, as: argument, of: machinefile, required: true, many: true }
+    refuses:
+        machinefile.apply:
+            [
+                machinefile.no-file,
+                machinefile.bad-file,
+                machinefile.unknown-key,
+                machinefile.key-refused,
+                machinefile.step-failed,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        machinefile.plan:
+            [
+                machinefile.no-file,
+                machinefile.bad-file,
+                machinefile.unknown-key,
+                machinefile.key-refused,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]

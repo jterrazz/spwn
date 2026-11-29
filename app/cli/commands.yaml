@@ -185,7 +185,10 @@ commands:
           group: developer,
           because: 'it asks any call by its name, so it is every call and none of its own',
           inputs:
-              [{ name: name, as: argument, takes: text }, { name: input, as: option, takes: json }],
+              [
+                  { name: name, as: argument, takes: text },
+                  { name: input, as: option, takes: json, shape: call.input },
+              ],
       }
     - { name: memory dump, group: developer, closed: true }
     - {

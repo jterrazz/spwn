@@ -30,15 +30,42 @@ publishes:
         - settings.set
     inputs:
         settings.set:
-            - { name: name, as: argument, of: settings, required: true }
+            - { name: name, as: argument, of: settings, required: true, subject: true }
             - { name: value, as: argument, takes: text, required: true }
         settings.show:
-            - { name: name, as: argument, of: settings, required: true }
+            - { name: name, as: argument, of: settings, required: true, subject: true }
         settings.unset:
-            - { name: name, as: argument, of: settings, required: true }
+            - { name: name, as: argument, of: settings, required: true, subject: true }
         settings.list:
             - { name: all, as: switch }
         settings.diff:
-            - { name: setting, as: argument, of: settings, required: true }
+            - { name: setting, as: argument, of: settings, required: true, subject: true }
     records:
         - setting.applied
+    refuses:
+        settings.set:
+            [
+                settings.unknown-setting,
+                settings.bad-value,
+                settings.not-applied,
+                settings.store-failed,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        settings.show:
+            [
+                settings.unknown-setting,
+                settings.not-set,
+                settings.store-failed,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        settings.unset:
+            [
+                settings.unknown-setting,
+                settings.not-set,
+                settings.not-applied,
+                settings.store-failed,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]

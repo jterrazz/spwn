@@ -47,45 +47,47 @@ publishes:
         - agents.talk
     inputs:
         agents.start:
-            - { name: agent, as: argument, of: agents, required: true }
+            - { name: agent, as: argument, of: agents, required: true, subject: true }
             - { name: machine, as: argument, of: machines, required: true }
             - { name: sandbox, as: option, of: sandboxes, owed: true }
             - { name: task, as: option, takes: text, owed: true }
         agents.list: []
         agents.show:
-            - { name: agent, as: argument, of: agents, required: true }
+            - { name: agent, as: argument, of: agents, required: true, subject: true }
         agents.create:
             - { name: name, as: argument, takes: text, required: true }
             - { name: from, as: option, of: agents }
             - { name: team, as: option, of: teams }
             - { name: harness, as: option, takes: text }
         agents.edit:
-            - { name: agent, as: argument, of: agents, required: true }
+            - { name: agent, as: argument, of: agents, required: true, subject: true }
             - { name: team, as: option, of: teams }
             - { name: harness, as: option, takes: text }
         agents.delete:
-            - { name: agent, as: argument, of: agents, required: true }
+            - { name: agent, as: argument, of: agents, required: true, subject: true }
         agents.fork:
-            - { name: agent, as: argument, of: agents, required: true }
+            - { name: agent, as: argument, of: agents, required: true, subject: true }
             - { name: as, as: option, takes: text, required: true }
         agents.export:
-            - { name: agent, as: argument, of: agents, required: true }
+            - { name: agent, as: argument, of: agents, required: true, subject: true }
             - { name: to, as: option, takes: path }
         agents.import:
             - { name: archive, as: argument, takes: path, required: true }
             - { name: as, as: option, takes: text }
         agents.dream:
-            - { name: agent, as: argument, of: agents, required: true }
+            - { name: agent, as: argument, of: agents, required: true, subject: true }
         agents.sleep:
-            - { name: agent, as: argument, of: agents, required: true }
+            - { name: agent, as: argument, of: agents, required: true, subject: true }
         agents.stop:
             - { name: agent, as: argument, of: agents, many: true }
         agents.talk:
-            - { name: agent, as: argument, of: agents, required: true }
+            - { name: agent, as: argument, of: agents, required: true, subject: true }
             - { name: message, as: argument, takes: text }
             - { name: stream, as: switch }
         agents.logs:
-            - { name: agent, as: argument, of: agents, required: true }
+            - { name: agent, as: argument, of: agents, required: true, subject: true }
             - { name: lines, as: option, takes: number }
             - { name: type, as: option, takes: text }
             - { name: follow, as: switch }
+    refuses:
+        agents.start: [agent.no-machine, agent.machine-stopped, agent.fleet-failed]

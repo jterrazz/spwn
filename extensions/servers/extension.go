@@ -19,7 +19,7 @@ func Extension() extension.Extension {
 			Calls: []string{"servers.list", "servers.enable", "servers.disable"},
 			Awaits: []string{
 				"an extension switched on for some machines and not for others, which no concept of the API says: one read, whether it is on for the machine a call is for, and one fact, kept by the engine and declared under a key of the Machinefile",
-				"how long a server stayed up and what watches it, which only the owner can redo: a kept record, when an extension keeps a history alone",
+				"what watches a server, which is part of that one fact and no record of this extension; how long a server stayed up is a history of it, and a history that outlives a change of its shape is no concept yet",
 			},
 		},
 	}

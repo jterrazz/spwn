@@ -20,10 +20,10 @@ publishes:
     inputs:
         workflows.list: []
         workflows.show:
-            - { name: workflow, as: argument, of: workflows, required: true }
+            - { name: workflow, as: argument, of: workflows, required: true, subject: true }
         workflows.logs:
             - { name: workflow, as: argument, of: workflows }
             - { name: lines, as: option, takes: number }
             - { name: follow, as: switch }
         workflows.run:
-            - { name: workflow, as: argument, of: workflows, required: true }
+            - { name: workflow, as: argument, of: workflows, required: true, subject: true }

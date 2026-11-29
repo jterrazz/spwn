@@ -68,11 +68,29 @@ func Manifest(e extension.Extension) string {
 				for _, mark := range []struct {
 					name string
 					set  bool
-				}{{"required", in.Required}, {"many", in.Many}, {"owed", in.Owed}} {
+				}{{"required", in.Required}, {"many", in.Many}, {"owed", in.Owed}, {"subject", in.Subject}} {
 					if mark.set {
 						b.WriteString("            " + mark.name + ": true\n")
 					}
 				}
+				if in.Default != "" {
+					b.WriteString("            default: '" + strings.ReplaceAll(in.Default, "'", "''") + "'\n")
+				}
+				if len(in.Without) > 0 {
+					b.WriteString("            without:\n")
+				}
+				for _, other := range in.Without {
+					b.WriteString("                - " + other + "\n")
+				}
+				if in.Shape != "" {
+					b.WriteString("            shape: " + in.Shape + "\n")
+				}
+			}
+			if len(command.Refuses) > 0 {
+				b.WriteString("      refuses:\n")
+			}
+			for _, code := range command.Refuses {
+				b.WriteString("          - " + code + "\n")
 			}
 		}
 	}

@@ -13,4 +13,4 @@ publishes:
     inputs:
         teams.list: []
         teams.show:
-            - { name: team, as: argument, of: teams, required: true }
+            - { name: team, as: argument, of: teams, required: true, subject: true }

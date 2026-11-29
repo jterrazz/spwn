@@ -25,7 +25,7 @@ A command crosses them in one direction: the words are parsed, the call is asked
 
 - **The tones of a row** are a closed list in `messages.yaml`, each with what it means. A presenter names a tone and never a colour: an escape of the terminal is written by `infrastructure/outbound/terminal` alone, and refused everywhere else in this folder.
 - **One output for a failure.** A person reads the sentence of the failure and its repair, word for word as the unit that declares it wrote them, and the command exits with the status of its type. A person never reads a code: the code is what a program matches, and `--json` alone carries it. A story that prints one without `--json` is refused.
-- **The citation under an answer** says where a person can look and see the same thing. It stays an outline with no rule: such a place is a page of the desktop app, named by its id, and no page is declared before navigation is data.
+- **The citation under an answer** says where a person can look and see the same thing. It stays an outline with no rule. A citation is a command a person can run to read the same thing, which needs no page, or a page of the desktop app, named by its id, which waits for navigation to be data. Its place on the wire is reserved: what `--json` prints becomes one envelope, `{data, citation}`, where `citation` may be null; no call answers in it yet, and the document of a call is still printed bare.
 
 ## What an option is
 
@@ -56,8 +56,16 @@ What a command takes beside those is what its call takes, and the unit that owns
 | `required`    | the call is refused without it; a required argument never follows one that is not          |
 | `many`        | it is given once per thing named; only the last argument is                                |
 | `owed`        | a written call is declared with it and does not read it yet                                |
+| `subject`     | it names what the call acts on: one per call, a name of a noun                             |
+| `default`     | what it holds when nothing is given; never on what is required                             |
+| `without`     | the options of the same call it is never given with                                        |
+| `shape`       | the document a `json` value is, `<noun>.<document>`; a `json` value always names one       |
 
-A call that is written is held to it by a proof: it reads what its declaration says, name for name, and what the declaration adds is marked `owed`.
+A `secret` is a kind of value given as an option alone, asked for and never shown. A call marked `names` asks the name of its subject to be typed again. Beside its inputs a call lists the failures it refuses with, under `refuses`: a failure belongs to the call that gives it, and a typed action shows the ones of its own call.
+
+A call that is written is held to all of it by a proof: it reads what its declaration says, name for name, it refuses with what its declaration lists, and what the declaration adds is marked `owed`.
+
+A value of kind `text` is still free: it says nothing of what the text is, and a field is drawn for it with no check.
 
 ## Owns
 

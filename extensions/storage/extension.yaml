@@ -1,6 +1,6 @@
 extension: storage
 summary: 'See what a machine keeps, and free what it can rebuild.'
-api: 5
+api: 6
 status: living
 space: machine
 grants:
@@ -18,6 +18,8 @@ commands:
           - name: all
             as: switch
             owed: true
+      refuses:
+          - storage.unreadable
     - call: storage.free
       on: machine
       far: true
@@ -29,6 +31,9 @@ commands:
             of: plugins
             many: true
             owed: true
+      refuses:
+          - storage.unreadable
+          - storage.not-freed
     - call: storage.erase
       on: machine
       plans: true

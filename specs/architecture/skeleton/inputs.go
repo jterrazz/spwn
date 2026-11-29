@@ -13,7 +13,7 @@ import (
 // value: where an input is written on the command line, the kinds of value one takes, and what a name is.
 var (
 	inputPlaces = []string{"argument", "option", "switch"}
-	inputKinds  = []string{"text", "number", "size", "duration", "time", "path", "url", "json"}
+	inputKinds  = []string{"text", "number", "size", "duration", "time", "path", "url", "json", "secret"}
 	inputName   = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 )
 
@@ -62,12 +62,27 @@ func (t Tree) InputsOf(name string) []Input {
 	return owner.Publishes.Inputs[name]
 }
 
+// value: the failures a call refuses with, by their codes, as the unit that owns it declares them.
+func (t Tree) RefusesOf(name string) []string {
+	owner := t.Bricks[t.OwnerOf(name)]
+	if m := owner.Extension; m != nil {
+		for _, c := range m.Commands {
+			if c.Call == name {
+				return c.Refuses
+			}
+		}
+		return nil
+	}
+	return owner.Publishes.Refuses[name]
+}
+
 // value: what is wrong with the inputs of one call, each fault in words that follow the name of the call. An input
 // may be owed only by a call that is written.
 func inputFaults(inputs []Input, nouns map[string]bool, isWritten bool) []string {
 	var faults []string
 	seen := map[string]bool{}
 	optional, many := false, false
+	subject := ""
 	reserved := machineryOptions()
 	for _, in := range inputs {
 		holds := 0
@@ -106,8 +121,42 @@ func inputFaults(inputs []Input, nouns map[string]bool, isWritten bool) []string
 			optional = optional || !in.Required
 			many = many || in.Many
 		}
+		switch {
+		case in.Subject && in.Of == "":
+			faults = append(faults, fmt.Sprintf("says `%s` is what it acts on, and it is no name of a noun the program lists", in.Name))
+		case in.Subject && subject != "":
+			faults = append(faults, fmt.Sprintf("says it acts on `%s` and on `%s`: a call acts on one thing", subject, in.Name))
+		case in.Takes == "json" && !recordName.MatchString(in.Shape):
+			faults = append(faults, fmt.Sprintf("says `%s` takes json and does not name its shape: `shape` is the document it is, `<noun>.<document>`", in.Name))
+		case in.Takes != "json" && in.Shape != "":
+			faults = append(faults, fmt.Sprintf("gives `%s` a shape, and it takes no json", in.Name))
+		case in.Takes == "secret" && (in.As != "option" || in.Default != ""):
+			faults = append(faults, fmt.Sprintf("takes the secret `%s` as a word of the command or with a default: a secret is an option, asked for and never shown", in.Name))
+		case in.Default != "" && (in.Required || in.As == "switch"):
+			faults = append(faults, fmt.Sprintf("gives a default to `%s`, which it requires or which holds nothing", in.Name))
+		case in.Default != "" && len(in.Among) > 0 && !slices.Contains(in.Among, in.Default):
+			faults = append(faults, fmt.Sprintf("gives `%s` the default %q, which is none of the words it may be", in.Name, in.Default))
+		}
+		if in.Subject && subject == "" {
+			subject = in.Name
+		}
+		for _, other := range in.Without {
+			if other == in.Name || in.As == "argument" || !slices.ContainsFunc(inputs, func(o Input) bool { return o.Name == other && o.As != "argument" }) {
+				faults = append(faults, fmt.Sprintf("says `%s` is never given with `%s`, which is no other option of the call", in.Name, other))
+			}
+		}
 	}
 	return faults
+}
+
+// value: what is wrong between a call that asks a name typed and what it takes: the name typed is the one of what the
+// call acts on, so a call that takes a name of a noun says which one it acts on.
+func namedFault(inputs []Input) string {
+	named := slices.ContainsFunc(inputs, func(in Input) bool { return in.Of != "" })
+	if named && !slices.ContainsFunc(inputs, func(in Input) bool { return in.Subject }) {
+		return "asks a name typed before it runs, and does not say which input it is: one input is marked `subject`"
+	}
+	return ""
 }
 
 // invariant: every call says what it takes, in the declaration of the unit that owns it: a brick holds one entry per
@@ -117,12 +166,21 @@ func inputFaults(inputs []Input, nouns map[string]bool, isWritten bool) []string
 func (t Tree) shaped() []string {
 	var v []string
 	nouns := t.listedNouns()
+	failures := map[string]string{}
+	for _, failure := range t.declaredSentences().failures {
+		failures[failure.code] = failure.unit
+	}
 	for _, brickPath := range t.brickPaths() {
 		brick := t.Bricks[brickPath]
 		if m := brick.Extension; m != nil {
 			for _, c := range m.Commands {
 				for _, fault := range inputFaults(c.Inputs, nouns, m.Status == "living" && !c.Owed) {
 					v = append(v, fmt.Sprintf("%s/extension.yaml: %s %s", brickPath, c.Call, fault))
+				}
+				for _, code := range c.Refuses {
+					if failures[code] == "" {
+						v = append(v, fmt.Sprintf("%s/extension.yaml: says %s refuses with %s, which is no failure a unit declares", brickPath, c.Call, code))
+					}
 				}
 			}
 			continue
@@ -143,6 +201,21 @@ func (t Tree) shaped() []string {
 		for _, name := range slices.Sorted(maps.Keys(p.Inputs)) {
 			if !slices.Contains(all, name) {
 				v = append(v, fmt.Sprintf("%s: says what %s takes, and does not declare it", declaration, name))
+			}
+		}
+		for _, name := range p.Names {
+			if fault := namedFault(p.Inputs[name]); fault != "" {
+				v = append(v, fmt.Sprintf("%s: %s %s", declaration, name, fault))
+			}
+		}
+		for _, name := range slices.Sorted(maps.Keys(p.Refuses)) {
+			if !slices.Contains(all, name) {
+				v = append(v, fmt.Sprintf("%s: says what %s refuses with, and does not declare it", declaration, name))
+			}
+			for _, code := range p.Refuses[name] {
+				if failures[code] == "" {
+					v = append(v, fmt.Sprintf("%s: says %s refuses with %s, which is no failure a unit declares", declaration, name, code))
+				}
 			}
 		}
 	}
@@ -190,11 +263,19 @@ func usage(inputs []Input) string {
 	return strings.Join(said, " ")
 }
 
-// value: a folder of one of the four roots the system gives a program for its configuration, its data, its state
-// and its cache, with the name under it; and the one brick whose code names the leaf.
-var rootedPath = regexp.MustCompile(`(?:\.config|\.local/share|\.local/state|\.cache)/([A-Za-z0-9_.-]+)`)
+// value: a folder of one of the roots the system gives a program for its configuration, its data, its state, its
+// cache and its logs, on each system, with the name under it; what asks the system for one of those roots, or joins
+// one by hand; a folder the system keeps for itself, which is read and is nobody's leaf; and the one brick whose code
+// names the leaf.
+var (
+	rootedPath = regexp.MustCompile(`(?:\.config|\.local/share|\.local/state|\.cache|Library/Application Support|Library/Caches|Library/Preferences|Library/Logs)/([A-Za-z0-9_.-]+)`)
+	rootAsked  = regexp.MustCompile(`os\.User(?:Config|Home|Cache)Dir|"XDG_[A-Z_]+"|Getenv\("HOME"\)|Join\([^)\n]*"(?:\.config|\.local|\.cache|Library)"`)
+)
 
-const leafOwner = kernel + "/configuration"
+const (
+	systemsOwn = "com.apple."
+	leafOwner  = kernel + "/configuration"
+)
 
 // invariant: the program keeps its files under one leaf. The product names it once, it is not the name of the
 // program, under which the release it replaces keeps its own, and no code names another folder of the roots the
@@ -214,9 +295,12 @@ func (t Tree) beside() []string {
 		}
 		raw, _ := fs.ReadFile(t.FS, file)
 		for _, rooted := range rootedPath.FindAllStringSubmatch(string(raw), -1) {
-			if rooted[1] != leaf {
+			if rooted[1] != leaf && !strings.HasPrefix(rooted[1], systemsOwn) {
 				v = append(v, fmt.Sprintf("%s: names the folder %s: the program keeps its files under the one leaf `%s`, and under nothing else of the roots the system gives it", file, rooted[0], leaf))
 			}
+		}
+		if asked := rootAsked.FindString(string(raw)); asked != "" && !strings.HasPrefix(file, leafOwner+"/") {
+			v = append(v, fmt.Sprintf("%s: says %s: where the program keeps its files is asked once, by %s, and every path is handed down from it", file, asked, leafOwner))
 		}
 		if leaf != "" && strings.Contains(string(raw), `"`+leaf) && !strings.HasPrefix(file, leafOwner+"/") {
 			v = append(v, fmt.Sprintf("%s: writes the leaf `%s`: one constant of %s says it, and every path is built from that", file, leaf, leafOwner))
@@ -233,6 +317,12 @@ var recordName = regexp.MustCompile(`^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$`)
 func (t Tree) recorded() []string {
 	var v []string
 	owner := map[string]string{}
+	for _, brickPath := range t.extensions() {
+		manifest := t.Bricks[brickPath].Extension
+		for _, history := range manifest.Histories {
+			owner[manifest.Name+"."+history] = brickPath + ", as a history,"
+		}
+	}
 	for _, brickPath := range t.brickPaths() {
 		brick := t.Bricks[brickPath]
 		declaration := brickPath + "/" + brick.Declaration()

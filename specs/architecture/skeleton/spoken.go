@@ -16,8 +16,8 @@ import (
 // value: a failure a call declares, read from the code that declares it: its code, the sentence a person reads, the
 // status its command exits with, and the list of stories of the unit that owns it.
 type failing struct {
-	code, unit, list, sentence string
-	exit                       int
+	code, unit, list, sentence, repair string
+	exit                               int
 }
 
 // value: a finding a check answers, read from the code that forms it: its sentence with a gap for each thing
@@ -190,7 +190,7 @@ func (t Tree) declaredSentences() declaredSentences {
 				return
 			}
 			declaredIn[code] = file
-			all.failures = append(all.failures, failing{code, unit, list, when, exit})
+			all.failures = append(all.failures, failing{code, unit, list, when, repair, exit})
 		}
 		finding := func(lit *ast.CompositeLit) {
 			for _, elt := range lit.Elts {

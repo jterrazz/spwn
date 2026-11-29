@@ -1,6 +1,6 @@
 extension: activity
 summary: 'See how hard a machine works, now and over the last hours.'
-api: 5
+api: 6
 status: living
 space: machine
 grants:
@@ -16,6 +16,8 @@ commands:
           - name: history
             as: switch
             owed: true
+      refuses:
+          - activity.unreadable
 tabs:
     - id: activity
       title: 'Activity'

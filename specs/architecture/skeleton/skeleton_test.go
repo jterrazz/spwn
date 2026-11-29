@@ -1367,12 +1367,12 @@ var fixtures = []fixture{
 	}, "extensions/accounts/specs/stories/pending.txt: `command accounts list` has no story and no line here", ""},
 	{storied, "a story that is an empty file", func(f map[string]string) {
 		f["app/cli/specs/stories/open/opens.spec.yaml"] = ""
-	}, "app/cli/specs/stories/open/opens.spec.yaml: is no story: a story is a document of `@jterrazz/test`, a `description` and `runs`, each a `command` with what it must exit with or print", "A story asserts nothing"},
+	}, "app/cli/specs/stories/open/opens.spec.yaml: is no story: a story is a document of `@jterrazz/test`, a `description` and `runs`, each a `command` with what it must print", "A story asserts nothing"},
 	{storied, "a story whose run asserts nothing", func(f map[string]string) {
 		f["app/cli/specs/stories/open/opens.spec.yaml"] = "description: 'It opens.'\nruns:\n    - command: 'open'\n"
 	}, "app/cli/specs/stories/open/opens.spec.yaml: is no story: a story is a document of `@jterrazz/test`", ""},
 	{storied, "a story that runs nothing declared", func(f map[string]string) {
-		f["app/cli/specs/stories/open/opens.spec.yaml"] = "description: 'It flies.'\nruns:\n    - command: 'machines fly'\n      exit: 5\n"
+		f["app/cli/specs/stories/open/opens.spec.yaml"] = "description: 'It flies.'\nruns:\n    - command: 'machines fly'\n      exit: 5\n      stdout: |\n          flown\n"
 	}, "app/cli/specs/stories/open/opens.spec.yaml: tells nothing that is owed: no command, option, refusal, message, exit or failure declared is in its runs", ""},
 	{storied, "a refusal whose message nothing declares", func(f map[string]string) {
 		f["app/cli/messages.yaml"] = strings.Replace(soundMessages, "not-open", "closed", 1)
@@ -1823,8 +1823,50 @@ var fixtures = []fixture{
 
 	{storied, "a command told by a status alone", func(f map[string]string) {
 		f["app/cli/specs/stories/open/opens.spec.yaml"] = "description: 'It opens.'\nruns:\n    - command: 'open'\n      exit: 0\n"
-		f["app/cli/specs/stories/pending.txt"] = strings.Replace(soundPending, "command open\n", "", 1)
-	}, "app/cli/specs/stories/pending.txt: `command open` has no story and no line here", "A command is told by a status alone"},
+	}, "app/cli/specs/stories/open/opens.spec.yaml: is no story", "A command is told by a status alone"},
+	{storied, "a failure told by its sentence and not by its repair", func(f map[string]string) {
+		f[goneFile] = gone
+		f["app/cli/specs/stories/machines/gone.spec.yaml"] = "description: 'A machine that is gone is said.'\nruns:\n    - command: 'machines list'\n      exit: 2\n      stderr: |\n          the machine is gone\n"
+	}, "app/cli/specs/stories/pending.txt: `failure machines.gone` has no story and no line here", "A failure is told without its repair"},
+	{shaped, "what a call acts on that is no name of a noun", taking("{name: name, as: argument, takes: text, subject: true}"),
+		"core/machine/machine/brick.yaml: machines.list says `name` is what it acts on, and it is no name of a noun", "A typed action has no target"},
+	{shaped, "a call that acts on two things", taking("{name: first, as: argument, of: machines, required: true, subject: true}, {name: second, as: option, of: machines, subject: true}"),
+		"core/machine/machine/brick.yaml: machines.list says it acts on `first` and on `second`", ""},
+	{shaped, "a call that asks a name typed and does not say which", func(f map[string]string) {
+		f[machineBrick] = strings.Replace(f[machineBrick], "{machines.list: []}", "{machines.list: [{name: name, as: argument, of: machines, required: true}]}\n    names: [machines.list]", 1)
+	}, "core/machine/machine/brick.yaml: machines.list asks a name typed before it runs, and does not say which input it is", "A confirmation does not know which name is typed"},
+	{shaped, "a value of JSON that names no shape", taking("{name: input, as: option, takes: json}"),
+		"core/machine/machine/brick.yaml: machines.list says `input` takes json and does not name its shape", ""},
+	{shaped, "a secret taken as a word of the command", taking("{name: token, as: argument, takes: secret}"),
+		"core/machine/machine/brick.yaml: machines.list takes the secret `token` as a word of the command", ""},
+	{shaped, "a default given to what is required", taking("{name: lines, as: option, takes: number, required: true, default: '10'}"),
+		"core/machine/machine/brick.yaml: machines.list gives a default to `lines`", ""},
+	{shaped, "a default that is none of the words", taking("{name: state, as: option, among: [on, off], default: maybe}"),
+		"core/machine/machine/brick.yaml: machines.list gives `state` the default \"maybe\"", ""},
+	{shaped, "an option never given with one the call does not take", taking("{name: all, as: switch, without: [none]}"),
+		"core/machine/machine/brick.yaml: machines.list says `all` is never given with `none`", ""},
+	{shaped, "a call that refuses with a failure nothing declares", func(f map[string]string) {
+		f[machineBrick] += "    refuses: {machines.list: [machines.lost]}\n"
+	}, "core/machine/machine/brick.yaml: says machines.list refuses with machines.lost, which is no failure a unit declares", "A call refuses with a failure nothing declares"},
+	{toned, "a presenter that gives a row a tone nothing declares", func(f map[string]string) {
+		f["app/cli/presentation/presenter/machines.go"] = "package presenter\n\nvar row = Row{Tone: \"loud\"}\n"
+	}, "app/cli/presentation/presenter/machines.go: gives a row the tone \"loud\"", ""},
+	{recorded, "a record an extension keeps as a history", func(f map[string]string) {
+		f["extensions/accounts/extension.yaml"] += "histories: [seen]\n"
+		f[machineBrick] += "    records: [accounts.seen]\n"
+	}, "core/machine/machine/brick.yaml: keeps the record accounts.seen, which extensions/accounts, as a history, keeps already", ""},
+	{beside, "a brick that asks the system where the home is", func(f map[string]string) {
+		f["core/machine/machine/composition.go"] += "\nvar home, _ = os.UserHomeDir()\n"
+	}, "core/machine/machine/composition.go: says os.UserHomeDir", "A brick finds its own folder"},
+	{beside, "a brick that names a folder of the library of a Mac", func(f map[string]string) {
+		f["core/machine/machine/composition.go"] += "\nconst logs = \"Library/Logs/spwn\"\n"
+	}, "core/machine/machine/composition.go: names the folder Library/Logs/spwn", ""},
+	{beside, "a brick that joins a root by hand", func(f map[string]string) {
+		f["core/machine/machine/composition.go"] += "\nvar state = filepath.Join(home, \".local\", \"state\")\n"
+	}, "core/machine/machine/composition.go: says Join(home, \".local\"", ""},
+	{silent, "a page that says a noun the Agent space gave up, in the singular", func(f map[string]string) {
+		f["core/agent/README.md"] += "\nAn agent works in a room.\n"
+	}, `core/agent/README.md: says "room", a noun the Agent space gave up`, ""},
 	{storied, "a failure told by its code and not by its sentence", func(f map[string]string) {
 		f[goneFile] = gone
 		f["app/cli/specs/stories/machines/gone.spec.yaml"] = "description: 'A machine that is gone is said.'\nruns:\n    - command: 'machines list'\n      exit: 2\n      stderr: |\n          machines.gone\n"
@@ -2047,8 +2089,19 @@ var kept = []struct {
 	}},
 	{storied, "a failure told by the run that says its sentence and exits with its status", func(f map[string]string) {
 		f[goneFile] = gone
-		f["app/cli/specs/stories/machines/gone.spec.yaml"] = "description: 'A machine that is gone is said.'\nruns:\n    - command: 'machines list'\n      exit: 2\n      stderr: |\n          the machine is gone\n"
+		f["app/cli/specs/stories/machines/gone.spec.yaml"] = "description: 'A machine that is gone is said.'\nruns:\n    - command: 'machines list'\n      exit: 2\n      stderr: |\n          the machine is gone\n            repair: list them\n"
 		f["app/cli/specs/stories/pending.txt"] = strings.Replace(soundPending, "command machines list\n", "", 1)
+	}},
+	{shaped, "a call that says what it acts on, the shape of its JSON, a secret, a default and what is never given together", func(f map[string]string) {
+		f[goneFile] = gone
+		taking("{name: machine, as: argument, of: machines, required: true, subject: true}, {name: input, as: option, takes: json, shape: machines.wanted}, {name: token, as: option, takes: secret}, {name: state, as: option, among: [on, off], default: on, without: [input]}")(f)
+		f[machineBrick] += "    refuses: {machines.list: [machines.gone]}\n"
+	}},
+	{toned, "a presenter that gives a row a tone the command line declares", func(f map[string]string) {
+		f["app/cli/presentation/presenter/machines.go"] = "package presenter\n\nvar row = Row{Tone: \"quiet\"}\n"
+	}},
+	{beside, "a brick that reads a folder the system keeps for itself", func(f map[string]string) {
+		f["core/machine/machine/composition.go"] += "\nconst privacy = \"Library/Application Support/com.apple.TCC/TCC.db\"\n"
 	}},
 	{readable, "a failure written whole, and a finding whose sentence is joined where it is", func(f map[string]string) {
 		f[goneFile] = gone

@@ -29,12 +29,12 @@ publishes:
             - { name: kind, as: option, takes: text }
             - { name: from-sign-in, as: option, takes: text }
         vault.remove:
-            - { name: secret, as: argument, of: vault, required: true }
+            - { name: secret, as: argument, of: vault, required: true, subject: true }
         vault.grant:
-            - { name: secret, as: argument, of: vault, required: true }
+            - { name: secret, as: argument, of: vault, required: true, subject: true }
             - { name: to, as: option, of: machines, required: true }
         vault.revoke:
-            - { name: secret, as: argument, of: vault, required: true }
+            - { name: secret, as: argument, of: vault, required: true, subject: true }
             - { name: from, as: option, of: machines, required: true }
     records:
         - vault.book

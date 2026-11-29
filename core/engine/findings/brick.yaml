@@ -21,8 +21,8 @@ publishes:
         needs.list:
             - { name: all, as: switch }
         needs.show:
-            - { name: id, as: argument, of: needs, required: true }
+            - { name: id, as: argument, of: needs, required: true, subject: true }
         needs.fix:
-            - { name: id, as: argument, of: needs, required: true }
+            - { name: id, as: argument, of: needs, required: true, subject: true }
         needs.clear:
-            - { name: id, as: argument, of: needs, required: true }
+            - { name: id, as: argument, of: needs, required: true, subject: true }

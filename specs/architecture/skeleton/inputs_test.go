@@ -3,6 +3,7 @@ package skeleton_test
 import (
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"spwn.sh/app"
@@ -12,6 +13,9 @@ import (
 // invariant: a call that is written reads what its declaration says it takes, name for name and place for place:
 // what the declaration adds is marked as owed, and nothing the call reads is left unsaid. The machine a call is
 // answered for is no input: it is what the call acts on, read before the call hears of it.
+// value: the prefix of the failures the holder of an extension gives every call it binds: they are no call's own.
+const given = "extension."
+
 func TestAWrittenCallReadsWhatItIsDeclaredToTake(t *testing.T) {
 	tree, err := skeleton.Load(os.DirFS(root))
 	if err != nil {
@@ -45,6 +49,16 @@ func TestAWrittenCallReadsWhatItIsDeclaredToTake(t *testing.T) {
 		}
 		if !slices.Equal(declared, read) {
 			t.Errorf("%s: is declared to take %q and reads %q: say what it reads, and mark as owed what it does not read yet", meta.Name, declared, read)
+		}
+		var gives []string
+		for _, mode := range meta.Errors {
+			if !strings.HasPrefix(string(mode.Code), given) {
+				gives = append(gives, string(mode.Code))
+			}
+		}
+		refuses := slices.DeleteFunc(slices.Clone(tree.RefusesOf(meta.Name)), func(code string) bool { return strings.HasPrefix(code, given) })
+		if !slices.Equal(refuses, gives) {
+			t.Errorf("%s: is declared to refuse with %q and refuses with %q: a failure belongs to the call that gives it", meta.Name, refuses, gives)
 		}
 	}
 }

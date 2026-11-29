@@ -25,11 +25,11 @@ func Extension() extension.Extension {
 			extension.Bind(contract.SignOut, signins.SignOut),
 		},
 		Commands: []extension.Command{
-			{Call: contract.List.Name, On: extension.OnMachine, Bare: true, Far: true},
-			{Call: contract.SignIn.Name, On: extension.OnMachine, Plans: true, Terminal: true, Inputs: []extension.Input{
+			{Call: contract.List.Name, On: extension.OnMachine, Bare: true, Far: true, Refuses: []string{"accounts.machine-failed"}},
+			{Call: contract.SignIn.Name, On: extension.OnMachine, Plans: true, Terminal: true, Refuses: []string{"accounts.no-provider", "accounts.already-signed-in", "accounts.machine-failed"}, Inputs: []extension.Input{
 				{Name: "provider", As: extension.AsArgument, Takes: extension.TakesText, Required: true},
 			}},
-			{Call: contract.SignOut.Name, On: extension.OnMachine, Plans: true, Inputs: []extension.Input{
+			{Call: contract.SignOut.Name, On: extension.OnMachine, Plans: true, Refuses: []string{"accounts.no-provider", "accounts.not-signed-in", "accounts.machine-failed"}, Inputs: []extension.Input{
 				{Name: "provider", As: extension.AsArgument, Takes: extension.TakesText, Required: true},
 			}},
 		},
