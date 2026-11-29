@@ -11,12 +11,12 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 )
 
-func recordOf(r model.Record) model.VMRecord {
+func (s *Machinist) recordOf(r model.Record) model.VMRecord {
 	return model.VMRecord{
 		Name: r.Name, Image: r.Image, Version: r.Version, Lifetime: r.Lifetime, Want: r.Want, Network: r.Network, Check: r.Check, Env: r.Env,
 		Resources: model.Resources{CPUs: r.CPUs, MemoryBytes: r.MemoryBytes, DiskBytes: r.DiskBytes},
 		CreatedAt: r.CreatedAt, Birth: r.Birth, Owner: r.Owner, Template: r.Template, Mounts: r.Mounts,
-		Purpose: r.Purpose, Creator: r.Creator,
+		Purpose: r.Purpose, Creator: r.Creator, User: model.UserOf(r.User, s.o.User),
 	}
 }
 
@@ -25,7 +25,7 @@ func storedOf(r model.VMRecord) model.Record {
 		Name: r.Name, Image: r.Image, Version: r.Version, Lifetime: r.Lifetime, Want: r.Want, Network: r.Network, Check: r.Check, Env: r.Env,
 		CPUs: r.Resources.CPUs, MemoryBytes: r.Resources.MemoryBytes, DiskBytes: r.Resources.DiskBytes, CreatedAt: r.CreatedAt,
 		Birth: r.Birth, Owner: r.Owner, Template: r.Template, Mounts: r.Mounts,
-		Purpose: r.Purpose, Creator: r.Creator,
+		Purpose: r.Purpose, Creator: r.Creator, User: r.User,
 	}
 }
 
@@ -48,7 +48,7 @@ func (s *Machinist) records() ([]model.VMRecord, error) {
 	}
 	out := make([]model.VMRecord, 0, len(stored))
 	for _, r := range stored {
-		out = append(out, recordOf(r))
+		out = append(out, s.recordOf(r))
 	}
 	return out, nil
 }
@@ -130,13 +130,13 @@ func (s *Machinist) listing(ctx context.Context) (map[string]contract.Disk, erro
 func (s *Machinist) vmsOf(mac string, stored []model.Record, disks map[string]contract.Disk, live map[string]EngineVM) []model.VM {
 	out := make([]model.VM, 0, len(stored))
 	for _, rec := range stored {
-		r := recordOf(rec)
+		r := s.recordOf(rec)
 		info := disks[r.Name]
 		vm := model.VM{
 			Name: r.Name, Image: r.Image, Version: r.Version, Mac: mac, Kind: s.kindOfImage(r.Image),
 			Lifetime: r.Lifetime, State: stateOf(info), Resources: r.Resources, SizeGB: int(info.Bytes / 1e9),
 			Network: networkOf(r), Guest: "unknown", Want: r.Want, Check: model.ShownCheck(r.Check), CreatedAt: r.CreatedAt,
-			Purpose: r.Purpose, Creator: model.CreatorOf(r.Creator), Machinefile: r.Template,
+			Purpose: r.Purpose, Creator: model.CreatorOf(r.Creator), Machinefile: r.Template, User: r.User,
 		}
 		if d, ok := live[r.Name]; ok && live != nil {
 			if d.State != "" && (d.State != string(model.Stopped) || vm.State != model.Suspended) {

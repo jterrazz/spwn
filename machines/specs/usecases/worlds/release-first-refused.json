@@ -21,8 +21,7 @@
                 "version": "v0.21.0"
             },
             "preferences": {
-                "name": "macbook-pro",
-                "vm_user": "you"
+                "name": "macbook-pro"
             },
             "power": {
                 "Lid": "open",

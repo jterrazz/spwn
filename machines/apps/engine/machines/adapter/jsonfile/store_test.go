@@ -28,13 +28,47 @@ func TestMachineStore(t *testing.T) {
 	})
 }
 
+// invariant: a record's user cannot be lost to a station that knows none: a
+// record that names one is at a version such a station refuses, a record at
+// this version that names none is refused, and the version before, which the
+// owner's VMs were made at, names none whatever its file holds.
+func TestARecordedUserIsNeverReadFromTheShapeThatNamesNone(t *testing.T) {
+	dir := t.TempDir()
+	s := jsonfile.New(disk(), dir)
+	ctx := context.Background()
+	if err := s.Put(ctx, machines.Record{Name: "new", Image: "linux", User: "admin"}); err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(filepath.Join(dir, "new.json")); !strings.Contains(string(data), `"v": 3`) || !strings.Contains(string(data), `"user": "admin"`) {
+		t.Fatalf("a record that names its user is not written at version 3 with it:\n%s", data)
+	}
+	if store.Current(jsonfile.Version, jsonfile.Before) == nil {
+		t.Fatal("a station at the version before reads this version: it could rewrite a record without its user")
+	}
+	_ = os.WriteFile(filepath.Join(dir, "stripped.json"), []byte(`{"v":3,"name":"stripped","image":"linux"}`), 0o600)
+	var unreadable *store.UnreadableError
+	if _, err := s.Get(ctx, "stripped"); !errors.As(err, &unreadable) || !strings.Contains(err.Error(), "names no user") {
+		t.Fatalf("a record at this version that names no user = %v; want it refused, never read as the Mac's account", err)
+	}
+	_ = os.WriteFile(filepath.Join(dir, "old.json"), []byte(`{"v":2,"name":"old","image":"linux","user":"admin"}`), 0o600)
+	if got, err := s.Get(ctx, "old"); err != nil || got.User != "" {
+		t.Fatalf("a record of the version before = %+v, %v; want it read, naming no user", got, err)
+	}
+	if err := s.Put(ctx, machines.Record{Name: "making", Image: "linux"}); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.Get(ctx, "making"); err != nil || got.User != "" {
+		t.Fatalf("a record put before its user is known = %+v, %v; want it read back, naming none", got, err)
+	}
+}
+
 func TestARecordAnOlderStationWroteIsRefused(t *testing.T) {
 	dir := t.TempDir()
 	at := filepath.Join(dir, "api.json")
 	old := `{"name":"api","image":"linux","lifetime":"permanent"}`
 	_ = os.WriteFile(at, []byte(old), 0o600)
 	var older *store.OlderError
-	if _, err := jsonfile.New(disk(), dir).Get(context.Background(), "api"); !errors.As(err, &older) || older.Version != 1 || older.Current != 2 {
+	if _, err := jsonfile.New(disk(), dir).Get(context.Background(), "api"); !errors.As(err, &older) || older.Version != 1 || older.Current != jsonfile.Version {
 		t.Fatalf("Get of a version 1 record = %v; want it refused as older", err)
 	}
 	if data, _ := os.ReadFile(at); string(data) != old {
@@ -54,7 +88,7 @@ func TestAReadableListingSkipsADamagedRecordButNotANewerOne(t *testing.T) {
 	if err != nil || len(list) != 1 || list[0].Name != "api" {
 		t.Fatalf("ListReadable = %+v, %v; want api alone", list, err)
 	}
-	_ = os.WriteFile(filepath.Join(dir, "new.json"), []byte(`{"v":3,"name":"new","image":"linux"}`), 0o600)
+	_ = os.WriteFile(filepath.Join(dir, "new.json"), []byte(`{"v":4,"name":"new","image":"linux"}`), 0o600)
 	if _, err := s.ListReadable(context.Background()); err == nil {
 		t.Errorf("ListReadable passed a record a newer station wrote; want it refused")
 	}

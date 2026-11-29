@@ -41,7 +41,7 @@ func unasking(t *testing.T) *machines.Machinist {
 	t.Helper()
 	w := &world.World{ThisMac: "mac"}
 	prefs := memoryPrefs{}
-	p := machines.Prefs{Name: setupcontract.Name(prefs), Macs: machinescontract.Macs(prefs), VMUser: machinescontract.VMUser(prefs)}
+	p := machines.Prefs{Name: setupcontract.Name(prefs), Macs: machinescontract.Macs(prefs)}
 	if err := p.Name.Set("mac"); err != nil {
 		t.Fatal(err)
 	}

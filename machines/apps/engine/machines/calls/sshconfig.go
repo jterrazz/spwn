@@ -13,9 +13,7 @@ import (
 
 func (s *Machinist) SSHBlocks(ctx context.Context, f model.AllMachines) error {
 	// hazard: the blocks of machines the fleet no longer holds are pruned only when
-	// every host answered; an unreachable host's VMs are unknown, not gone. A
-	// VM user the rule refuses writes no block at all, so the file keeps the
-	// last blocks it was right about.
+	// every host answered; an unreachable host's VMs are unknown, not gone.
 	cfg, err := s.prefs()
 	if err != nil {
 		return err
@@ -34,10 +32,7 @@ func (s *Machinist) SSHBlocks(ctx context.Context, f model.AllMachines) error {
 			blocks = append(blocks, contract.MachineBlock{Name: mac.Name, User: h.User, Key: h.Key})
 		}
 		for _, vm := range mac.VMs {
-			user, bad := s.guestUser(cfg, mac.Name)
-			if bad != nil {
-				return bad
-			}
+			user := s.userOfVM(cfg, mac.Name, vm)
 			// invariant: every VM has the block of its full address; the bare
 			// name's block is This Mac's own VM of that name, else the one VM
 			// of All machines that bears it, and none when two other Macs do.

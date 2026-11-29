@@ -3,7 +3,6 @@
   "macs": {
     "x": {}
   },
-  "vm_user": "vmu",
   "ports": {
     "range": "41640-41641"
   }

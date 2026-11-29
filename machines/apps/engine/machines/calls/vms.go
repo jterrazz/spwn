@@ -80,17 +80,13 @@ func (s *Machinist) Start(ctx context.Context, name string) error {
 	// retry: it runs the VM, then its set-up from its first boot on, as the
 	// create would have; its birth goes once the set-up answers, and
 	// otherwise holds the new failure (its step, cause and console lines
-	// replacing the old), which the start answers as its error. No VM
-	// is run for a VM user its rule refuses (vmUserRefused).
+	// replacing the old), which the start answers as its error.
 	journal.Mark(ctx, s.h.Now(), "checks")
 	rec, err := s.VM(name, engine.VMStart)
 	if err != nil {
 		return err
 	}
 	if err := s.EngineUp(ctx); err != nil {
-		return err
-	}
-	if err := s.vmUserRefused(); err != nil {
 		return err
 	}
 	if _, err := s.hypervisorState(ctx, name); err != nil {
@@ -126,18 +122,6 @@ func (s *Machinist) Start(ctx context.Context, name string) error {
 			stored.Birth = nil
 		}
 	})
-}
-
-// invariant: no VM is run for a VM user its rule refuses, whatever its
-// image: its start and its restart refuse it before the VM is touched, as a
-// create does.
-func (s *Machinist) vmUserRefused() error {
-	cfg, err := s.prefs()
-	if err != nil {
-		return err
-	}
-	_, bad := s.vmUser(cfg)
-	return bad
 }
 
 func (s *Machinist) Stop(ctx context.Context, name string) error {
@@ -177,9 +161,6 @@ func (s *Machinist) restartVM(ctx context.Context, name string, say func(phase, 
 		return model.RestartReport{}, found
 	}
 	if err := s.EngineUp(ctx); err != nil {
-		return model.RestartReport{}, err
-	}
-	if err := s.vmUserRefused(); err != nil {
 		return model.RestartReport{}, err
 	}
 	started := s.h.Now()

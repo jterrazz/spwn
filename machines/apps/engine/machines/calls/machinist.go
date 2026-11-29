@@ -142,7 +142,9 @@ type Releaser interface {
 }
 
 type Images interface {
-	Latest(ctx context.Context, image string) (disk, version string, err error)
+	// value: an image's newest version here: its disk, and the account its
+	// key was built into, empty when its record names none.
+	Latest(ctx context.Context, image string) (disk, version, user string, err error)
 	KeyPath() string
 	// value: the image key's public line, the key made when this Mac has none.
 	ImageKey(ctx context.Context) (pub string, err error)
@@ -161,15 +163,13 @@ type Machinist struct {
 }
 
 type Prefs struct {
-	Name   setupcontract.NamePrefs
-	Macs   contract.MacsPrefs
-	VMUser contract.VMUserPrefs
+	Name setupcontract.NamePrefs
+	Macs contract.MacsPrefs
 }
 
 type prefsView struct {
 	ThisMachine string
 	Macs        map[string]model.MacRecord
-	VMUser      string
 }
 
 func (s *Machinist) prefs() (prefsView, error) {
@@ -179,9 +179,6 @@ func (s *Machinist) prefs() (prefsView, error) {
 		return prefsView{}, err
 	}
 	if v.Macs, err = s.p.Macs.Get(); err != nil {
-		return prefsView{}, err
-	}
-	if v.VMUser, err = s.p.VMUser.Get(); err != nil {
 		return prefsView{}, err
 	}
 	return v, nil
@@ -206,26 +203,16 @@ type Machine struct {
 	Lifetime model.Lifetime
 }
 
-func (s *Machinist) vmUser(cfg prefsView) (string, error) {
-	// invariant: the VM user is vm_user, or else this Mac's account, checked
-	// by the one rule wherever it is used, never where it is read: a
-	// refused name reaches no ssh command, block nor guest.
-	if cfg.VMUser != "" {
-		return cfg.VMUser, contract.CheckVMUser(cfg.VMUser, false)
+// invariant: a VM is reached as the user its Mac's record of it names. This
+// Mac's own VM always says it (recordOf). A VM of another Mac says it in
+// that Mac's answer, kept with the VM as last seen; one that Mac does not
+// say reads by the one rule, as that Mac's account: its login here, and
+// this Mac's account when no login is recorded.
+func (s *Machinist) userOfVM(cfg prefsView, mac string, vm model.VM) string {
+	if vm.User != "" {
+		return vm.User
 	}
-	return s.o.User, contract.CheckVMUser(s.o.User, true)
-}
-
-// invariant: a guest's user is the OS user of the Mac it runs on, so a VM on
-// another Mac is reached as that Mac's recorded user; a record with no user falls
-// back to this Mac's VM user, the only one known.
-func (s *Machinist) guestUser(cfg prefsView, mac string) (string, error) {
-	if mac != cfg.ThisMachine {
-		if u := cfg.Macs[mac].User; u != "" {
-			return u, nil
-		}
-	}
-	return s.vmUser(cfg)
+	return model.UserOf(cfg.Macs[mac].User, s.o.User)
 }
 
 func (s *Machinist) CheckMac() error {

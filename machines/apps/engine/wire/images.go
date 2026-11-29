@@ -32,11 +32,6 @@ import (
 )
 
 func (m machine) images() *imagescalls.Builder {
-	user, account := m.sys.Env.User(), true
-	current, unread := m.stores.vmUser().Get()
-	if unread == nil && current != "" {
-		user, account = current, false
-	}
 	hypervisor := m.hypervisor()
 	return imagescalls.NewBuilder(imagesMachine{h: m.sys, keys: openssh.NewKeyGen(m.sys.Run, m.sys.FS)}, imagescalls.Contracts{
 		Hypervisor: hypervisor, Builds: m.buildVMs(hypervisor), Store: m.stores.images,
@@ -45,9 +40,6 @@ func (m machine) images() *imagescalls.Builder {
 	}, m.cat, imagescalls.BuilderOptions{
 		Cache: m.paths.Cache, Key: filepath.Join(m.paths.State, "images", "key"),
 		Version: Version(),
-		User:    user,
-		Account: account,
-		Unread:  unread,
 		Mac:     m.profile.Ref.Name,
 		Logs:    filepath.Join(m.paths.State, "logs"),
 		Home:    m.sys.Env.Home(),

@@ -64,4 +64,6 @@ type VMRecord struct {
 	Mounts []Mount
 	// value: what it is for; the session that made it, empty for the owner.
 	Purpose, Creator string
+	// value: the account of its guest station reaches it as, always said.
+	User string
 }

@@ -23,8 +23,7 @@
                     "mini": {
                         "user": "you"
                     }
-                },
-                "vm_user": "you"
+                }
             },
             "stores": {
                 "release": {
@@ -48,8 +47,7 @@
                     "mini": {
                         "user": "you"
                     }
-                },
-                "vm_user": "you"
+                }
             },
             "vms": {
                 "development-linux": {
@@ -93,8 +91,7 @@
                         "user": "you"
                     }
                 },
-                "never_sleeps": true,
-                "vm_user": "you"
+                "never_sleeps": true
             },
             "vms": {
                 "development-linux": {

@@ -286,8 +286,6 @@ func vmFinding(ref machine.Ref, vm VM, on string, bundled bool) (finding.Finding
 	switch {
 	case vm.State == Running && vm.Blocked == LocalNetworkBlock:
 		f.Text, f.Fix = vm.Name+" is unreachable: "+NotApproved(ref.On, bundled), localNetworkFix(ref.On, bundled, on == "")
-	case vm.State == Running && vm.Blocked == VMUserBlock:
-		f.Text, f.Fix = vm.Name+" is unreachable: "+VMUserRefused(ref.On), finding.Fix{Path: VMUserFix}
 	case s == StandingNotCreated && vm.Birth.Gone:
 		f.Text, f.Again = vm.Name+" was not created: it failed at "+vm.Birth.Step.Noun(), true
 		f.Fix = finding.Fix{Call: "machines.delete", Args: map[string]string{"VM": vm.Name}, On: ref.On, Confirm: vm.Name, Command: "station machines delete " + vm.Name + on}

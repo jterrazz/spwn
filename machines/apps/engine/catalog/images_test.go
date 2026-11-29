@@ -106,7 +106,7 @@ func lockdownClosesTheImageBeforeAnythingElse(t *testing.T, name, script string)
 		t.Fatalf("%s's first login never checks its binary", name)
 	}
 	firstOther := len(script)
-	for _, after := range []string{"sysadminctl -addUser", "/usr/local/bin/station", "createhomedir", "/etc/sudoers.d/60-station-user", "ssh-keygen -A"} {
+	for _, after := range []string{"/usr/local/bin/station", "/etc/sudoers.d/60-station-user", "ssh-keygen -A"} {
 		at := strings.Index(script, after)
 		if at < 0 {
 			t.Fatalf("%s's first login lacks %q", name, after)
@@ -123,8 +123,10 @@ func lockdownClosesTheImageBeforeAnythingElse(t *testing.T, name, script string)
 		"/bin/launchctl bootout system/com.apple.screensharing",
 		"/bin/rm -f /Library/Preferences/com.apple.VNCSettings.txt",
 		`-passwd "/Users/$LOGIN_USER"`,
-		`: > "$login_home/.ssh/authorized_keys"`,
-		`rm -f "/etc/sudoers.d/$LOGIN_USER-nopasswd"`,
+		`/bin/rm -f "$home/Library/Keychains/login.keychain-db" "$home/Library/Keychains/login.keychain"`,
+		`: > "$home/.ssh/authorized_keys"`,
+		`/bin/rm -f "$home/.ssh/authorized_keys2"`,
+		"/bin/rm -f /var/root/.ssh/authorized_keys /var/root/.ssh/authorized_keys2",
 	} {
 		at := strings.Index(script, step)
 		switch {
@@ -137,24 +139,23 @@ func lockdownClosesTheImageBeforeAnythingElse(t *testing.T, name, script string)
 		}
 	}
 	lock := strings.Index(script, "/etc/ssh/sshd_config.d/000-station.conf")
-	for _, step := range []string{
-		"vm_user_rule='",
-		`[[ "$VM_USER" =~ $vm_user_rule ]]`,
-		`[ "$VM_USER" != "$LOGIN_USER" ]`,
-		`[ "$VM_USER" != root ]`,
-		`vm_uid=$(/usr/bin/id -u "$VM_USER" 2>/dev/null)`,
-		`{ [ "$vm_uid" -lt 500 ] || [ "$vm_uid" -gt 60000 ]; }`,
-		`[ "$vm_uid" = "$(/usr/bin/id -u "$LOGIN_USER" 2>/dev/null)" ]`,
-	} {
-		at := strings.Index(script, step)
-		switch {
-		case at < 0:
-			t.Errorf("%s's first login lacks %q, the VM user's rule", name, step)
-		case at < checked:
-			t.Errorf("%s's first login runs %q before it checks its binary", name, step)
-		case at > lock:
-			t.Errorf("%s's first login checks its VM user by %q after it locks the image's login: a refusal there leaves a guest no login opens", name, step)
+	account := strings.Index(script, `/usr/bin/id "$LOGIN_USER" >/dev/null 2>&1 || {`)
+	if account < 0 || account < checked || account > lock {
+		t.Errorf("%s's first login does not refuse an image without its account before it locks anything", name)
+	}
+	for _, made := range []string{"sysadminctl", "-addUser", "createhomedir", "useradd", "VM_USER", "dscl . -create"} {
+		if strings.Contains(script, made) {
+			t.Errorf("%s's first login holds %q: it makes no user, the image's account is the VM's", name, made)
 		}
+	}
+	ours := strings.Index(script, `/bin/mv -f "$rule" /etc/sudoers.d/60-station-user`)
+	theirs := strings.Index(script, `/bin/rm -f "/etc/sudoers.d/$LOGIN_USER-nopasswd"`)
+	read := strings.Index(script, `/usr/bin/sudo -u "$LOGIN_USER" /usr/bin/sudo -k -n true || {`)
+	if ours < 0 || theirs < ours || read < theirs {
+		t.Errorf("%s's first login does not put station's sudo rule in (%d), then remove the image's (%d), then check sudo asks no password (%d): a run cut between could not run again", name, ours, theirs, read)
+	}
+	if rule := `echo "$LOGIN_USER ALL=(ALL) NOPASSWD:ALL" > "$rule"`; !strings.Contains(script, rule) {
+		t.Errorf("%s's first login lacks %q, station's own sudo rule", name, rule)
 	}
 	for _, step := range []string{
 		"/usr/sbin/chown root:wheel /usr/local/bin",
@@ -184,10 +185,18 @@ func lockdownPutsTheKeyInLastAndItsMarkerAfterIt(t *testing.T, name, script stri
 		"/bin/launchctl bootout system/com.apple.screensharing",
 		"/bin/rm -f /Library/Preferences/com.apple.VNCSettings.txt",
 		`-passwd "/Users/$LOGIN_USER"`,
-		`-passwd "/Users/$VM_USER"`,
 		`: > "$home/.ssh/authorized_keys"`,
-		`: > "$login_home/.ssh/authorized_keys"`,
 		`rm -f "/etc/sudoers.d/$LOGIN_USER-nopasswd"`,
+		`/bin/mv -f "$rule" /etc/sudoers.d/60-station-user`,
+		"autoLoginUser 2>/dev/null || true",
+		`[ -z "$(/usr/bin/defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser 2>/dev/null)" ]`,
+		"[ ! -e /etc/kcpassword ]",
+		`[ ! -e "$home/Library/Keychains/login.keychain-db" ]`,
+		"! /bin/launchctl print system/com.apple.screensharing",
+		`[ ! -e "/etc/sudoers.d/$LOGIN_USER-nopasswd" ]`,
+		"[ ! -s /var/root/.ssh/authorized_keys ]",
+		`for want in 'passwordauthentication no' 'kbdinteractiveauthentication no' 'permitrootlogin no' 'authorizedkeysfile .ssh/authorized_keys'; do`,
+		`/usr/bin/sudo -u "$LOGIN_USER" /usr/bin/sudo -k -n true || { echo "sudo asks $LOGIN_USER a password" >&2; exit 1; }`,
 		"PasswordAuthentication no",
 		"KbdInteractiveAuthentication no",
 		"PermitRootLogin no",
@@ -207,6 +216,13 @@ func lockdownPutsTheKeyInLastAndItsMarkerAfterIt(t *testing.T, name, script stri
 	if marker < key {
 		t.Errorf("%s's first login writes its marker before the key", name)
 	}
+	strict, cleared := strings.Index(script, "\nset -euo pipefail\n"), strings.Index(script, `/bin/rm -f "$marker"`)
+	if lock := strings.Index(script, "/etc/ssh/sshd_config.d/000-station.conf"); strict < 0 || cleared < strict || cleared > lock {
+		t.Errorf("%s's first login does not stop at its first failure (%d) and clear its marker (%d) before it locks anything (%d): a run that fails would leave a marker", name, strict, cleared, lock)
+	}
+	if strings.Contains(script, `>> "$home/.ssh/authorized_keys"`) {
+		t.Errorf("%s's first login adds its key to the image's: the account's keys are station's alone", name)
+	}
 	for _, line := range strings.Split(strings.TrimSpace(script[marker:]), "\n")[1:] {
 		if !strings.HasSuffix(strings.TrimSpace(line), ">&3") {
 			t.Errorf("%s's first login runs %q after its marker, which is its last step", name, line)
@@ -214,24 +230,64 @@ func lockdownPutsTheKeyInLastAndItsMarkerAfterIt(t *testing.T, name, script stri
 	}
 }
 
-func TestTheLinuxPlumbingRefusesASystemAccountBeforeItTouchesIt(t *testing.T) {
+// invariant: a linux image makes no user and removes none: the base's own
+// account is the image's, refused when the base has none before anything is
+// touched, and locked as a fetched macOS guest's is: station's sudo rule
+// read before the base's goes, its password made random, its keys replaced
+// by the image key alone, sshd's password login closed and checked as sshd
+// reads it. Each step is one line of the plumbing; none of the image's
+// scripts opens it again.
+func TestTheLinuxPlumbingLocksTheBasesOwnAccountAndMakesNoUser(t *testing.T) {
 	body, err := fs.ReadFile(catalog.Recipes, "images/linux.sh")
 	if err != nil {
 		t.Fatal(err)
 	}
 	script := string(body)
-	check := strings.Index(script, `vm_uid=$(id -u "$VM_USER" 2>/dev/null)`)
-	refusal := strings.Index(script, `{ [ "$vm_uid" -lt 1000 ] || [ "$vm_uid" -gt 60000 ]; }`)
-	if check < 0 || refusal < 0 {
-		t.Fatal("linux.sh never refuses a VM user that is an existing account outside 1000 to 60000, a system account (daemon, nobody)")
+	account := strings.Index(script, `id "$LOGIN_USER" >/dev/null 2>&1 || {`)
+	if account < 0 || !strings.Contains(script, "\nset -euo pipefail\n") {
+		t.Fatal("linux.sh does not refuse a base without its account, or does not stop at its first failure")
 	}
-	login := strings.Index(script, `[ "$vm_uid" = "$(id -u admin 2>/dev/null)" ]`)
-	if login < 0 {
-		t.Fatal("linux.sh never refuses a VM user that is the base's own admin account under another name, by its uid")
+	at := account
+	for _, step := range []string{
+		"cat > /etc/ssh/sshd_config.d/000-station.conf <<'CONF'\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin no\nAuthorizedKeysFile .ssh/authorized_keys\n",
+		`echo "$LOGIN_USER ALL=(ALL) NOPASSWD:ALL" > "$rule"`,
+		`visudo -cf "$rule"`,
+		`mv -f "$rule" /etc/sudoers.d/60-station-user`,
+		`sed -i "/^$LOGIN_USER /d" /etc/sudoers.d/90-cloud-init-users`,
+		`sudo -u "$LOGIN_USER" sudo -k -n true || {`,
+		`printf '%s:%s\n' "$LOGIN_USER" "$(head -c 33 /dev/urandom | base64)" | chpasswd`,
+		`printf '%s\n' "$IMAGE_KEY" > "$home/.ssh/authorized_keys"`,
+		`rm -f "$home/.ssh/authorized_keys2" /root/.ssh/authorized_keys /root/.ssh/authorized_keys2`,
+		"sshd=$(sshd -T)",
+		`for want in 'passwordauthentication no' 'kbdinteractiveauthentication no' 'permitrootlogin no' 'authorizedkeysfile .ssh/authorized_keys'; do`,
+		`printf '%s\n' "$sshd" | grep -qx "$want" || {`,
+		"\napt-get update\n",
+	} {
+		next := strings.Index(script, step)
+		switch {
+		case next < 0:
+			t.Errorf("linux.sh lacks %q: the base's account would stay open by it", step)
+		case next < at:
+			t.Errorf("linux.sh runs %q out of its order: the account is checked, locked, then the image is set up", step)
+		default:
+			at = next
+		}
 	}
-	for _, step := range []string{"useradd", "/etc/sudoers.d/60-station-user", "authorized_keys"} {
-		if at := strings.Index(script, step); at >= 0 && (at < refusal || at < login) {
-			t.Errorf("linux.sh runs %q before it refuses a system account, or the base's admin, as its VM user", step)
+	for _, file := range []string{"images/linux.sh", "images/linux-bake.sh", "images/linux-cleanup.sh", "images/linux-firstboot.sh"} {
+		body, err := fs.ReadFile(catalog.Recipes, file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for line := range strings.Lines(string(body)) {
+			code := strings.TrimSpace(line)
+			if strings.HasPrefix(code, "#") {
+				continue
+			}
+			for _, opens := range []string{"useradd", "adduser", "userdel", "VM_USER", "PasswordAuthentication yes", "passwd -d", "passwd -u", ">> \"$home/.ssh/authorized_keys\""} {
+				if strings.Contains(code, opens) {
+					t.Errorf("%s holds %q: an image makes and removes no user, and nothing opens its account again: %s", file, opens, code)
+				}
+			}
 		}
 	}
 }
@@ -272,21 +328,6 @@ func TestALinuxBuildIsRacedByNoDailyAptRunAndTheImageKeepsItsUpdates(t *testing.
 				t.Errorf("%s turns the daily apt timers off for good: %s", file, strings.TrimSpace(line))
 			}
 		}
-	}
-}
-
-func TestTheLinuxPlumbingRefusesAdminByNameWhateverTheBaseHolds(t *testing.T) {
-	body, err := fs.ReadFile(catalog.Recipes, "images/linux.sh")
-	if err != nil {
-		t.Fatal(err)
-	}
-	script := string(body)
-	byName := strings.Index(script, `[ "$VM_USER" = admin ]`)
-	if byName < 0 {
-		t.Fatal("linux.sh never refuses the VM user admin by its name: on a base without that account it would make it, and linux-cleanup.sh would delete it")
-	}
-	if at := strings.Index(script, "useradd"); at >= 0 && at < byName {
-		t.Error("linux.sh makes the VM user before it refuses admin by name")
 	}
 }
 

@@ -20,6 +20,8 @@ type Preferences struct {
 	// value: the Mac's files as text, by name, when the preferences are a
 	// world Mac's: preferences.json as edited by hand.
 	files map[string]string
+	// value: what to change by hand, by retired key.
+	retired map[string]string
 }
 
 const (
@@ -52,15 +54,34 @@ func (p *Preferences) Over(files map[string]string) *Preferences {
 func (p *Preferences) load() error {
 	text, ok := p.files[editedFile]
 	if !ok {
-		return nil
+		return p.retiredIn(p.kept)
 	}
 	doc := map[string]json.RawMessage{}
 	if err := json.Unmarshal([]byte(text), &doc); err != nil {
 		return &store.UnreadableError{Path: p.File(), Cause: err, Line: store.LineOf([]byte(text), err)}
 	}
+	if err := p.retiredIn(doc); err != nil {
+		return err
+	}
 	clear(p.kept)
 	maps.Copy(p.kept, doc)
 	delete(p.files, editedFile)
+	return nil
+}
+
+func (p *Preferences) Retiring(do map[string]string) *Preferences {
+	// invariant: a key station no longer reads stops every call as the file
+	// store stops it, by the same error, and the preferences are left as they are.
+	p.retired = do
+	return p
+}
+
+func (p *Preferences) retiredIn(doc map[string]json.RawMessage) error {
+	for _, key := range slices.Sorted(maps.Keys(p.retired)) {
+		if _, set := doc[key]; set {
+			return &store.UnreadableError{Path: p.File(), Cause: &store.RetiredKeyError{Key: key, Do: p.retired[key]}}
+		}
+	}
 	return nil
 }
 

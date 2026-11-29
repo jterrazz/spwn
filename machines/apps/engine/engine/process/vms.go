@@ -1196,11 +1196,8 @@ func (d *Engine) blockedBy(ctx context.Context, v *vmState, gen int, err error) 
 		return
 	}
 	v.blocked = ""
-	switch {
-	case noRoute && d.localNetwork == model.LocalNetworkNotApproved:
+	if noRoute && d.localNetwork == model.LocalNetworkNotApproved {
 		v.blocked = model.LocalNetworkBlock
-	case errors.As(err, new(*model.BadVMUserError)):
-		v.blocked = model.VMUserBlock
 	}
 }
 

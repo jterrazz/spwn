@@ -32,6 +32,19 @@ type Record struct {
 	// value: what it is for, as its create was told; the session that made
 	// it, empty for the owner.
 	Purpose, Creator string
+	// value: the account of its guest station reaches it as: its image's
+	// own. Empty in a record written before a VM's user was recorded.
+	User string
+}
+
+func UserOf(recorded, macAccount string) string {
+	// invariant: a VM's user is a fact of its record, never a setting. A record
+	// that names none was written before a VM's user was recorded, when every VM
+	// of a Mac was made as that Mac's account: it reads as that account.
+	if recorded != "" {
+		return recorded
+	}
+	return macAccount
 }
 
 type MacRecord struct {
@@ -59,6 +72,7 @@ type SeenVM struct {
 	Lifetime    Lifetime            `json:"lifetime"`
 	CPUs        int                 `json:"cpus"`
 	MemoryBytes int64               `json:"memory_bytes"`
+	User        string              `json:"user,omitempty"`
 }
 
 const PurposeMax = 120 // value: the most characters a VM's purpose holds, on one line.

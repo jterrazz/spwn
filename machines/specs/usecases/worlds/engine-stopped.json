@@ -20,8 +20,7 @@
                 "name": "macbook-pro",
                 "macs": {
                     "mac-mini": {}
-                },
-                "vm_user": "you"
+                }
             },
             "images": ["station-image-base-ubuntu-1"],
             "vms": {
@@ -125,8 +124,7 @@
                         "user": "you"
                     }
                 },
-                "never_sleeps": true,
-                "vm_user": "you"
+                "never_sleeps": true
             },
             "facts": {
                 "filevault": {

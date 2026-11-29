@@ -37,7 +37,7 @@ import (
 // each group named by its one owner's contract.
 func preferenceGroups() []string {
 	return []string{
-		setupcontract.GroupName, machinescontract.GroupMacs, machinescontract.GroupVMUser,
+		setupcontract.GroupName, machinescontract.GroupMacs,
 		setupcontract.GroupUserEmail, setupcontract.GroupUserName,
 		portscontract.GroupPorts, settingscontract.GroupOffHere, awakecontract.GroupNeverSleeps, machinefilecontract.GroupSource,
 	}
@@ -70,7 +70,7 @@ type stores struct {
 
 func newStores(files local.FS, p setup.Paths, anchor devicescontract.Anchor, peer devicesjsonfile.Peer) *stores {
 	return &stores{
-		prefs:        corejsonfile.NewPreferences(files, p.Prefs, preferenceGroups()),
+		prefs:        corejsonfile.NewPreferences(files, p.Prefs, preferenceGroups()).Retiring(retiredPreferences()),
 		machines:     machinesjsonfile.New(lockable{files}, filepath.Join(p.State, "vms")),
 		images:       imagesjsonfile.New(files, filepath.Join(p.State, "images")),
 		marks:        imagesjsonfile.NewMarks(files, filepath.Join(p.State, "builds")),
@@ -98,7 +98,6 @@ func (lockable) Hold(ctx context.Context, path string) (func(), error) {
 func (s *stores) name() setupcontract.NamePrefs         { return setupcontract.Name(s.prefs) }
 func (s *stores) identity() setupcontract.IdentityPrefs { return setupcontract.Identity(s.prefs) }
 func (s *stores) macs() machinescontract.MacsPrefs      { return machinescontract.Macs(s.prefs) }
-func (s *stores) vmUser() machinescontract.VMUserPrefs  { return machinescontract.VMUser(s.prefs) }
 
 func (s *stores) ports() portscontract.PortsPrefs { return portscontract.Ports(s.prefs) }
 func (s *stores) neverSleeps() awakecontract.NeverSleepsPrefs {

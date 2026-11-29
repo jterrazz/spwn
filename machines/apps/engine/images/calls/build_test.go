@@ -140,7 +140,7 @@ func TestTheImagePhaseOutlastsItsPackagesAndItsLines(t *testing.T) {
 	// invariant: the bake is given the packages' share and the run.image
 	// lines' bound together, as a first start's boot phase is.
 	vm := &boundVM{}
-	s := &Builder{o: BuilderOptions{User: "admin"}}
+	s := &Builder{o: BuilderOptions{}}
 	want := catalog.PackagesBound + catalog.RunBound
 	ref, cancel := context.WithTimeout(context.Background(), want)
 	defer cancel()

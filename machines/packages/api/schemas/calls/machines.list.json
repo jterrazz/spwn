@@ -1168,8 +1168,7 @@
         },
         "Blocked": {
           "enum": [
-            "local-network",
-            "vm-user"
+            "local-network"
           ],
           "type": "string"
         },
@@ -1353,6 +1352,9 @@
         },
         "UsedBytes": {
           "type": "integer"
+        },
+        "User": {
+          "type": "string"
         },
         "Version": {
           "type": "string"

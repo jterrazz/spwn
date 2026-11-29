@@ -5,8 +5,7 @@
       "properties": {
         "blocked": {
           "enum": [
-            "local-network",
-            "vm-user"
+            "local-network"
           ],
           "type": "string"
         },
