@@ -29,6 +29,7 @@ const (
 	BeingCreated    fail.Code = "machines.being-created"
 	BadPurpose      fail.Code = "machines.bad-purpose"
 	TooLittle       fail.Code = "machines.too-little-memory"
+	TooLittleDisk   fail.Code = "machines.too-little-disk"
 	TemplateName    fail.Code = "machines.template-name"
 	OneVMName       fail.Code = "machines.one-vm-name"
 )
@@ -41,7 +42,7 @@ func createRefusals() []fail.Code {
 }
 
 func workspaceRefusals() []fail.Code {
-	return append(createRefusals(), BadLifetime, CheckForServers, ServerTemplate, TemplateName, OneVMName)
+	return append(createRefusals(), BadLifetime, CheckForServers, ServerTemplate, TemplateName, OneVMName, TooLittleDisk)
 }
 
 func serverRefusals() []fail.Code {
@@ -79,6 +80,7 @@ func Worded(err error) error {
 		born   *machines.BeingCreatedError
 		why    *machines.BadPurposeError
 		little *machines.TooLittleMemoryError
+		floor  *machines.TooLittleDiskError
 	)
 	switch {
 	case errors.As(err, &tooBig):
@@ -126,6 +128,8 @@ func Worded(err error) error {
 		return named
 	case errors.As(err, &little):
 		return refused(fail.Refused, TooLittle, strconv.FormatInt(little.AskedBytes, 10), nil)
+	case errors.As(err, &floor):
+		return refused(fail.Refused, TooLittleDisk, floor.Image, map[string]string{"asked": strconv.FormatInt(floor.AskedBytes, 10), "floor": strconv.FormatInt(floor.FloorBytes, 10)})
 	case errors.As(err, &why):
 		if why.Secret {
 			return refused(fail.Refused, BadPurpose, "", map[string]string{"secret": "yes"})

@@ -5130,6 +5130,18 @@ func builtinCatalog() (Catalog, error) {
 					DiskBytes:   80000000000},
 				Kind:          "macos",
 				Distro:        "macos",
+				DistroVersion: "26.6.2"},
+			{
+				Name:        "base-macos-xcode",
+				FirstLogin:  "images/macos-firstlogin.sh",
+				Machinefile: "base-macos-xcode",
+				Upstream:    "ghcr.io/cirruslabs/macos-tahoe-xcode@sha256:f8315a2f627daf64ab2c4e11d29a4d267953902a16151ee28fcdd7185927c317",
+				Defaults: ImageDefaults{
+					CPUs:        4,
+					MemoryBytes: 8589934592,
+					DiskBytes:   140000000000},
+				Kind:          "macos",
+				Distro:        "macos",
 				DistroVersion: "26.6.2"}},
 		Packages: []Placed{
 			{

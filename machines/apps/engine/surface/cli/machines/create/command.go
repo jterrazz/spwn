@@ -88,10 +88,10 @@ func Command(d Deps, env kit.Env) *cobra.Command {
 			f.StringVar(&in.Check, "check", "", "a server's health check: a URL (https://infra:6443/readyz) or host:port")
 			in.flags = f
 			f.StringVar(&in.Image, "image", "base-ubuntu", "the image the workspace is made from")
-			f.StringVar(&in.From, "from", "", "the Machinefile the workspace is made from: the image built from it, or the fetched base-macos a macOS one extends, and how its vm says it runs")
+			f.StringVar(&in.From, "from", "", "the Machinefile the workspace is made from: the image built from it, or the fetched macOS base a macOS one extends, and how its vm says it runs")
 			f.IntVar(&in.CPUs, "cpus", 0, "virtual CPUs (default 4)")
 			f.StringVar(&in.Memory, "memory", "", "memory with its unit, e.g. 8G or 512M (default 8G)")
-			f.StringVar(&in.Disk, "disk", "", "disk size with its unit, e.g. 50G (default: the image's, set by vm.resources in its Machinefile: 20G on base-ubuntu and base-debian, 80G on base-macos)")
+			f.StringVar(&in.Disk, "disk", "", "disk size with its unit, e.g. 50G (default: the image's, set by vm.resources in its Machinefile: 20G on base-ubuntu and base-debian, 80G on base-macos, 140G on base-macos-xcode)")
 			f.StringVar(&in.Purpose, "for", "", "what it is for, in your words, kept with the VM")
 			f.StringVar(&in.Network, "network", machines.NetworkNAT, "nat: behind its Mac, no address on your LAN; bridged: its own address on your LAN (macOS images only)")
 			f.StringVar(&in.Name, "name", "", "the workspace's name")

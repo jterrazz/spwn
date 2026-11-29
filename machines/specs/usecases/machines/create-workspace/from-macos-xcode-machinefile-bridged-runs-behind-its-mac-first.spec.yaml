@@ -1,0 +1,25 @@
+description: 'a file of the Xcode base inherits bridged and runs behind its Mac until its lockdown is read'
+fixture: ../../__fixtures__/build/
+env: one-mac
+runs:
+    - command: 'world upstream-login admin admin'
+      exit: 0
+    - command: 'world edit macbook-pro machinefiles/studio-xcode.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: studio-xcode
+          machine: { kind: workspace, system: { os: macos, arch: arm64 } }
+          extends: [base-macos-xcode]
+      exit: 0
+    - command: 'images update base-macos-xcode'
+      exit: 0
+      stdout: |
+          ●	base-macos-xcode	26.6.2	fetched
+    - command: 'machines create mac --from studio-xcode | /usr/bin/tail -1'
+      exit: 0
+      stdout: |
+          ●	mac	Created	Persistent · 4 CPU · 8 GB · 140 GB
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["mac"] | {image: .kept.image, network: .kept.network, runs, bridged: .booted.bridged, login: .guest.login, locked_first: ([.guest.ran[]? | select(startswith("/usr/local/bin/station guest") | not) | sub("/tmp/station[.][A-Za-z0-9X]+"; "<folder>")][1])}'' world.json'
+      exit: 0
+      stdout: |
+          {"image":"base-macos-xcode","network":"bridged","runs":["nat","bridged"],"bridged":true,"login":null,"locked_first":"sudo -n /bin/bash <folder>/lockdown.sh"}

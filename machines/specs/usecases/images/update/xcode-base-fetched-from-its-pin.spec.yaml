@@ -1,0 +1,20 @@
+description: 'the Xcode base is fetched from the digest its own Machinefile pins, beside base-macos'
+env: two-macs
+runs:
+    - command: 'images update base-macos-xcode'
+      exit: 0
+      stdout: |
+          ●	base-macos-xcode	26.6.2	fetched
+    - command: 'images update base-macos-xcode'
+      exit: 0
+      stdout: |
+          ●	base-macos-xcode	26.6.2	is the newest
+    - command: '--version >/dev/null; /usr/bin/jq -r ''.macs["macbook-pro"].stores.images[] | select(.name == "base-macos-xcode") | "\(.name) \(.version) \(.distro) \(.distro_version) \(.fetched) \(.upstream)"'' "$STATION_WORLD"'
+      exit: 0
+      stdout: |
+          base-macos-xcode 26.6.2 macos 26.6.2 true ghcr.io/cirruslabs/macos-tahoe-xcode@sha256:f8315a2f627daf64ab2c4e11d29a4d267953902a16151ee28fcdd7185927c317
+    - command: 'images | /usr/bin/grep base-macos'
+      exit: 0
+      stdout: |
+          ●	base-macos-xcode	26.6.2	4.0 GB	macbook-pro	no VM made from it
+          ○	base-macos				not fetched yet · station images update base-macos

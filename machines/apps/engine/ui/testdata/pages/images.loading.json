@@ -180,12 +180,22 @@
               "kind": "none"
             }
           }
+        },
+        {
+          "row": {
+            "id": "base-macos-xcode",
+            "mark": "pending",
+            "label": "base-macos-xcode",
+            "detail": {
+              "kind": "none"
+            }
+          }
         }
       ],
       "counts": [
         {
           "mark": "pending",
-          "n": 5
+          "n": 6
         }
       ]
     }

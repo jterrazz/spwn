@@ -1,0 +1,42 @@
+description: 'a workspace under the disk of the fetched image it clones is refused before anything is made'
+fixture: ../../__fixtures__/build/
+env:
+    - one-mac
+    - engine
+runs:
+    - command: 'images update base-macos-xcode'
+      exit: 0
+      stdout: |
+          ●	base-macos-xcode	26.6.2	fetched
+    - command: 'machines create mac-1 --image base-macos-xcode --disk 128G'
+      exit: 2
+      stderr: |
+          Error: a workspace of base-macos-xcode takes at least the 140 GB of disk its Machinefile gives it: a fetched disk only grows
+          Hint: ask for 140 GB or more: --disk 140G
+    - command: 'world edit macbook-pro machinefiles/studio-xcode.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: studio-xcode
+          machine: { kind: workspace, system: { os: macos, arch: arm64 } }
+          extends: [base-macos-xcode]
+          vm: { network: nat, resources: { disk: 128G } }
+      exit: 0
+    - command: 'machines create mac --from studio-xcode'
+      exit: 2
+      stderr: |
+          Error: a workspace of base-macos-xcode takes at least the 140 GB of disk its Machinefile gives it: a fetched disk only grows
+          Hint: ask for 140 GB or more: --disk 140G
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.error) | .error | {code, subject, detail, message}'''
+      stdin: |
+          {"v":2,"id":"1","call":"machines.create-workspace","in":{"Request":{"Image":"base-macos-xcode","Size":{"DiskBytes":128000000000}}}}
+      exit: 0
+      stdout: |
+          {"code":"machines.too-little-disk","subject":"base-macos-xcode","detail":{"asked":"128000000000","floor":"140000000000"},"message":"a workspace of base-macos-xcode takes at least the 140 GB of disk its Machinefile gives it: a fetched disk only grows"}
+    - command: 'machines --this-mac --json | /usr/bin/jq -c ''[.macs[].vms[].name]'''
+      exit: 0
+      stdout: |
+          []
+    - command: '--version >/dev/null; /usr/bin/jq -c ''[.macs[.this_mac].vms | keys[] | select(startswith("station-image-") | not)]'' world.json'
+      exit: 0
+      stdout: |
+          []

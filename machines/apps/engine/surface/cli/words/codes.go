@@ -628,6 +628,11 @@ func Codes() map[fail.Code]Wording {
 		machinescalls.TooLittle: func(*fail.Error) (string, string) {
 			return (&machines.TooLittleMemoryError{}).Error(), "ask for " + strconv.Itoa(machines.MinMemoryBytes>>30) + " GB or more: --memory " + strconv.Itoa(machines.MinMemoryBytes>>30) + "G"
 		},
+		machinescalls.TooLittleDisk: func(e *fail.Error) (string, string) {
+			floor, _ := strconv.ParseInt(e.Detail["floor"], 10, 64)
+			gb := strconv.FormatInt(floor/1e9, 10)
+			return (&machines.TooLittleDiskError{Image: e.Subject, FloorBytes: floor}).Error(), "ask for " + gb + " GB or more: --disk " + gb + "G"
+		},
 		machinescalls.BadPurpose: func(e *fail.Error) (string, string) {
 			if e.Detail["secret"] == "yes" {
 				return (&machines.BadPurposeError{Secret: true}).Error(), "keep the secret in the vault and say what the machine is for"

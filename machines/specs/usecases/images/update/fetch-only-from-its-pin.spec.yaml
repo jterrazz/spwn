@@ -21,6 +21,7 @@ runs:
       exit: 0
       stdout: |
           ●	base-macos	26.6.2	4.0 GB	macbook-pro	no VM made from it
+          ○	base-macos-xcode				not fetched yet · station images update base-macos-xcode
     - command: 'machines create mac-1 --image base-macos --memory 4G | /usr/bin/tail -1'
       exit: 0
       stdout: |
@@ -29,3 +30,4 @@ runs:
       exit: 0
       stdout: |
           ●	base-macos	26.6.2	4.0 GB	macbook-pro	mac-1
+          ○	base-macos-xcode				not fetched yet · station images update base-macos-xcode

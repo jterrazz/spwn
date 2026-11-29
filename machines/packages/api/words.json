@@ -1097,6 +1097,11 @@
       "Detail": "machines",
       "Tone": "plain"
     },
+    "machines.too-little-disk": {
+      "Word": "too little disk",
+      "Detail": "machines",
+      "Tone": "plain"
+    },
     "machines.too-little-memory": {
       "Word": "too little memory",
       "Detail": "machines",

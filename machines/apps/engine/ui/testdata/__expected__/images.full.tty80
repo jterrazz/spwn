@@ -1,14 +1,16 @@
 3 images on 2 Macs · 1 older · base-debian not built yet
-  base-macos not fetched yet
+  base-macos not fetched yet · base-macos-xcode not fetched yet
 
 Images
-                 version       size  on
-  ● base-ubuntu  2026.11.01  4.0 GB  This Mac  linux-1 · api
-  ○ base-ubuntu  2026.10.20  4.0 GB  This Mac  older
+                      version       size  on
+  ● base-ubuntu       2026.11.01  4.0 GB  This Mac  linux-1 · api
+  ○ base-ubuntu       2026.10.20  4.0 GB  This Mac  older
     → station images delete base-ubuntu@2026.10.20
-  ● base-ubuntu  2026.11.01  4.0 GB  mac-mini  infra
-  ○ base-debian                                not built yet
-  ○ base-macos                                 not fetched yet
+  ● base-ubuntu       2026.11.01  4.0 GB  mac-mini  infra
+  ○ base-debian                                     not built yet
+  ○ base-macos                                      not fetched yet
     → station images update base-macos
+  ○ base-macos-xcode                                not fetched yet
+    → station images update base-macos-xcode
 
 → station images update

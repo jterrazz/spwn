@@ -95,6 +95,7 @@ While a server is healthy its check runs every 60 s, and its engine keeps how lo
 ```sh
 station machines create api --persistent --memory 12G --disk 80G
 station machines create web --from studio-linux # the image built from it, sized as its vm says
+station machines create mac --image base-macos-xcode # 140 GB at least: a workspace of a fetched image takes its Machinefile's disk or more
 station machines create infra --server --check https://infra:6443/readyz --on mac-mini # always on; nothing set up inside
 station machines start api # a stopped workspace, its disk as it was left
 station machines stop api # asks nothing; kept with its disk, and prints how to start it again
