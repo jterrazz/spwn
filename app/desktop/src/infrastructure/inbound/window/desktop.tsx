@@ -160,7 +160,7 @@ export function Desktop({
                 <Edge act={held.act} drag={drag} state={state} />
             </aside>
             <section className="main" {...veiled}>
-                <Top act={held.act} navigation={navigation} state={state} />
+                <Top act={held.act} navigation={navigation} sought={shell.sought} state={state} />
                 <Page
                     hands={hands}
                     line={line}

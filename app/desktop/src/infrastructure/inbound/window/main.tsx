@@ -82,15 +82,18 @@ function Crumb({
 }
 
 /**
- * The top bar: back and forward, where the open page is, Find, and the inbox.
+ * The top bar: back and forward, where the open page is, Find, open at first when something is `sought`, and the
+ * inbox.
  */
 export function Top({
     act,
     navigation,
+    sought,
     state,
 }: {
     readonly act: Act;
     readonly navigation: Navigation;
+    readonly sought?: string | undefined;
     readonly state: Navigated;
 }): ReactElement {
     return (
@@ -112,7 +115,7 @@ export function Top({
                 way="forward"
             />
             <Crumb act={act} navigation={navigation} state={state} />
-            <Finding act={act} navigation={navigation} />
+            <Finding act={act} navigation={navigation} seeking={sought} />
             <Waiting act={act} navigation={navigation} />
         </div>
     );

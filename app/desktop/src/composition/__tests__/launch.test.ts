@@ -14,12 +14,15 @@ describe('launch', () => {
             '--page',
             'os/overview',
             '--collapsed',
+            '--find',
+            'linux',
         ]);
 
         // Then - none of them is read: the engine, where the shell kept the desktop
         expect(launch).toStrictEqual({
             collapsed: false,
             page: undefined,
+            sought: undefined,
             variant: 'drawn',
             world: 'engine',
         });
@@ -33,12 +36,13 @@ describe('launch', () => {
         expect(launch).toStrictEqual({
             collapsed: false,
             page: undefined,
+            sought: undefined,
             variant: 'drawn',
             world: 'demo',
         });
     });
 
-    test('a build of development reads its world, its variant, its page and its bar, and no unknown variant', () => {
+    test('a build of development reads its world, its variant, its page, its bar and what Find seeks, and no unknown variant', () => {
         // Given - a launch that asks for each, and one that asks for a variant the demo world has not
         const asked = launched('dev', [
             '--world',
@@ -48,6 +52,8 @@ describe('launch', () => {
             '--page',
             'os/overview',
             '--collapsed',
+            '--find',
+            'linux',
         ]);
         const unknown = launched('dev', ['--variant', 'broken', '--world', 'elsewhere']);
 
@@ -55,6 +61,7 @@ describe('launch', () => {
         expect(asked).toStrictEqual({
             collapsed: true,
             page: 'os/overview',
+            sought: 'linux',
             variant: 'failed',
             world: 'engine',
         });
@@ -81,5 +88,6 @@ describe('launch', () => {
         });
         expect(started.kept()).toBe(kept);
         expect(starting(shell, launched('dev', []))).toBe(shell);
+        expect(starting(shell, launched('dev', ['--find', 'linux'])).sought).toBe('linux');
     });
 });
