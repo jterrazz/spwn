@@ -74,7 +74,7 @@ func pkg(t *testing.T, key catalog.EffectKind) catalog.Setting {
 	return catalog.Setting{}
 }
 
-func TestApplier(t *testing.T) {
+func TestSigningApplier(t *testing.T) {
 	contracttest.Applier(t, func(t *testing.T) contracttest.Opened {
 		a := signing(&machine{config: map[string]string{}})
 		return contracttest.Opened{Applier: a, Package: pkg(t, a.Kind())}
