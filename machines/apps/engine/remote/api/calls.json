@@ -874,7 +874,7 @@
     },
     {
       "name": "machinefile.apply",
-      "schema": "station.machinefile.apply/v2",
+      "schema": "station.machinefile.apply/v3",
       "where": "at-target",
       "confirm": "remove",
       "consequence": "%s leaves this machine; its data stays.",
@@ -892,7 +892,7 @@
     },
     {
       "name": "machinefile.drift",
-      "schema": "station.machinefile.drift/v3",
+      "schema": "station.machinefile.drift/v4",
       "where": "in-process",
       "errors": [
         "machinefile.not-found"
@@ -907,16 +907,21 @@
       "errors": [
         "catalog.invalid",
         "catalog.newer-schema",
+        "machinefile.another-kind",
         "machinefile.bad-value",
+        "machinefile.chain-too-long",
         "machinefile.cycle",
         "machinefile.invalid",
         "machinefile.newer-schema",
         "machinefile.no-method",
         "machinefile.not-found",
+        "machinefile.outside-the-source",
+        "machinefile.siblings-differ",
         "machinefile.source-unavailable",
         "machinefile.unknown-key",
         "machinefile.unknown-package",
         "machinefile.unpinnable",
+        "machinefile.upgrade-on-a-computer",
         "machinefile.vm-on-a-computer"
       ],
       "in": "ExplainIn",
@@ -945,7 +950,7 @@
     },
     {
       "name": "machinefile.plan",
-      "schema": "station.machinefile.plan/v2",
+      "schema": "station.machinefile.plan/v3",
       "where": "at-target",
       "errors": [
         "machinefile.bad-phase",
@@ -956,7 +961,7 @@
     },
     {
       "name": "machinefile.upgrade",
-      "schema": "station.machinefile.upgrade/v2",
+      "schema": "station.machinefile.upgrade/v3",
       "where": "at-target",
       "errors": [
         "machinefile.busy",
@@ -1033,6 +1038,7 @@
         "machines.name-taken",
         "machines.no-image",
         "machines.not-enough-memory",
+        "machines.one-vm-name",
         "machines.server-template",
         "machines.template-name",
         "machines.too-little-memory",

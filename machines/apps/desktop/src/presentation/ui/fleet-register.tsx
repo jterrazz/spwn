@@ -16,6 +16,8 @@ export type FleetShare = { at: number; width: number; used?: number | undefined 
 
 export type FleetMachine = {
     name: string;
+    // value: what its row is opened and toggled by, when its name alone does not tell it from another Mac's.
+    opens?: string | undefined;
     identity?: Identity | undefined;
     purpose: string;
     state: FleetState;
@@ -118,7 +120,7 @@ function Detail({
             </span>
             <Button
                 onClick={() => {
-                    onOpen(machine.name);
+                    onOpen(machine.opens ?? machine.name);
                 }}
             >
                 {`Open ${machine.name}`}
@@ -129,7 +131,7 @@ function Detail({
 
 function MachineLine({ machine, measured, opened, onToggle, onOpen }: MachineLineProps) {
     const id = `${useId()}-detail`;
-    const open = opened === machine.name;
+    const open = opened === (machine.opens ?? machine.name);
     return (
         <>
             <div className={`${styles.line} ${styles.machine}`} data-open={open || undefined}>
@@ -140,7 +142,7 @@ function MachineLine({ machine, measured, opened, onToggle, onOpen }: MachineLin
                         aria-expanded={open}
                         className={styles.opener}
                         onClick={() => {
-                            onToggle(machine.name);
+                            onToggle(machine.opens ?? machine.name);
                         }}
                         type="button"
                     >

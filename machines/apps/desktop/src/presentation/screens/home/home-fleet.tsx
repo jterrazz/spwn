@@ -5,6 +5,7 @@ import type {
     MachinesRoom,
 } from '@jterrazz/station-api';
 
+import { keyTyped } from '../../../domain/machines/machines';
 import { useWatch } from '../../dependencies/dependencies';
 import { useActivities } from '../../features/activity/reading';
 import type { Heard } from '../../features/activity/reading';
@@ -44,8 +45,8 @@ export function HomeFleet({ macs, go, onAddMac }: HomeFleetProps) {
     const identityOf = useIdentityOf();
     const { readers, shown } = useActivities(macs, '1h');
     const fleet = fleetOf({ identityOf, macs, reports: reportsOf(shown), rooms, standing });
-    const open = (name: string) => {
-        go(machineRoute(name));
+    const open = (key: string) => {
+        go(machineRoute(keyTyped(key)));
     };
     return (
         <>

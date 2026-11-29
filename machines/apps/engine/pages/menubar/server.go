@@ -544,13 +544,13 @@ func (s serverView) ssh() (string, bool) {
 				if !found {
 					user, at = "", l.Parts[0].Word
 				}
-				if ssh, err := catalog.SSHCommand(user, at); err == nil {
+				if ssh, err := aimVM(s.h, s.vm).ssh(user, at); err == nil {
 					return ssh, true
 				}
 			}
 		}
 	}
-	ssh, err := catalog.SSHCommand("", s.vm.Name)
+	ssh, err := aimVM(s.h, s.vm).ssh("", "")
 	return ssh, err == nil
 }
 
@@ -589,7 +589,7 @@ func (s serverView) actions() []page.Action {
 		out = append(out,
 			restartServer(vm, s.on).action(m.Asks, page.Action{ID: ActionRestartUp, Label: "Restart", On: page.OnRow, Rows: []string{"down"}, Priority: 1, Mutates: true, Default: true,
 				Run: &page.Run{Call: CallRestartVM, In: map[string]string{"Name": vm.Name}, Target: target(h)}, Hud: hud("Restarting " + vm.Name)}),
-			page.Action{ID: ActionLog, Label: "Show full log", On: page.OnPage, Priority: 4, Run: &page.Run{Terminal: true, Argv: []string{"machines", "log", vm.Name}, Target: target(h)}})
+			page.Action{ID: ActionLog, Label: "Show full log", On: page.OnPage, Priority: 4, Run: &page.Run{Terminal: true, Argv: aimVM(h, vm).named("machines", "log"), Target: target(h)}})
 	case serverStopped:
 		out = append(out, page.Action{ID: ActionStartVM, Label: "Start", On: page.OnRow, Rows: []string{"stopped"}, Priority: 1, Mutates: true, Default: true,
 			Run: &page.Run{Call: CallStartVM, In: map[string]string{"VM": vm.Name}, Target: target(h)}, Hud: hud("Starting " + vm.Name)})
@@ -611,7 +611,7 @@ func (s serverView) actions() []page.Action {
 			}
 		}
 	}
-	open := openIn("--on", vm.Name)
+	open := openIn(aimVM(h, vm))
 	open.Icon = "terminal"
 	if s.state != serverUp {
 		open.Disabled = s.footer().Note

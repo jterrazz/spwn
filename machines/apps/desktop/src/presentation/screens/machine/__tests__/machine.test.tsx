@@ -2,6 +2,7 @@ import { button, clock, component, content, enabled, file, heading } from '@jter
 import { describe, expect, test } from 'vitest';
 
 import { pageOver } from '../../../../composition/__tests__/page-over';
+import { keyTyped } from '../../../../domain/machines/machines';
 import { recordingsOf } from '../../../../infrastructure/outbound/engine-replay/recordings';
 import { recordingOf } from '../../../../infrastructure/outbound/engine-replay/replay';
 import type { Recording } from '../../../../infrastructure/outbound/engine-replay/replay';
@@ -15,7 +16,11 @@ const recordingFor = await recordingsOf(
 );
 
 function overviewOver(world: string, machine = 'macbook-pro') {
-    return pageOver(recordingFor(world), { machine, page: 'machine', tab: 'Overview' });
+    return pageOver(recordingFor(world), {
+        machine: keyTyped(machine),
+        page: 'machine',
+        tab: 'Overview',
+    });
 }
 
 function notCreated(recording: Recording): Recording {
@@ -30,7 +35,7 @@ describe('machine', () => {
     test("a machine whose create failed offers Try again in its header, the engine's word, and no Start", async () => {
         // Given - api's page over two-macs, its engine offering the gesture try-again where it offered start
         const failed = notCreated(recordingFor('two-macs'));
-        const route = { machine: 'api', page: 'machine', tab: 'Overview' } as const;
+        const route = { machine: keyTyped('api'), page: 'machine', tab: 'Overview' } as const;
         const result = await component.render(pageOver(failed, route), async (visitor) => {
             // Then - its header offers Try again, never Start
             await visitor.see(enabled(button('Try again')));

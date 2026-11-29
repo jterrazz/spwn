@@ -3,8 +3,8 @@ import { describe, expect, test } from 'vitest';
 
 import { everything, matching } from '../finds';
 import type { Group, Held } from '../finds';
-import { machineRoute } from '../route';
 import type { PlainPage } from '../route';
+import { routeTo } from './routes';
 
 const TITLES: Record<PlainPage, string> = {
     'catalog-apps': 'Apps',
@@ -65,6 +65,7 @@ const HELD: Held = {
         { Name: 'mini', VMs: null },
         {
             Name: 'book',
+            ThisMac: true,
             VMs: [
                 { Lifetime: 'ephemeral', Name: 'linux-1', Sections: SECTIONS },
                 { Lifetime: 'always-on', Name: 'api', Sections: { ...SECTIONS, Accounts: false } },
@@ -72,7 +73,7 @@ const HELD: Held = {
         },
     ],
     needs: [NEED],
-    routeOfNeed: (need) => machineRoute(need.Machine, 'Ports'),
+    routeOfNeed: (need) => routeTo(need.Machine, 'Ports'),
     settings: [{ category: 'dock', name: 'dock-autohide' }],
     titles: TITLES,
     withGallery: false,
@@ -155,7 +156,7 @@ describe('finds', () => {
         // Then - the one tab of linux-1 it names, and no other result
         expect(shown(groups)).toStrictEqual([['Tabs', ['linux-1 › Activity']]]);
         expect(groups[0]?.results[0]?.to).toStrictEqual({
-            route: machineRoute('linux-1', 'Activity'),
+            route: routeTo('linux-1', 'Activity'),
         });
     });
 
@@ -188,7 +189,9 @@ describe('finds', () => {
             route: { item: 'dock-autohide', page: 'catalog-settings' },
         });
         expect(shown(runtime)).toStrictEqual([['Packages', ['node']]]);
-        expect(need[0]?.results[0]?.to).toStrictEqual({ route: machineRoute('linux-1', 'Ports') });
+        expect(need[0]?.results[0]?.to).toStrictEqual({
+            route: routeTo('linux-1', 'Ports'),
+        });
     });
 
     test('the gallery is found only in a window that holds it, and only by its name', () => {

@@ -1,10 +1,15 @@
 package usecmd
 
 import (
+	"cmp"
 	"context"
+	"errors"
+	"strings"
 
 	"github.com/spf13/cobra"
 
+	"github.com/jterrazz/studio-station/apps/engine/core/call"
+	"github.com/jterrazz/studio-station/apps/engine/core/fail"
 	"github.com/jterrazz/studio-station/apps/engine/page"
 	pagemachines "github.com/jterrazz/studio-station/apps/engine/pages/machines"
 	"github.com/jterrazz/studio-station/apps/engine/surface/cli/kit"
@@ -62,15 +67,28 @@ func run(ctx context.Context, d Deps, env kit.Env, in *Input, io kit.IO) error {
 	if to == thisMac || to == env.Self.Name || to == d.ThisMachine.Machine {
 		return back(env, d, io, now, "")
 	}
-	if env.On.Known != nil {
-		if known, err := env.On.Known(ctx, to); err == nil && !known {
-			return kit.Refuse("no machine named \""+to+"\"", "station machines")
+	if env.On.Check != nil {
+		// invariant: a terminal is put only on a name that names one
+		// machine now: the refusal is said at `use`, in the words the next
+		// command would have said, and a machine whose Mac is silent and
+		// never listed it is not checked, which is its refusal.
+		if err := env.On.Check(ctx, to); err != nil {
+			return unchecked(to, err)
 		}
 	}
 	if err := env.Use.Write(kit.Choice{Machine: to, Previous: now.Machine, Since: env.Use.Now()}); err != nil {
 		return err
 	}
 	return io.Page(pagemachines.UseChosen(to, d.ThisMachine), nil)
+}
+
+func unchecked(to string, err error) error {
+	var silent *fail.Error
+	if !errors.As(err, &silent) || silent.Code != call.Unreachable {
+		return err
+	}
+	mac := cmp.Or(silent.Detail["label"], silent.Subject)
+	return kit.Refuse(to+" cannot be checked: "+mac+" does not answer", strings.TrimSpace("station machines "+mac))
 }
 
 func back(env kit.Env, d Deps, io kit.IO, now kit.Choice, to string) error {

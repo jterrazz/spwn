@@ -117,7 +117,9 @@ const noBrowser = "export BROWSER=/usr/bin/true; "
 
 func (s *SignIns) Read(ctx context.Context, machine string) (accounts.ProgramsRead, error) {
 	where, ok := s.m.Where(ctx, machine)
-	name := machine
+	// value: the machine as its verdict names it: a VM by its own name,
+	// whichever Mac its address says holds it.
+	name, _, _ := strings.Cut(machine, ".")
 	if name == "" {
 		name = "this machine"
 	}

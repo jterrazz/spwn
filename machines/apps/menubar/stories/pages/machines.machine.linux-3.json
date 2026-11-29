@@ -1972,7 +1972,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "linux-3"
+          "linux-3.mac-mini"
         ]
       },
       "icon": "terminal",
@@ -1987,12 +1987,12 @@
       }
     },
     {
-      "label": "Copy ssh linux-3",
+      "label": "Copy ssh linux-3.mac-mini",
       "on": "page",
       "priority": 4,
       "id": "copy-ssh",
       "run": {
-        "copy": "ssh linux-3"
+        "copy": "ssh linux-3.mac-mini"
       },
       "icon": "doc.on.doc",
       "hud": {
@@ -2000,7 +2000,7 @@
         "items": [
           {
             "kind": "text",
-            "text": "Copied ssh linux-3"
+            "text": "Copied ssh linux-3.mac-mini"
           }
         ]
       }
@@ -2030,7 +2030,7 @@
       "on": "menu",
       "id": "copy-ssh@menu",
       "run": {
-        "copy": "ssh linux-3"
+        "copy": "ssh linux-3.mac-mini"
       },
       "icon": "doc.on.doc",
       "hud": {
@@ -2038,7 +2038,7 @@
         "items": [
           {
             "kind": "text",
-            "text": "Copied ssh linux-3"
+            "text": "Copied ssh linux-3.mac-mini"
           }
         ]
       }
@@ -2187,7 +2187,7 @@
     "kind": "ssh",
     "copy": {
       "kind": "command",
-      "text": "ssh linux-3"
+      "text": "ssh linux-3.mac-mini"
     },
     "buttons": [
       "open-station"

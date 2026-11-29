@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'vitest';
 
+import { keyTyped } from '../../../domain/machines/machines';
 import { macState } from '../../words/shown';
-import { machineRoute } from '../route';
 import type { Route } from '../route';
 import { fleetRoute, SECTIONS, segmentsOf } from '../segments';
 import type { Located } from '../segments';
+import { routeTo } from './routes';
 
 const LINUX_1: Located = {
     mac: { Name: 'macbook-pro', Standing: 'online' },
@@ -22,20 +23,20 @@ function pathOf(route: Route, found?: Located, quiet = false) {
 describe('segments', () => {
     test("a VM's path is Fleet, its Mac, then itself, each opening its siblings", () => {
         // Given - linux-1 on macbook-pro
-        const path = pathOf(machineRoute('linux-1'), LINUX_1);
+        const path = pathOf(routeTo('linux-1'), LINUX_1);
 
         // Then - Fleet opens the card, the Mac the fleet, the VM its Mac's VMs
         expect(path).toStrictEqual([
             { label: 'Fleet', siblings: 'card', to: undefined },
-            { label: 'macbook-pro', siblings: 'fleet', to: machineRoute('macbook-pro') },
-            { label: 'linux-1', siblings: 'vms', to: machineRoute('linux-1') },
+            { label: 'macbook-pro', siblings: 'fleet', to: routeTo('macbook-pro') },
+            { label: 'linux-1', siblings: 'vms', to: routeTo('linux-1') },
         ]);
     });
 
     test('the Fleet segment carries no mark, and a Mac its own standing', () => {
         // Given - macbook-pro opened
         const [fleet, mac] = segmentsOf(
-            { found: { mac: LINUX_1.mac }, route: machineRoute('macbook-pro') },
+            { found: { mac: LINUX_1.mac }, route: routeTo('macbook-pro') },
             false,
         );
 
@@ -71,7 +72,7 @@ describe('segments', () => {
 
     test('the frame with no engine is Home alone, as words, whatever the route', () => {
         // Given - a route to linux-1 while no engine answers
-        const path = pathOf(machineRoute('linux-1'), LINUX_1, true);
+        const path = pathOf(routeTo('linux-1'), LINUX_1, true);
 
         // Then - Home, and no segment that would open the card
         expect(path).toStrictEqual([{ label: 'Home', siblings: undefined, to: undefined }]);
@@ -101,14 +102,14 @@ describe('segments', () => {
 
     test("the card's Fleet goes to the last machine shown, else the first Mac, else nowhere", () => {
         // Given - a window that showed linux-1's Ports, one that showed only Storage, one with no Mac
-        const shown = fleetRoute(machineRoute('linux-1', 'Ports'), 'macbook-pro');
-        const section = fleetRoute({ page: 'storage' }, 'macbook-pro');
+        const shown = fleetRoute(routeTo('linux-1', 'Ports'), keyTyped('macbook-pro'));
+        const section = fleetRoute({ page: 'storage' }, keyTyped('macbook-pro'));
         const none = fleetRoute(undefined, undefined);
 
         // Then - linux-1 where it was left, the first Mac, nothing
         expect([shown, section, none]).toStrictEqual([
-            machineRoute('linux-1', 'Ports'),
-            machineRoute('macbook-pro'),
+            routeTo('linux-1', 'Ports'),
+            routeTo('macbook-pro'),
             undefined,
         ]);
     });

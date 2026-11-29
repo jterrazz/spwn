@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/jterrazz/studio-station/apps/engine/activity"
+	"github.com/jterrazz/studio-station/apps/engine/core/machine"
 	"github.com/jterrazz/studio-station/apps/engine/page"
 	pageactivity "github.com/jterrazz/studio-station/apps/engine/pages/activity"
 )
@@ -45,7 +45,7 @@ func Activity(v pageactivity.View, thisMac page.Context) page.Page {
 			listed(&s)
 		case pageactivity.Processes:
 			listed(&s)
-			linked(&s, v.Report.Last.Top)
+			linked(&s, v)
 		case "values", "top":
 			continue
 		}
@@ -57,7 +57,15 @@ func Activity(v pageactivity.View, thisMac page.Context) page.Page {
 
 // invariant: SPEC B5.3: a VM's Virtualization process, which the page
 // already names after its VM, opens the VM's page.
-func linked(s *page.Section, top activity.Busiest) {
+func linked(s *page.Section, v pageactivity.View) {
+	top := v.Report.Last.Top
+	on := machine.Ref{On: v.Mac}
+	if on.On == "" {
+		on.On = v.Name
+	}
+	if v.ThisMac {
+		on.On = ""
+	}
 	vms := map[string]string{}
 	for _, p := range append(slices.Clone(top.CPU), top.Memory...) {
 		if p.VM != "" {
@@ -69,7 +77,7 @@ func linked(s *page.Section, top activity.Busiest) {
 			continue
 		}
 		if vm, ok := vms[it.Row.ID]; ok {
-			it.Row.Nav = page.ID(string(MachineID) + ":" + vm)
+			it.Row.Nav = machinePage(machine.Ref{Name: vm, On: on.On}.Address())
 		}
 	}
 }

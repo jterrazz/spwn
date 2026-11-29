@@ -20,6 +20,9 @@ type On struct {
 	// value: whether a machine of that name exists; an error when it cannot
 	// be told (a Mac that does not answer).
 	Known func(ctx context.Context, name string) (bool, error)
+	// value: the refusal of a name that does not name one machine now, in
+	// its own words: unknown, held by two Macs, or not to be checked.
+	Check func(ctx context.Context, name string) error
 }
 
 // invariant: the remote's answer is the outcome; a refresh that fails leaves the
@@ -53,14 +56,48 @@ func (o *On) Target() (string, bool) {
 
 func (e Env) Target() machine.Ref {
 	// invariant: --on is a target of the Router: the leaf runs here, its call
-	// runs on that machine and its answer is rendered by this binary.
+	// runs on that machine and its answer is rendered by this binary; a full
+	// address, `<vm>.<computer>`, is that VM of that computer.
 	if name, ok := e.On.Target(); ok && name != e.Self.Name {
+		if ref, err := machine.ParseAddress(name); err == nil {
+			return ref
+		}
 		return machine.Ref{Name: name}
 	}
 	return e.Self
 }
 
 func (e Env) Far() bool { return e.Target() != e.Self }
+
+func (e Env) VM(address string) (string, error) {
+	// invariant: the VM a positional address names, its computer becoming
+	// the target as `--on` would; an `--on` naming another computer is
+	// refused.
+	ref, err := machine.ParseAddress(address)
+	if err != nil {
+		return "", usage(err.Error(), "station machines")
+	}
+	if ref.On == "" {
+		return ref.Name, nil
+	}
+	if e.On == nil {
+		return "", usage("\""+address+"\" names a computer this command cannot reach", "station machines")
+	}
+	if e.On.Machine != "" && e.On.Machine != ref.On {
+		return "", usage("--on "+e.On.Machine+" disagrees with "+address+", a VM of "+ref.On, "station machines "+address)
+	}
+	// invariant: the half that becomes the target is a computer of this
+	// Mac's records: a VM's name there (`web.dev`, dev a VM) would send the
+	// command into that VM, and a name no record holds would be looked for
+	// as a VM of another Mac.
+	if e.Locate != nil {
+		if on, known := e.Locate(ref.On); !known || on.On != "" {
+			return "", usage("\""+address+"\" names no machine: "+ref.On+" is no computer", "station machines")
+		}
+	}
+	e.On.Machine = ref.On
+	return ref.Name, nil
+}
 
 func refusesOn(path string) bool {
 	fields := strings.Fields(path)
@@ -94,6 +131,9 @@ func RefuseOn(env Env) func(*cobra.Command, []string) error {
 		}
 		if env.On.Machine == "" {
 			return nil
+		}
+		if _, err := machine.ParseAddress(env.On.Machine); err != nil {
+			return usage(err.Error(), "station machines")
 		}
 		p := path(c)
 		if refusesOn(p) {

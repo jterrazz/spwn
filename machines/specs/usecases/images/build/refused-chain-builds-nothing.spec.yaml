@@ -1,0 +1,32 @@
+description: 'a VM Machinefile whose siblings give jq two ways builds no image, refused in the chain''s words'
+fixture: ../../__fixtures__/build/
+env: two-macs
+runs:
+    - command: 'world edit macbook-pro machinefiles/brew-kit.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: brew-kit
+          apps: [{ name: jq, manager: brew }]
+      exit: 0
+    - command: 'world edit macbook-pro machinefiles/data-kit.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: data-kit
+          apps: [jq]
+      exit: 0
+    - command: 'world edit macbook-pro machinefiles/studio-linux.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: studio-linux
+          machine: { kind: workspace, system: { os: ubuntu, version: '24.04' } }
+          extends: [base-ubuntu, brew-kit, data-kit]
+      exit: 0
+    - command: 'images build studio-linux --binary $HOME/station-linux'
+      exit: 2
+      stderr: |
+          Error: app jq is given two ways, by brew-kit (~/.config/station/machinefiles/brew-kit.machine.yaml:3) and data-kit (~/.config/station/machinefiles/data-kit.machine.yaml:3), neither extending the other
+          Hint: say jq in studio-linux, which extends both
+    - command: 'images --json | /usr/bin/jq -r ''[.images[] | select(.mac == "macbook-pro" and .name == "studio-linux")] | length'''
+      exit: 0
+      stdout: |
+          0

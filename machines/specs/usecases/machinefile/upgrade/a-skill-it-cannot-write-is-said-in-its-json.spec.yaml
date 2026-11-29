@@ -16,7 +16,7 @@ runs:
     - command: 'machinefile update --json | /usr/bin/jq -r ''[.schema, .skill_failed] | @tsv'''
       exit: 0
       stdout: |
-          station.machinefile.upgrade/v2	open ~/.agents/skills/spwn/SKILL.md: permission denied
+          station.machinefile.upgrade/v3	open ~/.agents/skills/spwn/SKILL.md: permission denied
     - command: 'machinefile update --json | /usr/bin/jq -c ''has("skill_failed")'''
       exit: 0
       stdout: |

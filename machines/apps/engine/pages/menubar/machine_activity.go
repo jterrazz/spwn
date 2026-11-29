@@ -326,11 +326,11 @@ func (a activityOf) processes() page.Section {
 	var rows []page.Row
 	if a.vm == nil {
 		for _, u := range last.VMs {
-			vm, ok := vmNamed(a.h, u.VM)
+			vm, ok := a.h.Holds(u.VM)
 			if !ok {
 				continue
 			}
-			row := page.Row{ID: "vm:" + vm.Name, Label: vm.Name, Glyph: processGlyph(vm), Nav: machinePage(vm.Name), Trail: "cpu",
+			row := page.Row{ID: "vm:" + vm.Name, Label: vm.Name, Glyph: processGlyph(vm), Nav: machinePage(model.AddressOf(a.h, vm.Name)), Trail: "cpu",
 				Cells: []page.Value{live(page.Percent(int64(u.CPU*10)), engine.LiveKey(engine.LiveCPUMac, vm.Name))}}
 			if c := vm.Resources.CPUs; c > 0 {
 				row.Detail = page.Text(strconv.Itoa(c) + " cores")
@@ -347,15 +347,6 @@ func (a activityOf) processes() page.Section {
 	slices.SortStableFunc(rows, func(x, y page.Row) int { return int(y.Cells[0].N - x.Cells[0].N) })
 	s.Items = items(rows)
 	return s
-}
-
-func vmNamed(h model.MacView, name string) (model.VM, bool) {
-	for _, vm := range h.VMs {
-		if vm.Name == name {
-			return vm, true
-		}
-	}
-	return model.VM{}, false
 }
 
 // value: a VM among the processes: its kind's glyph.

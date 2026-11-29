@@ -10,6 +10,7 @@ import {
     settled,
 } from '../../../../../composition/__tests__/page-over';
 import { composeReplay } from '../../../../../composition/compose';
+import { keyTyped } from '../../../../../domain/machines/machines';
 import { recordingsOf } from '../../../../../infrastructure/outbound/engine-replay/recordings';
 import { EngineProvider } from '../../../../dependencies/dependencies';
 import { GestureConfirm } from '../../../../kit/gestures';
@@ -19,7 +20,11 @@ import { MacPortRow } from '../ports';
 const recordingFor = await recordingsOf('mini-workspace', 'one-mac', 'stories', 'two-macs');
 
 function portsOver(world: string, machine: string) {
-    return pageOver(recordingFor(world), { machine, page: 'machine', tab: 'Ports' });
+    return pageOver(recordingFor(world), {
+        machine: keyTyped(machine),
+        page: 'machine',
+        tab: 'Ports',
+    });
 }
 
 const EXPOSED: PortsPort = {
@@ -50,7 +55,7 @@ function macPortOver(port: PortsPort) {
 describe('ports', () => {
     test('the page never gets shorter at its first answer, and grows by the rows the answer adds', async () => {
         // Given - macbook-pro's Ports over stories, its listing held unread
-        const route = { machine: 'macbook-pro', page: 'machine', tab: 'Ports' } as const;
+        const route = { machine: keyTyped('macbook-pro'), page: 'machine', tab: 'Ports' } as const;
         const { held, stage, ui } = heldPageOver(recordingFor('stories'), route, 'ports.list');
         const listening = 'What listens on this Mac';
         let heights: number[] = [];
@@ -204,7 +209,7 @@ describe('ports', () => {
         let gap = -1;
         const result = await component.render(
             pageOver(recordingFor('stories'), {
-                machine: 'linux-1',
+                machine: keyTyped('linux-1'),
                 page: 'machine',
                 tab: 'Overview',
             }),

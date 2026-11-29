@@ -2,12 +2,17 @@ import { button, component, content, dialog, region, within } from '@jterrazz/te
 import { describe, expect, test } from 'vitest';
 
 import { pageOver } from '../../../../../composition/__tests__/page-over';
+import { keyTyped } from '../../../../../domain/machines/machines';
 import { recordingsOf } from '../../../../../infrastructure/outbound/engine-replay/recordings';
 
 const recordingFor = await recordingsOf('range-full', 'share-local', 'stories', 'two-macs');
 
 function portsOver(world: string, machine: string) {
-    return pageOver(recordingFor(world), { machine, page: 'machine', tab: 'Ports' });
+    return pageOver(recordingFor(world), {
+        machine: keyTyped(machine),
+        page: 'machine',
+        tab: 'Ports',
+    });
 }
 
 describe('port gestures', () => {

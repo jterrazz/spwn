@@ -430,7 +430,7 @@ func (m *worldMac) agent() func(context.Context) (func(context.Context) error, e
 }
 
 func (m *worldMac) guests() contract.GuestDialer {
-	return worldGuests{GuestDialer: machinesfake.GuestsOf(m.run.w).Serving(engine.GuestSession), r: m.run}
+	return worldGuests{GuestDialer: machinesfake.GuestsOf(m.run.w, m.name).Serving(engine.GuestSession), r: m.run, mac: m.name}
 }
 func (m *worldMac) imageSource(hypervisor string) imagescontract.ImageSource {
 	return imagesfake.SourceOf(m.run.w, hypervisor)
@@ -612,7 +612,7 @@ func (m *worldMac) installer(method catalog.Method, lined bool) appscontract.Ins
 	return appsfake.InstallerOf(m.run.w, m.name, method, lined)
 }
 
-func (m *worldMac) checks() contract.CheckRunner { return machinesfake.CheckRunnerOf(m.run.w) }
+func (m *worldMac) checks() contract.CheckRunner { return machinesfake.CheckRunnerOf(m.run.w, m.name) }
 
 func (m *worldMac) notifier() process.Notifier {
 	return lockedNotifier{w: m.run.w, n: enginefake.NewNotifier(m.run.w)}
@@ -1719,13 +1719,14 @@ func (c worldClock) Sleep(ctx context.Context, d time.Duration) error {
 // and that one while a Guest.Serve fault is scripted, is the scripted guest's.
 type worldGuests struct {
 	contract.GuestDialer
-	r *worldRun
+	r   *worldRun
+	mac string
 }
 
 type worldGuest struct {
 	contract.Guest
-	vm string
-	r  *worldRun
+	vm, mac string
+	r       *worldRun
 }
 
 func (g worldGuests) Dial(ctx context.Context, t contract.GuestTarget) (contract.Guest, error) {
@@ -1736,7 +1737,7 @@ func (g worldGuests) Dial(ctx context.Context, t contract.GuestTarget) (contract
 	if err != nil {
 		return nil, err
 	}
-	return worldGuest{Guest: c, vm: t.VM, r: g.r}, nil
+	return worldGuest{Guest: c, vm: t.VM, mac: g.mac, r: g.r}, nil
 }
 
 // invariant: in a world whose pulled images ship their publisher's login, a
@@ -1746,7 +1747,7 @@ func (g worldGuests) Dial(ctx context.Context, t contract.GuestTarget) (contract
 func (g worldGuests) hostKey(t contract.GuestTarget) error {
 	g.r.w.Lock()
 	upstream := g.r.w.UpstreamLogin != nil
-	mac := g.r.w.Holder(t.VM)
+	mac := g.r.w.HolderFrom(g.mac, t.VM)
 	var guest *world.Guest
 	if mac != "" {
 		guest = g.r.w.Macs[mac].VMs[t.VM].Guest
@@ -1804,7 +1805,7 @@ func (g worldGuest) Exec(ctx context.Context, cmd contract.GuestCommand) (contra
 		ok = ok && slice.Self != nil
 		bake := ""
 		if !ok {
-			slice, bake, ok = madeSlice(g.r.w, g.vm)
+			slice, bake, ok = madeSlice(g.r.w, g.mac, g.vm)
 		}
 		return slice, bake, ok
 	}()
@@ -1896,8 +1897,8 @@ func copied(slice *world.Mac, script []byte) {
 // them in, and the name of the one to bake (bakeSlice), empty for a VM
 // made from no Machinefile; false for any other VM. The caller holds the
 // world's lock.
-func madeSlice(w *world.World, vm string) (*world.Mac, string, bool) {
-	holder := w.Holder(vm)
+func madeSlice(w *world.World, mac, vm string) (*world.Mac, string, bool) {
+	holder := w.HolderFrom(mac, vm)
 	if holder == "" {
 		return nil, "", false
 	}

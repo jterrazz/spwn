@@ -891,6 +891,11 @@
       "Detail": "login",
       "Tone": "plain"
     },
+    "machinefile.another-kind": {
+      "Word": "another kind",
+      "Detail": "machinefile",
+      "Tone": "plain"
+    },
     "machinefile.bad-phase": {
       "Word": "bad phase",
       "Detail": "machinefile",
@@ -903,6 +908,11 @@
     },
     "machinefile.busy": {
       "Word": "busy",
+      "Detail": "machinefile",
+      "Tone": "plain"
+    },
+    "machinefile.chain-too-long": {
+      "Word": "chain too long",
       "Detail": "machinefile",
       "Tone": "plain"
     },
@@ -951,6 +961,16 @@
       "Detail": "machinefile",
       "Tone": "plain"
     },
+    "machinefile.outside-the-source": {
+      "Word": "outside the source",
+      "Detail": "machinefile",
+      "Tone": "plain"
+    },
+    "machinefile.siblings-differ": {
+      "Word": "siblings differ",
+      "Detail": "machinefile",
+      "Tone": "plain"
+    },
     "machinefile.source-unavailable": {
       "Word": "source unavailable",
       "Detail": "machinefile",
@@ -968,6 +988,11 @@
     },
     "machinefile.unpinnable": {
       "Word": "unpinnable",
+      "Detail": "machinefile",
+      "Tone": "plain"
+    },
+    "machinefile.upgrade-on-a-computer": {
+      "Word": "upgrade on a computer",
       "Detail": "machinefile",
       "Tone": "plain"
     },
@@ -1043,6 +1068,11 @@
     },
     "machines.not-finished": {
       "Word": "not finished",
+      "Detail": "machines",
+      "Tone": "plain"
+    },
+    "machines.one-vm-name": {
+      "Word": "one VM name",
       "Detail": "machines",
       "Tone": "plain"
     },
@@ -1214,6 +1244,11 @@
       "Word": "No free port",
       "Tone": "plain"
     },
+    "remote.ambiguous-name": {
+      "Word": "ambiguous name",
+      "Detail": "remote",
+      "Tone": "plain"
+    },
     "remote.bad-mac-name": {
       "Word": "bad Mac name",
       "Detail": "remote",
@@ -1231,6 +1266,21 @@
     },
     "remote.no-station": {
       "Word": "no station",
+      "Detail": "remote",
+      "Tone": "plain"
+    },
+    "remote.no-such-vm": {
+      "Word": "no such VM",
+      "Detail": "remote",
+      "Tone": "plain"
+    },
+    "remote.not-a-vm": {
+      "Word": "not a VM",
+      "Detail": "remote",
+      "Tone": "plain"
+    },
+    "remote.unchecked": {
+      "Word": "unchecked",
       "Detail": "remote",
       "Tone": "plain"
     },

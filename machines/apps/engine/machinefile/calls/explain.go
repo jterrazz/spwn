@@ -58,9 +58,9 @@ type Deps struct {
 	// value: the calls of every machine, by target: a drift's packages
 	// judged on another machine, and a VM's shares read from its Mac.
 	Far call.Router
-	// value: the Mac a VM runs on; ok false for a Mac's name or a name no
-	// Mac holds.
-	MacOf func(ctx context.Context, name string) (mac string, ok bool)
+	// value: the Mac a VM runs on, by the address it was named with, as the
+	// Router resolves it; ok false for a Mac's name or a name no Mac holds.
+	MacOf func(ctx context.Context, at machine.Ref) (mac string, ok bool)
 	// value: every Mac and the VMs on each, as This Mac lists them: the
 	// machines that may follow a Machinefile.
 	AllMachines func(ctx context.Context) (machines.AllMachines, error)
@@ -83,12 +83,21 @@ const (
 	NotATemplate   fail.Code = "machinefile.not-a-template"
 	VMOnComputer   fail.Code = "machinefile.vm-on-a-computer"
 	Cycle          fail.Code = "machinefile.cycle"
+	SiblingsDiffer fail.Code = "machinefile.siblings-differ"
+	ChainTooLong   fail.Code = "machinefile.chain-too-long"
 	NoMethod       fail.Code = "machinefile.no-method"
 	Unpinnable     fail.Code = "machinefile.unpinnable"
 	UnknownPackage fail.Code = "machinefile.unknown-package"
 	BadValue       fail.Code = "machinefile.bad-value"
 	UnknownKey     fail.Code = "machinefile.unknown-key"
 	Unavailable    fail.Code = "machinefile.source-unavailable"
+	// value: a shared source read through a way that leaves its clone.
+	OutsideTheSource fail.Code = "machinefile.outside-the-source"
+	// value: a computer's chain reading run.upgrade from the shared source.
+	UpgradeOnComputer fail.Code = "machinefile.upgrade-on-a-computer"
+	// value: a computer planning, applying or upgrading a Machinefile of
+	// another kind.
+	AnotherKind    fail.Code = "machinefile.another-kind"
 	Busy           fail.Code = "machinefile.busy"
 	CatalogInvalid fail.Code = "catalog.invalid"
 	CatalogNewer   fail.Code = "catalog.newer-schema"
@@ -96,7 +105,7 @@ const (
 
 func resolution() []fail.Code {
 	// value: every code reading the Machinefile may end in.
-	return []fail.Code{NotFound, Invalid, NewerSchema, Mixin, VMOnComputer, Cycle, NoMethod, Unpinnable, UnknownPackage, BadValue, Unavailable, CatalogInvalid, CatalogNewer}
+	return []fail.Code{NotFound, Invalid, NewerSchema, Mixin, VMOnComputer, Cycle, SiblingsDiffer, ChainTooLong, NoMethod, Unpinnable, UnknownPackage, BadValue, Unavailable, OutsideTheSource, UpgradeOnComputer, AnotherKind, CatalogInvalid, CatalogNewer}
 }
 
 type ExplainIn struct {
@@ -167,14 +176,24 @@ func named(ctx context.Context, d Deps, asked string) (name string, path *machin
 
 // value: the Machinefile resolved, with the catalog it was resolved
 // against, which judges what the ledger holds that it lists no longer.
-func resolveIn(ctx context.Context, d Deps, asked string) (machinefile.Resolved, catalog.Catalog, error) {
+func resolveIn(ctx context.Context, d Deps, this machinefile.Machine, asked string) (machinefile.Resolved, catalog.Catalog, error) {
 	name, lib, source, lock, err := load(ctx, d, asked)
 	if err != nil {
 		return machinefile.Resolved{}, catalog.Catalog{}, err
 	}
-	r, err := machinefile.Resolve(lib, name, d.Machine, lock)
+	r, err := machinefile.Resolve(lib, name, this, lock)
 	r.Source = source
 	return r, lib.Catalog, Worded(err)
+}
+
+// invariant: this machine as a read of a Machinefile sees it (explain,
+// plan, drift): with no kind, so a computer reads a Machinefile of
+// another kind as that kind does. What carries a plan out (apply,
+// upgrade and the night that runs it) resolves against Deps.Machine,
+// the kind its profile says, and a computer refuses there a Machinefile
+// that is not a computer's (machinefile.OtherKindError).
+func (d Deps) reading() machinefile.Machine {
+	return machinefile.Machine{Name: d.Machine.Name, System: d.Machine.System}
 }
 
 // value: what explain reads: the Machinefile resolved, or, for a mixin,
@@ -184,7 +203,7 @@ func resolveValues(ctx context.Context, d Deps, asked string) (machinefile.Resol
 	if err != nil {
 		return machinefile.Resolved{}, err
 	}
-	r, err := machinefile.Resolve(lib, name, d.Machine, lock)
+	r, err := machinefile.Resolve(lib, name, d.reading(), lock)
 	var mixin *machinefile.MixinError
 	if errors.As(err, &mixin) {
 		r, err = machinefile.Own(lib, name)
@@ -244,12 +263,17 @@ func Worded(err error) error {
 		vm        *machinefile.VMOnComputerError
 		notImage  *machinefile.NotTemplateError
 		cycle     *machinefile.CycleError
+		siblings  *machinefile.SiblingConflictError
+		tooLong   *machinefile.ChainTooLongError
 		none      *machinefile.NoMethodError
 		pin       *machinefile.UnpinnableError
 		pkg       *machinefile.UnknownPackageError
 		value     *machinefile.BadValueError
 		key       *machinefile.UnknownKeyError
 		gone      *contract.UnavailableError
+		outside   *contract.OutsideError
+		upgrade   *machinefile.UpgradeOnComputerError
+		other     *machinefile.OtherKindError
 		newer     *catalog.NewerSchemaError
 		fileError *catalog.FileError
 	)
@@ -283,6 +307,14 @@ func Worded(err error) error {
 		return refused(fail.Refused, VMOnComputer, vm.Name, map[string]string{"file": vm.File})
 	case errors.As(err, &cycle):
 		return refused(fail.Refused, Cycle, cycle.Said(), map[string]string{"of": cycle.Of})
+	case errors.As(err, &siblings):
+		detail := map[string]string{"kind": siblings.Kind, "first": siblings.First.Name, "first_at": siblings.First.At(), "second": siblings.Second.Name, "second_at": siblings.Second.At(), "top": siblings.Top}
+		if siblings.Unjudged {
+			detail["unjudged"] = "manager"
+		}
+		return refused(fail.Refused, SiblingsDiffer, siblings.Name, detail)
+	case errors.As(err, &tooLong):
+		return refused(fail.Refused, ChainTooLong, tooLong.Path[0], map[string]string{"said": tooLong.Said()})
 	case errors.As(err, &none):
 		return refused(fail.Refused, NoMethod, none.Package, map[string]string{"system": none.System, "manager": none.Manager, "why": none.Why, "at": none.At})
 	case errors.As(err, &pin):
@@ -295,6 +327,12 @@ func Worded(err error) error {
 		return refused(fail.NotFound, UnknownKey, key.Key, map[string]string{"name": key.Name})
 	case errors.As(err, &gone):
 		return refused(fail.Failed, Unavailable, gone.Source, map[string]string{"cause": gone.Cause.Error()})
+	case errors.As(err, &outside):
+		return refused(fail.Refused, OutsideTheSource, outside.Source, map[string]string{"at": outside.At, "problem": outside.Problem})
+	case errors.As(err, &upgrade):
+		return refused(fail.Refused, UpgradeOnComputer, upgrade.Name, map[string]string{"says": upgrade.Says, "file": upgrade.File})
+	case errors.As(err, &other):
+		return refused(fail.Refused, AnotherKind, other.Name, map[string]string{"kind": other.Kind, "this": other.This})
 	}
 	return err
 }

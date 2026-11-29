@@ -16,10 +16,10 @@ func TestARunsDocumentSaysWhyTheSkillWasNotWrittenAndNothingWhenItWas(t *testing
 		failed string
 		doc    any
 	}{
-		{"apply", why, pagemachinefile.AppliedContract("station.machinefile.apply/v2", machinefile.Applied{SkillFailed: why}, nil, nil)},
-		{"update", why, pagemachinefile.UpgradedContract("station.machinefile.upgrade/v2", machinefile.Upgraded{SkillFailed: why}, nil)},
-		{"apply that wrote it", "", pagemachinefile.AppliedContract("station.machinefile.apply/v2", machinefile.Applied{}, nil, nil)},
-		{"update that wrote it", "", pagemachinefile.UpgradedContract("station.machinefile.upgrade/v2", machinefile.Upgraded{}, nil)},
+		{"apply", why, pagemachinefile.AppliedContract("station.machinefile.apply/v3", machinefile.Applied{SkillFailed: why}, nil, nil)},
+		{"update", why, pagemachinefile.UpgradedContract("station.machinefile.upgrade/v3", machinefile.Upgraded{SkillFailed: why}, nil)},
+		{"apply that wrote it", "", pagemachinefile.AppliedContract("station.machinefile.apply/v3", machinefile.Applied{}, nil, nil)},
+		{"update that wrote it", "", pagemachinefile.UpgradedContract("station.machinefile.upgrade/v3", machinefile.Upgraded{}, nil)},
 	} {
 		body, err := json.Marshal(c.doc)
 		if err != nil {
@@ -37,7 +37,7 @@ func TestARunsDocumentSaysWhyTheSkillWasNotWrittenAndNothingWhenItWas(t *testing
 			t.Errorf("%s: skill_failed is %v; want %q: %s", c.name, got, c.failed, body)
 		}
 	}
-	plan := pagemachinefile.PlanContract("station.machinefile.plan/v2", machinefile.Plan{})
+	plan := pagemachinefile.PlanContract("station.machinefile.plan/v3", machinefile.Plan{})
 	if body, _ := json.Marshal(plan); strings.Contains(string(body), "skill_failed") || strings.Contains(string(body), "skill_left") {
 		t.Errorf("a plan says skill_failed or skill_left: %s", body)
 	}
@@ -52,10 +52,10 @@ func TestARunsDocumentNamesEachSkillCopyLeftAsALink(t *testing.T) {
 		left []string
 		doc  any
 	}{
-		{"apply", left, pagemachinefile.AppliedContract("station.machinefile.apply/v2", machinefile.Applied{SkillLeft: left}, nil, nil)},
-		{"update", left, pagemachinefile.UpgradedContract("station.machinefile.upgrade/v2", machinefile.Upgraded{SkillLeft: left}, nil)},
-		{"apply that left none", nil, pagemachinefile.AppliedContract("station.machinefile.apply/v2", machinefile.Applied{}, nil, nil)},
-		{"update that left none", nil, pagemachinefile.UpgradedContract("station.machinefile.upgrade/v2", machinefile.Upgraded{}, nil)},
+		{"apply", left, pagemachinefile.AppliedContract("station.machinefile.apply/v3", machinefile.Applied{SkillLeft: left}, nil, nil)},
+		{"update", left, pagemachinefile.UpgradedContract("station.machinefile.upgrade/v3", machinefile.Upgraded{SkillLeft: left}, nil)},
+		{"apply that left none", nil, pagemachinefile.AppliedContract("station.machinefile.apply/v3", machinefile.Applied{}, nil, nil)},
+		{"update that left none", nil, pagemachinefile.UpgradedContract("station.machinefile.upgrade/v3", machinefile.Upgraded{}, nil)},
 	} {
 		body, err := json.Marshal(c.doc)
 		if err != nil {

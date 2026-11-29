@@ -6,6 +6,7 @@ import (
 	"maps"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jterrazz/studio-station/apps/engine/accounts"
@@ -66,7 +67,28 @@ func kindOf(m *world.Mac) machine.Kind {
 	return machine.Computer
 }
 
+func bare(name string) string {
+	// value: the VM half of an address, the name the world keeps a VM's
+	// sign-ins under.
+	vm, _, _ := strings.Cut(name, ".")
+	return vm
+}
+
 func (s *SignIns) parentOf(name string) (string, *world.VM, bool) {
+	// invariant: a name is placed as the engine resolves it: `<vm>.<mac>`
+	// is that Mac's VM, a bare name this Mac's own first.
+	if vm, on, dotted := strings.Cut(name, "."); dotted {
+		if m := s.w.Macs[on]; m != nil {
+			held, ok := m.VMs[vm]
+			return on, held, ok
+		}
+		return "", nil, false
+	}
+	if m := s.w.Macs[s.mac]; m != nil {
+		if vm, ok := m.VMs[name]; ok {
+			return s.mac, vm, true
+		}
+	}
 	for _, parent := range slices.Sorted(maps.Keys(s.w.Macs)) {
 		if vm, ok := s.w.Macs[parent].VMs[name]; ok {
 			return parent, vm, true
@@ -76,7 +98,7 @@ func (s *SignIns) parentOf(name string) (string, *world.VM, bool) {
 }
 
 func (s *SignIns) standOf(name string) (accounts.Where, bool) {
-	m := mac(s.w, name)
+	m := mac(s.w, bare(name))
 	if name == s.mac {
 		stand := accounts.Where{Kind: kindOf(m)}
 		if _, vm, ok := s.parentOf(name); ok {
@@ -106,7 +128,7 @@ func (s *SignIns) Read(_ context.Context, name string) (accounts.ProgramsRead, e
 	if !ok {
 		return accounts.ProgramsRead{Verdict: unknownMachine(target), Programs: []accounts.ProgramRow{}}, nil
 	}
-	own := state(mac(s.w, target))
+	own := state(mac(s.w, bare(target)))
 	rows := make([]accounts.ProgramRow, 0, len(accounts.Programs()))
 	for _, program := range accounts.Programs() {
 		facts, ok := own.Programs[program]
@@ -116,7 +138,7 @@ func (s *SignIns) Read(_ context.Context, name string) (accounts.ProgramsRead, e
 		facts.Program = program
 		rows = append(rows, accounts.Describe(facts, stand))
 	}
-	return accounts.ProgramsRead{Verdict: accounts.Summarize(rows, target, stand), Programs: rows}, nil
+	return accounts.ProgramsRead{Verdict: accounts.Summarize(rows, bare(target), stand), Programs: rows}, nil
 }
 
 func (s *SignIns) Where(_ context.Context, name string) (accounts.Where, bool) {

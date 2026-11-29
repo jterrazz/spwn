@@ -1,6 +1,7 @@
 import type { MachinesMacView } from '@jterrazz/station-api';
 
 import { sentence } from '../../../domain/format';
+import { machineKey } from '../../../domain/machines/machines';
 import type { Found } from '../../../domain/machines/machines';
 import { SEPARATOR } from '../../../domain/separator';
 import { ShowProgress } from '../../features/guide/show-progress';
@@ -45,7 +46,7 @@ function VmLine({ found, go }: { found: Found; go: Props['go'] }) {
             <button
                 className={styles.link}
                 onClick={() => {
-                    go(machineRoute(mac.Name));
+                    go(machineRoute(machineKey(mac)));
                 }}
                 type="button"
             >
@@ -81,7 +82,7 @@ function Actions({
             beside={
                 <>
                     <ShowProgress machine={vm.Name} onShow={onGuide} />
-                    <TerminalButton vm={vm} />
+                    <TerminalButton mac={mac} vm={vm} />
                 </>
             }
             key={vm.Name}
@@ -119,7 +120,7 @@ export function MachineHeader({ found, tab, go, onGuide, onNewMachine }: Props) 
                     controls={TAB_PANEL}
                     label="Tabs"
                     onChange={(next) => {
-                        go(machineRoute(name, next));
+                        go(machineRoute(machineKey(mac, vm?.Name), next));
                     }}
                     options={tabsOf(vm).map((option) => ({
                         id: option,

@@ -2,6 +2,7 @@ import { button, clock, component, file, region, within } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { pageOver } from '../../../../../composition/__tests__/page-over';
+import { keyTyped } from '../../../../../domain/machines/machines';
 import { recordingsOf } from '../../../../../infrastructure/outbound/engine-replay/recordings';
 import { ageOf } from '../health';
 
@@ -11,7 +12,7 @@ const RESTARTED = 'Sun 18 Oct. Down from 04:30 to 04:34, out of memory; restarte
 
 function infraOverview() {
     return pageOver(recordingFor('working-hard'), {
-        machine: 'infra',
+        machine: keyTyped('infra'),
         page: 'machine',
         tab: 'Overview',
     });

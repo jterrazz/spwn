@@ -137,6 +137,7 @@ describe('fleet-of', () => {
             line: 'Write the changelog of v4. Up 2 h.',
             memory: '5.3 / 8',
             name: 'agent-7f',
+            opens: 'agent-7f',
             purpose: 'Write the changelog of v4',
             sentence: 'Running, with 2 differences from its file.',
             share: { at: 4 / 48, used: 5_726_623_061 / (8 * GB), width: 8 / 48 },

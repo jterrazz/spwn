@@ -112,7 +112,8 @@ func far(ctx context.Context, d Deps, env kit.Env, vm pagemachines.VMOverview, a
 // value: the VM a target names, found in All machines; this machine, or
 // another Mac, is none.
 func (d Deps) vm(ctx context.Context, env kit.Env) (pagemachines.VMOverview, bool) {
-	name := env.Target().Name
+	at := env.Target()
+	name := at.Name
 	if d.AllMachines == nil || name == "" || !env.Far() {
 		return pagemachines.VMOverview{}, false
 	}
@@ -120,6 +121,6 @@ func (d Deps) vm(ctx context.Context, env kit.Env) (pagemachines.VMOverview, boo
 	if err != nil {
 		return pagemachines.VMOverview{}, false
 	}
-	h, vm, ok := machines.FindVM(f, name)
-	return pagemachines.VMOverview{All: f, Mac: h, VM: vm}, ok
+	found, ok := machines.Find(f, at)
+	return pagemachines.VMOverview{All: f, Mac: found.Mac, VM: found.VM}, ok && found.IsVM
 }

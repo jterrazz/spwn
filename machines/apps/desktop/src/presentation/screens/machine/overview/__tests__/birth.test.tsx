@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { composeReplay } from '../../../../../composition/compose';
 import { recordingsOf } from '../../../../../infrastructure/outbound/engine-replay/recordings';
 import { EngineProvider } from '../../../../dependencies/dependencies';
+import { routeTo } from '../../../../navigation/__tests__/routes';
 import type { Route } from '../../../../navigation/route';
 import { Window } from '../../../../navigation/window';
 import { PAGES } from '../../../registry';
@@ -11,7 +12,7 @@ import { PAGES } from '../../../registry';
 const recordingFor = await recordingsOf('create-failed', 'two-macs');
 
 function machineOver(world: string, machine: string) {
-    const initial: Route = { machine, page: 'machine', tab: 'Overview' };
+    const initial: Route = routeTo(machine, 'Overview');
     const dependencies = composeReplay({ recording: recordingFor(world) });
     return (
         <EngineProvider dependencies={dependencies}>

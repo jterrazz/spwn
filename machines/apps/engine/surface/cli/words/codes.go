@@ -173,6 +173,29 @@ func Codes() map[fail.Code]Wording {
 			mac := cmp.Or(e.Detail["label"], e.Subject)
 			return mac + " does not answer", strings.TrimSpace("station machines " + mac)
 		},
+		call.AmbiguousName: func(e *fail.Error) (string, string) {
+			macs := strings.Fields(e.Detail["on"])
+			if len(macs) < 2 {
+				return e.Subject + " names VMs of more than one Mac", "station machines"
+			}
+			on := strings.Join(macs[:len(macs)-1], ", ") + " and " + macs[len(macs)-1]
+			if silent := strings.Fields(e.Detail["silent"]); len(silent) > 0 {
+				on += " (" + strings.Join(silent, ", ") + ": no answer, held it at the last)"
+			}
+			return e.Subject + " is on " + on + ": name one, " + e.Subject + "." + macs[0], "station machines"
+		},
+		call.NotAVM: func(e *fail.Error) (string, string) {
+			return e.Subject + " is a computer, not a VM of " + e.Detail["on"], "station machines"
+		},
+		call.NoSuchVM: func(e *fail.Error) (string, string) {
+			if on := e.Detail["on"]; on != "" {
+				return on + " has no VM named " + e.Subject, "station machines"
+			}
+			return "no machine named \"" + e.Subject + "\"", "station machines"
+		},
+		call.Unchecked: func(e *fail.Error) (string, string) {
+			return e.Subject + " cannot be checked: the other Macs' machines were not read", "station machines"
+		},
 		call.VMMacUnreachable: func(e *fail.Error) (string, string) {
 			mac := cmp.Or(e.Detail["label"], e.Detail["mac"])
 			return e.Subject + " is on " + mac + ", which does not answer", "station machines " + mac
@@ -289,6 +312,16 @@ func Codes() map[fail.Code]Wording {
 		machinefilecalls.Cycle: func(e *fail.Error) (string, string) {
 			return "a cycle in " + e.Detail["of"] + ": " + e.Subject, "break it: one of them must not need the other"
 		},
+		machinefilecalls.SiblingsDiffer: func(e *fail.Error) (string, string) {
+			two := e.Detail["kind"] + " " + e.Subject + " is given two ways, by " + e.Detail["first"] + " (" + e.Detail["first_at"] + ") and " + e.Detail["second"] + " (" + e.Detail["second_at"] + "), neither extending the other"
+			if e.Detail["unjudged"] != "" {
+				return two + ", one naming its manager and the other leaving it to the default, which no system said judges", "say machine.system.os in " + e.Detail["top"] + ", or the manager in both"
+			}
+			return two, "say " + e.Subject + " in " + e.Detail["top"] + ", which extends both"
+		},
+		machinefilecalls.ChainTooLong: func(e *fail.Error) (string, string) {
+			return e.Subject + "'s chain " + e.Detail["said"], "a chain is at most " + strconv.Itoa(machinefile.ChainDepth) + " Machinefiles deep and " + strconv.Itoa(machinefile.ChainFiles) + " in all: extend fewer"
+		},
 		machinefilecalls.NoMethod: func(e *fail.Error) (string, string) {
 			by := ""
 			if m := e.Detail["manager"]; m != "" {
@@ -326,6 +359,15 @@ func Codes() map[fail.Code]Wording {
 		},
 		machinefilecalls.Unavailable: func(e *fail.Error) (string, string) {
 			return "the source " + e.Subject + " cannot be read: " + e.Detail["cause"], "check its url in ~/.config/station/preferences.json"
+		},
+		machinefilecalls.OutsideTheSource: func(e *fail.Error) (string, string) {
+			return "the source " + e.Subject + " reads " + strconv.Quote(e.Detail["at"]) + " outside its clone: " + e.Detail["problem"], "Machines reads a shared source inside its clone alone: check the source's `path` in ~/.config/station/preferences.json, and take the link out of its repository"
+		},
+		machinefilecalls.UpgradeOnComputer: func(e *fail.Error) (string, string) {
+			return e.Detail["says"] + " (" + e.Detail["file"] + ") says run.upgrade, which " + e.Subject + "'s chain reads: a computer's chain takes no run.upgrade line from the shared source", "remove run.upgrade from " + e.Detail["says"] + ": a computer's nights run what its packages say"
+		},
+		machinefilecalls.AnotherKind: func(e *fail.Error) (string, string) {
+			return e.Subject + " is a " + e.Detail["kind"] + "'s Machinefile and " + e.Detail["this"] + " is a computer: a computer applies and upgrades a computer's Machinefile alone", "plan and explain read it here; a VM made from it applies it: station machines create --from " + e.Subject
 		},
 		imagescalls.Unknown: func(e *fail.Error) (string, string) {
 			return "no image \"" + e.Subject + "\"", "station images"
@@ -511,6 +553,9 @@ func Codes() map[fail.Code]Wording {
 		machinescalls.UnknownImage: func(e *fail.Error) (string, string) {
 			return (&machines.UnknownImageError{Image: e.Subject}).Error(), "station images for the images"
 		},
+		machinescalls.OneVMName: func(e *fail.Error) (string, string) {
+			return (&machines.OneVMNameError{Name: e.Subject, Template: e.Detail["template"]}).Error(), "station machines create " + e.Detail["template"] + " --from " + e.Detail["template"]
+		},
 		machinescalls.TemplateName: func(e *fail.Error) (string, string) {
 			return (&machines.TemplateNameError{Name: e.Subject, Template: e.Detail["template"]}).Error(), "name it apart: station machines create <name> --from " + e.Detail["template"]
 		},
@@ -569,6 +614,9 @@ func Codes() map[fail.Code]Wording {
 			name, on := "\""+e.Subject+"\"", e.Detail["on"]
 			switch e.Detail["by"] {
 			case "mac":
+				if on != "" && on != e.Subject {
+					return name + " already names a Mac, " + on + " by its short name", "pick another name"
+				}
 				return name + " already names a Mac", "pick another name"
 			case "vm":
 				return name + " is taken (on " + on + ")", "pick another name"
@@ -838,6 +886,9 @@ func Codes() map[fail.Code]Wording {
 			}
 			if lacked := e.Detail["call"]; lacked != "" {
 				return far + " runs station " + e.Detail["version"] + ", which has no " + lacked, repair
+			}
+			if doc := e.Detail["document"]; doc != "" {
+				return far + " answered " + doc + " in another release's document, which this station cannot read", repair
 			}
 			return far + " runs station " + e.Detail["version"] + ": this station speaks only to its own release", repair
 		},

@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 
 import { pageOver } from '../../../../../composition/__tests__/page-over';
 import { composeReplay } from '../../../../../composition/compose';
+import { keyTyped } from '../../../../../domain/machines/machines';
 import { recordingsOf } from '../../../../../infrastructure/outbound/engine-replay/recordings';
 import { EngineProvider } from '../../../../dependencies/dependencies';
 import { GestureConfirm } from '../../../../kit/gestures';
@@ -42,7 +43,7 @@ describe('Plan', () => {
         // Given - This Mac's Packages over machinefile-differs, its plan opened
         const result = await component.render(
             pageOver(recordingFor('machinefile-differs'), {
-                machine: MAC,
+                machine: keyTyped(MAC),
                 page: 'machine',
                 tab: 'Packages',
             }),

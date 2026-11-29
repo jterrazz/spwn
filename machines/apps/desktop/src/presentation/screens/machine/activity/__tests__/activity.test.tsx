@@ -14,9 +14,11 @@ import { describe, expect, test } from 'vitest';
 
 import { pageOver } from '../../../../../composition/__tests__/page-over';
 import { spanOf } from '../../../../../domain/activity/measures';
+import { keyTyped } from '../../../../../domain/machines/machines';
 import { unansweredAt } from '../../../../../infrastructure/outbound/engine-replay/__tests__/unanswered';
 import { recordingsOf } from '../../../../../infrastructure/outbound/engine-replay/recordings';
 import type { Pace, Recording } from '../../../../../infrastructure/outbound/engine-replay/replay';
+import { routeTo } from '../../../../navigation/__tests__/routes';
 import type { Route } from '../../../../navigation/route';
 
 const recordingFor = await recordingsOf('disk-low', 'mini-offline', 'one-mac', 'two-macs');
@@ -43,7 +45,11 @@ function heldOpacity(): null | string {
 }
 
 function activityOf(world: string, machine: string) {
-    return pageOver(recordingFor(world), { machine, page: 'machine', tab: 'Activity' });
+    return pageOver(recordingFor(world), {
+        machine: keyTyped(machine),
+        page: 'machine',
+        tab: 'Activity',
+    });
 }
 
 describe('Activity', () => {
@@ -117,7 +123,11 @@ describe('Activity', () => {
         // Given - the Mac mini over mini-offline, no read asked at it ever answered
         const unanswered = unansweredAt(recordingFor('mini-offline'), 'mac-mini');
         const result = await component.render(
-            pageOver(unanswered, { machine: 'mac-mini', page: 'machine', tab: 'Activity' }),
+            pageOver(unanswered, {
+                machine: keyTyped('mac-mini'),
+                page: 'machine',
+                tab: 'Activity',
+            }),
             async (visitor) => {
                 // When - its activity is asked
                 await visitor.see(heading('No answer from the engine.'));
@@ -156,7 +166,7 @@ describe('Activity', () => {
             ],
         };
         const result = await component.render(
-            pageOver(refused, { machine: 'mac-mini', page: 'machine', tab: 'Activity' }),
+            pageOver(refused, routeTo('mac-mini', 'Activity')),
             async (visitor) => {
                 // When - its activity is asked
                 await visitor.see(heading('mac-mini does not answer.'));
@@ -195,7 +205,7 @@ describe('Activity', () => {
             gestureFrame: 0,
             latency: (request) => (graphOf(request) === spanOf('24h').ns ? A_MINUTE : 0),
         };
-        const route: Route = { machine: 'macbook-pro', page: 'machine', tab: 'Activity' };
+        const route: Route = routeTo('macbook-pro', 'Activity');
         let held: null | string = null;
         const result = await component.render(
             pageOver(recordingFor('two-macs'), route, undefined, pace),

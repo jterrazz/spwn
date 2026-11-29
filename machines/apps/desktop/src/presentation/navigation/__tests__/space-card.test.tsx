@@ -5,10 +5,10 @@ import { composeReplay } from '../../../composition/compose';
 import { recordingsOf } from '../../../infrastructure/outbound/engine-replay/recordings';
 import { EngineProvider } from '../../dependencies/dependencies';
 import { PAGES } from '../../screens/registry';
-import { machineRoute } from '../route';
 import type { Route } from '../route';
 import { Window } from '../window';
 import { PINNED } from './pinned';
+import { routeTo } from './routes';
 
 const recordingFor = await recordingsOf('two-macs');
 
@@ -64,7 +64,7 @@ describe('SpaceCard', () => {
     test('the first segment opens the sections beside the fleet, and one filter narrows both', async () => {
         // Given - linux-1 over two-macs
         let read: string[][] = [];
-        await component.render(windowOn(machineRoute('linux-1')), async (visitor) => {
+        await component.render(windowOn(routeTo('linux-1')), async (visitor) => {
             await visitor.see(LINUX_1);
 
             // When - Fleet is pressed, then the filter reads lin, sto, then zzz
@@ -121,7 +121,7 @@ describe('SpaceCard', () => {
     test('⌘L opens the card from anywhere on its segment, and Escape returns the keyboard to the segment', async () => {
         // Given - linux-1 over two-macs, the keyboard on nothing
         const held: (null | string)[] = [];
-        await component.render(windowOn(machineRoute('linux-1')), async (visitor) => {
+        await component.render(windowOn(routeTo('linux-1')), async (visitor) => {
             await visitor.see(LINUX_1);
 
             // When - ⌘L, then Escape
@@ -142,7 +142,7 @@ describe('SpaceCard', () => {
     test("the card's Fleet returns to the machine left, and from a window that showed none, to the first Mac", async () => {
         // Given - linux-1's Ports over two-macs
         let read: string[] = [];
-        await component.render(windowOn(machineRoute('linux-1', 'Ports')), async (visitor) => {
+        await component.render(windowOn(routeTo('linux-1', 'Ports')), async (visitor) => {
             await visitor.see(LINUX_1);
 
             // When - Storage from the card, then the card's Fleet
