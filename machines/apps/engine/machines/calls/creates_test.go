@@ -26,13 +26,16 @@ import (
 var errNoRun = errors.New("the test runs no VM")
 
 // value: an image of this Mac, built or not.
-type images struct{ built bool }
+type images struct {
+	built    bool
+	upstream string
+}
 
-func (i *images) Latest(_ context.Context, image string) (disk, version, user string, err error) {
+func (i *images) Latest(_ context.Context, image string) (disk, version, user, upstream string, err error) {
 	if !i.built {
-		return "", "", "", &model.NoImageError{Image: image}
+		return "", "", "", "", &model.NoImageError{Image: image}
 	}
-	return image, "v1", "", nil
+	return image, "v1", "", i.upstream, nil
 }
 
 func (*images) KeyPath() string { return "/home/.ssh/station" }

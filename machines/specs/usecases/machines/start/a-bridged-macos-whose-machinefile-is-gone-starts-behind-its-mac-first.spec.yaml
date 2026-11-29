@@ -1,0 +1,40 @@
+description: 'a bridged VM of a macOS Machinefile that is gone still starts behind its Mac first'
+fixture: ../../__fixtures__/build/
+env: one-mac
+runs:
+    - command: 'world upstream-login admin admin'
+      exit: 0
+    - command: 'world edit macbook-pro machinefiles/studio-macos.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: studio-macos
+          machine: { kind: workspace, system: { os: macos, arch: arm64 } }
+          extends: [base-macos]
+      exit: 0
+    - command: 'images update base-macos'
+      exit: 0
+      stdout: |
+          ●	base-macos	26.6.2	fetched
+    - command: 'machines create mac --from studio-macos | /usr/bin/tail -1'
+      exit: 0
+      stdout: |
+          ●	mac	Created	Persistent · 4 CPU · 8 GB · 80 GB
+    - command: 'machines stop mac --yes'
+      exit: 0
+      stdout: |
+          ●	mac	stopped, kept
+    - command: '--version >/dev/null; /usr/bin/jq ''del(.macs["macbook-pro"].files["machinefiles/studio-macos.machine.yaml"])'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'machinefile plan --machinefile studio-macos'
+      exit: 2
+      stderr: |
+          Error: no Machinefile named studio-macos
+          Hint: give this machine one: station init --machinefile <name>
+    - command: 'machines start mac'
+      exit: 0
+      stdout: |
+          ●	mac	started
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["mac"] | {image: .kept.image, template: .kept.template, runs, bridged: .booted.bridged}'' world.json'
+      exit: 0
+      stdout: |
+          {"image":"base-macos","template":"studio-macos","runs":["nat","bridged","nat","bridged"],"bridged":true}

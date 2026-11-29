@@ -1,0 +1,26 @@
+description: 'a macOS VM is made from its file of the shared source, bearing its name'
+fixture: ../../__fixtures__/build/
+env: one-mac
+runs:
+    - command: 'world upstream-login admin admin'
+      exit: 0
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].preferences.machinefile = {source: {name: "studio", url: "https://example.com/studio.git"}} | .sources = {"https://example.com/studio.git": {head: "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", commits: {"1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d": {"machines/macbook-pro/studio-macos.machine.yaml": "machinefile: station.machinefile/v1\nname: studio-macos\nmachine: { kind: workspace, system: { os: macos, arch: arm64 } }\nextends: [base-macos, ai-kit]\nvm: { network: nat, resources: { memory: 4G } }\n", "kits/ai-kit.kit.yaml": "machinefile: station.machinefile/v1\nname: ai-kit\napps: [jq]\n"}}}}'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'images update base-macos'
+      exit: 0
+      stdout: |
+          ●	base-macos	26.6.2	fetched
+    - command: 'machines create other --from studio-macos'
+      exit: 2
+      stderr: |
+          Error: studio-macos is one machine's file: the VM it makes is studio-macos, never other
+          Hint: station machines create studio-macos --from studio-macos
+    - command: 'machines create --from studio-macos | /usr/bin/grep -E "Boot|Created"'
+      exit: 0
+      stdout: |
+          ●	Boot phase	studio-macos	4 apps installed · 2 settings set
+          ●	studio-macos	Created	Persistent · 4 CPU · 4 GB · 80 GB
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["studio-macos"] | {image: .kept.image, template: .kept.template, user: .kept.user, login: .guest.login}'' world.json'
+      exit: 0
+      stdout: |
+          {"image":"base-macos","template":"studio-macos","user":"admin","login":null}

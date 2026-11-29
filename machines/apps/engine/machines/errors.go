@@ -70,9 +70,18 @@ func (e *BadLifetimeError) Error() string {
 	return "unknown lifetime \"" + e.Value + "\": ephemeral or persistent"
 }
 
-type UnknownImageError struct{ Image string }
+// invariant: Extends, the image station only fetches for the system of a
+// Machinefile that names another disk: station builds no image of that
+// system, and clones no disk but the one whose digest it pinned.
 
-func (e *UnknownImageError) Error() string { return "unknown image \"" + e.Image + "\"" }
+type UnknownImageError struct{ Image, Extends string }
+
+func (e *UnknownImageError) Error() string {
+	if e.Extends != "" {
+		return e.Image + " starts from an image Machines does not fetch: its vm.image.from is not " + e.Extends + "'s"
+	}
+	return "unknown image \"" + e.Image + "\""
+}
 
 type NoImageError struct {
 	Image, Mac string
@@ -81,6 +90,16 @@ type NoImageError struct {
 }
 
 func (e *NoImageError) Error() string { return "image " + e.Image + " is not built on " + e.Mac }
+
+// invariant: a Machinefile is matched to a fetched image by that image's
+// pinned upstream, so the version of it a Mac holds is cloned for the file
+// only when its record says it was fetched from that same upstream.
+
+type OtherDiskError struct{ Image, Mac, Version string }
+
+func (e *OtherDiskError) Error() string {
+	return "image " + e.Image + " on " + e.Mac + " was fetched from another disk than the one Machines pins"
+}
 
 type NoEngineError struct {
 	Hypervisor string

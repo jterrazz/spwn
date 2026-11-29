@@ -25,6 +25,7 @@ type Image struct {
 	// station builds, whose key is baked.
 	FirstLogin  string
 	Machinefile string
+	Upstream    string
 	Defaults    ImageDefaults
 	Kind        MachineKind
 	// value: the distro the image is, and its version as its Machinefile's
@@ -126,7 +127,8 @@ var builtinImages = []Image{
 
 func sizedImages(files fs.FS) ([]Image, error) {
 	// invariant: a built-in image is sized by its Machinefile alone, its
-	// vm's resources, and its distro's version is that file's.
+	// vm's resources, and its distro's version and its upstream are that
+	// file's.
 	out := slices.Clone(builtinImages)
 	for i, img := range out {
 		file := path.Join("machines", img.Machinefile+MachinefileSuffix)
@@ -143,6 +145,9 @@ func sizedImages(files fs.FS) ([]Image, error) {
 		}
 		r := mf.VM.Resources
 		out[i].Defaults = ImageDefaults{CPUs: r.CPUs, MemoryBytes: r.Memory.bytes(1024), DiskBytes: r.Disk.bytes(1000)}
+		if mf.VM.Image != nil {
+			out[i].Upstream = mf.VM.Image.From
+		}
 		if mf.Machine != nil && mf.Machine.System != nil {
 			out[i].DistroVersion = mf.Machine.System.Version
 		}
@@ -186,6 +191,30 @@ func (c Catalog) RecipeFor(os OS) (Image, bool) {
 	}
 	for _, img := range c.Images {
 		if img.Recipe != "" && img.Kind == Linux && img.Distro == distro {
+			return img, true
+		}
+	}
+	return Image{}, false
+}
+
+func (c Catalog) FetchedFrom(upstream string) (Image, bool) {
+	// invariant: the image station only fetches whose pinned upstream is
+	// that reference, digest for digest; a reference no digest pins names
+	// none, so a disk station did not verify is never taken for one it did.
+	if !PinnedByDigest(upstream) {
+		return Image{}, false
+	}
+	for _, img := range c.Images {
+		if img.Recipe == "" && img.Upstream == upstream {
+			return img, true
+		}
+	}
+	return Image{}, false
+}
+
+func (c Catalog) FetchedFor(os OS) (Image, bool) {
+	for _, img := range c.Images {
+		if img.Recipe == "" && os != "" && img.Distro == Distro(os) {
 			return img, true
 		}
 	}
