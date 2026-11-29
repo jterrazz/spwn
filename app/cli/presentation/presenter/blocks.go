@@ -18,7 +18,7 @@ func Blocks(document page.Document) ui.View {
 	for _, block := range document.Blocks {
 		view.Blocks = append(view.Blocks, drawn(block)...)
 	}
-	if none(document.Blocks) && document.None != "" {
+	if document.Empty() && document.None != "" {
 		view.Blocks = append(view.Blocks, quiet(document.None))
 	}
 	return view
@@ -35,7 +35,7 @@ func drawn(block page.Block) []ui.Block {
 		}
 		return []ui.Block{fields}
 	case page.Briefs:
-		if none(b.Briefs) {
+		if b.Empty() {
 			return []ui.Block{quiet(b.None)}
 		}
 		fields := ui.Fields{}
@@ -74,7 +74,7 @@ func drawn(block page.Block) []ui.Block {
 		for _, row := range b.Rows {
 			lines.Lines = append(lines.Lines, ui.Cell{Text: strings.Repeat("  ", row.Deep) + row.Label, Tone: current[row.Current]})
 		}
-		if none(b.Rows) {
+		if b.Empty() {
 			lines.Lines = append(lines.Lines, ui.Cell{Text: b.None, Tone: ui.Muted})
 		}
 		return []ui.Block{lines}
@@ -109,12 +109,12 @@ func titled(title string, block ui.Block) []ui.Block {
 func quiet(said string) ui.Block { return ui.Lines{Lines: []ui.Cell{{Text: said, Tone: ui.Muted}}} }
 
 func table(b page.Table) ui.Block {
-	if none(b.Rows) {
+	if b.Empty() {
 		return quiet(b.None)
 	}
 	drawnTable := ui.Table{Columns: b.Columns}
 	for _, row := range b.Rows {
-		cells := make([]ui.Cell, 0, cap(row))
+		var cells []ui.Cell
 		for _, c := range row {
 			cells = append(cells, cell(c))
 		}
@@ -178,7 +178,7 @@ func quantity(q page.Quantity) string {
 }
 
 func parts(held []page.Part) string {
-	said := make([]string, 0, cap(held))
+	var said []string
 	for _, part := range held {
 		switch p := part.(type) {
 		case page.Chip:
@@ -188,12 +188,4 @@ func parts(held []page.Part) string {
 		}
 	}
 	return strings.Join(said, " ")
-}
-
-// value: whether a list holds nothing; a presenter counts nothing, and only asks this.
-func none[T any](items []T) bool {
-	for range items {
-		return false
-	}
-	return true
 }

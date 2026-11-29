@@ -17,7 +17,7 @@ func plan(document any) (ui.View, bool) {
 	if !is {
 		return ui.View{}, false
 	}
-	rows := make([][]ui.Cell, 0, cap(planned.Steps))
+	var rows [][]ui.Cell
 	for _, step := range planned.Steps {
 		rows = append(rows, []ui.Cell{{Text: step.Key, Tone: ui.Strong}, ui.Plain(step.Does), {Text: step.Run, Tone: ui.Muted}})
 	}
@@ -29,7 +29,7 @@ func applied(document any) (ui.View, bool) {
 	if !is {
 		return ui.View{}, false
 	}
-	rows := make([][]ui.Cell, 0, cap(done.Steps))
+	var rows [][]ui.Cell
 	for _, step := range done.Steps {
 		rows = append(rows, []ui.Cell{{Text: step.Key, Tone: ui.Strong, Mark: ui.Fine}, ui.Plain(step.Does), {Text: step.Output, Tone: ui.Muted}})
 	}

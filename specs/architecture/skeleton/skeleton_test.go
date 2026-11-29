@@ -1602,6 +1602,12 @@ var fixtures = []fixture{
 	{undecided, "a presenter that counts", func(f map[string]string) {
 		f["app/cli/presentation/presenter/machines.go"] = "package presenter\n\nimport \"strconv\"\n\nfunc count(d []int) string { return strconv.Itoa(len(d)) }\n"
 	}, "app/cli/presentation/presenter/machines.go: says len(: a count is the engine to give", "A presenter counts"},
+	{undecided, "a presenter that sizes a list", func(f map[string]string) {
+		f["app/cli/presentation/presenter/machines.go"] = "package presenter\n\nfunc rows(d []int) []string { return make([]string, 0, cap(d)) }\n"
+	}, "app/cli/presentation/presenter/machines.go: says cap(: a count is the engine to give", ""},
+	{undecided, "a presenter that tests a list for emptiness", func(f map[string]string) {
+		f["app/cli/presentation/presenter/machines.go"] = "package presenter\n\nfunc none(d []int) bool {\n\tfor range d {\n\t\treturn false\n\t}\n\treturn true\n}\n"
+	}, "app/cli/presentation/presenter/machines.go: ranges over a list to hold nothing of it", "A presenter tests a list for emptiness"},
 	{undecided, "a presenter that sorts", func(f map[string]string) {
 		f["app/cli/presentation/presenter/machines.go"] = "package presenter\n\nimport _ \"slices\"\n"
 	}, "app/cli/presentation/presenter/machines.go: imports slices: a presenter decides nothing", ""},
@@ -2478,7 +2484,7 @@ var kept = []struct {
 		f["app/cli/presentation/presenter/pending.txt"] = soundDrawnPending
 	}},
 	{undecided, "a presenter that ranges and receives", func(f map[string]string) {
-		f["app/cli/presentation/presenter/machines.go"] = "package presenter\n\nfunc each(rows []int, said <-chan int) {\n\tfor range rows {\n\t}\n\t_ = \"a < b\"\n}\n"
+		f["app/cli/presentation/presenter/machines.go"] = "package presenter\n\nfunc each(rows []int, said <-chan int) {\n\tfor _, row := range rows {\n\t\t_ = row\n\t}\n\t_ = \"a < b\"\n}\n"
 	}},
 	{readers, "the terminal adapter that reads who reads", func(f map[string]string) {
 		f["app/cli/infrastructure/outbound/terminal/reader.go"] = "package terminal\n\nimport \"os\"\n\nvar _, agent = os.LookupEnv(\"CLAUDECODE\")\n"

@@ -25,6 +25,7 @@ var (
 	deciding     = []string{"sort", "slices", "maps", "math", "time"}
 	tableKey     = regexp.MustCompile(`(?m)^\s*"([a-z][a-z-]*\.[a-z][a-z-]*)":`)
 	ordered      = regexp.MustCompile(`<=|>=|<-|[<>]`)
+	emptiness    = regexp.MustCompile(`\bfor\s+range\b`)
 	quoted       = regexp.MustCompile("(?s)\"(?:[^\"\\\\\\n]|\\\\.)*\"|`[^`]*`|'(?:[^'\\\\]|\\\\.)*'|//[^\\n]*")
 	wordOf       = regexp.MustCompile(`[A-Za-z]+`)
 	environRead  = regexp.MustCompile(`\bos\.(Getenv|LookupEnv)\(([^)]*)\)`)
@@ -106,7 +107,8 @@ func (t Tree) nounless() []string {
 }
 
 // invariant: a presenter decides nothing: it draws the document it is handed in the order it is given, and an order,
-// a count, a comparison or a time is the engine's to give, so the three outputs of one document say the same.
+// a count, a size, a test of emptiness, a comparison or a time is the engine's to give, so the three outputs of one
+// document say the same.
 func (t Tree) undecided() []string {
 	var v []string
 	for _, file := range t.codeOf(path.Join(t.face(), presenterHome)) {
@@ -117,8 +119,13 @@ func (t Tree) undecided() []string {
 		}
 		raw, _ := fs.ReadFile(t.FS, file)
 		code := quoted.ReplaceAllString(string(raw), `""`)
-		if strings.Contains(code, "len(") {
-			v = append(v, fmt.Sprintf("%s: says len(: a count is the engine to give; a presenter draws the document it is handed", file))
+		for _, counting := range []string{"len(", "cap("} {
+			if strings.Contains(code, counting) {
+				v = append(v, fmt.Sprintf("%s: says %s: a count is the engine to give; a presenter draws the document it is handed", file, counting))
+			}
+		}
+		if emptiness.MatchString(code) {
+			v = append(v, fmt.Sprintf("%s: ranges over a list to hold nothing of it: whether a list is empty is the engine to say; a presenter asks the document", file))
 		}
 		for _, operator := range ordered.FindAllString(code, -1) {
 			if operator != "<-" {
