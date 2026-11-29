@@ -16,7 +16,7 @@ A package's `builtin:` key selects a procedure compiled into the program ([Catal
 - **A world fakes by key.** It builds each listed effect for its key alone and answers that key with a fake, so building one reads and runs nothing.
 - **The family never names a filler.** A test of the composition reads the family's model, contract and calls, and the catalog's settings vocabulary, for the key of every listed effect, and expects none.
 - **One suite per slot.** `settings/contract/contracttest` is the suite every filler passes; it holds an Applier to one key, by which its package selects it.
-- **`git-signing` is the first filler.** The thirteen other procedures keep their constants until each is moved the same way; the package key stays `builtin:`.
+- **`git-signing` is the first filler.** The fourteen other procedures keep their constants until each is moved the same way; the package key stays `builtin:`.
 
 ## Consequences
 
