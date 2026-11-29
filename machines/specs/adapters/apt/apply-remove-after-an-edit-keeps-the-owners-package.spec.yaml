@@ -12,6 +12,9 @@ runs:
           ○	foo	apt
           # Adopted
           ?	apt	apt	the manager of foo · on PATH, not managed by apt
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ◐	apt		apt	the manager of foo · adopted · on PATH, not managed by apt
           ●	foo	1.0	apt
     - command: '--version >/dev/null; /usr/bin/sed -i.bak "s/packages: \[foo, foo-extra\]/packages: [foo]/" .config/station/catalog/command-line/foo.yaml'
@@ -23,6 +26,9 @@ runs:
       stdout: |
           # Extra
           ?	foo	apt	installed by Machines for ci, listed no longer
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
           ●	foo		apt	removed
     - command: '--version >/dev/null; /bin/cat dpkg.db'
       exit: 0

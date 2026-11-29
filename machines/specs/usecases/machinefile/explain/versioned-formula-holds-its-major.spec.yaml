@@ -35,6 +35,9 @@ runs:
           ○	postgres	brew
           # To set
           ○	postgres	shell	~/.zshrc [station:postgres/path]: 1 line
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ●	homebrew	5.0.1	script	the manager of postgres
           ●	postgres	1.0.0	brew
           ●	postgres		shell	~/.zshrc [station:postgres/path]: written

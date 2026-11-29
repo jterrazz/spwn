@@ -37,6 +37,11 @@ type CatalogueOptions struct {
 	// value: what Machines recorded when it last applied the setting by
 	// the owner's word; nil when it never did.
 	Applied func(ctx context.Context, setting string) *settings.Applied
+	// value: begins watching the files written on this machine: what it
+	// answers says, of the files written since, those that are none of the
+	// declared paths nor inside Machines' own folders. nil where nothing
+	// watches.
+	Watch func() (undeclared func(declared []string) []string)
 }
 
 type Catalogue struct {

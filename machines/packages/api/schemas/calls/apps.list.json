@@ -602,6 +602,9 @@
     "catalog.Stored": {
       "additionalProperties": false,
       "properties": {
+        "Block": {
+          "type": "string"
+        },
         "Level": {
           "enum": [
             "cache",

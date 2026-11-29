@@ -184,16 +184,7 @@ func actions(list []catalog.Action) string {
 func settingsRows() [][]string {
 	var rows [][]string
 	for _, it := range builtin().Settings {
-		writes := it.Writes
-		if d, ok := it.Effect.(catalog.Dotfiles); ok {
-			for _, c := range d.Files {
-				writes = append(writes, catalog.Stored{Path: c.To, Level: catalog.LevelSettings, Note: "the embedded " + code(c.From)})
-			}
-		}
-		if t, ok := it.Effect.(catalog.Touch); ok && len(writes) == 0 {
-			writes = append(writes, catalog.Stored{Path: t.Path, Level: catalog.LevelSettings})
-		}
-		for _, w := range writes {
+		for _, w := range it.Files() {
 			rows = append(rows, []string{it.Name, code(shown(w.Path)), group(w.Level), w.Note})
 		}
 	}

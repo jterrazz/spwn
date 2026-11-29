@@ -122,6 +122,9 @@
     "catalog.Stored.input": {
       "additionalProperties": false,
       "properties": {
+        "Block": {
+          "type": "string"
+        },
         "Level": {
           "enum": [
             "cache",

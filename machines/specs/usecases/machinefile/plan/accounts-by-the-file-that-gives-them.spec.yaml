@@ -27,6 +27,7 @@ runs:
           	npm	accounts.grants	granted by ai-kit
           	wrangler	accounts.grants	granted by cloud-kit
           	none	accounts.signins	cleared by cloud-kit
+          # Written at its end
     - command: 'machinefile plan --json | /usr/bin/jq -c ''.accounts[]'''
       exit: 0
       stdout: |
@@ -47,3 +48,5 @@ runs:
           	wrangler	accounts.grants	granted by cloud-kit
           	npm	accounts.grants	granted by ai-kit
           	claude, gh	accounts.signins	signed in by ai-kit
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs

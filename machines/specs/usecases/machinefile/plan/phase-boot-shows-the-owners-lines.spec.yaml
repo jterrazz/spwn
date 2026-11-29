@@ -24,6 +24,9 @@ runs:
           # To run
           ○	git clone https://github.com/jterrazz/studio-os.git ~/Developer/studio-os	run.boot	linux-1
           ○	cd ~/Developer/studio-os && make install	run.boot	linux-1
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
     - command: 'machinefile plan --phase boot --json | /usr/bin/jq -c .run'
       exit: 0
       stdout: |
@@ -34,6 +37,9 @@ runs:
           # To install
           ○	apt	apt	the manager of jq
           ○	jq	apt
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
     - command: 'machinefile explain run'
       exit: 0
       stdout: |

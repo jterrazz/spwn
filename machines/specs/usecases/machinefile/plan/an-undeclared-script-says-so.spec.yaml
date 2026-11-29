@@ -1,0 +1,60 @@
+description: 'a script app whose package declares no file says so in the plan, --diff and --json'
+env: two-macs
+runs:
+    - command: 'world edit macbook-pro catalog/command-line/scripted.yaml'
+      stdin: |
+          package: station.package/v1
+          kind: app
+          name: scripted
+          description: A tool a script puts down and takes back
+          provides: [scripted]
+          methods:
+              - os: macos
+                script:
+                    check: scripted --version
+                    run: install-scripted
+                    undo: uninstall-scripted
+      exit: 0
+    - command: 'world edit macbook-pro catalog/command-line/declared.yaml'
+      stdin: |
+          package: station.package/v1
+          kind: app
+          name: declared
+          description: A tool a script puts down, which says the file it writes
+          provides: [declared]
+          methods:
+              - os: macos
+                script:
+                    check: declared --version
+                    run: install-declared
+          writes:
+              - path: ~/.declaredrc
+                level: settings
+      exit: 0
+    - command: 'world edit macbook-pro machinefiles/macbook-pro.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: macbook-pro
+          machine: { kind: computer, system: { os: macos } }
+          apps: [scripted, declared, jq]
+      exit: 0
+    - command: 'machinefile plan | /usr/bin/grep -e scripted -e declared -e jq'
+      exit: 0
+      stdout: |
+          ○	scripted	shell	runs a script: its writes are not declared
+          ○	declared	shell
+          ○	declared	file	~/.declaredrc · new
+          ○	homebrew	script	the manager of jq · runs a script: its writes are not declared
+    - command: 'machinefile plan --diff | /usr/bin/grep -v "spwn skill"'
+      exit: 0
+      stdout: |
+          # scripted runs a script: its writes are not declared
+          # declared writes ~/.declaredrc, new
+          # homebrew runs a script: its writes are not declared
+    - command: 'machinefile plan --json | /usr/bin/jq -c ''.lines[] | [.package, .undeclared // false, (.writes // [] | length)]'''
+      exit: 0
+      stdout: |
+          ["scripted",true,0]
+          ["declared",false,1]
+          ["homebrew",true,0]
+          ["jq",false,0]

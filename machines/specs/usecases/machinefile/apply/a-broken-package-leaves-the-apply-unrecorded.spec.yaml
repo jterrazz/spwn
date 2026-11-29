@@ -17,6 +17,9 @@ runs:
           # To install
           ○	fd	brew
           ○	eza	brew
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ●	homebrew	5.0.1	script	the manager of fd
           ✗	fd		brew	~/.local/state/station/logs/fd.log
           ●	eza	0.23.4	brew

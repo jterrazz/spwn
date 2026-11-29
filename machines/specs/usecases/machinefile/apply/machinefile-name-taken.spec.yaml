@@ -21,6 +21,9 @@ runs:
       stdout: |
           # To install
           ○	fd	brew
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
       stderr: |
           Error: machinefiles/laptop.machine.yaml already holds another laptop: Machines never replaces your Machinefile
           Hint: edit that file, or remove it to copy downloads/laptop.machine.yaml instead
@@ -49,6 +52,9 @@ runs:
     - command: 'machinefile apply --machinefile downloads/laptop.machine.yaml'
       exit: 0
       stdout: |
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ●	homebrew	5.0.1	script	the manager of jq
           ●	jq	1.8.1	brew
     - command: '--version >/dev/null; /usr/bin/jq -c ''.macs["macbook-pro"].preferences.machinefile | .bound_at |= type'' world.json'

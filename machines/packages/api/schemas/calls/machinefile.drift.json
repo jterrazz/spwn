@@ -1021,8 +1021,17 @@
         "Step": {
           "$ref": "#/$defs/machinefile.Step"
         },
+        "Undeclared": {
+          "type": "boolean"
+        },
         "Waiting": {
           "type": "string"
+        },
+        "Writes": {
+          "items": {
+            "$ref": "#/$defs/machinefile.FileWrite"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -1032,6 +1041,58 @@
         "Seen",
         "Step",
         "Waiting"
+      ],
+      "type": "object"
+    },
+    "machinefile.FileWrite": {
+      "additionalProperties": false,
+      "properties": {
+        "Block": {
+          "type": "string"
+        },
+        "Level": {
+          "enum": [
+            "cache",
+            "data",
+            "settings",
+            "kept"
+          ],
+          "type": "string"
+        },
+        "Note": {
+          "type": "string"
+        },
+        "Part": {
+          "enum": [
+            "whole",
+            "block",
+            "merged"
+          ],
+          "type": "string"
+        },
+        "Path": {
+          "type": "string"
+        },
+        "Setting": {
+          "type": "string"
+        },
+        "State": {
+          "enum": [
+            "",
+            "new",
+            "exists",
+            "unread"
+          ],
+          "type": "string"
+        },
+        "Text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "Level",
+        "Path",
+        "State"
       ],
       "type": "object"
     },
@@ -1120,8 +1181,17 @@
         "Step": {
           "$ref": "#/$defs/machinefile.Step"
         },
+        "Undeclared": {
+          "type": "boolean"
+        },
         "Waiting": {
           "type": "string"
+        },
+        "Writes": {
+          "items": {
+            "$ref": "#/$defs/machinefile.FileWrite"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -1299,6 +1369,12 @@
             "array",
             "null"
           ]
+        },
+        "Skill": {
+          "items": {
+            "$ref": "#/$defs/machinefile.FileWrite"
+          },
+          "type": "array"
         },
         "Skipped": {
           "items": {

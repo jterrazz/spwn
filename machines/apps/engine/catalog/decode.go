@@ -313,7 +313,8 @@ func refused(file string, doc *yaml.Node, key, problem string) error {
 }
 
 // invariant: a key belongs to the kinds that read it: an app's disk row is
-// no key of a setting, a setting's writes none of an app's.
+// no key of a setting, a setting's values none of an app's; `writes` is
+// every kind's.
 func foreignKey(it Package) string {
 	type key struct {
 		name string
@@ -328,7 +329,7 @@ func foreignKey(it Package) string {
 	setting := []key{
 		{"help", it.Help != ""}, {"requires-one-of", len(it.RequiresOneOf) > 0},
 		{"guided", it.Guided}, {"reversible", it.Reversible}, {"run-once", it.RunOnce},
-		{"declares", it.Declares != nil}, {"sets", len(it.Sets) > 0}, {"writes", len(it.Writes) > 0},
+		{"declares", it.Declares != nil}, {"sets", len(it.Sets) > 0},
 	}
 	foreign := setting
 	if it.Kind == KindSetting {
@@ -664,6 +665,11 @@ func checkStored(paths []Stored) string {
 func checkDisk(d Disk) string {
 	if problem := checkStored(d.Paths); problem != "" {
 		return problem
+	}
+	for _, p := range d.Paths {
+		if p.Block != "" {
+			return p.Path + " holds a block, which only a row of `writes` states"
+		}
 	}
 	if problem := checkOtherAppsData(d); problem != "" {
 		return problem

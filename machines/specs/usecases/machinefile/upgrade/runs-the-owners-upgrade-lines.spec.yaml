@@ -17,6 +17,9 @@ runs:
           # To install
           ○	apt	apt	the manager of jq
           ○	jq	apt
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ●	apt	1.0.0	apt	the manager of jq
           ●	jq	1.0.0	apt
     - command: 'machinefile update'

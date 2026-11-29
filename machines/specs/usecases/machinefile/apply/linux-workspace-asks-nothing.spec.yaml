@@ -14,20 +14,26 @@ runs:
           # To install
           ○	apt	apt	the manager of jq
           ○	jq	apt
-          ○	mise	script	the manager of node
+          ○	mise	script	the manager of node · runs a script: its writes are not declared
           ○	node	mise	required by playwright-mcp
           ○	bun	mise	the manager of playwright-mcp
           ○	playwright-mcp	bun
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
     - command: 'machinefile apply --yes'
       exit: 0
       stdout: |
           # To install
           ○	apt	apt	the manager of jq
           ○	jq	apt
-          ○	mise	script	the manager of node
+          ○	mise	script	the manager of node · runs a script: its writes are not declared
           ○	node	mise	required by playwright-mcp
           ○	bun	mise	the manager of playwright-mcp
           ○	playwright-mcp	bun
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ●	apt	1.0.0	apt	the manager of jq
           ●	jq	1.0.0	apt
           ●	mise		script	the manager of node
