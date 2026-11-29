@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jterrazz/studio-station/apps/engine/approvals"
 	"github.com/jterrazz/studio-station/apps/engine/engine"
 	model "github.com/jterrazz/studio-station/apps/engine/machines"
 	"github.com/jterrazz/studio-station/apps/engine/machines/contract"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 
 	enginecalls "github.com/jterrazz/studio-station/apps/engine/engine/calls"
 )
@@ -24,7 +24,7 @@ func (addressed) Address(context.Context, string, model.Network, time.Duration) 
 type dialing struct {
 	err   error
 	guest Guest
-	grant approvals.State
+	grant permissions.State
 	// value: whether its dial read a lockdown's marker.
 	locked bool
 }
@@ -48,10 +48,10 @@ var errNoRoute = &contract.NoRouteError{Err: errors.New("dial tcp 192.168.64.3:2
 func blockedHarness(t *testing.T) (harness, *dialing, *vmState) {
 	t.Helper()
 	h := newHarness(t, model.VMRecord{Name: "api", Lifetime: model.Persistent, Want: model.WantRunning})
-	g := &dialing{err: errNoRoute, grant: approvals.Refused}
+	g := &dialing{err: errNoRoute, grant: permissions.Refused}
 	h.d.hv, h.d.guests = addressed{h.hv}, g
-	h.d.o.LocalNetwork = func(context.Context) approvals.State { return g.grant }
-	h.clock.At = h.clock.At.Add(approvals.LocalNetworkSettling)
+	h.d.o.LocalNetwork = func(context.Context) permissions.State { return g.grant }
+	h.clock.At = h.clock.At.Add(permissions.LocalNetworkSettling)
 	h.hv.outlived("api")
 	v, _ := h.d.find("api")
 	v.run, _ = h.hv.Adopt(t.Context(), "api")
@@ -82,7 +82,7 @@ func TestADialItsMacRefusesForLocalNetworkBlocksTheVMUntilOneConnects(t *testing
 }
 
 func TestADialWithNoRouteWhileTheGrantReadsApprovedIsNoBlockAndSaysOnlyWhatItMet(t *testing.T) {
-	for name, grant := range map[string]approvals.State{"approved": approvals.Approved, "unreadable": approvals.Unknown} {
+	for name, grant := range map[string]permissions.State{"approved": permissions.Approved, "unreadable": permissions.Unknown} {
 		t.Run(name, func(t *testing.T) {
 			h, g, v := blockedHarness(t)
 			g.grant = grant

@@ -1,0 +1,21 @@
+description: 'told by Spwn''s window that macOS was never asked for Open at login, the row reads not asked'
+env:
+    - engine-stopped
+    - engine
+runs:
+    - command: 'engine start >/dev/null'
+      exit: 0
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | .out // .error'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.report","in":{"id":"open-at-login","state":"not-asked"}}
+      exit: 0
+      stdout: |
+          {"id":"open-at-login","state":"not-asked"}
+    - command: 'world advance 30s'
+      exit: 0
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error else .out.rows[] | select(.id == "open-at-login") end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.list","in":{}}
+      exit: 0
+      stdout: |
+          {"id":"open-at-login","state":"not-asked","holder":"Spwn","required":false,"sentence":"Spwn opens when you log in, in the menu bar.","read_by":"window","grant":"ask","fix":{"call":null,"command":null,"path":null}}

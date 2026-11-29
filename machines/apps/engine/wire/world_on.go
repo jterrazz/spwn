@@ -15,7 +15,6 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
-	model "github.com/jterrazz/studio-station/apps/engine/machines"
 	"io"
 	"io/fs"
 	"maps"
@@ -32,6 +31,8 @@ import (
 	"syscall"
 	"time"
 
+	model "github.com/jterrazz/studio-station/apps/engine/machines"
+
 	"github.com/jterrazz/studio-station/apps/engine/core/secret"
 
 	"github.com/spf13/cobra"
@@ -44,8 +45,6 @@ import (
 	activitycontract "github.com/jterrazz/studio-station/apps/engine/activity/contract"
 	agentsfake "github.com/jterrazz/studio-station/apps/engine/agents/adapter/fake"
 	agentscontract "github.com/jterrazz/studio-station/apps/engine/agents/contract"
-	"github.com/jterrazz/studio-station/apps/engine/approvals"
-	approvalsfake "github.com/jterrazz/studio-station/apps/engine/approvals/adapter/fake"
 	appsfake "github.com/jterrazz/studio-station/apps/engine/apps/adapter/fake"
 	appscontract "github.com/jterrazz/studio-station/apps/engine/apps/contract"
 	automationsfake "github.com/jterrazz/studio-station/apps/engine/automations/adapter/fake"
@@ -80,6 +79,8 @@ import (
 	machinesfake "github.com/jterrazz/studio-station/apps/engine/machines/adapter/fake"
 	"github.com/jterrazz/studio-station/apps/engine/machines/contract"
 	"github.com/jterrazz/studio-station/apps/engine/page"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
+	permissionsfake "github.com/jterrazz/studio-station/apps/engine/permissions/adapter/fake"
 	"github.com/jterrazz/studio-station/apps/engine/platform/local"
 	"github.com/jterrazz/studio-station/apps/engine/ports"
 	portsfake "github.com/jterrazz/studio-station/apps/engine/ports/adapter/fake"
@@ -409,8 +410,18 @@ func (m *worldMac) withAwake(kept map[string]activity.Kept) map[string]activity.
 }
 
 func (m *worldMac) power() awakecontract.Power { return awakefake.PowerOf(m.run.w, m.name) }
-func (m *worldMac) localNetwork() func(context.Context) approvals.State {
-	return approvalsfake.LocalNetworkOf(m.run.w, m.name).Read
+func (m *worldMac) localNetwork() func(context.Context) permissions.State {
+	return permissionsfake.LocalNetworkOf(m.run.w, m.name).Read
+}
+
+func (m *worldMac) presenceRead() func(context.Context) permissions.State {
+	return permissionsfake.PresenceOf(m.run.w, m.name).Read
+}
+
+func (m *worldMac) overSSH() bool {
+	m.run.w.Lock()
+	defer m.run.w.Unlock()
+	return m.run.w.Mac(m.name).EngineOverSSH
 }
 
 func (m *worldMac) agent() func(context.Context) (func(context.Context) error, error) {
@@ -1002,6 +1013,7 @@ func (m *worldMac) begin(ctx context.Context, s *engineStart, start func() *proc
 		d.RememberExposure(*kept)
 	}
 	d.RememberSettings(m.slice().Engine.Settings)
+	d.RememberPermissions(m.slice().Engine.Reads)
 	if err := d.Begin(context.WithValue(ctx, waits{}, true), func(string) {}); err != nil {
 		return nil, false
 	}
@@ -1190,6 +1202,7 @@ func (m *worldMac) down(forget bool) {
 	history := d.History().Hand()
 	read := d.SettingsKept()
 	held := d.Held()
+	reads := d.PermissionsKept()
 	if leave := m.takeLeave(); leave != nil {
 		left := m.run.clock().moved.leave()
 		leave()
@@ -1209,8 +1222,10 @@ func (m *worldMac) down(forget bool) {
 	if e := m.run.w.Mac(m.name).Engine; e != nil {
 		e.Memory = memory
 		e.Awake, e.Exposure, e.Activity, e.Settings, e.Held = &kept, &exposure, history, read, held
+		e.Reads = reads
 		if forget || e.Stopped {
 			e.Awake, e.Exposure, e.Activity, e.Settings, e.Held = nil, nil, nil, nil, nil
+			e.Reads = nil
 		}
 	}
 }

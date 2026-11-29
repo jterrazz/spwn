@@ -22,6 +22,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/images"
 	"github.com/jterrazz/studio-station/apps/engine/machinefile"
 	"github.com/jterrazz/studio-station/apps/engine/machines"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 	"github.com/jterrazz/studio-station/apps/engine/ports"
 	"github.com/jterrazz/studio-station/apps/engine/project"
 	"github.com/jterrazz/studio-station/apps/engine/settings"
@@ -244,13 +245,16 @@ type Mac struct {
 	WakeSent []string `json:"wake_sent,omitempty"`
 	// value: how this Mac's presence check answers whatever asks it (a
 	// grant, a device added): empty says yes, refused says no, absent has no
-	// way to ask.
+	// way to ask, unreadable cannot tell whether it has one.
 	Presence string `json:"presence,omitempty"`
-	// value: how this Mac stands with macOS's Local Network approval of
-	// station; empty, a read that cannot tell. While not approved, its
-	// engine's dial to any of its VMs is refused.
-	LocalNetwork machines.LocalNetwork `json:"local_network,omitempty"`
-	AgentHeld    *AgentHolder          `json:"agent_held,omitempty"`
+	// value: this Mac's engine is started by hand inside an ssh session,
+	// never by its job.
+	EngineOverSSH bool `json:"engine_over_ssh,omitempty"`
+	// value: how this Mac stands with each of macOS's permissions of
+	// station; one it does not name, a read that cannot tell. While Local
+	// Network is refused, its engine's dial to any of its VMs is refused.
+	Permissions map[permissions.ID]permissions.State `json:"permissions,omitempty"`
+	AgentHeld   *AgentHolder                         `json:"agent_held,omitempty"`
 }
 
 type AgentHolder struct {
@@ -453,6 +457,10 @@ type Engine struct {
 	Recorded *engine.Record `json:"recorded,omitempty"`
 	// value: what the engine knows of its VMs between two commands.
 	Memory engine.Memory `json:"memory,omitempty"`
+	// value: the permissions the engine that runs now holds, read by it or
+	// told to it, handed from one stepped engine to the next; a seed says
+	// what an engine read before the story began.
+	Reads map[permissions.ID]permissions.State `json:"reads,omitempty"`
 	// value: what the engine holds of Awake between two commands.
 	Awake *engine.AwakeKept `json:"awake,omitempty"`
 	// value: what the engine holds of its Mac's device book in its memory
@@ -480,6 +488,19 @@ type Engine struct {
 	// value: the machines whose Activity the menu bar shows between two
 	// commands.
 	Watching []string `json:"watching,omitempty"`
+}
+
+// value: what a Mac's presence says beside yes (empty) and refused: it has
+// no way to ask, or its read cannot tell.
+const (
+	PresenceGiven      = "given"
+	PresenceRefused    = "refused"
+	PresenceAbsent     = "absent"
+	PresenceUnreadable = "unreadable"
+)
+
+func (m *Mac) RefusesLocalNetwork() bool {
+	return m != nil && (m.EngineOverSSH || m.Permissions[permissions.LocalNetwork] == permissions.Refused)
 }
 
 func (m *Mac) EngineRuns() bool {

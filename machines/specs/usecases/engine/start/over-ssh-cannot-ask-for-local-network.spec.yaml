@@ -1,0 +1,20 @@
+description: 'an engine started over ssh says it cannot ask for Local Network there, and so does "Needs you"'
+env:
+    - engine-stopped
+    - engine
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].engine_over_ssh = true'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'engine start'
+      exit: 0
+      stdout: |
+          ●	engine	running · {{string}}
+          ◐	local network	cannot ask here · start its engine again from macbook-pro's own session, not over ssh: station engine restart
+    - command: 'machines --this-mac'
+      exit: 0
+      stdout: |
+          ●	macbook-pro	Mac	macbook-pro	Engine running
+          ○	api	Workspace	macbook-pro	Stopped · persistent	4 CPU	8 GB
+          ○	linux-1	Workspace	macbook-pro	Stopped · ephemeral	4 CPU	8 GB
+          # Needs you
+          ◐	This Mac	macbook-pro's engine was started over ssh, where macOS gives it no Local Network: its VMs are unreachable	start its engine again from macbook-pro's own session, not over ssh: station engine restart

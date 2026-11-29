@@ -155,6 +155,8 @@ func (m machine) engine(env kit.Env) *process.Engine {
 		Changes:      driftChanges(),
 		Beside:       m.beside(),
 		LocalNetwork: m.localNetwork(),
+		Presence:     m.presenceRead(),
+		OverSSH:      m.overSSH(),
 		Reading:      state,
 		Kept: func(ctx context.Context, line corejournal.Line) {
 			if m.kind == catalog.Mac {

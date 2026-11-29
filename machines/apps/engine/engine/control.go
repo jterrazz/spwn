@@ -1,6 +1,9 @@
 package engine
 
-import model "github.com/jterrazz/studio-station/apps/engine/machines"
+import (
+	model "github.com/jterrazz/studio-station/apps/engine/machines"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
+)
 
 type Work struct {
 	Answering bool
@@ -48,9 +51,9 @@ type StartReport struct {
 	PID     int
 	// value: what the start did to the engine's job before it ran.
 	Installed Installed
-	// value: how its Mac stands with Local Network, as the engine read it
-	// at its start; empty where it cannot tell.
-	LocalNetwork model.LocalNetwork
+	// value: its Mac's permissions as the engine read them at its start;
+	// one it could not tell is left out.
+	Permissions permissions.Reads
 	// value: whether the engine that answers runs from Spwn.app (ADR-073,
 	// mode A), as its hello's executable says.
 	Bundled bool        `json:",omitempty"`

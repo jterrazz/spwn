@@ -136,7 +136,7 @@ Modern replacements are on every machine; prefer them over the defaults:
 ### AI Tooling
 
 - **agent-browser**: Browser automation CLI for AI agents
-- **agent-desktop**: Desktop automation CLI for AI agents; macOS needs the Accessibility approval Machines names, never grants
+- **agent-desktop**: Desktop automation CLI for AI agents; macOS needs the Accessibility permission Machines names, never grants
 - **browser-use**: AI agent library for browser automation
 - **ccusage**: Claude Code's token use and cost, read from its local logs
 - **desktop-session**: A virtual screen on :99, the display xvfb-run uses by default, and its window manager kept running for the user of a Linux VM, from its start and with no login, so every process of that user, a non-interactive ssh command included, finds the display and the session bus

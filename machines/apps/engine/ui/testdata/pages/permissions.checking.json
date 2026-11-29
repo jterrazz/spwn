@@ -1,0 +1,174 @@
+{
+  "schema": "station.page/v1",
+  "id": "permissions",
+  "command": "permissions",
+  "context": {
+    "kind": "computer"
+  },
+  "state": "loading",
+  "sections": [
+    {
+      "id": "permissions",
+      "title": "mac-mini",
+      "columns": [
+        {
+          "key": "permission",
+          "kind": "text",
+          "keep": 100
+        },
+        {
+          "key": "state",
+          "label": "state",
+          "kind": "text",
+          "keep": 90
+        },
+        {
+          "key": "lets",
+          "label": "lets",
+          "kind": "text",
+          "keep": 40,
+          "whole": true
+        }
+      ],
+      "items": [
+        {
+          "row": {
+            "id": "local-network",
+            "mark": "pending",
+            "label": "Local Network",
+            "cells": [
+              {
+                "kind": "text",
+                "text": "checking"
+              },
+              {
+                "kind": "text",
+                "text": "Spwn reaches the VMs it runs on this Mac and your Macs nearby."
+              }
+            ]
+          }
+        },
+        {
+          "row": {
+            "id": "open-at-login",
+            "mark": "unknown",
+            "label": "Open at login",
+            "cells": [
+              {
+                "kind": "text",
+                "text": "unknown"
+              },
+              {
+                "kind": "text",
+                "text": "Spwn opens when you log in, in the menu bar."
+              }
+            ]
+          }
+        },
+        {
+          "note": {
+            "text": "Spwn's window reads it, and has told this engine nothing yet"
+          }
+        },
+        {
+          "row": {
+            "id": "notifications",
+            "mark": "unknown",
+            "label": "Notifications",
+            "cells": [
+              {
+                "kind": "text",
+                "text": "unknown"
+              },
+              {
+                "kind": "text",
+                "text": "Spwn tells you when a long act ends or needs you."
+              }
+            ]
+          }
+        },
+        {
+          "note": {
+            "text": "the menu bar reads it, and has told this engine nothing yet"
+          }
+        },
+        {
+          "row": {
+            "id": "touch-id",
+            "mark": "unknown",
+            "label": "Touch ID",
+            "cells": [
+              {
+                "kind": "text",
+                "text": "unknown"
+              },
+              {
+                "kind": "text",
+                "text": "Touch ID, or your login password, confirms each password or key that leaves this Mac."
+              }
+            ]
+          }
+        },
+        {
+          "note": {
+            "text": "the engine's read could not tell"
+          }
+        },
+        {
+          "row": {
+            "id": "automation",
+            "mark": "unknown",
+            "label": "Automation",
+            "cells": [
+              {
+                "kind": "text",
+                "text": "unknown"
+              },
+              {
+                "kind": "text",
+                "text": "The menu bar opens Terminal with a line typed for you."
+              }
+            ]
+          }
+        },
+        {
+          "note": {
+            "text": "macOS tells nothing before its first use, and asks then"
+          }
+        },
+        {
+          "row": {
+            "id": "folders",
+            "mark": "unknown",
+            "label": "Files and Folders",
+            "cells": [
+              {
+                "kind": "text",
+                "text": "unknown"
+              },
+              {
+                "kind": "text",
+                "text": "A VM can read the folder you share with it."
+              }
+            ]
+          }
+        },
+        {
+          "note": {
+            "text": "macOS tells nothing before its first use, and asks then"
+          }
+        }
+      ],
+      "counts": [
+        {
+          "mark": "pending",
+          "n": 1
+        },
+        {
+          "mark": "unknown",
+          "n": 5
+        }
+      ]
+    }
+  ]
+}
