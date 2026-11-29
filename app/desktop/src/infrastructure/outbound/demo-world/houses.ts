@@ -6,11 +6,11 @@ export function housed(name: string): string {
     return `machine/at:${name}`;
 }
 
-// value: where a check of health leads: a page of the machine, a page an extension contributes, the Library, or a
-// value: call made on the machine.
+// value: where a check of health leads: a page of the machine, the page of the extension that declares a check by
+// value: its name, the Library, or a call made on the machine.
 type Way =
     | { readonly call: string; readonly kind: 'call' }
-    | { readonly kind: 'extension'; readonly name: string }
+    | { readonly check: string; readonly kind: 'checked' }
     | { readonly kind: 'library' }
     | { readonly kind: 'none' };
 
@@ -81,7 +81,7 @@ const EXPIRED: Check = {
     read: 'GitHub · sign in again',
     state: '1 sign-in expired',
     tone: 'warn',
-    way: { kind: 'extension', name: 'accounts' },
+    way: { check: 'expired', kind: 'checked' },
 };
 
 const MAC = [
@@ -105,11 +105,11 @@ export const HOUSES: readonly House[] = [
                 way: NONE,
             },
             {
-                label: 'Open',
+                label: '',
                 read: 'no keep-awake held',
                 state: 'Sleeps normally',
                 tone: 'ok',
-                way: { kind: 'extension', name: 'awake' },
+                way: NONE,
             },
             { label: '', read: 'no release waits', state: 'Up to date', tone: 'ok', way: NONE },
         ],
@@ -175,11 +175,11 @@ export const HOUSES: readonly House[] = [
         health: [
             { ...REACHABLE, read: 'answers in 31 ms' },
             {
-                label: 'Open',
+                label: '',
                 read: 'the always-on policy',
                 state: 'Never sleeps',
                 tone: 'ok',
-                way: { kind: 'extension', name: 'awake' },
+                way: NONE,
             },
         ],
         name: 'Mac mini',

@@ -194,6 +194,25 @@ export const ACCEPTED: readonly Accepted[] = [
         words: [],
     },
     {
+        parts: ['column', 'first-cells', 'row-button'],
+        states: ['06', '07'],
+        why: 'The demo world names no extension and answers only the checks and the glances one declares; an outline declares neither, so the health of a Mac opens no page of how it sleeps, and the table has no column of buttons.',
+        words: [
+            ['heldOpen', 'held'],
+            ['policyOpen', 'policy'],
+        ],
+    },
+    {
+        parts: ['tile', 'card-mark'],
+        states: ['08'],
+        why: 'A machine has a section for every extension of Machine the program lists, one more than the reference draws, and an outline, which declares nothing the demo world answers, says it is not built yet where the reference says what it will read.',
+        words: [
+            ['2 listening · 1 shared', 'Not built yet'],
+            ['1 job runs by itself', 'Not built yet'],
+            ['Automations', 'AwakeNot built yetAutomations'],
+        ],
+    },
+    {
         parts: ['table', 'column', 'row', 'first-cells', 'badge', 'row-button'],
         states: ['22'],
         why: 'The table of the reference is wider than its page by 45 pixels, so its last column is cut and a button of it reads "Open System Settin": the desktop holds the table in its page, and every button whole.',

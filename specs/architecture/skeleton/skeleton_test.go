@@ -402,20 +402,42 @@ func displays(t *testing.T, parts []extension.Extension, units map[string]string
 		"export const displays: Record<string, Display> = { " + strings.Join(names, ", ") + " };\n"
 }
 
-// invariant: what an extension contributes to the desktop is read from the list of the program, in its order: its
-// name, the space it adds to and the title of its entry, its name with its first letter raised. A brick of the core
-// says no space and contributes no entry.
+// invariant: what an extension contributes to the desktop is read from the list of the program, in its order: the
+// checks, the glances and the histories it declares, by their names, which a world answers; its name; whether it is
+// an outline; the space it adds to and the title of its entry, its name with its first letter raised. A brick of
+// the core says no space and contributes no entry.
 func contributions(parts []extension.Extension) string {
+	quoted := func(names []string) string {
+		said := make([]string, len(names))
+		for i, name := range names {
+			said[i] = "'" + name + "'"
+		}
+		return "[" + strings.Join(said, ", ") + "]"
+	}
 	var rows []string
 	for _, part := range parts {
 		if part.Space == "" {
 			continue
 		}
+		var checks, glances, histories []string
+		for _, check := range part.Checks {
+			checks = append(checks, check.Name)
+		}
+		for _, glance := range part.Glances {
+			glances = append(glances, glance.Name)
+		}
+		for _, history := range part.Histories {
+			histories = append(histories, history.Name)
+		}
+		if part.Outline != nil {
+			checks = part.Outline.Checks
+		}
 		title := strings.ToUpper(part.Name[:1]) + part.Name[1:]
-		rows = append(rows, fmt.Sprintf("    { name: '%s', space: '%s', title: '%s' },\n", part.Name, part.Space, title))
+		rows = append(rows, fmt.Sprintf("    {\n        checks: %s,\n        glances: %s,\n        histories: %s,\n        name: '%s',\n        outline: %t,\n        space: '%s',\n        title: '%s',\n    },\n",
+			quoted(checks), quoted(glances), quoted(histories), part.Name, part.Outline != nil, part.Space, title))
 	}
 	return "import type { Contribution } from '../application/gateway/engine.ts';\n" +
-		"\n/** Every extension of the program, in its order, with the space it adds to and the title of its entry; written by `make skeleton-generate` from the list of the program. */\n" +
+		"\n/** Every extension of the program, in its order, with the names it declares that a world answers, the space it adds to and the title of its entry; written by `make skeleton-generate` from the list of the program. */\n" +
 		"export const contributions: readonly Contribution[] = [\n" + strings.Join(rows, "") + "];\n"
 }
 

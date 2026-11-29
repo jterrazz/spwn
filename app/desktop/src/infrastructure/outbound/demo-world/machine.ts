@@ -160,22 +160,38 @@ function fleet(title: string, scope: string): Block {
     };
 }
 
-/** The page that opens Machine, as the reference draws it; `answered` is the page its need is answered on. */
-export function overview(answered: string | undefined): PageDocument {
+/**
+ * What waits for the owner, as the page that opens Machine says it: what was found, a sentence more of it, and the
+ * page it is answered on, under the title of its entry.
+ */
+export type Need = {
+    readonly detail: string;
+    readonly opens: { readonly page: string; readonly title: string };
+    readonly says: string;
+};
+
+/** The page that opens Machine, as the reference draws it, with the first thing that waits for the owner. */
+export function overview(need: Need | undefined): PageDocument {
     const [cpu, memory] = measures(0);
+    const needs: Block[] =
+        need === undefined
+            ? []
+            : [
+                  {
+                      action: opening(`Open ${need.opens.title}`, need.opens.page),
+                      detail: need.detail,
+                      kind: 'notice',
+                      title: need.says,
+                      tone: 'warn',
+                  },
+              ];
     return {
         actions: [
             call('New machine', 'machines.create', { weight: 'primary' }),
             call('Add a Mac', 'devices.pair'),
         ],
         blocks: [
-            {
-                detail: 'Sign in again so its pushes keep working.',
-                kind: 'notice',
-                title: 'GitHub sign-in expired on linux-dev',
-                tone: 'warn',
-                ...(answered === undefined ? {} : { action: opening('Open Accounts', answered) }),
-            },
+            ...needs,
             {
                 kind: 'tiles',
                 tiles: [

@@ -54,7 +54,7 @@ A button is a typed intent of its document. One kind opens a page, and navigates
 
 A span or a scope picked sends its id, and the page is read again under it: the demo world answers another series per span, and the rows of one machine per scope.
 
-The extensions of each tree are the ones the program lists, read from `src/composition/contributions.generated.ts`; the demo world supplies their data, and writes a page for the one that measures.
+The extensions of each tree are the ones the program lists, read from `src/composition/contributions.generated.ts`, with the names of the checks, the glances and the histories each declares. The demo world names no extension: it answers those declared names, a check by its findings, a glance by its line, a history by the page that draws it, and every row, card and need of an extension derives from what its declared names answer.
 
 The demo world writes the pages of the 28 states of the reference: the Overview of each space and its Library, file by file; each Mac and each machine with its Plugins and its Machinefile; the page of Machine that measures; Devices, Permissions, and the Guide step by step. Every other page says it is not built yet, under its own name.
 
@@ -123,7 +123,8 @@ Still false:
 - Three buttons name no accepted command. The Stop of a running workflow calls `workflows.stop`, and the command line has no stop for a workflow. Publish calls `library.publish`, which the command line leaves out until a store exists. `library.reveal` has no command; the nearest, `library.edit`, opens the file in an editor. Open System Settings, on Permissions, calls `permissions.ask`, as the Guide does; whether that command is the one meant for it is not decided.
 - The steps of the Guide are written in the demo world; nothing reads `core/engine/permissions`.
 - On Permissions, a sentence longer than its column is cut with an ellipsis.
-- The mark of an extension's entry is supplied by the demo world, by the title of the contribution: the list of the program declares none. Its tree follows the program's order, which is not the reference's, and draws no Specs and no Design in OS, which the program does not list.
+- The list of the program declares no mark, so every extension's entry is drawn under one mark, where the reference gives each its own. Its tree follows the program's order, which is not the reference's, and draws no Specs and no Design in OS, which the program does not list.
+- An outline declares no check and no glance, so the demo world answers nothing for it: its row counts nothing, its card on a machine says it is not built yet, and the health of a Mac opens no page of how it sleeps, where the reference draws all three.
 - The 28 states of the reference are drawn and measured, and nothing past them: the pages of an extension other than Activity, and the entries of Agent and OS other than their Overview and Library, say they are not built yet.
 - Two rules are held by no border: that `application/` names no noun of a brick beyond the names of the extensions, and that a page body is blocks only, which the closed `Block` union holds in the compiler alone.
 - Under `--world engine` the Overview shows no gesture and no graph, and its words are the replaced engine's own: a tile says "set by Machines", a machine's kind is "linux".
@@ -131,7 +132,7 @@ Still false:
 - No budget of size or speed is written or held for the build.
 - The lights of the window are the system's; the page draws none, so a capture in a browser shows none.
 
-`pnpm run build:proof` builds the same desktop into `dist-proof/`, for a browser that has no engine. `proof.html` draws the demo world, and reads the words of a launch from its address: `?page=<id>`, `&variant=<name>`, `&collapsed`. `pnpm run test:stories` drives it as a user, in a real browser, and `make check` runs it as `make stories`. `specs/website/window/` holds the stories, written with `@jterrazz/test`: what is said, what can be pressed, what a press becomes.
+`pnpm run build:proof` builds the same desktop into `.artifacts/desktop/proof/`, at the root of the repository and out of the tree the rules read, for a browser that has no engine. `proof.html` draws the demo world, and reads the words of a launch from its address: `?page=<id>`, `&variant=<name>`, `&collapsed`. `pnpm run test:stories` drives it as a user, in a real browser, and `make check` runs it as `make stories`. `specs/website/window/` holds the stories, written with `@jterrazz/test`: what is said, what can be pressed, what a press becomes.
 
 `specs/website/measure/` holds the measure against the reference, which runs with the stories: every built state is drawn in Chromium and in WebKit, in the frame the reference was recorded in, and the place and the size of each of its parts are compared with the record, to a hundredth of a pixel. `pnpm run measure` runs it alone, and `pnpm run measure -t "state 11"` one state. `__setup__/states.ts` lists the states, the parts measured, and the differences that were decided, each with its reason: a row that differs and is under none of them turns its state red. The records are `reference/<number>-<id>.<browser>.json`; to record them again, or a state added to the list, copy the page of the reference to `reference/page.html`, which is never committed, and run `pnpm run measure:record`. Neither runs under `pnpm run test`, since both need the two browsers installed; `pnpm run test` runs the module tests and the rendered ones (`*.test.tsx`), which are drawn in Chromium alone.
 
@@ -159,7 +160,7 @@ Nothing ships a Linux desktop of Spwn. `src/linux.ts` exists so that the app has
 - `src/infrastructure/outbound/shell/`: one adapter of the shell per system.
 - `src/infrastructure/outbound/replaced-engine/`: the adapter that fills the gateway of the engine; `pages.ts` there says which page it gives a document for and from which views, and `overview.ts` maps them; `native.json` there holds the calls the process lets through and where the socket is. The rest of what the process knows of that engine is in `native/src/`: four frames in all, each in the envelope `v: 2`, which are the hello it says itself, `engine.hello`, the call `engine.read`, the stream `engine.state`, and the frame that cancels a request; and the longest line each side reads.
 - `native/`: the process, in Rust, and what packs it as an application.
-- `index.html` and `vite.config.ts`: the page the process loads, and its build into `dist/`, or into `dist-proof/` for a proof.
+- `index.html` and `vite.config.ts`: the page the process loads, and its build into `dist/`, or into `.artifacts/desktop/proof/` for a proof.
 - `specs/bench/build-next.sh`: the build of development of the application, run on a Mac; `build-release.sh`: its release, under a name of its own.
 
 ## Who imports what
