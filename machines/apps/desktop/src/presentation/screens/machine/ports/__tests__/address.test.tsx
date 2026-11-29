@@ -140,4 +140,27 @@ describe('address', () => {
         expect(title).toBe(LOCAL_ELSEWHERE);
         expect(invoked).toStrictEqual([]);
     });
+
+    test('a share of another Mac whose address the engine dropped offers no Copy', async () => {
+        // Given - linux-3's 8080 on the mac-mini, both its addresses dropped as ones that do not build
+        const dropped: unknown = JSON.parse(
+            JSON.stringify(recordingFor('stories')).replaceAll(
+                `"local":"${LOCAL}","public":"${ON_THE_MINI}"`,
+                '"local":"","public":""',
+            ),
+        );
+        const { page } = portsOf(recordingOf(dropped), LINUX_3);
+        let copies: string[] = [];
+        const result = await component.render(page, async (visitor) => {
+            // When - its row is drawn
+            await visitor.see(within(port8080, button('Stop sharing')));
+            copies = [...document.querySelectorAll('button')]
+                .map((one) => `${one.getAttribute('aria-label') ?? ''} ${one.textContent}`)
+                .filter((said) => said.includes('Copy'));
+        });
+
+        // Then - no address, and nothing to copy
+        expect(copies).toStrictEqual([]);
+        expect(result.content.text).not.toContain(':40001');
+    });
 });
