@@ -41,6 +41,7 @@ Everything this repository knows about itself, by what the reader came to do. Wh
 | [Primitives](reference/primitives.md)                               | `spwn.yaml`, agents, tools, skills, hooks, commands, the dependency grammar  |
 | [Dependency catalog](reference/dependency-catalog.md)               | The built-in `spwn:*` entries and how to author your own                     |
 | [Test architecture](reference/test-architecture.md)                 | Every suite, what it proves, the runners and the simulators                  |
+| [The trials of the rework](reference/rework-trials.md)              | Ten open questions of the target architecture, each settled by one run       |
 | [Manual pass: CLI scenarios](reference/manual-cli-scenarios.md)     | Fifty command sequences the harness drives                                   |
 | [Manual pass: agent behaviour](reference/manual-agent-behaviour.md) | Fifty scenarios that need a live, authenticated runtime                      |
 | [Manual pass: edge cases](reference/manual-edge-cases.md)           | Sixty-seven cases of concurrency, partial failure and filesystem edges       |

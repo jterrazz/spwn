@@ -16,7 +16,7 @@ func TestAChangeAnOlderPeerCannotIgnoreRaisesTheStateRevision(t *testing.T) {
 	if recorded.State != engine.StateRevision {
 		t.Fatalf("%s records revision %d, the engine speaks %d: run make generate and commit the result", revisionPath, recorded.State, engine.StateRevision)
 	}
-	if moved := movedPins(recorded.Pins, pinsOf(root(t), wireDocs(root(t)))); len(moved) > 0 {
+	if moved := movedPins(recorded.Pins, pinsOf(wireDocs(root(t)))); len(moved) > 0 {
 		t.Fatalf("this changes what an older peer understands: raise the revision (engine.StateRevision and the window's STATE_REVISION, then make generate), or show it is additive (a new field left optional, a new call or type), as docs/reference/api.md#what-raises-the-revision says:\n%s", strings.Join(moved, "\n"))
 	}
 }

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# value: usage: go-brick.sh <dir>. Lays the Go brick of trial 7 in <dir>: a module whose only door is contract/,
+# value: its inside under internal/ as domain/, application/ and infrastructure/, and a port in a file named
+# value: board.port.go with its test board.port_test.go.
+set -eu
+T=$1
+mkdir -p "$T/contract" "$T/internal/domain" "$T/internal/application" "$T/internal/infrastructure/files"
+printf 'module example.test/board\n\ngo 1.27\n' > "$T/go.mod"
+printf '// Package contract is the only door of the brick.\npackage contract\n\n// Message is one line posted to a channel.\ntype Message struct {\n\tChannel string\n\tText    string\n}\n' > "$T/contract/contract.go"
+printf '// Package domain holds the rules of the board.\npackage domain\n\nimport "example.test/board/contract"\n\n// Valid says whether a message may be posted.\nfunc Valid(m contract.Message) bool { return m.Channel != "" && m.Text != "" }\n' > "$T/internal/domain/message.go"
+printf '// Package application holds the calls of the board and the ports they need.\npackage application\n\nimport "example.test/board/contract"\n\n// Board is the port a post is written through.\ntype Board interface {\n\tAppend(m contract.Message) error\n}\n' > "$T/internal/application/board.port.go"
+printf 'package application\n\nimport (\n\t"errors"\n\n\t"example.test/board/contract"\n\t"example.test/board/internal/domain"\n)\n\n// ErrInvalid refuses a message with no channel or no text.\nvar ErrInvalid = errors.New("invalid message")\n\n// Post writes one message through the port.\nfunc Post(b Board, m contract.Message) error {\n\tif !domain.Valid(m) {\n\t\treturn ErrInvalid\n\t}\n\treturn b.Append(m)\n}\n' > "$T/internal/application/post.go"
+printf 'package application\n\nimport (\n\t"testing"\n\n\t"example.test/board/contract"\n)\n\ntype fake struct{ got []contract.Message }\n\nfunc (f *fake) Append(m contract.Message) error { f.got = append(f.got, m); return nil }\n\nfunc TestPostWritesThroughThePort(t *testing.T) {\n\tf := &fake{}\n\tif err := Post(f, contract.Message{Channel: "c", Text: "t"}); err != nil || len(f.got) != 1 {\n\t\tt.Fatal(err, f.got)\n\t}\n}\n' > "$T/internal/application/board.port_test.go"
+printf '// Package files keeps the board in a folder.\npackage files\n\nimport (\n\t"errors"\n\t"os"\n\t"path/filepath"\n\n\t"example.test/board/contract"\n)\n\n// Board appends messages to one file per channel.\ntype Board struct{ Dir string }\n\n// Append writes one line.\nfunc (b Board) Append(m contract.Message) error {\n\tf, err := os.OpenFile(filepath.Join(b.Dir, m.Channel), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)\n\tif err != nil {\n\t\treturn err\n\t}\n\t_, err = f.WriteString(m.Text + "\\n")\n\treturn errors.Join(err, f.Close())\n}\n' > "$T/internal/infrastructure/files/files.go"

@@ -20,6 +20,33 @@ func TestAnEffectNobodyHandlesIsAnErrorNotASilentSuccess(t *testing.T) {
 	if _, err := svc.handler(catalog.Setting{Name: "y"}); err == nil {
 		t.Fatal("a package with no effect dispatched")
 	}
+	if _, err := svc.handler(catalog.Setting{Name: "z", Effect: catalog.MacOSDefaults{}}); err == nil || err.Error() != `no handler for setting "z"` {
+		t.Fatalf("an effect no Applier writes dispatched with %v, want no handler", err)
+	}
+}
+
+type keyedStub struct {
+	appliedStub
+	key catalog.EffectKind
+}
+
+func (k keyedStub) Kind() catalog.EffectKind { return k.key }
+
+func TestAProcedureIsDispatchedByItsKeyAlone(t *testing.T) {
+	ran := 0
+	fresh := catalog.Procedure("a-procedure-no-list-names")
+	svc := NewCatalogue(nil, CatalogueOptions{ThisMachine: catalog.Mac, Appliers: []settingscontract.Applier{keyedStub{appliedStub{ran: &ran}, fresh.Kind()}}})
+
+	h, err := svc.handler(catalog.Setting{Name: "x", Effect: fresh})
+	if err != nil {
+		t.Fatalf("a procedure whose Applier is compiled in was refused: %v", err)
+	}
+	if _, err := h.install(context.Background(), nil, settings.Write{}); err != nil || ran != 1 {
+		t.Fatalf("its Applier ran %d times, %v; want once", ran, err)
+	}
+	if _, err := svc.handler(catalog.Setting{Name: "y", Effect: catalog.Procedure("another")}); err == nil || err.Error() != "this station does not know another: update station" {
+		t.Fatalf("a procedure with no Applier dispatched with %v, want update station", err)
+	}
 }
 
 type appliedStub struct{ ran *int }

@@ -15,7 +15,9 @@ import (
 
 const readBudget = 5 * time.Second
 
-type Read func(ctx context.Context, c local.Cmd) (local.Output, error)
+// value: the key it fills the slot settings.effect under, the one its
+// package document selects it by (`builtin: git-signing`).
+const key catalog.Procedure = "git-signing"
 
 type Signing struct {
 	run      local.Runner
@@ -28,7 +30,7 @@ func NewSigning(run local.Runner, identity setupcontract.IdentityPrefs) *Signing
 	return &Signing{run: run, identity: identity}
 }
 
-func (*Signing) Kind() catalog.EffectKind { return catalog.ProcGitSigning.Kind() }
+func (*Signing) Kind() catalog.EffectKind { return key.Kind() }
 
 func (s *Signing) Observe(ctx context.Context, it catalog.Setting) (settings.Observation, error) {
 	now := s.values(ctx)
@@ -115,41 +117,6 @@ func signingKeyID(listing string) string {
 		}
 	}
 	return ""
-}
-
-type Login struct {
-	run  local.Runner
-	read Read
-}
-
-var _ contract.Applier = (*Login)(nil)
-
-func NewLogin(run local.Runner, read Read) *Login {
-	if read == nil {
-		read = run.Output
-	}
-	return &Login{run: run, read: read}
-}
-
-func (*Login) Kind() catalog.EffectKind { return catalog.ProcGitHubLogin.Kind() }
-
-func (l *Login) Observe(ctx context.Context, it catalog.Setting) (settings.Observation, error) {
-	o := settings.Observation{State: catalog.StateAbsent, Before: []settings.KeyValue{{Key: "gh", Value: "logged out"}}, After: settings.Sets(it)}
-	if out, err := l.read(ctx, local.Cmd{Name: "gh", Args: []string{"auth", "status"}, Timeout: readBudget}); err == nil && out.ExitCode == 0 {
-		o.State, o.Detail, o.Before = catalog.StateOK, "authenticated", o.After
-	}
-	return o, nil
-}
-
-func (l *Login) Apply(ctx context.Context, _ catalog.Setting, _ map[string]string, _ settings.Write) (settings.Change, error) {
-	if err := local.Attach(ctx, l.run, local.Command("gh", "auth", "login", "--hostname", catalog.GitHubDomain, "--git-protocol=ssh", "--web", "--skip-ssh-key")); err != nil {
-		return settings.Change{}, err
-	}
-	return settings.Change{Steps: []settings.ChangeStep{done("gh", "logged in to "+catalog.GitHubDomain+" over ssh")}}, nil
-}
-
-func (*Login) Undo(context.Context, catalog.Setting) (settings.Change, error) {
-	return settings.Change{}, contract.ErrNoUndo
 }
 
 func done(label, detail string) settings.ChangeStep {

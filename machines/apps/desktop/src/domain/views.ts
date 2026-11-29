@@ -1,20 +1,11 @@
+import views from '@jterrazz/station-api/views.json';
+
 import { isRecord } from './request-key';
 
 // value: the engine's views the window mirrors (ADR-070), each named as the call whose answer it is: This Mac's by the
-// value: call's name, another machine's by `<call>:<machine>`, asked for every machine as `<call>:*`.
-export const VIEW_KEYS = [
-    'machines.list',
-    'overview.read',
-    'overview.read+elsewhere',
-    'overview.read:*',
-    'ports.list+all-machines',
-    'ports.list:*',
-    'accounts.list',
-    'accounts.list:*',
-    'awake.read',
-    'awake.read:*',
-    'engine.guides',
-] as const;
+// value: call's name, another machine's by `<call>:<machine>`, asked for every machine as `<call>:*`. The engine
+// value: declares them, in `views.json`, so the window asks no view its tree's engine does not pin.
+export const VIEW_KEYS = views;
 
 const PER_MACHINE = ['overview.read:', 'ports.list:', 'accounts.list:', 'awake.read:'] as const;
 
