@@ -1,7 +1,7 @@
+import type { Navigation } from '@spwn/extension';
 import { readFileSync } from 'node:fs';
 import { describe, expect, test, vi } from 'vitest';
 
-import type { Navigation } from '../../../../application/gateway/engine.ts';
 import { replayedEngine, unansweredEngine, unlistedEngine } from '../replayed.ts';
 
 function navigated(engine: Awaited<ReturnType<typeof replayedEngine>>): {

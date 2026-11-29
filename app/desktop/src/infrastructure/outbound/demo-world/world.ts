@@ -1,12 +1,6 @@
-import type {
-    Asked,
-    Call,
-    Contribution,
-    Engine,
-    Space,
-} from '../../../application/gateway/engine.ts';
+import type { Asked, Outcome, PageDocument, PageRead, Space } from '@spwn/extension';
+import type { Call, Contribution, Engine } from '../../../application/gateway/engine.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
-import type { Outcome, PageDocument, PageRead } from '../../../application/page/document.ts';
 import { guided, PAIRED, PERMITTED } from './around.ts';
 import { call, READ } from './cells.ts';
 import { checked, contributed, declared, recorded } from './declared.ts';

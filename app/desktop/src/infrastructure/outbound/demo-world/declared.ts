@@ -1,5 +1,5 @@
-import type { Asked, Contribution } from '../../../application/gateway/engine.ts';
-import type { PageDocument } from '../../../application/page/document.ts';
+import type { Asked, PageDocument } from '@spwn/extension';
+import type { Contribution } from '../../../application/gateway/engine.ts';
 import { measured } from './machine.ts';
 
 /**

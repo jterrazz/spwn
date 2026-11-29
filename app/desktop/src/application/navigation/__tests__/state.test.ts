@@ -1,6 +1,6 @@
+import type { Navigation } from '@spwn/extension';
 import { describe, expect, test } from 'vitest';
 
-import type { Navigation } from '../../gateway/engine.ts';
 import {
     AROUND,
     back,

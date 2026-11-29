@@ -1,4 +1,4 @@
-import type { Cell, Preview, Reading, Tone } from '../../../application/page/document.ts';
+import type { Cell, Preview, Reading, Tone } from '@spwn/extension';
 import { ago, amount, count, gigabytes, percent, plain, series } from './cells.ts';
 
 /** The page of a Mac or a machine of the demo world, from its name. */

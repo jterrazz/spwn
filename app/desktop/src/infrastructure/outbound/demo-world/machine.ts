@@ -1,5 +1,4 @@
-import type { Asked } from '../../../application/gateway/engine.ts';
-import type { Block, Cell, PageDocument, Tile } from '../../../application/page/document.ts';
+import type { Asked, Block, Cell, PageDocument, Tile } from '@spwn/extension';
 import {
     amount,
     badge,

@@ -1,12 +1,12 @@
+import type { Navigation, PageRead } from '@spwn/extension';
 import { component } from '@jterrazz/test';
 import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
-import type { EngineLine, Navigation } from '../../../../application/gateway/engine.ts';
+import type { EngineLine } from '../../../../application/gateway/engine.ts';
 import { opened, START, switched } from '../../../../application/navigation/state.ts';
 import type { Navigated } from '../../../../application/navigation/state.ts';
-import type { PageRead } from '../../../../application/page/document.ts';
 import { Page, Top } from '../main.tsx';
 import { dated as said } from '../page.tsx';
 import { DECLARED, READ } from './declared.ts';

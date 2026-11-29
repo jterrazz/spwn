@@ -1,5 +1,4 @@
-import type { Asked } from '../../../application/gateway/engine.ts';
-import type { Block, PageDocument } from '../../../application/page/document.ts';
+import type { Asked, Block, PageDocument } from '@spwn/extension';
 import { badge, call, marked, opening, quiet } from './cells.ts';
 import type { House } from './houses.ts';
 import { libraried, machinefiled, written } from './shelves.ts';

@@ -1,3 +1,4 @@
+import type { Action, Block, Navigation, NavigationEntry, Space } from '@spwn/extension';
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 
@@ -8,9 +9,7 @@ import {
     Find,
     Guide,
 } from '../../../../../../ui/components/package/src/index.ts';
-import type { Navigation, NavigationEntry, Space } from '../../../application/gateway/engine.ts';
 import { opened, sought } from '../../../application/navigation/state.ts';
-import type { Action, Block } from '../../../application/page/document.ts';
 import { marked, Pressed } from './cells.tsx';
 import type { Hands } from './cells.tsx';
 import { called } from './formed.ts';

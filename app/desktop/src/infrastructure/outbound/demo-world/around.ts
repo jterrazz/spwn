@@ -1,5 +1,5 @@
+import type { Action, Cell, PageDocument, Tone } from '@spwn/extension';
 import { AROUND, first } from '../../../application/navigation/state.ts';
-import type { Action, Cell, PageDocument, Tone } from '../../../application/page/document.ts';
 import { ago, badge, call, marked, opening, plain, pressed, quiet } from './cells.ts';
 
 type Device = readonly [name: string, opens: string, seen: number];

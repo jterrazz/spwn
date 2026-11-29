@@ -1,8 +1,8 @@
+import type { Block, PageDocument, PageRead } from '@spwn/extension';
 import { readFileSync } from 'node:fs';
 import { describe, expect, test, vi } from 'vitest';
 
 import type { Engine } from '../../../../application/gateway/engine.ts';
-import type { Block, PageDocument, PageRead } from '../../../../application/page/document.ts';
 import {
     droppedEngine,
     replayedEngine,

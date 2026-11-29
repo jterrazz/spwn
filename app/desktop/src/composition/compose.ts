@@ -1,5 +1,5 @@
-import type { Ask, Question } from '@spwn/extension';
 
+import type { Ask, Question } from '@spwn/extension';
 import type { Engine } from '../application/gateway/engine.ts';
 import type { Shell } from '../application/gateway/shell.ts';
 import { open } from '../infrastructure/inbound/window/desktop.tsx';

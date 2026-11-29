@@ -1,11 +1,4 @@
-import type { Asked, Space } from '../../../application/gateway/engine.ts';
-import type {
-    Action,
-    Block,
-    PageDocument,
-    Panel,
-    Twig,
-} from '../../../application/page/document.ts';
+import type { Action, Asked, Block, PageDocument, Panel, Space, Twig } from '@spwn/extension';
 import { badge, call, count, dotted, marked, quiet } from './cells.ts';
 import { filed, PACKS, PLUGINS } from './filed.ts';
 import { folder, found, libraried, named, ORDER, paged, SHELVES, SOURCES } from './shelves.ts';

@@ -1,4 +1,4 @@
-import type { Block, Brief, Cell, PageDocument, Tile } from '../../../application/page/document.ts';
+import type { Block, Brief, Cell, PageDocument, Tile } from '@spwn/extension';
 import { counted, field, rowed, worded } from './fields.ts';
 import { fleet } from './fleet.ts';
 

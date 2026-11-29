@@ -1,3 +1,4 @@
+import type { Action, Asked, Cell, PageDocument, Pick } from '@spwn/extension';
 import type { ReactElement, ReactNode } from 'react';
 
 import {
@@ -9,8 +10,6 @@ import {
     Spark,
     Tabs,
 } from '../../../../../../ui/components/package/src/index.ts';
-import type { Asked } from '../../../application/gateway/engine.ts';
-import type { Action, Cell, PageDocument, Pick } from '../../../application/page/document.ts';
 import { aged, amounted, barred, called, coloured, lasted, parted, shared } from './formed.ts';
 import { Icon } from './icons.tsx';
 

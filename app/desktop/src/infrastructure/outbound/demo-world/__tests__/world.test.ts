@@ -1,7 +1,7 @@
+import type { Asked, Navigation, PageRead } from '@spwn/extension';
 import { describe, expect, test } from 'vitest';
 
-import type { Asked, Contribution, Navigation } from '../../../../application/gateway/engine.ts';
-import type { PageRead } from '../../../../application/page/document.ts';
+import type { Contribution } from '../../../../application/gateway/engine.ts';
 import { demoWorld } from '../world.ts';
 import type { Variant } from '../world.ts';
 

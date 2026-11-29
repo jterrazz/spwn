@@ -1,13 +1,4 @@
-import type {
-    Action,
-    Asks,
-    Cell,
-    Quantity,
-    Series,
-    Tile,
-    Tone,
-    Written,
-} from '../../../application/page/document.ts';
+import type { Action, Asks, Cell, Quantity, Series, Tile, Tone, Written } from '@spwn/extension';
 
 // value: how the reference draws a series it has no reading for: a number walked from a seed, each point between 16
 // value: and 96 out of a hundred of its ceiling. The demo world holds the same seeds, so its bars are the

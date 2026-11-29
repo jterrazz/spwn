@@ -1,6 +1,6 @@
+import type { Block, Tile } from '@spwn/extension';
 import { describe, expect, test } from 'vitest';
 
-import type { Block, Tile } from '../../../../application/page/document.ts';
 import { overviewOf } from '../overview.ts';
 
 function part(word: string, given: Readonly<Record<string, unknown>>): unknown {

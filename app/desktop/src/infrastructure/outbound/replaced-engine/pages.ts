@@ -1,5 +1,5 @@
+import type { PageRead } from '@spwn/extension';
 import type { StateMirror } from '../../../../../../__legacy__/machines/apps/desktop/src/application/use-cases/mirror.ts';
-import type { PageRead } from '../../../application/page/document.ts';
 import { overviewOf, readAt } from './overview.ts';
 
 // value: the page that opens the Machine space, the one page this adapter gives a document for.

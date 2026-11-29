@@ -1,4 +1,4 @@
-import type { Cell, PageDocument, Tone } from '../../../application/page/document.ts';
+import type { Cell, PageDocument, Tone } from '@spwn/extension';
 import { ago, badge, call, count, marked, plain, pressed, quiet, tile } from './cells.ts';
 
 type Said = readonly [first: string, second: string, third: string, fourth: string, fifth: string];

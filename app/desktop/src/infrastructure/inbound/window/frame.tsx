@@ -1,14 +1,8 @@
+import type { Navigation, NavigationEntry, NavigationGroup, NavigationPlace, Space } from '@spwn/extension';
 import type { ReactElement } from 'react';
 
 import { Badge } from '../../../../../../ui/components/package/src/index.ts';
-import type {
-    EngineLine,
-    Navigation,
-    NavigationEntry,
-    NavigationGroup,
-    NavigationPlace,
-    Space,
-} from '../../../application/gateway/engine.ts';
+import type { EngineLine } from '../../../application/gateway/engine.ts';
 import {
     AROUND,
     entered,

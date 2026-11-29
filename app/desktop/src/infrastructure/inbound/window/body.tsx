@@ -1,3 +1,4 @@
+import type { Aside, Block, Panel } from '@spwn/extension';
 import type { ReactElement, ReactNode } from 'react';
 
 import {
@@ -17,7 +18,6 @@ import {
     Tiles,
     Words,
 } from '../../../../../../ui/components/package/src/index.ts';
-import type { Aside, Block, Panel } from '../../../application/page/document.ts';
 import { celled, Pressed, rowed } from './cells.tsx';
 import { beside, carded, parted, tiled, twigged } from './drawn.tsx';
 import type { Drawing } from './drawn.tsx';

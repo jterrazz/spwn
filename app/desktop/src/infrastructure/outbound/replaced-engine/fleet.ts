@@ -1,4 +1,4 @@
-import type { Cell, Tone } from '../../../application/page/document.ts';
+import type { Cell, Tone } from '@spwn/extension';
 import { field, rowed, worded } from './fields.ts';
 import { COLOURS } from './navigation.ts';
 

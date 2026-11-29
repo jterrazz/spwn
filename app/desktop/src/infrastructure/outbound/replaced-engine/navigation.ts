@@ -1,9 +1,4 @@
-import type {
-    Navigation,
-    NavigationEntry,
-    NavigationGroup,
-    Space,
-} from '../../../application/gateway/engine.ts';
+import type { Navigation, NavigationEntry, NavigationGroup, Space } from '@spwn/extension';
 
 type Listed = readonly (readonly [label: string, mark: string])[];
 

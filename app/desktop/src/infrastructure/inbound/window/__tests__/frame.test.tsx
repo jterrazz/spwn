@@ -1,9 +1,9 @@
+import type { Navigation } from '@spwn/extension';
 import { component } from '@jterrazz/test';
 import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
-import type { Navigation } from '../../../../application/gateway/engine.ts';
 import { AROUND, opened, START } from '../../../../application/navigation/state.ts';
 import type { Navigated } from '../../../../application/navigation/state.ts';
 import { Foot, Switch, Tree } from '../frame.tsx';

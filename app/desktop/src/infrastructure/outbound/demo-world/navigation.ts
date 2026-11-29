@@ -1,13 +1,6 @@
-import type {
-    Contribution,
-    Navigation,
-    NavigationEntry,
-    NavigationGroup,
-    NavigationPlace,
-    Space,
-} from '../../../application/gateway/engine.ts';
+import type { Card, Navigation, NavigationEntry, NavigationGroup, NavigationPlace, Space } from '@spwn/extension';
+import type { Contribution } from '../../../application/gateway/engine.ts';
 import { AROUND, first } from '../../../application/navigation/state.ts';
-import type { Card } from '../../../application/page/document.ts';
 import { count } from './cells.ts';
 import { carded, declared, EXTENDING } from './declared.ts';
 import { housed, HOUSES } from './houses.ts';

@@ -1,13 +1,4 @@
-import type {
-    Action,
-    Cell,
-    Preview,
-    Quantity,
-    Reading,
-    Series,
-    Unit,
-    Written,
-} from '../../../application/page/document.ts';
+import type { Action, Cell, Preview, Quantity, Reading, Series, Unit, Written } from '@spwn/extension';
 
 // value: how each unit is written beside its number; a count is written by the things it counts.
 const SYMBOL: Readonly<Record<Unit, string>> = {

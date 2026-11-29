@@ -1,11 +1,4 @@
-import type { Asked } from '../../../application/gateway/engine.ts';
-import type {
-    Action,
-    Block,
-    Card,
-    PageDocument,
-    Tile,
-} from '../../../application/page/document.ts';
+import type { Action, Asked, Block, Card, PageDocument, Tile } from '@spwn/extension';
 import { badge, call, count, gigabytes, opening, pressed, quiet } from './cells.ts';
 import { housed, HOUSES } from './houses.ts';
 import type { Check, House } from './houses.ts';

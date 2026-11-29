@@ -1,8 +1,8 @@
+import type { Aside, Card, Part, Preview, Tile, Twig } from '@spwn/extension';
 import type { ReactElement, ReactNode } from 'react';
 
 import { Badge, Chip, Well } from '../../../../../../ui/components/package/src/index.ts';
 import type { Cards, Files, Tiles } from '../../../../../../ui/components/package/src/index.ts';
-import type { Aside, Card, Part, Preview, Tile, Twig } from '../../../application/page/document.ts';
 import { marked } from './cells.tsx';
 import type { Hands } from './cells.tsx';
 import { amounted, barred, coloured, figured, previewed, reading, united } from './formed.ts';

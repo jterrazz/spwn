@@ -1,14 +1,10 @@
+import type { Asked, Navigation, PageRead } from '@spwn/extension';
 import { component } from '@jterrazz/test';
 import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
-import type {
-    Asked,
-    Engine,
-    EngineLine,
-    Navigation,
-} from '../../../../application/gateway/engine.ts';
+import type { Engine, EngineLine } from '../../../../application/gateway/engine.ts';
 import type { Shell } from '../../../../application/gateway/shell.ts';
 import {
     AROUND,
@@ -17,7 +13,6 @@ import {
     START,
     switched,
 } from '../../../../application/navigation/state.ts';
-import type { PageRead } from '../../../../application/page/document.ts';
 import { desk } from '../desk.ts';
 import { Desktop } from '../desktop.tsx';
 import { keyed } from '../moves.ts';

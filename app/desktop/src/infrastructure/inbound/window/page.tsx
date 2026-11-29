@@ -1,3 +1,4 @@
+import type { Action, NavigationEntry, PageDocument } from '@spwn/extension';
 import type { ReactElement } from 'react';
 
 import {
@@ -6,9 +7,7 @@ import {
     Loading,
     Notice,
 } from '../../../../../../ui/components/package/src/index.ts';
-import type { NavigationEntry } from '../../../application/gateway/engine.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
-import type { Action, PageDocument } from '../../../application/page/document.ts';
 import type { Shown } from '../../../application/page/state.ts';
 import { Blocks } from './body.tsx';
 import { Pressed } from './cells.tsx';

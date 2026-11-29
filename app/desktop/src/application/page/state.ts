@@ -1,5 +1,5 @@
+import type { Action, PageDocument, PageRead } from '@spwn/extension';
 import type { EngineLine } from '../gateway/engine.ts';
-import type { Action, PageDocument, PageRead } from './document.ts';
 
 /**
  * The state a page is shown in, of a closed list: `unbuilt`, no document is given for it; `loading`, nothing was
