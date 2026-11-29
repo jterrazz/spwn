@@ -13,8 +13,11 @@ export function said(line: EngineLine): string {
         }
         case 'incompatible': {
             return line.older === 'desktop'
-                ? 'The engine is newer than Spwn Next can read. Update Spwn Next.'
-                : 'The engine is older than Spwn Next can read. Update Spwn.';
+                ? `The engine answers, and speaks a newer revision of its state than revision ${line.reads}, the one Spwn Next reads. Spwn Next shows nothing until they match: update Spwn Next.`
+                : `The engine answers, and speaks an older revision of its state than revision ${line.reads}, the one Spwn Next reads. Spwn Next shows nothing until they match: update Spwn.`;
+        }
+        case 'judging': {
+            return 'The engine answers. Spwn Next shows nothing until the engine says whether it can be read.';
         }
         case 'running': {
             return `Engine running · ${line.version}`;
