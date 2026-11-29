@@ -593,13 +593,17 @@ func (m *worldMac) listeners() portscontract.Listeners {
 }
 
 // value: every procedure of the catalogue as a fake over the Mac's slice:
-// no world runs a procedure of the real machine.
-func (m *worldMac) procedureAppliers() []settingscontract.Applier {
+// no world runs a procedure of the real machine. What fills the slot is
+// faked by the key it answers to, whatever it is.
+func (m *worldMac) procedureAppliers(filled []settingscontract.Applier) []settingscontract.Applier {
 	var out []settingscontract.Applier
 	for _, name := range catalog.Procedures() {
 		if p := catalog.Procedure(name); p != catalog.ProcNeverSleeps {
 			out = append(out, settingsfake.ApplierOf(m.run.w, m.name, p.Kind()))
 		}
+	}
+	for _, real := range filled {
+		out = append(out, settingsfake.ApplierOf(m.run.w, m.name, real.Kind()))
 	}
 	return out
 }
