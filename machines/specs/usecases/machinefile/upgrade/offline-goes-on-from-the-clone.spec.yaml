@@ -7,6 +7,9 @@ runs:
     - command: 'machinefile apply'
       exit: 0
       stdout: |
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ●	homebrew	5.0.1	script	the manager of jq
           ●	jq	1.8.1	brew
     - command: '--version >/dev/null; /usr/bin/jq ''.sources["https://example.com/studio.git"].head = "ffffffffffffffffffffffffffffffffffffffff" | .script = [{call: "Source.Pull"}]'' world.json > w.json && /bin/mv w.json world.json'

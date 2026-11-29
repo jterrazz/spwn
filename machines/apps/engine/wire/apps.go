@@ -106,6 +106,7 @@ func appsOf(env kit.Env, m machine) *appscalls.Shelf {
 		ThisMachine:  m.kind,
 		System:       systemOf(m.profile),
 		Root:         m.systemRoot(),
+		Shown:        m.shown,
 		Installers:   registry,
 		Bundler:      bundler,
 		VMs:          m.machines(env.Interactive),

@@ -17,9 +17,14 @@ runs:
       stdout: |
           # To install
           ○	starship	brew
+          ○	starship-dotfiles	file	~/.config/starship.toml · new · whole · brought by starship
           ○	fd	brew
           # To set
           ○	starship-dotfiles	file
+          ○	starship-dotfiles	file	~/.config/starship.toml · new · whole
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ●	homebrew	5.0.1	script	the manager of starship
           ✗	starship		brew	~/.local/state/station/logs/starship.log
           ●	fd	10.3.0	brew

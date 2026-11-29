@@ -17,6 +17,8 @@ runs:
           ○ tart is required by machines · station apps install tart
           ┃ Install tart now?
           ┃
+          ▸ Installing tart · runs a script: its writes are not declared
+          ▸ Applying tart-launcher · brought by tart · writes ~/.local/bin/tart whole
           ●       tart    1.0.0   shell
           ●       tart-launcher                   ~/.local/bin/tart: written
           ✓ cloning station-image-base-ubuntu-2026.11.01 · <1s

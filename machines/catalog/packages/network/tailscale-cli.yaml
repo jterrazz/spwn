@@ -8,3 +8,7 @@ methods:
     - os: macos
       machine: computer
       builtin: tailscale-cli
+writes:
+    - path: ~/.local/bin/tailscale
+      level: settings
+      note: a two-line script that runs the App Store app's own command; a link found there is replaced, a file Machines did not write is left

@@ -25,6 +25,9 @@ runs:
           # To run
           ○	sleep 1200	run.boot	slow-kit
           ○	sudo ufw enable	run.boot	linux-1
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ●	run.boot		slow-kit	1 line
           ✗	run.boot		linux-1	1 line · the phase's 20 minutes were spent before linux-1's lines, by slow-kit's
       stderr: |

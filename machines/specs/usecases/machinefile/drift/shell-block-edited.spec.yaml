@@ -36,6 +36,9 @@ runs:
       stdout: |
           # Left as it is
           ◐	postgres	shell	~/.zshrc [station:postgres/path] · edited by hand: station machinefile plan --diff shows how
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
           ●	homebrew	5.0.1	script	the manager of postgres
           ●	postgres	18.1	brew
           ◐	postgres		shell	~/.zshrc [station:postgres/path]: edited by hand: left as it is
@@ -55,6 +58,9 @@ runs:
       stdout: |
           # To set
           ○	postgres	shell	~/.zshrc [station:postgres/path]: 1 line
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
           ●	homebrew	5.0.1	script	the manager of postgres
           ●	postgres	18.1	brew
           ●	postgres		shell	~/.zshrc [station:postgres/path]: written

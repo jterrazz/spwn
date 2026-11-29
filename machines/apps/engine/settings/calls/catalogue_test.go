@@ -63,6 +63,33 @@ func (appliedStub) Undo(context.Context, catalog.Setting) (settings.Change, erro
 	return settings.Change{}, nil
 }
 
+func TestAnApplyThatWroteAFileItsPackageDoesNotDeclareFailsNamingIt(t *testing.T) {
+	ran := 0
+	item := catalog.Setting{Name: "login", Kinds: []catalog.MachineKind{catalog.Mac}, Effect: catalog.ProcAutologin, Writes: []catalog.Stored{{Path: "/etc/kcpassword", Level: catalog.LevelSettings}}}
+	var asked []string
+	watched := func(undeclared ...string) CatalogueOptions {
+		return CatalogueOptions{ThisMachine: catalog.Mac, Appliers: []settingscontract.Applier{appliedStub{ran: &ran}}, Watch: func() func([]string) []string {
+			return func(declared []string) []string {
+				asked = declared
+				return undeclared
+			}
+		}}
+	}
+
+	_, err := NewCatalogue([]catalog.Setting{item}, watched("~/.zshrc")).Install(context.Background(), "login", nil, true)
+
+	var undeclared *settings.UndeclaredWriteError
+	if !errors.As(err, &undeclared) || undeclared.Package != "login" || len(undeclared.Paths) != 1 || undeclared.Paths[0] != "~/.zshrc" || ran != 1 {
+		t.Fatalf("an apply that wrote ~/.zshrc undeclared: err %v, applied %d times; want it named", err, ran)
+	}
+	if len(asked) != 1 || asked[0] != "/etc/kcpassword" {
+		t.Fatalf("the watch was asked %v; want the files the package declares", asked)
+	}
+	if _, err := NewCatalogue([]catalog.Setting{item}, watched()).Install(context.Background(), "login", nil, true); err != nil {
+		t.Fatalf("an apply that wrote only what it declares: %v", err)
+	}
+}
+
 func TestAnInputWithNoDefaultRefusesTheApplyThatLacksItAndNamesIt(t *testing.T) {
 	ran := 0
 	item := catalog.Setting{

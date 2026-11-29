@@ -3,8 +3,10 @@ package wire
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -220,8 +222,38 @@ func (m machine) machinefileDeps(calls call.Router) machinefilecalls.Deps {
 		Sources: m.machinefileSources, Machine: machineOf(m.profile), Name: m.profile.Ref.Name, Kind: m.profile.Kind,
 		Prefs: machinefilecontract.NewSourcePrefs(m.stores.prefs), Remote: m.remote(), Ledger: m.stores.ledger, Locks: m.locks(), Owned: m.owned(), Vault: m.vault(),
 		Password: m.password(), Turn: m.turn(), Shell: m.phaseShell(), Now: m.sys.Clock.Now, Calls: calls, Far: farRouter{m}, MacOf: m.macAt, AllMachines: settingsAllMachines{m}.Machines, Judge: judgeEach, Zshrc: m.zshrc(), Home: m.sys.Env.Home(),
-		Skill: m.spwnSkill(), RunsOn: m.runsOn,
+		Skill: m.spwnSkill(), RunsOn: m.runsOn, There: m.there,
 	}
+}
+
+// invariant: a declared path is expanded as Disk expands it: it is there
+// when the path, or one match of its wildcard, is; a path of another
+// user's home (`~user/`), and one that cannot be read, is unread.
+func (m machine) there(declared string) (shown string, there, ok bool) {
+	if strings.HasPrefix(declared, "~") && !strings.HasPrefix(declared, "~/") {
+		return declared, false, false
+	}
+	at := m.expander().Expand(declared)
+	shown = m.shown(declared)
+	if strings.ContainsAny(at, "*?[") {
+		found, err := m.sys.FS.Glob(at)
+		return shown, len(found) > 0, err == nil
+	}
+	_, err := m.sys.FS.Stat(at)
+	switch {
+	case err == nil:
+		return shown, true, true
+	case errors.Is(err, fs.ErrNotExist):
+		return shown, false, true
+	}
+	return shown, false, false
+}
+
+// value: a path as the catalog writes it, said as this machine holds it:
+// from the home, its roots (`{config}`) resolved.
+func (m machine) shown(declared string) string {
+	x := m.expander()
+	return x.Display(x.Expand(declared))
 }
 
 // value: the name of the Mac this VM runs on, as the hello of that Mac's

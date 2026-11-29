@@ -17,15 +17,25 @@ runs:
       stdout: |
           # To install
           ○	starship	brew
+          ○	starship-dotfiles	file	~/.config/starship.toml · exists · whole · brought by starship
           # To set
           ○	starship-dotfiles	file
+          ○	starship-dotfiles	file	~/.config/starship.toml · exists · whole
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
     - command: 'machinefile apply'
       exit: 0
       stdout: |
           # To install
           ○	starship	brew
+          ○	starship-dotfiles	file	~/.config/starship.toml · exists · whole · brought by starship
           # To set
           ○	starship-dotfiles	file
+          ○	starship-dotfiles	file	~/.config/starship.toml · exists · whole
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ●	homebrew	5.0.1	script	the manager of starship
           ●	starship	1.0.0	brew
           ◐	starship-dotfiles		file	left: ~/.config/starship.toml is there and not as Machines wrote it: not replaced; station settings apply starship-dotfiles replaces it
@@ -41,11 +51,17 @@ runs:
       stdout: |
           # Left as it is
           ◐	starship-dotfiles	file	~/.config/starship.toml is there and not as Machines wrote it: not replaced; station settings apply starship-dotfiles replaces it
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
     - command: 'machinefile apply'
       exit: 0
       stdout: |
           # Left as it is
           ◐	starship-dotfiles	file	~/.config/starship.toml is there and not as Machines wrote it: not replaced; station settings apply starship-dotfiles replaces it
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
           ●	homebrew	5.0.1	script	the manager of starship
           ●	starship	1.0.0	brew
           ◐	starship-dotfiles		file	~/.config/starship.toml is there and not as Machines wrote it: not replaced; station settings apply starship-dotfiles replaces it

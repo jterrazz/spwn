@@ -33,6 +33,9 @@ type Stored struct {
 	On     []MachineKind `yaml:"-"`
 	Note   string        `yaml:"note,omitempty"`
 	Memos  []string      `yaml:"memos,omitempty"`
+	// value: a `writes` row's own: the exact lines the package puts in the
+	// file, its marker lines included, when it writes one block of it.
+	Block string `json:",omitempty" yaml:"block,omitempty"`
 }
 
 type Action struct {

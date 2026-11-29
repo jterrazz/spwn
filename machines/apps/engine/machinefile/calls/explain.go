@@ -48,6 +48,11 @@ type Deps struct {
 	// value: this machine's ~/.zshrc, and the home its variables name.
 	Zshrc Zshrc
 	Home  string
+	// value: whether a file a package declares is on this machine, by its
+	// path as the catalog writes it (`~/`, `{config}`, a wildcard), with
+	// that path as this machine says it, from its home; ok false for a path
+	// this machine cannot read, another user's home.
+	There func(path string) (shown string, there, ok bool)
 	// value: the machine's `spwn` skill, written at the end of each apply
 	// and update; nil where none is kept.
 	Skill contract.Skill

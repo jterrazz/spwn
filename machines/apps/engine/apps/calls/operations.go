@@ -98,7 +98,7 @@ func (s *Shelf) Install(ctx context.Context, r apps.InstallRequest, p call.Progr
 	for _, t := range ordered {
 		o := outcomes[t.Name]
 		if o.Result == catalog.StateOK && o.Detail != apps.AlreadyInstalled {
-			o.Steps = s.then(ctx, s.byName[o.Name], r.Interactive)
+			o.Steps = s.then(ctx, s.byName[o.Name], r.Interactive, p)
 		}
 		if o.Result == catalog.StateOK {
 			o.Steps = append(o.Steps, s.supersede(ctx, t)...)
@@ -176,8 +176,14 @@ func (s *Shelf) announce(p call.Progress, batch []catalog.App, requiredBy map[st
 	names := make([]string, 0, len(batch))
 	var by []string
 	var needs []catalog.Need
+	var files []catalog.FileWrite
+	undeclared := false
 	for _, t := range batch {
 		names = append(names, t.Name)
+		if it, ok := s.cat.Package(t.Name); ok {
+			files = append(files, it.Package.Files(catalog.MethodSpec{}, s.o.System)...)
+			undeclared = undeclared || it.Package.Undeclared(s.install(t).Method(), s.o.System)
+		}
 		for _, r := range requiredBy[t.Name] {
 			if !slices.Contains(by, r) {
 				by = append(by, r)
@@ -189,7 +195,7 @@ func (s *Shelf) announce(p call.Progress, batch []catalog.App, requiredBy map[st
 	slices.Sort(needs)
 	needs = slices.Compact(needs)
 	var why []string
-	if asks {
+	if asks || len(files) > 0 || undeclared {
 		why = append(why, call.Asks)
 	}
 	if len(by) > 0 {
@@ -197,6 +203,12 @@ func (s *Shelf) announce(p call.Progress, batch []catalog.App, requiredBy map[st
 	}
 	for _, n := range needs {
 		why = append(why, apps.ReasonNeeds+string(n))
+	}
+	if len(files) > 0 {
+		why = append(why, apps.ReasonWrites+s.written(files))
+	}
+	if undeclared {
+		why = append(why, apps.ReasonUndeclared)
 	}
 	p.Step("Installing "+strings.Join(names, ", "), strings.Join(why, "\n"))
 }
@@ -484,12 +496,34 @@ func (s *Shelf) run(ctx context.Context, verb string, t catalog.App, word bool, 
 	return o
 }
 
-func (s *Shelf) then(ctx context.Context, t catalog.App, interactive bool) []apps.Step {
+func (s *Shelf) written(files []catalog.FileWrite) string {
+	// value: the files a step writes, on one line, each path as this
+	// machine holds it.
+	if s.o.Shown != nil {
+		files = slices.Clone(files)
+		for i := range files {
+			files[i].Path = s.o.Shown(files[i].Path)
+		}
+	}
+	return catalog.Written(files)
+}
+
+// invariant: a setting an app brings is said before it is applied, as a
+// line of its own: the app that brings it and each file its package
+// declares it writes, in the plan's words.
+func (s *Shelf) then(ctx context.Context, t catalog.App, interactive bool, p call.Progress) []apps.Step {
 	steps := make([]apps.Step, 0, len(t.Then))
 	for _, pkg := range t.Then {
 		if s.cfg == nil {
 			steps = append(steps, apps.Step{Package: pkg, Result: catalog.StateAbsent, Detail: "not applied: station settings apply " + pkg})
 			continue
+		}
+		if p != nil {
+			why := []string{call.Asks, apps.ReasonBroughtBy + t.Name}
+			if it, ok := s.cat.Setting(pkg); ok && len(it.Files()) > 0 {
+				why = append(why, apps.ReasonWrites+s.written(it.Files()))
+			}
+			p.Step("Applying "+pkg, strings.Join(why, "\n"))
 		}
 		step, err := s.cfg.Configure(ctx, pkg, interactive)
 		if err != nil {
