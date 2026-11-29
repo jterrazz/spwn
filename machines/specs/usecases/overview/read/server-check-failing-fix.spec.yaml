@@ -1,4 +1,4 @@
-description: 'a server whose check fails needs you on its Mac''s Overview, read from another Mac its fix says where it is fixed and prints no line'
+description: 'a failing server needs you on its Mac''s Overview, which prints no line when read from another Mac'
 env:
     - stories
     - engine
