@@ -102,6 +102,8 @@ flock -u 6
 if [ -n "$CK" ]; then WT=$W/cc-wt-s$CK; else WT=$W/$L-cc-wt; fi; rm -rf "${WT:?}"
 lane(){ git clone -q -b $B $R/$L-cc.bundle "$WT" && cd "$WT" && git reset -q --hard $sha && git log -1 --oneline && cd machines && cp -al $W/$L-node/machines/node_modules .; }
 timed CLONE lane || exit 9
+# invariant: no step here draws the menu bar: a commit that moves a file under machines/apps/menubar/, since the launch's base (CC_BASE) or else since its first parent, says so on one MAC-OWED line, and cc-verdict.py carries it into the verdict as the run owed, tip-mac.sh.
+echo "MAC-OWED[$(git -C "$WT" diff --name-only "${CC_BASE:-$sha^}" "$sha" -- machines/apps/menubar 2>/dev/null | head -3 | tr '\n' ' ' | sed 's/ $//')]"
 [ -n "$SEL" ] && echo "ONLY[${SEL// /,}]"
 red=; left=
 for s in $STEPS; do

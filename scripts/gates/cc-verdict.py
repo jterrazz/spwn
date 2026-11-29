@@ -7,6 +7,7 @@ usage:
 The steps are cc-remote.sh's (`cc-remote.sh --steps`), plus DRIFT, the tree GEN leaves; INCOMPLETE when the block never reached CC-DONE.
 A block that carries an "ONLY[<steps>]" line (a selection, a flake rerun) is judged on those steps alone, each of which must have run.
 A RED whose block stopped after a red early step says which steps were not run ("not run: <steps>").
+A block whose "MAC-OWED[<files>]" line names a file ends its verdict, whatever it is, in "mac-owed=tip-mac.sh": the commit moves the menu bar, which no step draws.
 A FLAKE names every signature that explains every failed step;
 a failed step no signature explains, or a drift whose diff shape differs from its signature's, is RED.
 Exit code: 0 for GREEN and FLAKE, 1 for RED (--block only).
@@ -197,6 +198,11 @@ def judge(body, patch=None, strict=False):
     return "FLAKE(" + "+".join(sorted(set(names))) + ")", failed, ""
 
 
+def mac_owed(body):
+    m = re.search(r"^MAC-OWED\[(.*)\]", body, flags=re.M)
+    return "mac-owed=tip-mac.sh" if m and m.group(1).strip() else ""
+
+
 def blocks(path):
     txt = open(path, errors="replace").read()
     parts = re.split(r"^=== (\d+) ([0-9a-f]{40})\n", txt, flags=re.M)
@@ -215,14 +221,15 @@ def main(argv):
             else:
                 print(__doc__)
                 return 2
-        v, failed, why = judge(open(argv[1], errors="replace").read(), patch, strict=True)
-        print(v, "steps=" + (",".join(failed) or "-"), why)
+        body = open(argv[1], errors="replace").read()
+        v, failed, why = judge(body, patch, strict=True)
+        print(v, "steps=" + (",".join(failed) or "-"), " ".join(x for x in (why, mac_owed(body)) if x))
         return 1 if v == "RED" else 0
     if argv and argv[0] == "--replay":
         for path in argv[1:]:
             for n, sha, body in blocks(path):
                 v, failed, why = judge(body)
-                print(f"{path.rsplit('/', 1)[-1]} {n} {sha} {v} steps={','.join(failed) or '-'} {why}".rstrip())
+                print(f"{path.rsplit('/', 1)[-1]} {n} {sha} {v} steps={','.join(failed) or '-'} {why} {mac_owed(body)}".rstrip())
         return 0
     print(__doc__)
     return 2
