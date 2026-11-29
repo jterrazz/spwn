@@ -167,8 +167,8 @@ func (t Tree) anatomy() []string {
 		}
 	}
 	for _, entry := range t.entries(Legacy) {
-		if entry.Name() != "README.md" && entry.Name() != path.Base(Migration) {
-			v = append(v, Legacy+"/"+entry.Name()+": the folder holds its README and the migration map, nothing else, until the quiet window")
+		if !slices.Contains([]string{"README.md", path.Base(Migration), "move.sh"}, entry.Name()) {
+			v = append(v, Legacy+"/"+entry.Name()+": the folder holds its README, the migration map and the script of the move, nothing else, until the quiet window")
 		}
 	}
 	return v
@@ -533,11 +533,11 @@ func (t Tree) displays() []string {
 	return v
 }
 
-// value: the folders that host a display: the `web` of a brick, and the screens of a program.
+// value: the folders that host a display: the source of the `web` of a brick, and the screens of a program.
 func (t Tree) hostFolders() []string {
 	var hosts []string
 	for _, brickPath := range t.brickPaths() {
-		for _, name := range []string{"web", "screens"} {
+		for _, name := range []string{"web/src", "screens"} {
 			if _, err := fs.Stat(t.FS, brickPath+"/"+name); err == nil {
 				hosts = append(hosts, brickPath+"/"+name)
 			}
@@ -552,8 +552,9 @@ func (t Tree) hosts() []string {
 		for _, file := range t.files(host, isScript) {
 			for _, spec := range t.scriptImports(file) {
 				inside := strings.TrimPrefix(spec, t.brickOf(spec)+"/")
-				if !strings.HasPrefix(spec, host+"/") && !strings.HasPrefix(inside, "display/") && t.zoneOf(spec) != "ui" {
-					v = append(v, fmt.Sprintf("%s: imports %s: a host holds no rule; it imports a display, ui, and its own files", file, spec))
+				test := strings.Contains(file, ".test.") && spec == "vitest"
+				if !strings.HasPrefix(spec, host+"/") && !strings.HasPrefix(inside, "display/") && !strings.HasPrefix(spec, "node:") && t.zoneOf(spec) != "ui" && !test {
+					v = append(v, fmt.Sprintf("%s: imports %s: a host holds no rule; it imports a display, ui, its own files, and what the runtime gives it to ask with", file, spec))
 				}
 			}
 		}
