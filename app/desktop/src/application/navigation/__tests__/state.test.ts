@@ -12,6 +12,7 @@ import {
     opened,
     over,
     restored,
+    sought,
     START,
     switched,
     toggled,
@@ -173,5 +174,29 @@ describe('state', () => {
         expect(entered(navigation, AROUND.devices)?.label).toBe('Devices');
         expect(entered(navigation, AROUND.settings)?.label).toBe('Permissions');
         expect(entered(navigation, 'os/nowhere')).toBeUndefined();
+    });
+
+    test('what is sought lists the pages named like what is typed, each once, the trees before the foot', () => {
+        // Given - Teams listed twice in Agent, and a page of OS
+        const teams = { label: 'Teams', mark: 'team', nested: false, page: 'agent/teams' };
+        const navigation: Navigation = {
+            agent: [{ entries: [teams, teams], title: 'Workforce', unread: undefined }],
+            machine: [],
+            os: [
+                {
+                    entries: [{ label: 'Devices list', mark: 'grid', nested: false, page: 'os/listed' }],
+                    title: undefined,
+                    unread: undefined,
+                },
+            ],
+        };
+
+        // Then - whatever the case, Teams once under its space, a tree's page before the foot's, nothing for no name
+        expect(sought(navigation, 'TEAM')).toStrictEqual([{ entry: teams, space: 'agent' }]);
+        expect(sought(navigation, 'devices').map(({ entry }) => entry.page)).toStrictEqual([
+            'os/listed',
+            AROUND.devices,
+        ]);
+        expect(sought(navigation, 'nothing like it')).toStrictEqual([]);
     });
 });

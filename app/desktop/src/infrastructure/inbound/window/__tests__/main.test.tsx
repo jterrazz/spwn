@@ -75,14 +75,12 @@ describe('main', () => {
         expect(second).toContain('<button aria-label="Back (⌘[)" class="ib" title="Back (⌘[)"');
     });
 
-    test('draws Find and the inbox as what this build does not open', async () => {
-        // Given - the top bar of the first page
+    test('draws Find closed, and an inbox the engine does not give as doing nothing', async () => {
+        // Given - the top bar of the first page, over a navigation with no inbox
         const drawn = await top(START);
 
-        // Then - both say they are not built, and are marked as doing nothing
-        expect(drawn).toContain(
-            '<button aria-disabled="true" class="find" title="Find is not built yet"',
-        );
+        // Then - Find is a button that opens, with its key; the inbox says it is not given
+        expect(drawn).toContain('<button aria-expanded="false" class="find" title="Find (⌘K)"');
         expect(drawn).toContain(
             '<button aria-disabled="true" aria-label="Inbox" class="ib" title="The engine gives no inbox"',
         );

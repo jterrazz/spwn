@@ -28,7 +28,7 @@ It opens one dark window, the frame of the desktop:
 
 - **The bar**, on the left: the switch of the three spaces as three fixed tabs over the dot ground of the space shown, the tree of that space, and a foot that says the engine in a few words beside Devices and Settings. Its edge drags it from 248 to 360, and under 200 it collapses to a rail of 56.
 - **The trees**: in Machine, the Macs the engine lists and their machines, read from the engine the Mac already runs; the other entries of the three spaces are written in the adapter of that engine, which has no navigation to give. While the engine has not read its machines, or refused to, their group says so, with the refusal in the engine's words, and never that none is listed.
-- **The top bar**: back and forward, and the path of the open page. The inbox drops what needs the owner, then what can wait, and a row opens the page that answers it. Find is drawn and opens nothing.
+- **The top bar**: back and forward, and the path of the open page. The inbox drops what needs the owner, then what can wait, and a row opens the page that answers it. Find, by its button or ⌘K, lists the pages the three trees open, machines included, then those of the foot, by a name that holds what is typed, eight at most; Enter opens the first, as a press on a row does.
 - **Over the window**: a page of the Guide is drawn across the window, over the page it was opened from, which stays drawn beneath it and out of reach of a press and of a reader of the screen. A call that asks to be confirmed opens a sheet the same way.
 - **The page**: its head, what the engine says when it does not run, and its body, `Body` in `main.tsx`, which is replaced when the open page changes and outlives every line the engine says. When the engine does not run, the page says the engine's whole sentence: stopped, absent, one that answers and has given no verdict yet, or one the engine judges this build cannot read, with the revision of the state this build reads and which side to update.
 
@@ -127,7 +127,7 @@ Still false:
 - The 28 states of the reference are drawn and measured, and nothing past them: the pages of an extension other than Activity, and the entries of Agent and OS other than their Overview and Library, say they are not built yet.
 - Two rules are held by no border: that `application/` names no noun of a brick beyond the names of the extensions, and that a page body is blocks only, which the closed `Block` union holds in the compiler alone.
 - Under `--world engine` the Overview shows no gesture and no graph, and its words are the replaced engine's own: a tile says "set by Machines", a machine's kind is "linux".
-- Find opens nothing.
+- Find knows the pages by their names, and nothing inside them: no plugin, file or run is found, where its field says a plugin.
 - No budget of size or speed is written or held for the build.
 - The lights of the window are the system's; the page draws none, so a capture in a browser shows none.
 
