@@ -84,6 +84,22 @@ describe('state', () => {
         ]);
     });
 
+    test('a bar dragged under 200 from where it began keeps the width it had', () => {
+        // Given - a bar 320 wide
+        const wide = dragged(START, 320);
+
+        // When - one drag takes it through its minimum and under the collapse line, each step measured from where it began
+        const steps = [280, 248, 210, 150].map((at) => dragged(wide, at));
+
+        // Then - it narrows, stops at 248, then collapses with its 320 kept
+        expect(steps.map((state) => [state.collapsed, state.width])).toStrictEqual([
+            [false, 280],
+            [false, 248],
+            [false, 248],
+            [true, 320],
+        ]);
+    });
+
     test('a collapsed bar expands back to the width it had', () => {
         // Given - a bar dragged to 320, then collapsed
         const collapsed = toggled(dragged(START, 320));

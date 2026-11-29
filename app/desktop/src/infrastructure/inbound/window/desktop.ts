@@ -98,14 +98,21 @@ function keyed(state: Navigated, event: KeyboardEvent): Navigated {
 }
 
 // invariant: the edge is dragged by the pointer it captured, and the bar follows it with no transition; its handle
-// invariant: is a button of its own, which a press never drags.
-function edge(root: HTMLElement, move: (at: number) => void, signal: AbortSignal): void {
+// invariant: is a button of its own, which a press never drags. A drag is measured from the bar as it was when the
+// invariant: drag began, so a bar dragged down to its collapse keeps the width it had, and expands back to it.
+function edge(
+    root: HTMLElement,
+    held: Held,
+    move: (next: Navigated) => void,
+    signal: AbortSignal,
+): void {
     const win = root.querySelector<HTMLElement>('.win');
     const handle = root.querySelector<HTMLElement>('.rz');
     if (win === null || handle === null) {
         return;
     }
     let dragging = false;
+    let before = held.state;
     const stop = (): void => {
         dragging = false;
         win.classList.remove('drag');
@@ -116,6 +123,7 @@ function edge(root: HTMLElement, move: (at: number) => void, signal: AbortSignal
             if (event.target instanceof Element && event.target.closest('.grab') !== null) {
                 return;
             }
+            before = held.state;
             dragging = true;
             win.classList.add('drag');
             handle.setPointerCapture(event.pointerId);
@@ -126,7 +134,7 @@ function edge(root: HTMLElement, move: (at: number) => void, signal: AbortSignal
         'pointermove',
         (event) => {
             if (dragging) {
-                move(event.clientX - win.getBoundingClientRect().left);
+                move(dragged(before, event.clientX - win.getBoundingClientRect().left));
             }
         },
         { signal },
@@ -172,13 +180,7 @@ export function open(root: HTMLElement, engine: Engine, shell: Shell): () => voi
         },
         { signal },
     );
-    edge(
-        root,
-        (at) => {
-            move(dragged(held.state, at));
-        },
-        signal,
-    );
+    edge(root, held, move, signal);
     draw(root, held, drawn);
     const unfollow = engine.follow((line) => {
         held.line = line;
