@@ -246,6 +246,38 @@ func TestAnApplyThatKeepsEveryValueSaysOnlyWhatItKept(t *testing.T) {
 	}
 }
 
+func TestAValueAnotherSettingHoldsIsNamedItsAndNeverCalledTheOwners(t *testing.T) {
+	b := newBench(t, catalog.WriteMerge, `{"tabWidth": 4}`, ".oxfmtrc.json")
+	b.ours["pkg/wide.json"] = &fstest.MapFile{Data: []byte(`{"tabWidth": 8}`)}
+	wide := catalog.Setting{Name: "wide", Effect: catalog.Dotfiles{Mode: catalog.WriteMerge, Files: []catalog.Copy{{From: "pkg/wide.json", To: "~/.oxfmtrc.json"}}}}
+	b.apply()
+	theirs := b.read()
+
+	change, err := b.applier.Apply(t.Context(), wide, nil, settings.Write{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := said(change.Steps), []string{"~/.oxfmtrc.json /tabWidth: kept: held by the setting fmt, not this setting's value, so it does not hold"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("apply said %q, want %q", got, want)
+	}
+	now, err := b.applier.Observe(t.Context(), wide)
+	if want := "kept: ~/.oxfmtrc.json /tabWidth held by the setting fmt, not this setting's value, so it does not hold"; err != nil || now.Detail != want || now.Kept != want {
+		t.Errorf("the setting reads %q, kept %q, %v; want %q", now.Detail, now.Kept, err, want)
+	}
+	if got := b.read(); got != theirs {
+		t.Errorf("the file holds %q, want the first setting's value left: %q", got, theirs)
+	}
+
+	b.write("{\n  \"tabWidth\": 2\n}\n", 0o600)
+	change, err = b.applier.Apply(t.Context(), wide, nil, settings.Write{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := said(change.Steps); !reflect.DeepEqual(got, []string{"~/.oxfmtrc.json /tabWidth: " + unapplied}) {
+		t.Errorf("once the owner changed the value, apply said %q; want it his", got)
+	}
+}
+
 func TestOffSaysAnEntryEditedSinceMachinesWroteIt(t *testing.T) {
 	b := newBench(t, catalog.WriteMerge, `{"hooks": {"PreToolUse": [{"command": "rtk"}]}}`, ".claude/settings.json")
 	b.write("{\n  \"hooks\": {\n    \"PreToolUse\": []\n  }\n}\n", 0o600)

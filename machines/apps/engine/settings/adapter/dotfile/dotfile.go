@@ -110,7 +110,10 @@ type seen struct {
 	earlier bool
 	// value: the file and pointer of each value of the owner's the
 	// fragment sets otherwise, kept.
-	kept     []string
+	kept []string
+	// value: each value kept that another setting's record holds, said
+	// that setting's.
+	held     []string
 	material []byte
 	diff     string
 }
@@ -136,7 +139,7 @@ func (a *Applier) Observe(_ context.Context, it catalog.Setting) (settings.Obser
 	sum := sha256.New()
 	present, differ := 0, false
 	var diffs strings.Builder
-	var kept []string
+	var kept, held []string
 	for _, c := range d.Files {
 		s, err := a.see(it.Name, d.Mode, c, r)
 		if err != nil {
@@ -151,7 +154,7 @@ func (a *Applier) Observe(_ context.Context, it catalog.Setting) (settings.Obser
 		}
 		differ = differ || !s.same
 		diffs.WriteString(s.diff)
-		kept = append(kept, s.kept...)
+		kept, held = append(kept, s.kept...), append(held, s.held...)
 	}
 	o.Digest, o.Diff, o.Loose = "sha256:"+hex.EncodeToString(sum.Sum(nil)), diffs.String(), d.Fragment()
 	// invariant: a value of the owner's kept leaves the setting as it is
@@ -160,8 +163,8 @@ func (a *Applier) Observe(_ context.Context, it catalog.Setting) (settings.Obser
 	switch {
 	case present == len(d.Files) && differ:
 		o.State, o.Detail = catalog.StateDegraded, "differs from Machines': station settings apply "+it.Name
-	case len(kept) > 0 && !differ:
-		o.State, o.Detail = catalog.StateDegraded, "kept: "+strings.Join(kept, ", ")+" still yours, not this setting's value, so it does not hold"
+	case len(kept)+len(held) > 0 && !differ:
+		o.State, o.Detail = catalog.StateDegraded, keptWords(kept, held)
 		o.Kept = o.Detail
 	case present == len(d.Files):
 		o.State, o.Detail = catalog.StateOK, d.Files[0].To
@@ -177,7 +180,7 @@ func (a *Applier) see(setting string, mode catalog.WriteMode, c catalog.Copy, r 
 	switch mode {
 	case catalog.WriteMerge:
 		w, _ := r.of(setting, c.To)
-		return a.seeMerge(c, w.Values)
+		return a.seeMerge(c, w.Values, r.rivals(setting, c.To))
 	case catalog.WriteBlock:
 		return a.seeBlock(setting, c)
 	case catalog.WriteFile:

@@ -67,6 +67,18 @@ func (r *record) of(setting, file string) (w written, at int) {
 	return r.Files[i], i
 }
 
+// value: what the other settings wrote into that file, by setting name.
+func (r *record) rivals(setting, file string) []written {
+	var out []written
+	for _, w := range r.Files {
+		if w.Path == file && w.Setting != setting {
+			out = append(out, w)
+		}
+	}
+	slices.SortFunc(out, func(a, b written) int { return strings.Compare(a.Setting, b.Setting) })
+	return out
+}
+
 func (r *record) put(w written) {
 	if _, i := r.of(w.Setting, w.Path); i >= 0 {
 		r.Files[i] = w
