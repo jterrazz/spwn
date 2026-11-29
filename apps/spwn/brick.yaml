@@ -8,6 +8,7 @@ needs:
     - core/call
     - core/command
     - primitives/board
+    - spaces/agent/agents
     - spaces/machine/accounts
     - spaces/machine/machines
     - spaces/machine/settings

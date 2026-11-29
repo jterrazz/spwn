@@ -5,6 +5,7 @@ import (
 
 	"spwn.sh/core/call"
 	"spwn.sh/primitives/board"
+	"spwn.sh/spaces/agent/agents"
 	"spwn.sh/spaces/machine/accounts"
 	"spwn.sh/spaces/machine/machines"
 	"spwn.sh/spaces/machine/settings"
@@ -22,6 +23,7 @@ func Calls() []call.Handler {
 		board.Compose(),
 		machines.Compose(),
 		settings.Compose(peers, accounts.Fillers()...),
+		agents.Compose(peers),
 	)
 	peers.List(calls...)
 	return calls
