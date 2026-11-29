@@ -16,7 +16,10 @@ func Skill(program, brick, purpose string, calls []call.Meta) string {
 	b.WriteString("Every command takes `--json` to answer a document; a failure carries its code, its exit status and its repair.\n")
 	for _, meta := range calls {
 		fmt.Fprintf(&b, "\n## %s %s\n\n%s\n\n```sh\n%s %s\n```\n\n", meta.Brick(), meta.Verb(), meta.Summary, program, meta.Example)
-		fmt.Fprintf(&b, "Usage: `%s`\n\n", command.Usage(program, meta))
+		fmt.Fprintf(&b, "Usage: `%s`\n", command.Usage(program, meta))
+		if len(meta.Inputs) > 0 || meta.Confirms {
+			b.WriteString("\n")
+		}
 		for _, in := range meta.Inputs {
 			name := "<" + in.Name + ">"
 			if !in.Argument {

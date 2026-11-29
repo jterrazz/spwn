@@ -19,7 +19,6 @@ spwn-next machines list
 
 Usage: `spwn-next machines list [--json]`
 
-
 When it fails:
 
 - `machines.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.
@@ -71,7 +70,6 @@ spwn-next machines watch
 ```
 
 Usage: `spwn-next machines watch [--json]`
-
 
 It keeps answering, the whole document again each time it changes, until it is interrupted.
 
