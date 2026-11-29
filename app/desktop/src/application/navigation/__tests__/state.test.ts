@@ -184,7 +184,9 @@ describe('state', () => {
             machine: [],
             os: [
                 {
-                    entries: [{ label: 'Devices list', mark: 'grid', nested: false, page: 'os/listed' }],
+                    entries: [
+                        { label: 'Devices list', mark: 'grid', nested: false, page: 'os/listed' },
+                    ],
                     title: undefined,
                     unread: undefined,
                 },

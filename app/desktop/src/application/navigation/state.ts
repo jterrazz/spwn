@@ -215,14 +215,14 @@ export function sought(navigation: Navigation, typed: string): Sought[] {
     const asked = typed.trim().toLowerCase();
     const every: Sought[] = [
         ...SPACES.flatMap((space) =>
-            navigation[space]
-                .flatMap((group) => group.entries)
-                .map((entry) => ({ entry, space })),
+            navigation[space].flatMap((group) => group.entries).map((entry) => ({ entry, space })),
         ),
         ...FOOT.map((entry) => ({ entry, space: undefined })),
     ];
     return every
-        .filter(({ entry }, at) => every.findIndex((known) => known.entry.page === entry.page) === at)
+        .filter(
+            ({ entry }, at) => every.findIndex((known) => known.entry.page === entry.page) === at,
+        )
         .filter(({ entry }) => entry.label.toLowerCase().includes(asked))
         .slice(0, SOUGHT);
 }
