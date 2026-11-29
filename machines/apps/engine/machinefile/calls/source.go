@@ -73,7 +73,13 @@ var Add = call.Call[Deps, AddIn, SourceAdded]{
 		case err != nil:
 			return SourceAdded{}, err
 		}
-		if err := d.Prefs.Follow(src); err != nil {
+		// invariant: the repository may take a minute to answer, and another
+		// add may land meanwhile: a source it wrote is never written over.
+		var other *contract.HeldError
+		switch err := d.Prefs.Follow(src); {
+		case errors.As(err, &other):
+			return SourceAdded{}, fail.New(fail.Refused, SourceHeld, other.Held.Name, map[string]string{"asked": src.Name})
+		case err != nil:
 			return SourceAdded{}, err
 		}
 		return SourceAdded{Source: src}, nil
