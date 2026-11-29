@@ -1,5 +1,6 @@
+import { component } from '@jterrazz/test';
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
 import type {
@@ -126,8 +127,13 @@ function shelled(): { readonly kept: string[]; readonly shell: Shell } {
     };
 }
 
+async function rendered(drawn: ReactElement): Promise<string> {
+    const result = await component.render(drawn);
+    return result.html.text;
+}
+
 describe('desktop', () => {
-    test('starts where the shell kept it, and hands the shell what to keep at each move', () => {
+    test('starts where the shell kept it, and hands the shell what to keep at each move', async () => {
         // Given - a desk over a shell that kept nothing
         const { kept, shell } = shelled();
         const held = desk(spoken().engine, shell);
@@ -142,7 +148,7 @@ describe('desktop', () => {
         expect(restored(kept[0]).page).toBe('agent/overview');
     });
 
-    test('tells who watches at each line and each move, and nobody for a move that goes nowhere', () => {
+    test('tells who watches at each line and each move, and nobody for a move that goes nowhere', async () => {
         // Given - a watched desk
         const said = spoken();
         const held = desk(said.engine, shelled().shell);
@@ -163,7 +169,7 @@ describe('desktop', () => {
         expect(held.held().navigation).toBe(NAVIGATION);
     });
 
-    test('stops following the engine when it is closed', () => {
+    test('stops following the engine when it is closed', async () => {
         // Given - a desk that follows the line and the navigation of its engine, and reads its open page
         const said = spoken();
         const held = desk(said.engine, shelled().shell);
@@ -177,7 +183,7 @@ describe('desktop', () => {
         expect(said.following()).toBe(0);
     });
 
-    test('reads the open page and no other, and holds what the engine answers for it', () => {
+    test('reads the open page and no other, and holds what the engine answers for it', async () => {
         // Given - a watched desk on the first page, which the engine has not read yet
         const said = spoken();
         const held = desk(said.engine, shelled().shell);
@@ -197,7 +203,7 @@ describe('desktop', () => {
         expect(told).toBe(1);
     });
 
-    test('a page that is left is read no more, and the next one is held as the engine first answers it', () => {
+    test('a page that is left is read no more, and the next one is held as the engine first answers it', async () => {
         // Given - a desk whose first page was read
         const said = spoken();
         const held = desk(said.engine, shelled().shell);
@@ -276,7 +282,7 @@ describe('desktop', () => {
         expect([made.asking, made.pending]).toStrictEqual([undefined, ['machines.delete:demo']]);
     });
 
-    test('a button that opens a page moves the desktop there, and makes no call', () => {
+    test('a button that opens a page moves the desktop there, and makes no call', async () => {
         // Given - a desk on the first page
         const said = spoken();
         const held = desk(said.engine, shelled().shell);
@@ -289,7 +295,7 @@ describe('desktop', () => {
         expect(held.held().pending).toStrictEqual([]);
     });
 
-    test('a span or a scope picked reads the page again under it, and is left with its page', () => {
+    test('a span or a scope picked reads the page again under it, and is left with its page', async () => {
         // Given - a desk on the first page
         const said = spoken();
         const held = desk(said.engine, shelled().shell);
@@ -310,7 +316,7 @@ describe('desktop', () => {
         ]);
     });
 
-    test('draws the bar, its switch, its tree and its foot, the top bar and the page, from its desk', () => {
+    test('draws the bar, its switch, its tree and its foot, the top bar and the page, from its desk', async () => {
         // Given - a desk on Agent, the engine stopped
         const said = spoken();
         const { shell } = shelled();
@@ -320,17 +326,17 @@ describe('desktop', () => {
         held.act((state) => switched(state, 'agent'));
 
         // When - the desktop is drawn
-        const drawn = renderToStaticMarkup(createElement(Desktop, { held, shell }));
+        const drawn = await rendered(createElement(Desktop, { held, shell }));
 
         // Then - the frame is on Agent, the head drags the window, and each part is drawn once
-        expect(drawn).toContain('<div class="win" data-space="agent">');
+        expect(drawn).toContain('<div class="win" data-space="agent"');
         expect(drawn).toContain('<div class="nav-top" data-tauri-drag-region="true"></div>');
         expect(drawn).toContain('<div class="crumb"><span>Agent</span>');
         expect(drawn).toContain('data-engine="stopped"');
         expect(drawn.match(/class="(?:sw|nl|nf|rz|bar|page)"/gu)).toHaveLength(6);
     });
 
-    test('a key moves the desktop only with Command held', () => {
+    test('a key moves the desktop only with Command held', async () => {
         // Given - Agent, reached from the first page by ⌘2
         const agent = keyed(START, { command: true, control: false, key: '2' });
 

@@ -1,5 +1,6 @@
+import { component } from '@jterrazz/test';
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
 import type { EngineLine, Navigation } from '../../../../application/gateway/engine.ts';
@@ -8,7 +9,7 @@ import type { Navigated } from '../../../../application/navigation/state.ts';
 import type { PageRead } from '../../../../application/page/document.ts';
 import { Page, Top } from '../main.tsx';
 import { dated as said } from '../page.tsx';
-import { DECLARED } from './declared.ts';
+import { DECLARED, READ } from './declared.ts';
 
 const NAVIGATION: Navigation = {
     agent: [
@@ -32,64 +33,19 @@ const RUNNING: EngineLine = { state: 'running', version: 'dev' };
 
 const still = (): void => undefined;
 
-function top(state: Navigated): string {
-    return renderToStaticMarkup(createElement(Top, { act: still, navigation: NAVIGATION, state }));
+async function top(state: Navigated): Promise<string> {
+    return await rendered(createElement(Top, { act: still, navigation: NAVIGATION, state }));
 }
 
 const ABSENT: PageRead = { state: 'absent' };
 
-const READ: PageRead = {
-    at: '2026-11-04T10:00:00Z',
-    document: {
-        blocks: [
-            {
-                detail: 'Sign-ins · studio',
-                kind: 'notice',
-                title: 'npm sign-in fails',
-                tone: 'bad',
-            },
-            {
-                kind: 'tiles',
-                tiles: [
-                    {
-                        line: '1 misplaced',
-                        reads: { figure: '388', kind: 'said', words: 'GB free' },
-                        series: undefined,
-                        title: 'Disk',
-                    },
-                ],
-            },
-            { briefs: [{ says: '8 ok · 2 updates', title: 'Apps' }], kind: 'briefs', none: '' },
-            {
-                columns: ['Machine', 'State'],
-                kind: 'table',
-                none: 'The engine lists no Mac.',
-                rows: [
-                    [
-                        { kind: 'named', label: 'This Mac', mark: 'mac', nested: false },
-                        { kind: 'badge', text: 'Engine running.', tone: 'plain' },
-                    ],
-                    [
-                        { kind: 'named', label: 'linux-1', mark: 'blue', nested: true },
-                        { kind: 'badge', text: 'Running.', tone: 'ok' },
-                    ],
-                ],
-                title: 'Fleet',
-            },
-        ],
-        says: '2 things need you. The rest is fine.',
-    },
-    kept: false,
-    state: 'read',
-};
-
-function page(
+async function page(
     state: Navigated,
     line: EngineLine,
     read: PageRead = ABSENT,
     pending: readonly string[] = [],
-): string {
-    return renderToStaticMarkup(
+): Promise<string> {
+    return await rendered(
         createElement(Page, {
             hands: { act: still, again: still, pending, pick: still },
             line,
@@ -101,11 +57,16 @@ function page(
     );
 }
 
+async function rendered(drawn: ReactElement): Promise<string> {
+    const result = await component.render(drawn);
+    return result.html.text;
+}
+
 describe('main', () => {
-    test('says where the open page is, and offers back only when a page is behind', () => {
+    test('says where the open page is, and offers back only when a page is behind', async () => {
         // Given - the first page, then Agent opened from it
-        const first = top(START);
-        const second = top(switched(START, 'agent'));
+        const first = await top(START);
+        const second = await top(switched(START, 'agent'));
 
         // Then - the path is the space then the page; back is off at first and on after a move
         expect(first).toContain('<div class="crumb"><span>Machine</span>');
@@ -114,9 +75,9 @@ describe('main', () => {
         expect(second).toContain('<button aria-label="Back (⌘[)" class="ib" title="Back (⌘[)"');
     });
 
-    test('draws Find and the inbox as what this build does not open', () => {
+    test('draws Find and the inbox as what this build does not open', async () => {
         // Given - the top bar of the first page
-        const drawn = top(START);
+        const drawn = await top(START);
 
         // Then - both say they are not built, and are marked as doing nothing
         expect(drawn).toContain(
@@ -128,9 +89,9 @@ describe('main', () => {
         expect(drawn).not.toContain('class="pip"');
     });
 
-    test('marks the inbox while something waits there, and says how many', () => {
+    test('marks the inbox while something waits there, and says how many', async () => {
         // Given - the top bar of a navigation that counts two things waiting in the inbox
-        const drawn = renderToStaticMarkup(
+        const drawn = await rendered(
             createElement(Top, {
                 act: still,
                 navigation: { ...NAVIGATION, waiting: { inbox: 2, settings: 0 } },
@@ -143,9 +104,9 @@ describe('main', () => {
         expect(drawn).toContain('<span class="pip"></span></button>');
     });
 
-    test('a page says it is not built yet, under its own name, and shows no sample', () => {
+    test('a page says it is not built yet, under its own name, and shows no sample', async () => {
         // Given - the first page of Agent, the engine running
-        const drawn = page(switched(START, 'agent'), RUNNING);
+        const drawn = await page(switched(START, 'agent'), RUNNING);
 
         // Then - its head and its plain state name it, and nothing of the engine is said
         expect(drawn).toContain('<h3>Overview</h3><p>Agent · not built yet</p>');
@@ -153,9 +114,9 @@ describe('main', () => {
         expect(drawn).not.toContain('class="nb"');
     });
 
-    test('a page says the whole sentence of an engine that does not run', () => {
+    test('a page says the whole sentence of an engine that does not run', async () => {
         // Given - the first page, and no engine answering
-        const drawn = page(START, { at: '/Users/you/engine.sock', state: 'absent' });
+        const drawn = await page(START, { at: '/Users/you/engine.sock', state: 'absent' });
 
         // Then - the sentence of the engine stands above the plain state
         expect(drawn).toContain(
@@ -163,9 +124,9 @@ describe('main', () => {
         );
     });
 
-    test('a page that was read says the sentence of its document, and draws each block with its component', () => {
+    test('a page that was read says the sentence of its document, and draws each block with its component', async () => {
         // Given - the first page, read, the engine running
-        const drawn = page(START, RUNNING, READ);
+        const drawn = await page(START, RUNNING, READ);
 
         // Then - the head says the document's sentence, and the notice, the tiles and the table are drawn in order
         expect(drawn).toContain('<h3>Overview</h3><p>2 things need you. The rest is fine.</p>');
@@ -181,9 +142,9 @@ describe('main', () => {
         );
     });
 
-    test('a page draws the buttons, the span and the scope its document declares, and no other', () => {
+    test('a page draws the buttons, the span and the scope its document declares, and no other', async () => {
         // Given - a document that declares a call, a way to a page, a span and a scope
-        const drawn = page(START, RUNNING, DECLARED);
+        const drawn = await page(START, RUNNING, DECLARED);
 
         // Then - the head ends on the span then the buttons, the first leading, and the scope stands under it
         expect(drawn).toContain(
@@ -196,9 +157,9 @@ describe('main', () => {
         expect(drawn).toContain('<button aria-pressed="true" type="button">1 h</button>');
     });
 
-    test('a call that is being made keeps its button, busy, and takes no press', () => {
+    test('a call that is being made keeps its button, busy, and takes no press', async () => {
         // Given - the same document while the call of its leading button is pending
-        const drawn = page(START, RUNNING, DECLARED, ['machines.create:']);
+        const drawn = await page(START, RUNNING, DECLARED, ['machines.create:']);
 
         // Then - that button alone says it is busy
         expect(drawn).toContain(
@@ -207,9 +168,9 @@ describe('main', () => {
         expect(drawn.match(/aria-busy="true"/gu)).toHaveLength(1);
     });
 
-    test('the window forms what a number, an instant, a length of time and a series are read as', () => {
+    test('the window forms what a number, an instant, a length of time and a series are read as', async () => {
         // Given - a row of a number, an instant twelve minutes before the read, eight minutes, a series and a share
-        const drawn = page(START, RUNNING, DECLARED);
+        const drawn = await page(START, RUNNING, DECLARED);
 
         // Then - each is said as it is read, the columns of numbers end at their right, and the bars are shares
         expect(drawn).toContain(
@@ -219,16 +180,16 @@ describe('main', () => {
             '<span class="ui-quiet" title="12 min ago">12 min ago</span></td><td><span class="ui-quiet" title="8 min">8 min</span>',
         );
         expect(drawn).toContain(
-            'data-colour="blue"><i style="height:50%"></i><i style="height:25%"></i></span><span>38 %</span>',
+            'data-colour="blue"><i style="height: 50%;"></i><i style="height: 25%;"></i></span><span>38 %</span>',
         );
         expect(drawn).toContain(
-            'data-colour="purple"><i style="width:25%"></i></span><span>8 GB</span>',
+            'data-colour="purple"><i style="width: 25%;"></i></span><span>8 GB</span>',
         );
     });
 
-    test('a page the engine did not answer keeps its head, says so, and offers to read it again', () => {
+    test('a page the engine did not answer keeps its head, says so, and offers to read it again', async () => {
         // Given - the same page, not answered in five seconds, with the document it gave last
-        const drawn = page(START, RUNNING, {
+        const drawn = await page(START, RUNNING, {
             after: 5,
             document: { ...DECLARED.document, blocks: [] },
             remedy: {
@@ -251,9 +212,9 @@ describe('main', () => {
         );
     });
 
-    test('a page being read holds the shapes of its head and its body, with no word in them', () => {
+    test('a page being read holds the shapes of its head and its body, with no word in them', async () => {
         // Given - the first page, which the engine has not read yet
-        const drawn = page(START, RUNNING, { state: 'loading' });
+        const drawn = await page(START, RUNNING, { state: 'loading' });
 
         // Then - no head is said: its shapes stand in its place, announced busy
         expect(drawn).not.toContain('<h3>');
@@ -261,15 +222,23 @@ describe('main', () => {
         expect(drawn).toContain('ui-bone-head');
     });
 
-    test('a page the engine refused says the words of the engine, or its mark as a mark, and no cause it did not say', () => {
+    test('a page the engine refused says the words of the engine, or its mark as a mark, and no cause it did not say', async () => {
         // Given - the first page, refused in the words of the engine, then with a mark alone, then with neither
-        const reasoned = page(START, RUNNING, {
+        const reasoned = await page(START, RUNNING, {
             marked: 'failed',
             state: 'unread',
             why: 'the record is unreadable',
         });
-        const marked = page(START, RUNNING, { marked: 'failed', state: 'unread', why: undefined });
-        const bare = page(START, RUNNING, { marked: undefined, state: 'unread', why: undefined });
+        const marked = await page(START, RUNNING, {
+            marked: 'failed',
+            state: 'unread',
+            why: undefined,
+        });
+        const bare = await page(START, RUNNING, {
+            marked: undefined,
+            state: 'unread',
+            why: undefined,
+        });
 
         // Then - all say it could not be read, and only the first says the engine said something
         expect(reasoned).toContain('<h3>Overview</h3><p>Machine · not read</p>');
@@ -283,15 +252,15 @@ describe('main', () => {
         expect(bare).toContain('<span>The engine refused it, and said no more.</span>');
     });
 
-    test('a page read as holding nothing says so, in its own words when it has some, with the way to what explains', () => {
+    test('a page read as holding nothing says so, in its own words when it has some, with the way to what explains', async () => {
         // Given - the first page, read, its document without a row, with and without its own sentence
-        const bare = page(START, RUNNING, {
+        const bare = await page(START, RUNNING, {
             at: undefined,
             document: { blocks: [{ kind: 'tiles', tiles: [] }], says: '' },
             kept: false,
             state: 'read',
         });
-        const worded = page(START, RUNNING, {
+        const worded = await page(START, RUNNING, {
             at: undefined,
             document: { blocks: [], none: 'A Mac appears here once paired.', says: 'No Mac yet.' },
             kept: false,
@@ -309,9 +278,9 @@ describe('main', () => {
         );
     });
 
-    test('with no engine answering, a page never read says there is nothing to show', () => {
+    test('with no engine answering, a page never read says there is nothing to show', async () => {
         // Given - the first page, no engine answering, nothing read
-        const drawn = page(
+        const drawn = await page(
             START,
             { at: '/Users/you/engine.sock', state: 'absent' },
             { state: 'loading' },
@@ -325,11 +294,11 @@ describe('main', () => {
         expect(drawn).not.toContain('aria-busy');
     });
 
-    test('a page said kept stays drawn, and its head says when it was read before its sentence', () => {
+    test('a page said kept stays drawn, and its head says when it was read before its sentence', async () => {
         // Given - the first page, read, then said kept as no engine answers, with and without its instant
         const line: EngineLine = { at: '/Users/you/engine.sock', state: 'absent' };
-        const dated = page(START, line, { ...READ, kept: true });
-        const undated = page(START, line, { ...READ, at: undefined, kept: true });
+        const dated = await page(START, line, { ...READ, kept: true });
+        const undated = await page(START, line, { ...READ, at: undefined, kept: true });
 
         // Then - the head dates the sentence, the engine says once why it is not read, and the blocks stay
         expect(dated).toContain(
@@ -342,7 +311,7 @@ describe('main', () => {
         expect(dated).toContain('<b>npm sign-in fails</b>');
     });
 
-    test('an instant is said in English whatever the language of the Mac, in its zone, the zone named beside it', () => {
+    test('an instant is said in English whatever the language of the Mac, in its zone, the zone named beside it', async () => {
         // Given - a Mac whose own language is French, and one instant the engine wrote
         const Clock = Intl.DateTimeFormat;
         class French extends Clock {
@@ -375,9 +344,9 @@ describe('main', () => {
         ]);
     });
 
-    test('over a page drawn as read, an engine that says it is stopped is not said a second time', () => {
+    test('over a page drawn as read, an engine that says it is stopped is not said a second time', async () => {
         // Given - the first page, read, the engine saying it is stopped
-        const drawn = page(START, { state: 'stopped' }, READ);
+        const drawn = await page(START, { state: 'stopped' }, READ);
 
         // Then - the blocks are drawn under the sentence of the document, with no notice of the engine
         expect(drawn).not.toContain('data-engine="stopped"');
@@ -385,9 +354,9 @@ describe('main', () => {
         expect(drawn).not.toContain('Read on');
     });
 
-    test('a page nothing opens any more says so', () => {
+    test('a page nothing opens any more says so', async () => {
         // Given - a kept page of a machine the engine lists no more
-        const drawn = page(opened(START, 'machine/vm:studio/gone'), RUNNING);
+        const drawn = await page(opened(START, 'machine/vm:studio/gone'), RUNNING);
 
         // Then - it says nothing opens it, and names no machine
         expect(drawn).toContain('<b>Nothing opens this page any more</b>');

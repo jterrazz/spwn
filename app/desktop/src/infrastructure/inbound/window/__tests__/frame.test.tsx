@@ -1,5 +1,6 @@
+import { component } from '@jterrazz/test';
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
 import type { Navigation } from '../../../../application/gateway/engine.ts';
@@ -40,14 +41,19 @@ function unread(why: string | undefined): Navigation {
 
 const still = (): void => undefined;
 
-function tree(navigation: Navigation, state: Navigated): string {
-    return renderToStaticMarkup(createElement(Tree, { act: still, navigation, state }));
+async function tree(navigation: Navigation, state: Navigated): Promise<string> {
+    return await rendered(createElement(Tree, { act: still, navigation, state }));
+}
+
+async function rendered(drawn: ReactElement): Promise<string> {
+    const result = await component.render(drawn);
+    return result.html.text;
 }
 
 describe('frame', () => {
-    test('draws the three spaces as three tabs in their order, each with its key, the space shown pressed', () => {
+    test('draws the three spaces as three tabs in their order, each with its key, the space shown pressed', async () => {
         // Given - the switch, Agent shown
-        const drawn = renderToStaticMarkup(createElement(Switch, { act: still, space: 'agent' }));
+        const drawn = await rendered(createElement(Switch, { act: still, space: 'agent' }));
 
         // Then - Machine, Agent and OS are three tabs, pressed by ⌘1, ⌘2 and ⌘3, and Agent alone is pressed
         expect(
@@ -63,9 +69,9 @@ describe('frame', () => {
         ]);
     });
 
-    test('draws the tree of the space shown, the open page marked, a machine nested under its Mac', () => {
+    test('draws the tree of the space shown, the open page marked, a machine nested under its Mac', async () => {
         // Given - Machine, on the page of a machine
-        const drawn = tree(NAVIGATION, opened(START, 'machine/vm:studio/dev'));
+        const drawn = await tree(NAVIGATION, opened(START, 'machine/vm:studio/dev'));
 
         // Then - groups carry their titles, the machine is a nested dot of its colour, marked as the open page, its name escaped
         expect(drawn).toContain('<div class="cap"><span>Machines</span></div>');
@@ -76,9 +82,9 @@ describe('frame', () => {
         expect(drawn).not.toContain('Agents');
     });
 
-    test('says a group read and empty lists nothing yet, and never invents an entry', () => {
+    test('says a group read and empty lists nothing yet, and never invents an entry', async () => {
         // Given - Machine, whose group of extensions was read and lists nothing
-        const drawn = tree(NAVIGATION, START);
+        const drawn = await tree(NAVIGATION, START);
 
         // Then - the group keeps its title and says none is listed
         expect(drawn).toContain(
@@ -86,10 +92,10 @@ describe('frame', () => {
         );
     });
 
-    test('says a group the engine has not read is not read, in the words of its refusal when it gave one', () => {
+    test('says a group the engine has not read is not read, in the words of its refusal when it gave one', async () => {
         // Given - Machine, its machines not read yet, then refused by the engine
-        const waiting = tree(unread(undefined), START);
-        const refused = tree(unread('the list timed out'), START);
+        const waiting = await tree(unread(undefined), START);
+        const refused = await tree(unread('the list timed out'), START);
 
         // Then - neither says that none is listed: one waits for the engine, the other says the refusal
         expect(waiting).toContain('>Not read from the engine yet</div>');
@@ -97,10 +103,10 @@ describe('frame', () => {
         expect(waiting + refused).not.toContain('None listed yet');
     });
 
-    test('says the engine in a few words at the foot, its whole sentence on hover, beside Devices and Settings', () => {
+    test('says the engine in a few words at the foot, its whole sentence on hover, beside Devices and Settings', async () => {
         // Given - an engine that runs a build named by a whole commit, and Devices open
         const version = 'dry-run-2a8e350625dc6d1e1a313e2a4460171e8ad1bcde';
-        const drawn = renderToStaticMarkup(
+        const drawn = await rendered(
             createElement(Foot, {
                 act: still,
                 line: { state: 'running', version },
