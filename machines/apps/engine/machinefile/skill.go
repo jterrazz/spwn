@@ -96,7 +96,10 @@ func rank(c catalog.Category) int {
 // variation selector, a filler that draws nothing (blankFillers) and a
 // private-use character are dropped; each angle bracket and each bracket
 // drawn like one (opening, closing) becomes `‹` or `›`, so no text
-// is tag-shaped; it is trimmed, then clipped. Each such text is written
+// is tag-shaped; a closing square bracket is parted by a space from the
+// parenthesis or the bracket after it (unlinked), so none is a link or an
+// image, while a command's `[<key>]` stays as written; it is trimmed, then
+// clipped. Each such text is written
 // after a list marker and a label, never at a line's start, so none can
 // open a heading, a front matter, a rule or a paragraph of its own.
 func oneLine(text string, limit int) string {
@@ -113,8 +116,13 @@ func oneLine(text string, limit int) string {
 		}
 		return r
 	}, strings.ToValidUTF8(text, ""))
-	return clip(strings.Join(strings.Fields(text), " "), limit)
+	return clip(unlinked.Replace(strings.Join(strings.Fields(text), " ")), limit)
 }
+
+// value: what parts the two forms a Markdown link or image closes its text
+// on, inline `](` and by reference `][`; a definition `[x]: u` needs a
+// line's start, which no text of the skill's has.
+var unlinked = strings.NewReplacer("](", "] (", "][", "] [")
 
 // value: the characters that draw nothing yet are no blank nor format
 // character: the Hangul fillers, the combining grapheme joiner, the Khmer
@@ -122,11 +130,12 @@ func oneLine(text string, limit int) string {
 const blankFillers = "ᅟᅠㅤﾠ͏឴឵⠀"
 
 // value: the angle brackets and the brackets drawn like one, opening and
-// closing: ASCII, full-width, small, modifier, mathematical, CJK and the
-// technical pair the CJK one is canonically.
+// closing: the Canadian syllabics pair, the heavy ornament pair, ASCII,
+// full-width, small, modifier, mathematical, CJK and the technical pair
+// the CJK one is canonically.
 const (
-	opening = "<＜﹤˂⟨〈〈"
-	closing = ">＞﹥˃⟩〉〉"
+	opening = "ᐸ❮<＜﹤˂⟨〈〈"
+	closing = "ᐳ❯>＞﹥˃⟩〉〉"
 )
 
 // value: what a clipped text ends with, inside its bound: three dots, as
