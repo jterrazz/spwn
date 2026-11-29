@@ -99,7 +99,7 @@ describe('blocks', () => {
 
         // Then - its words stand where the figure would, and no bar is drawn
         expect(drawn).toBe(
-            '<div class="ui-tiles" data-count="1"><div class="ui-card"><div><div class="ui-quiet">Second</div><div class="ui-value">Not read</div><div class="ui-quiet">and why</div></div></div></div>',
+            '<div class="ui-tiles" data-count="1"><div class="ui-card"><div class="ui-told"><div class="ui-quiet">Second</div><div class="ui-value">Not read</div><div class="ui-quiet">and why</div></div></div></div>',
         );
     });
 

@@ -1,5 +1,7 @@
 import type { ReactElement, ReactNode } from 'react';
 
+import { Section } from './layout.tsx';
+
 type Column = { readonly end: boolean; readonly label: string };
 
 type Row = {
@@ -44,23 +46,20 @@ function Line({
  * none, so an empty table is never a blank card. No cell wraps: what is longer than its place is cut short.
  */
 export function Table({
+    aside,
     columns,
     none,
     rows,
     title,
 }: {
+    readonly aside?: ReactNode;
     readonly columns: readonly Column[];
     readonly none: string;
     readonly rows: readonly Row[];
     readonly title: string;
 }): ReactElement {
     return (
-        <section className="ui-section">
-            {title === '' ? undefined : (
-                <div className="ui-title">
-                    <h4>{title}</h4>
-                </div>
-            )}
+        <Section aside={aside} title={title}>
             <div className="ui-card ui-flush">
                 {rows.length === 0 ? (
                     <p className="ui-none">{none}</p>
@@ -87,6 +86,6 @@ export function Table({
                     </table>
                 )}
             </div>
-        </section>
+        </Section>
     );
 }
