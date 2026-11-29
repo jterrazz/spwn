@@ -468,7 +468,7 @@ func contributions(parts []extension.Extension) string {
 			quoted(checks), quoted(glances), quoted(histories), part.Name, part.Outline != nil, part.Space, title))
 	}
 	return "import type { Contribution } from '../application/gateway/engine.ts';\n" +
-		"\n/** Every extension of the program, in its order, with the names it declares that a world answers, the space it adds to and the title of its entry; written by `make skeleton-generate` from the list of the program. */\n" +
+		"\n/** Every extension of the program, in its order, with the names it declares that an engine answers, the space it adds to and the title of its entry; written by `make skeleton-generate` from the list of the program. */\n" +
 		"export const contributions: readonly Contribution[] = [\n" + strings.Join(rows, "") + "];\n"
 }
 
