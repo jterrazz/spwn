@@ -90,8 +90,10 @@ func zone(name string, more ...string) string {
 func sound() map[string]string {
 	return map[string]string{
 		"go.mod":               "module spwn.sh\n\ngo 1.27.3\n\nrequire go.yaml.in/yaml/v3 v3.0.5\n",
-		"product.yaml":         "product: spwn\nprogram: spwn\nzones: [core, primitives, spaces/machine, apps]\nlegacy: __legacy__\nparts:\n    - {name: Machines, space: machine, state: running, home: [spaces/machine]}\n",
+		"product.yaml":         "product: spwn\nprogram: spwn\nzones: [core, primitives, spaces/machine, apps]\nlaws: laws\nlegacy: __legacy__\nparts:\n    - {name: Machines, space: machine, state: running, home: [spaces/machine]}\n",
 		"__legacy__/README.md": "later\n",
+		"laws/README.md":       "the laws\n",
+		"laws/tree.go":         "package laws\n\nimport (\n\t_ \"go.yaml.in/yaml/v3\"\n\t_ \"spwn.sh/core/call\"\n)\n",
 		"old/machines/x.go":    "package machines\n",
 		"old/ports/x.go":       "package ports\n",
 
@@ -245,10 +247,10 @@ func TestEveryLawBites(t *testing.T) {
 		}, "core/call/call.go: imports spwn.sh/apps/cli, which is not the skeleton"},
 		{"apart", "an import of the engine", func(f map[string]string) {
 			f["core/call/call.go"] = "package call\n\nimport _ \"github.com/jterrazz/studio-station/apps/engine/core/call\"\n"
-		}, "core/call/call.go: imports github.com/jterrazz/studio-station/apps/engine/core/call, a library its zone does not list"},
+		}, "core/call/call.go: imports github.com/jterrazz/studio-station/apps/engine/core/call, a library the skeleton does not list for it"},
 		{"apart", "a listed library in a zone that may not import it", func(f map[string]string) {
 			f["core/call/call.go"] = "package call\n\nimport _ \"go.yaml.in/yaml/v3\"\n"
-		}, "core/call/call.go: imports go.yaml.in/yaml/v3, a library its zone does not list"},
+		}, "core/call/call.go: imports go.yaml.in/yaml/v3, a library the skeleton does not list for it"},
 		{"apart", "a module that replaces a path with today's tree", func(f map[string]string) {
 			f["go.mod"] += "\nreplace spwn.sh/packages/platform => ./packages/platform\n"
 		}, "go.mod: replace spwn.sh/packages/platform => ./packages/platform"},

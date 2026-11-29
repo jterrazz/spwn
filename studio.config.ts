@@ -32,7 +32,7 @@ export default defineConfig({
         },
         roots: {
             __legacy__:
-                'the folder today\'s trees are placed in at the quiet window, a README until then: code waiting to migrate into a brick or to die',
+                "the folder today's trees are placed in at the quiet window, a README until then: code waiting to migrate into a brick or to die",
             core: 'the skeleton of the target architecture: the vocabulary every contract speaks and the machinery that derives a program from it, in the root Go module `spwn.sh`',
             primitives:
                 'the skeleton of the target architecture: the bricks that stand alone, each a README and a `brick.yaml` until code migrates in',

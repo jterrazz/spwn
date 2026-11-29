@@ -16,8 +16,8 @@ var (
 	facets = []string{"README.md", "brick.yaml", "contract", "internal", "composition.go", "specs", "skill", "display", "web", "package", "decisions"}
 	// value: the layers of a brick, each importing only the ones before it.
 	layers = []string{"contract", "internal/domain", "internal/application", "internal/infrastructure", ".", "specs"}
-	// value: the libraries the skeleton may import, and the one zone that may.
-	libraries = map[string]string{"go.yaml.in/yaml/v3": "specs"}
+	// value: the libraries the module may require, which these laws alone import.
+	libraries = []string{"go.yaml.in/yaml/v3"}
 	// value: what the standard library reaches the world through, closed to a contract and a domain.
 	impure = []string{"os", "os/exec", "os/signal", "net", "net/http", "io/fs", "time", "math/rand", "math/rand/v2", "syscall"}
 )
@@ -78,6 +78,9 @@ func (t Tree) Shape() []string {
 				v = append(v, fmt.Sprintf("%s/internal/%s: not a layer", brickPath, entry.Name()))
 			}
 		}
+	}
+	if _, err := fs.Stat(t.FS, t.Product.Laws+"/README.md"); err != nil {
+		v = append(v, "product.yaml: the laws live in "+t.Product.Laws+", which holds no README")
 	}
 	if legacy := t.entries(t.Product.Legacy); len(legacy) != 1 || legacy[0].Name() != "README.md" {
 		v = append(v, t.Product.Legacy+": holds a README and nothing else until the quiet window")
@@ -215,8 +218,8 @@ func (t Tree) Apart() []string {
 			switch {
 			case isLocal && t.zoneOf(inside) == "":
 				v = append(v, fmt.Sprintf("%s: imports %s, which is not the skeleton", file, imported))
-			case !isLocal && strings.Contains(first, ".") && libraries[imported] != t.zoneOf(file):
-				v = append(v, fmt.Sprintf("%s: imports %s, a library its zone does not list", file, imported))
+			case !isLocal && strings.Contains(first, ".") && !(slices.Contains(libraries, imported) && t.zoneOf(file) == t.Product.Laws):
+				v = append(v, fmt.Sprintf("%s: imports %s, a library the skeleton does not list for it", file, imported))
 			case strings.HasPrefix(imported, "unreadable: "):
 				v = append(v, file+": "+imported)
 			}
@@ -225,7 +228,7 @@ func (t Tree) Apart() []string {
 	module, _ := fs.ReadFile(t.FS, "go.mod")
 	for _, line := range strings.Split(string(module), "\n") {
 		for i, word := range strings.Fields(line) {
-			_, listed := libraries[word]
+			listed := slices.Contains(libraries, word)
 			if i == 0 && word == "replace" || strings.Contains(word, "/") && !strings.HasPrefix(word, "//") && !listed {
 				v = append(v, "go.mod: "+strings.TrimSpace(line)+": the module requires the listed libraries alone, and replaces none")
 				break

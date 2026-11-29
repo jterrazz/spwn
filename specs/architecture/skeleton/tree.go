@@ -22,7 +22,9 @@ type Product struct {
 	Product string   `yaml:"product"`
 	Program string   `yaml:"program"`
 	Zones   []string `yaml:"zones"`
-	Legacy  string   `yaml:"legacy"`
+	// value: the folder of these laws, which is the skeleton's and no zone: the root `specs/` is today's suite.
+	Laws   string `yaml:"laws"`
+	Legacy string `yaml:"legacy"`
 	Parts   []Part   `yaml:"parts"`
 }
 
@@ -111,16 +113,25 @@ func decode(fsys fs.FS, name string, into any) error {
 	return nil
 }
 
+// invariant: what a run leaves on a checkout is never judged: a dot name, a `node_modules`.
+func artefact(name string) bool {
+	return strings.HasPrefix(path.Base(name), ".") || path.Base(name) == "node_modules"
+}
+
 func (t Tree) entries(dir string) []fs.DirEntry {
 	entries, _ := fs.ReadDir(t.FS, dir)
-	return entries
+	return slices.DeleteFunc(entries, func(entry fs.DirEntry) bool { return artefact(entry.Name()) })
 }
 
 func (t Tree) zonePaths() []string  { return slices.Sorted(maps.Keys(t.Zones)) }
 func (t Tree) brickPaths() []string { return slices.Sorted(maps.Keys(t.Bricks)) }
 
-// value: the zone a path from the root is in, empty for today's code, a folder beside a zone included.
+// value: the zone a path from the root is in, the folder of the laws standing for its own; empty for today's code,
+// a folder beside a zone included.
 func (t Tree) zoneOf(p string) string {
+	if strings.HasPrefix(p+"/", t.Product.Laws+"/") {
+		return t.Product.Laws
+	}
 	for zonePath, zone := range t.Zones {
 		inside, found := strings.CutPrefix(p+"/", zonePath+"/")
 		if !found {
@@ -147,7 +158,11 @@ func (t Tree) brickOf(p string) string {
 func (t Tree) files(dir string, keep func(name string) bool) []string {
 	var files []string
 	_ = fs.WalkDir(t.FS, dir, func(name string, entry fs.DirEntry, err error) error {
-		if err == nil && !entry.IsDir() && keep(name) {
+		switch {
+		case err != nil:
+		case entry.IsDir() && artefact(name) && name != dir:
+			return fs.SkipDir
+		case !entry.IsDir() && !artefact(name) && keep(name):
 			files = append(files, name)
 		}
 		return nil
@@ -161,10 +176,10 @@ func isCode(name string) bool {
 	return slices.Contains([]string{".go", ".ts", ".tsx", ".swift"}, path.Ext(name))
 }
 
-// value: the Go files of the skeleton: every zone, minus the folders of today's code beside it.
+// value: the Go files of the skeleton: these laws and every zone, minus the folders of today's code beside it.
 func (t Tree) goFiles() []string {
 	var files []string
-	for _, zonePath := range t.zonePaths() {
+	for _, zonePath := range append(t.zonePaths(), t.Product.Laws) {
 		files = append(files, t.files(zonePath, func(name string) bool { return isGo(name) && t.zoneOf(name) != "" })...)
 	}
 	return files

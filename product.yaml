@@ -9,7 +9,7 @@ zones:
     - ui
     - store
     - apps
-    - specs
+laws: specs/architecture/skeleton
 legacy: __legacy__
 parts:
     - name: Machines

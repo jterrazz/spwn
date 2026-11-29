@@ -22,16 +22,16 @@ Everything this repository knows about itself, by what the reader came to do. Wh
 
 ## Concepts
 
-| Page                                       | Answers                                                                      |
-| ------------------------------------------ | ---------------------------------------------------------------------------- |
-| [Architecture](concepts/architecture.md)   | The monorepo layout, the seven layers imports flow down, DooD, the non-goals |
+| Page                                                       | Answers                                                                               |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [Architecture](concepts/architecture.md)                   | The monorepo layout, the seven layers imports flow down, DooD, the non-goals          |
 | [The target architecture](concepts/target-architecture.md) | The tree the code migrates into, its words, the form of a brick, how a thing moves in |
-| [Domain model](concepts/domain-model.md)   | The vocabulary, the IDs, how an agent evolves                                |
-| [Worlds](concepts/worlds.md)               | How a world runs, the Backend port, what crosses the boundary                |
-| [Physics](concepts/physics.md)             | Constants, laws, elements, and the world context an agent reads at startup   |
-| [The Mind](concepts/mind.md)               | Identity, skills, memory; Dream, Sleep, and versioning a Mind                |
-| [Gate](concepts/gate.md)                   | The host-side broker: cookies, MCP routing, the browser sidecar              |
-| [Update system](concepts/update-system.md) | How Spwn ships and updates itself, from the git tag to the binary swap       |
+| [Domain model](concepts/domain-model.md)                   | The vocabulary, the IDs, how an agent evolves                                         |
+| [Worlds](concepts/worlds.md)                               | How a world runs, the Backend port, what crosses the boundary                         |
+| [Physics](concepts/physics.md)                             | Constants, laws, elements, and the world context an agent reads at startup            |
+| [The Mind](concepts/mind.md)                               | Identity, skills, memory; Dream, Sleep, and versioning a Mind                         |
+| [Gate](concepts/gate.md)                                   | The host-side broker: cookies, MCP routing, the browser sidecar                       |
+| [Update system](concepts/update-system.md)                 | How Spwn ships and updates itself, from the git tag to the binary swap                |
 
 ## Reference
 
