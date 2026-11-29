@@ -73,9 +73,9 @@ func TestADestructiveCallAsksAndAWatchKeepsAnswering(t *testing.T) {
 			[]string{"specimen", "burn", "letter", "--json"}, 2,
 			`{"error":{"code":"confirmation.needed","type":"needs-confirmation","subject":"letter and every copy of it","when":"the call destroys what is named above, and nothing confirmed it","repair":"read what is lost, then run it again with --yes"}}` + "\n", "",
 		},
-		"with the word":             {[]string{"specimen", "burn", "letter", "--yes"}, 0, "name: letter\n", ""},
-		"the help states the word":  {[]string{"specimen", "burn", "--help"}, 0, burnHelp, ""},
-		"a watch, as text":          {[]string{"specimen", "tally"}, 0, "seen: 1\n\nseen: 2\n", ""},
+		"with the word":              {[]string{"specimen", "burn", "letter", "--yes"}, 0, "name: letter\n", ""},
+		"the help states the word":   {[]string{"specimen", "burn", "--help"}, 0, burnHelp, ""},
+		"a watch, as text":           {[]string{"specimen", "tally"}, 0, "seen: 1\n\nseen: 2\n", ""},
 		"a watch, a line a document": {[]string{"specimen", "tally", "--json"}, 0, `{"seen":1}` + "\n" + `{"seen":2}` + "\n", ""},
 	}
 	for name, c := range cases {

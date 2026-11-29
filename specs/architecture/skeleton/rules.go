@@ -449,7 +449,9 @@ func (t Tree) slots() []string {
 			continue
 		}
 		keys := t.keysFor(brick)
-		for _, file := range t.files(brickPath, func(name string) bool { return layerOf(path.Dir(strings.TrimPrefix(name, brickPath+"/"))) != specsLayer }) {
+		for _, file := range t.files(brickPath, func(name string) bool {
+			return layerOf(path.Dir(strings.TrimPrefix(name, brickPath+"/"))) != specsLayer
+		}) {
 			raw, _ := fs.ReadFile(t.FS, file)
 			for _, key := range keys {
 				if word(key).Match(raw) {
