@@ -18,17 +18,16 @@ import (
 	machinefile "spwn.sh/core/machine/machinefile/contract"
 )
 
-// value: one document of each presenter, and a page of blocks, by the call that answers it.
-var documents = []struct {
-	call     string
-	document any
-}{
-	{"machines.list", machines.Fleet{Machines: []machines.Machine{{Name: "dev", State: "running"}, {Name: "lab", State: "stopped"}}}},
-	{"machines.start", machines.Machine{Name: "dev", State: "running"}},
-	{"machinefile.plan", machinefile.Plan{Machine: "dev", File: "Machinefile", Steps: []machinefile.Step{{Key: "greeting", Does: "greets", Run: "hello"}}}},
-	{"machinefile.apply", machinefile.Applied{Machine: "dev", File: "Machinefile", Steps: []machinefile.Done{{Key: "greeting", Does: "greets", Output: "hello"}}}},
-	{"example.read", page.Document{Says: "ready", Blocks: []page.Block{page.Facts{Facts: []page.Fact{{Label: "greeting", Value: page.Text{Text: "hello"}}}}}}},
+// value: one document of each presenter, by the call that answers it.
+var documents = map[string]any{
+	"machines.list":     machines.Fleet{Machines: []machines.Machine{{Name: "dev", State: "running"}, {Name: "lab", State: "stopped"}}},
+	"machines.start":    machines.Machine{Name: "dev", State: "running"},
+	"machinefile.plan":  machinefile.Plan{Machine: "dev", File: "Machinefile", Steps: []machinefile.Step{{Key: "greeting", Does: "greets", Run: "hello"}}},
+	"machinefile.apply": machinefile.Applied{Machine: "dev", File: "Machinefile", Steps: []machinefile.Done{{Key: "greeting", Does: "greets", Output: "hello"}}},
 }
+
+// value: a page of blocks, which the generic presenter draws whoever answers it.
+var blocks = page.Document{Says: "ready", Blocks: []page.Block{page.Facts{Facts: []page.Fact{{Label: "greeting", Value: page.Text{Text: "hello"}}}}}}
 
 var escapes = regexp.MustCompile("\x1b\\[[0-9;]*m")
 
@@ -99,8 +98,22 @@ func inOrder(said string, held []string) string {
 
 // invariant: one document is said three ways, and they say the same thing: the plain form and the human one, its
 // escapes taken out, carry every cell of the view in its order, and every scalar of the `data` of `--json` is in both.
+// It is proved of every presenter of the table, so a new one has its document here or fails.
 func TestTheThreeFormsOfOneDocumentSayTheSame(t *testing.T) {
-	for _, d := range documents {
+	type proved struct {
+		call     string
+		document any
+	}
+	every := []proved{{"example.read", blocks}}
+	for _, call := range presenter.Calls() {
+		document, has := documents[call]
+		if !has {
+			t.Errorf("%s: a presenter draws it, and no document of it is proved here", call)
+			continue
+		}
+		every = append(every, proved{call, document})
+	}
+	for _, d := range every {
 		view, drawn := presenter.Present(d.call, d.document)
 		if !drawn {
 			t.Errorf("%s: no presenter draws it", d.call)

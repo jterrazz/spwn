@@ -14,6 +14,15 @@ var presenters = map[string]func(document any) (ui.View, bool){
 	"machinefile.apply": applied,
 }
 
+// value: the calls a presenter of this table draws, in no order.
+func Calls() []string {
+	var calls []string
+	for call := range presenters {
+		calls = append(calls, call)
+	}
+	return calls
+}
+
 // invariant: a document of blocks is drawn by the one generic presenter, whoever answered it, a brick or an
 // extension; any other is drawn by the presenter of its call, and one with none is not drawn here.
 func Present(call string, document any) (ui.View, bool) {
