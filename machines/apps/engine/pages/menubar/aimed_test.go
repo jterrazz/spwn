@@ -50,8 +50,8 @@ func TestDeclarePublicOfAPortAnotherMacReportedHasNoLineUnlessItsWordsAreBuiltHe
 		t.Errorf("Declare public of a port whose machine is no name has %d command boxes, want none", len(forged.Form.Fields))
 	}
 	plain := action(p, ActionDeclareHint+"infra:9001")
-	if plain == nil || len(plain.Form.Fields) != 1 || plain.Form.Fields[0].Hint.Command != "station ports declare infra 9001 --via <route>" {
-		t.Errorf("Declare public of the mini's plainly named port lost its line: %+v", plain)
+	if plain == nil || len(plain.Form.Fields) != 1 || plain.Form.Fields[0].Hint.Command != "station ports declare infra."+miniMac+" 9001 --via <route>" {
+		t.Errorf("Declare public of the mini's plainly named port does not name it by its full address: %+v", plain)
 	}
 	own := action(p, ActionDeclareHint+"my vm:9002")
 	if own == nil || len(own.Form.Fields) != 1 || own.Form.Fields[0].Hint.Command != "station ports declare 'my vm' 9002 --via <route>" {

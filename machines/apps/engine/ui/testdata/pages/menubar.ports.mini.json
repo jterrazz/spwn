@@ -316,7 +316,7 @@
             "key": "command-1",
             "kind": "command",
             "hint": {
-              "command": "station ports declare infra 10250 --via <route>"
+              "command": "station ports declare infra.mac-mini 10250 --via <route>"
             }
           }
         ],
