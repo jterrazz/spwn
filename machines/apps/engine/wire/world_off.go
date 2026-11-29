@@ -83,7 +83,6 @@ func (*worldMac) automations() automationscontract.Automations                  
 func (*worldMac) jobs() backgroundcontract.Jobs                                     { return nil }
 func (*worldMac) releases() enginecontract.Releases                                 { return nil }
 func (*worldMac) inspector() settingscontract.Inspector                             { return nil }
-func (*worldMac) procedureAppliers() []settingscontract.Applier                     { return nil }
 func (*worldMac) meter() activitycontract.Meter                                     { return nil }
 func (*worldMac) disk() diskcontract.DiskUsage                                      { return nil }
 func (*worldMac) listeners() portscontract.Listeners                                { return nil }
@@ -97,6 +96,9 @@ func (*worldMac) budgets() lanes.Clock                                          
 func (*worldMac) poolContext(ctx context.Context) context.Context                   { return ctx }
 func (*worldMac) watchContext(ctx context.Context) context.Context                  { return ctx }
 func (*worldMac) vault() accountscontract.Vault                                     { return nil }
+func (*worldMac) procedureAppliers([]settingscontract.Applier) []settingscontract.Applier {
+	return nil
+}
 func (*worldMac) signIns(func() time.Time, func(context.Context, time.Duration) error) accountscontract.SignIns {
 	return nil
 }

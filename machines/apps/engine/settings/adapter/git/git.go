@@ -15,6 +15,10 @@ import (
 
 const readBudget = 5 * time.Second
 
+// value: the key it fills the slot settings.effect under, the one its
+// package document selects it by (`builtin: git-signing`).
+const key catalog.Procedure = "git-signing"
+
 type Signing struct {
 	run      local.Runner
 	identity setupcontract.IdentityPrefs
@@ -26,7 +30,7 @@ func NewSigning(run local.Runner, identity setupcontract.IdentityPrefs) *Signing
 	return &Signing{run: run, identity: identity}
 }
 
-func (*Signing) Kind() catalog.EffectKind { return catalog.ProcGitSigning.Kind() }
+func (*Signing) Kind() catalog.EffectKind { return key.Kind() }
 
 func (s *Signing) Observe(ctx context.Context, it catalog.Setting) (settings.Observation, error) {
 	now := s.values(ctx)

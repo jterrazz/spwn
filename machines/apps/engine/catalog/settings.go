@@ -97,7 +97,6 @@ type AuthorizedKeys struct {
 type Procedure string
 
 const (
-	ProcGitSigning           Procedure = "git-signing"
 	ProcSSHKey               Procedure = "ssh-key"
 	ProcGitHubLogin          Procedure = "github-login"
 	ProcSpotlight            Procedure = "spotlight-exclude"
@@ -124,12 +123,12 @@ func (p Procedure) Kind() EffectKind { return EffectKind("procedure:" + string(p
 func (p Procedure) Name() string { return string(p) }
 
 func Procedures() []string {
-	// value: the procedures a world fakes by name. Whether a station
-	// carries one is the presence of its Applier, never this list: a builtin
-	// a newer catalog names decodes, and its apply is refused with `update
-	// station`.
+	// value: the procedures a world fakes by name: those that do not fill
+	// the slot settings.effect yet. Whether a station carries one is the
+	// presence of its Applier, never this list: a builtin a newer catalog
+	// names decodes, and its apply is refused with `update station`.
 	return []string{
-		string(ProcGitSigning), string(ProcSSHKey), string(ProcGitHubLogin), string(ProcSpotlight), string(ProcDNS),
+		string(ProcSSHKey), string(ProcGitHubLogin), string(ProcSpotlight), string(ProcDNS),
 		string(ProcDockReset), string(ProcDockSpacer), string(ProcAutologin), string(ProcRestartAfterPowerCut),
 		string(ProcNeverSleeps), string(ProcLockAfterLogin), string(ProcSshd),
 		string(ProcBackupExclusions), string(ProcTailscaleCLI),
