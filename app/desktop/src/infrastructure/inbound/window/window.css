@@ -464,8 +464,7 @@ svg {
 }
 
 .ib:disabled,
-.ib[aria-disabled='true'],
-.find[aria-disabled='true'] {
+.ib[aria-disabled='true'] {
     cursor: default;
 }
 

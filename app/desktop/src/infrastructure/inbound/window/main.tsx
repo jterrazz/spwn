@@ -20,7 +20,7 @@ import { said } from './engine-line.ts';
 import { rooted, SHORT } from './frame.tsx';
 import { Icon } from './icons.tsx';
 import type { Act } from './moves.ts';
-import { Waiting } from './over.tsx';
+import { Finding, Waiting } from './over.tsx';
 import { Read, saying } from './page.tsx';
 
 function Step({
@@ -82,7 +82,7 @@ function Crumb({
 }
 
 /**
- * The top bar: back and forward, where the open page is, Find, which this build does not open, and the inbox.
+ * The top bar: back and forward, where the open page is, Find, and the inbox.
  */
 export function Top({
     act,
@@ -112,16 +112,7 @@ export function Top({
                 way="forward"
             />
             <Crumb act={act} navigation={navigation} state={state} />
-            <button
-                aria-disabled="true"
-                className="find"
-                title="Find is not built yet"
-                type="button"
-            >
-                <Icon name="find" />
-                <span>Find</span>
-                <kbd>⌘K</kbd>
-            </button>
+            <Finding act={act} navigation={navigation} />
             <Waiting act={act} navigation={navigation} />
         </div>
     );

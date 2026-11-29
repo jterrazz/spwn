@@ -1155,6 +1155,36 @@
     display: contents;
 }
 
+.ui-pop.ui-find {
+    position: static;
+    width: 560px;
+    margin-top: 96px;
+}
+
+.ui-find-field {
+    height: 52px;
+    padding: 0 16px;
+    border: 0;
+    border-bottom: 1px solid var(--hair);
+    outline: 0;
+    background: none;
+    color: var(--t1);
+    font: 400 15px/20px var(--font);
+}
+
+.ui-pop-none {
+    margin: 0;
+    padding: 12px 10px;
+    color: var(--t3);
+    font-size: 12px;
+}
+
+.ui-row small {
+    margin-left: 6px;
+    color: var(--t3);
+    font-size: 11px;
+}
+
 .ui-guide {
     display: grid;
     grid-template-columns: 256px minmax(0, 1fr);

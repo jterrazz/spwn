@@ -3,6 +3,6 @@ export type { Tone } from './blocks.tsx';
 export { Cards, Facts, Well } from './cards.tsx';
 export { Chip, Code, Files, Holds } from './files.tsx';
 export { Field, Head, Section, Sheet, Split, Tabs, Words } from './layout.tsx';
-export { Dropped, Guide } from './over.tsx';
+export { Dropped, Find, Guide } from './over.tsx';
 export { Blank, Loading } from './states.tsx';
 export { Table } from './table.tsx';

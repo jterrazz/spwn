@@ -1,4 +1,14 @@
-import { button, content, disabled, heading, navigation, table, within } from '@jterrazz/test';
+import {
+    button,
+    content,
+    dialog,
+    disabled,
+    field,
+    heading,
+    navigation,
+    table,
+    within,
+} from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
@@ -105,6 +115,33 @@ describe('window', () => {
 
         // Then - the last row pressed is the page drawn, and nothing went wrong on the way
         expect(result.content.text).toContain('Design is not built yet');
+        expect(result.errors.text).toBe('');
+    });
+
+    test('the field of Find lists the pages and machines named like what is typed, and Enter opens the first', async () => {
+        // Given - the Overview of Machine
+        const result = await website.visit(OPENING, async (visitor) => {
+            // When - Find is opened by ⌘K, a name nothing has is typed, then a machine's
+            await visitor.press('Meta+k');
+            await visitor.fill(field('Find'), 'nothing like it');
+            await visitor.see(content('Nothing is named like that.'));
+            await visitor.fill(field('Find'), 'linux');
+            await visitor.see(within(dialog('Pages found'), button('linux-dev', { exact: false })));
+            await visitor.press('Enter');
+            await visitor.see(content('All machines'));
+
+            // When - Find is opened by its button and a page of another space is pressed
+            await visitor.click(button('Find', { exact: false }));
+            await visitor.fill(field('Find'), 'work');
+            await visitor.click(
+                within(dialog('Pages found'), button('Workflows', { exact: false })),
+            );
+            await visitor.see(content('Workflows is not built yet'));
+        });
+
+        // Then - Find has left, on the page it opened last, and nothing went wrong on the way
+        expect(result.content.text).toContain('Workflows is not built yet');
+        expect(result.content.text).not.toContain('Nothing is named like that.');
         expect(result.errors.text).toBe('');
     });
 

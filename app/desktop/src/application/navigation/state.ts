@@ -200,3 +200,29 @@ export function entered(navigation: Navigation, page: string): NavigationEntry |
     }
     return undefined;
 }
+
+/** A page Find lists: the entry that opens it, and the space it is in, none for a page of the foot. */
+export type Sought = { readonly entry: NavigationEntry; readonly space: Space | undefined };
+
+// value: how many pages Find lists at most.
+const SOUGHT = 8;
+
+// invariant: Find lists the pages the trees of the three spaces open, Macs and machines included, then the pages of
+// invariant: the foot, each once, in that order, whose name holds what is typed whatever its case; nothing typed
+// invariant: lists the first of them.
+/** What Find lists for what is typed. */
+export function sought(navigation: Navigation, typed: string): Sought[] {
+    const asked = typed.trim().toLowerCase();
+    const every: Sought[] = [
+        ...SPACES.flatMap((space) =>
+            navigation[space]
+                .flatMap((group) => group.entries)
+                .map((entry) => ({ entry, space })),
+        ),
+        ...FOOT.map((entry) => ({ entry, space: undefined })),
+    ];
+    return every
+        .filter(({ entry }, at) => every.findIndex((known) => known.entry.page === entry.page) === at)
+        .filter(({ entry }) => entry.label.toLowerCase().includes(asked))
+        .slice(0, SOUGHT);
+}

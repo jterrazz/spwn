@@ -1,9 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 
-import { Badge, Dropped, Field, Guide } from '../../../../../../ui/components/package/src/index.ts';
-import type { Navigation, NavigationEntry } from '../../../application/gateway/engine.ts';
-import { opened } from '../../../application/navigation/state.ts';
+import {
+    Badge,
+    Dropped,
+    Field,
+    Find,
+    Guide,
+} from '../../../../../../ui/components/package/src/index.ts';
+import type { Navigation, NavigationEntry, Space } from '../../../application/gateway/engine.ts';
+import { opened, sought } from '../../../application/navigation/state.ts';
 import type { Action, Block } from '../../../application/page/document.ts';
 import { marked, Pressed } from './cells.tsx';
 import type { Hands } from './cells.tsx';
@@ -107,6 +113,81 @@ export function Inbox({
             label="Inbox"
             leave={leave}
         />
+    );
+}
+
+const SPACED: Readonly<Record<Space, string>> = { agent: 'Agent', machine: 'Machine', os: 'OS' };
+
+function useFound(find: (finding: boolean) => void): void {
+    useEffect(() => {
+        const listening = new AbortController();
+        document.addEventListener(
+            'keydown',
+            (event) => {
+                if (event.metaKey && event.key.toLowerCase() === 'k') {
+                    event.preventDefault();
+                    find(true);
+                }
+            },
+            { signal: listening.signal },
+        );
+        return () => {
+            listening.abort();
+        };
+    }, [find]);
+}
+
+// invariant: Find reads the navigation the engine gave, and nothing else: its button or ⌘K opens it over the page,
+// invariant: a press on a row or Enter opens the chosen page and leaves it, and a press beside it or Escape leaves.
+/** The button of Find in the top bar, and Find, drawn over the window while it is open. */
+export function Finding({
+    act,
+    navigation,
+}: {
+    readonly act: Act;
+    readonly navigation: Navigation;
+}): ReactElement {
+    const [finding, find] = useState(false);
+    const [typed, type] = useState('');
+    useFound(find);
+    const leave = (): void => {
+        find(false);
+        type('');
+    };
+    return (
+        <>
+            <button
+                aria-expanded={finding}
+                className="find"
+                onClick={() => {
+                    find(true);
+                }}
+                title="Find (⌘K)"
+                type="button"
+            >
+                <Icon name="find" />
+                <span>Find</span>
+                <kbd>⌘K</kbd>
+            </button>
+            {finding ? (
+                <Find
+                    leave={leave}
+                    rows={sought(navigation, typed).map(({ entry, space }, at) => ({
+                        aside: space === undefined ? 'Settings' : SPACED[space],
+                        current: at === 0,
+                        key: entry.page,
+                        label: entry.label,
+                        mark: marked(entry),
+                        press: () => {
+                            leave();
+                            act((state) => opened(state, entry.page));
+                        },
+                    }))}
+                    text={typed}
+                    type={type}
+                />
+            ) : undefined}
+        </>
     );
 }
 

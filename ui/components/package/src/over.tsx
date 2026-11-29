@@ -1,9 +1,14 @@
+import { useEffect, useRef } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import type { Tone } from './blocks.tsx';
 
-/** One row of a list drawn over a page: its `key`, its mark, its label, whether it is the current one, its press. */
+/**
+ * One row of a list drawn over a page: its `key`, its mark, its label and what is said beside it, whether it is the
+ * current one, its press.
+ */
 export type Row = {
+    readonly aside?: string;
     readonly current: boolean;
     readonly key: string;
     readonly label: string;
@@ -30,10 +35,76 @@ function Rows({
                     type="button"
                 >
                     {row.mark}
-                    <span>{row.label}</span>
+                    <span>
+                        {row.label}
+                        {row.aside === undefined ? undefined : <small>{row.aside}</small>}
+                    </span>
                 </button>
             ))}
         </>
+    );
+}
+
+/**
+ * Find, drawn over the window, which it dims: a field, and under it the rows whose name holds what is typed, the
+ * first one chosen. Enter opens the chosen one; Escape, or a press beside it, leaves.
+ */
+export function Find({
+    leave,
+    rows,
+    text,
+    type,
+}: {
+    readonly leave: () => void;
+    readonly rows: readonly Row[];
+    readonly text: string;
+    readonly type: (text: string) => void;
+}): ReactElement {
+    const field = useRef<HTMLInputElement>(null);
+    useEffect(() => {
+        field.current?.focus({ preventScroll: true });
+    }, []);
+    return (
+        <div
+            className="ui-veil"
+            onClick={(event) => {
+                if (event.target === event.currentTarget) {
+                    leave();
+                }
+            }}
+            onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                    leave();
+                }
+            }}
+            role="presentation"
+        >
+            <div aria-label="Pages found" className="ui-pop ui-find" role="dialog">
+                <input
+                    aria-label="Find"
+                    className="ui-find-field"
+                    onChange={(event) => {
+                        type(event.target.value);
+                    }}
+                    onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                            rows.at(0)?.press();
+                        }
+                    }}
+                    placeholder="Find a machine, a page, a plugin"
+                    ref={field}
+                    type="text"
+                    value={text}
+                />
+                <div className="ui-pop-list">
+                    {rows.length === 0 ? (
+                        <p className="ui-pop-none">Nothing is named like that.</p>
+                    ) : (
+                        <Rows current="page" rows={rows} />
+                    )}
+                </div>
+            </div>
+        </div>
     );
 }
 
