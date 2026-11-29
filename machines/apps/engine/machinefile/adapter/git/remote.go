@@ -47,12 +47,18 @@ func (r Remote) Reach(ctx context.Context, src contract.SharedSource) error {
 	gone := func(cause error) error { return &contract.UnavailableError{Source: src.Name, Cause: cause} }
 	dir := filepath.Join(r.cache, "sources", src.Name)
 	if _, missing := r.fs.Stat(filepath.Join(dir, ".git")); missing == nil {
-		out, err := r.run.Output(ctx, local.Cmd{Name: "git", Args: append(append([]string{"-C", dir}, quiet()...), "remote", "get-url", "origin")})
-		if err != nil {
+		out, err := r.run.Output(ctx, local.Cmd{
+			Name: "git", Args: append(append([]string{"-C", dir}, quiet()...), "remote", "get-url", "origin"),
+			Env: alone(),
+		})
+		ways := ": add this source under another name, or move that folder away and Machines clones this one there"
+		switch {
+		case err != nil:
 			return gone(err)
-		}
-		if strings.TrimSpace(out.Stdout) != src.URL {
-			return gone(errors.New("a clone of another url stands at " + dir + ": delete it, and Machines clones this one there"))
+		case out.ExitCode != 0:
+			return gone(errors.New("the folder " + dir + " holds a clone that names no origin, so Machines cannot tell which repository it is of" + ways))
+		case !sameRepository(strings.TrimSpace(out.Stdout), src.URL):
+			return gone(errors.New("a clone of another repository stands at " + dir + ways))
 		}
 	}
 	out, err := r.run.Output(ctx, local.Cmd{
@@ -72,6 +78,22 @@ func (r Remote) Reach(ctx context.Context, src contract.SharedSource) error {
 		return gone(errors.New("its default branch holds no commit"))
 	}
 	return nil
+}
+
+// value: what a git run is given to read a clone's own url as the clone
+// holds it: no file of the owner's nor of the system is read, so a
+// `url.<base>.insteadOf` rule there does not rewrite what git answers.
+func alone() []string { return []string{"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1"} }
+
+// invariant: two urls name the same repository when they are the same
+// text once a trailing slash, then a trailing `.git`, then a trailing
+// slash are taken off each; nothing else is read as the same: not a
+// letter's case, not another scheme, not another way to write an address.
+func sameRepository(a, b string) bool {
+	bare := func(u string) string {
+		return strings.TrimSuffix(strings.TrimSuffix(strings.TrimSuffix(u, "/"), ".git"), "/")
+	}
+	return bare(a) == bare(b)
 }
 
 func asksSignIn(stderr string) bool {

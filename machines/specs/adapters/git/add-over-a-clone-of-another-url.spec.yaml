@@ -15,7 +15,7 @@ runs:
     - command: 'machinefile add studio https://example.com/other.git'
       exit: 1
       stderr: |
-          Error: the source studio is not added: https://example.com/other.git cannot be read: a clone of another url stands at {{workdir}}/.cache/station/sources/studio: delete it, and Machines clones this one there
+          Error: the source studio is not added: https://example.com/other.git cannot be read: a clone of another repository stands at {{workdir}}/.cache/station/sources/studio: add this source under another name, or move that folder away and Machines clones this one there
           Hint: nothing was written: check its url, then add it again
     - command: 'machinefile add studio https://example.com/studio.git'
       exit: 0

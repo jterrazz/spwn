@@ -1,0 +1,19 @@
+description: 'a forgotten source is added again over its own clone, whatever url rule the git of the owner holds'
+fixture:
+    - ./__fixtures__/stub/
+    - ./__fixtures__/source/
+    - ./__fixtures__/rewrites/
+runs:
+    - command: 'machinefile explain machine.kind --machinefile base-macos'
+      exit: 0
+      stdout: |
+          # base-macos
+          	machine.kind	workspace	built-in	base-macos
+    - command: 'machinefile forget studio --yes'
+      exit: 0
+      stdout: |
+          ●	studio	forgotten · a clone made of it stays in Machines' cache, under sources/studio
+    - command: 'machinefile add studio https://example.com/studio.git/'
+      exit: 0
+      stdout: |
+          ●	studio	added · https://example.com/studio.git/
