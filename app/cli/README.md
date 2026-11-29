@@ -6,22 +6,24 @@ Its commands are one list, [the commands](../../docs/reference/commands.md), gen
 
 ## The shape it takes
 
-Only `main.go` and the two declarations exist. The folders below are the plan, each held by a rule the day it holds a file:
+Every folder below holds code but the last, which is still the plan. Each is held by a rule:
 
-| Folder                               | Is                                                                                                            |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| application / gateway                | what the command line needs from outside, as types: the engine it asks, the terminal it prints on             |
-| application / command                | the parsing: the words typed become one call, its inputs and its options; it words nothing                    |
-| presentation / ui                    | the generic UI: rows, marks, a header, a question; it knows no noun and imports nothing of this tree          |
-| presentation / presenter             | one presenter per document: handed the answer of a call, it says what is drawn; it imports contracts alone    |
-| infrastructure / outbound / engine   | the connector: the socket of the engine, and the refusal when Spwn is not open                                |
-| infrastructure / outbound / terminal | who reads, detected once: a person or a pipe; it writes what a presenter said, and is the one place that does |
-| infrastructure / outbound / data     | `--json`: the document the call answered, written as it is; it imports nothing that draws                     |
-| infrastructure / inbound / hidden    | the entries a program runs and no person types, under the one noun `internal`                                 |
+| Folder                               | Is                                                                                                                       |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| application / gateway                | what the command line needs from outside, as types: the engine it asks, the outputs it answers on                        |
+| application / command                | the run: `--json` picks the output, the engine is asked, and its answers and its refusal are handed on; it words nothing |
+| presentation / ui                    | the generic UI: a heading, fields, a table, lines and a refusal, with tones and marks; it names no noun                  |
+| presentation / presenter             | handed the answer of a call, it says what is drawn; it imports contracts and the pages of the kernel alone               |
+| infrastructure / outbound / engine   | the connector: the program in the same process, until the engine listens on its socket                                   |
+| infrastructure / outbound / terminal | who reads, detected once per stream: a person or a pipe; it writes the generic UI, and is the one place that does        |
+| infrastructure / outbound / data     | `--json`: the document the call answered, in its envelope, written as it is; it imports nothing that draws               |
+| infrastructure / inbound / hidden    | the entries a program runs and no person types, under the one noun `internal`                                            |
+
+There are two kinds of presenter. `blocks.go` draws any page of `core/kernel/page`, so every page of an extension is drawn with no line here; a call of the core whose document is no page has its presenter in the table of `presenters.go`, one file per noun, or waits on a line of `presentation/presenter/pending.txt`, a list that only shrinks. A call that no presenter draws yet prints its document as `--json` does.
 
 A command crosses them in one direction: the words are parsed, the call is asked through the gateway, its document is handed to its presenter, and an adapter writes. What parses knows nothing of what draws, an adapter knows no presenter, and what reaches out is never started by what comes in. The generic UI and the presenters answer values and do no input and no output.
 
-`--json` is drawn from the data, never from the drawing: the document a call answered is the contract a program reads, and what a person sees is not serialised. Three things the command line had before are taken back, and written with the first presenter.
+`--json` is drawn from the data, never from the drawing: the document a call answered is the contract a program reads, and what a person sees is not serialised. A presenter decides nothing, no order, count, comparison or time, so the three outputs of one document say the same thing. Three things the command line had before are taken back.
 
 - **The tones of a row** are a closed list in `messages.yaml`, each with what it means. A presenter names a tone and never a colour: an escape of the terminal is written by `infrastructure/outbound/terminal` alone, and refused everywhere else in this folder.
 - **One output for a failure.** A person reads the sentence of the failure and its repair, word for word as the unit that declares it wrote them, and the command exits with the status of its type. A person never reads a code: the code is what a program matches, and `--json` alone carries it. A story that prints one without `--json` is refused.
@@ -71,7 +73,7 @@ A value of kind `text` is still free: it says nothing of what the text is, and a
 
 ## Owns
 
-- `main.go`: it composes the program, hands its calls to the machinery of commands, and exits with the status of the call.
+- `main.go`: it composes the program, wires the engine, the terminal and the data adapter, and exits with the status of the call.
 - The refusal to start: a program that cannot be composed, or whose configuration is wrong, says why and runs nothing.
 - `commands.yaml`: every command no extension gives, with the group of the help it is listed in, and the table of exceptions. Beside its own call a command asks the calls of its noun under `also`; a call of another noun goes under `asks` with why, and that never makes the call commanded.
 - `messages.yaml`: the sentences the command line says by itself, when no call answered, its exit statuses and its tones. An entry holds the sentence word for word, or says it is owed.
@@ -90,7 +92,7 @@ A sentence that is not in `messages.yaml` belongs to the unit whose call declare
 
 ## What is a seed here
 
-- The machinery of the kernel still wants two words and a machine first: a bare noun, `--on`, `--plan`, `--confirm`, the exit status 3 and the header of `spwn use` are declared here and written nowhere.
+- The machinery of the kernel still wants two words and a machine first: a bare noun, `--on`, `--plan`, `--confirm` and the header of `spwn use` are declared here and written nowhere. The exit status 3 is written, and no engine that listens refuses with it yet.
 - No story is written: every command, option, refusal and sentence is a line of a pending list.
 - A written call still reads the machine it acts on as its first argument, where the command takes `--on`; an input it is declared with and does not read is marked `owed`.
-- The failure of a call is still printed with its code first: the sentence a story asserts is written with the first presenter.
+- The kernel still answers `Program.Run` beside `Program.Answer`, with its own text, for the specifications of the bricks that read its streams without a face.

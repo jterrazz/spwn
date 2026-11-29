@@ -593,7 +593,7 @@ func sound() map[string]string {
 		"core/kernel/call/call.go":       "package call\n",
 		"core/kernel/command/README.md":  readme("command", "It is command."),
 		"core/kernel/command/brick.yaml": brick("command", "living", "ring: machinery\n", "needs: [core/kernel/call]\n"),
-		"core/kernel/command/command.go": soundEnvelope,
+		"core/kernel/command/command.go": "package command\n\nimport _ \"spwn.sh/core/kernel/call\"\n",
 		"core/kernel/page/README.md":     readme("page", "It is page."),
 		"core/kernel/page/brick.yaml":    brick("page", "living", "ring: vocabulary\n"),
 		"core/kernel/page/icon.go":       soundIcons,
@@ -725,6 +725,7 @@ func sound() map[string]string {
 		"app/cli/face.yaml":                             hostOf("cli", "living"),
 		"app/cli/commands.yaml":                         soundCommands,
 		"app/cli/messages.yaml":                         soundMessages,
+		envelopeFile:                                    soundEnvelope,
 		"app/cli/specs/stories/pending.txt":             soundPending,
 		"app/cli/specs/stories/board/post.spec.yaml":    soundStory,
 		"extensions/accounts/specs/stories/pending.txt": "command accounts list\nrefusal accounts list not-open\n",
@@ -850,6 +851,10 @@ const (
 	reach      = "a call is local unless marked"
 	storied    = "every command, option, refusal and sentence has a story"
 	presented  = "a presenter imports no call"
+	nounless   = "the generic UI names no noun"
+	undecided  = "a presenter decides nothing"
+	drawn      = "every call of the core is drawn, or waits"
+	readers    = "who reads a stream is read from a closed list"
 	flow       = "a command crosses its face one way"
 	mute       = "what draws does no input and no output"
 	data       = "`--json` is the data, never the drawing"
@@ -872,10 +877,14 @@ const (
 	soundNotice   = "package page\n\nfunc (Notice) block() string { return \"notice\" }\n\ntype (\n\tNotice struct {\n\t\tAction Button `json:\"action,omitempty\"`\n\t\tDetail string `json:\"detail\"`\n\t}\n)\n"
 	soundPage     = "type Page struct {\n\tID string `json:\"id\"`\n}\n"
 	soundIcons    = "package page\n\ntype Icon string\n\nconst (\n\tKeyIcon    Icon = \"key\"\n\tLayersIcon Icon = \"layers\"\n)\n"
-	soundEnvelope = "package command\n\nimport _ \"spwn.sh/core/kernel/call\"\n\ntype envelope struct {\n\tData     any  `json:\"data\"`\n\tCitation *int `json:\"citation\"`\n}\n"
-	soundStory    = "description: 'A message is posted to a channel.'\nruns:\n    - command: 'board post dev hello'\n      exit: 0\n      stdout: |\n          posted\n"
-	soundPending  = "command machines list\nrefusal machines list not-open\nrefusal board post not-open\ncommand open\nmessage not-open\nexit 3\noption --json\noption --quiet\noption --on\noption --help\noption --version\n"
-	owners        = "the migration map gives every path one owner"
+	soundEnvelope = "package data\n\ntype envelope struct {\n\tData     any  `json:\"data\"`\n\tCitation *int `json:\"citation\"`\n}\n"
+	envelopeFile  = "app/cli/infrastructure/outbound/data/json.go"
+	// value: a table of presenters that draws one call of the sound tree, and the pending list of the others.
+	soundPresenters   = "package presenter\n\nvar presenters = map[string]func(any) bool{\n\t\"machines.list\": fleet,\n}\n"
+	soundDrawnPending = "board.post\n"
+	soundStory        = "description: 'A message is posted to a channel.'\nruns:\n    - command: 'board post dev hello'\n      exit: 0\n      stdout: |\n          posted\n"
+	soundPending      = "command machines list\nrefusal machines list not-open\nrefusal board post not-open\ncommand open\nmessage not-open\nexit 3\noption --json\noption --quiet\noption --on\noption --help\noption --version\n"
+	owners            = "the migration map gives every path one owner"
 )
 
 type fixture struct {
@@ -996,6 +1005,7 @@ var fixtures = []fixture{
 	}, "extensions/awake/internal/domain/guard.go: inside an outline", ""},
 	{emptiness, "a face declared living with no code", func(f map[string]string) {
 		delete(f, "app/cli/main.go")
+		delete(f, envelopeFile)
 	}, "app/cli: declared living, and holds no code", ""},
 
 	{zoneOrder, "a Machine brick that needs an Agent brick", func(f map[string]string) {
@@ -1580,6 +1590,42 @@ var fixtures = []fixture{
 	{presented, "the generic UI that learns a noun", func(f map[string]string) {
 		f["app/cli/presentation/ui/table.go"] = "package ui\n\nimport _ \"spwn.sh/core/machine/machine/contract\"\n"
 	}, "app/cli/presentation/ui/table.go: imports core/machine/machine/contract: the generic UI of the command line knows no noun", "The generic UI learns a noun"},
+	{presented, "a presenter that imports the kernel beyond its pages", func(f map[string]string) {
+		f["app/cli/presentation/presenter/blocks.go"] = "package presenter\n\nimport _ \"spwn.sh/core/kernel/failure\"\n"
+	}, "app/cli/presentation/presenter/blocks.go: imports core/kernel/failure: a presenter is handed the documents of a contract", ""},
+	{nounless, "the generic UI that names a noun in an identifier", func(f map[string]string) {
+		f["app/cli/presentation/ui/table.go"] = "package ui\n\ntype MachineRow struct{}\n"
+	}, "app/cli/presentation/ui/table.go: names `machine`, a noun of the command line", "The generic UI names a noun"},
+	{nounless, "the generic UI that names a noun of an extension in a literal", func(f map[string]string) {
+		f["app/cli/presentation/ui/table.go"] = "package ui\n\nvar heading = \"Accounts\"\n"
+	}, "app/cli/presentation/ui/table.go: names `accounts`, a noun of the command line", ""},
+	{undecided, "a presenter that counts", func(f map[string]string) {
+		f["app/cli/presentation/presenter/machines.go"] = "package presenter\n\nimport \"strconv\"\n\nfunc count(d []int) string { return strconv.Itoa(len(d)) }\n"
+	}, "app/cli/presentation/presenter/machines.go: says len(: a count is the engine to give", "A presenter counts"},
+	{undecided, "a presenter that sorts", func(f map[string]string) {
+		f["app/cli/presentation/presenter/machines.go"] = "package presenter\n\nimport _ \"slices\"\n"
+	}, "app/cli/presentation/presenter/machines.go: imports slices: a presenter decides nothing", ""},
+	{undecided, "a presenter that holds a threshold", func(f map[string]string) {
+		f["app/cli/presentation/presenter/machines.go"] = "package presenter\n\nfunc full(free int) bool { return free <= 8 }\n"
+	}, "app/cli/presentation/presenter/machines.go: compares with <=: a presenter decides nothing", ""},
+	{drawn, "a call of the core drawn by no presenter", func(f map[string]string) {
+		f["app/cli/presentation/presenter/presenters.go"] = soundPresenters
+		f["app/cli/presentation/presenter/pending.txt"] = ""
+	}, "app/cli/presentation/presenter: board.post is drawn by no presenter and waits on no line of pending.txt", "A call of the core is drawn by nothing"},
+	{drawn, "a call drawn and pending at once", func(f map[string]string) {
+		f["app/cli/presentation/presenter/presenters.go"] = soundPresenters
+		f["app/cli/presentation/presenter/pending.txt"] = soundDrawnPending + "machines.list\n"
+	}, "app/cli/presentation/presenter: machines.list is pending, and presenters.go draws it: the pending list only shrinks", ""},
+	{drawn, "a pending call the core does not declare", func(f map[string]string) {
+		f["app/cli/presentation/presenter/presenters.go"] = soundPresenters
+		f["app/cli/presentation/presenter/pending.txt"] = soundDrawnPending + "nope.nothing\n"
+	}, "app/cli/presentation/presenter: nope.nothing is no call of the core", ""},
+	{readers, "the terminal adapter that reads a variable of its own", func(f map[string]string) {
+		f["app/cli/infrastructure/outbound/terminal/reader.go"] = "package terminal\n\nimport \"os\"\n\nvar wide = os.Getenv(\"COLUMNS\")\n"
+	}, "app/cli/infrastructure/outbound/terminal/reader.go: reads \"COLUMNS\": the terminal adapter reads", "The terminal adapter reads the environment at large"},
+	{readers, "the terminal adapter that reads the whole environment", func(f map[string]string) {
+		f["app/cli/infrastructure/outbound/terminal/reader.go"] = "package terminal\n\nimport \"os\"\n\nvar all = os.Environ()\n"
+	}, "app/cli/infrastructure/outbound/terminal/reader.go: says os.Environ: the terminal adapter reads each variable it needs by name", ""},
 
 	{sentences, "the parsing of a command that words a refusal", func(f map[string]string) {
 		f["app/cli/application/command/parse.go"] = "package command\n\nconst refused = \"The machine is not there\"\n"
@@ -2175,18 +2221,18 @@ var fixtures = []fixture{
 		f["app/cli/messages.yaml"] = strings.Replace(soundMessages, "holds: 'Where it is read.'", "holds: ''", 1)
 	}, "app/cli/messages.yaml: the key `citation` of the envelope does not say what it holds", ""},
 	{enveloped, "what answers `--json` and writes no citation", func(f map[string]string) {
-		f["core/kernel/command/command.go"] = strings.Replace(soundEnvelope, "\tCitation *int `json:\"citation\"`\n", "", 1)
-	}, "core/kernel/command: writes no key `citation`", "The wire has no place for a citation"},
+		f[envelopeFile] = strings.Replace(soundEnvelope, "\tCitation *int `json:\"citation\"`\n", "", 1)
+	}, "app/cli/infrastructure/outbound/data: writes no key `citation`", "The wire has no place for a citation"},
 
 	{enveloped, "an answer written outside the envelope", func(f map[string]string) {
-		f["core/kernel/command/command.go"] = soundEnvelope + "\nfunc answer() { writeJSON(p.Out, document) }\n"
-	}, "core/kernel/command: writes `document` as JSON outside the envelope", "`--json` has a path outside the envelope"},
+		f[envelopeFile] = soundEnvelope + "\nfunc answer() { writeJSON(j.Out, document) }\n"
+	}, "app/cli/infrastructure/outbound/data: writes `document` as JSON outside the envelope", "`--json` has a path outside the envelope"},
 	{enveloped, "an envelope that writes a third key", func(f map[string]string) {
-		f["core/kernel/command/command.go"] = strings.Replace(soundEnvelope, "\tCitation *int `json:\"citation\"`\n", "\tCitation *int `json:\"citation\"`\n\tDrawing  any  `json:\"drawing\"`\n", 1)
-	}, "core/kernel/command: its envelope writes the keys [data citation drawing]", ""},
+		f[envelopeFile] = strings.Replace(soundEnvelope, "\tCitation *int `json:\"citation\"`\n", "\tCitation *int `json:\"citation\"`\n\tDrawing  any  `json:\"drawing\"`\n", 1)
+	}, "app/cli/infrastructure/outbound/data: its envelope writes the keys [data citation drawing]", ""},
 	{enveloped, "a second place that encodes an answer", func(f map[string]string) {
-		f["core/kernel/command/command.go"] = soundEnvelope + "\nfunc one() { json.NewEncoder(w) }\n\nfunc two() { json.NewEncoder(w) }\n"
-	}, "core/kernel/command: encodes JSON in 2 places", ""},
+		f[envelopeFile] = soundEnvelope + "\nfunc one() { json.NewEncoder(w) }\n\nfunc two() { json.NewEncoder(w) }\n"
+	}, "app/cli/infrastructure/outbound/data: encodes JSON in 2 places", ""},
 
 	{blocked, "a block the kernel writes and the package does not read", func(f map[string]string) {
 		f["core/kernel/page/page.go"] = "package page\n\nfunc (Notice) block() string { return \"notice\" }\nfunc (Wall) block() string   { return \"wall\" }\n"
@@ -2420,6 +2466,19 @@ var kept = []struct {
 	{presented, "a presenter handed a document, which draws with the generic UI", func(f map[string]string) {
 		f["app/cli/presentation/ui/table.go"] = "package ui\n\nimport _ \"strings\"\n"
 		f["app/cli/presentation/presenter/machines.go"] = "package presenter\n\nimport (\n\t_ \"spwn.sh/app/cli/presentation/ui\"\n\t_ \"spwn.sh/core/machine/machine/contract\"\n)\n"
+	}},
+	{presented, "the generic presenter, which draws the blocks of a page", func(f map[string]string) {
+		f["app/cli/presentation/presenter/blocks.go"] = "package presenter\n\nimport _ \"spwn.sh/core/kernel/page\"\n"
+	}},
+	{drawn, "every call of the core, drawn or waiting", func(f map[string]string) {
+		f["app/cli/presentation/presenter/presenters.go"] = soundPresenters
+		f["app/cli/presentation/presenter/pending.txt"] = soundDrawnPending
+	}},
+	{undecided, "a presenter that ranges and receives", func(f map[string]string) {
+		f["app/cli/presentation/presenter/machines.go"] = "package presenter\n\nfunc each(rows []int, said <-chan int) {\n\tfor range rows {\n\t}\n\t_ = \"a < b\"\n}\n"
+	}},
+	{readers, "the terminal adapter that reads who reads", func(f map[string]string) {
+		f["app/cli/infrastructure/outbound/terminal/reader.go"] = "package terminal\n\nimport \"os\"\n\nvar _, agent = os.LookupEnv(\"CLAUDECODE\")\n"
 	}},
 	{sentences, "the words of a command, which are no sentence", func(f map[string]string) {
 		f["app/cli/application/command/parse.go"] = "package command\n\nconst bare = \"machines list\"\n"

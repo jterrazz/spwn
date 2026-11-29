@@ -305,17 +305,16 @@ type Slot struct {
 	Empty bool   `yaml:"empty"`
 }
 
-// value: the two keys of the envelope, in their order, and the brick that writes it.
+// value: the two keys of the envelope, in their order.
 var envelopeKeys = []string{"data", "citation"}
-
-const envelopeWriter = kernel + "/command"
 
 // invariant: `--json` answers one envelope, reserved before any presenter is written: `data`, the document the call
 // answered, never empty, then `citation`, where a person reads the same thing, which may be empty. The command line
-// declares the two keys, each with what it holds, and the one brick that writes an answer says both on the wire, so
+// declares the two keys, each with what it holds, and the one adapter that writes `--json` says both on the wire, so
 // the day a citation is printed no reader of `--json` breaks.
 func (t Tree) enveloped() []string {
 	var v []string
+	envelopeWriter := path.Join(t.face(), dataAdapter)
 	file := path.Join(t.face(), messagesFile)
 	slots := t.sayings().Envelope
 	keys := make([]string, len(slots))

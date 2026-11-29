@@ -3,7 +3,6 @@ package command
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -14,12 +13,21 @@ import (
 )
 
 // value: the commands of one program, derived from the calls it lists:
-// `<program> <brick> <verb> <arguments> [--flag value] [--json] [--help]`.
+// `<program> <brick> <verb> <arguments> [--flag value] [--json] [--help]`. `Out` and `Err` are where `Run` writes;
+// a face that draws asks `Answer` and is handed what to draw.
 type Program struct {
 	Name  string
 	Calls []call.Handler
 	Out   io.Writer
 	Err   io.Writer
+}
+
+// value: one answer of a command: the document a call answered, under the name of that call; or the words of the
+// machinery itself, the help of a command or the list of every command, which no call answers.
+type Answer struct {
+	Call     string
+	Document any
+	Words    string
 }
 
 var (
@@ -37,95 +45,20 @@ var (
 	}
 )
 
-type errorDocument struct {
-	Error struct {
-		Code    failure.Code `json:"code"`
-		Type    failure.Type `json:"type"`
-		Subject string       `json:"subject"`
-		When    string       `json:"when"`
-		Repair  string       `json:"repair"`
-		Cause   string       `json:"cause,omitempty"`
-	} `json:"error"`
-}
-
-// value: where a person reads what a call answered: the command that answers it again, and the page that shows it,
-// when one does. A command is cited with no page.
-type Citation struct {
-	Command string `json:"command"`
-	Page    string `json:"page,omitempty"`
-}
-
-// invariant: `--json` answers one envelope: the document the call answered under `data`, then `citation`, which is
-// null until a citation is printed. Both keys are always written, so a reader of the wire meets the same two keys
-// the day one comes.
-type envelope struct {
-	Data     any       `json:"data"`
-	Citation *Citation `json:"citation"`
-}
-
-// invariant: a failure is told by its sentence, then what it is about, then its repair: a person never reads a code,
-// which `--json` alone carries.
-func told(e *failure.Error) string {
-	return sentence(e) + "\n  repair: " + e.Mode.Repair + "\n"
-}
-
-// value: the sentence of a failure, then what it is about, then why: a cause that is a failure itself is told by its
-// own sentence, and never by its code.
-func sentence(e *failure.Error) string {
-	said := e.Mode.When
-	if e.Subject != "" {
-		said += ": " + e.Subject
-	}
-	var declared *failure.Error
-	switch {
-	case e.Cause == nil:
-	case errors.As(e.Cause, &declared):
-		said += ": " + sentence(declared)
-	default:
-		said += ": " + e.Cause.Error()
-	}
-	return said
-}
-
-func (p Program) Run(ctx context.Context, args []string) failure.Exit {
+// invariant: a program answers what its words ask and writes nothing: each document a call answers is handed to
+// `each`, a watch once per change, and a failure is returned. What draws an answer, for a person, a pipe or as data,
+// is the face that asked.
+func (p Program) Answer(ctx context.Context, args []string, each func(Answer)) error {
 	words, flags, complete := parse(args)
-	_, asJSON := flags["json"]
-	delete(flags, "json")
-	err := error(BadUsage.Of(strings.Join(args, " ")))
-	if complete {
-		err = p.answer(ctx, words, flags, asJSON)
+	if !complete {
+		return BadUsage.Of(strings.Join(args, " "))
 	}
-	if err == nil {
-		return failure.ExitOK
-	}
-	e := failure.From(err)
-	if asJSON {
-		writeJSON(p.Out, failed(e))
-	} else {
-		fmt.Fprint(p.Err, told(e))
-	}
-	return e.Mode.Type.Exit()
-}
-
-// value: the one document a failure is under `--json`: its code, its type, what it is about, its sentence, its
-// repair, and its cause when it has one.
-func failed(e *failure.Error) errorDocument {
-	var document errorDocument
-	document.Error.Code, document.Error.Type, document.Error.Subject = e.Mode.Code, e.Mode.Type, e.Subject
-	document.Error.When, document.Error.Repair = e.Mode.When, e.Mode.Repair
-	if e.Cause != nil {
-		document.Error.Cause = e.Cause.Error()
-	}
-	return document
-}
-
-func (p Program) answer(ctx context.Context, words []string, flags map[string]string, asJSON bool) error {
 	_, help := flags["help"]
 	_, yes := flags["yes"]
 	delete(flags, "help")
 	delete(flags, "yes")
 	if len(words) == 0 {
-		fmt.Fprint(p.Out, p.index())
+		each(Answer{Words: p.index()})
 		return nil
 	}
 	handler, found := p.lookup(words)
@@ -134,7 +67,7 @@ func (p Program) answer(ctx context.Context, words []string, flags map[string]st
 	}
 	meta := handler.Meta()
 	if help {
-		fmt.Fprint(p.Out, Help(p.Name, meta))
+		each(Answer{Words: Help(p.Name, meta)})
 		return nil
 	}
 	in, err := input(p.Name, meta, words[2:], flags)
@@ -144,27 +77,12 @@ func (p Program) answer(ctx context.Context, words []string, flags map[string]st
 	if yes {
 		ctx = confirmation.Given(ctx)
 	}
-	write := func(document any) {
-		if asJSON {
-			writeJSON(p.Out, envelope{Data: document})
-		} else {
-			fmt.Fprint(p.Out, text(document))
-		}
-	}
-	// invariant: a watch prints its whole document each time it changes, one JSON line each with `--json`, a blank
-	// line between two as text.
-	seen := 0
-	out, err := handler.Invoke(ctx, in, func(document any) {
-		if seen++; seen > 1 && !asJSON {
-			fmt.Fprintln(p.Out)
-		}
-		write(document)
-	})
+	out, err := handler.Invoke(ctx, in, func(document any) { each(Answer{Call: meta.Name, Document: document}) })
 	if err != nil {
 		return err
 	}
 	if !meta.Watch {
-		write(out)
+		each(Answer{Call: meta.Name, Document: out})
 	}
 	return nil
 }
@@ -181,8 +99,8 @@ func (p Program) lookup(words []string) (call.Handler, bool) {
 	return nil, false
 }
 
-// invariant: a word that opens with `--` is a flag; `--json`, `--help` and `--yes` take no value, every other flag
-// takes the next word or what follows `=`, and is incomplete without one.
+// invariant: a word that opens with `--` is a flag; `--help` and `--yes` take no value, every other flag takes the
+// next word or what follows `=`, and is incomplete without one. `--json` is the face's, which takes it out first.
 func parse(args []string) (words []string, flags map[string]string, complete bool) {
 	flags, complete = map[string]string{}, true
 	for i := 0; i < len(args); i++ {
@@ -192,7 +110,7 @@ func parse(args []string) (words []string, flags map[string]string, complete boo
 			continue
 		}
 		name, value, inline := strings.Cut(name, "=")
-		if !inline && name != "json" && name != "help" && name != "yes" {
+		if !inline && name != "help" && name != "yes" {
 			if i+1 == len(args) {
 				complete = false
 				continue
@@ -275,10 +193,4 @@ func (p Program) index() string {
 		fmt.Fprintf(&b, "  %s %s: %s\n", meta.Brick(), meta.Verb(), meta.Summary)
 	}
 	return b.String()
-}
-
-func writeJSON(w io.Writer, document any) {
-	encoder := json.NewEncoder(w)
-	encoder.SetEscapeHTML(false)
-	_ = encoder.Encode(document)
 }

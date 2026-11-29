@@ -967,8 +967,8 @@ var tonePicked = regexp.MustCompile(`Tone:\s*"([^"]*)"`)
 var escape = regexp.MustCompile(`\\x1[bB]|\\033|\\u001[bB]|\\e\[|\x1b`)
 
 // invariant: the command line is drawn apart from what it asks. A presenter imports no call and no command: it is
-// handed the documents of a contract, and nothing else of a brick or an extension. The generic UI imports nothing
-// of this tree at all, and so knows no noun.
+// handed the documents of a contract, or a page of the kernel, the blocks every face draws, and nothing else of a
+// brick or an extension. The generic UI imports nothing of this tree at all, and so knows no noun.
 func (t Tree) presented() []string {
 	var v []string
 	face := t.face()
@@ -986,6 +986,7 @@ func (t Tree) presented() []string {
 			case inside == kernel+"/call" || inside == kernel+"/command":
 				v = append(v, fmt.Sprintf("%s: imports %s: a presenter imports no call; it is handed a document and answers what is drawn", file, inside))
 			case strings.HasPrefix(inside+"/", face+"/"):
+			case inside == pageBrick:
 			case !strings.Contains("/"+inside+"/", "/contract/"):
 				v = append(v, fmt.Sprintf("%s: imports %s: a presenter is handed the documents of a contract, and nothing else of a brick or an extension", file, inside))
 			}
