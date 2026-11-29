@@ -97,6 +97,17 @@ func stationsOwn(p setup.Paths) []string {
 	return slices.DeleteFunc([]string{p.Prefs, p.Data, p.State, p.Cache}, func(dir string) bool { return dir == "" })
 }
 
+// value: what fills the slot settings.effect in this program, one line
+// each: beside its adapter and its package document, the line is all that
+// names an effect.
+// invariant: building one reads and runs nothing: a world builds each for
+// its key alone, and answers that key with a fake.
+func (m machine) effects() []settingscontract.Applier {
+	return []settingscontract.Applier{
+		git.NewSigning(m.sys.Run, m.stores.identity()),
+	}
+}
+
 // value: the Applier of every effect of the catalogue on this machine; in
 // a world, every procedure is a fake over the Mac's slice: no world runs a
 // procedure of the real machine.
@@ -121,7 +132,7 @@ func settingAppliers(m machine) []settingscontract.Applier {
 		Lock: path.Join("/", m.systemRoot(), authorizedkeys.Lock), Take: m.sys.ExclusiveWithin,
 	}))
 	if m.world != nil {
-		return append(appliers, m.world.procedureAppliers()...)
+		return append(appliers, m.world.procedureAppliers(m.effects())...)
 	}
 	mac := macos.NewMac(m.sys.Run, m.sys.FS, macos.MacOptions{
 		Home:             m.sys.Env.Home(),
@@ -132,8 +143,8 @@ func settingAppliers(m machine) []settingscontract.Applier {
 	})
 	appliers = append(appliers, mac.Appliers()...)
 	appliers = append(appliers, settingsdefaults.NewDock(m.sys.Run)...)
+	appliers = append(appliers, m.effects()...)
 	return append(appliers,
-		git.NewSigning(m.sys.Run, m.stores.identity()),
 		settingsgh.NewLogin(m.sys.Run, m.sharedRead()),
 		settingstailscale.New(m.sys.FS, settingstailscale.Options{
 			Bin: m.paths.Bin, Shown: m.expander().Display(filepath.Join(m.paths.Bin, catalog.TailnetCLI)),

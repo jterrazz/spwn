@@ -60,6 +60,9 @@ type Applier interface {
 	Undo(ctx context.Context, it catalog.Setting) (settings.Change, error)
 }
 
+// invariant: the slot settings.effect: an Applier fills it under its key,
+// the composition lists the ones compiled in, and the family finds one by
+// that key alone.
 type Appliers map[catalog.EffectKind]Applier
 
 func NewAppliers(all ...Applier) Appliers {
