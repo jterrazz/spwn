@@ -82,7 +82,9 @@ function Group<T>({
 export type Scope = 'carried' | 'every';
 
 // value: the catalog's size and the packages some machine carries are counts of the wire's own rows; a listing given
-// value: `carried` offers the choice between them and everything, and says so under the list while it shows them.
+// value: `carried` offers the choice between them and everything, and says so under the list while it shows them. The
+// value: size under the list is the whole catalog's, every shelf together, so the sentence names the three shelves
+// value: it counts: on one shelf it is never the count beside Everything.
 function ScopeSwitch({
     carried,
     every,
@@ -113,7 +115,7 @@ function ScopeSwitch({
 function footOf(size: number | undefined): string | undefined {
     return size === undefined
         ? undefined
-        : `Only what your machines carry is shown. The catalog holds ${countOf('package', size)}.`;
+        : `Only what your machines carry is shown. The catalog holds ${countOf('package', size)} across apps, skills and settings.`;
 }
 
 function Groups<T>({

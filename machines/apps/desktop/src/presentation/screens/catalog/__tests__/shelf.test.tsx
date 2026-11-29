@@ -77,6 +77,11 @@ describe('shelf', () => {
         // Then - the settings a machine holds, each with the matrix's count, the Checked settings, sent with no package, left off
         expect(result.tree.text).not.toContain('filevault');
         await expect(result.tree).toMatch(file('./__expected__/stories-settings.aria.yaml'));
+
+        // Then - the count under the list names the three shelves it counts, since Everything on this shelf is 25
+        expect(result.tree.text).toContain(
+            'The catalog holds 149 packages across apps, skills and settings.',
+        );
     });
 
     test('the apps shelf shows what the machines carry by default, each with how many carry it', async () => {
