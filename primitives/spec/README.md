@@ -18,7 +18,7 @@ check([{ files: ['help.spec.yaml'], name: 'cli' }]);
 4. `package/src/index.ts`: the composition root, and all a stranger sees.
 5. `package/src/__tests__/index.test.ts`: its proofs, in the test framework of the toolchain.
 
-The folder names are the ones of a brick in Go, under `package/src/`, and the same rule holds their direction. The caller lists the folders, so the module reaches nothing: it has no port and no `internal/infrastructure`.
+The folder names are the ones of a brick in Go, under `package/src/`, and the same rule holds their direction. The caller lists the folders, so the module reaches nothing: it has no contract of its application and no `internal/infrastructure`.
 
 ## Owns
 
@@ -27,7 +27,7 @@ The folder names are the ones of a brick in Go, under `package/src/`, and the sa
 
 ## Never
 
-- Reading the disk: the caller lists the folders; an adapter would be born with a port, the day `check` takes a path.
+- Reading the disk: the caller lists the folders; an adapter would be born with a contract, the day `check` takes a path.
 - A rule about source code (format, names, imports): `primitives/quality`.
 - A specification of a brick: it lives in that brick's `specs/`.
 - A brick of the product: a primitive needs none, and this module installs with no other.

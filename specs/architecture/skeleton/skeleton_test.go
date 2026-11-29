@@ -16,6 +16,7 @@ import (
 	"spwn.sh/core/extension/host"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/generator"
+	"spwn.sh/core/plugin"
 	"spwn.sh/extensions/example"
 	"spwn.sh/specs/architecture/skeleton"
 )
@@ -104,21 +105,74 @@ func TestWhatIsGeneratedIsFresh(t *testing.T) {
 	}
 	fresh(t, "apps/spwn/window/src/displays.generated.ts", displays(t, composed.Parts, units))
 	fresh(t, "docs/reference/configuration.md", generator.Reference(spwn.Program, "configuration.yaml", composed.Sections))
-	surface, err := skeleton.Surface(os.DirFS(root))
-	if err != nil {
-		t.Fatal(err)
+	for _, exposed := range skeleton.APIs {
+		surface, err := skeleton.Surface(os.DirFS(root), exposed.Folder)
+		if err != nil {
+			t.Fatal(err)
+		}
+		committed, _ := os.ReadFile(root + "/" + exposed.Folder + "/api.txt")
+		if err := skeleton.Raised(exposed.Folder, string(committed), surface, exposed.Number); err != nil {
+			t.Fatal(err)
+		}
+		fresh(t, exposed.Folder+"/api.txt", skeleton.Report(surface, exposed.Number))
+		reference, err := skeleton.Reference(os.DirFS(root), exposed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fresh(t, exposed.Page, reference)
 	}
-	committed, _ := os.ReadFile(root + "/core/extension/api.txt")
-	if err := skeleton.Raised(string(committed), surface, extension.API); err != nil {
-		t.Fatal(err)
-	}
-	fresh(t, "core/extension/api.txt", skeleton.Report(surface, extension.API))
 	if tree, err = skeleton.Load(os.DirFS(root)); err != nil {
+		t.Fatal(err)
+	}
+	manifests, err := tree.Manifests()
+	if err != nil {
 		t.Fatal(err)
 	}
 	fresh(t, tree.Product.Laws+"/borders.md", page(t, tree))
 	fresh(t, skeleton.MapPage, skeleton.Map(tree))
-	fresh(t, skeleton.CoveragePage, skeleton.CoverageOf(living(spwn.Extensions)))
+	fresh(t, skeleton.CoveragePage, skeleton.CoverageOf(living(spwn.Extensions), manifests))
+}
+
+// invariant: every contribution point of the manifest is written by at least one plugin of the store: a key the API
+// holds and no plugin uses is a key no plugin needed.
+func TestEveryContributionPointIsUsedByAPluginOfTheStore(t *testing.T) {
+	tree, err := skeleton.Load(os.DirFS(root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifests, err := tree.Manifests()
+	if err != nil {
+		t.Fatal(err)
+	}
+	covered := skeleton.PluginCoverage(manifests)
+	if len(covered) < 10 {
+		t.Fatalf("the manifest has %d contribution points: its type is not read", len(covered))
+	}
+	for _, point := range covered {
+		if len(point.By) == 0 {
+			t.Errorf("%s: a contribution point of the manifest no plugin of the store uses: remove it from `core/plugin`, or shelve the plugin that needs it", point.Concept)
+		}
+	}
+}
+
+// invariant: the coverage of the manifest bites: with one plugin that holds a setting alone, the setting is covered
+// with the keys it writes, and the app, its methods and the skills are not.
+func TestAContributionPointNoPluginUsesIsSeen(t *testing.T) {
+	alone := plugin.Manifest{Settings: []plugin.Setting{{Name: "timezone", Values: []string{"utc"}}}}
+	used := map[string]bool{}
+	for _, point := range skeleton.PluginCoverage(map[string]plugin.Manifest{"clock": alone}) {
+		used[point.Concept] = len(point.By) > 0
+	}
+	for point, want := range map[string]bool{"settings": true, "settings.name": true, "settings.values": true, "settings.effect": false, "settings.files.to": false, "app": false, "app.methods.script.url": false, "skills.from.repo": false, "requires": false} {
+		if got, known := used[point]; !known || got != want {
+			t.Errorf("%s: used is %v and known is %v, want used %v", point, got, known, want)
+		}
+	}
+	for _, key := range []string{"manifest", "kind", "name", "summary"} {
+		if _, counted := used[key]; counted {
+			t.Errorf("%s says which plugin it is, and is counted as a contribution point", key)
+		}
+	}
 }
 
 // value: the extensions of a list that are written: an outline gives names alone, and proves no concept.
@@ -168,6 +222,9 @@ func TestTheMapListsEveryUnitAndEveryOldUnit(t *testing.T) {
 		t.Fatal(err)
 	}
 	page := skeleton.Map(tree)
+	if !strings.Contains(page, "\n"+skeleton.NoWebsite+"\n") {
+		t.Errorf("the map does not say where the code of the website is, and that it has no home in this design")
+	}
 	listed := 0
 	for _, units := range tree.Listing() {
 		for _, unit := range units {
@@ -259,6 +316,7 @@ func fresh(t *testing.T, file, want string) {
 // invariant: the exported surface of the API is a committed report, and a surface that changes without `API` being
 // raised is refused, whether the report is being checked or rewritten.
 func TestASurfaceThatChangesWithoutARaisedAPIIsRefused(t *testing.T) {
+	const api = "core/extension"
 	committed := skeleton.Report("func Bind()\n", 3)
 	for _, c := range []struct {
 		does    string
@@ -271,11 +329,11 @@ func TestASurfaceThatChangesWithoutARaisedAPIIsRefused(t *testing.T) {
 		{"a changed surface, the same number", "func Bind()\nfunc More()\n", 3, true},
 		{"a changed surface, a lowered number", "func Bind()\nfunc More()\n", 2, true},
 	} {
-		if err := skeleton.Raised(committed, c.surface, c.api); (err != nil) != c.refused {
+		if err := skeleton.Raised(api, committed, c.surface, c.api); (err != nil) != c.refused {
 			t.Errorf("%s: got %v", c.does, err)
 		}
 	}
-	if err := skeleton.Raised("", "func Bind()\n", 0); err != nil {
+	if err := skeleton.Raised(api, "", "func Bind()\n", 0); err != nil {
 		t.Errorf("a first report: got %v", err)
 	}
 }
@@ -304,6 +362,11 @@ func page(t *testing.T, tree skeleton.Tree) string {
 	b.WriteString("- **Setting**: a state of the owner's MACHINE, set, read and taken back by `setting`, in the core; it is a plugin of the store, never given by an extension, and the store declares theones that are data.\n")
 	b.WriteString("- **Machinefile key**: what a machine SHOULD be, written in the Machinefile of a project; an extension gives one as a `Key`, whose plan the core shows and runs.\n")
 	b.WriteString("\n" + skeleton.Split())
+	b.WriteString("\n## When TypeScript needs a rule of the core\n\nThere are three answers, and none of them is a copy: a rule is never written in two languages.\n\n")
+	b.WriteString("- **The rule stays in Go, and the document carries its result.** Whether a disk is nearly full is decided once, by `NearlyFull` in `extensions/storage/internal/domain/disk.go`; the check answers a finding, a sentence with its repair, and what draws it reads the sentence and computes no percentage.\n")
+	b.WriteString("- **Pure presentation lives in a TypeScript primitive.** How a text is made safe to place in markup is `escaped`, in `core/extension/package/src/index.ts`: it exists in TypeScript alone, since nothing in Go draws; what every surface is drawn with comes the same way, in `ui/`.\n")
+	b.WriteString("- **Shared values are generated.** The shape of what `storage.usage` answers is declared in `extensions/storage/contract/storage.go`, and `extensions/storage/display/contract.ts` is written from it by `make skeleton-generate`; the display imports it.\n")
+	b.WriteString("\nA rule checks what can be checked. A type a generator writes for TypeScript is declared by hand nowhere else (\"a generated type has no twin written by hand\"); a contract and a domain in TypeScript do no I/O, and a display never fetches, so a document is the only thing TypeScript is handed.\n")
 	b.WriteString("\n## What breaks if you cross a border\n\nEach message below is what the rule printed on a tree with that one thing wrong.\n")
 	for _, fixture := range fixtures {
 		if fixture.shown == "" {
@@ -357,7 +420,7 @@ const (
 func sound() map[string]string {
 	return map[string]string{
 		"go.mod":                         "module spwn.sh\n\ngo 1.27.3\n\nrequire go.yaml.in/yaml/v3 v3.0.5\n",
-		"product.yaml":                   "product: spwn\nprogram: spwn\nzones: [core/kernel, core/extension, core/machine, core/agent, primitives, extensions, ui, store, apps]\nlaws: laws\nbeside: [docs]\nparts:\n    - {name: Machines, space: machine, state: running, home: [core/machine]}\n",
+		"product.yaml":                   "product: spwn\nprogram: spwn\nzones: [core/kernel, core/extension, core/plugin, core/machine, core/agent, primitives, extensions, ui, store, apps]\nlaws: laws\nbeside: [docs]\nparts:\n    - {name: Machines, space: machine, state: running, home: [core/machine]}\n",
 		"studio.config.ts":               "export default { roots: { __legacy__: 'set aside' } };\n",
 		"README.md":                      "# spwn\n",
 		"pnpm-workspace.yaml":            "packages:\n    - 'core/extension/package'\n",
@@ -388,6 +451,11 @@ func sound() map[string]string {
 		"core/extension/host/host.go":           "package host\n\nimport (\n\t_ \"go.yaml.in/yaml/v3\"\n\t_ \"spwn.sh/core/extension\"\n)\n",
 		"core/extension/extensiontest/suite.go": "package extensiontest\n\nimport _ \"spwn.sh/core/extension\"\n",
 		"core/extension/package/src/index.ts":   "export const api = 0;\n",
+
+		"core/plugin/README.md": bordered("core/plugin", "It is core/plugin."),
+		"core/plugin/zone.yaml": zone("core/plugin", "imports: [core/kernel]\n", "api: true\n"),
+		"core/plugin/plugin.go": "package plugin\n\nimport _ \"spwn.sh/core/kernel/call\"\n",
+		"core/plugin/api.txt":   "api: 0\n",
 
 		"core/machine/README.md":                                         bordered("core/machine", "It is core/machine."),
 		"core/machine/zone.yaml":                                         zone("core/machine", "imports: [core/kernel, core/extension]\n"),
@@ -432,9 +500,6 @@ func sound() map[string]string {
 		"primitives/board/specs/board_test.go":                       "package specs_test\n\nimport (\n\t_ \"spwn.sh/primitives/board\"\n\t_ \"spwn.sh/primitives/board/internal/infrastructure/fake\"\n)\n",
 		"primitives/board/display/contract.ts":                       "export interface Thread {}\n",
 		"primitives/board/display/thread.ts":                         "import type { Thread } from './contract';\nimport { tone } from '../../../ui/theme/package/src/tone';\n",
-		"primitives/board/web/vitest.config.ts":                      "import { vitestConfig } from '@jterrazz/test/vitest';\n",
-		"primitives/board/web/src/main.ts":                           "import { thread } from '../../display/thread';\nimport { ask } from './ask';\n",
-		"primitives/board/web/src/ask.ts":                            "import { execFileSync } from 'node:child_process';\nexport const ask = () => fetch('/board');\n",
 
 		"primitives/spec/README.md":                                 bordered("spec", "It is spec."),
 		"primitives/spec/brick.yaml":                                strings.Replace(brick("spec", "living"), "language: go", "language: typescript", 1),
@@ -474,11 +539,11 @@ func sound() map[string]string {
 		"ui/theme/brick.yaml":               strings.Replace(brick("theme", "living"), "language: go", "language: typescript", 1),
 		"ui/theme/package/src/tone.ts":      "export const tone = 'calm';\n",
 		"store/README.md":                   bordered("store", "It is store."),
-		"store/zone.yaml":                   zone("store", "imports: [core/kernel]\neffects: {purpose: 'It is an effect.'}\nkinds:\n    - {kind: plugins, purpose: 'It is plugins.', owner: core/machine/setting, status: living}\n"),
-		"store/store.go":                    "package store\n\nimport (\n\t_ \"spwn.sh/core/kernel/effect\"\n\t_ \"spwn.sh/store/plugins/timezone\"\n)\n",
+		"store/zone.yaml":                   zone("store", "imports: [core/plugin]\neffects: {purpose: 'It is an effect.'}\nkinds:\n    - {kind: plugins, purpose: 'It is plugins.', owner: core/machine/setting, status: living}\n"),
+		"store/store.go":                    "package store\n\nimport (\n\t_ \"spwn.sh/core/plugin\"\n\t_ \"spwn.sh/store/plugins/timezone\"\n)\n",
 		"store/plugins/README.md":           readme("plugins", "It is plugins."),
-		"store/plugins/timezone/entry.yaml": "kind: plugin\nname: timezone\nsettings:\n    - {name: timezone}\n",
-		"store/plugins/timezone/effect.go":  "package timezone\n\nimport _ \"spwn.sh/core/kernel/effect\"\n",
+		"store/plugins/timezone/entry.yaml": fmt.Sprintf("manifest: %d\nkind: plugin\nname: timezone\nsummary: 'The clock.'\nsettings:\n    - {name: timezone, effect: true}\n", plugin.API),
+		"store/plugins/timezone/effect.go":  "package timezone\n\nimport _ \"spwn.sh/core/plugin\"\n",
 
 		"apps/README.md":                             bordered("apps", "It is apps."),
 		"apps/zone.yaml":                             zone("apps", "imports: [core/kernel, core/extension, core/machine, core/agent, primitives, extensions, ui, store]\n"),
@@ -546,8 +611,10 @@ const (
 	displayed    = "a display never fetches"
 	hosts        = "a host holds no rule"
 	scriptLayers = "TypeScript keeps the same layers"
+	twins        = "a generated type has no twin written by hand"
 	shelf        = "the store is entries, each declared"
-	packages     = "a plugin is a document, and its effect speaks the vocabulary of effects alone"
+	manifests    = "the document of a plugin is a manifest of the plugin API"
+	packages     = "the code of a plugin imports the plugin API alone"
 	features     = "an extension is a feature, never a thing a machine can have"
 	nested       = "the store nests one way"
 	worded       = "the tree says plugin"
@@ -629,8 +696,8 @@ var fixtures = []fixture{
 		f["core/extension/plugins/x.go"] = "package plugins\n"
 	}, "core/extension/plugins: neither a brick nor a name its zone declares", ""},
 	{anatomy, "a folder an extension may not hold", func(f map[string]string) {
-		f["extensions/storage/web/src/x.ts"] = "export const x = 1;\n"
-	}, "extensions/storage/web: not a name of the anatomy", ""},
+		f["extensions/storage/standin/x.go"] = "package standin\n"
+	}, "extensions/storage/standin: not a name of the anatomy", ""},
 	{anatomy, "a second list in a program", func(f map[string]string) {
 		f["apps/spwn/composition/more.go"] = "package composition\n"
 	}, "apps/spwn/composition: not a name of the anatomy", ""},
@@ -710,9 +777,9 @@ var fixtures = []fixture{
 	{layers, "a contract that imports its domain", func(f map[string]string) {
 		f["primitives/board/contract/post.go"] = "package contract\n\nimport _ \"spwn.sh/primitives/board/internal/domain\"\n"
 	}, "primitives/board/contract/post.go: imports internal/domain: a layer imports only the layers before it", ""},
-	{layers, "a domain that imports a port", func(f map[string]string) {
-		f["primitives/board/internal/domain/board.go"] = "package domain\n\nimport _ \"spwn.sh/primitives/board/internal/application/ports\"\n"
-	}, "primitives/board/internal/domain/board.go: imports internal/application/ports: a layer imports only the layers before it", ""},
+	{layers, "a domain that imports a contract of the application", func(f map[string]string) {
+		f["primitives/board/internal/domain/board.go"] = "package domain\n\nimport _ \"spwn.sh/primitives/board/internal/application/contract\"\n"
+	}, "primitives/board/internal/domain/board.go: imports internal/application/contract: a layer imports only the layers before it", ""},
 	{layers, "the application of an extension that imports its adapter", func(f map[string]string) {
 		f["extensions/accounts/internal/application/signins.go"] = "package application\n\nimport _ \"spwn.sh/extensions/accounts/internal/infrastructure/local\"\n"
 	}, "extensions/accounts/internal/application/signins.go: imports internal/infrastructure/local: a layer imports only the layers before it", ""},
@@ -830,8 +897,8 @@ var fixtures = []fixture{
 		f["extensions/accounts/display/signins.ts"] += "await fetch('/accounts');\n"
 	}, "extensions/accounts/display/signins.ts: says fetch: a display never fetches", "A display fetches"},
 	{displayed, "a display that imports a host", func(f map[string]string) {
-		f["primitives/board/display/thread.ts"] += "import { ask } from '../web/src/ask';\n"
-	}, "primitives/board/display/thread.ts: imports primitives/board/web/src/ask: a display imports its own files", ""},
+		f["primitives/board/display/thread.ts"] += "import { displays } from '../../../apps/spwn/window/src/displays.generated';\n"
+	}, "primitives/board/display/thread.ts: imports apps/spwn/window/src/displays.generated: a display imports its own files", ""},
 	{displayed, "a display that imports a library", func(f map[string]string) {
 		f["extensions/accounts/display/signins.ts"] += "import { z } from 'zod';\n"
 	}, "extensions/accounts/display/signins.ts: imports zod: a display imports its own files", ""},
@@ -839,9 +906,9 @@ var fixtures = []fixture{
 	{hosts, "the window that imports a domain", func(f map[string]string) {
 		f["apps/spwn/window/src/window.ts"] += "import { rule } from '../../../../primitives/spec/package/src/internal/domain/rule';\n"
 	}, "apps/spwn/window/src/window.ts: imports primitives/spec/package/src/internal/domain/rule: a host holds no rule", ""},
-	{hosts, "a page that imports a library", func(f map[string]string) {
-		f["primitives/board/web/src/main.ts"] += "import { z } from 'zod';\n"
-	}, "primitives/board/web/src/main.ts: imports zod: a host holds no rule", ""},
+	{hosts, "the window that imports a library", func(f map[string]string) {
+		f["apps/spwn/window/src/window.ts"] += "import { z } from 'zod';\n"
+	}, "apps/spwn/window/src/window.ts: imports zod: a host holds no rule", ""},
 
 	{scriptLayers, "a TypeScript contract that imports its domain", func(f map[string]string) {
 		f["primitives/spec/package/src/contract/finding.ts"] = "import { rule } from '../internal/domain/rule';\n"
@@ -852,6 +919,13 @@ var fixtures = []fixture{
 	{scriptLayers, "TypeScript code outside every layer", func(f map[string]string) {
 		f["primitives/spec/package/src/helpers/x.ts"] = "export const x = 1;\n"
 	}, "primitives/spec/package/src/helpers/x.ts: in no layer of the brick", ""},
+
+	{twins, "a display that declares by hand the type it is handed generated", func(f map[string]string) {
+		f["extensions/accounts/display/signins.ts"] += "interface SignIns { rows: string[] }\n"
+	}, "extensions/accounts/display/signins.ts: declares SignIns, which extensions/accounts/display/contract.ts is handed generated from Go", "TypeScript copies a shape Go owns"},
+	{twins, "the window that declares by hand a type of a display of another unit", func(f map[string]string) {
+		f["apps/spwn/window/src/window.ts"] += "export type Thread = { messages: string[] };\n"
+	}, "apps/spwn/window/src/window.ts: declares Thread, which primitives/board/display/contract.ts is handed generated from Go", ""},
 
 	{shelf, "an entry with no manifest", func(f map[string]string) {
 		delete(f, "store/plugins/timezone/entry.yaml")
@@ -867,12 +941,40 @@ var fixtures = []fixture{
 		f["extensions/accounts/store/setting/timezone/entry.yaml"] = "kind: setting\nname: timezone\n"
 	}, "extensions/accounts/store/setting: an extension ships entries of the kinds it declares alone", ""},
 
+	{manifests, "a manifest with a key the plugin API does not have", func(f map[string]string) {
+		f["store/plugins/timezone/entry.yaml"] += "colour: blue\n"
+	}, "store/plugins/timezone/entry.yaml: not a manifest of the plugin API (core/plugin): yaml: unmarshal errors: line 7: field colour not found in type plugin.Manifest", "A manifest holds a key its API does not have"},
+	{manifests, "a manifest written for another number of the API", func(f map[string]string) {
+		f["store/plugins/timezone/entry.yaml"] = strings.Replace(f["store/plugins/timezone/entry.yaml"], "manifest: ", "manifest: 7", 1)
+	}, "store/plugins/timezone/entry.yaml: not a manifest of the plugin API (core/plugin): it says `manifest: 7", ""},
+	{manifests, "a manifest with no number", func(f map[string]string) {
+		f["store/plugins/timezone/entry.yaml"] = "kind: plugin\nname: timezone\nsummary: 'The clock.'\nsettings:\n    - {name: timezone, effect: true}\n"
+	}, "store/plugins/timezone/entry.yaml: not a manifest of the plugin API (core/plugin): it says `manifest: 0`", ""},
+	{manifests, "a method that installs an app two ways", func(f map[string]string) {
+		f["store/plugins/timezone/entry.yaml"] += "app:\n    methods:\n        - {os: macos, cask: clock, bun: clock}\n"
+	}, "store/plugins/timezone/entry.yaml: not a manifest of the plugin API (core/plugin): the method 1 of its app has the ways [cask bun], and a method has exactly one of [apt cask bun script path]", "A method installs an app two ways"},
+	{manifests, "a setting that says it has an effect, with none in the folder", func(f map[string]string) {
+		delete(f, "store/plugins/timezone/effect.go")
+	}, "store/plugins/timezone/entry.yaml: a setting says `effect: true`, and the folder holds no `effect.go`", ""},
+	{manifests, "an effect no setting of the manifest declares", func(f map[string]string) {
+		f["store/plugins/timezone/entry.yaml"] = strings.Replace(f["store/plugins/timezone/entry.yaml"], ", effect: true", "", 1)
+	}, "store/plugins/timezone/effect.go: an effect no setting of the manifest declares with `effect: true`", "An effect is declared by no setting"},
+
 	{packages, "a plugin that imports the API of extensions", func(f map[string]string) {
 		f["store/plugins/timezone/effect.go"] = "package timezone\n\nimport _ \"spwn.sh/core/extension\"\n"
-	}, "store/plugins/timezone/effect.go: imports spwn.sh/core/extension: a plugin of the store imports the vocabulary of effects (core/kernel/effect) and the standard library", "A plugin imports the API of extensions"},
+	}, "store/plugins/timezone/effect.go: imports spwn.sh/core/extension: the code of a plugin imports the plugin API (core/plugin) and the standard library", "A plugin imports the API of extensions"},
 	{packages, "a plugin that imports an extension", func(f map[string]string) {
 		f["store/plugins/timezone/effect.go"] = "package timezone\n\nimport _ \"spwn.sh/extensions/storage\"\n"
-	}, "store/plugins/timezone/effect.go: imports spwn.sh/extensions/storage: a plugin of the store imports the vocabulary of effects", ""},
+	}, "store/plugins/timezone/effect.go: imports spwn.sh/extensions/storage: the code of a plugin imports the plugin API", ""},
+	{packages, "a plugin that imports the kernel", func(f map[string]string) {
+		f["store/plugins/timezone/effect.go"] = "package timezone\n\nimport _ \"spwn.sh/core/kernel/call\"\n"
+	}, "store/plugins/timezone/effect.go: imports spwn.sh/core/kernel/call: the code of a plugin imports the plugin API", "A plugin imports the kernel"},
+	{packages, "a plugin that imports a library", func(f map[string]string) {
+		f["store/plugins/timezone/effect.go"] = "package timezone\n\nimport _ \"go.yaml.in/yaml/v3\"\n"
+	}, "store/plugins/timezone/effect.go: imports go.yaml.in/yaml/v3: the code of a plugin imports the plugin API", ""},
+	{packages, "the list of the store that imports a brick", func(f map[string]string) {
+		f["store/store.go"] = "package store\n\nimport (\n\t_ \"spwn.sh/core/machine/setting/contract\"\n\t_ \"spwn.sh/core/plugin\"\n\t_ \"spwn.sh/store/plugins/timezone\"\n)\n"
+	}, "store/store.go: imports spwn.sh/core/machine/setting/contract: the code of a plugin imports the plugin API", ""},
 	{packages, "an effect the list of the store does not list", func(f map[string]string) {
 		f["store/store.go"] = "package store\n"
 	}, "store/plugins/timezone/effect.go: an effect no line of store/store.go lists", "An effect is listed nowhere"},
@@ -894,14 +996,14 @@ var fixtures = []fixture{
 	}, "extensions/storage: has the name of what the plugin store/plugins/timezone gives a machine", ""},
 
 	{nested, "a plugin that names a kit", func(f map[string]string) {
-		f["store/plugins/timezone/entry.yaml"] += "kits: [web]\n"
-	}, "store/plugins/timezone: names web under `kits`, which an entry of plugins never does", "A plugin names what is above it"},
+		f["store/plugins/timezone/entry.yaml"] += "kits: [tools]\n"
+	}, "store/plugins/timezone: names tools under `kits`, which an entry of plugins never does", "A plugin names what is above it"},
 	{nested, "a plugin that requires a plugin the store does not hold", func(f map[string]string) {
 		f["store/plugins/timezone/entry.yaml"] += "requires: [ghost]\n"
 	}, "store/plugins/timezone: names ghost under `requires`, which is no entry of store/plugins", ""},
 
 	{worded, "a document of the store that says the retired word", func(f map[string]string) {
-		f["store/plugins/timezone/entry.yaml"] += "summary: 'The package of the clock.'\n"
+		f["store/plugins/timezone/entry.yaml"] = strings.Replace(f["store/plugins/timezone/entry.yaml"], "The clock.", "The package of the clock.", 1)
 	}, "store/plugins/timezone/entry.yaml: says `package`: a thing a machine can have is a plugin", "The store says the retired word"},
 	{worded, "a page of the core that says the retired word", func(f map[string]string) {
 		f["core/kernel/call/README.md"] += "\nThe package every contract imports.\n"

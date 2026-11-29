@@ -1,0 +1,97 @@
+api: 1
+
+const API = 1
+
+type (
+	Effect	= effect.Effect
+
+	Step	= effect.Step
+)
+
+type App struct {
+	Bundle	string	`yaml:"bundle"`
+
+	Updates	string	`yaml:"updates"`
+
+	Installs	[]string	`yaml:"installs"`
+
+	Needs	[]string	`yaml:"needs"`
+	Methods	[]Method	`yaml:"methods"`
+}
+
+type File struct {
+	From	string	`yaml:"from"`
+
+	To	string	`yaml:"to"`
+}
+
+type Manifest struct {
+	Manifest	int	`yaml:"manifest"`
+
+	Kind	string	`yaml:"kind"`
+
+	Name	string	`yaml:"name"`
+
+	Summary	string	`yaml:"summary"`
+
+	Internal	bool	`yaml:"internal"`
+
+	Provides	[]string	`yaml:"provides"`
+
+	Requires	[]string	`yaml:"requires"`
+	App		*App		`yaml:"app"`
+	Settings	[]Setting	`yaml:"settings"`
+	Skills		[]Skill		`yaml:"skills"`
+}
+
+type Method struct {
+	OS	string	`yaml:"os"`
+
+	Family	string	`yaml:"family"`
+
+	Needs	[]string	`yaml:"needs"`
+
+	Apt	[]string	`yaml:"apt"`
+
+	Cask	string	`yaml:"cask"`
+
+	Bun	string	`yaml:"bun"`
+
+	Script	*Script	`yaml:"script"`
+
+	Path	[]string	`yaml:"path"`
+}
+
+type Script struct {
+	URL	string	`yaml:"url"`
+
+	Run	string	`yaml:"run"`
+}
+
+type Setting struct {
+	Name	string	`yaml:"name"`
+
+	Summary	string	`yaml:"summary"`
+
+	Values	[]string	`yaml:"values"`
+
+	Files	[]File	`yaml:"files"`
+
+	Effect	bool	`yaml:"effect"`
+}
+
+type Skill struct {
+	Name	string	`yaml:"name"`
+
+	Summary	string	`yaml:"summary"`
+	From	*Source	`yaml:"from"`
+}
+
+type Source struct {
+	Repo string `yaml:"repo"`
+}
+
+var (
+	named	= regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
+	ways	= []string{"apt", "cask", "bun", "script", "path"}
+)

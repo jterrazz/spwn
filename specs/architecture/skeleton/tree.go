@@ -57,8 +57,10 @@ type Zone struct {
 	Kinds []Kind `yaml:"kinds"`
 	// value: what the code of a shelf is: the effect a plugin holds beside its document.
 	Effects *Effects `yaml:"effects"`
-	// value: the zone that is the API: one package at its root, and the folders it declares.
-	API bool `yaml:"api"`
+	// value: a zone that is an API: one flat folder of Go at its root, its committed surface, and the folders it
+	// declares; and who placed it, when its home was a choice the owner has not confirmed.
+	API       bool   `yaml:"api"`
+	DecidedBy string `yaml:"decided-by"`
 	// value: a zone whose folders are extensions, each declared by the `extension.yaml` its value generates; and the
 	// one of them proofs may name, which no program lists.
 	Extensions bool   `yaml:"extensions"`

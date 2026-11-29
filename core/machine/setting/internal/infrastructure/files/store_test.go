@@ -6,14 +6,14 @@ import (
 	"strings"
 	"testing"
 
-	"spwn.sh/core/machine/setting/internal/application/ports"
-	"spwn.sh/core/machine/setting/internal/application/ports/portstest"
+	"spwn.sh/core/machine/setting/internal/application/contract"
+	"spwn.sh/core/machine/setting/internal/application/contract/contracttest"
 	"spwn.sh/core/machine/setting/internal/domain"
 	"spwn.sh/core/machine/setting/internal/infrastructure/files"
 )
 
 func TestTheFilesAreAShelfAndItsValues(t *testing.T) {
-	portstest.Ports(t, func(t *testing.T, declared ...domain.Declared) (ports.Shelf, ports.Values) {
+	contracttest.Contract(t, func(t *testing.T, declared ...domain.Declared) (contract.Shelf, contract.Values) {
 		root := t.TempDir()
 		for _, setting := range declared {
 			folder := filepath.Join(root, "store", "plugins", setting.Name)

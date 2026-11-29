@@ -15,22 +15,25 @@ apps/spwn ── extensions.go ── the only file that names an extension
     ├── core/machine      machine · setting · machinefile · overview · engine
     ├── core/agent        agent
     ├── core/kernel       call · failure · confirmation · configuration · effect · command · generator
-    │        ▲
-    ├── store/            images · plugins · kits · templates: four sizes that nest, each a document;
-    │                     store.go lists the few plugins that hold an effect, written with core/kernel/effect
+    ├── core/plugin       THE API OF A PLUGIN: Manifest{app, settings, skills, requires, provides, internal}, Effect
+    │        ▲  a plugin is a manifest of it; store.go lists the few that hold an effect, written with it alone
+    ├── store/            images · plugins · kits · templates: four sizes that nest, each a document
     │
     └── primitives/       board · spec       (stand alone: the kernel and nothing else)
 ```
 
 ## Extension or plugin
 
-Does it add a capability to spwn? It is an extension: `accounts`, `storage`, `ports`. Is it something a machine can have? It is a plugin of the store: `git`, `zed`, `agent-browser`, `git-signing`. The table of the border is in [the map](../reference/map.md) and in `specs/architecture/skeleton/borders.md`, and two rules hold it: an extension never has the name of a plugin, and a plugin never imports the API.
+Does it add a capability to spwn? It is an extension: `accounts`, `storage`, `ports`. Is it something a machine can have? It is a plugin of the store: `git`, `zed`, `agent-browser`, `git-signing`. The table of the border is in [the map](../reference/map.md) and in `specs/architecture/skeleton/borders.md`, and two rules hold it: an extension never has the name of a plugin, and a plugin never imports the API of extensions.
+
+Each has one API, and each API is read as one page generated from its code. An extension is a value, `extension.Extension`, each field a concept: [the API of extensions](../reference/extension-api.md). A plugin is a manifest, `plugin.Manifest`, each key a contribution point, with a number on its first line: [the manifest of a plugin](../reference/plugin-manifest.md). Nothing else can be given or declared: an extension imports `core/extension` alone, the code of a plugin `core/plugin` alone, and a manifest holds no key its API does not have.
 
 ## To understand X, open Y
 
 | To understand                             | Open                                                |
 | ----------------------------------------- | --------------------------------------------------- |
 | the whole API                             | `core/extension/extension.go`                       |
+| the whole manifest of a plugin            | `core/plugin/manifest.go`                           |
 | what an extension looks like              | `extensions/accounts/extension.go`                  |
 | the same form on another shape            | `extensions/storage/extension.go`                   |
 | an extension on the clock, with a history | `extensions/activity/extension.go`                  |
@@ -112,7 +115,7 @@ A configuration key that takes the name of a setting or a key is refused.
 
 - [ ] The authoring form: the typed value above, against `func(Host)`.
 - [ ] `setting`, `app`, `permissions` as bricks of the core, not extensions.
-- [ ] `Location` (where images live) kept as a port inside `storage`, not a concept of the API, until a second place is asked for.
+- [ ] `Location` (where images live) kept as a contract inside `storage`, not a concept of the API, until a second place is asked for.
 - [ ] The manifest `extension.yaml` generated from the value, never written.
 - [ ] The names `core/kernel` and `core/machine`.
 - [ ] The zone order: `core/extension` below `core/machine`, so the core gives through its own API.

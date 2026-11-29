@@ -5,13 +5,13 @@ import (
 	"path/filepath"
 	"testing"
 
-	"spwn.sh/primitives/board/internal/application/ports"
-	"spwn.sh/primitives/board/internal/application/ports/portstest"
+	"spwn.sh/primitives/board/internal/application/contract"
+	"spwn.sh/primitives/board/internal/application/contract/contracttest"
 	"spwn.sh/primitives/board/internal/infrastructure/files"
 )
 
 func TestFilesPassThePortSuite(t *testing.T) {
-	portstest.Messages(t, func(t *testing.T) (ports.Messages, string) {
+	contracttest.Messages(t, func(t *testing.T) (contract.Messages, string) {
 		return files.Messages{}, t.TempDir()
 	})
 }

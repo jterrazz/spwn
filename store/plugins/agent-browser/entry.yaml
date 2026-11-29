@@ -1,3 +1,4 @@
+manifest: 1
 kind: plugin
 name: agent-browser
 summary: 'Browser automation for agents: the command, and the skill that drives it.'

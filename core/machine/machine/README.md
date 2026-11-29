@@ -2,7 +2,7 @@
 
 A computer Spwn knows, a Mac or one of its virtual machines: its name, its state, its life.
 
-It is the example of a core brick with everything: a rule of its own, a port with two adapters, a call that destroys and a call that keeps answering. It is also where a host learns what to draw: `machine.read` answers the tabs of a machine as open strings.
+It is the example of a core brick with everything: a rule of its own, a contract of its application with two adapters, a call that destroys and a call that keeps answering. It is also where a host learns what to draw: `machine.read` answers the tabs of a machine as open strings.
 
 ```sh
 .artifacts/go/spwn machine list
@@ -18,7 +18,7 @@ It is the example of a core brick with everything: a rule of its own, a port wit
 1. `contract/machines.go`, `errors.go`: five calls. `Delete` states what it destroys under `Confirm`; `Tab` is four strings.
 2. `internal/domain/machine.go`: the rules, each in one function: a running machine cannot be started, only a running machine runs a command.
 3. `internal/application/machines.go`: one use case per call. `Read` answers the tabs it was handed, as they came.
-4. `internal/application/ports/host.go`: the one thing the brick needs from outside; `portstest/` is the suite every adapter passes.
+4. `internal/application/contract/host.go`: the one thing the brick needs from outside; `contracttest/` is the suite every adapter passes.
 5. `internal/infrastructure/tart/` and `fake/`: the technology, and the adapter of proofs.
 6. `composition.go`: `Compose` picks `tart`; `Fleet` is the calls, and what the engine alone asks: find a machine, run a command on it.
 7. `specs/machines_test.go`: every declared outcome, the refusal without `--yes` and the watch included, as text and as a document.
@@ -27,7 +27,7 @@ It is the example of a core brick with everything: a rule of its own, a port wit
 
 - The machine and its state, and the rule of what may be done in which state.
 - The calls `machine.list`, `machine.read`, `machine.start`, `machine.delete`, `machine.watch`, and every error code that starts with `machine.`.
-- The port `Host` and its adapters: nothing else speaks to what runs the machines.
+- The contract `Host` and its adapters: nothing else speaks to what runs the machines.
 - The shape of a tab on the wire: four open strings.
 
 ## Never

@@ -3,6 +3,7 @@ program: spwn
 zones:
     - core/kernel
     - core/extension
+    - core/plugin
     - core/machine
     - core/agent
     - primitives

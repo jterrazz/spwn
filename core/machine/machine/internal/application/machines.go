@@ -4,12 +4,12 @@ import (
 	"context"
 
 	"spwn.sh/core/machine/machine/contract"
-	"spwn.sh/core/machine/machine/internal/application/ports"
+	needs "spwn.sh/core/machine/machine/internal/application/contract"
 	"spwn.sh/core/machine/machine/internal/domain"
 )
 
 type Machines struct {
-	Host ports.Host
+	Host needs.Host
 	// invariant: the tabs are handed in when the program is composed, and answered as they came: no tab is known
 	// here by name.
 	Tabs []contract.Tab

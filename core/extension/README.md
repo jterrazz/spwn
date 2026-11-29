@@ -21,7 +21,7 @@ An extension is one value, `extension.Extension{...}`, and each field of it is a
 
 1. `extension.go`: the whole API: the value, the handle, each concept.
 2. `bind.go`: the helpers that keep a declaration typed: `Bind`, `KeyOf`, `KindOf`, `EntriesOf`, `Remember`, `HistoryOf`, `Configured` and `ConfigurationOf`.
-3. `api.txt`: the exported surface, generated and committed. A diff of it without `API` raised fails the gate.
+3. `api.txt`: the exported surface, generated and committed. A diff of it without `API` raised fails the gate. The same surface as a page, with what each comment says, is [the API of extensions](../../docs/reference/extension-api.md), generated.
 4. `host/`: how the core holds an extension: what it refuses at composition, the handle scoped by grants, the calls with their machine, the entries, the manifest.
 5. `extensiontest/`: one conformance suite, which the specs of every extension run, and a machine held in memory.
 6. `package/`: the same API for the other language, `@spwn/extension`: what a display is.

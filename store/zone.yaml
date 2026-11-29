@@ -1,9 +1,9 @@
 zone: store
 purpose: 'The shelf of what a machine or an agent can have, in four sizes that nest: an image, a plugin, a kit, a template.'
 imports:
-    - core/kernel
+    - core/plugin
 effects:
-    purpose: 'What a setting of a plugin does that its document cannot say: one file in the folder of the plugin, listed by one line of the store.'
+    purpose: 'What a setting of a plugin does that its manifest cannot say: one file in the folder of the plugin, written with the plugin API alone and listed by one line of the store.'
     decided-by: chair, to confirm
 kinds:
     - kind: images

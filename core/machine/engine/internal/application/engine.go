@@ -10,7 +10,7 @@ import (
 	"spwn.sh/core/extension/host"
 	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/core/machine/engine/contract"
-	"spwn.sh/core/machine/engine/internal/application/ports"
+	needs "spwn.sh/core/machine/engine/internal/application/contract"
 )
 
 type Engine struct {
@@ -18,8 +18,8 @@ type Engine struct {
 	Extensions []extension.Extension
 	Sections   []configuration.Section
 	Resolved   map[string]configuration.Values
-	Fleet      ports.Fleet
-	Clock      ports.Clock
+	Fleet      needs.Fleet
+	Clock      needs.Clock
 	Jobs       []Job
 }
 
@@ -113,11 +113,11 @@ func (e Engine) Configuration(context.Context, contract.NoInput) (contract.Confi
 // project's store, the one section of the configuration that part declared, and the histories it declared.
 type Handle struct {
 	Machine string
-	Fleet   ports.Fleet
+	Fleet   needs.Fleet
 	Of      extension.Extension
 	Project fs.FS
 	Values  configuration.Values
-	Kept    ports.Histories
+	Kept    needs.Histories
 }
 
 // value: the name a history is kept under: the part, the machine, the history.

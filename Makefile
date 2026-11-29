@@ -37,7 +37,7 @@ skeleton: ## The Go of the tree: gofmt, vet, the rules with their fixtures, ever
 skeleton-borders: ## Print every border: its verdict, its fixtures, what it protects; then run the proofs that build the program
 	@go run ./specs/architecture/skeleton/borders
 
-skeleton-generate: ## Rewrite what is generated: manifests, skills, types, the displays of the window, the reference of the configuration, the surface of the API, the page of the borders, the map of every unit
+skeleton-generate: ## Rewrite what is generated: manifests, skills, types, the displays of the window, the reference of the configuration, the surface and the page of each of the two APIs, their coverage, the page of the borders, the map of every unit
 	go test -count=1 -run TestWhatIsGeneratedIsFresh ./specs/architecture/skeleton -update
 
 skeleton-build: ## Build the specimen binary into .artifacts/go/spwn

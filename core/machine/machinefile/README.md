@@ -16,7 +16,7 @@ It is the example of a core concept whose every word comes from outside: the fil
 1. `contract/machinefile.go`: two calls, their documents, the five ways they fail. `Apply` asks first.
 2. `internal/domain/machinefile.go`: the rule: planned whole or not at all, in the order of the names.
 3. `internal/application/machinefile.go`: `plan` asks each key's owner for its steps, as documents; `Apply` runs them through the handle, and stops at the first that fails.
-4. `internal/application/ports/files.go`, `internal/infrastructure/files/`: where a file is read from.
+4. `internal/application/contract/files.go`, `internal/infrastructure/files/`: where a file is read from.
 5. `composition.go`: the brick gives its calls as an `extension.Extension`, and is handed the keys.
 6. `specs/machinefile_test.go`: every declared outcome, a key of the proofs, and the conformance suite of the API.
 

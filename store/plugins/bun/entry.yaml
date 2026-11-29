@@ -1,3 +1,4 @@
+manifest: 1
 kind: plugin
 name: bun
 summary: 'The Bun runtime, which also installs the commands written for it.'

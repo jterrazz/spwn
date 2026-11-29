@@ -5,7 +5,7 @@ import (
 	"spwn.sh/core/kernel/effect"
 	"spwn.sh/core/machine/setting/contract"
 	"spwn.sh/core/machine/setting/internal/application"
-	"spwn.sh/core/machine/setting/internal/application/ports"
+	needs "spwn.sh/core/machine/setting/internal/application/contract"
 	"spwn.sh/core/machine/setting/internal/infrastructure/files"
 )
 
@@ -16,7 +16,7 @@ func Compose(project string, given []effect.Effect) extension.Extension {
 	return Over(store, store, given)
 }
 
-func Over(shelf ports.Shelf, values ports.Values, given []effect.Effect) extension.Extension {
+func Over(shelf needs.Shelf, values needs.Values, given []effect.Effect) extension.Extension {
 	settings := application.Settings{Shelf: shelf, Values: values, Given: given}
 	return extension.Extension{
 		Name:    "setting",

@@ -1,3 +1,4 @@
+manifest: 1
 kind: plugin
 name: git
 summary: 'Distributed version control system.'

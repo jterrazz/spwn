@@ -2,7 +2,7 @@
 
 One read of everything a machine needs from its owner.
 
-It is the example of the core using its own API: its tab is an `extension.Tab` like any other, its call is bound like an extension's, and the checks it reads are every `Check` the program was given. It keeps nothing and reaches nothing, so it has no port and no `internal/infrastructure`: a layer a brick does not need is absent.
+It is the example of the core using its own API: its tab is an `extension.Tab` like any other, its call is bound like an extension's, and the checks it reads are every `Check` the program was given. It keeps nothing and reaches nothing, so it has no contract of its application and no `internal/infrastructure`: a layer a brick does not need is absent.
 
 ```sh
 .artifacts/go/spwn overview read dev

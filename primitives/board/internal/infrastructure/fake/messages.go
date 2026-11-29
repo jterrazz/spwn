@@ -3,7 +3,7 @@ package fake
 import (
 	"slices"
 
-	"spwn.sh/primitives/board/internal/application/ports"
+	"spwn.sh/primitives/board/internal/application/contract"
 	"spwn.sh/primitives/board/internal/domain"
 )
 
@@ -24,7 +24,7 @@ func NewMessages(projects ...string) *Messages {
 func (m *Messages) Append(project string, channel domain.Channel, text string) error {
 	channels, exists := m.channels[project]
 	if !exists {
-		return ports.ErrNoProject
+		return contract.ErrNoProject
 	}
 	channels[channel] = append(channels[channel], text)
 	return nil
@@ -33,7 +33,7 @@ func (m *Messages) Append(project string, channel domain.Channel, text string) e
 func (m *Messages) Texts(project string, channel domain.Channel) ([]string, bool, error) {
 	channels, exists := m.channels[project]
 	if !exists {
-		return nil, false, ports.ErrNoProject
+		return nil, false, contract.ErrNoProject
 	}
 	texts, found := channels[channel]
 	return slices.Clone(texts), found, nil

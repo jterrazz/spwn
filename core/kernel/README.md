@@ -9,7 +9,7 @@ The vocabulary every contract speaks and the machinery that derives a program fr
 | `configuration` | vocabulary | `Section`, how the program runs one unit; `Resolve`, once, from defaults, file, env    |
 | `call`          | vocabulary | `Declaration`, the one statement of a call; `Bind`; `Ask`, one brick to another        |
 | `secret`        | vocabulary | an outline: a value that is never printed, formatted or sent in clear                  |
-| `effect`        | vocabulary | `Step`, one thing to do; `Effect`, what a plugin of the store does beyond its document |
+| `effect`        | vocabulary | `Step`, one thing to do; `Effect`, what a plugin of the store does beyond its manifest |
 | `command`       | machinery  | `Program`: the commands, the help and the error document, derived from the calls       |
 | `generator`     | machinery  | `Skill`, `Types`, `Reference`: what is written from the declarations, never by hand    |
 

@@ -6,7 +6,7 @@ import (
 
 	"spwn.sh/core/extension"
 	"spwn.sh/extensions/storage/contract"
-	"spwn.sh/extensions/storage/internal/application/ports"
+	needs "spwn.sh/extensions/storage/internal/application/contract"
 	"spwn.sh/extensions/storage/internal/domain"
 )
 
@@ -16,7 +16,7 @@ var (
 )
 
 type Disk struct {
-	Images ports.Images
+	Images needs.Images
 }
 
 func (d Disk) Usage(ctx context.Context, machine extension.Machine, _ contract.NoInput) (contract.Usage, error) {

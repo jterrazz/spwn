@@ -6,13 +6,13 @@ import (
 	"strconv"
 	"testing"
 
-	"spwn.sh/extensions/storage/internal/application/ports"
-	"spwn.sh/extensions/storage/internal/application/ports/portstest"
+	"spwn.sh/extensions/storage/internal/application/contract"
+	"spwn.sh/extensions/storage/internal/application/contract/contracttest"
 	"spwn.sh/extensions/storage/internal/infrastructure/local"
 )
 
 func TestTheHostKeepsImages(t *testing.T) {
-	portstest.Images(t, func(t *testing.T, sizes ...int) (ports.Images, string) {
+	contracttest.Images(t, func(t *testing.T, sizes ...int) (contract.Images, string) {
 		folder := filepath.Join(t.TempDir(), "images")
 		for i, size := range sizes {
 			if err := os.MkdirAll(folder, 0o755); err != nil {

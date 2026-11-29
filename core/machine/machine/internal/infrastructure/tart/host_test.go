@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"spwn.sh/core/machine/machine/internal/application/ports"
-	"spwn.sh/core/machine/machine/internal/application/ports/portstest"
+	"spwn.sh/core/machine/machine/internal/application/contract"
+	"spwn.sh/core/machine/machine/internal/application/contract/contracttest"
 	"spwn.sh/core/machine/machine/internal/domain"
 	"spwn.sh/core/machine/machine/internal/infrastructure/tart"
 )
@@ -38,7 +38,7 @@ esac
 // invariant: the adapter is proved against a stand-in for the `tart` program, never against a machine: what it
 // asks and what it reads are the same words.
 func TestTheAdapterIsAHost(t *testing.T) {
-	portstest.Host(t, func(t *testing.T, fleet ...domain.Machine) ports.Host {
+	contracttest.Host(t, func(t *testing.T, fleet ...domain.Machine) contract.Host {
 		folder := t.TempDir()
 		if err := os.Mkdir(filepath.Join(folder, "machines"), 0o755); err != nil {
 			t.Fatal(err)

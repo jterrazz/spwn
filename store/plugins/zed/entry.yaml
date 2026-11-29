@@ -1,3 +1,4 @@
+manifest: 1
 kind: plugin
 name: zed
 summary: 'Zed code editor, with its settings.'

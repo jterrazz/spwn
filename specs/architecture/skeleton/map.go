@@ -20,6 +20,9 @@ type Listed struct {
 // value: the folders of what is replaced whose every entry is an old unit the map answers for, one line each.
 var Replaced = []string{Legacy, Legacy + "/apps", Legacy + "/machines", Legacy + "/machines/apps", Legacy + "/machines/apps/engine", Legacy + "/packages"}
 
+// value: the one line the map owes the website: where its code is, and that this design gives it no unit.
+const NoWebsite = "No website is designed for now. The site behind spwn.sh is the code of its own repository, `spwn-web`: it has no unit on this map and no home in this design, until one is asked for."
+
 // value: every unit of the skeleton, zone after zone in the order the product lists them: the bricks of a zone, the
 // hosts of a program under it, the kinds of a shelf, then the units of the folders beside the zones.
 func (t Tree) Listing() map[string][]Listed {
@@ -27,7 +30,11 @@ func (t Tree) Listing() map[string][]Listed {
 	for _, zonePath := range t.Product.Zones {
 		zone := t.Zones[zonePath]
 		if zone.API {
-			listing[zonePath] = append(listing[zonePath], Listed{Path: zonePath, Kind: "core", Status: "living", Purpose: zone.Purpose, Contributes: "the concepts an extension gives"})
+			gives := "the concepts an extension gives"
+			if zonePath == pluginAPI {
+				gives = "the contribution points of a manifest, and what an effect is written with"
+			}
+			listing[zonePath] = append(listing[zonePath], Listed{Path: zonePath, Kind: "core", Status: "living", Purpose: zone.Purpose, Contributes: gives, DecidedBy: zone.DecidedBy})
 		}
 		for _, brickPath := range t.brickPaths() {
 			brick := t.Bricks[brickPath]
@@ -76,10 +83,12 @@ func Split() string {
 		{"Who writes it", "whoever grows the program; the list is short", "anyone; the list is long, and it is data"},
 		{"Where it lives", "`extensions/<name>/`", "`store/plugins/<name>/`"},
 		{"Where it is listed", "one line of `apps/spwn/extensions.go`", "nowhere: its folder is enough; the effect of a setting, by one line of `store/store.go`"},
-		{"What it may import", "`core/extension`, the standard library, itself", "nothing: it is a document; an effect, `core/kernel/effect` and the standard library"},
-		{"What it can give", "calls, tabs, checks, keys of a Machinefile, a kind of what a plugin can hold, a section of the configuration; never the plugins themselves", "one document: an app, settings, skills, the plugins it requires; and for a setting that needs code, one effect"},
+		{"Its API", "`core/extension`: the value `extension.Extension`, each field a concept", "`core/plugin`: the manifest `plugin.Manifest`, each key a contribution point, and `plugin.Effect` for its code"},
+		{"Where its API is read", "`docs/reference/extension-api.md`, generated", "`docs/reference/plugin-manifest.md`, generated"},
+		{"What it may import", "`core/extension`, the standard library, itself", "nothing: it is a manifest; an effect, `core/plugin` and the standard library"},
+		{"What it can give", "calls, tabs, checks, keys of a Machinefile, a kind of what a plugin can hold, a section of the configuration; never the plugins themselves", "one manifest: an app with its methods, settings, skills, the plugins it requires; and for a setting that needs code, one effect"},
 		{"How it is removed", "its folder and its line", "its folder; with an effect, its folder and its line"},
-		{"What holds the border", "an extension never has the name of a plugin, and imports the API alone", "a plugin never imports the API, an extension or a brick"},
+		{"What holds the border", "an extension never has the name of a plugin, and imports the API of extensions alone", "a plugin never imports the API of extensions, the kernel, an extension or a brick, and its manifest holds no key its API does not have"},
 	}))
 	b.WriteString("\nThe store holds four sizes that nest, each read alone: an image, what a machine starts from; a plugin; a kit, a set of plugins for a use; a template, an image and kits. A name goes downward only: a template names an image and kits, a kit names plugins, a plugin names the plugins it requires.\n")
 	return b.String()
@@ -209,5 +218,6 @@ func Map(t Tree) string {
 		}
 	}
 	b.WriteString(table([]string{"Old unit", "Became", "Where, or why"}, rows))
+	b.WriteString("\n" + NoWebsite + "\n")
 	return b.String()
 }

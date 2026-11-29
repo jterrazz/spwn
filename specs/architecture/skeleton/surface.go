@@ -10,6 +10,9 @@ import (
 	"io/fs"
 	"slices"
 	"strings"
+
+	"spwn.sh/core/extension"
+	"spwn.sh/core/plugin"
 )
 
 // value: one proof that builds the program and runs it, where a rule reads the tree: its name in plain words, what
@@ -27,16 +30,17 @@ var Proofs = []Proof{
 	{"every extension can be deleted", "with the folder of an extension and its line gone, the program builds, the proofs of the core pass, and no file written by hand in the core, the primitives, ui or the hosts changed", "./apps/spwn/specs", "TestEveryExtensionCanBeDeleted", "TestTheDeletionTestRefusesACoreThatNamesAnExtension"},
 	{"the effect of every plugin can be deleted", "with the folder of a plugin that holds an effect and its line of the store gone, the program builds, the proofs of the core and of the store pass, and no file written by hand in the core, the primitives, ui or the hosts changed", "./apps/spwn/specs", "TestEveryEffectOfAPluginCanBeDeleted", "TestTheDeletionTestRefusesACoreThatNamesAnEffect"},
 	{"every concept of the API is used by a living extension", "the API holds nothing no feature needed: a concept the specimen alone gives fails", "./specs/architecture/skeleton", "TestEveryConceptOfTheAPIIsUsedByALivingExtension", "TestAConceptNoLivingExtensionUsesIsSeen"},
+	{"every contribution point of the manifest is used by a plugin of the store", "the manifest holds no key no plugin needed: a key the store never writes fails", "./specs/architecture/skeleton", "TestEveryContributionPointIsUsedByAPluginOfTheStore", "TestAContributionPointNoPluginUsesIsSeen"},
 	{"the wire of the core is the same with and without extensions", "an extension adds calls of its own and changes no document of the core, byte for byte", "./apps/spwn/specs", "TestTheWireOfTheCoreIsTheSameWithAndWithoutExtensions", "TestTheWireProofSeesACallAddedToTheCore"},
 	{"a reach that is not granted is refused", "an extension reaches a machine as far as its grants and no further, at composition for what it declares and at use for what it does", "./core/machine/engine/specs", "TestAReachThatIsNotGrantedIsRefused", "TestWhatTheCoreCannotHoldIsRefusedAtComposition"},
 	{"the configuration is read once, and a secret never crosses", "each unit is handed its own section, a wrong value refuses the program in a sentence that names the key, and a secret is in no stream", "./core/machine/engine/specs", "TestTheConfigurationCrossesThroughTheContractAndASecretNeverDoes", "TestAWrongConfigurationRefusesTheProgram"},
-	{"the surface of the API is committed", "what an extension can import changes only with `API` raised, in a diff a reader sees", "./specs/architecture/skeleton", "TestWhatIsGeneratedIsFresh", "TestASurfaceThatChangesWithoutARaisedAPIIsRefused"},
+	{"the surface of each API is committed", "what an extension can import, and what a plugin can declare and import, change only with the `API` of each raised, in a diff a reader sees", "./specs/architecture/skeleton", "TestWhatIsGeneratedIsFresh", "TestASurfaceThatChangesWithoutARaisedAPIIsRefused"},
 	{"one story crosses the program", "the built binary, with its real adapters, does what the units promise together", "./apps/spwn/specs", "TestOneStoryAcrossTheProgram", "TestOneStoryAcrossTheProgram"},
 }
 
 // value: the exported surface of the API: every exported declaration of its package, without its body and without a
 // comment, one after the other in the order of their text.
-func Surface(fsys fs.FS) (string, error) {
+func Surface(fsys fs.FS, api string) (string, error) {
 	entries, err := fs.ReadDir(fsys, api)
 	if err != nil {
 		return "", err
@@ -87,7 +91,7 @@ func Report(surface string, number int) string {
 
 // invariant: a surface that differs from the committed report is accepted only with a number above the committed
 // one; the first report is accepted as it is.
-func Raised(committed, surface string, number int) error {
+func Raised(api, committed, surface string, number int) error {
 	if committed == "" || committed == Report(surface, number) {
 		return nil
 	}
@@ -96,7 +100,24 @@ func Raised(committed, surface string, number int) error {
 		return fmt.Errorf("%s/api.txt does not open with its number", api)
 	}
 	if number <= was {
-		return fmt.Errorf("the exported surface of %s changed and `API` is still %d: raise it in extension.go, then run `make skeleton-generate`", api, number)
+		return fmt.Errorf("the exported surface of %s changed and `API` is still %d: raise it there, then run `make skeleton-generate`", api, number)
 	}
 	return nil
+}
+
+// value: one API of the core, as it is committed and read: its folder, the number it carries, and the page of the
+// manual generated from its code, which opens on the one type everything of it hangs from.
+type Exposed struct {
+	Folder string
+	Number int
+	Page   string
+	Title  string
+	Opens  string
+	Root   string
+}
+
+// value: the two APIs: what an extension is written against, and what a plugin is.
+var APIs = []Exposed{
+	{api, extension.API, "docs/reference/extension-api.md", "The API of extensions", "Everything an extension can give the program is a field of one value, `extension.Extension`, and everything it can use is on this page: an extension imports `" + Module + "/" + api + "`, the standard library and itself, and a rule refuses anything else.", "Extension"},
+	{pluginAPI, plugin.API, "docs/reference/plugin-manifest.md", "The manifest of a plugin", "Everything a plugin can hold and declare is a key of one document, its `entry.yaml`, read as the value `plugin.Manifest`: a key that is not on this page is refused. The code of a plugin is one effect, and imports `" + Module + "/" + pluginAPI + "` and the standard library: a rule refuses anything else.", "Manifest"},
 }

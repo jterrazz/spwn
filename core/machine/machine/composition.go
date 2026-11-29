@@ -6,7 +6,7 @@ import (
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/machine/machine/contract"
 	"spwn.sh/core/machine/machine/internal/application"
-	"spwn.sh/core/machine/machine/internal/application/ports"
+	needs "spwn.sh/core/machine/machine/internal/application/contract"
 	"spwn.sh/core/machine/machine/internal/infrastructure/tart"
 )
 
@@ -23,7 +23,7 @@ func Compose(hypervisor string, tabs []contract.Tab) Fleet {
 	return Over(tart.Host{Binary: hypervisor}, tabs)
 }
 
-func Over(host ports.Host, tabs []contract.Tab) Fleet {
+func Over(host needs.Host, tabs []contract.Tab) Fleet {
 	machines := application.Machines{Host: host, Tabs: tabs}
 	return Fleet{machines: machines, Calls: []call.Handler{
 		call.Bind(contract.List, machines.List),

@@ -11,7 +11,7 @@ What proves a change: the rules that read the tree, and the proofs that build th
 - **The specs of a unit** state every declared outcome of every call, once, with exact streams: `specs/` in each brick and each extension.
 - **The conformance suite**, `core/extension/extensiontest`, is run by the specs of every extension: what passes it can be held by the core.
 - **The deletion test**, `apps/spwn/specs/deletion_test.go`, copies the tree, deletes each extension and its line, regenerates, builds, runs the proofs of the core, and compares every file written by hand.
-- **The coverage test**, `TestEveryConceptOfTheAPIIsUsedByALivingExtension`, fails when a concept of the API is used by no living extension; the table is `docs/reference/api-coverage.md`, generated.
+- **The coverage test**, `TestEveryConceptOfTheAPIIsUsedByALivingExtension`, fails when a concept of the API is used by no living extension; `TestEveryContributionPointIsUsedByAPluginOfTheStore` does the same for the keys of the manifest of a plugin. Both tables are `docs/reference/api-coverage.md`, generated.
 - **The wire test** proves the documents of the core are the same bytes with no extension and with all.
 - **The story**, `apps/spwn/specs/story_test.go`, crosses the program through the built binary.
 

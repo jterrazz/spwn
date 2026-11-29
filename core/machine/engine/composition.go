@@ -18,7 +18,7 @@ import (
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/machine/engine/contract"
 	"spwn.sh/core/machine/engine/internal/application"
-	"spwn.sh/core/machine/engine/internal/application/ports"
+	needs "spwn.sh/core/machine/engine/internal/application/contract"
 	"spwn.sh/core/machine/engine/internal/infrastructure/files"
 	"spwn.sh/core/machine/engine/internal/infrastructure/process"
 	"spwn.sh/core/machine/machine"
@@ -61,7 +61,7 @@ const histories = ".spwn/histories"
 // API, and are refused by the same rules. The configuration is resolved once, here: each part is handed its own
 // section and no other. A program that cannot be composed, or whose configuration is wrong, is refused here, before
 // any call runs. The time is read from the one clock it is handed, and told to every job.
-func Over(source ports.Configuration, clock ports.Clock, world World, extensions ...extension.Extension) (Core, error) {
+func Over(source needs.Configuration, clock needs.Clock, world World, extensions ...extension.Extension) (Core, error) {
 	project := world.Project
 	if project == "" {
 		project = "."

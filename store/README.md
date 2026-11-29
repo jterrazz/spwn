@@ -17,7 +17,9 @@ What an image is, and how a machine boots from one, is the concept of `core/mach
 
 ## What a plugin holds
 
-A plugin is one document, and its contents are of three sorts. It holds zero or one `app`, with the methods that install it on each system; any number of `settings`, each a named value of a machine; any number of `skills`, each a file an agent reads.
+A plugin is one document, and that document is a manifest of the plugin API, `core/plugin`: a closed list of contribution points, each a key, with the number of the API on its first line. A key the API does not have is refused by a rule, and every key is written by at least one plugin here. The whole list, generated from the code, is [the manifest of a plugin](../docs/reference/plugin-manifest.md).
+
+Its contents are of three sorts. It holds zero or one `app`, with the methods that install it on each system; any number of `settings`, each a named value of a machine; any number of `skills`, each a file an agent reads.
 
 | Plugin          | App | Settings               | Skills          | Shows                                                   |
 | --------------- | --- | ---------------------- | --------------- | ------------------------------------------------------- |
@@ -33,7 +35,7 @@ These are a handful, to show the shape. The kit and the template shown are illus
 
 ## A setting that needs code: its effect
 
-Most settings are data. A few need a procedure a document cannot say: `plugins/git-signing/` is the example. Its code is one file in the folder of the plugin, `effect.go`, which answers one value, an `Effect`: the steps a value takes and the steps that take it back. It is written with `core/kernel/effect` alone, runs nothing itself, and is listed by one line of `store.go`, the only file that names a plugin in code. Delete the folder and the line, and the effect is gone with no other code changed; a kit that names the plugin drops its name.
+Most settings are data. A few need a procedure a manifest cannot say: `plugins/git-signing/` is the example. Its manifest says so, by `effect: true` on the setting, and its code is one file in the folder of the plugin, `effect.go`, which answers one value, a `plugin.Effect`: the steps a value takes and the steps that take it back. It imports `core/plugin` and the standard library and nothing else, runs nothing itself, and is listed by one line of `store.go`, the only file that names a plugin in code. Delete the folder and the line, and the effect is gone with no other code changed; a kit that names the plugin drops its name.
 
 ## Owns
 
@@ -44,6 +46,7 @@ Most settings are data. A few need a procedure a document cannot say: `plugins/g
 
 - A feature of the program: a tab, a call, a key of a Machinefile is given by an extension, or by the core.
 - A name upward or sideways: a plugin names no kit, a kit no template; a plugin names only the plugins it requires.
-- An import but `core/kernel/effect` and the standard library, in an effect; never the API of extensions.
+- An import but the plugin API, `core/plugin`, and the standard library, in an effect; never the kernel, never the API of extensions.
+- A key the plugin API does not have: what a plugin may declare is added there first, with its number raised.
 - The way an entry is found, validated or applied: it goes to the unit that reads its shelf.
 - A value that belongs to one machine or one project: it is kept by the brick that owns that noun.

@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"spwn.sh/primitives/board/internal/application/ports"
+	"spwn.sh/primitives/board/internal/application/contract"
 	"spwn.sh/primitives/board/internal/domain"
 )
 
@@ -73,7 +73,7 @@ func (Messages) Texts(project string, channel domain.Channel) ([]string, bool, e
 func open(project string) (*os.Root, error) {
 	root, err := os.OpenRoot(project)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, ports.ErrNoProject
+		return nil, contract.ErrNoProject
 	}
 	return root, err
 }

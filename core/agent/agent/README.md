@@ -16,7 +16,7 @@ It is the example of a brick of one space that needs a brick of the space below:
 4. `composition.go`: `Compose` receives the calls the brick may ask.
 5. `specs/agents_test.go`: every declared outcome, the Machine space stood in for by one contract.
 
-It keeps nothing and reaches nothing itself, so it has no port and no `internal/infrastructure`: a layer a brick does not need is absent.
+It keeps nothing and reaches nothing itself, so it has no contract of its application and no `internal/infrastructure`: a layer a brick does not need is absent.
 
 ## Owns
 

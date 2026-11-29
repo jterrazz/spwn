@@ -5,13 +5,13 @@ import (
 	"errors"
 
 	"spwn.sh/primitives/board/contract"
-	"spwn.sh/primitives/board/internal/application/ports"
+	needs "spwn.sh/primitives/board/internal/application/contract"
 	"spwn.sh/primitives/board/internal/domain"
 )
 
 // value: the use cases of the board, one method per call of the contract.
 type Board struct {
-	Messages ports.Messages
+	Messages needs.Messages
 }
 
 func (b Board) Post(_ context.Context, in contract.PostInput) (contract.Posted, error) {
@@ -54,7 +54,7 @@ func folder(project string) string {
 }
 
 func stored(project string, err error) error {
-	if errors.Is(err, ports.ErrNoProject) {
+	if errors.Is(err, needs.ErrNoProject) {
 		return contract.NoProject.Of(project)
 	}
 	return contract.StoreFailed.Because(project, err)

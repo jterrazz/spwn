@@ -1,6 +1,8 @@
 package skeleton
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -10,6 +12,10 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"go.yaml.in/yaml/v3"
+
+	"spwn.sh/core/plugin"
 )
 
 // value: one border of the skeleton: its name in plain words, what it protects, and the check that refuses a tree
@@ -24,7 +30,7 @@ var Rules = []Rule{
 	{"a folder is its README and its declaration", "a reader learns what a unit is for from one sentence, and the sentence cannot drift from the declaration", Tree.described},
 	{"a brick holds only the names of the anatomy", "every brick reads the same way, in Go and in TypeScript", Tree.anatomy},
 	{"an outline is its README and its declaration, a living unit holds code", "code enters a unit in a pull request that flips its status, never unseen", Tree.emptiness},
-	{"zones import downward only", "core/kernel <- core/extension <- core/machine <- core/agent <- apps; a primitive and the store see the kernel alone, an extension the API alone, and ui sees nothing", Tree.zoneOrder},
+	{"zones import downward only", "core/kernel <- core/extension <- core/machine <- core/agent <- apps; a primitive sees the kernel alone, an extension the API of extensions alone, the store the plugin API alone, and ui sees nothing", Tree.zoneOrder},
 	{"a primitive needs no brick", "a primitive stands alone: it can be used, and judged, with nothing else of the product", Tree.standalone},
 	{"no cycle of needs", "every brick can be built, proved and read before the bricks that need it", Tree.acyclic},
 	{"one noun, one owner", "a call is answered by exactly one unit, the one it is named after", Tree.nouns},
@@ -40,10 +46,12 @@ var Rules = []Rule{
 	{"only the adapter of the configuration reads the environment", "how the program runs is read once, in one place, and each unit is handed its own section: no unit reads a variable of its own", Tree.environment},
 	{"a configuration key is no setting and no key of a Machinefile", "how the PROGRAM runs is kept apart, by name, from a state of the owner's machine and from what a machine should be", Tree.configured},
 	{"a display never fetches", "a display draws the document it is given, so every host shows the same thing: it imports its own files, the generated types of its contract, the API and ui", Tree.displays},
-	{"a host holds no rule", "a page of the web and the window of the app are thin: a display, ui, and the asking", Tree.hosts},
+	{"a host holds no rule", "the window of the program is thin: a display, ui, and the asking", Tree.hosts},
 	{"TypeScript keeps the same layers", "a brick reads the same in both languages: the same folder names, the same direction", Tree.scriptLayers},
+	{"a generated type has no twin written by hand", "a shape Go declares has one owner: TypeScript is handed it generated, and a declaration of the same name written by hand is a second owner that drifts", Tree.twins},
 	{"the store is entries, each declared", "everything installable by name is a folder and a manifest, of a kind the shelf lists", Tree.shelf},
-	{"a plugin is a document, and its effect speaks the vocabulary of effects alone", "a plugin of the store is read, proved and deleted alone: its code is one effect beside its document, listed by one line of the store, that knows no extension, no API and no brick but the one that says what an effect is", Tree.packages},
+	{"the document of a plugin is a manifest of the plugin API", "what a plugin may hold and declare is a closed list of contribution points, the keys of `plugin.Manifest`: a key the API does not have is refused, a manifest carries the number of the API, and a setting says it has an effect exactly when the folder holds one", Tree.manifests},
+	{"the code of a plugin imports the plugin API alone", "a plugin of the store is read, proved and deleted alone: its code is one effect beside its manifest, listed by one line of the store, that knows the plugin API and the standard library, and no extension, no API of extensions, no kernel and no brick", Tree.packages},
 	{"an extension is a feature, never a thing a machine can have", "the list of extensions stays the short list of what spwn can do: an app, a setting or a skill is held by a plugin of the store", Tree.features},
 	{"the store nests one way", "the four sizes of the store are read alone and compose upward: an image, a plugin, a kit of plugins, a template of an image and kits; nothing names what is above it, or beside it but a plugin it requires", Tree.nested},
 	{"the tree says plugin", "one word for the one installable thing, in every zone, in the manual and at the root: the word it replaced stays only where a tool or the anatomy fixes it, each on a short list", Tree.worded},
@@ -58,12 +66,9 @@ var (
 	languages = []string{"go", "typescript", "swift", "shell", "markdown"}
 	// value: the one way a unit says its home was a choice the owner has not confirmed.
 	chair = "chair, to confirm"
-	// value: the names of the anatomy an extension may carry too. A text cannot tell the layer from the extension, so
-	// the rule that reads names does not read these.
-	shared = []string{"ports"}
-	rings  = []string{"vocabulary", "machinery"}
+	rings = []string{"vocabulary", "machinery"}
 	// value: the names a brick's folder may hold, and nothing else.
-	facets = []string{"README.md", "brick.yaml", "contract", "internal", "composition.go", "specs", "standin", "skill", "display", "web", "package"}
+	facets = []string{"README.md", "brick.yaml", "contract", "internal", "composition.go", "specs", "standin", "skill", "display", "package"}
 	// value: the names the folder of an extension may hold: the same anatomy, declared by its one value.
 	extensionFacets = []string{"README.md", "extension.yaml", "extension.go", "contract", "internal", "specs", "skill", "display", "store"}
 	// value: the names the folder of a program may hold, beside its binaries.
@@ -98,12 +103,12 @@ const (
 	scriptAPI    = "@spwn/extension"
 	hostFiles    = "host-files"
 	programsList = "extensions.go"
-	// value: what a plugin of the store is written with, the one file of the store that lists the effects, the
-	// file an effect is, and the kind of the settings.
-	effects     = "core/kernel/effect"
-	storesList  = "store.go"
-	effectFile  = "effect.go"
-	settingKind = "setting"
+	// value: the plugin API, which the manifest of a plugin is a value of and its code is written with; the shelf of
+	// the plugins; the one file of the store that lists the effects; the file an effect is.
+	pluginAPI    = "core/plugin"
+	pluginsShelf = "plugins"
+	storesList   = "store.go"
+	effectFile   = "effect.go"
 	// value: the one folder that reads the file of the configuration and the environment.
 	configurationAdapter = "core/machine/engine/internal/infrastructure/process"
 	// value: the one file outside the folder of what is replaced that names it: the toolchain is told to leave it.
@@ -147,6 +152,7 @@ func (t Tree) described() []string {
 		if zone.Path != zonePath {
 			v = append(v, fmt.Sprintf("%s/zone.yaml: declares the zone %q", zonePath, zone.Path))
 		}
+		v = append(v, t.declared(zonePath+"/zone.yaml", "living", zone.DecidedBy)...)
 		v = append(v, t.readme(zonePath, zonePath, zone.Purpose, bordered)...)
 	}
 	for _, brickPath := range t.brickPaths() {
@@ -533,7 +539,7 @@ func (t Tree) purity() []string {
 	var v []string
 	t.eachImport(func(file string, layer int, _, imported, _ string, _ bool) {
 		if layer <= domainLayer && slices.Contains(impure, imported) {
-			v = append(v, fmt.Sprintf("%s: imports %s: a contract and a domain do no I/O; what needs the world is a port of the application, filled by an adapter", file, imported))
+			v = append(v, fmt.Sprintf("%s: imports %s: a contract and a domain do no I/O; what needs the world is a contract of the application, filled by an adapter", file, imported))
 		}
 	})
 	return v
@@ -642,7 +648,7 @@ func (t Tree) extensionWorld() []string {
 		}
 		switch {
 		case layer <= applicationLayer:
-			v = append(v, fmt.Sprintf("%s: imports %s: the contract, the domain and the application of an extension reach a machine through the handle, and the host through a port", file, imported))
+			v = append(v, fmt.Sprintf("%s: imports %s: the contract, the domain and the application of an extension reach a machine through the handle, and the host through a contract of its application", file, imported))
 		case imported != "os":
 			v = append(v, fmt.Sprintf("%s: imports %s: no grant opens it to an extension; a command runs on a machine through the handle", file, imported))
 		case layer != infrastructureLayer || !slices.Contains(home.Extension.Grants, hostFiles):
@@ -705,9 +711,7 @@ func (t Tree) unnamed() []string {
 			continue
 		}
 		for _, given := range brick.Extension.Names() {
-			if !slices.Contains(shared, given) {
-				names = append(names, name{brickPath, given, word(given)})
-			}
+			names = append(names, name{brickPath, given, word(given)})
 		}
 	}
 	for _, file := range t.zoneFiles(func(string) bool { return true }) {
@@ -874,8 +878,58 @@ func (t Tree) shelves() []string {
 	return slices.DeleteFunc(t.zonePaths(), func(zonePath string) bool { return len(t.Zones[zonePath].Kinds) == 0 })
 }
 
-// invariant: the code of a shelf is its list and the effects it lists. An effect is one file beside the document of
-// its plugin, imports the vocabulary of effects and the standard library, and is listed.
+// value: the plugins of the store, each by its folder: the entries of the shelf of plugins that no extension ships.
+func (t Tree) pluginPaths() []string {
+	return slices.DeleteFunc(t.entryPaths(), func(entryPath string) bool {
+		return path.Base(path.Dir(entryPath)) != pluginsShelf || t.Bricks[t.brickOf(entryPath)].Extension != nil
+	})
+}
+
+// value: the manifest of a plugin, read as the API declares it: a key the API does not have is an error.
+func (t Tree) manifest(pluginPath string) (plugin.Manifest, error) {
+	var m plugin.Manifest
+	raw, err := fs.ReadFile(t.FS, pluginPath+"/entry.yaml")
+	if err != nil {
+		return m, errors.New("it has no entry.yaml")
+	}
+	decoder := yaml.NewDecoder(bytes.NewReader(raw))
+	decoder.KnownFields(true)
+	if err := decoder.Decode(&m); err != nil {
+		return m, errors.New(strings.Join(strings.Fields(err.Error()), " "))
+	}
+	return m, nil
+}
+
+// invariant: the document of a plugin is a manifest of the plugin API and nothing more: it decodes with no key the
+// API does not have, it is sound as the API says, it is named after its folder, and its settings say they have an
+// effect exactly when the folder holds one.
+func (t Tree) manifests() []string {
+	var v []string
+	for _, pluginPath := range t.pluginPaths() {
+		m, err := t.manifest(pluginPath)
+		if err == nil {
+			err = m.Sound()
+		}
+		if err != nil {
+			v = append(v, fmt.Sprintf("%s/entry.yaml: not a manifest of the plugin API (%s): %s", pluginPath, pluginAPI, err))
+			continue
+		}
+		_, missing := fs.Stat(t.FS, pluginPath+"/"+effectFile)
+		says := slices.ContainsFunc(m.Settings, func(setting plugin.Setting) bool { return setting.Effect })
+		switch {
+		case m.Name != path.Base(pluginPath):
+			v = append(v, fmt.Sprintf("%s/entry.yaml: declares the plugin %q", pluginPath, m.Name))
+		case says && missing != nil:
+			v = append(v, fmt.Sprintf("%s/entry.yaml: a setting says `effect: true`, and the folder holds no `%s`", pluginPath, effectFile))
+		case !says && missing == nil:
+			v = append(v, fmt.Sprintf("%s/%s: an effect no setting of the manifest declares with `effect: true`", pluginPath, effectFile))
+		}
+	}
+	return v
+}
+
+// invariant: the code of a shelf is its list and the effects it lists. An effect is one file beside the manifest of
+// its plugin, imports the plugin API and the standard library, and is listed.
 func (t Tree) packages() []string {
 	var v []string
 	for _, zonePath := range t.shelves() {
@@ -896,10 +950,10 @@ func (t Tree) packages() []string {
 				inside, isLocal := local(imported)
 				first, _, _ := strings.Cut(imported, "/")
 				switch {
-				case !isLocal && !strings.Contains(first, "."), inside == effects, inside == dir && proof(file):
+				case !isLocal && !strings.Contains(first, "."), inside == pluginAPI, inside == dir && proof(file):
 				case file == list && slices.Contains(t.entryPaths(), inside):
 				default:
-					v = append(v, fmt.Sprintf("%s: imports %s: a plugin of the store imports the vocabulary of effects (%s) and the standard library, never the API of extensions, an extension or a brick", file, imported, effects))
+					v = append(v, fmt.Sprintf("%s: imports %s: the code of a plugin imports the plugin API (%s) and the standard library, never the kernel, the API of extensions, an extension or a brick", file, imported, pluginAPI))
 				}
 			}
 			if isEffect && !proof(file) && !slices.Contains(listed, Module+"/"+dir) {
@@ -977,14 +1031,12 @@ func (t Tree) displays() []string {
 	return v
 }
 
-// value: the folders that host a display: the source of the `web` of a brick, and of the window of a program.
+// value: the folders that host a display: the source of the window of a program.
 func (t Tree) hostFolders() []string {
 	var hosts []string
 	for _, brickPath := range t.brickPaths() {
-		for _, name := range []string{"web/src", "window/src"} {
-			if _, err := fs.Stat(t.FS, brickPath+"/"+name); err == nil {
-				hosts = append(hosts, brickPath+"/"+name)
-			}
+		if _, err := fs.Stat(t.FS, brickPath+"/window/src"); err == nil {
+			hosts = append(hosts, brickPath+"/window/src")
 		}
 	}
 	return hosts
@@ -1035,7 +1087,46 @@ func (t Tree) scriptLayers() []string {
 			}
 			raw, _ := fs.ReadFile(t.FS, file)
 			if said := regexp.MustCompile(`['"]node:(fs|net|http|child_process)[^'"]*['"]`).FindString(string(raw)); said != "" && layer <= domainLayer {
-				v = append(v, fmt.Sprintf("%s: imports %s: a contract and a domain do no I/O; what needs the world is a port of the application, filled by an adapter", file, strings.Trim(said, `'"`)))
+				v = append(v, fmt.Sprintf("%s: imports %s: a contract and a domain do no I/O; what needs the world is a contract of the application, filled by an adapter", file, strings.Trim(said, `'"`)))
+			}
+		}
+	}
+	return v
+}
+
+var (
+	generatedType = regexp.MustCompile(`(?m)^export (?:interface|type) (\w+)`)
+	declaredType  = regexp.MustCompile(`(?m)^\s*(?:export\s+)?(?:declare\s+)?(?:interface|type|class|enum)\s+(\w+)`)
+)
+
+// value: whether a TypeScript file is written by a generator: the types of a display, and what says so in its name.
+func generated(file string) bool {
+	return strings.HasSuffix(file, "/display/contract.ts") || strings.Contains(file, ".generated.")
+}
+
+// invariant: a type a generator writes for TypeScript is declared by hand in no display, no host and no twin of the
+// API. A brick written in TypeScript owns its shapes, and is not read. A rule cannot see a rule copied into another
+// language; it sees the copy of a shape, which is where such a copy starts.
+func (t Tree) twins() []string {
+	var v []string
+	owner := map[string]string{}
+	scripts := t.zoneFiles(isScript)
+	for _, file := range scripts {
+		if generated(file) {
+			raw, _ := fs.ReadFile(t.FS, file)
+			for _, match := range generatedType.FindAllStringSubmatch(string(raw), -1) {
+				owner[match[1]] = file
+			}
+		}
+	}
+	for _, file := range scripts {
+		if generated(file) || t.Bricks[t.brickOf(file)].Language == "typescript" {
+			continue
+		}
+		raw, _ := fs.ReadFile(t.FS, file)
+		for _, match := range declaredType.FindAllStringSubmatch(string(raw), -1) {
+			if from, twin := owner[match[1]]; twin {
+				v = append(v, fmt.Sprintf("%s: declares %s, which %s is handed generated from Go: a shape has one owner, and TypeScript imports the generated type", file, match[1], from))
 			}
 		}
 	}

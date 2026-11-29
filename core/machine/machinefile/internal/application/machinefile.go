@@ -9,12 +9,12 @@ import (
 
 	"spwn.sh/core/extension"
 	"spwn.sh/core/machine/machinefile/contract"
-	"spwn.sh/core/machine/machinefile/internal/application/ports"
+	needs "spwn.sh/core/machine/machinefile/internal/application/contract"
 	"spwn.sh/core/machine/machinefile/internal/domain"
 )
 
 type Machinefiles struct {
-	Files ports.Files
+	Files needs.Files
 	// invariant: a key is found by its name among the keys the program was given, and no name is written in this
 	// brick.
 	Keys []extension.Key

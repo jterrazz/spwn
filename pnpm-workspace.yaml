@@ -1,7 +1,6 @@
 packages:
     - 'core/extension/package'
     - 'primitives/*/package'
-    - 'primitives/*/web'
     - 'apps/*/window'
 
 minimumReleaseAgeExclude:

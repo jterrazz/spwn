@@ -15,7 +15,7 @@ What makes a name a setting comes from outside, from a plugin of the store: its 
 1. `contract/settings.go`, `errors.go`: three calls and the ways they fail. None names a machine: the core reads it first.
 2. `internal/domain/setting.go`: the rule: a setting that lists its values takes no other.
 3. `internal/application/settings.go`: `find` is the whole dispatch: the effect of a plugin, found by its name, else the document of one. `run` applies the steps through the handle, in order.
-4. `internal/application/ports/ports.go`: the shelf and the values; `files/` and `fake/` pass the one suite of `portstest/`.
+4. `internal/application/contract/contract.go`: the shelf and the values; `files/` and `fake/` pass the one suite of `contracttest/`.
 5. `composition.go`: the brick gives its calls as an `extension.Extension`, the form every part of the program takes.
 6. `specs/settings_test.go`: every declared outcome, a setting with an effect and one without, and the conformance suite of the API.
 

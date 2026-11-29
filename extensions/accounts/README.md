@@ -21,7 +21,7 @@ It is the specimen of an extension: everything it adds to the program is the one
 6. `display/signins.ts`: the tab, drawn from the document `accounts.list` answers; it asks for nothing.
 7. `specs/accounts_test.go`: the conformance suite of the API, then every declared outcome.
 
-It reaches a machine only through the handle and keeps nothing on the host, so it has no port and no `internal/infrastructure`; `extensions/storage` has both.
+It reaches a machine only through the handle and keeps nothing on the host, so it has no contract of its application and no `internal/infrastructure`; `extensions/storage` has both.
 
 `extension.yaml`, `skill/SKILL.md` and `display/contract.ts` are generated from the value by `make skeleton-generate`.
 

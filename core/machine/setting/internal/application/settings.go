@@ -7,13 +7,13 @@ import (
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/effect"
 	"spwn.sh/core/machine/setting/contract"
-	"spwn.sh/core/machine/setting/internal/application/ports"
+	needs "spwn.sh/core/machine/setting/internal/application/contract"
 	"spwn.sh/core/machine/setting/internal/domain"
 )
 
 type Settings struct {
-	Shelf  ports.Shelf
-	Values ports.Values
+	Shelf  needs.Shelf
+	Values needs.Values
 	// invariant: the effects of the plugins of the store are found by their name, and no name is written in this
 	// brick.
 	Given []effect.Effect

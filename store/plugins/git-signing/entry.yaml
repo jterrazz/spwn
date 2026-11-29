@@ -1,3 +1,4 @@
+manifest: 1
 kind: plugin
 name: git-signing
 summary: 'Sign every commit, with the own key of the machine.'

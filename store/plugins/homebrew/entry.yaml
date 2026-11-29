@@ -1,3 +1,4 @@
+manifest: 1
 kind: plugin
 name: homebrew
 summary: 'What installs the others on macOS.'
@@ -6,7 +7,6 @@ provides:
     - brew
 app:
     installs:
-        - brew
         - cask
     needs:
         - sudo

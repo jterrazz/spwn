@@ -7,12 +7,12 @@ import (
 
 	"spwn.sh/core/extension"
 	"spwn.sh/extensions/activity/contract"
-	"spwn.sh/extensions/activity/internal/application/ports"
+	needs "spwn.sh/extensions/activity/internal/application/contract"
 	"spwn.sh/extensions/activity/internal/domain"
 )
 
 type Work struct {
-	Meter ports.Meter
+	Meter needs.Meter
 }
 
 // value: the job the core runs at every beat of its clock. It is told the time and never reads it: it measures the
