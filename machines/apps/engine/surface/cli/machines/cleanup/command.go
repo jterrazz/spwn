@@ -59,7 +59,7 @@ func Command(d Deps, env kit.Env) *cobra.Command {
 			}
 			mac := d.ThisMachine.Machine
 			if env.Far() {
-				mac = env.Target().Name
+				mac = env.Address()
 			}
 			return io.Page(pagemachines.Cleaned(out, mac, d.ThisMachine), nil)
 		},

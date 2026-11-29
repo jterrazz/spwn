@@ -75,7 +75,7 @@ func Command(d Deps, env kit.Env) *cobra.Command {
 			}
 			start := "station machines start " + in.Name
 			if env.Far() {
-				start += " --on " + env.Target().Name
+				start += " --on " + env.Address()
 			}
 			if out.Kind == machine.Server {
 				return io.Page(pagemachines.ServerStopped(in.Name, start, d.ThisMachine), nil)

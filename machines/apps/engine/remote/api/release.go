@@ -8,9 +8,10 @@ import "github.com/jterrazz/studio-station/apps/engine/machines"
 type Skew = machines.Skew
 
 const (
-	Speaks     = machines.Speaks
-	FarBehind  = machines.FarBehind
-	HereBehind = machines.HereBehind
+	Speaks        = machines.Speaks
+	FarBehind     = machines.FarBehind
+	HereBehind    = machines.HereBehind
+	HereNoRelease = machines.HereNoRelease
 )
 
 func SkewOf(own, peer string) Skew { return machines.SkewOf(own, peer) }

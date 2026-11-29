@@ -128,7 +128,7 @@ func first(list []string) string {
 func ran(env kit.Env, took time.Duration) pageapps.Run {
 	run := pageapps.Run{Took: took}
 	if env.Far() {
-		run.On = env.Target().Name
+		run.On = env.Address()
 	}
 	return run
 }

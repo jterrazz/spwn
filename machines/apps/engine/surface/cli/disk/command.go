@@ -40,7 +40,7 @@ func Command(d Deps, env kit.Env, children ...*cobra.Command) *cobra.Command {
 		Run: func(ctx context.Context, in *Input, io kit.IO) error {
 			thisMac := d.ThisMachine
 			if env.Far() {
-				thisMac = page.Context{Machine: env.Target().Name}
+				thisMac = page.Context{Machine: env.Address()}
 			}
 			if io.CanLive() {
 				updates, err := call.Follow(ctx, env.Calls, env.Target(), diskcalls.Read, diskcalls.ReadIn{}, nil)

@@ -55,7 +55,7 @@ EOF
   chmod +x "$d/bin/ssh" "$d/bin/scp" "$d/bin/sleep" "$d/bin/df"
   git init -q -b b "$d/w"; local g=(-c user.name=t -c user.email=t@t); git -C "$d/w" "${g[@]}" commit -q --allow-empty -m c0; git -C "$d/w" "${g[@]}" commit -q --allow-empty -m c1
 }
-in_sb() { local d=$T/$1; shift; ( cd "$d/r/scripts/gates" && env -u ONLY -u CC_SHARED -u UPD -u PAR -u PICK -u FROM -u ATTACH -u BRANCH -u STORIES_WORKERS CC_REAL=$d/r/scripts/gates/cc-remote-real.sh HOME=$d/home PATH=$d/bin:$PATH GATE_RUN_DIR=$d/run GATE_VM_LINUX=stubvm GATE_VM_RAM=$d/home/ram GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null "$@" ); }
+in_sb() { local d=$T/$1; shift; ( cd "$d/r/scripts/gates" && env -u ONLY -u CC_SHARED -u CC_BASE -u UPD -u PAR -u PICK -u FROM -u ATTACH -u BRANCH -u STORIES_WORKERS CC_REAL=$d/r/scripts/gates/cc-remote-real.sh HOME=$d/home PATH=$d/bin:$PATH GATE_RUN_DIR=$d/run GATE_VM_LINUX=stubvm GATE_VM_RAM=$d/home/ram GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null "$@" ); }
 dp_case() { local n=$1 want_rc=$2 want=$3; shift 3
   sb "$n"; printf '%s\n' "$@" > "$T/$n/home/dp-stages"
   printf '#!/bin/bash\ncat "$HOME/dp-stages"\n' > "$T/$n/r/scripts/gates/desktop-proof-remote.sh"
@@ -105,8 +105,9 @@ cc_sb() { sb "$1"; cp cc-remote.sh "$T/$1/r/scripts/gates/cc-remote-real.sh"
   cat > "$T/$1/r/scripts/gates/cc-remote.sh" <<'EOF'
 #!/bin/bash
 [ "$1" = --steps ] && exec bash "$CC_REAL" "$@"
-echo "CHEAP-SEEN[$CHEAP]" >> "$HOME/cheap.seen"; echo "$CC_WORK" > "$HOME/work.seen"
+echo "CHEAP-SEEN[$CHEAP]" >> "$HOME/cheap.seen"; echo "$CC_WORK" > "$HOME/work.seen"; echo "$CC_BASE" > "$HOME/base.seen"
 lint=$(cat "$HOME/lint.rc" 2>/dev/null || echo 0)
+echo "MAC-OWED[$(cat "$HOME/owed" 2>/dev/null)]"
 echo "GOFMT[]"; echo VET=0; echo LINT=$lint; echo "STEP LINT $lint 1.5"; echo "CC-DONE $3"
 EOF
 }
@@ -136,6 +137,14 @@ FULL='^VERDICT lab [0-9]+ [0-9a-f]+ (GREEN|FLAKE|RED)|^SUMMARY lab: .*[0-9]+ (GR
 cc_sb whole; out=$(cc_run whole env -u CHEAP); rc=$?
 [ $rc = 0 ] || bad "cc.sh whole: exit $rc, wanted 0"
 [ "$(echo "$out" | grep -cE "$FULL")" = 2 ] || bad "cc.sh whole: its VERDICT and SUMMARY are not the full gate's: $(echo "$out" | tail -2)"
+echo "$out" | grep -q "mac-owed" && bad "cc.sh whole: a commit that moves no menu bar file says a Mac run is owed"
+[ "$(cat "$T/whole/home/base.seen" 2>/dev/null)" = "$(git -C "$T/whole/w" rev-parse b~1)" ] || bad "cc.sh whole: the loop's base is '$(cat "$T/whole/home/base.seen" 2>/dev/null)', not the launch's"
+cc_sb owed; echo machines/apps/menubar/x > "$T/owed/home/owed"; out=$(cc_run owed env -u CHEAP); rc=$?
+[ $rc = 0 ] || bad "cc.sh on a commit that owes a Mac run: exit $rc, wanted 0"
+case $out in *"VERDICT lab 1 "*" GREEN steps=- mac-owed=tip-mac.sh took="*"SUMMARY lab: 1 commits, 1 GREEN, 0 FLAKE, 0 RED mac-owed=1"*) ;; *) bad "cc.sh on a commit that owes a Mac run: its VERDICT and SUMMARY do not say so: $(echo "$out" | tail -2)" ;; esac
+cc_sb owed-red; echo machines/apps/menubar/x > "$T/owed-red/home/owed"; echo 1 > "$T/owed-red/home/lint.rc"; out=$(cc_run owed-red env -u CHEAP); rc=$?
+[ $rc = 1 ] || bad "cc.sh on a red commit that owes a Mac run: exit $rc, wanted 1"
+case $out in *" RED steps=LINT mac-owed=tip-mac.sh took="*"SUMMARY lab: 1 commits, 0 GREEN, 0 FLAKE, 1 RED mac-owed=1"*) ;; *) bad "cc.sh on a red commit that owes a Mac run: $(echo "$out" | tail -2)" ;; esac
 cc_sb partial; out=$(cc_run partial env -u CHEAP ONLY=STATIC); rc=$?
 [ $rc = 0 ] || bad "cc.sh ONLY=STATIC: exit $rc, wanted 0"
 echo "$out" | grep -E "$FULL" && bad "cc.sh ONLY=STATIC: a partial run prints the full gate's verdict"
@@ -249,5 +258,17 @@ rm_case rm-stories "" "NPMCI=0 CLONE=0 BUILD=0 SLOT-WAIT=0 STORIES=0" "GREEN ste
 rm_case rm-cheap lint.rc "NPMCI=0 CLONE=0 GOFMT=0 VET=0 LINT=1 MAKELINT=0 ROOTLINT=0 BUILD=0" "RED steps=LINT " CHEAP=1
 rm_case rm-only-gotest "" "NPMCI=0 CLONE=0 ARCH=0 SLOT-WAIT=0 GOTEST=0" "GREEN steps=-" ONLY=GOTEST
 rm_case rm-only-arch-red go-arch.rc "NPMCI=0 CLONE=0 ARCH=1 GOTEST=skip" "RED steps=ARCH,INCOMPLETE not run: GOTEST" ONLY=GOTEST
+owed_case() { local n=$1 rev=$2 line=$3 verdict=$4 d=$T/$1 w=$T/$1/w g=(-c user.name=t -c user.email=t@t) base; shift 4; rm_sb "$n"; base=$(git -C "$w" rev-parse b)
+  mkdir -p "$w/machines/apps/menubar"; : > "$w/machines/apps/menubar/x"; git -C "$w" add -A; git -C "$w" "${g[@]}" commit -q -m menubar
+  : > "$w/machines/specs/y"; git -C "$w" add -A; git -C "$w" "${g[@]}" commit -q -m later
+  git -C "$w" bundle create "$d/home/spwn-gates/lab-cc.bundle" b > /dev/null 2>&1
+  out=$(in_sb "$n" env -u CHEAP CC_HOME="$d/home/spwn-gates" CC_WORK="$d/home/ram" ONLY=GOFMT ${BASED:+CC_BASE=$base} bash cc-remote.sh lab b "$(git -C "$w" rev-parse "$rev")" 1 2>&1)
+  echo "$out" | grep -qxF "$line" || bad "cc-remote $n: no '$line' in: $(echo "$out" | grep MAC-OWED)"
+  { echo "$out"; echo "REMOTE-RC=0 commit 1"; } > "$d/blk"; v=$(python3 -I ./cc-verdict.py --block "$d/blk")
+  [ "$v" = "$verdict" ] || bad "cc-remote $n: verdict '$v', wanted '$verdict'"
+}
+owed_case owed-commit b~1 "MAC-OWED[machines/apps/menubar/x]" "GREEN steps=- mac-owed=tip-mac.sh"
+owed_case owed-later b "MAC-OWED[]" "GREEN steps=- "
+BASED=1 owed_case owed-tip b "MAC-OWED[machines/apps/menubar/x]" "GREEN steps=- mac-owed=tip-mac.sh"
 [ $fail = 0 ] && echo "gate scripts: ok"
 exit $fail

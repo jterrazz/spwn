@@ -893,8 +893,23 @@ func Codes() map[fail.Code]Wording {
 			return far + " runs station " + e.Detail["version"] + ": this station speaks only to its own release", repair
 		},
 		call.CallerTooOld: func(e *fail.Error) (string, string) {
+			// invariant: a build of no release is never told to update: detail
+			// "build" is this station's own such build, refusing a released
+			// peer, and "far" the far station's, refusing this release.
+			far := cmp.Or(e.Detail["label"], e.Subject)
+			if own, unreleased := e.Detail["build"]; unreleased {
+				if own != "" {
+					own = " (" + own + ")"
+				}
+				return far + " runs station " + e.Detail["version"] + ": this station is a build of no release" + own + ", which speaks only to such builds",
+					"run the same build on both: a release here (" + catalog.InstallLine + "), or this build on " + far
+			}
+			if build := e.Detail["far"]; build != "" {
+				return "the far station is a build of no release (" + build + "), which speaks only to such builds, never to station " + e.Detail["version"],
+					"run the same build on both: this release there, or that build here"
+			}
 			repair := "update station here (" + catalog.InstallLine + ")"
-			if far := cmp.Or(e.Detail["label"], e.Subject); far != "" {
+			if far != "" {
 				return far + " runs station " + e.Detail["version"] + ": this station speaks only to its own release", repair
 			}
 			return "station " + e.Detail["version"] + " is not the release the far station runs, the only one it speaks to", repair
