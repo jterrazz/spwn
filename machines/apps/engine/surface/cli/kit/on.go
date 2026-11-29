@@ -69,6 +69,17 @@ func (e Env) Target() machine.Ref {
 
 func (e Env) Far() bool { return e.Target() != e.Self }
 
+func (e Env) Address() string {
+	// value: the machine a command ran on, as a page says it and as `--on`
+	// takes it back: a VM of another computer by its full address,
+	// `<vm>.<computer>`, since a bare name may be a VM of this one too; this
+	// machine by its own name.
+	if !e.Far() {
+		return e.Self.Name
+	}
+	return e.Target().Address()
+}
+
 func (e Env) VM(address string) (string, error) {
 	// invariant: the VM a positional address names, its computer becoming
 	// the target as `--on` would; an `--on` naming another computer is

@@ -45,7 +45,7 @@ func Command(d Deps, env kit.Env) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return io.Page(pagedevices.Added(added, env.Target().Name, d.ThisMachine), added)
+			return io.Page(pagedevices.Added(added, env.Address(), d.ThisMachine), added)
 		},
 	}, env)
 }

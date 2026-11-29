@@ -278,7 +278,7 @@ func Command[I any](l Leaf[I], env Env) *cobra.Command {
 			return nil
 		}
 		if read && !o.JSON && !o.PageJSON && vmStopped(err) {
-			return env.Out.Finding(page.Absent, env.Target().Name+" is stopped", "start it to read its "+strings.Fields(path(c))[0])
+			return env.Out.Finding(page.Absent, env.Address()+" is stopped", "start it to read its "+strings.Fields(path(c))[0])
 		}
 		if silent {
 			// invariant: SPEC §8.1: a read of a machine that does not answer
