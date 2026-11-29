@@ -10,3 +10,5 @@ calls:
     - automations.remove
 tabs:
     - id: automations
+glances:
+    - jobs

@@ -22,7 +22,7 @@ export const contributions: readonly Contribution[] = [
     },
     {
         checks: [],
-        glances: [],
+        glances: ['sleep'],
         histories: [],
         name: 'awake',
         outline: true,
@@ -31,7 +31,7 @@ export const contributions: readonly Contribution[] = [
     },
     {
         checks: [],
-        glances: [],
+        glances: ['jobs'],
         histories: [],
         name: 'automations',
         outline: true,
@@ -49,7 +49,7 @@ export const contributions: readonly Contribution[] = [
     },
     {
         checks: [],
-        glances: [],
+        glances: ['listening'],
         histories: [],
         name: 'ports',
         outline: true,

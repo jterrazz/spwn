@@ -44,6 +44,8 @@ const FINDINGS: Readonly<Record<string, readonly Found[]>> = {
 const CARDED: Readonly<Record<string, string>> = {
     busy: 'CPU 22 % · 6.1 GB',
     expired: '1 sign-in needs you',
+    jobs: '1 job runs by itself',
+    listening: '2 listening · 1 shared',
     'nearly-full': '41 of 64 GB',
 };
 
@@ -68,14 +70,13 @@ export function declared(contributions: readonly Contribution[]): Declared[] {
     }));
 }
 
-// invariant: a card says what a glance of the extension reads, then what a check of it reads, then that an outline
-// invariant: is not built; a written extension the demo world answers nothing for says so.
-/** What a card of a machine says of an extension. */
-export function carded(contribution: Contribution): string {
-    const said = [...contribution.glances, ...contribution.checks]
+// invariant: a card says what a glance of the extension reads on a machine, then what a check of it reads; an
+// invariant: extension the demo world reads nothing of on a machine has no card there.
+/** What a card of a machine says of an extension, when the demo world reads something of it there. */
+export function carded(contribution: Contribution): string | undefined {
+    return [...contribution.glances, ...contribution.checks]
         .map((name) => CARDED[name])
         .find((line) => line !== undefined);
-    return said ?? (contribution.outline ? 'Not built yet' : 'Nothing read yet');
 }
 
 /** The page the demo world writes for an extension, when it keeps a history the demo world draws. */

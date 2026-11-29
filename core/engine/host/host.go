@@ -99,7 +99,7 @@ func outlined(e extension.Extension) string {
 		}
 	}
 	o := e.Outline
-	for _, named := range slices.Concat(o.Kinds, o.Keys, o.Tabs, o.Checks, o.Configuration) {
+	for _, named := range slices.Concat(o.Kinds, o.Keys, o.Tabs, o.Checks, o.Glances, o.Configuration) {
 		if !noun.MatchString(named) {
 			return fmt.Sprintf("the name %q is not lowercase letters, digits and dashes", named)
 		}

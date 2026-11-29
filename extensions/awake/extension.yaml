@@ -11,3 +11,5 @@ calls:
     - awake.off
 tabs:
     - id: awake
+glances:
+    - sleep

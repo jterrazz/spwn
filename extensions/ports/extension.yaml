@@ -14,5 +14,7 @@ calls:
     - ports.set-https
 tabs:
     - id: ports
+glances:
+    - listening
 awaits:
     - 'a way to reach a port from outside the machine, given by a technology: the local network, a private network, a tunnel'

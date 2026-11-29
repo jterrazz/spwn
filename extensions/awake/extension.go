@@ -9,8 +9,9 @@ func Extension() extension.Extension {
 		Space:   extension.MachineSpace,
 		Grants:  []extension.Grant{extension.RunOnMachine},
 		Outline: &extension.Outline{
-			Calls: []string{"awake.read", "awake.keep", "awake.off"},
-			Tabs:  []string{"awake"},
+			Calls:   []string{"awake.read", "awake.keep", "awake.off"},
+			Tabs:    []string{"awake"},
+			Glances: []string{"sleep"},
 		},
 	}
 }

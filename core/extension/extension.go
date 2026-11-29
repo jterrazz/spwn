@@ -63,6 +63,7 @@ type Outline struct {
 	Keys          []string
 	Tabs          []string
 	Checks        []string
+	Glances       []string
 	Configuration []string
 	Awaits        []string
 }

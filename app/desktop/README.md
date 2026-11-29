@@ -46,6 +46,7 @@ A build decides its world. A release, the process built without its `dev` featur
 | `--variant <name>`    | how the demo world answers: `drawn`, `loading`, `empty`, `failed`, or `refusing` every call |
 | `--page <id>`         | the page the window opens on, `<space>/<entry>`                                             |
 | `--collapsed`         | the bar as its rail                                                                         |
+| `--find <text>`       | Find, open at the start with the text typed                                                 |
 | `--width`, `--height` | the size of the window, read by the process                                                 |
 
 A variant is answered as an engine would answer it, and the window draws it: a page not read is loading, one that holds nothing is its document with no block, one not answered in time is unanswered with the document given last. The sentences and the buttons of those three states are the window's, in `page.tsx`; the demo world writes none.
@@ -54,7 +55,7 @@ A button is a typed intent of its document. One kind opens a page, and navigates
 
 A span or a scope picked sends its id, and the page is read again under it: the demo world answers another series per span, and the rows of one machine per scope.
 
-The extensions of each tree are the ones the program lists, read from `src/composition/contributions.generated.ts`, with the names of the checks, the glances and the histories each declares. The demo world names no extension: it answers those declared names, a check by its findings, a glance by its line, a history by the page that draws it, and every row, card and need of an extension derives from what its declared names answer.
+The extensions of each tree are the ones the program lists, read from `src/composition/contributions.generated.ts`, with the names of the checks, the glances and the histories each declares. The demo world names no extension: it answers those declared names, a check by its findings, a glance by its line on a machine and its row of health on a Mac (whose Open is the extension's page), a history by the page that draws it, and every row, card and need of an extension derives from what its declared names answer. An outline names its glances as it names its checks (`Outline.Glances`), so it is answered the same way; a machine draws no card of an extension it reads nothing of.
 
 The demo world writes the pages of the 28 states of the reference: the Overview of each space and its Library, file by file; each Mac and each machine with its Plugins and its Machinefile; the page of Machine that measures; Devices, Permissions, and the Guide step by step. Every other page says it is not built yet, under its own name.
 
@@ -123,7 +124,6 @@ Still false:
 - The steps of the Guide are written in the demo world; nothing reads `core/engine/permissions`.
 - The list of the program declares no mark, so every extension's entry is drawn under one mark, where the reference gives each its own. Its tree follows the program's order, which is not the reference's.
 - Specs and Design are extensions of OS by the owner's ruling (2026-11-29), and the program lists neither yet: the demo world draws them under Knowledge, where the reference does, each saying it is not built. Named `specs` and `design`, an extension would make the rule "only the list of a program names an extension" refuse every folder named `specs/` and every sentence that says design, so their names are a decision of the skeleton.
-- An outline declares no check and no glance, so the demo world answers nothing for it: its row counts nothing, its card on a machine says it is not built yet, and the health of a Mac opens no page of how it sleeps, where the reference draws all three.
 - The 28 states of the reference are drawn and measured, and nothing past them: the pages of an extension other than Activity, and the entries of Agent and OS other than their Overview and Library, say they are not built yet.
 - Two rules are held by no border: that `application/` names no noun of a brick beyond the names of the extensions, and that a page body is blocks only, which the closed `Block` union holds in the compiler alone.
 - Under `--world engine` the Overview shows no gesture and no graph, and its words are the replaced engine's own: a tile says "set by Machines", a machine's kind is "linux".

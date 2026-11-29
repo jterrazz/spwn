@@ -430,7 +430,7 @@ func contributions(parts []extension.Extension) string {
 			histories = append(histories, history.Name)
 		}
 		if part.Outline != nil {
-			checks = part.Outline.Checks
+			checks, glances = part.Outline.Checks, part.Outline.Glances
 		}
 		title := strings.ToUpper(part.Name[:1]) + part.Name[1:]
 		rows = append(rows, fmt.Sprintf("    {\n        checks: %s,\n        glances: %s,\n        histories: %s,\n        name: '%s',\n        outline: %t,\n        space: '%s',\n        title: '%s',\n    },\n",

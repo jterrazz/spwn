@@ -13,13 +13,35 @@ import { machinefile, plugins } from './rooms.ts';
 import { libraried } from './shelves.ts';
 
 /**
- * What a page of a house is handed: the page of the extension that declares a check, by the name of the check,
- * and the sections of its tree.
+ * What a page of a house is handed: the page of the extension that declares a check, by the name of the check;
+ * the glances the extensions of Machine declare, each with the page of its extension; and the sections of its tree.
  */
 export type Around = {
     readonly checked: (check: string) => string | undefined;
+    readonly glanced: readonly { readonly glance: string; readonly page: string }[];
     readonly sections: readonly Card[];
 };
+
+// invariant: the health of a house is its first check, whether it answers, then a row for each glance an extension
+// invariant: of Machine declares that the house reads, opening that extension's page, then its other checks.
+function checks(house: House, around: Around): Check[] {
+    const [first, ...rest] = house.health;
+    const contributed = around.glanced.flatMap(({ glance, page }): Check[] => {
+        const read = house.glances?.[glance];
+        return read === undefined
+            ? []
+            : [
+                  {
+                      label: 'Open',
+                      read: read.read,
+                      state: read.state,
+                      tone: 'ok',
+                      way: { kind: 'opens', page },
+                  },
+              ];
+    });
+    return first === undefined ? contributed : [first, ...contributed, ...rest];
+}
 
 function led(check: Check, house: House, around: Around): Action | undefined {
     switch (check.way.kind) {
@@ -35,6 +57,9 @@ function led(check: Check, house: House, around: Around): Action | undefined {
         }
         case 'none': {
             return undefined;
+        }
+        case 'opens': {
+            return opening(check.label, check.way.page);
         }
     }
 }
@@ -143,7 +168,7 @@ function health(house: House, around: Around): Block {
         columns: ['Check', 'What was read', ''],
         kind: 'table',
         none: 'No check was read.',
-        rows: house.health.map((check) => {
+        rows: checks(house, around).map((check) => {
             const action = led(check, house, around);
             return [
                 badge(check.tone, check.state),

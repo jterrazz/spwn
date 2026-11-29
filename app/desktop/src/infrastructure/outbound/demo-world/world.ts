@@ -49,6 +49,14 @@ function lodged(page: string, contributions: readonly Contribution[]): undefined
     return (asked) =>
         lodge(kept, room, asked, {
             checked: (check) => checked(contributions, check)?.page,
+            glanced: contributions
+                .filter((contribution) => contribution.space === 'machine')
+                .flatMap((contribution) =>
+                    contribution.glances.map((glance) => ({
+                        glance,
+                        page: contributed(contribution),
+                    })),
+                ),
             sections: sections(kept, contributions),
         });
 }

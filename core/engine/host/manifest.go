@@ -48,6 +48,7 @@ func Manifest(e extension.Extension) string {
 			b.WriteString("    - id: " + tab + "\n")
 		}
 		list("checks", o.Checks)
+		list("glances", o.Glances)
 		list("configuration", o.Configuration)
 		if len(o.Awaits) > 0 {
 			b.WriteString("awaits:\n")

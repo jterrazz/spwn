@@ -37,6 +37,7 @@ func (e Engine) List(context.Context, contract.NoInput) (contract.Build, error) 
 		if o := given.Outline; o != nil {
 			listed.Kinds, listed.Calls, listed.Keys = append(listed.Kinds, o.Kinds...), append(listed.Calls, o.Calls...), append(listed.Keys, o.Keys...)
 			listed.Checks = append(listed.Checks, o.Checks...)
+			listed.Glances = append(listed.Glances, o.Glances...)
 			for _, tab := range o.Tabs {
 				listed.Tabs = append(listed.Tabs, contract.Tab{ID: tab})
 			}

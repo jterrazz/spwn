@@ -9,9 +9,10 @@ func Extension() extension.Extension {
 		Space:   extension.MachineSpace,
 		Grants:  []extension.Grant{extension.RunOnMachine},
 		Outline: &extension.Outline{
-			Calls:  []string{"ports.list", "ports.declare", "ports.undeclare", "ports.share", "ports.stop-sharing", "ports.set-https"},
-			Tabs:   []string{"ports"},
-			Awaits: []string{"a way to reach a port from outside the machine, given by a technology: the local network, a private network, a tunnel"},
+			Calls:   []string{"ports.list", "ports.declare", "ports.undeclare", "ports.share", "ports.stop-sharing", "ports.set-https"},
+			Tabs:    []string{"ports"},
+			Glances: []string{"listening"},
+			Awaits:  []string{"a way to reach a port from outside the machine, given by a technology: the local network, a private network, a tunnel"},
 		},
 	}
 }
