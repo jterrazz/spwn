@@ -5,6 +5,7 @@ import (
 
 	"spwn.sh/core/call"
 	"spwn.sh/primitives/board"
+	"spwn.sh/spaces/machine/machines"
 )
 
 // value: the name the specimen program answers to.
@@ -14,5 +15,6 @@ const Program = "spwn-next"
 func Calls() []call.Handler {
 	return slices.Concat(
 		board.Compose(),
+		machines.Compose(),
 	)
 }

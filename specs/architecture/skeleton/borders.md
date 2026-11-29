@@ -86,9 +86,14 @@ flowchart BT
         board
     end
 
+    subgraph spaces_machine_zone["spaces/machine"]
+        machines
+    end
+
     subgraph apps_zone["apps"]
         spwn
     end
 
     spwn --> board
+    spwn --> machines
 ```

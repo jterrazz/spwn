@@ -1,0 +1,19 @@
+package ports
+
+import (
+	"context"
+
+	"spwn.sh/spaces/machine/machines/internal/domain"
+)
+
+// value: what runs the machines of this host, whatever the technology.
+type Host interface {
+	// invariant: the fleet is answered in the order of the names.
+	Machines(ctx context.Context) ([]domain.Machine, error)
+	// invariant: it returns once the machine is running.
+	Start(ctx context.Context, name string) error
+	Delete(ctx context.Context, name string) error
+	// invariant: changed is called each time the fleet may have changed; Watch returns nil when the context is done
+	// or the host has nothing more to say.
+	Watch(ctx context.Context, changed func()) error
+}

@@ -8,3 +8,4 @@ needs:
     - core/call
     - core/command
     - primitives/board
+    - spaces/machine/machines
