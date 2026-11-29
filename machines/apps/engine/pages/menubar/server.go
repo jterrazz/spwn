@@ -514,9 +514,22 @@ func (s serverView) portRow(p served) page.Item {
 	case s.opens(p.link):
 		row.Verb, row.Quick = ActionOpenPort+row.ID, ActionQR+row.ID
 	default:
-		row.Quick = "copy:" + row.ID
+		if _, ok := s.copies(p.link); ok {
+			row.Quick = "copy:" + row.ID
+		}
 	}
 	return page.Item{Row: &row}
+}
+
+// invariant: the link of a server of This Mac is copied as This Mac built
+// it; one of another Mac's, whose site is that Mac's word, is copied only
+// as the address built again here from its parts, and not at all when it
+// is no such address.
+func (s serverView) copies(link string) (string, bool) {
+	if s.h.ThisMac {
+		return link, true
+	}
+	return builtHere(link)
 }
 
 // invariant: a link opens in a click only when it is a web address of a
@@ -617,8 +630,10 @@ func (s serverView) actions() []page.Action {
 		}
 		for _, p := range s.served() {
 			id := s.vm.Name + ":" + strconv.Itoa(p.port)
-			out = append(out, page.Action{ID: "copy:" + id, Label: "Copy link to " + p.named.Name, Icon: "doc.on.doc", On: page.OnRow, Rows: []string{id}, Priority: 4,
-				Run: &page.Run{Copy: p.link}, Hud: hud("Copied " + p.link)})
+			if link, ok := s.copies(p.link); ok {
+				out = append(out, page.Action{ID: "copy:" + id, Label: "Copy link to " + p.named.Name, Icon: "doc.on.doc", On: page.OnRow, Rows: []string{id}, Priority: 4,
+					Run: &page.Run{Copy: link}, Hud: hud("Copied " + link)})
+			}
 			if s.opens(p.link) {
 				out = append(out,
 					page.Action{ID: ActionOpenPort + id, Label: "Open " + p.named.Name, On: page.OnRow, Rows: []string{id}, Run: &page.Run{Open: p.link}},

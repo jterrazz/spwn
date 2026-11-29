@@ -297,7 +297,10 @@ func (b *portsBody) sharedRow(s ports.SharedPort, a ports.Answer, h ports.MacPor
 	link := cmpWord(s.URLs.Public, key)
 	verbs := b.linkVerbs(&row, named.Name, key, link, s.HTTP && s.URLs.Public != "")
 	b.act(stop)
-	row.Menu = slices.Concat(verbs, []string{"-", stop.ID})
+	row.Menu = []string{stop.ID}
+	if len(verbs) > 0 {
+		row.Menu = slices.Concat(verbs, []string{"-", stop.ID})
+	}
 	b.Shares = append(b.Shares, page.Item{Row: &row})
 	return page.Item{Row: &row}
 }
@@ -353,10 +356,19 @@ func rightsOf(detail string) string {
 // one, and offers its QR beside; the QR is the link's on a phone. It
 // returns them in the order a share's menu lists them.
 func (b *portsBody) linkVerbs(row *page.Row, name, key, link string, web bool) []string {
-	copyIt := page.Action{ID: ActionCopyPort + key, Label: "Copy link to " + name, On: page.OnRow, Rows: []string{row.ID}, Run: &page.Run{Copy: link}, Hud: hud("Copied " + link)}
 	// invariant: a link of another Mac's port is that Mac's word: it is
-	// copied, never opened in a click, whatever it says it is.
-	if !web || b.away {
+	// never opened in a click, whatever it says it is, and it is copied
+	// only as the address built again here from its parts; one that is no
+	// such address has no verb.
+	if b.away {
+		built, ok := builtHere(link)
+		if !ok {
+			return nil
+		}
+		link, web = built, false
+	}
+	copyIt := page.Action{ID: ActionCopyPort + key, Label: "Copy link to " + name, On: page.OnRow, Rows: []string{row.ID}, Run: &page.Run{Copy: link}, Hud: hud("Copied " + link)}
+	if !web {
 		row.Verb = copyIt.ID
 		b.act(copyIt)
 		return []string{copyIt.ID}
