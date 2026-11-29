@@ -21,6 +21,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/settings"
 	settingsdefaults "github.com/jterrazz/studio-station/apps/engine/settings/adapter/defaults"
 	"github.com/jterrazz/studio-station/apps/engine/settings/adapter/dotfile"
+	settingsgh "github.com/jterrazz/studio-station/apps/engine/settings/adapter/gh"
 	"github.com/jterrazz/studio-station/apps/engine/settings/adapter/git"
 	"github.com/jterrazz/studio-station/apps/engine/settings/adapter/macos"
 	"github.com/jterrazz/studio-station/apps/engine/settings/adapter/neversleeps"
@@ -133,7 +134,7 @@ func settingAppliers(m machine) []settingscontract.Applier {
 	appliers = append(appliers, settingsdefaults.NewDock(m.sys.Run)...)
 	return append(appliers,
 		git.NewSigning(m.sys.Run, m.stores.identity()),
-		git.NewLogin(m.sys.Run, m.sharedRead()),
+		settingsgh.NewLogin(m.sys.Run, m.sharedRead()),
 		settingstailscale.New(m.sys.FS, settingstailscale.Options{
 			Bin: m.paths.Bin, Shown: m.expander().Display(filepath.Join(m.paths.Bin, catalog.TailnetCLI)),
 			AppStoreCLI: m.tailnetCLI().AppStoreCLI, LookPath: m.sys.Run.LookPath,
@@ -162,7 +163,7 @@ func (m machine) has(app string) bool {
 }
 
 // value: a read run once per run of the shared pool, whoever asks it.
-func (m machine) sharedRead() git.Read {
+func (m machine) sharedRead() settingsgh.Read {
 	if m.pool == nil {
 		return nil
 	}
