@@ -46,8 +46,10 @@ func addMacCommands() []string {
 }
 
 // value: a checked setting's How to: the line that turns it on when the
-// catalogue has one, else where System Settings does it.
-func settingHint(a page.Action, subject string) page.Action {
+// catalogue has one, else where System Settings does it. One another Mac
+// reported (away, that Mac as the owner reads it) offers no line: the
+// catalogue's line run here would change This Mac, never that one.
+func settingHint(a page.Action, subject, away string) page.Action {
 	it, ok := settings.CheckedNamed(subject)
 	if !ok {
 		a.Sheet = page.SheetHint + subject
@@ -56,6 +58,9 @@ func settingHint(a page.Action, subject string) page.Action {
 	title := it.Turn
 	if title == "" {
 		title = "Turn " + it.Label + " on"
+	}
+	if away != "" {
+		return hintSheet(a, subject, title, "Machines never changes a security setting for you. On "+away+", open "+it.Fix+".")
 	}
 	why := "Machines never changes a security setting for you. Open " + it.Fix + "."
 	if it.Command == "" {

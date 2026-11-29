@@ -3,6 +3,7 @@ package calls
 import (
 	"testing"
 
+	"github.com/jterrazz/studio-station/apps/engine/core/call"
 	"github.com/jterrazz/studio-station/apps/engine/core/machine"
 	"github.com/jterrazz/studio-station/apps/engine/overview"
 )
@@ -17,9 +18,9 @@ func TestAnOverviewAnotherComputerAnsweredIsAReportedOneWhoseCallsRunWhereItMayS
 	if Read.Afar == nil {
 		t.Fatal("overview.read keeps an answer from another computer whole")
 	}
-	got := Read.Afar(answered, func(name string) bool { return name == "mac-mini" }).Summary
-	if n := got.Needs[0]; n.Command != "" || n.InTerminal || n.Theirs != line {
-		t.Errorf("the answer's line is kept as %+v, want its words alone", n)
+	got := Read.Afar(answered, call.Reporter{Computer: "mac-mini", Theirs: func(name string) bool { return name == "mac-mini" }}).Summary
+	if n := got.Needs[0]; n.Command != "" || n.InTerminal || n.Theirs != line || n.By != "mac-mini" || n.Machine != "" {
+		t.Errorf("the answer's line is kept as %+v, want its words alone, said by the mini and of no machine of This Mac", n)
 	}
 	if n := got.Needs[1]; n.Call != "" || n.On != "" || n.Args != nil || n.Confirm != "" {
 		t.Errorf("a call aimed at macbook-pro is kept: %+v", n)

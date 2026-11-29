@@ -255,7 +255,11 @@ func (w needSaid) upkeep(s overview.Summary) []Need {
 			said := strings.Replace(n.Text, ": ", " ", 1)
 			row(said+" on "+label, strings.ToLower(said), VerbHowTo)
 			item.Glyph = symbol("shield", page.SignalWaits)
-			item.Verb = settingHint(item.Verb, n.Subject)
+			away := ""
+			if n.By != "" || mac != w.self {
+				away = label
+			}
+			item.Verb = settingHint(item.Verb, n.Subject, away)
 			if n.Path != "" {
 				item.Detail = []string{"Machines never changes it for you"}
 			}

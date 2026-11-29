@@ -152,8 +152,10 @@ func vmMenu(row page.Row, header string, own page.Page) menu {
 		m.add(terminalItem(a, key))
 	}
 	links := vmLinks(own)
-	if len(links) > 0 {
-		first := links[0]
+	// invariant: the menu opens a link only when the VM's own page opens
+	// that same link: a link its page copies and does not open, another
+	// Mac's among them, is opened by no menu.
+	if first, ok := firstOpened(own, links); ok {
 		m.add(page.Action{ID: menuID("open-link", key), Label: "Open " + linkName(first.Label), Icon: "safari", On: OnMenu, Run: &page.Run{Open: first.Run.Copy}})
 	}
 	m.next()
@@ -213,6 +215,18 @@ func vmLinks(own page.Page) []page.Action {
 		}
 	}
 	return out
+}
+
+// value: the first link its page both copies and opens.
+func firstOpened(own page.Page, links []page.Action) (page.Action, bool) {
+	for _, l := range links {
+		for _, a := range own.Actions {
+			if a.Run != nil && a.Run.Open != "" && a.Run.Open == l.Run.Copy {
+				return l, true
+			}
+		}
+	}
+	return page.Action{}, false
 }
 
 func sshOf(own page.Page) string {

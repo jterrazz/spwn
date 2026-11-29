@@ -65,6 +65,8 @@ type portsBody struct {
 	Listeners []page.Item
 	// value: each share's audience in the class words, by its row.
 	Audience map[string]page.Value
+	// value: the rows being listed are another Mac's.
+	away bool
 }
 
 func (b *portsBody) act(a page.Action) {
@@ -104,6 +106,7 @@ func portsOf(f ports.AllMachines, sc portsScope) portsBody {
 	var b portsBody
 	var exposed, public, private, local, listening []page.Item
 	for _, h := range f.Macs {
+		b.away = !h.ThisMac && h.Name != sc.Self
 		mark := len(private)
 		heard := map[string]ports.Port{}
 		for _, p := range h.Ports {
@@ -351,7 +354,9 @@ func rightsOf(detail string) string {
 // returns them in the order a share's menu lists them.
 func (b *portsBody) linkVerbs(row *page.Row, name, key, link string, web bool) []string {
 	copyIt := page.Action{ID: ActionCopyPort + key, Label: "Copy link to " + name, On: page.OnRow, Rows: []string{row.ID}, Run: &page.Run{Copy: link}, Hud: hud("Copied " + link)}
-	if !web {
+	// invariant: a link of another Mac's port is that Mac's word: it is
+	// copied, never opened in a click, whatever it says it is.
+	if !web || b.away {
 		row.Verb = copyIt.ID
 		b.act(copyIt)
 		return []string{copyIt.ID}

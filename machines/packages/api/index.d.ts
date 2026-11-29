@@ -2878,6 +2878,7 @@ export type OverviewLine = {
 export type OverviewNeed = {
     Args: Record<string, string> | null;
     Broken: boolean;
+    By?: string;
     Call: string;
     Command: string;
     Confirm: string;

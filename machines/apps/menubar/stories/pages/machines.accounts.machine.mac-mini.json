@@ -178,7 +178,6 @@
               "title:infra",
               "open:infra",
               "open-station@infra",
-              "open-link@infra",
               "-",
               "copy-of:infra",
               "-",
@@ -225,7 +224,6 @@
               "title:linux-3",
               "open:linux-3",
               "open-station@linux-3",
-              "open-link@linux-3",
               "-",
               "copy-of:linux-3",
               "share-of:linux-3",
@@ -1992,8 +1990,7 @@
               "kind": "port:traefik"
             },
             "mac": "infra",
-            "verb": "open-port:infra:443",
-            "quick": "qr:infra:443"
+            "verb": "copy-port:infra:443"
           }
         }
       ],
@@ -2054,12 +2051,9 @@
             "glyph": {
               "kind": "port:web"
             },
-            "verb": "open-port:linux-3:8080",
-            "quick": "qr:linux-3:8080",
+            "verb": "copy-port:linux-3:8080",
             "menu": [
-              "open-port:linux-3:8080",
               "copy-port:linux-3:8080",
-              "qr:linux-3:8080",
               "-",
               "stop-sharing:linux-3:8080"
             ]
@@ -4260,17 +4254,6 @@
       }
     },
     {
-      "label": "Open Port 8080",
-      "on": "row",
-      "rows": [
-        "linux-3:8080"
-      ],
-      "id": "open-port:linux-3:8080",
-      "run": {
-        "open": "https://mac-mini.tail77a797.ts.net:40001"
-      }
-    },
-    {
       "label": "Copy link to Port 8080",
       "on": "row",
       "rows": [
@@ -4291,15 +4274,6 @@
       }
     },
     {
-      "label": "Show QR for Port 8080",
-      "on": "row",
-      "rows": [
-        "linux-3:8080"
-      ],
-      "id": "qr:linux-3:8080",
-      "icon": "qrcode"
-    },
-    {
       "label": "Stop sharing",
       "on": "row",
       "rows": [
@@ -4315,17 +4289,6 @@
           "Port": "\"8080\"",
           "VM": "\"linux-3\""
         }
-      }
-    },
-    {
-      "label": "Open Traefik",
-      "on": "row",
-      "rows": [
-        "infra:443"
-      ],
-      "id": "open-port:infra:443",
-      "run": {
-        "open": "https://example.com"
       }
     },
     {
@@ -4347,15 +4310,6 @@
           }
         ]
       }
-    },
-    {
-      "label": "Show QR for Traefik",
-      "on": "row",
-      "rows": [
-        "infra:443"
-      ],
-      "id": "qr:infra:443",
-      "icon": "qrcode"
     },
     {
       "label": "Copy link to Kubernetes API",
@@ -4646,33 +4600,6 @@
       "icon": "terminal"
     },
     {
-      "label": "Open Traefik",
-      "on": "menu",
-      "id": "open-link@infra",
-      "run": {
-        "open": "infra:443"
-      },
-      "icon": "safari"
-    },
-    {
-      "label": "SSH command",
-      "on": "menu",
-      "id": "copy-ssh@infra",
-      "run": {
-        "copy": "ssh infra.mac-mini"
-      },
-      "icon": "terminal",
-      "hud": {
-        "kind": "list",
-        "items": [
-          {
-            "kind": "text",
-            "text": "Copied ssh infra.mac-mini"
-          }
-        ]
-      }
-    },
-    {
       "label": "Link to Traefik",
       "on": "menu",
       "priority": 4,
@@ -4716,7 +4643,6 @@
       "id": "copy-of:infra",
       "icon": "doc.on.doc",
       "submenu": [
-        "copy-ssh@infra",
         "copy:infra:443@infra",
         "copy:infra:6443@infra"
       ]
@@ -4851,15 +4777,6 @@
       }
     },
     {
-      "label": "Open Port 8080",
-      "on": "menu",
-      "id": "open-link@linux-3",
-      "run": {
-        "open": "https://mac-mini.tail77a797.ts.net:40001"
-      },
-      "icon": "safari"
-    },
-    {
       "label": "SSH command",
       "on": "menu",
       "id": "copy-ssh@linux-3",
@@ -4904,12 +4821,6 @@
         "copy-ssh@linux-3",
         "copy-port:linux-3:8080@linux-3"
       ]
-    },
-    {
-      "label": "Show QR",
-      "on": "menu",
-      "id": "qr:linux-3:8080@linux-3",
-      "icon": "qrcode"
     },
     {
       "label": "A port",
@@ -4965,7 +4876,6 @@
       "id": "share-of:linux-3",
       "icon": "square.and.arrow.up",
       "submenu": [
-        "qr:linux-3:8080@linux-3",
         "share-port@linux-3"
       ]
     },

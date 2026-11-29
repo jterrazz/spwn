@@ -174,13 +174,13 @@ export function isDeclarable(port: PortsPort): boolean {
     return port.Reach === OUTSIDE_TAILSCALE && port.Declared === null;
 }
 
-// outside: ports.list gives a share a public and a local address and no address to open from the window's Mac: a
-// outside: local one opens only on the Mac its row is flagged this_mac, until each share carries that address.
+// invariant: a share's address opens only on the Mac its row is flagged this_mac, the engine's own word: the address
+// invariant: of another Mac's share is that Mac's word, public or local, and is drawn and copied, never opened.
 export function shareOpensFromHere(share: PortsSharedPort, onThisMac: boolean): string {
-    if (share.urls.public !== '') {
-        return share.urls.public;
+    if (!onThisMac) {
+        return '';
     }
-    return onThisMac ? share.urls.local : '';
+    return share.urls.public === '' ? share.urls.local : share.urls.public;
 }
 
 export type Repair =

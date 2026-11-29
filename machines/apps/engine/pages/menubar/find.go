@@ -294,7 +294,8 @@ func (f finder) ports() []entry {
 			row := page.Row{ID: "shared:" + addr, Label: named.Name, Detail: page.Texts(addr), Glyph: portGlyph(named)}
 			e := entry{row: row, tags: portTags(named, s.GuestPort, s.VM, "shared")}
 			copyLink := page.Action{ID: "copy:" + addr, Label: VerbCopy, Run: &page.Run{Copy: url}, Hud: hud("Copied " + url)}
-			if s.HTTP && url != "" {
+			// invariant: a share of another Mac's is copied, never opened: its address is that Mac's word.
+			if own := h.ThisMac || h.Name == f.self; own && s.HTTP && url != "" {
 				e.verb = page.Action{ID: "open-url:" + addr, Label: VerbOpen, Run: &page.Run{Open: url}}
 				copyLink.Label, copyLink.Key = "Copy link", "cmd+enter"
 				e.alt = &copyLink

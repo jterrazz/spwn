@@ -26,6 +26,10 @@ type Reach struct {
 	Holder func(ctx context.Context, vm string) (mac string, err error)
 	// value: whether another Mac holds that VM, for Check; nil checks none.
 	Holds func(ctx context.Context, mac, vm string) (bool, error)
+	// value: whether this Mac's records hold that name as a VM of that other
+	// Mac and as nothing of this Mac's own; false while they do not read. Nil
+	// lists none.
+	Lists func(mac, vm string) bool
 	// value: the version Hello answers with.
 	Version string
 	// value: a Mac's name as the owner reads it (mac-mini); nil keeps it whole.
@@ -161,23 +165,24 @@ func (r *Router) afar(t call.Target, name string, answer json.RawMessage) (json.
 	if !ok || h.Meta().Afar == nil || t.Row() != call.OtherComputer && t.Row() != call.FarVM {
 		return answer, nil
 	}
-	return h.Meta().Afar(answer, func(machine string) bool { return r.theirs(t, machine) })
+	return h.Meta().Afar(answer, call.Reporter{Computer: t.Computer(), Theirs: func(machine string) bool { return r.theirs(t, machine) }})
 }
 
-// value: whether a name an answer of t's computer gives is that computer's
-// to speak for: itself, or a machine this one's records do not name; never
-// this machine, one of its VMs or another computer of its records.
+// invariant: a name an answer of t's computer gives is that computer's to
+// speak for only when it is that computer itself, or a VM this Mac's records
+// hold as its own. Any other name is not: this machine, one of its VMs,
+// another computer, a name no record holds, and every name while the
+// records do not read.
 func (r *Router) theirs(t call.Target, name string) bool {
 	switch {
 	case name == "" || name == r.thisMac.Ref.Name:
 		return false
 	case name == t.Computer():
 		return true
-	case r.reach.Locate == nil:
-		return name == t.VM()
+	case r.reach.Lists == nil:
+		return false
 	}
-	_, known := r.reach.Locate(name)
-	return !known
+	return r.reach.Lists(t.Computer(), name)
 }
 
 func (r *Router) Watch(ctx context.Context, target machine.Ref, name string, in any, p call.Progress) (<-chan call.Update[any], error) {

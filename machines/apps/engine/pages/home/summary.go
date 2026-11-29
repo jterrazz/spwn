@@ -151,14 +151,21 @@ func needsYou(needs []overview.Need, self []string, all bool) page.Section {
 }
 
 func fixValue(n overview.Need, self []string) page.Value {
+	// invariant: the fix column is a line to paste, so a need another
+	// computer reported prints none there: not its call, whose name, input
+	// and typed answer are that computer's words, nor the line it said;
+	// only where it is fixed.
 	switch {
+	case n.By != "" && (n.Call != "" || n.Theirs != ""):
+		by := n.By
+		if len(self) > 0 && self[0] != "" {
+			by = page.MacName(n.By, self[0])
+		}
+		return page.Text("fix it on " + by)
 	case n.Call != "":
 		return page.Text(fixWords(n, self))
 	case n.Command != "":
 		return page.Text(n.Command)
-	case n.Theirs != "":
-		// invariant: a line another Mac reported is said as that machine's to run, never as one to paste here.
-		return page.Text("on that machine: " + n.Theirs)
 	case n.Path != "":
 		return page.Text(n.Path)
 	}
@@ -198,7 +205,19 @@ func fixWords(n overview.Need, self []string) string {
 	if len(self) > 0 && self[0] != "" && n.On != "" && !slices.Contains(self, n.On) {
 		words = append(words, "--on", page.MacName(n.On, self[0]))
 	}
+	// invariant: the line is one a shell reads, so each word of it is one
+	// word to the shell, whatever its input holds.
+	for i, w := range words {
+		words[i] = shellWord(w)
+	}
 	return strings.Join(words, " ")
+}
+
+func shellWord(s string) string {
+	if s != "" && strings.Trim(s, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-/:=@,+~") == "" {
+		return s
+	}
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
 func lineValue(l overview.Line) page.Value {

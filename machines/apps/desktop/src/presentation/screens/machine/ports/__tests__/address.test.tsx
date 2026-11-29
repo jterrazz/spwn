@@ -106,19 +106,20 @@ describe('address', () => {
         expect(invoked).toStrictEqual([{ args: { url: LOCAL }, command: 'open_url' }]);
     });
 
-    test('a share of another Mac opens the public address the engine gives, never its local one', async () => {
+    test('a share of another Mac draws the public address that Mac gives and holds Open', async () => {
         // Given - linux-3's 8080, shared on the mac-mini with a public address
         const { invoked, page } = portsOf(recordingFor('stories'), LINUX_3);
+        let title: null | string | undefined;
         await component.render(page, async (visitor) => {
+            // When - its address is drawn
             await visitor.see(within(port8080, content(ON_THE_MINI)));
-
-            // When - its Open is clicked
-            await visitor.click(within(port8080, button('Open')));
-
-            // Then - the share stays as it was
-            await visitor.see(within(port8080, button('Stop sharing')));
+            await visitor.see(within(port8080, heldOpen));
+            title = titleOf('Open');
         });
-        expect(invoked).toStrictEqual([{ args: { url: ON_THE_MINI }, command: 'open_url' }]);
+
+        // Then - held, its title the reason, and the shell never asked
+        expect(title).toBe(LOCAL_ELSEWHERE);
+        expect(invoked).toStrictEqual([]);
     });
 
     test('a share of another Mac with a local address alone holds Open, and says why', async () => {

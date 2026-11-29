@@ -64,6 +64,7 @@ func (m machine) router(env kit.Env) *remote.Router {
 		Locate:  m.locate,
 		Holder:  m.holder,
 		Holds:   m.holdsOrHeld,
+		Lists:   m.lists,
 		Version: Version(),
 		Label:   m.label,
 		Unborn:  m.unborn,
@@ -196,6 +197,16 @@ func (m machine) holdsOrHeld(ctx context.Context, mac, vm string) (bool, error) 
 		return true, nil
 	}
 	return held, err
+}
+
+// invariant: a name is a VM of another Mac, by this Mac's records, only
+// when they read, hold nothing of this Mac's by that name (no VM, no Mac,
+// whole or short) and remember it among that Mac's VMs. Records that do not
+// read list none.
+func (m machine) lists(mac, vm string) bool {
+	var unknown *model.UnknownMachineError
+	_, err := m.machines(false).Lookup(context.Background(), vm)
+	return errors.As(err, &unknown) && m.machines(false).Remembers(mac, vm)
 }
 
 // value: the Mac that runs a VM: this Mac for one it holds the record of,

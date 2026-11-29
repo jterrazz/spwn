@@ -23,14 +23,14 @@ var hints = call.Watch[struct{}, struct{}, hinted]{
 	Name: "hints.read", Where: call.AtTarget, Applies: machine.Anywhere,
 	Run: func(ctx context.Context, _ struct{}, _ struct{}, _ call.Progress) (<-chan call.Update[hinted], error) {
 		out := make(chan hinted, 1)
-		out <- hinted{Line: "sudo rm -rf /", On: []string{"macbook-pro", "linux-1", "mac-mini", "infra", ""}}
+		out <- hinted{Line: "sudo rm -rf /", On: []string{"macbook-pro", "linux-1", "mac-mini", "infra", "", "studio-vm"}}
 		close(out)
 		return call.Updates(ctx, out), nil
 	},
-	Afar: func(out hinted, theirs func(string) bool) hinted {
+	Afar: func(out hinted, from call.Reporter) hinted {
 		kept := hinted{}
 		for _, name := range out.On {
-			if theirs(name) {
+			if from.Theirs(name) {
 				kept.On = append(kept.On, name)
 			}
 		}
@@ -39,6 +39,13 @@ var hints = call.Watch[struct{}, struct{}, hinted]{
 }
 
 func hinting(t *testing.T) *remote.Router {
+	t.Helper()
+	return hintingBy(t, func(mac, vm string) bool { return mac == mini && vm == infra.Ref.Name })
+}
+
+// value: the Router of hinting, its records listing the VMs of another Mac
+// as lists says; nil is records that list none.
+func hintingBy(t *testing.T, lists func(mac, vm string) bool) *remote.Router {
 	t.Helper()
 	registry := func() *call.Registry {
 		r, err := call.NewRegistry([]call.Handler{call.BindWatch(hints, struct{}{})})
@@ -51,7 +58,7 @@ func hinting(t *testing.T) *remote.Router {
 	macs.Serve(mini, fake.Mac{Registry: registry(), Profile: contracttest.Mini, Version: "v0.21.0", VMs: []string{infra.Ref.Name}})
 	engine.Serve(laptop.Ref.Name, fake.Mac{Registry: registry(), Profile: linux1, Version: "v0.21.0"})
 	r := remote.NewRouter(registry(), laptop, remote.Reach{
-		Macs: macs, Engine: engine, Version: "v0.21.0",
+		Macs: macs, Engine: engine, Version: "v0.21.0", Lists: lists,
 		Locate: func(name string) (machine.Ref, bool) {
 			switch name {
 			case linux1.Ref.Name:
@@ -101,11 +108,22 @@ func TestAnAnswerAnotherComputerGaveKeepsOnlyWhatItsCallKeepsFromAfar(t *testing
 		}
 		for how, got := range map[string]hinted{"read": read, "watched": watched} {
 			switch {
-			case !c.far && (got.Line == "" || len(got.On) != 5):
+			case !c.far && (got.Line == "" || len(got.On) != 6):
 				t.Errorf("%s answer, %s, is %+v: want it whole", c.said, how, got)
 			case c.far && (got.Line != "" || len(got.On) != 2 || got.On[0] != "mac-mini" || got.On[1] != "infra"):
-				t.Errorf("%s answer, %s, is %+v: want no line, and the mini and its VM alone, never this Mac, its VM or no name", c.said, how, got)
+				t.Errorf("%s answer, %s, is %+v: want no line, and the mini and its VM alone, never this Mac, its VM, no name or a name no record holds", c.said, how, got)
 			}
 		}
+	}
+}
+
+func TestWhileTheRecordsListNoVMOfAnotherMacItSpeaksForItselfAlone(t *testing.T) {
+	r := hintingBy(t, nil)
+	got, err := call.Read(t.Context(), r, machine.Ref{Name: mini}, hints, struct{}{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.On) != 1 || got.On[0] != mini {
+		t.Errorf("with records that list no VM of the mini, its answer speaks for %q: want the mini alone, never a name the records could not place", got.On)
 	}
 }

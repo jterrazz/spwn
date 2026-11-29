@@ -14,7 +14,7 @@ import { usePortReach, usePortStop } from './port-gestures';
 import styles from './ports.module.css';
 
 export const LOCAL_ELSEWHERE =
-    'Not opened: its address is local to the Mac it is shared on, and the engine gives none to open from this Mac';
+    'Not opened: its address is the word of the Mac it is shared on, and the engine gives none to open from this Mac';
 
 function ShareAddress({ share, onThisMac }: { share: PortsSharedPort; onThisMac: boolean }) {
     return (

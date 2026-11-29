@@ -132,15 +132,18 @@ In the menu bar, Clean up (one Mac's, or every Mac's) is a sheet of the stopped 
 
 ### What another Mac reports acts on nothing here
 
-An Overview another Mac answers is a report: This Mac shows it, and nothing in it runs, opens or is copied on This Mac. The engine holds that line where the report comes in, before any surface reads it.
+An Overview another Mac answers is a report: This Mac shows it, and no need of it runs a line, opens a terminal or a pane, or puts a line in the clipboard on This Mac. The engine holds that where the report comes in, before any surface reads it ([ADR-121](../decisions/121-what-another-mac-reports-acts-on-nothing-here.md)).
 
-- **What a reported need loses.** Its `Command`, its `InTerminal` and its `Pane` are emptied. The line it said stays as words in `Theirs`, which no surface runs, opens or copies.
-- **Where it is held.** In the copy of that Mac's state the engine keeps (`engine/readers`, the `overview` slices of its link), and in every `overview.read` another computer answered through the Router, the read of `--on <mac>` and of a VM of another Mac included (`overview.read`'s `Afar`, applied by `remote.Router` on the rows `other-computer` and `far-vm`).
+- **What a reported need is.** It is built again from named fields, so a field a need gains later is absent from a report until the builder names it (`overview.Need.reported`): its section, subject, text, detail, severity, marks and verb, its `Path`, the line it said as words in `Theirs`, and `By`, the Mac that reported it as the engine names it. It has no `Command`, `InTerminal`, `Pane` or `Object`.
+- **Where it is held.** In the copy of that Mac's state the engine keeps (`engine/readers`, the `overview` slices of its link, held under the name of the key they were admitted at), and in every `overview.read` another computer answered through the Router, the read of `--on <mac>` and of a VM of another Mac included (`overview.read`'s `Afar`, applied by `remote.Router` on the rows `other-computer` and `far-vm`).
 - **Who is another Mac.** The link the state came over and the address the Router resolved, the engine's own knowledge. No field of the report says it, so a need that names This Mac, one of its VMs or no machine is held the same way.
-- **Where a reported call runs.** A need's call read through the Router keeps its call only when it runs at the computer that answered or at a machine This Mac's records do not name; one aimed at This Mac or one of its VMs carries no call.
-- **What the surfaces draw.** The command line prints `on that machine: <line>` in the fix column, the menu bar says `fix it on <mac>: <line>` in the row's detail and offers no Copy fix, and the window draws "Fix it on" that Mac with no button ([the window](../../apps/desktop/README.md#what-the-window-opens-outside-itself)). The menu bar's pages and the window each refuse on their own knowledge of which Mac they drew, whatever the engine held.
+- **Which machines a report speaks for.** The Mac that reported it, and a VM This Mac's records hold as that Mac's and as nothing of its own. A need keeps the machine it names, and its call with its input and typed answer, only for one of those; for any other name, a name no record holds, and every name while the records do not read, the need keeps its words and neither. A kept call runs at that Mac, by a button here.
+- **What the surfaces draw.** The command line prints `fix it on <mac>` in the fix column and no line; the menu bar says `fix it on <mac>: <line>` in the row's detail, offers no Copy fix, and its How to of a setting says where it is turned on, on that Mac, with no line; the window draws "Fix it on" that Mac with no button ([the window](../../apps/desktop/README.md#what-the-window-opens-outside-itself)). The menu bar's pages draw every Overview of another Mac, and of its VMs, as a report under the name All machines gives it, and the window refuses on the machine it asked, whatever the engine held.
+- **An address another Mac wrote opens nothing.** The link of a public port, of a share or of a server's site that another Mac reports is drawn and copied, never opened in a click, by the menu bar or the window; and a server of another Mac has no ssh line to copy, since This Mac holds no address of it but the one that Mac reports.
 
-A need of This Mac, or of one of its VMs, keeps its gesture.
+A need of This Mac, or of one of its VMs, keeps its gesture, and the fix column prints its call with each word of its input as one word to a shell.
+
+What the copy still carries of another Mac's choosing: the words above; a kept call's name, input and typed answer; and, outside the Overview, the addresses and names of its ports, which a click copies.
 
 ### This terminal's machine
 

@@ -97,7 +97,10 @@ type Need struct {
 	// value: the line another Mac says fixes a need it reported, there:
 	// words a surface shows as that Mac's, and never runs, opens or copies;
 	// empty for a need of This Mac or of one of its VMs.
-	Theirs   string `json:",omitempty"`
+	Theirs string `json:",omitempty"`
+	// value: the computer that reported it, as the engine that took the
+	// report names it; empty for a need of This Mac or of one of its VMs.
+	By       string `json:",omitempty"`
 	Severity finding.Severity
 	// value: whether it needs the owner now or can wait, and the word of
 	// its gesture.

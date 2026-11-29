@@ -44,10 +44,10 @@ var Read = call.Watch[*Overview, ReadIn, ReadOut]{
 		}
 		return call.Updates(ctx, mapped(ctx, r.Compose(ctx, in.Elsewhere), func(s overview.Summary) ReadOut { return ReadOut{Summary: s} })), nil
 	},
-	Afar: func(out ReadOut, theirs func(machine string) bool) ReadOut {
+	Afar: func(out ReadOut, from call.Reporter) ReadOut {
 		// invariant: an Overview another computer answered is a reported
 		// one on every surface that asked for it, the command line included.
-		out.Summary = out.Summary.Reported().Within(theirs)
+		out.Summary = out.Summary.Reported(from.Computer, from.Theirs)
 		return out
 	},
 }

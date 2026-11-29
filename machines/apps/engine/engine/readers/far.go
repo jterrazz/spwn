@@ -568,7 +568,7 @@ func (f *Far) apply(mac string, l *link, k store.Key, sl engine.SliceOut) {
 	f.mu.Unlock()
 	readAt, _ := time.Parse(time.RFC3339, sl.ReadAt)
 	if sl.Value != nil {
-		v, err := decode(k.Family(), sl.Value)
+		v, err := f.decode(mac, k, sl.Value)
 		if err != nil {
 			_ = f.Store.Fail(k, "unreadable")
 			return
@@ -727,7 +727,7 @@ func decode(family store.Family, raw json.RawMessage) (any, error) {
 	case store.FamilyPorts:
 		return decodeAs[macPorts](raw)
 	case store.FamilyOverview:
-		return reported(raw)
+		return decodeAs[overviewKept](raw)
 	case store.FamilyAwake:
 		return decodeAs[awakeReport](raw)
 	case store.FamilyActivity:

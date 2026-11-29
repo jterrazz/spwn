@@ -95,8 +95,7 @@
               "kind": "port:traefik"
             },
             "mac": "infra",
-            "verb": "open-port:infra:443",
-            "quick": "qr:infra:443"
+            "verb": "copy-port:infra:443"
           }
         }
       ],
@@ -202,12 +201,9 @@
             "glyph": {
               "kind": "port:web"
             },
-            "verb": "open-port:linux-3:8080",
-            "quick": "qr:linux-3:8080",
+            "verb": "copy-port:linux-3:8080",
             "menu": [
-              "open-port:linux-3:8080",
               "copy-port:linux-3:8080",
-              "qr:linux-3:8080",
               "-",
               "stop-sharing:linux-3:8080"
             ]
@@ -699,17 +695,6 @@
       }
     },
     {
-      "label": "Open Port 8080",
-      "on": "row",
-      "rows": [
-        "linux-3:8080"
-      ],
-      "id": "open-port:linux-3:8080",
-      "run": {
-        "open": "http://mac-mini.tail77a797.ts.net:40001"
-      }
-    },
-    {
       "label": "Copy link to Port 8080",
       "on": "row",
       "rows": [
@@ -730,15 +715,6 @@
       }
     },
     {
-      "label": "Show QR for Port 8080",
-      "on": "row",
-      "rows": [
-        "linux-3:8080"
-      ],
-      "id": "qr:linux-3:8080",
-      "icon": "qrcode"
-    },
-    {
       "label": "Stop sharing",
       "on": "row",
       "rows": [
@@ -754,17 +730,6 @@
           "Port": "\"8080\"",
           "VM": "\"linux-3\""
         }
-      }
-    },
-    {
-      "label": "Open Traefik",
-      "on": "row",
-      "rows": [
-        "infra:443"
-      ],
-      "id": "open-port:infra:443",
-      "run": {
-        "open": "https://example.com"
       }
     },
     {
@@ -786,15 +751,6 @@
           }
         ]
       }
-    },
-    {
-      "label": "Show QR for Traefik",
-      "on": "row",
-      "rows": [
-        "infra:443"
-      ],
-      "id": "qr:infra:443",
-      "icon": "qrcode"
     },
     {
       "label": "Copy link to Kubernetes API",

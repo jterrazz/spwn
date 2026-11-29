@@ -508,14 +508,23 @@ func (s serverView) link(p ports.Port) string {
 
 func (s serverView) portRow(p served) page.Item {
 	row := page.Row{ID: s.vm.Name + ":" + strconv.Itoa(p.port), Label: p.named.Name, Glyph: portGlyph(p.named), Mark: page.OK, Detail: p.detail}
-	if s.state != serverUp {
+	switch {
+	case s.state != serverUp:
 		row.Signal = page.SignalFaint
-	} else if _, ok := web(p.link); ok {
+	case s.opens(p.link):
 		row.Verb, row.Quick = ActionOpenPort+row.ID, ActionQR+row.ID
-	} else {
+	default:
 		row.Quick = "copy:" + row.ID
 	}
 	return page.Item{Row: &row}
+}
+
+// invariant: a link opens in a click only when it is a web address of a
+// server of This Mac: one of another Mac's is that Mac's word, a share's
+// address included, and is copied, never opened.
+func (s serverView) opens(link string) bool {
+	_, ok := web(link)
+	return ok && s.h.ThisMac
 }
 
 func web(link string) (string, bool) {
@@ -537,6 +546,12 @@ func (s serverView) tooling() page.Section {
 // value: the ssh that opens a shell on it, as its own line says it, else
 // as station names it; none when ssh would read either as an option.
 func (s serverView) ssh() (string, bool) {
+	// invariant: the user and the host of a line this Mac copies or runs are
+	// never words another Mac sent: a server of another Mac has no such
+	// line, This Mac holding no address of it but the one that Mac reports.
+	if !s.h.ThisMac {
+		return "", false
+	}
 	if s.m.Summary != nil {
 		for _, l := range s.m.Summary.Lines {
 			if l.Section == coresection.SSH && len(l.Parts) > 0 && l.Parts[0].Word != "" {
@@ -604,7 +619,7 @@ func (s serverView) actions() []page.Action {
 			id := s.vm.Name + ":" + strconv.Itoa(p.port)
 			out = append(out, page.Action{ID: "copy:" + id, Label: "Copy link to " + p.named.Name, Icon: "doc.on.doc", On: page.OnRow, Rows: []string{id}, Priority: 4,
 				Run: &page.Run{Copy: p.link}, Hud: hud("Copied " + p.link)})
-			if _, ok := web(p.link); ok {
+			if s.opens(p.link) {
 				out = append(out,
 					page.Action{ID: ActionOpenPort + id, Label: "Open " + p.named.Name, On: page.OnRow, Rows: []string{id}, Run: &page.Run{Open: p.link}},
 					page.Action{ID: ActionQR + id, Label: "Show QR for " + p.named.Name, Icon: "qrcode", On: page.OnRow, Rows: []string{id}})

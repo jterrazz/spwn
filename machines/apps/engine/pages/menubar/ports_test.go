@@ -117,8 +117,20 @@ func TestAPortRowIsItsOwnVerb(t *testing.T) {
 
 // invariant: SPEC A4: a public port names where the outside reaches it
 // and by what route; its row opens that link, copies it, and offers its QR.
+// The link of another Mac's port is that Mac's word: its row copies it, and
+// opens nothing.
 func TestAPublicPortOpensItsLink(t *testing.T) {
-	p := fleetPorts(t, portFleet(), PortsOf{})
+	away := fleetPorts(t, portFleet(), PortsOf{})
+	theirs := rowsOf(away, SectionPublic)[0]
+	if theirs.Verb != ActionCopyPort+"infra:443" || theirs.Quick != "" || action(away, ActionOpenPort+"infra:443") != nil {
+		t.Fatalf("the public row of the mini's port has the verb %q and the quick %q: want its link copied, never opened", theirs.Verb, theirs.Quick)
+	}
+	if copyIt := action(away, theirs.Verb); copyIt == nil || copyIt.Run.Copy != "https://example.com" {
+		t.Fatalf("the mini's public link copies %+v", copyIt)
+	}
+	own := portFleet()
+	own.Macs[0].ThisMac, own.Macs[1].ThisMac = false, true
+	p := fleetPorts(t, own, PortsOf{})
 	traefik := rowsOf(p, SectionPublic)[0]
 	if d := traefik.Detail.Items; len(d) != 2 || d[0].Text != "example.com" || d[1].Text != "Cloudflare Tunnel" {
 		t.Fatalf("the public row says %+v", traefik.Detail)

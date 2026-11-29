@@ -151,18 +151,30 @@ func (v view) summary(name string) *overview.Summary {
 	return &s
 }
 
-func (v view) reported(mac string) *overview.Summary {
-	// invariant: a page draws another Mac's Overview as a reported one,
-	// under the name All machines gives that Mac, whatever the store holds
-	// of it: which Mac is another is All machines' own word, and its
-	// caller's to ask.
-	s := v.summary(mac)
+func (v view) reported(name string, h machines.MacView) *overview.Summary {
+	// invariant: a page draws the Overview of another Mac, or of one of its
+	// VMs, as a reported one, under the name All machines gives it and as
+	// reported by that Mac, whatever the store holds of it: which Mac is
+	// another, and which VMs are its own, are All machines' own word, and
+	// its caller's to ask.
+	s := v.summary(name)
 	if s == nil {
 		return nil
 	}
-	reported := s.Reported()
-	reported.Head.Name = mac
+	reported := s.Reported(h.Name, func(machine string) bool {
+		return machine == h.Name || slices.ContainsFunc(h.VMs, func(vm machines.VM) bool { return vm.Name == machine })
+	})
+	reported.Head.Name = name
 	return &reported
+}
+
+// value: a machine's Overview as a page draws it: whole when it is This
+// Mac's or one of its VMs', reported when it is another Mac's.
+func (v view) drawn(name string, h machines.MacView) *overview.Summary {
+	if h.ThisMac {
+		return v.summary(name)
+	}
+	return v.reported(name, h)
 }
 
 // value: a Mac's Awake as of the snapshot's instant; nil while it is not
@@ -188,7 +200,7 @@ func (v view) elsewhere(all *machines.AllMachines) (macs []awake.Report, away []
 		if r := v.awake(h.Name); r != nil {
 			macs = append(macs, *r)
 		}
-		if s := v.reported(h.Name); s != nil {
+		if s := v.reported(h.Name, h); s != nil {
 			away = append(away, *s)
 		}
 	}
@@ -285,8 +297,13 @@ func (o Pages) Machine(s *store.Snapshot, name string) page.Page {
 	} else if ok {
 		kept = found.Mac.Name
 	}
-	m := pagemenubar.Machine{Name: name, Asks: levels, Zone: o.zone(), All: all, Summary: v.summary(kept), Activity: v.activity(kept), Ports: v.ports(all), Now: v.now}
+	m := pagemenubar.Machine{Name: name, Asks: levels, Zone: o.zone(), All: all, Activity: v.activity(kept), Ports: v.ports(all), Now: v.now}
+	// invariant: an Overview is drawn whole only for This Mac, or for a
+	// machine All machines holds under it; a name it does not hold is drawn
+	// as a reported one that speaks for no machine.
+	m.Summary = v.drawn(kept, machines.MacView{Name: kept, ThisMac: kept == v.this})
 	if ok {
+		m.Summary = v.drawn(kept, found.Mac)
 		only := found.Mac.Name
 		if !found.IsVM {
 			only = ""
@@ -358,11 +375,7 @@ func (o Pages) Needs(s *store.Snapshot, subject string) page.Page {
 		if !h.ThisMac && !h.Reachable {
 			continue
 		}
-		sum := v.summary(h.Name)
-		if !h.ThisMac {
-			sum = v.reported(h.Name)
-		}
-		if sum != nil {
+		if sum := v.drawn(h.Name, h); sum != nil {
 			r.Overviews = append(r.Overviews, *sum)
 		}
 	}
