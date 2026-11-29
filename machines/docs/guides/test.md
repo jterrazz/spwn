@@ -263,12 +263,13 @@ Each step runs in `machines/` of the commit's clone. The heavy tier runs them al
 6. `ARCH`: `go test` over `specs/architecture/`, the architecture rules.
 7. `GEN`: `make generate`, then `DRIFT`, its second row: the tree it leaves must be the commit's.
 8. `GOTEST`: `go test` over the engine.
-9. `BUILD` (cheap): the spec build, `.artifacts/go/station-test`.
-10. `STORIES`: the specs on Vitest over that build, with the launch's filters.
+9. `RACE`: `make race`, the race run: the spec build's world under Go's race detector. `make test` calls the same target, so the cold gate and CI run it inside `make check`.
+10. `BUILD` (cheap): the spec build, `.artifacts/go/station-test`.
+11. `STORIES`: the specs on Vitest over that build, with the launch's filters.
 
 The first six are the early steps, the cheapest refusals, and none of them waits for the story slot. The heavy tier runs all six, so one run names every early red, then stops if one is red: the later steps print `STEP <name> skip -`, and the `VERDICT` is `RED steps=<the red early steps> not run: <the later steps>`. A green commit runs every step, and a red later step stops nothing: a `FLAKE` is only judged on a commit whose every step ran. The cheap tier never stops, so a commit still learns whether it builds.
 
-`ONLY` also takes three older names: `STATIC` is `GOFMT,VET,LINT`, `DRIFT` is `GEN` and `1` is `STORIES`. `GOTEST` brings `ARCH` with it, as it ran both before they were two steps, and selecting `STORIES` runs `BUILD` first, since the stories run its binary. `GEN`, `GOTEST` and `STORIES` sit behind the VM's story slot.
+`ONLY` also takes three older names: `STATIC` is `GOFMT,VET,LINT`, `DRIFT` is `GEN` and `1` is `STORIES`. `GOTEST` brings `ARCH` with it, as it ran both before they were two steps, and selecting `STORIES` runs `BUILD` first, since the stories run its binary. `GEN`, `GOTEST`, `RACE` and `STORIES` sit behind the VM's story slot.
 
 Every step prints one `STEP <name> <exit> <seconds>` line when it ends, and so do the waits and the setup, apart from the steps, so a step's seconds never hold a wait: `LOCK-WAIT` (the shared heavy-run lock), `NPMCI` (the label's node clone, built once per loop), `CLONE` and `SLOT-WAIT` (the story slot). Before each commit's `VERDICT`, green or red, the loop prints the commit's table, one `TIMES <label> <n> <sha> <step> <exit> <seconds>` line per step, a flake rerun's steps as `<step>:rerun`, then `TOTAL`, the commit's wall clock with its exit (1 for a `RED`). `cc.sh` writes the same rows beside its log, as `<label>-cc.steps.tsv` under `GATE_RUN_DIR`: tab-separated, one header line (`commit`, `sha`, `step`, `exit`, `seconds`), the file two runs are compared in.
 

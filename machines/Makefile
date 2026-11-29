@@ -1,4 +1,4 @@
-.PHONY: help install build build-linux enclave lint fix test check menubar-check menubar window catalog catalog-open catalog-export catalog-gallery e2e-machine e2e-binaries provision deprovision generate clean
+.PHONY: help install build build-linux enclave lint fix race test check menubar-check menubar window catalog catalog-open catalog-export catalog-gallery e2e-machine e2e-binaries provision deprovision generate clean
 
 BINARY       := station
 BUILD_PATH   := .artifacts/go/$(BINARY)
@@ -96,10 +96,13 @@ fix: node_modules/.install ## Every fixer: gofmt over Go, then typescript fix
 # second time over the fake vz once every spec has passed over tart's.
 VZ_SUITES    := usecases/machines usecases/engine/keep
 
+race: ## The race run: the spec build's world (TestWorldMac of apps/engine/wire) under Go's race detector
+	@go test -race -tags $(SPEC_TAGS) -run TestWorldMac ./apps/engine/wire
+
 test: node_modules/.install enclave ## The Go tests (modules and the boundary), then the CLI specs against a fresh build of station and the window's scenarios against its proof build, then the VM suites again over vz
 	@$(TURBO) run test --filter='!studio-station-specs'
 	@go test ./apps/engine/... ./catalog/... ./specs/...
-	@go test -race -tags $(SPEC_TAGS) -run TestWorldMac ./apps/engine/wire
+	@$(MAKE) --no-print-directory race
 	@go build -tags $(SPEC_TAGS) -ldflags "$(SPEC_LDFLAGS)" -o $(TEST_PATH) ./apps/engine/cmd/station && touch $(TEST_PATH)
 	@$(TURBO) run build:proof --filter=station-desktop
 	@STATION_SPEC_BUILT=1 npm --workspace specs exec -- vitest --run

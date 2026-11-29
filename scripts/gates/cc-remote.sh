@@ -1,6 +1,6 @@
 #!/bin/bash
 # invariant: STEPS is the gate's only step list, in the order the steps run: ONLY selects from it, every step it names prints one STEP line (name, exit, seconds), and cc-verdict.py judges the stage line each one prints.
-STEPS="GOFMT VET LINT MAKELINT ROOTLINT ARCH GEN GOTEST BUILD STORIES"
+STEPS="GOFMT VET LINT MAKELINT ROOTLINT ARCH GEN GOTEST RACE BUILD STORIES"
 # invariant: EARLY is the head of STEPS: the steps that refuse a change cheapest, none behind the story slot. The heavy tier runs them all, then stops when one is red: the later steps are not run and the verdict names them. A red later step stops nothing, since a FLAKE is only judged on a commit whose every step ran.
 EARLY="GOFMT VET LINT MAKELINT ROOTLINT ARCH"
 pick(){ local s k; SEL=
@@ -43,7 +43,7 @@ take_cheap(){ local w=0 k
   done
 }
 # invariant: GEN through STORIES (and only those) sit behind a VM-wide slot (2 holders: /tmp/story-slot-{1,2}, flock on fd 8), taken once and held to the end of STORIES; a free slot is taken only while the VM's load is under STORY_SLOT_MAX_LOAD, and past STORY_SLOT_LOAD_WAIT seconds of a loaded VM the run proceeds with a logged line.
-SLOTTED="GEN GOTEST STORIES"
+SLOTTED="GEN GOTEST RACE STORIES"
 take_slot(){ [ -n "$got" ] && return 0; local P=${SLOT_POLL:-20} w=0 k l ml=${STORY_SLOT_MAX_LOAD:-$((2*$(nproc)))} b=
   while :; do
     for k in 1 2; do
@@ -76,6 +76,7 @@ s_GEN(){ local rc; mkdir -p .artifacts/go
 }
 s_ARCH(){ (cd apps/engine && nl timeout 40m go test -count=1 -timeout 20m ../../specs/architecture/ > $R/$L-arch$n.log 2>&1; rc=$?; echo ARCH=$rc; grep -E "^(--- FAIL|FAIL|panic)" $R/$L-arch$n.log | head -20; exit $rc); }
 s_GOTEST(){ (cd apps/engine && nl timeout 40m go test -p 4 -count=1 -timeout 20m ./... > $R/$L-gotest$n.log 2>&1; rc=$?; echo GOTEST=$rc; grep -E "^(--- FAIL|FAIL|panic)" $R/$L-gotest$n.log | head -20; exit $rc); }
+s_RACE(){ local rc; nl timeout 40m make race > $R/$L-race$n.log 2>&1; rc=$?; echo RACE=$rc; grep -E "^(--- FAIL|FAIL|panic|WARNING: DATA RACE)" $R/$L-race$n.log | head -20; return $rc; }
 s_MAKELINT(){ local rc; nl make lint >$R/$L-makelint$n.log 2>&1; rc=$?; echo MAKELINT=$rc; sed 's/\x1b\[[0-9;]*m//g' $R/$L-makelint$n.log | grep -vE '^\s*$' | tail -25; return $rc; }
 s_ROOTLINT(){ local rc; (cd "$WT" && nl pnpm install --frozen-lockfile >$R/$L-rootinstall$n.log 2>&1 && nl make lint >$R/$L-rootlint$n.log 2>&1); rc=$?; echo ROOTLINT=$rc; sed 's/\x1b\[[0-9;]*m//g' $R/$L-rootlint$n.log 2>/dev/null | grep -vE '^\s*$' | tail -25; return $rc; }
 s_BUILD(){ local rc; mkdir -p .artifacts/go

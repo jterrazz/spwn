@@ -92,7 +92,7 @@ def steps_of(body):
         seen.add("GOFMT")
         if m.group(1).strip():
             failed.append("GOFMT")
-    for k in ("VET", "LINT", "MAKELINT", "ROOTLINT", "ARCH", "GEN", "GOTEST", "BUILD", "STORIES"):
+    for k in ("VET", "LINT", "MAKELINT", "ROOTLINT", "ARCH", "GEN", "GOTEST", "RACE", "BUILD", "STORIES"):
         m = re.search(r"^" + k + r"=(\S+)", body, flags=re.M)
         if m:
             seen.add(k)
