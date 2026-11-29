@@ -121,10 +121,16 @@ export type Engine = {
 
 /**
  * What an extension of the program contributes to the desktop, as the list of the program gives it: its `name`,
- * the `space` it adds to, and the `title` its entry is read by. Its page is named `<space>/<name>`.
+ * whether it is an `outline`, the `space` it adds to, the `title` its entry is read by, and the names of the
+ * `checks`, the `glances` and the `histories` it declares, which an engine answers. Its page is named
+ * `<space>/<name>`.
  */
 export type Contribution = {
+    readonly checks: readonly string[];
+    readonly glances: readonly string[];
+    readonly histories: readonly string[];
     readonly name: string;
+    readonly outline: boolean;
     readonly space: Space;
     readonly title: string;
 };

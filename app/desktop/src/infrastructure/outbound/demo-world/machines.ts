@@ -12,9 +12,12 @@ import type { Check, House } from './houses.ts';
 import { machinefile, plugins } from './rooms.ts';
 import { libraried } from './shelves.ts';
 
-/** What a page of a house is handed: the pages of the extensions the program lists, and the sections of its tree. */
+/**
+ * What a page of a house is handed: the page of the extension that declares a check, by the name of the check,
+ * and the sections of its tree.
+ */
 export type Around = {
-    readonly extension: (name: string) => string | undefined;
+    readonly checked: (check: string) => string | undefined;
     readonly sections: readonly Card[];
 };
 
@@ -23,8 +26,8 @@ function led(check: Check, house: House, around: Around): Action | undefined {
         case 'call': {
             return call(check.label, check.way.call, { target: house.name });
         }
-        case 'extension': {
-            const page = around.extension(check.way.name);
+        case 'checked': {
+            const page = around.checked(check.way.check);
             return page === undefined ? undefined : opening(check.label, page);
         }
         case 'library': {

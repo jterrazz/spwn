@@ -9,11 +9,13 @@ import { AROUND } from '../../../application/navigation/state.ts';
 import type { Outcome, PageDocument, PageRead } from '../../../application/page/document.ts';
 import { guided, PAIRED, PERMITTED } from './around.ts';
 import { call, READ } from './cells.ts';
+import { checked, contributed, declared, recorded } from './declared.ts';
 import { housed, HOUSES } from './houses.ts';
 import { library, twin } from './library.ts';
-import { measured, overview } from './machine.ts';
+import { overview } from './machine.ts';
+import type { Need } from './machine.ts';
 import { lodge } from './machines.ts';
-import { contributed, navigation, sections } from './navigation.ts';
+import { navigation, sections } from './navigation.ts';
 import { libraried } from './shelves.ts';
 import { WORK, WORKFORCE } from './spaces.ts';
 
@@ -28,10 +30,6 @@ export type Variant = 'drawn' | 'empty' | 'failed' | 'loading' | 'refusing';
 export const VARIANTS: readonly Variant[] = ['drawn', 'empty', 'failed', 'loading', 'refusing'];
 
 type Written = (asked: Asked) => PageDocument | undefined;
-
-// value: the page the demo world writes for an extension, by the name the program declares it under. An extension
-// value: it writes nothing for is answered absent, and says it is not built yet.
-const EXTENDED: Readonly<Record<string, Written>> = { activity: measured };
 
 // value: what the demo world remembers of the calls made on it: the pages a copy has just made.
 type Memory = { readonly fresh: Set<string> };
@@ -50,12 +48,25 @@ function lodged(page: string, contributions: readonly Contribution[]): undefined
     const room = page.slice(housed(kept.name).length + 1);
     return (asked) =>
         lodge(kept, room, asked, {
-            extension: (name) => {
-                const found = contributions.find((contribution) => contribution.name === name);
-                return found === undefined ? undefined : contributed(found);
-            },
+            checked: (check) => checked(contributions, check)?.page,
             sections: sections(kept, contributions),
         });
+}
+
+// invariant: the need the page that opens Machine says is the first finding of the extensions that waits for the
+// invariant: owner, answered on the page of the extension whose check found it.
+function needed(contributions: readonly Contribution[]): Need | undefined {
+    return declared(contributions)
+        .flatMap(({ contribution, findings, page }) =>
+            findings
+                .filter((finding) => finding.needs)
+                .map((finding): Need => ({
+                    detail: finding.detail,
+                    opens: { page, title: contribution.title },
+                    says: finding.says,
+                })),
+        )
+        .at(0);
 }
 
 // invariant: the pages of the demo world are the three that open a space and the Library of each, declared by
@@ -66,12 +77,11 @@ function written(
     contributions: readonly Contribution[],
     memory: Memory,
 ): undefined | Written {
-    const needed = contributions.find((contribution) => contribution.name === 'accounts');
     const opening: Readonly<Record<string, Written>> = {
         [AROUND.devices]: () => PAIRED,
         [AROUND.settings]: () => PERMITTED,
         'agent/overview': () => WORKFORCE,
-        'machine/overview': () => overview(needed === undefined ? undefined : contributed(needed)),
+        'machine/overview': () => overview(needed(contributions)),
         'os/overview': () => WORK,
     };
     const shelved = SPACES.find(
@@ -87,7 +97,7 @@ function written(
     const extension = contributions.find((contribution) => contributed(contribution) === page);
     return (
         opening[page] ??
-        (extension === undefined ? undefined : EXTENDED[extension.name]) ??
+        (extension === undefined ? undefined : recorded(extension)) ??
         lodged(page, contributions)
     );
 }

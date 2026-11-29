@@ -5,10 +5,27 @@ import type { PageRead } from '../../../../application/page/document.ts';
 import { demoWorld } from '../world.ts';
 import type { Variant } from '../world.ts';
 
-// value: two extensions as a program would list them, one the demo world writes a page for and one it does not.
+// value: two extensions as a program would list them: one that keeps the samples the demo world draws and declares
+// value: the check that found the expired sign-in, and an outline it answers nothing for.
 const LISTED: readonly Contribution[] = [
-    { name: 'activity', space: 'machine', title: 'Measures' },
-    { name: 'unknown', space: 'machine', title: 'Unknown' },
+    {
+        checks: ['expired'],
+        glances: [],
+        histories: ['samples'],
+        name: 'measures',
+        outline: false,
+        space: 'machine',
+        title: 'Measures',
+    },
+    {
+        checks: [],
+        glances: [],
+        histories: [],
+        name: 'unknown',
+        outline: true,
+        space: 'machine',
+        title: 'Unknown',
+    },
 ];
 
 function answered(page: string, variant: Variant, asked: Asked = {}): PageRead {
@@ -55,11 +72,17 @@ describe('world', () => {
             heard = navigation;
         });
 
-        // Then - the group of Machine is those two, by the page of each, and OS, which none adds to, has no group
+        // Then - Machine's group is those two by page, the first counting its finding; OS, which none adds to, has none
         expect(heard?.machine.at(-1)).toStrictEqual({
             entries: [
-                { label: 'Measures', mark: 'pulse', nested: false, page: 'machine/activity' },
-                { label: 'Unknown', mark: 'grid', nested: false, page: 'machine/unknown' },
+                {
+                    label: 'Measures',
+                    mark: 'layers',
+                    nested: false,
+                    note: { amount: { unit: 'count', value: 1 }, urgent: true },
+                    page: 'machine/measures',
+                },
+                { label: 'Unknown', mark: 'layers', nested: false, page: 'machine/unknown' },
             ],
             title: 'Extensions',
             unread: undefined,
@@ -102,7 +125,7 @@ describe('world', () => {
 
     test('a span asked draws another series, and a scope asked keeps the rows of one machine', () => {
         // Given - the page that measures, as it opens, over another span, and over one machine
-        const page = 'machine/activity';
+        const page = 'machine/measures';
         const [opened, hour, one] = [
             answered(page, 'drawn'),
             answered(page, 'drawn', { span: '1h' }),
@@ -186,7 +209,7 @@ describe('world', () => {
                 'machine/at:linux-dev/plugins',
                 'machine/at:linux-dev/machinefile',
             ],
-            ['machine/at:linux-dev/activity'],
+            ['machine/at:linux-dev/measures', 'machine/at:linux-dev/unknown'],
         ]);
     });
 
@@ -195,7 +218,7 @@ describe('world', () => {
         const [mac, machine, missing] = [
             answered('machine/at:This Mac', 'drawn'),
             answered('machine/at:linux-dev', 'drawn'),
-            answered('machine/at:linux-dev/activity', 'drawn'),
+            answered('machine/at:linux-dev/measures', 'drawn'),
         ];
 
         // Then - the Mac has no need and two machines; the machine says its last need, and deletes by its name

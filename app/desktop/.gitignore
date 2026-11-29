@@ -1,5 +1,4 @@
 dist/
-dist-proof/
 native/gen/
 native/target/
 specs/website/measure/reference/page.html

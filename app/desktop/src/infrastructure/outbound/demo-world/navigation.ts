@@ -7,18 +7,14 @@ import type {
     Space,
 } from '../../../application/gateway/engine.ts';
 import { AROUND, first } from '../../../application/navigation/state.ts';
-import type { Card, Quantity } from '../../../application/page/document.ts';
-import { count, gigabytes } from './cells.ts';
+import type { Card } from '../../../application/page/document.ts';
+import { count } from './cells.ts';
+import { carded, declared, EXTENDING } from './declared.ts';
 import { housed, HOUSES } from './houses.ts';
 import type { House } from './houses.ts';
 import { libraried } from './shelves.ts';
 
 type Listed = readonly (readonly [name: string, label: string, mark: string, note?: number])[];
-
-/** The page an extension contributes. */
-export function contributed(contribution: Contribution): string {
-    return `${contribution.space}/${contribution.name}`;
-}
 
 function group(space: Space, title: string | undefined, listed: Listed): NavigationGroup {
     return {
@@ -39,48 +35,27 @@ const OPENING: Listed = [
     ['library', 'Library', 'library'],
 ];
 
-// value: what the demo world supplies for an extension, by the name the program declares it under: the mark of its
-// value: entry, since the list of the program declares none yet; the note its row carries, urgent when it waits for
-// value: the owner; and what is said of it on one machine, when it has a page there. An extension it knows nothing
-// value: of is listed under a plain mark, with no note, and has no page on a machine.
-const SUPPLIED: Readonly<
-    Record<
-        string,
-        {
-            readonly mark: string;
-            readonly note?: Quantity;
-            readonly scoped?: string;
-            readonly urgent?: true;
-        }
-    >
-> = {
-    accounts: { mark: 'key', note: count(1), scoped: '1 sign-in needs you', urgent: true },
-    activity: { mark: 'pulse', scoped: 'CPU 22 % · 6.1 GB' },
-    automations: { mark: 'layers', scoped: '1 job runs by itself' },
-    awake: { mark: 'sun' },
-    bridge: { mark: 'link' },
-    ports: { mark: 'arrows', note: count(3), scoped: '2 listening · 1 shared' },
-    storage: { mark: 'disk', note: gigabytes(412), scoped: '41 of 64 GB' },
-};
-
 // invariant: the group of the extensions of a space is the contributions of the program for that space, in the
 // invariant: order the program lists them, and nothing the demo world would list by hand; a space no extension
-// invariant: adds to has no such group.
+// invariant: adds to has no such group. A row carries the count of what its checks found, urgent when one finding
+// invariant: waits for the owner.
 function extended(space: Space, contributions: readonly Contribution[]): NavigationGroup[] {
-    const entries = contributions
-        .filter((contribution) => contribution.space === space)
-        .map((contribution): NavigationEntry => {
-            const supplied = SUPPLIED[contribution.name];
-            return {
-                label: contribution.title,
-                mark: supplied?.mark ?? 'grid',
-                nested: false,
-                page: contributed(contribution),
-                ...(supplied?.note === undefined
-                    ? {}
-                    : { note: { amount: supplied.note, urgent: supplied.urgent === true } }),
-            };
-        });
+    const entries = declared(contributions)
+        .filter((known) => known.contribution.space === space)
+        .map(({ contribution, findings, page }): NavigationEntry => ({
+            label: contribution.title,
+            mark: EXTENDING,
+            nested: false,
+            page,
+            ...(findings.length === 0
+                ? {}
+                : {
+                      note: {
+                          amount: count(findings.length),
+                          urgent: findings.some((finding) => finding.needs),
+                      },
+                  }),
+        }));
     return entries.length === 0 ? [] : [{ entries, title: 'Extensions', unread: undefined }];
 }
 
@@ -95,25 +70,20 @@ function entry(house: House): NavigationEntry {
 
 type Domain = { readonly entry: NavigationEntry; readonly says: string };
 
-// invariant: the domains of a machine are the extensions of the program that add to Machine and have a page on one
-// invariant: machine, in the order the program lists them: each is opened under the page of the machine.
+// invariant: the domains of a machine are the extensions of the program that add to Machine, in the order the
+// invariant: program lists them: each is opened under the page of the machine.
 function domains(house: House, contributions: readonly Contribution[]): Domain[] {
-    return contributions.flatMap((contribution): Domain[] => {
-        const supplied = SUPPLIED[contribution.name];
-        return contribution.space !== 'machine' || supplied?.scoped === undefined
-            ? []
-            : [
-                  {
-                      entry: {
-                          label: contribution.title,
-                          mark: supplied.mark,
-                          nested: false,
-                          page: `${housed(house.name)}/${contribution.name}`,
-                      },
-                      says: supplied.scoped,
-                  },
-              ];
-    });
+    return contributions
+        .filter((contribution) => contribution.space === 'machine')
+        .map((contribution) => ({
+            entry: {
+                label: contribution.title,
+                mark: EXTENDING,
+                nested: false,
+                page: `${housed(house.name)}/${contribution.name}`,
+            },
+            says: carded(contribution),
+        }));
 }
 
 function rooms(house: House): Domain[] {
@@ -176,19 +146,20 @@ function said(label: string, mark: string, page: string): NavigationEntry {
     return { label, mark, nested: false, page };
 }
 
+// invariant: what waits for the owner is what the demo world finds outside the extensions, then what the checks of
+// invariant: the extensions found, each opening the page of its extension.
 function waiting(contributions: readonly Contribution[]): NonNullable<Navigation['inbox']> {
-    const page = (name: string): string => {
-        const found = contributions.find((contribution) => contribution.name === name);
-        return found === undefined ? first('machine') : contributed(found);
-    };
+    const found = declared(contributions).flatMap(({ findings, page }) =>
+        findings.map((finding) => ({ finding, row: said(finding.says, finding.mark, page) })),
+    );
     return {
         needs: [
             said('Local Network is missing', 'sliders', AROUND.settings),
-            said('GitHub sign-in expired on linux-dev', 'key', page('accounts')),
+            ...found.filter(({ finding }) => finding.needs).map(({ row }) => row),
         ],
         waits: [
             said('linux-dev drifted from its file', 'file', libraried('machine')),
-            said('38 GB can be freed on This Mac', 'disk', page('storage')),
+            ...found.filter(({ finding }) => !finding.needs).map(({ row }) => row),
         ],
     };
 }
