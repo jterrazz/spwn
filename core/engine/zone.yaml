@@ -1,0 +1,8 @@
+zone: core/engine
+purpose: 'The engine: what runs under the three spaces, holds the parts of the program, and names no brick of a space and no extension.'
+imports:
+    - core/kernel
+    - core/extension
+holds:
+    - host
+    - specs

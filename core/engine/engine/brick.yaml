@@ -1,0 +1,17 @@
+brick: engine
+purpose: 'What holds the parts of the program: the refusals at composition, the handle scoped by grants, the configuration read once, the beat of the jobs.'
+status: living
+language: go
+composes: true
+needs:
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/configuration
+    - core/kernel/effect
+    - core/kernel/failure
+    - core/engine/permissions
+publishes:
+    calls:
+        - engine.extensions
+        - engine.configuration
+        - engine.beat

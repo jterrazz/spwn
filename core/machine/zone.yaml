@@ -1,0 +1,7 @@
+zone: core/machine
+purpose: 'The Machine core: a machine and what it is made of, standing on the engine.'
+space: machine
+imports:
+    - core/kernel
+    - core/extension
+    - core/engine

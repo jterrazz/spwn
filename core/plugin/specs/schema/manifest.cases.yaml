@@ -1,0 +1,347 @@
+- does: 'a whole plugin: an app, a setting with its files, a skill taken from a repository'
+  proves:
+      - 'name accepted'
+      - 'summary accepted'
+      - 'internal accepted'
+      - 'provides accepted'
+      - 'provides one'
+      - 'requires accepted'
+      - 'requires one'
+      - 'permissions accepted'
+      - 'permissions one'
+      - 'permissions word.accessibility'
+      - 'app accepted'
+      - 'app.bundle accepted'
+      - 'app.updates accepted'
+      - 'app.updates word.self'
+      - 'app.installs accepted'
+      - 'app.installs one'
+      - 'app.installs word.cask'
+      - 'app.needs accepted'
+      - 'app.needs one'
+      - 'app.needs word.sudo'
+      - 'app.methods accepted'
+      - 'app.methods one'
+      - 'app.methods.os accepted'
+      - 'app.methods.os word.macos'
+      - 'app.methods.cask accepted'
+      - 'settings accepted'
+      - 'settings one'
+      - 'settings.name accepted'
+      - 'settings.summary accepted'
+      - 'settings.values accepted'
+      - 'settings.values one'
+      - 'settings.files accepted'
+      - 'settings.files one'
+      - 'settings.files.from accepted'
+      - 'settings.files.to accepted'
+      - 'settings.effect default'
+      - 'skills accepted'
+      - 'skills one'
+      - 'skills.name accepted'
+      - 'skills.summary accepted'
+      - 'skills.from accepted'
+      - 'skills.from.repo accepted'
+      - 'service absent'
+  given: |
+      kind: plugin
+      name: editor
+      summary: 'An editor.'
+      internal: true
+      provides: [editor]
+      requires: [homebrew]
+      permissions: [accessibility]
+      app:
+          bundle: Editor
+          updates: self
+          installs: [cask]
+          needs: [sudo]
+          methods:
+              - os: macos
+                cask: editor
+      settings:
+          - name: editor-theme
+            summary: 'Its theme.'
+            values: [dark]
+            files:
+                - from: editor/theme.json
+                  to: ~/.config/editor/theme.json
+      skills:
+          - name: editor
+            summary: 'Use the editor.'
+            from:
+                repo: acme/editor-skill
+- does: 'a service alone, with the cookies that sign it in'
+  proves:
+      - 'service accepted'
+      - 'service.entry accepted'
+      - 'service.entry one'
+      - 'service.cookies accepted'
+      - 'service.cookies.domains accepted'
+      - 'service.cookies.domains one'
+      - 'service.cookies.names accepted'
+      - 'service.cookies.names one'
+      - 'app absent'
+      - 'settings absent'
+      - 'skills absent'
+      - 'internal default'
+      - 'requires absent'
+      - 'permissions absent'
+  given: |
+      kind: plugin
+      name: notes
+      summary: 'The notes of a team.'
+      provides: [notes]
+      service:
+          entry: [node]
+          cookies:
+              domains: [notes.example]
+              names: [session]
+- does: 'an app installed three ways, one per system'
+  proves:
+      - 'app.methods.family accepted'
+      - 'app.methods.family word.debian'
+      - 'app.methods.family word.linux'
+      - 'app.methods.os word.any'
+      - 'app.methods.needs accepted'
+      - 'app.methods.needs one'
+      - 'app.methods.needs word.sudo'
+      - 'app.methods.apt accepted'
+      - 'app.methods.apt one'
+      - 'app.methods.script accepted'
+      - 'app.methods.script.run accepted'
+      - 'app.methods.script.url absent'
+      - 'app.methods.path accepted'
+      - 'app.methods.path one'
+      - 'app.bundle absent'
+      - 'app.updates absent'
+      - 'app.installs absent'
+      - 'app.needs absent'
+      - 'provides absent'
+  given: |
+      kind: plugin
+      name: tool
+      summary: 'A tool.'
+      app:
+          methods:
+              - family: debian
+                needs: [sudo]
+                apt: [tool]
+              - family: linux
+                script:
+                    run: make install
+              - os: any
+                path: [/usr/bin]
+- does: 'no kind'
+  proves: ['. no-kind']
+  given: |
+      name: clock
+      summary: 'The clock.'
+      settings:
+          - {name: zone, summary: 'The zone.'}
+  says: ['1:1: it has no `kind`: a plugin opens with `kind: plugin`']
+- does: 'the kind of another size of the store'
+  proves: ['. other-kind']
+  given: |
+      kind: kit
+      name: clock
+      summary: 'The clock.'
+      settings:
+          - {name: zone, summary: 'The zone.'}
+  says: ['1:1: its kind is not `plugin`']
+- does: 'a key the manifest does not have'
+  proves: ['. unknown-key']
+  given: |
+      kind: plugin
+      name: clock
+      summary: 'The clock.'
+      settings:
+          - {name: zone, summary: 'The zone.'}
+      colour: blue
+  says: ['6:1: `colour` is no key of a plugin']
+- does: 'the number a manifest carried once'
+  proves: ['. retired.manifest']
+  given: |
+      manifest: 2
+      kind: plugin
+      name: clock
+      summary: 'The clock.'
+      settings:
+          - {name: zone, summary: 'The zone.'}
+  says:
+      [
+          '1:1: `manifest` is no key of a plugin now: a plugin says its kind and no number, so remove the line',
+      ]
+- does: 'no name'
+  proves: ['name missing']
+  given: |
+      kind: plugin
+      summary: 'The clock.'
+      settings:
+          - {name: zone, summary: 'The zone.'}
+  says: ['1:1: it has no `name`']
+- does: 'a name with a capital'
+  proves: ['name does-not-fit']
+  given: |
+      kind: plugin
+      name: Clock
+      summary: 'The clock.'
+      settings:
+          - {name: zone, summary: 'The zone.'}
+  says: ['2:7: `name` is not lowercase letters, digits and dashes']
+- does: 'an empty summary'
+  proves: ['summary empty-text']
+  given: |
+      kind: plugin
+      name: clock
+      summary: ''
+      settings:
+          - {name: zone, summary: 'The zone.'}
+  says: ['3:10: `summary` is empty']
+- does: 'a plugin that holds nothing'
+  proves: ['. rule.holds-something']
+  given: |
+      kind: plugin
+      name: clock
+      summary: 'The clock.'
+  says: ['1:1: it holds nothing: a plugin is an app, settings, skills, a service, or a mix of them']
+- does: 'a service shown as no command'
+  proves: ['. rule.service-provides']
+  given: |
+      kind: plugin
+      name: notes
+      summary: 'The notes.'
+      service:
+          entry: [node]
+  says: ['4:1: its service is shown as no command: it provides the command a machine has for it']
+- does: 'an app with no method'
+  proves: ['app.methods too-few']
+  given: |
+      kind: plugin
+      name: tool
+      summary: 'A tool.'
+      app:
+          methods: []
+  says: ['5:14: `app.methods` holds 0, and it holds at least 1']
+- does: 'a method with two ways'
+  proves: ['app.methods two.way']
+  given: |
+      kind: plugin
+      name: tool
+      summary: 'A tool.'
+      app:
+          methods:
+              - {os: macos, cask: tool, bun: tool}
+  says: ['6:35: `app.methods[0]` has exactly one way, and it has `cask` and `bun`']
+- does: 'a method with no way'
+  proves: ['app.methods none.way']
+  given: |
+      kind: plugin
+      name: tool
+      summary: 'A tool.'
+      app:
+          methods:
+              - {os: macos}
+  says: ['6:11: `app.methods[0]` has exactly one way, and it has none']
+- does: 'a method for two systems'
+  proves: ['app.methods two.system']
+  given: |
+      kind: plugin
+      name: tool
+      summary: 'A tool.'
+      app:
+          methods:
+              - {os: macos, family: linux, cask: tool}
+  says:
+      [
+          '6:23: `app.methods[0]` names one system, by `os` or by `family`, and it has `os` and `family`',
+      ]
+- does: 'a method for no system'
+  proves: ['app.methods none.system']
+  given: |
+      kind: plugin
+      name: tool
+      summary: 'A tool.'
+      app:
+          methods:
+              - {cask: tool}
+  says: ['6:11: `app.methods[0]` names one system, by `os` or by `family`, and it has none']
+- does: 'an app that installs a way no method has'
+  proves: ['app.installs no-word']
+  given: |
+      kind: plugin
+      name: tool
+      summary: 'A tool.'
+      app:
+          installs: [snap]
+          methods:
+              - {os: macos, cask: tool}
+  says:
+      ['5:16: `app.installs[0]` is `snap`, and it is one of `apt`, `cask`, `bun`, `script`, `path`']
+- does: 'a permission the machine does not have'
+  proves: ['permissions no-word']
+  given: |
+      kind: plugin
+      name: clock
+      summary: 'The clock.'
+      settings:
+          - {name: zone, summary: 'The zone.'}
+      permissions: [microphone]
+  says:
+      [
+          '6:15: `permissions[0]` is `microphone`, and it is one of `accessibility`, `screen-recording`, `full-disk-access`',
+      ]
+- does: 'a permission asked twice'
+  proves: ['permissions twice']
+  given: |
+      kind: plugin
+      name: clock
+      summary: 'The clock.'
+      settings:
+          - {name: zone, summary: 'The zone.'}
+      permissions: [accessibility, accessibility]
+  says: ['6:30: `permissions` holds `accessibility` twice']
+- does: 'one plugin required as a word, where a list is read'
+  proves: ['requires wrong-type']
+  given: |
+      kind: plugin
+      name: clock
+      summary: 'The clock.'
+      settings:
+          - {name: zone, summary: 'The zone.'}
+      requires: git
+  says: ['6:11: `requires` is text, where a list is expected']
+- does: 'a key an app does not have'
+  proves: ['app unknown-key']
+  given: |
+      kind: plugin
+      name: tool
+      summary: 'A tool.'
+      app:
+          colour: blue
+          methods:
+              - {os: macos, cask: tool}
+  says: ['5:5: `app.colour` is no key of an app']
+- does: 'a setting with no name'
+  proves: ['settings.name missing']
+  given: |
+      kind: plugin
+      name: clock
+      summary: 'The clock.'
+      settings:
+          - {summary: 'The zone.'}
+  says: ['5:7: `settings[0]` has no `name`']
+- does: 'a script both fetched and written'
+  proves: ['app.methods.script two.source']
+  given: |
+      kind: plugin
+      name: tool
+      summary: 'A tool.'
+      app:
+          methods:
+              - os: any
+                script: {url: 'https://tool.example/install', run: make}
+  says:
+      [
+          '7:57: `app.methods[0].script` is fetched from a `url` or written as a `run`, and it has `url` and `run`',
+      ]

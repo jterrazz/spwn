@@ -1,0 +1,11 @@
+brick: device
+purpose: 'Who holds a key this Mac paired with: the book, its seal, pairing and forgetting.'
+status: outline
+language: go
+needs:
+    - core/kernel/call
+publishes:
+    calls:
+        - device.list
+        - device.pair
+        - device.forget

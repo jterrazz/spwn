@@ -1,0 +1,9 @@
+brick: team
+purpose: 'The teams of a project, a chief, its workers and who answers to whom.'
+status: outline
+language: go
+needs: []
+publishes:
+    calls:
+        - team.list
+        - team.show

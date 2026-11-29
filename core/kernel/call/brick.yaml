@@ -1,0 +1,8 @@
+brick: call
+purpose: 'A call declared once, with its name, its summary, its example, its inputs and the ways it fails.'
+status: living
+language: go
+ring: vocabulary
+needs:
+    - core/kernel/confirmation
+    - core/kernel/failure

@@ -4,42 +4,29 @@ import { defineConfig } from '@jterrazz/typescript/config';
 export default defineConfig({
     presets: [test()],
     typescript: {
-        oxfmt: {
-            ignore: {
-                'packages/**/__tests__/__fixtures__/**':
-                    'the input trees of the Go tests and expected outputs, compared byte for byte with what the product writes: a fixture reformatted or re-commented would no longer be the one the product reads or emits',
-                'catalog/**':
-                    'the built-in `spwn:*` catalog, embedded into the binary and copied verbatim into the project of a user: its YAML comments and Markdown are the documentation that user reads, kept as authored',
-                'specs/cli/**/*.spec.yaml':
-                    'the streams of a document are byte-exact, and the document formatter writes the blank first line of a `|+` stream (the help of cobra opens with one) as its indentation, which oxfmt strips as trailing whitespace: the two would rewrite each other forever',
-            },
-        },
         knip: {
-            entry: {
-                'catalog/x/tools/x/index.js':
-                    'the X tool the gate runs by the path its tool.yaml names',
-            },
             ignore: {
-                'machines/**':
-                    "station's tree, whose npm workspace knip cannot see from the root (pnpm's globs do not reach it): its configs, declarations and imports of its own packages read as unused or unlisted here, and its own `make check` runs knip over it with the right workspace",
-            },
-            ignoreBinaries: {
-                pgrep: 'a system binary of macOS and Linux, never a package',
-            },
-            ignoreDependencies: {
-                turbo: 'the Makefile runs it as `pnpm exec turbo`; no source imports it',
+                '__legacy__/**':
+                    'the code the target replaces, placed and not migrated: nothing of the target imports it, so every file of it reads as unused',
+                '**/display/contract.ts':
+                    'the documents of a unit written for its display by `make skeleton-generate`, every one of them whether a display draws it yet or not',
             },
         },
         roots: {
-            catalog:
-                'the built-in `spwn:*` catalog the binary embeds: worlds, agents, skills and tools a user installs by name',
-            machines: {
-                reason: 'station, imported with its history: a repository of its own with its own toolchain, gates and `make check`, run from inside it (`make machines-check`), so no root pass reads or rewrites it',
+            __legacy__: {
+                reason: 'the code the target replaces, placed and not migrated: it is not expected to build, and no pass reads or rewrites it',
                 verbatim: true,
             },
-            docker: 'the build context of the test image: `make test-image` builds spwn-test:latest, the mock Claude and Codex runtimes baked in, from docker/spwn-test',
+            app: 'the one program: its three faces, its list of extensions and the proofs of its assembly, in the root Go module `spwn.sh`',
+            core: 'what the product is with nothing added: the kernel, the API of extensions, the plugin API, the Machine core and the Agent core, in the root Go module `spwn.sh`',
+            extensions:
+                'everything the product can lose, each a folder that gives the core one value through the API',
+            primitives:
+                'the bricks that stand alone, each declared by its `brick.yaml`, a README alone until it goes live',
             scripts:
-                'the installer `make install-binary` runs, the manual-pass harness, and the signing and notarization steps of the Publish workflow',
+                'what is shipped beside the program and is no part of it: the script that installs it, read before it is run',
+            store: 'the built-in source of everything installable by name, one folder and one `entry.yaml` per entry, a plugin a manifest of the plugin API',
+            ui: 'the theme and the generic components every surface is drawn with',
         },
     },
 });

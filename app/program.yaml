@@ -1,0 +1,27 @@
+program: spwn
+purpose: 'The one program: the core, the primitives it lists and its list of extensions, behind three faces.'
+status: living
+language: go
+faces:
+    - cli
+    - engine
+    - desktop
+needs:
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/configuration
+    - core/kernel/generator
+    - core/agent/agent
+    - core/engine/engine
+    - core/machine/machine
+    - primitives/board
+imports:
+    - core/kernel
+    - core/extension
+    - core/engine
+    - core/machine
+    - core/agent
+    - primitives
+    - extensions
+    - ui
+    - store

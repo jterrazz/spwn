@@ -1,0 +1,9 @@
+brick: navigation
+purpose: 'The tree of each space, one block of one page, and the rows Find lists before anything is asked.'
+status: outline
+language: go
+needs:
+    - core/kernel/call
+publishes:
+    calls:
+        - navigation.read

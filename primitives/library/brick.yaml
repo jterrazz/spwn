@@ -1,0 +1,5 @@
+brick: library
+purpose: 'Reads a source of documents as a tree: its one layout check, which source wins a name, and the report of what is shadowed.'
+status: outline
+language: go
+needs: []

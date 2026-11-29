@@ -1,0 +1,12 @@
+extension: automations
+summary: 'See what a machine runs with no window, and remove what should not.'
+api: 3
+status: outline
+space: machine
+grants:
+    - run-on-machine
+calls:
+    - automations.list
+    - automations.remove
+tabs:
+    - id: automations

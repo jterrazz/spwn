@@ -1,0 +1,10 @@
+brick: setup
+purpose: 'The first run on a machine, which names it and prepares the folders the program keeps its files in.'
+status: outline
+language: go
+decided-by: chair, to confirm
+needs:
+    - core/machine/machine
+publishes:
+    calls:
+        - setup.init

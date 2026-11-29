@@ -1,0 +1,13 @@
+brick: permissions
+purpose: 'The consents the system of a machine gives Spwn, each one checked and asked for.'
+status: living
+language: go
+needs:
+    - core/kernel/call
+    - core/kernel/failure
+publishes:
+    calls:
+        - permissions.list
+        - permissions.ask
+    checks:
+        - permissions
