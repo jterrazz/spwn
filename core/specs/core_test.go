@@ -108,7 +108,7 @@ func TestTheCoreComposesWithNoExtension(t *testing.T) {
 		stdout string
 	}{
 		{[]string{"machines", "show", "dev", "--json"}, 0, `{"data":{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","pattern":"dashboard","call":"overview.read","code":"overview"}]},"citation":null}` + "\n"},
-		{[]string{"extensions", "list", "--json"}, 0, `{"data":{"api":9,"extensions":[]},"citation":null}` + "\n"},
+		{[]string{"extensions", "list", "--json"}, 0, `{"data":{"api":10,"extensions":[]},"citation":null}` + "\n"},
 		{[]string{"overview", "read", "dev", "--json"}, 0, `{"data":{"machine":"dev","findings":[]},"citation":null}` + "\n"},
 		{[]string{"overview", "brief", "dev", "--json"}, 0, `{"data":{"machine":"dev","lines":[]},"citation":null}` + "\n"},
 		{[]string{"engine", "beat", "dev", "--json"}, 0, `{"data":{"machine":"dev","jobs":[]},"citation":null}` + "\n"},
@@ -134,7 +134,7 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 		{"a page of blocks, after the core's own, which is code", []string{"machines", "show", "dev", "--json"}, 0,
 			`{"data":{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","pattern":"dashboard","call":"overview.read","code":"overview"},{"id":"example","title":"Example","pattern":"table","call":"example.read"}]},"citation":null}` + "\n", ""},
 		{"what the build holds", []string{"extensions", "list", "--json"}, 0,
-			`{"data":{"api":9,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]},"citation":null}` + "\n", ""},
+			`{"data":{"api":10,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]},"citation":null}` + "\n", ""},
 		{"the line of its page, before any beat of the clock", []string{"overview", "brief", "dev"}, 0, "machine: dev\nexample  Example  never greeted\n", ""},
 		{"a job, told the time by the core", []string{"engine", "beat", "dev"}, 0, "machine: dev\nexample.greet\n", ""},
 		{"the clock beats again", []string{"engine", "beat", "dev"}, 0, "machine: dev\nexample.greet\n", ""},
@@ -154,6 +154,61 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 		if exit, stdout, stderr := run(t, with, specimen, step.args...); exit != step.exit || stdout != step.stdout || stderr != step.stderr {
 			t.Errorf("%s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", step.does, exit, step.exit, stdout, step.stdout, stderr, step.stderr)
 		}
+	}
+}
+
+// invariant: a page of blocks is read through the call its part declared, and the tree is built from what the parts
+// gave: the specimen's page is an entry of the place of each machine, named once, and reading that name asks the
+// machine, hands the answer to the presenter and answers the document; a machine that does not answer is the state
+// `unread`, with the code and the sentence of the part, and a page of code has no document. What needs the owner is
+// every check read on every machine, and the tree counts it beside the machine and in the inbox.
+func TestAPageOfBlocksIsReadThroughItsCallAndTheTreeNamesIt(t *testing.T) {
+	with := world(t)
+	specimen := []extension.Extension{example.Extension()}
+	dev := `{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}`
+	lab := `{"label":"lab","mark":"machine","nested":false,"note":{"amount":{"unit":"count","value":2},"urgent":true},"page":"machine/lab"}`
+	for _, step := range []struct {
+		does   string
+		args   []string
+		stdout string
+	}{
+		{"the tree, a place per machine, the core's page before the specimen's, and the stopped machine counted in the inbox", []string{"navigation", "read", "--json"},
+			`{"data":{"agent":[],"inbox":{"needs":[` + lab + `],"waits":[]},"machine":[{"entries":[` + dev + `,` + lab + `],"title":"Machines"}],"os":[],"places":[` +
+				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + dev + `,"groups":[{"entries":[{"label":"Overview","mark":"page","nested":false,"page":"machine/dev/overview"},{"label":"Example","mark":"page","nested":false,"page":"machine/dev/example"}]}]},` +
+				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + lab + `,"groups":[{"entries":[{"label":"Overview","mark":"page","nested":false,"page":"machine/lab/overview"},{"label":"Example","mark":"page","nested":false,"page":"machine/lab/example"}]}]}],` +
+				`"waiting":{"inbox":2,"settings":0}},"citation":null}` + "\n"},
+		{"what needs the owner, every check on every machine, ranked and counted", []string{"needs", "list", "--json"},
+			`{"data":{"needs":[` +
+				`{"machine":"lab","check":"permissions","says":"this check could not be read: the machine did not answer whether a permission is given, or did not open the place to give it","repair":"list what needs you again, and report the check if it stays unread","unread":true},` +
+				`{"machine":"lab","check":"welcomed","says":"this check could not be read: the machine could not be reached, so nothing was asked of it","repair":"list what needs you again, and report the check if it stays unread","unread":true}],` +
+				`"counts":[{"machine":"dev","needs":0},{"machine":"lab","needs":2}]},"citation":null}` + "\n"},
+		{"the pages that can be read", []string{"pages", "list", "--json"},
+			`{"data":{"pages":[{"page":"machine/dev/example","title":"Example"},{"page":"machine/lab/example","title":"Example"}]},"citation":null}` + "\n"},
+		{"the page of the specimen, read on the machine and folded by its presenter", []string{"pages", "read", "machine/dev/example", "--json"},
+			`{"data":{"document":{"blocks":[{"kind":"notice","detail":"welcome","title":"Welcome","tone":"plain"}],"says":"The word of welcome of a machine."},"kept":false,"state":"read"},"citation":null}` + "\n"},
+		{"the same page of a machine that is stopped", []string{"pages", "read", "machine/lab/example", "--json"},
+			`{"data":{"marked":"example.unanswered","why":"the machine did not answer the specimen","state":"unread"},"citation":null}` + "\n"},
+		{"a page of code, which has no document", []string{"pages", "read", "machine/dev/overview", "--json"},
+			`{"data":{"state":"absent"},"citation":null}` + "\n"},
+		{"a name this build did not write", []string{"pages", "read", "machine/dev/moon", "--json"},
+			`{"data":{"state":"absent"},"citation":null}` + "\n"},
+	} {
+		if exit, stdout, stderr := run(t, with, specimen, step.args...); exit != 0 || stdout != step.stdout || stderr != "" {
+			t.Errorf("%s:\n exit %d\n stdout %s\n   want %s\n stderr %q", step.does, exit, stdout, step.stdout, stderr)
+		}
+	}
+}
+
+// invariant: a document that its pattern does not hold reaches no face: the read of the page fails by its declared
+// code, in a sentence, and answers nothing.
+func TestAPageItsPatternDoesNotHoldReachesNoFace(t *testing.T) {
+	astray := example.Extension()
+	astray.Pages[0].Blocks = func(json.RawMessage) (extension.Document, error) {
+		return extension.Document{Says: "It.", Blocks: []extension.Block{extension.Tiles{}}}, nil
+	}
+	exit, stdout, stderr := run(t, world(t), []extension.Extension{astray}, "pages", "read", "machine/dev/example", "--json")
+	if exit != 1 || !strings.Contains(stdout+stderr, "navigation.unsound") || strings.Contains(stdout, `"state"`) {
+		t.Errorf("a row of tiles on a page laid out as a table: exit %d, stdout %q, stderr %q", exit, stdout, stderr)
 	}
 }
 

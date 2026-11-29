@@ -1,0 +1,42 @@
+package navigation
+
+import (
+	"context"
+
+	"spwn.sh/core/engine/navigation/contract"
+	"spwn.sh/core/engine/navigation/internal/application"
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/page"
+)
+
+// value: a page a part of the program gave, as the engine hands it: its id, its title, the space of its part, and
+// what reads it for a machine, nil for a page whose body is code.
+type Page struct {
+	ID    string
+	Title string
+	Space string
+	Read  func(ctx context.Context, machine string) (page.Document, error)
+}
+
+// value: what the engine collected: every page a part gave, the names of the machines that are there, and how many
+// things one machine needs from its owner.
+type Given struct {
+	Pages    []Page
+	Machines func(ctx context.Context) ([]string, error)
+	Needs    func(ctx context.Context, machine string) int
+}
+
+// invariant: the brick is handed what the parts gave and names none of them: the tree, its counts, the list of the
+// pages and the read of one are built from that alone.
+func Compose(given Given) []call.Handler {
+	shown := make([]application.Shown, len(given.Pages))
+	for i, handed := range given.Pages {
+		shown[i] = application.Shown{ID: handed.ID, Title: handed.Title, Space: handed.Space, Read: handed.Read}
+	}
+	navigation := application.Navigation{Pages: shown, Machines: given.Machines, Needs: given.Needs}
+	return []call.Handler{
+		call.Bind(contract.Read, navigation.Tree),
+		call.Bind(contract.List, navigation.List),
+		call.Bind(contract.Page, navigation.Page),
+	}
+}

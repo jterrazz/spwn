@@ -1,12 +1,47 @@
 # navigation
 
-The tree of each space, one block of one page, and the rows Find lists before anything is asked.
+The tree of each space and of each machine, and the read of one page, built from what every part gave.
 
-## Contract
+A face draws a tree and opens a page; it never knows which part of the program gave either. This brick is handed every page the parts gave and the names of the machines that are there. It answers the tree, names each page once, and reads a page of blocks by that name: the call of its part is asked, and its presenter folds the answer into a document.
 
-- Owns: the tree a face shows for each space, built from what every part gave; the answer for one block of one page; the rows Find lists with no call made.
-- Imports: `core/kernel`, for `call`.
-- Imported by: `engine`, which hands it what the parts gave; a face reads it through `navigation.read`.
-- For an extension: nothing to write; what it gives through the API is an entry of the tree.
+```sh
+.artifacts/go/spwn navigation read --json
+.artifacts/go/spwn pages list
+.artifacts/go/spwn pages read machine/dev/example --json
+```
 
-The tree never waits on a far Mac: what is not there yet is a row that says so.
+## Read it in five minutes
+
+1. `contract/navigation.go`: three calls, `navigation.read`, `pages.list` and `pages.read`, and the three ways they fail.
+2. `internal/domain/name.go`: the one place a page is named, `machine/<machine>/<id>`, and taken apart.
+3. `internal/application/navigation.go`: the tree, a place per machine; the list; the read of a page, which always answers a state.
+4. `composition.go`: what the engine hands it, and the three calls.
+
+## Who reads it
+
+- **The desktop app**: its gateway to the engine is these calls. `navigate` is `navigation.read`, and `read` is `pages.read` under the name an entry opens; what they answer is `Navigation` and `PageRead` of `@spwn/extension`, key for key.
+- **Find**: `pages.list` is every page that can be opened, before anything is asked of a machine.
+
+## Owns
+
+- The tree: the machines that are there under the Machine space, and for each machine a place whose groups are the pages every part gave, the ones of the core and of the Machine space first.
+- The count beside a machine that needs its owner, the inbox that lists it, and the sum of what waits: the count is `findings`', handed by the engine as a number per machine.
+- The name of a page, written and taken apart in one file.
+- The read of one page of blocks: `read` with its document, `unread` with the code and the sentence of the part that refused, `absent` for a name this build did not write and for a page whose body is code.
+- The refusal of a document that is not sound, or that its pattern does not hold: it never reaches a face.
+
+## Never
+
+- The name of a part: it is handed pages, and reads each through what the engine bound.
+- A document of its own: a presenter writes it, in the part that gave the page.
+- A failure of the tree on what could not be read: machines that could not be listed are a group that says why, and a check that could not be read is counted as a need.
+- A route, a colour or an icon file: an entry says the name of a page and the name of a mark.
+
+## What is a seed here
+
+- Every page says the mark `page` and every machine the mark `machine`: a page declares no mark yet.
+- The trees of the Agent and OS spaces are empty: every page of the API is a page of a machine.
+- A page is read once: `pages.read` does not answer again when what it holds changes, and it takes none of `scope`, `span`, `tabs`, `sought` and `unfolded` yet, which are declared as owed.
+- The tree waits on the checks of every machine, since `findings` keeps nothing between two readings, and it is said once: `navigation.read` does not answer again when a machine comes or goes.
+- The tree says no badge on a machine, nothing that `waits` in the inbox, and `0` for Settings: nothing gives a state of a machine, a wait on someone else or a count of Settings yet.
+- A read never answers `unanswered` or `loading`: nothing here waits on a machine with a deadline.

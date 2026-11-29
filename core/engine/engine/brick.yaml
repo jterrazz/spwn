@@ -10,6 +10,8 @@ needs:
     - core/kernel/effect
     - core/kernel/failure
     - core/engine/permissions
+    - core/engine/navigation
+    - core/engine/findings
 publishes:
     calls:
         - extensions.list

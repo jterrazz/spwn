@@ -175,14 +175,59 @@ var (
 	blockKind     = regexp.MustCompile(`\) block\(\) string\s*\{ return "(\w+)" \}`)
 	scriptBlocks  = regexp.MustCompile(`(?s)\nexport type Block =(.*?);\n\n`)
 	scriptKind    = regexp.MustCompile(`readonly kind: '(\w+)'`)
-	ownShape      = regexp.MustCompile(`(?m)^export type (Block|PageDocument|Cell|Action) =`)
+	ownShape      = regexp.MustCompile(`(?m)^export type (Block|PageDocument|Cell|Action|PageRead|Navigation|NavigationEntry|NavigationGroup|NavigationPlace|NavigationInbox) =`)
+	scriptKey     = regexp.MustCompile(`(?m)^    readonly (\w+)\??:`)
+	// value: each shape of the tree, by the name the kernel writes it under and the name the package reads it under.
+	treeShapes = [][2]string{{"Entry", "NavigationEntry"}, {"Group", "NavigationGroup"}, {"Place", "NavigationPlace"}, {"Inbox", "NavigationInbox"}, {"Navigation", "Navigation"}}
 )
+
+const (
+	treeFile    = pageBrick + "/navigation.go"
+	goShape     = `(?s)type %s struct \{(.*?)\n\}`
+	scriptShape = `(?s)\nexport type %s = ([^{\n]*)\{\n(.*?)\n\};`
+)
+
+// invariant: the tree is one shape in both languages: an entry, a group, a place and the navigation are written by
+// the kernel and read by the package of the API under the same keys, so a face draws the tree the engine answered
+// and a key one side adds is added to the other in the same change.
+func (t Tree) treed() []string {
+	var v []string
+	raw, _ := fs.ReadFile(t.FS, treeFile)
+	script := scriptSource(t.FS)
+	for _, shape := range treeShapes {
+		written := regexp.MustCompile(fmt.Sprintf(goShape, shape[0])).FindStringSubmatch(string(raw))
+		read := regexp.MustCompile(fmt.Sprintf(scriptShape, shape[1])).FindStringSubmatch(script)
+		if written == nil && read == nil {
+			continue
+		}
+		writes, reads := []string{}, []string{}
+		if written != nil {
+			for _, tag := range jsonTag.FindAllStringSubmatch(written[1], -1) {
+				writes = append(writes, tag[1])
+			}
+		}
+		if read != nil {
+			for _, key := range scriptKey.FindAllStringSubmatch(read[2], -1) {
+				reads = append(reads, key[1])
+			}
+			if strings.Contains(read[1], "Record<Space") {
+				reads = append(reads, threeSpaces...)
+			}
+		}
+		slices.Sort(writes)
+		slices.Sort(reads)
+		if !slices.Equal(writes, reads) {
+			v = append(v, fmt.Sprintf("%s: `%s` reads the keys %v, and `%s` of %s writes %v: the tree is one shape in both languages", scriptEntry, shape[1], reads, shape[0], pageBrick, writes))
+		}
+	}
+	return v
+}
 
 const pageBrick = kernel + "/page"
 
 // invariant: the blocks of a page are one list in every language: each kind the kernel writes is a kind the package
-// of the API reads, and the reverse, and no face declares a block, a cell, an action or a document of its own: it
-// imports them, so a block a face needs is added to the kernel first, or it is not drawn.
+// of the API reads, and the reverse, and no face declares a block, a cell, an action, a document, a read of a page or
+// a tree of its own: it imports them, so what a face needs is added to the kernel first, or it is not drawn.
 func (t Tree) blocked() []string {
 	var v []string
 	var written []string
@@ -217,7 +262,7 @@ func (t Tree) blocked() []string {
 	for _, source := range t.files("app", isScript) {
 		raw, _ := fs.ReadFile(t.FS, source)
 		for _, own := range ownShape.FindAllStringSubmatch(string(raw), -1) {
-			v = append(v, fmt.Sprintf("%s: declares a `%s` of its own: a face imports it from `@spwn/extension`, and a block it needs is added to %s first", source, own[1], pageBrick))
+			v = append(v, fmt.Sprintf("%s: declares a `%s` of its own: a face imports it from `@spwn/extension`, and what it needs is added to %s first", source, own[1], pageBrick))
 		}
 	}
 	return v

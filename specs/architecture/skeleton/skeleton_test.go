@@ -791,6 +791,7 @@ const (
 	twinned      = "the API has one number in both languages"
 	enveloped    = "`--json` answers one envelope"
 	blocked      = "the blocks of a page are one list"
+	treed        = "the tree is one shape in both languages"
 	faces        = "a face holds no rule"
 	scriptLayers = "TypeScript keeps the same layers"
 	twins        = "a generated type has no twin written by hand"
@@ -2079,6 +2080,28 @@ var fixtures = []fixture{
 	{blocked, "a face that declares a block of its own", func(f map[string]string) {
 		f["app/desktop/src/application/page/block.ts"] = "export type Block =\n    | { readonly kind: 'cards' };\n"
 	}, "app/desktop/src/application/page/block.ts: declares a `Block` of its own", ""},
+	{blocked, "a face that declares a tree of its own", func(f map[string]string) {
+		f["app/desktop/src/application/gateway/engine.ts"] = "export type Navigation = {\n    readonly machine: readonly string[];\n};\n"
+	}, "app/desktop/src/application/gateway/engine.ts: declares a `Navigation` of its own", "The desktop declares a tree of its own"},
+	{blocked, "a face that declares a read of a page of its own", func(f map[string]string) {
+		f["app/desktop/src/application/gateway/engine.ts"] = "export type PageRead =\n    | { readonly state: 'absent' };\n"
+	}, "app/desktop/src/application/gateway/engine.ts: declares a `PageRead` of its own", ""},
+
+	{treed, "a key of an entry the kernel writes and the package does not read", func(f map[string]string) {
+		f["core/kernel/page/navigation.go"] = "package page\n\ntype Entry struct {\n\tLabel string `json:\"label\"`\n\tPage  string `json:\"page\"`\n}\n"
+		f["core/extension/package/src/index.ts"] += "\nexport type NavigationEntry = {\n    readonly label: string;\n};\n"
+	}, "core/extension/package/src/index.ts: `NavigationEntry` reads the keys [label], and `Entry` of core/kernel/page writes [label page]", "The desktop reads a tree the kernel does not write"},
+	{treed, "a place the package reads and the kernel does not write", func(f map[string]string) {
+		f["core/extension/package/src/index.ts"] += "\nexport type NavigationPlace = {\n    readonly entry: string;\n};\n"
+	}, "core/extension/package/src/index.ts: `NavigationPlace` reads the keys [entry], and `Place` of core/kernel/page writes []", ""},
+	{treed, "an inbox whose waits the package does not read", func(f map[string]string) {
+		f["core/kernel/page/navigation.go"] = "package page\n\ntype Inbox struct {\n\tNeeds []Entry `json:\"needs\"`\n\tWaits []Entry `json:\"waits\"`\n}\n"
+		f["core/extension/package/src/index.ts"] += "\nexport type NavigationInbox = {\n    readonly needs: readonly string[];\n};\n"
+	}, "core/extension/package/src/index.ts: `NavigationInbox` reads the keys [needs], and `Inbox` of core/kernel/page writes [needs waits]", ""},
+	{treed, "a navigation that reads a key beside the three spaces the kernel does not write", func(f map[string]string) {
+		f["core/kernel/page/navigation.go"] = "package page\n\ntype Navigation struct {\n\tAgent   []Group `json:\"agent\"`\n\tMachine []Group `json:\"machine\"`\n\tOS      []Group `json:\"os\"`\n}\n"
+		f["core/extension/package/src/index.ts"] += "\nexport type Navigation = Readonly<Record<Space, readonly string[]>> & {\n    readonly inbox?: number;\n};\n"
+	}, "core/extension/package/src/index.ts: `Navigation` reads the keys [agent inbox machine os], and `Navigation` of core/kernel/page writes [agent machine os]", ""},
 
 	{shaped, "a text held to no grammar", taking("{name: label, as: option, takes: text}"),
 		"core/machine/machine/brick.yaml: machines.list says `label` takes text and not what the text is held to", "A text is free"},

@@ -1,15 +1,31 @@
 brick: navigation
-purpose: 'The tree of each space, one block of one page, and the rows Find lists before anything is asked.'
-status: outline
+purpose: 'The tree of each space and of each machine, and the read of one page, built from what every part gave.'
+status: living
 language: go
 needs:
     - core/kernel/call
+    - core/kernel/failure
+    - core/kernel/page
 publishes:
     calls:
         - navigation.read
+        - pages.list
+        - pages.read
     uncommanded:
-        navigation.read: 'the desktop app, which draws its trees and what Find lists from it'
+        navigation.read: 'the desktop app, which draws its trees from it'
+        pages.list: 'the desktop app, which lists in Find the pages it can open'
+        pages.read: 'the desktop app, which reads a page by the name its entry opens'
     inputs:
         navigation.read: []
+        pages.list: []
+        pages.read:
+            - { name: page, as: argument, of: pages, required: true, subject: true }
+            - { name: scope, as: option, takes: text, grammar: name, owed: true }
+            - { name: span, as: option, takes: text, grammar: name, owed: true }
+            - { name: tabs, as: option, takes: text, grammar: name, owed: true }
+            - { name: sought, as: option, takes: text, grammar: words, owed: true }
+            - { name: unfolded, as: option, takes: path, owed: true }
     refuses:
-        navigation.read: []
+        navigation.read: [navigation.unlisted]
+        pages.list: [navigation.fleet-unread]
+        pages.read: [navigation.unsound]

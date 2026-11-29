@@ -8,8 +8,8 @@ It is the fourth part of the core, beside the kernel, the two APIs and the three
 | ------------- | ------- | -------------------------------------------------------------------------------------------- |
 | `engine`      | living  | holds the parts: refusals at composition, the scoped handle, the configuration, the beat     |
 | `permissions` | living  | the consents the system of a machine gives the program: listed, asked for, a finding if owed |
-| `navigation`  | outline | the tree of each space, one block of one page, the rows Find lists                           |
-| `findings`    | outline | what needs the owner: ranked, counted per scope, cleared only from this Mac                  |
+| `navigation`  | living  | the tree of each space and machine, the read of one page, the pages Find lists               |
+| `findings`    | living  | what needs the owner: ranked, counted per scope, cleared only from this Mac                  |
 | `device`      | outline | who holds a key this Mac paired with: the book, its seal, pairing, forgetting                |
 | `link`        | outline | two engines talking: the door, the hello, the verdict per channel, the mirror                |
 | `vault`       | outline | the secrets this Mac keeps, and the grant of a name to a machine, never of a value           |

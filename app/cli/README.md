@@ -25,7 +25,7 @@ A command crosses them in one direction: the words are parsed, the call is asked
 
 - **The tones of a row** are a closed list in `messages.yaml`, each with what it means. A presenter names a tone and never a colour: an escape of the terminal is written by `infrastructure/outbound/terminal` alone, and refused everywhere else in this folder.
 - **One output for a failure.** A person reads the sentence of the failure and its repair, word for word as the unit that declares it wrote them, and the command exits with the status of its type. A person never reads a code: the code is what a program matches, and `--json` alone carries it. A story that prints one without `--json` is refused.
-- **The citation under an answer** says where a person can look and see the same thing. It stays an outline with no rule. A citation is a command a person can run to read the same thing, which needs no page, or a page of the desktop app, named by its id, which waits for navigation to be data. Its place on the wire is reserved: what `--json` prints becomes one envelope, `{data, citation}`, where `citation` may be null; no call answers in it yet, and the document of a call is still printed bare.
+- **The citation under an answer** says where a person can look and see the same thing. It stays an outline with no rule. A citation is a command a person can run to read the same thing, which needs no page, or a page of the desktop app, named as its entry of the tree names it (`machine/dev/example`, from `navigation.read`). Its place on the wire is reserved: what `--json` prints is one envelope, `{data, citation}`, and `citation` is null until one is printed.
 
 ## What an option is
 

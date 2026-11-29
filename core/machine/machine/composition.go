@@ -10,8 +10,8 @@ import (
 	"spwn.sh/core/machine/machine/internal/infrastructure/tart"
 )
 
-// value: the fleet as the engine holds it: the calls anyone asks, and the two things only the engine does for the
-// parts it hosts, finding a machine and running a command on it.
+// value: the fleet as the engine holds it: the calls anyone asks, and the three things only the engine does for the
+// parts it hosts, naming the machines that are there, finding one and running a command on it.
 type Fleet struct {
 	Calls    []call.Handler
 	machines application.Machines
@@ -36,6 +36,19 @@ func Over(host gateway.Host, pages []contract.Page) Fleet {
 
 func (f Fleet) Find(ctx context.Context, name string) error {
 	return f.machines.Find(ctx, name)
+}
+
+// value: the names of the machines that are there, in the order the host lists them.
+func (f Fleet) Names(ctx context.Context) ([]string, error) {
+	fleet, err := f.machines.List(ctx, contract.FleetInput{})
+	if err != nil {
+		return nil, err
+	}
+	names := make([]string, len(fleet.Machines))
+	for i, listed := range fleet.Machines {
+		names[i] = listed.Name
+	}
+	return names, nil
 }
 
 func (f Fleet) Run(ctx context.Context, name string, command []string) (contract.Ran, error) {

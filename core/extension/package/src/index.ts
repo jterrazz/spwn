@@ -1,11 +1,13 @@
 import type { Block } from './block.ts';
-import type { Action, Outcome, Pattern, Pick, Space } from './value.ts';
+import type { Asked } from './tree.ts';
+import type { Action, Outcome, Pattern, Pick } from './value.ts';
 
 export type * from './block.ts';
+export type * from './tree.ts';
 export type * from './value.ts';
 
 /** The number of the API this surface is written for: the one every manifest carries. */
-export const api = 9;
+export const api = 10;
 
 /**
  * What a call that asks says before it runs, as its declaration writes it: its question, what the call does in one
@@ -45,30 +47,6 @@ export type PageRead =
     | { readonly marked?: string; readonly state: 'unread'; readonly why?: string }
     | { readonly state: 'absent' }
     | { readonly state: 'loading' };
-
-/** One entry of a navigation tree: the page it opens, by name. */
-export type NavigationEntry = {
-    readonly label: string;
-    readonly mark: string;
-    readonly nested: boolean;
-    readonly note?: { readonly text: string; readonly urgent: boolean };
-    readonly page: string;
-};
-
-/** A group of entries; one that was not read lists nothing and says so. */
-export type NavigationGroup = {
-    readonly entries: readonly NavigationEntry[];
-    readonly title?: string;
-    readonly unread?: { readonly why?: string };
-};
-
-/** The navigation of the program: the tree of each space, and what waits outside them. */
-export type Navigation = Readonly<Record<Space, readonly NavigationGroup[]>> & {
-    readonly waiting?: { readonly inbox: number; readonly settings: number };
-};
-
-/** What a page is read under: the id of the span and of the scope its document offers. */
-export type Asked = { readonly scope?: string; readonly span?: string };
 
 /**
  * One call of the program, as its command line names it: what it is made on, the value of the input its declaration

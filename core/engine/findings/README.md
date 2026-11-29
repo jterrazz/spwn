@@ -2,13 +2,37 @@
 
 What needs the owner: ranked, counted per scope, and cleared only from this Mac.
 
-## Contract
+The engine hands it every check the program was given and the names of the machines that are there. It reads each check on each machine, ranks what was found into one list, and counts it per machine; the tree shows that count beside each machine and in the inbox.
 
-- Owns: the one list of what needs the owner, from every check of every part; its ranking; its count per machine, per space and for the whole; the clearing of a finding.
-- Imports: `core/kernel`, for `call`, and `device` through its contract.
-- Imported by: `engine`, which hands it the checks; a face reads it through `findings.list`.
-- For an extension: nothing new; a check it gives through the API answers findings, and they are ranked here.
+```sh
+.artifacts/go/spwn needs list
+.artifacts/go/spwn needs list --json
+```
 
-A device never clears a finding about itself. A finding about a device lives in the book of `device`, it survives a clean reconnection of that device, and `findings.clear` is a local call: asked from afar, it is refused.
+## Read it in five minutes
 
-A required permission that is missing is a finding, given by the check of `permissions`.
+1. `contract/findings.go`: one call, `needs.list`, one document: the needs, ranked, and a count per machine.
+2. `internal/domain/rank.go`: the rules: what was found ranks first, every machine is counted, a check that cannot be read is a need.
+3. `internal/application/findings.go`: every check, on every machine, in the order given.
+4. `composition.go`: what the engine hands it, the call, and the count the tree reads.
+
+## Owns
+
+- The one list of what needs the owner, from every check of every part, on every machine that is there.
+- Its rank, and its count per machine.
+- What a check that cannot be read becomes: a need of its machine, which never hides what the other checks found.
+
+## Never
+
+- A check: each is given by the part of the program that knows what can be wrong, and none is named here.
+- A repair done for the person: a need says its repair, and the person or an agent runs it.
+- A clear asked from afar: a device never clears a finding about itself, and `needs.clear` is a local call.
+
+## What is a seed here
+
+- `needs.show`, `needs.fix` and `needs.clear` are owed, and so is `--all`: nothing is cleared yet, so every need is listed.
+- The count is per machine only: the counts per space and for the whole come with the needs of the Agent and OS spaces.
+- The rank is two steps, found then unread: no need says how urgent it is yet.
+- Every reading reads every check again: nothing is kept between two readings, so the tree waits on the checks of each machine.
+
+A required permission that is missing is a need too: the check of `permissions` finds it, like any other check.

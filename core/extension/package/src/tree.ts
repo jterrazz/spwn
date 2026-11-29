@@ -1,0 +1,57 @@
+import type { Stamp } from './block.ts';
+import type { Quantity, Space } from './value.ts';
+
+/**
+ * One entry of a navigation tree, as `core/kernel/page` writes it, key for key: the page it opens, by name, its
+ * label, its mark, and a `note`, a count or a size said at the end of its row, `urgent` when it waits for the owner.
+ */
+export type NavigationEntry = {
+    readonly label: string;
+    readonly mark: string;
+    readonly nested: boolean;
+    readonly note?: { readonly amount: Quantity; readonly urgent: boolean };
+    readonly page: string;
+};
+
+/** A group of entries; one that was not read lists nothing and says so. */
+export type NavigationGroup = {
+    readonly entries: readonly NavigationEntry[];
+    readonly title?: string;
+    readonly unread?: { readonly why?: string };
+};
+
+/**
+ * A place that has a tree of its own, drawn in place of the tree of its space while one of its pages is open: the
+ * `entry` that opens it, the state it is in, its `groups`, each page named under its own, and the way `back`.
+ */
+export type NavigationPlace = {
+    readonly back: { readonly label: string; readonly page: string };
+    readonly badge?: Stamp;
+    readonly entry: NavigationEntry;
+    readonly groups: readonly NavigationGroup[];
+};
+
+/** The inbox: what `needs` the owner, then what `waits` on someone else, each by the page that answers it. */
+export type NavigationInbox = {
+    readonly needs: readonly NavigationEntry[];
+    readonly waits: readonly NavigationEntry[];
+};
+
+/** The navigation of the program: the tree of each space, the inbox, the places, and what waits outside them. */
+export type Navigation = Readonly<Record<Space, readonly NavigationGroup[]>> & {
+    readonly inbox?: NavigationInbox;
+    readonly places?: readonly NavigationPlace[];
+    readonly waiting?: { readonly inbox: number; readonly settings: number };
+};
+
+/**
+ * What a page is read under: the id of the `span`, of the `scope` and of the tab its document offers, when one is
+ * picked; what is `sought` in its tree of files; and the folder of it last `unfolded`.
+ */
+export type Asked = {
+    readonly scope?: string;
+    readonly sought?: string;
+    readonly span?: string;
+    readonly tabs?: string;
+    readonly unfolded?: string;
+};

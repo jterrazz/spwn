@@ -1,4 +1,4 @@
-api: 9
+api: 10
 
 Action type
 Aside type
@@ -15,6 +15,8 @@ CodedPage type
 Navigation type
 NavigationEntry type
 NavigationGroup type
+NavigationInbox type
+NavigationPlace type
 Outcome type
 Page type
 PageDocument type

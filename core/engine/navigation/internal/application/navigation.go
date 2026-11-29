@@ -1,0 +1,140 @@
+package application
+
+import (
+	"context"
+	"errors"
+	"slices"
+
+	"spwn.sh/core/engine/navigation/contract"
+	"spwn.sh/core/engine/navigation/internal/domain"
+	"spwn.sh/core/kernel/failure"
+	"spwn.sh/core/kernel/page"
+)
+
+// value: a page a part of the program gave, as the tree lists it and as it is read.
+type Shown struct {
+	ID    string
+	Title string
+	// value: the space of the part that gave it; empty for a part of the core, which is listed first.
+	Space string
+	// value: what reads the page for a machine: the call of its part asked, then its presenter. Nil for a page whose
+	// body is code, which reads its own call and has no document.
+	Read func(ctx context.Context, machine string) (page.Document, error)
+}
+
+type Navigation struct {
+	// invariant: the pages are listed as the parts gave them; none is known here by name.
+	Pages []Shown
+	// value: the names of the machines that are there; nil when no space gave any.
+	Machines func(ctx context.Context) ([]string, error)
+	// value: how many things one machine needs from its owner; nil when nothing counts them.
+	Needs func(ctx context.Context, machine string) int
+}
+
+func (n Navigation) needs(ctx context.Context, machine string) int {
+	if n.Needs == nil {
+		return 0
+	}
+	return n.Needs(ctx, machine)
+}
+
+// value: the marks of the two kinds of entry the tree writes, and the words of its groups. A page declares no mark
+// yet, so every page says the same one.
+const (
+	machineMark = "machine"
+	pageMark    = "page"
+	fleetTitle  = "Machines"
+)
+
+// value: the groups of the tree of a machine, in their order: the pages of the core and of the Machine space under
+// no title, then the ones of each other space under its own.
+var grouped = []struct{ space, title string }{{"", ""}, {"machine", ""}, {"agent", "Agent"}, {"os", "OS"}}
+
+func (n Navigation) machines(ctx context.Context) ([]string, error) {
+	if n.Machines == nil {
+		return nil, nil
+	}
+	return n.Machines(ctx)
+}
+
+func (n Navigation) groups(machine string) []page.Group {
+	var groups []page.Group
+	for _, group := range grouped {
+		var entries []page.Entry
+		for _, shown := range n.Pages {
+			if shown.Space == group.space {
+				entries = append(entries, page.Entry{Label: shown.Title, Mark: pageMark, Page: domain.Named(machine, shown.ID)})
+			}
+		}
+		switch {
+		case len(entries) == 0:
+		case group.title == "" && len(groups) > 0:
+			groups[0].Entries = append(groups[0].Entries, entries...)
+		default:
+			groups = append(groups, page.Group{Title: group.title, Entries: entries})
+		}
+	}
+	return groups
+}
+
+// invariant: the tree is built from what the parts gave and from the machines that are there, and it never fails on
+// what could not be read: machines that were not listed are a group that says why. A machine that needs its owner
+// says how many things beside its entry, urgent, and is an entry of the inbox, which opens its place.
+func (n Navigation) Tree(ctx context.Context, _ contract.NoInput) (page.Navigation, error) {
+	names, err := n.machines(ctx)
+	if err != nil {
+		return page.Navigation{Machine: []page.Group{{Title: fleetTitle, Unread: &page.Unread{Why: failure.From(err).Mode.When}}}}, nil
+	}
+	tree := page.Navigation{Machine: []page.Group{{Title: fleetTitle}}, Inbox: &page.Inbox{}, Waiting: &page.Waiting{}}
+	for _, machine := range names {
+		entry := page.Entry{Label: machine, Mark: machineMark, Page: domain.Place(machine)}
+		if needs := n.needs(ctx, machine); needs > 0 {
+			entry.Note = &page.Note{Amount: page.Quantity{Unit: page.Count, Value: float64(needs)}, Urgent: true}
+			tree.Inbox.Needs = append(tree.Inbox.Needs, entry)
+			tree.Waiting.Inbox += needs
+		}
+		tree.Machine[0].Entries = append(tree.Machine[0].Entries, entry)
+		tree.Places = append(tree.Places, page.Place{Back: page.Back{Label: fleetTitle, Page: domain.First}, Entry: entry, Groups: n.groups(machine)})
+	}
+	if err := tree.Sound(); err != nil {
+		return page.Navigation{}, contract.Unlisted.Because("the tree", err)
+	}
+	return tree, nil
+}
+
+// invariant: a page is listed when it can be read: a page of blocks, once per machine that is there.
+func (n Navigation) List(ctx context.Context, _ contract.NoInput) (contract.Pages, error) {
+	names, err := n.machines(ctx)
+	if err != nil {
+		return contract.Pages{}, contract.Unread.Because("the machines", err)
+	}
+	listed := contract.Pages{Pages: []contract.Listed{}}
+	for _, machine := range names {
+		for _, shown := range n.Pages {
+			if shown.Read != nil {
+				listed.Pages = append(listed.Pages, contract.Listed{Page: domain.Named(machine, shown.ID), Title: shown.Title})
+			}
+		}
+	}
+	return listed, nil
+}
+
+// invariant: a read of a page always answers a state. A name this build did not write, and a page whose body is
+// code, are absent; a refusal of the part that was asked is the answer `unread`, with its code and its sentence; only
+// a document that is not sound fails the call.
+func (n Navigation) Page(ctx context.Context, in contract.Asked) (page.Read, error) {
+	machine, id, known := domain.Parsed(in.Page)
+	at := slices.IndexFunc(n.Pages, func(shown Shown) bool { return shown.ID == id })
+	if !known || at < 0 || n.Pages[at].Read == nil {
+		return page.Absent{}, nil
+	}
+	document, err := n.Pages[at].Read(ctx, machine)
+	var refused *failure.Error
+	switch {
+	case err == nil:
+		return page.Answered{Document: document}, nil
+	case errors.As(err, &refused):
+		return page.Refusal{Marked: string(refused.Mode.Code), Why: refused.Mode.When}, nil
+	}
+	return nil, contract.Unsound.Because(in.Page, err)
+}

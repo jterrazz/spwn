@@ -14,7 +14,9 @@ import (
 	"spwn.sh/core/engine/engine/internal/application/gateway"
 	"spwn.sh/core/engine/engine/internal/infrastructure/files"
 	"spwn.sh/core/engine/engine/internal/infrastructure/process"
+	"spwn.sh/core/engine/findings"
 	"spwn.sh/core/engine/host"
+	"spwn.sh/core/engine/navigation"
 	"spwn.sh/core/engine/permissions"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
@@ -51,10 +53,12 @@ type Page struct {
 	ID, Title, Pattern, Call, Code string
 }
 
-// value: the machines, as a space gives them to the engine: the calls that answer for them, whether one is there,
-// and a command run on one. An error it answers is already one a person can read.
+// value: the machines, as a space gives them to the engine: the calls that answer for them, the names of the ones
+// that are there, whether one is there, and a command run on one. An error it answers is already one a person can
+// read.
 type Fleet struct {
 	Calls []call.Handler
+	Names func(ctx context.Context) ([]string, error)
 	Find  func(ctx context.Context, machine string) error
 	Run   func(ctx context.Context, machine string, command []string) (output string, exit int, err error)
 }
@@ -112,10 +116,11 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		}
 	}
 	var (
-		keys   []extension.Key
-		checks []extension.Check
-		briefs []extension.Page
-		jobs   []application.Job
+		keys    []extension.Key
+		checks  []extension.Check
+		scanned []findings.Check
+		briefs  []extension.Page
+		jobs    []application.Job
 	)
 	held := map[string]bool{}
 	for _, given := range world.Effects {
@@ -145,6 +150,21 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 					return nil, err
 				}
 				return check.Read(ctx, own)
+			}})
+			scanned = append(scanned, findings.Check{Name: check.Name, Read: func(ctx context.Context, name string) ([]findings.Found, error) {
+				own, err := open(given)(ctx, name)
+				if err != nil {
+					return nil, err
+				}
+				found, err := check.Read(ctx, own)
+				if err != nil {
+					return nil, err
+				}
+				read := make([]findings.Found, len(found))
+				for i, one := range found {
+					read[i] = findings.Found{Says: one.Says, Repair: one.Repair}
+				}
+				return read, nil
 			}})
 		}
 		for _, shown := range given.Pages {
@@ -208,9 +228,16 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		call.Bind(contract.ConfigurationOf, engine.Configuration),
 		call.Bind(contract.BeatOf, engine.Beat),
 	})
+	var shown []navigation.Page
 	for _, part := range parts {
 		calls = append(calls, host.Calls(part, open(part))...)
+		for _, given := range part.Pages {
+			shown = append(shown, navigation.Page{ID: given.ID, Title: given.Title, Space: string(part.Space), Read: host.Reads(part, given, open(part))})
+		}
 	}
+	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names})
+	calls = append(calls, needs.Calls...)
+	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count})...)
 	peers := &call.Router{}
 	peers.List(calls...)
 	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections}, nil
@@ -226,6 +253,13 @@ func (r *reached) Find(ctx context.Context, name string) error {
 		return host.NoMachine.Of(name)
 	}
 	return r.given.Find(ctx, name)
+}
+
+func (r *reached) Names(ctx context.Context) ([]string, error) {
+	if r.given.Names == nil {
+		return nil, nil
+	}
+	return r.given.Names(ctx)
 }
 
 func (r *reached) Run(ctx context.Context, name string, command []string) (string, int, error) {

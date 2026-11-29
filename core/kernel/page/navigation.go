@@ -3,12 +3,14 @@ package page
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 )
 
-// value: a count or a size said at the end of an entry's row, urgent when it waits for the owner.
+// value: a count or a size said at the end of an entry's row, as a number in its unit, urgent when it waits for the
+// owner.
 type Note struct {
-	Text   string `json:"text"`
-	Urgent bool   `json:"urgent"`
+	Amount Quantity `json:"amount"`
+	Urgent bool     `json:"urgent"`
 }
 
 // value: one entry of a tree: the page it opens, by name and never by route, the label it is read by, and its mark,
@@ -40,11 +42,37 @@ type Waiting struct {
 	Settings int `json:"settings"`
 }
 
-// value: the navigation of the program: the tree of each of the three spaces, and what waits outside them.
+// value: the way out of the tree of a place: the page of its space it goes back to, and the words that say so.
+type Back struct {
+	Label string `json:"label"`
+	Page  string `json:"page"`
+}
+
+// value: a place that has a tree of its own, drawn in place of the tree of its space while one of its pages is open:
+// the entry that opens it, the state it is in, its groups, and the way back.
+// invariant: the page of every entry of its groups is named under the page of its own entry.
+type Place struct {
+	Back   Back    `json:"back"`
+	Badge  *Stamp  `json:"badge,omitempty"`
+	Entry  Entry   `json:"entry"`
+	Groups []Group `json:"groups"`
+}
+
+// value: the inbox: what needs the owner, then what waits on someone else, each an entry that opens the page that
+// answers it.
+type Inbox struct {
+	Needs []Entry `json:"needs"`
+	Waits []Entry `json:"waits"`
+}
+
+// value: the navigation of the program: the tree of each of the three spaces, the inbox, the places that have a tree
+// of their own, and what waits outside them.
 type Navigation struct {
 	Agent   []Group  `json:"agent"`
+	Inbox   *Inbox   `json:"inbox,omitempty"`
 	Machine []Group  `json:"machine"`
 	OS      []Group  `json:"os"`
+	Places  []Place  `json:"places,omitempty"`
 	Waiting *Waiting `json:"waiting,omitempty"`
 }
 
@@ -54,25 +82,73 @@ func (g Group) MarshalJSON() ([]byte, error) {
 	return json.Marshal(fields(g))
 }
 
+func (p Place) MarshalJSON() ([]byte, error) {
+	type fields Place
+	p.Groups = listed(p.Groups)
+	return json.Marshal(fields(p))
+}
+
+func (i Inbox) MarshalJSON() ([]byte, error) {
+	type fields Inbox
+	i.Needs, i.Waits = listed(i.Needs), listed(i.Waits)
+	return json.Marshal(fields(i))
+}
+
 func (n Navigation) MarshalJSON() ([]byte, error) {
 	type fields Navigation
 	n.Agent, n.Machine, n.OS = listed(n.Agent), listed(n.Machine), listed(n.OS)
 	return json.Marshal(fields(n))
 }
 
-// invariant: a navigation is sound before it is sent: every entry has a label, a mark and the page it opens, and a
-// group that was not read lists nothing.
+func (e Entry) whole() bool {
+	return e.Label != "" && e.Mark != "" && e.Page != ""
+}
+
+func sound(where string, groups []Group, under string) error {
+	for i, group := range groups {
+		if group.Unread != nil && len(group.Entries) > 0 {
+			return fmt.Errorf("group %d of %s was not read, and lists entries", i+1, where)
+		}
+		for _, entry := range group.Entries {
+			if !entry.whole() {
+				return fmt.Errorf("an entry of group %d of %s has no label, no mark or opens no page", i+1, where)
+			}
+			if under != "" && (len(entry.Page) <= len(under) || entry.Page[:len(under)+1] != under+"/") {
+				return fmt.Errorf("the entry %s of %s is not named under %s", entry.Page, where, under)
+			}
+		}
+	}
+	return nil
+}
+
+// invariant: a navigation is sound before it is sent: every entry has a label, a mark and the page it opens, a group
+// that was not read lists nothing, a place says its way back and names its pages under its own, and every entry of
+// the inbox opens a page.
 func (n Navigation) Sound() error {
-	for space, groups := range map[string][]Group{"agent": n.Agent, "machine": n.Machine, "os": n.OS} {
-		for i, group := range groups {
-			if group.Unread != nil && len(group.Entries) > 0 {
-				return fmt.Errorf("group %d of the space %s was not read, and lists entries", i+1, space)
+	for _, space := range []struct {
+		name   string
+		groups []Group
+	}{{"agent", n.Agent}, {"machine", n.Machine}, {"os", n.OS}} {
+		if err := sound("the space "+space.name, space.groups, ""); err != nil {
+			return err
+		}
+	}
+	if n.Inbox != nil {
+		for _, entry := range append(slices.Clone(n.Inbox.Needs), n.Inbox.Waits...) {
+			if !entry.whole() {
+				return fmt.Errorf("an entry of the inbox has no label, no mark or opens no page")
 			}
-			for _, entry := range group.Entries {
-				if entry.Label == "" || entry.Mark == "" || entry.Page == "" {
-					return fmt.Errorf("an entry of group %d of the space %s has no label, no mark or opens no page", i+1, space)
-				}
-			}
+		}
+	}
+	for _, place := range n.Places {
+		switch {
+		case !place.Entry.whole():
+			return fmt.Errorf("a place has an entry with no label, no mark or no page")
+		case place.Back.Label == "" || place.Back.Page == "":
+			return fmt.Errorf("the place %s does not say its way back", place.Entry.Page)
+		}
+		if err := sound("the place "+place.Entry.Page, place.Groups, place.Entry.Page); err != nil {
+			return err
 		}
 	}
 	return nil

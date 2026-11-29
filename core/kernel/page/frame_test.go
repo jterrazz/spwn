@@ -49,9 +49,15 @@ func TestAPatternRefusesABlockItDoesNotHold(t *testing.T) {
 func TestANavigationIsWrittenAsItIsRead(t *testing.T) {
 	navigation := page.Navigation{
 		Machine: []page.Group{
-			{Entries: []page.Entry{{Label: "Overview", Mark: "home", Page: "machine/overview"}, {Label: "dev", Mark: "d1", Nested: true, Page: "machine/dev", Note: &page.Note{Text: "2", Urgent: true}}}},
+			{Entries: []page.Entry{{Label: "Overview", Mark: "home", Page: "machine/overview"}, {Label: "dev", Mark: "d1", Nested: true, Page: "machine/dev", Note: &page.Note{Amount: page.Quantity{Unit: page.Count, Value: 2}, Urgent: true}}}},
 			{Title: "Extensions", Unread: &page.Unread{Why: "the engine is busy"}},
 		},
+		Places: []page.Place{{
+			Back:   page.Back{Label: "Machines", Page: "machine/overview"},
+			Entry:  page.Entry{Label: "dev", Mark: "machine", Page: "machine/dev"},
+			Groups: []page.Group{{Entries: []page.Entry{{Label: "Disk", Mark: "page", Page: "machine/dev/disk"}}}},
+		}},
+		Inbox:   &page.Inbox{Needs: []page.Entry{{Label: "dev", Mark: "machine", Page: "machine/dev"}}},
 		Waiting: &page.Waiting{Inbox: 2},
 	}
 	if err := navigation.Sound(); err != nil {
@@ -61,10 +67,12 @@ func TestANavigationIsWrittenAsItIsRead(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"agent":[],"machine":[` +
-		`{"entries":[{"label":"Overview","mark":"home","nested":false,"page":"machine/overview"},{"label":"dev","mark":"d1","nested":true,"note":{"text":"2","urgent":true},"page":"machine/dev"}]},` +
+	want := `{"agent":[],"inbox":{"needs":[{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}],"waits":[]},"machine":[` +
+		`{"entries":[{"label":"Overview","mark":"home","nested":false,"page":"machine/overview"},{"label":"dev","mark":"d1","nested":true,"note":{"amount":{"unit":"count","value":2},"urgent":true},"page":"machine/dev"}]},` +
 		`{"entries":[],"title":"Extensions","unread":{"why":"the engine is busy"}}],` +
-		`"os":[],"waiting":{"inbox":2,"settings":0}}`
+		`"os":[],"places":[{"back":{"label":"Machines","page":"machine/overview"},"entry":{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"},` +
+		`"groups":[{"entries":[{"label":"Disk","mark":"page","nested":false,"page":"machine/dev/disk"}]}]}],` +
+		`"waiting":{"inbox":2,"settings":0}}`
 	if string(written) != want {
 		t.Errorf("the navigation is written\n%s\nwant\n%s", written, want)
 	}
@@ -75,6 +83,18 @@ func TestANavigationIsWrittenAsItIsRead(t *testing.T) {
 	blank := page.Navigation{Agent: []page.Group{{Entries: []page.Entry{{Label: "Agents", Page: "agent/agents"}}}}}
 	if err := blank.Sound(); err == nil || err.Error() != "an entry of group 1 of the space agent has no label, no mark or opens no page" {
 		t.Errorf("an entry with no mark: it says %v", err)
+	}
+	astray := page.Navigation{Places: []page.Place{{
+		Back:   page.Back{Label: "Machines", Page: "machine/overview"},
+		Entry:  page.Entry{Label: "dev", Mark: "machine", Page: "machine/dev"},
+		Groups: []page.Group{{Entries: []page.Entry{{Label: "Disk", Mark: "page", Page: "machine/lab/disk"}}}},
+	}}}
+	if err := astray.Sound(); err == nil || err.Error() != "the entry machine/lab/disk of the place machine/dev is not named under machine/dev" {
+		t.Errorf("a place whose entry is named under another: it says %v", err)
+	}
+	unopened := page.Navigation{Inbox: &page.Inbox{Waits: []page.Entry{{Label: "dev", Mark: "machine"}}}}
+	if err := unopened.Sound(); err == nil || err.Error() != "an entry of the inbox has no label, no mark or opens no page" {
+		t.Errorf("an entry of the inbox that opens no page: it says %v", err)
 	}
 }
 

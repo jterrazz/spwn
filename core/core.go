@@ -41,6 +41,7 @@ var spaces = engine.Spaces{
 		fleet := machine.Compose(hypervisor, shown)
 		return engine.Fleet{
 			Calls: fleet.Calls,
+			Names: fleet.Names,
 			Find: func(ctx context.Context, name string) error {
 				return said(name, fleet.Find(ctx, name))
 			},

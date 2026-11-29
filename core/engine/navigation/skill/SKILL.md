@@ -1,0 +1,54 @@
+---
+name: navigation
+description: The tree of each space and of each machine, and the read of one page, built from what every part gave.
+---
+
+# navigation
+
+The tree of each space and of each machine, and the read of one page, built from what every part gave.
+
+Every command takes `--json` to answer a document; a failure carries its code, its exit status and its repair.
+
+## navigation read
+
+Read the tree of each space and of each machine, built from what every part of the program gave.
+
+```sh
+spwn navigation read
+```
+
+Usage: `spwn navigation read [--json]`
+
+When it fails:
+
+- `navigation.unlisted` (failed, exit 1): the tree built from what the parts gave is not sound. Repair: report it: a page of this build has no title or no name.
+
+## pages list
+
+List every page this build can read, by the name an entry of the tree opens.
+
+```sh
+spwn pages list
+```
+
+Usage: `spwn pages list [--json]`
+
+When it fails:
+
+- `navigation.fleet-unread` (failed, exit 1): the machines could not be listed, so no page of a machine could be named. Repair: run `machines list` to read why, then list the pages again.
+
+## pages read
+
+Read one page of blocks: the call of its part is asked, and its presenter folds the answer into a document.
+
+```sh
+spwn pages read machine/dev/example
+```
+
+Usage: `spwn pages read <page> [--json]`
+
+- `<page>`: the name an entry of the tree opens
+
+When it fails:
+
+- `navigation.unsound` (failed, exit 1): a part of the program answered a page that is no sound document. Repair: report it: the presenter of that page owes a document its pattern holds.
