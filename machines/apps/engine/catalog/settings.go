@@ -97,6 +97,7 @@ type AuthorizedKeys struct {
 type Procedure string
 
 const (
+	ProcGitIdentity          Procedure = "git-identity"
 	ProcSSHKey               Procedure = "ssh-key"
 	ProcGitHubLogin          Procedure = "github-login"
 	ProcSpotlight            Procedure = "spotlight-exclude"
@@ -128,7 +129,7 @@ func Procedures() []string {
 	// presence of its Applier, never this list: a builtin a newer catalog
 	// names decodes, and its apply is refused with `update station`.
 	return []string{
-		string(ProcSSHKey), string(ProcGitHubLogin), string(ProcSpotlight), string(ProcDNS),
+		string(ProcGitIdentity), string(ProcSSHKey), string(ProcGitHubLogin), string(ProcSpotlight), string(ProcDNS),
 		string(ProcDockReset), string(ProcDockSpacer), string(ProcAutologin), string(ProcRestartAfterPowerCut),
 		string(ProcNeverSleeps), string(ProcLockAfterLogin), string(ProcSshd),
 		string(ProcBackupExclusions), string(ProcTailscaleCLI),

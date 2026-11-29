@@ -33,27 +33,33 @@ func (c Catalog) Links(it Package, method string, sys System) []Link {
 	// the resolution, which brings a package in and orders it, by what keeps
 	// an extra another one there still needs, and, through InstallLinks,
 	// by apps.install; a package never leans on itself.
-	return c.links(it.Name, it.Requires, it.RequiresOneOf, providerOf(it, method, sys), method)
+	m := chosen(it, method, sys)
+	return c.links(it.Name, slices.Concat(it.Requires, m.Requires), it.RequiresOneOf, m.ProvidedBy, method)
 }
 
-func (c Catalog) InstallLinks(t App, in Install) []Link {
-	// value: Links for an app by the install this machine carries: its
-	// provider is that install's, its manager that of the install's method.
-	var by string
-	if p, ok := in.(ProvidedByInstall); ok {
-		by = p.Package
-	}
+func (c Catalog) InstallLinks(t App, in Install, sys System) []Link {
+	// invariant: Links for an app by the method key of the install a
+	// machine carries, on that machine's system: the method the plan
+	// chooses there, never another of the same key.
 	var method string
 	if in != nil {
 		method = string(in.Method())
 	}
-	return c.links(t.Name, t.Requires, nil, by, method)
+	p, ok := c.Package(t.Name)
+	if !ok {
+		return c.links(t.Name, t.Requires, nil, "", method)
+	}
+	return c.Links(p.Package, method, sys)
 }
 
 func (c Catalog) links(name string, requires, oneOf []string, by, method string) []Link {
 	var out []Link
+	var said []string
 	for _, r := range requires {
-		out = append(out, Link{Kind: LinkRequires, Packages: []string{r}})
+		if r != name && !slices.Contains(said, r) {
+			said = append(said, r)
+			out = append(out, Link{Kind: LinkRequires, Packages: []string{r}})
+		}
 	}
 	if len(oneOf) > 0 {
 		out = append(out, Link{Kind: LinkRequiresOneOf, Packages: slices.Clone(oneOf)})
@@ -89,20 +95,57 @@ func (c Catalog) Manager(method string) (string, bool) {
 	return "", false
 }
 
-// invariant: the provider is the one of the package's method by that key
-// for this system, else of its first method by that key.
-func providerOf(it Package, method string, sys System) string {
-	by := ""
+// invariant: the method a package is carried by is its method by that key
+// for this system, else its first method by that key; its provider and
+// its own requires are that method's.
+func chosen(it Package, method string, sys System) MethodSpec {
+	if m, ok := matching(it, method, sys); ok {
+		return m
+	}
 	for _, m := range it.Methods {
-		if m.ProvidedBy == "" || m.Method() != method {
-			continue
-		}
-		if m.Matches(sys) {
-			return m.ProvidedBy
-		}
-		if by == "" {
-			by = m.ProvidedBy
+		if m.Method() == method {
+			return m
 		}
 	}
-	return by
+	return MethodSpec{}
+}
+
+func matching(it Package, method string, sys System) (MethodSpec, bool) {
+	for _, m := range it.Methods {
+		if m.Method() == method && m.Matches(sys) {
+			return m, true
+		}
+	}
+	return MethodSpec{}, false
+}
+
+func (c Catalog) OnSystem(t App, k MachineKind, sys System) App {
+	// invariant: an app as a machine of that kind and system installs it:
+	// each method key it has there is the one method of that key the plan
+	// chooses on that system, the one its links are read from, so the plan,
+	// its requires and the install read one selection. A key no method of
+	// which matches the system keeps the kind's installs.
+	p, ok := c.Package(t.Name)
+	if !ok || sys.OS == "" {
+		return t
+	}
+	out := make([]LivesOn, 0, len(t.Installs))
+	took := map[Method]bool{}
+	for _, l := range t.Installs {
+		if !slices.Equal(l.Kinds, []MachineKind{k}) {
+			out = append(out, l)
+			continue
+		}
+		key := l.Install.Method()
+		m, ok := matching(p.Package, string(key), sys)
+		switch {
+		case !ok:
+			out = append(out, l)
+		case !took[key]:
+			took[key] = true
+			out = append(out, LivesOn{Kinds: l.Kinds, Install: m.install(p.Package.Provides)})
+		}
+	}
+	t.Installs = out
+	return t
 }

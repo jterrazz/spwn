@@ -448,6 +448,12 @@
             "null"
           ]
         },
+        "Requires": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "Script": {
           "anyOf": [
             {

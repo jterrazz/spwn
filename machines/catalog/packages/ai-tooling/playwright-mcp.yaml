@@ -6,7 +6,6 @@ agent: 'A browser over MCP: add @playwright/mcp to the MCP servers your agent re
 requires: [node]
 methods:
     - os: macos
-      machine: [workspace, server]
       npm: '@playwright/mcp'
     - family: linux
       bun: '@playwright/mcp'

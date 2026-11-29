@@ -145,6 +145,7 @@ func settingAppliers(m machine) []settingscontract.Applier {
 	appliers = append(appliers, settingsdefaults.NewDock(m.sys.Run)...)
 	appliers = append(appliers, m.effects()...)
 	return append(appliers,
+		git.NewIdentity(m.sys.Run),
 		settingsgh.NewLogin(m.sys.Run, m.sharedRead()),
 		settingstailscale.New(m.sys.FS, settingstailscale.Options{
 			Bin: m.paths.Bin, Shown: m.expander().Display(filepath.Join(m.paths.Bin, catalog.TailnetCLI)),

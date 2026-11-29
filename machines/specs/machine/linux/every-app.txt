@@ -2,20 +2,28 @@
 # throwaway workspace of its own: each installed through the engine, then each command it
 # provides found on the PATH of the guest's shell, as the catalogue names it (apt's bat is `batcat`,
 # fd-find's is `fdfind`). An app with no command lists none and is read by its state.
+agent-desktop agent-desktop agent-desktop-linux-clipboard-owner
 ansible ansible
+ast-grep ast-grep
 bat batcat
 browser-use browser-use
+ccusage ccusage
 codex codex
+desktop-session
+desktop-session-deps
 difftastic difft
 dust dust
 eza eza
 fd fdfind
+font-jetbrains-mono
 gemini gemini
 gh gh
+gotestsum gotestsum
 helm helm
 helmfile helmfile
 herdr herdr
 herdr-core hc
+hyperfine hyperfine
 jq jq
 kubectl kubectl
 lazygit lazygit
@@ -34,3 +42,4 @@ tmux tmux
 uv uv
 yazi yazi
 zoxide zoxide
+zstd zstd
