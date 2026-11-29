@@ -395,7 +395,9 @@ func apiFiles(root string) map[string][]byte {
 	for _, c := range calls {
 		out[filepath.Join(apiCallsDir, c.meta.Name+".json")] = indented(docs[c.meta.Name])
 	}
-	out[revisionPath] = indented(revisionFile(root, pinsOf(root, d)))
+	out[revisionPath] = indented(revisionFile(root, pinsOf(d)))
+	out[viewsPath] = indented(viewsTable())
+	out[viewsTypesPath] = viewsDeclaration()
 	out[framePath] = indented(frame)
 	out[eventPath] = indented(event)
 	out[typesPath] = typescript(calls, docs, frame, event)

@@ -110,7 +110,7 @@ A revision no release carries yet takes a breaking change in: its record is dele
 
 | Breaking: raises the revision                                                      | Additive: raises nothing                                    |
 | ---------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| a view the window adds to, or drops from, its `engine.state` request (`VIEW_KEYS`) | a view the engine adds, which no window asks yet            |
+| a view added to, or dropped from, the window's `engine.state` request (`engine.StateViews`, which the window reads as `views.json`) | a view the engine adds, which no window asks yet            |
 | a confirmed call's form, or the form a kind of target asks, in `confirms.json`     | a confirmation's consequence, its words                     |
 | a field of an answer added or kept without `omitempty`, so a client reads it there | a field added under `omitempty`, so a client reads it maybe |
 | a required field retyped, renamed, removed or made optional                        | a field of an input, which a server reads absent as zero    |
