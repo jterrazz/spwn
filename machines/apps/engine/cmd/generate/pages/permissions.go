@@ -1,7 +1,6 @@
 package pages
 
 import (
-	"github.com/jterrazz/studio-station/apps/engine/machines"
 	"github.com/jterrazz/studio-station/apps/engine/page"
 	pagepermissions "github.com/jterrazz/studio-station/apps/engine/pages/permissions"
 	"github.com/jterrazz/studio-station/apps/engine/permissions"
@@ -11,13 +10,13 @@ import (
 // carrying the engine: nothing it can tell yet, Local Network refused
 // with its fix, approved, and still checking.
 func permissionsPages() []Fixture {
-	of := func(read machines.LocalNetwork) page.Page {
-		return pagepermissions.Page(permissions.ListingOf("mac-mini", read, true), thisMacContext())
+	of := func(read permissions.State) page.Page {
+		return pagepermissions.Page(permissions.ListingOf("mac-mini", permissions.ReadsOf(map[permissions.ID]permissions.State{permissions.LocalNetwork: read}), true), thisMacContext())
 	}
 	return append(states("permissions",
-		pending(of(machines.LocalNetworkApproved)),
-		of(""),
+		pending(of(permissions.Approved)),
+		of(permissions.Unknown),
 		failure("permissions", "permissions", "the engine is not running", "station engine start"),
-		of(machines.LocalNetworkNotApproved),
-	), Fixture{"permissions.approved", of(machines.LocalNetworkApproved)}, Fixture{"permissions.checking", of(machines.LocalNetworkChecking)})
+		of(permissions.Refused),
+	), Fixture{"permissions.approved", of(permissions.Approved)}, Fixture{"permissions.checking", of(permissions.Checking)})
 }

@@ -26,6 +26,7 @@ import (
 	machinefilecalls "github.com/jterrazz/studio-station/apps/engine/machinefile/calls"
 	"github.com/jterrazz/studio-station/apps/engine/machines"
 	machinescalls "github.com/jterrazz/studio-station/apps/engine/machines/calls"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 	"github.com/jterrazz/studio-station/apps/engine/ports"
 	"github.com/jterrazz/studio-station/apps/engine/project"
 	projectcalls "github.com/jterrazz/studio-station/apps/engine/project/calls"
@@ -234,7 +235,7 @@ func Codes() map[fail.Code]Wording {
 			return carried(e, "a command inside the VM printed past the most its output is kept, so it was ended", "station machines")
 		},
 		enginecalls.LocalNetwork: func(e *fail.Error) (string, string) {
-			return carried(e, "the Mac has not approved Machines for Local Network", "station machines")
+			return carried(e, permissions.LocalNetwork.Refusal(), "station machines")
 		},
 		enginecalls.IgnoredPort: func(e *fail.Error) (string, string) {
 			return carried(e, "Machines never shares port 22 nor a port below 1024", "station ports")

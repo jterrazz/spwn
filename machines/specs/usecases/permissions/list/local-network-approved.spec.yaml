@@ -3,7 +3,7 @@ env:
     - engine-stopped
     - engine
 runs:
-    - command: 'world local-network macbook-pro approved'
+    - command: 'world permission macbook-pro local-network approved'
       exit: 0
     - command: 'engine start >/dev/null'
       exit: 0

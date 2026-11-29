@@ -10,6 +10,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/machines"
 	"github.com/jterrazz/studio-station/apps/engine/page"
 	"github.com/jterrazz/studio-station/apps/engine/pages"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 )
 
 const (
@@ -176,18 +177,19 @@ func Restart(r engine.RestartReport, thisMac page.Context) page.Page {
 
 func startRows(row page.Row, r engine.StartReport, thisMac page.Context) []page.Row {
 	rows := []page.Row{row}
-	switch r.LocalNetwork {
-	case machines.LocalNetworkNotApproved:
+	gesture := permissions.Gesture(permissions.LocalNetwork, thisMac.Machine, r.Bundled)
+	switch r.Permissions.Of(permissions.LocalNetwork) {
+	case permissions.Refused:
 		ln := pages.Done(LocalNetworkRow, catalog.StateDegraded, "")
 		ln.Label = "local network"
-		ln.Detail = page.Texts("needs you", machines.LocalNetworkFix(thisMac.Machine, r.Bundled))
+		ln.Detail = page.Texts("needs you", gesture)
 		rows = append(rows, ln)
-	case machines.LocalNetworkChecking:
+	case permissions.Checking:
 		ln := pages.Done(LocalNetworkRow, catalog.StateUnknown, "")
 		ln.Label = "local network"
-		ln.Detail = page.Texts("checking", "if macOS asks, "+machines.LocalNetworkFix(thisMac.Machine, r.Bundled))
+		ln.Detail = page.Texts("checking", "if macOS asks, "+gesture)
 		rows = append(rows, ln)
-	case machines.LocalNetworkApproved:
+	case permissions.Approved, permissions.Unknown:
 	}
 	if r.Agent.Unserved() {
 		agent := pages.Done(AgentRow, catalog.StateDegraded, "")

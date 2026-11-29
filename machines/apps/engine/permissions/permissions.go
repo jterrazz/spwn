@@ -1,7 +1,5 @@
 package permissions
 
-import "github.com/jterrazz/studio-station/apps/engine/machines"
-
 type State string
 
 // value: how macOS stands with one permission, a consent macOS gives Spwn,
@@ -35,31 +33,39 @@ func (s State) Word() string {
 	return string(s)
 }
 
-func StateOf(read machines.LocalNetwork) State {
-	// value: the state of the engine's Local Network read as its hello
-	// carries it; a read the hello leaves empty cannot tell.
-	switch read {
-	case machines.LocalNetworkApproved:
-		return Approved
-	case machines.LocalNetworkNotApproved:
-		return Refused
-	case machines.LocalNetworkChecking:
-		return Checking
+func (s State) Missing() bool {
+	// invariant: a permission is missing once macOS's verdict is no: a
+	// checking read is not one yet, and a read that cannot tell claims
+	// nothing either way.
+	return s == Refused
+}
+
+type Read struct {
+	ID    ID    `json:"id"`
+	State State `json:"state"`
+}
+
+// invariant: what an engine could tell of its Mac's permissions, in the
+// table's order; a permission it holds no read of is unknown, never
+// approved.
+
+type Reads []Read
+
+func (r Reads) Of(id ID) State {
+	for _, read := range r {
+		if read.ID == id {
+			return read.State
+		}
 	}
 	return Unknown
 }
 
-func (s State) Hello() machines.LocalNetwork {
-	// value: the Local Network read a state is carried as in the engine's
-	// hello, in the hello's own words.
-	switch s {
-	case Approved:
-		return machines.LocalNetworkApproved
-	case Refused:
-		return machines.LocalNetworkNotApproved
-	case Checking:
-		return machines.LocalNetworkChecking
-	case Unknown:
+func ReadsOf(states map[ID]State) Reads {
+	var out Reads
+	for _, name := range ID("").Enum() {
+		if s, ok := states[ID(name)]; ok && s != Unknown && s != "" {
+			out = append(out, Read{ID: ID(name), State: s})
+		}
 	}
-	return ""
+	return out
 }

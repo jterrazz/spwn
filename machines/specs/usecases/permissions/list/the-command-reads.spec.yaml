@@ -3,7 +3,7 @@ env:
     - two-macs
     - engine
 runs:
-    - command: 'world local-network macbook-pro not-approved'
+    - command: 'world permission macbook-pro local-network refused'
       exit: 0
     - command: 'permissions'
       exit: 0
@@ -15,7 +15,7 @@ runs:
       exit: 0
       stdout: |
           {"schema":"station.permissions.list/v1","mac":"macbook-pro","rows":[{"id":"local-network","state":"refused","holder":"station","required":true,"pane":"x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension"}]}
-    - command: 'world local-network mac-mini approved'
+    - command: 'world permission mac-mini local-network approved'
       exit: 0
     - command: 'permissions --on mac-mini'
       exit: 0

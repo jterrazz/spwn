@@ -282,8 +282,9 @@ type Engine struct {
 	// value: whether Begin is still running: no share is made until the
 	// start's reconciliation has run.
 	starting bool
-	// value: this Mac's Local Network permission as last read, and when.
-	localNetwork   model.LocalNetwork
+	// value: this Mac's permissions as last read, and when Local Network
+	// was.
+	permissions    map[permissions.ID]permissions.State
 	localNetworkAt time.Time
 	agent          model.Agent
 }

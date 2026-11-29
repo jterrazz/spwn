@@ -23,10 +23,17 @@ func (d *Engine) readLocalNetwork(ctx context.Context) {
 	}
 	now := d.h.Now()
 	read = permissions.Settled(read, now.Sub(d.started))
-	hello := read.Hello()
 	d.mu.Lock()
-	d.localNetwork, d.localNetworkAt = hello, now
+	d.keepPermission(permissions.LocalNetwork, read)
+	d.localNetworkAt = now
 	d.mu.Unlock()
+}
+
+func (d *Engine) keepPermission(id permissions.ID, read permissions.State) {
+	if d.permissions == nil {
+		d.permissions = map[permissions.ID]permissions.State{}
+	}
+	d.permissions[id] = read
 }
 
 // invariant: the engine reads the permission again when the family says it
@@ -34,7 +41,7 @@ func (d *Engine) readLocalNetwork(ctx context.Context) {
 func (d *Engine) rereadLocalNetwork(ctx context.Context) {
 	due := false
 	d.locked(func() {
-		due = permissions.Due(permissions.StateOf(d.localNetwork), d.h.Now().Sub(d.localNetworkAt))
+		due = permissions.Due(d.permissions[permissions.LocalNetwork], d.h.Now().Sub(d.localNetworkAt))
 	})
 	if due {
 		d.readLocalNetwork(ctx)

@@ -54,11 +54,17 @@
         "Installed": {
           "$ref": "#/$defs/engine.Installed"
         },
-        "LocalNetwork": {
-          "type": "string"
-        },
         "PID": {
           "type": "integer"
+        },
+        "Permissions": {
+          "items": {
+            "$ref": "#/$defs/permissions.Read"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "VMs": {
           "type": "integer"
@@ -70,8 +76,8 @@
       "required": [
         "Already",
         "Installed",
-        "LocalNetwork",
         "PID",
+        "Permissions",
         "VMs",
         "Version"
       ],
@@ -108,6 +114,31 @@
         }
       },
       "required": [
+        "state"
+      ],
+      "type": "object"
+    },
+    "permissions.Read": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "enum": [
+            "local-network"
+          ],
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "approved",
+            "refused",
+            "checking",
+            "unknown"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
         "state"
       ],
       "type": "object"

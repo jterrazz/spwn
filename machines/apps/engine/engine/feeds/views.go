@@ -101,7 +101,7 @@ func (o Pages) Project(s *store.Snapshot, asked func(name string) bool) map[stri
 	}
 	if asked(ViewPermissions) {
 		h, _, _ := value[machines.MacView](v.s, store.Of(store.FamilyMac, v.this))
-		out[ViewPermissions] = viewOf(own, permissions.ListingOf(v.this, h.Engine.LocalNetwork, h.Engine.Bundled))
+		out[ViewPermissions] = viewOf(own, permissions.ListingOf(v.this, h.Engine.Permissions, h.Engine.Bundled))
 	}
 	v.portsViews(all, asked, out)
 	v.ownViews(asked, out)

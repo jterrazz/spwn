@@ -6,6 +6,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/core/finding"
 	"github.com/jterrazz/studio-station/apps/engine/core/machine"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 )
 
 const fixOnMini = "approve station on mac-mini's screen, or in System Settings > Privacy & Security > Local Network"
@@ -32,7 +33,7 @@ func TestTheLocalNetworkPaneOpensOnlyForTheMacThisEngineRunsOn(t *testing.T) {
 		t.Errorf("panes: this Mac %q, another %q", own.Fix.Pane, far.Fix.Pane)
 	}
 	mac := func(this bool) []finding.Finding {
-		return Findings(AllMachines{Macs: []MacView{{Name: "mac-mini", ThisMac: this, Reachable: true, Engine: EngineView{State: EngineRunning, LocalNetwork: LocalNetworkNotApproved}}}})
+		return Findings(AllMachines{Macs: []MacView{{Name: "mac-mini", ThisMac: this, Reachable: true, Engine: EngineView{State: EngineRunning, Permissions: permissions.Reads{{ID: permissions.LocalNetwork, State: permissions.Refused}}}}}})
 	}
 	if got := mac(true); len(got) != 1 || got[0].Fix.Pane != catalog.PaneLocalNetwork {
 		t.Errorf("this Mac's own block: %+v", got)
@@ -63,10 +64,10 @@ func TestABlockedServerFailsSSHWithItsMacNamed(t *testing.T) {
 
 func TestAMacWhoseEngineReadsNoPermissionNeedsALookNamingIt(t *testing.T) {
 	for _, tc := range []struct {
-		read LocalNetwork
+		read permissions.State
 		want bool
-	}{{LocalNetworkNotApproved, true}, {LocalNetworkApproved, false}, {"", false}} {
-		mac := MacView{Name: "mac-mini", ThisMac: true, Reachable: true, Engine: EngineView{State: EngineRunning, LocalNetwork: tc.read}}
+	}{{permissions.Refused, true}, {permissions.Approved, false}, {permissions.Unknown, false}} {
+		mac := MacView{Name: "mac-mini", ThisMac: true, Reachable: true, Engine: EngineView{State: EngineRunning, Permissions: permissions.ReadsOf(map[permissions.ID]permissions.State{permissions.LocalNetwork: tc.read})}}
 		var got []finding.Finding
 		for _, f := range Findings(AllMachines{Macs: []MacView{mac}}) {
 			if f.Fix.Path == fixOnMini {
@@ -74,7 +75,7 @@ func TestAMacWhoseEngineReadsNoPermissionNeedsALookNamingIt(t *testing.T) {
 			}
 		}
 		switch {
-		case tc.want && (len(got) != 1 || got[0].Text != "mac-mini has not approved station for Local Network" || got[0].Severity != finding.NeedsALook):
+		case tc.want && (len(got) != 1 || got[0].Text != "mac-mini has not approved station for Local Network: its VMs are unreachable" || got[0].Severity != finding.NeedsALook):
 			t.Errorf("read %q: %+v, want one look naming mac-mini", tc.read, got)
 		case !tc.want && len(got) != 0:
 			t.Errorf("read %q: %+v, want none", tc.read, got)
@@ -91,7 +92,7 @@ func TestTheFixNamesTheAppTheBlockingMacsEngineRunsAs(t *testing.T) {
 	if f, _ := vmFinding(ref, vm, "", true); f.Fix.Path != "approve Spwn on mac-mini's screen, or in System Settings > Privacy & Security > Local Network" {
 		t.Errorf("a VM blocked on a Mac whose engine Spwn.app carries: %q", f.Fix.Path)
 	}
-	mac := MacView{Name: "mac-mini", ThisMac: true, Reachable: true, Engine: EngineView{State: EngineRunning, LocalNetwork: LocalNetworkNotApproved, Bundled: true}}
+	mac := MacView{Name: "mac-mini", ThisMac: true, Reachable: true, Engine: EngineView{State: EngineRunning, Permissions: permissions.Reads{{ID: permissions.LocalNetwork, State: permissions.Refused}}, Bundled: true}}
 	for _, f := range Findings(AllMachines{Macs: []MacView{mac}}) {
 		if f.Fix.Path == fixOnMini {
 			t.Errorf("a Mac whose engine Spwn.app carries is told the bare binary's row: %+v", f)

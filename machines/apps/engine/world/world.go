@@ -22,6 +22,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/images"
 	"github.com/jterrazz/studio-station/apps/engine/machinefile"
 	"github.com/jterrazz/studio-station/apps/engine/machines"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 	"github.com/jterrazz/studio-station/apps/engine/ports"
 	"github.com/jterrazz/studio-station/apps/engine/project"
 	"github.com/jterrazz/studio-station/apps/engine/settings"
@@ -246,11 +247,11 @@ type Mac struct {
 	// grant, a device added): empty says yes, refused says no, absent has no
 	// way to ask.
 	Presence string `json:"presence,omitempty"`
-	// value: how this Mac stands with macOS's Local Network permission of
-	// station; empty, a read that cannot tell. While not approved, its
-	// engine's dial to any of its VMs is refused.
-	LocalNetwork machines.LocalNetwork `json:"local_network,omitempty"`
-	AgentHeld    *AgentHolder          `json:"agent_held,omitempty"`
+	// value: how this Mac stands with each of macOS's permissions of
+	// station; one it does not name, a read that cannot tell. While Local
+	// Network is refused, its engine's dial to any of its VMs is refused.
+	Permissions map[permissions.ID]permissions.State `json:"permissions,omitempty"`
+	AgentHeld   *AgentHolder                         `json:"agent_held,omitempty"`
 }
 
 type AgentHolder struct {
@@ -480,6 +481,10 @@ type Engine struct {
 	// value: the machines whose Activity the menu bar shows between two
 	// commands.
 	Watching []string `json:"watching,omitempty"`
+}
+
+func (m *Mac) RefusesLocalNetwork() bool {
+	return m != nil && m.Permissions[permissions.LocalNetwork] == permissions.Refused
 }
 
 func (m *Mac) EngineRuns() bool {

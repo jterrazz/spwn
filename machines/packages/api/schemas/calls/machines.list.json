@@ -593,8 +593,11 @@
         "Bundled": {
           "type": "boolean"
         },
-        "LocalNetwork": {
-          "type": "string"
+        "Permissions": {
+          "items": {
+            "$ref": "#/$defs/permissions.Read"
+          },
+          "type": "array"
         },
         "State": {
           "enum": [
@@ -1442,6 +1445,31 @@
         "Roomiest",
         "Rooms",
         "Unrefreshed"
+      ],
+      "type": "object"
+    },
+    "permissions.Read": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "enum": [
+            "local-network"
+          ],
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "approved",
+            "refused",
+            "checking",
+            "unknown"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "state"
       ],
       "type": "object"
     }

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 )
 
 type EngineDownError struct {
@@ -168,7 +169,7 @@ func (e *UnhealthyError) BlockedFix() string {
 	// value: what lifts a Local Network block and what follows: its VM's
 	// first boot never ran, so it is started once approved, never left to
 	// connect by itself.
-	return LocalNetworkFix(e.BlockedOn, e.BlockedBundled) + "; start " + e.Name + " once approved"
+	return permissions.Gesture(permissions.LocalNetwork, e.BlockedOn, e.BlockedBundled) + "; start " + e.Name + " once approved"
 }
 
 type BadVMUserError struct {

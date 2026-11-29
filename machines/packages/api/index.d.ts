@@ -1474,8 +1474,8 @@ export type EngineHello = {
     book_state?: '' | 'changed' | 'unchecked' | 'unreadable' | 'newer';
     calls?: string[];
     executable?: string;
-    local_network?: string;
     page?: number;
+    permissions?: PermissionsRead[];
     pid: number;
     started_at: string;
     version: string;
@@ -1558,8 +1558,8 @@ export type EngineRestartReport = {
     Already: boolean;
     Bundled?: boolean;
     Installed: EngineInstalled;
-    LocalNetwork: string;
     PID: number;
+    Permissions: PermissionsRead[] | null;
     VMs: number;
     Version: string;
 };
@@ -1577,8 +1577,8 @@ export type EngineStartReport = {
     Already: boolean;
     Bundled?: boolean;
     Installed: EngineInstalled;
-    LocalNetwork: string;
     PID: number;
+    Permissions: PermissionsRead[] | null;
     Version: string;
 };
 
@@ -2501,7 +2501,7 @@ export type MachinesEdited = {
 export type MachinesEngineView = {
     Agent?: MachinesAgent;
     Bundled?: boolean;
-    LocalNetwork?: string;
+    Permissions?: PermissionsRead[];
     State?: 'running' | 'stopped' | 'not-installed';
     Version: string;
 };
@@ -3277,6 +3277,11 @@ export type PermissionsFix = {
 export type PermissionsListing = {
     mac: string;
     rows: PermissionsRow[] | null;
+};
+
+export type PermissionsRead = {
+    id: 'local-network';
+    state: 'approved' | 'refused' | 'checking' | 'unknown';
 };
 
 export type PermissionsRow = {

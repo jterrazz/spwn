@@ -3,6 +3,7 @@ package process
 import (
 	"context"
 
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 	"github.com/jterrazz/studio-station/apps/engine/ports"
 
 	"github.com/jterrazz/studio-station/apps/engine/awake"
@@ -29,9 +30,9 @@ func fault(code fail.Code, message, hint string) *enginecalls.OpError {
 
 func (d *Engine) Hello() engine.Hello {
 	d.mu.Lock()
-	ln, agent := d.localNetwork, d.agent
+	read, agent := permissions.ReadsOf(d.permissions), d.agent
 	d.mu.Unlock()
-	h := engine.Hello{Version: d.o.Version, Page: d.o.Page, PID: d.o.PID, StartedAt: d.started, Executable: d.o.Executable, Abilities: d.o.Abilities, LocalNetwork: ln, Agent: agent}
+	h := engine.Hello{Version: d.o.Version, Page: d.o.Page, PID: d.o.PID, StartedAt: d.started, Executable: d.o.Executable, Abilities: d.o.Abilities, Permissions: read, Agent: agent}
 	if d.o.Book != nil {
 		h.Book, h.BookState = d.o.Book()
 	}

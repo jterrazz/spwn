@@ -3,7 +3,6 @@ package permissions
 import (
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/core/finding"
-	"github.com/jterrazz/studio-station/apps/engine/machines"
 )
 
 type ID string
@@ -16,13 +15,6 @@ const (
 
 func (ID) Enum() []string { return []string{string(LocalNetwork)} }
 
-func (id ID) Word() string {
-	if id == LocalNetwork {
-		return "Local Network"
-	}
-	return string(id)
-}
-
 // value: the owner's sentence for Local Network: the row's own, and the
 // bundle's NSLocalNetworkUsageDescription macOS shows in its prompt, which
 // the architecture suite holds equal byte for byte.
@@ -30,27 +22,38 @@ const (
 	LocalNetworkSentence = "Spwn reaches the VMs it runs on this Mac and your Macs nearby."
 )
 
-func (id ID) Sentence() string {
-	// value: what the permission lets Spwn do, in the owner's words.
-	if id == LocalNetwork {
-		return LocalNetworkSentence
-	}
-	return ""
+// invariant: one row of the table; a row with no `blocks` is one Spwn does
+// not need, so its absence is never a finding.
+
+type entry struct {
+	word, sentence, blocks, settings, pane string
+	states                                 []State
 }
+
+func (id ID) entry() entry {
+	if id == LocalNetwork {
+		return entry{
+			word: "Local Network", sentence: LocalNetworkSentence, blocks: "its VMs are unreachable",
+			settings: "Privacy & Security > Local Network", pane: catalog.PaneLocalNetwork,
+			states: []State{Approved, Refused, Checking, Unknown},
+		}
+	}
+	return entry{word: string(id)}
+}
+
+func (id ID) Word() string { return id.entry().word }
+
+func (id ID) Sentence() string { return id.entry().sentence }
 
 func (id ID) Required() bool {
-	// value: whether part of Spwn's work stops without it: no VM is reached
-	// without Local Network, and Spwn still runs.
-	return id == LocalNetwork
+	// value: whether part of Spwn's work stops without it; Spwn runs all
+	// the same.
+	return id.entry().blocks != ""
 }
 
-func (id ID) States() []State {
-	// value: the states the permission can read in, its closed list.
-	if id == LocalNetwork {
-		return []State{Approved, Refused, Checking, Unknown}
-	}
-	return nil
-}
+func (id ID) Blocks() string { return id.entry().blocks }
+
+func (id ID) States() []State { return id.entry().states }
 
 type Fix struct {
 	// invariant: the fix as every document carries it (finding.FixJSON, its
@@ -78,21 +81,23 @@ type Listing struct {
 	Rows []Row  `json:"rows"`
 }
 
-func ListingOf(mac string, read machines.LocalNetwork, bundled bool) Listing {
-	// value: a Mac's permissions as its engine reads them: Local Network from
-	// the engine's read, held by the app that carries the engine or by the
-	// bare binary.
-	return Listing{Mac: mac, Rows: []Row{localNetworkRow(mac, StateOf(read), bundled)}}
+func ListingOf(mac string, reads Reads, bundled bool) Listing {
+	// value: a Mac's permissions as its engine reads them, each held by the
+	// app that carries the engine or by the bare binary.
+	out := Listing{Mac: mac}
+	for _, name := range ID("").Enum() {
+		out.Rows = append(out.Rows, rowOf(ID(name), mac, reads.Of(ID(name)), bundled))
+	}
+	return out
 }
 
-func localNetworkRow(mac string, s State, bundled bool) Row {
+func rowOf(id ID, mac string, s State, bundled bool) Row {
 	// invariant: a refused row's fix is the pane, since macOS asks no more;
-	// the others owe none until permissions.ask exists.
-	row := Row{ID: LocalNetwork, State: s, Holder: machines.LocalNetworkApp(bundled), Required: LocalNetwork.Required(), Sentence: LocalNetwork.Sentence()}
+	// the others owe none.
+	row := Row{ID: id, State: s, Holder: Holder(bundled), Required: id.Required(), Sentence: id.Sentence()}
 	if s == Refused {
-		fix := finding.Fix{Path: machines.LocalNetworkFix(mac, bundled)}.JSON()
-		pane := catalog.PaneLocalNetwork
-		row.Fix = Fix{FixJSON: fix, Pane: &pane}
+		fix := FixOf(id, mac, bundled, true)
+		row.Fix = Fix{FixJSON: fix.JSON(), Pane: &fix.Pane}
 	}
 	return row
 }

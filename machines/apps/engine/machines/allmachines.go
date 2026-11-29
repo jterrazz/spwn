@@ -10,6 +10,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/core/guide"
 	"github.com/jterrazz/studio-station/apps/engine/core/machine"
 	"github.com/jterrazz/studio-station/apps/engine/core/verdict"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 )
 
 type Node struct {
@@ -241,38 +242,6 @@ type LockdownFailure struct {
 	Gone  bool   `json:"gone,omitempty"`
 }
 
-type LocalNetwork string
-
-const (
-	// value: how a Mac stands with macOS's Local Network permission of
-	// station, as its engine read it; checking while a refusal is not yet
-	// its verdict; empty where the read cannot tell (off a Mac).
-	LocalNetworkApproved    LocalNetwork = "approved"
-	LocalNetworkNotApproved LocalNetwork = "not-approved"
-	LocalNetworkChecking    LocalNetwork = "checking"
-)
-
-func NotApproved(mac string, bundled bool) string {
-	return mac + " has not approved " + LocalNetworkApp(bundled) + " for Local Network"
-}
-
-func LocalNetworkFix(mac string, bundled bool) string {
-	// value: the one gesture that lifts the block, on the Mac itself, named
-	// by its name: the engine that words it may be another Mac's, so the
-	// app approved is the one that Mac's engine runs as.
-	return "approve " + LocalNetworkApp(bundled) + " on " + mac + "'s screen, or in System Settings > Privacy & Security > Local Network"
-}
-
-func LocalNetworkApp(bundled bool) string {
-	// value: the name macOS's Local Network alert and row give a Mac's
-	// engine: Spwn.app's when the app carries it (ADR-073, mode A), the bare
-	// binary's file otherwise (mode B).
-	if bundled {
-		return catalog.WindowName
-	}
-	return catalog.StationBinary
-}
-
 func InBundle(executable string) bool {
 	// value: whether an engine's executable, as its hello names it, is the
 	// one Spwn.app carries.
@@ -303,10 +272,10 @@ type EngineView struct {
 	// is not known (another Mac, a Mac with no hypervisor).
 	State   EngineState `json:",omitempty"`
 	Version string
-	// value: how the Mac stands with macOS's Local Network permission of
-	// station, as its engine last read it; empty where it cannot tell.
-	LocalNetwork LocalNetwork `json:",omitempty"`
-	Agent        Agent        `json:",omitzero"`
+	// value: the Mac's permissions as its engine last read them; one it
+	// could not tell is left out.
+	Permissions permissions.Reads `json:",omitempty"`
+	Agent       Agent             `json:",omitzero"`
 	// value: whether its engine runs from Spwn.app (ADR-073, mode A), as its
 	// hello's executable says.
 	Bundled bool `json:",omitempty"`

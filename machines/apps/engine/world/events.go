@@ -11,6 +11,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/awake"
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/images"
+	"github.com/jterrazz/studio-station/apps/engine/permissions"
 	"github.com/jterrazz/studio-station/apps/engine/ports"
 	"github.com/jterrazz/studio-station/apps/engine/project"
 	"github.com/jterrazz/studio-station/apps/engine/settings"
@@ -72,7 +73,7 @@ func events() []event {
 		{"reads", []string{"<mac>", "<fact>", "<value>"}, reads},
 		{"unopened", []string{"<mac>", "<app>"}, unopened},
 		{"certificate", []string{"<mac>", "pending|issued"}, certificate},
-		{"local-network", []string{"<mac>", "approved|not-approved"}, localNetwork},
+		{"permission", []string{"<mac>", "<permission>", "approved|refused"}, permission},
 		{"agent", []string{"<mac>", "served|held", "[<pid>]", "[<executable>]", "[<label>]"}, agentSocket},
 		{"admin", []string{"on|off"}, admin},
 		{"release", []string{"<tag>", "[no-asset]"}, releaseTag},
@@ -646,18 +647,27 @@ func certificate(w *World, args []string) error {
 	return fmt.Errorf("world certificate: %q is not pending or issued", args[1])
 }
 
-func localNetwork(w *World, args []string) error {
+// invariant: macOS answers a permission approved or refused, never the
+// states an engine judges itself (checking, unknown).
+func permission(w *World, args []string) error {
 	m, err := w.known(args[0])
 	if err != nil {
 		return err
 	}
-	switch v := machines.LocalNetwork(args[1]); v {
-	case machines.LocalNetworkApproved, machines.LocalNetworkNotApproved:
-		m.LocalNetwork = v
-		return nil
-	case machines.LocalNetworkChecking:
+	id := permissions.ID(args[1])
+	if !slices.Contains(id.Enum(), args[1]) {
+		return fmt.Errorf("world permission: %q is not a permission (%s)", args[1], strings.Join(id.Enum(), ", "))
 	}
-	return fmt.Errorf("world local-network: %q is not approved or not-approved", args[1])
+	switch s := permissions.State(args[2]); s {
+	case permissions.Approved, permissions.Refused:
+		if m.Permissions == nil {
+			m.Permissions = map[permissions.ID]permissions.State{}
+		}
+		m.Permissions[id] = s
+		return nil
+	case permissions.Checking, permissions.Unknown:
+	}
+	return fmt.Errorf("world permission: %q is not approved or refused", args[2])
 }
 
 func agentSocket(w *World, args []string) error {

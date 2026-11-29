@@ -9,7 +9,7 @@ import (
 
 type LocalNetwork struct {
 	// invariant: the Local Network permission of one Mac of the world: its
-	// read is the world's, so the event local-network moves it.
+	// read is the world's, so the event permission moves it.
 	w   *world.World
 	mac string
 }
@@ -21,5 +21,8 @@ func LocalNetworkOf(w *world.World, mac string) *LocalNetwork {
 func (l *LocalNetwork) Read(context.Context) permissions.State {
 	l.w.Lock()
 	defer l.w.Unlock()
-	return permissions.StateOf(l.w.Mac(l.mac).LocalNetwork)
+	if s, told := l.w.Mac(l.mac).Permissions[permissions.LocalNetwork]; told {
+		return s
+	}
+	return permissions.Unknown
 }

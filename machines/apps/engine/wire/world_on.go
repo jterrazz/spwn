@@ -15,7 +15,6 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
-	model "github.com/jterrazz/studio-station/apps/engine/machines"
 	"io"
 	"io/fs"
 	"maps"
@@ -31,6 +30,8 @@ import (
 	"sync/atomic"
 	"syscall"
 	"time"
+
+	model "github.com/jterrazz/studio-station/apps/engine/machines"
 
 	"github.com/jterrazz/studio-station/apps/engine/core/secret"
 
