@@ -802,6 +802,7 @@ const (
 	shrinking    = "the pending list only shrinks"
 	truthful     = "a case proves what it claims"
 	retiredApart = "what is retired is kept apart"
+	held         = "every described document is held to its proofs"
 	// value: one true case of the manifest, as a fixture writes it: a document with no kind, and the refusal it is
 	// read with.
 	noKind     = "- does: 'no kind'\n  proves: ['. no-kind']\n  given: \"name: clock\\nsummary: 'The clock.'\\nsettings:\\n    - {name: zone, summary: 'The zone.'}\\n\"\n  says: ['1:1: it has no `kind`: a plugin opens with `kind: plugin`']\n"
@@ -1645,6 +1646,9 @@ var fixtures = []fixture{
 	{retiredApart, "a list of retired keys that imports more than the schema", func(f map[string]string) {
 		f["core/plugin/retired.go"] = "package plugin\n\nimport (\n\t_ \"os\"\n\n\t\"spwn.sh/core/kernel/schema\"\n)\n\nvar retired = []schema.Hint{}\n"
 	}, "core/plugin/retired.go: imports [os spwn.sh/core/kernel/schema]: the list of retired keys imports the schema alone, and reads nothing", ""},
+	{held, "a document described and held by no gate", func(f map[string]string) {
+		f["core/machine/machinefile/contract/document.go"] = "package contract\n\nimport \"spwn.sh/core/kernel/schema\"\n\nvar Document = schema.Document[struct{}]{Kind: \"machinefile\"}\n"
+	}, "core/machine/machinefile/contract/document.go: describes a document `Documents` does not list: its properties are on no page of what is supported, and none is proved or pending", "A document is described and held by no gate"},
 	{manifests, "a setting that says it has an effect, with none in the folder", func(f map[string]string) {
 		delete(f, "store/plugins/timezone/effect.go")
 	}, "store/plugins/timezone/entry.yaml: a setting says `effect: true`, and the folder holds no `effect.go`", ""},

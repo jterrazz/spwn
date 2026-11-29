@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -289,6 +290,21 @@ func Keys(d schema.Described) string {
 		}
 	}
 	return b.String()
+}
+
+// invariant: a document described on the schema is held by the gate: the folder that describes one is the folder of
+// a document `Documents` lists, so no description has properties that nothing proves and no line says wait.
+func (t Tree) heldDocuments() []string {
+	var v []string
+	for _, file := range t.zoneFiles(isGo) {
+		raw, _ := fs.ReadFile(t.FS, file)
+		switch {
+		case t.proof(file), strings.HasPrefix(file, kernel+"/schema/"), !strings.Contains(string(raw), "schema.Document["):
+		case !slices.ContainsFunc(Documents, func(d Described) bool { return d.Folder == path.Dir(file) }):
+			v = append(v, file+": describes a document `Documents` does not list: its properties are on no page of what is supported, and none is proved or pending")
+		}
+	}
+	return v
 }
 
 // value: the one file of a folder that names an old shape: the list of the keys its document no longer has.
