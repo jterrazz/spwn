@@ -447,6 +447,7 @@ command internal guest
 command internal pipe
 command internal shell
 message not-open
+message repair
 message unknown-command
 message bad-input
 message needs-terminal

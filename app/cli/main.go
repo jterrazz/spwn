@@ -32,7 +32,7 @@ func main() {
 	asData := data.JSON{Out: os.Stdout}
 	run := command.Run{
 		Engine:  engine.Local{Program: kernel.Program{Name: app.Program, Calls: composed.Calls}},
-		Drawn:   &terminal.Drawn{Out: os.Stdout, Err: os.Stderr, Answers: terminal.Detect(os.Stdout), Refusals: terminal.Detect(os.Stderr), Present: presenter.Present, Data: asData},
+		Drawn:   &terminal.Drawn{Out: os.Stdout, Err: os.Stderr, Answers: terminal.Detect(os.Stdout), Refusals: terminal.Detect(os.Stderr), Present: presenter.Present, Data: asData, Said: said},
 		Data:    asData,
 		NotOpen: said["not-open"],
 	}

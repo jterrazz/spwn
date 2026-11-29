@@ -248,6 +248,7 @@ What the command line says by itself, from `app/cli/messages.yaml`: the sentence
 | Message              | Exit | Says                                                                                                     | Story   |
 | -------------------- | ---- | -------------------------------------------------------------------------------------------------------- | ------- |
 | `not-open`           | 3    | Spwn is not open. Open it: spwn open                                                                     | pending |
+| `repair`             | 0    | repair                                                                                                   | pending |
 | `unknown-command`    | 2    | (owed) that no command has this name, and the one it meant when one is near                              | pending |
 | `bad-input`          | 2    | (owed) which input is missing, unknown or said twice, and the usage of the command                       | pending |
 | `needs-terminal`     | 2    | (owed) that the question cannot be asked here, and the option that answers it                            | pending |

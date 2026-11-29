@@ -34,7 +34,7 @@ func ran(t *testing.T, engine gateway.Engine, reader terminal.Reader, args ...st
 	asData := data.JSON{Out: &out}
 	run := command.Run{
 		Engine:  engine,
-		Drawn:   &terminal.Drawn{Out: &out, Err: &errs, Answers: reader, Refusals: reader, Present: presenter.Present, Data: asData},
+		Drawn:   &terminal.Drawn{Out: &out, Err: &errs, Answers: reader, Refusals: reader, Present: presenter.Present, Data: asData, Said: said},
 		Data:    asData,
 		NotOpen: said["not-open"],
 	}
@@ -72,6 +72,19 @@ func TestARefusalIsSaidThreeWays(t *testing.T) {
 		exit, stdout, stderr := ran(t, c.engine, c.reader, c.args...)
 		if exit != c.exit || stdout != c.stdout || stderr != c.stderr {
 			t.Errorf("%s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", c.does, exit, c.exit, stdout, c.stdout, stderr, c.stderr)
+		}
+	}
+}
+
+// invariant: the word that leads a repair is a sentence of `messages.yaml`, never of the adapter: another word in
+// the list is the word both forms say.
+func TestTheWordOfARepairIsTheListOne(t *testing.T) {
+	said := map[string]gateway.Message{"repair": {ID: "repair", Says: "fix"}}
+	for reader, want := range map[terminal.Reader]string{terminal.Pipe: "it broke\n  fix: mend it\n", terminal.Person: "\x1b[31mit broke\x1b[0m\n  fix: mend it\n"} {
+		var errs bytes.Buffer
+		(&terminal.Drawn{Err: &errs, Refusals: reader, Said: said}).Refuse(gateway.Refusal{When: "it broke", Repair: "mend it"})
+		if errs.String() != want {
+			t.Errorf("reader %v: %q, want %q", reader, errs.String(), want)
 		}
 	}
 }

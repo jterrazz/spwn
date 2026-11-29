@@ -10,11 +10,13 @@ import (
 
 // value: the output drawn for whoever reads each stream: answers on one, refusals on the other. A document is drawn
 // by the presenter its call has; one with none yet is written as the data it is, and no drawing is invented for it.
+// The words the command line says by itself are the sentences of `messages.yaml`, by their id.
 type Drawn struct {
 	Out, Err          io.Writer
 	Answers, Refusals Reader
 	Present           func(call string, document any) (ui.View, bool)
 	Data              gateway.Output
+	Said              map[string]gateway.Message
 	seen              int
 }
 
@@ -38,7 +40,7 @@ func (d *Drawn) Answer(a gateway.Answer) {
 // invariant: a refusal is told by its sentence, then what it is about, then why, then its repair: a person never
 // reads a code, which `--json` alone carries.
 func (d *Drawn) Refuse(r gateway.Refusal) {
-	fmt.Fprint(d.Err, Write(d.Refusals, ui.View{Blocks: []ui.Block{ui.Refusal{Says: sentence(r), Repair: r.Repair}}}))
+	fmt.Fprint(d.Err, Write(d.Refusals, ui.View{Blocks: []ui.Block{ui.Refusal{Says: sentence(r), Leads: d.Said["repair"].Says, Repair: r.Repair}}}))
 }
 
 // value: the sentence of a refusal, then what it is about, then why: a cause that is a refusal itself is told by its

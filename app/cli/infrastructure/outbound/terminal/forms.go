@@ -76,7 +76,7 @@ func Human(view ui.View) string {
 		case ui.Refusal:
 			b.WriteString(toned(ui.Cell{Text: v.Says, Tone: ui.Error}) + "\n")
 			if v.Repair != "" {
-				b.WriteString("  repair: " + v.Repair + "\n")
+				b.WriteString("  " + v.Leads + ": " + v.Repair + "\n")
 			}
 		}
 	}
@@ -86,7 +86,7 @@ func Human(view ui.View) string {
 func refused(v ui.Refusal) string {
 	said := v.Says + "\n"
 	if v.Repair != "" {
-		said += "  repair: " + v.Repair + "\n"
+		said += "  " + v.Leads + ": " + v.Repair + "\n"
 	}
 	return said
 }

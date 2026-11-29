@@ -1,5 +1,6 @@
 messages:
     - { id: not-open, exit: 3, says: 'Spwn is not open. Open it: spwn open' }
+    - { id: repair, exit: 0, says: 'repair' }
     - {
           id: unknown-command,
           exit: 2,

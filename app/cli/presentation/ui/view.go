@@ -42,9 +42,10 @@ type (
 	Lines struct {
 		Lines []Cell
 	}
-	// value: what was refused, in the words of its owner, then what to do about it.
+	// value: what was refused, in the words of its owner, then what to do about it, led by the word that says so.
 	Refusal struct {
 		Says   string
+		Leads  string
 		Repair string
 	}
 )
