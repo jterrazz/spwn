@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -228,6 +229,9 @@ func TestWhatTheCoreCannotHoldIsRefusedAtComposition(t *testing.T) {
 	}
 	stranger := example.Extension()
 	stranger.Name = "stranger"
+	echo := extension.Extension{Name: "echo", Summary: "It outlines a page another part gives.", Outline: &extension.Outline{Pages: []string{"example"}}}
+	doubled := example.Extension()
+	doubled.Pages = slices.Concat(doubled.Pages, doubled.Pages)
 	for _, refused := range []struct {
 		breaks     string
 		extensions []extension.Extension
@@ -237,6 +241,10 @@ func TestWhatTheCoreCannotHoldIsRefusedAtComposition(t *testing.T) {
 			"extension.refused: example: the key example needs the grant run-on-machine: its steps run on the machine"},
 		{"a key two extensions give", []extension.Extension{example.Extension(), twice},
 			"extension.refused: second: the key example is already given by example"},
+		{"a page two parts give, which `pages.read` would find by its id alone", []extension.Extension{example.Extension(), echo},
+			"extension.refused: echo: the page example is already given by example"},
+		{"a page one part gives twice", []extension.Extension{doubled},
+			"extension.refused: example: the page example is already given by example"},
 		{"a call named outside its extension", []extension.Extension{stranger},
 			"extension.refused: stranger: the call example.read is not named stranger.<verb>"},
 		{"a page no call of its extension answers", []extension.Extension{{Name: "shadow", Summary: "It shows a place nothing answers.", Pages: []extension.Page{{ID: "shadow", Title: "Shadow", Pattern: extension.Listing, Answers: "", Blocks: drawn}}}},
