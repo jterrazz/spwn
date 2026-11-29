@@ -16,14 +16,23 @@ import (
 // gives up, as the kernel's own bound on a path does.
 const linkHops = 32
 
-func Rewrite(files FS, at string, edit func(old []byte) (data []byte, write bool, err error)) error {
+type Rewritable interface {
+	// value: what a rewrite asks of a disk: the file read, a link read,
+	// and the whole-file replace.
+	ReadFile(path string) ([]byte, error)
+	Readlink(path string) (string, error)
+	Replace(path string, data []byte, perm fs.FileMode) error
+}
+
+func Rewrite(files Rewritable, at string, perm fs.FileMode, edit func(old []byte) (data []byte, write bool, err error)) error {
 	// invariant: Rewrite takes no lock: its caller holds the one lock every
 	// writer of that file takes, from its read to its write, or two writers
 	// at once each write the text they read and one drops the other's change.
 	// invariant: edit gets the bytes of the file the path names, a link
 	// followed to its target (nil when there is none), and what it answers
 	// replaces that target whole (FS.Replace), so a link stays a link.
-	// Nothing is written when edit answers write false.
+	// Nothing is written when edit answers write false. A file not there
+	// yet is made with perm; one there keeps its own mode.
 	target, err := linkTarget(files, at)
 	if err != nil {
 		return err
@@ -36,7 +45,7 @@ func Rewrite(files FS, at string, edit func(old []byte) (data []byte, write bool
 	if err != nil || !write {
 		return err
 	}
-	return files.Replace(target, data, 0o644)
+	return files.Replace(target, data, perm)
 }
 
 // value: how a replace pushes a file, then its folder, to the disk itself:
@@ -46,6 +55,10 @@ func Rewrite(files FS, at string, edit func(old []byte) (data []byte, write bool
 type durable struct {
 	sync func(*os.File) error
 	link func(oldname, newname string) error
+	// value: the folder of Machines' own, this user's, where a file's old
+	// bytes are kept while it is written where it stands and its own
+	// folder takes no new file; empty where there is none.
+	kept string
 }
 
 // invariant: a replace lands at once and survives a power cut: the data is
@@ -54,10 +67,18 @@ type durable struct {
 // folder synced, so a reader, a crash or a full disk sees the old file or
 // the new one, never half of one. A file that is not there yet is made
 // with perm.
+//
+// invariant: three targets are never renamed over, and are written where
+// they stand instead (through): a file of more than one name, whose other
+// names a rename would leave on the old bytes; a file in a folder that
+// takes no new file; a file whose owner a new file cannot be given.
 func (d durable) replace(path string, data []byte, perm fs.FileMode) error {
 	was, err := os.Stat(path)
 	switch {
 	case err == nil:
+		if st, ok := was.Sys().(*syscall.Stat_t); ok && st.Nlink > 1 {
+			return d.through(path, data)
+		}
 		perm = was.Mode().Perm()
 	case !errors.Is(err, fs.ErrNotExist):
 		return err
@@ -65,7 +86,7 @@ func (d durable) replace(path string, data []byte, perm fs.FileMode) error {
 	dir := filepath.Dir(path)
 	tmp, err := os.CreateTemp(dir, "."+strings.TrimPrefix(filepath.Base(path), ".")+".*.station")
 	if errors.Is(err, fs.ErrPermission) && was != nil {
-		return d.overwrite(path, data)
+		return d.through(path, data)
 	}
 	if err != nil {
 		return err
@@ -77,11 +98,68 @@ func (d durable) replace(path string, data []byte, perm fs.FileMode) error {
 	if err != nil {
 		_ = os.Remove(tmp.Name())
 		if errors.Is(err, errOwner) {
-			return d.overwrite(path, data)
+			return d.through(path, data)
 		}
 		return err
 	}
 	return d.syncFolder(dir)
+}
+
+// invariant: a file written where it stands is never left cut: its old
+// bytes are first saved whole and synced in a file beside it (save), the
+// file is then written through its inode and synced, and the saved file
+// is removed last. A write that fails puts the old bytes back from memory,
+// and a file that could not be put back either is named with the saved
+// file, which still holds them. A crash in between leaves the saved file.
+func (d durable) through(path string, data []byte) error {
+	old, err := os.ReadFile(path) //nolint:gosec // outside: the file the caller names, there already.
+	if err != nil {
+		return err
+	}
+	saved, err := d.save(path, old)
+	if err != nil {
+		return err
+	}
+	err = d.overwrite(path, data)
+	if err == nil {
+		return os.Remove(saved)
+	}
+	now, unread := os.ReadFile(path) //nolint:gosec // outside: the same file.
+	if unread != nil || !bytes.Equal(now, old) {
+		if back := d.overwrite(path, old); back != nil {
+			return fmt.Errorf("%s could not be written, nor put back as it was (%w): what it held is kept in %s: %w", path, back, saved, err)
+		}
+	}
+	_ = os.Remove(saved)
+	return err
+}
+
+// invariant: the old bytes are saved beside the file, or, where its folder
+// takes no new file, in Machines' own folder (kept); the saved file is this
+// user's, 0600. With neither, nothing is written and the file is refused.
+func (d durable) save(path string, old []byte) (string, error) {
+	pattern := "." + strings.TrimPrefix(filepath.Base(path), ".") + ".*.station-kept"
+	f, err := os.CreateTemp(filepath.Dir(path), pattern)
+	if err != nil && d.kept != "" {
+		if err = os.MkdirAll(d.kept, 0o700); err == nil {
+			f, err = os.CreateTemp(d.kept, pattern)
+		}
+	}
+	if err != nil {
+		return "", fmt.Errorf("%s can only be written where it stands, and Machines found no folder to keep what it holds in meanwhile, so it is left as it is: %w", path, err)
+	}
+	_, err = f.Write(old)
+	if err == nil {
+		err = d.sync(f)
+	}
+	if err = errors.Join(err, f.Close()); err == nil {
+		err = d.syncFolder(filepath.Dir(f.Name()))
+	}
+	if err != nil {
+		_ = os.Remove(f.Name())
+		return "", err
+	}
+	return f.Name(), nil
 }
 
 // invariant: a swap is a replace that never lands over another writer's
@@ -162,7 +240,7 @@ func unchanged(path string, seen Seen) error {
 }
 
 // value: the owner a new file cannot be given, so the target is
-// overwritten where it stands, which keeps its own.
+// written where it stands (through), which keeps its own.
 var errOwner = errors.New("the file's owner cannot be kept")
 
 func (d durable) fill(f *os.File, data []byte, perm fs.FileMode, was fs.FileInfo) error {
@@ -200,9 +278,8 @@ func keepOwner(f *os.File, was fs.FileInfo) error {
 }
 
 // hazard: an overwrite is not atomic: a crash in it leaves the file cut
-// short. It is taken only where a replace cannot keep the file as it is, a
-// folder station may not write in or an owner it may not give, and under
-// the caller's lock (Rewrite) like any replace.
+// short. It is called by through alone, which holds the old bytes saved
+// before it, and under the caller's lock (Rewrite) like any replace.
 func (d durable) overwrite(path string, data []byte) error {
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_TRUNC, 0) //nolint:gosec // outside: the file the caller names, there already.
 	if err != nil {
@@ -223,7 +300,7 @@ func (d durable) syncFolder(dir string) error {
 	return errors.Join(d.sync(f), f.Close())
 }
 
-func linkTarget(files FS, at string) (string, error) {
+func linkTarget(files Rewritable, at string) (string, error) {
 	for range linkHops {
 		to, link := readlink(files, at)
 		if !link {
@@ -237,7 +314,7 @@ func linkTarget(files FS, at string) (string, error) {
 	return "", &fs.PathError{Op: "rewrite", Path: at, Err: errors.New("too many links")}
 }
 
-func readlink(files FS, at string) (string, bool) {
+func readlink(files Rewritable, at string) (string, bool) {
 	to, err := files.Readlink(at)
 	return to, err == nil
 }

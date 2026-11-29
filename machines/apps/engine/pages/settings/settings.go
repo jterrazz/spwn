@@ -29,6 +29,10 @@ func columns() []page.Column {
 // sets another: an apply would keep it again, so the step is his.
 const keptHint = "the value is yours: change it yourself, or leave it"
 
+// value: the next step of a value another setting holds where this one
+// sets another: the two cannot both hold, and the choice is the owner's.
+const heldHint = "another setting holds the value: turn one of the two off, or leave it"
+
 // value: how long ago, in its largest unit alone (`2 d ago`).
 func ago(since, now time.Time) string {
 	d := now.Sub(since)
@@ -76,7 +80,11 @@ func Row(r settings.Row, now time.Time) page.Row {
 			row.Hint = page.Cmd("station apps install " + r.Needs)
 		case r.Why != "":
 			row.Cells = []page.Value{page.Texts(settings.StateNotApplied.Word(), r.Why)}
-			if !settings.IsNotReplaced(r.Why, name) {
+			switch {
+			case settings.IsNotReplaced(r.Why, name):
+			case settings.IsHeld(r.Why):
+				row.Hint = &page.Hint{Text: heldHint}
+			default:
 				row.Hint = &page.Hint{Text: keptHint}
 			}
 		}

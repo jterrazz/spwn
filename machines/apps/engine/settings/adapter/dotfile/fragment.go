@@ -77,14 +77,14 @@ func parseTarget(to string, data []byte) (*node, error) {
 // value: what apply makes of the file's bytes: the merged text, what it
 // wrote, and the owner's values it kept, the fragment's own first, then
 // those of Machines' earlier values he changed since.
-func mergeInto(to string, data []byte, there bool, frag *node, old []entry) (out []byte, w *merging, kept []string, err error) {
+func mergeInto(to string, data []byte, there bool, frag *node, old []entry, rivals []written) (out []byte, w *merging, kept []string, err error) {
 	tree := &node{shape: object}
 	if there {
 		if tree, err = parseTarget(to, data); err != nil {
 			return nil, nil, nil, err
 		}
 	}
-	w = newMerging(old)
+	w = newMerging(old, rivals)
 	w.object(tree, frag, "")
 	stale := takeBack(tree, w.stale())
 	return encoded(tree, data, there), w, append(w.kept, stale.kept...), nil
@@ -101,7 +101,7 @@ func encoded(tree *node, data []byte, there bool) []byte {
 	return out
 }
 
-func (a *Applier) seeMerge(c catalog.Copy, old []entry) (seen, error) {
+func (a *Applier) seeMerge(c catalog.Copy, old []entry, rivals []written) (seen, error) {
 	frag, err := a.fragment(c)
 	if err != nil {
 		return seen{}, err
@@ -110,16 +110,20 @@ func (a *Applier) seeMerge(c catalog.Copy, old []entry) (seen, error) {
 	if err != nil {
 		return seen{}, err
 	}
-	after, m, _, err := mergeInto(c.To, data, there, frag, old)
+	after, m, _, err := mergeInto(c.To, data, there, frag, old, rivals)
 	if err != nil {
 		return seen{}, err
 	}
 	// invariant: the file is as Machines writes it when apply would write
 	// nothing: a value of the owner's a merge keeps is his, not a drift;
 	// one the fragment sets otherwise is kept, and said, never read as
-	// applied.
+	// applied; one another setting's record holds is said that setting's.
 	s := seen{same: there && bytes.Equal(after, data)}
 	for _, p := range m.kept {
+		if other := m.held[p]; other != "" {
+			s.held = append(s.held, settings.HeldBy(c.To+" "+p, other))
+			continue
+		}
 		s.kept = append(s.kept, c.To+" "+p)
 	}
 	if !s.same {
@@ -164,7 +168,7 @@ func (a *Applier) applyMerge(r *record, setting string, c catalog.Copy) ([]setti
 		return nil, err
 	}
 	w, _ := r.of(setting, c.To)
-	out, m, kept, err := mergeInto(c.To, data, there, frag, w.Values)
+	out, m, kept, err := mergeInto(c.To, data, there, frag, w.Values, r.rivals(setting, c.To))
 	if err != nil {
 		return nil, err
 	}
@@ -192,6 +196,10 @@ func (a *Applier) applyMerge(r *record, setting string, c catalog.Copy) ([]setti
 	}
 	for i, p := range kept {
 		if slices.Contains(kept[:i], p) {
+			continue
+		}
+		if other := m.held[p]; other != "" {
+			steps = append(steps, settings.ChangeStep{Label: c.To + " " + p, State: catalog.StateDegraded, Detail: keptWords(nil, []string{settings.HeldBy("", other)})})
 			continue
 		}
 		if slices.Contains(m.kept, p) {
@@ -232,6 +240,17 @@ func mergedWords(frag *node, kept []string) string {
 // value: what a value of the owner's the fragment sets otherwise leaves
 // true: his, and the setting not in effect there.
 const unapplied = "kept: still yours, not this setting's value, so it does not hold"
+
+// value: the one sentence of the values kept where the setting sets
+// others: the owner's, by file and pointer, then each one another
+// setting's record holds, named that setting's and never his.
+func keptWords(yours, held []string) string {
+	parts := held
+	if len(yours) > 0 {
+		parts = append([]string{strings.Join(yours, ", ") + " still yours"}, held...)
+	}
+	return "kept: " + strings.Join(parts, ", ") + ", not this setting's value, so it does not hold"
+}
 
 func (a *Applier) undoMerge(r *record, setting string, c catalog.Copy) ([]settings.ChangeStep, error) {
 	at, data, there, err := a.target(c.To, catalog.WriteMerge)

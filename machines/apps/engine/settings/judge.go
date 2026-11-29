@@ -117,6 +117,24 @@ func IsNotReplaced(why, setting string) bool {
 	return strings.HasSuffix(why, replaces(setting))
 }
 
+const heldBy = "held by the setting "
+
+func HeldBy(where, other string) string {
+	// value: the words of a value kept that another setting's record
+	// holds, after where it is when that is named: that setting's, never
+	// the owner's.
+	if where == "" {
+		return heldBy + other
+	}
+	return where + " " + heldBy + other
+}
+
+func IsHeld(why string) bool {
+	// value: a row's Why names a value another setting holds, whose way
+	// on is to turn one of the two off, not to change a value of his.
+	return strings.Contains(why, heldBy)
+}
+
 func (o Observation) Present() bool { return o.State == catalog.StateOK }
 
 type Row struct {

@@ -24,7 +24,9 @@ type config struct {
 	included    map[string]string
 	conditional map[string]map[string]string
 	refused     string
-	writes      int
+	// value: the writes git refuses, by what follows `config --global`.
+	refuse func(rest []string) bool
+	writes int
 }
 
 func answer(v string, ok bool) (local.Output, error) {
@@ -60,6 +62,8 @@ func (c *config) Output(_ context.Context, cmd local.Cmd) (local.Output, error) 
 	case len(rest) == 1:
 		v, ok := c.keys[rest[0]]
 		return answer(v, ok)
+	case len(rest) == 2 && c.refuse != nil && c.refuse(rest):
+		return local.Output{ExitCode: 255, Stderr: "error: could not lock config file"}, nil
 	case len(rest) == 2 && rest[0] == "--unset":
 		delete(c.keys, rest[1])
 		c.writes++
@@ -139,6 +143,109 @@ func TestAWriteThatFailsPartWayLeavesTheIdentityAsItWas(t *testing.T) {
 				t.Fatalf("a refused %s write over %v left %v, want %v", refused, earlier, c.keys, want)
 			}
 		}
+	}
+}
+
+func undoSays(t *testing.T, applier *git.Identity) string {
+	t.Helper()
+	change, err := applier.Undo(context.Background(), identity)
+	if err != nil || len(change.Steps) != 1 {
+		t.Fatalf("Undo = %+v, %v; want one step", change.Steps, err)
+	}
+	return change.Steps[0].Detail
+}
+
+func TestAKeyAFailedApplyCouldNotPutBackIsNamedRecordedAndTakenBackByUndo(t *testing.T) {
+	c := &config{keys: map[string]string{"core.editor": "vim"}}
+	applier := git.NewIdentity(c)
+	c.refuse = func(rest []string) bool {
+		return rest[0] == "user.email" || slices.Equal(rest, []string{"--unset", "user.name"})
+	}
+	_, err := applier.Apply(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"}, settings.Write{})
+	if err == nil || !strings.Contains(err.Error(), "user.email was not written") || !strings.Contains(err.Error(), "user.name holds the new value, recorded as Machines'") {
+		t.Fatalf("Apply = %v; want it to name the key not written and the key left changed, with its state", err)
+	}
+	if c.keys["user.name"] != "Jane Doe" || c.keys["user.email"] != "" {
+		t.Fatalf("the refusals left %v; want the name written and no email", c.keys)
+	}
+	c.refuse = nil
+	if said := undoSays(t, applier); said != "identity removed" {
+		t.Fatalf("Undo said %q of a name Machines wrote; want it taken back", said)
+	}
+	if !maps.Equal(c.keys, map[string]string{"core.editor": "vim"}) {
+		t.Fatalf("Undo left %v; want the person's own key alone", c.keys)
+	}
+}
+
+func TestAnApplyKilledAfterItsFirstKeyIsFinishedByTheNextAndTakenBackWhole(t *testing.T) {
+	want := map[string]string{"name": "Jane Doe", "email": "jane@example.com"}
+	c := &config{keys: map[string]string{"core.editor": "vim"}}
+	applier := git.NewIdentity(c)
+	if _, err := applier.Apply(context.Background(), identity, want, settings.Write{}); err != nil {
+		t.Fatal(err)
+	}
+	// value: the state a kill leaves between the first key and the second:
+	// the record of both, the name written, no email yet.
+	delete(c.keys, "user.email")
+
+	if _, err := applier.Apply(context.Background(), identity, want, settings.Write{}); err != nil {
+		t.Fatalf("the next Apply: %v", err)
+	}
+	if c.keys["user.name"] != "Jane Doe" || c.keys["user.email"] != "jane@example.com" {
+		t.Fatalf("the next Apply left %v; want both keys", c.keys)
+	}
+	if said := undoSays(t, applier); said != "identity removed" {
+		t.Fatalf("Undo said %q", said)
+	}
+	if !maps.Equal(c.keys, map[string]string{"core.editor": "vim"}) {
+		t.Fatalf("Undo left %v; want the person's own key alone", c.keys)
+	}
+}
+
+func TestAKeyLeftChangedWithNoRecordOfItIsNeverCalledYours(t *testing.T) {
+	c := &config{keys: map[string]string{}}
+	applier := git.NewIdentity(c)
+	records := 0
+	c.refuse = func(rest []string) bool {
+		if rest[0] == "station.identity" {
+			records++
+			return records > 1
+		}
+		return rest[0] == "user.email" || rest[0] == "--unset"
+	}
+	_, err := applier.Apply(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"}, settings.Write{})
+	if err == nil || !strings.Contains(err.Error(), "user.name holds the new value and its record could not be written: unset it with `git config --global --unset user.name`") {
+		t.Fatalf("Apply = %v; want it to name the key left changed and how to take it back", err)
+	}
+	c.refuse = nil
+	if said := undoSays(t, applier); strings.Contains(said, "yours") {
+		t.Fatalf("Undo said %q of a name Machines wrote", said)
+	}
+	if c.keys["user.name"] != "Jane Doe" {
+		t.Fatalf("Undo took %v; want a key its record does not match left", c.keys)
+	}
+}
+
+func TestAnUndoThatFailsPartWayNamesWhatIsLeftAndTheNextOneTakesIt(t *testing.T) {
+	c := &config{keys: map[string]string{}}
+	applier := git.NewIdentity(c)
+	if _, err := applier.Apply(context.Background(), identity, map[string]string{"name": "Jane Doe", "email": "jane@example.com"}, settings.Write{}); err != nil {
+		t.Fatalf("Apply: %v", err)
+	}
+	c.refuse = func(rest []string) bool { return slices.Equal(rest, []string{"--unset", "user.email"}) }
+	_, err := applier.Undo(context.Background(), identity)
+	if err == nil || !strings.Contains(err.Error(), "user.email was not unset: it is still set, recorded as Machines'") {
+		t.Fatalf("Undo = %v; want it to name the key left and its state", err)
+	}
+	if c.keys["user.name"] != "" || c.keys["user.email"] != "jane@example.com" {
+		t.Fatalf("the refused unset left %v; want the email alone", c.keys)
+	}
+	c.refuse = nil
+	if said := undoSays(t, applier); said != "identity removed" {
+		t.Fatalf("the next Undo said %q of an email Machines wrote; want it taken back", said)
+	}
+	if len(c.keys) != 0 {
+		t.Fatalf("the next Undo left %v; want nothing", c.keys)
 	}
 }
 

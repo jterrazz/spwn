@@ -47,6 +47,6 @@ func (m *memory) Remove(p string) error {
 func TestApplier(t *testing.T) {
 	contracttest.Applier(t, func(*testing.T) contracttest.Opened {
 		pkg := catalog.Setting{Name: "quiet-login", Effect: catalog.Touch{Path: "~/.hushlogin"}}
-		return contracttest.Opened{Applier: touch.New(newMemory(), "/home/u"), Package: pkg}
+		return contracttest.Opened{Applier: touch.New(newMemory(), "/home/u", record), Package: pkg}
 	})
 }

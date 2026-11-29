@@ -42,7 +42,7 @@ func (z zshrcFile) Edit(ctx context.Context, edit func(text string) (string, err
 		return err
 	}
 	defer release()
-	return local.Rewrite(z.fs, z.path, func(old []byte) ([]byte, bool, error) {
+	return local.Rewrite(z.fs, z.path, 0o644, func(old []byte) ([]byte, bool, error) {
 		text, err := edit(string(old))
 		return []byte(text), err == nil && text != string(old), err
 	})

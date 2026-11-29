@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -109,6 +110,32 @@ func (i *Identity) ours(ctx context.Context, now []settings.KeyValue) []string {
 	return keys
 }
 
+// invariant: an apply killed after its record and before its last key
+// leaves a record of the values it was writing: the next apply of the same
+// values takes each key that already holds its value as one Machines
+// wrote, so the record it writes names them all and off takes them all.
+func (i *Identity) begun(ctx context.Context, now []settings.KeyValue, want []string) []string {
+	list, sum, ok := strings.Cut(i.read(ctx, local.Command("git", "config", "--global", wroteKey)), ":")
+	if !ok || list == "" {
+		return nil
+	}
+	var written, wanted []string
+	for k := range strings.SplitSeq(list, ",") {
+		at := slices.IndexFunc(now, func(kv settings.KeyValue) bool { return kv.Key == k })
+		if at < 0 {
+			return nil
+		}
+		wanted = append(wanted, want[at])
+		if now[at].Value == want[at] {
+			written = append(written, k)
+		}
+	}
+	if digestOf(wanted...) != sum {
+		return nil
+	}
+	return written
+}
+
 func (i *Identity) Apply(ctx context.Context, _ catalog.Setting, values map[string]string, _ settings.Write) (settings.Change, error) {
 	// invariant: a name or an email git already holds that Machines did not
 	// write is the person's: apply refuses to replace it, so off never has
@@ -127,6 +154,9 @@ func (i *Identity) Apply(ctx context.Context, _ catalog.Setting, values map[stri
 		return change, nil
 	}
 	ours := i.ours(ctx, change.Before)
+	if ours == nil {
+		ours = i.begun(ctx, change.Before, want)
+	}
 	var keys, held []string
 	for n, kv := range change.Before {
 		mine := slices.Contains(ours, kv.Key)
@@ -146,55 +176,122 @@ func (i *Identity) Apply(ctx context.Context, _ catalog.Setting, values map[stri
 			return change, errors.New(kv.Key + " is set by a file `git config --global` includes, for some repositories: remove it from that file, or drop the git-identity setting")
 		}
 	}
+	// invariant: the record is written before the first key it names, so a
+	// key Machines changed is never left with no record at all: a write
+	// that fails after it puts the keys back, then the record, and a key
+	// it cannot put back is recorded as it stands and named in the error.
+	earlier := i.read(ctx, local.Command("git", "config", "--global", wroteKey))
+	if err := i.record(ctx, keys, held); err != nil {
+		return change, fmt.Errorf("nothing was written, and the identity is as it was: %w", err)
+	}
 	var wrote []settings.KeyValue
 	for n, kv := range change.Before {
 		if kv.Value == want[n] {
 			continue
 		}
 		if _, err := local.Must(ctx, i.run, local.Command("git", "config", "--global", kv.Key, want[n])); err != nil {
-			return change, errors.Join(err, i.restore(ctx, wrote))
+			err = i.putBack(ctx, kv.Key, err, wrote, keys, earlier)
+			change.After = i.values(ctx)
+			return change, err
 		}
 		wrote = append(wrote, kv)
-	}
-	if _, err := local.Must(ctx, i.run, local.Command("git", "config", "--global", wroteKey, strings.Join(keys, ",")+":"+digestOf(held...))); err != nil {
-		return change, errors.Join(err, i.restore(ctx, wrote))
 	}
 	change.Steps = append(change.Steps, done("git", "set: "+strings.Join(keys, ", ")))
 	change.After = i.values(ctx)
 	return change, nil
 }
 
-// value: puts back the keys a failed apply wrote, so the identity and its
-// record agree again: a key that was unset is unset.
-func (i *Identity) restore(ctx context.Context, wrote []settings.KeyValue) error {
-	var errs []error
+func (i *Identity) record(ctx context.Context, keys, held []string) error {
+	_, err := local.Must(ctx, i.run, local.Command("git", "config", "--global", wroteKey, strings.Join(keys, ",")+":"+digestOf(held...)))
+	return err
+}
+
+// value: the record of the keys among these that hold a value now, as they
+// stand, so off takes back exactly what Machines left there.
+func (i *Identity) recordStanding(ctx context.Context, keys []string) error {
+	var standing, held []string
+	for _, kv := range i.values(ctx) {
+		if kv.Value != "" && slices.Contains(keys, kv.Key) {
+			standing, held = append(standing, kv.Key), append(held, kv.Value)
+		}
+	}
+	return i.record(ctx, standing, held)
+}
+
+// invariant: after a write git refused, the identity and its record are as
+// they were, or the error names each key left changed and whether the
+// record holds it: a key that was unset is unset again, and one that
+// cannot be put back is recorded as Machines', so off still takes it.
+func (i *Identity) putBack(ctx context.Context, refused string, cause error, wrote []settings.KeyValue, keys []string, earlier string) error {
+	var left []string
 	for _, kv := range wrote {
 		c := local.Command("git", "config", "--global", "--unset", kv.Key)
 		if kv.Value != "" {
 			c = local.Command("git", "config", "--global", kv.Key, kv.Value)
 		}
 		if _, err := local.Must(ctx, i.run, c); err != nil {
-			errs = append(errs, err)
+			left = append(left, kv.Key)
 		}
 	}
-	return errors.Join(errs...)
+	if len(left) == 0 {
+		c := local.Command("git", "config", "--global", "--unset", wroteKey)
+		if earlier != "" {
+			c = local.Command("git", "config", "--global", wroteKey, earlier)
+		}
+		if _, err := local.Must(ctx, i.run, c); err != nil {
+			return fmt.Errorf("%s was not written, and the identity is as it was, but its record (%s) could not be put back: %w", refused, wroteKey, errors.Join(cause, err))
+		}
+		return fmt.Errorf("%s was not written, and the identity is as it was: %w", refused, cause)
+	}
+	if err := i.recordStanding(ctx, keys); err != nil {
+		return fmt.Errorf("%s was not written, and %s could not be put back: %w", refused, strings.Join(left, ", "), unrecorded(left, "holds the new value", errors.Join(cause, err)))
+	}
+	return fmt.Errorf("%s was not written, and %s could not be put back: %s holds the new value, recorded as Machines', so turning git-identity off takes it back: %w", refused, strings.Join(left, ", "), strings.Join(left, ", "), cause)
+}
+
+func unrecorded(keys []string, state string, cause error) error {
+	unsets := make([]string, 0, len(keys))
+	for _, k := range keys {
+		unsets = append(unsets, "`git config --global --unset "+k+"`")
+	}
+	return fmt.Errorf("%s %s and its record could not be written: unset it with %s: %w", strings.Join(keys, ", "), state, strings.Join(unsets, ", "), cause)
 }
 
 func (i *Identity) Undo(ctx context.Context, _ catalog.Setting) (settings.Change, error) {
+	// invariant: off never calls a key Machines wrote the person's: with no
+	// record the identity is theirs; with a record its values no longer
+	// match, it is said changed, and kept. An unset git refuses leaves the
+	// keys still set under a record of their own, so the next off takes them.
 	now := i.values(ctx)
 	change := settings.Change{Before: now, After: now}
 	keys := i.ours(ctx, now)
 	if len(keys) == 0 {
-		change.Steps = append(change.Steps, done("git", "yours, kept as it is"))
+		detail := "yours, kept as it is"
+		if i.read(ctx, local.Command("git", "config", "--global", wroteKey)) != "" {
+			detail = "changed since Machines wrote it, kept as it is"
+		}
+		change.Steps = append(change.Steps, done("git", detail))
 		return change, nil
 	}
-	for _, key := range append(keys, wroteKey) {
-		if _, err := local.Must(ctx, i.run, local.Command("git", "config", "--global", "--unset", key)); err != nil {
-			return change, err
+	for n, key := range keys {
+		_, err := local.Must(ctx, i.run, local.Command("git", "config", "--global", "--unset", key))
+		if err == nil {
+			continue
 		}
+		change.After = i.values(ctx)
+		if n == 0 {
+			return change, fmt.Errorf("%s was not unset, and the identity is as it was: %w", key, err)
+		}
+		if failed := i.recordStanding(ctx, keys[n:]); failed != nil {
+			return change, fmt.Errorf("%s was not unset: %w", key, unrecorded(keys[n:], "is still set", errors.Join(err, failed)))
+		}
+		return change, fmt.Errorf("%s was not unset: it is still set, recorded as Machines', so the next off takes it: %w", key, err)
+	}
+	change.After = i.values(ctx)
+	if _, err := local.Must(ctx, i.run, local.Command("git", "config", "--global", "--unset", wroteKey)); err != nil {
+		return change, fmt.Errorf("the identity is removed, but its record (%s) is not: %w", wroteKey, err)
 	}
 	change.Steps = append(change.Steps, done("git", "identity removed"))
-	change.After = i.values(ctx)
 	return change, nil
 }
 

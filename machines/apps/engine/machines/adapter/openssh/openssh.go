@@ -13,6 +13,7 @@ import (
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/machines/contract"
+	"github.com/jterrazz/studio-station/apps/engine/platform/local"
 )
 
 // value: the name sits in both markers, so each block names itself to a human who opens the file.
@@ -36,6 +37,9 @@ type Options struct {
 	// value: on a Mac, station's agent socket and the public file of the
 	// device key it serves; empty elsewhere, where a block names no agent.
 	Agent, DeviceKey string
+	// value: the lock every writer of ~/.ssh/config takes, in station's
+	// state folder.
+	Lock string
 }
 
 // invariant: the owner's own ssh to a VM of another Mac hops through that
@@ -43,8 +47,7 @@ type Options struct {
 var hop = catalog.FarStationLine()
 
 type Files interface {
-	ReadFile(path string) ([]byte, error)
-	WriteFile(path string, data []byte, perm fs.FileMode) error
+	local.Rewritable
 	MkdirAll(path string, perm fs.FileMode) error
 	Remove(path string) error
 }
@@ -58,16 +61,16 @@ func New(files Files, o Options) contract.SSHConfig { return &sshFile{fs: files,
 
 func (c *sshFile) file() string { return path.Join(c.o.Home, ".ssh/config") }
 
-func (c *sshFile) Put(_ context.Context, blocks []contract.MachineBlock) error {
-	return c.edit(blocks, false, nil)
+func (c *sshFile) Put(ctx context.Context, blocks []contract.MachineBlock) error {
+	return c.edit(ctx, blocks, false, nil)
 }
 
-func (c *sshFile) Replace(_ context.Context, blocks []contract.MachineBlock) error {
-	return c.edit(blocks, true, nil)
+func (c *sshFile) Replace(ctx context.Context, blocks []contract.MachineBlock) error {
+	return c.edit(ctx, blocks, true, nil)
 }
 
-func (c *sshFile) Remove(_ context.Context, names ...string) error {
-	return c.edit(nil, false, names)
+func (c *sshFile) Remove(ctx context.Context, names ...string) error {
+	return c.edit(ctx, nil, false, names)
 }
 
 func (c *sshFile) block(b contract.MachineBlock) string {
@@ -157,19 +160,57 @@ func (c *sshFile) tilde(p string) string {
 	return p
 }
 
-func (c *sshFile) edit(upsert []contract.MachineBlock, prune bool, remove []string) error {
+// invariant: an edit reads ~/.ssh/config and lands it under the one lock
+// every station process takes for it, a lock file deleted when the edit
+// ends, so two edits at once never drop each other's block nor read a file
+// half written; a wait for that lock ends with ctx. The file lands whole,
+// in the file a link names, with its own mode and owner (local.Rewrite): a
+// write that fails leaves the owner's file byte for byte as it was, or,
+// for a file written where it stands that could not be put back, names
+// the file that keeps what it held (local's through).
+func (c *sshFile) edit(ctx context.Context, upsert []contract.MachineBlock, prune bool, remove []string) error {
 	if len(remove) == 0 {
 		if err := c.fs.MkdirAll(c.o.KnownHosts, 0o700); err != nil {
 			return &contract.SSHConfigError{Path: c.o.KnownHosts, Cause: err}
 		}
 	}
 	file := c.file()
-	existing, err := c.fs.ReadFile(file)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if err := c.fs.MkdirAll(path.Dir(c.o.Lock), 0o700); err != nil {
+		return &contract.SSHConfigError{Path: c.o.Lock, Cause: err}
+	}
+	release, err := local.ExclusiveTransient(ctx, c.o.Lock)
+	if err != nil {
+		return &contract.SSHConfigError{Path: c.o.Lock, Cause: err}
+	}
+	defer release()
+	var conflict error
+	emptied := false
+	err = local.Rewrite(c.fs, file, 0o600, func(existing []byte) ([]byte, bool, error) {
+		var updated []byte
+		updated, conflict = c.edited(existing, upsert, prune, remove)
+		emptied = len(updated) == 0 && len(existing) > 0
+		if emptied || bytes.Equal(updated, existing) {
+			return nil, false, nil
+		}
+		return updated, true, c.fs.MkdirAll(path.Dir(file), 0o700)
+	})
+	if err == nil && emptied {
+		if err = c.fs.Remove(file); errors.Is(err, fs.ErrNotExist) {
+			err = nil
+		}
+	}
+	if err != nil {
 		return &contract.SSHConfigError{Path: file, Cause: err}
 	}
-	updated := existing
-	var conflict error
+	if conflict != nil {
+		return &contract.SSHConfigError{Path: file, Cause: conflict}
+	}
+	return nil
+}
+
+func (c *sshFile) edited(existing []byte, upsert []contract.MachineBlock, prune bool, remove []string) (updated []byte, conflict error) {
+	file := c.file()
+	updated = existing
 	for _, b := range upsert {
 		if why := contract.Unwritable(b); why != "" {
 			if conflict == nil {
@@ -198,22 +239,7 @@ func (c *sshFile) edit(upsert []contract.MachineBlock, prune bool, remove []stri
 			}
 		}
 	}
-	if len(updated) == 0 && len(existing) > 0 {
-		if err := c.fs.Remove(file); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return &contract.SSHConfigError{Path: file, Cause: err}
-		}
-	} else if !bytes.Equal(updated, existing) {
-		if err := c.fs.MkdirAll(path.Dir(file), 0o700); err != nil {
-			return &contract.SSHConfigError{Path: file, Cause: err}
-		}
-		if err := c.fs.WriteFile(file, updated, 0o600); err != nil {
-			return &contract.SSHConfigError{Path: file, Cause: err}
-		}
-	}
-	if conflict != nil {
-		return &contract.SSHConfigError{Path: file, Cause: conflict}
-	}
-	return nil
+	return updated, conflict
 }
 
 func managedNames(text []byte) []string {
@@ -239,6 +265,12 @@ func upsertBlock(existing []byte, name, block string) (updated []byte, conflict 
 			endLine++
 		}
 		return []byte(text[:beginIdx] + block + text[endLine:]), ""
+	}
+	if beginIdx >= 0 {
+		// invariant: a start line with no end line after it is refused: a
+		// block appended now would close it at the next write, and every
+		// line of the owner's in between would be dropped.
+		return existing, fmt.Sprintf("it holds the start line %q with no end line %q after it: remove that line, or add the end line", begin, end)
 	}
 	if clash := foreignBlock(text, name); clash != "" {
 		return existing, clash

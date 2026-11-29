@@ -24,11 +24,15 @@ type MacOptions struct {
 	BackupExclusions []string
 	Jobs             backgroundcontract.Jobs
 	Identity         setupcontract.IdentityPrefs
+	// value: the one lock every writer of ~/.ssh/config takes.
+	SSHLock string
 }
 
 type MacFiles interface {
 	Stat(path string) (fs.FileInfo, error)
 	ReadFile(path string) ([]byte, error)
+	Readlink(path string) (string, error)
+	Replace(path string, data []byte, perm fs.FileMode) error
 	WriteFile(path string, data []byte, perm fs.FileMode) error
 	MkdirAll(path string, perm fs.FileMode) error
 	Remove(path string) error

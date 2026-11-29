@@ -194,7 +194,7 @@ func List() ([]AgentInfo, error) {
 
 	var agents []AgentInfo
 	for _, e := range entries {
-		if !e.IsDir() {
+		if !e.IsDir() || strings.HasPrefix(e.Name(), importing) {
 			continue
 		}
 		if err := platform.CheckName("agent", e.Name()); err != nil {

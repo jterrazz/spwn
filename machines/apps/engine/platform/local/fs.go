@@ -11,7 +11,11 @@ import (
 	"time"
 )
 
-type disk struct{ owner *invoker }
+type disk struct {
+	owner *invoker
+	// value: durable.kept, as Search.Kept names it.
+	kept string
+}
 
 func (disk) Open(name string) (fs.File, error)    { return os.Open(name) }
 func (disk) ReadFile(path string) ([]byte, error) { return os.ReadFile(path) }
@@ -69,7 +73,7 @@ func (d disk) Append(path string, data []byte, perm fs.FileMode) error {
 }
 
 func (d disk) Replace(path string, data []byte, perm fs.FileMode) error {
-	if err := (durable{sync: (*os.File).Sync, link: os.Link}).replace(path, data, perm); err != nil {
+	if err := (durable{sync: (*os.File).Sync, link: os.Link, kept: d.kept}).replace(path, data, perm); err != nil {
 		return err
 	}
 	return d.owner.give(path)

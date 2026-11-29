@@ -115,7 +115,7 @@ func settingAppliers(m machine) []settingscontract.Applier {
 	// invariant: "dotfiles" is the embedded root, so Sub cannot fail.
 	files, _ := fs.Sub(catalog.DotfilesFS, "dotfiles")
 	appliers := []settingscontract.Applier{
-		touch.New(m.sys.FS, m.sys.Env.Home()),
+		touch.New(m.sys.FS, m.sys.Env.Home(), filepath.Join(m.paths.State, "touched")),
 		gitaliases.New(m.sys.FS, m.sys.Env.Home()),
 		zshblock.New(m.zshrc(), zshblock.Options{Home: m.sys.Env.Home(), OS: machineOf(m.profile).System.OS, Arch: machineOf(m.profile).System.Arch}),
 		dotfile.New(lockable{m.sys.FS}, m.sys.Run, dotfile.Options{Home: m.sys.Env.Home(), Ours: files, Record: filepath.Join(m.paths.State, "merged.json"), Own: stationsOwn(m.paths)}),
@@ -140,6 +140,7 @@ func settingAppliers(m machine) []settingscontract.Applier {
 		BackupExclusions: []string{m.paths.Roots.Cache, m.hypervisorHome()},
 		Jobs:             m.jobs(settingscalls.ReadBudget),
 		Identity:         m.stores.identity(),
+		SSHLock:          filepath.Join(m.paths.State, "ssh.lock"),
 	})
 	appliers = append(appliers, mac.Appliers()...)
 	appliers = append(appliers, settingsdefaults.NewDock(m.sys.Run)...)

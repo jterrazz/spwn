@@ -20,10 +20,33 @@ type merging struct {
 	// value: the pointers of the owner's values the fragment says
 	// otherwise, left as they are.
 	kept []string
+	// value: what the other settings wrote into this file, and, by
+	// pointer, the one among them whose record holds the value kept there
+	// as it stands: that value is that setting's, not the owner's.
+	rivals []written
+	held   map[string]string
 }
 
-func newMerging(old []entry) *merging {
-	return &merging{old: old, used: make([]bool, len(old))}
+func newMerging(old []entry, rivals []written) *merging {
+	return &merging{old: old, used: make([]bool, len(old)), rivals: rivals, held: map[string]string{}}
+}
+
+func (w *merging) keep(n *node, at string) {
+	w.kept = append(w.kept, at)
+	e := entry{Pointer: at, Kind: kindValue, Digest: n.digest()}
+	switch n.shape {
+	case object:
+		e = entry{Pointer: at, Kind: kindObject}
+	case array:
+		e = entry{Pointer: at, Kind: kindArray}
+	case scalar:
+	}
+	for _, r := range w.rivals {
+		if slices.Contains(r.Values, e) {
+			w.held[at] = r.Setting
+			return
+		}
+	}
 }
 
 func (w *merging) take(e entry) bool {
@@ -73,7 +96,7 @@ func (w *merging) object(have, frag *node, at string) {
 		default:
 			taken, ours := w.owned(mine, p, nil)
 			if !ours {
-				w.kept = append(w.kept, p)
+				w.keep(mine, p)
 				continue
 			}
 			for _, o := range taken {
