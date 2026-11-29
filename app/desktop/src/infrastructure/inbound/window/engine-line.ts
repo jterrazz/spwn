@@ -1,5 +1,8 @@
 import type { EngineLine } from '../../../application/gateway/engine.ts';
 
+// value: a whole commit in a version, forty letters nobody reads: its first seven are said.
+const SHA = /(?<short>[0-9a-f]{7})[0-9a-f]{33}/u;
+
 /** The sentence the window says for a state of the engine: the facts are the engine's, the words are the window's. */
 export function said(line: EngineLine): string {
     switch (line.state) {
@@ -20,7 +23,7 @@ export function said(line: EngineLine): string {
             return 'The engine answers. Spwn Next shows nothing until the engine says whether it can be read.';
         }
         case 'running': {
-            return `Engine running · ${line.version}`;
+            return `Engine running · ${line.version.replace(SHA, '$<short>')}`;
         }
         case 'stopped': {
             return 'Engine stopped. Open Spwn to start it.';
