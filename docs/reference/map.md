@@ -153,10 +153,10 @@ The space `os`, one of the three: machine <- agent <- os.
 
 ## ui
 
-| Unit            | Kind | Status  | Purpose                                                                          | Contributes | Code today                                             |
-| --------------- | ---- | ------- | -------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------ |
-| `ui/components` | ui   | living  | The generic components every display is drawn with.                              |             | `__legacy__/machines/apps/desktop/src/presentation/ui` |
-| `ui/theme`      | ui   | outline | The generated values of the design system, the palette of the window everywhere. |             |                                                        |
+| Unit            | Kind | Status  | Purpose                                                                        | Contributes | Code today                                             |
+| --------------- | ---- | ------- | ------------------------------------------------------------------------------ | ----------- | ------------------------------------------------------ |
+| `ui/components` | ui   | living  | The generic components every display is drawn with.                            |             | `__legacy__/machines/apps/desktop/src/presentation/ui` |
+| `ui/theme`      | ui   | outline | The generated values of `design-system`, the palette of the window everywhere. |             |                                                        |
 
 ## store
 

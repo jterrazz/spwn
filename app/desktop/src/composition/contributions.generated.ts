@@ -13,7 +13,7 @@ export const contributions: readonly Contribution[] = [
     },
     {
         checks: ['overloaded'],
-        glances: ['busy'],
+        glances: [],
         histories: ['samples'],
         name: 'activity',
         outline: false,
@@ -22,7 +22,7 @@ export const contributions: readonly Contribution[] = [
     },
     {
         checks: [],
-        glances: ['sleep'],
+        glances: [],
         histories: [],
         name: 'awake',
         outline: true,
@@ -31,7 +31,7 @@ export const contributions: readonly Contribution[] = [
     },
     {
         checks: [],
-        glances: ['jobs'],
+        glances: [],
         histories: [],
         name: 'automations',
         outline: true,
@@ -49,12 +49,30 @@ export const contributions: readonly Contribution[] = [
     },
     {
         checks: [],
-        glances: ['listening'],
+        glances: [],
+        histories: [],
+        name: 'design',
+        outline: true,
+        space: 'os',
+        title: 'Design',
+    },
+    {
+        checks: [],
+        glances: [],
         histories: [],
         name: 'ports',
         outline: true,
         space: 'machine',
         title: 'Ports',
+    },
+    {
+        checks: [],
+        glances: [],
+        histories: [],
+        name: 'servers',
+        outline: true,
+        space: 'machine',
+        title: 'Servers',
     },
     {
         checks: ['nearly-full'],

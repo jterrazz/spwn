@@ -457,9 +457,6 @@ func contributions(parts []extension.Extension) string {
 		for _, check := range part.Checks {
 			checks = append(checks, check.Name)
 		}
-		for _, glance := range part.Glances {
-			glances = append(glances, glance.Name)
-		}
 		for _, history := range part.Histories {
 			histories = append(histories, history.Name)
 		}
@@ -2161,6 +2158,14 @@ var fixtures = []fixture{
 		f["core/kernel/page/navigation.go"] = "package page\n\ntype Navigation struct {\n\tAgent   []Group `json:\"agent\"`\n\tMachine []Group `json:\"machine\"`\n\tOS      []Group `json:\"os\"`\n}\n"
 		f["core/extension/package/src/index.ts"] += "\nexport type Navigation = Readonly<Record<Space, readonly string[]>> & {\n    readonly inbox?: number;\n};\n"
 	}, "core/extension/package/src/index.ts: `Navigation` reads the keys [agent inbox machine os], and `Navigation` of core/kernel/page writes [agent machine os]", ""},
+	{treed, "a listed page whose reading the package does not read", func(f map[string]string) {
+		f["core/kernel/page/navigation.go"] = "package page\n\ntype Listed struct {\n\tPage    string `json:\"page\"`\n\tReading *Line  `json:\"reading,omitempty\"`\n\tTitle   string `json:\"title\"`\n}\n"
+		f["core/extension/package/src/index.ts"] += "\nexport type ListedPage = {\n    readonly page: string;\n    readonly title: string;\n};\n"
+	}, "core/extension/package/src/index.ts: `ListedPage` reads the keys [page title], and `Listed` of core/kernel/page writes [page reading title]", "The desktop lists a page without what it reads"},
+	{treed, "a reading whose state the package always reads", func(f map[string]string) {
+		f["core/kernel/page/navigation.go"] = "package page\n\ntype Line struct {\n\tSays  string `json:\"says\"`\n\tState *Stamp `json:\"state,omitempty\"`\n}\n"
+		f["core/extension/package/src/index.ts"] += "\nexport type PageLine = {\n    readonly says: string;\n    readonly state: Stamp;\n};\n"
+	}, "core/extension/package/src/index.ts: `PageLine` reads `state` as required Stamp, and `Line` of core/kernel/page writes it as optional Stamp", ""},
 
 	{shaped, "a text held to no grammar", taking("{name: label, as: option, takes: text}"),
 		"core/machine/machine/brick.yaml: machines.list says `label` takes text and not what the text is held to", "A text is free"},
