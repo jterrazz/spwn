@@ -10,7 +10,8 @@ The window, the Guide and the menu bar are parts of one app and one process, so 
 | `src/linux.ts`                                 | outline | the entry on Linux: the same composition, handed a shell that does nothing yet             |
 | `src/composition/`                             | living  | what an entry is handed, and the generated list of the displays this build draws           |
 | `src/application/gateway/`                     | living  | what the app needs from outside, as types: the system it runs on, and the engine           |
-| `src/infrastructure/inbound/window/`           | living  | the window: the line of the engine, and a machine drawn tab by tab with its displays       |
+| `src/application/navigation/`                  | living  | where the desktop is: the space, the page, the bar's width, as values and pure functions   |
+| `src/infrastructure/inbound/window/`           | living  | the window: the frame, its switch and trees, the engine's line, and a machine tab by tab   |
 | `src/infrastructure/outbound/shell/`           | living  | the shell of each system, behind the gateway                                               |
 | `src/infrastructure/outbound/replaced-engine/` | living  | the engine the Mac already runs, behind the gateway, until the engine of this tree answers |
 | the Guide                                      | outline | the first launch: one step per permission, read from `core/engine/permissions` alone       |
@@ -19,9 +20,25 @@ The window, the Guide and the menu bar are parts of one app and one process, so 
 
 ## The build named Spwn Next
 
-`native/` builds an application named Spwn Next, `com.jterrazz.spwn.next`, that sits beside Spwn and changes nothing of it: it starts no engine, installs and updates nothing, shows no menu bar, and its own code writes its log alone. It opens one dark window that says the line of the engine the Mac already runs: running with its version, stopped, absent, one that answers and has given no verdict yet, or one the engine judges this build cannot read, with the revision of the state this build reads and which side to update. `specs/bench/build-next.sh` builds it, on a Mac.
+`native/` builds an application named Spwn Next, `com.jterrazz.spwn.next`, that sits beside Spwn and changes nothing of it: it starts no engine, installs and updates nothing, shows no menu bar, and its own code writes its log alone. `specs/bench/build-next.sh` builds it, on a Mac.
 
-Still false: to say that one line, the adapter follows every view of the engine. The verdict comes with the stream `engine.state`, which the replaced desktop opens on all its views at once, and the adapter holds that stream as it is.
+It opens one dark window, the frame of the desktop:
+
+- **The bar**, on the left: the switch of the three spaces as three fixed tabs over the dot ground of the space shown, the tree of that space, and a foot that says the engine in a few words beside Devices and Settings. Its edge drags it from 248 to 360, and under 200 it collapses to a rail of 56.
+- **The trees**: in Machine, the Macs the engine lists and their machines, read from the engine the Mac already runs; the other entries of the three spaces are written in the adapter of that engine, which has no navigation to give.
+- **The top bar**: back and forward, and the path of the open page. Find and the inbox are drawn and open nothing.
+- **The page**: every page says it is not built yet, under its own name, and shows no sample. When the engine does not run, the page says the engine's whole sentence: stopped, absent, one that answers and has given no verdict yet, or one the engine judges this build cannot read, with the revision of the state this build reads and which side to update.
+
+What the desktop keeps between two launches (the bar, the space, the page, the last page of each space) is one text its own webview holds; nothing of it reaches the engine.
+
+Still false:
+
+- To say one line and list the Macs, the adapter follows every view of the engine. The verdict comes with the stream `engine.state`, which the replaced desktop opens on all its views at once, and the adapter holds that stream as it is.
+- The values of the frame sit in `src/infrastructure/inbound/window/tokens.css`, and `ui/theme` is still an outline: its page says its values are generated, and nothing generates them yet.
+- The frame is drawn as markup from values, with no component of `ui`, which holds none yet.
+- The lights of the window are the system's; the page draws none, so a capture in a browser shows none.
+
+`pnpm run build:proof` builds the same desktop over a recorded world into `dist-proof/`, for a browser that has no engine: `proof.html?world=<name>`. The build of the application never holds it.
 
 ## The Linux entry, said plainly
 
@@ -31,12 +48,15 @@ Nothing ships a Linux desktop of Spwn. `src/linux.ts` exists so that the app has
 
 - `src/macos.ts` and `src/linux.ts`: one entry per system, each the composition handed its shell; the entry of macOS opens the window in the page that loads it.
 - `src/composition/compose.ts`: what an entry is handed, and the one place that names the adapter of the replaced engine; `src/composition/displays.generated.ts`: every display this build draws, written from the list of the program.
-- `src/application/gateway/shell.ts`: the system the app runs on, as the app needs it; `src/application/gateway/engine.ts`: the engine's line, a closed list of states that carries facts and no sentence.
-- `src/infrastructure/inbound/window/window.ts`: the asking, and the frame a display is drawn in; `engine-line.ts`: the sentence of each state of the engine, and the one line the window writes.
+- `src/composition/proof.ts` and `proof.html`: the desktop of a proof, over a recorded world.
+- `src/application/gateway/shell.ts`: the system the app runs on, as the app needs it, and what the app keeps of its own; `src/application/gateway/engine.ts`: the engine's line, a closed list of states that carries facts and no sentence, and its navigation, the tree of each space.
+- `src/application/navigation/state.ts`: where the desktop is, and every move of it: a page opened, a space switched to, back and forward, the edge dragged, the bar collapsed, what is kept and restored.
+- `src/infrastructure/inbound/window/frame.ts`: the frame and each of its parts, drawn as markup from values; `desktop.ts`: the frame opened in a page, and what a press, a key or a drag moves; `icons.ts`: the icons; `tokens.css`: every colour, size and curve of the frame; `fonts/`: Geist, with its licence.
+- `src/infrastructure/inbound/window/window.ts`: the asking, and the frame a display is drawn in; `engine-line.ts`: the sentence of each state of the engine.
 - `src/infrastructure/outbound/shell/`: one adapter of the shell per system.
 - `src/infrastructure/outbound/replaced-engine/`: the adapter that fills the gateway of the engine; `native.json` there holds the calls the process lets through and where the socket is. The rest of what the process knows of that engine is in `native/src/`: four frames in all, each in the envelope `v: 2`, which are the hello it says itself, `engine.hello`, the call `engine.read`, the stream `engine.state`, and the frame that cancels a request; and the longest line each side reads.
 - `native/`: the process, in Rust, and what packs it as an application.
-- `index.html` and `vite.config.ts`: the page the process loads, and its build into `dist/`.
+- `index.html` and `vite.config.ts`: the page the process loads, and its build into `dist/`, or into `dist-proof/` for a proof.
 - `specs/bench/build-next.sh`: the build of the application, run on a Mac.
 
 ## Who imports what
