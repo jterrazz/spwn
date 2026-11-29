@@ -1,0 +1,18 @@
+description: 'a bridged macOS workspace whose disk cannot be told apart never runs on the network'
+env: bridged-macos
+runs:
+    - command: 'machines stop macos-1 --yes'
+      exit: 0
+      stdout: |
+          ●	macos-1	stopped, kept
+    - command: 'world fault Hypervisor.Identity'
+      exit: 0
+    - command: 'machines start macos-1'
+      exit: 1
+      stderr: |
+          Error: macos-1's lockdown failed: its lockdown is read and cannot be kept, so it is not run on your network: its hypervisor does not tell its disk apart
+          Hint: station machines macos-1
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["macos-1"] | {runs, pid}'' world.json'
+      exit: 0
+      stdout: |
+          {"runs":["nat"],"pid":null}

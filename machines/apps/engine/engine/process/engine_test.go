@@ -29,6 +29,9 @@ type fakeMachines struct {
 	saveErr error
 	off     func(vm string)
 	offed   []string
+	lock    model.Lock
+	lockErr error
+	locks   []string
 }
 
 func (f *fakeMachines) Records() ([]model.VMRecord, error) { return f.records, nil }
@@ -63,6 +66,19 @@ func (f *fakeMachines) EngineRunning(_ context.Context, name string) (bool, erro
 }
 
 func (f *fakeMachines) MarkUptime(context.Context, model.UptimeMark) error { return nil }
+
+func (f *fakeMachines) LockOf(context.Context, string) (model.Lock, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.lock, f.lockErr
+}
+
+func (f *fakeMachines) Lock(_ context.Context, name, disk string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.locks = append(f.locks, name+"="+disk)
+	return nil
+}
 
 func (f *fakeMachines) ThisMacName() string  { return "x" }
 func (f *fakeMachines) ThisMacLabel() string { return "x" }
@@ -134,7 +150,7 @@ func (*fakeHypervisor) Shutdown(context.Context, string, time.Duration) error { 
 
 func (*fakeHypervisor) Console(context.Context, string, int) ([]string, error) { return nil, nil }
 
-func (*fakeHypervisor) Address(context.Context, string, time.Duration) (netip.Addr, error) {
+func (*fakeHypervisor) Address(context.Context, string, model.Network, time.Duration) (netip.Addr, error) {
 	return netip.Addr{}, errors.New("no ip in a module test")
 }
 

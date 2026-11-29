@@ -188,7 +188,7 @@ func (s *Machinist) restartVM(ctx context.Context, name string, say func(phase, 
 		return model.RestartReport{}, err
 	}
 	say("back", "the engine runs it again")
-	addr, err := s.engine.Address(ctx, name, ipWait)
+	addr, err := s.address(ctx, name, ipWait)
 	if err != nil {
 		return model.RestartReport{}, &model.UnhealthyError{Name: name, Step: model.StepAddress, Detail: "none after 60 s"}
 	}

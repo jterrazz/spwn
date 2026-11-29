@@ -178,6 +178,25 @@ func Hypervisor(t *testing.T, subject func(t *testing.T) Subject) {
 			t.Fatalf("the VM made by hand after the forget reads cloned: %v, want none", got)
 		}
 	})
+	t.Run("a VM's disk keeps one identity, and a VM made by hand under its name later has another", func(t *testing.T) {
+		s := subject(t)
+		created(t, s)
+		first, err := s.Hypervisor.Identity(t.Context(), VM)
+		if err != nil || first == "" {
+			t.Fatalf("a cloned VM's identity is %q (%v), want one", first, err)
+		}
+		if again, err := s.Restart().Identity(t.Context(), VM); err != nil || again != first {
+			t.Fatalf("read again, its identity is %q (%v), want %q", again, err, first)
+		}
+		s.Gone(VM)
+		if gone, err := s.Hypervisor.Identity(t.Context(), VM); err == nil {
+			t.Fatalf("a VM whose disk is gone has the identity %q, want an error", gone)
+		}
+		s.ByHand(VM)
+		if other, err := s.Hypervisor.Identity(t.Context(), VM); err == nil && other == first {
+			t.Fatalf("the VM made by hand under the name has the identity %q of the one before it", other)
+		}
+	})
 }
 
 func created(t *testing.T, s Subject) {
@@ -209,7 +228,7 @@ func booted(t *testing.T, h contract.Hypervisor) contract.Run {
 	if got := state(t, h, VM); got != contract.DiskRunning {
 		t.Errorf("a booted VM reads %q, want running", got)
 	}
-	if addr, err := h.Address(t.Context(), VM, Wait); err != nil || !addr.IsValid() {
+	if addr, err := h.Address(t.Context(), VM, machines.Network{}, Wait); err != nil || !addr.IsValid() {
 		t.Errorf("a booted VM has the address %v (%v), want one", addr, err)
 	}
 	return r

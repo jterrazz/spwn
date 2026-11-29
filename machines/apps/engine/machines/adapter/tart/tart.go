@@ -290,8 +290,30 @@ func (h *hypervisor) Discard(ctx context.Context, img imagescontract.ImageLocati
 	return h.forget(img.Ref)
 }
 
-func (h *hypervisor) Address(ctx context.Context, vm string, wait time.Duration) (netip.Addr, error) {
-	out, err := h.exec(ctx, wait+commandGrace, "ip", vm, "--wait", seconds(wait))
+func (h *hypervisor) Identity(_ context.Context, vm string) (string, error) {
+	info, err := h.fs.Stat(h.files.folder(vm))
+	if err != nil {
+		return "", err
+	}
+	id, ok := local.IdentityOf(info)
+	if !ok || id == "" {
+		return "", errors.New("tart: " + vm + "'s folder says no identity")
+	}
+	return string(id), nil
+}
+
+// outside: tart reads a guest's address from the DHCP leases of the Mac's
+// own NAT by default, where a bridged guest holds none: its address is
+// asked of the ARP table instead.
+func addressArgs(vm string, on machines.Network, wait time.Duration) []string {
+	if on.Bridged {
+		return []string{"ip", vm, "--resolver", "arp", "--wait", seconds(wait)}
+	}
+	return []string{"ip", vm, "--wait", seconds(wait)}
+}
+
+func (h *hypervisor) Address(ctx context.Context, vm string, on machines.Network, wait time.Duration) (netip.Addr, error) {
+	out, err := h.exec(ctx, wait+commandGrace, addressArgs(vm, on, wait)...)
 	if err != nil {
 		return netip.Addr{}, err
 	}

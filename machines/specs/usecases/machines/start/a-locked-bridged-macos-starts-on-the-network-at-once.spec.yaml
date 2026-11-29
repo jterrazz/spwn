@@ -1,0 +1,15 @@
+description: 'a bridged macOS workspace locked down on the disk it still has starts on the network at once'
+env: bridged-macos
+runs:
+    - command: 'machines stop macos-1 --yes'
+      exit: 0
+      stdout: |
+          ●	macos-1	stopped, kept
+    - command: 'machines start macos-1'
+      exit: 0
+      stdout: |
+          ●	macos-1	started
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["macos-1"] | {runs, bridged: .booted.bridged, locked: .kept.locked}'' world.json'
+      exit: 0
+      stdout: |
+          {"runs":["bridged"],"bridged":true,"locked":"disk-0"}

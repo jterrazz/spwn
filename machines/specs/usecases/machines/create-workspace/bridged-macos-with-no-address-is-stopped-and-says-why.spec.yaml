@@ -1,0 +1,30 @@
+description: 'a bridged macOS workspace whose address is never read is stopped, and says why'
+fixture: ../../__fixtures__/build/
+env: one-mac
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].preferences.vm_user = "you"'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'world upstream-login admin admin'
+      exit: 0
+    - command: 'images update base-macos'
+      exit: 0
+      stdout: |
+          ●	base-macos	26.6.2	fetched
+    - command: 'world fault Hypervisor.Address'
+      exit: 0
+    - command: 'machines create mac-1 --image base-macos --network bridged'
+      exit: 1
+      stderr: |
+          Error: mac-1 is kept, failing SSH answers: no dial read its lockdown in 60 s: no ip: the VM got no address, as the world scripted it
+          Hint: station machines start mac-1, or station machines delete mac-1
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["mac-1"] | {runs, pid, locked: .kept.locked, want: .kept.want}'' world.json'
+      exit: 0
+      stdout: |
+          {"runs":["nat"],"pid":null,"locked":null,"want":"stopped"}
+    - command: 'machines --this-mac'
+      exit: 0
+      stdout: |
+          ●	macbook-pro	Mac	macbook-pro	Engine running
+          ○	mac-1	Workspace	macbook-pro	Stopped · ephemeral	4 CPU	8 GB	Failed at SSH 4 of 4
+          # Needs you
+          ✗	mac-1	was not created: it failed at SSH	station machines start mac-1

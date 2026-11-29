@@ -6,6 +6,7 @@ import (
 	"maps"
 	"net/netip"
 	"slices"
+	"strconv"
 	"sync"
 	"time"
 
@@ -267,9 +268,30 @@ func (h *Hypervisor) Boot(ctx context.Context, vm string, opts contract.BootOpti
 		v.Console = append(v.Console, bootRefused()...)
 		return nil, ErrScripted
 	}
+	on := machines.NetworkNAT
+	if opts.Network.Bridged {
+		if h.w.Fails("Hypervisor.Bridge") {
+			return nil, contract.ErrNoBridge
+		}
+		on = machines.Bridged
+	}
 	v.PID, v.Ended, v.UpAt = h.nextPID(), nil, h.w.Now
 	v.Booted = &world.Boot{Bridged: opts.Network.Bridged, Folders: folders(opts.Mounts)}
+	v.Runs = append(v.Runs, on)
 	return &run{h: h, vm: vm, pid: v.PID}, nil
+}
+
+func (h *Hypervisor) Identity(_ context.Context, vm string) (string, error) {
+	h.w.Lock()
+	defer h.w.Unlock()
+	v, ok := h.disk(vm)
+	if !ok {
+		return "", ErrNoDisk
+	}
+	if h.w.Fails("Hypervisor.Identity") {
+		return "", ErrScripted
+	}
+	return "disk-" + strconv.Itoa(v.Born), nil
 }
 
 // value: what a clone takes on the world's clock, so a create over the world
@@ -412,7 +434,7 @@ func (h *Hypervisor) Discard(_ context.Context, img imagescontract.ImageLocation
 	return nil
 }
 
-func (h *Hypervisor) Address(_ context.Context, vm string, _ time.Duration) (netip.Addr, error) {
+func (h *Hypervisor) Address(_ context.Context, vm string, on machines.Network, _ time.Duration) (netip.Addr, error) {
 	h.w.Lock()
 	defer h.w.Unlock()
 	v, ok := h.disk(vm)
@@ -420,6 +442,11 @@ func (h *Hypervisor) Address(_ context.Context, vm string, _ time.Duration) (net
 		return netip.Addr{}, ErrNotBoot
 	}
 	if h.w.Fails("Hypervisor.Address") {
+		return netip.Addr{}, ErrNoAddress
+	}
+	// invariant: a run's address is read on the network it was booted on: one
+	// asked on the other is none, as tart's lease read holds no bridged guest.
+	if on.Bridged != (v.Booted != nil && v.Booted.Bridged) {
 		return netip.Addr{}, ErrNoAddress
 	}
 	if v.Address != "" {

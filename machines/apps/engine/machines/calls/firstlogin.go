@@ -9,8 +9,10 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
+	"github.com/jterrazz/studio-station/apps/engine/core/store"
 	model "github.com/jterrazz/studio-station/apps/engine/machines"
 	"github.com/jterrazz/studio-station/apps/engine/machines/contract"
 )
@@ -94,6 +96,48 @@ func (s *Machinist) lockdownImage(ctx context.Context, vm string) (catalog.Image
 func (s *Machinist) Locks(ctx context.Context, vm string) (bool, error) {
 	_, ok, err := s.lockdownImage(ctx, vm)
 	return ok, err
+}
+
+func (s *Machinist) LockOf(ctx context.Context, vm string) (model.Lock, error) {
+	// invariant: what gates a run on the Mac's network errs closed: a record
+	// or an image that cannot be read is an error, never an image with no
+	// lockdown, and a disk the hypervisor cannot tell apart is an empty
+	// Disk, which no record's lock holds for.
+	rec, err := s.VM(vm, "")
+	if err != nil {
+		return model.Lock{Owed: true}, err
+	}
+	img, ok := s.imageOf(ctx, rec.Image)
+	if !ok {
+		return model.Lock{Owed: true}, &model.UnknownImageError{Image: rec.Image}
+	}
+	if img.FirstLogin == "" {
+		return model.Lock{}, nil
+	}
+	disk, _ := s.engine.Identity(ctx, vm)
+	return model.Lock{Owed: true, Disk: disk}, nil
+}
+
+func (s *Machinist) Lock(ctx context.Context, vm, disk string) error {
+	// invariant: a record's lock is written here alone, by the engine, from
+	// a marker a key dial read (or emptied when a guest is met without it):
+	// Save keeps the one stored, so no other write makes or carries one.
+	err := s.recs.Amend(ctx, vm, func(stored *model.Record) { stored.Locked = disk })
+	if errors.Is(err, store.ErrNotFound) {
+		return &model.UnknownMachineError{Name: vm}
+	}
+	return err
+}
+
+// value: a running VM's address, read on the network its engine runs it on.
+func (s *Machinist) address(ctx context.Context, vm string, wait time.Duration) (netip.Addr, error) {
+	var on model.Network
+	if rec, err := s.VM(vm, ""); err == nil {
+		if l, read := s.LockOf(ctx, vm); read == nil {
+			on = model.BootNetwork(rec, l)
+		}
+	}
+	return s.engine.Address(ctx, vm, on, wait)
 }
 
 func (s *Machinist) LockdownOf(ctx context.Context, t contract.GuestTarget) (Lockdown, bool, error) {

@@ -32,6 +32,9 @@ type Record struct {
 	// value: what it is for, as its create was told; the session that made
 	// it, empty for the owner.
 	Purpose, Creator string
+	// value: the disk a key dial read its lockdown's marker on (Lock.Disk);
+	// empty for none.
+	Locked string
 }
 
 type MacRecord struct {

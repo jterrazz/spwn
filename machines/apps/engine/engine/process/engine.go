@@ -38,7 +38,10 @@ const (
 	guestReady = 60 * time.Second
 	// value: how much longer than guestReady a dial still in progress is
 	// waited for: a macOS guest's lockdown runs inside it.
-	dialWait   = 4 * time.Minute
+	dialWait = 4 * time.Minute
+	// value: how long a run that owes its lockdown's marker (vmState.owes)
+	// may go without a dial that reads it, before it is stopped.
+	lockWait   = guestReady
 	certBudget = 120 * time.Second
 )
 
@@ -55,6 +58,11 @@ type Machines interface {
 	// value: the engine-only machines.uptime-mark: what the keep job marks
 	// on a server's record.
 	MarkUptime(ctx context.Context, m model.UptimeMark) error
+	// value: what a VM's start knows of its lockdown, erring closed; and
+	// the one write of its record's lock, the disk a key dial read its
+	// marker on, or none.
+	LockOf(ctx context.Context, name string) (model.Lock, error)
+	Lock(ctx context.Context, name, disk string) error
 }
 
 type Tailnet interface {

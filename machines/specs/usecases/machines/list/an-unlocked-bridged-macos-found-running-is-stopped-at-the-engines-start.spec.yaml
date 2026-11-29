@@ -1,0 +1,27 @@
+description: 'an unlocked bridged macOS workspace found running is stopped as its engine starts'
+fixture: ../../__fixtures__/build/
+env: bridged-macos
+runs:
+    - command: 'world upstream-login admin admin'
+      exit: 0
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].vms["macos-1"] |= (del(.kept.locked) | .guest = {"login": {"user": "admin", "password": "admin"}})'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'machines --this-mac'
+      exit: 0
+      stdout: |
+          ●	macbook-pro	Mac	macbook-pro	Engine running
+          ○	api	Workspace	macbook-pro	Stopped · persistent	4 CPU	8 GB
+          ●	linux-1	Workspace	macbook-pro	Running · ephemeral	4 CPU	8 GB
+          ○	macos-1	Workspace	macbook-pro	Stopped · persistent	4 CPU	8 GB
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["macos-1"] | {pid, want: .kept.want, login: .guest.login.user, ran: .guest.ran}'' world.json'
+      exit: 0
+      stdout: |
+          {"pid":null,"want":"stopped","login":"admin","ran":null}
+    - command: 'machines start macos-1'
+      exit: 0
+      stdout: |
+          ●	macos-1	started
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["macos-1"] | {runs, bridged: .booted.bridged, locked: .kept.locked, login: .guest.login}'' world.json'
+      exit: 0
+      stdout: |
+          {"runs":["nat","bridged"],"bridged":true,"locked":"disk-0","login":null}

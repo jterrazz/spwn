@@ -1,0 +1,17 @@
+description: 'a bridged macOS workspace whose record holds no lock starts behind its Mac, then on the network'
+env: bridged-macos
+runs:
+    - command: 'machines stop macos-1 --yes'
+      exit: 0
+      stdout: |
+          ●	macos-1	stopped, kept
+    - command: '--version >/dev/null; /usr/bin/jq ''del(.macs["macbook-pro"].vms["macos-1"].kept.locked)'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'machines start macos-1'
+      exit: 0
+      stdout: |
+          ●	macos-1	started
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["macos-1"] | {runs, bridged: .booted.bridged, locked: .kept.locked}'' world.json'
+      exit: 0
+      stdout: |
+          {"runs":["nat","bridged"],"bridged":true,"locked":"disk-0"}

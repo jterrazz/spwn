@@ -520,6 +520,9 @@ type VM struct {
 	// of the Machinefile it was made from (SC-06: nothing else).
 	Booted  *Boot  `json:"booted,omitempty"`
 	Address string `json:"address,omitempty"`
+	// value: the network of each run a hypervisor booted of it in this
+	// world, the oldest first: "nat" or "bridged".
+	Runs []string `json:"runs,omitempty"`
 	// value: the last hello line its guest was written, as its Mac's engine
 	// wrote it; none before any hello.
 	Hello json.RawMessage `json:"hello,omitempty"`
@@ -569,6 +572,8 @@ type Kept struct {
 	// value: what it is for; the session that made it, empty for the owner.
 	Purpose string `json:"purpose,omitempty"`
 	Creator string `json:"creator,omitempty"`
+	// value: the disk a key dial read its lockdown's marker on.
+	Locked string `json:"locked,omitempty"`
 }
 
 func (v *VM) Running() bool { return v.PID != 0 }

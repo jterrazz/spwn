@@ -1,0 +1,29 @@
+description: 'a locked bridged macOS workspace met with its image''s login is stopped and loses its lock'
+fixture: ../../__fixtures__/build/
+env: bridged-macos
+runs:
+    - command: 'machines stop macos-1 --yes'
+      exit: 0
+      stdout: |
+          ●	macos-1	stopped, kept
+    - command: 'world upstream-login admin admin'
+      exit: 0
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].vms["macos-1"].guest = {"login": {"user": "admin", "password": "admin"}}'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'machines start macos-1'
+      exit: 1
+      stderr: |
+          Error: macos-1's lockdown failed: it is on your network and refuses station's key, so it is not locked down
+          Hint: station machines macos-1
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["macos-1"] | {runs, pid, locked: .kept.locked, login: .guest.login.user, ran: .guest.ran}'' world.json'
+      exit: 0
+      stdout: |
+          {"runs":["bridged"],"pid":null,"locked":null,"login":"admin","ran":null}
+    - command: 'machines start macos-1'
+      exit: 0
+      stdout: |
+          ●	macos-1	started
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["macos-1"] | {runs, bridged: .booted.bridged, locked: .kept.locked, login: .guest.login}'' world.json'
+      exit: 0
+      stdout: |
+          {"runs":["bridged","nat","bridged"],"bridged":true,"locked":"disk-0","login":null}

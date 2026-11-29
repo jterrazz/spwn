@@ -88,6 +88,16 @@ type vmState struct {
 	// engine stopped this run, its lockdown having failed, until the next.
 	dialing  bool
 	lockdown *model.LockdownFailure
+	// value: this run is on its Mac's network; it owes its lockdown's
+	// marker: no dial has read it on this run, which is on that network or
+	// whose record's lock does not hold; how many runs this engine booted.
+	bridged bool
+	owes    bool
+	boots   int
+	// value: the engine ends this run, read locked down behind its Mac, to
+	// run it again on the Mac's network; why that could not be done.
+	moving bool
+	moved  error
 }
 
 // invariant: a VM's record changes under d.mu, as a tick reads the store
@@ -155,7 +165,9 @@ func (d *Engine) adopt(ctx context.Context) {
 			if remembered && known.State == engine.StateRunning {
 				v.detail = known.Detail
 			}
-			d.connect(ctx, v)
+			if d.adoptLock(ctx, v) {
+				d.connect(ctx, v)
+			}
 			continue
 		case remembered && (known.State == engine.StateBroken || known.State == engine.StateStale || !known.RerunAt.IsZero() || known.Detail == model.PoweredOffInside):
 			v.state, v.detail, v.rerunAt = known.State, known.Detail, known.RerunAt
@@ -233,14 +245,19 @@ func (d *Engine) start(ctx context.Context, v *vmState) error {
 	}
 	d.refreshSelf(ctx)
 	d.renderEnv(ctx, v)
-	run, err := d.hv.Boot(ctx, name, model.Network{Bridged: d.record(v).Network == model.Bridged}, mounts)
+	on, owes, err := d.bootNetwork(ctx, v)
+	if err != nil {
+		return err
+	}
+	run, err := d.hv.Boot(ctx, name, on, mounts)
 	if err != nil {
 		return err
 	}
 	d.keepMounts(v, mounts)
 	d.locked(func() {
 		v.run, v.end, v.state, v.detail, v.stopping, v.mounts, v.read = run, nil, engine.StateRunning, read.Why, false, mounts, true
-		v.lockdown = nil
+		v.lockdown, v.moved = nil, nil
+		v.bridged, v.owes, v.boots = on.Bridged, owes, v.boots+1
 		v.bootAt, v.check = d.h.Now(), model.CheckStatus{}
 		if v.recordLocked().Lifetime == model.AlwaysOn && v.down && v.walk == nil {
 			v.walk = &model.RestartWalk{Step: 1, At: v.bootAt}
@@ -248,6 +265,68 @@ func (d *Engine) start(ctx context.Context, v *vmState) error {
 	})
 	d.connect(ctx, v)
 	return nil
+}
+
+// invariant: a VM is booted on its Mac's network only while its record's
+// lock holds for the disk it has now (model.Lock.Holds); until then a VM
+// asked there boots behind its Mac, where its lockdown runs, and one whose
+// lock cannot be read at all is not booted. owes says the run must have its
+// marker read by a dial: every run on the Mac's network, and every run
+// whose lock does not hold yet.
+func (d *Engine) bootNetwork(ctx context.Context, v *vmState) (on model.Network, owes bool, err error) {
+	rec := d.record(v)
+	l, err := d.m.LockOf(ctx, v.name)
+	if err != nil {
+		if rec.Network == model.Bridged {
+			return model.Network{}, false, errors.New(v.name + " is asked onto your network and its lockdown cannot be read, so it is not run: " + err.Error())
+		}
+		return model.Network{}, false, nil
+	}
+	on = model.BootNetwork(rec, l)
+	return on, l.Owed && (on.Bridged || !l.Holds(rec)), nil
+}
+
+// invariant: a run this engine did not boot is on a network it cannot
+// read. One whose record asks its Mac's network while its lock does not
+// hold may be an unlocked guest on that network (a run an engine before
+// this rule booted there, a record edited since, a disk swapped under the
+// name): it is stopped at once, never dialed. Any other is taken to be on
+// the network its lock gives, and owes its marker as a run booted here does.
+func (d *Engine) adoptLock(ctx context.Context, v *vmState) bool {
+	rec := d.record(v)
+	l, err := d.m.LockOf(ctx, v.name)
+	if rec.Network == model.Bridged && (err != nil || !l.Holds(rec)) {
+		d.cut(ctx, v, "it was found running, asked onto your network, with no lockdown this Mac has read on its disk", false)
+		return false
+	}
+	if err != nil {
+		return true
+	}
+	on := model.BootNetwork(rec, l)
+	d.locked(func() { v.bridged, v.owes = on.Bridged, l.Owed && (on.Bridged || !l.Holds(rec)) })
+	return true
+}
+
+// invariant: cut ends a run the hard way, with no word to its guest, keeps
+// the wish stopped and why with the VM: for a guest that may be reachable
+// unlocked, which no graceful wait is spent on.
+func (d *Engine) cut(ctx context.Context, v *vmState, cause string, gone bool) {
+	ctx = context.WithoutCancel(ctx)
+	d.locked(func() {
+		v.lockdown = &model.LockdownFailure{Cause: cause, Gone: gone}
+		v.stopping = true
+	})
+	d.logf(v.name+" guest", "it is stopped: "+cause)
+	if err := d.m.Save(d.editRecord(v, func(rec *model.VMRecord) { rec.Want = model.WantStopped })); err != nil {
+		d.logf(v.name+" guest", "its wanted state after the stop: "+err.Error())
+	}
+	if err := d.hv.Shutdown(ctx, v.name, 0); err != nil {
+		d.logf(v.name+" guest", "the stop: "+err.Error())
+	}
+	d.locked(func() { v.run, v.end, v.stopping = nil, nil, false })
+	d.disconnect(v)
+	d.vmStopped(ctx, v.name)
+	d.setState(v, engine.StateStopped, "")
 }
 
 // invariant: a run's record keeps the folders its start shared, so a
@@ -416,23 +495,48 @@ func (d *Engine) opRun(ctx context.Context, vm string) error {
 // guest_timeout after guestReady. A greeting the guest is in is waited for
 // before the guest is judged, each once, so how long a greeting takes moves
 // no poll; a dial in progress past guestReady, a lockdown, up to dialWait
-// more.
+// more. A run that owes its lockdown's marker is waited for as a dial is:
+// its session stops it at lockWait, and that stop is what is answered. A
+// run the engine ends to run it again on its Mac's network is not an end:
+// the run that follows is waited for from its own boot, and a boot of it
+// that was refused is answered as the start's own error.
 func (d *Engine) awaitGuest(ctx context.Context, vm string) error {
 	v, err := d.find(vm)
 	if err != nil {
 		return err
 	}
 	var heard <-chan struct{}
-	for waited := time.Duration(0); waited < guestReady || d.inDial(v) && waited < guestReady+dialWait; waited += pollEvery {
+	boots := -1
+	for waited := time.Duration(0); waited < guestReady || d.held(v) && waited < guestReady+dialWait; waited += pollEvery {
 		if greeting := d.greetingOf(v); greeting != nil && greeting != heard {
 			heard = greeting
 			if err := d.h.Await(ctx, greeting, pollEvery); err != nil {
 				return err
 			}
 		}
-		var connected, ended bool
+		var connected, ended, moving bool
 		var lockdown *model.LockdownFailure
-		d.locked(func() { connected, ended, lockdown = v.guest == engine.GuestConnected, v.over(), v.lockdown })
+		var moved error
+		var booted int
+		d.locked(func() {
+			connected, ended, lockdown = v.guest == engine.GuestConnected, v.over(), v.lockdown
+			moving, moved, booted = v.moving, v.moved, v.boots
+		})
+		if booted != boots {
+			if boots >= 0 {
+				waited = 0
+			}
+			boots = booted
+		}
+		if moving {
+			if err := d.h.Sleep(ctx, pollEvery); err != nil {
+				return err
+			}
+			continue
+		}
+		if moved != nil {
+			return moved
+		}
 		if lockdown != nil && ended {
 			hint := "station machines " + vm
 			if lockdown.Gone {
@@ -497,13 +601,20 @@ func (d *Engine) halt(ctx context.Context, v *vmState, want bool) error {
 	return errors.Join(d.endRun(ctx, v), saved)
 }
 
-func (d *Engine) endRun(ctx context.Context, v *vmState) error {
+func (d *Engine) endRun(ctx context.Context, v *vmState) error { return d.endRunBy(ctx, v, nil) }
+
+// value: endRun, its poweroff sent over by when the VM holds no connection
+// of its own yet.
+func (d *Engine) endRunBy(ctx context.Context, v *vmState, by Guest) error {
 	vm := v.name
 	var run Run
 	var client Guest
 	d.locked(func() {
 		v.stopping = true
 		run, client = v.run, v.client
+		if client == nil {
+			client = by
+		}
 	})
 	defer d.locked(func() { v.stopping = false })
 	if run == nil {
@@ -586,7 +697,7 @@ func (d *Engine) connect(ctx context.Context, v *vmState) {
 	if !ok {
 		return
 	}
-	go d.session(gctx, v, gen)
+	go d.session(gctx, v, gen, d.h.Now())
 }
 
 func (d *Engine) connectLocked(ctx context.Context, v *vmState) (context.Context, int, bool) {
@@ -640,7 +751,7 @@ func (d *Engine) alive(v *vmState) bool {
 	return v.run != nil && !v.stopping && !v.over()
 }
 
-func (d *Engine) session(ctx context.Context, v *vmState, gen int) {
+func (d *Engine) session(ctx context.Context, v *vmState, gen int, began time.Time) {
 	defer d.locked(func() {
 		if v.gen == gen {
 			v.cancel, v.guest, v.client, v.in, v.blocked = nil, engine.GuestAbsent, nil, nil, ""
@@ -661,7 +772,21 @@ func (d *Engine) session(ctx context.Context, v *vmState, gen int) {
 			return
 		}
 		d.vmStopped(ctx, v.name)
-		if ctx.Err() != nil || d.h.Sleep(ctx, backoff) != nil {
+		wait := backoff
+		if d.owing(v) {
+			// invariant: a run that owes its lockdown's marker is not left
+			// up unread: past lockWait with no dial that read it (no
+			// address, no answer, a refusal), it is stopped with that cause.
+			// Without this a guest nobody can dial keeps its image's login
+			// open for as long as it runs.
+			left := lockWait - d.h.Now().Sub(began)
+			if left <= 0 {
+				d.unread(ctx, v, gen)
+				return
+			}
+			wait = min(wait, left)
+		}
+		if ctx.Err() != nil || d.h.Sleep(ctx, wait) != nil {
 			return
 		}
 		if backoff *= 2; backoff > maxBackoff {
@@ -687,7 +812,9 @@ func (d *Engine) attachLocked(ctx context.Context, v *vmState, gen int, client G
 
 func (d *Engine) guestOnce(ctx context.Context, v *vmState, gen int) {
 	name := v.name
-	addr, err := d.hv.Address(ctx, name, 5*time.Second)
+	var on model.Network
+	d.locked(func() { on.Bridged = v.bridged })
+	addr, err := d.hv.Address(ctx, name, on, 5*time.Second)
 	if err != nil {
 		d.guestFailed(ctx, v, "no ip: "+err.Error())
 		return
@@ -706,13 +833,20 @@ func (d *Engine) guestOnce(ctx context.Context, v *vmState, gen int) {
 	d.mu.Lock()
 	v.dialing = true
 	d.mu.Unlock()
-	client, err := d.guests.Dial(ctx, name, at)
+	client, locked, err := d.guests.Dial(ctx, name, at, on)
 	d.mu.Lock()
 	v.dialing = false
 	d.mu.Unlock()
 	var lockdown *contract.LockdownError
 	if errors.As(err, &lockdown) {
-		d.lockdownFailed(ctx, v, gen, lockdown)
+		if !lockdown.Unlocked {
+			d.lockdownFailed(ctx, v, gen, lockdown)
+			return
+		}
+		if ctx.Err() == nil && d.current(v, gen) {
+			d.unlock(ctx, v)
+			d.cut(ctx, v, lockdown.Cause, lockdown.Gone)
+		}
 		return
 	}
 	if err != nil {
@@ -721,6 +855,9 @@ func (d *Engine) guestOnce(ctx context.Context, v *vmState, gen int) {
 		return
 	}
 	defer func() { _ = client.Close() }()
+	if !d.keepLock(ctx, v, gen, client, locked) {
+		return
+	}
 	d.blockedBy(ctx, v, gen, nil)
 	d.mountFolders(ctx, v, client)
 	session, current, err := d.attachLocked(ctx, v, gen, client, ip)
@@ -770,10 +907,100 @@ func (d *Engine) mountFolders(ctx context.Context, v *vmState, client Guest) {
 	}
 }
 
-func (d *Engine) inDial(v *vmState) bool {
+func (d *Engine) held(v *vmState) bool {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	return v.dialing
+	return v.dialing || v.moving || v.owes
+}
+
+func (d *Engine) owing(v *vmState) bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return v.owes
+}
+
+// invariant: a record's lock is written from one thing only: a dial by
+// station's key that read the lockdown's marker (locked), on the disk the
+// hypervisor holds now. A run that owes its marker and whose dial read none
+// is stopped; so is one asked onto its Mac's network whose disk cannot be
+// told apart or whose lock cannot be kept, since no later boot could trust
+// it. A run read locked down behind its Mac while its record asks the
+// Mac's network is then moved there. False says the connection is not to
+// be used.
+func (d *Engine) keepLock(ctx context.Context, v *vmState, gen int, client Guest, locked bool) bool {
+	var owes, bridged bool
+	d.locked(func() { owes, bridged = v.owes, v.bridged })
+	if !owes {
+		return true
+	}
+	if !locked {
+		d.lockdownFailed(ctx, v, gen, &contract.LockdownError{Cause: "the dial that reached it read no marker of its lockdown"})
+		return false
+	}
+	rec := d.record(v)
+	asked := rec.Network == model.Bridged
+	l, err := d.m.LockOf(ctx, v.name)
+	if err == nil && l.Disk == "" {
+		err = errors.New("its hypervisor does not tell its disk apart")
+	}
+	if err == nil && rec.Locked != l.Disk {
+		if err = d.m.Lock(context.WithoutCancel(ctx), v.name, l.Disk); err == nil {
+			d.editRecord(v, func(rec *model.VMRecord) { rec.Locked = l.Disk })
+		}
+	}
+	if err != nil {
+		d.logf(v.name+" guest", "its lockdown is read and not kept: "+err.Error())
+		if asked {
+			d.lockdownFailed(ctx, v, gen, &contract.LockdownError{Cause: "its lockdown is read and cannot be kept, so it is not run on your network: " + err.Error()})
+			return false
+		}
+	}
+	d.locked(func() { v.owes = false })
+	if asked && !bridged {
+		d.move(ctx, v, gen, client)
+		return false
+	}
+	return true
+}
+
+// invariant: a run's network is fixed at its boot, so a VM read locked down
+// behind its Mac reaches the Mac's network by a stop and a second boot,
+// never by a change to a run: the first run never had the network.
+func (d *Engine) move(ctx context.Context, v *vmState, gen int, client Guest) {
+	if ctx.Err() != nil || !d.current(v, gen) {
+		return
+	}
+	ctx = context.WithoutCancel(ctx)
+	d.locked(func() { v.moving, v.moved = true, nil })
+	defer d.locked(func() { v.moving = false })
+	d.logf(v.name+" guest", "its lockdown is read: it is run again, on this Mac's network")
+	err := d.endRunBy(ctx, v, client)
+	if err == nil {
+		err = d.start(ctx, v)
+	}
+	if err != nil {
+		d.logf(v.name+" guest", "the run on this Mac's network: "+err.Error())
+		d.locked(func() { v.moved = err })
+	}
+}
+
+// invariant: a guest met on its Mac's network without its lockdown is no
+// longer locked, whatever its record said: the lock is taken off before
+// the stop, so its next start runs behind the Mac, where the lockdown runs.
+func (d *Engine) unlock(ctx context.Context, v *vmState) {
+	if err := d.m.Lock(context.WithoutCancel(ctx), v.name, ""); err != nil {
+		d.logf(v.name+" guest", "its lock is not taken off: "+err.Error())
+	}
+	d.editRecord(v, func(rec *model.VMRecord) { rec.Locked = "" })
+}
+
+func (d *Engine) unread(ctx context.Context, v *vmState, gen int) {
+	if ctx.Err() != nil || !d.current(v, gen) {
+		return
+	}
+	var why string
+	d.locked(func() { why = v.lastErr })
+	d.cut(ctx, v, "no dial read its lockdown in "+strconv.Itoa(int(lockWait.Seconds()))+" s: "+cmp.Or(why, "its guest did not answer"), false)
 }
 
 // invariant: a VM whose lockdown failed is stopped at once, its wish kept

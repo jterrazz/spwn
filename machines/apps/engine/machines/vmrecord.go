@@ -64,4 +64,25 @@ type VMRecord struct {
 	Mounts []Mount
 	// value: what it is for; the session that made it, empty for the owner.
 	Purpose, Creator string
+	// value: the disk a key dial read its lockdown's marker on (Lock.Disk);
+	// empty for none.
+	Locked string
+}
+
+type Lock struct {
+	Owed bool
+	Disk string
+}
+
+func (l Lock) Holds(r VMRecord) bool {
+	// invariant: a VM is locked down only where a key dial read its
+	// lockdown's marker on the very disk it holds now. A record that says
+	// nothing, one that names another disk (a VM made again, cloned or
+	// renamed onto the name) and a disk nobody can tell apart are all
+	// unlocked: this is the one gate of a run on the Mac's network.
+	return !l.Owed || l.Disk != "" && r.Locked == l.Disk
+}
+
+func BootNetwork(r VMRecord, l Lock) Network {
+	return Network{Bridged: r.Network == Bridged && l.Holds(r)}
 }

@@ -1,0 +1,18 @@
+description: 'a bridged macOS workspace on a Mac with no default interface is refused its run'
+env: bridged-macos
+runs:
+    - command: 'machines stop macos-1 --yes'
+      exit: 0
+      stdout: |
+          ●	macos-1	stopped, kept
+    - command: 'world fault Hypervisor.Bridge'
+      exit: 0
+    - command: 'machines start macos-1'
+      exit: 1
+      stderr: |
+          Error: this Mac has no default network interface to bridge
+          Hint: station machines
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["macos-1"] | {runs, pid}'' world.json'
+      exit: 0
+      stdout: |
+          {"runs":null,"pid":null}

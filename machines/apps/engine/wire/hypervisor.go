@@ -2,8 +2,10 @@ package wire
 
 import (
 	"context"
+	"net/netip"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/engine/process"
@@ -42,6 +44,10 @@ type buildHypervisor struct{ contract.Hypervisor }
 func (h buildHypervisor) BootBuild(ctx context.Context, vm string) error {
 	_, err := h.Boot(ctx, vm, contract.BootOptions{})
 	return err
+}
+
+func (h buildHypervisor) Address(ctx context.Context, vm string, wait time.Duration) (netip.Addr, error) {
+	return h.Hypervisor.Address(ctx, vm, model.Network{}, wait)
 }
 
 // value: this Mac's kernel tables as tart's adapter asks them.
