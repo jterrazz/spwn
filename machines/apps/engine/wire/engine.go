@@ -115,7 +115,7 @@ func (m machine) engine(env kit.Env) *process.Engine {
 		},
 	}
 	jobs := append([]process.Tick{sample.Run}, m.macJobs(calls)...)
-	state := m.readers(calls, report, func() awake.View { return d.AwakeView() })
+	state := m.readers(calls, report, func() awake.View { return d.AwakeView() }, func(line string) { d.Log(line) })
 	var deviceKey func() string
 	var book func() (string, engine.BookState)
 	if m.profile.Kind == coremachine.Computer {
@@ -174,7 +174,7 @@ func projection(p func(*store.Snapshot, string) page.Page) process.Projection {
 // invariant: the engine's store is one engine's life, its epoch that
 // engine's start; its readers run beside the tick, inline in a world, so a
 // command's first frame reads what its engine read at its first tick.
-func (m machine) readers(calls call.Router, report func(awake.View) *awake.Report, view func() awake.View) *readers.Set {
+func (m machine) readers(calls call.Router, report func(awake.View) *awake.Report, view func() awake.View, log func(line string)) *readers.Set {
 	now := m.sys.Clock.Now()
 	st := store.New(store.EpochOf(cmp.Or(m.engineStarted(), now), os.Getpid()), now, func(err error) *fail.Error { return kit.Translate(err, "") })
 	var run func(func())
@@ -188,7 +188,7 @@ func (m machine) readers(calls call.Router, report func(awake.View) *awake.Repor
 	}
 	var far *readers.Far
 	if m.world == nil || m.world.holdsFar() {
-		far = &readers.Far{Calls: calls, Macs: m.machines(false).OtherMacs, Following: m.world.watchContext, Drop: func(mac string) {
+		far = &readers.Far{Calls: calls, Macs: m.machines(false).OtherMacs, Following: m.world.watchContext, ThisMac: m.where.Machine, Log: log, Drop: func(mac string) {
 			if m.far != nil && m.far.router != nil {
 				m.far.router.Drop(mac)
 			}

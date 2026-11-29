@@ -90,7 +90,7 @@ func New(o Options) *Set {
 	s := &Set{store: o.Store, clock: o.Clock, run: run, readers: o.Readers, asleep: o.Lazy, far: o.Far,
 		started: map[string]time.Time{}, running: map[string]bool{}, due: map[string]bool{}, owner: map[store.Key]*Reader{}}
 	if s.far != nil {
-		s.far.Store, s.far.Clock, s.far.Pace = o.Store, o.Clock, s.Pace
+		s.far.Store, s.far.Clock, s.far.Pace, s.far.owns = o.Store, o.Clock, s.Pace, s.Owns
 	}
 	return s
 }
@@ -249,10 +249,21 @@ func (s *Set) read(ctx context.Context, r *Reader) {
 			delete(s.owner, k)
 		}
 	}
+	var taken []store.Key
 	for k := range owns {
+		if _, owned := s.owner[k]; !owned {
+			taken = append(taken, k)
+		}
 		s.owner[k] = r
 	}
 	s.mu.Unlock()
+	if s.far != nil {
+		for _, k := range taken {
+			if s.far.yield(k) {
+				s.store.Drop(k)
+			}
+		}
+	}
 	at := s.clock.Now()
 	for i := range got.Puts {
 		if got.Puts[i].ReadAt.IsZero() {

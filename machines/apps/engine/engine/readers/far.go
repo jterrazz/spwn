@@ -56,10 +56,23 @@ type Far struct {
 	// value: the context a held stream of another Mac runs in, made from
 	// the one that opens it; nil keeps that one.
 	Following func(context.Context) context.Context
+	// value: the name This Mac's own keys carry; no other Mac writes one.
+	ThisMac string
+	// value: takes a line of the engine's log; nil writes none.
+	Log func(line string)
 
-	mu    sync.Mutex
-	links map[string]*link
-	held  engine.Held
+	// value: whether a reader of This Mac owns a key now.
+	owns func(store.Key) bool
+
+	// invariant: held across a link's verdict on a key and the write it
+	// admits, and by a reader that takes a key, so no write of another Mac
+	// lands after This Mac's reader owns its key.
+	writes sync.Mutex
+
+	mu      sync.Mutex
+	links   map[string]*link
+	held    engine.Held
+	refused map[string]map[store.Key]bool
 }
 
 type link struct {
@@ -83,9 +96,110 @@ func (f *Far) Remember(held engine.Held) {
 	// Mac does not answer, kept as it was and marked stale; a Mac that
 	// answers is copied from its own snapshot, so an engine that remembers
 	// counts the revisions of one that does not.
+	kept := make(engine.Held, len(held))
+	for mac, copied := range held {
+		kept[mac] = maps.Clone(copied)
+		maps.DeleteFunc(kept[mac], func(k string, _ engine.SliceOut) bool { return notAMacs(f.ThisMac, store.Key(k)) != "" })
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.held = maps.Clone(held)
+	f.held = kept
+}
+
+// invariant: another Mac writes, fails and drops only what a Mac exports of
+// itself and its VMs: a key of an exported family, whose machine is neither
+// This Mac nor another Mac of the records, that no reader of This Mac owns
+// and no other Mac's link holds. Every put, failure and drop of a link asks
+// here, and so does what it claims; a refused key is let go of, and said in
+// the engine's log once per Mac, never per frame.
+func (f *Far) admits(mac string, k store.Key) bool {
+	why := notAMacs(f.ThisMac, k)
+	f.mu.Lock()
+	for other, l := range f.links {
+		if why != "" || other == mac {
+			continue
+		}
+		if k.Machine() == other {
+			why = "it names " + other + ", another Mac"
+		} else if l.keys[k] {
+			why = other + " holds it"
+		}
+	}
+	f.mu.Unlock()
+	if why == "" && f.owns != nil && f.owns(k) {
+		why = "This Mac reads it itself"
+	}
+	if why == "" {
+		return true
+	}
+	f.mu.Lock()
+	if l, ok := f.links[mac]; ok {
+		delete(l.keys, k)
+	}
+	said := f.refused[mac][k] || why == whyNoKey
+	if !said {
+		if f.refused == nil {
+			f.refused = map[string]map[store.Key]bool{}
+		}
+		if f.refused[mac] == nil {
+			f.refused[mac] = map[store.Key]bool{}
+		}
+		f.refused[mac][k] = true
+	}
+	f.mu.Unlock()
+	if !said && f.Log != nil {
+		f.Log(mac + "'s key " + string(k) + " is not copied: " + why)
+	}
+	return false
+}
+
+const whyNoKey = "it is no key of the store"
+
+// value: why a key is none a Mac exports to This Mac, whatever its links
+// hold; "" when it may be one.
+func notAMacs(thisMac string, k store.Key) string {
+	switch _, err := store.ParseKey(string(k)); {
+	case err != nil:
+		return whyNoKey
+	case !k.Family().Exported():
+		return "a Mac exports no key of the family " + string(k.Family())
+	case k.Machine() == thisMac:
+		return "it is This Mac's own"
+	}
+	return ""
+}
+
+func (f *Far) fail(mac string, k store.Key, why string) {
+	f.writes.Lock()
+	defer f.writes.Unlock()
+	if f.admits(mac, k) {
+		_ = f.Store.Fail(k, why)
+	}
+}
+
+func (f *Far) drop(mac string, k store.Key) {
+	f.writes.Lock()
+	defer f.writes.Unlock()
+	if f.admits(mac, k) {
+		f.Store.Drop(k)
+	}
+}
+
+func (f *Far) yield(k store.Key) bool {
+	// invariant: a key This Mac's reader takes is no longer any link's: the
+	// copy another Mac left under it goes before the reader's own reading.
+	f.writes.Lock()
+	defer f.writes.Unlock()
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	held := false
+	for _, l := range f.links {
+		if l.keys[k] {
+			delete(l.keys, k)
+			held = true
+		}
+	}
+	return held
 }
 
 func (f *Far) Held() engine.Held {
@@ -153,7 +267,7 @@ func (f *Far) Tick(ctx context.Context) {
 			delete(f.held, mac)
 		}
 	}
-	var gone []store.Key
+	gone := map[string][]store.Key{}
 	for mac, l := range f.links {
 		if slices.Contains(macs, mac) {
 			continue
@@ -161,13 +275,20 @@ func (f *Far) Tick(ctx context.Context) {
 		if l.running {
 			l.cancel()
 		}
-		gone = append(gone, slices.Collect(maps.Keys(l.keys))...)
+		gone[mac] = slices.Collect(maps.Keys(l.keys))
 		delete(f.links, mac)
 	}
 	f.mu.Unlock()
-	for _, k := range gone {
-		f.Store.Drop(k)
+	for mac, keys := range gone {
+		for _, k := range keys {
+			f.drop(mac, k)
+		}
 	}
+	f.mu.Lock()
+	for mac := range gone {
+		delete(f.refused, mac)
+	}
+	f.mu.Unlock()
 	for _, mac := range start {
 		f.open(ctx, mac, pace)
 	}
@@ -278,7 +399,6 @@ func (f *Far) copy(mac string, l *link, fr engine.StateFrame) {
 		gone = append(gone, rename(mac, l.self, store.Key(k)))
 	}
 	for k := range copied {
-		l.keys[k] = true
 		gone = slices.DeleteFunc(gone, func(g store.Key) bool { return g == k })
 	}
 	for _, k := range gone {
@@ -291,17 +411,24 @@ func (f *Far) copy(mac string, l *link, fr engine.StateFrame) {
 	}
 	f.mu.Unlock()
 	for _, k := range slices.Sorted(maps.Keys(copied)) {
-		f.apply(k, copied[k])
+		f.apply(mac, l, k, copied[k])
 	}
 	for _, k := range gone {
-		f.Store.Drop(k)
+		f.drop(mac, k)
 	}
 }
 
-func (f *Far) apply(k store.Key, sl engine.SliceOut) {
-	if _, err := store.ParseKey(string(k)); err != nil {
+func (f *Far) apply(mac string, l *link, k store.Key, sl engine.SliceOut) {
+	// invariant: a link holds a key from the write that was admitted, never
+	// from the frame that named it.
+	f.writes.Lock()
+	defer f.writes.Unlock()
+	if !f.admits(mac, k) {
 		return
 	}
+	f.mu.Lock()
+	l.keys[k] = true
+	f.mu.Unlock()
 	readAt, _ := time.Parse(time.RFC3339, sl.ReadAt)
 	if sl.Value != nil {
 		v, err := decode(k.Family(), sl.Value)
@@ -336,20 +463,19 @@ func (f *Far) lost(mac string, l *link, why string) {
 	l.fails++
 	held := renamed(mac, selfOf(maps.Keys(f.held[mac])), f.held[mac])
 	delete(f.held, mac)
-	for k := range held {
-		l.keys[k] = true
-	}
-	keys := slices.Collect(maps.Keys(l.keys))
 	f.mu.Unlock()
 	for _, k := range slices.Sorted(maps.Keys(held)) {
-		f.apply(k, held[k])
+		f.apply(mac, l, k, held[k])
 	}
+	f.mu.Lock()
+	keys := slices.Collect(maps.Keys(l.keys))
+	f.mu.Unlock()
 	if own := store.Of(store.FamilyMac, mac); !slices.Contains(keys, own) {
 		keys = append(keys, own)
 	}
 	slices.Sort(keys)
 	for _, k := range keys {
-		_ = f.Store.Fail(k, why)
+		f.fail(mac, k, why)
 	}
 	if f.Drop != nil {
 		f.Drop(mac)

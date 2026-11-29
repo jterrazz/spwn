@@ -302,7 +302,7 @@ func TestKeysAndPatterns(t *testing.T) {
 		match   bool
 	}{
 		{"local", "mac:macbook-pro", true}, {"local", "signins:linux-1", true}, {"local", "mac:mac-mini", false},
-		{"local", "tailnet", false}, {"local", "vault", false},
+		{"local", "tailnet", false}, {"local", "vault", false}, {"local", "acts:macbook-pro", false},
 		{"ports:*", "ports:mac-mini", true}, {"ports:*", "mac:mac-mini", false},
 		{"mac:mac-mini", "mac:mac-mini", true}, {"mac:mac-mini", "mac:macbook-pro", false}, {"records", "records", true},
 	} {
