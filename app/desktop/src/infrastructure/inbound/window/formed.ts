@@ -71,11 +71,13 @@ export function parted(amount: Quantity): string {
 }
 
 /** What a reading says in one piece: its number with its whole, or the words the engine said. */
-export function read(reads: Reading): string {
+export function said(reads: Reading): string {
     if (reads.kind === 'amount') {
         return parted(reads.amount);
     }
-    return [reads.figure, reads.words].filter((word) => word !== undefined && word !== '').join(' ');
+    return [reads.figure, reads.words]
+        .filter((word) => word !== undefined && word !== '')
+        .join(' ');
 }
 
 // value: what a line of a file sets: the space it starts with, then the key before its first colon.

@@ -4,7 +4,6 @@ import {
     Badge,
     Briefs,
     Cards,
-    Chip,
     Code,
     Facts,
     Field,
@@ -16,32 +15,41 @@ import {
     Split,
     Table,
     Tiles,
-    Well,
     Words,
 } from '../../../../../../ui/components/package/src/index.ts';
+import type { Aside, Block, Panel } from '../../../application/page/document.ts';
+import { celled, Pressed, rowed } from './cells.tsx';
+import { beside, carded, parted, tiled, twigged } from './drawn.tsx';
+import type { Drawing } from './drawn.tsx';
+import { aged, called, ended, keyed } from './formed.ts';
+import { Icon } from './icons.tsx';
+
+//@@ drawn.tsx
+import type { ReactElement, ReactNode } from 'react';
+
+import {
+    Badge,
+    Chip,
+    Well,
+} from '../../../../../../ui/components/package/src/index.ts';
+import type { Cards, Files, Tiles } from '../../../../../../ui/components/package/src/index.ts';
 import type {
     Aside,
-    Block,
     Card,
-    Panel,
     Part,
     Preview,
     Tile,
     Twig,
 } from '../../../application/page/document.ts';
-import { celled, marked, Pressed, rowed } from './cells.tsx';
+import { marked } from './cells.tsx';
 import type { Hands } from './cells.tsx';
 import {
-    aged,
     amounted,
     barred,
-    called,
     coloured,
-    ended,
     figured,
-    keyed,
     previewed,
-    read,
+    said,
     united,
 } from './formed.ts';
 import { Icon } from './icons.tsx';
@@ -52,7 +60,8 @@ export type Drawing = { readonly hands: Hands; readonly read: string | undefined
 // invariant: a tile is formed here from what it reads: a number becomes its figure and what is said beside it, or
 // invariant: the number in one piece when a line is said under it; what the engine said in its own words is passed
 // invariant: as it was said. Its series becomes bars in its measure's colour.
-function tiled(tile: Tile): Parameters<typeof Tiles>[0]['tiles'][number] {
+/** A tile, as its component takes it. */
+export function tiled(tile: Tile): Parameters<typeof Tiles>[0]['tiles'][number] {
     const said =
         tile.reads.kind === 'amount'
             ? { figure: figured(tile.reads.amount), unit: united(tile.reads.amount) }
@@ -70,7 +79,8 @@ function tiled(tile: Tile): Parameters<typeof Tiles>[0]['tiles'][number] {
     };
 }
 
-function beside(aside: Aside | undefined): ReactNode {
+/** What is said at the end of a title, drawn. */
+export function beside(aside: Aside | undefined): ReactNode {
     if (aside === undefined) {
         return undefined;
     }
@@ -105,7 +115,11 @@ function welled(preview: Preview, at: string | undefined): ReactElement {
     );
 }
 
-function carded(card: Card, { hands, read: at }: Drawing): Parameters<typeof Cards>[0]['cards'][number] {
+/** A card, as its component takes it. */
+export function carded(
+    card: Card,
+    { hands, read: at }: Drawing,
+): Parameters<typeof Cards>[0]['cards'][number] {
     return {
         bare: card.nested,
         key: card.label,
@@ -120,7 +134,7 @@ function carded(card: Card, { hands, read: at }: Drawing): Parameters<typeof Car
             ? {}
             : {
                   figures: card.figures.map((figure) => ({
-                      text: read(figure.reads),
+                      text: said(figure.reads),
                       title: figure.title,
                   })),
               }),
@@ -129,7 +143,8 @@ function carded(card: Card, { hands, read: at }: Drawing): Parameters<typeof Car
     };
 }
 
-function parted(part: Part, at: number, hands: Hands): ReactElement {
+/** One part of a line of what a thing holds, drawn. */
+export function parted(part: Part, at: number, hands: Hands): ReactElement {
     return part.kind === 'word' ? (
         <span className="ui-dim" key={`${at}:${part.text}`}>
             {part.text}
@@ -147,7 +162,8 @@ function parted(part: Part, at: number, hands: Hands): ReactElement {
 
 // invariant: a row of a tree of files is pressed for what it is: a folder folds or unfolds, which is asked of the
 // invariant: page; a source or a file opens its own page.
-function twigged(twig: Twig, hands: Hands): Parameters<typeof Files>[0]['rows'][number] {
+/** A row of a tree of files, as its component takes it. */
+export function twigged(twig: Twig, hands: Hands): Parameters<typeof Files>[0]['rows'][number] {
     const folder = twig.deep === 1;
     const names = [undefined, twig.unfolded === true ? 'down' : 'forward', undefined] as const;
     const name = twig.deep === 0 ? 'folder' : names[twig.deep];
@@ -171,6 +187,7 @@ function twigged(twig: Twig, hands: Hands): Parameters<typeof Files>[0]['rows'][
     };
 }
 
+//@@ -
 function Opened({
     drawing,
     panel,
@@ -267,6 +284,69 @@ function Browsed({
     );
 }
 
+function Stated({
+    block,
+    drawing,
+}: {
+    readonly block: Extract<Block, { readonly kind: 'facts' }>;
+    readonly drawing: Drawing;
+}): ReactElement {
+    return (
+        <Titled block={block}>
+            <Facts
+                facts={block.facts.map((fact) => ({
+                    label: fact.label,
+                    value:
+                        fact.value.kind === 'instant'
+                            ? aged(fact.value.at, drawing.read)
+                            : celled(fact.value, drawing),
+                }))}
+            />
+        </Titled>
+    );
+}
+
+function Held({
+    block,
+    drawing,
+}: {
+    readonly block: Extract<Block, { readonly kind: 'holds' }>;
+    readonly drawing: Drawing;
+}): ReactElement {
+    return (
+        <Titled block={block}>
+            <Holds
+                rows={block.rows.map((row, at) => ({
+                    key: `${at}:${row.label}`,
+                    label: row.label,
+                    parts: row.parts.map((part, place) => parted(part, place, drawing.hands)),
+                }))}
+            />
+        </Titled>
+    );
+}
+
+function Noticed({
+    block,
+    drawing,
+}: {
+    readonly block: Extract<Block, { readonly kind: 'notice' }>;
+    readonly drawing: Drawing;
+}): ReactElement {
+    return (
+        <Notice
+            action={
+                block.action === undefined ? undefined : (
+                    <Pressed action={block.action} hands={drawing.hands} small />
+                )
+            }
+            detail={block.detail}
+            title={block.title}
+            tone={block.tone}
+        />
+    );
+}
+
 // invariant: every kind of block has its component, and the list is closed: a kind added to a document and not
 // invariant: drawn here does not compile.
 function Drawn({
@@ -301,48 +381,13 @@ function Drawn({
             );
         }
         case 'facts': {
-            return (
-                <Titled block={block}>
-                    <Facts
-                        facts={block.facts.map((fact) => ({
-                            label: fact.label,
-                            value:
-                                fact.value.kind === 'instant'
-                                    ? aged(fact.value.at, drawing.read)
-                                    : celled(fact.value, drawing),
-                        }))}
-                    />
-                </Titled>
-            );
+            return <Stated block={block} drawing={drawing} />;
         }
         case 'holds': {
-            return (
-                <Titled block={block}>
-                    <Holds
-                        rows={block.rows.map((row, at) => ({
-                            key: `${at}:${row.label}`,
-                            label: row.label,
-                            parts: row.parts.map((part, place) =>
-                                parted(part, place, drawing.hands),
-                            ),
-                        }))}
-                    />
-                </Titled>
-            );
+            return <Held block={block} drawing={drawing} />;
         }
         case 'notice': {
-            return (
-                <Notice
-                    action={
-                        block.action === undefined ? undefined : (
-                            <Pressed action={block.action} hands={drawing.hands} small />
-                        )
-                    }
-                    detail={block.detail}
-                    title={block.title}
-                    tone={block.tone}
-                />
-            );
+            return <Noticed block={block} drawing={drawing} />;
         }
         case 'split': {
             return (

@@ -160,7 +160,9 @@ export function recorded(state: State, engine: Engine): Measured {
 // value: the letters and the figures of a text, in order of their kind, whatever the order they were said in: two
 // value: texts that say the same words in another order are the same under it.
 function worded(text: string): string {
-    return [...text.replaceAll(/\s+/gu, '')].toSorted((one, other) => one.localeCompare(other)).join('');
+    return [...text.replaceAll(/\s+/gu, '')]
+        .toSorted((one, other) => one.localeCompare(other))
+        .join('');
 }
 
 // invariant: a row that differs is a regression unless a difference that was decided covers it: one that holds in

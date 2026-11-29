@@ -178,16 +178,16 @@ describe('world', () => {
         ]);
         expect(place?.badge).toStrictEqual({ text: 'Running', tone: 'ok' });
         expect(place?.back.page).toBe('machine/overview');
-        expect(place?.groups.map((group) => group.entries.map((entry) => entry.page))).toStrictEqual(
+        expect(
+            place?.groups.map((group) => group.entries.map((entry) => entry.page)),
+        ).toStrictEqual([
             [
-                [
-                    'machine/at:linux-dev',
-                    'machine/at:linux-dev/plugins',
-                    'machine/at:linux-dev/machinefile',
-                ],
-                ['machine/at:linux-dev/activity'],
+                'machine/at:linux-dev',
+                'machine/at:linux-dev/plugins',
+                'machine/at:linux-dev/machinefile',
             ],
-        );
+            ['machine/at:linux-dev/activity'],
+        ]);
     });
 
     test('the home of a Mac shows its machines as cards, and the home of a machine its sections', () => {
@@ -229,17 +229,17 @@ describe('world', () => {
         expect(rows(every)).toStrictEqual([4]);
         expect(rows(settings)).toStrictEqual([1]);
         expect(settings.state === 'read' ? settings.document.tabs?.picked : '').toBe('settings');
-        expect(written?.kind === 'code' ? written.lines.map((line) => line.text) : []).toStrictEqual(
-            [
-                'kind: machinefile',
-                "image: '@spwn/macos-26'",
-                'packs:',
-                '  - web-development',
-                'plugins:',
-                '  - keyboard-and-dock',
-                'resources: { cpus: 4, memory: 8G, disk: 64G }',
-            ],
-        );
+        expect(
+            written?.kind === 'code' ? written.lines.map((line) => line.text) : [],
+        ).toStrictEqual([
+            'kind: machinefile',
+            "image: '@spwn/macos-26'",
+            'packs:',
+            '  - web-development',
+            'plugins:',
+            '  - keyboard-and-dock',
+            'resources: { cpus: 4, memory: 8G, disk: 64G }',
+        ]);
     });
 
     test('the Library opens on its first file, a file by its own page, and what is sought cuts its tree', () => {
@@ -274,11 +274,12 @@ describe('world', () => {
         const world = demoWorld('drawn', LISTED);
         const page = 'machine/library/yours/packs/agent-ready';
         const noticed = (): string[] => {
-            let heard: PageRead = { state: 'loading' };
+            const heard: PageRead[] = [];
             world.read(page, {}, (read) => {
-                heard = read;
+                heard.push(read);
             });
-            const [block] = heard.state === 'read' ? heard.document.blocks : [];
+            const [last] = heard;
+            const [block] = last?.state === 'read' ? last.document.blocks : [];
             return block?.kind === 'browser'
                 ? block.beside.blocks.flatMap((inner) =>
                       inner.kind === 'notice' ? [inner.title] : [],

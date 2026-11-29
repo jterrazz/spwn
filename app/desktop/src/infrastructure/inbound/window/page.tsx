@@ -156,9 +156,7 @@ export function Read({
     switch (shown.state) {
         case 'drawn':
         case 'kept': {
-            return (
-                <Blocks blocks={shown.document.blocks} drawing={{ hands, read: shown.at }} />
-            );
+            return <Blocks blocks={shown.document.blocks} drawing={{ hands, read: shown.at }} />;
         }
         case 'empty': {
             return (

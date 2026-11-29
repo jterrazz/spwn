@@ -113,7 +113,12 @@ type Made = {
 // invariant: a call is pending from the moment it is made to the engine's answer, and what it became is held once
 // invariant: it answers. It carries what the owner confirmed. A call that made something to look at opens its page,
 // invariant: which says what was made in place of the window.
-async function calling(engine: Engine, act: Act, made: Made, { hold, now }: Holding): Promise<void> {
+async function calling(
+    engine: Engine,
+    act: Act,
+    made: Made,
+    { hold, now }: Holding,
+): Promise<void> {
     const name = called(made.action);
     hold({ ...now(), asking: undefined, pending: [...now().pending, name], told: SILENT });
     const outcome = await engine.act({

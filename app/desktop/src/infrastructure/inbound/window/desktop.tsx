@@ -11,11 +11,11 @@ import { desk, WAITING } from './desk.ts';
 import type { Desk } from './desk.ts';
 import { called } from './formed.ts';
 import { Foot, Switch, Tree } from './frame.tsx';
-import { Confirming } from './sheet.tsx';
 import { Icon } from './icons.tsx';
 import { Page, Top } from './main.tsx';
 import { keyed } from './moves.ts';
 import type { Act } from './moves.ts';
+import { Confirming } from './sheet.tsx';
 
 // value: the width of the collapsed bar, in pixels.
 const RAIL = 56;

@@ -3,29 +3,18 @@ import type {
     Action,
     Block,
     Card,
-    Cell,
     PageDocument,
-    Preview,
-    Reading,
     Tile,
-    Tone,
 } from '../../../application/page/document.ts';
-import {
-    ago,
-    amount,
-    badge,
-    call,
-    count,
-    gigabytes,
-    marked,
-    opening,
-    percent,
-    plain,
-    pressed,
-    quiet,
-    series,
-} from './cells.ts';
-import { libraried, machinefiled, written } from './library.ts';
+import { badge, call, count, gigabytes, opening, pressed, quiet } from './cells.ts';
+import { housed, HOUSES } from './houses.ts';
+import type { Check, House } from './houses.ts';
+import { machinefile, plugins } from './rooms.ts';
+import { libraried } from './shelves.ts';
+
+//@@ houses.ts
+import type { Cell, Preview, Reading, Tone } from '../../../application/page/document.ts';
+import { ago, amount, count, gigabytes, percent, plain, series } from './cells.ts';
 
 /** The page of a Mac or a machine of the demo world, from its name. */
 export function housed(name: string): string {
@@ -40,7 +29,8 @@ type Way =
     | { readonly kind: 'library' }
     | { readonly kind: 'none' };
 
-type Check = {
+/** One check of the health of a house: its state under a tone, what was read, and the button that answers it. */
+export type Check = {
     readonly label: string;
     readonly read: string;
     readonly state: string;
@@ -74,7 +64,10 @@ function fact(label: string, value: Cell): { readonly label: string; readonly va
     return { label, value };
 }
 
-function figure(title: string, reads: Reading): { readonly reads: Reading; readonly title: string } {
+function figure(
+    title: string,
+    reads: Reading,
+): { readonly reads: Reading; readonly title: string } {
     return { reads, title };
 }
 
@@ -119,7 +112,13 @@ export const HOUSES: readonly House[] = [
         badge: { text: 'Online', tone: 'ok' },
         facts: MAC,
         health: [
-            { label: '', read: 'answers on this Mac', state: 'Engine running', tone: 'ok', way: NONE },
+            {
+                label: '',
+                read: 'answers on this Mac',
+                state: 'Engine running',
+                tone: 'ok',
+                way: NONE,
+            },
             {
                 label: 'Open',
                 read: 'no keep-awake held',
@@ -229,6 +228,7 @@ export const HOUSES: readonly House[] = [
     },
 ];
 
+//@@ -
 /** What a page of a house is handed: the pages of the extensions the program lists, and the sections of its tree. */
 export type Around = {
     readonly extension: (name: string) => string | undefined;
@@ -414,6 +414,13 @@ function home(house: House, around: Around): PageDocument {
     };
 }
 
+//@@ rooms.ts
+import type { Asked } from '../../../application/gateway/engine.ts';
+import type { Block, PageDocument } from '../../../application/page/document.ts';
+import { badge, call, marked, opening, quiet } from './cells.ts';
+import type { House } from './houses.ts';
+import { libraried, machinefiled, written } from './shelves.ts';
+
 // value: the kinds a plugin of a machine is of, in the order of the tabs, the first holding them all.
 const KINDS = [
     { id: 'all', label: 'All', said: '' },
@@ -422,7 +429,13 @@ const KINDS = [
     { id: 'machine', label: 'Machine settings', said: 'machine setting' },
 ] as const;
 
-type Carried = readonly [name: string, kind: 1 | 2 | 3, machine: string, from: string, kept: boolean];
+type Carried = readonly [
+    name: string,
+    kind: 1 | 2 | 3,
+    machine: string,
+    from: string,
+    kept: boolean,
+];
 
 // value: the plugins the machines of the reference carry: each its name, its kind, its machine, where it comes
 // value: from, and whether the file of its machine declares it.
@@ -436,7 +449,8 @@ const CARRIED: readonly Carried[] = [
     ['keyboard and dock', 3, 'macos-dev', 'template Design bench', true],
 ];
 
-function plugins(house: House, asked: Asked): PageDocument {
+/** The plugins a house carries, under the tab asked. */
+export function plugins(house: House, asked: Asked): PageDocument {
     const picked = Math.max(
         0,
         KINDS.findIndex((kind) => kind.id === asked.tabs),
@@ -468,7 +482,29 @@ function plugins(house: House, asked: Asked): PageDocument {
     };
 }
 
-function machinefile(house: House): PageDocument {
+const PLAN = 'Apply would remove ghostty and reset git-signing. Or take both lines into the file.';
+
+// value: what differs on the machines of the reference from the file each follows, and what an apply would do.
+const DRIFT: readonly Block[] = [
+    {
+        aside: { kind: 'badge', text: '2 lines', tone: 'warn' },
+        kind: 'code',
+        lines: [
+            { change: 'added', text: '+ ghostty: not in the file' },
+            { change: 'changed', text: '~ git-signing: set by hand' },
+        ],
+        title: 'Drift',
+    },
+    {
+        aside: { kind: 'badge', text: 'Nothing to install', tone: 'ok' },
+        kind: 'words',
+        text: PLAN,
+        title: 'Plan',
+    },
+];
+
+/** The Machinefile a house follows, as it is written, beside what drifted from it; a Mac follows none. */
+export function machinefile(house: House): PageDocument {
     const file = house.follows;
     if (file === undefined) {
         return {
@@ -481,7 +517,7 @@ function machinefile(house: House): PageDocument {
         actions: [
             call('Apply', 'machinefile.apply', {
                 asks: {
-                    detail: 'Apply would remove ghostty and reset git-signing. Or take both lines into the file.',
+                    detail: PLAN,
                     kind: 'yes',
                     label: 'Apply',
                     title: `Apply ${file} to ${house.name}?`,
@@ -517,37 +553,19 @@ function machinefile(house: House): PageDocument {
                         title: `${file}.yaml`,
                     },
                 ],
-                side: [
-                    {
-                        aside: { kind: 'badge', text: '2 lines', tone: 'warn' },
-                        kind: 'code',
-                        lines: [
-                            { change: 'added', text: '+ ghostty: not in the file' },
-                            { change: 'changed', text: '~ git-signing: set by hand' },
-                        ],
-                        title: 'Drift',
-                    },
-                    {
-                        aside: { kind: 'badge', text: 'Nothing to install', tone: 'ok' },
-                        kind: 'words',
-                        text: 'Apply would remove ghostty and reset git-signing. Or take both lines into the file.',
-                        title: 'Plan',
-                    },
-                ],
+                side: DRIFT,
             },
         ],
         says: house.says,
     };
 }
 
-/** The pages a house has of its own, by the name each is opened under its first; the first is under no name. */
-export const ROOMS = ['plugins', 'machinefile'] as const;
-
+//@@ -
 /**
  * A page of a Mac or a machine, as the reference draws it: its first, Home, under no name; its plugins, under the
  * tab asked; and its Machinefile. Any other name has no document.
  */
-export function house(
+export function lodge(
     kept: House,
     room: string,
     asked: Asked,

@@ -249,7 +249,12 @@ describe('desktop', () => {
         } as const;
         const asking = {
             ...refused,
-            asks: { detail: 'Its disk is lost.', kind: 'name', label: 'Delete', title: 'Delete demo?' },
+            asks: {
+                detail: 'Its disk is lost.',
+                kind: 'name',
+                label: 'Delete',
+                title: 'Delete demo?',
+            },
         } as const;
 
         // When - the first is answered, the second is pressed, its sheet is left, then pressed again and answered
@@ -266,12 +271,9 @@ describe('desktop', () => {
 
         // Then - the refusal is in the engine's words; the question made nothing until the name was given
         expect(first).toStrictEqual({ says: 'refused demo', state: 'refused' });
-        expect(question.asking).toStrictEqual(asking);
-        expect(question.pending).toStrictEqual([]);
-        expect(left.asking).toBeUndefined();
-        expect(left.pending).toStrictEqual([]);
-        expect(made.asking).toBeUndefined();
-        expect(made.pending).toStrictEqual(['machines.delete:demo']);
+        expect([question.asking, question.pending]).toStrictEqual([asking, []]);
+        expect([left.asking, left.pending]).toStrictEqual([undefined, []]);
+        expect([made.asking, made.pending]).toStrictEqual([undefined, ['machines.delete:demo']]);
     });
 
     test('a button that opens a page moves the desktop there, and makes no call', () => {

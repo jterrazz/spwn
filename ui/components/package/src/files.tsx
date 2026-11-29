@@ -34,7 +34,9 @@ function written(line: Line, at: number): ReactNode {
 export function Code({ lines }: { readonly lines: readonly Line[] }): ReactElement {
     return (
         <pre className="ui-code">
-            {lines.flatMap((line, at) => (at === 0 ? [written(line, at)] : ['\n', written(line, at)]))}
+            {lines.flatMap((line, at) =>
+                at === 0 ? [written(line, at)] : ['\n', written(line, at)],
+            )}
         </pre>
     );
 }

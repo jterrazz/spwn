@@ -2,20 +2,28 @@ import type { Asked, Space } from '../../../application/gateway/engine.ts';
 import type {
     Action,
     Block,
-    Cell,
     PageDocument,
     Panel,
-    Part,
     Twig,
-    Written,
 } from '../../../application/page/document.ts';
-import { badge, call, count, dotted, lines, marked, quiet } from './cells.ts';
+import { badge, call, count, dotted, marked, quiet } from './cells.ts';
+import { filed, PACKS, PLUGINS } from './filed.ts';
+import { folder, found, libraried, named, ORDER, paged, SHELVES, SOURCES } from './shelves.ts';
+import type { Row, Shelf, Source } from './shelves.ts';
 
-type Source = 'spwn' | 'studio' | 'yours';
+//@@ shelves.ts
+import type { Space } from '../../../application/gateway/engine.ts';
+import type { Written } from '../../../application/page/document.ts';
+import { lines } from './cells.ts';
 
-// value: a file of a Library: the folder it is in, by its place in the list of its shelf, its name, what it holds
-// value: in a few words, its source, and the folder of its members when what it holds are files.
-type Row = {
+/** Where a file of a Library comes from: the owner's folder, a source he follows, or what ships with Spwn. */
+export type Source = 'spwn' | 'studio' | 'yours';
+
+/**
+ * A file of a Library: the folder it is in, by its place in the list of its shelf, its name, what it holds in a few
+ * words, its source, and the folder of its members when what it holds are files.
+ */
+export type Row = {
     readonly folder: number;
     readonly holds: string;
     readonly members?: number;
@@ -23,53 +31,62 @@ type Row = {
     readonly source: Source;
 };
 
-// value: the Library of a space: its folders, the mark of what each holds, and its files.
-type Shelf = {
+/** The Library of a space: its folders, the mark of what each holds, and its files. */
+export type Shelf = {
     readonly folders: readonly string[];
     readonly marks: readonly string[];
     readonly rows: readonly Row[];
     readonly space: Space;
 };
 
-type Listed = readonly [folder: number, name: string, holds: string, source: Source, members?: number];
+type Listed = readonly [
+    folder: number,
+    name: string,
+    holds: string,
+    source: Source,
+    members?: number,
+];
 
 function shelf(
     space: Space,
     folders: readonly string[],
     marks: readonly string[],
-    listed: readonly Listed[],
+    rows: readonly Listed[],
 ): Shelf {
     return {
         folders,
         marks,
-        rows: listed.map(([folder, name, holds, source, members]) => ({
-            folder,
+        rows: rows.map(([at, name, holds, from, held]) => ({
+            folder: at,
             holds,
             name,
-            source,
-            ...(members === undefined ? {} : { members }),
+            source: from,
+            ...(held === undefined ? {} : { members: held }),
         })),
         space,
     };
 }
 
-// value: the three sources of the reference, in the order of the tree: what each is called in a few words, and the
-// value: sentence said of it.
-const SOURCES: Readonly<Record<Source, readonly [short: string, says: string]>> = {
+/** The three sources of the reference: what each is called in a few words, and the sentence said of it. */
+export const SOURCES: Readonly<Record<Source, readonly [short: string, says: string]>> = {
     spwn: [
         'built in',
         'What ships with Spwn: read only, written @spwn/name, it changes with each release',
     ],
-    studio: ['shared', 'A shared source you follow, a git repo: read only, and written @studio/name'],
+    studio: [
+        'shared',
+        'A shared source you follow, a git repo: read only, and written @studio/name',
+    ],
     yours: [
         'your folder',
         'Your own folder. A bare name always means a file here: you edit it, and you can publish it',
     ],
 };
-const ORDER: readonly Source[] = ['yours', 'studio', 'spwn'];
+/** The sources, in the order of the tree. */
+export const ORDER: readonly Source[] = ['yours', 'studio', 'spwn'];
 
-// value: the Library of Machine, of Agent and of OS, as the reference holds them.
-const SHELVES: Readonly<Record<Space, Shelf>> = {
+/** The Library of Machine, of Agent and of OS, as the reference holds them. */
+export const SHELVES: Readonly<Record<Space, Shelf>> = {
     agent: shelf(
         'agent',
         ['Agents', 'Teams', 'Skills'],
@@ -162,23 +179,28 @@ export const FOLLOWED: Readonly<Record<string, readonly [machine: string, colour
     'web-workstation': ['linux-dev', 'blue'],
 };
 
-function folder(held: Shelf, at: number): string {
+/** The name of a folder of a shelf, as it is written in a path. */
+export function folder(held: Shelf, at: number): string {
     return (held.folders[at] ?? '').toLowerCase();
 }
 
-function kind(held: Shelf, at: number): string {
+/** What a file of a folder is, in one word. */
+export function kind(held: Shelf, at: number): string {
     return folder(held, at).replace(/s$/u, '');
 }
 
-function named(row: Row): string {
+/** The name a file is written by: bare when it is yours, under its source otherwise. */
+export function named(row: Row): string {
     return row.source === 'yours' ? row.name : `@${row.source}/${row.name}`;
 }
 
-function found(held: Shelf, at: number, name: string): Row | undefined {
+/** The file of a folder that is written by a name, when there is one. */
+export function found(held: Shelf, at: number, name: string): Row | undefined {
     return held.rows.find((row) => row.folder === at && named(row) === name);
 }
 
-function members(row: Row): string[] {
+/** The names a file holds. */
+export function members(row: Row): string[] {
     return row.holds.split(' · ');
 }
 
@@ -187,7 +209,8 @@ export function libraried(space: Space): string {
     return `${space}/library`;
 }
 
-function paged(held: Shelf, row: Row): string {
+/** The page of a file of a Library. */
+export function paged(held: Shelf, row: Row): string {
     return `${libraried(held.space)}/${row.source}/${folder(held, row.folder)}/${row.name}`;
 }
 
@@ -196,7 +219,8 @@ export function machinefiled(name: string): string {
     return `${libraried('machine')}/yours/machinefiles/${name}`;
 }
 
-function made(name: string): Made {
+/** What a Machinefile or a template asks for: an image, its packs, its plugins. */
+export function made(name: string): Made {
     return MADE[name] ?? [name.includes('mac') ? MACOS : UBUNTU, [], []];
 }
 
@@ -204,7 +228,8 @@ function quoted(value: string): string {
     return value.startsWith('@') ? `'${value}'` : value;
 }
 
-function listed(key: string, values: readonly string[]): string[] {
+/** A list under its key, as a file writes it; nothing when it holds nothing. */
+export function listed(key: string, values: readonly string[]): string[] {
     return values.length === 0 ? [] : [`${key}:`, ...values.map((value) => `  - ${quoted(value)}`)];
 }
 
@@ -222,6 +247,32 @@ export function written(name: string, said = 'machinefile'): Written[] {
     );
 }
 
+//@@ filed.ts
+import type {
+    Action,
+    Block,
+    Cell,
+    Panel,
+    Part,
+    Written,
+} from '../../../application/page/document.ts';
+import { badge, call, dotted, lines, marked, quiet } from './cells.ts';
+import {
+    folder,
+    FOLLOWED,
+    found,
+    kind,
+    listed,
+    machinefiled,
+    made,
+    members,
+    named,
+    paged,
+    SOURCES,
+    written,
+} from './shelves.ts';
+import type { Row, Shelf } from './shelves.ts';
+
 function chip(held: Shelf, at: number, name: string, said: boolean): Part {
     const row = found(held, at, name);
     return {
@@ -233,8 +284,9 @@ function chip(held: Shelf, at: number, name: string, said: boolean): Part {
     };
 }
 
-const PACKS = 2;
-const PLUGINS = 3;
+/** The folder of the packs and of the plugins of the Library of Machine, by its place. */
+export const PACKS = 2;
+export const PLUGINS = 3;
 const IMAGES = 4;
 
 function inside(held: Shelf, pack: string): string[] {
@@ -274,7 +326,9 @@ function composed(held: Shelf, row: Row): Block[] {
                         const parts: Part[] = [
                             chip(held, PACKS, pack, false),
                             { kind: 'word', text: 'holds' },
-                            ...inside(held, pack).map((plugin) => chip(held, PLUGINS, plugin, true)),
+                            ...inside(held, pack).map((plugin) =>
+                                chip(held, PLUGINS, plugin, true),
+                            ),
                         ];
                         return { label: at === 0 ? 'Packs' : '', parts };
                     }),
@@ -283,7 +337,9 @@ function composed(held: Shelf, row: Row): Block[] {
                         : [
                               {
                                   label: 'Plugins',
-                                  parts: plugins.map((plugin) => chip(held, PLUGINS, plugin, false)),
+                                  parts: plugins.map((plugin) =>
+                                      chip(held, PLUGINS, plugin, false),
+                                  ),
                               },
                           ]),
                 ],
@@ -390,7 +446,12 @@ function acted(held: Shelf, row: Row): Action[] {
     const name = named(row);
     const starts =
         held.space === 'machine' && row.folder < PACKS
-            ? [call('New machine', 'machines.create', { arguments: { from: name }, weight: 'primary' })]
+            ? [
+                  call('New machine', 'machines.create', {
+                      arguments: { from: name },
+                      weight: 'primary',
+                  }),
+              ]
             : [];
     return row.source === 'yours'
         ? [
@@ -439,8 +500,10 @@ function raised(word: string): string {
     return word.slice(0, 1).toUpperCase() + word.slice(1);
 }
 
-function file(held: Shelf, row: Row, fresh: boolean): Panel {
-    const said = held.space === 'machine' && row.folder === PACKS ? 'plugin pack' : kind(held, row.folder);
+/** A file of a Library, as it is opened beside its tree: `fresh` when a copy has just made it. */
+export function filed(held: Shelf, row: Row, fresh: boolean): Panel {
+    const said =
+        held.space === 'machine' && row.folder === PACKS ? 'plugin pack' : kind(held, row.folder);
     return {
         actions: acted(held, row),
         blocks: [
@@ -460,6 +523,7 @@ function file(held: Shelf, row: Row, fresh: boolean): Panel {
     };
 }
 
+//@@ -
 function changed(held: Shelf): Block[] {
     const reaching = (at: number, name: string): string | undefined => {
         const row = found(held, at, name);
@@ -478,17 +542,29 @@ function changed(held: Shelf): Block[] {
             none: '',
             rows: [
                 [
-                    marked('pack', 'packs/remote-access.yaml', reaching(PACKS, '@studio/remote-access')),
+                    marked(
+                        'pack',
+                        'packs/remote-access.yaml',
+                        reaching(PACKS, '@studio/remote-access'),
+                    ),
                     badge('warn', 'Changed'),
                     dotted('blue', 'linux-dev'),
                 ],
                 [
-                    marked('template', 'templates/agent-bench.yaml', reaching(1, '@studio/agent-bench')),
+                    marked(
+                        'template',
+                        'templates/agent-bench.yaml',
+                        reaching(1, '@studio/agent-bench'),
+                    ),
                     badge('warn', 'Changed'),
                     quiet('nothing yet'),
                 ],
                 [
-                    marked('plugin', 'plugins/starship.yaml', reaching(PLUGINS, '@studio/starship')),
+                    marked(
+                        'plugin',
+                        'plugins/starship.yaml',
+                        reaching(PLUGINS, '@studio/starship'),
+                    ),
                     badge('ok', 'New'),
                     quiet('nothing yet'),
                 ],
@@ -599,15 +675,13 @@ function tree(held: Shelf, asked: Asked, open: Open): Twig[] {
                               unfolded,
                           },
                           ...(unfolded
-                              ? files.map(
-                                    (row): Twig => ({
-                                        current: row === open.row,
-                                        deep: 2,
-                                        id: paged(held, row),
-                                        label: row.name,
-                                        page: paged(held, row),
-                                    }),
-                                )
+                              ? files.map((row): Twig => ({
+                                    current: row === open.row,
+                                    deep: 2,
+                                    id: paged(held, row),
+                                    label: row.name,
+                                    page: paged(held, row),
+                                }))
                               : []),
                       ];
             }),
@@ -664,7 +738,7 @@ export function library(
         open.source === undefined
             ? open.row === undefined
                 ? undefined
-                : file(held, open.row, fresh.has(page))
+                : filed(held, open.row, fresh.has(page))
             : sourced(held, open.source);
     if (beside === undefined) {
         return undefined;

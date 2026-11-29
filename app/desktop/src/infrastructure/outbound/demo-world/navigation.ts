@@ -9,9 +9,9 @@ import type {
 import { AROUND, first } from '../../../application/navigation/state.ts';
 import type { Card, Quantity } from '../../../application/page/document.ts';
 import { count, gigabytes } from './cells.ts';
-import { libraried } from './library.ts';
-import { housed, HOUSES } from './machines.ts';
-import type { House } from './machines.ts';
+import { libraried } from './shelves.ts';
+import { housed, HOUSES } from './houses.ts';
+import type { House } from './houses.ts';
 
 type Listed = readonly (readonly [name: string, label: string, mark: string, note?: number])[];
 
@@ -137,15 +137,13 @@ function rooms(house: House): Domain[] {
 
 /** The sections of a machine, as cards: its own pages after the first, then its domains, each with what is said of it. */
 export function sections(house: House, contributions: readonly Contribution[]): Card[] {
-    return [...rooms(house), ...domains(house, contributions)].map(
-        (section): Card => ({
-            label: section.entry.label,
-            line: section.says,
-            mark: section.entry.mark,
-            nested: false,
-            opens: section.entry.page,
-        }),
-    );
+    return [...rooms(house), ...domains(house, contributions)].map((section): Card => ({
+        label: section.entry.label,
+        line: section.says,
+        mark: section.entry.mark,
+        nested: false,
+        opens: section.entry.page,
+    }));
 }
 
 function place(house: House, contributions: readonly Contribution[]): NavigationPlace {
@@ -174,17 +172,15 @@ function place(house: House, contributions: readonly Contribution[]): Navigation
     };
 }
 
+function said(label: string, mark: string, page: string): NavigationEntry {
+    return { label, mark, nested: false, page };
+}
+
 function waiting(contributions: readonly Contribution[]): NonNullable<Navigation['inbox']> {
     const page = (name: string): string => {
         const found = contributions.find((contribution) => contribution.name === name);
         return found === undefined ? first('machine') : contributed(found);
     };
-    const said = (label: string, mark: string, to: string): NavigationEntry => ({
-        label,
-        mark,
-        nested: false,
-        page: to,
-    });
     return {
         needs: [
             said('Local Network is missing', 'sliders', AROUND.settings),

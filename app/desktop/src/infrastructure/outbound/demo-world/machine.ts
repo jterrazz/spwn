@@ -15,7 +15,7 @@ import {
     spark,
     tile,
 } from './cells.ts';
-import { housed } from './machines.ts';
+import { housed } from './houses.ts';
 
 // value: the spans a page that measures offers, each with how far its seeds are moved from the reference's, so a
 // value: span picked draws another series; the first is the reference's own.

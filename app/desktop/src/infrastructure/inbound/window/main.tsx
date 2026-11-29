@@ -1,19 +1,14 @@
 import { memo, useMemo } from 'react';
 import type { ReactElement } from 'react';
 
+import { Badge } from '../../../../../../ui/components/package/src/index.ts';
 import type {
     EngineLine,
     Navigation,
     NavigationEntry,
+    NavigationPlace,
 } from '../../../application/gateway/engine.ts';
-import { Badge } from '../../../../../../ui/components/package/src/index.ts';
-import {
-    back,
-    entered,
-    forward,
-    opened,
-    placed,
-} from '../../../application/navigation/state.ts';
+import { back, entered, forward, opened, placed } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
 import type { PageRead } from '../../../application/page/document.ts';
 import { showing } from '../../../application/page/state.ts';
@@ -52,6 +47,39 @@ function Step({
     );
 }
 
+// invariant: the page open is said under its space, then under the Mac or the machine it is a page of, when it is
+// invariant: one and not its first: that name leads back to its first page.
+function Crumb({
+    act,
+    navigation,
+    state,
+}: {
+    readonly act: Act;
+    readonly navigation: Navigation;
+    readonly state: Navigated;
+}): ReactElement {
+    const place = placed(navigation, state.page);
+    const home = place === undefined || place.entry.page === state.page ? undefined : place.entry;
+    return (
+        <div className="crumb">
+            <span>{rooted(state.page)}</span>
+            <Icon name="forward" />
+            {home === undefined ? undefined : (
+                <button
+                    onClick={() => {
+                        act((now) => opened(now, home.page));
+                    }}
+                    type="button"
+                >
+                    {home.label}
+                </button>
+            )}
+            {home === undefined ? undefined : <Icon name="forward" />}
+            <b>{entered(navigation, state.page)?.label ?? 'Not found'}</b>
+        </div>
+    );
+}
+
 /** The top bar: back and forward, where the open page is, Find and the inbox, which this build does not open. */
 export function Top({
     act,
@@ -63,8 +91,6 @@ export function Top({
     readonly state: Navigated;
 }): ReactElement {
     const waits = navigation.waiting?.inbox ?? 0;
-    const place = placed(navigation, state.page);
-    const home = place === undefined || place.entry.page === state.page ? undefined : place.entry;
     return (
         <div className="bar" data-tauri-drag-region>
             <Step
@@ -83,22 +109,7 @@ export function Top({
                 }}
                 way="forward"
             />
-            <div className="crumb">
-                <span>{rooted(state.page)}</span>
-                <Icon name="forward" />
-                {home === undefined ? undefined : (
-                    <button
-                        onClick={() => {
-                            act((now) => opened(now, home.page));
-                        }}
-                        type="button"
-                    >
-                        {home.label}
-                    </button>
-                )}
-                {home === undefined ? undefined : <Icon name="forward" />}
-                <b>{entered(navigation, state.page)?.label ?? 'Not found'}</b>
-            </div>
+            <Crumb act={act} navigation={navigation} state={state} />
             <button
                 aria-disabled="true"
                 className="find"
@@ -188,6 +199,44 @@ function Opened({
 // invariant: from it; any other says it is not built yet under its own name; one nothing opens any more says that.
 const Body = memo(Opened);
 
+// invariant: a page of a Mac or a machine is headed by that Mac or machine, with its state, whichever of its pages
+// invariant: is open; any other page is headed by its own entry.
+function Headed({
+    entry,
+    hands,
+    place,
+    shown,
+    space,
+}: {
+    readonly entry: NavigationEntry | undefined;
+    readonly hands: Hands;
+    readonly place: NavigationPlace | undefined;
+    readonly shown: Shown;
+    readonly space: string;
+}): ReactElement | undefined {
+    const headed = place?.entry ?? entry;
+    if (headed === undefined) {
+        return undefined;
+    }
+    return (
+        <div className="ph">
+            <Tile entry={headed} />
+            <div>
+                <h3>
+                    {headed.label}
+                    {place?.badge === undefined ? undefined : (
+                        <Badge text={place.badge.text} tone={place.badge.tone} />
+                    )}
+                </h3>
+                <p>{saying(space, shown)}</p>
+            </div>
+            {'document' in shown && shown.document !== undefined ? (
+                <Acts document={shown.document} hands={hands} />
+            ) : undefined}
+        </div>
+    );
+}
+
 /**
  * The page: its head, what the engine says when it does not run, and its body, in the state the line of the engine
  * and what it answered for the page put it in. Over a document drawn as read, the engine is not said again: the
@@ -211,26 +260,16 @@ export function Page({
     const entry = entered(navigation, state.page);
     const page = useMemo(() => showing(line, read), [line, read]);
     const document = 'document' in page ? page.document : undefined;
-    const place = placed(navigation, state.page);
-    const headed = place?.entry ?? entry;
     return (
         <div className="page">
-            {headed === undefined || page.state === 'loading' ? undefined : (
-                <div className="ph">
-                    <Tile entry={headed} />
-                    <div>
-                        <h3>
-                            {headed.label}
-                            {place?.badge === undefined ? undefined : (
-                                <Badge text={place.badge.text} tone={place.badge.tone} />
-                            )}
-                        </h3>
-                        <p>{saying(rooted(state.page), page)}</p>
-                    </div>
-                    {document === undefined ? undefined : (
-                        <Acts document={document} hands={hands} />
-                    )}
-                </div>
+            {page.state === 'loading' ? undefined : (
+                <Headed
+                    entry={entry}
+                    hands={hands}
+                    place={placed(navigation, state.page)}
+                    shown={page}
+                    space={rooted(state.page)}
+                />
             )}
             {document === undefined ? undefined : <Scope document={document} hands={hands} />}
             {document === undefined || page.state !== 'drawn' ? undefined : (

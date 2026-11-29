@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 
+import { Badge } from '../../../../../../ui/components/package/src/index.ts';
 import type {
     EngineLine,
     Navigation,
@@ -18,7 +19,6 @@ import {
     switched,
 } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
-import { Badge } from '../../../../../../ui/components/package/src/index.ts';
 import { said } from './engine-line.ts';
 import { amounted } from './formed.ts';
 import { Icon } from './icons.tsx';

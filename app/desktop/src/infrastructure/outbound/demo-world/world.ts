@@ -7,9 +7,11 @@ import type {
 } from '../../../application/gateway/engine.ts';
 import type { Outcome, PageDocument, PageRead } from '../../../application/page/document.ts';
 import { call, READ } from './cells.ts';
-import { libraried, library, twin } from './library.ts';
+import { library, twin } from './library.ts';
+import { libraried } from './shelves.ts';
 import { measured, overview } from './machine.ts';
-import { house, housed, HOUSES } from './machines.ts';
+import { housed, HOUSES } from './houses.ts';
+import { lodge } from './machines.ts';
 import { contributed, navigation, sections } from './navigation.ts';
 import { WORK, WORKFORCE } from './spaces.ts';
 
@@ -45,7 +47,7 @@ function lodged(page: string, contributions: readonly Contribution[]): undefined
     }
     const room = page.slice(housed(kept.name).length + 1);
     return (asked) =>
-        house(kept, room, asked, {
+        lodge(kept, room, asked, {
             extension: (name) => {
                 const found = contributions.find((contribution) => contribution.name === name);
                 return found === undefined ? undefined : contributed(found);
@@ -126,7 +128,7 @@ function made(asked: Call, memory: Memory): string | undefined {
     if (asked.call !== 'library.copy' || asked.target === undefined) {
         return undefined;
     }
-    const target = asked.target;
+    const { target } = asked;
     const copy = SPACES.map((space) => twin(space, target)).find((page) => page !== undefined);
     if (copy !== undefined) {
         memory.fresh.add(copy);
@@ -139,7 +141,10 @@ async function acknowledged(asked: Call, variant: Variant, memory: Memory): Prom
     await later(TAKES);
     const said = asked.target === undefined ? asked.call : `${asked.call} on ${asked.target}`;
     if (variant === 'refusing') {
-        return { state: 'refused', why: `The demo world refuses every call in this variant: ${said}` };
+        return {
+            state: 'refused',
+            why: `The demo world refuses every call in this variant: ${said}`,
+        };
     }
     if (asked.confirmed.kind === 'name' && asked.confirmed.name !== asked.target) {
         return {

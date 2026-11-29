@@ -62,7 +62,12 @@ describe('state', () => {
 
         // Then - it is unanswered under all eight, its seconds and its document kept
         expect(states).toStrictEqual(
-            Array.from({ length: 8 }, () => ({ after: 5, document: NOTHING, remedy: undefined, state: 'unanswered' })),
+            Array.from({ length: 8 }, () => ({
+                after: 5,
+                document: NOTHING,
+                remedy: undefined,
+                state: 'unanswered',
+            })),
         );
     });
 
