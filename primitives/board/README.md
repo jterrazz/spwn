@@ -21,7 +21,7 @@ make skeleton-build
 | `internal/infrastructure/files/` | infrastructure | the adapter that keeps a channel as `board/<channel>.jsonl` in the project folder      |
 | `internal/infrastructure/fake/`  | infrastructure | the adapter of proofs, licensed by the same suite                                      |
 | `composition.go`                 | composition    | `Compose`, the one place adapters meet ports, and all a program knows of the brick     |
-| `specs/cli/`                     | proofs         | every declared outcome of every call, once, through the derived command, streams exact |
+| `specs/`                         | proofs         | every declared outcome of every call, once, through the derived command, streams exact |
 | `skill/SKILL.md`                 | derived        | what an agent reads, generated from the declarations by `make skeleton-generate`       |
 
 Imports go leftward only, `contract <- domain <- application <- infrastructure <- composition`, and [the skeleton's laws](../../specs/architecture/skeleton/README.md) refuse the rest.
@@ -31,3 +31,4 @@ Imports go leftward only, `contract <- domain <- application <- infrastructure <
 - A message is a text and its place in the channel: no author, no date, no thread.
 - Two posts at the same instant both land, since a post only appends; nothing orders them beyond the file.
 - The text a terminal prints is a generic rendering of the answer, until a page vocabulary exists.
+- The proofs are Go tests that drive the derived command in process. They become documents of the `cli` kind in `specs/cli/` once that kind can run inside a brick: today the toolchain refuses a `specs/cli/` folder that has no runner of its own.

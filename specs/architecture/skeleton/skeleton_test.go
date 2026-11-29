@@ -119,7 +119,7 @@ func sound() map[string]string {
 		"primitives/board/internal/infrastructure/fake/fake.go":      "package fake\n",
 		"primitives/board/internal/infrastructure/fake/fake_test.go": "package fake_test\n\nimport _ \"spwn.sh/primitives/board/internal/infrastructure/fake\"\n",
 		"primitives/board/composition.go":                            "package board\n\nimport _ \"spwn.sh/primitives/board/internal/infrastructure/files\"\n",
-		"primitives/board/specs/cli/board_test.go":                   "package cli_test\n\nimport (\n\t_ \"spwn.sh/primitives/board\"\n\t_ \"spwn.sh/primitives/board/internal/infrastructure/fake\"\n)\n",
+		"primitives/board/specs/board_test.go":                       "package specs_test\n\nimport (\n\t_ \"spwn.sh/primitives/board\"\n\t_ \"spwn.sh/primitives/board/internal/infrastructure/fake\"\n)\n",
 
 		"spaces/machine/README.md":           readme("spaces/machine", "It is spaces/machine."),
 		"spaces/machine/zone.yaml":           zone("spaces/machine", "imports: [core, primitives]\n"),

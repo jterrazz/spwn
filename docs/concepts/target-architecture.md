@@ -76,7 +76,7 @@ No zone holds extensions yet: it is born with the first one that crosses several
       ports/                       what the brick needs from outside, and the suite every adapter passes
     infrastructure/<technology>/   the adapters, `fake` among them
   composition.go                   `Compose`: where adapters meet ports
-  specs/<kind>/                    the proofs: every declared outcome, once
+  specs/                           the proofs: every declared outcome, once
   skill/SKILL.md                   derived from the declarations
 ```
 

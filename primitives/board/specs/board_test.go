@@ -1,4 +1,4 @@
-package cli_test
+package specs_test
 
 import (
 	"bytes"
