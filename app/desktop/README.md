@@ -12,7 +12,7 @@ The window, the Guide and the menu bar are parts of one app and one process, so 
 | `src/application/gateway/`                     | living  | what the app needs from outside, as types: the system it runs on, and the engine           |
 | `src/application/navigation/`                  | living  | where the desktop is: the space, the page, the bar's width, as values and pure functions   |
 | `src/application/page/`                        | living  | the document of a page, as blocks, and the state a page is shown in                        |
-| `src/infrastructure/inbound/window/`           | living  | the window: the frame, its switch and trees, the engine's line, and a machine tab by tab   |
+| `src/infrastructure/inbound/window/`           | living  | the window: the frame, its switch and trees, the engine's line, and a machine page by page |
 | `src/infrastructure/outbound/shell/`           | living  | the shell of each system, behind the gateway                                               |
 | `src/infrastructure/outbound/replaced-engine/` | living  | the engine the Mac already runs, behind the gateway, until the engine of this tree answers |
 | `src/infrastructure/outbound/demo-world/`      | living  | the world of the approved reference, as typed documents, behind the same gateway           |
@@ -174,7 +174,7 @@ The engine the Mac of the owner runs is not in this tree. Until the engine of th
 
 ## Never
 
-- The name of a display written by hand: a tab carries it, as an open string.
+- The name of a display written by hand: a page carries it, as an open string.
 - A rule, or a request a display makes itself: a display is given its document.
 - A `domain/` folder: a face holds no rule.
 - A value of its own environment: the engine gives it the configuration.
