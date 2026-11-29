@@ -260,6 +260,8 @@ type offered struct {
 	terminal  bool
 	// value: what the command takes: the inputs of its call, or its own when it is no call.
 	inputs []Input
+	// value: the failures its call declares it refuses with, as its declaration lists them.
+	refuses []string
 }
 
 // value: every option of the command that owes a story: the ones its marks offer, then each input that is no
@@ -321,6 +323,7 @@ func (t Tree) offers() []offered {
 			brick := t.Bricks[brickPath]
 			p := brick.Publishes
 			if i == 0 {
+				o.refuses = p.Refuses[name]
 				switch {
 				case brick.Status != "living":
 					o.state = "outline"
@@ -349,7 +352,7 @@ func (t Tree) offers() []offered {
 			case c.Owed:
 				state = "owed"
 			}
-			all = append(all, offered{words: noun + " " + verb, group: manifest.Space, call: c.Call, state: state, on: c.On, extension: brickPath, bare: c.Bare, far: c.Far, plans: c.Plans, confirms: c.Confirms, names: c.Names, fans: c.Fans, watches: c.Watches, terminal: c.Terminal, inputs: c.Inputs})
+			all = append(all, offered{words: noun + " " + verb, group: manifest.Space, call: c.Call, state: state, on: c.On, extension: brickPath, bare: c.Bare, far: c.Far, plans: c.Plans, confirms: c.Confirms, names: c.Names, fans: c.Fans, watches: c.Watches, terminal: c.Terminal, inputs: c.Inputs, refuses: c.refused()})
 		}
 	}
 	return all
@@ -1225,7 +1228,7 @@ func Commands(t Tree) string {
 			if o.extension != "" && o.state == "outline" {
 				stories = "not owed yet"
 			}
-			rows = append(rows, []string{name, is, where, usage(o.inputs), ticked(o.options()), ticked(o.refusals()), yes(o.closed), stories})
+			rows = append(rows, []string{name, is, where, usage(o.inputs), ticked(o.options()), ticked(slices.Concat(o.refuses, o.refusals())), yes(o.closed), stories})
 		}
 		if len(rows) == 0 {
 			continue
