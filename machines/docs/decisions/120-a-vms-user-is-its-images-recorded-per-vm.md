@@ -36,3 +36,8 @@ The Xcode image keeps its toolchain (Flutter, CocoaPods, fastlane, the Android S
 ## What is not proved
 
 Both scripts are proved by the order and presence of their lines and over the fake world, never in a guest. On a real macOS guest and a real Linux build, each of these is still to be read: the default password refused over ssh, the key accepted, `sudo -n` answering, the marker present, no auto-login after a reboot, and that the Xcode image's tools still sign and build once `admin` has no login keychain.
+
+Two security items stay open, each its own lot:
+
+- **The macOS account's random password is on a command line.** `dscl . -passwd` takes it as an argument, so every process of the guest can read it for the instant of that call. An account with no password at all, which the key alone reaches, was not tried: it needs a real guest to say what it breaks.
+- **The first dial of a fetched macOS guest accepts any new host key**, and the key then kept is the one that session printed; the same session reads the lockdown's marker. Whether a hostile VM behind the same Mac's NAT can answer in the guest's place at that dial is not settled.
