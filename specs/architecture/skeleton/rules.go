@@ -1537,9 +1537,10 @@ var (
 
 // value: the adapters that stand in for an engine with content of their own, and reach nothing: each is one folder
 // that fills the gateway of the engine. What the owner touches and the application never import one, so a page is
-// written against the gateway and is the same page the day an engine answers it.
+// written against the gateway and is the same page the day an engine answers it; the composition and the proofs of
+// the front compose one.
 var StandIns = []string{
-	"app/desktop/src/infrastructure/outbound/demo-world",
+	"app/desktop/src/infrastructure/outbound/demo",
 }
 
 // value: the stand-in of the table a path is in, empty for any other path.
@@ -1558,7 +1559,8 @@ func (t Tree) composedAlone() []string {
 		for _, spec := range t.scriptImports(file) {
 			standIn := standInOf(spec)
 			front, _, _ := strings.Cut(standIn, "/infrastructure/")
-			if standIn != "" && standInOf(file) != standIn && !strings.HasPrefix(file, front+"/composition/") {
+			proofs := path.Dir(front) + "/specs/"
+			if standIn != "" && standInOf(file) != standIn && !strings.HasPrefix(file, front+"/composition/") && !strings.HasPrefix(file, proofs) {
 				v = append(v, fmt.Sprintf("%s: imports %s: what stands in for the engine is named by the composition alone, and everything else asks the gateway it fills", file, spec))
 			}
 			bridge := bridgeOf(spec)

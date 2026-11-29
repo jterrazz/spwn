@@ -1594,11 +1594,11 @@ var fixtures = []fixture{
 		f["app/desktop/src/application/page/state.ts"] = "import { engine } from '../../infrastructure/outbound/replaced-engine/engine';\n"
 	}, "app/desktop/src/application/page/state.ts: imports " + bridgePath + "/engine: a bridge is named by the composition alone", ""},
 	{composed, "what the owner touches that imports what stands in for the engine", func(f map[string]string) {
-		f["app/desktop/src/infrastructure/inbound/window/tree.ts"] = "import { demoWorld } from '../../outbound/demo-world/world';\n"
-	}, "app/desktop/src/infrastructure/inbound/window/tree.ts: imports app/desktop/src/infrastructure/outbound/demo-world/world: what stands in for the engine is named by the composition alone", "A part of the desktop names what stands in for the engine"},
+		f["app/desktop/src/infrastructure/inbound/window/tree.ts"] = "import { demoEngine } from '../../outbound/demo/demo';\n"
+	}, "app/desktop/src/infrastructure/inbound/window/tree.ts: imports app/desktop/src/infrastructure/outbound/demo/demo: what stands in for the engine is named by the composition alone", "A part of the desktop names what stands in for the engine"},
 	{composed, "the application that imports what stands in for the engine", func(f map[string]string) {
-		f["app/desktop/src/application/page/state.ts"] = "import { demoWorld } from '../../infrastructure/outbound/demo-world/world';\n"
-	}, "app/desktop/src/application/page/state.ts: imports app/desktop/src/infrastructure/outbound/demo-world/world: what stands in for the engine is named by the composition alone", ""},
+		f["app/desktop/src/application/page/state.ts"] = "import { demoEngine } from '../../infrastructure/outbound/demo/demo';\n"
+	}, "app/desktop/src/application/page/state.ts: imports app/desktop/src/infrastructure/outbound/demo/demo: what stands in for the engine is named by the composition alone", ""},
 	{composed, "a bridge that exports a type of the wire", func(f map[string]string) {
 		bridge(f)
 		f[bridgePath+"/engine.ts"] += "export interface Frame { id: string }\n"
@@ -2382,6 +2382,9 @@ var kept = []struct {
 	{faces, "the bridge, which imports what is replaced", bridge},
 	{bridged, "the bridge, which imports what is replaced", bridge},
 	{composed, "the bridge, named by the composition and filling a gateway", bridge},
+	{composed, "the proofs of the desktop, which compose what stands in for the engine", func(f map[string]string) {
+		f["app/desktop/specs/website/__setup__/demoed.ts"] = "import { demoEngine } from '../../../src/infrastructure/outbound/demo/demo';\n"
+	}},
 	{silent, "the bridge, the one place that says the old words", bridge},
 }
 

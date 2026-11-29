@@ -642,7 +642,7 @@ app/desktop/src/infrastructure/inbound/window/tree.ts: imports app/desktop/src/i
 Rule: a bridge is an adapter the composition alone names.
 
 ```text
-app/desktop/src/infrastructure/inbound/window/tree.ts: imports app/desktop/src/infrastructure/outbound/demo-world/world: what stands in for the engine is named by the composition alone, and everything else asks the gateway it fills
+app/desktop/src/infrastructure/inbound/window/tree.ts: imports app/desktop/src/infrastructure/outbound/demo/demo: what stands in for the engine is named by the composition alone, and everything else asks the gateway it fills
 ```
 
 ### A bridge shows the wire
