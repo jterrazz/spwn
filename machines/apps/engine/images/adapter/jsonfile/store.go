@@ -15,7 +15,17 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/images/contract"
 )
 
-const Version = 1
+const (
+	Version = 2
+	// invariant: the version before an image record named its account is
+	// still read, since the owner's images were built at it, and read as
+	// naming none; a record at Version names its account or is refused, so
+	// a station that knows none, which refuses Version as newer, can never
+	// rewrite one into a record read as built with the Mac's account.
+	Before = 1
+)
+
+var errNoUser = errors.New("it names no user")
 
 type Files interface {
 	ReadFile(path string) ([]byte, error)
@@ -56,8 +66,13 @@ func (s *Store) read(at string) (images.Record, error) {
 	if err := json.Unmarshal(data, &f); err != nil {
 		return images.Record{}, fmt.Errorf("image record %s: %w", at, err)
 	}
-	if err := store.Current(f.V, Version); err != nil {
-		return images.Record{}, fmt.Errorf("image record %s: %w", at, err)
+	switch {
+	case f.V == 0 || f.V == Before:
+		f.User = ""
+	case store.Current(f.V, Version) != nil:
+		return images.Record{}, fmt.Errorf("image record %s: %w", at, store.Current(f.V, Version))
+	case f.User == "":
+		return images.Record{}, fmt.Errorf("image record %s: %w", at, errNoUser)
 	}
 	if !f.Distro.Known() {
 		return images.Record{}, &images.OldRecordError{Image: path.Base(path.Dir(at)), Version: strings.TrimSuffix(path.Base(at), ".json"), File: at}
@@ -77,7 +92,13 @@ func (s *Store) Put(_ context.Context, r images.Record) error {
 	if err := s.files.MkdirAll(s.imageDir(r.Name), 0o700); err != nil {
 		return err
 	}
-	data, err := json.MarshalIndent(file{Record: r}, "", "  ")
+	// invariant: a record that names no account is written in the shape
+	// that names none.
+	version := Version
+	if r.User == "" {
+		version = Before
+	}
+	data, err := json.MarshalIndent(file{Record: r, V: version}, "", "  ")
 	if err != nil {
 		return err
 	}
