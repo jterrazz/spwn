@@ -14,7 +14,7 @@
                 "title": "Spwn Next",
                 "width": 1440,
                 "height": 1000,
-                "minWidth": 1100,
+                "minWidth": 1080,
                 "minHeight": 700,
                 "visible": false,
                 "titleBarStyle": "Overlay",
