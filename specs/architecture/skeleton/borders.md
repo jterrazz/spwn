@@ -615,7 +615,7 @@ flowchart BT
     end
 
     subgraph ui["ui"]
-        ui_itself[" "]
+        ui_components["components"]
     end
 
     subgraph store["store"]
