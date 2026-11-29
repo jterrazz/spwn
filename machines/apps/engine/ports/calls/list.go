@@ -45,10 +45,11 @@ var List = call.Call[Deps, ListIn, ports.Listing]{
 		l.Verdict = ports.VerdictOf(l.AllMachines)
 		return l, err
 	},
-	Afar: func(out ports.Listing, _ call.Reporter) ports.Listing {
-		// invariant: a listing another computer answered carries no address
-		// as that computer wrote it, on every surface that asked for it.
-		return out.Reported()
+	Afar: func(out ports.Listing, from call.Reporter) ports.Listing {
+		// invariant: a listing another computer answered is built here as
+		// the ports of the machine that was asked, on every surface that
+		// asked for it: no field of it is handed on as that computer wrote it.
+		return out.Reported(from.Machine)
 	},
 }
 

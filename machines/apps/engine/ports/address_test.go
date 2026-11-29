@@ -1,6 +1,9 @@
 package ports
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // value: a right-to-left override, which draws the letters after it
 // backwards, and a Cyrillic letter drawn as the Latin a.
@@ -17,6 +20,8 @@ func TestAnAddressAnotherMacWroteIsBuiltAgainFromItsPartsOrIsNone(t *testing.T) 
 		"https://example.com/a_b/~c.d",
 		"infra:5432",
 		"192.168.64.7:22",
+		"http://100.64.0.7:8080",
+		"https://example.com/" + strings.Repeat("a", 256),
 	} {
 		if got, ok := BuiltHere(plain); !ok || got != plain {
 			t.Errorf("the plain address %q is built as %q, %v: want itself", plain, got, ok)
@@ -46,6 +51,17 @@ func TestAnAddressAnotherMacWroteIsBuiltAgainFromItsPartsOrIsNone(t *testing.T) 
 		"a bracketed number":             "https://[::1]:443",
 		"a quote":                        "https://example.com/'x'",
 		"a percent":                      "https://example.com/%0a",
+		"the loopback address":           "http://127.0.0.1:40001",
+		"another loopback address":       "127.8.8.8:22",
+		"localhost":                      "http://localhost:8080",
+		"localhost in capitals":          "https://LocalHost/x",
+		"localhost with its dot":         "http://localhost.:8080",
+		"a name under localhost":         "http://api.localhost:3000",
+		"the address of no machine":      "http://0.0.0.0:8080",
+		"the loopback written short":     "http://127.1:8080",
+		"the loopback as one number":     "http://2130706433:8080",
+		"the loopback in hexadecimal":    "http://0x7f.0.0.1:8080",
+		"a path past the longest":        "https://example.com/" + strings.Repeat("a", 257),
 	} {
 		if got, ok := BuiltHere(written); ok || got != "" {
 			t.Errorf("%q, %s, is built as the address %q", written, said, got)

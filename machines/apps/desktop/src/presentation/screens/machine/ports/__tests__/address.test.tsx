@@ -123,11 +123,14 @@ describe('address', () => {
     });
 
     test('a share of another Mac with a local address alone holds Open, and says why', async () => {
-        // Given - linux-3's 8080 on the mac-mini, the engine giving it no public address
-        const { invoked, page } = portsOf(
-            withoutPublic(recordingFor('stories'), ON_THE_MINI),
-            LINUX_3,
+        // Given - linux-3's 8080 on the mac-mini, handed with a local address the engine no longer keeps
+        const handed: unknown = JSON.parse(
+            JSON.stringify(recordingFor('stories')).replaceAll(
+                `"local":"","public":"${ON_THE_MINI}"`,
+                `"local":"${LOCAL}","public":""`,
+            ),
         );
+        const { invoked, page } = portsOf(recordingOf(handed), LINUX_3);
         let title: null | string | undefined;
         await component.render(page, async (visitor) => {
             // When - its address is drawn
@@ -142,14 +145,8 @@ describe('address', () => {
     });
 
     test('a share of another Mac whose address the engine dropped offers no Copy', async () => {
-        // Given - linux-3's 8080 on the mac-mini, both its addresses dropped as ones that do not build
-        const dropped: unknown = JSON.parse(
-            JSON.stringify(recordingFor('stories')).replaceAll(
-                `"local":"${LOCAL}","public":"${ON_THE_MINI}"`,
-                '"local":"","public":""',
-            ),
-        );
-        const { page } = portsOf(recordingOf(dropped), LINUX_3);
+        // Given - linux-3's 8080 on the mac-mini, its public address dropped as one that does not build
+        const { page } = portsOf(withoutPublic(recordingFor('stories'), ON_THE_MINI), LINUX_3);
         let copies: string[] = [];
         const result = await component.render(page, async (visitor) => {
             // When - its row is drawn

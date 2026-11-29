@@ -4,6 +4,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jterrazz/studio-station/apps/engine/catalog"
+	"github.com/jterrazz/studio-station/apps/engine/core/finding"
+	"github.com/jterrazz/studio-station/apps/engine/core/machine"
+	"github.com/jterrazz/studio-station/apps/engine/core/section"
 	"github.com/jterrazz/studio-station/apps/engine/core/verdict"
 	"github.com/jterrazz/studio-station/apps/engine/overview"
 )
@@ -33,6 +37,23 @@ func TestTheWordsOfAReportLoseEveryControlAndBidiCharacter(t *testing.T) {
 	} {
 		if word != plain {
 			t.Errorf("%s is reported as %q, want %q: no line break, no escape, no bidi override", said, word, plain)
+		}
+	}
+	marked := overview.Summary{
+		Engine: overview.Engine(moved), Head: overview.Head{Kind: machine.Kind(moved)}, Verdict: verdict.Verdict{Tone: verdict.Tone(moved)},
+		Needs:     []overview.Need{{Section: section.ID(moved), Severity: finding.Severity(moved), Upkeep: overview.Upkeep(moved), Verb: overview.Verb(moved), Mark: overview.Mark(moved)}},
+		Lines:     []overview.Line{{Section: section.ID(moved), Parts: []overview.Part{{State: catalog.State(moved), Key: moved}}}},
+		Readiness: []overview.Check{{State: catalog.State(moved)}},
+	}.Reported("mac-mini", "mac-mini", func(string) bool { return false })
+	stated, part := marked.Needs[0], marked.Lines[0].Parts[0]
+	for said, word := range map[string]string{
+		"the engine's state": string(marked.Engine), "the head's kind": string(marked.Head.Kind), "the verdict's tone": string(marked.Verdict.Tone),
+		"a need's section": string(stated.Section), "a need's severity": string(stated.Severity), "a need's upkeep": string(stated.Upkeep),
+		"a need's verb": string(stated.Verb), "a need's mark": string(stated.Mark), "a line's section": string(marked.Lines[0].Section),
+		"a part's state": string(part.State), "a part's key": part.Key, "a check's state": string(marked.Readiness[0].State),
+	} {
+		if word != plain {
+			t.Errorf("%s is reported as %q, want %q: a state, a kind or a key is a plain word too", said, word, plain)
 		}
 	}
 	quiet := overview.Summary{Needs: []overview.Need{{Text: "Firewall: off — 2 mises à jour"}}}

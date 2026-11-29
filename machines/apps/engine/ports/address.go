@@ -1,6 +1,7 @@
 package ports
 
 import (
+	"net/netip"
 	"strconv"
 	"strings"
 )
@@ -8,6 +9,7 @@ import (
 const (
 	nameLetters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-"
 	pathLetters = nameLetters + "_~/"
+	pathMost    = 256
 )
 
 func BuiltHere(link string) (string, bool) {
@@ -17,8 +19,9 @@ func BuiltHere(link string) (string, bool) {
 	// is a number, and under a scheme a path of plain letters. Anything else
 	// is no address: a user, a query, a fragment, a space, a control,
 	// newline or bidi character, a letter outside ASCII, a bare word with
-	// neither scheme nor port. What it reaches stays that Mac's choice; what
-	// it is made of is not.
+	// neither scheme nor port, a path past pathMost letters, a name that
+	// reaches the machine reading it. What it reaches stays that Mac's
+	// choice, This Mac excepted; what it is made of is not.
 	scheme, rest := "", link
 	for _, s := range []string{"https://", "http://"} {
 		if after, ok := strings.CutPrefix(link, s); ok {
@@ -29,6 +32,9 @@ func BuiltHere(link string) (string, bool) {
 	at, path, pathed := strings.Cut(rest, "/")
 	name, port, ported := strings.Cut(at, ":")
 	if name == "" || len(name) > 253 || strings.Trim(name, nameLetters) != "" || strings.HasPrefix(name, "-") || strings.HasPrefix(name, ".") {
+		return "", false
+	}
+	if aimedHere(name) || len(path) > pathMost {
 		return "", false
 	}
 	out := scheme + name
@@ -51,50 +57,25 @@ func BuiltHere(link string) (string, bool) {
 	return out, true
 }
 
-func (m MacPorts) Reported() MacPorts {
-	// invariant: the ports another Mac reported hold no address as that Mac
-	// wrote it: each share's two addresses and each declared port's link are
-	// built again here, and one that does not build is dropped, so no
-	// surface draws, copies or opens it. Reported ports are never This
-	// Mac's, whatever they say.
-	m.ThisMac = false
-	if m.Shared != nil {
-		shared := make([]SharedPort, 0, len(m.Shared))
-		for _, s := range m.Shared {
-			s.URLs = URLSet{Local: rebuilt(s.URLs.Local), Public: rebuilt(s.URLs.Public)}
-			shared = append(shared, s)
-		}
-		m.Shared = shared
+func aimedHere(name string) bool {
+	// invariant: an address another Mac wrote never names the machine that
+	// reads it: `localhost` and every name under it, the loopback and the
+	// unspecified addresses, and any name a browser would read as a number
+	// rather than as the dotted address it is (`127.1`, `2130706433`,
+	// `0x7f.0.0.1`) are refused, since each reaches This Mac's own services.
+	lower := strings.ToLower(strings.TrimSuffix(name, "."))
+	if lower == "localhost" || strings.HasSuffix(lower, ".localhost") {
+		return true
 	}
-	if m.Ports != nil {
-		heard := make([]Port, 0, len(m.Ports))
-		for _, p := range m.Ports {
-			if p.Declared != nil {
-				declared := *p.Declared
-				declared.URL = rebuilt(declared.URL)
-				p.Declared = &declared
-			}
-			heard = append(heard, p)
-		}
-		m.Ports = heard
+	last := lower[strings.LastIndex(lower, ".")+1:]
+	if strings.Trim(last, "0123456789") != "" && !strings.HasPrefix(last, "0x") {
+		return false
 	}
-	return m
+	ip, err := netip.ParseAddr(lower)
+	return err != nil || !ip.Is4() || ip.IsLoopback() || ip.IsUnspecified()
 }
 
 func rebuilt(link string) string {
 	built, _ := BuiltHere(link)
 	return built
-}
-
-func (l Listing) Reported() Listing {
-	// value: a listing another computer answered: every Mac of it reported.
-	if l.AllMachines.Macs == nil {
-		return l
-	}
-	macs := make([]MacPorts, 0, len(l.AllMachines.Macs))
-	for _, m := range l.AllMachines.Macs {
-		macs = append(macs, m.Reported())
-	}
-	l.AllMachines.Macs = macs
-	return l
 }

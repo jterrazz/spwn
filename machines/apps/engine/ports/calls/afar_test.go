@@ -18,6 +18,16 @@ func TestAListingAnotherComputerAnsweredIsAReportedOne(t *testing.T) {
 		t.Errorf("the answer's ports are kept as written: %+v", m)
 	}
 
+	hearsay := ports.Listing{AllMachines: ports.AllMachines{Macs: []ports.MacPorts{hostile(), {Name: "macbook-pro", Ports: []ports.Port{{Port: 22}}}}},
+		Tailnet: ports.Status{State: "ok", CLI: "/tmp/x", DNSName: "a b", Peers: []ports.Node{{Name: "macbook-pro"}}}}
+	told := List.Afar(hearsay, call.Reporter{Computer: "mac-mini", Machine: "mac-mini"})
+	if macs := told.AllMachines.Macs; len(macs) != 1 || macs[0].Name != "mac-mini" {
+		t.Errorf("an answer from the mini is held as the ports of %+v: want the mini's own alone, under the name it was asked at", macs)
+	}
+	if n := told.Tailnet; n.State != "ok" || n.CLI != "" || n.DNSName != "" || n.Peers != nil {
+		t.Errorf("the answer's node is kept as written, its client path and its peers with it: %+v", n)
+	}
+
 	keep := call.Bind(List, Deps{}).Meta().Afar
 	if keep == nil {
 		t.Fatal("ports.list, bound, hands the Router nothing to keep an answer from another computer by")

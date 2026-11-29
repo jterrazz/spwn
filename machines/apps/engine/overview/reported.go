@@ -2,11 +2,12 @@ package overview
 
 import (
 	"cmp"
-	"strings"
-	"unicode"
 
 	"github.com/jterrazz/studio-station/apps/engine/core/verdict"
+	"github.com/jterrazz/studio-station/apps/engine/ports"
 )
+
+func words(s string) string { return ports.Words(s) }
 
 func (s Summary) Reported(name, by string, theirs func(machine string) bool) Summary {
 	// invariant: an Overview another computer reported acts on nothing here.
@@ -24,7 +25,7 @@ func (s Summary) Reported(name, by string, theirs func(machine string) bool) Sum
 	return Summary{
 		By:        by,
 		Head:      s.Head.reported(name),
-		Engine:    s.Engine,
+		Engine:    word(s.Engine),
 		Needs:     needs,
 		Lines:     each(s.Lines, Line.reported),
 		VMs:       each(s.VMs, VM.reported),
@@ -48,7 +49,7 @@ func each[T any](all []T, built func(T) T) []T {
 }
 
 func (h Head) reported(name string) Head {
-	out := Head{Name: name, Kind: h.Kind, Up: h.Up}
+	out := Head{Name: name, Kind: word(h.Kind), Up: h.Up}
 	if h.Verdict != nil {
 		v := said(*h.Verdict)
 		out.Verdict = &v
@@ -56,29 +57,22 @@ func (h Head) reported(name string) Head {
 	return out
 }
 
-func words(s string) string {
-	// invariant: the words of a report are drawn in a terminal, a menu and a
-	// window, so they hold no character that moves what is drawn around it:
-	// every control character, a newline and an escape among them, and
-	// every bidi control is taken out where the report comes in.
-	return strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) {
-			return -1
-		}
-		return r
-	}, s)
+func word[T ~string](v T) T {
+	// value: a state, a kind or a key of a report, held as the plain word it
+	// is: the same characters taken out as from any word of it.
+	return T(ports.Words(string(v)))
 }
 
 func said(v verdict.Verdict) verdict.Verdict {
-	return verdict.Verdict{Tone: v.Tone, Sentence: words(v.Sentence), Line: words(v.Line)}
+	return verdict.Verdict{Tone: word(v.Tone), Sentence: words(v.Sentence), Line: words(v.Line)}
 }
 
 func (l Line) reported() Line {
-	return Line{Section: l.Section, Parts: each(l.Parts, Part.reported), Pending: l.Pending, Unread: words(l.Unread)}
+	return Line{Section: word(l.Section), Parts: each(l.Parts, Part.reported), Pending: l.Pending, Unread: words(l.Unread)}
 }
 
 func (p Part) reported() Part {
-	return Part{State: p.State, N: p.N, Word: words(p.Word), Counted: p.Counted, Bytes: p.Bytes, Key: p.Key, Of: p.Of}
+	return Part{State: word(p.State), N: p.N, Word: words(p.Word), Counted: p.Counted, Bytes: p.Bytes, Key: word(p.Key), Of: p.Of}
 }
 
 func (vm VM) reported() VM {
@@ -86,7 +80,7 @@ func (vm VM) reported() VM {
 }
 
 func (c Check) reported() Check {
-	return Check{Name: words(c.Name), State: c.State, Value: words(c.Value), Detail: words(c.Detail)}
+	return Check{Name: words(c.Name), State: word(c.State), Value: words(c.Value), Detail: words(c.Detail)}
 }
 
 func (n Need) reported(by string, theirs func(machine string) bool) Need {
@@ -97,8 +91,8 @@ func (n Need) reported(by string, theirs func(machine string) bool) Need {
 	// and a pane are never.
 	out := Need{
 		By:      by,
-		Section: n.Section, Subject: words(n.Subject), Text: words(n.Text), Detail: words(n.Detail),
-		Broken: n.Broken, Severity: n.Severity, Upkeep: n.Upkeep, Verb: n.Verb, Mark: n.Mark, Noun: words(n.Noun),
+		Section: word(n.Section), Subject: words(n.Subject), Text: words(n.Text), Detail: words(n.Detail),
+		Broken: n.Broken, Severity: word(n.Severity), Upkeep: word(n.Upkeep), Verb: word(n.Verb), Mark: word(n.Mark), Noun: words(n.Noun),
 		Path:   words(n.Path),
 		Theirs: words(cmp.Or(n.Command, n.Theirs)),
 	}
