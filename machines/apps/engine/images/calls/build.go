@@ -28,9 +28,14 @@ const (
 	remoteBin   = "/tmp/station"
 )
 
-// value: the base's admin account, reached by its password until the recipe
-// installs the image key.
+// invariant: the base's own account is the image's: reached by its published
+// password until the recipe locks it, puts the image key in and closes
+// sshd's password login, then by that key alone. No user is made, and a
+// base without that account answers no session, so its build fails at its
+// first step, the copy of station's binary.
 var baseAdmin = Login{User: catalog.UpstreamLogin.User, Password: catalog.UpstreamLogin.Password}
+
+func keyed(key string) Login { return Login{User: baseAdmin.User, Key: key} }
 
 func (s *Builder) recipeSHA(img catalog.Image) (string, error) {
 	h := sha256.New()
@@ -110,12 +115,6 @@ func (s *Builder) selection(ctx context.Context, names []string) ([]wanted, erro
 }
 
 func (s *Builder) Build(ctx context.Context, r images.BuildRequest, progress func(images.Step)) ([]images.Record, error) {
-	if s.o.Unread != nil {
-		return nil, s.o.Unread
-	}
-	if err := contract.CheckVMUser(s.o.User, s.o.Account); err != nil {
-		return nil, err
-	}
 	wanted, err := s.selection(ctx, r.Images)
 	if err != nil || len(wanted) == 0 {
 		return nil, err
@@ -208,18 +207,18 @@ func (s *Builder) buildOne(ctx context.Context, w wanted, binary string, progres
 		return failed("copying the station binary", err)
 	}
 	at(images.BuildPackages, "running the "+img.Name+" recipe")
-	env := "VM_USER=" + quote(s.o.User) + " IMAGE_KEY=" + quote(strings.TrimSpace(pub)) + " APT_LOCK_WAIT=" + strconv.Itoa(int(catalog.AptLockWait/time.Second))
+	env := "LOGIN_USER=" + quote(baseAdmin.User) + " IMAGE_KEY=" + quote(strings.TrimSpace(pub)) + " APT_LOCK_WAIT=" + strconv.Itoa(int(catalog.AptLockWait/time.Second))
 	if err = recipeRun(ctx, b, string(recipe), env); err != nil {
 		return failed("the recipe", err)
 	}
 	at(images.BuildSettings, "baking "+t.Name+"'s image phase")
-	lock, err := s.bakeRun(ctx, b, img, t, Login{User: s.o.User, Key: key})
+	lock, err := s.bakeRun(ctx, b, img, t, keyed(key))
 	if err != nil {
-		s.keepLogs(ctx, b, img.Name, Login{User: s.o.User, Key: key}, err)
+		s.keepLogs(ctx, b, img.Name, keyed(key), err)
 		return failed("the image phase", err)
 	}
-	at(images.BuildSeal, "removing the base's admin user")
-	if err := cleanupRun(ctx, b, string(cleanup), Login{User: s.o.User, Key: key}); err != nil {
+	at(images.BuildSeal, "sealing the image")
+	if err := cleanupRun(ctx, b, string(cleanup), keyed(key)); err != nil {
 		return failed("the cleanup", err)
 	}
 	at(images.BuildSeal, "waiting for "+vm+" to power off")
@@ -234,7 +233,7 @@ func (s *Builder) buildOne(ctx context.Context, w wanted, binary string, progres
 	}
 	rec := images.Record{
 		Name: img.Name, Version: version, Distro: img.Distro, DistroVersion: img.DistroVersion, Upstream: t.From, Station: s.o.Version, RecipeSHA: sha, BuiltAt: s.m.Now().UTC(),
-		Machinefile: t.Name, MachinefileSHA: t.SHA, Lock: lock,
+		Machinefile: t.Name, MachinefileSHA: t.SHA, Lock: lock, User: baseAdmin.User,
 	}
 	if disks, err := s.e.Disks(ctx); err == nil {
 		for _, d := range disks {
@@ -326,14 +325,14 @@ func recipeRun(ctx context.Context, b BuildVM, script, env string) error {
 const lockMark = "--- station lock"
 
 func (s *Builder) bakeRun(ctx context.Context, b BuildVM, img catalog.Image, t images.Template, as Login) (string, error) {
-	// invariant: the image phase runs as the VM's user, its sudo
+	// invariant: the image phase runs as the image's account, its sudo
 	// passwordless, over the chain's files and the lock put into its
 	// owner's folder; what it hands back is the lock that run wrote.
 	script, err := catalog.Recipes.ReadFile(img.Bake)
 	if err != nil {
 		return "", err
 	}
-	folder := "/home/" + s.o.User + "/.config/station/"
+	folder := "/home/" + as.User + "/.config/station/"
 	files := slices.Clone(t.Files)
 	if t.Lock != nil {
 		files = append(files, images.TemplateFile{Path: "machinefiles/" + t.Name + catalog.LockSuffix, Body: t.Lock})

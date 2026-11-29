@@ -24,7 +24,7 @@ func allMachinesRemembering(t *testing.T, macs map[string]model.MacRecord, ask f
 	t.Helper()
 	h := &stillMac{at: time.Unix(0, 0)}
 	prefs := memoryPrefs{}
-	p := machines.Prefs{Name: setupcontract.Name(prefs), Macs: machinescontract.Macs(prefs), VMUser: machinescontract.VMUser(prefs)}
+	p := machines.Prefs{Name: setupcontract.Name(prefs), Macs: machinescontract.Macs(prefs)}
 	if err := p.Name.Set("laptop"); err != nil {
 		t.Fatal(err)
 	}

@@ -6,7 +6,6 @@ import (
 	"maps"
 	"slices"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
@@ -107,14 +106,7 @@ func (s *Machinist) Init(name string) (string, error) {
 			return "", err
 		}
 	}
-	if cfg.VMUser != "" {
-		return "", nil
-	}
-	bad := contract.CheckVMUser(s.o.User, true)
-	if bad == nil {
-		return "", s.p.VMUser.Set(s.o.User)
-	}
-	return "vm_user left unset: this Mac's account " + strconv.Quote(s.o.User) + " is not a VM user (a lowercase short name, never admin or root); set vm_user in ~/.config/station/preferences.json before making a VM", nil
+	return "", nil
 }
 
 func (s *Machinist) AddMac(ctx context.Context, name string, h model.MacRecord) error {
@@ -260,7 +252,14 @@ func (s *Machinist) Remember(_ context.Context, f model.AllMachines) error {
 		}
 		seen := make([]model.SeenVM, 0, len(h.VMs))
 		for _, vm := range model.Ordered(h.VMs) {
-			seen = append(seen, model.SeenVM{Name: vm.Name, Kind: vm.Kind, Lifetime: vm.Lifetime, CPUs: vm.Resources.CPUs, MemoryBytes: vm.Resources.MemoryBytes})
+			// invariant: a user another Mac names is kept only when it is
+			// one ssh word; any other is not kept, and the VM is then
+			// reached as that Mac's own login.
+			user := vm.User
+			if contract.NotAWord(user) != "" {
+				user = ""
+			}
+			seen = append(seen, model.SeenVM{Name: vm.Name, Kind: vm.Kind, Lifetime: vm.Lifetime, CPUs: vm.Resources.CPUs, MemoryBytes: vm.Resources.MemoryBytes, User: user})
 		}
 		known.Answered, known.VMs = s.h.Now().UTC().Truncate(time.Second), seen
 		known.Laptop, known.Asleep, known.Hardware = h.Laptop, h.Asleep, nil

@@ -116,6 +116,9 @@
         "upstream": {
           "type": "string"
         },
+        "user": {
+          "type": "string"
+        },
         "version": {
           "type": "string"
         }

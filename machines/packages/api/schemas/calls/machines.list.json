@@ -745,6 +745,12 @@
         "Reachable": {
           "type": "boolean"
         },
+        "Retired": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "Sentence": {
           "type": "string"
         },
@@ -1174,8 +1180,7 @@
         },
         "Blocked": {
           "enum": [
-            "local-network",
-            "vm-user"
+            "local-network"
           ],
           "type": "string"
         },
@@ -1359,6 +1364,9 @@
         },
         "UsedBytes": {
           "type": "integer"
+        },
+        "User": {
+          "type": "string"
         },
         "Version": {
           "type": "string"

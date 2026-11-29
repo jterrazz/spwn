@@ -17,16 +17,18 @@ runs:
                     tart clone ghcr.io/cirruslabs/ubuntu:24.04 station-build-base-ubuntu
                     tart ip station-build-base-ubuntu --wait 60
                   - "vm-sshd exec /bin/cat > '/tmp/station' && /bin/chmod 755 '/tmp/station'"
-                  - "vm-sshd exec sudo env VM_USER='dev' IMAGE_KEY='ssh-ed25519 AAAAstub station-image' APT_LOCK_WAIT=300 bash -s"
+                  - "vm-sshd exec sudo env LOGIN_USER='admin' IMAGE_KEY='ssh-ed25519 AAAAstub station-image' APT_LOCK_WAIT=300 bash -s"
                   - "vm-sshd exec env MACHINEFILE='base-ubuntu' bash -s"
                   - 'vm-sshd exec sudo bash -s'
           .recipe.env:
               equals: |
-                  VM_USER=dev
+                  LOGIN_USER=admin
                   IMAGE_KEY=ssh-ed25519 AAAAstub station-image
                   APT_LOCK_WAIT=300
           .recipe.stdin:
               contains:
+                  - 'PasswordAuthentication no'
+                  - 'printf ''%s\n'' "$IMAGE_KEY" > "$home/.ssh/authorized_keys"'
                   - 'cloud-guest-utils libatomic1'
                   - 'groupadd -f docker'
                   - 'station-intent.service'
@@ -38,8 +40,7 @@ runs:
               contains: '/usr/local/bin/station machinefile apply --machinefile "$MACHINEFILE" --phase image </dev/null'
           .cleanup.stdin:
               contains:
-                  - 'pkill -KILL -u admin'
-                  - 'userdel --remove admin'
+                  - 'systemctl disable --now tart-guest-agent.service'
                   - 'systemctl --no-block poweroff'
           .local/state/station/consoles/station-build-base-ubuntu: absent
           .local/state/station/images/askpass: absent

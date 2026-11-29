@@ -51,7 +51,7 @@ func TestANameWhoseHolderCannotBeReadIsNeverSaidToNameNoMachine(t *testing.T) {
 		for reads := 0; reads < 60 && !whole; reads++ {
 			left, failed := reads, false
 			stored := memoryPrefs{}
-			set := machines.Prefs{Name: setupcontract.Name(stored), Macs: machinescontract.Macs(stored), VMUser: machinescontract.VMUser(stored)}
+			set := machines.Prefs{Name: setupcontract.Name(stored), Macs: machinescontract.Macs(stored)}
 			if err := set.Name.Set("laptop"); err != nil {
 				t.Fatal(err)
 			}
@@ -59,7 +59,7 @@ func TestANameWhoseHolderCannotBeReadIsNeverSaidToNameNoMachine(t *testing.T) {
 				t.Fatal(err)
 			}
 			prefs := failingPrefs{memoryPrefs: stored, left: &left, failed: &failed}
-			p := machines.Prefs{Name: setupcontract.Name(prefs), Macs: machinescontract.Macs(prefs), VMUser: machinescontract.VMUser(prefs)}
+			p := machines.Prefs{Name: setupcontract.Name(prefs), Macs: machinescontract.Macs(prefs)}
 			ask := func(_ context.Context, macs []string, answered func(string, model.MacView)) {
 				for _, mac := range macs {
 					answered(mac, model.MacView{Name: mac, Reachable: true})
@@ -96,7 +96,7 @@ func TestANameNoMacListsWhileAMacDidNotAnswerCannotBeChecked(t *testing.T) {
 	// answered. While one did not, a name no Mac lists may be that Mac's:
 	// it is `remote.unchecked`, bare or with that Mac in its address.
 	stored := memoryPrefs{}
-	p := machines.Prefs{Name: setupcontract.Name(stored), Macs: machinescontract.Macs(stored), VMUser: machinescontract.VMUser(stored)}
+	p := machines.Prefs{Name: setupcontract.Name(stored), Macs: machinescontract.Macs(stored)}
 	if err := p.Name.Set("laptop"); err != nil {
 		t.Fatal(err)
 	}

@@ -30,9 +30,10 @@ type PreferenceFiles interface {
 }
 
 type Preferences struct {
-	files  PreferenceFiles
-	dir    string
-	groups []string
+	files   PreferenceFiles
+	dir     string
+	groups  []string
+	retired []store.Retired
 
 	mu     sync.Mutex
 	held   bool
@@ -50,6 +51,36 @@ func NewPreferences(files PreferenceFiles, dir string, groups []string) *Prefere
 	// invariant: groups are every group station knows, in the order the file
 	// writes them; a key no group names is dropped at the next write.
 	return &Preferences{files: files, dir: dir, groups: slices.Clone(groups)}
+}
+
+func (p *Preferences) Retiring(keys []store.Retired) *Preferences {
+	// invariant: a retired key the file still holds stops nothing: no group
+	// reads it, every write keeps its line as it stands, after the groups,
+	// and Retired names it until its owner deleted it.
+	p.retired = slices.Clone(keys)
+	return p
+}
+
+func (p *Preferences) Retired() []store.Retired {
+	doc, err := p.load()
+	if err != nil {
+		return nil
+	}
+	var held []store.Retired
+	for _, r := range p.retired {
+		if _, ok := doc[r.Key]; ok {
+			held = append(held, r)
+		}
+	}
+	return held
+}
+
+func (p *Preferences) written() []string {
+	keys := slices.Clone(p.groups)
+	for _, r := range p.retired {
+		keys = append(keys, r.Key)
+	}
+	return keys
 }
 
 func (p *Preferences) File() string { return path.Join(p.dir, FileName) }
@@ -146,7 +177,7 @@ func (p *Preferences) save(doc map[string]json.RawMessage) error {
 	var out bytes.Buffer
 	out.WriteString("{")
 	first := true
-	for _, g := range p.groups {
+	for _, g := range p.written() {
 		raw, ok := doc[g]
 		if !ok {
 			continue

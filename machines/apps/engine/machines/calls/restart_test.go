@@ -28,7 +28,7 @@ func service(t *testing.T, answers func(context.Context, string) bool) (*machine
 	h := clock
 	paths := setup.Paths{Prefs: "/config", State: "/state"}
 	prefs := memoryPrefs{}
-	p := machines.Prefs{Name: setupcontract.Name(prefs), Macs: machinescontract.Macs(prefs), VMUser: machinescontract.VMUser(prefs)}
+	p := machines.Prefs{Name: setupcontract.Name(prefs), Macs: machinescontract.Macs(prefs)}
 	if err := p.Name.Set("mac"); err != nil {
 		t.Fatal(err)
 	}

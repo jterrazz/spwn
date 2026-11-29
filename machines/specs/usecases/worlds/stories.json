@@ -844,8 +844,7 @@
                         "linux-3:5432",
                         "review-bot:8000"
                     ]
-                },
-                "vm_user": "you"
+                }
             },
             "self": {
                 "system": {
@@ -1116,8 +1115,7 @@
                     "macbook-pro": {
                         "user": "you"
                     }
-                },
-                "vm_user": "you"
+                }
             },
             "self": {
                 "system": {
@@ -1498,8 +1496,7 @@
                         "linux-1:9229",
                         "agent-7f:6006"
                     ]
-                },
-                "vm_user": "you"
+                }
             },
             "processes": [
                 {

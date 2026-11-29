@@ -272,7 +272,7 @@ func (s *Machinist) NameFor(kind catalog.MachineKind, f model.AllMachines) (stri
 
 // value: refuses an image not built on this Mac, in its name.
 func (s *Machinist) built(ctx context.Context, image string) error {
-	_, _, err := s.img.Latest(ctx, image)
+	_, _, _, err := s.img.Latest(ctx, image)
 	if unbuilt := new(model.NoImageError); errors.As(err, &unbuilt) {
 		return &model.NoImageError{Image: unbuilt.Image, Mac: s.ThisMacName(), Fetched: unbuilt.Fetched}
 	}
@@ -484,9 +484,6 @@ func (s *Machinist) create(ctx context.Context, r model.CreateRequest, build Ima
 	if err != nil {
 		return model.Created{}, err
 	}
-	if _, bad := s.vmUser(cfg); bad != nil {
-		return model.Created{}, bad
-	}
 	img, _ := s.imageOf(ctx, r.Image)
 	server := r.Lifetime == model.AlwaysOn
 	owner := s.self()
@@ -574,10 +571,17 @@ func (s *Machinist) create(ctx context.Context, r model.CreateRequest, build Ima
 			return failed(err)
 		}
 	}
-	disk, version, err := s.img.Latest(ctx, r.Image)
+	disk, version, baked, err := s.img.Latest(ctx, r.Image)
 	if err != nil {
 		s.undoCreate(ctx, r.Name, made)
 		return failed(err)
+	}
+	// invariant: a VM's user is its image's own account, recorded with the
+	// VM: the one its lockdown locks, for an image that carries a lockdown;
+	// else the one the image's version was built with its key in.
+	rec.User = model.UserOf(baked, s.o.User)
+	if img.FirstLogin != "" {
+		rec.User = catalog.UpstreamLogin.User
 	}
 	phase(string(model.BornCloning), "cloning "+disk)
 	say("cloning " + disk)
@@ -592,7 +596,7 @@ func (s *Machinist) create(ctx context.Context, r model.CreateRequest, build Ima
 	if err = s.engine.Resize(ctx, r.Name, r.Size.Size()); err != nil {
 		return fail("the resize", err)
 	}
-	if err = s.writeBirth(r.Name, func(stored *model.Record) { stored.Version, stored.Want = version, want }); err != nil {
+	if err = s.writeBirth(r.Name, func(stored *model.Record) { stored.Version, stored.Want, stored.User = version, want, rec.User }); err != nil {
 		return fail("the record", err)
 	}
 	running := model.StepRunning
@@ -656,7 +660,7 @@ func (s *Machinist) create(ctx context.Context, r model.CreateRequest, build Ima
 		VM: model.VM{
 			Name: r.Name, Image: r.Image, Version: version, Mac: s.thisMac(cfg), Kind: img.Kind, Lifetime: r.Lifetime,
 			State: model.Running, Resources: r.Size, Network: string(r.Network), IP: ip, Check: model.ShownCheck(r.Check), CreatedAt: rec.CreatedAt,
-			Purpose: r.Purpose, Creator: model.CreatorOf(r.Creator), Machinefile: r.From,
+			Purpose: r.Purpose, Creator: model.CreatorOf(r.Creator), Machinefile: r.From, User: rec.User,
 		},
 		Ports:  reserved,
 		Env:    env,
@@ -796,11 +800,16 @@ func (s *Machinist) Save(r model.VMRecord) error {
 	// invariant: a birth is the create's alone to write: a record saved by
 	// anyone else keeps the one stored, read in the same Amend as its
 	// write, so none outlives its create; a record gone (deleted) is never
-	// made again, and its save reads the VM unknown.
+	// made again, and its save reads the VM unknown. A user the record
+	// names is its create's too: a save writes one only where none is
+	// named, the one the record read as.
 	err := s.recs.Amend(context.Background(), r.Name, func(stored *model.Record) {
-		birth, owner := stored.Birth, stored.Owner
+		birth, owner, user := stored.Birth, stored.Owner, stored.User
 		*stored = storedOf(r)
 		stored.Birth, stored.Owner = birth, owner
+		if user != "" {
+			stored.User = user
+		}
 	})
 	if errors.Is(err, store.ErrNotFound) {
 		return &model.UnknownMachineError{Name: r.Name}

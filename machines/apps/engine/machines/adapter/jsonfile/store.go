@@ -18,7 +18,18 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/machines/contract"
 )
 
-const Version = 2
+const (
+	Version = 3
+	// invariant: the version before a record named its VM's user is still
+	// read, since the owner's VMs were made at it, and read as naming none:
+	// a "user" in such a file is not that shape's, so it is not taken. A
+	// record at Version names its user or is refused, so a station that
+	// knows no user, which refuses Version as newer, can never rewrite one
+	// into a record this station would read as the Mac's account.
+	Before = 2
+)
+
+var errNoUser = errors.New("it names no user")
 
 type Files interface {
 	ReadFile(path string) ([]byte, error)
@@ -80,6 +91,7 @@ type file struct {
 	Mounts      []machines.Mount  `json:"mounts,omitempty"`
 	Purpose     string            `json:"purpose,omitempty"`
 	Creator     string            `json:"creator,omitempty"`
+	User        string            `json:"user,omitempty"`
 	V           int               `json:"v,omitempty"`
 }
 
@@ -87,7 +99,7 @@ func (f file) record() machines.Record {
 	return machines.Record{
 		Name: f.Name, Image: f.Image, Version: f.Version, Lifetime: f.Lifetime, Want: f.Want, Network: f.Network, Check: f.Check, Env: f.Env,
 		CPUs: f.CPUs, MemoryBytes: f.MemoryBytes, DiskBytes: f.DiskBytes, CreatedAt: f.CreatedAt, Birth: f.Birth, Owner: f.Owner, Template: f.Template, Mounts: f.Mounts,
-		Purpose: f.Purpose, Creator: f.Creator,
+		Purpose: f.Purpose, Creator: f.Creator, User: f.User,
 	}
 }
 
@@ -100,8 +112,15 @@ func (s *Store) read(at string) (file, error) {
 	if err := json.Unmarshal(data, &f); err != nil {
 		return file{}, &store.UnreadableError{Path: at, Cause: err}
 	}
+	if f.V == Before {
+		f.User = ""
+		return f, nil
+	}
 	if err := store.Current(f.V, Version); err != nil {
 		return file{}, &store.UnreadableError{Path: at, Cause: err}
+	}
+	if f.User == "" {
+		return file{}, &store.UnreadableError{Path: at, Cause: errNoUser}
 	}
 	return f, nil
 }
@@ -185,10 +204,16 @@ func (s *Store) Put(_ context.Context, r machines.Record) error {
 }
 
 func (s *Store) put(r machines.Record) error {
+	// invariant: a record that names no user yet, a create's before it knows
+	// its image's, is written in the shape that names none.
+	version := Version
+	if r.User == "" {
+		version = Before
+	}
 	data, err := json.MarshalIndent(file{
 		Name: r.Name, Image: r.Image, Version: r.Version, Lifetime: r.Lifetime, Want: r.Want, Network: r.Network, Check: r.Check, Env: r.Env,
 		CPUs: r.CPUs, MemoryBytes: r.MemoryBytes, DiskBytes: r.DiskBytes, CreatedAt: r.CreatedAt,
-		Birth: r.Birth, Owner: r.Owner, Template: r.Template, Mounts: r.Mounts, Purpose: r.Purpose, Creator: r.Creator, V: Version,
+		Birth: r.Birth, Owner: r.Owner, Template: r.Template, Mounts: r.Mounts, Purpose: r.Purpose, Creator: r.Creator, User: r.User, V: version,
 	}, "", "  ")
 	if err != nil {
 		return err

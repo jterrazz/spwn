@@ -206,6 +206,14 @@ func Findings(f AllMachines) []finding.Finding {
 	for _, r := range f.Refused {
 		out = append(out, finding.Finding{Machine: machine.Ref{Name: r.Name}, Section: section.Overview, Severity: finding.NeedsALook, Subject: r.Name, Text: r.Name + " is left out: " + r.Why, Fix: finding.Fix{Path: MacRecordFix}})
 	}
+	for _, h := range f.Macs {
+		// invariant: a key of a Mac's preferences station no longer reads
+		// is a need on every reader of this list, never a stop: the file,
+		// the key, why, and the line to delete, on the Mac that holds it.
+		for _, said := range h.Retired {
+			out = append(out, finding.Finding{Machine: machine.Ref{Name: h.Name}, Section: section.Overview, Severity: finding.NeedsALook, Subject: RetiredKeySubject, Text: said, Fix: finding.Fix{Path: RetiredKeyFix}})
+		}
+	}
 	return finding.Rank(out)
 }
 
@@ -276,8 +284,6 @@ func vmFinding(ref machine.Ref, vm VM, on string, bundled bool) (finding.Finding
 	switch {
 	case vm.State == Running && vm.Blocked == LocalNetworkBlock:
 		f.Text, f.Fix = vm.Name+" is unreachable: "+permissions.NotApproved(permissions.LocalNetwork, ref.On, bundled), permissions.FixOf(permissions.LocalNetwork, ref.On, bundled, on == "")
-	case vm.State == Running && vm.Blocked == VMUserBlock:
-		f.Text, f.Fix = vm.Name+" is unreachable: "+VMUserRefused(ref.On), finding.Fix{Path: VMUserFix}
 	case s == StandingNotCreated && vm.Birth.Gone:
 		f.Text, f.Again = vm.Name+" was not created: it failed at "+vm.Birth.Step.Noun(), true
 		f.Fix = finding.Fix{Call: "machines.delete", Args: map[string]string{"VM": vm.Name}, On: ref.On, Confirm: vm.Name, Command: "station machines delete " + vm.Name + on}

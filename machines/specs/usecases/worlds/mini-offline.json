@@ -30,8 +30,7 @@
                             }
                         ]
                     }
-                },
-                "vm_user": "you"
+                }
             },
             "images": ["ghcr.io/jterrazz/station-base-ubuntu:1"],
             "vms": {
@@ -145,8 +144,7 @@
                         "user": "you"
                     }
                 },
-                "never_sleeps": true,
-                "vm_user": "you"
+                "never_sleeps": true
             },
             "facts": {
                 "filevault": {

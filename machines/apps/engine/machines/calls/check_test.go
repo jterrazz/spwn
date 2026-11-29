@@ -22,7 +22,7 @@ func TestAListedServersCheckHoldsItsTokenWithheldAndItsRecordAsGiven(t *testing.
 		t.Fatal(err)
 	}
 	prefs := memoryPrefs{}
-	p := machines.Prefs{Name: setupcontract.Name(prefs), Macs: machinescontract.Macs(prefs), VMUser: machinescontract.VMUser(prefs)}
+	p := machines.Prefs{Name: setupcontract.Name(prefs), Macs: machinescontract.Macs(prefs)}
 	if err := p.Name.Set("laptop"); err != nil {
 		t.Fatal(err)
 	}

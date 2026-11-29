@@ -212,6 +212,11 @@ func Build(args, env []string, stdin, stdout, stderr *os.File, ends func(code in
 	root.SetIn(stdin)
 	root.SetOut(stdout)
 	root.SetErr(stderr)
+	// invariant: a retired key of his preferences stops no command and is
+	// said by each, on stderr, one line a key.
+	for _, said := range thisMac.stores.retired() {
+		writer.Note("Warning: " + said)
+	}
 	return &Program{root: root, writer: writer, session: session, thisMac: thisMac, router: router, reported: reported, vars: vars}, 0
 }
 

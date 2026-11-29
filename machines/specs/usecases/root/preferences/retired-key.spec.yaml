@@ -1,0 +1,30 @@
+description: 'a preferences.json that still sets the retired vm_user stops nothing: it is said, and kept'
+env: two-macs
+runs:
+    - command: 'world edit macbook-pro preferences.json'
+      stdin: |
+          {
+              "name": "macbook-pro",
+              "vm_user": "you"
+          }
+      exit: 0
+    - command: 'machines ssh linux-1'
+      exit: 0
+      stdout: |
+          ssh you@linux-1
+      stderr: |
+          Warning: ~/.config/station/preferences.json still sets "vm_user", which station no longer reads: a VM's user is its image's own account, kept in the VM's record, so delete that line
+    - command: 'machines --json | /usr/bin/jq -c ''.findings[] | select(.subject == "preferences.json")'''
+      exit: 0
+      stdout: |
+          {"machine":"macbook-pro","severity":"needs-a-look","section":"overview","subject":"preferences.json","text":"~/.config/station/preferences.json still sets \"vm_user\", which station no longer reads: a VM's user is its image's own account, kept in the VM's record, so delete that line","fix":{"call":null,"command":null,"path":"delete that line in ~/.config/station/preferences.json"}}
+      stderr: |
+          Warning: ~/.config/station/preferences.json still sets "vm_user", which station no longer reads: a VM's user is its image's own account, kept in the VM's record, so delete that line
+    - command: 'engine start >/dev/null'
+      exit: 0
+      stderr: |
+          Warning: ~/.config/station/preferences.json still sets "vm_user", which station no longer reads: a VM's user is its image's own account, kept in the VM's record, so delete that line
+    - command: 'use mac-mini >/dev/null 2>&1; /usr/bin/jq -r ''.macs["macbook-pro"].preferences.vm_user'' world.json'
+      exit: 0
+      stdout: |
+          you

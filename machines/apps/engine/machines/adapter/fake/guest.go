@@ -158,13 +158,21 @@ func (g *Guests) Dial(_ context.Context, t contract.GuestTarget) (contract.Guest
 		return nil, ErrNoGuest
 	}
 	g.w.Lock()
-	login, closed := wg.Login, wg.Closed
+	login, closed, user := wg.Login, wg.Closed, wg.User
 	g.w.Unlock()
 	if closed {
 		return nil, fmt.Errorf("%w: %s takes no login since its lockdown was cut", contract.ErrLoginRefused, t.VM)
 	}
 	if login != nil && (t.Password == "" || t.User != login.User || t.Password != login.Password) {
 		return nil, fmt.Errorf("%w: %s takes only its image's own login", contract.ErrLoginRefused, t.VM)
+	}
+	// invariant: a guest the world names the account of takes no password,
+	// and station's key as that account alone.
+	if login == nil && user != "" && t.Password != "" {
+		return nil, fmt.Errorf("%w: %s takes no password", contract.ErrLoginRefused, t.VM)
+	}
+	if login == nil && user != "" && t.User != user {
+		return nil, fmt.Errorf("%w: %s takes station's key as %s alone", contract.ErrLoginRefused, t.VM, user)
 	}
 	answers := wg.Answers
 	g.mu.Lock()
@@ -363,8 +371,9 @@ const lockdownFolder = "/tmp/station.fake"
 
 // invariant: a guest plays its image's lockdown: the folder it is put in,
 // the script, which closes the image's login, then ends with the key in and
-// its marker last, unless the world cuts it, and the marker's read. A VM
-// user the script refuses, refused before its lock, and a cut before its
+// its marker last, unless the world cuts it, and the marker's read; the key
+// goes to the image's own account, the one it then takes it as. An image
+// without that account, refused before its lock, and a cut before its
 // lock leave the image's login; one before its key, one that
 // never finishes, or a connection dropped once its new host key is printed,
 // leaves no login at all; one after it, the key without the marker.
@@ -394,8 +403,9 @@ func (c *guest) lockdown(cmd contract.GuestCommand) (contract.GuestResult, bool,
 	if g == nil {
 		return contract.GuestResult{Code: 1, Stderr: "no guest\n"}, true, nil
 	}
-	if contract.CheckVMUser(values[0], false) != nil || values[0] == values[2] {
-		return contract.GuestResult{Code: 1, Stderr: "the VM user '" + values[0] + "' is no lowercase short name, or the image's own account or root: a fetched macOS guest is made for another user\n"}, true, nil
+	account := values[1]
+	if g.Login != nil && g.Login.User != account {
+		return contract.GuestResult{Code: 1, Stderr: "the image has no account " + account + ": a fetched macOS guest is its image's own account\n"}, true, nil
 	}
 	cut := ""
 	if len(c.w.LockdownCuts) > 0 {
@@ -415,15 +425,15 @@ func (c *guest) lockdown(cmd contract.GuestCommand) (contract.GuestResult, bool,
 		g.HostKeys++
 		return contract.GuestResult{Stdout: HostKey(c.name, g.HostKeys)}, true, ErrDropped
 	case world.CutAfterKey:
-		g.Login, g.Unlocked, g.Closed = nil, true, false
+		g.Login, g.Unlocked, g.Closed, g.User = nil, true, false, account
 		g.HostKeys++
 		return contract.GuestResult{Code: 1, Stdout: HostKey(c.name, g.HostKeys), Stderr: "the lockdown was cut after its key\n"}, true, nil
 	case world.CutUnmarked:
-		g.Login, g.Unlocked, g.Closed = nil, true, false
+		g.Login, g.Unlocked, g.Closed, g.User = nil, true, false, account
 		g.HostKeys++
 		return contract.GuestResult{Stdout: HostKey(c.name, g.HostKeys)}, true, nil
 	}
-	g.Login, g.Unlocked, g.Closed = nil, false, false
+	g.Login, g.Unlocked, g.Closed, g.User = nil, false, false, account
 	g.HostKeys++
 	return contract.GuestResult{Stdout: HostKey(c.name, g.HostKeys)}, true, nil
 }

@@ -1,5 +1,6 @@
 {
-  "v": 2,
+  "v": 3,
+  "user": "vmu",
   "name": "linux-9",
   "image": "base-ubuntu",
   "version": "2026.11.07",
