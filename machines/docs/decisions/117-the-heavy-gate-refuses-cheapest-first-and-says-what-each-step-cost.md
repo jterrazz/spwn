@@ -1,4 +1,4 @@
-# ADR-115: The heavy gate refuses cheapest first, and says what each step cost
+# ADR-117: The heavy gate refuses cheapest first, and says what each step cost
 
 **Status:** Proposed
 **Date:** 2026-11-29
@@ -15,7 +15,7 @@ The race run was one unnamed line of `make test`, so only the cold gate and CI r
 
 ## Decision
 
-- **The step list has one owner**, the `STEPS` line of `scripts/gates/cc-remote.sh`. `--steps` prints it, `ONLY` selects from it, `cc.sh` refuses a name it does not hold, and `test.sh` proves `cc-verdict.py` judges every step of it. One step is run alone through the gate, never through a list written elsewhere.
+- **The step list has one owner**, the `STEPS` line of `scripts/gates/cc-remote.sh`. `--steps` prints it, `ONLY` selects from it, `cc.sh` refuses a name it does not hold, and `test.sh` proves `cc-verdict.py` judges every step of it. One step is run alone through the gate, never through a list written elsewhere, and such a run never prints the full gate's verdict: its words are `PARTIAL-GREEN`, `PARTIAL-FLAKE` and `PARTIAL-RED`, with `only=<steps>`.
 - **The cheapest refusals run first**: `GOFMT`, `VET`, `LINT`, `MAKELINT`, `ROOTLINT`, `ARCH`, none of them behind the story slot. The heavy tier runs all six, then stops if one is red; the later steps (`GEN`, `GOTEST`, `RACE`, `BUILD`, `STORIES`) are reported as not run.
 - **Nothing is dropped.** A green commit runs every step it ran before, and a red later step stops nothing: a `FLAKE` is judged only on a commit whose every step ran.
 - **Every step is timed and named.** Each prints its name, exit and seconds, the waits and the setup apart from the steps, and a run keeps the table as `<label>-cc.steps.tsv`.

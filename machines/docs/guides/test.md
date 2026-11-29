@@ -251,7 +251,7 @@ The scripts carry no usage header: a comment states an invariant, a hazard, an o
 
 ### The steps of `cc.sh`
 
-The step list has one owner, the `STEPS` line of `scripts/gates/cc-remote.sh`, and `bash scripts/gates/cc-remote.sh --steps` prints it, in the order the steps run. Nobody rebuilds it by hand: a step is run alone through the gate itself, `ONLY=<step[,step]> bash scripts/gates/cc.sh <worktree> <base> <label>`, which gives it the clone, the locks, the filters and the verdict the whole gate gives it. `cc.sh` refuses a name the list does not hold, with exit 2, before it launches anything.
+The step list has one owner, the `STEPS` line of `scripts/gates/cc-remote.sh`, and `bash scripts/gates/cc-remote.sh --steps` prints it, in the order the steps run. Nobody rebuilds it by hand: a step is run alone through the gate itself, `ONLY=<step[,step]> bash scripts/gates/cc.sh <worktree> <base> <label>`, which gives it the clone, the locks, the filters and the verdict the whole gate gives it. `cc.sh` refuses a name the list does not hold, with exit 2, before it launches anything. A run under `ONLY` proves only its steps, and never prints the full gate's verdict: its `VERDICT` says `PARTIAL-GREEN`, `PARTIAL-FLAKE` or `PARTIAL-RED`, its `SUMMARY` counts `PARTIAL-GREEN` and `PARTIAL-FLAKE`, both lines end in `only=<the steps that ran>`, and the exit code is still 0 unless a selected step is red.
 
 Each step runs in `machines/` of the commit's clone. The heavy tier runs them all; the cheap tier runs the six marked cheap.
 
@@ -267,7 +267,7 @@ Each step runs in `machines/` of the commit's clone. The heavy tier runs them al
 10. `BUILD` (cheap): the spec build, `.artifacts/go/station-test`.
 11. `STORIES`: the specs on Vitest over that build, with the launch's filters.
 
-The first six are the early steps, the cheapest refusals, and none of them waits for the story slot ([ADR-115](../decisions/115-the-heavy-gate-refuses-cheapest-first-and-says-what-each-step-cost.md)). The heavy tier runs all six, so one run names every early red, then stops if one is red: the later steps print `STEP <name> skip -`, and the `VERDICT` is `RED steps=<the red early steps> not run: <the later steps>`. A green commit runs every step, and a red later step stops nothing: a `FLAKE` is only judged on a commit whose every step ran. The cheap tier never stops, so a commit still learns whether it builds.
+The first six are the early steps, the cheapest refusals, and none of them waits for the story slot ([ADR-117](../decisions/117-the-heavy-gate-refuses-cheapest-first-and-says-what-each-step-cost.md)). The heavy tier runs all six, so one run names every early red, then stops if one is red: the later steps print `STEP <name> skip -`, and the `VERDICT` is `RED steps=<the red early steps> not run: <the later steps>`. A green commit runs every step, and a red later step stops nothing: a `FLAKE` is only judged on a commit whose every step ran. The cheap tier never stops, so a commit still learns whether it builds.
 
 `ONLY` also takes three older names: `STATIC` is `GOFMT,VET,LINT`, `DRIFT` is `GEN` and `1` is `STORIES`. `GOTEST` brings `ARCH` with it, as it ran both before they were two steps, and selecting `STORIES` runs `BUILD` first, since the stories run its binary. `GEN`, `GOTEST`, `RACE` and `STORIES` sit behind the VM's story slot.
 

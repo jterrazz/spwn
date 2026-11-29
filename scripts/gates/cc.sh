@@ -57,7 +57,7 @@ while :; do
 done
 # value: <label>-cc.steps.tsv, beside <label>-cc.out: one row per step of every commit (commit, sha, step, exit, seconds), the format two runs are compared in.
 awk -v l="$L" 'BEGIN { OFS = "\t"; print "commit", "sha", "step", "exit", "seconds" } $1 == "TIMES" && $2 == l { print $3, $4, $5, $6, $7 }' $RUN/$L-cc.out > $RUN/$L-cc.steps.tsv
-s=$(grep "^SUMMARY $L: " $RUN/$L-cc.out | tail -1); t=${s#*: }; t=${t%% *}; r=${s##*, }; r=${r% RED}; n=$(grep -c "^VERDICT $L [0-9]" $RUN/$L-cc.out)
+s=$(grep "^SUMMARY $L: " $RUN/$L-cc.out | tail -1); t=${s#*: }; t=${t%% *}; r=${s##*, }; r=${r%% *}; n=$(grep -c "^VERDICT $L [0-9]" $RUN/$L-cc.out)
 if [ -z "$s" ] || [ "$n" != "$t" ]; then done=1; echo "INCOMPLETE $L on $VM: the loop ended with $n of ${t:-?} commit verdicts and no full SUMMARY; its log stays at $R/$L-cc.log"; exit 94; fi
 done=1
 $SSHP $VM "rm -f $R/$L-cc.log $R/$L-cc.end $R/$L-cc-loop.sh"

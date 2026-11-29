@@ -55,7 +55,7 @@ EOF
   chmod +x "$d/bin/ssh" "$d/bin/scp" "$d/bin/sleep" "$d/bin/df"
   git init -q -b b "$d/w"; local g=(-c user.name=t -c user.email=t@t); git -C "$d/w" "${g[@]}" commit -q --allow-empty -m c0; git -C "$d/w" "${g[@]}" commit -q --allow-empty -m c1
 }
-in_sb() { local d=$T/$1; shift; ( cd "$d/r/scripts/gates" && env -u ONLY -u CC_SHARED -u UPD -u PAR -u PICK -u FROM -u ATTACH -u BRANCH -u STORIES_WORKERS HOME=$d/home PATH=$d/bin:$PATH GATE_RUN_DIR=$d/run GATE_VM_LINUX=stubvm GATE_VM_RAM=$d/home/ram GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null "$@" ); }
+in_sb() { local d=$T/$1; shift; ( cd "$d/r/scripts/gates" && env -u ONLY -u CC_SHARED -u UPD -u PAR -u PICK -u FROM -u ATTACH -u BRANCH -u STORIES_WORKERS CC_REAL=$d/r/scripts/gates/cc-remote-real.sh HOME=$d/home PATH=$d/bin:$PATH GATE_RUN_DIR=$d/run GATE_VM_LINUX=stubvm GATE_VM_RAM=$d/home/ram GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null "$@" ); }
 dp_case() { local n=$1 want_rc=$2 want=$3; shift 3
   sb "$n"; printf '%s\n' "$@" > "$T/$n/home/dp-stages"
   printf '#!/bin/bash\ncat "$HOME/dp-stages"\n' > "$T/$n/r/scripts/gates/desktop-proof-remote.sh"
@@ -104,7 +104,7 @@ regen_case regen-all-red 1 all 3
 cc_sb() { sb "$1"; cp cc-remote.sh "$T/$1/r/scripts/gates/cc-remote-real.sh"
   cat > "$T/$1/r/scripts/gates/cc-remote.sh" <<'EOF'
 #!/bin/bash
-[ "$1" = --steps ] && exec bash "$(dirname "$0")/cc-remote-real.sh" "$@"
+[ "$1" = --steps ] && exec bash "$CC_REAL" "$@"
 echo "CHEAP-SEEN[$CHEAP]" >> "$HOME/cheap.seen"; echo "$CC_WORK" > "$HOME/work.seen"
 lint=$(cat "$HOME/lint.rc" 2>/dev/null || echo 0)
 echo "GOFMT[]"; echo VET=0; echo LINT=$lint; echo "STEP LINT $lint 1.5"; echo "CC-DONE $3"
@@ -132,6 +132,18 @@ grep -qE "$(printf '^1\t%s\tTOTAL\t0\t[0-9]+$' "$s9")" "$tsv" 2>/dev/null || bad
 cc_sb times-red; echo 1 > "$T/times-red/home/lint.rc"; out=$(cc_run times-red env -u CHEAP); rc=$?
 [ $rc = 1 ] || bad "cc.sh on a red lint: exit $rc, wanted 1"
 case $out in *"TIMES lab 1 "*" LINT "*" 1 "*"TIMES lab 1 "*" TOTAL "*" 1 "*"VERDICT lab 1 "*" RED steps=LINT"*) ;; *) bad "cc.sh on a red lint: no table before the verdict in: $(echo "$out" | tail -4)" ;; esac
+FULL='^VERDICT lab [0-9]+ [0-9a-f]+ (GREEN|FLAKE|RED)|^SUMMARY lab: .*[0-9]+ (GREEN|FLAKE),'
+cc_sb whole; out=$(cc_run whole env -u CHEAP); rc=$?
+[ $rc = 0 ] || bad "cc.sh whole: exit $rc, wanted 0"
+[ "$(echo "$out" | grep -cE "$FULL")" = 2 ] || bad "cc.sh whole: its VERDICT and SUMMARY are not the full gate's: $(echo "$out" | tail -2)"
+cc_sb partial; out=$(cc_run partial env -u CHEAP ONLY=STATIC); rc=$?
+[ $rc = 0 ] || bad "cc.sh ONLY=STATIC: exit $rc, wanted 0"
+echo "$out" | grep -E "$FULL" && bad "cc.sh ONLY=STATIC: a partial run prints the full gate's verdict"
+case $out in *"VERDICT lab 1 "*" PARTIAL-GREEN steps=-"*" tier=heavy only=GOFMT,VET,LINT"*"SUMMARY lab: 1 commits, 1 PARTIAL-GREEN, 0 PARTIAL-FLAKE, 0 RED only=GOFMT,VET,LINT"*) ;; *) bad "cc.sh ONLY=STATIC: no partial verdict naming its steps in: $(echo "$out" | tail -2)" ;; esac
+cc_sb partial-red; echo 1 > "$T/partial-red/home/lint.rc"; out=$(cc_run partial-red env -u CHEAP ONLY=LINT); rc=$?
+[ $rc = 1 ] || bad "cc.sh ONLY=LINT on a red lint: exit $rc, wanted 1"
+echo "$out" | grep -E "$FULL" && bad "cc.sh ONLY=LINT on a red lint: a partial run prints the full gate's verdict"
+case $out in *" PARTIAL-RED steps=LINT"*" only=LINT"*) ;; *) bad "cc.sh ONLY=LINT on a red lint: no PARTIAL-RED naming its step in: $(echo "$out" | tail -2)" ;; esac
 cc_sb only-bad; out=$(cc_run only-bad env -u CHEAP ONLY=NOPE); rc=$?
 [ $rc = 2 ] || bad "cc.sh ONLY=NOPE: exit $rc, wanted 2"
 case $out in *"unknown step NOPE"*) ;; *) bad "cc.sh ONLY=NOPE: no refusal sentence in: $out" ;; esac

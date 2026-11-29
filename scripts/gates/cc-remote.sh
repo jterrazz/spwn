@@ -74,7 +74,7 @@ s_GEN(){ local rc; mkdir -p .artifacts/go
   drift=0; [ -n "$(git status --porcelain)" ] && drift=1 && git diff > $R/$L-drift$n.patch && echo "drift diff kept: $R/$L-drift$n.patch"
   return $rc
 }
-s_ARCH(){ (cd apps/engine && nl timeout 40m go test -count=1 -timeout 20m ../../specs/architecture/ > $R/$L-arch$n.log 2>&1; rc=$?; echo ARCH=$rc; grep -E "^(--- FAIL|FAIL|panic)" $R/$L-arch$n.log | head -20; exit $rc); }
+s_ARCH(){ (cd apps/engine && nl timeout 40m go test -p 4 -count=1 -timeout 20m ../../specs/architecture/ > $R/$L-arch$n.log 2>&1; rc=$?; echo ARCH=$rc; grep -E "^(--- FAIL|FAIL|panic)" $R/$L-arch$n.log | head -20; exit $rc); }
 s_GOTEST(){ (cd apps/engine && nl timeout 40m go test -p 4 -count=1 -timeout 20m ./... > $R/$L-gotest$n.log 2>&1; rc=$?; echo GOTEST=$rc; grep -E "^(--- FAIL|FAIL|panic)" $R/$L-gotest$n.log | head -20; exit $rc); }
 s_RACE(){ local rc; nl timeout 40m make race > $R/$L-race$n.log 2>&1; rc=$?; echo RACE=$rc; grep -E "^(--- FAIL|FAIL|panic|WARNING: DATA RACE)" $R/$L-race$n.log | head -20; return $rc; }
 s_MAKELINT(){ local rc; nl make lint >$R/$L-makelint$n.log 2>&1; rc=$?; echo MAKELINT=$rc; sed 's/\x1b\[[0-9;]*m//g' $R/$L-makelint$n.log | grep -vE '^\s*$' | tail -25; return $rc; }
