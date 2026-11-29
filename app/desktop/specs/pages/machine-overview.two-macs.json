@@ -1,13 +1,13 @@
 {
     "blocks": [
         {
-            "detail": "Accounts · macbook-pro",
+            "detail": "Accounts · macbook-pro · Nothing here acts on it yet.",
             "kind": "notice",
             "title": "npm sign-in fails: The token is refused by registry.npmjs.org",
             "tone": "bad"
         },
         {
-            "detail": "Automations · macbook-pro",
+            "detail": "Automations · macbook-pro · Nothing here acts on it yet.",
             "kind": "notice",
             "title": "com.example.brain.x-snapshot is failing, last exit 2",
             "tone": "bad"
@@ -16,46 +16,59 @@
             "kind": "tiles",
             "tiles": [
                 {
-                    "label": "Activity",
-                    "note": "388 GB free",
-                    "value": "memory 12.4 of 16 GB"
+                    "figure": "1",
+                    "line": "",
+                    "title": "Running",
+                    "unit": "of 2 machines"
                 },
                 {
-                    "label": "Apps",
-                    "note": "2 updates · 103 not installed",
-                    "value": "8 ok"
+                    "line": "The engine gave no CPU figure.",
+                    "title": "CPU",
+                    "unit": "Not read"
                 },
                 {
-                    "label": "Settings",
-                    "note": "0 of 18 applied · checked · 8 of 9 as expected",
-                    "value": "set by Machines"
+                    "figure": "12.4",
+                    "line": "",
+                    "title": "Memory",
+                    "unit": "of 16 GB"
                 },
                 {
-                    "label": "Storage",
-                    "note": "34.8 GB can rebuild · 1 misplaced",
-                    "value": "388 GB free"
-                },
-                {
-                    "label": "Ports",
-                    "note": "2 Private",
-                    "value": "0 Public"
-                },
-                {
-                    "label": "Accounts",
-                    "note": "npm",
-                    "value": "3 signed in"
-                },
-                {
-                    "label": "Automations",
-                    "note": "1 failing · 3 orphans",
-                    "value": "10 ok"
-                },
-                {
-                    "label": "Awake",
-                    "note": "",
-                    "value": "sleeps normally"
+                    "figure": "388",
+                    "line": "34.8 GB can rebuild · 1 misplaced",
+                    "title": "Disk",
+                    "unit": "GB free"
                 }
             ]
+        },
+        {
+            "briefs": [
+                {
+                    "says": "8 ok · 2 updates · 103 not installed",
+                    "title": "Apps"
+                },
+                {
+                    "says": "set by Machines · 0 of 18 applied · checked · 8 of 9 as-expected",
+                    "title": "Settings"
+                },
+                {
+                    "says": "0 Public · 2 Private",
+                    "title": "Ports"
+                },
+                {
+                    "says": "3 signed-in · npm",
+                    "title": "Accounts"
+                },
+                {
+                    "says": "10 ok · 1 failing · 3 orphans",
+                    "title": "Automations"
+                },
+                {
+                    "says": "sleeps normally",
+                    "title": "Awake"
+                }
+            ],
+            "kind": "briefs",
+            "none": "The engine said nothing else of this Mac."
         },
         {
             "columns": ["Machine", "Kind", "State", ""],

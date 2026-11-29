@@ -37,6 +37,7 @@ function top(state: Navigated): string {
 const ABSENT: PageRead = { state: 'absent' };
 
 const READ: PageRead = {
+    at: '2026-11-04T10:00:00Z',
     document: {
         blocks: [
             {
@@ -45,7 +46,19 @@ const READ: PageRead = {
                 title: 'npm sign-in fails',
                 tone: 'bad',
             },
-            { kind: 'tiles', tiles: [{ label: 'Apps', note: '2 updates', value: '8 ok' }] },
+            {
+                kind: 'tiles',
+                tiles: [
+                    {
+                        figure: '388',
+                        line: '1 misplaced',
+                        series: undefined,
+                        title: 'Disk',
+                        unit: 'GB free',
+                    },
+                ],
+            },
+            { briefs: [{ says: '8 ok · 2 updates', title: 'Apps' }], kind: 'briefs', none: '' },
             {
                 columns: ['Machine', 'State'],
                 kind: 'table',
@@ -128,11 +141,13 @@ describe('main', () => {
         expect(drawn).toContain(
             '<div class="ui-notice" data-tone="bad"><span class="ui-pip"></span><div><b>npm sign-in fails</b><span>Sign-ins · studio</span></div></div><div class="ui-tiles">',
         );
+        expect(drawn).toContain(
+            '<span class="ui-figure">388<small>GB free</small></span><span class="ui-quiet">1 misplaced</span></div></div><div class="ui-card ui-briefs"><span class="ui-brief"><span class="ui-quiet">Apps</span>8 ok · 2 updates</span></div>',
+        );
         expect(drawn).toContain('<td><span class="ui-named"><span class="nic"><svg');
         expect(drawn).toContain(
             '<td><span class="ui-named"><span class="idot" data-colour="blue"></span>linux-1</span></td><td><span class="ui-badge" data-tone="ok">Running.</span></td>',
         );
-        expect(drawn).not.toContain('not built yet');
     });
 
     test('a page being read says so, and holds its shapes with no word in them', () => {
@@ -160,6 +175,7 @@ describe('main', () => {
     test('a page read as holding nothing says so', () => {
         // Given - the first page, read, its document without a block
         const drawn = page(START, RUNNING, {
+            at: undefined,
             document: { blocks: [], says: '' },
             kept: false,
             state: 'read',
@@ -188,29 +204,31 @@ describe('main', () => {
         expect(drawn).not.toContain('aria-busy');
     });
 
-    test('a page said kept stays drawn, under a notice that it was read before', () => {
-        // Given - the first page, read, then said kept as no engine answers
-        const drawn = page(
-            START,
-            { at: '/Users/you/engine.sock', state: 'absent' },
-            { ...READ, kept: true },
-        );
+    test('a page said kept stays drawn, and its head says when it was read before its sentence', () => {
+        // Given - the first page, read, then said kept as no engine answers, with and without its instant
+        const line: EngineLine = { at: '/Users/you/engine.sock', state: 'absent' };
+        const dated = page(START, line, { ...READ, kept: true });
+        const undated = page(START, line, { ...READ, at: undefined, kept: true });
 
-        // Then - its blocks stay under a notice that says they were read before and may have changed
-        expect(drawn).toContain(
-            '<div class="ui-notice" data-tone="plain"><span class="ui-pip"></span><div><b>Read before, and not since</b><span>The engine cannot be read now, so this may have changed.</span></div></div>',
+        // Then - the head dates the sentence, the engine says once why it is not read, and the blocks stay
+        expect(dated).toMatch(
+            /<p>Read on 4 Nov 2026, \d\d:\d\d, and not since: 2 things need you\. The rest is fine\.<\/p>/u,
         );
-        expect(drawn).toContain('<b>npm sign-in fails</b>');
+        expect(undated).toContain(
+            '<p>Read at a time the engine did not give, and not since: 2 things need you. The rest is fine.</p>',
+        );
+        expect(dated.split('data-engine="absent"')).toHaveLength(2);
+        expect(dated).toContain('<b>npm sign-in fails</b>');
     });
 
-    test('an engine that says it is stopped still answers, and its page is drawn as read', () => {
+    test('over a page drawn as read, an engine that says it is stopped is not said a second time', () => {
         // Given - the first page, read, the engine saying it is stopped
         const drawn = page(START, { state: 'stopped' }, READ);
 
-        // Then - the sentence of the engine stands above the blocks, and nothing says they are from before
-        expect(drawn).toContain('data-engine="stopped"');
+        // Then - the blocks are drawn under the sentence of the document, with no notice of the engine
+        expect(drawn).not.toContain('data-engine="stopped"');
         expect(drawn).toContain('<b>npm sign-in fails</b>');
-        expect(drawn).not.toContain('Read before');
+        expect(drawn).not.toContain('Read on');
     });
 
     test('a page nothing opens any more says so', () => {

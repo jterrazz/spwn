@@ -11,6 +11,8 @@ const DOCUMENT: PageDocument = {
 
 const NOTHING: PageDocument = { blocks: [], says: '' };
 
+const READ = '2026-11-04T10:00:00Z';
+
 const RUNNING: EngineLine = { state: 'running', version: 'dev' };
 
 const ANSWERING: readonly EngineLine[] = [
@@ -46,10 +48,11 @@ describe('state', () => {
 
         // When - each is shown under every line
         const drawn = EVERY.map((line) =>
-            showing(line, { document: DOCUMENT, kept: false, state: 'read' }),
+            showing(line, { at: READ, document: DOCUMENT, kept: false, state: 'read' }),
         );
         const empty = EVERY.map(
-            (line) => showing(line, { document: NOTHING, kept: false, state: 'read' }).state,
+            (line) =>
+                showing(line, { at: READ, document: NOTHING, kept: false, state: 'read' }).state,
         );
 
         // Then - the first is drawn and the second empty, under all eight
@@ -59,18 +62,19 @@ describe('state', () => {
         expect(empty).toStrictEqual(Array.from({ length: 8 }, () => 'empty'));
     });
 
-    test('a document said kept is shown as the one read last, empty or not', () => {
-        // Given - the two documents, said kept by who read them
+    test('a document said kept is shown as the one read last, with the instant it was read, empty or not', () => {
+        // Given - the two documents, said kept by who read them, the first with its instant
 
         // When - each is shown under an engine that runs
-        const states = [DOCUMENT, NOTHING].map((document) =>
-            showing(RUNNING, { document, kept: true, state: 'read' }),
-        );
+        const states = [
+            showing(RUNNING, { at: READ, document: DOCUMENT, kept: true, state: 'read' }),
+            showing(RUNNING, { at: undefined, document: NOTHING, kept: true, state: 'read' }),
+        ];
 
-        // Then - both are kept
+        // Then - both are kept, the first with its instant and the second with none
         expect(states).toStrictEqual([
-            { document: DOCUMENT, state: 'kept' },
-            { document: NOTHING, state: 'kept' },
+            { at: READ, document: DOCUMENT, state: 'kept' },
+            { at: undefined, document: NOTHING, state: 'kept' },
         ]);
     });
 

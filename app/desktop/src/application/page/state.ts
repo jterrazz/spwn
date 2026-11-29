@@ -4,12 +4,12 @@ import type { PageDocument, PageRead } from './document.ts';
 /**
  * The state a page is shown in, of a closed list: `unbuilt`, no document is given for it; `loading`, nothing was
  * read yet; `unread`, the engine refused it; `empty`, it was read and holds nothing; `drawn`, its document; `kept`,
- * the document read last, shown while the engine does not answer; `lost`, the engine cannot be read and nothing
+ * the document read last, with the instant it was read, shown while the engine does not answer; `lost`, the engine cannot be read and nothing
  * was read.
  */
 export type Shown =
+    | { readonly at: string | undefined; readonly document: PageDocument; readonly state: 'kept' }
     | { readonly document: PageDocument; readonly state: 'drawn' }
-    | { readonly document: PageDocument; readonly state: 'kept' }
     | { readonly state: 'empty' }
     | { readonly state: 'loading' }
     | { readonly state: 'lost' }
@@ -49,7 +49,7 @@ export function showing(line: EngineLine, read: PageRead): Shown {
     }
     if (read.state === 'read') {
         if (read.kept) {
-            return { document: read.document, state: 'kept' };
+            return { at: read.at, document: read.document, state: 'kept' };
         }
         return read.document.blocks.length === 0
             ? { state: 'empty' }

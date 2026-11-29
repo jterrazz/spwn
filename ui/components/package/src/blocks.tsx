@@ -55,25 +55,79 @@ export function Named({
     );
 }
 
-/** A row of short readings, four to a line: what each is about, the words that matter, and the rest. */
+function Series({ points }: { readonly points: readonly number[] }): ReactElement {
+    const most = Math.max(...points, 1);
+    return (
+        <span aria-hidden="true" className="ui-series">
+            {points.map((point, at) => (
+                <i
+                    key={`${at}:${point}`}
+                    style={{ height: `${Math.round((Math.max(point, 0) / most) * 100)}%` }}
+                />
+            ))}
+        </span>
+    );
+}
+
+/**
+ * A row of summaries, four to a line. Each is its title, one figure with its unit, or the unit alone as the words
+ * that matter when there is no figure, then one line, and its series as bars when it has one. A tile with no series
+ * draws none: never a flat line in its place.
+ */
 export function Tiles({
     tiles,
 }: {
     readonly tiles: readonly {
-        readonly label: string;
-        readonly note: string;
-        readonly value: string;
+        readonly figure: string | undefined;
+        readonly line: string;
+        readonly series: readonly number[] | undefined;
+        readonly title: string;
+        readonly unit: string;
     }[];
 }): ReactElement {
     return (
         <div className="ui-tiles">
             {tiles.map((tile) => (
-                <div className="ui-card" key={tile.label}>
-                    <span className="ui-quiet">{tile.label}</span>
-                    <span className="ui-value">{tile.value}</span>
-                    {tile.note === '' ? undefined : <span className="ui-quiet">{tile.note}</span>}
+                <div className="ui-card" key={tile.title}>
+                    <span className="ui-quiet">{tile.title}</span>
+                    {tile.figure === undefined ? (
+                        <span className="ui-value">{tile.unit}</span>
+                    ) : (
+                        <span className="ui-figure">
+                            {tile.figure}
+                            {tile.unit === '' ? undefined : <small>{tile.unit}</small>}
+                        </span>
+                    )}
+                    {tile.line === '' ? undefined : <span className="ui-quiet">{tile.line}</span>}
+                    {tile.series === undefined || tile.series.length === 0 ? undefined : (
+                        <Series points={tile.series} />
+                    )}
                 </div>
             ))}
+        </div>
+    );
+}
+
+/** One compact line of briefs, each a title and its few words; the sentence `none` in their place when it has none. */
+export function Briefs({
+    briefs,
+    none,
+}: {
+    readonly briefs: readonly { readonly says: string; readonly title: string }[];
+    readonly none: string;
+}): ReactElement {
+    return (
+        <div className="ui-card ui-briefs">
+            {briefs.length === 0 ? (
+                <span className="ui-quiet">{none}</span>
+            ) : (
+                briefs.map((brief) => (
+                    <span className="ui-brief" key={brief.title}>
+                        <span className="ui-quiet">{brief.title}</span>
+                        {brief.says}
+                    </span>
+                ))
+            )}
         </div>
     );
 }
