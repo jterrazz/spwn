@@ -20,6 +20,7 @@ import { said } from './engine-line.ts';
 import { rooted, SHORT } from './frame.tsx';
 import { Icon } from './icons.tsx';
 import type { Act } from './moves.ts';
+import { Waiting } from './over.tsx';
 import { Read, saying } from './page.tsx';
 
 function Step({
@@ -80,7 +81,9 @@ function Crumb({
     );
 }
 
-/** The top bar: back and forward, where the open page is, Find and the inbox, which this build does not open. */
+/**
+ * The top bar: back and forward, where the open page is, Find, which this build does not open, and the inbox.
+ */
 export function Top({
     act,
     navigation,
@@ -90,7 +93,6 @@ export function Top({
     readonly navigation: Navigation;
     readonly state: Navigated;
 }): ReactElement {
-    const waits = navigation.waiting?.inbox ?? 0;
     return (
         <div className="bar" data-tauri-drag-region>
             <Step
@@ -120,16 +122,7 @@ export function Top({
                 <span>Find</span>
                 <kbd>⌘K</kbd>
             </button>
-            <button
-                aria-disabled="true"
-                aria-label={waits === 0 ? 'Inbox' : `Inbox, ${String(waits)} need you`}
-                className="ib"
-                title="The inbox is not built yet"
-                type="button"
-            >
-                <Icon name="inbox" />
-                {waits === 0 ? undefined : <span className="pip" />}
-            </button>
+            <Waiting act={act} navigation={navigation} />
         </div>
     );
 }

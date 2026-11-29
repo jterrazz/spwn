@@ -1,9 +1,10 @@
 /**
  * A state of the reference the desktop draws: the number of its shot, the id of its frame in the reference, what the
  * proof is asked to open on, the width its bar is dragged to when the state is a dragged one, the buttons pressed
- * once it is drawn, and what is typed in the field of its page.
+ * once it is drawn, in its top `bar` then in its page, and what is typed in the field of its page.
  */
 export type State = {
+    readonly bar?: readonly string[];
     readonly drag?: number;
     readonly id: string;
     readonly number: string;
@@ -44,6 +45,10 @@ export const STATES: readonly State[] = [
     { id: 'library-search', number: '18', query: '?page=machine/library', type: 'git' },
     { id: 'library-agent', number: '19', query: '?page=agent/library/yours/teams/core' },
     { id: 'library-os', number: '20', query: '?page=os/library' },
+    { id: 'devices', number: '21', query: '?page=around/devices' },
+    { id: 'permissions', number: '22', query: '?page=around/settings' },
+    { id: 'guide', number: '23', query: '?page=around/guide' },
+    { bar: ['Inbox, 2 need you'], id: 'inbox', number: '24', query: '?page=machine/overview' },
     { id: 'state-loading', number: '25', query: '?page=machine/activity&variant=loading' },
     { id: 'state-empty', number: '26', query: '?page=machine/activity&variant=empty' },
     { id: 'state-error', number: '27', query: '?page=machine/activity&variant=failed' },
@@ -126,6 +131,13 @@ export const PARTS: readonly (readonly [name: string, reference: string, built: 
     ['blank-title', '.page > .empty b', '.page .ui-blank b'],
     ['blank-button', '.page > .empty .btn', '.page .ui-blank .ui-btn'],
     ['bone', '.page .bone', '.page .ui-bone'],
+    ['dropped', '.pop', '.ui-pop'],
+    ['over-title', '.pop .cap, .gdr .cap', '.ui-pop .ui-cap, .ui-guide .ui-cap'],
+    ['over-row', '.pop .ni, .gdr .ni', '.ui-pop .ui-row, .ui-guide .ui-row'],
+    ['guide', '.gdp', '.ui-guide'],
+    ['guide-rail', '.gdr', '.ui-guide-rail'],
+    ['guide-part', '.gds > *', '.ui-guide-step > *'],
+    ['guide-button', '.gds .btn', '.ui-guide-step .ui-btn'],
 ];
 
 /**
@@ -179,6 +191,12 @@ export const ACCEPTED: readonly Accepted[] = [
         reorders: true,
         states: ['08'],
         why: 'The sections of a machine are its own pages then the extensions the program lists, in its order: the same cards as the reference, each the same size, in another order.',
+        words: [],
+    },
+    {
+        parts: ['table', 'column', 'row', 'first-cells', 'badge', 'row-button'],
+        states: ['22'],
+        why: 'The table of the reference is wider than its page by 45 pixels, so its last column is cut and a button of it reads "Open System Settin": the desktop holds the table in its page, and every button whole.',
         words: [],
     },
 ];

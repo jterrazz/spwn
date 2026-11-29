@@ -84,7 +84,7 @@ describe('main', () => {
             '<button aria-disabled="true" class="find" title="Find is not built yet"',
         );
         expect(drawn).toContain(
-            '<button aria-disabled="true" aria-label="Inbox" class="ib" title="The inbox is not built yet"',
+            '<button aria-disabled="true" aria-label="Inbox" class="ib" title="The engine gives no inbox"',
         );
         expect(drawn).not.toContain('class="pip"');
     });

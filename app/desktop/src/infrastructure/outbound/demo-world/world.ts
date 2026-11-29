@@ -7,7 +7,7 @@ import type {
 } from '../../../application/gateway/engine.ts';
 import { AROUND } from '../../../application/navigation/state.ts';
 import type { Outcome, PageDocument, PageRead } from '../../../application/page/document.ts';
-import { PAIRED, PERMITTED } from './around.ts';
+import { guided, PAIRED, PERMITTED } from './around.ts';
 import { call, READ } from './cells.ts';
 import { housed, HOUSES } from './houses.ts';
 import { library, twin } from './library.ts';
@@ -79,6 +79,10 @@ function written(
     );
     if (shelved !== undefined) {
         return (asked) => library(shelved, page, asked, memory.fresh);
+    }
+    const walked = guided(page);
+    if (walked !== undefined) {
+        return () => walked;
     }
     const extension = contributions.find((contribution) => contributed(contribution) === page);
     return (
@@ -164,6 +168,8 @@ async function acknowledged(asked: Call, variant: Variant, memory: Memory): Prom
     };
 }
 
+// invariant: the Guide is the program's own words, which no engine holds nothing of or fails to read: it is
+// invariant: answered as drawn in every variant.
 /**
  * The demo world: the content of the reference, held as documents and answered at once, with no engine behind it.
  * It says it is the demo world, gives the navigation of the reference with the extensions the program contributes,
@@ -184,7 +190,8 @@ export function demoWorld(variant: Variant, contributions: readonly Contribution
         },
         read: (page, asked, heard) => {
             const document = written(page, contributions, memory)?.(asked);
-            heard(document === undefined ? { state: 'absent' } : varied(document, variant));
+            const how = guided(page) === undefined ? variant : 'drawn';
+            heard(document === undefined ? { state: 'absent' } : varied(document, how));
             return () => undefined;
         },
     };

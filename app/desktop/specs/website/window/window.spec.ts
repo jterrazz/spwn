@@ -183,11 +183,12 @@ describe('window', () => {
             await visitor.see(content('Nothing in Activity yet'));
             await visitor.see(content('last 6 min', { exact: false }));
             await visitor.click(button('Read how it fills'));
-            await visitor.see(heading('Guide'));
+            await visitor.see(content('Step 1 of 5 · optional'));
         });
 
-        // Then - the page that explains is open
-        expect(result.content.text).toContain('Guide is not built yet');
+        // Then - the Guide is open on its first step, over the page that holds nothing
+        expect(result.content.text).toContain('Open at login');
+        expect(result.content.text).toContain('Nothing in Activity yet');
         expect(result.errors.text).toBe('');
     });
 

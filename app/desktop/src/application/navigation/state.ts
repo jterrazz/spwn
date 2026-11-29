@@ -32,6 +32,16 @@ export function first(space: Space): string {
     return `${space}/overview`;
 }
 
+/** Whether a page is drawn over the one it was opened from, which stays behind it: the Guide and each of its steps. */
+export function over(page: string): boolean {
+    return page === AROUND.guide || page.startsWith(`${AROUND.guide}/`);
+}
+
+/** The page that stays drawn behind one drawn over it: the last one left that is not, or the first of the space. */
+export function beneath(state: Navigated): string {
+    return state.past.findLast((page) => !over(page)) ?? first(state.space);
+}
+
 /** The desktop as it first opens. */
 export const START: Navigated = {
     ahead: [],
@@ -150,10 +160,10 @@ export function restored(text: string | undefined): Navigated {
     };
 }
 
-/** The two entries of the foot, in the order they are drawn. */
+/** The two pages the foot opens, in the order their buttons are drawn: Devices, and the first page of Settings. */
 export const FOOT: readonly NavigationEntry[] = [
     { label: 'Devices', mark: 'phone', nested: false, page: AROUND.devices },
-    { label: 'Settings', mark: 'sliders', nested: false, page: AROUND.settings },
+    { label: 'Permissions', mark: 'sliders', nested: false, page: AROUND.settings },
 ];
 
 // value: the page that explains, which a page with nothing yet opens and no entry of the bar does.

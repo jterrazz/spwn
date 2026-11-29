@@ -299,4 +299,26 @@ describe('world', () => {
         expect(outcome).toMatchObject({ opens: page, state: 'done' });
         expect(noticed()).toStrictEqual(['Copied from @spwn/agent-ready']);
     });
+
+    test('the Guide is one page per step: the steps behind keep their tone, and a step that asks calls for its permission', () => {
+        // Given - the third step of the Guide, and a step the Guide has not
+        const read = answered('around/guide/local-network', 'drawn');
+        const [walk] = read.state === 'read' ? read.document.blocks : [];
+        const steps = walk?.kind === 'steps' ? walk : undefined;
+
+        // Then - two steps are behind, the step says what is needed of it, and its first button asks macOS for it
+        expect(steps?.steps.map((step) => [step.opens, step.current, step.tone])).toStrictEqual([
+            ['around/guide', false, 'ok'],
+            ['around/guide/notifications', false, undefined],
+            ['around/guide/local-network', true, undefined],
+            ['around/guide/name', false, undefined],
+            ['around/guide/ready', false, undefined],
+        ]);
+        expect(steps?.on.needed).toBe('Step 3 of 5 · needed to reach your machines');
+        expect(steps?.on.actions).toMatchObject([
+            { call: 'permissions.ask', kind: 'call', target: 'Local Network' },
+            { kind: 'open', page: 'around/guide/name' },
+        ]);
+        expect(answered('around/guide/moon', 'drawn')).toStrictEqual({ state: 'absent' });
+    });
 });

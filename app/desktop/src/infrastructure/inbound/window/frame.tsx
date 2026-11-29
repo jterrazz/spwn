@@ -10,6 +10,7 @@ import type {
     Space,
 } from '../../../application/gateway/engine.ts';
 import {
+    AROUND,
     entered,
     FOOT,
     opened,
@@ -38,10 +39,13 @@ export const SHORT: Readonly<Record<EngineLine['state'], string>> = {
     unread: 'Engine not read',
 };
 
-/** The name of the space a page is in, or Settings for a page of the foot. */
+/** What a page is under, as the top bar says it: its space, or this Mac for its devices, or Settings. */
 export function rooted(open: string): string {
     const space = spaceOf(open);
-    return space === undefined ? 'Settings' : NAMES[space];
+    if (space !== undefined) {
+        return NAMES[space];
+    }
+    return open === AROUND.devices ? 'This Mac' : 'Settings';
 }
 
 /** The switch of the three spaces: three tabs in their order, the space shown pressed, over its dot ground. */
@@ -212,6 +216,11 @@ export function Tree({
     );
 }
 
+// invariant: the button that opens Permissions is read as Settings, of which it is the first page.
+function footed(entry: NavigationEntry): string {
+    return entry.page === AROUND.settings ? rooted(entry.page) : entry.label;
+}
+
 /**
  * The foot of the bar: the state of the engine in a few words, then Devices and Settings, the last marked while
  * something `waits` for the owner there.
@@ -236,13 +245,13 @@ export function Foot({
             {FOOT.map((entry) => (
                 <button
                     aria-current={entry.page === state.page ? 'page' : undefined}
-                    aria-label={entry.label}
+                    aria-label={footed(entry)}
                     className="ib"
                     key={entry.page}
                     onClick={() => {
                         act((now) => opened(now, entry.page));
                     }}
-                    title={entry.label}
+                    title={footed(entry)}
                     type="button"
                 >
                     <Icon name={entry.mark} />
