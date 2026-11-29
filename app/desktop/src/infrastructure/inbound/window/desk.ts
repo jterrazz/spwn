@@ -1,4 +1,10 @@
-import type { Asked, Engine, EngineLine, Navigation } from '../../../application/gateway/engine.ts';
+import type {
+    Asked,
+    Confirmed,
+    Engine,
+    EngineLine,
+    Navigation,
+} from '../../../application/gateway/engine.ts';
 import type { Shell } from '../../../application/gateway/shell.ts';
 import { kept, opened, restored } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
@@ -7,20 +13,25 @@ import { called } from './formed.ts';
 import type { Act } from './moves.ts';
 
 /**
- * What the window says of the last declared button pressed: nothing yet; that it `asks` to be confirmed; or what
- * its call became, `done` or `refused`, in the engine's sentence.
+ * What the window says of the last declared button pressed: nothing yet; or what its call became, `done` or
+ * `refused`, in the engine's sentence.
  */
 export type Told = {
     readonly says: string;
-    readonly state: 'asks' | 'done' | 'none' | 'refused';
+    readonly state: 'done' | 'none' | 'refused';
 };
+
+/** A declared button that makes a call. */
+export type Calling = Extract<Action, { readonly kind: 'call' }>;
 
 /**
  * What the desktop draws: the line of the engine, its navigation, where the desktop is, the open page as read and
- * what was `asked` of it, the calls still `pending`, and what the last one became.
+ * what was `asked` of it, the call that is `asking` to be confirmed, the calls still `pending`, and what the last
+ * one became.
  */
 export type Held = {
     readonly asked: Asked;
+    readonly asking: Calling | undefined;
     readonly line: EngineLine;
     readonly navigation: Navigation;
     readonly pending: readonly string[];
@@ -30,16 +41,18 @@ export type Held = {
 };
 
 /**
- * The desk the frame is drawn from: what it holds now, a move, a declared button pressed, a span or a scope picked,
- * the open page read `again`, who is told when it changes, and its end.
+ * The desk the frame is drawn from: what it holds now, a move, a declared button pressed, the `answer` of the sheet
+ * a call asked, which is what was confirmed or nothing when the sheet was left, one thing picked of what a page is
+ * asked, the open page read `again`, who is told when it changes, and its end.
  */
 export type Desk = {
     readonly act: Act;
     readonly again: () => void;
+    readonly answer: (confirmed: Confirmed | undefined) => void;
     readonly close: () => void;
     readonly held: () => Held;
     readonly make: (action: Action) => void;
-    readonly pick: (which: 'scope' | 'span', id: string) => void;
+    readonly pick: (which: keyof Asked, id: string) => void;
     readonly watch: (told: () => void) => () => void;
 };
 
@@ -92,59 +105,90 @@ function settled(outcome: Outcome): Told {
 
 type Holding = { readonly hold: (next: Held) => void; readonly now: () => Held };
 
-// invariant: a call is pending from its press to the engine's answer, and what it became is held once it answers.
-// invariant: A call that asks to be confirmed is not made: the sheet that confirms is not built, and the window
-// invariant: says so rather than make it unconfirmed.
+type Made = {
+    readonly action: Calling;
+    readonly confirmed: Confirmed;
+};
+
+// invariant: a call is pending from the moment it is made to the engine's answer, and what it became is held once
+// invariant: it answers. It carries what the owner confirmed. A call that made something to look at opens its page,
+// invariant: which says what was made in place of the window.
 async function calling(
     engine: Engine,
-    action: Extract<Action, { readonly kind: 'call' }>,
+    act: Act,
+    made: Made,
     { hold, now }: Holding,
 ): Promise<void> {
-    if (action.confirms) {
-        hold({
-            ...now(),
-            told: {
-                says: `${action.label} asks to be confirmed, and the sheet that confirms is not built yet.`,
-                state: 'asks',
-            },
-        });
-        return;
-    }
-    const name = called(action);
-    hold({ ...now(), pending: [...now().pending, name], told: SILENT });
+    const name = called(made.action);
+    hold({ ...now(), asking: undefined, pending: [...now().pending, name], told: SILENT });
     const outcome = await engine.act({
-        arguments: action.arguments ?? {},
-        call: action.call,
-        target: action.target,
+        arguments: made.action.arguments ?? {},
+        call: made.action.call,
+        confirmed: made.confirmed,
+        target: made.action.target,
     });
     hold({
         ...now(),
         pending: now().pending.filter((pending) => pending !== name),
         told: settled(outcome),
     });
+    const to = outcome.state === 'done' ? outcome.opens : undefined;
+    if (to !== undefined) {
+        act((state) => opened(state, to));
+    }
 }
 
-// invariant: a button that opens a page moves the desktop there and calls nothing; any other makes its call.
+// invariant: a button that opens a page moves the desktop there and calls nothing. A call that asks nothing is made
+// invariant: at once; one that asks is held as the question of a sheet, and is not made until the owner answers it.
 function making(engine: Engine, act: Act, holding: Holding): Desk['make'] {
     return (action) => {
         if (action.kind === 'open') {
             act((state) => opened(state, action.page));
             return;
         }
-        void calling(engine, action, holding);
+        if (action.asks.kind === 'none') {
+            void calling(engine, act, { action, confirmed: { kind: 'none' } }, holding);
+            return;
+        }
+        holding.hold({ ...holding.now(), asking: action, told: SILENT });
     };
 }
 
-// invariant: a move inside the open page keeps what was read and picked; a move to another reads it, asked nothing.
+// invariant: the answer of a sheet makes the call it asked about, with what was confirmed; leaving the sheet makes
+// invariant: nothing. An answer with no question held does nothing.
+function answering(engine: Engine, act: Act, holding: Holding): Desk['answer'] {
+    return (confirmed) => {
+        const action = holding.now().asking;
+        if (action === undefined) {
+            return;
+        }
+        if (confirmed === undefined) {
+            holding.hold({ ...holding.now(), asking: undefined });
+            return;
+        }
+        void calling(engine, act, { action, confirmed }, holding);
+    };
+}
+
+// invariant: a move inside the open page keeps what was read and picked; a move to another reads it, asked nothing,
+// invariant: and leaves the question of a sheet behind.
 function moved(held: Held, next: Navigated, reading: Reader): Held {
     return next.page === held.state.page
         ? { ...held, state: next }
-        : { ...held, asked: {}, read: reading.turn(next.page, {}), state: next, told: SILENT };
+        : {
+              ...held,
+              asked: {},
+              asking: undefined,
+              read: reading.turn(next.page, {}),
+              state: next,
+              told: SILENT,
+          };
 }
 
 function started(shell: Shell): Held {
     return {
         asked: {},
+        asking: undefined,
         line: WAITING,
         navigation: { agent: [], machine: [], os: [] },
         pending: [],
@@ -192,11 +236,13 @@ export function desk(engine: Engine, shell: Shell): Desk {
     const asking = (asked: Asked): void => {
         hold({ ...held, asked, read: reading.turn(held.state.page, asked) });
     };
+    const holding = { hold, now: () => held };
     return {
         act,
         again: () => {
             asking(held.asked);
         },
+        answer: answering(engine, act, holding),
         close: () => {
             unfollow();
             unnavigate();
@@ -204,7 +250,7 @@ export function desk(engine: Engine, shell: Shell): Desk {
             watching.clear();
         },
         held: () => held,
-        make: making(engine, act, { hold, now: () => held }),
+        make: making(engine, act, holding),
         pick: (which, id) => {
             asking({ ...held.asked, [which]: id });
         },

@@ -3,15 +3,17 @@ import type {
     Navigation,
     NavigationEntry,
     NavigationGroup,
+    NavigationPlace,
     Space,
 } from '../../../application/gateway/engine.ts';
+import { AROUND, first } from '../../../application/navigation/state.ts';
+import type { Card, Quantity } from '../../../application/page/document.ts';
+import { count, gigabytes } from './cells.ts';
+import { housed, HOUSES } from './houses.ts';
+import type { House } from './houses.ts';
+import { libraried } from './shelves.ts';
 
-type Listed = readonly (readonly [name: string, label: string, mark: string, note?: string])[];
-
-/** The page of a Mac or a machine of the demo world, from its name. */
-export function housed(name: string): string {
-    return `machine/at:${name}`;
-}
+type Listed = readonly (readonly [name: string, label: string, mark: string, note?: number])[];
 
 /** The page an extension contributes. */
 export function contributed(contribution: Contribution): string {
@@ -25,7 +27,7 @@ function group(space: Space, title: string | undefined, listed: Listed): Navigat
             mark,
             nested: false,
             page: `${space}/${name}`,
-            ...(note === undefined ? {} : { note: { text: note, urgent: false } }),
+            ...(note === undefined ? {} : { note: { amount: count(note), urgent: false } }),
         })),
         title,
         unread: undefined,
@@ -37,28 +39,28 @@ const OPENING: Listed = [
     ['library', 'Library', 'library'],
 ];
 
-// value: the two Macs and the three machines of the reference, each machine under its Mac and in its colour.
-const MACHINES: readonly (readonly [label: string, mark: string, nested: boolean])[] = [
-    ['This Mac', 'mac', false],
-    ['linux-dev', 'blue', true],
-    ['macos-dev', 'purple', true],
-    ['Mac mini', 'mac', false],
-    ['demo', 'teal', true],
-];
-
-// value: what the demo world supplies for an extension, by the title of its contribution: the mark of its entry,
-// value: since the list of the program declares none yet, and the note its row carries, urgent when it waits for
-// value: the owner. An extension it knows nothing of is listed under a plain mark, with no note.
+// value: what the demo world supplies for an extension, by the name the program declares it under: the mark of its
+// value: entry, since the list of the program declares none yet; the note its row carries, urgent when it waits for
+// value: the owner; and what is said of it on one machine, when it has a page there. An extension it knows nothing
+// value: of is listed under a plain mark, with no note, and has no page on a machine.
 const SUPPLIED: Readonly<
-    Record<string, { readonly mark: string; readonly note?: string; readonly urgent?: true }>
+    Record<
+        string,
+        {
+            readonly mark: string;
+            readonly note?: Quantity;
+            readonly scoped?: string;
+            readonly urgent?: true;
+        }
+    >
 > = {
-    Accounts: { mark: 'key', note: '1', urgent: true },
-    Activity: { mark: 'pulse' },
-    Automations: { mark: 'layers' },
-    Awake: { mark: 'sun' },
-    Bridge: { mark: 'link' },
-    Ports: { mark: 'arrows', note: '3' },
-    Storage: { mark: 'disk', note: '412 GB' },
+    accounts: { mark: 'key', note: count(1), scoped: '1 sign-in needs you', urgent: true },
+    activity: { mark: 'pulse', scoped: 'CPU 22 % · 6.1 GB' },
+    automations: { mark: 'layers', scoped: '1 job runs by itself' },
+    awake: { mark: 'sun' },
+    bridge: { mark: 'link' },
+    ports: { mark: 'arrows', note: count(3), scoped: '2 listening · 1 shared' },
+    storage: { mark: 'disk', note: gigabytes(412), scoped: '41 of 64 GB' },
 };
 
 // invariant: the group of the extensions of a space is the contributions of the program for that space, in the
@@ -68,7 +70,7 @@ function extended(space: Space, contributions: readonly Contribution[]): Navigat
     const entries = contributions
         .filter((contribution) => contribution.space === space)
         .map((contribution): NavigationEntry => {
-            const supplied = SUPPLIED[contribution.title];
+            const supplied = SUPPLIED[contribution.name];
             return {
                 label: contribution.title,
                 mark: supplied?.mark ?? 'grid',
@@ -76,52 +78,154 @@ function extended(space: Space, contributions: readonly Contribution[]): Navigat
                 page: contributed(contribution),
                 ...(supplied?.note === undefined
                     ? {}
-                    : { note: { text: supplied.note, urgent: supplied.urgent === true } }),
+                    : { note: { amount: supplied.note, urgent: supplied.urgent === true } }),
             };
         });
     return entries.length === 0 ? [] : [{ entries, title: 'Extensions', unread: undefined }];
 }
 
+function entry(house: House): NavigationEntry {
+    return {
+        label: house.name,
+        mark: house.colour ?? 'mac',
+        nested: house.colour !== undefined,
+        page: housed(house.name),
+    };
+}
+
+type Domain = { readonly entry: NavigationEntry; readonly says: string };
+
+// invariant: the domains of a machine are the extensions of the program that add to Machine and have a page on one
+// invariant: machine, in the order the program lists them: each is opened under the page of the machine.
+function domains(house: House, contributions: readonly Contribution[]): Domain[] {
+    return contributions.flatMap((contribution): Domain[] => {
+        const supplied = SUPPLIED[contribution.name];
+        return contribution.space !== 'machine' || supplied?.scoped === undefined
+            ? []
+            : [
+                  {
+                      entry: {
+                          label: contribution.title,
+                          mark: supplied.mark,
+                          nested: false,
+                          page: `${housed(house.name)}/${contribution.name}`,
+                      },
+                      says: supplied.scoped,
+                  },
+              ];
+    });
+}
+
+function rooms(house: House): Domain[] {
+    const home = housed(house.name);
+    return [
+        {
+            entry: { label: 'Plugins', mark: 'plugin', nested: false, page: `${home}/plugins` },
+            says: '4 carried · 1 not in its file',
+        },
+        {
+            entry: {
+                label: 'Machinefile',
+                mark: 'file',
+                nested: false,
+                page: `${home}/machinefile`,
+            },
+            says: `${house.follows ?? 'none'} · 2 lines drifted`,
+        },
+    ];
+}
+
+/** The sections of a machine, as cards: its own pages after the first, then its domains, each with what is said of it. */
+export function sections(house: House, contributions: readonly Contribution[]): Card[] {
+    return [...rooms(house), ...domains(house, contributions)].map((section): Card => ({
+        label: section.entry.label,
+        line: section.says,
+        mark: section.entry.mark,
+        nested: false,
+        opens: section.entry.page,
+    }));
+}
+
+function place(house: House, contributions: readonly Contribution[]): NavigationPlace {
+    const home: NavigationEntry = {
+        label: 'Home',
+        mark: 'grid',
+        nested: false,
+        page: housed(house.name),
+    };
+    return {
+        back: { label: 'All machines', page: first('machine') },
+        badge: house.badge,
+        entry: entry(house),
+        groups: [
+            {
+                entries: [home, ...rooms(house).map((room) => room.entry)],
+                title: undefined,
+                unread: undefined,
+            },
+            {
+                entries: domains(house, contributions).map((domain) => domain.entry),
+                title: 'Its domains',
+                unread: undefined,
+            },
+        ],
+    };
+}
+
+function said(label: string, mark: string, page: string): NavigationEntry {
+    return { label, mark, nested: false, page };
+}
+
+function waiting(contributions: readonly Contribution[]): NonNullable<Navigation['inbox']> {
+    const page = (name: string): string => {
+        const found = contributions.find((contribution) => contribution.name === name);
+        return found === undefined ? first('machine') : contributed(found);
+    };
+    return {
+        needs: [
+            said('Local Network is missing', 'sliders', AROUND.settings),
+            said('GitHub sign-in expired on linux-dev', 'key', page('accounts')),
+        ],
+        waits: [
+            said('linux-dev drifted from its file', 'file', libraried('machine')),
+            said('38 GB can be freed on This Mac', 'disk', page('storage')),
+        ],
+    };
+}
+
 /**
  * The navigation of the demo world: the three trees of the reference, with the notes its rows carry, the group of
- * the extensions of each space drawn from the contributions of the program, and what waits for the owner outside
- * the spaces.
+ * the extensions of each space drawn from the contributions of the program, the tree of each Mac and machine, and
+ * what waits for the owner outside the spaces.
  */
 export function navigation(contributions: readonly Contribution[]): Navigation {
     return {
         agent: [
             group('agent', undefined, OPENING),
             group('agent', 'Workforce', [
-                ['agents', 'Agents', 'agent', '6'],
-                ['teams', 'Teams', 'team', '3'],
-                ['sandboxes', 'Sandboxes', 'world', '2'],
+                ['agents', 'Agents', 'agent', 6],
+                ['teams', 'Teams', 'team', 3],
+                ['sandboxes', 'Sandboxes', 'world', 2],
             ]),
             ...extended('agent', contributions),
         ],
+        inbox: waiting(contributions),
         machine: [
             group('machine', undefined, OPENING),
-            {
-                entries: MACHINES.map(([label, mark, nested]) => ({
-                    label,
-                    mark,
-                    nested,
-                    page: housed(label),
-                })),
-                title: 'Machines',
-                unread: undefined,
-            },
+            { entries: HOUSES.map((house) => entry(house)), title: 'Machines', unread: undefined },
             ...extended('machine', contributions),
         ],
         os: [
             group('os', undefined, OPENING),
             group('os', 'Work', [
-                ['studios', 'Studios', 'world', '2'],
-                ['projects', 'Projects', 'folder', '3'],
-                ['workflows', 'Workflows', 'flow', '3'],
+                ['studios', 'Studios', 'world', 2],
+                ['projects', 'Projects', 'folder', 3],
+                ['workflows', 'Workflows', 'flow', 3],
             ]),
             group('os', 'Knowledge', [['wiki', 'Wiki', 'book']]),
             ...extended('os', contributions),
         ],
+        places: HOUSES.map((house) => place(house, contributions)),
         waiting: { inbox: 2, settings: 1 },
     };
 }

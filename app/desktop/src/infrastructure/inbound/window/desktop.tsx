@@ -9,11 +9,13 @@ import { dragged, toggled } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
 import { desk, WAITING } from './desk.ts';
 import type { Desk } from './desk.ts';
+import { called } from './formed.ts';
 import { Foot, Switch, Tree } from './frame.tsx';
 import { Icon } from './icons.tsx';
 import { Page, Top } from './main.tsx';
 import { keyed } from './moves.ts';
 import type { Act } from './moves.ts';
+import { Confirming } from './sheet.tsx';
 
 // value: the width of the collapsed bar, in pixels.
 const RAIL = 56;
@@ -90,7 +92,7 @@ export function Desktop({
     readonly held: Desk;
     readonly shell: Shell;
 }): ReactElement {
-    const { line, navigation, pending, read, state, told } = useSyncExternalStore(
+    const { asking, line, navigation, pending, read, state, told } = useSyncExternalStore(
         held.watch,
         held.held,
         held.held,
@@ -133,6 +135,9 @@ export function Desktop({
                     state={state}
                     told={told}
                 />
+                {asking === undefined ? undefined : (
+                    <Confirming action={asking} answer={held.answer} key={called(asking)} />
+                )}
             </section>
         </div>
     );

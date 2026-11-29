@@ -1,8 +1,18 @@
-import type { Asked, Call, Contribution, Engine } from '../../../application/gateway/engine.ts';
+import type {
+    Asked,
+    Call,
+    Contribution,
+    Engine,
+    Space,
+} from '../../../application/gateway/engine.ts';
 import type { Outcome, PageDocument, PageRead } from '../../../application/page/document.ts';
-import { READ } from './cells.ts';
+import { call, READ } from './cells.ts';
+import { housed, HOUSES } from './houses.ts';
+import { library, twin } from './library.ts';
 import { measured, overview } from './machine.ts';
-import { contributed, navigation } from './navigation.ts';
+import { lodge } from './machines.ts';
+import { contributed, navigation, sections } from './navigation.ts';
+import { libraried } from './shelves.ts';
 import { WORK, WORKFORCE } from './spaces.ts';
 
 /**
@@ -15,29 +25,63 @@ export type Variant = 'drawn' | 'empty' | 'failed' | 'loading' | 'refusing';
 /** The variants of the demo world, by name. */
 export const VARIANTS: readonly Variant[] = ['drawn', 'empty', 'failed', 'loading', 'refusing'];
 
-type Written = (asked: Asked) => PageDocument;
+type Written = (asked: Asked) => PageDocument | undefined;
 
-// value: the page the demo world writes for an extension, by the title of its contribution. An extension it writes
-// value: nothing for is answered absent, and says it is not built yet.
-const EXTENDED: Readonly<Record<string, Written>> = { Activity: measured };
+// value: the page the demo world writes for an extension, by the name the program declares it under. An extension
+// value: it writes nothing for is answered absent, and says it is not built yet.
+const EXTENDED: Readonly<Record<string, Written>> = { activity: measured };
 
-// invariant: the pages of the demo world are the three that open a space, declared by name, and the ones it writes
-// invariant: for the extensions the program lists: the name of such a page is its contribution's, never one
-// invariant: written here.
-function written(contributions: readonly Contribution[]): Readonly<Record<string, Written>> {
-    const needed = contributions.find((contribution) => contribution.title === 'Accounts');
-    const pages: Record<string, Written> = {
+// value: what the demo world remembers of the calls made on it: the pages a copy has just made.
+type Memory = { readonly fresh: Set<string> };
+
+const SPACES: readonly Space[] = ['machine', 'agent', 'os'];
+
+// invariant: a page of a Mac or a machine is its first, or one under it by the name of a room of its own; its
+// invariant: sections are its rooms and the extensions of the program that have a page on one machine.
+function lodged(page: string, contributions: readonly Contribution[]): undefined | Written {
+    const kept = HOUSES.find(
+        (known) => page === housed(known.name) || page.startsWith(`${housed(known.name)}/`),
+    );
+    if (kept === undefined) {
+        return undefined;
+    }
+    const room = page.slice(housed(kept.name).length + 1);
+    return (asked) =>
+        lodge(kept, room, asked, {
+            extension: (name) => {
+                const found = contributions.find((contribution) => contribution.name === name);
+                return found === undefined ? undefined : contributed(found);
+            },
+            sections: sections(kept, contributions),
+        });
+}
+
+// invariant: the pages of the demo world are the three that open a space and the Library of each, declared by
+// invariant: name; the pages of its Macs and machines; and the ones it writes for the extensions the program lists:
+// invariant: the name of such a page is its contribution's, never one written here.
+function written(
+    page: string,
+    contributions: readonly Contribution[],
+    memory: Memory,
+): undefined | Written {
+    const needed = contributions.find((contribution) => contribution.name === 'accounts');
+    const opening: Readonly<Record<string, Written>> = {
         'agent/overview': () => WORKFORCE,
         'machine/overview': () => overview(needed === undefined ? undefined : contributed(needed)),
         'os/overview': () => WORK,
     };
-    for (const contribution of contributions) {
-        const page = EXTENDED[contribution.title];
-        if (page !== undefined) {
-            pages[contributed(contribution)] = page;
-        }
+    const shelved = SPACES.find(
+        (space) => page === libraried(space) || page.startsWith(`${libraried(space)}/`),
+    );
+    if (shelved !== undefined) {
+        return (asked) => library(shelved, page, asked, memory.fresh);
     }
-    return pages;
+    const extension = contributions.find((contribution) => contributed(contribution) === page);
+    return (
+        opening[page] ??
+        (extension === undefined ? undefined : EXTENDED[extension.name]) ??
+        lodged(page, contributions)
+    );
 }
 
 // value: how long the demo world lets a page wait before it says it did not answer, in seconds, and how long it
@@ -45,15 +89,24 @@ function written(contributions: readonly Contribution[]): Readonly<Record<string
 const WAITED = 5;
 const TAKES = 400;
 
+// value: the call that would bring an answer back from a world that did not answer: the program started again.
+const REMEDY = call('Start the engine', 'restart', { weight: 'primary' });
+
 // invariant: a variant is answered as an engine would answer it, and the window draws it: a page not read is
 // invariant: loading; one that holds nothing is its document with no block; one not answered in time is unanswered,
-// invariant: with the document given last. The demo world writes no sentence and no button of those states.
+// invariant: with the document given last and the call that would bring an answer back. The demo world writes no
+// invariant: sentence of those states.
 function varied(document: PageDocument, variant: Variant): PageRead {
     if (variant === 'loading') {
         return { state: 'loading' };
     }
     if (variant === 'failed') {
-        return { after: WAITED, document: { ...document, blocks: [] }, state: 'unanswered' };
+        return {
+            after: WAITED,
+            document: { ...document, blocks: [] },
+            remedy: REMEDY,
+            state: 'unanswered',
+        };
     }
     return {
         at: READ,
@@ -69,24 +122,54 @@ async function later(milliseconds: number): Promise<void> {
     });
 }
 
-async function acknowledged(call: Call, variant: Variant): Promise<Outcome> {
+// invariant: a copy to Yours is the one call the demo world remembers: it answers with the page of the copy, and
+// invariant: that page says it was just copied until the world ends. Nothing is written anywhere.
+function made(asked: Call, memory: Memory): string | undefined {
+    if (asked.call !== 'library.copy' || asked.target === undefined) {
+        return undefined;
+    }
+    const { target } = asked;
+    const copy = SPACES.map((space) => twin(space, target)).find((page) => page !== undefined);
+    if (copy !== undefined) {
+        memory.fresh.add(copy);
+    }
+    return copy;
+}
+
+// invariant: a name typed to confirm is held against the name of what the call is made on, as an engine would.
+async function acknowledged(asked: Call, variant: Variant, memory: Memory): Promise<Outcome> {
     await later(TAKES);
-    const made = call.target === undefined ? call.call : `${call.call} on ${call.target}`;
-    return variant === 'refusing'
-        ? { state: 'refused', why: `The demo world refuses every call in this variant: ${made}` }
-        : { says: `Acknowledged by the demo world, and wired to nothing: ${made}`, state: 'done' };
+    const said = asked.target === undefined ? asked.call : `${asked.call} on ${asked.target}`;
+    if (variant === 'refusing') {
+        return {
+            state: 'refused',
+            why: `The demo world refuses every call in this variant: ${said}`,
+        };
+    }
+    if (asked.confirmed.kind === 'name' && asked.confirmed.name !== asked.target) {
+        return {
+            state: 'refused',
+            why: `The name typed, ${asked.confirmed.name}, is not ${asked.target ?? 'its name'}: ${asked.call} was not made`,
+        };
+    }
+    const opens = made(asked, memory);
+    return {
+        says: `Acknowledged by the demo world, and wired to nothing: ${said}`,
+        state: 'done',
+        ...(opens === undefined ? {} : { opens }),
+    };
 }
 
 /**
  * The demo world: the content of the reference, held as documents and answered at once, with no engine behind it.
  * It says it is the demo world, gives the navigation of the reference with the extensions the program contributes,
- * and answers each page it writes in the `variant` asked, under the span and the scope asked of it. A call is
- * acknowledged a moment later, or refused in the variant that refuses, and does nothing.
+ * and answers each page it writes in the `variant` asked, under what is asked of it. A call is acknowledged a
+ * moment later, or refused in the variant that refuses, and does nothing.
  */
 export function demoWorld(variant: Variant, contributions: readonly Contribution[]): Engine {
-    const pages = written(contributions);
+    const memory: Memory = { fresh: new Set() };
     return {
-        act: async (call) => await acknowledged(call, variant),
+        act: async (asked) => await acknowledged(asked, variant, memory),
         follow: (heard) => {
             heard({ state: 'demo' });
             return () => undefined;
@@ -96,8 +179,8 @@ export function demoWorld(variant: Variant, contributions: readonly Contribution
             return () => undefined;
         },
         read: (page, asked, heard) => {
-            const document = pages[page];
-            heard(document === undefined ? { state: 'absent' } : varied(document(asked), variant));
+            const document = written(page, contributions, memory)?.(asked);
+            heard(document === undefined ? { state: 'absent' } : varied(document, variant));
             return () => undefined;
         },
     };

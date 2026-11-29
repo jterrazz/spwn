@@ -1,15 +1,26 @@
 import type { ReactElement } from 'react';
 
+import { Badge } from '../../../../../../ui/components/package/src/index.ts';
 import type {
     EngineLine,
     Navigation,
     NavigationEntry,
     NavigationGroup,
+    NavigationPlace,
     Space,
 } from '../../../application/gateway/engine.ts';
-import { FOOT, opened, spaceOf, SPACES, switched } from '../../../application/navigation/state.ts';
+import {
+    entered,
+    FOOT,
+    opened,
+    placed,
+    spaceOf,
+    SPACES,
+    switched,
+} from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
 import { said } from './engine-line.ts';
+import { amounted } from './formed.ts';
 import { Icon } from './icons.tsx';
 import type { Act } from './moves.ts';
 
@@ -92,7 +103,9 @@ function Row({
             )}
             <span className="lb">{entry.label}</span>
             {entry.note === undefined ? undefined : (
-                <span className={entry.note.urgent ? 'n urg' : 'n'}>{entry.note.text}</span>
+                <span className={entry.note.urgent ? 'n urg' : 'n'}>
+                    {amounted(entry.note.amount)}
+                </span>
             )}
         </button>
     );
@@ -109,7 +122,51 @@ function nothing(group: NavigationGroup): string | undefined {
     return group.entries.length === 0 ? 'None listed yet' : undefined;
 }
 
-/** The tree of the space shown: its groups, each under its title, the entry of the open page marked. */
+// invariant: the tree of a place starts with the way back to the tree of its space, then says the place: its mark,
+// invariant: its name and the state it is in.
+function Entered({
+    act,
+    place,
+}: {
+    readonly act: Act;
+    readonly place: NavigationPlace;
+}): ReactElement {
+    return (
+        <>
+            <button
+                className="ni"
+                onClick={() => {
+                    act((state) => opened(state, place.back.page));
+                }}
+                title={place.back.label}
+                type="button"
+            >
+                <span className="nic">
+                    <Icon name="back" />
+                </span>
+                <span className="lb">{place.back.label}</span>
+            </button>
+            <div className="mh">
+                {place.entry.nested ? (
+                    <span className="idot" data-colour={place.entry.mark} />
+                ) : (
+                    <span className="nic">
+                        <Icon name={place.entry.mark} />
+                    </span>
+                )}
+                <b>{place.entry.label}</b>
+                {place.badge === undefined ? undefined : (
+                    <Badge text={place.badge.text} tone={place.badge.tone} />
+                )}
+            </div>
+        </>
+    );
+}
+
+/**
+ * The tree of the space shown, or of the place the open page is in: its groups, each under its title, the entry
+ * the open page is opened by or is under marked.
+ */
 export function Tree({
     act,
     navigation,
@@ -119,12 +176,17 @@ export function Tree({
     readonly navigation: Navigation;
     readonly state: Navigated;
 }): ReactElement {
+    const place = placed(navigation, state.page);
+    const current = entered(navigation, state.page)?.page;
     return (
         <nav aria-label="Navigation" className="nl">
-            {navigation[state.space].map((group) => {
+            {(place?.groups ?? navigation[state.space]).map((group, at) => {
                 const none = nothing(group);
                 return (
                     <div key={group.title ?? ''}>
+                        {place === undefined || at > 0 ? undefined : (
+                            <Entered act={act} place={place} />
+                        )}
                         {group.title === undefined ? undefined : (
                             <div className="cap">
                                 <span>{group.title}</span>
@@ -133,7 +195,7 @@ export function Tree({
                         {group.entries.map((entry) => (
                             <Row
                                 act={act}
-                                current={entry.page === state.page}
+                                current={entry.page === current}
                                 entry={entry}
                                 key={entry.page}
                             />

@@ -14,8 +14,8 @@ export const DECLARED: {
     document: {
         actions: [
             {
+                asks: { kind: 'none' },
                 call: 'machines.create',
-                confirms: false,
                 kind: 'call',
                 label: 'New machine',
                 weight: 'primary',
