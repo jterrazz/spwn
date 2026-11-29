@@ -55,7 +55,7 @@ EOF
   chmod +x "$d/bin/ssh" "$d/bin/scp" "$d/bin/sleep" "$d/bin/df"
   git init -q -b b "$d/w"; local g=(-c user.name=t -c user.email=t@t); git -C "$d/w" "${g[@]}" commit -q --allow-empty -m c0; git -C "$d/w" "${g[@]}" commit -q --allow-empty -m c1
 }
-in_sb() { local d=$T/$1; shift; ( cd "$d/r/scripts/gates" && HOME=$d/home PATH=$d/bin:$PATH GATE_RUN_DIR=$d/run GATE_VM_LINUX=stubvm GATE_VM_RAM=$d/home/ram GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null "$@" ); }
+in_sb() { local d=$T/$1; shift; ( cd "$d/r/scripts/gates" && env -u ONLY -u CC_SHARED -u UPD -u PAR -u PICK -u FROM -u ATTACH -u BRANCH -u STORIES_WORKERS CC_REAL=$d/r/scripts/gates/cc-remote-real.sh HOME=$d/home PATH=$d/bin:$PATH GATE_RUN_DIR=$d/run GATE_VM_LINUX=stubvm GATE_VM_RAM=$d/home/ram GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null "$@" ); }
 dp_case() { local n=$1 want_rc=$2 want=$3; shift 3
   sb "$n"; printf '%s\n' "$@" > "$T/$n/home/dp-stages"
   printf '#!/bin/bash\ncat "$HOME/dp-stages"\n' > "$T/$n/r/scripts/gates/desktop-proof-remote.sh"
@@ -101,11 +101,13 @@ regen_case regen-one-green 0 one 0
 regen_case regen-one-red 3 one 3
 regen_case regen-all-green 0 all 0
 regen_case regen-all-red 1 all 3
-cc_sb() { sb "$1"
+cc_sb() { sb "$1"; cp cc-remote.sh "$T/$1/r/scripts/gates/cc-remote-real.sh"
   cat > "$T/$1/r/scripts/gates/cc-remote.sh" <<'EOF'
 #!/bin/bash
+[ "$1" = --steps ] && exec bash "$CC_REAL" "$@"
 echo "CHEAP-SEEN[$CHEAP]" >> "$HOME/cheap.seen"; echo "$CC_WORK" > "$HOME/work.seen"
-echo "GOFMT[]"; echo VET-OK; echo SPECSVET-OK; echo LINT=$(cat "$HOME/lint.rc" 2>/dev/null || echo 0); echo "CC-DONE $3"
+lint=$(cat "$HOME/lint.rc" 2>/dev/null || echo 0)
+echo "GOFMT[]"; echo VET=0; echo LINT=$lint; echo "STEP LINT $lint 1.5"; echo "CC-DONE $3"
 EOF
 }
 cc_run() { local n=$1; shift; in_sb "$n" timeout 120 "$@" bash cc.sh "$T/$n/w" "$(git -C "$T/$n/w" rev-parse b~1)" lab 2>&1; }
@@ -123,6 +125,29 @@ cheap_case 1 0 cheap 1
 cheap_case true 0 cheap 1
 cheap_case yes 0 cheap 1
 cheap_case 0 0 heavy ""
+tsv=$T/cheap-0/run/lab-cc.steps.tsv; s9=$(git -C "$T/cheap-0/w" rev-parse --short=9 b)
+[ "$(head -n1 "$tsv" 2>/dev/null)" = "$(printf 'commit\tsha\tstep\texit\tseconds')" ] || bad "steps table: header is '$(head -n1 "$tsv" 2>/dev/null)'"
+grep -qx "$(printf '1\t%s\tLINT\t0\t1.5' "$s9")" "$tsv" 2>/dev/null || bad "steps table: no LINT row in: $(cat "$tsv" 2>/dev/null)"
+grep -qE "$(printf '^1\t%s\tTOTAL\t0\t[0-9]+$' "$s9")" "$tsv" 2>/dev/null || bad "steps table: no TOTAL row in: $(cat "$tsv" 2>/dev/null)"
+cc_sb times-red; echo 1 > "$T/times-red/home/lint.rc"; out=$(cc_run times-red env -u CHEAP); rc=$?
+[ $rc = 1 ] || bad "cc.sh on a red lint: exit $rc, wanted 1"
+case $out in *"TIMES lab 1 "*" LINT "*" 1 "*"TIMES lab 1 "*" TOTAL "*" 1 "*"VERDICT lab 1 "*" RED steps=LINT"*) ;; *) bad "cc.sh on a red lint: no table before the verdict in: $(echo "$out" | tail -4)" ;; esac
+FULL='^VERDICT lab [0-9]+ [0-9a-f]+ (GREEN|FLAKE|RED)|^SUMMARY lab: .*[0-9]+ (GREEN|FLAKE),'
+cc_sb whole; out=$(cc_run whole env -u CHEAP); rc=$?
+[ $rc = 0 ] || bad "cc.sh whole: exit $rc, wanted 0"
+[ "$(echo "$out" | grep -cE "$FULL")" = 2 ] || bad "cc.sh whole: its VERDICT and SUMMARY are not the full gate's: $(echo "$out" | tail -2)"
+cc_sb partial; out=$(cc_run partial env -u CHEAP ONLY=STATIC); rc=$?
+[ $rc = 0 ] || bad "cc.sh ONLY=STATIC: exit $rc, wanted 0"
+echo "$out" | grep -E "$FULL" && bad "cc.sh ONLY=STATIC: a partial run prints the full gate's verdict"
+case $out in *"VERDICT lab 1 "*" PARTIAL-GREEN steps=-"*" tier=heavy only=GOFMT,VET,LINT"*"SUMMARY lab: 1 commits, 1 PARTIAL-GREEN, 0 PARTIAL-FLAKE, 0 RED only=GOFMT,VET,LINT"*) ;; *) bad "cc.sh ONLY=STATIC: no partial verdict naming its steps in: $(echo "$out" | tail -2)" ;; esac
+cc_sb partial-red; echo 1 > "$T/partial-red/home/lint.rc"; out=$(cc_run partial-red env -u CHEAP ONLY=LINT); rc=$?
+[ $rc = 1 ] || bad "cc.sh ONLY=LINT on a red lint: exit $rc, wanted 1"
+echo "$out" | grep -E "$FULL" && bad "cc.sh ONLY=LINT on a red lint: a partial run prints the full gate's verdict"
+case $out in *" PARTIAL-RED steps=LINT"*" only=LINT"*) ;; *) bad "cc.sh ONLY=LINT on a red lint: no PARTIAL-RED naming its step in: $(echo "$out" | tail -2)" ;; esac
+cc_sb only-bad; out=$(cc_run only-bad env -u CHEAP ONLY=NOPE); rc=$?
+[ $rc = 2 ] || bad "cc.sh ONLY=NOPE: exit $rc, wanted 2"
+case $out in *"unknown step NOPE"*) ;; *) bad "cc.sh ONLY=NOPE: no refusal sentence in: $out" ;; esac
+[ ! -e "$T/only-bad/home/cheap.seen" ] || bad "cc.sh ONLY=NOPE: refused but ran"
 cheap_case false 0 heavy ""
 cheap_case no 0 heavy ""
 cheap_case "" 0 heavy ""
@@ -168,5 +193,61 @@ ram_case() { local n=$1 ram=$2 disk=$3 want_rc=$4 want_work=$5 want=$6; cc_sb "$
 ram_case ram-ok 50 10 0 @ram "VERDICT lab 1"
 ram_case ram-full 97 10 0 @spwn-gates/clones "RAM-DISK"
 ram_case ram-disk-full 97 95 86 "" "DISK stubvm at 95%"
+ALL="GOFMT VET LINT MAKELINT ROOTLINT ARCH GEN GOTEST RACE BUILD STORIES"
+[ "$(bash ./cc-remote.sh --steps GOTEST)" = "ARCH GOTEST" ] || bad "cc-remote.sh --steps GOTEST: $(bash ./cc-remote.sh --steps GOTEST 2>&1)"
+[ "$(bash ./cc-remote.sh --steps)" = "$ALL" ] || bad "cc-remote.sh --steps: $(bash ./cc-remote.sh --steps 2>&1)"
+[ "$(bash ./cc-remote.sh --steps STATIC,DRIFT,1)" = "GOFMT VET LINT GEN STORIES" ] || bad "cc-remote.sh --steps STATIC,DRIFT,1: $(bash ./cc-remote.sh --steps STATIC,DRIFT,1 2>&1)"
+bash ./cc-remote.sh --steps NOPE > /dev/null 2>&1; [ $? = 2 ] || bad "cc-remote.sh --steps accepts an unknown step"
+for s in $ALL; do
+  case $s in GOFMT) l="GOFMT[a.go]" ;; *) l="$s=1" ;; esac
+  printf '%s\nCC-DONE x\nREMOTE-RC=0 commit 1\n' "$l" > "$T/one.blk"
+  v=$(python3 -I ./cc-verdict.py --block "$T/one.blk"); case $v in "RED steps=$s "*) ;; *) bad "cc-verdict.py does not judge the step $s: $v" ;; esac
+done
+rm_sb() { local n=$1 d=$T/$1 w=$T/$1/w g=(-c user.name=t -c user.email=t@t); sb "$n"; tools_sb "$n"
+  mkdir -p "$w/machines/apps/engine" "$w/machines/specs" "$d/home/spwn-gates"; : > "$w/machines/apps/engine/x"; : > "$w/machines/specs/x"
+  git -C "$w" add -A; git -C "$w" "${g[@]}" commit -q -m m; git -C "$w" bundle create "$d/home/spwn-gates/lab-cc.bundle" b > /dev/null 2>&1
+  cat > "$d/bin/npm" <<'EOF'
+#!/bin/bash
+echo "$*" >> "$HOME/npm.calls"
+[ "$1" = ci ] && { mkdir -p node_modules; exit 0; }
+exit $(cat "$HOME/stories.rc" 2>/dev/null || echo 0)
+EOF
+  cat > "$d/bin/go" <<'EOF'
+#!/bin/bash
+[ "$1 $2" = "tool -n" ] && { echo "$HOME/../bin/golangci"; exit 0; }
+case "$*" in *specs/architecture*) k=arch ;; *) k=$1 ;; esac
+exit $(cat "$HOME/go-$k.rc" 2>/dev/null || echo 0)
+EOF
+  printf '#!/bin/bash\nexit $(cat "$HOME/lint.rc" 2>/dev/null || echo 0)\n' > "$d/bin/golangci"
+  printf '#!/bin/bash\ncat "$HOME/gofmt.out" 2>/dev/null\nexit 0\n' > "$d/bin/gofmt"
+  printf '#!/bin/bash\necho "$1" >> "$HOME/make.calls"\nexit $(cat "$HOME/make-$1.rc" 2>/dev/null || echo 0)\n' > "$d/bin/make"
+  chmod +x "$d/bin/golangci" "$d/bin/gofmt"
+}
+rm_case() { local n=$1 red=$2 want=$3 verdict=$4 k; shift 4; rm_sb "$n"; for k in $red; do echo 1 > "$T/$n/home/$k"; done
+  out=$(in_sb "$n" env -u CHEAP CC_HOME="$T/$n/home/spwn-gates" CC_WORK="$T/$n/home/ram" STORY_SLOT_MAX_LOAD=100000 "$@" bash cc-remote.sh lab b "$(git -C "$T/$n/w" rev-parse b)" 1 usecases adapters 2>&1)
+  k=$(echo "$out" | awk '$1 == "STEP" { printf "%s=%s ", $2, $3 }')
+  [ "$k" = "$want " ] || bad "cc-remote $n: steps '$k', wanted '$want': $(echo "$out" | tail -3)"
+  { echo "$out"; echo "REMOTE-RC=0 commit 1"; } > "$T/$n/blk"; v=$(python3 -I ./cc-verdict.py --block "$T/$n/blk")
+  case $v in "$verdict"*) ;; *) bad "cc-remote $n: verdict '$v', wanted '$verdict'" ;; esac
+}
+HEAD_GREEN="NPMCI=0 CLONE=0 GOFMT=0 VET=0 LINT=0 MAKELINT=0 ROOTLINT=0 ARCH=0"; LATE_SKIP="GEN=skip GOTEST=skip RACE=skip BUILD=skip STORIES=skip"
+rm_case rm-green "" "$HEAD_GREEN SLOT-WAIT=0 GEN=0 DRIFT=0 GOTEST=0 RACE=0 BUILD=0 STORIES=0" "GREEN steps=-"
+grep -q -- "--maxWorkers=[0-9]* usecases adapters$" "$T/rm-green/home/npm.calls" || bad "cc-remote rm-green: the stories lost their filters: $(tail -1 "$T/rm-green/home/npm.calls")"
+rm_case rm-lint lint.rc "NPMCI=0 CLONE=0 GOFMT=0 VET=0 LINT=1 MAKELINT=0 ROOTLINT=0 ARCH=0 $LATE_SKIP" "RED steps=LINT not run: GEN,GOTEST,RACE,BUILD,STORIES"
+grep -qx generate "$T/rm-green/home/make.calls" || bad "cc-remote rm-green: make generate never ran"
+! grep -qx generate "$T/rm-lint/home/make.calls" || bad "cc-remote rm-lint: make generate ran after a red early step"
+rm_case rm-gofmt gofmt.out "NPMCI=0 CLONE=0 GOFMT=1 VET=0 LINT=0 MAKELINT=0 ROOTLINT=0 ARCH=0 $LATE_SKIP" "RED steps=GOFMT not run: GEN,GOTEST,RACE,BUILD,STORIES"
+rm_case rm-vet go-vet.rc "NPMCI=0 CLONE=0 GOFMT=0 VET=1 LINT=0 MAKELINT=0 ROOTLINT=0 ARCH=0 $LATE_SKIP" "RED steps=VET not run: GEN,GOTEST,RACE,BUILD,STORIES"
+rm_case rm-two "lint.rc make-lint.rc" "NPMCI=0 CLONE=0 GOFMT=0 VET=0 LINT=1 MAKELINT=1 ROOTLINT=1 ARCH=0 $LATE_SKIP" "RED steps=LINT,MAKELINT,ROOTLINT not run: GEN,GOTEST,RACE,BUILD,STORIES"
+rm_case rm-arch go-arch.rc "NPMCI=0 CLONE=0 GOFMT=0 VET=0 LINT=0 MAKELINT=0 ROOTLINT=0 ARCH=1 $LATE_SKIP" "RED steps=ARCH not run: GEN,GOTEST,RACE,BUILD,STORIES"
+rm_case rm-gen make-generate.rc "$HEAD_GREEN SLOT-WAIT=0 GEN=1 DRIFT=0 GOTEST=0 RACE=0 BUILD=0 STORIES=0" "RED steps=GEN "
+rm_case rm-gotest go-test.rc "$HEAD_GREEN SLOT-WAIT=0 GEN=0 DRIFT=0 GOTEST=1 RACE=0 BUILD=0 STORIES=0" "RED steps=GOTEST "
+rm_case rm-race make-race.rc "$HEAD_GREEN SLOT-WAIT=0 GEN=0 DRIFT=0 GOTEST=0 RACE=1 BUILD=0 STORIES=0" "RED steps=RACE "
+rm_case rm-only-race "" "NPMCI=0 CLONE=0 SLOT-WAIT=0 RACE=0" "GREEN steps=-" ONLY=RACE
+rm_case rm-static "" "NPMCI=0 CLONE=0 GOFMT=0 VET=0 LINT=0" "GREEN steps=-" ONLY=STATIC
+rm_case rm-stories "" "NPMCI=0 CLONE=0 BUILD=0 SLOT-WAIT=0 STORIES=0" "GREEN steps=-" ONLY=1
+rm_case rm-cheap lint.rc "NPMCI=0 CLONE=0 GOFMT=0 VET=0 LINT=1 MAKELINT=0 ROOTLINT=0 BUILD=0" "RED steps=LINT " CHEAP=1
+rm_case rm-only-gotest "" "NPMCI=0 CLONE=0 ARCH=0 SLOT-WAIT=0 GOTEST=0" "GREEN steps=-" ONLY=GOTEST
+rm_case rm-only-arch-red go-arch.rc "NPMCI=0 CLONE=0 ARCH=1 GOTEST=skip" "RED steps=ARCH,INCOMPLETE not run: GOTEST" ONLY=GOTEST
 [ $fail = 0 ] && echo "gate scripts: ok"
 exit $fail

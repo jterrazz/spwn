@@ -5,6 +5,8 @@
 case ${CHEAP:-} in 1 | true | yes) CHEAP=1; TIER=cheap ;; "" | 0 | false | no) CHEAP=; TIER=heavy ;; *) echo "bad CHEAP=$CHEAP: 1, true or yes runs the cheap tier; 0, false, no or empty runs the heavy tier" >&2; exit 2 ;; esac
 W=$1; BASE=$2; L=$3; shift 3; VM=$VM_LINUX
 case $L in "" | *[!A-Za-z0-9._-]*) echo "bad label: $L"; exit 2 ;; esac
+# invariant: the step list is cc-remote.sh's alone, so a selection is checked by asking it, here, before anything is launched.
+bash "$GATE_DIR/cc-remote.sh" --steps "${ONLY:-}" > /dev/null || exit 2
 LOCK=$VM-$L; R='$HOME'/$VM_DIR; RS=$VM_DIR/
 mkdir -p $RUN/vm-lock; o=$(cat $RUN/vm-lock/$LOCK 2>/dev/null)
 if [ -n "$o" ] && kill -0 "$o" 2>/dev/null; then echo "refused: $LOCK already runs loop pid $o"; exit 88; fi
@@ -53,7 +55,9 @@ while :; do
   [ $((polls % 15)) = 0 ] && echo "... $L waiting on the VM loop $(date +%T)"
   [ $polls -ge 1440 ] && { echo "loop still running after 8 h, so no verdict yet: ATTACH=1 bash $0 $W $BASE $L waits on it ($R/$L-cc.log)"; exit 93; }
 done
-s=$(grep "^SUMMARY $L: " $RUN/$L-cc.out | tail -1); t=${s#*: }; t=${t%% *}; r=${s##*, }; r=${r% RED}; n=$(grep -c "^VERDICT $L [0-9]" $RUN/$L-cc.out)
+# value: <label>-cc.steps.tsv, beside <label>-cc.out: one row per step of every commit (commit, sha, step, exit, seconds), the format two runs are compared in.
+awk -v l="$L" 'BEGIN { OFS = "\t"; print "commit", "sha", "step", "exit", "seconds" } $1 == "TIMES" && $2 == l { print $3, $4, $5, $6, $7 }' $RUN/$L-cc.out > $RUN/$L-cc.steps.tsv
+s=$(grep "^SUMMARY $L: " $RUN/$L-cc.out | tail -1); t=${s#*: }; t=${t%% *}; r=${s##*, }; r=${r%% *}; n=$(grep -c "^VERDICT $L [0-9]" $RUN/$L-cc.out)
 if [ -z "$s" ] || [ "$n" != "$t" ]; then done=1; echo "INCOMPLETE $L on $VM: the loop ended with $n of ${t:-?} commit verdicts and no full SUMMARY; its log stays at $R/$L-cc.log"; exit 94; fi
 done=1
 $SSHP $VM "rm -f $R/$L-cc.log $R/$L-cc.end $R/$L-cc-loop.sh"

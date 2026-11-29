@@ -2,10 +2,12 @@
 """cc-verdict.py: one verdict per cc commit block: GREEN, FLAKE(<name>) or RED.
 
 usage:
-  cc-verdict.py --block <file> [--patch <drift.patch>] [--only <STEP>]   one commit's output; prints "<VERDICT> steps=<failed steps> [why]"
-  cc-verdict.py --replay <cc log>...                                     every "=== n sha" block of old logs (no patch: drift flakes match on their file only)
-Steps: GOFMT VET LINT GEN DRIFT GOTEST MAKELINT ROOTLINT BUILD STORIES; INCOMPLETE when the block never reached CC-DONE.
---only <STEP> judges one step alone (a flake rerun's output). A FLAKE names every signature that explains every failed step;
+  cc-verdict.py --block <file> [--patch <drift.patch>]   one commit's output; prints "<VERDICT> steps=<failed steps> [why]"
+  cc-verdict.py --replay <cc log>...                     every "=== n sha" block of old logs (no patch: drift flakes match on their file only)
+The steps are cc-remote.sh's (`cc-remote.sh --steps`), plus DRIFT, the tree GEN leaves; INCOMPLETE when the block never reached CC-DONE.
+A block that carries an "ONLY[<steps>]" line (a selection, a flake rerun) is judged on those steps alone, each of which must have run.
+A RED whose block stopped after a red early step says which steps were not run ("not run: <steps>").
+A FLAKE names every signature that explains every failed step;
 a failed step no signature explains, or a drift whose diff shape differs from its signature's, is RED.
 Exit code: 0 for GREEN and FLAKE, 1 for RED (--block only).
 """
@@ -90,7 +92,7 @@ def steps_of(body):
         seen.add("GOFMT")
         if m.group(1).strip():
             failed.append("GOFMT")
-    for k in ("LINT", "GEN", "GOTEST", "MAKELINT", "ROOTLINT", "BUILD", "STORIES"):
+    for k in ("VET", "LINT", "MAKELINT", "ROOTLINT", "ARCH", "GEN", "GOTEST", "RACE", "BUILD", "STORIES"):
         m = re.search(r"^" + k + r"=(\S+)", body, flags=re.M)
         if m:
             seen.add(k)
@@ -103,8 +105,6 @@ def steps_of(body):
         drift = [x for x in re.split(r"\s+", m.group(1).strip()) if x and x not in ("M", "A", "D", "??", "R", "MM", "AM")]
         if drift:
             failed.append("DRIFT")
-    if "GOFMT" in seen and ("VET-OK" not in body or "SPECSVET-OK" not in body):
-        failed.append("VET")
     return failed, seen, drift
 
 
@@ -162,10 +162,11 @@ def drift_name(files, patch, strict):
     return sorted(set(names)), ""
 
 
-def judge(body, patch=None, only=None, strict=False):
+def judge(body, patch=None, strict=False):
     failed, seen, drift = steps_of(body)
+    only = re.search(r"^ONLY\[(.+)\]$", body, flags=re.M)
     if only:
-        want = {"GEN" if s in ("DRIFT", "GEN") else "STORIES" if s in ("1", "STORIES") else s for s in only.split(",")}
+        want = set(only.group(1).split(","))
         failed = [s for s in failed if s in want or (s == "DRIFT" and "GEN" in want)]
         for s in want:
             if (s == "GEN" and "DRIFT" not in seen) or (s != "GEN" and s not in seen):
@@ -179,7 +180,8 @@ def judge(body, patch=None, only=None, strict=False):
     if not failed:
         return "GREEN", [], ""
     if set(failed) - {"STORIES", "DRIFT"}:
-        return "RED", failed, ""
+        left = re.search(r"^NOT-RUN\[(.+?)\]", body, flags=re.M)
+        return "RED", failed, "not run: " + left.group(1) if left else ""
     names = []
     if "STORIES" in failed:
         files = stories_failed(body)
@@ -204,19 +206,16 @@ def blocks(path):
 
 def main(argv):
     if len(argv) >= 2 and argv[0] == "--block":
-        patch = only = None
+        patch = None
         a = argv[2:]
         while a:
             if a[0] == "--patch" and len(a) > 1:
                 patch = open(a[1], errors="replace").read() if __import__("os").path.exists(a[1]) else None
                 a = a[2:]
-            elif a[0] == "--only" and len(a) > 1:
-                only = a[1]
-                a = a[2:]
             else:
                 print(__doc__)
                 return 2
-        v, failed, why = judge(open(argv[1], errors="replace").read(), patch, only, strict=True)
+        v, failed, why = judge(open(argv[1], errors="replace").read(), patch, strict=True)
         print(v, "steps=" + (",".join(failed) or "-"), why)
         return 1 if v == "RED" else 0
     if argv and argv[0] == "--replay":

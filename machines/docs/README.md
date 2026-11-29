@@ -158,5 +158,6 @@ The records of decisions this repository alone took go in [`decisions/`](decisio
 - [109 One repository declares every machine](decisions/109-one-repository-declares-every-machine.md) (Proposed)
 - [111 Every machine carries a generated `spwn` skill](decisions/111-every-machine-carries-a-generated-spwn-skill.md) (Proposed)
 - [113 The shared source is read in one layout, confined to its clone](decisions/113-the-shared-source-is-read-in-one-layout-confined-to-its-clone.md) (Proposed)
+- [117 The heavy gate refuses cheapest first, and says what each step cost](decisions/117-the-heavy-gate-refuses-cheapest-first-and-says-what-each-step-cost.md) (Proposed)
 
 A decision spanning several repositories is recorded by the corpus that spans them. What was left for later is `TODO.md` at the repository root.
