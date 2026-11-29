@@ -1,0 +1,44 @@
+description: 'a setting declared from: computer is planned as any other and shown by explain; no apply reads it yet'
+env: in-workspace
+runs:
+    - command: 'world edit linux-1 machinefiles/linux-1.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: linux-1
+          machine: { kind: workspace, system: { os: ubuntu } }
+          apps: [git]
+          settings:
+              git-identity: { from: computer }
+      exit: 0
+    - command: 'machinefile plan'
+      exit: 0
+      stdout: |
+          # To install
+          ○	apt	apt	the manager of git
+          ○	git	apt
+          # To set
+          ○	git-identity	builtin
+    - command: 'machinefile explain settings.git-identity.from'
+      exit: 0
+      stdout: |
+          # linux-1
+          	settings.git-identity.from	computer	user	linux-1
+    - command: 'machinefile apply --yes'
+      exit: 1
+      stdout: |
+          # To install
+          ○	apt	apt	the manager of git
+          ○	git	apt
+          # To set
+          ○	git-identity	builtin
+          ●	apt	1.0.0	apt	the manager of git
+          ●	git	1.0.0	apt
+          ✗	git-identity		builtin	setting.needs-terminal: git-identity
+      stderr: |
+          Error: 1 of 3 packages failed
+          Hint: station machinefile apply
+    - command: 'machinefile plan'
+      exit: 0
+      stdout: |
+          # To set
+          ○	git-identity	builtin
