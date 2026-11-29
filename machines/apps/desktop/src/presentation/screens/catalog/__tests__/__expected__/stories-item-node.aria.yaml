@@ -30,5 +30,10 @@
     - definition: not given yet
     - term: 0 machines
     - definition: not given yet
+    - term: Used by
+    - definition:
+      - button "ccusage"
+      - button "playwright-browsers"
+      - button "playwright-mcp"
     - term: Comes from
     - definition: built into Machines built-in/catalog/runtimes/node.yaml

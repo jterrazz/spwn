@@ -1,0 +1,15 @@
+package: station.package/v1
+kind: app
+name: ast-grep
+description: Structural search, lint and rewrite over code
+replaces: grep and sed over code
+provides: [ast-grep]
+methods:
+    - os: macos
+      brew: ast-grep
+    - family: linux
+      arch: arm64
+      github-release: { repo: ast-grep/ast-grep, asset: 'app-aarch64-unknown-linux-gnu.zip' }
+    - family: linux
+      arch: amd64
+      github-release: { repo: ast-grep/ast-grep, asset: 'app-x86_64-unknown-linux-gnu.zip' }

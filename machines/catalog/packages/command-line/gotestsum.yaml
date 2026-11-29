@@ -1,0 +1,11 @@
+package: station.package/v1
+kind: app
+name: gotestsum
+description: Readable go test runs, with a summary and JUnit reports
+replaces: go test's raw output
+provides: [gotestsum]
+methods:
+    - os: macos
+      brew: gotestsum
+    - family: linux
+      github-release: { repo: gotestyourself/gotestsum, asset: 'gotestsum_*_linux_{arch}.tar.gz' }
