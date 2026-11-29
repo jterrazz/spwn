@@ -16,19 +16,20 @@ The window, the Guide and the menu bar are parts of one app and one process, so 
 | `src/infrastructure/outbound/shell/`           | living  | the shell of each system, behind the gateway                                               |
 | `src/infrastructure/outbound/replaced-engine/` | living  | the engine the Mac already runs, behind the gateway, until the engine of this tree answers |
 | `src/infrastructure/outbound/demo-world/`      | living  | the world of the approved reference, as typed documents, behind the same gateway           |
-| the Guide                                      | outline | the first launch: one step per permission, read from `core/engine/permissions` alone       |
+| the Guide                                      | living  | the first launch, one page per step, drawn over the window; its steps are the demo world's |
 | `native/`                                      | living  | the process the system runs: a window and a link to the engine, and nothing started        |
 | the menu bar                                   | outline | the status item of macOS and its panel, under `native/`                                    |
 
 ## The build named Spwn Next
 
-`native/` builds an application named Spwn Next, `com.jterrazz.spwn.next`, that sits beside Spwn and changes nothing of it: it starts no engine, installs and updates nothing, shows no menu bar, and its own code writes its log alone. `specs/bench/build-next.sh` builds it, on a Mac.
+`native/` builds an application named Spwn Next, `com.jterrazz.spwn.next`, that sits beside Spwn and changes nothing of it: it starts no engine, installs and updates nothing, shows no menu bar, and its own code writes its log alone. `specs/bench/build-next.sh` builds it, on a Mac, as a build of development. `specs/bench/build-release.sh` builds the release beside it, under a name and an identifier of its own, Spwn Next Release and `com.jterrazz.spwn.next.release`, so the two are never taken for one another; it has not been run yet, and nothing installs what it builds.
 
 It opens one dark window, the frame of the desktop:
 
 - **The bar**, on the left: the switch of the three spaces as three fixed tabs over the dot ground of the space shown, the tree of that space, and a foot that says the engine in a few words beside Devices and Settings. Its edge drags it from 248 to 360, and under 200 it collapses to a rail of 56.
 - **The trees**: in Machine, the Macs the engine lists and their machines, read from the engine the Mac already runs; the other entries of the three spaces are written in the adapter of that engine, which has no navigation to give. While the engine has not read its machines, or refused to, their group says so, with the refusal in the engine's words, and never that none is listed.
-- **The top bar**: back and forward, and the path of the open page. Find and the inbox are drawn and open nothing.
+- **The top bar**: back and forward, and the path of the open page. The inbox drops what needs the owner, then what can wait, and a row opens the page that answers it. Find is drawn and opens nothing.
+- **Over the window**: a page of the Guide is drawn across the window, over the page it was opened from, which stays drawn beneath it and out of reach of a press and of a reader of the screen. A call that asks to be confirmed opens a sheet the same way.
 - **The page**: its head, what the engine says when it does not run, and its body, `Body` in `main.tsx`, which is replaced when the open page changes and outlives every line the engine says. When the engine does not run, the page says the engine's whole sentence: stopped, absent, one that answers and has given no verdict yet, or one the engine judges this build cannot read, with the revision of the state this build reads and which side to update.
 
 The window is never narrower than 1080: the bar at its widest, 360, beside a page of 720, which leaves a line of 672 between its margins. It is never shorter than 700.
@@ -55,11 +56,11 @@ A span or a scope picked sends its id, and the page is read again under it: the 
 
 The extensions of each tree are the ones the program lists, read from `src/composition/contributions.generated.ts`; the demo world supplies their data, and writes a page for the one that measures.
 
-Four pages of the demo world are built: the Overview of each space, and the page of Machine that measures. Every other page says it is not built yet, under its own name.
+The demo world writes the pages of the 28 states of the reference: the Overview of each space and its Library, file by file; each Mac and each machine with its Plugins and its Machinefile; the page of Machine that measures; Devices, Permissions, and the Guide step by step. Every other page says it is not built yet, under its own name.
 
 ## A page
 
-A page is read through the gateway of the engine, by the name its entry opens, and only while it is open. The engine answers a document, `src/application/page/document.ts`: one sentence, said under the name of the page; the buttons, the span and the scope of its head, when it declares any; and a body of blocks of a closed list: a notice, tiles, briefs, a table and a blank. A cell of a table is one of a closed list too: words, a named thing, a badge, a series with its figure, a meter with its figure, a button. A tile is a summary in one glance: a title, one figure with its unit, one line and, when one is given, its series; briefs are one compact line of what carries no figure. Each block is drawn by its component of `ui/components`, in `page.tsx`; a kind with no component does not compile. Spwn draws the frame of a page alone; nothing but blocks is in its body.
+A page is read through the gateway of the engine, by the name its entry opens, and only while it is open. The engine answers a document, `src/application/page/document.ts`: one sentence, said under the name of the page; the buttons, the span and the scope of its head, when it declares any; and a body of blocks of a closed list, the `Block` union of `block.ts`: a notice, tiles, briefs, cards, a table, facts, words, code, what a thing holds, a browser of files, the steps of a walk, and a split of two columns of blocks. A cell of a table is one of a closed list too: words, a named thing, a badge, a series with its figure, a meter with its figure, a button. A tile is a summary in one glance: a title, one figure with its unit, one line and, when one is given, its series; briefs are one compact line of what carries no figure. Each block is drawn by its component of `ui/components`, in `body.tsx`; a kind with no component does not compile. Spwn draws the frame of a page alone; nothing but blocks is in its body.
 
 A page is shown in one of seven states, decided in `src/application/page/state.ts` from the line of the engine and what it answered:
 
@@ -118,13 +119,15 @@ Still false:
 - To say one line and list the Macs, the adapter follows every view of the engine. The verdict comes with the stream `engine.state`, which the replaced desktop opens on all its views at once, and the adapter holds that stream as it is.
 - The values of the frame sit in `src/infrastructure/inbound/window/tokens.css`, and `ui/theme` is still an outline: its page says its values are generated, and nothing generates them yet.
 - The frame is drawn with no component of `ui`: its own notice of the engine and its "not built yet" are styles of `window.css`, beside the blocks of `ui/components` a body is made of.
-- No call does anything: the demo world acknowledges it and is wired to nothing, and under `--world engine` every call is refused. A call that asks to be confirmed is not made, since the sheet that confirms is not built.
-- The Stop of a running workflow calls `workflows.stop`, a name the accepted command line does not have yet.
+- No call does anything: the demo world acknowledges it and is wired to nothing, and under `--world engine` every call is refused.
+- Three buttons name no accepted command. The Stop of a running workflow calls `workflows.stop`, and the command line has no stop for a workflow. Publish calls `library.publish`, which the command line leaves out until a store exists. `library.reveal` has no command; the nearest, `library.edit`, opens the file in an editor. Open System Settings, on Permissions, calls `permissions.ask`, as the Guide does; whether that command is the one meant for it is not decided.
+- The steps of the Guide are written in the demo world; nothing reads `core/engine/permissions`.
+- On Permissions, a sentence longer than its column is cut with an ellipsis.
 - The mark of an extension's entry is supplied by the demo world, by the title of the contribution: the list of the program declares none. Its tree follows the program's order, which is not the reference's, and draws no Specs and no Design in OS, which the program does not list.
-- Of the 28 states of the reference, eleven are drawn. The tabs of a page, the sheets that ask or confirm, the Library, the pages of an extension, of a machine, of Settings and of Devices are not built.
+- The 28 states of the reference are drawn and measured, and nothing past them: the pages of an extension other than Activity, and the entries of Agent and OS other than their Overview and Library, say they are not built yet.
 - Two rules are held by no border: that `application/` names no noun of a brick beyond the names of the extensions, and that a page body is blocks only, which the closed `Block` union holds in the compiler alone.
 - Under `--world engine` the Overview shows no gesture and no graph, and its words are the replaced engine's own: a tile says "set by Machines", a machine's kind is "linux".
-- Find and the inbox open nothing, and opening a machine does not swap the tree for that machine's own.
+- Find opens nothing.
 - No budget of size or speed is written or held for the build.
 - The lights of the window are the system's; the page draws none, so a capture in a browser shows none.
 
@@ -145,19 +148,19 @@ Nothing ships a Linux desktop of Spwn. `src/linux.ts` exists so that the app has
 - `src/composition/launch.ts`: the profile of a build and the words of a launch, the world they choose and where the window opens; `src/composition/contributions.generated.ts`: every extension of the program with the space it adds to, written from the list of the program.
 - `src/infrastructure/inbound/window/formed.ts`: what the window forms from the values of a document: the words of a number, an age, a length of time, the shares of a series, the colour of a measure.
 - `src/composition/proof.ts` and `proof.html`: the desktop of a proof, over the demo world or a recorded one.
-- `src/infrastructure/outbound/demo-world/`: the demo world: `world.ts`, its variants and its pages by id; `navigation.ts`, its trees; `machine.ts` and `spaces.ts`, its documents; `cells.ts`, what they are written with.
+- `src/infrastructure/outbound/demo-world/`: the demo world: `world.ts`, its variants and its pages by id; `navigation.ts`, its trees; `machine.ts` and `spaces.ts`, the Overviews and the page that measures; `houses.ts`, `machines.ts` and `rooms.ts`, a Mac or a machine and the pages under it; `shelves.ts`, `library.ts` and `filed.ts`, the Library and a file of it; `around.ts`, Devices, Permissions and the Guide; `cells.ts`, what they are written with.
 - `src/infrastructure/inbound/window/cells.tsx`: a cell of a table, the buttons, the span and the scope of a head, each drawn by its component and handed what a press does.
 - `specs/website/`: the stories of the window and the measure of its states against the reference, driven in a browser over the proof.
 - `src/application/gateway/shell.ts`: the system the app runs on, as the app needs it, and what the app keeps of its own; `src/application/gateway/engine.ts`: the engine's line, a closed list of states that carries facts and no sentence, its navigation, the tree of each space, and the reading of a page.
 - `src/application/navigation/state.ts`: where the desktop is, and every move of it: a page opened, a space switched to, back and forward, the edge dragged, the bar collapsed, what is kept and restored.
-- `src/application/page/document.ts`: the document of a page, its blocks and what the engine answers for a page; `state.ts`: the state a page is shown in.
-- `src/infrastructure/inbound/window/frame.tsx`: the parts of the bar, the switch, the tree and the foot, React components drawn from values; `main.tsx`: the top bar, and the page with the body a page mounts in; `page.tsx`: the body of a page that was read, each block drawn by its component, and the sentence of each state; `desk.ts`: what the frame is drawn from, the line and the navigation of the engine, where the desktop is and the open page as read, with no React; `moves.ts`: where a key takes it; `desktop.tsx`: the frame whole, its edge, and the frame opened in a page; `icons.tsx`: the icons; `tokens.css`: every colour, size and curve of the frame; `fonts/`: Geist, with its licence.
+- `src/application/page/document.ts`: the document of a page and what the engine answers for a page; `block.ts`: its blocks; `value.ts`: what a block is written with; `state.ts`: the state a page is shown in.
+- `src/infrastructure/inbound/window/frame.tsx`: the parts of the bar, the switch, the tree and the foot, React components drawn from values; `main.tsx`: the top bar, and the page with the body a page mounts in; `page.tsx`: a page that was read, and the sentence of each state; `body.tsx` and `drawn.tsx`: its blocks, each drawn by its component; `over.tsx`: what is drawn over the window, the Guide and the inbox; `sheet.tsx`: the sheet of a call that asks to be confirmed; `desk.ts`: what the frame is drawn from, the line and the navigation of the engine, where the desktop is and the open page as read, with no React; `moves.ts`: where a key takes it; `desktop.tsx`: the frame whole, its edge, and the frame opened in a page; `icons.tsx`: the icons; `tokens.css`: every colour, size and curve of the frame; `fonts/`: Geist, with its licence.
 - `src/infrastructure/inbound/window/window.ts`: the asking, and the frame a display is drawn in; `engine-line.ts`: the sentence of each state of the engine.
 - `src/infrastructure/outbound/shell/`: one adapter of the shell per system.
 - `src/infrastructure/outbound/replaced-engine/`: the adapter that fills the gateway of the engine; `pages.ts` there says which page it gives a document for and from which views, and `overview.ts` maps them; `native.json` there holds the calls the process lets through and where the socket is. The rest of what the process knows of that engine is in `native/src/`: four frames in all, each in the envelope `v: 2`, which are the hello it says itself, `engine.hello`, the call `engine.read`, the stream `engine.state`, and the frame that cancels a request; and the longest line each side reads.
 - `native/`: the process, in Rust, and what packs it as an application.
 - `index.html` and `vite.config.ts`: the page the process loads, and its build into `dist/`, or into `dist-proof/` for a proof.
-- `specs/bench/build-next.sh`: the build of the application, run on a Mac.
+- `specs/bench/build-next.sh`: the build of development of the application, run on a Mac; `build-release.sh`: its release, under a name of its own.
 
 ## Who imports what
 
