@@ -17,7 +17,6 @@ function tabsOf(document: unknown): Tab[] {
     return Array.isArray(tabs) ? tabs.filter((tab) => isTab(tab)) : [];
 }
 
-/** How the program runs, as the engine answers it: the window reads no environment of its own. */
 function running(ask: Ask): string {
     const configuration = ask(['engine', 'configuration']);
     const sections: unknown = isDocument(configuration)

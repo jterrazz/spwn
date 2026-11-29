@@ -33,7 +33,9 @@ func Skill(program, brick, purpose string, calls []call.Meta) string {
 		if meta.Watch {
 			b.WriteString("\nIt keeps answering, the whole document again each time it changes, until it is interrupted.\n")
 		}
-		b.WriteString("\nWhen it fails:\n\n")
+		if len(meta.Errors) > 0 {
+			b.WriteString("\nWhen it fails:\n\n")
+		}
 		for _, mode := range meta.Errors {
 			fmt.Fprintf(&b, "- `%s` (%s, exit %d): %s. Repair: %s.\n", mode.Code, mode.Type, mode.Type.Exit(), mode.When, mode.Repair)
 		}

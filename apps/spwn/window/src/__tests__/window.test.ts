@@ -32,11 +32,10 @@ describe('window', () => {
         // When - the window of the machine is drawn
         const html = machine(ask, 'dev');
 
-        // Then - each tab was asked by its own call, drawn or said missing, and the value came from the engine
+        // Then - the tab with a display was asked by its own call, the other said missing unasked, and the value came from the engine
         expect(asked).toStrictEqual([
             ['machine', 'read', 'dev'],
             ['overview', 'read', 'dev'],
-            ['moon', 'read', 'dev'],
             ['engine', 'configuration'],
         ]);
         expect(html).toBe(
