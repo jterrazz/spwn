@@ -1,0 +1,62 @@
+description: 'a plan leaves a git identity of yours that is not the one given, and sets anew one Machines wrote'
+fixture:
+    - ./__fixtures__/settings-git-identity/
+    - ./__fixtures__/plan-git-identity/
+runs:
+    - command: '--version >/dev/null; /usr/bin/printf "user.name=Jane Doe\nuser.email=mine@example.com\n" > .stub-gitconfig'
+      exit: 0
+    - command: 'machinefile plan --machinefile t.machine.yaml'
+      exit: 0
+      stdout: |
+          # Left as it is
+          ◐	git-identity	builtin	email jane@example.com · name Jane Doe · user.email is already set for every repository to another value than the one given, and not by Machines: it is left as it is; unset it with `git config --global --unset user.email`, or drop the git-identity setting
+    - command: 'machinefile apply --machinefile t.machine.yaml --yes'
+      exit: 0
+      stdout: |
+          # Left as it is
+          ◐	git-identity	builtin	email jane@example.com · name Jane Doe · user.email is already set for every repository to another value than the one given, and not by Machines: it is left as it is; unset it with `git config --global --unset user.email`, or drop the git-identity setting
+          ●	git	2.50.0	shell	required by git-identity
+          ◐	git-identity		builtin	email jane@example.com · name Jane Doe · user.email is already set for every repository to another value than the one given, and not by Machines: it is left as it is; unset it with `git config --global --unset user.email`, or drop the git-identity setting
+          ◐	1 left as it is
+    - command: '--version >/dev/null; /bin/cat .stub-gitconfig; /usr/bin/grep -c "config --global user\.[a-z]* " .calls || true'
+      exit: 0
+      stdout: |
+          user.name=Jane Doe
+          user.email=mine@example.com
+          0
+    - command: '--version >/dev/null; /usr/bin/printf "user.name=Jane Doe\n" > .stub-gitconfig'
+      exit: 0
+    - command: 'machinefile plan'
+      exit: 0
+      stdout: |
+          # To set
+          ○	git-identity	builtin	email jane@example.com · name Jane Doe
+    - command: 'machinefile apply --yes'
+      exit: 0
+      stdout: |
+          # To set
+          ○	git-identity	builtin	email jane@example.com · name Jane Doe
+          ●	git	2.50.0	shell	required by git-identity
+          ●	git-identity		builtin	email jane@example.com · name Jane Doe · git: set: user.email
+    - command: 'machinefile plan'
+      exit: 0
+    - command: '--version >/dev/null; /usr/bin/sed -i.bak "s/jane@example.com/jane@work.example/" .config/station/machinefiles/t.machine.yaml'
+      exit: 0
+    - command: 'machinefile plan'
+      exit: 0
+      stdout: |
+          # To set
+          ○	git-identity	builtin	email jane@work.example · name Jane Doe
+    - command: 'machinefile apply --yes'
+      exit: 0
+      stdout: |
+          # To set
+          ○	git-identity	builtin	email jane@work.example · name Jane Doe
+          ●	git	2.50.0	shell	required by git-identity
+          ●	git-identity		builtin	email jane@work.example · name Jane Doe · git: set: user.email
+    - command: '--version >/dev/null; /usr/bin/grep "^user" .stub-gitconfig; /usr/bin/grep -c "^git config --global user\.[a-z]* " .calls'
+      exit: 0
+      stdout: |
+          user.name=Jane Doe
+          user.email=jane@work.example
+          2

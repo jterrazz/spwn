@@ -1,0 +1,5 @@
+machinefile: station.machinefile/v1
+name: t
+machine: { kind: computer, system: { os: macos } }
+settings:
+    git-identity: { name: Jane Doe, email: jane@example.com }

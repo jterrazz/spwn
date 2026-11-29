@@ -36,6 +36,13 @@ type Recorder interface {
 	TakeBack(ctx context.Context, setting string) (settings.Change, error)
 }
 
+type Valued interface {
+	// invariant: Given reads and never writes, and answers by the one
+	// comparison its Apply makes of the same values: a row read against
+	// them and the apply that follows never say two things.
+	Given(ctx context.Context, it catalog.Setting, values map[string]string) (settings.Given, error)
+}
+
 type Applier interface {
 	// value: the kind of effect it writes, its key in Appliers.
 	Kind() catalog.EffectKind

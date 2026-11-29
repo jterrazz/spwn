@@ -113,6 +113,42 @@ func Applier(t *testing.T, open func(t *testing.T) Opened) {
 		}
 	})
 
+	t.Run("the values given are held only once applied, and what Given says is left Apply leaves in the same words", func(t *testing.T) {
+		o := open(t)
+		v, ok := o.Applier.(contract.Valued)
+		if !ok {
+			t.Skip("it compares no values given")
+		}
+		before, _ := o.Applier.Observe(ctx, o.Package)
+		g, err := v.Given(ctx, o.Package, o.Values)
+		after, _ := o.Applier.Observe(ctx, o.Package)
+		if err != nil || g.Held || after.Digest != before.Digest {
+			t.Fatalf("before Apply, Given = %+v, %v, the fingerprint %s then %s; want not held, and nothing written", g, err, before.Digest, after.Digest)
+		}
+		if _, err = o.Applier.Apply(ctx, o.Package, o.Values, settings.Write{}); err != nil {
+			t.Fatalf("Apply: %v", err)
+		}
+		if g, err = v.Given(ctx, o.Package, o.Values); err != nil || !g.Held || g.Left != "" {
+			t.Fatalf("once applied, Given = %+v, %v; want held", g, err)
+		}
+		if o.Edit == nil {
+			return
+		}
+		o.Edit(t)
+		edited, _ := o.Applier.Observe(ctx, o.Package)
+		g, err = v.Given(ctx, o.Package, o.Values)
+		if err != nil || g.Held {
+			t.Fatalf("over an edit by hand, Given = %+v, %v; want not held", g, err)
+		}
+		if g.Left == "" {
+			return
+		}
+		_, err = o.Applier.Apply(ctx, o.Package, o.Values, settings.Write{})
+		if now, _ := o.Applier.Observe(ctx, o.Package); err == nil || err.Error() != g.Left || now.Digest != edited.Digest {
+			t.Fatalf("Apply said %v, the fingerprint %s then %s; want Given's sentence %q and the edit as it was", err, edited.Digest, now.Digest, g.Left)
+		}
+	})
+
 	t.Run("an edit by hand survives Undo", func(t *testing.T) {
 		o := open(t)
 		if o.Edit == nil {

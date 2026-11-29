@@ -11,7 +11,7 @@ runs:
           {"v":2,"id":"1","call":"settings.apply","in":{"Names":["git-identity"],"Values":{"git-identity":{"name":"Jane Doe","email":"jane@example.com"}}}}
       exit: 0
       stdout: |
-          [{"Label":"failed","State":"broken","Detail":"user.email is already set for every repository, and not by Machines: unset it with `git config --global --unset user.email`, or drop the git-identity setting"}]
+          [{"Label":"failed","State":"broken","Detail":"user.email is already set for every repository to another value than the one given, and not by Machines: it is left as it is; unset it with `git config --global --unset user.email`, or drop the git-identity setting"}]
     - command: '--version >/dev/null; /bin/cat .stub-gitconfig; /usr/bin/grep -c "config --global user\.[a-z]* " .calls || true'
       exit: 0
       stdout: |

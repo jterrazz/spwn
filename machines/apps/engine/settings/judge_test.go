@@ -62,6 +62,34 @@ func TestJudgeSetReadsARunOnceSettingAsAppliedOnceStationRanIt(t *testing.T) {
 	}
 }
 
+func TestARowReadAgainstTheValuesGivenIsAppliedOnlyWhileTheMachineHoldsThem(t *testing.T) {
+	at := time.Date(2026, 11, 2, 10, 0, 0, 0, time.UTC)
+	left := "the value there is yours: it is left as it is"
+	for name, c := range map[string]struct {
+		row   settings.Row
+		given settings.Given
+		want  settings.State
+		why   string
+	}{
+		"applied, holding them":              {settings.Row{State: settings.StateApplied, Since: at}, settings.Given{Held: true}, settings.StateApplied, ""},
+		"applied, holding the owner's":       {settings.Row{State: settings.StateApplied}, settings.Given{Left: left}, settings.StateNotApplied, left},
+		"applied, holding Machines' earlier": {settings.Row{State: settings.StateApplied, Since: at}, settings.Given{}, settings.StateNotApplied, ""},
+		"not applied, one value the owner's": {settings.Row{State: settings.StateNotApplied}, settings.Given{Left: left}, settings.StateNotApplied, left},
+		"not applied, its app missing":       {settings.Row{State: settings.StateNotApplied, Needs: "tool"}, settings.Given{Left: left}, settings.StateNotApplied, ""},
+		"changed since":                      {settings.Row{State: settings.StateChangedSince, Since: at}, settings.Given{Left: left}, settings.StateChangedSince, ""},
+		"off here":                           {settings.Row{State: settings.StateOffThisMac}, settings.Given{}, settings.StateOffThisMac, ""},
+		"not for this machine":               {settings.Row{State: settings.StateNotForThisMachine, Why: "Mac only"}, settings.Given{}, settings.StateNotForThisMachine, "Mac only"},
+	} {
+		got := settings.JudgeGiven(c.row, c.given)
+		if got.State != c.want || got.Why != c.why {
+			t.Errorf("%s: %s %q, want %s %q", name, got.State, got.Why, c.want, c.why)
+		}
+		if got.State == settings.StateNotApplied && !got.Since.IsZero() {
+			t.Errorf("%s: a row not applied keeps the day it was applied", name)
+		}
+	}
+}
+
 func TestJudgeSetNamesWhereASettingLivesWhenItIsNotForThisMachine(t *testing.T) {
 	for places, want := range map[string]struct {
 		kinds []catalog.MachineKind

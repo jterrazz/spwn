@@ -9,13 +9,37 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/core/call"
 	"github.com/jterrazz/studio-station/apps/engine/core/section"
 	"github.com/jterrazz/studio-station/apps/engine/settings"
+	settingscontract "github.com/jterrazz/studio-station/apps/engine/settings/contract"
 )
 
-type ListIn struct{}
+type ListIn struct {
+	// value: the values a Machinefile gives a setting, by its name: its
+	// row is read against them, Applied only while the machine holds them.
+	Values map[string]map[string]string `json:",omitempty"`
+}
+
+// invariant: a row read against the values given answers by the
+// comparison the setting's own apply makes of them (contract.Valued); a
+// setting that makes none, or whose read fails, keeps its row.
+func given(ctx context.Context, d Deps, it catalog.Setting, row settings.Row, values map[string]string) settings.Row {
+	a, ok := d.Appliers.For(it)
+	if !ok || values == nil {
+		return row
+	}
+	valued, ok := a.(settingscontract.Valued)
+	if !ok {
+		return row
+	}
+	g, err := valued.Given(ctx, it, values)
+	if err != nil {
+		return row
+	}
+	return settings.JudgeGiven(row, g)
+}
 
 var List = call.Watch[Deps, ListIn, []settings.Row]{
 	Name: "settings.list", Section: section.Settings, Where: call.AtTarget, Applies: settings.Applies,
-	Run: func(ctx context.Context, d Deps, _ ListIn, _ call.Progress) (<-chan call.Update[[]settings.Row], error) {
+	Run: func(ctx context.Context, d Deps, in ListIn, _ call.Progress) (<-chan call.Update[[]settings.Row], error) {
 		// invariant: the first value is every setting, those that live here
 		// being read; each fills as its Applier answers, so the list costs its
 		// slowest read.
@@ -44,7 +68,7 @@ var List = call.Watch[Deps, ListIn, []settings.Row]{
 			left++
 			go func() {
 				row, _ := judge(ctx, d, it, off)
-				answers <- answer{i, withLeft(row, held)}
+				answers <- answer{i, withLeft(given(ctx, d, it, row, in.Values[it.Name]), held)}
 			}()
 		}
 		expect := sync.OnceValue(func() settings.Expectation { return expectation(ctx, d, off) })

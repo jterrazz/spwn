@@ -28,7 +28,10 @@ const (
 
 type Identity struct{ run local.Runner }
 
-var _ contract.Applier = (*Identity)(nil)
+var (
+	_ contract.Applier = (*Identity)(nil)
+	_ contract.Valued  = (*Identity)(nil)
+)
 
 func NewIdentity(run local.Runner) *Identity { return &Identity{run: run} }
 
@@ -136,46 +139,90 @@ func (i *Identity) begun(ctx context.Context, now []settings.KeyValue, want []st
 	return written
 }
 
-func (i *Identity) Apply(ctx context.Context, _ catalog.Setting, values map[string]string, _ settings.Write) (settings.Change, error) {
-	// invariant: a name or an email git already holds that Machines did not
-	// write is the person's: apply refuses to replace it, so off never has
-	// to restore a value it cannot know.
-	name, email := strings.TrimSpace(values["name"]), strings.TrimSpace(values["email"])
-	for _, v := range [][2]string{{"name", name}, {"email", email}} {
-		if err := checked(v[0], v[1]); err != nil {
-			return settings.Change{}, err
+// value: what an apply of a name and an email does with the identity git
+// holds: nothing when git holds both (same); else the keys its record
+// names and the values it holds for them (keys, held); or the sentence of
+// the key it leaves as it is (left).
+
+type meeting struct {
+	same       bool
+	keys, held []string
+	left       string
+}
+
+const leftAsItIs = "it is left as it is; "
+
+// invariant: a name or an email git already holds that Machines did not
+// write is the person's: an apply leaves it, so off never has to restore a
+// value it cannot know. This is the one comparison of the values given
+// with what git holds: Apply acts on it and Given answers by it.
+func (i *Identity) meet(ctx context.Context, now []settings.KeyValue, want []string) meeting {
+	if now[0].Value == want[0] && now[1].Value == want[1] {
+		return meeting{same: true}
+	}
+	ours := i.ours(ctx, now)
+	if ours == nil {
+		ours = i.begun(ctx, now, want)
+	}
+	var m meeting
+	for n, kv := range now {
+		mine := slices.Contains(ours, kv.Key)
+		if kv.Value != "" && kv.Value != want[n] && !mine {
+			if i.read(ctx, local.Command("git", "config", "--global", kv.Key)) != kv.Value {
+				return meeting{left: kv.Key + " is set for every repository by a file `git config --global` includes, to another value than the one given, and not by Machines: " + leftAsItIs + "remove it from that file, or drop the git-identity setting"}
+			}
+			return meeting{left: kv.Key + " is already set for every repository to another value than the one given, and not by Machines: " + leftAsItIs + "unset it with `git config --global --unset " + kv.Key + "`, or drop the git-identity setting"}
+		}
+		if mine || kv.Value != want[n] {
+			m.keys, m.held = append(m.keys, kv.Key), append(m.held, want[n])
 		}
 	}
+	cond := i.conditional(ctx)
+	for n, kv := range now {
+		if kv.Value != want[n] && slices.Contains(cond, kv.Key) {
+			return meeting{left: kv.Key + " is set by a file `git config --global` includes, for some repositories: " + leftAsItIs + "remove it from that file, or drop the git-identity setting"}
+		}
+	}
+	return m
+}
+
+// value: the name and the email given, trimmed, or why git takes none of
+// them: a value that is empty or holds a control character.
+func wanted(values map[string]string) (want []string, bad string) {
+	name, email := strings.TrimSpace(values["name"]), strings.TrimSpace(values["email"])
+	for _, v := range [][2]string{{"name", name}, {"email", email}} {
+		if why := checked(v[0], v[1]); why != "" {
+			return nil, why
+		}
+	}
+	return []string{name, email}, ""
+}
+
+func (i *Identity) Given(ctx context.Context, _ catalog.Setting, values map[string]string) (settings.Given, error) {
+	want, bad := wanted(values)
+	if bad != "" {
+		return settings.Given{Left: bad}, nil
+	}
+	m := i.meet(ctx, i.values(ctx), want)
+	return settings.Given{Held: m.same, Left: m.left}, nil
+}
+
+func (i *Identity) Apply(ctx context.Context, _ catalog.Setting, values map[string]string, _ settings.Write) (settings.Change, error) {
+	want, bad := wanted(values)
+	if bad != "" {
+		return settings.Change{}, errors.New(bad)
+	}
 	change := settings.Change{Before: i.values(ctx)}
-	want := []string{name, email}
-	if change.Before[0].Value == name && change.Before[1].Value == email {
+	m := i.meet(ctx, change.Before, want)
+	if m.same {
 		change.Steps = append(change.Steps, done("git", "already set: "+nameKey+", "+emailKey))
 		change.After = change.Before
 		return change, nil
 	}
-	ours := i.ours(ctx, change.Before)
-	if ours == nil {
-		ours = i.begun(ctx, change.Before, want)
+	if m.left != "" {
+		return change, errors.New(m.left)
 	}
-	var keys, held []string
-	for n, kv := range change.Before {
-		mine := slices.Contains(ours, kv.Key)
-		if kv.Value != "" && kv.Value != want[n] && !mine {
-			if i.read(ctx, local.Command("git", "config", "--global", kv.Key)) != kv.Value {
-				return change, errors.New(kv.Key + " is set for every repository by a file `git config --global` includes, and not by Machines: remove it from that file, or drop the git-identity setting")
-			}
-			return change, errors.New(kv.Key + " is already set for every repository, and not by Machines: unset it with `git config --global --unset " + kv.Key + "`, or drop the git-identity setting")
-		}
-		if mine || kv.Value != want[n] {
-			keys, held = append(keys, kv.Key), append(held, want[n])
-		}
-	}
-	cond := i.conditional(ctx)
-	for n, kv := range change.Before {
-		if kv.Value != want[n] && slices.Contains(cond, kv.Key) {
-			return change, errors.New(kv.Key + " is set by a file `git config --global` includes, for some repositories: remove it from that file, or drop the git-identity setting")
-		}
-	}
+	keys, held := m.keys, m.held
 	// invariant: the record is written before the first key it names, so a
 	// key Machines changed is never left with no record at all: a write
 	// that fails after it puts the keys back, then the record, and a key
@@ -295,14 +342,14 @@ func (i *Identity) Undo(ctx context.Context, _ catalog.Setting) (settings.Change
 	return change, nil
 }
 
-func checked(label, value string) error {
+func checked(label, value string) string {
 	if value == "" {
-		return errors.New(label + " is empty: git needs one")
+		return label + " is empty: git needs one"
 	}
 	if strings.IndexFunc(value, unicode.IsControl) >= 0 {
-		return errors.New(label + " holds a control character")
+		return label + " holds a control character"
 	}
-	return nil
+	return ""
 }
 
 func digestOf(values ...string) string {

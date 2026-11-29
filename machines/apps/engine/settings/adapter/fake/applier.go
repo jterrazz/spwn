@@ -20,6 +20,7 @@ var (
 	_ contract.Applier  = (*Applier)(nil)
 	_ contract.Keeper   = (*Applier)(nil)
 	_ contract.Recorder = (*Applier)(nil)
+	_ contract.Valued   = (*Applier)(nil)
 )
 
 const Ours = "Machines'"
@@ -124,6 +125,15 @@ func (*Applier) Left(context.Context, []catalog.Setting) (map[string][]string, e
 
 func (*Applier) TakeBack(context.Context, string) (settings.Change, error) {
 	return settings.Change{}, nil
+}
+
+func (a *Applier) Given(_ context.Context, it catalog.Setting, _ map[string]string) (settings.Given, error) {
+	// value: the fake's Apply writes Machines' own text whatever values it
+	// is given, and over any text: it holds them only while it holds that
+	// text, and leaves nothing.
+	a.w.Lock()
+	defer a.w.Unlock()
+	return settings.Given{Held: a.held()[it.Name] == encode(wants(it))}, nil
 }
 
 func (*Applier) Kept(context.Context, catalog.Setting) error {

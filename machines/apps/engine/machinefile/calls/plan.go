@@ -267,7 +267,7 @@ func judgedOnce(ctx context.Context, d Deps, this machinefile.Machine, asked str
 	if err != nil {
 		return machinefile.Plan{}, err
 	}
-	seen, left, err := observe(ctx, d, appscalls.ListIn{})
+	seen, left, err := observe(ctx, d, appscalls.ListIn{}, settingValues(r.Steps))
 	if err != nil {
 		return machinefile.Plan{}, err
 	}
@@ -299,13 +299,13 @@ func judgedOnce(ctx context.Context, d Deps, this machinefile.Machine, asked str
 // invariant: what each package reads is its family's own read, the one
 // `station apps` and `station settings` print: apps' inventory and
 // settings' judge, through this machine's calls.
-func observe(ctx context.Context, d Deps, in appscalls.ListIn) (map[string]machinefile.Seen, []machinefile.Leftover, error) {
+func observe(ctx context.Context, d Deps, in appscalls.ListIn, given map[string]map[string]string) (map[string]machinefile.Seen, []machinefile.Leftover, error) {
 	self := machine.Ref{}
 	reports, err := call.Read(ctx, d.Calls, self, appscalls.List, in, nil)
 	if err != nil {
 		return nil, nil, err
 	}
-	rows, err := call.Read(ctx, d.Calls, self, settingscalls.List, settingscalls.ListIn{}, nil)
+	rows, err := call.Read(ctx, d.Calls, self, settingscalls.List, settingscalls.ListIn{Values: given}, nil)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -323,6 +323,35 @@ func observe(ctx context.Context, d Deps, in appscalls.ListIn) (map[string]machi
 		}
 	}
 	return seen, left, nil
+}
+
+// invariant: a setting the Machinefile gives values is read against them,
+// so its line says keep only while the machine holds them; one of whose
+// values is a `vault:` reference is read as it stands, since a plan reads
+// no vault.
+func settingValues(steps []machinefile.Step) map[string]map[string]string {
+	var out map[string]map[string]string
+	for _, s := range steps {
+		if s.Kind != catalog.KindSetting || len(s.Values) == 0 {
+			continue
+		}
+		values := map[string]string{}
+		for k, v := range s.Values {
+			if strings.HasPrefix(string(v), catalog.VaultPrefix) {
+				values = nil
+				break
+			}
+			values[k] = string(v)
+		}
+		if values == nil {
+			continue
+		}
+		if out == nil {
+			out = map[string]map[string]string{}
+		}
+		out[s.Package] = values
+	}
+	return out
 }
 
 func appSeen(r apps.Report) machinefile.Seen {
