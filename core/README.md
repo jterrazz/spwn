@@ -2,13 +2,13 @@
 
 The vocabulary every contract speaks and the machinery that derives a program from it, with no product noun.
 
-| Brick          | Ring       | Gives                                                                              |
-| -------------- | ---------- | ---------------------------------------------------------------------------------- |
-| `failure`      | vocabulary | `Mode`, one declared way to fail with its repair; `Error`; the exit status         |
-| `confirmation` | vocabulary | `Action`, what a call destroys; the word that lets it run                          |
-| `call`         | vocabulary | `Declaration`, the one statement of a call; `Bind`; `Ask`, one brick to another    |
-| `command`      | machinery  | `Program`: the commands, the help and the error document, derived from the calls   |
-| `generator`    | machinery  | `Skill`, the `SKILL.md` of a brick; `Types`, its documents for the other language  |
+| Brick          | Ring       | Gives                                                                             |
+| -------------- | ---------- | --------------------------------------------------------------------------------- |
+| `failure`      | vocabulary | `Mode`, one declared way to fail with its repair; `Error`; the exit status        |
+| `confirmation` | vocabulary | `Action`, what a call destroys; the word that lets it run                         |
+| `call`         | vocabulary | `Declaration`, the one statement of a call; `Bind`; `Ask`, one brick to another   |
+| `command`      | machinery  | `Program`: the commands, the help and the error document, derived from the calls  |
+| `generator`    | machinery  | `Skill`, the `SKILL.md` of a brick; `Types`, its documents for the other language |
 
 ## Owns
 
