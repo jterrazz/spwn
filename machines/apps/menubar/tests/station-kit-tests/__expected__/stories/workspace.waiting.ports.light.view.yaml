@@ -15,9 +15,9 @@ tokens:
   Metric.Panel.footer: [6, 12, 12, 12]
   Role.button: system 12 semibold t1
 tree:
-- group [kit=Popover] [at=24,24] [size=322x238]:
-  - group [kit=WorkspacePage] [at=0,0] [size=322x238]:
-    - group [kit=Panel] [at=0,0] [size=322x238] [fill=color.plate] [corner=Glass.window] [shadow=Pane.shades] [ring=Pane.ring] [rim=Pane.rim]:
+- group [kit=Popover] [at=24,24] [size=322x261]:
+  - group [kit=WorkspacePage] [at=0,0] [size=322x261]:
+    - group [kit=Panel] [at=0,0] [size=322x261] [fill=color.plate] [corner=Glass.window] [shadow=Pane.shades] [ring=Pane.ring] [rim=Pane.rim]:
       - group [kit=Panel.header] [at=0,0] [size=322x123]:
         - group [kit=MachineHeader] [at=14,10] [size=294x105]:
           - text "Back" [at=11.5,0] [size=30x16] [font=Role.back]
@@ -30,8 +30,8 @@ tree:
             - heading "On your tailnet" [kit=CardLabel] [at=0,0] [size=298x16]:
               - text "On your tailnet" [at=4,0.5] [size=87x15] [font=Role.sectionLabel]
             - group [kit=Card] [at=0,20] [size=298x35]
-      - group [kit=Panel.footer] [at=0,192] [size=322x46]:
-        - group [kit=PageFooter] [at=12,6] [size=298x28]:
-          - group [kit=CopyFooter] [at=0,0] [size=298x28]:
-            - button "Open in Terminal" [kit=PanelButton] [at=147.5,0] [size=150.5x28]:
+      - group [kit=Panel.footer] [at=0,192] [size=322x69]:
+        - group [kit=PageFooter] [at=12,6] [size=298x51]:
+          - group [kit=CopyFooter] [at=0,0] [size=298x51]:
+            - button "Open in Terminal" [kit=PanelButton] [at=147.5,23] [size=150.5x28]:
               - text "Open in Terminal" [at=37.5,6.5] [size=99x15] [font=Role.button]
