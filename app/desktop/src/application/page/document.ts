@@ -1,17 +1,7 @@
 import type { Block } from './block.ts';
 import type { Action, Pick } from './value.ts';
 
-export type {
-    Block,
-    Brief,
-    Card,
-    Panel,
-    Part,
-    Preview,
-    Tile,
-    Twig,
-    Written,
-} from './block.ts';
+export type { Block, Brief, Card, Panel, Part, Preview, Tile, Twig, Written } from './block.ts';
 export type {
     Action,
     Aside,

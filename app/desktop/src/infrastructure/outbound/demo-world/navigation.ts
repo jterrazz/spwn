@@ -9,9 +9,9 @@ import type {
 import { AROUND, first } from '../../../application/navigation/state.ts';
 import type { Card, Quantity } from '../../../application/page/document.ts';
 import { count, gigabytes } from './cells.ts';
-import { libraried } from './shelves.ts';
 import { housed, HOUSES } from './houses.ts';
 import type { House } from './houses.ts';
+import { libraried } from './shelves.ts';
 
 type Listed = readonly (readonly [name: string, label: string, mark: string, note?: number])[];
 

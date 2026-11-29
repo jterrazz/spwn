@@ -7,12 +7,12 @@ import type {
 } from '../../../application/gateway/engine.ts';
 import type { Outcome, PageDocument, PageRead } from '../../../application/page/document.ts';
 import { call, READ } from './cells.ts';
-import { library, twin } from './library.ts';
-import { libraried } from './shelves.ts';
-import { measured, overview } from './machine.ts';
 import { housed, HOUSES } from './houses.ts';
+import { library, twin } from './library.ts';
+import { measured, overview } from './machine.ts';
 import { lodge } from './machines.ts';
 import { contributed, navigation, sections } from './navigation.ts';
+import { libraried } from './shelves.ts';
 import { WORK, WORKFORCE } from './spaces.ts';
 
 /**
