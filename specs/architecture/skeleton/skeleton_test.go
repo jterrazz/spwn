@@ -437,7 +437,7 @@ func coded(t *testing.T, parts []extension.Extension, units map[string]string) s
 }
 
 // invariant: what an extension contributes to the desktop is read from the list of the program, in its order: the
-// checks, the glances and the histories it declares, by their names, which a world answers; its name; whether it is
+// checks, the glances and the histories it declares, by their names, which an engine answers; its name; whether it is
 // an outline; the space it adds to and the title of its entry, its name with its first letter raised. A brick of
 // the core says no space and contributes no entry.
 func contributions(parts []extension.Extension) string {
