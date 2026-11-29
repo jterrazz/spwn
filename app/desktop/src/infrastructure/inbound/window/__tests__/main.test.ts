@@ -84,7 +84,16 @@ const READ: PageRead = {
 };
 
 function page(state: Navigated, line: EngineLine, read: PageRead = ABSENT): string {
-    return renderToStaticMarkup(createElement(Page, { line, navigation: NAVIGATION, read, state }));
+    return renderToStaticMarkup(
+        createElement(Page, {
+            hands: { intend: () => undefined, open: () => undefined },
+            line,
+            navigation: NAVIGATION,
+            read,
+            state,
+            told: '',
+        }),
+    );
 }
 
 describe('main', () => {
@@ -140,24 +149,53 @@ describe('main', () => {
         // Then - the head says the document's sentence, and the notice, the tiles and the table are drawn in order
         expect(drawn).toContain('<h3>Overview</h3><p>2 things need you. The rest is fine.</p>');
         expect(drawn).toContain(
-            '<div class="ui-notice" data-tone="bad"><span class="ui-pip"></span><div><b>npm sign-in fails</b><span>Sign-ins · studio</span></div></div><div class="ui-tiles">',
+            '<div class="ui-notice" data-tone="bad"><span class="ui-pip"></span><div><b>npm sign-in fails</b><span>Sign-ins · studio</span></div></div><div class="ui-tiles" data-count="1">',
         );
         expect(drawn).toContain(
-            '<span class="ui-figure">388<small>GB free</small></span><span class="ui-quiet">1 misplaced</span></div></div><div class="ui-card ui-briefs"><span class="ui-brief"><span class="ui-quiet">Apps</span>8 ok · 2 updates</span></div>',
+            '<div class="ui-figure">388 <small>GB free</small></div><div class="ui-quiet">1 misplaced</div></div></div></div><div class="ui-card ui-briefs"><span class="ui-brief"><span class="ui-quiet">Apps</span>8 ok · 2 updates</span></div>',
         );
         expect(drawn).toContain('<td><span class="ui-named"><span class="nic"><svg');
         expect(drawn).toContain(
-            '<td><span class="ui-named"><span class="idot" data-colour="blue"></span>linux-1</span></td><td><span class="ui-badge" data-tone="ok">Running.</span></td>',
+            '<td><span class="ui-named"><span class="idot" data-colour="blue"></span>linux-1</span></td><td><span class="ui-badge" data-tone="ok" title="Running."><span>Running.</span></span></td>',
         );
     });
 
-    test('a page being read says so, and holds its shapes with no word in them', () => {
+    test('a page draws the buttons, the span and the scope its document declares, and no other', () => {
+        // Given - a document that declares two buttons, a span and a scope
+        const drawn = page(START, RUNNING, {
+            at: undefined,
+            document: {
+                actions: [
+                    { intent: 'first', label: 'New machine', weight: 'primary' },
+                    { intent: 'second', label: 'Add a Mac', weight: 'plain' },
+                ],
+                blocks: [{ kind: 'tiles', tiles: [] }],
+                says: 'Two Macs.',
+                scope: { intent: 'scope', options: ['All machines', 'This Mac'], picked: 0 },
+                span: { intent: 'span', options: ['6 min', '1 h'], picked: 1 },
+            },
+            kept: false,
+            state: 'read',
+        });
+
+        // Then - the head ends on the span then the buttons, the first leading, and the scope stands under it
+        expect(drawn).toContain(
+            '<div class="acts"><span aria-label="Span" class="ui-seg" role="group">',
+        );
+        expect(drawn).toContain(
+            '<button class="ui-btn" data-weight="primary" type="button">New machine</button><button class="ui-btn" data-weight="plain" type="button">Add a Mac</button></div></div><div class="scp"><span>Scope</span>',
+        );
+        expect(drawn).toContain('<button aria-pressed="true" type="button">All machines</button>');
+    });
+
+    test('a page being read holds the shapes of its head and its body, with no word in them', () => {
         // Given - the first page, which the engine has not read yet
         const drawn = page(START, RUNNING, { state: 'loading' });
 
-        // Then - the head says it is being read, and the body is announced busy
-        expect(drawn).toContain('<h3>Overview</h3><p>Machine · reading</p>');
+        // Then - no head is said: its shapes stand in its place, announced busy
+        expect(drawn).not.toContain('<h3>');
         expect(drawn).toContain('aria-busy="true" aria-label="Reading Overview"');
+        expect(drawn).toContain('ui-bone-head');
     });
 
     test('a page the engine refused says the words of the engine, or its mark as a mark, and no cause it did not say', () => {

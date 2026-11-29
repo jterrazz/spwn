@@ -1,72 +1,66 @@
 import type { ReactElement } from 'react';
 
 import {
-    Badge,
     Blank,
     Briefs,
     Loading,
-    Named,
     Notice,
     Table,
     Tiles,
 } from '../../../../../../ui/components/package/src/index.ts';
 import type { NavigationEntry } from '../../../application/gateway/engine.ts';
-import type { Block, Cell, PageDocument } from '../../../application/page/document.ts';
+import type { Action, Block, PageDocument } from '../../../application/page/document.ts';
 import type { Shown } from '../../../application/page/state.ts';
+import { Pressed, rowed } from './cells.tsx';
+import type { Hands } from './cells.tsx';
 import { Icon } from './icons.tsx';
 
-function celled(cell: Cell): ReactElement | string | undefined {
-    switch (cell.kind) {
-        case 'badge': {
-            return cell.text === '' ? undefined : <Badge text={cell.text} tone={cell.tone} />;
-        }
-        case 'named': {
-            return (
-                <Named
-                    label={cell.label}
-                    mark={
-                        cell.nested ? (
-                            <span className="idot" data-colour={cell.mark} />
-                        ) : (
-                            <span className="nic">
-                                <Icon name={cell.mark} />
-                            </span>
-                        )
-                    }
-                />
-            );
-        }
-        case 'text': {
-            return cell.quiet ? <span className="ui-quiet">{cell.text}</span> : cell.text;
-        }
-    }
-}
-
-function keyed(cells: readonly Cell[], at: number): string {
-    const [first] = cells;
-    const named = first?.kind === 'named' ? first.label : (first?.text ?? '');
-    return `${at}:${named}`;
+function answered(
+    action: Action | undefined,
+    hands: Hands,
+    small: boolean,
+): ReactElement | undefined {
+    return action === undefined ? undefined : (
+        <Pressed action={action} hands={hands} small={small} />
+    );
 }
 
 // invariant: every kind of block has its component, and the list is closed: a kind added to a document and not
 // invariant: drawn here does not compile.
-function Drawn({ block }: { readonly block: Block }): ReactElement {
+function Drawn({ block, hands }: { readonly block: Block; readonly hands: Hands }): ReactElement {
     switch (block.kind) {
+        case 'blank': {
+            return (
+                <Blank
+                    action={answered(block.action, hands, false)}
+                    detail={block.detail}
+                    mark={<Icon name={block.mark} />}
+                    title={block.title}
+                />
+            );
+        }
         case 'briefs': {
             return <Briefs briefs={block.briefs} none={block.none} />;
         }
         case 'notice': {
-            return <Notice detail={block.detail} title={block.title} tone={block.tone} />;
+            return (
+                <Notice
+                    action={answered(block.action, hands, true)}
+                    detail={block.detail}
+                    title={block.title}
+                    tone={block.tone}
+                />
+            );
         }
         case 'table': {
             return (
                 <Table
-                    columns={block.columns}
-                    none={block.none}
-                    rows={block.rows.map((cells, at) => ({
-                        cells: cells.map((cell) => celled(cell)),
-                        key: keyed(cells, at),
+                    columns={block.columns.map((label, at) => ({
+                        end: block.ends?.includes(at) === true,
+                        label,
                     }))}
+                    none={block.none}
+                    rows={block.rows.map((cells, at) => rowed(cells, at, hands))}
                     title={block.title}
                 />
             );
@@ -77,12 +71,19 @@ function Drawn({ block }: { readonly block: Block }): ReactElement {
     }
 }
 
-function Blocks({ document }: { readonly document: PageDocument }): ReactElement {
+function Blocks({
+    document,
+    hands,
+}: {
+    readonly document: PageDocument;
+    readonly hands: Hands;
+}): ReactElement {
     return (
         <>
             {document.blocks.map((block, at) => (
                 <Drawn
                     block={block}
+                    hands={hands}
                     key={`${at}:${block.kind}:${'title' in block ? block.title : ''}`}
                 />
             ))}
@@ -162,20 +163,23 @@ export function saying(root: string, shown: Shown): string {
 
 /**
  * The body of a page the engine gives a document for, in the state it is shown in: its blocks, or one true sentence
- * in their place while it is read, when the engine refused it, when it holds nothing, and when no engine answers.
+ * in their place when the engine refused it, when it holds nothing, and when no engine answers; and, while it is
+ * read, the shapes of the whole page, its head with them.
  */
 export function Read({
     entry,
+    hands,
     shown,
 }: {
     readonly entry: NavigationEntry;
+    readonly hands: Hands;
     readonly shown: Exclude<Shown, { readonly state: 'unbuilt' }>;
 }): ReactElement {
     const mark = <Icon name={entry.mark} />;
     switch (shown.state) {
         case 'drawn':
         case 'kept': {
-            return <Blocks document={shown.document} />;
+            return <Blocks document={shown.document} hands={hands} />;
         }
         case 'empty': {
             return (

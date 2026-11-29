@@ -712,6 +712,61 @@ svg {
     letter-spacing: -0.01em;
 }
 
+.acts {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-left: auto;
+}
+
+.scp {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-top: -8px;
+}
+
+.scp > span:first-child {
+    color: var(--t3);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.told {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.n {
+    flex: none;
+    color: var(--t3);
+    font-weight: 400;
+    font-size: 12px;
+}
+
+.n.urg {
+    color: var(--warn);
+    font-weight: 500;
+}
+
+.col .nl .n {
+    display: none;
+}
+
+.ib .pip {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--warn);
+}
+
 .ph p {
     margin: 0;
     color: var(--t3);

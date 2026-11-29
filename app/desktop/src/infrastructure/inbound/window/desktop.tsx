@@ -1,11 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactElement } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 
 import type { Engine } from '../../../application/gateway/engine.ts';
 import type { Shell } from '../../../application/gateway/shell.ts';
-import { dragged, toggled } from '../../../application/navigation/state.ts';
+import { dragged, opened, toggled } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
 import { desk, WAITING } from './desk.ts';
 import type { Desk } from './desk.ts';
@@ -90,10 +90,19 @@ export function Desktop({
     readonly held: Desk;
     readonly shell: Shell;
 }): ReactElement {
-    const { line, navigation, read, state } = useSyncExternalStore(
+    const { line, navigation, read, state, told } = useSyncExternalStore(
         held.watch,
         held.held,
         held.held,
+    );
+    const hands = useMemo(
+        () => ({
+            intend: held.intend,
+            open: (page: string) => {
+                held.act((from) => opened(from, page));
+            },
+        }),
+        [held],
     );
     const [dragging, drag] = useState(false);
     const win = useRef<HTMLDivElement>(null);
@@ -116,7 +125,14 @@ export function Desktop({
             </aside>
             <section className="main">
                 <Top act={held.act} navigation={navigation} state={state} />
-                <Page line={line} navigation={navigation} read={read} state={state} />
+                <Page
+                    hands={hands}
+                    line={line}
+                    navigation={navigation}
+                    read={read}
+                    state={state}
+                    told={told}
+                />
             </section>
         </div>
     );

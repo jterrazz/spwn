@@ -67,6 +67,7 @@ function spoken(): Spoken {
                     lines.delete(heard);
                 };
             },
+            intend: (intent) => `heard ${intent}`,
             navigate: (heard) => {
                 navigations.add(heard);
                 return () => {
