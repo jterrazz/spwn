@@ -99,6 +99,9 @@ func Worded(err error) error {
 	case errors.As(err, &by):
 		return refused(fail.Refused, BadCreator, by.Session, nil)
 	case errors.As(err, &image):
+		if image.Extends != "" {
+			return refused(fail.NotFound, UnknownImage, image.Image, map[string]string{"extends": image.Extends})
+		}
 		return refused(fail.NotFound, UnknownImage, image.Image, nil)
 	case errors.As(err, &tmpl):
 		return refused(fail.Refused, ServerTemplate, tmpl.Name, nil)

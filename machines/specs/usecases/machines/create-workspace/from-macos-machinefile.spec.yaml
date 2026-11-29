@@ -1,0 +1,41 @@
+description: 'create --from a macOS Machinefile clones the fetched image it extends and runs its boot phase'
+fixture: ../../__fixtures__/build/
+env: one-mac
+runs:
+    - command: 'world upstream-login admin admin'
+      exit: 0
+    - command: 'world edit macbook-pro machinefiles/studio-macos.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: studio-macos
+          machine: { kind: workspace, system: { os: macos, arch: arm64 } }
+          extends: [base-macos]
+          vm: { network: nat, resources: { cpus: 6, memory: 3G, disk: 90G } }
+          apps: [jq]
+      exit: 0
+    - command: 'images update base-macos'
+      exit: 0
+      stdout: |
+          ●	base-macos	26.6.2	fetched
+    - command: 'machines create mac --from studio-macos'
+      exit: 0
+      stdout: |
+          ●	Running
+          ●	Has an address	192.168.64.5
+          ●	SSH answers
+          ●	Boot phase	studio-macos	4 apps installed · 2 settings set
+          ●	mac	Created	Persistent · 6 CPU · 3 GB · 90 GB
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["mac"] | {image: .kept.image, template: .kept.template, user: .kept.user, lifetime: .kept.lifetime, network: .kept.network, size, runs, login: .guest.login, ran: [.guest.ran[]? | select(startswith("/usr/local/bin/station guest") | not) | sub("/tmp/station[.][A-Za-z0-9X]+"; "<folder>")]}'' world.json'
+      exit: 0
+      stdout: |
+          {"image":"base-macos","template":"studio-macos","user":"admin","lifetime":"persistent","network":"nat","size":{"CPUs":6,"Memory":3221225472,"Disk":90000000000},"runs":["nat"],"login":null,"ran":["/usr/bin/mktemp -d <folder>","sudo -n /bin/bash <folder>/lockdown.sh","/bin/test -f /var/db/station/locked","sudo bash -s -- \"$HOME\" \"$(id -un)\"","bash -s","/usr/local/bin/station machinefile apply --machinefile 'studio-macos' --phase boot </dev/null","/bin/test -f /var/db/station/locked"]}
+    - command: 'machines --this-mac --json | /usr/bin/jq -c ''.macs[].vms[] | select(.name == "mac") | {image, kind, state}'''
+      exit: 0
+      stdout: |
+          {"image":{"name":"base-macos","version":"26.6.2"},"kind":"workspace","state":"running"}
+    - command: 'images'
+      exit: 0
+      stdout: |
+          ●	base-macos	26.6.2	0 B	macbook-pro	mac
+          ○	base-ubuntu				not built yet
+          ○	base-debian				not built yet

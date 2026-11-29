@@ -573,7 +573,11 @@ func Codes() map[fail.Code]Wording {
 			return (&machines.BadCreatorError{Session: e.Subject}).Error(), "name the session in lowercase letters, digits and \"-\", 1 to 40 characters, never \"" + machines.ByOwner + "\""
 		},
 		machinescalls.UnknownImage: func(e *fail.Error) (string, string) {
-			return (&machines.UnknownImageError{Image: e.Subject}).Error(), "station images for the images"
+			unknown := &machines.UnknownImageError{Image: e.Subject, Extends: e.Detail["extends"]}
+			if unknown.Extends != "" {
+				return unknown.Error(), "a Machinefile of its system extends the fetched image and names no other: extends: [" + unknown.Extends + "]"
+			}
+			return unknown.Error(), "station images for the images"
 		},
 		machinescalls.OneVMName: func(e *fail.Error) (string, string) {
 			return (&machines.OneVMNameError{Name: e.Subject, Template: e.Detail["template"]}).Error(), "station machines create " + e.Detail["template"] + " --from " + e.Detail["template"]

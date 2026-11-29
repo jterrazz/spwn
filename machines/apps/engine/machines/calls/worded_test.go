@@ -27,6 +27,7 @@ func TestARefusalOfACreateCarriesItsCodeAndItsMac(t *testing.T) {
 		{&model.BadCheckError{Value: "nope"}, BadCheck, "nope", nil},
 		{&model.BadCreatorError{Session: "Bad"}, BadCreator, "Bad", nil},
 		{&model.UnknownImageError{Image: "linux"}, UnknownImage, "linux", nil},
+		{&model.UnknownImageError{Image: "studio-macos", Extends: "base-macos"}, UnknownImage, "studio-macos", map[string]string{"extends": "base-macos"}},
 		{&model.ServerTemplateError{Name: "infra"}, ServerTemplate, "infra", nil},
 		{&model.TemplateNameError{Name: "base", Template: "linux-dev"}, TemplateName, "base", map[string]string{"template": "linux-dev"}},
 		{&model.OneVMNameError{Name: "web", Template: "development-linux"}, OneVMName, "web", map[string]string{"template": "development-linux"}},

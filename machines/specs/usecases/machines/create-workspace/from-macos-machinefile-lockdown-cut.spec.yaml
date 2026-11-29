@@ -1,0 +1,36 @@
+description: 'a macOS Machinefile''s VM whose lockdown is cut is stopped for good, its file never put in it'
+fixture: ../../__fixtures__/build/
+env: one-mac
+runs:
+    - command: 'world upstream-login admin admin'
+      exit: 0
+    - command: 'world lockdown-cut before-key'
+      exit: 0
+    - command: 'world edit macbook-pro machinefiles/studio-macos.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: studio-macos
+          machine: { kind: workspace, system: { os: macos, arch: arm64 } }
+          extends: [base-macos]
+          apps: [jq]
+      exit: 0
+    - command: 'images update base-macos'
+      exit: 0
+      stdout: |
+          ●	base-macos	26.6.2	fetched
+    - command: 'machines create mac --from studio-macos'
+      exit: 1
+      stderr: |
+          Error: mac is kept, failing SSH answers: its lockdown exited 1: the lockdown was cut before its key; it now takes neither station's key nor its image's login
+          Hint: station machines delete mac, then make it again
+    - command: 'machines --this-mac'
+      exit: 0
+      stdout: |
+          ●	macbook-pro	Mac	macbook-pro	Engine running
+          ○	mac	Workspace	macbook-pro	Stopped · persistent	4 CPU	8 GB	Failed at SSH 4 of 4
+          # Needs you
+          ✗	mac	was not created: it failed at SSH	station machines delete mac
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["mac"] | {image: .kept.image, runs, login: .guest.login, closed: .guest.closed, files: [.guest.files // {} | keys[] | select(test("machinefiles"))], ran: [.guest.ran[]? | select(startswith("/usr/local/bin/station guest") | not) | sub("/tmp/station[.][A-Za-z0-9X]+"; "<folder>")]}'' world.json'
+      exit: 0
+      stdout: |
+          {"image":"base-macos","runs":["nat"],"login":null,"closed":true,"files":[],"ran":["/usr/bin/mktemp -d <folder>","sudo -n /bin/bash <folder>/lockdown.sh"]}

@@ -6,14 +6,16 @@ import (
 )
 
 // value: the Machinefile a workspace is made from (create --from), as the
-// create reads it on its Mac: its name (the image's), its system, what its
-// vm says of how it runs (zero where it says nothing), the folders of the
+// create reads it on its Mac: its name, the image its disk starts from, its
+// system, what its vm says of how it runs (zero where it says nothing), the
+// folders of the
 // Mac it shares live, the accounts it signs in to and is granted, and the files the
 // guest's boot phase reads: its chain and its lock, by their slash path
 // under the owner's folder.
 
 type Template struct {
 	Name     string
+	From     string
 	OS       catalog.OS
 	Server   bool
 	Lifetime Lifetime

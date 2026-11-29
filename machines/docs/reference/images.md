@@ -1,6 +1,6 @@
 # Images
 
-An image is a versioned, read-only VM disk that VMs are cloned from. Each Mac holds its own: built there from a Machinefile, the image named after it, or fetched where a registry offers it ([ADR-044](../decisions/044-an-image-is-baked-from-its-machinefile.md)). Machines knows one base per distro ([ADR-051](../decisions/051-a-machine-is-a-base-and-its-machinefiles.md)): `base-ubuntu`, `base-debian` and `base-macos`, each named after its built-in Machinefile and sized by its `vm.resources`, `base-macos` fetched only, from the Cirrus Labs image its Machinefile pins by digest ([ADR-084](../decisions/084-base-macos-is-fetched-from-cirrus-labs-pinned-by-digest.md)); every Machinefile of yours or of the shared source that says a VM's `vm.image.from` on Ubuntu or Debian is an image too (`studio-linux`). ADR-051's `clt` and `xcode` as Machinefiles are not built yet, and `base-macos` built here waits on a macOS recipe (ADR-084).
+An image is a versioned, read-only VM disk that VMs are cloned from. Each Mac holds its own: built there from a Machinefile, the image named after it, or fetched where a registry offers it ([ADR-044](../decisions/044-an-image-is-baked-from-its-machinefile.md)). Machines knows one base per distro ([ADR-051](../decisions/051-a-machine-is-a-base-and-its-machinefiles.md)): `base-ubuntu`, `base-debian` and `base-macos`, each named after its built-in Machinefile and sized by its `vm.resources`, `base-macos` fetched only, from the Cirrus Labs image its Machinefile pins by digest ([ADR-084](../decisions/084-base-macos-is-fetched-from-cirrus-labs-pinned-by-digest.md)); every Machinefile of yours or of the shared source that says a VM's `vm.image.from` on Ubuntu or Debian is an image too (`studio-linux`), and a macOS Machinefile is none: its workspace is a clone of `base-macos` ([below](#a-macos-machinefile)). ADR-051's `clt` and `xcode` as Machinefiles are not built yet, and `base-macos` built here waits on a macOS recipe (ADR-084).
 
 | Section           | Answers                                                 |
 | ----------------- | ------------------------------------------------------- |
@@ -51,6 +51,21 @@ On the LAN the engine connects by the key and reads the marker again, and it nev
 - one on the LAN the engine has not read yet is stopped when the engine ends.
 
 A stop is said only once the hypervisor says it: a workspace it does not stop stays `Running`, says `could not be stopped (…)` and why it was to be, and is stopped again at each tick. One case is left: an engine killed outright leaves the workspace it was reading on the LAN until the next engine reads it, and that workspace was read locked down behind its Mac a moment before.
+
+### A macOS Machinefile
+
+A macOS Machinefile of yours or of the shared source makes no image ([ADR-121](../decisions/121-a-macos-machinefiles-vm-is-its-fetched-base-by-its-pin.md)). `machines create --from` clones `base-macos` itself, when the file's merged `vm.image.from` is `base-macos`'s pinned digest: a file that extends `base-macos` and says no `vm.image.from` inherits it.
+
+The workspace's record names `base-macos` as its image and the file as its Machinefile. So its lockdown, its user `admin` and the two boots of a bridged start are read from the built-in image, never from your file, and a file changed or gone after the create changes none of them. With `base-macos` not fetched yet, the create says `image base-macos is not on <mac>` and `station images update base-macos`.
+
+A macOS Machinefile that names any other disk, another digest or a tag, is refused before anything is made, exit 2, `machines.unknown-image` with `detail.extends`:
+
+```text
+Error: studio-macos starts from an image Machines does not fetch: its vm.image.from is not base-macos's
+Hint: a Machinefile of its system extends the fetched image and names no other: extends: [base-macos]
+```
+
+Machines clones no macOS disk but the one whose digest it pinned and whose lockdown it carries. `images build <a macOS Machinefile>` is refused as `base-macos`'s is: Machines has no recipe for it.
 
 ## Updating
 

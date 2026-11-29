@@ -70,9 +70,18 @@ func (e *BadLifetimeError) Error() string {
 	return "unknown lifetime \"" + e.Value + "\": ephemeral or persistent"
 }
 
-type UnknownImageError struct{ Image string }
+// invariant: Extends, the image station only fetches for the system of a
+// Machinefile that names another disk: station builds no image of that
+// system, and clones no disk but the one whose digest it pinned.
 
-func (e *UnknownImageError) Error() string { return "unknown image \"" + e.Image + "\"" }
+type UnknownImageError struct{ Image, Extends string }
+
+func (e *UnknownImageError) Error() string {
+	if e.Extends != "" {
+		return e.Image + " starts from an image Machines does not fetch: its vm.image.from is not " + e.Extends + "'s"
+	}
+	return "unknown image \"" + e.Image + "\""
+}
 
 type NoImageError struct {
 	Image, Mac string

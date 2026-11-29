@@ -5096,6 +5096,7 @@ func builtinCatalog() (Catalog, error) {
 				Cleanup:     "images/linux-cleanup.sh",
 				Firstboot:   "images/linux-firstboot.sh",
 				Machinefile: "base-ubuntu",
+				Upstream:    "ghcr.io/cirruslabs/ubuntu:24.04",
 				Defaults: ImageDefaults{
 					CPUs:        4,
 					MemoryBytes: 8589934592,
@@ -5110,6 +5111,7 @@ func builtinCatalog() (Catalog, error) {
 				Cleanup:     "images/linux-cleanup.sh",
 				Firstboot:   "images/linux-firstboot.sh",
 				Machinefile: "base-debian",
+				Upstream:    "ghcr.io/cirruslabs/debian@sha256:74f0de37c757af07910e18fec88c80bcf828259ff01a0b0e1daa596b3281c7cb",
 				Defaults: ImageDefaults{
 					CPUs:        4,
 					MemoryBytes: 8589934592,
@@ -5121,6 +5123,7 @@ func builtinCatalog() (Catalog, error) {
 				Name:        "base-macos",
 				FirstLogin:  "images/macos-firstlogin.sh",
 				Machinefile: "base-macos",
+				Upstream:    "ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd",
 				Defaults: ImageDefaults{
 					CPUs:        4,
 					MemoryBytes: 8589934592,
