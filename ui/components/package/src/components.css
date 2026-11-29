@@ -359,10 +359,6 @@
     white-space: nowrap;
 }
 
-.ui-table td > .ui-quiet {
-    white-space: normal;
-}
-
 .ui-table td:first-child {
     font-weight: 500;
 }
