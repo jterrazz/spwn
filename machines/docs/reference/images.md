@@ -76,6 +76,8 @@ Hint: station images update base-macos
 
 The update fetches the pin when it moved with the image's version, as a new macOS does, and the create then clones that newer version. An update fetches only a version newer than the one held, and the newest version held is never deleted: a pin that moved while its version stayed has no gesture today, and the create stays refused. `machines create --image base-macos`, which names no Machinefile, clones the version held without that comparison.
 
+`vm.mounts` in a macOS Machinefile fails the boot phase, and its apply does not run: the mount step is a script for a Linux guest's `/etc/fstab`, and a create that has folders to mount stops its boot phase there (`its folders could not be mounted`, then `not applied: it did not run, since the Boot phase failed`). The engine also runs that script as root at every connection to a VM made from a Machinefile, a macOS one included, with or without mounts. As read, not yet run in a guest: on macOS it ends at its first step, opening its lock under `/run`, a folder macOS does not have, before it writes anything; the engine says so in `daemon.log` and connects all the same.
+
 ## Updating
 
 ```sh
