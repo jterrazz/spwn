@@ -209,7 +209,7 @@ func booted(t *testing.T, h contract.Hypervisor) contract.Run {
 	if got := state(t, h, VM); got != contract.DiskRunning {
 		t.Errorf("a booted VM reads %q, want running", got)
 	}
-	if addr, err := h.Address(t.Context(), VM, Wait); err != nil || !addr.IsValid() {
+	if addr, err := h.Address(t.Context(), VM, machines.Network{}, Wait); err != nil || !addr.IsValid() {
 		t.Errorf("a booted VM has the address %v (%v), want one", addr, err)
 	}
 	return r

@@ -388,7 +388,7 @@ func TestAnEngineThatStopsLeavesItsRunningVMsPortsSharedOnTheTailnet(t *testing.
 	h.d.mu.Lock()
 	gen := v.gen
 	h.d.mu.Unlock()
-	h.d.session(cancelled(t), v, gen)
+	h.d.session(cancelled(t), v, gen, h.d.h.Now())
 	for _, call := range tn.taken() {
 		if strings.HasPrefix(call, "unshare") {
 			t.Fatalf("the engine stopping took back %q: api still runs, so its port stays shared", call)

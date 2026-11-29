@@ -13,6 +13,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/engine"
 	"github.com/jterrazz/studio-station/apps/engine/engine/process"
+	model "github.com/jterrazz/studio-station/apps/engine/machines"
 	"github.com/jterrazz/studio-station/apps/engine/machines/adapter/ssh"
 	machinescalls "github.com/jterrazz/studio-station/apps/engine/machines/calls"
 	"github.com/jterrazz/studio-station/apps/engine/machines/contract"
@@ -34,16 +35,16 @@ type engineGuests struct {
 	files  local.FS
 }
 
-func (g engineGuests) Dial(ctx context.Context, vm string, at netip.AddrPort) (process.Guest, error) {
+func (g engineGuests) Dial(ctx context.Context, vm string, at netip.AddrPort, on model.Network) (process.Guest, bool, error) {
 	t, err := g.vms.GuestTarget(ctx, vm, at)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	c, err := g.dial(ctx, t)
+	c, locked, err := g.dial(ctx, t, on)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	return engineGuest{c}, nil
+	return engineGuest{c}, locked, nil
 }
 
 // value: how long a lockdown's script may run in its guest.
@@ -58,33 +59,43 @@ const lockdownWait = 3 * time.Minute
 // again by; so is a host key other than the one pinned, on such a VM, which
 // no start cures. What could not be read for a lockdown is its own error, and
 // a dial the guest did not answer stays the dial's own.
-func (g engineGuests) dial(ctx context.Context, t contract.GuestTarget) (contract.Guest, error) {
+//
+// invariant: no lockdown runs in a guest whose run is on its Mac's network
+// (on.Bridged): the image's login is never used there, and a guest met
+// there refusing station's key, without its marker or under another host
+// key is a contract.LockdownError, Unlocked, for its engine to stop. The
+// bool is true only when this dial, by station's key, read the marker.
+func (g engineGuests) dial(ctx context.Context, t contract.GuestTarget, on model.Network) (contract.Guest, bool, error) {
 	c, err := g.dialer.Dial(ctx, t)
 	if errors.Is(err, contract.ErrHostKeyChanged) {
 		if locks, read := g.vms.Locks(ctx, t.VM); read == nil && locks {
-			return nil, &contract.LockdownError{Cause: "it answers with a host key other than the one its lockdown printed", Gone: true}
+			return nil, false, &contract.LockdownError{Cause: "it answers with a host key other than the one its lockdown printed", Gone: true, Unlocked: on.Bridged}
 		}
 	}
 	if err != nil {
 		first, ok, why := g.vms.FirstLoginOf(ctx, t, err)
 		if why != nil {
-			return nil, why
+			return nil, false, why
 		}
 		if !ok {
-			return nil, err
+			return nil, false, err
+		}
+		if on.Bridged {
+			return nil, false, &contract.LockdownError{Cause: "it is on your network and refuses station's key, so it is not locked down", Unlocked: true}
 		}
 		if ran := g.firstLogin(ctx, first, t); ran != nil {
-			return nil, ran
+			return nil, false, ran
 		}
 		if c, err = g.dialer.Dial(ctx, t); err != nil {
-			return nil, g.failed(ctx, t, first, errors.New("its lockdown ended, and its key is refused: "+err.Error()))
+			return nil, false, g.failed(ctx, t, first, errors.New("its lockdown ended, and its key is refused: "+err.Error()))
 		}
 	}
-	if held := g.locked(ctx, c, t); held != nil {
+	locked, held := g.locked(ctx, c, t, on)
+	if held != nil {
 		_ = c.Close()
-		return nil, held
+		return nil, false, held
 	}
-	return c, nil
+	return c, locked, nil
 }
 
 func (g engineGuests) firstLogin(ctx context.Context, l machinescalls.Lockdown, t contract.GuestTarget) error {
@@ -122,25 +133,37 @@ func (g engineGuests) failed(ctx context.Context, t contract.GuestTarget, l mach
 	return &contract.LockdownError{Cause: why, Gone: gone}
 }
 
-func (g engineGuests) locked(ctx context.Context, c contract.Guest, t contract.GuestTarget) error {
+func (g engineGuests) locked(ctx context.Context, c contract.Guest, t contract.GuestTarget, on model.Network) (bool, error) {
 	if locks, err := g.vms.Locks(ctx, t.VM); err != nil || !locks {
-		return err
+		return false, err
 	}
 	res, err := c.Exec(ctx, contract.GuestCommand{Line: catalog.LockedLine})
 	if err != nil {
-		return err
+		return false, err
 	}
 	if res.Code == 0 {
-		return nil
+		return true, nil
+	}
+	if on.Bridged {
+		return false, &contract.LockdownError{Cause: "it is on your network without its lockdown's marker, so it is not locked down", Unlocked: true}
 	}
 	l, _, err := g.vms.LockdownOf(ctx, t)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if ran := g.lockdown(ctx, c, l, t); ran != nil {
-		return &contract.LockdownError{Cause: "its lockdown is unfinished, and running it again failed: " + ran.Error()}
+		return false, &contract.LockdownError{Cause: "its lockdown is unfinished, and running it again failed: " + ran.Error()}
 	}
-	return nil
+	// invariant: a lockdown that exited 0 is not a marker read: the marker
+	// is read again, and its absence is a failure like any other.
+	res, err = c.Exec(ctx, contract.GuestCommand{Line: catalog.LockedLine})
+	if err != nil {
+		return false, err
+	}
+	if res.Code != 0 {
+		return false, &contract.LockdownError{Cause: "its lockdown ran again and left no marker"}
+	}
+	return true, nil
 }
 
 // invariant: a lockdown makes the guest's host keys anew and prints its

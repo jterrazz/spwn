@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	model "github.com/jterrazz/studio-station/apps/engine/machines"
@@ -94,6 +95,31 @@ func (s *Machinist) lockdownImage(ctx context.Context, vm string) (catalog.Image
 func (s *Machinist) Locks(ctx context.Context, vm string) (bool, error) {
 	_, ok, err := s.lockdownImage(ctx, vm)
 	return ok, err
+}
+
+func (s *Machinist) OwesLockdown(ctx context.Context, vm string) (bool, error) {
+	// invariant: what gates a run on the Mac's network errs closed: a record
+	// or an image that cannot be read is an error, never an image with no
+	// lockdown.
+	rec, err := s.VM(vm, "")
+	if err != nil {
+		return false, err
+	}
+	img, ok := s.imageOf(ctx, rec.Image)
+	if !ok {
+		return false, &model.UnknownImageError{Image: rec.Image}
+	}
+	return img.FirstLogin != "", nil
+}
+
+// value: a running VM's address, read on the network its record asks: the
+// one its run is on once its engine has moved it there, and none before.
+func (s *Machinist) address(ctx context.Context, vm string, wait time.Duration) (netip.Addr, error) {
+	var on model.Network
+	if rec, err := s.VM(vm, ""); err == nil {
+		on.Bridged = rec.Network == model.Bridged
+	}
+	return s.engine.Address(ctx, vm, on, wait)
 }
 
 func (s *Machinist) LockdownOf(ctx context.Context, t contract.GuestTarget) (Lockdown, bool, error) {

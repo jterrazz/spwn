@@ -442,8 +442,11 @@ type Step struct {
 // value: SPEC §7.2's health steps, in order, a workspace's three.
 const (
 	StepRunning = "Running"
-	StepAddress = "Has an address"
-	StepSSH     = "SSH answers"
+	// value: the first run of a VM asked onto its Mac's network whose
+	// lockdown no key dial has read yet.
+	StepRunningBehind = "Running behind its Mac until it is locked down"
+	StepAddress       = "Has an address"
+	StepSSH           = "SSH answers"
 	// value: a workspace made from a Machinefile runs its boot phase once
 	// it answers.
 	StepBoot = "Boot phase"

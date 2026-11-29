@@ -1,0 +1,23 @@
+description: 'a bridged macOS workspace whose lockdown is cut before its lock never runs on the network'
+fixture: ../../__fixtures__/build/
+env: one-mac
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].preferences.vm_user = "you"'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'world upstream-login admin admin'
+      exit: 0
+    - command: 'world lockdown-cut before-lock'
+      exit: 0
+    - command: 'images update base-macos'
+      exit: 0
+      stdout: |
+          ●	base-macos	26.6.2	fetched
+    - command: 'machines create mac-1 --image base-macos --network bridged'
+      exit: 1
+      stderr: |
+          Error: mac-1 is kept, failing SSH answers: its lockdown exited 1: the lockdown was cut before its lock
+          Hint: station machines start mac-1, or station machines delete mac-1
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["mac-1"] | {runs, pid, login: .guest.login.user}'' world.json'
+      exit: 0
+      stdout: |
+          {"runs":["nat"],"pid":null,"login":"admin"}

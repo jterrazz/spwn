@@ -1,0 +1,27 @@
+description: 'a bridged macOS workspace runs behind its Mac until its lockdown is read, then on the network'
+fixture: ../../__fixtures__/build/
+env: one-mac
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].preferences.vm_user = "you"'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'world upstream-login admin admin'
+      exit: 0
+    - command: 'images update base-macos'
+      exit: 0
+      stdout: |
+          ●	base-macos	26.6.2	fetched
+    - command: 'machines create mac-1 --image base-macos --network bridged --persistent'
+      exit: 0
+      stdout: |
+          ●	Running
+          ●	Has an address	192.168.64.5
+          ●	SSH answers
+          ●	mac-1	Created	Persistent · 4 CPU · 8 GB · 80 GB
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["mac-1"] | {runs, bridged: .booted.bridged, login: .guest.login, ran: [.guest.ran[]? | select(startswith("/usr/local/bin/station guest") | not) | sub("/tmp/station[.][A-Za-z0-9X]+"; "<folder>")]}'' world.json'
+      exit: 0
+      stdout: |
+          {"runs":["nat","bridged"],"bridged":true,"login":null,"ran":["/usr/bin/mktemp -d <folder>","sudo -n /bin/bash <folder>/lockdown.sh","/bin/test -f /var/db/station/locked","sudo -n -l /sbin/shutdown -h now >/dev/null && (nohup sudo -n /sbin/shutdown -h now >/dev/null 2>&1 &)","/bin/test -f /var/db/station/locked","/bin/test -f /var/db/station/locked","/bin/test -f /var/db/station/locked"]}
+    - command: 'machines --this-mac --json | /usr/bin/jq -c ''.macs[].vms[] | select(.name == "mac-1") | {state, bridged}'''
+      exit: 0
+      stdout: |
+          {"state":"running","bridged":true}
