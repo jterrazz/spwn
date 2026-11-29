@@ -63,7 +63,7 @@ pub fn worded(dev: bool, started: impl Iterator<Item = String>) -> Vec<String> {
     }
 }
 
-// invariant: the page reads which world, which page and which variant the words ask for; the process reads the size
+// invariant: the page reads which source, which page and which variant the words ask for; the process reads the size
 // invariant: alone.
 #[tauri::command]
 pub fn window_asked() -> Launch {

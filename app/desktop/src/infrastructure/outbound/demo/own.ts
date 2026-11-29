@@ -1,5 +1,5 @@
-import type { Asked } from '../../../application/gateway/engine.ts';
-import type { Block, PageDocument } from '../../../application/page/document.ts';
+import type { Asked, Block, PageDocument } from '@spwn/extension';
+
 import { badge, call, marked, opening, quiet } from './cells.ts';
 import type { House } from './houses.ts';
 import { libraried, machinefiled, written } from './shelves.ts';
@@ -99,12 +99,7 @@ export function machinefile(house: House): PageDocument {
     return {
         actions: [
             call('Apply', 'machinefile.apply', {
-                asks: {
-                    detail: PLAN,
-                    kind: 'yes',
-                    label: 'Apply',
-                    title: `Apply ${file} to ${house.name}?`,
-                },
+                asks: { kind: 'yes' },
                 target: house.name,
                 weight: 'primary',
             }),
@@ -115,7 +110,6 @@ export function machinefile(house: House): PageDocument {
                 kind: 'split',
                 main: [
                     {
-                        across: 1,
                         cards: [
                             {
                                 label: file,

@@ -7,7 +7,7 @@ import type {
     Series,
     Unit,
     Written,
-} from '../../../application/page/document.ts';
+} from '@spwn/extension';
 
 // value: how each unit is written beside its number; a count is written by the things it counts.
 const SYMBOL: Readonly<Record<Unit, string>> = {

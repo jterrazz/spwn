@@ -1,4 +1,5 @@
-import type { Block, Brief, Cell, PageDocument, Tile } from '../../../application/page/document.ts';
+import type { Block, Brief, Cell, PageDocument, Tile } from '@spwn/extension';
+
 import { counted, field, rowed, worded } from './fields.ts';
 import { fleet } from './fleet.ts';
 
@@ -37,7 +38,11 @@ function unread(title: string, why: string): Tile {
 
 // invariant: this engine gives its figures inside its sentences: a tile reads its words, never a number formed here.
 function tiled(title: string, figure: string | undefined, words: string, line: string): Tile {
-    return { line, reads: { figure, kind: 'said', words }, series: undefined, title };
+    return {
+        line,
+        reads: { kind: 'said', words, ...(figure === undefined ? {} : { figure }) },
+        title,
+    };
 }
 
 // invariant: a size is the one thing formed from a number of the engine: its bytes, said in gigabytes or megabytes.

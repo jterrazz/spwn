@@ -1,11 +1,5 @@
-import type {
-    Action,
-    Block,
-    Cell,
-    Panel,
-    Part,
-    Written,
-} from '../../../application/page/document.ts';
+import type { Action, Block, Cell, Panel, Part, Written } from '@spwn/extension';
+
 import { badge, call, dotted, lines, marked, quiet } from './cells.ts';
 import {
     folder,

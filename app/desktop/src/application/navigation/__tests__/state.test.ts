@@ -1,6 +1,6 @@
+import type { Navigation } from '@spwn/extension';
 import { describe, expect, test } from 'vitest';
 
-import type { Navigation } from '../../gateway/engine.ts';
 import {
     AROUND,
     back,
@@ -162,7 +162,6 @@ describe('state', () => {
                 {
                     entries: [{ label: 'Teams', mark: 'team', nested: false, page: 'agent/teams' }],
                     title: 'Workforce',
-                    unread: undefined,
                 },
             ],
             machine: [],
@@ -180,15 +179,13 @@ describe('state', () => {
         // Given - Teams listed twice in Agent, and a page of OS
         const teams = { label: 'Teams', mark: 'team', nested: false, page: 'agent/teams' };
         const navigation: Navigation = {
-            agent: [{ entries: [teams, teams], title: 'Workforce', unread: undefined }],
+            agent: [{ entries: [teams, teams], title: 'Workforce' }],
             machine: [],
             os: [
                 {
                     entries: [
                         { label: 'Devices list', mark: 'grid', nested: false, page: 'os/listed' },
                     ],
-                    title: undefined,
-                    unread: undefined,
                 },
             ],
         };

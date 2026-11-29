@@ -1,7 +1,8 @@
-import type { Cell, Preview, Reading, Tone } from '../../../application/page/document.ts';
+import type { Cell, Preview, Reading, Tone } from '@spwn/extension';
+
 import { ago, amount, count, gigabytes, percent, plain, series } from './cells.ts';
 
-/** The page of a Mac or a machine of the demo world, from its name. */
+/** The page of a Mac or a machine of the demo, from its name. */
 export function housed(name: string): string {
     return `machine/at:${name}`;
 }
@@ -66,7 +67,7 @@ function sized(value: number, of?: number): Reading {
     return { amount: gigabytes(value, of), kind: 'amount' };
 }
 
-const RESTING: Reading = { figure: undefined, kind: 'said', words: 'not running' };
+const RESTING: Reading = { kind: 'said', words: 'not running' };
 
 const REACHABLE: Check = {
     label: '',

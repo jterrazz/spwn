@@ -15,7 +15,7 @@ export function said(line: EngineLine): string {
             return 'Looking for the engine.';
         }
         case 'demo': {
-            return 'This is the demo world: nothing here is read from an engine, and no Mac shown is a real one.';
+            return 'This is the demo: nothing here is read from an engine, and no Mac shown is a real one.';
         }
         case 'incompatible': {
             return line.older === 'desktop'

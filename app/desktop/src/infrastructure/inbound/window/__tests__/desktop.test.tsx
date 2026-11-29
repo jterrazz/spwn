@@ -1,14 +1,10 @@
 import { component } from '@jterrazz/test';
+import type { Asked, Navigation, PageRead } from '@spwn/extension';
 import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
-import type {
-    Asked,
-    Engine,
-    EngineLine,
-    Navigation,
-} from '../../../../application/gateway/engine.ts';
+import type { Engine, EngineLine } from '../../../../application/gateway/engine.ts';
 import type { Shell } from '../../../../application/gateway/shell.ts';
 import {
     AROUND,
@@ -17,7 +13,6 @@ import {
     START,
     switched,
 } from '../../../../application/navigation/state.ts';
-import type { PageRead } from '../../../../application/page/document.ts';
 import { desk } from '../desk.ts';
 import { Desktop } from '../desktop.tsx';
 import { keyed } from '../moves.ts';
@@ -26,15 +21,11 @@ const NAVIGATION: Navigation = {
     agent: [
         {
             entries: [{ label: 'Overview', mark: 'grid', nested: false, page: 'agent/overview' }],
-            title: undefined,
-            unread: undefined,
         },
     ],
     machine: [
         {
             entries: [{ label: 'Overview', mark: 'grid', nested: false, page: 'machine/overview' }],
-            title: undefined,
-            unread: undefined,
         },
     ],
     os: [],
@@ -52,7 +43,6 @@ type Spoken = {
 };
 
 const DOCUMENT: PageRead = {
-    at: undefined,
     document: { blocks: [{ kind: 'tiles', tiles: [] }], says: 'Everything is fine.' },
     kept: false,
     state: 'read',
@@ -77,6 +67,10 @@ function spoken(): Spoken {
         },
         reading: () => [...pages.keys()],
         engine: {
+            list: (heard) => {
+                heard([]);
+                return () => undefined;
+            },
             read: (page, asked, heard) => {
                 heard({ state: page === 'machine/overview' ? 'loading' : 'absent' });
                 asks.push(asked);
@@ -281,12 +275,7 @@ describe('desktop', () => {
         } as const;
         const asking = {
             ...refused,
-            asks: {
-                detail: 'Its disk is lost.',
-                kind: 'name',
-                label: 'Delete',
-                title: 'Delete demo?',
-            },
+            asks: { input: 'name', kind: 'name' },
         } as const;
 
         // When - the first is answered, the second is pressed, its sheet is left, then pressed again and answered
@@ -352,7 +341,9 @@ describe('desktop', () => {
         held.act((state) => switched(state, 'agent'));
 
         // When - the desktop is drawn
-        const drawn = await rendered(createElement(Desktop, { held, shell }));
+        const drawn = await rendered(
+            createElement(Desktop, { held, question: () => undefined, shell }),
+        );
 
         // Then - the frame is on Agent, the head drags the window, and each part is drawn once
         expect(drawn).toContain('<div class="win" data-space="agent"');

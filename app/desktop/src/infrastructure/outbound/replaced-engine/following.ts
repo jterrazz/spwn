@@ -1,3 +1,5 @@
+import type { Navigation } from '@spwn/extension';
+
 import { StateMirror } from '../../../../../../__legacy__/machines/apps/desktop/src/application/use-cases/mirror.ts';
 import {
     judgedOf,
@@ -5,7 +7,7 @@ import {
 } from '../../../../../../__legacy__/machines/apps/desktop/src/application/use-cases/reach.ts';
 import { STATE_REVISION } from '../../../../../../__legacy__/machines/apps/desktop/src/domain/fit.ts';
 import { Client } from '../../../../../../__legacy__/machines/apps/desktop/src/infrastructure/outbound/engine-link/client.ts';
-import type { Engine, EngineLine, Navigation } from '../../../application/gateway/engine.ts';
+import type { Engine, EngineLine } from '../../../application/gateway/engine.ts';
 import { field } from './fields.ts';
 import { navigationOf } from './navigation.ts';
 import { paged } from './pages.ts';
@@ -79,9 +81,8 @@ function listed(mirror: StateMirror): Navigation {
     if (reading.kind !== 'read') {
         const marked = mirror.refusedOf('machines.list');
         const refused = marked === undefined ? undefined : `the engine marked it ${marked}`;
-        return navigationOf([], {
-            why: reading.kind === 'failed' ? reading.error.message : refused,
-        });
+        const why = reading.kind === 'failed' ? reading.error.message : refused;
+        return navigationOf([], why === undefined ? {} : { why });
     }
     const macs: unknown = field(field(reading.out, 'All'), 'Macs');
     return navigationOf(
@@ -127,6 +128,10 @@ export function following(transport: Transport): Engine {
     const client = new Client(transport);
     const mirror = new StateMirror(client);
     return {
+        list: (heard) => {
+            heard([]);
+            return () => undefined;
+        },
         navigate: (heard) => {
             heard(listed(mirror));
             return mirror.subscriberOf('machines.list')(() => {

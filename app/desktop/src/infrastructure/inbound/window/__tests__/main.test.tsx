@@ -1,12 +1,12 @@
 import { component } from '@jterrazz/test';
+import type { Navigation, PageRead } from '@spwn/extension';
 import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
-import type { EngineLine, Navigation } from '../../../../application/gateway/engine.ts';
+import type { EngineLine } from '../../../../application/gateway/engine.ts';
 import { opened, START, switched } from '../../../../application/navigation/state.ts';
 import type { Navigated } from '../../../../application/navigation/state.ts';
-import type { PageRead } from '../../../../application/page/document.ts';
 import { Page, Top } from '../main.tsx';
 import { dated as said } from '../page.tsx';
 import { DECLARED, READ } from './declared.ts';
@@ -15,15 +15,11 @@ const NAVIGATION: Navigation = {
     agent: [
         {
             entries: [{ label: 'Overview', mark: 'grid', nested: false, page: 'agent/overview' }],
-            title: undefined,
-            unread: undefined,
         },
     ],
     machine: [
         {
             entries: [{ label: 'Overview', mark: 'grid', nested: false, page: 'machine/overview' }],
-            title: undefined,
-            unread: undefined,
         },
     ],
     os: [],
@@ -230,12 +226,9 @@ describe('main', () => {
         const marked = await page(START, RUNNING, {
             marked: 'failed',
             state: 'unread',
-            why: undefined,
         });
         const bare = await page(START, RUNNING, {
-            marked: undefined,
             state: 'unread',
-            why: undefined,
         });
 
         // Then - all say it could not be read, and only the first says the engine said something
@@ -253,13 +246,11 @@ describe('main', () => {
     test('a page read as holding nothing says so, in its own words when it has some, with the way to what explains', async () => {
         // Given - the first page, read, its document without a row, with and without its own sentence
         const bare = await page(START, RUNNING, {
-            at: undefined,
             document: { blocks: [{ kind: 'tiles', tiles: [] }], says: '' },
             kept: false,
             state: 'read',
         });
         const worded = await page(START, RUNNING, {
-            at: undefined,
             document: { blocks: [], none: 'A Mac appears here once paired.', says: 'No Mac yet.' },
             kept: false,
             state: 'read',
@@ -296,7 +287,11 @@ describe('main', () => {
         // Given - the first page, read, then said kept as no engine answers, with and without its instant
         const line: EngineLine = { at: '/Users/you/engine.sock', state: 'absent' };
         const dated = await page(START, line, { ...READ, kept: true });
-        const undated = await page(START, line, { ...READ, at: undefined, kept: true });
+        const undated = await page(START, line, {
+            document: READ.document,
+            kept: true,
+            state: 'read',
+        });
 
         // Then - the head dates the sentence, the engine says once why it is not read, and the blocks stay
         expect(dated).toContain(

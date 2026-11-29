@@ -1,11 +1,5 @@
-import type { Asked, Space } from '../../../application/gateway/engine.ts';
-import type {
-    Action,
-    Block,
-    PageDocument,
-    Panel,
-    Twig,
-} from '../../../application/page/document.ts';
+import type { Action, Asked, Block, PageDocument, Panel, Space, Twig } from '@spwn/extension';
+
 import { badge, call, count, dotted, marked, quiet } from './cells.ts';
 import { filed, PACKS, PLUGINS } from './filed.ts';
 import { folder, found, libraried, named, ORDER, paged, SHELVES, SOURCES } from './shelves.ts';
@@ -73,12 +67,7 @@ function sourced(held: Shelf, at: Source): Panel {
         studio: [
             call('Pull 3 changes', 'sources.update', { target: 'studio', weight: 'primary' }),
             call('Stop following', 'sources.remove', {
-                asks: {
-                    detail: 'Its files leave your Library. A machine that follows one keeps what it has until its next apply.',
-                    kind: 'yes',
-                    label: 'Stop following',
-                    title: 'Stop following @studio?',
-                },
+                asks: { kind: 'yes' },
                 target: 'studio',
             }),
         ],

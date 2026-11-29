@@ -1,14 +1,14 @@
-import type { ReactElement } from 'react';
-
-import { Badge } from '../../../../../../ui/components/package/src/index.ts';
 import type {
-    EngineLine,
     Navigation,
     NavigationEntry,
     NavigationGroup,
     NavigationPlace,
     Space,
-} from '../../../application/gateway/engine.ts';
+} from '@spwn/extension';
+import type { ReactElement } from 'react';
+
+import { Badge } from '../../../../../../ui/components/package/src/index.ts';
+import type { EngineLine } from '../../../application/gateway/engine.ts';
 import {
     AROUND,
     entered,
@@ -31,7 +31,7 @@ const NAMES: Readonly<Record<Space, string>> = { agent: 'Agent', machine: 'Machi
 export const SHORT: Readonly<Record<EngineLine['state'], string>> = {
     absent: 'No engine',
     connecting: 'Looking for the engine',
-    demo: 'Demo world',
+    demo: 'Demo',
     incompatible: 'Engine does not match',
     judging: 'Engine not read yet',
     running: 'Engine running',

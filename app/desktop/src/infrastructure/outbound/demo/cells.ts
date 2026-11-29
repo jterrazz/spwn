@@ -1,16 +1,7 @@
-import type {
-    Action,
-    Asks,
-    Cell,
-    Quantity,
-    Series,
-    Tile,
-    Tone,
-    Written,
-} from '../../../application/page/document.ts';
+import type { Action, Asks, Cell, Quantity, Series, Tile, Tone, Written } from '@spwn/extension';
 
 // value: how the reference draws a series it has no reading for: a number walked from a seed, each point between 16
-// value: and 96 out of a hundred of its ceiling. The demo world holds the same seeds, so its bars are the
+// value: and 96 out of a hundred of its ceiling. The demo holds the same seeds, so its bars are the
 // value: reference's own.
 const WALK = { add: 17, floor: 16, modulo: 101, scale: 0.8, times: 73 } as const;
 
@@ -18,10 +9,10 @@ const WALK = { add: 17, floor: 16, modulo: 101, scale: 0.8, times: 73 } as const
 const LONG = 24;
 const SHORT = 12;
 
-// value: the instant every page of the demo world was read at, and every age it says is counted from.
+// value: the instant every page of the demo was read at, and every age it says is counted from.
 export const READ = '2026-11-29T18:00:00.000Z';
 
-/** The instant so many minutes before the demo world was read. */
+/** The instant so many minutes before the demo was read. */
 export function ago(minutes: number): string {
     return new Date(Date.parse(READ) - minutes * 60_000).toISOString();
 }
@@ -166,7 +157,7 @@ export function tile(
     return {
         line: '',
         reads: { amount: reads, kind: 'amount' },
-        series: drawn === undefined ? undefined : series(drawn.seed, LONG, drawn),
+        ...(drawn === undefined ? {} : { series: series(drawn.seed, LONG, drawn) }),
         title,
     };
 }

@@ -2,7 +2,7 @@ import { specification } from '@jterrazz/test';
 import { afterAll } from 'vitest';
 
 /**
- * The desktop as a visitor meets it: the proof build, which draws the demo world with no engine behind it, built
+ * The desktop as a visitor meets it: the proof build, which draws the demo with no engine behind it, built
  * once and served for a real browser. A story opens it on a page and in a variant by the words of a launch,
  * `?page=` and `?variant=`.
  */

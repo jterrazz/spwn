@@ -1,9 +1,9 @@
 import { component } from '@jterrazz/test';
+import type { Navigation } from '@spwn/extension';
 import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
-import type { Navigation } from '../../../../application/gateway/engine.ts';
 import { AROUND, opened, START } from '../../../../application/navigation/state.ts';
 import type { Navigated } from '../../../../application/navigation/state.ts';
 import { Foot, Switch, Tree } from '../frame.tsx';
@@ -12,15 +12,11 @@ const NAVIGATION: Navigation = {
     agent: [
         {
             entries: [{ label: 'Agents', mark: 'agent', nested: false, page: 'agent/agents' }],
-            title: undefined,
-            unread: undefined,
         },
     ],
     machine: [
         {
             entries: [{ label: 'Overview', mark: 'grid', nested: false, page: 'machine/overview' }],
-            title: undefined,
-            unread: undefined,
         },
         {
             entries: [
@@ -28,15 +24,17 @@ const NAVIGATION: Navigation = {
                 { label: 'linux<dev>', mark: 'blue', nested: true, page: 'machine/vm:studio/dev' },
             ],
             title: 'Machines',
-            unread: undefined,
         },
-        { entries: [], title: 'Extensions', unread: undefined },
+        { entries: [], title: 'Extensions' },
     ],
     os: [],
 };
 
 function unread(why: string | undefined): Navigation {
-    return { ...NAVIGATION, machine: [{ entries: [], title: 'Machines', unread: { why } }] };
+    return {
+        ...NAVIGATION,
+        machine: [{ entries: [], title: 'Machines', unread: why === undefined ? {} : { why } }],
+    };
 }
 
 const still = (): void => undefined;

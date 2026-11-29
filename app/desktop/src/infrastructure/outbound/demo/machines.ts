@@ -1,15 +1,9 @@
-import type { Asked } from '../../../application/gateway/engine.ts';
-import type {
-    Action,
-    Block,
-    Card,
-    PageDocument,
-    Tile,
-} from '../../../application/page/document.ts';
+import type { Action, Asked, Block, Card, PageDocument, Tile } from '@spwn/extension';
+
 import { badge, call, count, gigabytes, opening, pressed, quiet } from './cells.ts';
 import { housed, HOUSES } from './houses.ts';
 import type { Check, House } from './houses.ts';
-import { machinefile, plugins } from './rooms.ts';
+import { machinefile, plugins } from './own.ts';
 import { libraried } from './shelves.ts';
 
 /**
@@ -65,15 +59,8 @@ function led(check: Check, house: House, around: Around): Action | undefined {
 }
 
 function removal(house: House): Action {
-    const disk = house.facts.find((known) => known.label === 'Disk')?.value;
-    const kept = disk?.kind === 'amount' ? ` (${String(disk.amount.value)} GB)` : '';
     return call('Delete', 'machines.delete', {
-        asks: {
-            detail: `Its disk${kept} and everything on it that its Machinefile does not declare are lost. The Machinefile stays, so the machine can be made again.`,
-            kind: 'name',
-            label: 'Delete the machine',
-            title: `Delete ${house.name}?`,
-        },
+        asks: { input: 'name', kind: 'name' },
         target: house.name,
         weight: 'danger',
     });
@@ -95,12 +82,7 @@ function acts(house: House): Action[] {
     return [
         call('Open terminal', 'machines.ssh', { target: house.name, weight: 'primary' }),
         call('Stop', 'machines.stop', {
-            asks: {
-                detail: 'What runs on it stops. Its disk is kept, and it starts again as it was.',
-                kind: 'yes',
-                label: 'Stop the machine',
-                title: `Stop ${house.name}?`,
-            },
+            asks: { kind: 'yes' },
             target: house.name,
         }),
         removal(house),
@@ -108,17 +90,16 @@ function acts(house: House): Action[] {
 }
 
 function told(title: string, figure: string, line: string): Tile {
-    return { line, reads: { figure, kind: 'said', words: '' }, series: undefined, title };
+    return { line, reads: { figure, kind: 'said', words: '' }, title };
 }
 
 function counted(title: string, value: number, line: string): Tile {
-    return { line, reads: { amount: count(value), kind: 'amount' }, series: undefined, title };
+    return { line, reads: { amount: count(value), kind: 'amount' }, title };
 }
 
 const INSTALLED: Tile = {
     line: 'installed',
     reads: { amount: gigabytes(32), kind: 'amount' },
-    series: undefined,
     title: 'Memory',
 };
 
@@ -199,7 +180,6 @@ function home(house: House, around: Around): PageDocument {
         house.on === undefined
             ? [
                   {
-                      across: 2,
                       aside: { kind: 'text', quiet: true, text: 'click one to enter it' },
                       cards: hosted.map((known) => carded(known)),
                       kind: 'cards',
@@ -210,7 +190,7 @@ function home(house: House, around: Around): PageDocument {
     const sections: Block[] =
         house.on === undefined
             ? []
-            : [{ across: 3, cards: around.sections, kind: 'cards', title: 'Sections' }];
+            : [{ cards: around.sections, kind: 'cards', title: 'Sections' }];
     return {
         actions: acts(house),
         blocks: [
@@ -231,11 +211,11 @@ function home(house: House, around: Around): PageDocument {
  */
 export function lodge(
     kept: House,
-    room: string,
+    own: string,
     asked: Asked,
     around: Around,
 ): PageDocument | undefined {
-    switch (room) {
+    switch (own) {
         case '': {
             return home(kept, around);
         }

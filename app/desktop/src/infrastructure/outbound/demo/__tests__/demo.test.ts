@@ -1,11 +1,11 @@
+import type { Asked, Navigation, PageRead } from '@spwn/extension';
 import { describe, expect, test } from 'vitest';
 
-import type { Asked, Contribution, Navigation } from '../../../../application/gateway/engine.ts';
-import type { PageRead } from '../../../../application/page/document.ts';
-import { demoWorld } from '../world.ts';
-import type { Variant } from '../world.ts';
+import type { Contribution } from '../../../../application/gateway/engine.ts';
+import { demoEngine } from '../demo.ts';
+import type { Variant } from '../demo.ts';
 
-// value: two extensions as a program would list them: one that keeps the samples the demo world draws and declares
+// value: two extensions as a program would list them: one that keeps the samples the demo draws and declares
 // value: the check that found the expired sign-in, and an outline it answers nothing for.
 const LISTED: readonly Contribution[] = [
     {
@@ -30,7 +30,7 @@ const LISTED: readonly Contribution[] = [
 
 function answered(page: string, variant: Variant, asked: Asked = {}): PageRead {
     let heard: PageRead = { state: 'loading' };
-    demoWorld(variant, LISTED).read(page, asked, (read) => {
+    demoEngine(variant, LISTED).read(page, asked, (read) => {
         heard = read;
     });
     return heard;
@@ -48,7 +48,7 @@ function rows(read: PageRead): number[] {
         : [];
 }
 
-describe('world', () => {
+describe('demo', () => {
     test('the page that opens Machine is the one of the reference: two calls, a need, four tiles, the fleet', () => {
         // Given - the page that opens Machine, as drawn
         const read = answered('machine/overview', 'drawn');
@@ -66,9 +66,9 @@ describe('world', () => {
     });
 
     test('the tree lists the extensions the program contributes, in its order, and writes none of its own', () => {
-        // Given - the navigation of a world handed two contributions
+        // Given - the navigation of the demo handed two contributions
         let heard: Navigation | undefined;
-        demoWorld('drawn', LISTED).navigate((navigation) => {
+        demoEngine('drawn', LISTED).navigate((navigation) => {
             heard = navigation;
         });
 
@@ -85,7 +85,6 @@ describe('world', () => {
                 { label: 'Unknown', mark: 'layers', nested: false, page: 'machine/unknown' },
             ],
             title: 'Extensions',
-            unread: undefined,
         });
         expect(heard?.os.map((group) => group.title)).toStrictEqual([
             undefined,
@@ -95,7 +94,7 @@ describe('world', () => {
     });
 
     test('a page it writes nothing for is answered absent, whatever the variant', () => {
-        // Given - the page of an extension the demo world writes nothing for, as drawn and as failed
+        // Given - the page of an extension the demo writes nothing for, as drawn and as failed
         const [drawn, failed] = [
             answered('machine/unknown', 'drawn'),
             answered('machine/unknown', 'failed'),
@@ -143,7 +142,7 @@ describe('world', () => {
     });
 
     test('a call is acknowledged a moment later, and refused in the variant that refuses', async () => {
-        // Given - the same call made in a world that acknowledges and in one that refuses
+        // Given - the same call made in an engine that acknowledges and in one that refuses
         const call = {
             arguments: {},
             call: 'machines.stop',
@@ -151,28 +150,28 @@ describe('world', () => {
             target: 'linux-dev',
         } as const;
         const [done, refused] = await Promise.all([
-            demoWorld('drawn', LISTED).act(call),
-            demoWorld('refusing', LISTED).act(call),
+            demoEngine('drawn', LISTED).act(call),
+            demoEngine('refusing', LISTED).act(call),
         ]);
 
         // Then - each names the call and what it was made on, and neither did anything
         expect(done).toStrictEqual({
-            says: 'Acknowledged by the demo world, and wired to nothing: machines.stop on linux-dev',
+            says: 'Acknowledged by the demo, and wired to nothing: machines.stop on linux-dev',
             state: 'done',
         });
         expect(refused).toStrictEqual({
             state: 'refused',
-            why: 'The demo world refuses every call in this variant: machines.stop on linux-dev',
+            why: 'The demo refuses every call in this variant: machines.stop on linux-dev',
         });
     });
 
     test('a name typed to confirm is held against the name of what the call is made on', async () => {
         // Given - a delete confirmed under another name, and one under the name of its machine
-        const world = demoWorld('drawn', LISTED);
+        const demo = demoEngine('drawn', LISTED);
         const call = { arguments: {}, call: 'machines.delete', target: 'linux-dev' } as const;
         const [wrong, right] = await Promise.all([
-            world.act({ ...call, confirmed: { kind: 'name', name: 'macos-dev' } }),
-            world.act({ ...call, confirmed: { kind: 'name', name: 'linux-dev' } }),
+            demo.act({ ...call, confirmed: { kind: 'name', name: 'macos-dev' } }),
+            demo.act({ ...call, confirmed: { kind: 'name', name: 'linux-dev' } }),
         ]);
 
         // Then - the first is refused, naming what was typed, and the second is acknowledged
@@ -184,9 +183,9 @@ describe('world', () => {
     });
 
     test('a Mac and a machine each have a tree of their own, its domains the extensions the program lists', () => {
-        // Given - the navigation of a world handed two contributions, one of which has a page on a machine
+        // Given - the navigation of the demo handed two contributions, one of which has a page on a machine
         let heard: Navigation | undefined;
-        demoWorld('drawn', LISTED).navigate((navigation) => {
+        demoEngine('drawn', LISTED).navigate((navigation) => {
             heard = navigation;
         });
         const place = heard?.places?.find((known) => known.entry.label === 'linux-dev');
@@ -214,7 +213,7 @@ describe('world', () => {
     });
 
     test('the home of a Mac shows its machines as cards, and the home of a machine its sections', () => {
-        // Given - the first page of a Mac, of a machine, and a page under it that the world does not write
+        // Given - the first page of a Mac, of a machine, and a page under it that the demo does not write
         const [mac, machine, missing] = [
             answered('machine/at:This Mac', 'drawn'),
             answered('machine/at:linux-dev', 'drawn'),
@@ -293,12 +292,12 @@ describe('world', () => {
     });
 
     test('a copy to Yours answers with the page of the copy, which then says it was copied', async () => {
-        // Given - a world, the page of the copy before any call, then the copy made
-        const world = demoWorld('drawn', LISTED);
+        // Given - the demo, the page of the copy before any call, then the copy made
+        const demo = demoEngine('drawn', LISTED);
         const page = 'machine/library/yours/packs/agent-ready';
         const noticed = (): string[] => {
             const heard: PageRead[] = [];
-            world.read(page, {}, (read) => {
+            demo.read(page, {}, (read) => {
                 heard.push(read);
             });
             const [last] = heard;
@@ -310,7 +309,7 @@ describe('world', () => {
                 : [];
         };
         const before = noticed();
-        const outcome = await world.act({
+        const outcome = await demo.act({
             arguments: {},
             call: 'library.copy',
             confirmed: { kind: 'none' },

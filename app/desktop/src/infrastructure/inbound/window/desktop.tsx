@@ -1,3 +1,4 @@
+import type { Question } from '@spwn/extension';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactElement } from 'react';
 import { flushSync } from 'react-dom';
@@ -10,7 +11,6 @@ import type { Navigated } from '../../../application/navigation/state.ts';
 import { Blocks } from './body.tsx';
 import { desk, WAITING } from './desk.ts';
 import type { Desk, Held } from './desk.ts';
-import { called } from './formed.ts';
 import { Foot, Switch, Tree } from './frame.tsx';
 import { Icon } from './icons.tsx';
 import { Page, Top } from './main.tsx';
@@ -123,9 +123,11 @@ function Over({
  */
 export function Desktop({
     held,
+    question,
     shell,
 }: {
     readonly held: Desk;
+    readonly question: (call: string) => Question | undefined;
     readonly shell: Shell;
 }): ReactElement {
     const all = useSyncExternalStore(held.watch, held.held, held.held);
@@ -169,9 +171,7 @@ export function Desktop({
                     state={state}
                     told={told}
                 />
-                {asking === undefined ? undefined : (
-                    <Confirming action={asking} answer={held.answer} key={called(asking)} />
-                )}
+                <Confirming answer={held.answer} asking={asking} question={question} />
             </section>
             {covered ? <Over hands={hands} read={all.read} /> : undefined}
         </div>
@@ -179,10 +179,16 @@ export function Desktop({
 }
 
 /**
- * The desktop, opened in the element it is given, over one engine and one shell. A press, a key or a drag of the
- * edge moves the navigation, and what it keeps is handed to the shell at each move.
+ * The desktop, opened in the element it is given, over one engine and one shell, with the `question` each call that
+ * asks says. A press, a key or a drag of the edge moves the navigation, and what it keeps is handed to the shell at
+ * each move.
  */
-export function open(root: HTMLElement, engine: Engine, shell: Shell): () => void {
+export function open(
+    root: HTMLElement,
+    engine: Engine,
+    shell: Shell,
+    question: (call: string) => Question | undefined,
+): () => void {
     const held = desk(engine, shell);
     const listening = new AbortController();
     root.ownerDocument.addEventListener(
@@ -196,7 +202,7 @@ export function open(root: HTMLElement, engine: Engine, shell: Shell): () => voi
     );
     const drawn = createRoot(root);
     flushSync(() => {
-        drawn.render(<Desktop held={held} shell={shell} />);
+        drawn.render(<Desktop held={held} question={question} shell={shell} />);
     });
     return () => {
         listening.abort();

@@ -1,7 +1,7 @@
+import type { PageDocument, PageRead } from '@spwn/extension';
 import { describe, expect, test } from 'vitest';
 
 import type { EngineLine } from '../../gateway/engine.ts';
-import type { PageDocument, PageRead } from '../document.ts';
 import { showing } from '../state.ts';
 
 const DOCUMENT: PageDocument = {
@@ -57,7 +57,7 @@ describe('state', () => {
 
         // When - it is shown under every line
         const states = EVERY.map((line) =>
-            showing(line, { after: 5, document: NOTHING, remedy: undefined, state: 'unanswered' }),
+            showing(line, { after: 5, document: NOTHING, state: 'unanswered' }),
         );
 
         // Then - it is unanswered under all eight, its seconds and its document kept
@@ -96,7 +96,7 @@ describe('state', () => {
         // When - each is shown under an engine that runs
         const states = [
             showing(RUNNING, { at: READ, document: DOCUMENT, kept: true, state: 'read' }),
-            showing(RUNNING, { at: undefined, document: NOTHING, kept: true, state: 'read' }),
+            showing(RUNNING, { document: NOTHING, kept: true, state: 'read' }),
         ];
 
         // Then - both are kept, the first with its instant and the second with none

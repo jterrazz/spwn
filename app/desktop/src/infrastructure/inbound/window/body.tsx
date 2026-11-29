@@ -1,3 +1,4 @@
+import type { Aside, Block, Card, Panel } from '@spwn/extension';
 import type { ReactElement, ReactNode } from 'react';
 
 import {
@@ -17,7 +18,6 @@ import {
     Tiles,
     Words,
 } from '../../../../../../ui/components/package/src/index.ts';
-import type { Aside, Block, Panel } from '../../../application/page/document.ts';
 import { celled, Pressed, rowed } from './cells.tsx';
 import { beside, carded, parted, tiled, twigged } from './drawn.tsx';
 import type { Drawing } from './drawn.tsx';
@@ -121,6 +121,16 @@ function Browsed({
     );
 }
 
+// invariant: the window picks how many cards stand on a line from what they show: a card that says something at its
+// invariant: end is one row, alone on its line; cards that show a preview or figures stand two by two; the rest,
+// invariant: a name over one line, three by three.
+function across(cards: readonly Card[]): 1 | 2 | 3 {
+    if (cards.some((card) => card.trailing !== undefined)) {
+        return 1;
+    }
+    return cards.some((card) => card.preview !== undefined || card.figures !== undefined) ? 2 : 3;
+}
+
 function Carded({
     block,
     drawing,
@@ -130,7 +140,10 @@ function Carded({
 }): ReactElement {
     return (
         <Titled block={block}>
-            <Cards across={block.across} cards={block.cards.map((card) => carded(card, drawing))} />
+            <Cards
+                across={across(block.cards)}
+                cards={block.cards.map((card) => carded(card, drawing))}
+            />
         </Titled>
     );
 }

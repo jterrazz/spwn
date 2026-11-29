@@ -1,14 +1,9 @@
-import type {
-    Asked,
-    Confirmed,
-    Engine,
-    EngineLine,
-    Navigation,
-} from '../../../application/gateway/engine.ts';
+import type { Action, Asked, Navigation, Outcome, PageRead } from '@spwn/extension';
+
+import type { Confirmed, Engine, EngineLine } from '../../../application/gateway/engine.ts';
 import type { Shell } from '../../../application/gateway/shell.ts';
 import { beneath, kept, opened, over, restored } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
-import type { Action, Outcome, PageRead } from '../../../application/page/document.ts';
 import { called } from './formed.ts';
 import type { Act } from './moves.ts';
 
@@ -126,7 +121,7 @@ async function calling(
         arguments: made.action.arguments ?? {},
         call: made.action.call,
         confirmed: made.confirmed,
-        target: made.action.target,
+        ...(made.action.target === undefined ? {} : { target: made.action.target }),
     });
     hold({
         ...now(),

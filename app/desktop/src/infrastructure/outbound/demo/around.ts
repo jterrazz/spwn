@@ -1,5 +1,6 @@
+import type { Action, Cell, PageDocument, Stage, Tone } from '@spwn/extension';
+
 import { AROUND, first } from '../../../application/navigation/state.ts';
-import type { Action, Cell, PageDocument, Tone } from '../../../application/page/document.ts';
 import { ago, badge, call, marked, opening, plain, pressed, quiet } from './cells.ts';
 
 type Device = readonly [name: string, opens: string, seen: number];
@@ -25,12 +26,7 @@ export const PAIRED: PageDocument = {
                 { at: ago(seen), kind: 'instant' },
                 pressed(
                     call('Remove', 'devices.forget', {
-                        asks: {
-                            detail: 'Its key is forgotten, and it opens nothing on this Mac until it is added again.',
-                            kind: 'name',
-                            label: 'Remove the device',
-                            title: `Remove ${name}?`,
-                        },
+                        asks: { input: 'name', kind: 'name' },
                         target: name,
                         weight: 'danger',
                     }),
@@ -242,11 +238,11 @@ export function guided(page: string): PageDocument | undefined {
                           }
                         : { badge: { text, tone } }),
                 },
-                steps: WALK.map((walk, place) => ({
+                steps: WALK.map((walk, place): Stage => ({
                     current: place === at,
                     label: walk[1],
                     opens: stepped(walk[0]),
-                    tone: place < at ? walk[4] : undefined,
+                    ...(place < at && walk[4] !== undefined ? { tone: walk[4] } : {}),
                 })),
                 title: 'Welcome to Spwn',
             },

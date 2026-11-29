@@ -35,7 +35,7 @@ function followed(engine: Engine): Followed {
 
 describe('compose', () => {
     test('says the engine runs, with the version the engine gave', async () => {
-        // Given - the recorded world of one Mac whose engine runs
+        // Given - the recording of one Mac whose engine runs
         const engine = await replayedEngine('one-mac');
 
         // When - the desktop follows it
@@ -50,7 +50,7 @@ describe('compose', () => {
     });
 
     test('says the engine is stopped when the engine says so', async () => {
-        // Given - the recorded world whose engine answers that it is stopped
+        // Given - the recording whose engine answers that it is stopped
         const engine = await replayedEngine('engine-stopped');
 
         // When - the desktop follows it

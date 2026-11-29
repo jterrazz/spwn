@@ -1,9 +1,4 @@
-import type {
-    Navigation,
-    NavigationEntry,
-    NavigationGroup,
-    Space,
-} from '../../../application/gateway/engine.ts';
+import type { Navigation, NavigationEntry, NavigationGroup, Space } from '@spwn/extension';
 
 type Listed = readonly (readonly [label: string, mark: string])[];
 
@@ -32,7 +27,7 @@ const AGENT: Titled = [
         [
             ['Agents', 'agent'],
             ['Teams', 'team'],
-            ['Sandboxes', 'world'],
+            ['Sandboxes', 'globe'],
         ],
     ],
     ['Extensions', [['Bridge', 'link']]],
@@ -42,7 +37,7 @@ const OS: Titled = [
     [
         'Work',
         [
-            ['Studios', 'world'],
+            ['Studios', 'globe'],
             ['Projects', 'folder'],
             ['Workflows', 'flow'],
         ],
@@ -52,7 +47,7 @@ const OS: Titled = [
         'Extensions',
         [
             ['Specs', 'specs'],
-            ['Design', 'design'],
+            ['Design', 'shapes'],
         ],
     ],
 ];
@@ -77,8 +72,7 @@ function group(space: Space, title: string | undefined, listed: Listed): Navigat
             nested: false,
             page: `${space}/${label.toLowerCase()}`,
         })),
-        title,
-        unread: undefined,
+        ...(title === undefined ? {} : { title }),
     };
 }
 
@@ -108,7 +102,7 @@ function machines(macs: readonly Listing[], unread: NavigationGroup['unread']): 
             listed += 1;
         }
     }
-    return { entries, title: 'Machines', unread };
+    return { entries, title: 'Machines', ...(unread === undefined ? {} : { unread }) };
 }
 
 /**

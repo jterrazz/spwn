@@ -7,7 +7,7 @@ describe('launch', () => {
     test('a release draws the engine and reads no word of its launch', () => {
         // Given - a release started with every word a build of development reads
         const launch = launched('release', [
-            '--world',
+            '--source',
             'demo',
             '--variant',
             'failed',
@@ -24,28 +24,28 @@ describe('launch', () => {
             page: undefined,
             sought: undefined,
             variant: 'drawn',
-            world: 'engine',
+            source: 'engine',
         });
     });
 
-    test('a build of development with no word draws the demo world as drawn', () => {
+    test('a build of development with no word draws the demo as drawn', () => {
         // Given - a build of development started with no word of its own
         const launch = launched('dev', []);
 
-        // Then - nothing is asked for but the demo world
+        // Then - nothing is asked for but the demo
         expect(launch).toStrictEqual({
             collapsed: false,
             page: undefined,
             sought: undefined,
             variant: 'drawn',
-            world: 'demo',
+            source: 'demo',
         });
     });
 
-    test('a build of development reads its world, its variant, its page, its bar and what Find seeks, and no unknown variant', () => {
-        // Given - a launch that asks for each, and one that asks for a variant the demo world has not
+    test('a build of development reads its source, its variant, its page, its bar and what Find seeks, and no unknown variant', () => {
+        // Given - a launch that asks for each, and one that asks for a variant the demo has not
         const asked = launched('dev', [
-            '--world',
+            '--source',
             'engine',
             '--variant',
             'failed',
@@ -55,18 +55,18 @@ describe('launch', () => {
             '--find',
             'linux',
         ]);
-        const unknown = launched('dev', ['--variant', 'broken', '--world', 'elsewhere']);
+        const unknown = launched('dev', ['--variant', 'broken', '--source', 'elsewhere']);
 
-        // Then - each word is read, and what is unknown falls back to the demo world as drawn
+        // Then - each word is read, and what is unknown falls back to the demo as drawn
         expect(asked).toStrictEqual({
             collapsed: true,
             page: 'os/overview',
             sought: 'linux',
             variant: 'failed',
-            world: 'engine',
+            source: 'engine',
         });
         expect(unknown.variant).toBe('drawn');
-        expect(unknown.world).toBe('demo');
+        expect(unknown.source).toBe('demo');
     });
 
     test('a shell started by a launch says the page asked once, then what it kept', () => {

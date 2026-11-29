@@ -1,5 +1,6 @@
+import type { PageRead } from '@spwn/extension';
+
 import type { StateMirror } from '../../../../../../__legacy__/machines/apps/desktop/src/application/use-cases/mirror.ts';
-import type { PageRead } from '../../../application/page/document.ts';
 import { overviewOf, readAt } from './overview.ts';
 
 // value: the page that opens the Machine space, the one page this adapter gives a document for.
@@ -22,14 +23,24 @@ function cause(mirror: StateMirror, view: View): string | undefined {
 // invariant: a view not read yet is loading, one the engine refused is unread with the mark the engine left on it,
 // invariant: and one read is its document. The list of machines is a part of that document: while it is not read,
 // invariant: its table says so, with that mark once the engine left one, and the rest of the page is drawn.
+function unopened(mirror: StateMirror, reading: boolean): PageRead {
+    const marked = mirror.refusedOf(SUMMARY);
+    const said = cause(mirror, SUMMARY);
+    return reading && marked === undefined
+        ? { state: 'loading' }
+        : {
+              state: 'unread',
+              ...(marked === undefined ? {} : { marked }),
+              ...(said === undefined ? {} : { why: said }),
+          };
+}
+
 function opening(mirror: StateMirror, kept: boolean): PageRead {
     const summary = mirror.reading(SUMMARY);
     if (summary.kind !== 'read') {
-        const marked = mirror.refusedOf(SUMMARY);
-        return summary.kind === 'reading' && marked === undefined
-            ? { state: 'loading' }
-            : { marked, state: 'unread', why: cause(mirror, SUMMARY) };
+        return unopened(mirror, summary.kind === 'reading');
     }
+    const at = readAt(summary.out);
     const listing = mirror.reading(LISTING);
     const marked = mirror.refusedOf(LISTING);
     const why = cause(mirror, LISTING);
@@ -42,7 +53,7 @@ function opening(mirror: StateMirror, kept: boolean): PageRead {
             ? 'Not read from the engine yet'
             : refused;
     return {
-        at: readAt(summary.out),
+        ...(at === undefined ? {} : { at }),
         document: overviewOf(
             summary.out,
             listing.kind === 'read' ? listing.out : undefined,

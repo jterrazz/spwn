@@ -6,12 +6,12 @@ use super::{capped, measure, worded, Shown, HARD_CAP};
 #[test]
 fn a_release_reads_no_word_of_its_launch_and_a_development_build_reads_them_all() {
     let started = || {
-        ["spwn-next", "--world", "demo"]
+        ["spwn-next", "--source", "demo"]
             .iter()
             .map(|word| word.to_string())
     };
     assert!(worded(false, started()).is_empty());
-    assert_eq!(worded(true, started()), vec!["--world", "demo"]);
+    assert_eq!(worded(true, started()), vec!["--source", "demo"]);
 }
 
 #[test]

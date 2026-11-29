@@ -1,5 +1,6 @@
+import type { Action, PageDocument, PageRead } from '@spwn/extension';
+
 import type { EngineLine } from '../gateway/engine.ts';
-import type { Action, PageDocument, PageRead } from './document.ts';
 
 /**
  * The state a page is shown in, of a closed list: `unbuilt`, no document is given for it; `loading`, nothing was
@@ -27,7 +28,7 @@ export type Shown =
     | { readonly state: 'lost' }
     | { readonly state: 'unbuilt' };
 
-// invariant: an engine that runs, one that says it is stopped, one that says it is not installed and the demo world
+// invariant: an engine that runs, one that says it is stopped, one that says it is not installed and the demo
 // invariant: all answer, the absent one being absent from nowhere. One still looked for has said nothing yet. Every
 // invariant: other line is an engine the desktop reads nothing from, so a page it never read has nothing to show.
 function answers(line: EngineLine): 'no' | 'not yet' | 'yes' {
@@ -74,7 +75,12 @@ export function showing(line: EngineLine, read: PageRead): Shown {
         return { state: 'unbuilt' };
     }
     if (read.state === 'unanswered') {
-        return read;
+        return {
+            after: read.after,
+            document: read.document,
+            remedy: read.remedy,
+            state: 'unanswered',
+        };
     }
     if (read.state === 'read') {
         if (read.kept) {

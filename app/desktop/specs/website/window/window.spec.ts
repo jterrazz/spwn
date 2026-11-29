@@ -26,15 +26,15 @@ describe('window', () => {
             await visitor.see(within(table('Fleet'), content('linux-dev')));
         });
 
-        // Then - it says what the reference says, says it is the demo world, and nothing went wrong
+        // Then - it says what the reference says, says it is the demo, and nothing went wrong
         expect(result.content.text).toContain('2 Macs · 3 machines · 1 thing needs you');
         expect(result.content.text).toContain('GitHub sign-in expired on linux-dev');
         expect(result.content.text).toContain('Linux workspace · on Mac mini');
-        expect(result.content.text).toContain('Demo world');
+        expect(result.content.text).toContain('Demo');
         expect(result.errors.text).toBe('');
     });
 
-    test('a button that calls is busy until the world answers, then says what its call became', async () => {
+    test('a button that calls is busy until the engine answers, then says what its call became', async () => {
         // Given - the Overview of Machine
         const result = await website.visit(OPENING, async (visitor) => {
             // When - the leading button of its head is pressed
@@ -45,14 +45,14 @@ describe('window', () => {
 
         // Then - the call was acknowledged by its name, and the page did not move
         expect(result.content.text).toContain(
-            'Acknowledged by the demo world, and wired to nothing: machines.create',
+            'Acknowledged by the demo, and wired to nothing: machines.create',
         );
         expect(result.content.text).toContain('2 Macs · 3 machines · 1 thing needs you');
         expect(result.errors.text).toBe('');
     });
 
-    test('a call the world refuses says the sentence of its refusal', async () => {
-        // Given - the Overview of Machine, in a world that refuses every call
+    test('a call the engine refuses says the sentence of its refusal', async () => {
+        // Given - the Overview of Machine, in an engine that refuses every call
         const result = await website.visit(`${OPENING}&variant=refusing`, async (visitor) => {
             // When - the leading button of its head is pressed
             await visitor.click(button('New machine'));
@@ -61,7 +61,7 @@ describe('window', () => {
 
         // Then - the refusal names the call, and the page is still drawn
         expect(result.content.text).toContain(
-            'The demo world refuses every call in this variant: machines.create',
+            'The demo refuses every call in this variant: machines.create',
         );
         expect(result.content.text).toContain('Fleet');
         expect(result.errors.text).toBe('');
@@ -162,7 +162,7 @@ describe('window', () => {
         expect(result.errors.text).toBe('');
     });
 
-    test('the switch opens Agent on its Overview, its worlds said as sandboxes', async () => {
+    test('the switch opens Agent on its Overview, with its sandboxes', async () => {
         // Given - the desktop on Machine
         const result = await website.visit(OPENING, async (visitor) => {
             // When - Agent is pressed in the switch
@@ -184,8 +184,8 @@ describe('window', () => {
             await visitor.press('Meta+3');
             await visitor.see(within(table('Workflows'), content('weekly retro')));
             await visitor.click(within(table('Workflows'), button('Stop')));
-            await visitor.see(content('Stop docs gate?'));
-            await visitor.click(button('Stop the run'));
+            await visitor.see(content('Stop this workflow?'));
+            await visitor.click(within(dialog('Stop this workflow?'), button('Stop')));
             await visitor.see(content('on docs gate', { exact: false }));
         });
 
@@ -203,9 +203,9 @@ describe('window', () => {
         const result = await website.visit(OPENING, async (visitor) => {
             // When - the handle of its edge is pressed, then pressed again
             await visitor.click(button('Collapse or expand the navigation'));
-            await visitor.gone(content('Demo world'));
+            await visitor.gone(content('Demo'));
             await visitor.click(button('Collapse or expand the navigation'));
-            await visitor.see(content('Demo world'));
+            await visitor.see(content('Demo'));
         });
 
         // Then - the tree is back, and the page is the one that was open
@@ -222,7 +222,7 @@ describe('window', () => {
         });
 
         // Then - the tree says no label, and the page is whole
-        expect(result.content.text).not.toContain('Demo world');
+        expect(result.content.text).not.toContain('Demo');
         expect(result.content.text).toContain('Fleet');
         expect(result.errors.text).toBe('');
     });
@@ -246,7 +246,7 @@ describe('window', () => {
     });
 
     test('a page not read yet holds its shapes and says no word of a page', async () => {
-        // Given - the page that measures, in a world that has not read it
+        // Given - the page that measures, in an engine that has not read it
         const result = await website.visit(`${MEASURED}&variant=loading`);
 
         // Then - neither its head nor a figure is said
@@ -256,7 +256,7 @@ describe('window', () => {
     });
 
     test('a page with nothing yet keeps its head and says so, and its button opens what explains', async () => {
-        // Given - the page that measures, in a world that holds nothing for it
+        // Given - the page that measures, in an engine that holds nothing for it
         const result = await website.visit(`${MEASURED}&variant=empty`, async (visitor) => {
             // When - its sentence is seen, then the button under it is pressed
             await visitor.see(content('Nothing in Activity yet'));
@@ -272,7 +272,7 @@ describe('window', () => {
     });
 
     test('a page the engine did not answer says so above, then that there is nothing to show', async () => {
-        // Given - the page that measures, in a world whose engine did not answer
+        // Given - the page that measures, where the engine did not answer
         const result = await website.visit(`${MEASURED}&variant=failed`, async (visitor) => {
             // When - the two buttons it offers are seen, and the first is pressed
             await visitor.see(button('Start the engine'));

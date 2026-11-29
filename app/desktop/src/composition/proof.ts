@@ -11,40 +11,40 @@ import { compose } from './compose.ts';
 import { chosen, launched, starting } from './launch.ts';
 import type { Launch } from './launch.ts';
 
-// invariant: a proof draws the demo world, as a launch does, unless its page asks for a recorded world of the
-// invariant: replaced engine, played back in place of an engine: `?world=none` is no engine answering, `?unlisted`
+// invariant: a proof draws the demo, as a launch does, unless its page asks for a recording of the
+// invariant: replaced engine, played back in place of an engine: `?source=none` is no engine answering, `?unlisted`
 // invariant: an engine that has not read its machines, `?unsummed` one that has not read what it says of this Mac,
 // invariant: `?dropped` one that stops answering after a second and a half, `?fit=` the verdict its engine opens
 // invariant: with. The build of the application never holds this file.
 async function asking(asked: URLSearchParams, launch: Launch): Promise<Engine> {
-    const world = asked.get('world') ?? 'demo';
-    if (world === 'demo') {
+    const source = asked.get('source') ?? 'demo';
+    if (source === 'demo') {
         return chosen(launch);
     }
-    if (world === 'none') {
+    if (source === 'none') {
         return unansweredEngine('/Users/you/engine.sock');
     }
     if (asked.has('unlisted')) {
-        return await unlistedEngine(world);
+        return await unlistedEngine(source);
     }
     if (asked.has('unsummed')) {
-        return await unsummedEngine(world);
+        return await unsummedEngine(source);
     }
     if (asked.has('dropped')) {
-        return await droppedEngine(world, '/Users/you/engine.sock', 1500);
+        return await droppedEngine(source, '/Users/you/engine.sock', 1500);
     }
-    return await replayedEngine(world, asked.get('fit') ?? undefined);
+    return await replayedEngine(source, asked.get('fit') ?? undefined);
 }
 
 // invariant: what a proof's page asks is read as the words of a launch: `?variant=empty&page=machine/overview
 // invariant: &collapsed` is `--variant empty --page machine/overview --collapsed`.
 function worded(asked: URLSearchParams): string[] {
     return [...asked.entries()].flatMap(([name, value]) =>
-        name === 'world' ? [] : [`--${name}`, value],
+        name === 'source' ? [] : [`--${name}`, value],
     );
 }
 
-/** The desktop of a proof: the same composition, over the world its page asks for. */
+/** The desktop of a proof: the same composition, over the source its page asks for. */
 export async function proof(asked: URLSearchParams, page: Document): Promise<() => void> {
     const launch = launched('dev', worded(asked));
     return compose(starting(shell, launch), await asking(asked, launch)).open(page);

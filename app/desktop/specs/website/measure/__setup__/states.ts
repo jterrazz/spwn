@@ -157,8 +157,8 @@ export type Accepted = {
 export const ACCEPTED: readonly Accepted[] = [
     {
         parts: ['foot-label'],
-        why: 'A build that draws the demo world says so at its foot, where the reference says its engine runs.',
-        words: [[' | Engine running', ' | Demo world']],
+        why: 'A build that draws the demo says so at its foot, where the reference says its engine runs.',
+        words: [[' | Engine running', ' | Demo']],
     },
     {
         parts: ['tree-entry', 'tree-title', 'tree-note'],
@@ -178,13 +178,8 @@ export const ACCEPTED: readonly Accepted[] = [
             'row',
         ],
         states: ['04'],
-        why: 'Sandboxes replace worlds: a longer word in the tile, the column and the rows that say it.',
-        words: [
-            ['Worlds', 'Sandboxes'],
-            ['worlds', 'sandboxes'],
-            ['World', 'Sandbox'],
-            ['world-', 'sandbox-'],
-        ],
+        why: "The Agent space says sandboxes, the owner's word, where the reference drew a shorter one: the record holds the word the desktop says, and the tile, the column and the rows that say it are wider.",
+        words: [],
     },
     {
         parts: ['tile-title', 'card-name'],

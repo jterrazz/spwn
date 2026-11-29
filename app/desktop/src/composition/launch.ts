@@ -1,12 +1,12 @@
 import type { Engine } from '../application/gateway/engine.ts';
 import type { Shell } from '../application/gateway/shell.ts';
-import { demoWorld, VARIANTS } from '../infrastructure/outbound/demo-world/world.ts';
-import type { Variant } from '../infrastructure/outbound/demo-world/world.ts';
+import { demoEngine, VARIANTS } from '../infrastructure/outbound/demo/demo.ts';
+import type { Variant } from '../infrastructure/outbound/demo/demo.ts';
 import { replacedEngine } from '../infrastructure/outbound/replaced-engine/engine.ts';
 import { contributions } from './contributions.generated.ts';
 
 /**
- * What a launch asks of the desktop: the `world` it draws; the `variant` the demo world answers in; the `page` it
+ * What a launch asks of the desktop: the `source` it draws; the `variant` the demo answers in; the `page` it
  * opens on, when one is asked; whether its bar is `collapsed`; and what Find opens on, when it is `sought`.
  */
 export type Launch = {
@@ -14,7 +14,7 @@ export type Launch = {
     readonly page: string | undefined;
     readonly sought: string | undefined;
     readonly variant: Variant;
-    readonly world: 'demo' | 'engine';
+    readonly source: 'demo' | 'engine';
 };
 
 /** What a build is: one of development, or a release. Its process says which; nothing else decides it. */
@@ -26,7 +26,7 @@ const RELEASED: Launch = {
     page: undefined,
     sought: undefined,
     variant: 'drawn',
-    world: 'engine',
+    source: 'engine',
 };
 
 function after(words: readonly string[], flag: string): string | undefined {
@@ -36,8 +36,8 @@ function after(words: readonly string[], flag: string): string | undefined {
 
 /**
  * A launch, from the profile of its build and the words it was started with. A release draws the engine and reads
- * no word, so no build that ships shows the demo world's Macs as real ones. A build of development draws the demo
- * world unless `--world engine` asks for the engine, and reads `--variant` and one of the demo world's, `--page`
+ * no word, so no build that ships shows the demo's Macs as real ones. A build of development draws the demo
+ * unless `--source engine` asks for the engine, and reads `--variant` and one of the demo's, `--page`
  * and the name of a page, `--collapsed`, `--find` and what Find opens on; a word that is none of them asks for
  * nothing.
  */
@@ -51,13 +51,15 @@ export function launched(profile: Profile, words: readonly string[]): Launch {
         page: after(words, '--page'),
         sought: after(words, '--find'),
         variant: VARIANTS.find((known) => known === variant) ?? 'drawn',
-        world: after(words, '--world') === 'engine' ? 'engine' : 'demo',
+        source: after(words, '--source') === 'engine' ? 'engine' : 'demo',
     };
 }
 
-/** The engine a launch draws: the demo world, with the extensions of the program, or the engine the Mac runs. */
+/** The engine a launch draws: the demo, with the extensions of the program, or the engine the Mac runs. */
 export function chosen(launch: Launch): Engine {
-    return launch.world === 'engine' ? replacedEngine() : demoWorld(launch.variant, contributions);
+    return launch.source === 'engine'
+        ? replacedEngine()
+        : demoEngine(launch.variant, contributions);
 }
 
 function read(text: string | undefined): Record<string, unknown> {

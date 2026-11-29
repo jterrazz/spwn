@@ -10,7 +10,7 @@
             "entries": [
                 { "label": "Agents", "mark": "agent", "nested": false },
                 { "label": "Teams", "mark": "team", "nested": false },
-                { "label": "Sandboxes", "mark": "world", "nested": false }
+                { "label": "Sandboxes", "mark": "globe", "nested": false }
             ],
             "title": "Workforce"
         },
@@ -57,7 +57,7 @@
         },
         {
             "entries": [
-                { "label": "Studios", "mark": "world", "nested": false },
+                { "label": "Studios", "mark": "globe", "nested": false },
                 { "label": "Projects", "mark": "folder", "nested": false },
                 { "label": "Workflows", "mark": "flow", "nested": false }
             ],
@@ -70,7 +70,7 @@
         {
             "entries": [
                 { "label": "Specs", "mark": "specs", "nested": false },
-                { "label": "Design", "mark": "design", "nested": false }
+                { "label": "Design", "mark": "shapes", "nested": false }
             ],
             "title": "Extensions"
         }

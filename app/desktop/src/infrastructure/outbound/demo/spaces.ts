@@ -1,4 +1,5 @@
-import type { Cell, PageDocument, Tone } from '../../../application/page/document.ts';
+import type { Cell, PageDocument, Tone } from '@spwn/extension';
+
 import { ago, badge, call, count, marked, plain, pressed, quiet, tile } from './cells.ts';
 
 type Said = readonly [first: string, second: string, third: string, fourth: string, fifth: string];
@@ -13,7 +14,7 @@ function agent([name, role, ...rest]: Said, tone: Tone, state: string): readonly
     ];
 }
 
-/** The page that opens Agent, as the reference draws it, its worlds said as sandboxes. */
+/** The page that opens Agent, as the reference draws it, with its sandboxes. */
 export const WORKFORCE: PageDocument = {
     actions: [call('New agent', 'agents.create', { weight: 'primary' })],
     blocks: [
@@ -83,12 +84,7 @@ function workflow(run: Run, tone: Tone, state: string): readonly Cell[] {
         pressed(
             running
                 ? call('Stop', 'workflows.stop', {
-                      asks: {
-                          detail: 'What it was doing is left where it stopped, and the run is kept in its history.',
-                          kind: 'yes',
-                          label: 'Stop the run',
-                          title: `Stop ${run.name}?`,
-                      },
+                      asks: { kind: 'yes' },
                       target: run.name,
                   })
                 : call('Run', 'workflows.run', { target: run.name }),

@@ -21,7 +21,7 @@ export default defineConfig({
                 lib: ['DOM', 'DOM.Iterable', 'ESNext'],
                 types: ['node', 'vite/client'],
             },
-            reason: 'the page runs in the webview of the process, so it reads the DOM; its frame is drawn with React, in JSX; and it is bundled by vite, whose `import.meta.glob` a proof reads its recorded worlds with',
+            reason: 'the page runs in the webview of the process, so it reads the DOM; its frame is drawn with React, in JSX; and it is bundled by vite, whose `import.meta.glob` a proof reads its recordings with',
         },
     },
 });

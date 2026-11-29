@@ -1,4 +1,4 @@
-import type { Ask, Question } from '@spwn/extension';
+import type { Ask } from '@spwn/extension';
 
 import type { Engine } from '../application/gateway/engine.ts';
 import type { Shell } from '../application/gateway/shell.ts';
@@ -10,14 +10,12 @@ import { questions } from './questions.generated.ts';
 
 /**
  * The desktop app, composed: the system it runs on, the window of one machine, the line of the engine as the window
- * says it, the desktop opened in a page, and the `question` a call that asks says before it runs, as its declaration
- * writes it; none for a call that asks nothing.
+ * says it, and the desktop opened in a page, where a call that asks says the question its declaration writes.
  */
 export type Desktop = {
     readonly follow: (heard: (sentence: string) => void) => () => void;
     readonly machine: (ask: Ask, name: string) => string;
     readonly open: (page: Document | undefined) => () => void;
-    readonly question: (call: string) => Question | undefined;
     readonly system: Shell['system'];
 };
 
@@ -41,9 +39,8 @@ export function compose(shell: Shell, engine?: Engine): Desktop {
         machine,
         open: (page) => {
             const root = page?.querySelector<HTMLElement>('#desktop');
-            return root ? open(root, reach(), shell) : () => undefined;
+            return root ? open(root, reach(), shell, (call) => questions[call]) : () => undefined;
         },
-        question: (call) => questions[call],
         system: shell.system,
     };
 }

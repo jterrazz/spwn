@@ -1,13 +1,14 @@
 import type {
-    Contribution,
+    Card,
     Navigation,
     NavigationEntry,
     NavigationGroup,
     NavigationPlace,
     Space,
-} from '../../../application/gateway/engine.ts';
+} from '@spwn/extension';
+
+import type { Contribution } from '../../../application/gateway/engine.ts';
 import { AROUND, first } from '../../../application/navigation/state.ts';
-import type { Card } from '../../../application/page/document.ts';
 import { count } from './cells.ts';
 import { carded, declared, EXTENDING } from './declared.ts';
 import { housed, HOUSES } from './houses.ts';
@@ -25,8 +26,7 @@ function group(space: Space, title: string | undefined, listed: Listed): Navigat
             page: `${space}/${name}`,
             ...(note === undefined ? {} : { note: { amount: count(note), urgent: false } }),
         })),
-        title,
-        unread: undefined,
+        ...(title === undefined ? {} : { title }),
     };
 }
 
@@ -36,7 +36,7 @@ const OPENING: Listed = [
 ];
 
 // invariant: the group of the extensions of a space is the contributions of the program for that space, in the
-// invariant: order the program lists them, and nothing the demo world would list by hand; a space no extension
+// invariant: order the program lists them, and nothing the demo would list by hand; a space no extension
 // invariant: adds to has no such group. A row carries the count of what its checks found, urgent when one finding
 // invariant: waits for the owner.
 function extended(space: Space, contributions: readonly Contribution[]): NavigationGroup[] {
@@ -56,7 +56,7 @@ function extended(space: Space, contributions: readonly Contribution[]): Navigat
                       },
                   }),
         }));
-    return entries.length === 0 ? [] : [{ entries, title: 'Extensions', unread: undefined }];
+    return entries.length === 0 ? [] : [{ entries, title: 'Extensions' }];
 }
 
 function entry(house: House): NavigationEntry {
@@ -86,7 +86,7 @@ function domains(house: House, contributions: readonly Contribution[]): Domain[]
         }));
 }
 
-function rooms(house: House): Domain[] {
+function owned(house: House): Domain[] {
     const home = housed(house.name);
     return [
         {
@@ -106,11 +106,11 @@ function rooms(house: House): Domain[] {
 }
 
 /**
- * The sections of a machine, as cards: its own pages after the first, then the domains the demo world reads
+ * The sections of a machine, as cards: its own pages after the first, then the domains the demo reads
  * something of, each with what is said of it.
  */
 export function sections(house: House, contributions: readonly Contribution[]): Card[] {
-    return [...rooms(house), ...domains(house, contributions)].flatMap((section): Card[] =>
+    return [...owned(house), ...domains(house, contributions)].flatMap((section): Card[] =>
         section.says === undefined
             ? []
             : [
@@ -138,14 +138,11 @@ function place(house: House, contributions: readonly Contribution[]): Navigation
         entry: entry(house),
         groups: [
             {
-                entries: [home, ...rooms(house).map((room) => room.entry)],
-                title: undefined,
-                unread: undefined,
+                entries: [home, ...owned(house).map((own) => own.entry)],
             },
             {
                 entries: domains(house, contributions).map((domain) => domain.entry),
                 title: 'Its domains',
-                unread: undefined,
             },
         ],
     };
@@ -155,7 +152,7 @@ function said(label: string, mark: string, page: string): NavigationEntry {
     return { label, mark, nested: false, page };
 }
 
-// invariant: what waits for the owner is what the demo world finds outside the extensions, then what the checks of
+// invariant: what waits for the owner is what the demo finds outside the extensions, then what the checks of
 // invariant: the extensions found, each opening the page of its extension.
 function waiting(contributions: readonly Contribution[]): NonNullable<Navigation['inbox']> {
     const found = declared(contributions).flatMap(({ findings, page }) =>
@@ -174,7 +171,7 @@ function waiting(contributions: readonly Contribution[]): NonNullable<Navigation
 }
 
 /**
- * The navigation of the demo world: the three trees of the reference, with the notes its rows carry, the group of
+ * The navigation of the demo: the three trees of the reference, with the notes its rows carry, the group of
  * the extensions of each space drawn from the contributions of the program, the tree of each Mac and machine, and
  * what waits for the owner outside the spaces.
  */
@@ -185,27 +182,26 @@ export function navigation(contributions: readonly Contribution[]): Navigation {
             group('agent', 'Workforce', [
                 ['agents', 'Agents', 'agent', 6],
                 ['teams', 'Teams', 'team', 3],
-                ['sandboxes', 'Sandboxes', 'world', 2],
+                ['sandboxes', 'Sandboxes', 'globe', 2],
             ]),
             ...extended('agent', contributions),
         ],
         inbox: waiting(contributions),
         machine: [
             group('machine', undefined, OPENING),
-            { entries: HOUSES.map((house) => entry(house)), title: 'Machines', unread: undefined },
+            { entries: HOUSES.map((house) => entry(house)), title: 'Machines' },
             ...extended('machine', contributions),
         ],
         os: [
             group('os', undefined, OPENING),
             group('os', 'Work', [
-                ['studios', 'Studios', 'world', 2],
+                ['studios', 'Studios', 'globe', 2],
                 ['projects', 'Projects', 'folder', 3],
                 ['workflows', 'Workflows', 'flow', 3],
             ]),
             group('os', 'Knowledge', [
                 ['wiki', 'Wiki', 'book'],
                 ['specs', 'Specs', 'specs'],
-                ['design', 'Design', 'design'],
             ]),
             ...extended('os', contributions),
         ],

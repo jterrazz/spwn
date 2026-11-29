@@ -1,4 +1,4 @@
-import type { Navigation, NavigationEntry, NavigationPlace, Space } from '../gateway/engine.ts';
+import type { Navigation, NavigationEntry, NavigationPlace, Space } from '@spwn/extension';
 
 /** The three spaces, in the order of the switch. */
 export const SPACES: readonly Space[] = ['machine', 'agent', 'os'];

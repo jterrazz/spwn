@@ -1,4 +1,4 @@
-import { button, content } from '@jterrazz/test';
+import { button, content, dialog, within } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
@@ -29,8 +29,8 @@ describe('places', () => {
             // When - Stop is pressed, its question is seen, and it is answered yes
             await visitor.see(content('Sections'));
             await visitor.click(button('Stop'));
-            await visitor.see(content('Stop linux-dev?'));
-            await visitor.click(button('Stop the machine'));
+            await visitor.see(content('Stop this machine?'));
+            await visitor.click(within(dialog('Stop this machine?'), button('Stop')));
             await visitor.see(content('machines.stop on linux-dev', { exact: false }));
         });
 

@@ -1,6 +1,6 @@
+import type { Block, Tile } from '@spwn/extension';
 import { describe, expect, test } from 'vitest';
 
-import type { Block, Tile } from '../../../../application/page/document.ts';
 import { overviewOf } from '../overview.ts';
 
 function part(word: string, given: Readonly<Record<string, unknown>>): unknown {
@@ -57,8 +57,7 @@ describe('overview', () => {
         // Then - the tile holds no figure, says it was not read, and why
         expect(tile).toStrictEqual({
             line: 'The engine gave no size.',
-            reads: { figure: undefined, kind: 'said', words: 'Not read' },
-            series: undefined,
+            reads: { kind: 'said', words: 'Not read' },
             title: 'Disk',
         });
     });

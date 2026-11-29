@@ -1,16 +1,11 @@
+import type { Navigation, NavigationEntry, NavigationPlace, PageRead } from '@spwn/extension';
 import { memo, useMemo } from 'react';
 import type { ReactElement } from 'react';
 
 import { Badge } from '../../../../../../ui/components/package/src/index.ts';
-import type {
-    EngineLine,
-    Navigation,
-    NavigationEntry,
-    NavigationPlace,
-} from '../../../application/gateway/engine.ts';
+import type { EngineLine } from '../../../application/gateway/engine.ts';
 import { back, entered, forward, opened, placed } from '../../../application/navigation/state.ts';
 import type { Navigated } from '../../../application/navigation/state.ts';
-import type { PageRead } from '../../../application/page/document.ts';
 import { showing } from '../../../application/page/state.ts';
 import type { Shown } from '../../../application/page/state.ts';
 import { Acts, Scope, Tabbed } from './cells.tsx';

@@ -1,7 +1,7 @@
+import type { Navigation } from '@spwn/extension';
 import { readFileSync } from 'node:fs';
 import { describe, expect, test, vi } from 'vitest';
 
-import type { Navigation } from '../../../../application/gateway/engine.ts';
 import { replayedEngine, unansweredEngine, unlistedEngine } from '../replayed.ts';
 
 function navigated(engine: Awaited<ReturnType<typeof replayedEngine>>): {
@@ -70,7 +70,7 @@ describe('replayed', () => {
         expect(followed.heard()?.machine[1]).toStrictEqual({
             entries: [],
             title: 'Machines',
-            unread: { why: undefined },
+            unread: {},
         });
         unfollow();
         followed.close();
@@ -89,7 +89,7 @@ describe('replayed', () => {
             heard?.machine.map((group) => [group.title, group.entries.length, group.unread]),
         ).toStrictEqual([
             [undefined, 2, undefined],
-            ['Machines', 0, { why: undefined }],
+            ['Machines', 0, {}],
             ['Extensions', 6, undefined],
         ]);
         expect(heard?.agent.map((group) => group.title)).toStrictEqual([

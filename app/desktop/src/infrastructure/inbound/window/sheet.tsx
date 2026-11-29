@@ -1,26 +1,31 @@
+import type { Question } from '@spwn/extension';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 
 import { Button, Field, Sheet } from '../../../../../../ui/components/package/src/index.ts';
 import type { Confirmed } from '../../../application/gateway/engine.ts';
 import type { Calling } from './desk.ts';
+import { called } from './formed.ts';
 
 // invariant: the sheet collects what the call asks and nothing else: a yes, or the name typed. It does not judge
 // invariant: the name: the engine holds it against the one it knows, and refuses in its own sentence. Leaving the
-// invariant: sheet answers nothing, and the call is not made.
-/** The sheet of a call that asks to be confirmed: what is asked, what it costs, and the two answers. */
-export function Confirming({
+// invariant: sheet answers nothing, and the call is not made. Its words are the question the declaration of the
+// invariant: call writes; a call that asks with none declared is asked by its button's label alone.
+function Asked({
     action,
     answer,
+    question,
 }: {
     readonly action: Calling;
     readonly answer: (confirmed: Confirmed | undefined) => void;
+    readonly question: Question | undefined;
 }): ReactElement | undefined {
     const [typed, type] = useState('');
     if (action.asks.kind === 'none') {
         return undefined;
     }
     const named = action.asks.kind === 'name';
+    const detail = question === undefined ? '' : `${question.detail} Lost: ${question.loses}`;
     const leave = (): void => {
         answer(undefined);
     };
@@ -31,7 +36,7 @@ export function Confirming({
                     <Button label="Cancel" press={leave} small={false} weight="plain" />
                     <Button
                         filled={action.weight === 'danger'}
-                        label={action.asks.label}
+                        label={action.label}
                         off={named && typed === ''}
                         press={() => {
                             answer(named ? { kind: 'name', name: typed } : { kind: 'yes' });
@@ -41,9 +46,9 @@ export function Confirming({
                     />
                 </>
             }
-            detail={action.asks.detail}
+            detail={detail}
             leave={leave}
-            title={action.asks.title}
+            title={question?.title ?? `${action.label}?`}
             {...(named
                 ? {
                       field: (
@@ -56,6 +61,29 @@ export function Confirming({
                       ),
                   }
                 : {})}
+        />
+    );
+}
+
+/**
+ * The sheet of the call held `asking` to be confirmed, when one is: what is asked, what it costs, and the two
+ * answers. Each call asked is a sheet of its own, so nothing typed for one is kept for the next.
+ */
+export function Confirming({
+    answer,
+    asking,
+    question,
+}: {
+    readonly answer: (confirmed: Confirmed | undefined) => void;
+    readonly asking: Calling | undefined;
+    readonly question: (call: string) => Question | undefined;
+}): ReactElement | undefined {
+    return asking === undefined ? undefined : (
+        <Asked
+            action={asking}
+            answer={answer}
+            key={called(asking)}
+            question={question(asking.call)}
         />
     );
 }
