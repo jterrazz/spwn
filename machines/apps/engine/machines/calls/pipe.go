@@ -42,7 +42,7 @@ func (s *Machinist) Pipe(ctx context.Context, name string, pipe func(ctx context
 	if state != contract.DiskRunning {
 		return &model.StoppedError{Name: name, Lifetime: rec.Lifetime}
 	}
-	addr, err := s.engine.Address(ctx, name, pipeIPWait)
+	addr, err := s.address(ctx, name, pipeIPWait)
 	if err != nil {
 		return &model.SSHDClosedError{Name: name, Addr: name, Cause: err}
 	}

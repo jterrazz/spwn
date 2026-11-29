@@ -2,6 +2,14 @@
 
 Decided with the owner and left for later, each with what starts it.
 
+## A bridged macOS guest: what ADR-118 leaves (2026-11-29)
+
+- **The real read of a bridged address is owed.** HYPOTHESIS (2026-11-29): `tart ip <vm> --resolver arp` reads a bridged guest's address (`apps/engine/machines/adapter/tart/tart.go`, `addressArgs`). Settles it: that command, and `--resolver agent`, against a locked, bridged throwaway guest on a real Mac. Until then a bridged VM whose address is not read is stopped after 60 s with that cause.
+- **The real-Mac proof of ADR-118 is owed**: one throwaway headless guest from `base-macos`, `--network bridged`; `ps` shows two `tart run` lines, the first without `--net-bridged`; before the second boot the guest has no LAN address; after it, `ssh -o PreferredAuthentications=password admin@<ip>` is refused and 5900 is closed.
+- **An image with no default login** (ADR-118's option B, ADR-084's deferred macOS recipe): lock the fetched base once, at `images update`, and seal it, so no run of any VM ever takes `admin`/`admin`. It closes the window ADR-087 leaves behind the Mac, and is what would let a bridged start skip its boot behind the Mac.
+- **The second boot of every bridged start.** ADR-118 boots a bridged macOS VM twice at every start; a way to skip the first boot that needs no stored fact about the disk is not designed.
+- **The stop's cause in the list.** A VM the engine stops for its lockdown outside a create or a start (found running unlocked at the engine's start, unread at its end) reads `Stopped` in `station machines` with its cause in the engine's log only.
+
 ## Station becomes Machines, past the display name
 The owner's ask (2026-11-20): rename station to machines everywhere, now
 that Machines is the app's name. The display name landed in v0.21.0-alpha.2

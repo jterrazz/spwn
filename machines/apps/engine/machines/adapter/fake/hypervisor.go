@@ -27,6 +27,7 @@ var (
 	ErrScripted  = errors.New("the hypervisor refused to boot it, as the world scripted it")
 	ErrNoAddress = errors.New("the VM got no address, as the world scripted it")
 	ErrNoListing = errors.New("the hypervisor could not list its disks, as the world scripted it")
+	ErrNoStop    = errors.New("the hypervisor did not stop it, as the world scripted it")
 	// value: a resize the world scripts to fail, its disk kept as cloned.
 	ErrResizeScripted = errors.New("the hypervisor refused to resize it, as the world scripted it")
 )
@@ -267,8 +268,16 @@ func (h *Hypervisor) Boot(ctx context.Context, vm string, opts contract.BootOpti
 		v.Console = append(v.Console, bootRefused()...)
 		return nil, ErrScripted
 	}
+	on := machines.NetworkNAT
+	if opts.Network.Bridged {
+		if h.w.Fails("Hypervisor.Bridge") {
+			return nil, contract.ErrNoBridge
+		}
+		on = machines.Bridged
+	}
 	v.PID, v.Ended, v.UpAt = h.nextPID(), nil, h.w.Now
 	v.Booted = &world.Boot{Bridged: opts.Network.Bridged, Folders: folders(opts.Mounts)}
+	v.Runs = append(v.Runs, on)
 	return &run{h: h, vm: vm, pid: v.PID}, nil
 }
 
@@ -372,6 +381,9 @@ func (h *Hypervisor) Shutdown(_ context.Context, vm string, _ time.Duration) err
 	if !ok {
 		return ErrNoDisk
 	}
+	if h.w.Fails("Hypervisor.Shutdown") {
+		return ErrNoStop
+	}
 	if v.Running() {
 		v.Down(h.w.Now, &machines.RunEnd{Reason: machines.GuestPoweroff})
 	}
@@ -412,14 +424,19 @@ func (h *Hypervisor) Discard(_ context.Context, img imagescontract.ImageLocation
 	return nil
 }
 
-func (h *Hypervisor) Address(_ context.Context, vm string, _ time.Duration) (netip.Addr, error) {
+func (h *Hypervisor) Address(_ context.Context, vm string, on machines.Network, _ time.Duration) (netip.Addr, error) {
 	h.w.Lock()
 	defer h.w.Unlock()
 	v, ok := h.disk(vm)
 	if !ok || !v.Running() {
 		return netip.Addr{}, ErrNotBoot
 	}
-	if h.w.Fails("Hypervisor.Address") {
+	if h.w.Fails("Hypervisor.Address") || on.Bridged && h.w.Fails("Hypervisor.BridgedAddress") {
+		return netip.Addr{}, ErrNoAddress
+	}
+	// invariant: a run's address is read on the network it was booted on: one
+	// asked on the other is none, as tart's lease read holds no bridged guest.
+	if on.Bridged != (v.Booted != nil && v.Booted.Bridged) {
 		return netip.Addr{}, ErrNoAddress
 	}
 	if v.Address != "" {

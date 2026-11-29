@@ -38,7 +38,10 @@ const (
 	guestReady = 60 * time.Second
 	// value: how much longer than guestReady a dial still in progress is
 	// waited for: a macOS guest's lockdown runs inside it.
-	dialWait   = 4 * time.Minute
+	dialWait = 4 * time.Minute
+	// value: how long a run that owes its lockdown's marker (vmState.owes)
+	// may go without a dial that reads it, before it is stopped.
+	lockWait   = guestReady
 	certBudget = 120 * time.Second
 )
 
@@ -55,6 +58,9 @@ type Machines interface {
 	// value: the engine-only machines.uptime-mark: what the keep job marks
 	// on a server's record.
 	MarkUptime(ctx context.Context, m model.UptimeMark) error
+	// value: whether a VM's image carries a lockdown, erring closed: an
+	// image that cannot be read is an error.
+	OwesLockdown(ctx context.Context, name string) (bool, error)
 }
 
 type Tailnet interface {
@@ -288,6 +294,9 @@ type Engine struct {
 	// value: whether Begin is still running: no share is made until the
 	// start's reconciliation has run.
 	starting bool
+	// value: the engine is ending: it boots nothing more onto its Mac's
+	// network.
+	ending bool
 	// value: this Mac's permissions as last read, and when Local Network
 	// was.
 	permissions    map[permissions.ID]permissions.State
@@ -387,8 +396,7 @@ func (d *Engine) Run(ctx context.Context, note func(line string)) error {
 	go d.watchAwake(ctx)
 	for tick := 1; ; tick++ {
 		if err := d.h.Sleep(ctx, d.o.Tick); err != nil {
-			d.awakeJob.Quit()
-			d.closeAll()
+			d.Stop()
 			return nil
 		}
 		d.step(ctx, tick)
@@ -539,6 +547,7 @@ func (d *Engine) ServeGuest(ctx context.Context, conn Stream, guest string) {
 
 func (d *Engine) Stop() {
 	d.awakeJob.Quit()
+	d.stopUnread()
 	d.closeAll()
 }
 

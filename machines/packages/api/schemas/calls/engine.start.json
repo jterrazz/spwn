@@ -119,6 +119,7 @@
       "properties": {
         "id": {
           "enum": [
+            "",
             "local-network",
             "open-at-login",
             "notifications",
@@ -130,6 +131,7 @@
         },
         "state": {
           "enum": [
+            "",
             "approved",
             "refused",
             "checking",

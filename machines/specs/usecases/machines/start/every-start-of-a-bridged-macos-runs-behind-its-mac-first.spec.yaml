@@ -1,0 +1,31 @@
+description: 'every start of a bridged macOS workspace runs behind its Mac first, the third as the first'
+env: bridged-macos
+runs:
+    - command: 'machines stop macos-1 --yes'
+      exit: 0
+      stdout: |
+          ●	macos-1	stopped, kept
+    - command: 'machines start macos-1'
+      exit: 0
+      stdout: |
+          ●	macos-1	started
+    - command: 'machines stop macos-1 --yes'
+      exit: 0
+      stdout: |
+          ●	macos-1	stopped, kept
+    - command: 'machines start macos-1'
+      exit: 0
+      stdout: |
+          ●	macos-1	started
+    - command: 'machines stop macos-1 --yes'
+      exit: 0
+      stdout: |
+          ●	macos-1	stopped, kept
+    - command: 'machines start macos-1'
+      exit: 0
+      stdout: |
+          ●	macos-1	started
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["macos-1"] | {runs, bridged: .booted.bridged}'' world.json'
+      exit: 0
+      stdout: |
+          {"runs":["nat","bridged","nat","bridged","nat","bridged"],"bridged":true}

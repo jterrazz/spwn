@@ -1,0 +1,6 @@
+#!/bin/sh
+# route on a Mac with no default route: the call is recorded in $HOME/.calls and
+# it answers as macOS does, with no interface.
+printf 'route %s\n' "$*" >> "$HOME/.calls"
+printf 'route: writing to routing socket: not in table\n' >&2
+exit 1

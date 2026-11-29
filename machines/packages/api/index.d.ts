@@ -3300,20 +3300,20 @@ export type PermissionsListing = {
 };
 
 export type PermissionsRead = {
-    id: 'local-network' | 'open-at-login' | 'notifications' | 'touch-id' | 'automation' | 'folders';
-    state: 'approved' | 'refused' | 'checking' | 'not-asked' | 'cannot-ask-here' | 'unknown';
+    id: '' | 'local-network' | 'open-at-login' | 'notifications' | 'touch-id' | 'automation' | 'folders';
+    state: '' | 'approved' | 'refused' | 'checking' | 'not-asked' | 'cannot-ask-here' | 'unknown';
 };
 
 export type PermissionsRow = {
     fix: PermissionsFix;
     grant: '' | 'ask' | 'at-use';
     holder: string;
-    id: 'local-network' | 'open-at-login' | 'notifications' | 'touch-id' | 'automation' | 'folders';
+    id: '' | 'local-network' | 'open-at-login' | 'notifications' | 'touch-id' | 'automation' | 'folders';
     read_by: '' | 'engine' | 'window' | 'menu-bar' | 'no-one';
     reason?: string;
     required: boolean;
     sentence: string;
-    state: 'approved' | 'refused' | 'checking' | 'not-asked' | 'cannot-ask-here' | 'unknown';
+    state: '' | 'approved' | 'refused' | 'checking' | 'not-asked' | 'cannot-ask-here' | 'unknown';
 };
 
 export type PortsAllMachines = {
@@ -4443,10 +4443,6 @@ export type OverviewVerb = 'review' | 'restart' | 'start' | 'try-again' | 'updat
 
 export type PageNoun = 'machine' | 'skill' | 'listener' | 'quiet-listener' | 'restart' | 'line' | 'package' | 'app' | 'setting' | 'password' | 'grant';
 
-export type PermissionsID = 'local-network' | 'open-at-login' | 'notifications' | 'touch-id' | 'automation' | 'folders';
-
-export type PermissionsState = 'approved' | 'refused' | 'checking' | 'not-asked' | 'cannot-ask-here' | 'unknown';
-
 export type SettingsState = 'applied' | 'changed-since' | 'not-applied' | 'off-here' | 'not-for-this-machine' | 'reading' | 'checked';
 
 export type StationWord = {
@@ -4522,7 +4518,5 @@ export type StationWords = {
     OverviewUpkeep: Record<OverviewUpkeep, StationWord>;
     OverviewVerb: Record<OverviewVerb, StationWord>;
     PageNoun: Record<PageNoun, StationWord>;
-    PermissionsID: Record<PermissionsID, StationWord>;
-    PermissionsState: Record<PermissionsState, StationWord>;
     SettingsState: Record<SettingsState, StationWord>;
 };

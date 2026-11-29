@@ -65,6 +65,7 @@ func (quietMachines) EngineRunning(context.Context, string) (bool, error) { retu
 func (quietMachines) ThisMacName() string                                 { return "here" }
 func (quietMachines) ThisMacLabel() string                                { return "here" }
 func (quietMachines) MarkUptime(context.Context, model.UptimeMark) error  { return nil }
+func (quietMachines) OwesLockdown(context.Context, string) (bool, error)  { return false, nil }
 
 type quietTailnet struct{}
 
@@ -496,7 +497,7 @@ func (h liveHypervisor) Adopt(context.Context, string) (process.Run, bool) { ret
 func (liveHypervisor) Shutdown(context.Context, string, time.Duration) error {
 	return nil
 }
-func (liveHypervisor) Address(context.Context, string, time.Duration) (netip.Addr, error) {
+func (liveHypervisor) Address(context.Context, string, model.Network, time.Duration) (netip.Addr, error) {
 	return netip.MustParseAddr("192.168.64.5"), nil
 }
 func (liveHypervisor) Console(context.Context, string, int) ([]string, error) { return nil, nil }
@@ -514,13 +515,13 @@ type greetingGuests struct {
 	says bool
 }
 
-func (g greetingGuests) Dial(ctx context.Context, _ string, _ netip.AddrPort) (process.Guest, error) {
+func (g greetingGuests) Dial(ctx context.Context, _ string, _ netip.AddrPort, _ model.Network) (process.Guest, bool, error) {
 	select {
 	case <-g.open:
 	case <-ctx.Done():
-		return nil, ctx.Err()
+		return nil, false, ctx.Err()
 	}
-	return greetingGuest{says: g.says, done: make(chan struct{})}, nil
+	return greetingGuest{says: g.says, done: make(chan struct{})}, false, nil
 }
 
 type greetingGuest struct {

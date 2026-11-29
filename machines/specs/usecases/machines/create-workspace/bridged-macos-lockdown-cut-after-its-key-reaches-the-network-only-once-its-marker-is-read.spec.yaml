@@ -1,0 +1,31 @@
+description: 'a bridged macOS workspace cut after its key reaches the network only once its marker is read'
+fixture: ../../__fixtures__/build/
+env: one-mac
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].preferences.vm_user = "you"'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'world upstream-login admin admin'
+      exit: 0
+    - command: 'world lockdown-cut after-key'
+      exit: 0
+    - command: 'images update base-macos'
+      exit: 0
+      stdout: |
+          ●	base-macos	26.6.2	fetched
+    - command: 'machines create mac-1 --image base-macos --network bridged --persistent'
+      exit: 1
+      stderr: |
+          Error: mac-1 is kept, failing SSH answers: its lockdown exited 1: the lockdown was cut after its key
+          Hint: station machines start mac-1, or station machines delete mac-1
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["mac-1"] | {runs, pid, unlocked: .guest.unlocked}'' world.json'
+      exit: 0
+      stdout: |
+          {"runs":["nat"],"pid":null,"unlocked":true}
+    - command: 'machines start mac-1'
+      exit: 0
+      stdout: |
+          ●	mac-1	started
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["mac-1"] | {runs, bridged: .booted.bridged, unlocked: .guest.unlocked}'' world.json'
+      exit: 0
+      stdout: |
+          {"runs":["nat","nat","bridged"],"bridged":true,"unlocked":null}

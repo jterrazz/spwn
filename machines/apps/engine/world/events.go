@@ -62,7 +62,7 @@ func events() []event {
 		{"low-power", []string{"on|off"}, lowPower},
 		{"advance", []string{"<duration>"}, advance},
 		{"upstream-login", []string{"<user>", "<password>"}, upstreamLogin},
-		{"lockdown-cut", []string{"before-lock|before-key|after-key|never-ends|drops-after-print", "[<n>]"}, lockdownCut},
+		{"lockdown-cut", []string{"before-lock|before-key|after-key|unmarked|never-ends|drops-after-print", "[<n>]"}, lockdownCut},
 		{"fault", []string{"<Contract>.<Method>", "[<n>]", "[times]"}, fault},
 		{"panic", []string{"<Contract>.<Method>", "[<n>]", "[times]"}, panicking},
 		{"hold", []string{"<Contract>.<Method>"}, hold},
@@ -295,8 +295,8 @@ func upstreamLogin(w *World, args []string) error {
 }
 
 func lockdownCut(w *World, args []string) error {
-	if !slices.Contains([]string{CutBeforeLock, CutBeforeKey, CutAfterKey, CutNeverEnds, CutDropsAfterPrint}, args[0]) {
-		return fmt.Errorf("lockdown-cut takes before-lock, before-key, after-key, never-ends or drops-after-print, not %q", args[0])
+	if !slices.Contains([]string{CutBeforeLock, CutBeforeKey, CutAfterKey, CutUnmarked, CutNeverEnds, CutDropsAfterPrint}, args[0]) {
+		return fmt.Errorf("lockdown-cut takes before-lock, before-key, after-key, unmarked, never-ends or drops-after-print, not %q", args[0])
 	}
 	n := 1
 	if len(args) > 1 {

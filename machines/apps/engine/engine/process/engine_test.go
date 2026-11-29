@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/netip"
 	"reflect"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -29,6 +30,8 @@ type fakeMachines struct {
 	saveErr error
 	off     func(vm string)
 	offed   []string
+	owed    bool
+	lockErr error
 }
 
 func (f *fakeMachines) Records() ([]model.VMRecord, error) { return f.records, nil }
@@ -59,10 +62,18 @@ func (f *fakeMachines) PowerOff(_ context.Context, vm string) error {
 }
 
 func (f *fakeMachines) EngineRunning(_ context.Context, name string) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	return f.stuck[name], f.silent
 }
 
 func (f *fakeMachines) MarkUptime(context.Context, model.UptimeMark) error { return nil }
+
+func (f *fakeMachines) OwesLockdown(context.Context, string) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.owed, f.lockErr
+}
 
 func (f *fakeMachines) ThisMacName() string  { return "x" }
 func (f *fakeMachines) ThisMacLabel() string { return "x" }
@@ -85,14 +96,20 @@ type fakeHypervisor struct {
 	mu    sync.Mutex
 	boots int
 	live  map[string]*fakeRun
+	// value: the networks it booted on, in order; the VMs it was told to
+	// shut down, and what a shutdown does besides.
+	on    []model.Network
+	downs []string
+	down  func(vm string)
 }
 
 func newHypervisor() *fakeHypervisor { return &fakeHypervisor{live: map[string]*fakeRun{}} }
 
-func (h *fakeHypervisor) Boot(_ context.Context, vm string, _ model.Network, _ []model.Mount) (Run, error) {
+func (h *fakeHypervisor) Boot(_ context.Context, vm string, on model.Network, _ []model.Mount) (Run, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.boots++
+	h.on = append(h.on, on)
 	r := &fakeRun{vm: vm, pid: 1000 + h.boots, ended: make(chan model.RunEnd, 1)}
 	h.live[vm] = r
 	return r, nil
@@ -130,11 +147,26 @@ func (h *fakeHypervisor) started() int {
 	return h.boots
 }
 
-func (*fakeHypervisor) Shutdown(context.Context, string, time.Duration) error { return nil }
+func (h *fakeHypervisor) Shutdown(_ context.Context, vm string, _ time.Duration) error {
+	h.mu.Lock()
+	h.downs = append(h.downs, vm)
+	down := h.down
+	h.mu.Unlock()
+	if down != nil {
+		down(vm)
+	}
+	return nil
+}
+
+func (h *fakeHypervisor) shutdowns() int {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return len(h.downs)
+}
 
 func (*fakeHypervisor) Console(context.Context, string, int) ([]string, error) { return nil, nil }
 
-func (*fakeHypervisor) Address(context.Context, string, time.Duration) (netip.Addr, error) {
+func (*fakeHypervisor) Address(context.Context, string, model.Network, time.Duration) (netip.Addr, error) {
 	return netip.Addr{}, errors.New("no ip in a module test")
 }
 
@@ -533,10 +565,20 @@ func stoppingVM(t *testing.T, kind catalog.MachineKind, code int) (harness, *ans
 		t.Fatal(err)
 	}
 	g := &answering{code: code}
-	h.d.mu.Lock()
-	v.client = g
-	h.d.mu.Unlock()
-	return h, g
+	// invariant: the session the start opened on its cancelled context has
+	// ended before the guest is put in, so its end never takes the guest out.
+	for {
+		h.d.mu.Lock()
+		ended := v.cancel == nil
+		if ended {
+			v.client = g
+		}
+		h.d.mu.Unlock()
+		if ended {
+			return h, g
+		}
+		runtime.Gosched()
+	}
 }
 
 func TestAMacOSVMIsPoweredOffByMacOSsOwnShutdown(t *testing.T) {

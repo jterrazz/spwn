@@ -1,0 +1,25 @@
+description: 'a bridged macOS workspace its hypervisor does not stop is never said stopped'
+env: bridged-macos
+runs:
+    - command: 'machines stop macos-1 --yes'
+      exit: 0
+      stdout: |
+          ●	macos-1	stopped, kept
+    - command: 'world fault Hypervisor.BridgedAddress'
+      exit: 0
+    - command: 'world fault Hypervisor.Shutdown'
+      exit: 0
+    - command: 'machines start macos-1'
+      exit: 1
+      stderr: |
+          Error: macos-1 could not be stopped (the hypervisor did not stop it, as the world scripted it), and it was to be: no dial read its lockdown in 60 s: no ip: the VM got no address, as the world scripted it
+          Hint: station machines stop macos-1
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["macos-1"] | {runs, running: (.pid != null)}'' world.json'
+      exit: 0
+      stdout: |
+          {"runs":["nat","bridged"],"running":true}
+    - command: 'machines --this-mac | /usr/bin/grep macos-1'
+      exit: 0
+      stdout: |
+          ◐	macos-1	Workspace	macbook-pro	Running · persistent	4 CPU	8 GB	Has an address failing: no ip: the VM got no address, as the world scripted it
+          ◐	macos-1	fails SSH answers	station machines restart macos-1

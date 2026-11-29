@@ -1,0 +1,27 @@
+description: 'a bridged macOS workspace unread on the network is stopped, its next start behind its Mac again'
+env: bridged-macos
+runs:
+    - command: 'machines stop macos-1 --yes'
+      exit: 0
+      stdout: |
+          ●	macos-1	stopped, kept
+    - command: 'world fault Hypervisor.BridgedAddress'
+      exit: 0
+    - command: 'machines start macos-1'
+      exit: 1
+      stderr: |
+          Error: macos-1's lockdown failed: no dial read its lockdown in 60 s: no ip: the VM got no address, as the world scripted it
+          Hint: station machines macos-1
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["macos-1"] | {runs, pid, want: .kept.want}'' world.json'
+      exit: 0
+      stdout: |
+          {"runs":["nat","bridged"],"pid":null,"want":"stopped"}
+    - command: 'machines start macos-1'
+      exit: 1
+      stderr: |
+          Error: macos-1's lockdown failed: no dial read its lockdown in 60 s: no ip: the VM got no address, as the world scripted it
+          Hint: station machines macos-1
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["macos-1"] | {runs, pid}'' world.json'
+      exit: 0
+      stdout: |
+          {"runs":["nat","bridged","nat","bridged"],"pid":null}

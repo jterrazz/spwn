@@ -18,7 +18,12 @@ type Guests interface {
 	// invariant: what the engine needs of its one connection per VM: a command
 	// inside the VM, the session of its guest, a port forwarded to it, and
 	// the connection's end.
-	Dial(ctx context.Context, vm string, at netip.AddrPort) (Guest, error)
+	//
+	// invariant: on is the network the VM's run was given. locked says this
+	// very dial, by station's key, read the marker of the VM's lockdown; a
+	// dial of a run on the Mac's network runs no lockdown, and one that
+	// meets the guest without it is a contract.LockdownError, Unlocked.
+	Dial(ctx context.Context, vm string, at netip.AddrPort, on model.Network) (g Guest, locked bool, err error)
 }
 
 type Guest interface {

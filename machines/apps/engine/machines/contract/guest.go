@@ -35,6 +35,10 @@ type LockdownError struct {
 	// nor its image's login, or answers with another host key.
 	Cause string
 	Gone  bool
+	// value: the guest was met on its Mac's network without its lockdown
+	// (its key refused, or its marker absent): no lockdown was run there,
+	// and what its record says of its lock no longer holds.
+	Unlocked bool
 }
 
 func (e *LockdownError) Error() string { return e.Cause }

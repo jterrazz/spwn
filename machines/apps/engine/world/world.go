@@ -538,6 +538,9 @@ type VM struct {
 	// of the Machinefile it was made from (SC-06: nothing else).
 	Booted  *Boot  `json:"booted,omitempty"`
 	Address string `json:"address,omitempty"`
+	// value: the network of each run a hypervisor booted of it in this
+	// world, the oldest first: "nat" or "bridged".
+	Runs []string `json:"runs,omitempty"`
 	// value: the last hello line its guest was written, as its Mac's engine
 	// wrote it; none before any hello.
 	Hello json.RawMessage `json:"hello,omitempty"`
@@ -627,6 +630,7 @@ const (
 	CutBeforeLock      = "before-lock"
 	CutBeforeKey       = "before-key"
 	CutAfterKey        = "after-key"
+	CutUnmarked        = "unmarked"
 	CutNeverEnds       = "never-ends"
 	CutDropsAfterPrint = "drops-after-print"
 )

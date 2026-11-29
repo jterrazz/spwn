@@ -2412,58 +2412,6 @@
       "Tone": "plain"
     }
   },
-  "PermissionsID": {
-    "automation": {
-      "Word": "Automation",
-      "Tone": "plain"
-    },
-    "folders": {
-      "Word": "Files and Folders",
-      "Tone": "plain"
-    },
-    "local-network": {
-      "Word": "Local Network",
-      "Tone": "plain"
-    },
-    "notifications": {
-      "Word": "Notifications",
-      "Tone": "plain"
-    },
-    "open-at-login": {
-      "Word": "Open at login",
-      "Tone": "plain"
-    },
-    "touch-id": {
-      "Word": "Touch ID",
-      "Tone": "plain"
-    }
-  },
-  "PermissionsState": {
-    "approved": {
-      "Word": "approved",
-      "Tone": "ok"
-    },
-    "cannot-ask-here": {
-      "Word": "cannot ask here",
-      "Tone": "warn"
-    },
-    "checking": {
-      "Word": "checking",
-      "Tone": "plain"
-    },
-    "not-asked": {
-      "Word": "not asked",
-      "Tone": "plain"
-    },
-    "refused": {
-      "Word": "refused",
-      "Tone": "warn"
-    },
-    "unknown": {
-      "Word": "unknown",
-      "Tone": "plain"
-    }
-  },
   "SettingsState": {
     "applied": {
       "Word": "applied",

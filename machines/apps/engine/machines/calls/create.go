@@ -595,8 +595,14 @@ func (s *Machinist) create(ctx context.Context, r model.CreateRequest, build Ima
 	if err = s.writeBirth(r.Name, func(stored *model.Record) { stored.Version, stored.Want = version, want }); err != nil {
 		return fail("the record", err)
 	}
-	phase(string(model.BornBooting), model.StepRunning)
-	say(model.StepRunning)
+	running := model.StepRunning
+	if r.Network == catalog.NetworkBridged {
+		if owed, read := s.OwesLockdown(ctx, r.Name); read != nil || owed {
+			running = model.StepRunningBehind
+		}
+	}
+	phase(string(model.BornBooting), running)
+	say(running)
 	journal.Mark(ctx, s.h.Now(), "boot")
 	if err = born(model.BornBooting, ""); err != nil {
 		return fail("the record", err)
@@ -610,7 +616,7 @@ func (s *Machinist) create(ctx context.Context, r model.CreateRequest, build Ima
 	if err = born(model.BornAddress, ""); err != nil {
 		return failed(&model.UnknownMachineError{Name: r.Name})
 	}
-	addr, err := s.engine.Address(ctx, r.Name, ipWait)
+	addr, err := s.address(ctx, r.Name, ipWait)
 	if err != nil {
 		return keep(&model.UnhealthyError{Name: r.Name, Step: model.StepAddress, Detail: "none after 60 s"})
 	}
@@ -702,7 +708,7 @@ func (s *Machinist) unhealthy(ctx context.Context, name string, cause error) err
 	if s.engineState(ctx, name) != contract.DiskRunning {
 		return &model.DidNotBootError{Name: name, Cause: cause}
 	}
-	if _, err := s.engine.Address(ctx, name, 0); err != nil {
+	if _, err := s.address(ctx, name, 0); err != nil {
 		return &model.UnhealthyError{Name: name, Step: model.StepAddress, Detail: "none after 60 s"}
 	}
 	return s.sshFails(ctx, name, "none after 60 s")

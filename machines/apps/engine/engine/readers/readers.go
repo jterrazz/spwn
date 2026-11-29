@@ -249,10 +249,19 @@ func (s *Set) read(ctx context.Context, r *Reader) {
 			delete(s.owner, k)
 		}
 	}
+	var taken []store.Key
 	for k := range owns {
+		if _, owned := s.owner[k]; !owned {
+			taken = append(taken, k)
+		}
 		s.owner[k] = r
 	}
 	s.mu.Unlock()
+	if s.far != nil {
+		for _, k := range taken {
+			s.far.take(k)
+		}
+	}
 	at := s.clock.Now()
 	for i := range got.Puts {
 		if got.Puts[i].ReadAt.IsZero() {
