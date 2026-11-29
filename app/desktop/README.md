@@ -124,7 +124,7 @@ Still false:
 - The steps of the Guide are written in the demo; nothing reads `core/engine/permissions`.
 - The list of the program declares no mark, so every extension's entry is drawn under one mark, where the reference gives each its own. Its tree follows the program's order, which is not the reference's.
 - Design is an extension of OS the program lists, so it is drawn under the group of the extensions of OS, where the reference draws it under Knowledge, saying it is not built. Specs is an extension of OS by the owner's ruling (2026-11-29), and the program does not list it: the demo draws it under Knowledge, where the reference does, saying it is not built.
-- The Agent space says sandboxes, the owner's word, and the record of state 04 holds that word in place of the reference's.
+- The Agent space says sandboxes, the owner's word, where the reference says the word he gave up: the record of state 04 holds the reference's, and the measure replaces it by his, as a decided difference.
 - The 28 states of the reference are drawn and measured, and nothing past them: the pages of an extension other than Activity, and the entries of Agent and OS other than their Overview and Library, say they are not built yet.
 - Two rules are held by no border: that `application/` names no noun of a brick beyond the names of the extensions, and that a page body is blocks only, which the closed `Block` union holds in the compiler alone.
 - Under `--source engine` the Overview shows no gesture and no graph, and its words are the replaced engine's own: a tile says "set by Machines", a machine's kind is "linux".
