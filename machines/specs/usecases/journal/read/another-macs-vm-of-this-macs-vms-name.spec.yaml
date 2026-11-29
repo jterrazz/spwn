@@ -1,0 +1,28 @@
+description: 'a gesture on another Mac''s VM is read under its address, apart from this Mac''s VM of that name'
+env:
+    - two-computers-one-name-on-macbook
+    - engine
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook"].stores.journal = [{"At":"2026-11-04T08:00:00Z","Machine":"development-linux","Text":"development-linux restarted","Detail":"","By":"you","Outcome":"done","Subject":{"Kind":"machine","Name":"development-linux"}}]'' world.json > seeded.json && /bin/mv seeded.json world.json && "$STATION" machines stop development-linux.mini --yes'
+      exit: 0
+      stdout: |
+          	On mini:
+          ●	development-linux	stopped
+    - command: 'journal'
+      exit: 0
+      stdout: |
+          # Today
+          ●	development-linux stopped	10:00	development-linux.mini	you
+          ●	development-linux restarted	08:00	development-linux	you
+    - command: 'journal --on development-linux.mini'
+      exit: 0
+      stdout: |
+          	On development-linux.mini:
+          # Today
+          ●	development-linux stopped	10:00	development-linux.mini	you
+    - command: 'journal --on development-linux'
+      exit: 0
+      stdout: |
+          	On development-linux:
+          # Today
+          ●	development-linux restarted	08:00	development-linux	you
