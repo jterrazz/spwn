@@ -6,6 +6,8 @@ import (
 	"net/netip"
 	"time"
 
+	model "github.com/jterrazz/studio-station/apps/engine/machines"
+
 	"github.com/jterrazz/studio-station/apps/engine/engine"
 	"github.com/jterrazz/studio-station/apps/engine/machines/contract"
 
@@ -38,13 +40,30 @@ func (d *Engine) GuestExec(ctx context.Context, vm, line, stdin string) (engine.
 		return engine.GuestRan{}, err
 	}
 	client, state := d.dialed(ctx, v)
-	if client == nil && state == engine.StateStopped {
-		return engine.GuestRan{}, fault(enginecalls.VMStopped, vm+" is stopped", "station machines start "+vm)
-	}
 	if client == nil {
-		return engine.GuestRan{}, fault(enginecalls.GuestAbsent, vm+"'s guest is not connected", "station machines start "+vm)
+		return engine.GuestRan{}, d.unconnected(ctx, vm, state)
 	}
 	return pastMost(vm)(client.Exec(ctx, line, stdin))
+}
+
+// invariant: a VM with no connection is said stopped, or its guest absent,
+// only once its hypervisor answered for it: one that does not answer leaves
+// the engine's state for that VM a memory, so the refusal says the VM was
+// not read, in the hypervisor's words and with its install, never to start
+// a VM that may be running.
+func (d *Engine) unconnected(ctx context.Context, vm, state string) error {
+	if _, err := d.m.EngineRunning(ctx, vm); err != nil {
+		hint := "station machines"
+		var silent *model.NoEngineError
+		if errors.As(err, &silent) && silent.Package != "" {
+			hint = "station apps install " + silent.Package
+		}
+		return fault(enginecalls.GuestAbsent, vm+" was not read: "+err.Error(), hint)
+	}
+	if state == engine.StateStopped {
+		return fault(enginecalls.VMStopped, vm+" is stopped", "station machines start "+vm)
+	}
+	return fault(enginecalls.GuestAbsent, vm+"'s guest is not connected", "station machines start "+vm)
 }
 
 // invariant: a command ended because its output passed the most a result
@@ -69,11 +88,8 @@ func (d *Engine) GuestAttach(ctx context.Context, vm, line string) (Session, err
 		return nil, err
 	}
 	client, state := d.dialed(ctx, v)
-	if client == nil && state == engine.StateStopped {
-		return nil, fault(enginecalls.VMStopped, vm+" is stopped", "station machines start "+vm)
-	}
 	if client == nil {
-		return nil, fault(enginecalls.GuestAbsent, vm+"'s guest is not connected", "station machines start "+vm)
+		return nil, d.unconnected(ctx, vm, state)
 	}
 	return client.Attach(ctx, line)
 }
