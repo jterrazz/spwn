@@ -18,6 +18,11 @@ runs:
           ○	git	apt
           # To set
           ○	git-identity	builtin
+          ○	git-identity	file	~/.gitconfig · new
+          ○	git-identity	file	~/.config/git/config · new
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
     - command: 'machinefile explain settings.git-identity.from'
       exit: 0
       stdout: |
@@ -31,6 +36,11 @@ runs:
           ○	git	apt
           # To set
           ○	git-identity	builtin
+          ○	git-identity	file	~/.gitconfig · new
+          ○	git-identity	file	~/.config/git/config · new
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ●	apt	1.0.0	apt	the manager of git
           ●	git	1.0.0	apt
           ✗	git-identity		builtin	setting.needs-terminal: git-identity
@@ -42,3 +52,8 @@ runs:
       stdout: |
           # To set
           ○	git-identity	builtin
+          ○	git-identity	file	~/.gitconfig · new
+          ○	git-identity	file	~/.config/git/config · new
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs

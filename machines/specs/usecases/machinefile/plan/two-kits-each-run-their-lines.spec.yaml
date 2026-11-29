@@ -34,6 +34,9 @@ runs:
           ○	npm install --global pnpm	run.boot	node-kit
           ○	git clone https://github.com/jterrazz/studio-os.git ~/Developer/studio-os	run.boot	repo-kit
           ○	cd ~/Developer/studio-os && make install	run.boot	linux-1
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
     - command: 'machinefile plan --phase boot --json | /usr/bin/jq -c ''[.run[] | .machinefile]'''
       exit: 0
       stdout: |
@@ -52,6 +55,9 @@ runs:
           ○	npm install --global pnpm	run.boot	node-kit
           ○	git clone https://github.com/jterrazz/studio-os.git ~/Developer/studio-os	run.boot	repo-kit
           ○	cd ~/Developer/studio-os && make install	run.boot	linux-1
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ●	run.boot		node-kit	1 line
           ●	run.boot		repo-kit	1 line
           ●	run.boot		linux-1	1 line

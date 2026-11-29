@@ -24,10 +24,14 @@ runs:
       stdout: |
           macbook-pro · 1 to install
 
-          To install  ○ tart · shell
+          To install  ○ tart · shell · runs a script: its writes are not declared
+          Written at its end
+            ○ spwn skill  file  ~/.agents/skills/spwn/SKILL.md · new · whole …
+            ○ spwn skill  file  ~/.claude/skills/spwn/SKILL.md · new · whole …
 
           → station machinefile apply  carries it out
-          ✗ macbook-pro interrupted · 1 changed
+          ▸ Installing tart · runs a script: its writes are not declared
+          ^C✗ macbook-pro interrupted · 1 changed
 
           Changes  ● tart · 1.0.0 · shell
 

@@ -1026,6 +1026,7 @@ export type CatalogSkillMethod = {
 };
 
 export type CatalogStored = {
+    Block?: string;
     Level: 'cache' | 'data' | 'settings' | 'kept';
     Memos: string[] | null;
     Note: string;
@@ -1034,6 +1035,7 @@ export type CatalogStored = {
 };
 
 export type CatalogStoredInput = {
+    Block?: string;
     Level?: 'cache' | 'data' | 'settings' | 'kept';
     Memos?: string[];
     Note?: string;
@@ -2013,7 +2015,9 @@ export type MachinefileExtraLine = {
     RequiredBy: string[] | null;
     Seen: MachinefileSeen;
     Step: MachinefileStep;
+    Undeclared?: boolean;
     Waiting: string;
+    Writes?: MachinefileFileWrite[];
 };
 
 export type MachinefileFileView = {
@@ -2030,6 +2034,16 @@ export type MachinefileFileView = {
     Shelf: 'yours' | 'mixin' | 'shipped';
     Text: string;
     Verdict: CoreVerdictVerdict;
+};
+
+export type MachinefileFileWrite = {
+    Block?: string;
+    Level: 'cache' | 'data' | 'settings' | 'kept';
+    Note?: string;
+    Part?: 'whole' | 'block' | 'merged';
+    Path: string;
+    State: '' | 'new' | 'exists' | 'unread';
+    Text?: string;
 };
 
 export type MachinefileFollower = {
@@ -2083,7 +2097,9 @@ export type MachinefileLine = {
     Action: 'install' | 'set' | 'adopt' | 'keep' | 'leave' | 'extra' | 'remove';
     Seen: MachinefileSeen;
     Step: MachinefileStep;
+    Undeclared?: boolean;
     Waiting: string;
+    Writes?: MachinefileFileWrite[];
 };
 
 export type MachinefileLocal = {
@@ -2163,6 +2179,7 @@ export type MachinefilePlan = {
     Phase: '' | 'image' | 'boot' | 'apply';
     Restarts: ('restart-dock' | 'restart-finder' | 'restart-menu-bar' | 'logout' | 'reboot')[] | null;
     Scripts: MachinefileScript[] | null;
+    Skill?: MachinefileFileWrite[];
     Skipped: MachinefileSkip[] | null;
     Source: CatalogLockSource | null;
 };

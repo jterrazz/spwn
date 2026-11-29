@@ -18,6 +18,9 @@ runs:
           ○	jq	apt
           # Extra
           ?	node	mise	installed by Machines for linux-1, holds 1 package of yours: kept
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
     - command: 'machinefile apply --remove --yes'
       exit: 0
       stdout: |
@@ -26,6 +29,9 @@ runs:
           ○	jq	apt
           # Extra
           ?	node	mise	installed by Machines for linux-1, holds 1 package of yours: kept
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ●	apt	1.0.0	apt	the manager of jq
           ●	jq	1.0.0	apt
           ●	node	24.11.0	mise	holds 1 package of yours: kept, judged again next run

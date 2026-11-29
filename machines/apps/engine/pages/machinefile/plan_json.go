@@ -16,6 +16,24 @@ type LineJSON struct {
 	Result string            `json:"result,omitempty"`
 	Values map[string]string `json:"values,omitempty"`
 	Detail string            `json:"detail,omitempty"`
+	// value: the files its apply writes, absent for a line apply does not
+	// act on; and whether its method runs a script that declares none.
+	Writes     []WriteJSON `json:"writes,omitempty"`
+	Undeclared bool        `json:"undeclared,omitempty"`
+}
+
+// value: one file a line's apply writes: its path as the catalog says it,
+// what the machine holds of it (`new`, `exists`, `unread`), how much of it
+// is written (`whole`, `block`, `merged`, absent where the package's note
+// alone says it), the block's id, and its exact text where the package
+// states it.
+
+type WriteJSON struct {
+	Path  string `json:"path"`
+	State string `json:"state"`
+	Part  string `json:"part,omitempty"`
+	Block string `json:"block,omitempty"`
+	Text  string `json:"text,omitempty"`
 }
 
 type NeedJSON struct {
@@ -88,16 +106,19 @@ func ranJSON(ran []machinefile.Ran) []RunJSON {
 }
 
 type PlanJSON struct {
-	Schema      string        `json:"schema"`
-	Machinefile string        `json:"machinefile"`
-	Needs       []NeedJSON    `json:"needs"`
-	Lines       []LineJSON    `json:"lines"`
-	Extra       []ExtraJSON   `json:"extra"`
-	Blocks      []BlockJSON   `json:"blocks,omitempty"`
-	AfterApply  []string      `json:"after_apply"`
-	Run         []RunJSON     `json:"run,omitempty"`
-	Bound       string        `json:"bound,omitempty"`
-	Accounts    []AccountJSON `json:"accounts,omitempty"`
+	Schema      string      `json:"schema"`
+	Machinefile string      `json:"machinefile"`
+	Needs       []NeedJSON  `json:"needs"`
+	Lines       []LineJSON  `json:"lines"`
+	Extra       []ExtraJSON `json:"extra"`
+	Blocks      []BlockJSON `json:"blocks,omitempty"`
+	// value: each copy of the machine's `spwn` skill a run writes at its
+	// end, where its bytes differ.
+	Skill      []WriteJSON   `json:"skill,omitempty"`
+	AfterApply []string      `json:"after_apply"`
+	Run        []RunJSON     `json:"run,omitempty"`
+	Bound      string        `json:"bound,omitempty"`
+	Accounts   []AccountJSON `json:"accounts,omitempty"`
 	// value: each setting Machines' record still holds values of that its
 	// definition today does not account for, with the files they are in.
 	Left []LeftJSON `json:"left,omitempty"`
@@ -115,8 +136,15 @@ type LeftJSON struct {
 	Detail  string   `json:"detail"`
 }
 
+func writeJSON(w machinefile.FileWrite) WriteJSON {
+	return WriteJSON{Path: w.Path, State: string(w.State), Part: string(w.Part), Block: w.Block, Text: w.Text}
+}
+
 func lineJSON(l machinefile.Line, result, detail string) LineJSON {
-	out := LineJSON{Package: l.Step.Package, Kind: string(l.Step.Kind), Method: l.Method(), Condition: string(l.Seen.Condition), Action: string(l.Action), Result: result, Detail: detail}
+	out := LineJSON{Package: l.Step.Package, Kind: string(l.Step.Kind), Method: l.Method(), Condition: string(l.Seen.Condition), Action: string(l.Action), Result: result, Detail: detail, Undeclared: l.Undeclared}
+	for _, w := range l.Writes {
+		out.Writes = append(out.Writes, writeJSON(w))
+	}
 	for k, v := range l.Step.Values {
 		if out.Values == nil {
 			out.Values = map[string]string{}
@@ -146,6 +174,9 @@ func PlanContract(schema string, p machinefile.Plan) PlanJSON {
 	}
 	for _, b := range p.Blocks {
 		out.Blocks = append(out.Blocks, BlockJSON{Package: b.Package, ID: b.ID, Condition: string(b.Condition), Action: string(b.Action)})
+	}
+	for _, w := range p.Skill {
+		out.Skill = append(out.Skill, writeJSON(w))
 	}
 	for _, r := range p.Restarts {
 		out.AfterApply = append(out.AfterApply, string(r))

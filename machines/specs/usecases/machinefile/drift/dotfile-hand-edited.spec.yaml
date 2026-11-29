@@ -14,6 +14,10 @@ runs:
       stdout: |
           # To set
           ○	git-shortcuts	git-aliases
+          ○	git-shortcuts	file	~/.gitconfig · new · block alias
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ●	git-shortcuts		git-aliases	~/.gitconfig [alias]: written
     - command: 'machinefile drift'
       exit: 0

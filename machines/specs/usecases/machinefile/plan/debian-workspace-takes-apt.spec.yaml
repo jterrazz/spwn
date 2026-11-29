@@ -26,3 +26,6 @@ runs:
           ○	sd	apt
           ○	tmux	apt
           ○	zoxide	apt
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs

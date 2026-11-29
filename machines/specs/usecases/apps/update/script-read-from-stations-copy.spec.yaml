@@ -33,7 +33,10 @@ runs:
       exit: 0
       stdout: |
           # To install
-          ○	scripted	shell
+          ○	scripted	shell	runs a script: its writes are not declared
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ●	scripted	1.0.0	shell
     - command: '--version >/dev/null; /usr/bin/jq -r ''.macs["macbook-pro"].files["machinefiles/macbook-pro.lock"]'' world.json'
       exit: 0

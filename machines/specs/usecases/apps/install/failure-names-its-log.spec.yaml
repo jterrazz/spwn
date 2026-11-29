@@ -12,7 +12,7 @@ runs:
           scrollback
       exit: 1
       stdout: |
-          ▸ Installing claude
+          ▸ Installing claude · runs a script: its writes are not declared
           ✗ 1 app failed to install on This Mac
 
           Changes

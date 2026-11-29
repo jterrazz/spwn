@@ -32,11 +32,19 @@ runs:
       stdout: |
           # To set
           ○	fmt	file
+          ○	fmt	file	~/.oxfmtrc.json · exists · merged beside yours
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
     - command: 'machinefile apply'
       exit: 0
       stdout: |
           # To set
           ○	fmt	file
+          ○	fmt	file	~/.oxfmtrc.json · exists · merged beside yours
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ◐	fmt		file	~/.oxfmtrc.json: merged /printWidth, /useTabs and 3 more, ~/.oxfmtrc.json /tabWidth: kept: still yours, not this setting's value, so it does not hold
     - command: 'machinefile plan'
       exit: 0

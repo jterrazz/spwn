@@ -861,6 +861,9 @@
           ],
           "type": "string"
         },
+        "block": {
+          "type": "string"
+        },
         "family": {
           "enum": [
             "linux",
