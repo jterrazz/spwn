@@ -97,4 +97,3 @@ A sentence that is not in `messages.yaml` belongs to the unit whose call declare
 - One story is written, `machinefile apply` refused a file the project does not hold; every other command, option, refusal and sentence is a line of a pending list. `app/specs/stories_test.go` runs each story against the built program; the runner of `@jterrazz/test` does not run them yet.
 - `not-open` and the exit status 3 are proved by `specs/refusals_test.go` with an engine stood in, since no engine listens to refuse them; their lines stay pending.
 - A written call still reads the machine it acts on as its first argument, where the command takes `--on`; an input it is declared with and does not read is marked `owed`.
-- The kernel still answers `Program.Run` beside `Program.Answer`, with its own text, for the specifications of the bricks that read its streams without a face.

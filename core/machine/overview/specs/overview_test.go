@@ -36,22 +36,23 @@ var briefs = []extension.Page{
 func TestEveryDeclaredOutcomeOfOverview(t *testing.T) {
 	dev := extensiontest.NewMachine("dev", overview.Compose(checks, briefs))
 	exit, stdout, stderr := dev.Command("overview", "read", "dev")
-	want := "machine: dev\nlights  the lights of dev are on  turn them off\nwindows  this check could not be read: the room is dark  read the overview again, and report the check if it stays unread\n"
+	want := `{"machine":"dev","findings":[{"check":"lights","says":"the lights of dev are on","repair":"turn them off"},` +
+		`{"check":"windows","says":"this check could not be read: the room is dark","repair":"read the overview again, and report the check if it stays unread"}]}` + "\n"
 	if exit != 0 || stdout != want || stderr != "" {
-		t.Errorf("as text: exit %d\n stdout %q\n   want %q\n stderr %q", exit, stdout, want, stderr)
+		t.Errorf("every check: exit %d\n answered %q\n     want %q\n refused %q", exit, stdout, want, stderr)
 	}
 	quiet := extensiontest.NewMachine("dev", overview.Compose(nil, nil))
-	exit, stdout, stderr = quiet.Command("overview", "read", "dev", "--json")
-	if exit != 0 || stdout != `{"data":{"machine":"dev","findings":[]},"citation":null}`+"\n" || stderr != "" {
-		t.Errorf("with no check, as a document: exit %d, stdout %q, stderr %q", exit, stdout, stderr)
+	exit, stdout, stderr = quiet.Command("overview", "read", "dev")
+	if exit != 0 || stdout != `{"machine":"dev","findings":[]}`+"\n" || stderr != "" {
+		t.Errorf("with no check: exit %d, answered %q, refused %q", exit, stdout, stderr)
 	}
 	exit, stdout, stderr = dev.Command("overview", "brief", "dev")
-	want = "machine: dev\nlamp  Lamp  the lamp of dev is lit\nblind  Blind  could not be read: the room is dark\n"
+	want = `{"machine":"dev","lines":[{"page":"lamp","title":"Lamp","says":"the lamp of dev is lit"},{"page":"blind","title":"Blind","says":"could not be read: the room is dark"}]}` + "\n"
 	if exit != 0 || stdout != want || stderr != "" {
-		t.Errorf("the lines, as text: exit %d\n stdout %q\n   want %q\n stderr %q", exit, stdout, want, stderr)
+		t.Errorf("the lines: exit %d\n answered %q\n     want %q\n refused %q", exit, stdout, want, stderr)
 	}
-	exit, stdout, stderr = quiet.Command("overview", "brief", "dev", "--json")
-	if exit != 0 || stdout != `{"data":{"machine":"dev","lines":[]},"citation":null}`+"\n" || stderr != "" {
+	exit, stdout, stderr = quiet.Command("overview", "brief", "dev")
+	if exit != 0 || stdout != `{"machine":"dev","lines":[]}`+"\n" || stderr != "" {
 		t.Errorf("with no page that says a line, as a document: exit %d, stdout %q, stderr %q", exit, stdout, stderr)
 	}
 }

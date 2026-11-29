@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"strings"
 
 	"spwn.sh/core/kernel/call"
@@ -13,13 +12,11 @@ import (
 )
 
 // value: the commands of one program, derived from the calls it lists:
-// `<program> <brick> <verb> <arguments> [--flag value] [--json] [--help]`. `Out` and `Err` are where `Run` writes;
-// a face that draws asks `Answer` and is handed what to draw.
+// `<program> <brick> <verb> <arguments> [--flag value] [--json] [--help]`. A face asks `Answer` and is handed what
+// to draw; the program writes nothing.
 type Program struct {
 	Name  string
 	Calls []call.Handler
-	Out   io.Writer
-	Err   io.Writer
 }
 
 // value: one answer of a command: the document a call answered, under the name of that call; or the words of the
@@ -85,6 +82,27 @@ func (p Program) Answer(ctx context.Context, args []string, each func(Answer)) e
 		each(Answer{Call: meta.Name, Document: out})
 	}
 	return nil
+}
+
+// invariant: a proof with no face reads of a command what a face is handed, and no drawing: each answer, the words of
+// the machinery as they are or the document of a call as JSON, one a line; then the failure as its error says it, by
+// its code, its subject and its cause, with the status of its type.
+func (p Program) Told(ctx context.Context, args []string) (exit failure.Exit, answered, refused string) {
+	var b strings.Builder
+	documents := json.NewEncoder(&b)
+	documents.SetEscapeHTML(false)
+	err := p.Answer(ctx, args, func(a Answer) {
+		if a.Call == "" {
+			b.WriteString(a.Words)
+			return
+		}
+		_ = documents.Encode(a.Document)
+	})
+	if err == nil {
+		return failure.ExitOK, b.String(), ""
+	}
+	e := failure.From(err)
+	return e.Mode.Type.Exit(), b.String(), e.Error()
 }
 
 func (p Program) lookup(words []string) (call.Handler, bool) {

@@ -30,15 +30,14 @@ var files = map[string]string{
 }
 
 const (
-	noFile     = "the project holds no file of that name: absent.yaml\n  repair: write the file, or name another with --file\n"
-	unknownKey = "nothing in this build owns that key, so the whole file is refused and nothing was planned: moat\n  repair: run `extensions list` to read the keys this build holds, then remove the key or use a build that holds its owner\n"
-	refused    = "the owner of the key did not accept what the file declares under it: greeting: json: cannot unmarshal array into Go value of type string\n  repair: write under the key the document its owner reads\n"
-	badFile    = "the file is not a document of keys: broken.yaml: "
-	badRepair  = "\n  repair: write it as YAML, one top-level key per thing the machine should have\n"
+	noFile     = "machinefile.no-file: absent.yaml"
+	unknownKey = "machinefile.unknown-key: moat"
+	refused    = "machinefile.key-refused: greeting: json: cannot unmarshal array into Go value of type string"
+	badFile    = "machinefile.bad-file: broken.yaml: "
 )
 
 // invariant: every declared outcome of the two calls, once, through the command derived from their declaration, on
-// a machine held in memory, over real files. The streams are exact, but for the words of the YAML reader.
+// a machine held in memory, over real files. What it answers is exact, but for the words of the YAML reader.
 func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 	project := t.TempDir()
 	for name, content := range files {
@@ -49,39 +48,39 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 	part := machinefile.Compose(project, []extension.Key{greeting})
 	dev := extensiontest.NewMachine("dev", part).Answer("hello\n", 0, "say", "hello")
 	outcomes := []struct {
-		call    string
-		outcome string
-		args    []string
-		exit    int
-		stdout  string
-		stderr  string
+		call     string
+		outcome  string
+		args     []string
+		exit     int
+		answered string
+		refused  string
 	}{
-		{"machinefile.plan", "done", []string{"machinefile", "plan", "dev"}, 0, "machine: dev\nfile: Machinefile\ngreeting  say hello to dev  say hello\n", ""},
-		{"machinefile.plan", "done, as a document", []string{"machinefile", "plan", "dev", "--json"}, 0,
-			`{"data":{"machine":"dev","file":"Machinefile","steps":[{"key":"greeting","does":"say hello to dev","run":"say hello"}]},"citation":null}` + "\n", ""},
-		{"machinefile.plan", "done, with nothing to do", []string{"machinefile", "plan", "dev", "--file", "quiet.yaml", "--json"}, 0,
-			`{"data":{"machine":"dev","file":"quiet.yaml","steps":[]},"citation":null}` + "\n", ""},
+		{"machinefile.plan", "done", []string{"machinefile", "plan", "dev"}, 0,
+			`{"machine":"dev","file":"Machinefile","steps":[{"key":"greeting","does":"say hello to dev","run":"say hello"}]}` + "\n", ""},
+		{"machinefile.plan", "done, with nothing to do", []string{"machinefile", "plan", "dev", "--file", "quiet.yaml"}, 0,
+			`{"machine":"dev","file":"quiet.yaml","steps":[]}` + "\n", ""},
 		{"machinefile.plan", "machinefile.no-file", []string{"machinefile", "plan", "dev", "--file", "absent.yaml"}, 2, "", noFile},
 		{"machinefile.plan", "machinefile.bad-file", []string{"machinefile", "plan", "dev", "--file", "broken.yaml"}, 2, "", badFile},
 		{"machinefile.plan", "machinefile.unknown-key", []string{"machinefile", "plan", "dev", "--file", "stranger.yaml"}, 2, "", unknownKey},
 		{"machinefile.plan", "machinefile.key-refused", []string{"machinefile", "plan", "dev", "--file", "wrong.yaml"}, 2, "", refused},
 
 		{"machinefile.apply", "confirmation.needed", []string{"machinefile", "apply", "dev"}, 2, "",
-			"the call destroys what is named above, and nothing confirmed it: the machine is changed as the plan of Machinefile lists\n  repair: read what is lost, then run it again with --yes\n"},
-		{"machinefile.apply", "done", []string{"machinefile", "apply", "dev", "--yes"}, 0, "machine: dev\nfile: Machinefile\ngreeting  say hello to dev  hello\n", ""},
+			"confirmation.needed: the machine is changed as the plan of Machinefile lists"},
+		{"machinefile.apply", "done", []string{"machinefile", "apply", "dev", "--yes"}, 0,
+			`{"machine":"dev","file":"Machinefile","steps":[{"key":"greeting","does":"say hello to dev","output":"hello"}]}` + "\n", ""},
 		{"machinefile.apply", "machinefile.no-file", []string{"machinefile", "apply", "dev", "--file", "absent.yaml", "--yes"}, 2, "", noFile},
 		{"machinefile.apply", "machinefile.bad-file", []string{"machinefile", "apply", "dev", "--file", "broken.yaml", "--yes"}, 2, "", badFile},
 		{"machinefile.apply", "machinefile.unknown-key", []string{"machinefile", "apply", "dev", "--file", "stranger.yaml", "--yes"}, 2, "", unknownKey},
 		{"machinefile.apply", "machinefile.key-refused", []string{"machinefile", "apply", "dev", "--file", "wrong.yaml", "--yes"}, 2, "", refused},
 		{"machinefile.apply", "machinefile.step-failed", []string{"machinefile", "apply", "dev", "--file", "loud.yaml", "--yes"}, 1, "",
-			"a step did not succeed on the machine; the steps after it were not run: greeting: say shout to dev (exit 127)\n  repair: read what the step answered, repair it on the machine, then plan again\n"},
+			"machinefile.step-failed: greeting: say shout to dev (exit 127)"},
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {
-		exit, stdout, stderr := dev.Command(o.args...)
-		tail := o.outcome == "machinefile.bad-file" && strings.HasPrefix(stderr, badFile) && strings.HasSuffix(stderr, badRepair)
-		if exit != o.exit || stdout != o.stdout || stderr != o.stderr && !tail {
-			t.Errorf("%s, %s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", o.call, o.outcome, exit, o.exit, stdout, o.stdout, stderr, o.stderr)
+		exit, answered, refused := dev.Command(o.args...)
+		tail := o.outcome == "machinefile.bad-file" && strings.HasPrefix(refused, badFile)
+		if exit != o.exit || answered != o.answered || refused != o.refused && !tail {
+			t.Errorf("%s, %s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", o.call, o.outcome, exit, o.exit, answered, o.answered, refused, o.refused)
 		}
 		proven[o.call+" "+o.outcome] = true
 	}

@@ -1,7 +1,6 @@
 package specs_test
 
 import (
-	"bytes"
 	"context"
 	"testing"
 
@@ -33,14 +32,12 @@ func TestTheEngineComposesWithNoSpace(t *testing.T) {
 	}{
 		{"it says what it holds", []string{"extensions", "list"}, 0, ""},
 		{"it says how it runs", []string{"configuration", "show"}, 0, ""},
-		{"no machine is there", []string{"engine", "beat", "dev"}, 2, "this host has no machine of that name: dev\n"},
-		{"and none for a part either", []string{"permissions", "list", "dev"}, 2, "this host has no machine of that name: dev\n"},
+		{"no machine is there", []string{"engine", "beat", "dev"}, 2, "extension.no-machine: dev"},
+		{"and none for a part either", []string{"permissions", "list", "dev"}, 2, "extension.no-machine: dev"},
 	} {
-		var stdout, stderr bytes.Buffer
-		program := command.Program{Name: "spwn", Calls: composed.Calls, Out: &stdout, Err: &stderr}
-		exit := int(program.Run(context.Background(), c.args))
-		if exit != c.exit || !bytes.HasPrefix(stderr.Bytes(), []byte(c.says)) {
-			t.Errorf("%s: exit %d, stderr %q", c.does, exit, stderr.String())
+		exit, _, refused := command.Program{Name: "spwn", Calls: composed.Calls}.Told(context.Background(), c.args)
+		if int(exit) != c.exit || refused != c.says {
+			t.Errorf("%s: exit %d, refused %q", c.does, exit, refused)
 		}
 	}
 }

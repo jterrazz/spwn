@@ -1,7 +1,6 @@
 package specs_test
 
 import (
-	"bytes"
 	"context"
 	"testing"
 
@@ -27,29 +26,23 @@ func TestEveryDeclaredOutcomeOfAgents(t *testing.T) {
 	}))
 	down := agent.Compose(fleet(func() (machines.Fleet, error) { return machines.Fleet{}, machines.HostFailed.Of("") }))
 	outcomes := []struct {
-		outcome string
-		calls   []call.Handler
-		args    []string
-		exit    failure.Exit
-		stdout  string
-		stderr  string
+		outcome  string
+		calls    []call.Handler
+		args     []string
+		exit     failure.Exit
+		answered string
+		refused  string
 	}{
-		{"done", up, []string{"agents", "start", "ada", "dev"}, 0, "agent: ada\nmachine: dev\n", ""},
-		{"done, as a document", up, []string{"agents", "start", "ada", "dev", "--json"}, 0, `{"data":{"agent":"ada","machine":"dev"},"citation":null}` + "\n", ""},
-		{"agent.machine-stopped", up, []string{"agents", "start", "ada", "lab"}, 2, "",
-			"the machine is not running, and an agent works only on a running machine: lab\n  repair: start it with `machines start <machine>`, then place the agent again\n"},
-		{"agent.no-machine", up, []string{"agents", "start", "ada", "ghost"}, 2, "",
-			"this host has no machine of that name: ghost\n  repair: run `machines list` to read the names\n"},
-		{"agent.fleet-failed", down, []string{"agents", "start", "ada", "dev"}, 1, "",
-			"the fleet could not be read, so the machine could not be checked: dev: what runs the machines on this host did not answer as expected\n  repair: check that `machines list` answers, then run it again\n"},
+		{"done", up, []string{"agents", "start", "ada", "dev"}, 0, `{"agent":"ada","machine":"dev"}` + "\n", ""},
+		{"agent.machine-stopped", up, []string{"agents", "start", "ada", "lab"}, 2, "", "agent.machine-stopped: lab"},
+		{"agent.no-machine", up, []string{"agents", "start", "ada", "ghost"}, 2, "", "agent.no-machine: ghost"},
+		{"agent.fleet-failed", down, []string{"agents", "start", "ada", "dev"}, 1, "", "agent.fleet-failed: dev: machine.host-failed"},
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {
-		var stdout, stderr bytes.Buffer
-		program := command.Program{Name: "spwn", Calls: o.calls, Out: &stdout, Err: &stderr}
-		exit := program.Run(context.Background(), o.args)
-		if exit != o.exit || stdout.String() != o.stdout || stderr.String() != o.stderr {
-			t.Errorf("%s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", o.outcome, exit, o.exit, stdout.String(), o.stdout, stderr.String(), o.stderr)
+		exit, answered, refused := command.Program{Name: "spwn", Calls: o.calls}.Told(context.Background(), o.args)
+		if exit != o.exit || answered != o.answered || refused != o.refused {
+			t.Errorf("%s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", o.outcome, exit, o.exit, answered, o.answered, refused, o.refused)
 		}
 		proven[o.outcome] = true
 	}

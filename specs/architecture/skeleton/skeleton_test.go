@@ -2233,6 +2233,9 @@ var fixtures = []fixture{
 	{enveloped, "a second place that encodes an answer", func(f map[string]string) {
 		f[envelopeFile] = soundEnvelope + "\nfunc one() { json.NewEncoder(w) }\n\nfunc two() { json.NewEncoder(w) }\n"
 	}, "app/cli/infrastructure/outbound/data: encodes JSON in 2 places", ""},
+	{enveloped, "a second envelope, in the kernel", func(f map[string]string) {
+		f["core/kernel/command/run.go"] = "package command\n\ntype envelope struct {\n\tData     any `json:\"data\"`\n\tCitation any `json:\"citation\"`\n}\n"
+	}, "core/kernel/command/run.go: declares an envelope of `--json`", "A second envelope answers `--json`"},
 
 	{blocked, "a block the kernel writes and the package does not read", func(f map[string]string) {
 		f["core/kernel/page/page.go"] = "package page\n\nfunc (Notice) block() string { return \"notice\" }\nfunc (Wall) block() string   { return \"wall\" }\n"

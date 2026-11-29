@@ -16,12 +16,12 @@ func TestTheExtensionConformsToTheAPI(t *testing.T) {
 }
 
 const (
-	noProvider = "no entry of the store offers a sign-in under that name: eas\n  repair: run `accounts list <machine>` to read the names, or add `store/sign-in/<name>/entry.yaml`\n"
-	unplugged  = "the provider's program did not answer on the machine as its entry says it does: off: the machine does not answer\n  repair: check that the machine is running and holds the program, then run it again\n"
+	noProvider = "accounts.no-provider: eas"
+	unplugged  = "accounts.machine-failed: off: the machine does not answer"
 )
 
 // invariant: every declared outcome of every call, once, through the command the core derives, on machines held in
-// memory: `dev` is signed in to one provider of two, `off` does not answer. The streams are exact.
+// memory: `dev` is signed in to one provider of two, `off` does not answer. What each answers is exact.
 func TestEveryDeclaredOutcomeOfAccounts(t *testing.T) {
 	e := accounts.Extension()
 	dev := extensiontest.NewMachine("dev", e).
@@ -31,36 +31,33 @@ func TestEveryDeclaredOutcomeOfAccounts(t *testing.T) {
 		Answer("1A2B-3C4D\n", 0, "npm", "login")
 	off := extensiontest.NewMachine("off", e).Unplug()
 	outcomes := []struct {
-		call    string
-		outcome string
-		on      *extensiontest.Machine
-		args    []string
-		exit    int
-		stdout  string
-		stderr  string
+		call     string
+		outcome  string
+		on       *extensiontest.Machine
+		args     []string
+		exit     int
+		answered string
+		refused  string
 	}{
-		{"accounts.list", "done", dev, []string{"accounts", "list", "dev"}, 0, "machine: dev\ngh  GitHub  signed-in  a…@example.com\nnpm  npm  signed-out  \n", ""},
-		{"accounts.list", "done, as a document", dev, []string{"accounts", "list", "dev", "--json"}, 0,
-			`{"data":{"machine":"dev","signins":[{"provider":"gh","label":"GitHub","state":"signed-in","who":"a…@example.com"},{"provider":"npm","label":"npm","state":"signed-out","who":""}]},"citation":null}` + "\n", ""},
+		{"accounts.list", "done", dev, []string{"accounts", "list", "dev"}, 0,
+			`{"machine":"dev","signins":[{"provider":"gh","label":"GitHub","state":"signed-in","who":"a…@example.com"},{"provider":"npm","label":"npm","state":"signed-out","who":""}]}` + "\n", ""},
 		{"accounts.list", "accounts.machine-failed", off, []string{"accounts", "list", "off"}, 1, "", unplugged},
 
-		{"accounts.sign-in", "done", dev, []string{"accounts", "sign-in", "dev", "npm"}, 0, "machine: dev\nprovider: npm\ncode: 1A2B-3C4D\n", ""},
-		{"accounts.sign-in", "accounts.already-signed-in", dev, []string{"accounts", "sign-in", "dev", "gh"}, 2, "",
-			"the machine is signed in to this provider already: gh as a…@example.com\n  repair: nothing to do, or sign out first with `accounts sign-out`\n"},
+		{"accounts.sign-in", "done", dev, []string{"accounts", "sign-in", "dev", "npm"}, 0, `{"machine":"dev","provider":"npm","code":"1A2B-3C4D"}` + "\n", ""},
+		{"accounts.sign-in", "accounts.already-signed-in", dev, []string{"accounts", "sign-in", "dev", "gh"}, 2, "", "accounts.already-signed-in: gh as a…@example.com"},
 		{"accounts.sign-in", "accounts.no-provider", dev, []string{"accounts", "sign-in", "dev", "eas"}, 2, "", noProvider},
 		{"accounts.sign-in", "accounts.machine-failed", off, []string{"accounts", "sign-in", "off", "gh"}, 1, "", unplugged},
 
-		{"accounts.sign-out", "done", dev, []string{"accounts", "sign-out", "dev", "gh", "--json"}, 0, `{"data":{"machine":"dev","provider":"gh"},"citation":null}` + "\n", ""},
-		{"accounts.sign-out", "accounts.not-signed-in", dev, []string{"accounts", "sign-out", "dev", "npm"}, 2, "",
-			"nobody is signed in to this provider on the machine: npm\n  repair: nothing to do: `accounts list <machine>` shows it signed out\n"},
+		{"accounts.sign-out", "done", dev, []string{"accounts", "sign-out", "dev", "gh"}, 0, `{"machine":"dev","provider":"gh"}` + "\n", ""},
+		{"accounts.sign-out", "accounts.not-signed-in", dev, []string{"accounts", "sign-out", "dev", "npm"}, 2, "", "accounts.not-signed-in: npm"},
 		{"accounts.sign-out", "accounts.no-provider", dev, []string{"accounts", "sign-out", "dev", "eas"}, 2, "", noProvider},
 		{"accounts.sign-out", "accounts.machine-failed", off, []string{"accounts", "sign-out", "off", "gh"}, 1, "", unplugged},
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {
-		exit, stdout, stderr := o.on.Command(o.args...)
-		if exit != o.exit || stdout != o.stdout || stderr != o.stderr {
-			t.Errorf("%s, %s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", o.call, o.outcome, exit, o.exit, stdout, o.stdout, stderr, o.stderr)
+		exit, answered, refused := o.on.Command(o.args...)
+		if exit != o.exit || answered != o.answered || refused != o.refused {
+			t.Errorf("%s, %s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", o.call, o.outcome, exit, o.exit, answered, o.answered, refused, o.refused)
 		}
 		proven[o.call+" "+o.outcome] = true
 	}

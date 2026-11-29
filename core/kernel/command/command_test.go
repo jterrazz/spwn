@@ -1,7 +1,6 @@
 package command_test
 
 import (
-	"bytes"
 	"context"
 	"testing"
 
@@ -57,43 +56,24 @@ Errors
 
 func TestOneDeclarationGivesTheCommandAndItsHelp(t *testing.T) {
 	cases := map[string]struct {
-		args   []string
-		exit   failure.Exit
-		stdout string
-		stderr string
+		args     []string
+		exit     failure.Exit
+		answered string
+		refused  string
 	}{
 		"the index lists every call": {nil, 0, "demo <brick> <verb> <inputs> [--json] [--help]\n\n  specimen greet: Greet someone.\n", ""},
 		"help is the declaration":    {[]string{"specimen", "greet", "--help"}, 0, help, ""},
-		"text":                       {[]string{"specimen", "greet", "ada", "--voice", "!"}, 0, "text: hello ada!\n1  ada\n", ""},
-		"a document":                 {[]string{"specimen", "greet", "ada", "--voice=!", "--json"}, 0, `{"data":{"text":"hello ada!","heard":[{"rank":1,"who":"ada"}]},"citation":null}` + "\n", ""},
-		"a declared failure":         {[]string{"specimen", "greet", ""}, 2, "", "the name is empty\n  repair: name someone\n"},
-		"a declared failure, as a document": {
-			[]string{"specimen", "greet", "", "--json"}, 2,
-			`{"error":{"code":"specimen.nobody","type":"refused","subject":"","when":"the name is empty","repair":"name someone"}}` + "\n", "",
-		},
-		"an unknown command": {
-			[]string{"specimen", "shout"}, 2, "",
-			"no call of this program has that name: specimen shout\n  repair: run the program with no argument to list every command\n",
-		},
-		"a missing argument": {
-			[]string{"specimen", "greet"}, 2, "",
-			"the words given are not the inputs the command reads: demo specimen greet <name> [--voice <voice>] [--json]\n  repair: run the command with --help to read its inputs\n",
-		},
-		"an unknown flag": {
-			[]string{"specimen", "greet", "ada", "--colour", "red"}, 2, "",
-			"the words given are not the inputs the command reads: demo specimen greet <name> [--voice <voice>] [--json]\n  repair: run the command with --help to read its inputs\n",
-		},
-		"a flag with no value": {
-			[]string{"specimen", "greet", "ada", "--voice"}, 2, "",
-			"the words given are not the inputs the command reads: specimen greet ada --voice\n  repair: run the command with --help to read its inputs\n",
-		},
+		"a document":                 {[]string{"specimen", "greet", "ada", "--voice=!"}, 0, `{"text":"hello ada!","heard":[{"rank":1,"who":"ada"}]}` + "\n", ""},
+		"a declared failure":         {[]string{"specimen", "greet", ""}, 2, "", "specimen.nobody"},
+		"an unknown command":         {[]string{"specimen", "shout"}, 2, "", "command.unknown: specimen shout"},
+		"a missing argument":         {[]string{"specimen", "greet"}, 2, "", "command.bad-usage: demo specimen greet <name> [--voice <voice>] [--json]"},
+		"an unknown flag":            {[]string{"specimen", "greet", "ada", "--colour", "red"}, 2, "", "command.bad-usage: demo specimen greet <name> [--voice <voice>] [--json]"},
+		"a flag with no value":       {[]string{"specimen", "greet", "ada", "--voice"}, 2, "", "command.bad-usage: specimen greet ada --voice"},
 	}
 	for name, c := range cases {
-		var stdout, stderr bytes.Buffer
-		program := command.Program{Name: "demo", Calls: []call.Handler{greet}, Out: &stdout, Err: &stderr}
-		exit := program.Run(context.Background(), c.args)
-		if exit != c.exit || stdout.String() != c.stdout || stderr.String() != c.stderr {
-			t.Errorf("%s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", name, exit, c.exit, stdout.String(), c.stdout, stderr.String(), c.stderr)
+		exit, answered, refused := command.Program{Name: "demo", Calls: []call.Handler{greet}}.Told(context.Background(), c.args)
+		if exit != c.exit || answered != c.answered || refused != c.refused {
+			t.Errorf("%s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", name, exit, c.exit, answered, c.answered, refused, c.refused)
 		}
 	}
 }

@@ -359,6 +359,15 @@ func (t Tree) enveloped() []string {
 	if encoders := strings.Count(written, "json.NewEncoder(") + strings.Count(written, "json.MarshalIndent("); encoders > 1 {
 		v = append(v, fmt.Sprintf("%s: encodes JSON in %d places: one function writes every answer of `--json`", envelopeWriter, encoders))
 	}
+	for _, source := range t.zoneFiles(isGo) {
+		if strings.HasPrefix(source, envelopeWriter+"/") || strings.HasSuffix(source, "_test.go") {
+			continue
+		}
+		raw, _ := fs.ReadFile(t.FS, source)
+		if strings.Contains(string(raw), "type envelope struct") || strings.Contains(string(raw), "`json:\"citation\"`") {
+			v = append(v, fmt.Sprintf("%s: declares an envelope of `--json`: the one envelope is written by %s, and nothing else wraps an answer", source, envelopeWriter))
+		}
+	}
 	return v
 }
 

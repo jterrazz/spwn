@@ -34,23 +34,19 @@ var wallpaper = effect.Effect{
 }
 
 type outcome struct {
-	call    string
-	outcome string
-	on      *extensiontest.Machine
-	args    []string
-	exit    int
-	stdout  string
-	stderr  string
+	call     string
+	outcome  string
+	on       *extensiontest.Machine
+	args     []string
+	exit     int
+	answered string
+	refused  string
 }
 
 const (
-	unknown     = "no plugin of the store holds this setting: volume\n  repair: declare it in the `entry.yaml` of a plugin, under `settings`, or check the name\n"
-	notSet      = "the setting was never set on this machine: timezone\n  repair: set it first with `settings set`\n"
-	storeFailed = "the settings could not be read or written: timezone: the disk is full\n  repair: check the rights of the `.spwn/` and `store/` folders, then run it again\n"
-	badValue    = "the setting does not take this value: "
-	badRepair   = "\n  repair: give one of the values the setting declares\n"
-	notApplied  = "a step of the setting did not succeed on the machine, and the value was not kept: "
-	notRepair   = "\n  repair: check that the machine is running, then run it again\n"
+	unknown     = "settings.unknown-setting: volume"
+	notSet      = "settings.not-set: timezone"
+	storeFailed = "settings.store-failed: timezone: the disk is full"
 )
 
 // invariant: every declared outcome of every call of the brick, once, through the command derived from its
@@ -64,49 +60,40 @@ func TestEveryDeclaredOutcomeOfSetting(t *testing.T) {
 	lab := extensiontest.NewMachine("lab", kept).Answer("", 0, "paint", "blue")
 	onFull := extensiontest.NewMachine("dev", unkept)
 	outcomes := []outcome{
-		{"settings.set", "done", dev, []string{"settings", "set", "dev", "timezone", "utc"}, 0, "machine: dev\nname: timezone\nvalue: utc\neffect: kept\n", ""},
-		{"settings.set", "done, as a document", dev, []string{"settings", "set", "dev", "timezone", "europe/paris", "--json"}, 0,
-			`{"data":{"machine":"dev","name":"timezone","value":"europe/paris","effect":"kept"},"citation":null}` + "\n", ""},
+		{"settings.set", "done", dev, []string{"settings", "set", "dev", "timezone", "utc"}, 0, `{"machine":"dev","name":"timezone","value":"utc","effect":"kept"}` + "\n", ""},
+		{"settings.set", "done, a second time", dev, []string{"settings", "set", "dev", "timezone", "europe/paris"}, 0,
+			`{"machine":"dev","name":"timezone","value":"europe/paris","effect":"kept"}` + "\n", ""},
 		{"settings.set", "done, by the steps of a setting given by code", dev, []string{"settings", "set", "dev", "wallpaper", "blue"}, 0,
-			"machine: dev\nname: wallpaper\nvalue: blue\neffect: paint the wall blue\n", ""},
-		{"settings.show", "done", dev, []string{"settings", "show", "dev", "timezone"}, 0, "machine: dev\nname: timezone\nvalue: europe/paris\n", ""},
-		{"settings.show", "done, as a document", dev, []string{"settings", "show", "dev", "wallpaper", "--json"}, 0,
-			`{"data":{"machine":"dev","name":"wallpaper","value":"blue"},"citation":null}` + "\n", ""},
-		{"settings.unset", "done", dev, []string{"settings", "unset", "dev", "wallpaper"}, 0, "machine: dev\nname: wallpaper\neffect: strip the wall\n", ""},
-		{"settings.unset", "done, for a setting the store declares", dev, []string{"settings", "unset", "dev", "timezone", "--json"}, 0,
-			`{"data":{"machine":"dev","name":"timezone","effect":"forgotten"},"citation":null}` + "\n", ""},
+			`{"machine":"dev","name":"wallpaper","value":"blue","effect":"paint the wall blue"}` + "\n", ""},
+		{"settings.show", "done", dev, []string{"settings", "show", "dev", "timezone"}, 0, `{"machine":"dev","name":"timezone","value":"europe/paris"}` + "\n", ""},
+		{"settings.show", "done, for a setting given by code", dev, []string{"settings", "show", "dev", "wallpaper"}, 0, `{"machine":"dev","name":"wallpaper","value":"blue"}` + "\n", ""},
+		{"settings.unset", "done", dev, []string{"settings", "unset", "dev", "wallpaper"}, 0, `{"machine":"dev","name":"wallpaper","effect":"strip the wall"}` + "\n", ""},
+		{"settings.unset", "done, for a setting the store declares", dev, []string{"settings", "unset", "dev", "timezone"}, 0, `{"machine":"dev","name":"timezone","effect":"forgotten"}` + "\n", ""},
 
 		{"settings.set", "settings.unknown-setting", dev, []string{"settings", "set", "dev", "volume", "3"}, 2, "", unknown},
 		{"settings.show", "settings.unknown-setting", dev, []string{"settings", "show", "dev", "volume"}, 2, "", unknown},
 		{"settings.unset", "settings.unknown-setting", dev, []string{"settings", "unset", "dev", "volume"}, 2, "", unknown},
-		{"settings.set", "settings.bad-value", dev, []string{"settings", "set", "dev", "timezone", "mars"}, 2, "",
-			badValue + "timezone=mars" + badRepair},
+		{"settings.set", "settings.bad-value", dev, []string{"settings", "set", "dev", "timezone", "mars"}, 2, "", "settings.bad-value: timezone=mars"},
 		{"settings.set", "settings.bad-value, refused by the code that gives the setting", dev, []string{"settings", "set", "dev", "wallpaper", "none"}, 2, "",
-			badValue + "wallpaper=none: a wallpaper is a colour" + badRepair},
-		{"settings.set", "settings.not-applied", dev, []string{"settings", "set", "dev", "wallpaper", "red"}, 1, "",
-			notApplied + "wallpaper: paint the wall red (exit 127)" + notRepair},
-		{"settings.show", "nothing was kept of the value that was not applied", dev, []string{"settings", "show", "dev", "wallpaper"}, 2, "",
-			"the setting was never set on this machine: wallpaper\n  repair: set it first with `settings set`\n"},
+			"settings.bad-value: wallpaper=none: a wallpaper is a colour"},
+		{"settings.set", "settings.not-applied", dev, []string{"settings", "set", "dev", "wallpaper", "red"}, 1, "", "settings.not-applied: wallpaper: paint the wall red (exit 127)"},
+		{"settings.show", "nothing was kept of the value that was not applied", dev, []string{"settings", "show", "dev", "wallpaper"}, 2, "", "settings.not-set: wallpaper"},
 		{"settings.show", "settings.not-set", dev, []string{"settings", "show", "dev", "timezone"}, 2, "", notSet},
-		{"settings.show", "settings.not-set, as a document", dev, []string{"settings", "show", "dev", "timezone", "--json"}, 2,
-			`{"error":{"code":"settings.not-set","type":"not-found","subject":"timezone","when":"the setting was never set on this machine","repair":"set it first with ` + "`settings set`" + `"}}` + "\n", ""},
 		{"settings.unset", "settings.not-set", dev, []string{"settings", "unset", "dev", "timezone"}, 2, "", notSet},
 		{"settings.set", "set on a machine that cannot take it back", lab, []string{"settings", "set", "lab", "wallpaper", "blue"}, 0,
-			"machine: lab\nname: wallpaper\nvalue: blue\neffect: paint the wall blue\n", ""},
-		{"settings.unset", "settings.not-applied", lab, []string{"settings", "unset", "lab", "wallpaper"}, 1, "",
-			notApplied + "wallpaper: strip the wall (exit 127)" + notRepair},
+			`{"machine":"lab","name":"wallpaper","value":"blue","effect":"paint the wall blue"}` + "\n", ""},
+		{"settings.unset", "settings.not-applied", lab, []string{"settings", "unset", "lab", "wallpaper"}, 1, "", "settings.not-applied: wallpaper: strip the wall (exit 127)"},
 
 		{"settings.set", "settings.store-failed", onFull, []string{"settings", "set", "dev", "timezone", "utc"}, 1, "", storeFailed},
 		{"settings.show", "settings.store-failed", onFull, []string{"settings", "show", "dev", "timezone"}, 1, "", storeFailed},
 		{"settings.unset", "settings.store-failed", onFull, []string{"settings", "unset", "dev", "timezone"}, 1, "", storeFailed},
-		{"settings.show", "a machine this host does not have", dev, []string{"settings", "show", "ghost", "timezone"}, 2, "",
-			"this host has no machine of that name: ghost\n  repair: run `machines list` to read the names\n"},
+		{"settings.show", "a machine this host does not have", dev, []string{"settings", "show", "ghost", "timezone"}, 2, "", "extension.no-machine: ghost"},
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {
-		exit, stdout, stderr := o.on.Command(o.args...)
-		if exit != o.exit || stdout != o.stdout || stderr != o.stderr {
-			t.Errorf("%s, %s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", o.call, o.outcome, exit, o.exit, stdout, o.stdout, stderr, o.stderr)
+		exit, answered, refused := o.on.Command(o.args...)
+		if exit != o.exit || answered != o.answered || refused != o.refused {
+			t.Errorf("%s, %s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", o.call, o.outcome, exit, o.exit, answered, o.answered, refused, o.refused)
 		}
 		proven[o.call+" "+o.outcome] = true
 	}
