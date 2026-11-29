@@ -44,8 +44,8 @@ func (e *NeedsTerminalError) Error() string { return e.Package + " needs a termi
 
 type UnhandledError struct {
 	Package string
-	// value: the builtin a newer catalog named, which this station does not
-	// carry; empty for an effect it knows and no Applier writes.
+	// value: the builtin a newer catalog named, which no Applier of this
+	// station answers; empty for any other effect no Applier writes.
 	Builtin string
 }
 
