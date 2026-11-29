@@ -25,9 +25,13 @@ The window, the Guide and the menu bar are parts of one app and one process, so 
 It opens one dark window, the frame of the desktop:
 
 - **The bar**, on the left: the switch of the three spaces as three fixed tabs over the dot ground of the space shown, the tree of that space, and a foot that says the engine in a few words beside Devices and Settings. Its edge drags it from 248 to 360, and under 200 it collapses to a rail of 56.
-- **The trees**: in Machine, the Macs the engine lists and their machines, read from the engine the Mac already runs; the other entries of the three spaces are written in the adapter of that engine, which has no navigation to give.
+- **The trees**: in Machine, the Macs the engine lists and their machines, read from the engine the Mac already runs; the other entries of the three spaces are written in the adapter of that engine, which has no navigation to give. While the engine has not read its machines, or refused to, their group says so, with the refusal in the engine's words, and never that none is listed.
 - **The top bar**: back and forward, and the path of the open page. Find and the inbox are drawn and open nothing.
-- **The page**: every page says it is not built yet, under its own name, and shows no sample. When the engine does not run, the page says the engine's whole sentence: stopped, absent, one that answers and has given no verdict yet, or one the engine judges this build cannot read, with the revision of the state this build reads and which side to update.
+- **The page**: every page says it is not built yet, under its own name, and shows no sample. Its body is where a page mounts, `Body` in `main.tsx`: it is drawn again when the open page changes and outlives every line the engine says. When the engine does not run, the page says the engine's whole sentence: stopped, absent, one that answers and has given no verdict yet, or one the engine judges this build cannot read, with the revision of the state this build reads and which side to update.
+
+The window is never narrower than 1080: the bar at its widest, 360, beside a page of 720, which leaves a line of 672 between its margins. It is never shorter than 700.
+
+What the navigation answers for the recorded world of two Macs is `specs/navigation/navigation.read.json`, held by a test of the adapter: the document the engine of this tree will have to give, each entry by its label, its mark and whether it is nested.
 
 What the desktop keeps between two launches (the bar, the space, the page, the last page of each space) is one text its own webview holds; nothing of it reaches the engine.
 
@@ -35,10 +39,12 @@ Still false:
 
 - To say one line and list the Macs, the adapter follows every view of the engine. The verdict comes with the stream `engine.state`, which the replaced desktop opens on all its views at once, and the adapter holds that stream as it is.
 - The values of the frame sit in `src/infrastructure/inbound/window/tokens.css`, and `ui/theme` is still an outline: its page says its values are generated, and nothing generates them yet.
-- The frame is drawn as markup from values, with no component of `ui`, which holds none yet.
+- The frame is drawn with React and with no component of `ui`, which holds none yet.
+- Find and the inbox open nothing, and opening a machine does not swap the tree for that machine's own.
+- No budget of size or speed is written or held for the build.
 - The lights of the window are the system's; the page draws none, so a capture in a browser shows none.
 
-`pnpm run build:proof` builds the same desktop over a recorded world into `dist-proof/`, for a browser that has no engine: `proof.html?world=<name>`. The build of the application never holds it.
+`pnpm run build:proof` builds the same desktop over a recorded world into `dist-proof/`, for a browser that has no engine: `proof.html?world=<name>`, with `&unlisted` for an engine that has not read its machines. The build of the application never holds it.
 
 ## The Linux entry, said plainly
 
@@ -51,7 +57,7 @@ Nothing ships a Linux desktop of Spwn. `src/linux.ts` exists so that the app has
 - `src/composition/proof.ts` and `proof.html`: the desktop of a proof, over a recorded world.
 - `src/application/gateway/shell.ts`: the system the app runs on, as the app needs it, and what the app keeps of its own; `src/application/gateway/engine.ts`: the engine's line, a closed list of states that carries facts and no sentence, and its navigation, the tree of each space.
 - `src/application/navigation/state.ts`: where the desktop is, and every move of it: a page opened, a space switched to, back and forward, the edge dragged, the bar collapsed, what is kept and restored.
-- `src/infrastructure/inbound/window/frame.ts`: the frame and each of its parts, drawn as markup from values; `desktop.ts`: the frame opened in a page, and what a press, a key or a drag moves; `icons.ts`: the icons; `tokens.css`: every colour, size and curve of the frame; `fonts/`: Geist, with its licence.
+- `src/infrastructure/inbound/window/frame.tsx`: the parts of the bar, the switch, the tree and the foot, React components drawn from values; `main.tsx`: the top bar, and the page with the body a page mounts in; `desk.ts`: what the frame is drawn from, the line and the navigation of the engine and where the desktop is, with no React; `moves.ts`: where a key takes it; `desktop.tsx`: the frame whole, its edge, and the frame opened in a page; `icons.tsx`: the icons; `tokens.css`: every colour, size and curve of the frame; `fonts/`: Geist, with its licence.
 - `src/infrastructure/inbound/window/window.ts`: the asking, and the frame a display is drawn in; `engine-line.ts`: the sentence of each state of the engine.
 - `src/infrastructure/outbound/shell/`: one adapter of the shell per system.
 - `src/infrastructure/outbound/replaced-engine/`: the adapter that fills the gateway of the engine; `native.json` there holds the calls the process lets through and where the socket is. The rest of what the process knows of that engine is in `native/src/`: four frames in all, each in the envelope `v: 2`, which are the hello it says itself, `engine.hello`, the call `engine.read`, the stream `engine.state`, and the frame that cancels a request; and the longest line each side reads.

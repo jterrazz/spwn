@@ -141,6 +141,7 @@ describe('state', () => {
                 {
                     entries: [{ label: 'Teams', mark: 'team', nested: false, page: 'agent/teams' }],
                     title: 'Workforce',
+                    unread: undefined,
                 },
             ],
             machine: [],

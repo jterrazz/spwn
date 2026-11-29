@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, test, vi } from 'vitest';
 
 import type { Navigation } from '../../../../application/gateway/engine.ts';
-import { replayedEngine, unansweredEngine } from '../replayed.ts';
+import { replayedEngine, unansweredEngine, unlistedEngine } from '../replayed.ts';
 
 function navigated(engine: Awaited<ReturnType<typeof replayedEngine>>): {
     close: () => void;
@@ -14,28 +15,64 @@ function navigated(engine: Awaited<ReturnType<typeof replayedEngine>>): {
     return { close, heard: () => heard };
 }
 
+// value: the document as the expected file holds it: each entry by its label, its mark and whether it is nested.
+// value: An entry's page is left out: it is its space, then its label in small letters, or its Mac and its name.
+function documented(navigation: Navigation | undefined): unknown {
+    return JSON.parse(
+        JSON.stringify(navigation, (key, value: unknown) => (key === 'page' ? undefined : value)),
+    );
+}
+
+const EXPECTED: unknown = JSON.parse(
+    readFileSync(
+        new URL('../../../../../specs/navigation/navigation.read.json', import.meta.url),
+        'utf8',
+    ),
+);
+
 describe('replayed', () => {
-    test('lists the Macs of the engine and their machines in the Machines group, each machine under its Mac', async () => {
+    test('answers the expected navigation document for the world of two Macs', async () => {
         // Given - the recorded world of two Macs, one running two machines and the other one
         const engine = await replayedEngine('two-macs');
 
         // When - its navigation is followed
         const followed = navigated(engine);
 
-        // Then - the group lists each Mac then its machines, the Mac the desktop runs on by that name, each machine with a colour of its own
+        // Then - it is the document `navigation.read` is expected to give, each machine under its Mac
         await vi.waitFor(() => {
-            expect(
-                followed
-                    .heard()
-                    ?.machine[1]?.entries.map((entry) => [entry.label, entry.mark, entry.page]),
-            ).toStrictEqual([
-                ['This Mac', 'mac', 'machine/mac:macbook-pro'],
-                ['api', 'blue', 'machine/vm:macbook-pro/api'],
-                ['linux-1', 'purple', 'machine/vm:macbook-pro/linux-1'],
-                ['mac-mini', 'mac', 'machine/mac:mac-mini'],
-                ['infra', 'teal', 'machine/vm:mac-mini/infra'],
-            ]);
+            expect(documented(followed.heard())).toStrictEqual(EXPECTED);
         });
+        expect(followed.heard()?.machine[1]?.entries.map((entry) => entry.page)).toStrictEqual([
+            'machine/mac:macbook-pro',
+            'machine/vm:macbook-pro/api',
+            'machine/vm:macbook-pro/linux-1',
+            'machine/mac:mac-mini',
+            'machine/vm:mac-mini/infra',
+        ]);
+        followed.close();
+    });
+
+    test('says the machines are unread while the engine runs and has not read them, and lists none', async () => {
+        // Given - an engine that fits and runs, its machines not read yet
+        const engine = await unlistedEngine('two-macs');
+
+        // When - its navigation and its line are followed until the engine is said to run
+        const followed = navigated(engine);
+        const lines: string[] = [];
+        const unfollow = engine.follow((line) => {
+            lines.push(line.state);
+        });
+        await vi.waitFor(() => {
+            expect(lines.at(-1)).toBe('running');
+        });
+
+        // Then - the Machines group is unread with no refusal, and holds no entry
+        expect(followed.heard()?.machine[1]).toStrictEqual({
+            entries: [],
+            title: 'Machines',
+            unread: { why: undefined },
+        });
+        unfollow();
         followed.close();
     });
 
@@ -46,12 +83,14 @@ describe('replayed', () => {
         // When - its navigation is followed
         const followed = navigated(engine);
 
-        // Then - the Machines group is there and empty, and each space opens on Overview then Library
+        // Then - the Machines group is unread and empty, and the other groups are whole
         const heard = followed.heard();
-        expect(heard?.machine.map((group) => [group.title, group.entries.length])).toStrictEqual([
-            [undefined, 2],
-            ['Machines', 0],
-            ['Extensions', 6],
+        expect(
+            heard?.machine.map((group) => [group.title, group.entries.length, group.unread]),
+        ).toStrictEqual([
+            [undefined, 2, undefined],
+            ['Machines', 0, { why: undefined }],
+            ['Extensions', 6, undefined],
         ]);
         expect(heard?.agent.map((group) => group.title)).toStrictEqual([
             undefined,
@@ -62,10 +101,7 @@ describe('replayed', () => {
             undefined,
             'Work',
             'Knowledge',
-        ]);
-        expect(heard?.os[0]?.entries.map((entry) => entry.page)).toStrictEqual([
-            'os/overview',
-            'os/library',
+            'Extensions',
         ]);
         followed.close();
     });

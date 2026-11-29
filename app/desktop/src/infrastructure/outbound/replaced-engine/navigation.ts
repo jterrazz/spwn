@@ -7,8 +7,11 @@ import type {
 
 type Listed = readonly (readonly [label: string, mark: string])[];
 
+type Titled = readonly (readonly [title: string, entries: Listed])[];
+
 // value: the entries the replaced engine cannot give, written here until the engine of this tree answers its
-// value: navigation: the two pages that open each space, the groups of Agent and of OS, and the extensions of Machine.
+// value: navigation. What this file answers for a recorded world is `specs/navigation/navigation.read.json`: the
+// value: document the engine of this tree will have to give, so the swap removes this file and keeps the menu.
 const OPENING: Listed = [
     ['Overview', 'grid'],
     ['Library', 'library'],
@@ -23,19 +26,19 @@ const MACHINE: Listed = [
     ['Automations', 'layers'],
 ];
 
-const AGENT: readonly (readonly [title: string, entries: Listed])[] = [
+const AGENT: Titled = [
     [
         'Workforce',
         [
             ['Agents', 'agent'],
             ['Teams', 'team'],
-            ['Worlds', 'world'],
+            ['Rooms', 'world'],
         ],
     ],
     ['Extensions', [['Bridge', 'link']]],
 ];
 
-const OS: readonly (readonly [title: string, entries: Listed])[] = [
+const OS: Titled = [
     [
         'Work',
         [
@@ -44,10 +47,10 @@ const OS: readonly (readonly [title: string, entries: Listed])[] = [
             ['Workflows', 'flow'],
         ],
     ],
+    ['Knowledge', [['Wiki', 'book']]],
     [
-        'Knowledge',
+        'Extensions',
         [
-            ['Wiki', 'book'],
             ['Specs', 'specs'],
             ['Design', 'design'],
         ],
@@ -66,6 +69,7 @@ function group(space: Space, title: string | undefined, listed: Listed): Navigat
             page: `${space}/${label.toLowerCase()}`,
         })),
         title,
+        unread: undefined,
     };
 }
 
@@ -75,7 +79,7 @@ type Listing = {
     readonly name: string;
 };
 
-function machines(macs: readonly Listing[]): NavigationGroup {
+function machines(macs: readonly Listing[], unread: NavigationGroup['unread']): NavigationGroup {
     let listed = 0;
     const entries: NavigationEntry[] = [];
     for (const mac of macs) {
@@ -95,11 +99,17 @@ function machines(macs: readonly Listing[]): NavigationGroup {
             listed += 1;
         }
     }
-    return { entries, title: 'Machines' };
+    return { entries, title: 'Machines', unread };
 }
 
-/** The navigation of the three spaces, the Macs and machines of the engine in their group of Machine. */
-export function navigationOf(macs: readonly Listing[]): Navigation {
+/**
+ * The navigation of the three spaces, the Macs and machines of the engine in their group of Machine; `unread`
+ * when the engine has not read them, so the group says so and lists none.
+ */
+export function navigationOf(
+    macs: readonly Listing[],
+    unread: NavigationGroup['unread'],
+): Navigation {
     return {
         agent: [
             group('agent', undefined, OPENING),
@@ -107,7 +117,7 @@ export function navigationOf(macs: readonly Listing[]): Navigation {
         ],
         machine: [
             group('machine', undefined, OPENING),
-            machines(macs),
+            machines(macs, unread),
             group('machine', 'Extensions', MACHINE),
         ],
         os: [

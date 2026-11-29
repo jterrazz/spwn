@@ -2,7 +2,7 @@ import type { Ask } from '@spwn/extension';
 
 import type { Engine } from '../application/gateway/engine.ts';
 import type { Shell } from '../application/gateway/shell.ts';
-import { open } from '../infrastructure/inbound/window/desktop.ts';
+import { open } from '../infrastructure/inbound/window/desktop.tsx';
 import { said } from '../infrastructure/inbound/window/engine-line.ts';
 import { machine } from '../infrastructure/inbound/window/window.ts';
 import { replacedEngine } from '../infrastructure/outbound/replaced-engine/engine.ts';

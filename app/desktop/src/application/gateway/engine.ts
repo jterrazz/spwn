@@ -31,10 +31,14 @@ export type NavigationEntry = {
     readonly page: string;
 };
 
-/** A group of entries, under its title when it has one. */
+/**
+ * A group of entries, under its title when it has one. A group the engine has not read is `unread` and lists
+ * nothing: `why` is the engine's refusal, or none while the engine has not answered yet.
+ */
 export type NavigationGroup = {
     readonly entries: readonly NavigationEntry[];
     readonly title: string | undefined;
+    readonly unread: undefined | { readonly why: string | undefined };
 };
 
 /** The navigation of the program: the tree of each space, as the engine gives it. */

@@ -1,0 +1,182 @@
+import type { ReactElement } from 'react';
+
+import type {
+    EngineLine,
+    Navigation,
+    NavigationEntry,
+    NavigationGroup,
+    Space,
+} from '../../../application/gateway/engine.ts';
+import { FOOT, opened, spaceOf, SPACES, switched } from '../../../application/navigation/state.ts';
+import type { Navigated } from '../../../application/navigation/state.ts';
+import { said } from './engine-line.ts';
+import { Icon } from './icons.tsx';
+import type { Act } from './moves.ts';
+
+const NAMES: Readonly<Record<Space, string>> = { agent: 'Agent', machine: 'Machine', os: 'OS' };
+
+/** The few words said for a state of the engine; the whole sentence is `said`, shown on the page. */
+export const SHORT: Readonly<Record<EngineLine['state'], string>> = {
+    absent: 'No engine',
+    connecting: 'Looking for the engine',
+    incompatible: 'Engine does not match',
+    judging: 'Engine not read yet',
+    running: 'Engine running',
+    stopped: 'Engine stopped',
+    unread: 'Engine not read',
+};
+
+/** The name of the space a page is in, or Settings for a page of the foot. */
+export function rooted(open: string): string {
+    const space = spaceOf(open);
+    return space === undefined ? 'Settings' : NAMES[space];
+}
+
+/** The switch of the three spaces: three tabs in their order, the space shown pressed, over its dot ground. */
+export function Switch({ act, space }: { readonly act: Act; readonly space: Space }): ReactElement {
+    return (
+        <div className="sw">
+            <div className="gr" />
+            <div className="sg">
+                <i className="thumb" />
+                {SPACES.map((to, place) => (
+                    <button
+                        aria-label={NAMES[to]}
+                        aria-pressed={to === space}
+                        key={to}
+                        onClick={() => {
+                            act((state) => switched(state, to));
+                        }}
+                        title={`${NAMES[to]} (⌘${place + 1})`}
+                        type="button"
+                    >
+                        <span className="nic">
+                            <Icon name={`${to}-space`} />
+                        </span>
+                        <span className="tx">
+                            <span className="lb">{NAMES[to]}</span>
+                        </span>
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+function Row({
+    act,
+    current,
+    entry,
+}: {
+    readonly act: Act;
+    readonly current: boolean;
+    readonly entry: NavigationEntry;
+}): ReactElement {
+    return (
+        <button
+            aria-current={current ? 'page' : undefined}
+            className={entry.nested ? 'ni ind' : 'ni'}
+            onClick={() => {
+                act((state) => opened(state, entry.page));
+            }}
+            title={entry.label}
+            type="button"
+        >
+            {entry.nested ? (
+                <span className="idot" data-colour={entry.mark} />
+            ) : (
+                <span className="nic">
+                    <Icon name={entry.mark} />
+                </span>
+            )}
+            <span className="lb">{entry.label}</span>
+        </button>
+    );
+}
+
+// invariant: a group that lists nothing says why: the engine has not read it yet, the engine refused it, in the
+// invariant: engine's words, or it was read and holds nothing. An unread group is never said to hold none.
+function nothing(group: NavigationGroup): string | undefined {
+    if (group.unread !== undefined) {
+        return group.unread.why === undefined
+            ? 'Not read from the engine yet'
+            : `Not read: ${group.unread.why}`;
+    }
+    return group.entries.length === 0 ? 'None listed yet' : undefined;
+}
+
+/** The tree of the space shown: its groups, each under its title, the entry of the open page marked. */
+export function Tree({
+    act,
+    navigation,
+    state,
+}: {
+    readonly act: Act;
+    readonly navigation: Navigation;
+    readonly state: Navigated;
+}): ReactElement {
+    return (
+        <nav aria-label="Navigation" className="nl">
+            {navigation[state.space].map((group) => {
+                const none = nothing(group);
+                return (
+                    <div key={group.title ?? ''}>
+                        {group.title === undefined ? undefined : (
+                            <div className="cap">
+                                <span>{group.title}</span>
+                            </div>
+                        )}
+                        {group.entries.map((entry) => (
+                            <Row
+                                act={act}
+                                current={entry.page === state.page}
+                                entry={entry}
+                                key={entry.page}
+                            />
+                        ))}
+                        {none === undefined ? undefined : (
+                            <div className="nil" title={none}>
+                                {none}
+                            </div>
+                        )}
+                    </div>
+                );
+            })}
+        </nav>
+    );
+}
+
+/** The foot of the bar: the state of the engine in a few words, then Devices and Settings. */
+export function Foot({
+    act,
+    line,
+    state,
+}: {
+    readonly act: Act;
+    readonly line: EngineLine;
+    readonly state: Navigated;
+}): ReactElement {
+    return (
+        <div className="nf">
+            <span className="eng" data-engine={line.state} title={said(line)}>
+                <span className="idot" />
+                <span className="lb">{SHORT[line.state]}</span>
+            </span>
+            {FOOT.map((entry) => (
+                <button
+                    aria-current={entry.page === state.page ? 'page' : undefined}
+                    aria-label={entry.label}
+                    className="ib"
+                    key={entry.page}
+                    onClick={() => {
+                        act((now) => opened(now, entry.page));
+                    }}
+                    title={entry.label}
+                    type="button"
+                >
+                    <Icon name={entry.mark} />
+                </button>
+            ))}
+        </div>
+    );
+}
