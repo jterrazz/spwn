@@ -11,7 +11,7 @@ A strong core, extended through one API.
 | `ui/`         | what every surface is drawn with                                                         |
 | `store/`      | everything installable by name, as data                                                  |
 | `specs/`      | the rules of the tree, each with the fixtures that prove it bites                        |
-| `docs/`       | the manual: [the architecture](docs/concepts/target-architecture.md)                     |
+| `docs/`       | the manual: [the architecture](docs/concepts/architecture.md)                            |
 
 ```sh
 make skeleton           # gofmt, vet, the rules, every test, the deletion of each extension

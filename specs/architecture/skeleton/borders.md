@@ -182,9 +182,11 @@ flowchart BT
         core_kernel_failure["failure"]
         core_kernel_generator["generator"]
     end
+
     subgraph core_extension["core/extension"]
         core_extension_itself[" "]
     end
+
     subgraph core_machine["core/machine"]
         core_machine_engine["engine"]
         core_machine_machine["machine"]
@@ -192,37 +194,48 @@ flowchart BT
         core_machine_overview["overview"]
         core_machine_setting["setting"]
     end
+
     subgraph core_agent["core/agent"]
         core_agent_agent["agent"]
     end
+
     subgraph primitives["primitives"]
         primitives_board["board"]
         primitives_spec["spec"]
     end
+
     subgraph extensions["extensions"]
         extensions_accounts["accounts"]
         extensions_example["example"]
         extensions_git["git"]
         extensions_storage["storage"]
     end
+
     subgraph ui["ui"]
         ui_itself[" "]
     end
+
     subgraph store["store"]
         store_itself[" "]
     end
+
     subgraph apps["apps"]
         apps_spwn["spwn"]
     end
 
     core_extension --> core_kernel
+
     core_machine --> core_kernel
     core_machine --> core_extension
+
     core_agent --> core_kernel
     core_agent --> core_extension
     core_agent --> core_machine
+
     primitives --> core_kernel
+
     extensions --> core_extension
+
     apps --> core_kernel
     apps --> core_extension
     apps --> core_machine
@@ -231,4 +244,5 @@ flowchart BT
     apps --> extensions
     apps --> ui
     apps --> store
+
 ```

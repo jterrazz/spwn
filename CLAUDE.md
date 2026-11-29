@@ -1,6 +1,6 @@
 # Spwn: agent brief
 
-Spwn is a strong core extended through one API. This file is a map: [`README.md`](README.md) says what each folder is, and [the architecture](docs/concepts/target-architecture.md) says why.
+Spwn is a strong core extended through one API. This file is a map, and the manual starts at [`docs/README.md`](docs/README.md): [`README.md`](README.md) says what each folder is, and [the architecture](docs/concepts/architecture.md) says why.
 
 - **The entry point is the `Makefile`**: `make` lists every target; `make skeleton` is the proof of a change, `make skeleton-generate` rewrites what is generated.
 - **A feature is an extension**, in `extensions/<name>/`, written against `core/extension` and nothing else, and listed in `apps/spwn/extensions.go`, the only file that names one. Copy `extensions/accounts/`.

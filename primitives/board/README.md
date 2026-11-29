@@ -20,7 +20,7 @@ make skeleton-build
 6. `specs/board_test.go`: every declared outcome, once, through the derived command, the streams exact.
 
 7. `display/thread.ts`: the channel drawn from the document `board.read` answers. It asks for nothing; `display/contract.ts` is its types, generated from the Go contract.
-8. `web/src/index.ts`: the thin page of the brick, which asks the program and hands the document to the display. `apps/spwn/screens/board.ts` hosts the same display in the program.
+8. `web/src/index.ts`: the thin page of the brick, which asks the program and hands the document to the display.
 
 `skill/SKILL.md` and `display/contract.ts` are generated from the declarations by `make skeleton-generate`.
 
