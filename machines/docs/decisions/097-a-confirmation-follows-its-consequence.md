@@ -36,3 +36,9 @@ What an act can lose decides what it asks, by one table in `core/confirm` that e
 - A create whose image is missing builds it with no question, in a script too, and says so before the build starts, naming the image and that it takes minutes: the build stops nothing and loses nothing.
 - Forgetting a device asks its name typed: it loses no data, but its add again needs its key and the owner at this Mac, so from afar, where a forget is meant to drop a stolen device, a wrong name is not given back (ADR-092 rule 3).
 - Removing a password asks yes or no: its grants end, and the window asks it by the entry's label while the call checks its ID, so typing it waits on one name for both.
+
+## Amended, 2026-11-29
+
+**Status of this amendment:** Proposed. Proposed by an agent on 2026-11-29, and waiting for the owner like the record itself.
+
+The table's `Stops others` row gains one act: forget a shared source (`machinefile forget`, the action `forget-source`). It asks one yes or no, answered by `--yes`: the Machinefiles and packages the source gave are read no more, so a machine that follows one of them finds it no longer, yet nothing is deleted, and adding the source again gives them back. `specs/architecture/consequence_test.go` pins the row.
