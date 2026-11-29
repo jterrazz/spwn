@@ -2,8 +2,8 @@ package macos
 
 import (
 	"context"
-	"errors"
-	"io/fs"
+	"path"
+	"slices"
 	"strings"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
@@ -36,6 +36,33 @@ func (m *Mac) sshKeyValues() []settings.KeyValue {
 	return []settings.KeyValue{{Key: sshKey, Value: presence(m.exists(m.home(sshKey)))}, {Key: sshConfig, Value: stanza}}
 }
 
+// invariant: the stanza is added under the one lock every writer of
+// ~/.ssh/config takes, and the file is replaced whole (local.Rewrite): a
+// write that fails leaves the owner's file as it was, and no machine's
+// block written at the same instant is dropped.
+func (m *Mac) addStanza(ctx context.Context) (bool, error) {
+	if err := m.files.MkdirAll(path.Dir(m.o.SSHLock), 0o700); err != nil {
+		return false, err
+	}
+	added := false
+	release, err := local.ExclusiveTransient(ctx, m.o.SSHLock)
+	if err != nil {
+		return false, err
+	}
+	defer release()
+	err = local.Rewrite(m.files, m.home(sshConfig), 0o600, func(existing []byte) ([]byte, bool, error) {
+		if strings.Contains(string(existing), "AddKeysToAgent yes") {
+			return nil, false, nil
+		}
+		added = true
+		return slices.Concat(existing, []byte(sshKeyStanza)), true, nil
+	})
+	if err != nil {
+		return false, err
+	}
+	return added, nil
+}
+
 func (m *Mac) applySSHKey(ctx context.Context) (settings.Change, error) {
 	person, err := m.o.Identity.Get()
 	if err != nil {
@@ -54,18 +81,14 @@ func (m *Mac) applySSHKey(ctx context.Context) (settings.Change, error) {
 		}
 		change.Steps = append(change.Steps, done("ssh key", "generated"))
 	}
-	file := m.home(sshConfig)
-	existing, err := m.files.ReadFile(file)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+	added, err := m.addStanza(ctx)
+	if err != nil {
 		return change, err
 	}
-	if strings.Contains(string(existing), "AddKeysToAgent yes") {
-		change.Steps = append(change.Steps, done(sshConfig, "already configured"))
-	} else {
-		if fault := m.files.WriteFile(file, append(existing, sshKeyStanza...), 0o600); fault != nil {
-			return change, fault
-		}
+	if added {
 		change.Steps = append(change.Steps, done(sshConfig, "keychain stanza added"))
+	} else {
+		change.Steps = append(change.Steps, done(sshConfig, "already configured"))
 	}
 	if fault := local.Attach(ctx, m.run, local.Command("ssh-add", "--apple-use-keychain", key)); fault != nil {
 		return change, fault

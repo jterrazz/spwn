@@ -140,6 +140,7 @@ func settingAppliers(m machine) []settingscontract.Applier {
 		BackupExclusions: []string{m.paths.Roots.Cache, m.hypervisorHome()},
 		Jobs:             m.jobs(settingscalls.ReadBudget),
 		Identity:         m.stores.identity(),
+		SSHLock:          filepath.Join(m.paths.State, "ssh.lock"),
 	})
 	appliers = append(appliers, mac.Appliers()...)
 	appliers = append(appliers, settingsdefaults.NewDock(m.sys.Run)...)
