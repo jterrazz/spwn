@@ -3,6 +3,8 @@ env:
     - engine-stopped
     - engine
 runs:
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].presence = "given"'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
     - command: 'engine start >/dev/null'
       exit: 0
     - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error else .out.rows[] | select(.id == "touch-id") end'''

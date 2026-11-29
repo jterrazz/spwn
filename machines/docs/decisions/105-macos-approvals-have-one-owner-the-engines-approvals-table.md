@@ -48,3 +48,15 @@ Three things follow.
 - **`permissions.ask` is the owner's typed gesture** and asks for Local Network alone. Every other permission is asked by the app that holds it or by macOS at its use, and the engine refuses it with who asks instead.
 
 Still open: whether Automation stays a row once the menu bar no longer drives Terminal, and the panes of the five new rows, which this record leaves unset until their URLs are read on a Mac.
+
+## Amendment: a row is this Mac's, and only a read writes it (2026-11-29, Proposed)
+
+Commit `e7e9509a1` said the engine "asks only at the owner's word" while its start still sent the Local Network datagram: that sentence was false, and an independent read refused the lot on it. Five rules replace it.
+
+- **Nothing asks at the engine's start.** The engine sends no datagram when it begins. Local Network is read at the owner's `permissions.ask`, and when macOS has already refused the engine a dial to one of its own VMs, which is macOS's answer and no new question. Until one of them the row is `unknown`, said "not read yet", never `approved`. So an engine that starts again holds no Local Network read until it is asked: a healthy Mac's row reads "not read yet" after each restart.
+- **A row is written on its own Mac.** `permissions.report`, `permissions.ask`, `engine.permission-tell` and `engine.permission-ask` are here-only: the call gate refuses one that another machine sent, whatever its frame says, since the mark is the transport's. Another Mac reads names and states through `permissions.list` alone.
+- **A state is only what a read returned.** The engine's write path for a told state takes the rows an app holds (`open-at-login`, `notifications`) in a state macOS answers, and nothing else: no caller tells `local-network` or `touch-id` approved.
+- **A fake answers what is unsafe to assume.** The world's presence read says `unknown` until a story says its Mac can ask, and the contract opens an implementation over its evidence, so one that answers `approved` with none fails.
+- **The hello carries the reads, and a mismatch refuses nothing yet.** The hello's `local_network` became `permissions` in the unreleased revision 2; a client built before it reads no Local Network state from a newer engine. Not yet: a mismatch on permissions does not refuse the link between two Macs, which is the channel lot's. The hello may still carry a told row, which any process of the owner's session can write through the engine's socket; it is kept because nothing decides on one: no told row is required, so none raises a finding, blocks a VM or gates a link.
+
+Not held: the engine cannot tell the window from the menu bar on its socket, so "the reporter that owns the permission" is the table's rule on the row, not an identity it checks.

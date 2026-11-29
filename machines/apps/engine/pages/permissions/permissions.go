@@ -36,8 +36,12 @@ func markOf(s permissions.State) (page.Mark, page.Reason) {
 func Asked(read permissions.Read, thisMac page.Context) page.Page {
 	// invariant: the outcome says what the engine read once it asked, never
 	// that macOS showed its question: macOS asks once, and the engine cannot
-	// see whether it did.
+	// see whether it did. A read still checking is an outcome that is not
+	// known yet, never a part of the page still to come.
 	mark, reason := markOf(read.State)
+	if read.State == permissions.Checking {
+		mark = page.NotKnown
+	}
 	row := page.Row{ID: string(read.ID), Label: read.ID.Word(), Mark: mark, Reason: reason,
 		Detail: page.Texts(read.State.Word(), "if macOS asks, answer on "+thisMac.Machine+"'s screen")}
 	return pages.Outcome("permissions ask", thisMac, nil, []page.Row{row}, "permission")

@@ -450,7 +450,7 @@ func (d *Engine) Begin(ctx context.Context, note func(line string)) error {
 	// adoption, so a switch made before Serve is ever on is judged from it.
 	d.servedMode = d.policy().HTTPS
 	d.refreshSelf(ctx)
-	d.readLocalNetwork(ctx)
+	d.readSession()
 	d.readPresence(ctx)
 	d.adopt(ctx)
 	d.forgetStops()

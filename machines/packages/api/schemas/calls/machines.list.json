@@ -194,6 +194,7 @@
             "remote.bad-mac-name",
             "remote.caller-too-old",
             "remote.far-too-old",
+            "remote.here-only",
             "remote.no-station",
             "remote.no-such-vm",
             "remote.not-a-vm",

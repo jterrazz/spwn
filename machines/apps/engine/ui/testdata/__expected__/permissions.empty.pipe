@@ -1,6 +1,6 @@
 # mac-mini
 ?	Local Network	unknown	Spwn reaches the VMs it runs on this Mac and your Macs nearby.
-	the engine's read could not tell
+	not read yet: the engine reads it when you ask, or when macOS refuses it one of its VMs
 ?	Open at login	unknown	Spwn opens when you log in, in the menu bar.
 	Spwn's window reads it, and has told this engine nothing yet
 ?	Notifications	unknown	Spwn tells you when a long act ends or needs you.

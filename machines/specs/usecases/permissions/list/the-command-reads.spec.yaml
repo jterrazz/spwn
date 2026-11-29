@@ -5,6 +5,8 @@ env:
 runs:
     - command: 'world permission macbook-pro local-network refused'
       exit: 0
+    - command: 'permissions ask local-network >/dev/null'
+      exit: 0
     - command: 'permissions'
       exit: 0
       stdout: |
@@ -15,7 +17,8 @@ runs:
           	Spwn's window reads it, and has told this engine nothing yet
           ?	Notifications	unknown	Spwn tells you when a long act ends or needs you.
           	the menu bar reads it, and has told this engine nothing yet
-          ●	Touch ID	approved	Touch ID, or your login password, confirms each password or key that leaves this Mac.
+          ?	Touch ID	unknown	Touch ID, or your login password, confirms each password or key that leaves this Mac.
+          	the engine's read could not tell
           ?	Automation	unknown	The menu bar opens Terminal with a line typed for you.
           	macOS tells nothing before its first use, and asks then
           ?	Files and Folders	unknown	A VM can read the folder you share with it.
@@ -23,8 +26,8 @@ runs:
     - command: 'permissions --json | /usr/bin/jq -c ''{schema, mac, rows: [.rows[] | {id, state, holder, required, pane: .fix.pane}]}'''
       exit: 0
       stdout: |
-          {"schema":"station.permissions.list/v1","mac":"macbook-pro","rows":[{"id":"local-network","state":"refused","holder":"station","required":true,"pane":"x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension"},{"id":"open-at-login","state":"unknown","holder":"Spwn","required":false,"pane":null},{"id":"notifications","state":"unknown","holder":"Spwn Menu","required":false,"pane":null},{"id":"touch-id","state":"approved","holder":"station","required":false,"pane":null},{"id":"automation","state":"unknown","holder":"Spwn Menu","required":false,"pane":null},{"id":"folders","state":"unknown","holder":"station","required":false,"pane":null}]}
-    - command: 'world permission mac-mini local-network approved'
+          {"schema":"station.permissions.list/v1","mac":"macbook-pro","rows":[{"id":"local-network","state":"refused","holder":"station","required":true,"pane":"x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension"},{"id":"open-at-login","state":"unknown","holder":"Spwn","required":false,"pane":null},{"id":"notifications","state":"unknown","holder":"Spwn Menu","required":false,"pane":null},{"id":"touch-id","state":"unknown","holder":"station","required":false,"pane":null},{"id":"automation","state":"unknown","holder":"Spwn Menu","required":false,"pane":null},{"id":"folders","state":"unknown","holder":"station","required":false,"pane":null}]}
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["mac-mini"].engine.reads = {"local-network": "approved"}'' world.json > w.json && /bin/mv w.json world.json'
       exit: 0
     - command: 'permissions --on mac-mini'
       exit: 0
@@ -36,7 +39,8 @@ runs:
           	Spwn's window reads it, and has told this engine nothing yet
           ?	Notifications	unknown	Spwn tells you when a long act ends or needs you.
           	the menu bar reads it, and has told this engine nothing yet
-          ●	Touch ID	approved	Touch ID, or your login password, confirms each password or key that leaves this Mac.
+          ?	Touch ID	unknown	Touch ID, or your login password, confirms each password or key that leaves this Mac.
+          	the engine's read could not tell
           ?	Automation	unknown	The menu bar opens Terminal with a line typed for you.
           	macOS tells nothing before its first use, and asks then
           ?	Files and Folders	unknown	A VM can read the folder you share with it.

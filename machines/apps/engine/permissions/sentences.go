@@ -49,6 +49,9 @@ func Reason(id ID, s State) string {
 	case Unknown:
 		switch id.entry().reader {
 		case ReadByEngine:
+			if id == LocalNetwork {
+				return "not read yet: the engine reads it when you ask, or when macOS refuses it one of its VMs"
+			}
 			return "the engine's read could not tell"
 		case ReadByWindow:
 			return "Spwn's window reads it, and has told this engine nothing yet"

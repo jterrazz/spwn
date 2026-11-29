@@ -28,4 +28,4 @@ runs:
           {"v":2,"id":"1","call":"permissions.list","in":{}}
       exit: 0
       stdout: |
-          [["local-network","unknown"],["open-at-login","unknown"],["notifications","unknown"],["touch-id","approved"],["automation","unknown"],["folders","unknown"]]
+          [["local-network","unknown"],["open-at-login","unknown"],["notifications","unknown"],["touch-id","unknown"],["automation","unknown"],["folders","unknown"]]

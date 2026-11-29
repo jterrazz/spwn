@@ -3,6 +3,8 @@ env: two-macs
 runs:
     - command: 'world permission macbook-pro local-network refused'
       exit: 0
+    - command: 'permissions ask local-network >/dev/null'
+      exit: 0
     - command: 'machines --json | /usr/bin/jq -c .findings'
       exit: 0
       stdout: |

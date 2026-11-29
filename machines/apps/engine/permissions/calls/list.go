@@ -34,15 +34,12 @@ type ReportIn struct {
 var Report = call.Call[Deps, ReportIn, permissions.Read]{
 	// invariant: macOS tells a permission's state only to the app it
 	// charges, so the window and the menu bar tell the engine what they
-	// read of theirs and the engine keeps it as told. Nothing else is taken:
-	// a permission the engine reads itself, one no process can read, or a
-	// state that is the engine's own judgement is refused.
-	Name: "permissions.report", Where: call.InEngine, Applies: permissions.OnAMac,
+	// read of theirs and the engine keeps it as told. What is taken is
+	// judged where it is written, in the engine (its TellPermission), and
+	// the call is this Mac's alone: another machine never writes a row.
+	Name: "permissions.report", Where: call.InEngine, Applies: permissions.OnAMac, HereOnly: true,
 	Errors: []fail.Code{permissions.NotReported},
 	Run: func(ctx context.Context, d Deps, in ReportIn, _ call.Progress) (permissions.Read, error) {
-		if !in.ID.Reports(in.State) {
-			return permissions.Read{}, permissions.Refusal(permissions.NotReported, in.ID, permissions.WhyNotReported(in.ID, in.State))
-		}
 		return d.Told(ctx, in.ID, in.State)
 	},
 }
@@ -55,8 +52,9 @@ var Ask = call.Call[Deps, AskIn, permissions.Read]{
 	// invariant: the owner's gesture, and the only way Spwn makes macOS
 	// ask: the engine asks for what it holds itself, and answers
 	// cannot-ask-here, with why and who asks instead, for everything else.
-	// It never claims a prompt it did not cause.
-	Name: "permissions.ask", Where: call.InEngine, Applies: permissions.OnAMac,
+	// It never claims a prompt it did not cause, and it is this Mac's
+	// alone: another machine never makes macOS ask here.
+	Name: "permissions.ask", Where: call.InEngine, Applies: permissions.OnAMac, HereOnly: true,
 	Errors: []fail.Code{permissions.CannotAsk},
 	Run: func(ctx context.Context, d Deps, in AskIn, _ call.Progress) (permissions.Read, error) {
 		if why := permissions.WhyNotAsked(in.ID, false); in.ID != permissions.LocalNetwork {

@@ -1,13 +1,44 @@
-description: 'asked of another Mac, that Mac''s engine sends its own datagram and answers its own read'
+description: 'an ask sent to another Mac, by --on or through engine attach, is refused, and no datagram leaves'
 env:
     - two-macs
     - engine
 runs:
     - command: 'world permission mac-mini local-network approved'
       exit: 0
-    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | .out // .error'''
+    - command: 'world permission macbook-pro local-network approved'
+      exit: 0
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error | {code, subject, message, hint} else .out end'''
       stdin: |
           {"v":2,"id":"1","call":"permissions.ask","target":{"name":"mac-mini"},"in":{"id":"local-network"}}
       exit: 0
       stdout: |
-          {"id":"local-network","state":"approved"}
+          {"code":"remote.here-only","subject":"permissions.ask","message":"permissions.ask is done only on the Mac it changes, never from another machine","hint":"run it on that Mac, with you at it"}
+    - command: 'permissions ask local-network --on mac-mini'
+      exit: 2
+      stderr: |
+          Error: permissions.ask is done only on the Mac it changes, never from another machine
+          Hint: run it on that Mac, with you at it
+    - command: '--version >/dev/null; "$STATION" engine attach | /usr/bin/jq -c ''select(.out or .error) | if .error then .error | {code, subject} else .out end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.ask","in":{"id":"local-network"}}
+      exit: 0
+      stdout: |
+          {"code":"remote.here-only","subject":"permissions.ask"}
+    - command: '--version >/dev/null; "$STATION" engine attach | /usr/bin/jq -c ''select(.out or .error) | if .error then .error | {code, subject} else .out end'''
+      stdin: |
+          {"v":2,"id":"1","call":"engine.permission-ask","in":{"id":"local-network"}}
+      exit: 0
+      stdout: |
+          {"code":"call.unknown","subject":"engine.permission-ask"}
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error else [.out.mac, (.out.rows[] | select(.id == "local-network") | .state)] end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.list","target":{"name":"mac-mini"},"in":{}}
+      exit: 0
+      stdout: |
+          ["mac-mini","unknown"]
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error else [.out.mac, (.out.rows[] | select(.id == "local-network") | .state)] end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.list","in":{}}
+      exit: 0
+      stdout: |
+          ["macbook-pro","unknown"]

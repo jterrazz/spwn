@@ -457,9 +457,10 @@ type Engine struct {
 	Recorded *engine.Record `json:"recorded,omitempty"`
 	// value: what the engine knows of its VMs between two commands.
 	Memory engine.Memory `json:"memory,omitempty"`
-	// value: what the apps told the engine that runs now of the permissions
-	// they hold, handed from one stepped engine to the next.
-	Told map[permissions.ID]permissions.State `json:"told,omitempty"`
+	// value: the permissions the engine that runs now holds, read by it or
+	// told to it, handed from one stepped engine to the next; a seed says
+	// what an engine read before the story began.
+	Reads map[permissions.ID]permissions.State `json:"reads,omitempty"`
 	// value: what the engine holds of Awake between two commands.
 	Awake *engine.AwakeKept `json:"awake,omitempty"`
 	// value: what the engine holds of its Mac's device book in its memory
@@ -492,6 +493,8 @@ type Engine struct {
 // value: what a Mac's presence says beside yes (empty) and refused: it has
 // no way to ask, or its read cannot tell.
 const (
+	PresenceGiven      = "given"
+	PresenceRefused    = "refused"
 	PresenceAbsent     = "absent"
 	PresenceUnreadable = "unreadable"
 )

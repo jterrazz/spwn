@@ -170,6 +170,9 @@ func Codes() map[fail.Code]Wording {
 		call.BadFrame: func(e *fail.Error) (string, string) {
 			return "the request is not a " + e.Subject + " frame", "send one JSON object per line with v 2 and a call or a watch"
 		},
+		call.HereOnly: func(e *fail.Error) (string, string) {
+			return e.Subject + " is done only on the Mac it changes, never from another machine", "run it on that Mac, with you at it"
+		},
 		call.Unreachable: func(e *fail.Error) (string, string) {
 			mac := cmp.Or(e.Detail["label"], e.Subject)
 			return mac + " does not answer", strings.TrimSpace("station machines " + mac)

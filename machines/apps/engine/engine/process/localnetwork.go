@@ -2,27 +2,34 @@ package process
 
 import (
 	"context"
+	"maps"
 
 	"github.com/jterrazz/studio-station/apps/engine/permissions"
 )
 
-// invariant: the engine reads its Mac's Local Network permission before its
-// socket opens, bounded to a second, so its first hello carries it; macOS
-// asks the owner on that Mac's screen at the first read it refuses. A read
-// that does not end in time reads as one that cannot tell. How a refusal's
-// age is judged is the permissions family's (permissions.Settled). An
-// engine started over ssh sends no datagram: macOS charges it to sshd, asks
-// no one and never lets it through, so its read is cannot-ask-here.
-func (d *Engine) readLocalNetwork(ctx context.Context) {
-	if d.o.LocalNetwork == nil {
+// invariant: the engine never reads its Mac's Local Network permission at
+// its start, since the read is a datagram and macOS asks the owner at the
+// first one it refuses. It reads on two occasions only: the owner's ask
+// (AskPermission), and a dial to one of its own VMs that macOS refused with
+// no route (blockedBy), which macOS has already answered. Until one of
+// them the row is not read, never approved. A start inside an ssh session
+// is read from the session alone, with no datagram: cannot-ask-here.
+
+func (d *Engine) readSession() {
+	if d.o.LocalNetwork == nil || !d.o.OverSSH {
 		return
 	}
-	now := d.h.Now()
-	if d.o.OverSSH {
-		d.mu.Lock()
-		d.keepPermission(permissions.LocalNetwork, permissions.CannotAskHere)
-		d.localNetworkAt = now
-		d.mu.Unlock()
+	d.mu.Lock()
+	d.keepPermission(permissions.LocalNetwork, permissions.CannotAskHere)
+	d.localNetworkAt = d.h.Now()
+	d.mu.Unlock()
+}
+
+// invariant: one read is bounded to a second, and one that does not end in
+// time reads as one that cannot tell. How a refusal's age is judged is the
+// permissions family's (permissions.Settled).
+func (d *Engine) readLocalNetwork(ctx context.Context) {
+	if d.o.LocalNetwork == nil || d.o.OverSSH {
 		return
 	}
 	ctx, cancel := context.WithTimeout(ctx, permissions.LocalNetworkBound)
@@ -31,7 +38,7 @@ func (d *Engine) readLocalNetwork(ctx context.Context) {
 	if ctx.Err() != nil {
 		read = permissions.Unknown
 	}
-	now = d.h.Now()
+	now := d.h.Now()
 	read = permissions.Settled(read, now.Sub(d.started))
 	d.mu.Lock()
 	d.keepPermission(permissions.LocalNetwork, read)
@@ -46,8 +53,9 @@ func (d *Engine) keepPermission(id permissions.ID, read permissions.State) {
 	d.permissions[id] = read
 }
 
-// invariant: the engine reads the permission again when the family says it
-// is due (permissions.Due).
+// invariant: a read macOS has already answered is read again when the
+// family says it is due (permissions.Due): only checking and refused are,
+// and both exist only after a first read.
 func (d *Engine) rereadLocalNetwork(ctx context.Context) {
 	due := false
 	d.locked(func() {
@@ -78,34 +86,34 @@ func (d *Engine) readPresence(ctx context.Context) {
 	d.mu.Unlock()
 }
 
-// invariant: what an app told the engine of a permission it holds is kept
-// as told, in memory alone: an engine that starts again knows nothing of it
-// until the app tells it again, and says unknown meanwhile.
+// invariant: the one path that writes a state the engine did not read
+// itself. It takes only what the table says an app may tell
+// (permissions.ID.Reports): a permission the window or the menu bar holds,
+// in a state macOS answers. A permission whose truth is the engine's own
+// read is never written here, so no caller can tell it approved. What is
+// told is kept in memory alone.
 
-func (d *Engine) TellPermission(id permissions.ID, s permissions.State) permissions.Read {
+func (d *Engine) TellPermission(id permissions.ID, s permissions.State) (permissions.Read, error) {
+	if !id.Reports(s) {
+		return permissions.Read{}, permissions.Refusal(permissions.NotReported, id, permissions.WhyNotReported(id, s))
+	}
 	d.mu.Lock()
 	d.keepPermission(id, s)
 	d.mu.Unlock()
 	d.permissionsMoved()
-	return permissions.Read{ID: id, State: s}
+	return permissions.Read{ID: id, State: s}, nil
 }
 
-func (d *Engine) PermissionsTold() map[permissions.ID]permissions.State {
+func (d *Engine) PermissionsKept() map[permissions.ID]permissions.State {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	out := map[permissions.ID]permissions.State{}
-	for id, s := range d.permissions {
-		if id.Reports(s) {
-			out[id] = s
-		}
-	}
-	return out
+	return maps.Clone(d.permissions)
 }
 
-func (d *Engine) RememberPermissionsTold(told map[permissions.ID]permissions.State) {
+func (d *Engine) RememberPermissions(kept map[permissions.ID]permissions.State) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	for id, s := range told {
+	for id, s := range kept {
 		d.keepPermission(id, s)
 	}
 }

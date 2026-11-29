@@ -1013,7 +1013,7 @@ func (m *worldMac) begin(ctx context.Context, s *engineStart, start func() *proc
 		d.RememberExposure(*kept)
 	}
 	d.RememberSettings(m.slice().Engine.Settings)
-	d.RememberPermissionsTold(m.slice().Engine.Told)
+	d.RememberPermissions(m.slice().Engine.Reads)
 	if err := d.Begin(context.WithValue(ctx, waits{}, true), func(string) {}); err != nil {
 		return nil, false
 	}
@@ -1202,7 +1202,7 @@ func (m *worldMac) down(forget bool) {
 	history := d.History().Hand()
 	read := d.SettingsKept()
 	held := d.Held()
-	told := d.PermissionsTold()
+	reads := d.PermissionsKept()
 	if leave := m.takeLeave(); leave != nil {
 		left := m.run.clock().moved.leave()
 		leave()
@@ -1222,10 +1222,10 @@ func (m *worldMac) down(forget bool) {
 	if e := m.run.w.Mac(m.name).Engine; e != nil {
 		e.Memory = memory
 		e.Awake, e.Exposure, e.Activity, e.Settings, e.Held = &kept, &exposure, history, read, held
-		e.Told = told
+		e.Reads = reads
 		if forget || e.Stopped {
 			e.Awake, e.Exposure, e.Activity, e.Settings, e.Held = nil, nil, nil, nil, nil
-			e.Told = nil
+			e.Reads = nil
 		}
 	}
 }

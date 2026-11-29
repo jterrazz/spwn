@@ -1,14 +1,34 @@
-description: 'a report sent to another Mac is answered by that Mac''s engine, and this Mac''s row does not move'
+description: 'a report sent to another Mac, by --on or through engine attach, is refused, and no row moves'
 env:
     - two-macs
     - engine
 runs:
-    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | .out // .error'''
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error | {code, subject, message, hint} else .out end'''
       stdin: |
           {"v":2,"id":"1","call":"permissions.report","target":{"name":"mac-mini"},"in":{"id":"notifications","state":"refused"}}
       exit: 0
       stdout: |
-          {"id":"notifications","state":"refused"}
+          {"code":"remote.here-only","subject":"permissions.report","message":"permissions.report is done only on the Mac it changes, never from another machine","hint":"run it on that Mac, with you at it"}
+    - command: '--version >/dev/null; "$STATION" engine attach | /usr/bin/jq -c ''select(.out or .error) | if .error then .error | {code, subject} else .out end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.report","in":{"id":"notifications","state":"refused"}}
+      exit: 0
+      stdout: |
+          {"code":"remote.here-only","subject":"permissions.report"}
+    - command: '--version >/dev/null; "$STATION" engine attach | /usr/bin/jq -c ''select(.out or .error) | if .error then .error | {code, subject} else .out end'''
+      stdin: |
+          {"v":2,"id":"1","call":"engine.permission-tell","in":{"id":"notifications","state":"refused"}}
+      exit: 0
+      stdout: |
+          {"code":"call.unknown","subject":"engine.permission-tell"}
+    - command: 'world advance 30s'
+      exit: 0
+    - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error else [.out.mac, (.out.rows[] | select(.id == "notifications") | .state)] end'''
+      stdin: |
+          {"v":2,"id":"1","call":"permissions.list","target":{"name":"mac-mini"},"in":{}}
+      exit: 0
+      stdout: |
+          ["mac-mini","unknown"]
     - command: '--version >/dev/null; "$STATION" guest serve --stdio | /usr/bin/jq -c ''select(.out or .error) | if .error then .error else [.out.mac, (.out.rows[] | select(.id == "notifications") | .state)] end'''
       stdin: |
           {"v":2,"id":"1","call":"permissions.list","in":{}}

@@ -42,6 +42,19 @@ func own[In, Out any](d *Engine, name string, run func(ctx context.Context, d *E
 	}, d)
 }
 
+// invariant: an own call that writes this Mac's state for its owner, or
+// can make macOS ask him, is served to this Mac alone: the gate refuses a
+// request that came from another machine before it runs.
+func ownHere[In, Out any](d *Engine, name string, run func(ctx context.Context, d *Engine, in In) (Out, error)) call.Handler {
+	return call.Bind(call.Call[*Engine, In, Out]{
+		Name: name, Where: call.InEngine, Applies: machine.Anywhere, HereOnly: true,
+		Run: func(ctx context.Context, d *Engine, in In, _ call.Progress) (Out, error) {
+			out, err := run(ctx, d, in)
+			return out, worded(err)
+		},
+	}, d)
+}
+
 // invariant: an engine refusal leaves as the error it is, typed by whether
 // the caller named something unknown, its words the engine's.
 func worded(err error) error {
@@ -100,10 +113,10 @@ func calls(d *Engine, served []string) []call.Handler {
 		own(d, engine.CallRefresh, func(_ context.Context, d *Engine, in engine.PagesIn) (struct{}, error) {
 			return struct{}{}, d.Refresh(in.Pages)
 		}),
-		own(d, engine.CallTellPermission, func(_ context.Context, d *Engine, in engine.PermissionIn) (permissions.Read, error) {
-			return d.TellPermission(in.ID, in.State), nil
+		ownHere(d, engine.CallTellPermission, func(_ context.Context, d *Engine, in engine.PermissionIn) (permissions.Read, error) {
+			return d.TellPermission(in.ID, in.State)
 		}),
-		own(d, engine.CallAskPermission, func(ctx context.Context, d *Engine, in engine.PermissionIn) (engine.PermissionAsked, error) {
+		ownHere(d, engine.CallAskPermission, func(ctx context.Context, d *Engine, in engine.PermissionIn) (engine.PermissionAsked, error) {
 			read, asked := d.AskPermission(ctx, in.ID)
 			return engine.PermissionAsked{Read: read, Asked: asked, OverSSH: d.o.OverSSH}, nil
 		}),

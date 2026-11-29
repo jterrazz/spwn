@@ -1275,6 +1275,11 @@
       "Detail": "remote",
       "Tone": "plain"
     },
+    "remote.here-only": {
+      "Word": "here only",
+      "Detail": "remote",
+      "Tone": "plain"
+    },
     "remote.no-station": {
       "Word": "no station",
       "Detail": "remote",

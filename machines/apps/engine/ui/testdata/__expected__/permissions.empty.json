@@ -50,7 +50,7 @@
         },
         {
           "note": {
-            "text": "the engine's read could not tell"
+            "text": "not read yet: the engine reads it when you ask, or when macOS refuses it one of its VMs"
           }
         },
         {

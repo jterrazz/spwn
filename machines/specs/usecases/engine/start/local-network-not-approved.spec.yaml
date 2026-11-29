@@ -1,4 +1,4 @@
-description: 'start on a Mac that has not approved Local Network checks for 90 s, then says what to do'
+description: 'start reads no Local Network: asked, the engine checks for 90 s, then says what to do'
 env: engine-stopped
 runs:
     - command: 'world permission macbook-pro local-network refused'
@@ -7,7 +7,16 @@ runs:
       exit: 0
       stdout: |
           ●	engine	running · {{string}}
-          ◐	local network	checking · if macOS asks, approve station on macbook-pro's screen, or in System Settings > Privacy & Security > Local Network
+    - command: 'permissions | /usr/bin/head -3'
+      exit: 0
+      stdout: |
+          # macbook-pro
+          ?	Local Network	unknown	Spwn reaches the VMs it runs on this Mac and your Macs nearby.
+          	not read yet: the engine reads it when you ask, or when macOS refuses it one of its VMs
+    - command: 'permissions ask local-network'
+      exit: 0
+      stdout: |
+          ?	Local Network	checking · if macOS asks, answer on macbook-pro's screen
     - command: 'machines --this-mac'
       exit: 0
       stdout: |
@@ -25,6 +34,8 @@ runs:
           # Needs you
           ◐	This Mac	macbook-pro has not approved station for Local Network: its VMs are unreachable	approve station on macbook-pro's screen, or in System Settings > Privacy & Security > Local Network
     - command: 'world permission macbook-pro local-network approved'
+      exit: 0
+    - command: 'world advance 30s'
       exit: 0
     - command: 'machines --this-mac'
       exit: 0

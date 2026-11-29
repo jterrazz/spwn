@@ -1,7 +1,7 @@
 mac-mini
                        state
   ? Local Network      unknown
-  the engine's read could not tell
+  not read yet: the engine reads it when you ask, or when macOS refuses it one of its VMs
   ? Open at login      unknown
   Spwn's window reads it, and has told this engine nothing yet
   ? Notifications      unknown
