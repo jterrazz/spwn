@@ -91,6 +91,16 @@ type NoImageError struct {
 
 func (e *NoImageError) Error() string { return "image " + e.Image + " is not built on " + e.Mac }
 
+// invariant: a Machinefile is matched to a fetched image by that image's
+// pinned upstream, so the version of it a Mac holds is cloned for the file
+// only when its record says it was fetched from that same upstream.
+
+type OtherDiskError struct{ Image, Mac, Version string }
+
+func (e *OtherDiskError) Error() string {
+	return "image " + e.Image + " on " + e.Mac + " was fetched from another disk than the one Machines pins"
+}
+
 type NoEngineError struct {
 	Hypervisor string
 	Package    string

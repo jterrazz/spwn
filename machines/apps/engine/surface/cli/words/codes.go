@@ -543,6 +543,10 @@ func Codes() map[fail.Code]Wording {
 			return said, "ask for less: --memory " + e.Detail["left_gb"] + "G"
 		},
 		machinescalls.NoImage: func(e *fail.Error) (string, string) {
+			if version := e.Detail["other_disk"]; version != "" {
+				other := &machines.OtherDiskError{Image: e.Subject, Mac: e.Detail["mac"], Version: version}
+				return other.Error(), "station images update " + e.Subject
+			}
 			if e.Detail["fetched"] == "yes" {
 				return "image " + e.Subject + " is not on " + e.Detail["mac"], "station images update " + e.Subject
 			}

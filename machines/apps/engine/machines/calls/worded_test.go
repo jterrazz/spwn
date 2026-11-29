@@ -19,6 +19,7 @@ func TestARefusalOfACreateCarriesItsCodeAndItsMac(t *testing.T) {
 		{&model.TooBigError{Mac: "mac-mini", AskedGB: 60, LeftGB: 36}, NotEnoughMemory, "mac-mini", map[string]string{"asked_gb": "60", "left_gb": "36"}},
 		{&model.NoImageError{Image: "base-ubuntu", Mac: "mac-mini"}, NoImage, "base-ubuntu", map[string]string{"mac": "mac-mini", "fetched": ""}},
 		{&model.NoImageError{Image: "base-macos", Mac: "mac-mini", Fetched: true}, NoImage, "base-macos", map[string]string{"mac": "mac-mini", "fetched": "yes"}},
+		{&model.OtherDiskError{Image: "base-macos", Mac: "mac-mini", Version: "26.6.2"}, NoImage, "base-macos", map[string]string{"mac": "mac-mini", "fetched": "yes", "other_disk": "26.6.2"}},
 		{&model.EngineDownError{Mac: "mac-mini", Installed: true}, EngineDown, "mac-mini", map[string]string{"installed": "yes"}},
 		{&model.BadLifetimeError{Value: "forever"}, BadLifetime, "forever", nil},
 		{ServerNeedsNameRule, ServerNeedsName, "", nil},

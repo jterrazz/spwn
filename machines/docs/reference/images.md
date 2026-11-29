@@ -67,6 +67,15 @@ Hint: a Machinefile of its system extends the fetched image and names no other: 
 
 Machines clones no macOS disk but the one whose digest it pinned and whose lockdown it carries. `images build <a macOS Machinefile>` is refused as `base-macos`'s is: Machines has no recipe for it.
 
+The `base-macos` this Mac holds is compared too: its record keeps the upstream it was fetched from, and a create from a Machinefile clones it only when that upstream is the pin. A version fetched under another pin is refused, exit 2, nothing made:
+
+```text
+Error: image base-macos on macbook-pro was fetched from another disk than the one Machines pins
+Hint: station images update base-macos
+```
+
+The update fetches the pin when it moved with the image's version, as a new macOS does, and the create then clones that newer version. An update fetches only a version newer than the one held, and the newest version held is never deleted: a pin that moved while its version stayed has no gesture today, and the create stays refused. `machines create --image base-macos`, which names no Machinefile, clones the version held without that comparison.
+
 ## Updating
 
 ```sh

@@ -63,6 +63,7 @@ func Worded(err error) error {
 	var (
 		tooBig *machines.TooBigError
 		noImg  *machines.NoImageError
+		other  *machines.OtherDiskError
 		down   *machines.EngineDownError
 		life   *machines.BadLifetimeError
 		check  *machines.BadCheckError
@@ -84,6 +85,8 @@ func Worded(err error) error {
 		return refused(fail.Refused, NotEnoughMemory, tooBig.Mac, map[string]string{"asked_gb": strconv.Itoa(tooBig.AskedGB), "left_gb": strconv.Itoa(tooBig.LeftGB)})
 	case errors.As(err, &noImg):
 		return refused(fail.Refused, NoImage, noImg.Image, map[string]string{"mac": noImg.Mac, "fetched": yes(noImg.Fetched)})
+	case errors.As(err, &other):
+		return refused(fail.Refused, NoImage, other.Image, map[string]string{"mac": other.Mac, "fetched": "yes", "other_disk": other.Version})
 	case errors.As(err, &down):
 		return refused(fail.EngineStopped, EngineDown, down.Mac, map[string]string{"installed": yes(down.Installed)})
 	case errors.As(err, &life):
