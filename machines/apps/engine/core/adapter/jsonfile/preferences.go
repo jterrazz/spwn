@@ -12,6 +12,7 @@ import (
 
 	"github.com/jterrazz/studio-station/apps/engine/core/contract"
 	"github.com/jterrazz/studio-station/apps/engine/core/store"
+	"github.com/jterrazz/studio-station/apps/engine/platform/local"
 )
 
 const (
@@ -19,8 +20,17 @@ const (
 	Version  = 1
 )
 
+// value: what the preferences ask of a disk: a store's reads, and the
+// whole-file replace of a file the owner also edits by hand, a link
+// followed to the file it names.
+
+type PreferenceFiles interface {
+	Files
+	local.Rewritable
+}
+
 type Preferences struct {
-	files  Files
+	files  PreferenceFiles
 	dir    string
 	groups []string
 
@@ -36,7 +46,7 @@ var (
 	_ contract.Preferences = (*Preferences)(nil)
 )
 
-func NewPreferences(files Files, dir string, groups []string) *Preferences {
+func NewPreferences(files PreferenceFiles, dir string, groups []string) *Preferences {
 	// invariant: groups are every group station knows, in the order the file
 	// writes them; a key no group names is dropped at the next write.
 	return &Preferences{files: files, dir: dir, groups: slices.Clone(groups)}
@@ -160,7 +170,11 @@ func (p *Preferences) save(doc map[string]json.RawMessage) error {
 	if err := p.files.MkdirAll(p.dir, 0o700); err != nil {
 		return &store.UnwritableError{Path: p.File(), Cause: err}
 	}
-	err := p.files.WriteFile(p.File(), out.Bytes(), 0o600)
+	// invariant: the file is replaced whole, at once (local.Rewrite): a
+	// reader, a crash or a full disk sees the document as it was or as it
+	// is now, never half of one, and a preferences.json that is a link
+	// stays a link, its target replaced.
+	err := local.Rewrite(p.files, p.File(), 0o600, func([]byte) ([]byte, bool, error) { return out.Bytes(), true, nil })
 	store.Wrote()
 	if err != nil {
 		return &store.UnwritableError{Path: p.File(), Cause: err}

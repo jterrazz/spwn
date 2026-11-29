@@ -1,0 +1,24 @@
+description: 'on a terminal forget asks, and yes forgets the source'
+fixture:
+    - ../../../__fixtures__/terminal/
+env:
+    - two-macs
+    - terminal
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].preferences.machinefile = {source: {name: "studio", url: "https://example.com/studio.git"}}'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: '--version >/dev/null; terminal --size 100x20 /usr/bin/env -u NO_COLOR COLUMNS=100 "$STATION" machinefile forget studio'
+      stdin: |
+          within 10 see Forget the shared source studio?
+          send y
+          within 20 exit 0
+          screen
+      exit: 0
+      stdout: |
+          ┃ Forget the shared source studio?
+          ┃
+          ✓ studio · forgotten · a clone made of it stays in Machines' cache, under sources/studio
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs["macbook-pro"].preferences.machinefile'' world.json'
+      exit: 0
+      stdout: |
+          null

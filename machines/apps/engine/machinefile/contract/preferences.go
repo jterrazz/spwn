@@ -70,3 +70,40 @@ func (s SourcePrefs) Bind(name string, at time.Time) error {
 	}
 	return s.p.Write(GroupSource, g)
 }
+
+// value: a shared source not written because the machine reads another.
+
+type HeldError struct{ Held SharedSource }
+
+func (e *HeldError) Error() string {
+	return "this machine already reads the shared source " + e.Held.Name
+}
+
+func (s SourcePrefs) Follow(src SharedSource) error {
+	// invariant: the shared source is written whole, name, url and folder
+	// together, and the Machinefile this machine is bound to stays as it was.
+	// The group is read again just before the write, and another source
+	// found there is never written over: a *HeldError, and nothing written.
+	// hazard: the read and the write are two steps, and preferences.json has
+	// no lock across processes: an add landing between them is not caught.
+	var g group
+	if err := s.p.Read(GroupSource, &g); err != nil {
+		return err
+	}
+	if g.Source != nil && *g.Source != src {
+		return &HeldError{Held: *g.Source}
+	}
+	g.Source = &src
+	return s.p.Write(GroupSource, g)
+}
+
+func (s SourcePrefs) Forget() error {
+	// invariant: forgetting the shared source keeps the Machinefile this
+	// machine is bound to, and when it was bound.
+	var g group
+	if err := s.p.Read(GroupSource, &g); err != nil {
+		return err
+	}
+	g.Source = nil
+	return s.p.Write(GroupSource, g)
+}

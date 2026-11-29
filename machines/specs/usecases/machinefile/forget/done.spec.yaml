@@ -1,0 +1,21 @@
+description: 'forget takes the source out of the preferences; the bound Machinefile stays, the clone is said'
+env: two-macs
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].preferences.machinefile = {source: {name: "studio", url: "https://example.com/studio.git", path: "infra"}, name: "macbook-pro", bound_at: "2026-11-10T09:12:00Z"}'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'machinefile forget studio --yes'
+      exit: 0
+      stdout: |
+          ●	studio	forgotten · a clone made of it stays in Machines' cache, under sources/studio
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs["macbook-pro"].preferences.machinefile'' world.json'
+      exit: 0
+      stdout: |
+          {"name":"macbook-pro","bound_at":"2026-11-10T09:12:00Z"}
+    - command: 'machinefile | /usr/bin/grep -c "Shared source"'
+      exit: 1
+      stdout: |
+          0
+    - command: 'machinefile --json | /usr/bin/jq -c ''.source'''
+      exit: 0
+      stdout: |
+          null

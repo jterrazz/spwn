@@ -62,7 +62,9 @@ Three facts bound the design:
 
 ## Amended
 
-Proposed by an agent on 2026-11-29, and waiting for the owner like the record itself: decision 8 named one signed form of a login, and OpenSSH signs two.
+**Status of this amendment:** Accepted. Proposed by an agent on 2026-11-29, and accepted by the owner the same day, in his words: "Tout ok sauf :", followed by four other lines, on the questions page whose line "Accepter les deux amendements, lire les trois autres avec la #31" was not among them; the two are this one and ADR-072's. The record above it still waits for him.
+
+Decision 8 named one signed form of a login, and OpenSSH signs two.
 
 - **The defect.** As first built, the agent took RFC 4252 §7's request alone for a login. A client and a server of OpenSSH 8.9 and later sign the host-bound form, so the agent refused the plain `ssh <vm>` of every current macOS (`agent refused operation`), which only `-o PubkeyAuthentication=unbound` got past.
 - **The two forms.** A login is RFC 4252 §7's request under the method `publickey`, ending at the key, or OpenSSH's host-bound one under `publickey-hostbound-v00@openssh.com`: the same fields, then one string, the server's host key, which must parse whole as a public key with nothing after it. Any other method, and anything else after the key, is no login and stays refused.

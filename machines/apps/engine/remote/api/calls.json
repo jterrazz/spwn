@@ -873,6 +873,19 @@
       "out": "Reading"
     },
     {
+      "name": "machinefile.add",
+      "schema": "station.machinefile.add/v1",
+      "where": "in-process",
+      "errors": [
+        "machinefile.source-held",
+        "machinefile.source-invalid",
+        "machinefile.source-sign-in",
+        "machinefile.source-unreachable"
+      ],
+      "in": "AddIn",
+      "out": "SourceAdded"
+    },
+    {
       "name": "machinefile.apply",
       "schema": "station.machinefile.apply/v3",
       "where": "at-target",
@@ -940,6 +953,19 @@
       ],
       "in": "FilesIn",
       "out": "Files"
+    },
+    {
+      "name": "machinefile.forget",
+      "schema": "station.machinefile.forget/v1",
+      "where": "in-process",
+      "confirm": "forget-source",
+      "consequence": "This machine stops reading the shared source %s: a Machinefile or a package it gave is read no more. A clone made of it stays in Machines' cache, and the source is added again with its url.",
+      "errors": [
+        "confirm.yes-needed",
+        "machinefile.source-unknown"
+      ],
+      "in": "ForgetIn",
+      "out": "SourceForgotten"
     },
     {
       "name": "machinefile.nightly",

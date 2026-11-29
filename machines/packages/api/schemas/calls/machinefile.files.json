@@ -336,6 +336,9 @@
             "null"
           ]
         },
+        "Source": {
+          "$ref": "#/$defs/machinefile.contract.SharedSource"
+        },
         "Verdict": {
           "$ref": "#/$defs/core.verdict.Verdict"
         }
@@ -349,6 +352,25 @@
     "machinefile.calls.FilesIn": {
       "additionalProperties": false,
       "properties": {},
+      "type": "object"
+    },
+    "machinefile.contract.SharedSource": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "url"
+      ],
       "type": "object"
     }
   },

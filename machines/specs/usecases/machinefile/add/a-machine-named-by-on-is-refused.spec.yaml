@@ -1,0 +1,14 @@
+description: 'add with --on is refused, exit 2: neither this Mac nor the one named is written'
+env: two-macs
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq ''.sources = {"https://example.com/studio.git": {head: "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", commits: {"1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d": {}}}}'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'machinefile add studio https://example.com/studio.git --on mac-mini'
+      exit: 2
+      stderr: |
+          Error: --on does not apply to "machinefile add"
+          Hint: run it on mac-mini itself: ssh mac-mini
+    - command: '--version >/dev/null; /usr/bin/jq -c ''[.macs["macbook-pro"].preferences.machinefile, .macs["mac-mini"].preferences.machinefile]'' world.json'
+      exit: 0
+      stdout: |
+          [null,null]

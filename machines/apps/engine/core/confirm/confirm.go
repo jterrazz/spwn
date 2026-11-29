@@ -29,7 +29,9 @@ const (
 	Overwrite   Action = "overwrite"
 	Forget      Action = "forget"
 	// value: a device leaves this Mac's device book.
-	ForgetDevice  Action = "forget-device"
+	ForgetDevice Action = "forget-device"
+	// value: this machine stops reading its shared source.
+	ForgetSource  Action = "forget-source"
 	DeleteImage   Action = "delete-image"
 	RestartMac    Action = "restart-mac"
 	RestartServer Action = "restart-server"
@@ -114,7 +116,7 @@ const (
 
 func Actions() []Action {
 	return []Action{Install, Share, Start, Restart, Edit, Remove, StopSharing, SignOut, RemovePassword, RemoveGrant, Undeclare, OffHere,
-		Overwrite, Forget, ForgetDevice, DeleteImage, RestartMac, RestartServer, StopEngine, Stop, Delete, DeleteAgent, DeleteSkill, Erase, BuildImage, Cleanup, FreeUnused, Relocate}
+		Overwrite, Forget, ForgetDevice, ForgetSource, DeleteImage, RestartMac, RestartServer, StopEngine, Stop, Delete, DeleteAgent, DeleteSkill, Erase, BuildImage, Cleanup, FreeUnused, Relocate}
 }
 
 func ConsequenceOf(a Action, k machine.Kind, facts ...Fact) Consequence {
@@ -145,7 +147,7 @@ func ConsequenceOf(a Action, k machine.Kind, facts ...Fact) Consequence {
 			return Reversible
 		}
 		return Destroys
-	case Remove, SignOut, RemovePassword, RemoveGrant, Overwrite, Forget, DeleteImage, RestartMac, StopEngine, Cleanup, FreeUnused:
+	case Remove, SignOut, RemovePassword, RemoveGrant, Overwrite, Forget, ForgetSource, DeleteImage, RestartMac, StopEngine, Cleanup, FreeUnused:
 		return StopsOthers
 	case Erase, DeleteAgent, DeleteSkill, ForgetDevice:
 	}
@@ -247,6 +249,8 @@ func (a Action) Consequence() string {
 		return "Your value of %s is replaced by the one the file asks."
 	case Forget:
 		return "%s leaves your machines; nothing on it changes."
+	case ForgetSource:
+		return "This machine stops reading the shared source %s: a Machinefile or a package it gave is read no more. A clone made of it stays in Machines' cache, and the source is added again with its url."
 	case ForgetDevice:
 		return "%s can open no new login into this Mac's VMs; a session it already holds stays open, and a key of it in this Mac's ~/.ssh/authorized_keys still opens this Mac, and from this Mac its VMs. It is added again with its key and your presence."
 	case DeleteImage:

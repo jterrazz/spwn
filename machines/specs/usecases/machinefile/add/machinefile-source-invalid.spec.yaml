@@ -1,0 +1,33 @@
+description: 'a source whose name, url or folder cannot be read is refused before anything is asked, exit 2'
+env: two-macs
+runs:
+    - command: 'machinefile add ../escape https://example.com/studio.git'
+      exit: 2
+      stderr: |
+          Error: the source is not added: its name "../escape" is no name: lower-case words joined by dashes (`studio`)
+          Hint: station machinefile add studio https://example.com/studio.git
+    - command: 'machinefile add studio "ext::sh -c id"'
+      exit: 2
+      stderr: |
+          Error: the source is not added: its url "ext::sh -c id" is no url Machines clones: https://, ssh:// or user@domain:path
+          Hint: station machinefile add studio https://example.com/studio.git
+    - command: 'machinefile add studio file:///Users/jane/studio'
+      exit: 2
+      stderr: |
+          Error: the source is not added: its url "file:///Users/jane/studio" is no url Machines clones: https://, ssh:// or user@domain:path
+          Hint: station machinefile add studio https://example.com/studio.git
+    - command: 'machinefile add studio https://example.com/studio.git --folder ../infra'
+      exit: 2
+      stderr: |
+          Error: the source is not added: its folder "../infra" is no folder of the repository: relative and with no `..` (`infra`)
+          Hint: station machinefile add studio https://example.com/studio.git
+    - command: 'guest serve --stdio | /usr/bin/jq -c ''.error | {type, code, subject}'''
+      stdin: |
+          {"v":2,"id":"1","call":"machinefile.add","target":{},"in":{"Name":"Studio","URL":"https://example.com/studio.git"}}
+      exit: 0
+      stdout: |
+          {"type":"refused","code":"machinefile.source-invalid","subject":"Studio"}
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs["macbook-pro"].preferences.machinefile'' world.json'
+      exit: 0
+      stdout: |
+          null

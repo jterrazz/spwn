@@ -31,11 +31,6 @@ func quiet() []string {
 	}
 }
 
-// value: a source's url as git may be given it: `https://`, `ssh://` or
-// scp-style `user@domain:path`; the first character is never a dash, and
-// `file://`, `ext::`, a path or any other scheme is no url of a source.
-var remote = regexp.MustCompile(`^(?:https://[^\s/]|ssh://[^\s/]|[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[^\s:])`)
-
 type Source struct {
 	run local.Runner
 	fs  local.FS
@@ -145,7 +140,7 @@ func (s Source) clone(ctx context.Context) (head string, fresh bool, err error) 
 	switch {
 	case !catalog.IsMachinefileName(s.src.Name):
 		return "", false, errors.New("its name " + strconv.Quote(s.src.Name) + " is no name: lower-case words joined by dashes (`studio`)")
-	case !remote.MatchString(s.src.URL):
+	case !contract.IsRemote(s.src.URL):
 		return "", false, errors.New("its url " + strconv.Quote(s.src.URL) + " is no url Machines clones: https://, ssh:// or user@domain:path")
 	}
 	if _, missing := s.fs.Stat(filepath.Join(s.dir, ".git")); missing != nil {

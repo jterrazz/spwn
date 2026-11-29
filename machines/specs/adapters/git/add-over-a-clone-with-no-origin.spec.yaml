@@ -1,0 +1,25 @@
+description: 'a clone that names no origin is said as that, never as another repository, and nothing is written'
+fixture:
+    - ./__fixtures__/stub/
+    - ./__fixtures__/source/
+runs:
+    - command: 'machinefile explain machine.kind --machinefile base-macos'
+      exit: 0
+      stdout: |
+          # base-macos
+          	machine.kind	workspace	built-in	base-macos
+    - command: 'machinefile forget studio --yes'
+      exit: 0
+      stdout: |
+          ●	studio	forgotten · a clone made of it stays in Machines' cache, under sources/studio
+    - command: '--version >/dev/null; /bin/rm .cache/station/sources/studio/.git/origin'
+      exit: 0
+    - command: 'machinefile add studio https://example.com/studio.git'
+      exit: 1
+      stderr: |
+          Error: the source studio is not added: https://example.com/studio.git cannot be read: the folder {{workdir}}/.cache/station/sources/studio holds a clone that names no origin, so Machines cannot tell which repository it is of: add this source under another name, or move that folder away and Machines clones this one there
+          Hint: nothing was written: check its url, then add it again
+      files:
+          .config/station/preferences.json:
+              equals: |
+                  {}

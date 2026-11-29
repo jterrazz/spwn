@@ -128,6 +128,12 @@ func refusesOn(path string) bool {
 		// invariant: the Machinefiles listed are the ones this Mac reads.
 		return true
 	}
+	if len(fields) == 2 && fields[0] == "machinefile" && (fields[1] == "add" || fields[1] == "forget") {
+		// invariant: a shared source is registered in the preferences of the
+		// machine the command runs on, its repository asked by that
+		// machine's git: a machine named by --on is never written from afar.
+		return true
+	}
 	return len(fields) > 1 && (fields[0] == "machines" && fields[1] == "pipe" ||
 		fields[0] == "engine" && (fields[1] == "run" || fields[1] == "attach"))
 }

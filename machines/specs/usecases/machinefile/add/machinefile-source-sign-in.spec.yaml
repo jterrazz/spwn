@@ -1,0 +1,20 @@
+description: 'a private repository git holds no sign-in for is said with what to do: nothing asked or written'
+env: two-macs
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq ''.sources = {"https://example.com/studio.git": {head: "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", commits: {"1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d": {}}}} | .script = [{call: "Remote.SignIn", times: 1}]'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'machinefile add studio https://example.com/studio.git'
+      exit: 1
+      stderr: |
+          Error: the source studio is not added: https://example.com/studio.git asks a sign-in git does not hold on this machine
+          Hint: nothing was written. Sign git in here first, then add it again: over https with `gh auth login` or a git credential helper, over ssh with a key the repository accepts. Machines asks for no password and keeps none
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs["macbook-pro"].preferences.machinefile'' world.json'
+      exit: 0
+      stdout: |
+          null
+    - command: 'guest serve --stdio | /usr/bin/jq -c ''.out // (.error | {type, code, subject, detail})'''
+      stdin: |
+          {"v":2,"id":"1","call":"machinefile.add","target":{},"in":{"Name":"studio","URL":"https://example.com/studio.git"}}
+      exit: 0
+      stdout: |
+          {"Source":{"name":"studio","url":"https://example.com/studio.git"},"Already":false}

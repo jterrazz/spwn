@@ -1,0 +1,23 @@
+description: 'a url with no repository, or one that does not answer, is said with its cause: nothing written'
+env: two-macs
+runs:
+    - command: 'machinefile add studio https://example.com/studio.git'
+      exit: 1
+      stderr: |
+          Error: the source studio is not added: https://example.com/studio.git cannot be read: no repository at its url
+          Hint: nothing was written: check its url, then add it again
+    - command: '--version >/dev/null; /usr/bin/jq ''.sources = {"https://example.com/studio.git": {head: "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", commits: {"1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d": {}}}} | .script = [{call: "Remote.Reach", times: 1}]'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'machinefile add studio https://example.com/studio.git'
+      exit: 1
+      stderr: |
+          Error: the source studio is not added: https://example.com/studio.git cannot be read: its url does not answer
+          Hint: nothing was written: check its url, then add it again
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs["macbook-pro"].preferences.machinefile'' world.json'
+      exit: 0
+      stdout: |
+          null
+    - command: 'machinefile add studio https://example.com/studio.git'
+      exit: 0
+      stdout: |
+          ●	studio	added · https://example.com/studio.git

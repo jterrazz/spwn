@@ -360,6 +360,24 @@ func Codes() map[fail.Code]Wording {
 		machinefilecalls.Unavailable: func(e *fail.Error) (string, string) {
 			return "the source " + e.Subject + " cannot be read: " + e.Detail["cause"], "check its url in ~/.config/station/preferences.json"
 		},
+		machinefilecalls.SourceInvalid: func(e *fail.Error) (string, string) {
+			return "the source is not added: " + e.Detail["problem"], "station machinefile add studio https://example.com/studio.git"
+		},
+		machinefilecalls.SourceHeld: func(e *fail.Error) (string, string) {
+			return "this machine already reads the shared source " + e.Subject + ", and it reads one: " + e.Detail["asked"] + " is not added", "station machinefile forget " + e.Subject + ", then add the other"
+		},
+		machinefilecalls.SourceUnreachable: func(e *fail.Error) (string, string) {
+			return "the source " + e.Subject + " is not added: " + e.Detail["url"] + " cannot be read: " + e.Detail["cause"], "nothing was written: check its url, then add it again"
+		},
+		machinefilecalls.SourceSignIn: func(e *fail.Error) (string, string) {
+			return "the source " + e.Subject + " is not added: " + e.Detail["url"] + " asks a sign-in git does not hold on this machine", "nothing was written. Sign git in here first, then add it again: over https with `gh auth login` or a git credential helper, over ssh with a key the repository accepts. Machines asks for no password and keeps none"
+		},
+		machinefilecalls.SourceUnknown: func(e *fail.Error) (string, string) {
+			if held := e.Detail["held"]; held != "" {
+				return "this machine reads no shared source named " + strconv.Quote(e.Subject) + ": the one it reads is " + held, "station machinefile forget " + held
+			}
+			return "this machine reads no shared source", "station machinefile"
+		},
 		machinefilecalls.OutsideTheSource: func(e *fail.Error) (string, string) {
 			return "the source " + e.Subject + " reads " + strconv.Quote(e.Detail["at"]) + " outside its clone: " + e.Detail["problem"], "Machines reads a shared source inside its clone alone: check the source's `path` in ~/.config/station/preferences.json, and take the link out of its repository"
 		},

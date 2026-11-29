@@ -4,7 +4,15 @@
 # document moved it), rev-parse names it, merge-base says it descends from
 # HEAD (not when $HOME/.rewritten is there), checkout moves HEAD to a
 # commit, status reads HEAD back and lists a file planted beside the
-# clone's own as untracked. Every call lands in .calls.
+# clone's own as untracked. Every call lands in .calls. A clone keeps the
+# url it was made from, which `remote get-url origin` reads back: rewritten
+# as a `url.<base>.insteadOf` rule of the owner's would, with $HOME/.rewrites
+# there, unless the run reads no file of the owner's (GIT_CONFIG_GLOBAL is
+# /dev/null); a clone whose origin file is gone names no origin. ls-remote
+# names the default branch's commit, its call written with the prompt
+# setting it ran under; with $HOME/.private there it wants a sign-in as a
+# git whose prompt is off says it, with $HOME/.gone its url holds no
+# repository.
 echo "git $*" >> "$HOME/.calls"
 dir=""
 if [ "$1" = "-C" ]; then
@@ -17,6 +25,30 @@ case "$1" in
         for a; do dir="$a"; done
         /bin/mkdir -p "$dir/.git" "$dir/kits"
         echo 1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d > "$dir/.git/HEAD"
+        echo "$4" > "$dir/.git/origin"
+        ;;
+    remote)
+        if [ ! -f "$dir/.git/origin" ]; then
+            echo "error: No such remote 'origin'" >&2
+            exit 2
+        fi
+        if [ -f "$HOME/.rewrites" ] && [ "$GIT_CONFIG_GLOBAL" != /dev/null ]; then
+            echo "ssh://git@example.com/studio.git"
+        else
+            /bin/cat "$dir/.git/origin"
+        fi
+        ;;
+    ls-remote)
+        echo "  GIT_TERMINAL_PROMPT=$GIT_TERMINAL_PROMPT" >> "$HOME/.calls"
+        if [ -f "$HOME/.private" ]; then
+            echo "fatal: could not read Username for 'https://example.com': terminal prompts disabled" >&2
+            exit 128
+        fi
+        if [ -f "$HOME/.gone" ]; then
+            echo "fatal: repository '$4/' not found" >&2
+            exit 128
+        fi
+        printf '1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d\tHEAD\n'
         ;;
     checkout) echo "$4" > "$dir/.git/HEAD" ;;
     rev-parse) /bin/cat "$dir/.git/FETCH_HEAD" ;;

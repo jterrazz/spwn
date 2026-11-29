@@ -1,0 +1,23 @@
+description: 'a url that carries a sign-in is refused, never kept and never repeated'
+env: two-macs
+runs:
+    - command: '--version >/dev/null; /usr/bin/jq ''.sources = {"https://jane:hunter2@example.com/studio.git": {head: "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d", commits: {"1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d": {}}}}'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'machinefile add studio https://jane:hunter2@example.com/studio.git'
+      exit: 2
+      stderr: |
+          Error: the source is not added: its url carries a sign-in, and Machines keeps no secret: give the url without it, and let git sign in on this machine
+          Hint: station machinefile add studio https://example.com/studio.git
+    - command: 'machinefile add studio ssh://git:hunter2@example.com/studio.git 2>&1 | /usr/bin/grep -c hunter2'
+      exit: 1
+      stdout: |
+          0
+    - command: 'machinefile add studio "https://example.com/studio.git?access_token=hunter2"'
+      exit: 2
+      stderr: |
+          Error: the source is not added: its url carries a query or a fragment (what follows a `?` or a `#`), which a repository's address needs neither of and where a token may ride: give the url without it
+          Hint: station machinefile add studio https://example.com/studio.git
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs["macbook-pro"].preferences.machinefile'' world.json'
+      exit: 0
+      stdout: |
+          null
