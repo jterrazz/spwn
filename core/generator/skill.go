@@ -1,0 +1,42 @@
+package generator
+
+import (
+	"fmt"
+	"strings"
+
+	"spwn.sh/core/call"
+	"spwn.sh/core/command"
+)
+
+// value: the SKILL.md an agent reads to use one brick, built from the same
+// declarations its commands are derived from.
+func Skill(program, brick, purpose string, calls []call.Meta) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "---\nname: %s\ndescription: %s\n---\n\n# %s\n\n%s\n\n", brick, purpose, brick, purpose)
+	b.WriteString("Every command takes `--json` to answer a document; a failure carries its code, its exit status and its repair.\n")
+	for _, meta := range calls {
+		fmt.Fprintf(&b, "\n## %s %s\n\n%s\n\n```sh\n%s %s\n```\n\n", meta.Brick(), meta.Verb(), meta.Summary, program, meta.Example)
+		fmt.Fprintf(&b, "Usage: `%s`\n", command.Usage(program, meta))
+		if len(meta.Inputs) > 0 || meta.Confirms {
+			b.WriteString("\n")
+		}
+		for _, in := range meta.Inputs {
+			name := "<" + in.Name + ">"
+			if !in.Argument {
+				name = "--" + in.Name
+			}
+			fmt.Fprintf(&b, "- `%s`: %s\n", name, in.Help)
+		}
+		if meta.Confirms {
+			b.WriteString("- `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.\n")
+		}
+		if meta.Watch {
+			b.WriteString("\nIt keeps answering, the whole document again each time it changes, until it is interrupted.\n")
+		}
+		b.WriteString("\nWhen it fails:\n\n")
+		for _, mode := range meta.Errors {
+			fmt.Fprintf(&b, "- `%s` (%s, exit %d): %s. Repair: %s.\n", mode.Code, mode.Type, mode.Type.Exit(), mode.When, mode.Repair)
+		}
+	}
+	return b.String()
+}

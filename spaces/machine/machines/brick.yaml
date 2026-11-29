@@ -1,0 +1,15 @@
+brick: machines
+purpose: 'The fleet, every Mac and its virtual machines, created, started, stopped and deleted.'
+state: live
+language: go
+needs:
+    - core/call
+    - core/command
+    - core/confirmation
+    - core/failure
+publishes:
+    calls:
+        - machines.list
+        - machines.start
+        - machines.delete
+        - machines.watch

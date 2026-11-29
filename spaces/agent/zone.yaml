@@ -1,0 +1,6 @@
+zone: spaces/agent
+purpose: 'The Agent space, the bricks that run agents, which may need a machine.'
+imports:
+    - core
+    - primitives
+    - spaces/machine

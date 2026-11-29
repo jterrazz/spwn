@@ -6,10 +6,15 @@ GOLANGCI_VERSION := v2.15.0
 GOLANGCI         := $(shell go env GOPATH)/bin/golangci-lint
 TURBO            := GOLANGCI_VERSION=$(GOLANGCI_VERSION) PATH="$(shell go env GOPATH)/bin:$$PATH" pnpm exec turbo
 GO_PACKAGES      := 'go-workspace...'
+# invariant: the skeleton of the target architecture is the root module `spwn.sh`, which no go.work lists: its
+# commands run with GOWORK=off, over its own zones only, and no gate above runs them yet.
+SKELETON_FOLDERS := core primitives spaces apps/spwn specs/architecture
+SKELETON         := $(SKELETON_FOLDERS:%=./%/...)
 
 .PHONY: help install build fix lint test mutation check
 .PHONY: generate uninstall clean docs test-pkg test-image test-go-e2e test-compile-e2e test-smoke
 .PHONY: machines-check machines-build
+.PHONY: skeleton skeleton-borders skeleton-generate skeleton-build
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} \
@@ -72,6 +77,20 @@ clean: ## Remove .artifacts/, the turbo cache included
 
 docs: generate ## Regenerate docs/reference/commands.md from the Cobra tree
 	cd apps/cli && go run ./cmd/gen-docs ../../docs/reference/commands.md
+
+skeleton: ## The skeleton of the target architecture: gofmt, vet, its rules and its tests
+	@test -z "$$(gofmt -l $(SKELETON_FOLDERS))" || { gofmt -l $(SKELETON_FOLDERS); exit 1; }
+	GOWORK=off go vet $(SKELETON)
+	GOWORK=off go test -count=1 $(SKELETON)
+
+skeleton-borders: ## Print every border of the skeleton: its verdict, its name, what it protects
+	@GOWORK=off go run ./specs/architecture/skeleton/borders
+
+skeleton-generate: ## Rewrite what is generated: the skills, the types of the displays, the page of the borders
+	GOWORK=off go test -count=1 -run TestWhatIsGeneratedIsFresh ./specs/architecture/skeleton -update
+
+skeleton-build: ## Build the specimen binary into .artifacts/go/spwn-next
+	GOWORK=off go build -o .artifacts/go/spwn-next ./apps/spwn/spwn-next
 
 machines-check: ## Machines' own `make check`, run inside machines/ with its toolchain
 	@$(MAKE) -C machines check

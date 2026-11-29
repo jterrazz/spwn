@@ -18,8 +18,12 @@ export default defineConfig({
             entry: {
                 'catalog/x/tools/x/index.js':
                     'the X tool the gate runs by the path its tool.yaml names',
+                'apps/spwn/screens/*.ts':
+                    'the screens of the program, each the host of one display of a brick: the skeleton has no shell that imports them yet',
             },
             ignore: {
+                'primitives/*/display/contract.ts':
+                    'the documents of a brick written for its display by `make skeleton-generate`, every one of them whether a component draws it yet or not',
                 'machines/**':
                     "station's tree, whose npm workspace knip cannot see from the root (pnpm's globs do not reach it): its configs, declarations and imports of its own packages read as unused or unlisted here, and its own `make check` runs knip over it with the right workspace",
             },
@@ -31,6 +35,14 @@ export default defineConfig({
             },
         },
         roots: {
+            __legacy__:
+                "the folder today's trees are placed in at the quiet window; until then its README, the migration map and the script of the move: code waiting to migrate into a brick or to die",
+            core: 'the skeleton of the target architecture: the vocabulary every contract speaks and the machinery that derives a program from it, in the root Go module `spwn.sh`',
+            primitives:
+                'the skeleton of the target architecture: the bricks that stand alone, each declared by its `brick.yaml`, a README alone until it goes live',
+            spaces: 'the skeleton of the target architecture: the Machine, Agent and OS spaces, each brick declared by its `brick.yaml`, a README alone until it goes live',
+            store: 'the skeleton of the target architecture: the shelf of everything installable by name, one folder and one `entry.yaml` per entry, data only',
+            ui: 'the skeleton of the target architecture: the theme and the generic components every surface is drawn with',
             catalog:
                 'the built-in `spwn:*` catalog the binary embeds: worlds, agents, skills and tools a user installs by name',
             machines: {

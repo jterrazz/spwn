@@ -1,0 +1,12 @@
+brick: agents
+purpose: 'The agents of a project, with their identity, their mind and their runs.'
+state: live
+language: go
+needs:
+    - core/call
+    - core/command
+    - core/failure
+    - spaces/machine/machines
+publishes:
+    calls:
+        - agents.place

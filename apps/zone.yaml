@@ -1,0 +1,10 @@
+zone: apps
+purpose: 'The programs, each one a list of bricks and nothing else.'
+imports:
+    - core
+    - primitives
+    - spaces/machine
+    - spaces/agent
+    - spaces/os
+    - ui
+    - store

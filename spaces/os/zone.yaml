@@ -1,0 +1,7 @@
+zone: spaces/os
+purpose: 'The OS space, the bricks that steer the work, above machines and agents.'
+imports:
+    - core
+    - primitives
+    - spaces/machine
+    - spaces/agent

@@ -1,0 +1,5 @@
+brick: background
+purpose: 'The jobs a machine runs in the background, installed and removed.'
+state: empty
+language: go
+needs: []

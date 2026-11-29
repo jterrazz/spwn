@@ -1,0 +1,6 @@
+brick: components
+purpose: 'The generic components every display is drawn with.'
+state: empty
+language: typescript
+needs:
+    - ui/theme

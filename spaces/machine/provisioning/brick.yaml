@@ -1,0 +1,11 @@
+brick: provisioning
+purpose: 'Plans and applies a Machinefile to a machine, and says where the machine has drifted from it.'
+state: empty
+language: go
+needs:
+    - spaces/machine/machinefile
+    - spaces/machine/machines
+    - spaces/machine/settings
+    - spaces/machine/apps
+    - spaces/machine/ports
+    - spaces/machine/accounts

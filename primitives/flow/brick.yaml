@@ -1,0 +1,5 @@
+brick: flow
+purpose: 'Steps that run in order without a person, each one resumable, over a project folder.'
+state: empty
+language: go
+needs: []

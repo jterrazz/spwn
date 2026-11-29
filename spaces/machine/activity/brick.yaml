@@ -1,0 +1,7 @@
+brick: activity
+purpose: 'The load of a machine, sampled as processor, memory, battery and pressure.'
+state: empty
+language: go
+needs:
+    - spaces/machine/disk
+    - spaces/machine/awake

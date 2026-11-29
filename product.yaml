@@ -1,0 +1,45 @@
+product: spwn
+program: spwn
+zones:
+    - core
+    - primitives
+    - spaces/machine
+    - spaces/agent
+    - spaces/os
+    - ui
+    - store
+    - apps
+laws: specs/architecture/skeleton
+parts:
+    - name: Machines
+      space: machine
+      state: running
+      home:
+          - spaces/machine
+    - name: Agents
+      space: agent
+      state: running
+      home:
+          - spaces/agent
+    - name: Wiki
+      space: os
+      state: being-made
+      home:
+          - spaces/os
+    - name: Specs
+      space: os
+      state: being-made
+      home:
+          - primitives/spec
+    - name: Design
+      space: os
+      state: being-made
+      home:
+          - primitives/design-system
+          - ui/theme
+    - name: Workflows
+      space: os
+      state: being-made
+      home:
+          - primitives/board
+          - primitives/flow

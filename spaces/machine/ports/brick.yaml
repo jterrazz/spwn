@@ -1,0 +1,6 @@
+brick: ports
+purpose: 'What listens on a machine, and which of its ports are shared with another.'
+state: empty
+language: go
+needs:
+    - spaces/machine/machines

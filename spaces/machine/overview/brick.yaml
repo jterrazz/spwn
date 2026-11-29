@@ -1,0 +1,18 @@
+brick: overview
+purpose: 'One read of everything a machine needs from its owner, composed from every Machine brick.'
+state: empty
+language: go
+needs:
+    - spaces/machine/accounts
+    - spaces/machine/activity
+    - spaces/machine/apps
+    - spaces/machine/awake
+    - spaces/machine/background
+    - spaces/machine/devices
+    - spaces/machine/disk
+    - spaces/machine/machinefile
+    - spaces/machine/provisioning
+    - spaces/machine/machines
+    - spaces/machine/ports
+    - spaces/machine/settings
+    - spaces/machine/setup

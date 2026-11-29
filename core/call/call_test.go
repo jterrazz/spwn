@@ -1,0 +1,93 @@
+package call_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"reflect"
+	"testing"
+
+	"spwn.sh/core/call"
+	"spwn.sh/core/failure"
+)
+
+type greetInput struct {
+	Name  string `json:"name" call:"argument" help:"who is greeted"`
+	Voice string `json:"voice" call:"flag" help:"how loud"`
+}
+
+type greeting struct {
+	Text string `json:"text"`
+}
+
+var nobody = failure.Mode{Code: "specimen.nobody", Type: failure.Refused, When: "no name was given", Repair: "name someone"}
+
+var greet = call.Declaration[greetInput, greeting]{
+	Name:    "specimen.greet",
+	Summary: "Greet someone.",
+	Example: "specimen greet ada",
+	Errors:  []failure.Mode{nobody},
+}
+
+func greeter(fail error) call.Handler {
+	return call.Bind(greet, func(_ context.Context, in greetInput) (greeting, error) {
+		if fail != nil {
+			return greeting{}, fail
+		}
+		return greeting{Text: "hello " + in.Name}, nil
+	})
+}
+
+func TestTheInputsAreDerivedFromTheInputType(t *testing.T) {
+	want := []call.Input{
+		{Name: "name", Argument: true, Help: "who is greeted"},
+		{Name: "voice", Argument: false, Help: "how loud"},
+	}
+	meta := greeter(nil).Meta()
+	if !reflect.DeepEqual(meta.Inputs, want) {
+		t.Errorf("got %+v, want %+v", meta.Inputs, want)
+	}
+	if meta.Brick() != "specimen" || meta.Verb() != "greet" {
+		t.Errorf("got brick %q and verb %q", meta.Brick(), meta.Verb())
+	}
+}
+
+func TestACallAnswersItsOutput(t *testing.T) {
+	out, err := greeter(nil).Invoke(context.Background(), json.RawMessage(`{"name":"ada"}`), nil)
+	if err != nil || out != (greeting{Text: "hello ada"}) {
+		t.Errorf("got %+v, %v", out, err)
+	}
+}
+
+func TestACallFailsOnlyByAModeItDeclares(t *testing.T) {
+	cases := map[string]struct {
+		in   string
+		fail error
+		want failure.Code
+	}{
+		"a declared failure passes":      {`{"name":""}`, nobody.Of(""), nobody.Code},
+		"an undeclared failure is named": {`{}`, failure.Unexpected.Of(""), call.Undeclared.Code},
+		"a plain error is named":         {`{}`, errors.New("boom"), call.Undeclared.Code},
+		"an unknown input is refused":    {`{"colour":"red"}`, nil, call.BadInput.Code},
+	}
+	for name, c := range cases {
+		_, err := greeter(c.fail).Invoke(context.Background(), json.RawMessage(c.in), nil)
+		if got := failure.From(err).Mode.Code; got != c.want {
+			t.Errorf("%s: got %q, want %q", name, got, c.want)
+		}
+	}
+}
+
+func TestADeclarationNothingCanBeDerivedFromIsRefusedAtComposition(t *testing.T) {
+	type counted struct {
+		Times int `json:"times" call:"flag"`
+	}
+	defer func() {
+		if recover() == nil {
+			t.Error("an input that is not a string was bound")
+		}
+	}()
+	call.Bind(call.Declaration[counted, greeting]{Name: "specimen.count"}, func(context.Context, counted) (greeting, error) {
+		return greeting{}, nil
+	})
+}

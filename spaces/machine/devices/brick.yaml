@@ -1,0 +1,6 @@
+brick: devices
+purpose: 'The devices a machine reaches, and the ones it shares.'
+state: empty
+language: go
+needs:
+    - spaces/machine/machines

@@ -1,0 +1,5 @@
+brick: awake
+purpose: 'What keeps a machine awake, and for how long.'
+state: empty
+language: go
+needs: []

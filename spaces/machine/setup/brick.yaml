@@ -1,0 +1,7 @@
+brick: setup
+purpose: 'Makes a machine known to Spwn, and removes every trace when asked.'
+state: empty
+language: go
+needs:
+    - spaces/machine/disk
+    - spaces/machine/settings
