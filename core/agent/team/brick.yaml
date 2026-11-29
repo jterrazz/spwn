@@ -1,6 +1,6 @@
-brick: teams
+brick: team
 purpose: 'The teams of a project, a chief, its workers and who answers to whom.'
 state: empty
 language: go
 needs:
-    - spaces/agent/project
+    - core/agent/project

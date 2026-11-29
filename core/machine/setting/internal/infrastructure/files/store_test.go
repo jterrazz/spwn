@@ -6,13 +6,13 @@ import (
 	"strings"
 	"testing"
 
-	"spwn.sh/spaces/machine/settings/internal/application/ports"
-	"spwn.sh/spaces/machine/settings/internal/application/ports/portstest"
-	"spwn.sh/spaces/machine/settings/internal/domain"
-	"spwn.sh/spaces/machine/settings/internal/infrastructure/files"
+	"spwn.sh/core/machine/setting/internal/application/ports"
+	"spwn.sh/core/machine/setting/internal/application/ports/portstest"
+	"spwn.sh/core/machine/setting/internal/domain"
+	"spwn.sh/core/machine/setting/internal/infrastructure/files"
 )
 
-func TestTheAdapterIsAShelfAndItsValues(t *testing.T) {
+func TestTheFilesAreAShelfAndItsValues(t *testing.T) {
 	portstest.Ports(t, func(t *testing.T, declared ...domain.Declared) (ports.Shelf, ports.Values) {
 		root := t.TempDir()
 		for _, setting := range declared {

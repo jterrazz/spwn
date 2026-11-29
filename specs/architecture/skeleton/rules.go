@@ -21,7 +21,7 @@ var Rules = []Rule{
 	{"a folder is its README and its declaration", "a reader learns what a unit is for from one sentence, and the sentence cannot drift from the declaration", Tree.described},
 	{"a brick holds only the names of the anatomy", "every brick reads the same way, in Go and in TypeScript", Tree.anatomy},
 	{"an empty brick is empty, a live brick holds code", "code enters a brick in a pull request that flips its state, never unseen", Tree.emptiness},
-	{"zones import downward only", "core <- primitives <- spaces/machine <- spaces/agent <- spaces/os <- apps, with ui and store below every space", Tree.zoneOrder},
+	{"zones import downward only", "core <- primitives <- core/machine <- core/agent <- spaces/os <- apps, with ui and store below every space", Tree.zoneOrder},
 	{"a primitive needs no brick", "a primitive stands alone: it can be used, and judged, with nothing else of the product", Tree.standalone},
 	{"no cycle of needs", "every brick can be built, proved and read before the bricks that need it", Tree.acyclic},
 	{"one noun, one owner", "a call, a slot and a store kind are answered by exactly one brick", Tree.nouns},
@@ -51,7 +51,7 @@ var (
 	layers = []string{"contract", "internal/domain", "internal/application", "internal/infrastructure", ".", "specs"}
 	// value: the libraries the module may require, and the one place that imports each.
 	// invariant: the folder of these rules may import each of them too.
-	libraries = map[string][]string{"go.yaml.in/yaml/v3": {"primitives/store", "spaces/machine/settings/internal/infrastructure/files"}}
+	libraries = map[string][]string{"go.yaml.in/yaml/v3": {"primitives/store", "core/machine/setting/internal/infrastructure/files"}}
 	// value: what the standard library reaches the world through, closed to a contract and a domain.
 	impure = []string{"os", "os/exec", "os/signal", "net", "net/http", "io/fs", "time", "math/rand", "math/rand/v2", "syscall"}
 )

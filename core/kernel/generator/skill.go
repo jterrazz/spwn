@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"spwn.sh/core/call"
-	"spwn.sh/core/command"
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/command"
 )
 
 // value: the SKILL.md an agent reads to use one brick, built from the same

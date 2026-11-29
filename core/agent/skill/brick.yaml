@@ -1,6 +1,6 @@
-brick: skills
+brick: skill
 purpose: 'The skills an agent is given, listed and installed.'
 state: empty
 language: go
 needs:
-    - spaces/agent/project
+    - core/agent/project

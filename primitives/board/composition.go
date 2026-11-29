@@ -1,7 +1,7 @@
 package board
 
 import (
-	"spwn.sh/core/call"
+	"spwn.sh/core/kernel/call"
 	"spwn.sh/primitives/board/contract"
 	"spwn.sh/primitives/board/internal/application"
 	"spwn.sh/primitives/board/internal/application/ports"

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"spwn.sh/core/failure"
+	"spwn.sh/core/kernel/failure"
 	"spwn.sh/primitives/board/contract"
 	"spwn.sh/primitives/board/internal/domain"
 )

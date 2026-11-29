@@ -7,9 +7,9 @@ import (
 	"io"
 	"strings"
 
-	"spwn.sh/core/call"
-	"spwn.sh/core/confirmation"
-	"spwn.sh/core/failure"
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/confirmation"
+	"spwn.sh/core/kernel/failure"
 )
 
 // value: the commands of one program, derived from the calls it lists:

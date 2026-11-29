@@ -5,11 +5,11 @@ import (
 	"context"
 	"testing"
 
-	"spwn.sh/core/call"
-	"spwn.sh/core/command"
-	"spwn.sh/core/failure"
-	"spwn.sh/spaces/agent/agents"
-	machines "spwn.sh/spaces/machine/machines/contract"
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/command"
+	"spwn.sh/core/kernel/failure"
+	"spwn.sh/core/agent/agent"
+	machines "spwn.sh/core/machine/machine/contract"
 )
 
 // value: the Machine space, stood in for by the contract of `machines` alone.
@@ -22,10 +22,10 @@ func fleet(answer func() (machines.Fleet, error)) *call.Router {
 // invariant: every declared outcome of the one call of the brick, once, through the command derived from its
 // declaration. The streams are exact.
 func TestEveryDeclaredOutcomeOfAgents(t *testing.T) {
-	up := agents.Compose(fleet(func() (machines.Fleet, error) {
+	up := agent.Compose(fleet(func() (machines.Fleet, error) {
 		return machines.Fleet{Machines: []machines.Machine{{Name: "dev", State: "running"}, {Name: "lab", State: "stopped"}}}, nil
 	}))
-	down := agents.Compose(fleet(func() (machines.Fleet, error) { return machines.Fleet{}, machines.HostFailed.Of("") }))
+	down := agent.Compose(fleet(func() (machines.Fleet, error) { return machines.Fleet{}, machines.HostFailed.Of("") }))
 	outcomes := []struct {
 		outcome string
 		calls   []call.Handler
@@ -34,14 +34,14 @@ func TestEveryDeclaredOutcomeOfAgents(t *testing.T) {
 		stdout  string
 		stderr  string
 	}{
-		{"done", up, []string{"agents", "place", "ada", "dev"}, 0, "agent: ada\nmachine: dev\n", ""},
-		{"done, as a document", up, []string{"agents", "place", "ada", "dev", "--json"}, 0, `{"agent":"ada","machine":"dev"}` + "\n", ""},
-		{"agents.machine-stopped", up, []string{"agents", "place", "ada", "lab"}, 2, "",
-			"error: agents.machine-stopped: lab\n  the machine is not running, and an agent works only on a running machine\n  repair: start it with `machines start <machine>`, then place the agent again\n"},
-		{"agents.no-machine", up, []string{"agents", "place", "ada", "ghost"}, 2, "",
-			"error: agents.no-machine: ghost\n  this host has no machine of that name\n  repair: run `machines list` to read the names\n"},
-		{"agents.fleet-failed", down, []string{"agents", "place", "ada", "dev"}, 1, "",
-			"error: agents.fleet-failed: dev: machines.host-failed\n  the fleet could not be read, so the machine could not be checked\n  repair: check that `machines list` answers, then run it again\n"},
+		{"done", up, []string{"agent", "place", "ada", "dev"}, 0, "agent: ada\nmachine: dev\n", ""},
+		{"done, as a document", up, []string{"agent", "place", "ada", "dev", "--json"}, 0, `{"agent":"ada","machine":"dev"}` + "\n", ""},
+		{"agent.machine-stopped", up, []string{"agent", "place", "ada", "lab"}, 2, "",
+			"error: agent.machine-stopped: lab\n  the machine is not running, and an agent works only on a running machine\n  repair: start it with `machine start <machine>`, then place the agent again\n"},
+		{"agent.no-machine", up, []string{"agent", "place", "ada", "ghost"}, 2, "",
+			"error: agent.no-machine: ghost\n  this host has no machine of that name\n  repair: run `machine list` to read the names\n"},
+		{"agent.fleet-failed", down, []string{"agent", "place", "ada", "dev"}, 1, "",
+			"error: agent.fleet-failed: dev: machine.host-failed\n  the fleet could not be read, so the machine could not be checked\n  repair: check that `machine list` answers, then run it again\n"},
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {
@@ -55,7 +55,7 @@ func TestEveryDeclaredOutcomeOfAgents(t *testing.T) {
 	}
 	for _, mode := range up[0].Meta().Errors {
 		if !proven[string(mode.Code)] {
-			t.Errorf("agents.place declares %s and no specification proves it", mode.Code)
+			t.Errorf("agent.place declares %s and no specification proves it", mode.Code)
 		}
 	}
 }

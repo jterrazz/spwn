@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"spwn.sh/core/call"
+	"spwn.sh/core/kernel/call"
 )
 
 // value: the documents a brick's calls answer, as the TypeScript a display is typed with: one interface per

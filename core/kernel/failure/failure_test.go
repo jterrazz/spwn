@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"spwn.sh/core/failure"
+	"spwn.sh/core/kernel/failure"
 )
 
 var full = failure.Mode{Code: "disk.full", Type: failure.Refused, When: "the disk is full", Repair: "free some space"}

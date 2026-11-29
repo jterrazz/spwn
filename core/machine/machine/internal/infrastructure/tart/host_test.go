@@ -5,13 +5,14 @@ import (
 	"path/filepath"
 	"testing"
 
-	"spwn.sh/spaces/machine/machines/internal/application/ports"
-	"spwn.sh/spaces/machine/machines/internal/application/ports/portstest"
-	"spwn.sh/spaces/machine/machines/internal/domain"
-	"spwn.sh/spaces/machine/machines/internal/infrastructure/tart"
+	"spwn.sh/core/machine/machine/internal/application/ports"
+	"spwn.sh/core/machine/machine/internal/application/ports/portstest"
+	"spwn.sh/core/machine/machine/internal/domain"
+	"spwn.sh/core/machine/machine/internal/infrastructure/tart"
 )
 
-// value: a stand-in that answers the three `tart` commands the adapter speaks, one file per machine beside it.
+// value: a stand-in that answers the four `tart` commands the adapter speaks, one file per machine beside it; what
+// is run on a machine is run here.
 const program = `#!/bin/sh
 machines="$(dirname "$0")/machines"
 case "$1" in
@@ -27,6 +28,10 @@ list)
 	;;
 run) printf running > "$machines/$3" ;;
 delete) rm "$machines/$2" ;;
+exec)
+	shift 2
+	"$@"
+	;;
 esac
 `
 

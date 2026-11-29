@@ -1,0 +1,88 @@
+package application
+
+import (
+	"context"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+
+	"spwn.sh/core/extension"
+	"spwn.sh/core/machine/machinefile/contract"
+	"spwn.sh/core/machine/machinefile/internal/application/ports"
+	"spwn.sh/core/machine/machinefile/internal/domain"
+)
+
+type Machinefiles struct {
+	Files ports.Files
+	// invariant: a key is found by its name among the keys the program was given, and no name is written in this
+	// brick.
+	Keys []extension.Key
+}
+
+type planned struct {
+	key  string
+	step extension.Step
+}
+
+func (f Machinefiles) Plan(ctx context.Context, machine extension.Machine, in contract.FileInput) (contract.Plan, error) {
+	steps, err := f.plan(ctx, machine, in.Named())
+	if err != nil {
+		return contract.Plan{}, err
+	}
+	plan := contract.Plan{Machine: machine.Name(), File: in.Named(), Steps: make([]contract.Step, len(steps))}
+	for i, p := range steps {
+		plan.Steps[i] = contract.Step{Key: p.key, Does: p.step.Does, Run: strings.Join(p.step.Run, " ")}
+	}
+	return plan, nil
+}
+
+// invariant: what is applied is what the plan says now, in its order; the first step that does not succeed stops
+// the rest.
+func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in contract.FileInput) (contract.Applied, error) {
+	steps, err := f.plan(ctx, machine, in.Named())
+	if err != nil {
+		return contract.Applied{}, err
+	}
+	applied := contract.Applied{Machine: machine.Name(), File: in.Named(), Steps: make([]contract.Done, 0, len(steps))}
+	for _, p := range steps {
+		ran, err := machine.Run(ctx, p.step.Run...)
+		switch {
+		case err != nil:
+			return contract.Applied{}, contract.StepFailed.Because(p.key+": "+p.step.Does, err)
+		case ran.Exit != 0:
+			return contract.Applied{}, contract.StepFailed.Of(fmt.Sprintf("%s: %s (exit %d)", p.key, p.step.Does, ran.Exit))
+		}
+		applied.Steps = append(applied.Steps, contract.Done{Key: p.key, Does: p.step.Does, Output: strings.TrimSpace(ran.Output)})
+	}
+	return applied, nil
+}
+
+func (f Machinefiles) plan(ctx context.Context, machine extension.Machine, file string) ([]planned, error) {
+	declared, found, err := f.Files.Read(file)
+	switch {
+	case !found && err == nil:
+		return nil, contract.NoFile.Of(file)
+	case err != nil:
+		return nil, contract.BadFile.Because(file, err)
+	}
+	owners := map[string]extension.Key{}
+	for _, key := range f.Keys {
+		owners[key.Name] = key
+	}
+	keys, err := domain.Ordered(slices.Collect(maps.Keys(declared)), slices.Collect(maps.Keys(owners)))
+	if err != nil {
+		return nil, err
+	}
+	var steps []planned
+	for _, key := range keys {
+		asked, err := owners[key].Plan(ctx, machine, declared[key])
+		if err != nil {
+			return nil, contract.KeyRefused.Because(key, err)
+		}
+		for _, step := range asked {
+			steps = append(steps, planned{key: key, step: step})
+		}
+	}
+	return steps, nil
+}

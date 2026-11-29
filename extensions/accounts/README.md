@@ -1,0 +1,46 @@
+# accounts
+
+Sign a machine in to the services its tools need.
+
+It is the specimen of an extension: everything it adds to the program is the one value of `extension.go`, each line a concept of the API. Delete this folder and its line in `apps/spwn/extensions.go`: the program builds, and nothing of the core or of a host changes.
+
+```sh
+.artifacts/go/spwn-next accounts list dev
+.artifacts/go/spwn-next accounts sign-in dev gh      # answers the code the provider asks to be pasted
+.artifacts/go/spwn-next accounts sign-out dev gh
+.artifacts/go/spwn-next machine read dev --json      # its tab, among the tabs of the machine
+```
+
+## Read it in five minutes
+
+1. `extension.go`: the declaration, and the one file a stranger reads: its name, its grant, its kind, its three calls, its key, its tab, its check.
+2. `contract/signins.go`: the calls, their documents, each way they fail and its repair. `contract/provider.go`: what an entry of its kind declares.
+3. `store/sign-in/gh/entry.yaml`: a provider, as data. Adding one is a folder and a file, here or in a project.
+4. `internal/domain/signin.go`: the rules, pure: what the provider's own program says of who is signed in; an address never shown whole.
+5. `internal/application/signins.go`: one use case per call, the plan of the key, the check. The machine is reached through the handle alone.
+6. `display/signins.ts`: the tab, drawn from the document `accounts.list` answers; it asks for nothing.
+7. `specs/accounts_test.go`: the conformance suite of the API, then every declared outcome.
+
+It reaches a machine only through the handle and keeps nothing on the host, so it has no port and no `internal/infrastructure`; `extensions/storage` has both.
+
+`extension.yaml`, `skill/SKILL.md` and `display/contract.ts` are generated from the value by `make skeleton-generate`.
+
+## Owns
+
+- The sign-in: who is signed in to what on a machine, and the rule that reads it.
+- The calls `accounts.list`, `accounts.sign-in`, `accounts.sign-out`, and every error code that starts with `accounts.`.
+- The key `signins` of a Machinefile, the tab `sign-ins`, the check `expired`.
+- The kind `sign-in` of store entry, and the providers it ships.
+
+## Never
+
+- Running a command by itself: `os/exec` is closed to it, and the handle is the only way to a machine.
+- Applying its own plan: it answers steps, and the core shows them, asks, and runs them.
+- Another extension, or a brick of the core: it imports `core/extension` and itself.
+- A provider written in code: a provider is an entry of the store.
+- A consent the operating system gives: `permissions`, in the core.
+
+## What is a seed here
+
+- A sign-in is started and its code answered; a provider whose program waits for the paste needs a handle that starts a command without waiting, which the API does not give yet.
+- No vault and no grants to agents.

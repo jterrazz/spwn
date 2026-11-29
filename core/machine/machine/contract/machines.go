@@ -1,9 +1,9 @@
 package contract
 
 import (
-	"spwn.sh/core/call"
-	"spwn.sh/core/confirmation"
-	"spwn.sh/core/failure"
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/confirmation"
+	"spwn.sh/core/kernel/failure"
 )
 
 type Machine struct {
@@ -19,30 +19,58 @@ type Deleted struct {
 	Name string `json:"name"`
 }
 
+// value: one place on a machine, as a host draws it: every field is an open string, given by whoever adds the tab,
+// and this contract names none of them.
+type Tab struct {
+	ID      string `json:"id"`
+	Title   string `json:"title"`
+	Display string `json:"display"`
+	Call    string `json:"call"`
+}
+
+type Detail struct {
+	Name  string `json:"name"`
+	State string `json:"state"`
+	Tabs  []Tab  `json:"tabs"`
+}
+
+// value: what a command answered on a machine: not a call, since only the core runs one, for the part it hosts.
+type Ran struct {
+	Output string
+	Exit   int
+}
+
 type FleetInput struct{}
 
 type NameInput struct {
 	Name string `json:"name" call:"argument" help:"the machine"`
 }
 
+var Read = call.Declaration[NameInput, Detail]{
+	Name:    "machine.read",
+	Summary: "Read one machine: its state, and every tab this build shows for it.",
+	Example: "machine read dev",
+	Errors:  []failure.Mode{BadName, NoMachine, HostFailed},
+}
+
 var List = call.Declaration[FleetInput, Fleet]{
-	Name:    "machines.list",
+	Name:    "machine.list",
 	Summary: "List the machines of this host, and the state of each.",
-	Example: "machines list",
+	Example: "machine list",
 	Errors:  []failure.Mode{HostFailed},
 }
 
 var Start = call.Declaration[NameInput, Machine]{
-	Name:    "machines.start",
+	Name:    "machine.start",
 	Summary: "Start a machine that is stopped.",
-	Example: "machines start dev",
+	Example: "machine start dev",
 	Errors:  []failure.Mode{BadName, NoMachine, AlreadyRunning, HostFailed},
 }
 
 var Delete = call.Declaration[NameInput, Deleted]{
-	Name:    "machines.delete",
+	Name:    "machine.delete",
 	Summary: "Delete a machine and its disk, for good.",
-	Example: "machines delete dev --yes",
+	Example: "machine delete dev --yes",
 	Errors:  []failure.Mode{BadName, NoMachine, HostFailed},
 	Confirm: func(in NameInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the machine " + in.Name + ", its disk and everything on it"}
@@ -50,8 +78,8 @@ var Delete = call.Declaration[NameInput, Deleted]{
 }
 
 var Watch = call.Declaration[FleetInput, Fleet]{
-	Name:    "machines.watch",
+	Name:    "machine.watch",
 	Summary: "Answer the fleet, then again each time a machine changes.",
-	Example: "machines watch",
+	Example: "machine watch",
 	Errors:  []failure.Mode{HostFailed},
 }

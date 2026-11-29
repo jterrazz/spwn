@@ -4,6 +4,6 @@ state: live
 language: go
 ring: machinery
 needs:
-    - core/call
-    - core/confirmation
-    - core/failure
+    - core/kernel/call
+    - core/kernel/confirmation
+    - core/kernel/failure

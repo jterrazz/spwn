@@ -1,8 +1,8 @@
 package contract
 
 import (
-	"spwn.sh/core/call"
-	"spwn.sh/core/failure"
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/failure"
 )
 
 type ReadInput struct {

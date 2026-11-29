@@ -3,9 +3,9 @@ package domain_test
 import (
 	"testing"
 
-	"spwn.sh/core/failure"
-	"spwn.sh/spaces/machine/machines/contract"
-	"spwn.sh/spaces/machine/machines/internal/domain"
+	"spwn.sh/core/kernel/failure"
+	"spwn.sh/core/machine/machine/contract"
+	"spwn.sh/core/machine/machine/internal/domain"
 )
 
 func TestARunningMachineCannotBeStarted(t *testing.T) {

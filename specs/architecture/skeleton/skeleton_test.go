@@ -10,9 +10,9 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"spwn.sh/apps/spwn/composition"
-	"spwn.sh/core/call"
-	"spwn.sh/core/generator"
+	"spwn.sh/apps/spwn"
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/generator"
 	"spwn.sh/specs/architecture/skeleton"
 )
 
@@ -121,36 +121,36 @@ func zone(name string, more ...string) string {
 	return "zone: " + name + "\npurpose: 'It is " + name + ".'\n" + strings.Join(more, "")
 }
 
-const settingsBrick = "needs: [core/call, spaces/machine/machines]\npublishes:\n    calls: [settings.set]\n    slots: [setting]\n"
+const settingsBrick = "needs: [core/kernel/call, core/machine/machine]\npublishes:\n    calls: [settings.set]\n    slots: [setting]\n"
 
 // value: the smallest tree that keeps every rule: each fixture below is this one with a single thing wrong.
 func sound() map[string]string {
 	return map[string]string{
 		"go.mod":                  "module spwn.sh\n\ngo 1.27.3\n\nrequire go.yaml.in/yaml/v3 v3.0.5\n",
-		"product.yaml":            "product: spwn\nprogram: spwn\nzones: [core, primitives, spaces/machine, spaces/agent, ui, store, apps]\nlaws: laws\nparts:\n    - {name: Machines, space: machine, state: running, home: [spaces/machine]}\n",
+		"product.yaml":            "product: spwn\nprogram: spwn\nzones: [core, primitives, core/machine, core/agent, ui, store, apps]\nlaws: laws\nparts:\n    - {name: Machines, space: machine, state: running, home: [core/machine]}\n",
 		"__legacy__/README.md":    "later\n",
-		"__legacy__/MIGRATION.md": "| Path | Destination |\n| --- | --- |\n| `old/machines` | `spaces/machine/machines` |\n| `old/ports` | `spaces/machine/ports` |\n| `apps/cli` | `deleted` |\n",
+		"__legacy__/MIGRATION.md": "| Path | Destination |\n| --- | --- |\n| `old/machines` | `core/machine/machine` |\n| `old/ports` | `core/machine/ports` |\n| `apps/cli` | `deleted` |\n",
 		"laws/README.md":          "the laws\n",
-		"laws/tree.go":            "package laws\n\nimport (\n\t_ \"go.yaml.in/yaml/v3\"\n\t_ \"spwn.sh/core/call\"\n)\n",
+		"laws/tree.go":            "package laws\n\nimport (\n\t_ \"go.yaml.in/yaml/v3\"\n\t_ \"spwn.sh/core/kernel/call\"\n)\n",
 		"old/machines/x.go":       "package machines\n",
 		"old/ports/x.go":          "package ports\n",
 
 		"core/README.md":          bordered("core", "It is core."),
 		"core/zone.yaml":          zone("core"),
-		"core/call/README.md":     readme("call", "It is call."),
-		"core/call/brick.yaml":    brick("call", "live", "ring: vocabulary\n"),
-		"core/call/call.go":       "package call\n",
-		"core/command/README.md":  readme("command", "It is command."),
-		"core/command/brick.yaml": brick("command", "live", "ring: machinery\n", "needs: [core/call]\n"),
-		"core/command/command.go": "package command\n\nimport _ \"spwn.sh/core/call\"\n",
+		"core/kernel/call/README.md":     readme("call", "It is call."),
+		"core/kernel/call/brick.yaml":    brick("call", "live", "ring: vocabulary\n"),
+		"core/kernel/call/call.go":       "package call\n",
+		"core/kernel/command/README.md":  readme("command", "It is command."),
+		"core/kernel/command/brick.yaml": brick("command", "live", "ring: machinery\n", "needs: [core/kernel/call]\n"),
+		"core/kernel/command/command.go": "package command\n\nimport _ \"spwn.sh/core/kernel/call\"\n",
 
 		"primitives/README.md":                                       bordered("primitives", "It is primitives."),
 		"primitives/zone.yaml":                                       zone("primitives", "imports: [core, ui]\n", "standalone: true\n"),
 		"primitives/flow/README.md":                                  readme("flow", "It is flow.") + "\n## Never\n\n- A board: `board`.\n",
 		"primitives/flow/brick.yaml":                                 brick("flow", "empty"),
 		"primitives/board/README.md":                                 bordered("board", "It is board."),
-		"primitives/board/brick.yaml":                                brick("board", "live", "needs: [core/call]\n", "publishes:\n    calls: [board.post]\n"),
-		"primitives/board/contract/post.go":                          "package contract\n\nimport _ \"spwn.sh/core/call\"\n",
+		"primitives/board/brick.yaml":                                brick("board", "live", "needs: [core/kernel/call]\n", "publishes:\n    calls: [board.post]\n"),
+		"primitives/board/contract/post.go":                          "package contract\n\nimport _ \"spwn.sh/core/kernel/call\"\n",
 		"primitives/board/internal/domain/board.go":                  "package domain\n\nimport _ \"spwn.sh/primitives/board/contract\"\n",
 		"primitives/board/internal/application/board.go":             "package application\n\nimport _ \"spwn.sh/primitives/board/internal/domain\"\n",
 		"primitives/board/internal/infrastructure/files/files.go":    "package files\n\nimport (\n\t_ \"os\"\n\t_ \"spwn.sh/primitives/board/internal/application\"\n)\n",
@@ -172,28 +172,28 @@ func sound() map[string]string {
 		"primitives/spec/package/src/internal/application/check.ts": "import { rule } from '../domain/rule';\n",
 		"primitives/spec/package/src/internal/domain/rule.test.ts":  "import { check } from '../../index';\n",
 
-		"spaces/machine/README.md":                            bordered("spaces/machine", "It is spaces/machine."),
-		"spaces/machine/zone.yaml":                            zone("spaces/machine", "imports: [core, primitives]\n"),
-		"spaces/machine/machines/README.md":                   readme("machines", "It is machines."),
-		"spaces/machine/machines/brick.yaml":                  brick("machines", "empty", "needs: [primitives/board]\n"),
-		"spaces/machine/ports/README.md":                      readme("ports", "It is ports."),
-		"spaces/machine/ports/brick.yaml":                     brick("ports", "empty", "needs: [spaces/machine/machines]\n"),
-		"spaces/machine/settings/README.md":                   bordered("settings", "It is settings."),
-		"spaces/machine/settings/brick.yaml":                  brick("settings", "live", settingsBrick),
-		"spaces/machine/settings/contract/set.go":             "package contract\n\nimport _ \"spwn.sh/core/call\"\n",
-		"spaces/machine/settings/internal/application/set.go": "package application\n\nimport _ \"spwn.sh/spaces/machine/settings/contract\"\n",
-		"spaces/machine/settings/composition.go":              "package settings\n\nimport _ \"spwn.sh/spaces/machine/settings/internal/application\"\n",
-		"spaces/machine/accounts/README.md":                   bordered("accounts", "It is accounts."),
-		"spaces/machine/accounts/brick.yaml":                  brick("accounts", "live", "needs: [spaces/machine/settings]\n", "fills:\n    - {slot: settings.setting, key: git-signing}\n"),
-		"spaces/machine/accounts/internal/domain/signing.go":  "package domain\n",
-		"spaces/machine/accounts/composition.go":              "package accounts\n\nimport (\n\t_ \"spwn.sh/spaces/machine/accounts/internal/domain\"\n\t_ \"spwn.sh/spaces/machine/settings/contract\"\n)\n\nconst Key = \"git-signing\"\n",
+		"core/machine/README.md":                            bordered("core/machine", "It is core/machine."),
+		"core/machine/zone.yaml":                            zone("core/machine", "imports: [core, primitives]\n"),
+		"core/machine/machine/README.md":                   readme("machine", "It is machines."),
+		"core/machine/machine/brick.yaml":                  brick("machine", "empty", "needs: [primitives/board]\n"),
+		"core/machine/ports/README.md":                      readme("ports", "It is ports."),
+		"core/machine/ports/brick.yaml":                     brick("ports", "empty", "needs: [core/machine/machine]\n"),
+		"core/machine/setting/README.md":                   bordered("setting", "It is settings."),
+		"core/machine/setting/brick.yaml":                  brick("setting", "live", settingsBrick),
+		"core/machine/setting/contract/set.go":             "package contract\n\nimport _ \"spwn.sh/core/kernel/call\"\n",
+		"core/machine/setting/internal/application/set.go": "package application\n\nimport _ \"spwn.sh/core/machine/setting/contract\"\n",
+		"core/machine/setting/composition.go":              "package settings\n\nimport _ \"spwn.sh/core/machine/setting/internal/application\"\n",
+		"core/machine/accounts/README.md":                   bordered("accounts", "It is accounts."),
+		"core/machine/accounts/brick.yaml":                  brick("accounts", "live", "needs: [core/machine/setting]\n", "fills:\n    - {slot: settings.setting, key: git-signing}\n"),
+		"core/machine/accounts/internal/domain/signing.go":  "package domain\n",
+		"core/machine/accounts/composition.go":              "package accounts\n\nimport (\n\t_ \"spwn.sh/core/machine/accounts/internal/domain\"\n\t_ \"spwn.sh/core/machine/setting/contract\"\n)\n\nconst Key = \"git-signing\"\n",
 
-		"spaces/agent/README.md":                            bordered("spaces/agent", "It is spaces/agent."),
-		"spaces/agent/zone.yaml":                            zone("spaces/agent", "imports: [core, primitives, spaces/machine]\n"),
-		"spaces/agent/agents/README.md":                     bordered("agents", "It is agents."),
-		"spaces/agent/agents/brick.yaml":                    brick("agents", "live", "needs: [core/call, spaces/machine/settings]\n"),
-		"spaces/agent/agents/contract/place.go":             "package contract\n\nimport _ \"spwn.sh/core/call\"\n",
-		"spaces/agent/agents/internal/application/place.go": "package application\n\nimport _ \"spwn.sh/spaces/machine/settings/contract\"\n",
+		"core/agent/README.md":                            bordered("core/agent", "It is core/agent."),
+		"core/agent/zone.yaml":                            zone("core/agent", "imports: [core, primitives, core/machine]\n"),
+		"core/agent/agent/README.md":                     bordered("agent", "It is agents."),
+		"core/agent/agent/brick.yaml":                    brick("agent", "live", "needs: [core/kernel/call, core/machine/setting]\n"),
+		"core/agent/agent/contract/place.go":             "package contract\n\nimport _ \"spwn.sh/core/kernel/call\"\n",
+		"core/agent/agent/internal/application/place.go": "package application\n\nimport _ \"spwn.sh/core/machine/setting/contract\"\n",
 
 		"ui/README.md":                      bordered("ui", "It is ui."),
 		"ui/zone.yaml":                      zone("ui"),
@@ -205,12 +205,12 @@ func sound() map[string]string {
 		"store/setting/timezone/entry.yaml": "kind: setting\nname: timezone\n",
 
 		"apps/README.md":              bordered("apps", "It is apps."),
-		"apps/zone.yaml":              zone("apps", "imports: [core, primitives, spaces/machine, spaces/agent, ui, store]\n"),
+		"apps/zone.yaml":              zone("apps", "imports: [core, primitives, core/machine, core/agent, ui, store]\n"),
 		"apps/cli/main.go":            "package main\n\nimport _ \"spwn.sh/packages/world\"\n",
 		"apps/spwn/README.md":         bordered("spwn", "It is spwn."),
-		"apps/spwn/brick.yaml":        brick("spwn", "live", "programs: [spwn-next]\n", "needs: [primitives/board, spaces/machine/settings, spaces/machine/accounts, core/command]\n"),
-		"apps/spwn/composition/c.go":  "package composition\n\nimport (\n\t_ \"spwn.sh/primitives/board\"\n\t_ \"spwn.sh/spaces/machine/accounts\"\n\t_ \"spwn.sh/spaces/machine/settings\"\n)\n\nconst filler = \"git-signing\"\n",
-		"apps/spwn/spwn-next/main.go": "package main\n\nimport (\n\t_ \"spwn.sh/apps/spwn/composition\"\n\t_ \"spwn.sh/core/command\"\n)\n",
+		"apps/spwn/brick.yaml":        brick("spwn", "live", "programs: [spwn-next]\n", "needs: [primitives/board, core/machine/setting, core/machine/accounts, core/kernel/command]\n"),
+		"apps/spwn/composition/c.go":  "package composition\n\nimport (\n\t_ \"spwn.sh/primitives/board\"\n\t_ \"spwn.sh/core/machine/accounts\"\n\t_ \"spwn.sh/core/machine/setting\"\n)\n\nconst filler = \"git-signing\"\n",
+		"apps/spwn/spwn-next/main.go": "package main\n\nimport (\n\t_ \"spwn.sh/apps/spwn\"\n\t_ \"spwn.sh/core/kernel/command\"\n)\n",
 		"apps/spwn/screens/board.ts":  "import { thread } from '../../../primitives/board/display/thread';\n",
 	}
 }
@@ -282,8 +282,8 @@ var fixtures = []fixture{
 		f["primitives/flow/README.md"] = readme("flow", "It is something else.")
 	}, "primitives/flow/README.md: does not open with its title and its purpose, word for word", ""},
 	{described, "an empty brick whose README carries a plan", func(f map[string]string) {
-		f["spaces/machine/ports/README.md"] += "\nAnd a plan.\n"
-	}, "spaces/machine/ports/README.md: says more than its purpose and what it never does", ""},
+		f["core/machine/ports/README.md"] += "\nAnd a plan.\n"
+	}, "core/machine/ports/README.md: says more than its purpose and what it never does", ""},
 	{described, "a live brick that does not say what it never does", func(f map[string]string) {
 		f["primitives/board/README.md"] = readme("board", "It is board.") + "\n## Owns\n\n- Channels.\n"
 	}, "primitives/board/README.md: does not say what it owns and what it never does", ""},
@@ -294,10 +294,10 @@ var fixtures = []fixture{
 		f["primitives/flow/brick.yaml"] = brick("flow", "soon")
 	}, `primitives/flow/brick.yaml: state "soon"`, ""},
 	{described, "a brick of core with no ring", func(f map[string]string) {
-		f["core/call/brick.yaml"] = brick("call", "live")
-	}, "core/call/brick.yaml: a brick of core, and only one, declares its ring", ""},
+		f["core/kernel/call/brick.yaml"] = brick("call", "live")
+	}, "core/kernel/call/brick.yaml: a brick of core, and only one, declares its ring", ""},
 	{described, "a part that lives nowhere", func(f map[string]string) {
-		f["product.yaml"] = strings.Replace(f["product.yaml"], "home: [spaces/machine]", "home: [spaces/moon]", 1)
+		f["product.yaml"] = strings.Replace(f["product.yaml"], "home: [core/machine]", "home: [spaces/moon]", 1)
 	}, "the part Machines lives in spaces/moon", ""},
 
 	{anatomy, "a name the anatomy does not know", func(f map[string]string) {
@@ -327,12 +327,12 @@ var fixtures = []fixture{
 	}, "primitives/flow/brick.yaml: an empty brick publishes and fills nothing yet", ""},
 
 	{zoneOrder, "a Machine brick that needs an Agent brick", func(f map[string]string) {
-		f["spaces/machine/settings/brick.yaml"] = brick("settings", "live", strings.Replace(settingsBrick, "spaces/machine/machines", "spaces/agent/agents", 1))
-		f["spaces/machine/settings/internal/application/set.go"] = "package application\n\nimport _ \"spwn.sh/spaces/agent/agents/contract\"\n"
-	}, "spaces/machine/settings: needs spaces/agent/agents, and spaces/machine does not import spaces/agent: zones import downward only", "A Machine brick imports an Agent brick"},
+		f["core/machine/setting/brick.yaml"] = brick("setting", "live", strings.Replace(settingsBrick, "core/machine/machine", "core/agent/agent", 1))
+		f["core/machine/setting/internal/application/set.go"] = "package application\n\nimport _ \"spwn.sh/core/agent/agent/contract\"\n"
+	}, "core/machine/setting: needs core/agent/agent, and core/machine does not import core/agent: zones import downward only", "A Machine brick imports an Agent brick"},
 	{zoneOrder, "a need that names no brick", func(f map[string]string) {
-		f["spaces/machine/ports/brick.yaml"] = brick("ports", "empty", "needs: [spaces/machine/tunnels]\n")
-	}, "spaces/machine/ports: needs spaces/machine/tunnels, which is no other brick", ""},
+		f["core/machine/ports/brick.yaml"] = brick("ports", "empty", "needs: [core/machine/tunnels]\n")
+	}, "core/machine/ports: needs core/machine/tunnels, which is no other brick", ""},
 	{zoneOrder, "a zone that imports no zone", func(f map[string]string) {
 		f["primitives/zone.yaml"] = zone("primitives", "imports: [kernel]\n", "standalone: true\n")
 	}, "primitives/zone.yaml: imports kernel, which is no other zone", ""},
@@ -345,32 +345,32 @@ var fixtures = []fixture{
 	}, "primitives/flow: needs primitives/board, and a brick of primitives needs no brick of it", ""},
 
 	{acyclic, "two bricks that need each other", func(f map[string]string) {
-		f["spaces/machine/machines/brick.yaml"] = brick("machines", "empty", "needs: [spaces/machine/ports]\n")
-	}, "a cycle of needs: spaces/machine/machines -> spaces/machine/ports -> spaces/machine/machines", ""},
+		f["core/machine/machine/brick.yaml"] = brick("machine", "empty", "needs: [core/machine/ports]\n")
+	}, "a cycle of needs: core/machine/machine -> core/machine/ports -> core/machine/machine", ""},
 
 	{nouns, "two bricks of one name", func(f map[string]string) {
-		f["spaces/machine/board/README.md"] = readme("board", "It is board.")
-		f["spaces/machine/board/brick.yaml"] = brick("board", "empty")
-	}, "spaces/machine/board: primitives/board already has that name", ""},
+		f["core/machine/board/README.md"] = readme("board", "It is board.")
+		f["core/machine/board/brick.yaml"] = brick("board", "empty")
+	}, "core/machine/board: primitives/board already has that name", ""},
 	{nouns, "a call published under another brick's name", func(f map[string]string) {
-		f["primitives/board/brick.yaml"] = brick("board", "live", "needs: [core/call]\n", "publishes:\n    calls: [settings.post]\n")
+		f["primitives/board/brick.yaml"] = brick("board", "live", "needs: [core/kernel/call]\n", "publishes:\n    calls: [settings.post]\n")
 	}, "primitives/board/brick.yaml: publishes the call settings.post, which is not named board.<verb>", ""},
 	{nouns, "a slot nobody publishes", func(f map[string]string) {
-		f["spaces/machine/accounts/brick.yaml"] = strings.Replace(f["spaces/machine/accounts/brick.yaml"], "settings.setting", "settings.effect", 1)
-	}, "spaces/machine/accounts/brick.yaml: fills settings.effect, a slot no brick publishes", ""},
+		f["core/machine/accounts/brick.yaml"] = strings.Replace(f["core/machine/accounts/brick.yaml"], "setting.setting", "setting.effect", 1)
+	}, "core/machine/accounts/brick.yaml: fills settings.effect, a slot no brick publishes", ""},
 	{nouns, "one key filled twice", func(f map[string]string) {
-		f["spaces/agent/agents/brick.yaml"] = brick("agents", "live", "needs: [core/call, spaces/machine/settings]\n", "fills:\n    - {slot: settings.setting, key: git-signing}\n")
-	}, "fills settings.setting with the key git-signing, which spaces/agent/agents already fills", ""},
+		f["core/agent/agent/brick.yaml"] = brick("agent", "live", "needs: [core/kernel/call, core/machine/setting]\n", "fills:\n    - {slot: settings.setting, key: git-signing}\n")
+	}, "fills settings.setting with the key git-signing, which core/agent/agent already fills", ""},
 
 	{contracts, "a brick that imports a neighbour's internal", func(f map[string]string) {
-		f["spaces/agent/agents/internal/application/place.go"] = "package application\n\nimport _ \"spwn.sh/spaces/machine/settings/internal/application\"\n"
-	}, "spaces/agent/agents/internal/application/place.go: imports spaces/machine/settings/internal/application: a brick reaches another through its contract alone", "A brick imports a neighbour's `internal`"},
+		f["core/agent/agent/internal/application/place.go"] = "package application\n\nimport _ \"spwn.sh/core/machine/setting/internal/application\"\n"
+	}, "core/agent/agent/internal/application/place.go: imports core/machine/setting/internal/application: a brick reaches another through its contract alone", "A brick imports a neighbour's `internal`"},
 	{contracts, "an import the declaration does not need", func(f map[string]string) {
-		f["spaces/agent/agents/brick.yaml"] = brick("agents", "live", "needs: [core/call]\n")
-	}, "spaces/agent/agents/internal/application/place.go: imports spaces/machine/settings, which spaces/agent/agents/brick.yaml does not need", ""},
+		f["core/agent/agent/brick.yaml"] = brick("agent", "live", "needs: [core/kernel/call]\n")
+	}, "core/agent/agent/internal/application/place.go: imports core/machine/setting, which core/agent/agent/brick.yaml does not need", ""},
 	{contracts, "a brick that links another brick whole", func(f map[string]string) {
-		f["spaces/agent/agents/internal/application/place.go"] = "package application\n\nimport _ \"spwn.sh/spaces/machine/settings\"\n"
-	}, "imports the composition root of spaces/machine/settings, which a program alone lists", ""},
+		f["core/agent/agent/internal/application/place.go"] = "package application\n\nimport _ \"spwn.sh/core/machine/setting\"\n"
+	}, "imports the composition root of core/machine/setting, which a program alone lists", ""},
 
 	{layers, "a contract that imports its domain", func(f map[string]string) {
 		f["primitives/board/contract/post.go"] = "package contract\n\nimport _ \"spwn.sh/primitives/board/internal/domain\"\n"
@@ -399,9 +399,9 @@ var fixtures = []fixture{
 	}, "primitives/board/contract/post.go: imports net: a contract and a domain do no I/O", ""},
 
 	{vocabulary, "an application that speaks the machinery of core", func(f map[string]string) {
-		f["primitives/board/brick.yaml"] = brick("board", "live", "needs: [core/call, core/command]\n", "publishes:\n    calls: [board.post]\n")
-		f["primitives/board/internal/application/board.go"] = "package application\n\nimport _ \"spwn.sh/core/command\"\n"
-	}, "primitives/board/internal/application/board.go: imports core/command, machinery of core", ""},
+		f["primitives/board/brick.yaml"] = brick("board", "live", "needs: [core/kernel/call, core/kernel/command]\n", "publishes:\n    calls: [board.post]\n")
+		f["primitives/board/internal/application/board.go"] = "package application\n\nimport _ \"spwn.sh/core/kernel/command\"\n"
+	}, "primitives/board/internal/application/board.go: imports core/kernel/command, machinery of core", ""},
 
 	{adapters, "an application that names an adapter", func(f map[string]string) {
 		f["primitives/board/internal/application/board.go"] = "package application\n\nimport _ \"spwn.sh/primitives/board/internal/infrastructure/files\"\n"
@@ -414,15 +414,15 @@ var fixtures = []fixture{
 	}, "primitives/board/composition.go: imports internal/infrastructure/fake: the fake is linked by proofs alone", ""},
 
 	{fillers, "a brick that names a filler of another brick's slot", func(f map[string]string) {
-		f["spaces/agent/agents/contract/place.go"] += "\nconst Signing = \"git-signing\"\n"
-	}, "spaces/agent/agents/contract/place.go: names git-signing, which fills settings.setting: only a program names a filler", ""},
+		f["core/agent/agent/contract/place.go"] += "\nconst Signing = \"git-signing\"\n"
+	}, "core/agent/agent/contract/place.go: names git-signing, which fills settings.setting: only a program names a filler", ""},
 	{fillers, "a filler that does not need the slot's owner", func(f map[string]string) {
-		f["spaces/machine/accounts/brick.yaml"] = brick("accounts", "live", "fills:\n    - {slot: settings.setting, key: git-signing}\n")
-	}, "spaces/machine/accounts/brick.yaml: fills settings.setting without needing the brick that publishes it", ""},
+		f["core/machine/accounts/brick.yaml"] = brick("accounts", "live", "fills:\n    - {slot: settings.setting, key: git-signing}\n")
+	}, "core/machine/accounts/brick.yaml: fills settings.setting without needing the brick that publishes it", ""},
 
 	{slots, "the owner of a slot that names what fills it", func(f map[string]string) {
-		f["spaces/machine/settings/internal/application/set.go"] += "\nfunc special(name string) bool { return name == \"git-signing\" }\n"
-	}, "spaces/machine/settings/internal/application/set.go: names git-signing, which fills a slot of settings: the owner of a slot dispatches by key and never names what fills it", "`settings` names `git-signing`"},
+		f["core/machine/setting/internal/application/set.go"] += "\nfunc special(name string) bool { return name == \"git-signing\" }\n"
+	}, "core/machine/setting/internal/application/set.go: names git-signing, which fills a slot of settings: the owner of a slot dispatches by key and never names what fills it", "`settings` names `git-signing`"},
 
 	{displays, "a display that calls the engine", func(f map[string]string) {
 		f["primitives/board/display/thread.ts"] += "export const load = () => fetch('/call/board.read');\n"
@@ -457,17 +457,17 @@ var fixtures = []fixture{
 	}, "store/setting/timezone: an entry is a folder with an entry.yaml that declares its own kind and name", ""},
 
 	{apart, "an import of a tree the map lists", func(f map[string]string) {
-		f["core/call/call.go"] = "package call\n\nimport _ \"spwn.sh/old/machines\"\n"
-	}, "core/call/call.go: imports spwn.sh/old/machines, which is not the skeleton", ""},
+		f["core/kernel/call/call.go"] = "package call\n\nimport _ \"spwn.sh/old/machines\"\n"
+	}, "core/kernel/call/call.go: imports spwn.sh/old/machines, which is not the skeleton", ""},
 	{apart, "an import of a package outside every zone", func(f map[string]string) {
-		f["core/call/call.go"] = "package call\n\nimport _ \"spwn.sh/packages/platform\"\n"
-	}, "core/call/call.go: imports spwn.sh/packages/platform, which is not the skeleton", ""},
+		f["core/kernel/call/call.go"] = "package call\n\nimport _ \"spwn.sh/packages/platform\"\n"
+	}, "core/kernel/call/call.go: imports spwn.sh/packages/platform, which is not the skeleton", ""},
 	{apart, "a library the skeleton does not list", func(f map[string]string) {
-		f["core/call/call.go"] = "package call\n\nimport _ \"github.com/spf13/cobra\"\n"
-	}, "core/call/call.go: imports github.com/spf13/cobra, a library the skeleton does not list for it", ""},
+		f["core/kernel/call/call.go"] = "package call\n\nimport _ \"github.com/spf13/cobra\"\n"
+	}, "core/kernel/call/call.go: imports github.com/spf13/cobra, a library the skeleton does not list for it", ""},
 	{apart, "a listed library in a place that may not import it", func(f map[string]string) {
-		f["core/call/call.go"] = "package call\n\nimport _ \"go.yaml.in/yaml/v3\"\n"
-	}, "core/call/call.go: imports go.yaml.in/yaml/v3, a library the skeleton does not list for it", ""},
+		f["core/kernel/call/call.go"] = "package call\n\nimport _ \"go.yaml.in/yaml/v3\"\n"
+	}, "core/kernel/call/call.go: imports go.yaml.in/yaml/v3, a library the skeleton does not list for it", ""},
 	{apart, "a module that replaces a path", func(f map[string]string) {
 		f["go.mod"] += "\nreplace spwn.sh/packages/platform => ./packages/platform\n"
 	}, "go.mod: replace spwn.sh/packages/platform => ./packages/platform", ""},
@@ -476,21 +476,21 @@ var fixtures = []fixture{
 	}, "go.mod: require spwn.sh/packages/platform v0.0.0", ""},
 
 	{silent, "a declaration that says where its code comes from", func(f map[string]string) {
-		f["spaces/machine/ports/README.md"] = readme("ports", "It is ports.") + "\n## Never\n\n- What it does today: elsewhere.\n"
-	}, `spaces/machine/ports/README.md: says "today", and the skeleton never points back`, ""},
+		f["core/machine/ports/README.md"] = readme("ports", "It is ports.") + "\n## Never\n\n- What it does today: elsewhere.\n"
+	}, `core/machine/ports/README.md: says "today", and the skeleton never points back`, ""},
 	{silent, "a README that names a path of the map", func(f map[string]string) {
 		f["primitives/board/README.md"] += "\nSee old/machines.\n"
 	}, "primitives/board/README.md: names old/machines, a path the skeleton replaces", ""},
 	{silent, "a comment that says the old word", func(f map[string]string) {
-		f["core/call/call.go"] = "package call\n\n// value: kept for the legacy callers.\n"
-	}, `core/call/call.go: says "legacy"`, ""},
+		f["core/kernel/call/call.go"] = "package call\n\n// value: kept for the legacy callers.\n"
+	}, `core/kernel/call/call.go: says "legacy"`, ""},
 
 	{owners, "a path that does not exist", func(f map[string]string) {
 		delete(f, "old/ports/x.go")
 	}, "__legacy__/MIGRATION.md: old/ports does not exist", ""},
 	{owners, "a path with two owners", func(f map[string]string) {
-		f["__legacy__/MIGRATION.md"] += "| `old/machines` | `spaces/machine/ports` |\n"
-	}, "__legacy__/MIGRATION.md: old/machines is listed twice, for spaces/machine/machines and for spaces/machine/ports", ""},
+		f["__legacy__/MIGRATION.md"] += "| `old/machines` | `core/machine/ports` |\n"
+	}, "__legacy__/MIGRATION.md: old/machines is listed twice, for core/machine/machine and for core/machine/ports", ""},
 	{owners, "a path that is the skeleton", func(f map[string]string) {
 		f["__legacy__/MIGRATION.md"] = "| `laws` | `deleted` |\n"
 	}, "__legacy__/MIGRATION.md: laws is not a path outside the skeleton", ""},
@@ -498,8 +498,8 @@ var fixtures = []fixture{
 		f["__legacy__/MIGRATION.md"] += "| `../elsewhere` | `deleted` |\n"
 	}, "__legacy__/MIGRATION.md: ../elsewhere is not a path outside the skeleton", ""},
 	{owners, "a destination that is no brick", func(f map[string]string) {
-		f["__legacy__/MIGRATION.md"] += "| `old/ports/x.go` | `spaces/machine/tunnels` |\n"
-	}, "__legacy__/MIGRATION.md: old/ports/x.go goes to spaces/machine/tunnels, which is no brick", ""},
+		f["__legacy__/MIGRATION.md"] += "| `old/ports/x.go` | `core/machine/tunnels` |\n"
+	}, "__legacy__/MIGRATION.md: old/ports/x.go goes to core/machine/tunnels, which is no brick", ""},
 }
 
 // invariant: every rule bites: one wrong thing in the sound tree is refused, by the rule that owns it, in its words.

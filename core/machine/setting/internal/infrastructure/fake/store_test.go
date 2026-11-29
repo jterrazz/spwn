@@ -3,10 +3,10 @@ package fake_test
 import (
 	"testing"
 
-	"spwn.sh/spaces/machine/settings/internal/application/ports"
-	"spwn.sh/spaces/machine/settings/internal/application/ports/portstest"
-	"spwn.sh/spaces/machine/settings/internal/domain"
-	"spwn.sh/spaces/machine/settings/internal/infrastructure/fake"
+	"spwn.sh/core/machine/setting/internal/application/ports"
+	"spwn.sh/core/machine/setting/internal/application/ports/portstest"
+	"spwn.sh/core/machine/setting/internal/domain"
+	"spwn.sh/core/machine/setting/internal/infrastructure/fake"
 )
 
 func TestTheFakeIsAShelfAndItsValues(t *testing.T) {

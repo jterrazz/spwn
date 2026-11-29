@@ -1,15 +1,12 @@
-brick: settings
-purpose: 'The settings of a machine, each one read, applied and turned off by its declared effect.'
+brick: setting
+purpose: 'The settings of a machine, each one a named value that is set, read and taken back.'
 state: live
 language: go
 needs:
-    - core/call
-    - core/command
-    - core/failure
-    - spaces/machine/machines
+    - core/kernel/call
+    - core/kernel/failure
 publishes:
     calls:
-        - settings.set
-        - settings.get
-    slots:
-        - setting
+        - setting.set
+        - setting.get
+        - setting.unset

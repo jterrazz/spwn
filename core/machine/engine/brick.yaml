@@ -1,7 +1,14 @@
-brick: setup
-purpose: 'Makes a machine known to Spwn, and removes every trace when asked.'
-state: empty
+brick: engine
+purpose: 'The Machine core as one thing, its bricks composed and the extensions it is handed held through the API.'
+state: live
 language: go
 needs:
-    - spaces/machine/disk
-    - spaces/machine/settings
+    - core/kernel/call
+    - core/kernel/failure
+    - core/machine/machine
+    - core/machine/machinefile
+    - core/machine/overview
+    - core/machine/setting
+publishes:
+    calls:
+        - engine.extensions

@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"spwn.sh/core/call"
-	"spwn.sh/core/command"
-	"spwn.sh/core/failure"
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/command"
+	"spwn.sh/core/kernel/failure"
 	"spwn.sh/primitives/board"
 	"spwn.sh/primitives/board/internal/domain"
 )

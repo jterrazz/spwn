@@ -1,6 +1,6 @@
 package domain
 
-import "spwn.sh/spaces/agent/agents/contract"
+import "spwn.sh/core/agent/agent/contract"
 
 // value: what this brick needs to know of a machine, and no more.
 type Machine struct {

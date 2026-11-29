@@ -3,7 +3,7 @@ package domain
 import (
 	"regexp"
 
-	"spwn.sh/spaces/machine/machines/contract"
+	"spwn.sh/core/machine/machine/contract"
 )
 
 type State string
@@ -43,4 +43,12 @@ func Start(machine Machine) (Machine, error) {
 	}
 	machine.State = Running
 	return machine, nil
+}
+
+// invariant: only a running machine runs a command.
+func Runs(machine Machine) error {
+	if machine.State != Running {
+		return contract.NotRunning.Of(machine.Name)
+	}
+	return nil
 }

@@ -3,9 +3,9 @@ purpose: 'Channels of messages kept in a project folder, posted and read by peop
 state: live
 language: go
 needs:
-    - core/call
-    - core/command
-    - core/failure
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/failure
 publishes:
     calls:
         - board.post

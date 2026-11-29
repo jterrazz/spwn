@@ -1,0 +1,55 @@
+package contract
+
+import "spwn.sh/core/extension"
+
+// value: what a machine keeps, in megabytes: its own disk, and the images the host keeps for it.
+type Usage struct {
+	Machine string `json:"machine"`
+	Used    int    `json:"used"`
+	Free    int    `json:"free"`
+	Images  int    `json:"images"`
+}
+
+type Freed struct {
+	Machine string `json:"machine"`
+	Free    int    `json:"free"`
+}
+
+// value: what the key `storage` of a Machinefile declares: the megabytes a machine keeps free.
+type Wanted struct {
+	Free int `json:"free"`
+}
+
+type NoInput struct{}
+
+var UsageOf = extension.Declaration[NoInput, Usage]{
+	Name:    "storage.usage",
+	Summary: "Read what a machine's disk holds and has free, and what the host keeps of its images.",
+	Example: "storage usage dev",
+	Errors:  []extension.Mode{Unreadable},
+}
+
+var Free = extension.Declaration[NoInput, Freed]{
+	Name:    "storage.free",
+	Summary: "Free what a machine can rebuild, and answer what is free after.",
+	Example: "storage free dev --yes",
+	Errors:  []extension.Mode{Unreadable, NotFreed},
+	Confirm: func(NoInput) extension.Action {
+		return extension.Action{Consequence: "the caches of the machine, which its tools rebuild at their next run"}
+	},
+}
+
+var (
+	Unreadable = extension.Mode{
+		Code:   "storage.unreadable",
+		Type:   extension.Failed,
+		When:   "the disk of the machine, or the folder of its images, could not be read",
+		Repair: "check that the machine is running, then run it again",
+	}
+	NotFreed = extension.Mode{
+		Code:   "storage.not-freed",
+		Type:   extension.Failed,
+		When:   "the machine did not let its caches go",
+		Repair: "check what holds them on the machine, then run it again",
+	}
+)

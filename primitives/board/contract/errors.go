@@ -1,6 +1,6 @@
 package contract
 
-import "spwn.sh/core/failure"
+import "spwn.sh/core/kernel/failure"
 
 var (
 	BadChannel = failure.Mode{

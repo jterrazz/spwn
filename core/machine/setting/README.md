@@ -1,47 +1,47 @@
-# settings
+# setting
 
-The settings of a machine, each one read, applied and turned off by its declared effect.
+The settings of a machine, each one a named value that is set, read and taken back.
 
-It is the example of a brick that needs another, and of a slot: `settings` asks `machines` through its contract alone, and what makes a name a setting is filled from outside, by data or by code.
+It is the example of a core concept that is extended: what makes a name a setting comes from outside, as data (an entry of the store) or as code (a `Setting` an extension gives through `core/extension`), and this brick knows neither by name.
 
 ```sh
-.artifacts/go/spwn-next settings set dev timezone utc
-.artifacts/go/spwn-next settings get dev timezone --json
+.artifacts/go/spwn-next setting set dev timezone utc
+.artifacts/go/spwn-next setting get dev timezone --json
+.artifacts/go/spwn-next setting unset dev timezone
 ```
 
 ## Read it in five minutes
 
-1. `contract/settings.go`, `errors.go`: two calls and the ways they fail.
-2. `contract/slot.go`: the slot `setting`, and the two ways to fill it.
-3. `internal/domain/setting.go`: the rule: a setting that lists its values takes no other.
-4. `internal/application/settings.go`: `setting` is the whole dispatch: the fleet asked through `call.Ask`, then a filler found by its key, else an entry of the store. No name of a setting is written there.
-5. `internal/application/ports/ports.go`: the shelf and the values; `files/` and `fake/` pass the one suite of `portstest/`.
-6. `composition.go`: `Compose` receives the calls the brick may ask and the fillers the program lists.
-7. `specs/settings_test.go`: every declared outcome, `machines` stood in for by its contract, the slot filled both ways.
+1. `contract/settings.go`, `errors.go`: three calls and the ways they fail. None names a machine: the core reads it first.
+2. `internal/domain/setting.go`: the rule: a setting that lists its values takes no other.
+3. `internal/application/settings.go`: `find` is the whole dispatch: a setting given by code, found by its name, else an entry of the store. `run` applies the steps through the handle, in order.
+4. `internal/application/ports/ports.go`: the shelf and the values; `files/` and `fake/` pass the one suite of `portstest/`.
+5. `composition.go`: the brick gives its calls as an `extension.Extension`, the form every part of the program takes.
+6. `specs/settings_test.go`: every declared outcome, a setting declared both ways, and the conformance suite of the API.
 
-## The slot, filled twice
+## A setting, declared twice
 
-| Filled by | Where                                            | What it takes to add one                          |
-| --------- | ------------------------------------------------ | ------------------------------------------------- |
-| data      | `store/setting/<name>/entry.yaml`                | a folder and a file: no code, no rebuild          |
-| code      | a `Filler` a brick offers, listed by the program | an adapter in its brick, one line in `apps/spwn/` |
+| Declared by | Where                                           | What it takes to add one                             |
+| ----------- | ----------------------------------------------- | ---------------------------------------------------- |
+| data        | `store/setting/<name>/entry.yaml`               | a folder and a file: no code, no rebuild             |
+| code        | the `Settings` of an extension, in `extensions` | its rule in that extension, its line in the program  |
 
-Adding either leaves this brick untouched, and a rule refuses a file here that names a key filled by code.
+Adding either leaves this brick untouched.
 
 ## Owns
 
-- The value a setting has on a machine, and the files `.spwn/settings/<machine>.json`.
-- The calls `settings.set` and `settings.get`, and every error code that starts with `settings.`.
-- The slot `setting`: its shape, and the order in which its fillers are asked.
+- The value a setting has on a machine, and the files `.spwn/settings/<machine>.json`: it is the one writer.
+- The calls `setting.set`, `setting.get`, `setting.unset`, and every error code that starts with `setting.`.
+- The order of a setting's life: accepted, applied step by step, kept; undone, forgotten.
 
 ## Never
 
-- Whether a machine exists or runs: `machines`, asked through `machines.list`; its `internal/` is closed to this brick.
-- The name of a setting, or what one does: a filler, in the store or in the brick that owns the noun.
+- The name of a setting, or what one does: an entry of the store, or the extension that gives it.
+- Whether the machine exists or runs: the core opens it before this brick is called, and hands it the machine.
+- Running a command by itself: a step runs through the handle, so the core sees every one.
 - The entries of the store: `store/setting/`, as data.
-- Choosing which fillers exist: `apps/spwn/composition`.
 
 ## What is a seed here
 
 - The entries are read by this brick's own adapter, until `primitives/store` opens.
-- A setting is set and read; nothing turns one off yet.
+- A Machinefile cannot declare settings yet: the key opens with `provisioning`.

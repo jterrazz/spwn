@@ -2,10 +2,10 @@
 
 The agents of a project, with their identity, their mind and their runs.
 
-It is the example of a brick of one space that needs a brick of the space below: `agents.place` puts an agent on a machine, and learns what it must of the machine from `machines.list`.
+It is the example of a brick of one space that needs a brick of the space below: `agent.place` puts an agent on a machine, and learns what it must of the machine from `machine.list`.
 
 ```sh
-.artifacts/go/spwn-next agents place ada dev
+.artifacts/go/spwn-next agent place ada dev
 ```
 
 ## Read it in five minutes
@@ -21,13 +21,13 @@ It keeps nothing and reaches nothing itself, so it has no port and no `internal/
 ## Owns
 
 - The agent, and the rule of where one may work.
-- The call `agents.place`, and every error code that starts with `agents.`.
+- The call `agent.place`, and every error code that starts with `agents.`.
 
 ## Never
 
 - The state of a machine: `machines` owns it; this brick asks, and keeps no copy.
-- Starting the machine for the person: the refusal names the repair, `machines start`, and stops.
-- Being needed by a brick of `spaces/machine/`: the zones import downward only, and a rule refuses it.
+- Starting the machine for the person: the refusal names the repair, `machine start`, and stops.
+- Being needed by a brick of `core/machine/`: the zones import downward only, and a rule refuses it.
 - A message posted for an agent: `primitives/board`, which an agent uses like anyone.
 
 ## What is a seed here

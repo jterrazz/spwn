@@ -1,5 +1,12 @@
 brick: machinefile
-purpose: 'The language of the file a machine is built from, with its keys, its origins and its lock.'
-state: empty
+purpose: 'The file that declares a machine, read key by key, planned and applied.'
+state: live
 language: go
-needs: []
+needs:
+    - core/kernel/call
+    - core/kernel/confirmation
+    - core/kernel/failure
+publishes:
+    calls:
+        - machinefile.plan
+        - machinefile.apply

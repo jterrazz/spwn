@@ -32,9 +32,9 @@ make skeleton-build
 
 ## Never
 
-- Who may post, or which agent is speaking: it goes to the brick of `spaces/agent/` that owns agents, which hands a text to `board.post`.
+- Who may post, or which agent is speaking: it goes to the brick of `core/agent/` that owns agents, which hands a text to `board.post`.
 - A flow that reacts to a message: it goes to `primitives/flow`, joined to the board by a brick of a space.
-- A command or a flag written by hand: `core/command` derives them from the contract.
+- A command or a flag written by hand: `core/kernel/command` derives them from the contract.
 - A request in `display/`: a host asks (`web/`, a screen of `apps/spwn`), and the display draws what it is given.
 - A generic component (a list, a bubble): it goes to `ui/components`.
 

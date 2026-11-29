@@ -10,8 +10,8 @@ import (
 	"slices"
 	"strings"
 
-	"spwn.sh/core/confirmation"
-	"spwn.sh/core/failure"
+	"spwn.sh/core/kernel/confirmation"
+	"spwn.sh/core/kernel/failure"
 )
 
 // value: one call, stated once in its brick's contract. The command, its help and the brick's skill are derived

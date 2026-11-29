@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"spwn.sh/spaces/machine/settings/internal/application/ports"
-	"spwn.sh/spaces/machine/settings/internal/domain"
+	"spwn.sh/core/machine/setting/internal/application/ports"
+	"spwn.sh/core/machine/setting/internal/domain"
 )
 
 // invariant: every adapter passes this suite, the fake included. open answers a shelf that declares exactly the
@@ -39,6 +39,18 @@ func Ports(t *testing.T, open func(t *testing.T, declared ...domain.Declared) (p
 		}
 		if _, set, err := values.Get("lab", "timezone"); err != nil || set {
 			t.Errorf("on another machine: %v, %v", set, err)
+		}
+	})
+	t.Run("a value taken back is no longer set", func(t *testing.T) {
+		_, values := open(t)
+		if err := values.Set("dev", "timezone", "utc"); err != nil {
+			t.Fatal(err)
+		}
+		if err := values.Unset("dev", "timezone"); err != nil {
+			t.Fatal(err)
+		}
+		if _, set, err := values.Get("dev", "timezone"); err != nil || set {
+			t.Errorf("got %v, %v", set, err)
 		}
 	})
 }

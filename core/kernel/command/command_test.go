@@ -5,9 +5,9 @@ import (
 	"context"
 	"testing"
 
-	"spwn.sh/core/call"
-	"spwn.sh/core/command"
-	"spwn.sh/core/failure"
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/command"
+	"spwn.sh/core/kernel/failure"
 )
 
 type greetInput struct {

@@ -1,30 +1,36 @@
 package contract
 
-import "spwn.sh/core/failure"
+import "spwn.sh/core/kernel/failure"
 
 var (
+	NotRunning = failure.Mode{
+		Code:   "machine.not-running",
+		Type:   failure.Refused,
+		When:   "the machine is stopped, and only a running machine runs a command",
+		Repair: "start it with `machine start <machine>`, then run it again",
+	}
 	BadName = failure.Mode{
-		Code:   "machines.bad-name",
+		Code:   "machine.bad-name",
 		Type:   failure.Refused,
 		When:   "the machine's name is not 1 to 63 lowercase letters, digits and dashes, a dash never first",
 		Repair: "name it like `dev` or `build-2`",
 	}
 	NoMachine = failure.Mode{
-		Code:   "machines.no-machine",
+		Code:   "machine.no-machine",
 		Type:   failure.NotFound,
 		When:   "this host has no machine of that name",
-		Repair: "run `machines list` to read the names",
+		Repair: "run `machine list` to read the names",
 	}
 	AlreadyRunning = failure.Mode{
-		Code:   "machines.already-running",
+		Code:   "machine.already-running",
 		Type:   failure.Refused,
 		When:   "the machine is running, and a running machine cannot be started",
-		Repair: "nothing to do: it is up, and `machines list` shows it",
+		Repair: "nothing to do: it is up, and `machine list` shows it",
 	}
 	HostFailed = failure.Mode{
-		Code:   "machines.host-failed",
+		Code:   "machine.host-failed",
 		Type:   failure.Failed,
 		When:   "what runs the machines on this host did not answer as expected",
-		Repair: "check that `machines list` answers, then run it again",
+		Repair: "check that `machine list` answers, then run it again",
 	}
 )

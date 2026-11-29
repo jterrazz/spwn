@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"spwn.sh/spaces/machine/machines/internal/domain"
+	"spwn.sh/core/machine/machine/internal/domain"
 )
 
 // value: the machines of this host as the `tart` program runs them. The zero value asks the `tart` of the PATH and
@@ -94,6 +94,18 @@ func (h Host) Watch(ctx context.Context, changed func()) error {
 		return nil
 	}
 	return err
+}
+
+func (h Host) Run(ctx context.Context, name string, command []string) (string, int, error) {
+	out, err := exec.CommandContext(ctx, h.binary(), append([]string{"exec", name}, command...)...).Output()
+	var exit *exec.ExitError
+	switch {
+	case errors.As(err, &exit):
+		return string(out), exit.ExitCode(), nil
+	case err != nil:
+		return "", 0, fmt.Errorf("tart exec: %w", err)
+	}
+	return string(out), 0, nil
 }
 
 func (h Host) binary() string {

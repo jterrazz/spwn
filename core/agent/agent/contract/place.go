@@ -1,8 +1,8 @@
 package contract
 
 import (
-	"spwn.sh/core/call"
-	"spwn.sh/core/failure"
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/failure"
 )
 
 type Placement struct {
@@ -16,29 +16,29 @@ type PlaceInput struct {
 }
 
 var Place = call.Declaration[PlaceInput, Placement]{
-	Name:    "agents.place",
+	Name:    "agent.place",
 	Summary: "Place an agent on a machine that is running.",
-	Example: "agents place ada dev",
+	Example: "agent place ada dev",
 	Errors:  []failure.Mode{NoMachine, MachineStopped, FleetFailed},
 }
 
 var (
 	NoMachine = failure.Mode{
-		Code:   "agents.no-machine",
+		Code:   "agent.no-machine",
 		Type:   failure.NotFound,
 		When:   "this host has no machine of that name",
-		Repair: "run `machines list` to read the names",
+		Repair: "run `machine list` to read the names",
 	}
 	MachineStopped = failure.Mode{
-		Code:   "agents.machine-stopped",
+		Code:   "agent.machine-stopped",
 		Type:   failure.Refused,
 		When:   "the machine is not running, and an agent works only on a running machine",
-		Repair: "start it with `machines start <machine>`, then place the agent again",
+		Repair: "start it with `machine start <machine>`, then place the agent again",
 	}
 	FleetFailed = failure.Mode{
-		Code:   "agents.fleet-failed",
+		Code:   "agent.fleet-failed",
 		Type:   failure.Failed,
 		When:   "the fleet could not be read, so the machine could not be checked",
-		Repair: "check that `machines list` answers, then run it again",
+		Repair: "check that `machine list` answers, then run it again",
 	}
 )

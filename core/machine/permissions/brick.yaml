@@ -3,4 +3,4 @@ purpose: 'The consents macOS gives Spwn on a machine, each one checked and asked
 state: empty
 language: go
 needs:
-    - spaces/machine/machines
+    - core/machine/machine

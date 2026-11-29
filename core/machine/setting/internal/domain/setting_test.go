@@ -3,28 +3,27 @@ package domain_test
 import (
 	"testing"
 
-	"spwn.sh/core/failure"
-	"spwn.sh/spaces/machine/settings/contract"
-	"spwn.sh/spaces/machine/settings/internal/domain"
+	"spwn.sh/core/machine/setting/internal/domain"
 )
 
 func TestASettingThatListsItsValuesTakesNoOther(t *testing.T) {
 	zone := domain.Declared{Name: "timezone", Values: []string{"utc", "europe/paris"}}
 	if err := domain.Accept(zone, "utc"); err != nil {
-		t.Errorf("a listed value: %v", err)
+		t.Errorf("a listed value is refused: %v", err)
 	}
-	if err := domain.Accept(zone, "mars"); failure.From(err).Mode.Code != contract.BadValue.Code {
-		t.Errorf("an unlisted value: %v, want %s", err, contract.BadValue.Code)
+	if err := domain.Accept(zone, "mars"); err == nil || err.Error() != "setting.bad-value: timezone=mars" {
+		t.Errorf("an unlisted value: got %v", err)
 	}
 	if err := domain.Accept(domain.Declared{Name: "hostname"}, "anything"); err != nil {
-		t.Errorf("a setting that lists no value: %v", err)
+		t.Errorf("a setting that lists nothing refuses a value: %v", err)
 	}
 }
 
-func TestASettingIsNamedInLowercaseLettersDigitsAndDashes(t *testing.T) {
-	for raw, valid := range map[string]bool{"timezone": true, "dock-size": true, "": false, "../etc": false, "Time": false} {
-		if _, err := domain.Named(raw); (err == nil) != valid {
-			t.Errorf("%q: %v, want valid=%v", raw, err, valid)
-		}
+func TestTheEffectSaysEachStepInOrder(t *testing.T) {
+	if got := domain.Effect(nil, "kept"); got != "kept" {
+		t.Errorf("no step: got %q", got)
+	}
+	if got := domain.Effect([]string{"stop the clock", "set it"}, "kept"); got != "stop the clock, then set it" {
+		t.Errorf("two steps: got %q", got)
 	}
 }

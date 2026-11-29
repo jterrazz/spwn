@@ -3,8 +3,9 @@ package domain
 import (
 	"regexp"
 	"slices"
+	"strings"
 
-	"spwn.sh/spaces/machine/settings/contract"
+	"spwn.sh/core/machine/setting/contract"
 )
 
 // value: a setting as an entry of the store declares it. No listed value means any value.
@@ -28,4 +29,13 @@ func Accept(declared Declared, value string) error {
 		return contract.BadValue.Of(declared.Name + "=" + value)
 	}
 	return nil
+}
+
+// invariant: a setting with steps says each, in the order they ran; one with none says only what became of its
+// value.
+func Effect(did []string, otherwise string) string {
+	if len(did) == 0 {
+		return otherwise
+	}
+	return strings.Join(did, ", then ")
 }

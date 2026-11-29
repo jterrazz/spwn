@@ -7,29 +7,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+
+	"spwn.sh/core/machine/machine/standin"
 )
 
 const root = "../../.."
-
-// value: a stand-in for the `tart` program, one file per machine beside it: the story runs the built binary with
-// its real adapters, and nothing below them is a machine.
-const tart = `#!/bin/sh
-machines="$(dirname "$0")/machines"
-case "$1" in
-list)
-	printf '['
-	separator=''
-	for machine in "$machines"/*; do
-		[ -e "$machine" ] || continue
-		printf '%s{"Name":"%s","State":"%s"}' "$separator" "$(basename "$machine")" "$(cat "$machine")"
-		separator=','
-	done
-	printf ']\n'
-	;;
-run) printf running > "$machines/$3" ;;
-delete) rm "$machines/$2" ;;
-esac
-`
 
 type step struct {
 	does   string
@@ -39,52 +21,70 @@ type step struct {
 	stderr string
 }
 
-// invariant: one story crosses every brick the program lists, through the built binary and nothing else: a machine
-// is started, an agent placed on it, a setting set and read back, each slot filled its way, the machine deleted.
-func TestOneStoryAcrossTheBricks(t *testing.T) {
-	work := t.TempDir()
-	binary := filepath.Join(work, "spwn-next")
-	build := exec.Command("go", "build", "-o", binary, "./apps/spwn/spwn-next")
-	build.Dir, build.Env = root, append(os.Environ(), "GOWORK=off")
-	if out, err := build.CombinedOutput(); err != nil {
+// value: the programs found inside the machine of the story. `npm` is signed out until `npm login`, which prints a
+// code; `gh` holds a sign-in that no longer works; the disk is nearly full.
+var inside = map[string]string{
+	"npm": `signed="$(dirname "$0")/signed"
+case "$1" in
+whoami) [ -e "$signed" ] && echo ada@example.com || exit 1 ;;
+login) touch "$signed"; echo 1A2B-3C4D ;;
+esac
+`,
+	"gh":  "exit 4\n",
+	"git": "exit 0\n",
+	"df":  "echo 'Filesystem 1024-blocks Used Available Capacity Mounted on'\necho '/dev/disk1 10485760 9728000 757760 93% /'\n",
+}
+
+func build(t *testing.T, tree string) string {
+	t.Helper()
+	binary := filepath.Join(t.TempDir(), "spwn-next")
+	command := exec.Command("go", "build", "-o", binary, "./apps/spwn/spwn-next")
+	command.Dir, command.Env = tree, append(os.Environ(), "GOWORK=off")
+	if out, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("the program does not build: %v\n%s", err, out)
 	}
-	project, host := filepath.Join(work, "project"), filepath.Join(work, "host")
-	if err := os.CopyFS(filepath.Join(project, "store"), os.DirFS(filepath.Join(root, "store"))); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.MkdirAll(filepath.Join(host, "machines"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	for name, content := range map[string]string{"tart": tart, "machines/dev": "stopped"} {
-		if err := os.WriteFile(filepath.Join(host, name), []byte(content), 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
+	return binary
+}
+
+// invariant: one story crosses the core and every extension the program lists, through the built binary and nothing
+// else: a machine is started, an agent placed on it, the machine signed in, its tabs and its overview read, a
+// setting an extension gives set by the core, the machine deleted.
+func TestOneStoryAcrossTheProgram(t *testing.T) {
+	binary := build(t, root)
+	project := t.TempDir()
+	hypervisor := standin.Hypervisor(t, map[string]string{"dev": "stopped"}, inside)
 	story := []step{
-		{"the fleet holds one machine, stopped", []string{"machines", "list"}, 0, "dev  stopped\n", ""},
-		{"an agent is refused a stopped machine, and told the repair", []string{"agents", "place", "ada", "dev"}, 2, "",
-			"error: agents.machine-stopped: dev\n  the machine is not running, and an agent works only on a running machine\n  repair: start it with `machines start <machine>`, then place the agent again\n"},
-		{"the machine is started", []string{"machines", "start", "dev"}, 0, "name: dev\nstate: running\n", ""},
-		{"the agent is placed", []string{"agents", "place", "ada", "dev"}, 0, "agent: ada\nmachine: dev\n", ""},
-		{"a setting the store declares is set", []string{"settings", "set", "dev", "timezone", "utc"}, 0,
-			"machine: dev\nname: timezone\nvalue: utc\neffect: kept\n", ""},
-		{"and read back", []string{"settings", "get", "dev", "timezone", "--json"}, 0, `{"machine":"dev","name":"timezone","value":"utc"}` + "\n", ""},
-		{"a setting a brick fills by code is set", []string{"settings", "set", "dev", "git-signing", "on"}, 0,
-			"machine: dev\nname: git-signing\nvalue: on\neffect: commits made on dev are signed with its account\n", ""},
-		{"a setting of no machine is refused", []string{"settings", "set", "ghost", "timezone", "utc"}, 2, "",
-			"error: settings.no-machine: ghost\n  this host has no machine of that name\n  repair: run `machines list` to read the names\n"},
-		{"deleting the machine lists the loss and stops", []string{"machines", "delete", "dev"}, 2, "",
+		{"the fleet holds one machine, stopped", []string{"machine", "list"}, 0, "dev  stopped\n", ""},
+		{"an agent is refused a stopped machine, and told the repair", []string{"agent", "place", "ada", "dev"}, 2, "",
+			"error: agent.machine-stopped: dev\n  the machine is not running, and an agent works only on a running machine\n  repair: start it with `machine start <machine>`, then place the agent again\n"},
+		{"the machine is started", []string{"machine", "start", "dev"}, 0, "name: dev\nstate: running\n", ""},
+		{"the agent is placed", []string{"agent", "place", "ada", "dev"}, 0, "agent: ada\nmachine: dev\n", ""},
+		{"the machine says its tabs, the core's own first, each one an open string", []string{"machine", "read", "dev", "--json"}, 0,
+			`{"name":"dev","state":"running","tabs":[` +
+				`{"id":"overview","title":"Overview","display":"overview","call":"overview.read"},` +
+				`{"id":"sign-ins","title":"Sign-ins","display":"signins","call":"accounts.list"},` +
+				`{"id":"storage","title":"Storage","display":"storage","call":"storage.usage"}]}` + "\n", ""},
+		{"the machine is signed in, and the code its provider asks for is answered", []string{"accounts", "sign-in", "dev", "npm"}, 0,
+			"machine: dev\nprovider: npm\ncode: 1A2B-3C4D\n", ""},
+		{"the document of its tab says so", []string{"accounts", "list", "dev", "--json"}, 0,
+			`{"machine":"dev","signins":[{"provider":"gh","label":"GitHub","state":"expired","who":""},{"provider":"npm","label":"npm","state":"signed-in","who":"a…@example.com"}]}` + "\n", ""},
+		{"the overview reads the checks of every extension", []string{"overview", "read", "dev", "--json"}, 0,
+			`{"machine":"dev","findings":[` +
+				`{"check":"expired","says":"the sign-in to GitHub has expired","repair":"run ` + "`accounts sign-in dev gh`" + `"},` +
+				`{"check":"nearly-full","says":"dev is nearly full: 740 MB free of 10240","repair":"run ` + "`storage free dev`" + `"}]}` + "\n", ""},
+		{"a setting an extension gives is set by the core", []string{"setting", "set", "dev", "git-signing", "on"}, 0,
+			"machine: dev\nname: git-signing\nvalue: on\neffect: sign with the machine's own key, then sign every commit\n", ""},
+		{"a call of an extension on no machine is refused in the words of the API", []string{"storage", "usage", "ghost"}, 2, "",
+			"error: extension.no-machine: ghost\n  this host has no machine of that name\n  repair: run `machine list` to read the names\n"},
+		{"deleting the machine lists the loss and stops", []string{"machine", "delete", "dev"}, 2, "",
 			"error: confirmation.needed: the machine dev, its disk and everything on it\n  the call destroys what is named above, and nothing confirmed it\n  repair: read what is lost, then run it again with --yes\n"},
-		{"with the word, it is deleted", []string{"machines", "delete", "dev", "--yes"}, 0, "name: dev\n", ""},
-		{"and its settings answer no machine", []string{"settings", "get", "dev", "timezone"}, 2, "",
-			"error: settings.no-machine: dev\n  this host has no machine of that name\n  repair: run `machines list` to read the names\n"},
+		{"with the word, it is deleted", []string{"machine", "delete", "dev", "--yes"}, 0, "name: dev\n", ""},
 	}
 	for _, s := range story {
 		var stdout, stderr bytes.Buffer
 		run := exec.Command(binary, s.args...)
 		run.Dir, run.Stdout, run.Stderr = project, &stdout, &stderr
-		run.Env = append(os.Environ(), "PATH="+host+string(os.PathListSeparator)+os.Getenv("PATH"))
+		run.Env = append(os.Environ(), "PATH="+filepath.Dir(hypervisor)+string(os.PathListSeparator)+os.Getenv("PATH"))
 		exit := 0
 		var exited *exec.ExitError
 		if err := run.Run(); errors.As(err, &exited) {

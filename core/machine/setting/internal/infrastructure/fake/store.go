@@ -1,6 +1,6 @@
 package fake
 
-import "spwn.sh/spaces/machine/settings/internal/domain"
+import "spwn.sh/core/machine/setting/internal/domain"
 
 // value: a shelf and its values held in memory.
 type Store struct {
@@ -29,4 +29,9 @@ func (s *Store) Set(machine, name, value string) error {
 func (s *Store) Get(machine, name string) (string, bool, error) {
 	value, set := s.values[machine+"/"+name]
 	return value, set, nil
+}
+
+func (s *Store) Unset(machine, name string) error {
+	delete(s.values, machine+"/"+name)
+	return nil
 }

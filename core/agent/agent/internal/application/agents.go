@@ -3,14 +3,14 @@ package application
 import (
 	"context"
 
-	"spwn.sh/core/call"
-	"spwn.sh/spaces/agent/agents/contract"
-	"spwn.sh/spaces/agent/agents/internal/domain"
-	machines "spwn.sh/spaces/machine/machines/contract"
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/agent/agent/contract"
+	"spwn.sh/core/agent/agent/internal/domain"
+	machines "spwn.sh/core/machine/machine/contract"
 )
 
 type Agents struct {
-	// value: the calls of the bricks this one needs; it asks `machines.list` and nothing else.
+	// value: the calls of the bricks this one needs; it asks `machine.list` and nothing else.
 	Peers *call.Router
 }
 

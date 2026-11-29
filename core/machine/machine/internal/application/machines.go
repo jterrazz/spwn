@@ -3,13 +3,44 @@ package application
 import (
 	"context"
 
-	"spwn.sh/spaces/machine/machines/contract"
-	"spwn.sh/spaces/machine/machines/internal/application/ports"
-	"spwn.sh/spaces/machine/machines/internal/domain"
+	"spwn.sh/core/machine/machine/contract"
+	"spwn.sh/core/machine/machine/internal/application/ports"
+	"spwn.sh/core/machine/machine/internal/domain"
 )
 
 type Machines struct {
 	Host ports.Host
+	// invariant: the tabs are handed in when the program is composed, and answered as they came: no tab is known
+	// here by name.
+	Tabs []contract.Tab
+}
+
+func (m Machines) Read(ctx context.Context, in contract.NameInput) (contract.Detail, error) {
+	machine, err := m.find(ctx, in.Name)
+	if err != nil {
+		return contract.Detail{}, err
+	}
+	return contract.Detail{Name: machine.Name, State: string(machine.State), Tabs: append([]contract.Tab{}, m.Tabs...)}, nil
+}
+
+func (m Machines) Find(ctx context.Context, name string) error {
+	_, err := m.find(ctx, name)
+	return err
+}
+
+func (m Machines) Run(ctx context.Context, name string, command []string) (contract.Ran, error) {
+	machine, err := m.find(ctx, name)
+	if err != nil {
+		return contract.Ran{}, err
+	}
+	if err := domain.Runs(machine); err != nil {
+		return contract.Ran{}, err
+	}
+	output, exit, err := m.Host.Run(ctx, machine.Name, command)
+	if err != nil {
+		return contract.Ran{}, contract.HostFailed.Because(machine.Name, err)
+	}
+	return contract.Ran{Output: output, Exit: exit}, nil
 }
 
 func (m Machines) List(ctx context.Context, _ contract.FleetInput) (contract.Fleet, error) {

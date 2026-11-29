@@ -3,7 +3,7 @@ package confirmation
 import (
 	"context"
 
-	"spwn.sh/core/failure"
+	"spwn.sh/core/kernel/failure"
 )
 
 // value: what a call is about to destroy, as the words a person reads before saying yes.

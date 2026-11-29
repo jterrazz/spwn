@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"spwn.sh/spaces/machine/machines/internal/application/ports"
-	"spwn.sh/spaces/machine/machines/internal/domain"
+	"spwn.sh/core/machine/machine/internal/application/ports"
+	"spwn.sh/core/machine/machine/internal/domain"
 )
 
 // invariant: every adapter of Host passes this suite, the fake included: it is what licenses the fake to stand for
@@ -49,6 +49,12 @@ func Host(t *testing.T, open func(t *testing.T, fleet ...domain.Machine) ports.H
 		cancel()
 		if err := open(t, dev).Watch(done, func() {}); err != nil {
 			t.Errorf("got %v", err)
+		}
+	})
+	t.Run("a command that ran and failed is an answer, with its exit status", func(t *testing.T) {
+		output, exit, err := open(t, lab).Run(ctx, "lab", []string{"sh", "-c", "echo up; exit 3"})
+		if err != nil || output != "up\n" || exit != 3 {
+			t.Errorf("got %q, %d, %v", output, exit, err)
 		}
 	})
 }

@@ -1,30 +1,30 @@
-package composition
+package spwn
 
 import (
 	"slices"
 
-	"spwn.sh/core/call"
+	"spwn.sh/core/agent/agent"
+	"spwn.sh/core/extension"
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/machine/engine"
 	"spwn.sh/primitives/board"
-	"spwn.sh/spaces/agent/agents"
-	"spwn.sh/spaces/machine/accounts"
-	"spwn.sh/spaces/machine/machines"
-	"spwn.sh/spaces/machine/settings"
 )
 
 // value: the name the specimen program answers to.
 const Program = "spwn-next"
 
-// invariant: the program is this list of bricks, and nothing else: a brick absent from it is not linked. A brick
-// that needs another is handed the calls of the program, and asks through the contract of the one it needs. A
-// slot is filled by code here and nowhere else: the brick that owns the slot receives its fillers, one line each.
-func Calls() []call.Handler {
-	peers := &call.Router{}
-	calls := slices.Concat(
-		board.Compose(),
-		machines.Compose(),
-		settings.Compose(peers, accounts.Fillers()...),
-		agents.Compose(peers),
-	)
-	peers.List(calls...)
-	return calls
+// invariant: the program is the core, the primitives it lists, and the extensions of `extensions.go`; nothing else is
+// linked.
+func Calls() ([]call.Handler, error) {
+	return Over(engine.World{}, Extensions...)
+}
+
+// invariant: the program composes with any list of extensions, the empty one included: the proofs hand it none, or
+// the specimen, and the core does not change.
+func Over(world engine.World, extensions ...extension.Extension) ([]call.Handler, error) {
+	core, err := engine.Compose(world, extensions...)
+	if err != nil {
+		return nil, err
+	}
+	return slices.Concat(board.Compose(), core.Calls, agent.Compose(core.Peers)), nil
 }

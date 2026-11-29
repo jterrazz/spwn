@@ -1,8 +1,8 @@
 package contract
 
 import (
-	"spwn.sh/core/call"
-	"spwn.sh/core/failure"
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/failure"
 )
 
 type Setting struct {
@@ -18,27 +18,38 @@ type Applied struct {
 	Effect  string `json:"effect"`
 }
 
-type SetInput struct {
-	Machine string `json:"machine" call:"argument" help:"the machine"`
-	Name    string `json:"name" call:"argument" help:"the setting"`
-	Value   string `json:"value" call:"argument" help:"the value it takes"`
+type Cleared struct {
+	Machine string `json:"machine"`
+	Name    string `json:"name"`
+	Effect  string `json:"effect"`
 }
 
-type GetInput struct {
-	Machine string `json:"machine" call:"argument" help:"the machine"`
-	Name    string `json:"name" call:"argument" help:"the setting"`
+type SetInput struct {
+	Name  string `json:"name" call:"argument" help:"the setting"`
+	Value string `json:"value" call:"argument" help:"the value it takes"`
+}
+
+type NameInput struct {
+	Name string `json:"name" call:"argument" help:"the setting"`
 }
 
 var Set = call.Declaration[SetInput, Applied]{
-	Name:    "settings.set",
+	Name:    "setting.set",
 	Summary: "Set a setting on a machine, and say what it did.",
-	Example: "settings set dev timezone utc",
-	Errors:  []failure.Mode{NoMachine, UnknownSetting, BadValue, FleetFailed, StoreFailed},
+	Example: "setting set dev timezone utc",
+	Errors:  []failure.Mode{UnknownSetting, BadValue, NotApplied, StoreFailed},
 }
 
-var Get = call.Declaration[GetInput, Setting]{
-	Name:    "settings.get",
+var Get = call.Declaration[NameInput, Setting]{
+	Name:    "setting.get",
 	Summary: "Read the value a setting has on a machine.",
-	Example: "settings get dev timezone",
-	Errors:  []failure.Mode{NoMachine, UnknownSetting, NotSet, FleetFailed, StoreFailed},
+	Example: "setting get dev timezone",
+	Errors:  []failure.Mode{UnknownSetting, NotSet, StoreFailed},
+}
+
+var Unset = call.Declaration[NameInput, Cleared]{
+	Name:    "setting.unset",
+	Summary: "Take a setting back from a machine, and say what was undone.",
+	Example: "setting unset dev timezone",
+	Errors:  []failure.Mode{UnknownSetting, NotSet, NotApplied, StoreFailed},
 }

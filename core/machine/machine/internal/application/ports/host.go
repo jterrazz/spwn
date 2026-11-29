@@ -3,7 +3,7 @@ package ports
 import (
 	"context"
 
-	"spwn.sh/spaces/machine/machines/internal/domain"
+	"spwn.sh/core/machine/machine/internal/domain"
 )
 
 // value: what runs the machines of this host, whatever the technology.
@@ -16,4 +16,7 @@ type Host interface {
 	// invariant: changed is called each time the fleet may have changed; Watch returns nil when the context is done
 	// or the host has nothing more to say.
 	Watch(ctx context.Context, changed func()) error
+	// invariant: a command that ran and failed is an answer, with its exit status; an error is a command that could
+	// not run.
+	Run(ctx context.Context, name string, command []string) (output string, exit int, err error)
 }
