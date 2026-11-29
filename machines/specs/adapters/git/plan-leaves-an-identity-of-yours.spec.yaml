@@ -10,11 +10,17 @@ runs:
       stdout: |
           # Left as it is
           ◐	git-identity	builtin	email jane@example.com · name Jane Doe · user.email is already set for every repository to another value than the one given, and not by Machines: it is left as it is; unset it with `git config --global --unset user.email`, or drop the git-identity setting
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
     - command: 'machinefile apply --machinefile t.machine.yaml --yes'
       exit: 0
       stdout: |
           # Left as it is
           ◐	git-identity	builtin	email jane@example.com · name Jane Doe · user.email is already set for every repository to another value than the one given, and not by Machines: it is left as it is; unset it with `git config --global --unset user.email`, or drop the git-identity setting
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ●	git	2.50.0	shell	required by git-identity
           ◐	git-identity		builtin	email jane@example.com · name Jane Doe · user.email is already set for every repository to another value than the one given, and not by Machines: it is left as it is; unset it with `git config --global --unset user.email`, or drop the git-identity setting
           ◐	1 left as it is
@@ -31,15 +37,29 @@ runs:
       stdout: |
           # To set
           ○	git-identity	builtin	email jane@example.com · name Jane Doe
+          ○	git-identity	file	~/.gitconfig · new
+          ○	git-identity	file	~/.config/git/config · new
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
     - command: 'machinefile apply --yes'
       exit: 0
       stdout: |
           # To set
           ○	git-identity	builtin	email jane@example.com · name Jane Doe
+          ○	git-identity	file	~/.gitconfig · new
+          ○	git-identity	file	~/.config/git/config · new
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
           ●	git	2.50.0	shell	required by git-identity
           ●	git-identity		builtin	email jane@example.com · name Jane Doe · git: set: user.email
     - command: 'machinefile plan'
       exit: 0
+      stdout: |
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
     - command: '--version >/dev/null; /usr/bin/sed -i.bak "s/jane@example.com/jane@work.example/" .config/station/machinefiles/t.machine.yaml'
       exit: 0
     - command: 'machinefile plan'
@@ -47,11 +67,21 @@ runs:
       stdout: |
           # To set
           ○	git-identity	builtin	email jane@work.example · name Jane Doe
+          ○	git-identity	file	~/.gitconfig · new
+          ○	git-identity	file	~/.config/git/config · new
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
     - command: 'machinefile apply --yes'
       exit: 0
       stdout: |
           # To set
           ○	git-identity	builtin	email jane@work.example · name Jane Doe
+          ○	git-identity	file	~/.gitconfig · new
+          ○	git-identity	file	~/.config/git/config · new
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
           ●	git	2.50.0	shell	required by git-identity
           ●	git-identity		builtin	email jane@work.example · name Jane Doe · git: set: user.email
     - command: '--version >/dev/null; /usr/bin/grep "^user" .stub-gitconfig; /usr/bin/grep -c "^git config --global user\.[a-z]* " .calls'

@@ -12,6 +12,9 @@ runs:
           ○	foo	apt
           # Adopted
           ?	apt	apt	the manager of foo · on PATH, not managed by apt
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs
           ◐	apt		apt	the manager of foo · adopted · on PATH, not managed by apt
           ●	foo	1.0	apt
     - command: '--version >/dev/null; /bin/rm -r .local/share/station/apt; /usr/bin/sed -i.bak "s/apps: \[foo\]/apps: []/" .config/station/machinefiles/ci.machine.yaml'
@@ -21,6 +24,9 @@ runs:
       stdout: |
           # Extra
           ?	foo	apt	installed by Machines for ci, listed no longer
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
           ●	foo	1.0	apt	Machines cannot uninstall it: kept, and yours: remove it by hand if you want
     - command: '--version >/dev/null; /bin/cat dpkg.db'
       exit: 0
@@ -29,3 +35,7 @@ runs:
           foo-extra	1.0
     - command: 'machinefile apply --remove --yes'
       exit: 0
+      stdout: |
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
