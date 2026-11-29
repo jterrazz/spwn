@@ -24,12 +24,14 @@ export type Space = 'agent' | 'machine' | 'os';
 
 /**
  * One entry of a navigation tree: the page it opens, its label, and its mark, the name of an icon or, for an entry
- * `nested` under the one above it, the name of a data colour.
+ * `nested` under the one above it, the name of a data colour. A `note` is a count or a size said at the end of its row, `urgent` when it waits for the
+ * owner.
  */
 export type NavigationEntry = {
     readonly label: string;
     readonly mark: string;
     readonly nested: boolean;
+    readonly note?: { readonly text: string; readonly urgent: boolean };
     readonly page: string;
 };
 
@@ -50,10 +52,12 @@ export type Navigation = Readonly<Record<Space, readonly NavigationGroup[]>>;
  * The engine the desktop asks: it is followed, and says its line again each time it changes; its navigation is
  * followed the same way, said once at first and again each time a machine comes or goes; a page is read by the
  * name its entry opens, answered once at first, before `read` returns, and again each time what it holds changes.
- * Reading asks the engine for nothing it would do: no page is a gesture.
+ * Reading asks the engine for nothing it would do: no page is a gesture. A button a document declares is handed
+ * back by its `intent`, and the engine answers in one sentence what it made of it.
  */
 export type Engine = {
     readonly follow: (heard: (line: EngineLine) => void) => () => void;
+    readonly intend: (intent: string) => string;
     readonly navigate: (heard: (navigation: Navigation) => void) => () => void;
     readonly read: (page: string, heard: (read: PageRead) => void) => () => void;
 };

@@ -11,6 +11,8 @@ import type { Navigated } from '../../../application/navigation/state.ts';
 import type { PageRead } from '../../../application/page/document.ts';
 import { showing } from '../../../application/page/state.ts';
 import type { Shown } from '../../../application/page/state.ts';
+import { Acts, Scope } from './cells.tsx';
+import type { Hands } from './cells.tsx';
 import { said } from './engine-line.ts';
 import { rooted, SHORT } from './frame.tsx';
 import { Icon } from './icons.tsx';
@@ -125,9 +127,11 @@ function Tile({ entry }: { readonly entry: NavigationEntry }): ReactElement {
 
 function Opened({
     entry,
+    hands,
     shown,
 }: {
     readonly entry: NavigationEntry | undefined;
+    readonly hands: Hands;
     readonly shown: Shown;
 }): ReactElement {
     if (entry === undefined) {
@@ -142,7 +146,7 @@ function Opened({
         );
     }
     if (shown.state !== 'unbuilt') {
-        return <Read entry={entry} shown={shown} />;
+        return <Read entry={entry} hands={hands} shown={shown} />;
     }
     return (
         <div className="empty">
@@ -167,31 +171,45 @@ const Body = memo(Opened);
  * sentence of the document is the engine's own, and one fact is said once.
  */
 export function Page({
+    hands,
     line,
     navigation,
     read,
     state,
+    told,
 }: {
+    readonly hands: Hands;
     readonly line: EngineLine;
     readonly navigation: Navigation;
     readonly read: PageRead;
     readonly state: Navigated;
+    readonly told: string;
 }): ReactElement {
     const entry = entered(navigation, state.page);
     const page = useMemo(() => showing(line, read), [line, read]);
+    const document = page.state === 'drawn' || page.state === 'kept' ? page.document : undefined;
     return (
         <div className="page">
-            {entry === undefined ? undefined : (
+            {entry === undefined || page.state === 'loading' ? undefined : (
                 <div className="ph">
                     <Tile entry={entry} />
                     <div>
                         <h3>{entry.label}</h3>
                         <p>{saying(rooted(state.page), page)}</p>
                     </div>
+                    {document === undefined ? undefined : (
+                        <Acts document={document} hands={hands} />
+                    )}
                 </div>
             )}
-            {page.state === 'drawn' ? undefined : <Notice line={line} />}
-            <Body entry={entry} key={state.page} shown={page} />
+            {document === undefined ? undefined : <Scope document={document} hands={hands} />}
+            {page.state === 'drawn' || page.state === 'loading' ? undefined : (
+                <Notice line={line} />
+            )}
+            <Body entry={entry} hands={hands} key={state.page} shown={page} />
+            <span className="told" role="status">
+                {told}
+            </span>
         </div>
     );
 }

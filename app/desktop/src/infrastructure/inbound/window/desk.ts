@@ -11,13 +11,18 @@ export type Held = {
     readonly navigation: Navigation;
     readonly read: PageRead;
     readonly state: Navigated;
+    readonly told: string;
 };
 
-/** The desk the frame is drawn from: what it holds now, a move, who is told when it changes, and its end. */
+/**
+ * The desk the frame is drawn from: what it holds now, a move, a declared button handed back to the engine, whose
+ * answer it holds as `told`, who is told when it changes, and its end.
+ */
 export type Desk = {
     readonly act: Act;
     readonly close: () => void;
     readonly held: () => Held;
+    readonly intend: (intent: string) => void;
     readonly watch: (told: () => void) => () => void;
 };
 
@@ -71,6 +76,7 @@ export function desk(engine: Engine, shell: Shell): Desk {
         navigation: { agent: [], machine: [], os: [] },
         read: UNREAD,
         state: restored(shell.kept()),
+        told: '',
     };
     const hold = (next: Held): void => {
         held = next;
@@ -107,6 +113,9 @@ export function desk(engine: Engine, shell: Shell): Desk {
             watching.clear();
         },
         held: () => held,
+        intend: (intent) => {
+            hold({ ...held, told: engine.intend(intent) });
+        },
         watch: (told) => {
             watching.add(told);
             return () => {

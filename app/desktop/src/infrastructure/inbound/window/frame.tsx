@@ -90,6 +90,9 @@ function Row({
                 </span>
             )}
             <span className="lb">{entry.label}</span>
+            {entry.note === undefined ? undefined : (
+                <span className={entry.note.urgent ? 'n urg' : 'n'}>{entry.note.text}</span>
+            )}
         </button>
     );
 }

@@ -134,6 +134,7 @@ export function following(transport: Transport): Engine {
             });
         },
         read: (page, heard) => paged(mirror, page, heard, silenced(client, mirror)),
+        intend: () => 'Nothing here acts on it yet.',
         follow: (heard) => {
             let link: Link | undefined;
             let asked = {};
