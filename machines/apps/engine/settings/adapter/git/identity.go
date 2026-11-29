@@ -110,6 +110,32 @@ func (i *Identity) ours(ctx context.Context, now []settings.KeyValue) []string {
 	return keys
 }
 
+// invariant: an apply killed after its record and before its last key
+// leaves a record of the values it was writing: the next apply of the same
+// values takes each key that already holds its value as one Machines
+// wrote, so the record it writes names them all and off takes them all.
+func (i *Identity) begun(ctx context.Context, now []settings.KeyValue, want []string) []string {
+	list, sum, ok := strings.Cut(i.read(ctx, local.Command("git", "config", "--global", wroteKey)), ":")
+	if !ok || list == "" {
+		return nil
+	}
+	var written, wanted []string
+	for k := range strings.SplitSeq(list, ",") {
+		at := slices.IndexFunc(now, func(kv settings.KeyValue) bool { return kv.Key == k })
+		if at < 0 {
+			return nil
+		}
+		wanted = append(wanted, want[at])
+		if now[at].Value == want[at] {
+			written = append(written, k)
+		}
+	}
+	if digestOf(wanted...) != sum {
+		return nil
+	}
+	return written
+}
+
 func (i *Identity) Apply(ctx context.Context, _ catalog.Setting, values map[string]string, _ settings.Write) (settings.Change, error) {
 	// invariant: a name or an email git already holds that Machines did not
 	// write is the person's: apply refuses to replace it, so off never has
@@ -128,6 +154,9 @@ func (i *Identity) Apply(ctx context.Context, _ catalog.Setting, values map[stri
 		return change, nil
 	}
 	ours := i.ours(ctx, change.Before)
+	if ours == nil {
+		ours = i.begun(ctx, change.Before, want)
+	}
 	var keys, held []string
 	for n, kv := range change.Before {
 		mine := slices.Contains(ours, kv.Key)

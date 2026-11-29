@@ -177,6 +177,31 @@ func TestAKeyAFailedApplyCouldNotPutBackIsNamedRecordedAndTakenBackByUndo(t *tes
 	}
 }
 
+func TestAnApplyKilledAfterItsFirstKeyIsFinishedByTheNextAndTakenBackWhole(t *testing.T) {
+	want := map[string]string{"name": "Jane Doe", "email": "jane@example.com"}
+	c := &config{keys: map[string]string{"core.editor": "vim"}}
+	applier := git.NewIdentity(c)
+	if _, err := applier.Apply(context.Background(), identity, want, settings.Write{}); err != nil {
+		t.Fatal(err)
+	}
+	// value: the state a kill leaves between the first key and the second:
+	// the record of both, the name written, no email yet.
+	delete(c.keys, "user.email")
+
+	if _, err := applier.Apply(context.Background(), identity, want, settings.Write{}); err != nil {
+		t.Fatalf("the next Apply: %v", err)
+	}
+	if c.keys["user.name"] != "Jane Doe" || c.keys["user.email"] != "jane@example.com" {
+		t.Fatalf("the next Apply left %v; want both keys", c.keys)
+	}
+	if said := undoSays(t, applier); said != "identity removed" {
+		t.Fatalf("Undo said %q", said)
+	}
+	if !maps.Equal(c.keys, map[string]string{"core.editor": "vim"}) {
+		t.Fatalf("Undo left %v; want the person's own key alone", c.keys)
+	}
+}
+
 func TestAKeyLeftChangedWithNoRecordOfItIsNeverCalledYours(t *testing.T) {
 	c := &config{keys: map[string]string{}}
 	applier := git.NewIdentity(c)
