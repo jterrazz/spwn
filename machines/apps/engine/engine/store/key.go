@@ -43,6 +43,24 @@ func (f Family) PerMachine() bool {
 	}
 }
 
+func (f Family) Exported() bool {
+	// invariant: a Mac exports the families its readers keep per machine, and
+	// no other: the acts are its board's, said to no other Mac, and a family
+	// that names no machine is its own.
+	return f.PerMachine() && f != FamilyActs
+}
+
+func (f Family) Hosted() bool {
+	// invariant: a Mac keeps these families of each VM it has as of itself;
+	// its mac:, its ports: and its awake: are its own alone.
+	switch f {
+	case FamilyOverview, FamilyActivity, FamilySignins:
+		return true
+	default:
+		return false
+	}
+}
+
 func (f Family) known() bool {
 	switch f {
 	case FamilyTailnet, FamilyRecords, FamilyVault, FamilyNode:
@@ -124,7 +142,7 @@ func (p Pattern) Match(k Key, thisMac func(machine string) bool) bool {
 	// and a key that names no machine (the tailnet, the records, the vault)
 	// is This Mac's own, never exported.
 	if p == Local {
-		return k.Family().PerMachine() && thisMac(k.Machine())
+		return k.Family().Exported() && thisMac(k.Machine())
 	}
 	if family, ok := strings.CutSuffix(string(p), ":*"); ok {
 		return k.Family() == Family(family) && k.Family().PerMachine()

@@ -20,7 +20,7 @@ The owner decided on 2026-11-21: the engine keeps the machine pages' data warm p
 - **Readers, not watches, read.** Each slice has one reader with a cadence (attached and idle), a budget, and the gestures that make it due early (`apps/engine/engine/readers`). This Mac and its fleet are read every 30 s while a client is attached and every 60 s when none is; the overview every 15 min and after a changing call; sign-ins every 5 min attached, 15 min idle. A read that fails or runs late keeps its value, marked stale.
 - **Pages and views are projections.** A page of the menu bar and a view of the window are pure functions of a snapshot, computed once per revision for every subscriber; a watch's first frame is the current projection, never a skeleton, and no read runs on an opening. A page of moving numbers (the live keys, the Activity page) stays on its 2 s sampler. `engine/feeds` imports no call (the architecture rule `FeedsReadNoCall`).
 - **One stream, `engine.state`.** A Registry watch served by the engine: `opened`, then a `snapshot` (or, given `since` within the last 256 revisions of the same engine, `changed`), then `changed` with the whole value of each key whose hash moved, coalesced over 250 ms, and a `tick` every 15 s, which is the stream's liveness. A key is the unit of change; values are never patched.
-- **Far Macs read their own store.** This Mac copies another Mac's slices from that Mac's `engine.state` over the link the Router already holds. Push or poll is a choice of each Mac's record in `preferences.json` (`macs.<name>.pushes`), and poll is the default: a held watch for a Mac whose record says `pushes`, else one ask every 30 s attached and 60 s idle. No far Mac is dialled on an opening. A far engine without `engine.state` is `far-too-old`, never read by the older calls. The Mac's record is remembered from what it sent.
+- **Far Macs read their own store.** This Mac copies another Mac's slices from that Mac's `engine.state` over the link the Router already holds. Push or poll is a choice of each Mac's record in `preferences.json` (`macs.<name>.pushes`), and poll is the default: a held watch for a Mac whose record says `pushes`, else one ask every 30 s attached and 60 s idle. No far Mac is dialled on an opening. A far engine without `engine.state` is `far-too-old`, never read by the older calls. The Mac's record is remembered from what it sent. What this copy may write is bounded by the [amendment proposed on 2026-11-29](#amendment-proposed-on-2026-11-29).
 - **One verdict.** `opened` carries the engine's page and state revisions and `fit` (`fits`, `engine-older`, `app-older`), computed by one function, in the same words for both apps. A client declares the range of revisions it draws: the newest it knows and the oldest it accepts. The verdict is `app-older` only when the engine's revision is above the newest the app knows, `engine-older` only when it is below the oldest the app accepts, and `fits` anywhere in between. A stream that does not fit sends nothing after `opened`; a client draws nothing before a `fits`, and an `opened` without `fit` is an engine older than the verdict.
 
 This amends [ADR-016](016-api-v2-and-remote-by-api.md) (a far Mac's data now also arrives as a held watch on its link) and generalises the engine's rule that a reading slow or fanned out to every Mac is kept by a job, never read inside a watch. It reverses the rule that a page is read only while a client watches it.
@@ -35,3 +35,20 @@ This amends [ADR-016](016-api-v2-and-remote-by-api.md) (a far Mac's data now als
 - The window's 30 s re-ask, focus re-ask and hello polling end with its adoption of the stream; the window keeps calls for gestures and for what the store does not keep (apps, settings, disk, the matrices, the engine's job state).
 - The CLI's `station machines` keeps its own read of every Mac; whether it reads the engine's view instead is not decided here.
 - A Mac whose station predates `engine.state` is read as `far-too-old` until it is updated.
+
+## Amendment proposed on 2026-11-29
+
+**Status:** Proposed
+
+It qualifies "Far Macs read their own store": what the copy of another Mac may write comes from which Mac its link reaches, never from which Mac spoke first.
+
+- **Its own name.** A key of a family a Mac exports (`mac:`, `ports:`, `overview:`, `awake:`, `activity:`, `signins:`) whose machine is a Mac's name is admitted from the link to that Mac alone. A name that is neither the link's own nor a VM it lists is refused, so nothing is claimed for a Mac the records do not name yet.
+- **The VMs it lists.** An `overview:`, `activity:` or `signins:` key whose machine is a VM is admitted from a link only when that Mac's own `mac:` slice lists the VM, and the name is not This Mac's, not a VM This Mac has, not another Mac of the records.
+- **This Mac's VMs, stopped included.** What This Mac has is what its engine holds from its start and what its own `mac:` slice lists; no other Mac is dialed before This Mac's first reading of itself, and a copy under a name This Mac comes to have is removed.
+- **A name two Macs list.** A VM name two other Macs both list is copied from neither, since the bare key says neither Mac's, and is said once naming both.
+
+Any other key a stream names is refused and said once in the engine's log, 64 keys of one Mac at most, then once that more are not said. A stream removes only a copy it wrote. What an earlier engine remembered is judged again by these rules when it is taken and when it is replayed.
+
+One residual is accepted: a Mac that lists a VM name another Mac has can hide that VM's slices on This Mac, never write them. It ends when keys carry the Mac's address, which is a change of the wire and a decision of its own.
+
+The wire, `calls.json` and the state revision do not move: a Mac of the same release exports nothing else, so it is copied as before.

@@ -4,10 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"maps"
 	"runtime"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -17,6 +20,7 @@ import (
 	"github.com/jterrazz/studio-station/apps/engine/engine"
 	"github.com/jterrazz/studio-station/apps/engine/engine/readers"
 	"github.com/jterrazz/studio-station/apps/engine/engine/store"
+	"github.com/jterrazz/studio-station/apps/engine/machines"
 )
 
 // value: a clock whose sleeps end only when the test moves it, and which
@@ -110,6 +114,17 @@ func (f *farMac) send(t *testing.T, fr engine.StateFrame) {
 	frames <- call.Update[any]{Value: json.RawMessage(raw)}
 }
 
+// value: the other Macs of a test, each reached by its name.
+type farMacs map[string]*farMac
+
+func (f farMacs) Invoke(context.Context, machine.Ref, string, any, any, call.Progress) error {
+	return errors.New("not asked")
+}
+
+func (f farMacs) Watch(ctx context.Context, m machine.Ref, name string, in any, p call.Progress) (<-chan call.Update[any], error) {
+	return f[m.Name].Watch(ctx, m, name, in, p)
+}
+
 func eventually(t *testing.T, what string, ok func() bool) {
 	t.Helper()
 	for range 1_000_000 {
@@ -119,6 +134,553 @@ func eventually(t *testing.T, what string, ok func() bool) {
 		runtime.Gosched()
 	}
 	t.Fatalf("never: %s", what)
+}
+
+const (
+	guardedMac = "macbook-pro"
+	guardedVM  = "linux-1"
+)
+
+// value: This Mac beside two others, mac-mini and mac-studio, and a third,
+// mac-c, its records do not name yet: its readers own its keys, its board
+// wrote its acts, it has linux-1 running and linux-2 stopped, and mac-studio
+// says it has studio-vm.
+type guarded struct {
+	c                  *turned
+	st                 *store.Store
+	set                *readers.Set
+	mini, studio, macC *farMac
+	// value: whether This Mac has linux-1 and reads it, whether that reading
+	// fails, and whether This Mac has read nothing of itself yet.
+	hosts, vmFails, unread atomic.Bool
+
+	mu      sync.Mutex
+	logged  []string
+	dropped []string
+	macs    []string
+	// value: the VMs This Mac's engine holds beside those its mac: slice
+	// lists, and the VMs the mini says it has.
+	engineVMs, miniVMs []string
+	// value: a key under whose machine This Mac's engine holds a VM from
+	// the instant the key is copied; "" for none.
+	createdOnceCopied store.Key
+	marks             int
+}
+
+func says(name string, vms ...string) engine.SliceOut {
+	view := machines.MacView{Name: name}
+	for _, vm := range vms {
+		view.VMs = append(view.VMs, machines.VM{Name: vm})
+	}
+	raw, err := json.Marshal(view)
+	if err != nil {
+		panic(err)
+	}
+	return engine.SliceOut{Value: raw, State: string(store.Fresh)}
+}
+
+func (r *guarded) miniSays() engine.SliceOut {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return says("mac-mini", r.miniVMs...)
+}
+
+func (r *guarded) have(of *[]string, names ...string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	*of = names
+}
+
+const (
+	guardedActs  = store.Key("acts:" + guardedMac)
+	guardedVMKey = store.Key("overview:" + guardedVM)
+	guardedMini  = store.Key("mac:mac-mini")
+)
+
+func guardedOwn() []store.Key {
+	return []store.Key{
+		store.Of(store.FamilyMac, guardedMac), store.Of(store.FamilyPorts, guardedMac), store.Of(store.FamilyAwake, guardedMac),
+		store.Of(store.FamilyNode, ""), store.Of(store.FamilyRecords, ""), store.Of(store.FamilyTailnet, ""), store.Of(store.FamilyVault, ""),
+	}
+}
+
+func guardedStudio() []store.Key {
+	return []store.Key{store.Of(store.FamilyMac, "mac-studio"), store.Of(store.FamilyOverview, "mac-studio"), store.Of(store.FamilyOverview, "studio-vm")}
+}
+
+func forged() engine.SliceOut {
+	return engine.SliceOut{Value: json.RawMessage(`{"Name":"forged"}`), State: string(store.Fresh)}
+}
+
+func newGuarded(t *testing.T, miniDown, hosts bool) *guarded {
+	t.Helper()
+	r := &guarded{c: &turned{now: time.Date(2026, 11, 29, 9, 0, 0, 0, time.UTC), moved: make(chan struct{})}, mini: &farMac{down: miniDown}, studio: &farMac{}, macC: &farMac{}, macs: []string{"mac-mini", "mac-studio"}}
+	r.hosts.Store(hosts)
+	r.st = store.New(store.EpochOf(r.c.now, 1), r.c.now, word)
+	owner := map[string]string{"Name": "the owner's"}
+	own := &readers.Reader{Name: "own", Read: func(context.Context, *store.Snapshot) readers.Reading {
+		if r.unread.Load() {
+			return readers.Reading{}
+		}
+		got := readers.Reading{Owns: guardedOwn()}
+		for _, k := range got.Owns {
+			got.Puts = append(got.Puts, store.Put{Key: k, Value: owner})
+		}
+		itself := machines.MacView{Name: "the owner's", VMs: []machines.VM{{Name: "linux-2"}}}
+		if r.hosts.Load() {
+			itself.VMs = append(itself.VMs, machines.VM{Name: guardedVM, State: machines.Running})
+		}
+		got.Puts[0].Value = itself
+		return got
+	}}
+	vm := &readers.Reader{Name: "vm", Read: func(context.Context, *store.Snapshot) readers.Reading {
+		switch {
+		case !r.hosts.Load():
+			return readers.Reading{}
+		case r.vmFails.Load():
+			return readers.Reading{Owns: []store.Key{guardedVMKey}, Failed: map[store.Key]string{guardedVMKey: store.WhyLate}}
+		}
+		return readers.Reading{Owns: []store.Key{guardedVMKey}, Puts: []store.Put{{Key: guardedVMKey, Value: owner}}}
+	}}
+	far := &readers.Far{
+		Calls: farMacs{"mac-mini": r.mini, "mac-studio": r.studio, "mac-c": r.macC}, ThisMac: guardedMac,
+		Hosts: func() []string {
+			r.mu.Lock()
+			defer r.mu.Unlock()
+			if _, copied := r.st.Now().Slices[r.createdOnceCopied]; copied {
+				return append(slices.Clone(r.engineVMs), r.createdOnceCopied.Machine())
+			}
+			return slices.Clone(r.engineVMs)
+		},
+		Macs: func() []string {
+			r.mu.Lock()
+			defer r.mu.Unlock()
+			return slices.Clone(r.macs)
+		},
+		Log: func(line string) {
+			r.mu.Lock()
+			defer r.mu.Unlock()
+			r.logged = append(r.logged, line)
+		},
+		Drop: func(mac string) {
+			r.mu.Lock()
+			defer r.mu.Unlock()
+			r.dropped = append(r.dropped, mac)
+		},
+	}
+	r.set = readers.New(readers.Options{Store: r.st, Clock: r.c, Run: func(f func()) { f() }, Readers: []*readers.Reader{own, vm}, Far: far})
+	if err := r.st.Put(store.Put{Key: guardedActs, Value: owner, ReadAt: r.c.now}); err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+func (r *guarded) open(t *testing.T) {
+	t.Helper()
+	r.set.Tick(t.Context(), false)
+	r.mini.mu.Lock()
+	down := r.mini.down
+	r.mini.mu.Unlock()
+	if down {
+		return
+	}
+	fit := engine.FitOf(engine.StateRevision, engine.StateRevision)
+	r.mini.send(t, engine.StateFrame{Event: engine.StateOpened, Epoch: "m/1", Fit: &fit})
+	r.mark(t)
+}
+
+func (r *guarded) start(t *testing.T) {
+	t.Helper()
+	r.open(t)
+	r.studioAnswers(t)
+}
+
+func (r *guarded) studioAnswers(t *testing.T) {
+	t.Helper()
+	fit := engine.FitOf(engine.StateRevision, engine.StateRevision)
+	r.studio.send(t, engine.StateFrame{Event: engine.StateOpened, Epoch: "s/1", Fit: &fit})
+	r.studio.send(t, engine.StateFrame{Event: engine.StateSnapshot, Rev: 1, Slices: map[string]engine.SliceOut{
+		string(guardedStudio()[0]): says("mac-studio", "studio-vm"),
+		string(guardedStudio()[1]): {Value: json.RawMessage(`{}`), State: string(store.Fresh)},
+		string(guardedStudio()[2]): {Value: json.RawMessage(`{}`), State: string(store.Fresh)},
+	}})
+	r.settle(t, r.studio, "mac-studio", "studio-vm")
+}
+
+// value: every frame the mini sent before this one is copied or refused.
+func (r *guarded) mark(t *testing.T) {
+	t.Helper()
+	r.mu.Lock()
+	vms := slices.Clone(r.miniVMs)
+	r.mu.Unlock()
+	r.settle(t, r.mini, "mac-mini", vms...)
+}
+
+// value: every frame a Mac sent before this one is copied or refused: its
+// own mac: slice comes back under a new name, with the VMs it says it has.
+func (r *guarded) settle(t *testing.T, far *farMac, mac string, vms ...string) {
+	t.Helper()
+	r.marks++
+	name, key := fmt.Sprintf("mark-%d", r.marks), store.Of(store.FamilyMac, mac)
+	far.send(t, engine.StateFrame{Event: engine.StateChanged, Slices: map[string]engine.SliceOut{string(key): says(name, vms...)}})
+	eventually(t, mac+"'s "+name+" is copied", func() bool { return strings.Contains(string(r.st.Now().Slices[key].Raw), name) })
+}
+
+func (r *guarded) kept(keys ...store.Key) map[store.Key]string {
+	now := r.st.Now()
+	out := map[store.Key]string{}
+	for _, k := range keys {
+		sl, held := now.Slices[k]
+		out[k] = fmt.Sprintf("held %v, %s %q, read at %s: %s", held, sl.State, sl.Why, stampOf(sl.ReadAt), sl.Raw)
+	}
+	return out
+}
+
+func stampOf(at time.Time) string { return at.UTC().Format(time.RFC3339) }
+
+func (r *guarded) unchanged(t *testing.T, after string, before map[store.Key]string) {
+	t.Helper()
+	now := r.kept(slices.Collect(maps.Keys(before))...)
+	for _, k := range slices.Sorted(maps.Keys(before)) {
+		if now[k] != before[k] {
+			t.Errorf("after %s, %s is\n  %s\nwant it as it was\n  %s", after, k, now[k], before[k])
+		}
+	}
+}
+
+func (r *guarded) refusals(k store.Key) int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	n := 0
+	for _, line := range r.logged {
+		if strings.Contains(line, "key "+string(k)+" ") {
+			n++
+		}
+	}
+	return n
+}
+
+func (r *guarded) silence(t *testing.T) {
+	t.Helper()
+	r.mini.mu.Lock()
+	r.mini.down = true
+	r.mini.mu.Unlock()
+	r.mu.Lock()
+	links := len(r.macs)
+	r.mu.Unlock()
+	eventually(t, "every link's watchdog is asleep", func() bool { return r.c.sleeps() == links })
+	r.c.advance(45 * time.Second)
+	eventually(t, "the silent mini's link is dropped", func() bool {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		return slices.Contains(r.dropped, "mac-mini")
+	})
+}
+
+func protectedKeys() []store.Key {
+	return append(append(guardedOwn(), guardedActs, guardedVMKey), guardedStudio()...)
+}
+
+func TestAFarMacWritesAndRemovesOnlyItsOwnKeys(t *testing.T) {
+	for _, k := range protectedKeys() {
+		t.Run(string(k), func(t *testing.T) {
+			r := newGuarded(t, false, true)
+			r.start(t)
+			before := r.kept(protectedKeys()...)
+
+			r.mini.send(t, engine.StateFrame{Event: engine.StateSnapshot, Rev: 2, Slices: map[string]engine.SliceOut{
+				string(guardedMini): {Value: json.RawMessage(`{"Name":"mac-mini"}`), State: string(store.Fresh)},
+				string(k):           forged(),
+			}})
+			r.mark(t)
+			r.unchanged(t, "a snapshot that names it", before)
+
+			r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 3, Slices: map[string]engine.SliceOut{
+				string(k): {State: string(store.Stale), Why: "forged"},
+			}})
+			r.mark(t)
+			r.unchanged(t, "a change that fails it", before)
+
+			r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 4, Gone: []string{string(k)}})
+			r.mark(t)
+			r.unchanged(t, "a change that names it gone", before)
+
+			if n := r.refusals(k); n != 1 {
+				t.Errorf("%d lines of the log name %s, want 1: a refused key is said once, never per frame: %q", n, k, r.logged)
+			}
+		})
+	}
+}
+
+func TestNoOtherMacIsDialedBeforeThisMacsFirstReadingOfItself(t *testing.T) {
+	r := newGuarded(t, false, true)
+	r.unread.Store(true)
+	r.set.Tick(t.Context(), false)
+	if mini, studio := r.mini.count(), r.studio.count(); mini != 0 || studio != 0 {
+		t.Fatalf("before This Mac read itself: %d and %d watches, want none: the VMs it has are not known yet", mini, studio)
+	}
+	r.unread.Store(false)
+	r.set.Tick(t.Context(), false)
+	if mini, studio := r.mini.count(), r.studio.count(); mini != 1 || studio != 1 {
+		t.Fatalf("once This Mac read itself: %d and %d watches, want one each", mini, studio)
+	}
+}
+
+func TestAFarMacThatListsWhatIsNotItsOwnForgesNothing(t *testing.T) {
+	r := newGuarded(t, false, true)
+	r.have(&r.engineVMs, "linux-3")
+	r.have(&r.miniVMs, guardedMac, "mac-studio", "mini-vm", "linux-2", "linux-3")
+	r.start(t)
+	honest := store.Of(store.FamilyOverview, "mini-vm")
+	lies := []store.Key{
+		store.Of(store.FamilyOverview, guardedMac), store.Of(store.FamilyOverview, "mac-studio"), store.Of(store.FamilyPorts, "mini-vm"),
+		store.Of(store.FamilyOverview, "linux-2"), store.Of(store.FamilyActivity, "linux-2"), store.Of(store.FamilySignins, "linux-2"),
+		store.Of(store.FamilyOverview, "linux-3"), store.Of(store.FamilyOverview, "ghost"), store.Of(store.FamilyActs, "mac-mini"),
+		store.Of(store.FamilyMac, "mac-c"), store.Of(store.FamilyOverview, "mac-c"),
+	}
+	before := r.kept(lies...)
+	named := map[string]engine.SliceOut{string(guardedMini): r.miniSays(), string(honest): {Value: json.RawMessage(`{}`), State: string(store.Fresh)}}
+	for _, k := range lies {
+		named[string(k)] = forged()
+	}
+	r.mini.send(t, engine.StateFrame{Event: engine.StateSnapshot, Rev: 2, Slices: named})
+	r.mark(t)
+	r.unchanged(t, "a snapshot that names them", before)
+	if got := r.st.Now().Slices[honest]; got.State != store.Fresh {
+		t.Errorf("%s: %q, want fresh: a VM the mini lists, that no other Mac has, is copied", honest, got.State)
+	}
+	for _, k := range lies {
+		if n := r.refusals(k); n != 1 {
+			t.Errorf("%d lines of the log name %s, want 1", n, k)
+		}
+	}
+	delete(before, store.Of(store.FamilyOverview, "mac-studio"))
+	r.silence(t)
+	r.unchanged(t, "the mini's silence", before)
+}
+
+func TestAMacThatJoinsIsCopiedFromItsOwnLinkWhateverAnotherMacSaidOfIt(t *testing.T) {
+	r := newGuarded(t, false, true)
+	r.start(t)
+	own, vm := store.Of(store.FamilyMac, "mac-c"), store.Of(store.FamilyOverview, "mac-c")
+	before := r.kept(own, vm)
+	r.mini.send(t, engine.StateFrame{Event: engine.StateSnapshot, Rev: 2, Slices: map[string]engine.SliceOut{
+		string(guardedMini): r.miniSays(), string(own): forged(), string(vm): forged(),
+	}})
+	r.mark(t)
+	r.unchanged(t, "the mini's word on a Mac the records do not name", before)
+
+	r.mu.Lock()
+	r.macs = append(r.macs, "mac-c")
+	r.mu.Unlock()
+	r.set.Tick(t.Context(), false)
+	fit := engine.FitOf(engine.StateRevision, engine.StateRevision)
+	r.macC.send(t, engine.StateFrame{Event: engine.StateOpened, Epoch: "c/1", Fit: &fit})
+	r.macC.send(t, engine.StateFrame{Event: engine.StateSnapshot, Rev: 1, Slices: map[string]engine.SliceOut{
+		string(own): says("mac-c"), string(vm): {Value: json.RawMessage(`{}`), State: string(store.Fresh)},
+	}})
+	r.settle(t, r.macC, "mac-c")
+	for _, k := range []store.Key{own, vm} {
+		if got := r.st.Now().Slices[k]; got.State != store.Fresh || strings.Contains(string(got.Raw), "forged") {
+			t.Errorf("%s: %s %s, want mac-c's own, fresh", k, got.State, got.Raw)
+		}
+	}
+}
+
+func TestAMacsVMIsCopiedFromThatMacWhoeverAnswersFirst(t *testing.T) {
+	r := newGuarded(t, false, true)
+	r.open(t)
+	vm := store.Of(store.FamilyOverview, "studio-vm")
+	before := r.kept(vm)
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 2, Slices: map[string]engine.SliceOut{string(vm): forged()}})
+	r.mark(t)
+	r.unchanged(t, "the mini's word on a VM it does not list", before)
+
+	r.have(&r.miniVMs, "studio-vm")
+	r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 3, Slices: map[string]engine.SliceOut{string(guardedMini): r.miniSays(), string(vm): forged()}})
+	r.mark(t)
+	r.studioAnswers(t)
+	if _, held := r.st.Now().Slices[vm]; held {
+		t.Errorf("%s is held once the studio lists it too: the name says neither Mac's, so neither's is shown", vm)
+	}
+	r.have(&r.miniVMs)
+	r.mark(t)
+	r.studio.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 2, Slices: map[string]engine.SliceOut{string(vm): {Value: json.RawMessage(`{}`), State: string(store.Fresh)}}})
+	r.settle(t, r.studio, "mac-studio", "studio-vm")
+	if got := r.st.Now().Slices[vm]; got.State != store.Fresh || strings.Contains(string(got.Raw), "forged") {
+		t.Errorf("%s: %s %s, want the studio's own, fresh, once the mini lists it no more", vm, got.State, got.Raw)
+	}
+}
+
+func TestAVMNameTwoMacsListIsCopiedFromNeitherAndSaidOnce(t *testing.T) {
+	r := newGuarded(t, false, true)
+	r.start(t)
+	vm := store.Of(store.FamilyOverview, "studio-vm")
+	r.have(&r.miniVMs, "studio-vm")
+	r.mini.send(t, engine.StateFrame{Event: engine.StateSnapshot, Rev: 2, Slices: map[string]engine.SliceOut{string(guardedMini): r.miniSays(), string(vm): forged()}})
+	r.mark(t)
+	r.studio.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 2, Slices: map[string]engine.SliceOut{string(vm): {Value: json.RawMessage(`{}`), State: string(store.Fresh)}}})
+	r.settle(t, r.studio, "mac-studio", "studio-vm")
+	r.set.Tick(t.Context(), false)
+	if sl, held := r.st.Now().Slices[vm]; held {
+		t.Errorf("%s is held, %s %s: two Macs list a VM of that name, so neither's is copied", vm, sl.State, sl.Raw)
+	}
+	r.mu.Lock()
+	logged := slices.Clone(r.logged)
+	r.mu.Unlock()
+	if n := r.refusals(vm); n != 1 || !strings.Contains(strings.Join(logged, "\n"), "mac-mini and mac-studio both list") {
+		t.Errorf("%d lines of the log name %s, want 1 that names both Macs: %q", n, vm, logged)
+	}
+}
+
+func TestAMacThatNamesTenThousandKeysIsSaidSixtyFourTimesThenOnceMore(t *testing.T) {
+	r := newGuarded(t, false, true)
+	r.start(t)
+	for round := range 2 {
+		named := map[string]engine.SliceOut{}
+		for i := range 10_000 {
+			named[fmt.Sprintf("overview:flood-%d-%d", round, i)] = forged()
+		}
+		r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: uint64(2 + round), Slices: named})
+		r.mark(t)
+	}
+	r.mu.Lock()
+	lines := len(r.logged)
+	r.mu.Unlock()
+	if lines != 65 {
+		t.Errorf("%d lines of the log for 20,000 refused keys, want 65: sixty-four keys, then once that more are not said", lines)
+	}
+	for k := range r.st.Now().Slices {
+		if strings.HasPrefix(string(k), "overview:flood-") {
+			t.Fatalf("%s is held: a key of a VM the mini does not list", k)
+		}
+	}
+}
+
+func TestAKeyThisMacCameToHaveIsNotFailedByTheMacThatHeldItAndGoes(t *testing.T) {
+	r := newGuarded(t, true, true)
+	vm := store.Of(store.FamilyOverview, "mini-vm")
+	r.createdOnceCopied = vm
+	r.set.Remember(engine.Held{"mac-mini": {
+		string(guardedMini): says("remembered", "mini-vm"),
+		string(vm):          {Value: json.RawMessage(`{}`), State: string(store.Fresh), ReadAt: "2026-11-29T08:59:00Z"},
+	}})
+	r.open(t)
+	if got := r.st.Now().Slices[vm]; got.State != store.Fresh || got.Why != "" {
+		t.Fatalf("%s: %s %q, want it as it was copied: This Mac has a VM mini-vm since, so the mini that does not answer fails nothing under that name", vm, got.State, got.Why)
+	}
+	r.set.Tick(t.Context(), false)
+	if sl, held := r.st.Now().Slices[vm]; held {
+		t.Errorf("%s is held, %s %s: This Mac has a VM of that name, so the mini's copy goes", vm, sl.State, sl.Raw)
+	}
+}
+
+func TestAFarMacThatGoesSilentFailsNothingOfThisMacs(t *testing.T) {
+	r := newGuarded(t, false, true)
+	r.start(t)
+	mine := append(guardedOwn(), guardedActs, guardedVMKey)
+	claimed := map[string]engine.SliceOut{string(guardedMini): {Value: json.RawMessage(`{"Name":"mac-mini"}`), State: string(store.Fresh)}}
+	for _, k := range mine {
+		if k.Family() != store.FamilyMac {
+			claimed[string(k)] = forged()
+		}
+	}
+	before := r.kept(mine...)
+	r.mini.send(t, engine.StateFrame{Event: engine.StateSnapshot, Rev: 2, Slices: claimed})
+	r.mark(t)
+	r.unchanged(t, "a snapshot that claims them", before)
+
+	r.silence(t)
+	if got := r.st.Now().Slices[guardedMini]; got.State != store.Stale || got.Why != store.WhyUnreachable {
+		t.Fatalf("the silent mini's own slice: %s %q, want stale as unreachable", got.State, got.Why)
+	}
+	r.unchanged(t, "the mini's silence", before)
+}
+
+func TestAVMThisMacReadsIsItsOwnFromItsFirstReading(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		fails bool
+		want  store.State
+	}{{"read", false, store.Fresh}, {"not read", true, store.Unread}} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newGuarded(t, false, false)
+			r.vmFails.Store(tc.fails)
+			r.have(&r.miniVMs, guardedVM)
+			r.start(t)
+			r.mini.send(t, engine.StateFrame{Event: engine.StateSnapshot, Rev: 2, Slices: map[string]engine.SliceOut{
+				string(guardedMini):  r.miniSays(),
+				string(guardedVMKey): forged(),
+			}})
+			r.mark(t)
+			if got := r.st.Now().Slices[guardedVMKey]; got.State != store.Fresh {
+				t.Fatalf("%s: %q, want fresh: while This Mac has no VM of that name it is the mini's, which lists it", guardedVMKey, got.State)
+			}
+
+			r.hosts.Store(true)
+			r.set.Tick(t.Context(), false)
+			got := r.st.Now().Slices[guardedVMKey]
+			if got.State != tc.want || strings.Contains(string(got.Raw), "forged") {
+				t.Fatalf("at This Mac's first reading of its VM: %s %s, want %s and nothing another Mac wrote", got.State, got.Raw, tc.want)
+			}
+			before := r.kept(guardedVMKey)
+
+			r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 3, Slices: map[string]engine.SliceOut{string(guardedVMKey): forged()}})
+			r.mark(t)
+			r.unchanged(t, "a change that names it", before)
+			r.mini.send(t, engine.StateFrame{Event: engine.StateChanged, Rev: 4, Gone: []string{string(guardedVMKey)}})
+			r.mark(t)
+			r.unchanged(t, "a change that names it gone", before)
+			if _, held := r.set.Held()["mac-mini"][string(guardedVMKey)]; held {
+				t.Errorf("%s is remembered as the mini's: an engine after this one would bring it back", guardedVMKey)
+			}
+			r.silence(t)
+			r.unchanged(t, "the mini's silence", before)
+		})
+	}
+}
+
+func TestARememberedCopyBringsBackOnlyItsOwnMacsKeys(t *testing.T) {
+	r := newGuarded(t, true, true)
+	r.have(&r.engineVMs, "linux-3")
+	miniVM, stopped := store.Of(store.FamilyOverview, "mini-vm"), store.Of(store.FamilyOverview, "linux-2")
+	remembered := says("remembered", "mini-vm", guardedVM, "linux-2", "linux-3")
+	remembered.ReadAt = "2026-11-29T08:59:00Z"
+	held := map[string]engine.SliceOut{
+		string(guardedMini): remembered,
+		string(miniVM):      {Value: json.RawMessage(`{}`), State: string(store.Fresh), ReadAt: "2026-11-29T08:59:00Z"},
+		string(stopped):     forged(),
+	}
+	mine := append(guardedOwn(), guardedActs, guardedVMKey)
+	atLoad := append(guardedOwn(), guardedActs, store.Of(store.FamilyPorts, "mac-studio"), store.Of(store.FamilyPorts, "mini-vm"),
+		store.Of(store.FamilyOverview, "ghost"), store.Of(store.FamilyOverview, "linux-3"), store.Of(store.FamilyMac, "mac-c"))
+	for _, k := range append(slices.Clone(atLoad), guardedVMKey) {
+		held[string(k)] = forged()
+	}
+	r.set.Remember(engine.Held{"mac-mini": held})
+	for _, k := range atLoad {
+		if _, kept := r.set.Held()["mac-mini"][string(k)]; kept {
+			t.Errorf("%s is remembered as the mini's: what an older engine copied is judged again when it is taken", k)
+		}
+	}
+
+	r.start(t)
+	now := r.st.Now()
+	for _, k := range mine {
+		if sl := now.Slices[k]; sl.State != store.Fresh || sl.Why != "" || !strings.Contains(string(sl.Raw), "the owner's") {
+			t.Errorf("%s: %s %q %s, want This Mac's own, fresh", k, sl.State, sl.Why, sl.Raw)
+		}
+	}
+	for _, k := range append(atLoad[len(guardedOwn())+1:], stopped) {
+		if sl, ok := now.Slices[k]; ok {
+			t.Errorf("%s is held, %s %q %s: the mini's memory is no word on it", k, sl.State, sl.Why, sl.Raw)
+		}
+	}
+	for _, k := range []store.Key{guardedMini, miniVM} {
+		if sl := now.Slices[k]; sl.State != store.Stale || sl.Why != store.WhyUnreachable || sl.Value == nil {
+			t.Errorf("%s: %s %q with value %v, want the mini's remembered slice, stale as unreachable", k, sl.State, sl.Why, sl.Value)
+		}
+	}
 }
 
 func TestASilentMacGoesStaleOnceAndIsDialledAgainOnTheBackoff(t *testing.T) {
@@ -223,7 +785,7 @@ func TestAMacIsCopiedUnderTheNameThisMacRegisteredItUnder(t *testing.T) {
 	fit := engine.FitOf(engine.StateRevision, engine.StateRevision)
 	mini.send(t, engine.StateFrame{Event: engine.StateOpened, Epoch: "e/1", Fit: &fit})
 	mini.send(t, engine.StateFrame{Event: engine.StateSnapshot, Rev: 3, Slices: map[string]engine.SliceOut{
-		string(self):      {Value: json.RawMessage(`{"Name":"mac-001.lan","ThisMac":true}`), State: string(store.Fresh)},
+		string(self):      {Value: json.RawMessage(`{"Name":"mac-001.lan","ThisMac":true,"VMs":[{"Name":"development-linux-mini"}]}`), State: string(store.Fresh)},
 		string(selfPorts): {Value: json.RawMessage(`{"name":"mac-001.lan"}`), State: string(store.Fresh)},
 		string(vm):        {Value: json.RawMessage(`{}`), State: string(store.Fresh)},
 	}})
