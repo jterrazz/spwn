@@ -50,7 +50,8 @@ var (
 	// value: the layers of a brick, each importing only the ones before it.
 	layers = []string{"contract", "internal/domain", "internal/application", "internal/infrastructure", ".", "specs"}
 	// value: the libraries the module may require, and the one place that imports each.
-	libraries = map[string][]string{"go.yaml.in/yaml/v3": {"specs/architecture/skeleton", "primitives/store"}}
+	// invariant: the folder of these rules may import each of them too.
+	libraries = map[string][]string{"go.yaml.in/yaml/v3": {"primitives/store", "spaces/machine/settings/internal/infrastructure/files"}}
 	// value: what the standard library reaches the world through, closed to a contract and a domain.
 	impure = []string{"os", "os/exec", "os/signal", "net", "net/http", "io/fs", "time", "math/rand", "math/rand/v2", "syscall"}
 )
@@ -491,8 +492,8 @@ func (t Tree) shelf() []string {
 }
 
 var (
-	imported = regexp.MustCompile(`(?m)^\s*(?:import|export)\b[^'"\n]*?['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]`)
-	fetches  = regexp.MustCompile(`\b(fetch|XMLHttpRequest|WebSocket|EventSource)\b`)
+	scriptImport = regexp.MustCompile(`(?m)^\s*(?:import|export)\b[^'"\n;=]*?\bfrom\s+['"]([^'"]+)['"]|^\s*import\s+['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]`)
+	fetches      = regexp.MustCompile(`\b(fetch|XMLHttpRequest|WebSocket|EventSource)\b`)
 )
 
 func isScript(name string) bool {
@@ -503,8 +504,8 @@ func isScript(name string) bool {
 func (t Tree) scriptImports(file string) []string {
 	raw, _ := fs.ReadFile(t.FS, file)
 	var imports []string
-	for _, match := range imported.FindAllStringSubmatch(string(raw), -1) {
-		spec := match[1] + match[2]
+	for _, match := range scriptImport.FindAllStringSubmatch(string(raw), -1) {
+		spec := match[1] + match[2] + match[3]
 		if strings.HasPrefix(spec, ".") {
 			spec = path.Join(path.Dir(file), spec)
 		}
@@ -602,7 +603,9 @@ func (t Tree) apart() []string {
 		for _, imported := range t.imports(file) {
 			inside, isLocal := local(imported)
 			first, _, _ := strings.Cut(imported, "/")
-			allowed := slices.ContainsFunc(libraries[imported], func(place string) bool { return strings.HasPrefix(file, place+"/") })
+			_, listed := libraries[imported]
+			allowed := listed && strings.HasPrefix(file, t.Product.Laws+"/") ||
+				slices.ContainsFunc(libraries[imported], func(place string) bool { return strings.HasPrefix(file, place+"/") })
 			switch {
 			case strings.HasPrefix(imported, "unreadable: "):
 				v = append(v, file+": "+imported)

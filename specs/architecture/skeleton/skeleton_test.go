@@ -196,7 +196,7 @@ func sound() map[string]string {
 
 		"ui/README.md":                      bordered("ui", "It is ui."),
 		"ui/zone.yaml":                      zone("ui"),
-		"ui/theme/README.md":                readme("theme", "It is theme."),
+		"ui/theme/README.md":                bordered("theme", "It is theme."),
 		"ui/theme/brick.yaml":               strings.Replace(brick("theme", "live"), "language: go", "language: typescript", 1),
 		"ui/theme/package/src/tone.ts":      "export const tone = 'calm';\n",
 		"store/README.md":                   bordered("store", "It is store."),
