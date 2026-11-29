@@ -28,8 +28,9 @@ func (s SharedSource) Check() error {
 	// invariant: a source is registered only as it can be read: its name a
 	// Machinefile's kind of name, its url one git is given, its folder
 	// relative and never climbing. A url that carries a sign-in (a name
-	// before an https address, a password before any) is refused, and its
-	// words never repeat it: preferences.json holds no secret.
+	// before an https address, a password before any) is refused, and so is
+	// one with a query or a fragment, where a token rides as well; the
+	// refusal never repeats the url: preferences.json holds no secret.
 	switch {
 	case !catalog.IsMachinefileName(s.Name):
 		return &SourceError{Problem: "its name " + strconv.Quote(s.Name) + " is no name: lower-case words joined by dashes (`studio`)"}
@@ -37,6 +38,8 @@ func (s SharedSource) Check() error {
 		return &SourceError{Problem: "its url " + strconv.Quote(s.URL) + " is no url Machines clones: https://, ssh:// or user@domain:path"}
 	case signsIn(s.URL):
 		return &SourceError{Problem: "its url carries a sign-in, and Machines keeps no secret: give the url without it, and let git sign in on this machine"}
+	case strings.ContainsAny(s.URL, "?#"):
+		return &SourceError{Problem: "its url carries a query or a fragment (what follows a `?` or a `#`), which a repository's address needs neither of and where a token may ride: give the url without it"}
 	case s.Path != "" && (!fs.ValidPath(s.Path) || s.Path == "."):
 		return &SourceError{Problem: "its folder " + strconv.Quote(s.Path) + " is no folder of the repository: relative and with no `..` (`infra`)"}
 	}

@@ -12,6 +12,11 @@ runs:
       exit: 1
       stdout: |
           0
+    - command: 'machinefile add studio "https://example.com/studio.git?access_token=hunter2"'
+      exit: 2
+      stderr: |
+          Error: the source is not added: its url carries a query or a fragment (what follows a `?` or a `#`), which a repository's address needs neither of and where a token may ride: give the url without it
+          Hint: station machinefile add studio https://example.com/studio.git
     - command: '--version >/dev/null; /usr/bin/jq -c ''.macs["macbook-pro"].preferences.machinefile'' world.json'
       exit: 0
       stdout: |

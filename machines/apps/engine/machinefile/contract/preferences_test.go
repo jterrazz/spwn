@@ -65,6 +65,9 @@ func TestASourceIsRegisteredOnlyAsItCanBeRead(t *testing.T) {
 		"a token in https":              {func(s *contract.SharedSource) { s.URL = "https://jane:hunter2@example.com/studio.git" }, "carries a sign-in"},
 		"a name in https":               {func(s *contract.SharedSource) { s.URL = "https://hunter2@example.com/studio.git" }, "carries a sign-in"},
 		"a password in a login address": {func(s *contract.SharedSource) { s.URL = "ssh://git:hunter2@example.com/studio.git" }, "carries a sign-in"},
+		"a token in a query":            {func(s *contract.SharedSource) { s.URL = "https://example.com/studio.git?access_token=hunter2" }, "carries a query or a fragment"},
+		"a token in a fragment":         {func(s *contract.SharedSource) { s.URL = "https://example.com/studio.git#hunter2" }, "carries a query or a fragment"},
+		"a query in the short form":     {func(s *contract.SharedSource) { s.URL = "git@example.com:jane/studio.git?key=hunter2" }, "carries a query or a fragment"},
 		"a folder that climbs":          {func(s *contract.SharedSource) { s.Path = "../infra" }, "is no folder of the repository"},
 		"an absolute folder":            {func(s *contract.SharedSource) { s.Path = "/infra" }, "is no folder of the repository"},
 	} {
