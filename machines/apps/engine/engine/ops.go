@@ -2,6 +2,7 @@ package engine
 
 import (
 	"path"
+	"strconv"
 	"strings"
 	"time"
 
@@ -34,6 +35,59 @@ type Hello struct {
 	// unreadable, or written by a newer Spwn, refused and written over by
 	// nothing; any way trusted for nothing.
 	BookState BookState `json:"book_state,omitempty"`
+	// value: each other Mac whose stream names what is not its own, as
+	// this engine refuses it; none while every Mac says its own alone.
+	Refused []Refused `json:"refused,omitempty"`
+}
+
+type Refused struct {
+	// value: what this engine refuses of one other Mac's stream, since that
+	// Mac's last whole snapshot.
+	Mac string `json:"mac"`
+	// value: the keys of that stream refused so far, each once; with
+	// Repeats, the refusals: past the keys this engine remembers of a Mac,
+	// and for what is no key at all, a key refused again counts again.
+	Keys    int  `json:"keys,omitempty"`
+	Repeats bool `json:"repeats,omitempty"`
+	// value: why the last of them was refused, in the engine's words; it
+	// names a family or a Mac, never a key or a value.
+	Why string `json:"why,omitempty"`
+	// value: the other Macs that list a VM under a name this Mac lists
+	// too, so neither's VM of that name is copied.
+	Both []string `json:"both,omitempty"`
+	// value: that Mac lists a VM under a name a VM of this engine's Mac
+	// has, so its VM of that name is not copied.
+	Mine bool `json:"mine,omitempty"`
+}
+
+func (r Refused) Text(thisMac string) string {
+	// invariant: one sentence per Mac, in the owner's words, with the count
+	// and never a key.
+	switch {
+	case r.Keys == 0 && len(r.Both) == 0:
+		return r.Mac + " has a VM named as one of " + thisMac + "'s"
+	case r.Keys == 0:
+		return r.Mac + " and " + strings.Join(r.Both, ", ") + " have a VM of the same name"
+	case r.Repeats:
+		return r.Mac + " tried " + strconv.Itoa(r.Keys) + " times to write things that are not its own"
+	case r.Keys == 1:
+		return r.Mac + " tried to write 1 thing that is not its own"
+	}
+	return r.Mac + " tried to write " + strconv.Itoa(r.Keys) + " things that are not its own"
+}
+
+func (r Refused) Detail(thisMac string) string {
+	var said []string
+	if r.Keys > 0 {
+		said = append(said, "None was written. The last was refused because "+r.Why+". Update Spwn on "+r.Mac+", or forget that Mac if it goes on.")
+	}
+	if len(r.Both) > 0 {
+		said = append(said, "A VM of the same name on "+r.Mac+" and "+strings.Join(r.Both, ", ")+" is shown for neither, until one has another name.")
+	}
+	if r.Mine {
+		said = append(said, "A VM of "+r.Mac+" named as one of "+thisMac+"'s is not shown, until one has another name.")
+	}
+	return strings.Join(said, " ")
 }
 
 type BookState string

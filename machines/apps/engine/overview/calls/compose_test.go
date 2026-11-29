@@ -5,6 +5,7 @@ import (
 	"errors"
 	"reflect"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -119,6 +120,48 @@ func TestARefusedFileOfTheOwnerIsANeedWithTheFileToFix(t *testing.T) {
 	}
 	if none := summarize(head, nil, nil, nil, nil, &machines.RollUp{}, nil).Needs; len(none) != 0 {
 		t.Errorf("no refused file, yet needs %+v", none)
+	}
+}
+
+func TestAnotherMacWhoseStreamIsRefusedIsOneNeedPerMacWithItsCountAndNoKey(t *testing.T) {
+	head := overview.Head{Name: "laptop", Kind: machine.Computer, ThisMac: true}
+	reading := &engine.Reading{State: machines.EngineRunning, Refused: []engine.Refused{
+		{Mac: "mac-mini", Keys: 20000, Repeats: true, Why: "a Mac exports no key of the family records", Both: []string{"mac-studio"}},
+		{Mac: "mac-studio", Both: []string{"mac-mini"}},
+		{Mac: "mac-c", Keys: 1, Why: "laptop has a VM of that name"},
+		{Mac: "mac-d", Mine: true},
+	}}
+
+	got := summarize(head, nil, nil, reading, nil, &machines.RollUp{}, nil).Needs
+	want := []overview.Need{
+		{Subject: overview.OtherMacSubject + "mac-mini", Text: "mac-mini tried 20000 times to write things that are not its own",
+			Detail: "None was written. The last was refused because a Mac exports no key of the family records. Update Spwn on mac-mini, or forget that Mac if it goes on. A VM of the same name on mac-mini and mac-studio is shown for neither, until one has another name."},
+		{Subject: overview.OtherMacSubject + "mac-studio", Text: "mac-studio and mac-mini have a VM of the same name",
+			Detail: "A VM of the same name on mac-studio and mac-mini is shown for neither, until one has another name."},
+		{Subject: overview.OtherMacSubject + "mac-c", Text: "mac-c tried to write 1 thing that is not its own",
+			Detail: "None was written. The last was refused because laptop has a VM of that name. Update Spwn on mac-c, or forget that Mac if it goes on."},
+		{Subject: overview.OtherMacSubject + "mac-d", Text: "mac-d has a VM named as one of laptop's",
+			Detail: "A VM of mac-d named as one of laptop's is not shown, until one has another name."},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("%d needs, want one per Mac, %d: %+v", len(got), len(want), got)
+	}
+	for i, w := range want {
+		at := slices.IndexFunc(got, func(n overview.Need) bool { return n.Subject == w.Subject })
+		if at < 0 {
+			t.Errorf("no need of subject %q: %+v", w.Subject, got)
+			continue
+		}
+		n := got[at]
+		if n.Subject != w.Subject || n.Text != w.Text || n.Detail != w.Detail {
+			t.Errorf("need %d is\n  %q %q %q\nwant\n  %q %q %q", i, n.Subject, n.Text, n.Detail, w.Subject, w.Text, w.Detail)
+		}
+		if n.Machine != "laptop" || n.Section != section.Overview || n.Upkeep != overview.NeedsYou || n.Command != "station machines" || !n.InTerminal {
+			t.Errorf("need %d: %+v, want This Mac's, of its Overview, needing you, with the machines to read in a terminal", i, n)
+		}
+	}
+	if none := summarize(head, nil, nil, &engine.Reading{State: machines.EngineRunning}, nil, &machines.RollUp{}, nil).Needs; len(none) != 0 {
+		t.Errorf("nothing refused, yet needs %+v", none)
 	}
 }
 

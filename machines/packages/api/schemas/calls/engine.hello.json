@@ -43,6 +43,12 @@
         "pid": {
           "type": "integer"
         },
+        "refused": {
+          "items": {
+            "$ref": "#/$defs/engine.Refused"
+          },
+          "type": "array"
+        },
         "started_at": {
           "format": "date-time",
           "type": "string"
@@ -55,6 +61,36 @@
         "pid",
         "started_at",
         "version"
+      ],
+      "type": "object"
+    },
+    "engine.Refused": {
+      "additionalProperties": false,
+      "properties": {
+        "both": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "keys": {
+          "type": "integer"
+        },
+        "mac": {
+          "type": "string"
+        },
+        "mine": {
+          "type": "boolean"
+        },
+        "repeats": {
+          "type": "boolean"
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "mac"
       ],
       "type": "object"
     },

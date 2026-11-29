@@ -385,6 +385,7 @@
     "type:engine.PageWatchIn": "",
     "type:engine.PagesIn": "",
     "type:engine.Reading": "Agent!{\"$ref\":\"#/$defs/machines.Agent\"} AwakeUntil!{\"format\":\"date-time\",\"type\":[\"string\",\"null\"]} BookState!{\"enum\":[\"\",\"changed\",\"unchecked\",\"unreadable\",\"newer\"],\"type\":\"string\"} State!{\"enum\":[\"running\",\"stopped\",\"not-installed\"],\"type\":\"string\"} Station!{\"type\":\"string\"} Stopped!{\"$ref\":\"#/$defs/engine.StopMark\"} Up!{\"type\":\"integer\"} VMs!{\"type\":\"integer\"} Version!{\"type\":\"string\"}",
+    "type:engine.Refused": "mac!{\"type\":\"string\"}",
     "type:engine.ReserveIn": "to?{\"enum\":[\"local\",\"private\",\"public\"],\"type\":\"string\"}",
     "type:engine.RestartReport": "Already!{\"type\":\"boolean\"} Installed!{\"$ref\":\"#/$defs/engine.Installed\"} LocalNetwork!{\"type\":\"string\"} PID!{\"type\":\"integer\"} VMs!{\"type\":\"integer\"} Version!{\"type\":\"string\"}",
     "type:engine.SliceOut": "state!{\"type\":\"string\"}",

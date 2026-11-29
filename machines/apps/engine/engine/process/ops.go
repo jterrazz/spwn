@@ -35,6 +35,9 @@ func (d *Engine) Hello() engine.Hello {
 	if d.o.Book != nil {
 		h.Book, h.BookState = d.o.Book()
 	}
+	if d.o.Refused != nil {
+		h.Refused = d.o.Refused()
+	}
 	return h
 }
 

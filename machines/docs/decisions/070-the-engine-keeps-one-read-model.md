@@ -47,8 +47,16 @@ It qualifies "Far Macs read their own store": what the copy of another Mac may w
 - **This Mac's VMs, stopped included.** What This Mac has is what its engine holds from its start and what its own `mac:` slice lists; no other Mac is dialed before This Mac's first reading of itself, and a copy under a name This Mac comes to have is removed.
 - **A name two Macs list.** A VM name two other Macs both list is copied from neither, since the bare key says neither Mac's, and is said once naming both.
 
-Any other key a stream names is refused and said once in the engine's log, 64 keys of one Mac at most, then once that more are not said. A stream removes only a copy it wrote. What an earlier engine remembered is judged again by these rules when it is taken and when it is replayed.
+Any other key a stream names is refused and said once in the engine's log, 64 keys of one Mac at most, then the count each time it doubles. A refusal is never silent past the log: the owner accepted on 2026-11-29 ("tout ok oui") that a refused key becomes a "needs you" line.
+
+- **One line per Mac.** A refused key that is another's is counted, written, failed or named gone, and This Mac's Overview raises one Needs-you line for that Mac: its name, that it tried to write things that are not its own, how many so far, and what to do. It never carries a key or a value.
+- **The count outlives the memory.** The engine remembers 64 refused keys of a Mac, each counted once; past them every refusal counts, and the line says "times".
+- **It ends on a whole snapshot.** The count starts again at that Mac's next whole snapshot, so the line ends when one names nothing refused, and when the Mac is forgotten.
+- **A shared name has its own sentence.** A VM name two Macs list, or one a Mac lists that This Mac has, is on the same line as a name shared, counted for neither, for as long as both list it.
+- **A VM no machine lists is not counted.** A Mac's new or deleted VM is one until its list says so; it stays in the log.
+
+A stream removes only a copy it wrote. What an earlier engine remembered is judged again by these rules when it is taken and when it is replayed.
 
 One residual is accepted: a Mac that lists a VM name another Mac has can hide that VM's slices on This Mac, never write them. It ends when keys carry the Mac's address, which is a change of the wire and a decision of its own.
 
-The wire, `calls.json` and the state revision do not move: a Mac of the same release exports nothing else, so it is copied as before.
+The state revision does not move: a Mac of the same release exports nothing else, so it is copied as before. `engine.hello` and `engine.read` gain one optional field, `refused`, absent while nothing is refused.

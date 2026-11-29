@@ -1499,6 +1499,7 @@ export type EngineHello = {
     local_network?: string;
     page?: number;
     pid: number;
+    refused?: EngineRefused[];
     started_at: string;
     version: string;
 };
@@ -1561,12 +1562,22 @@ export type EngineReading = {
     Agent: MachinesAgent;
     AwakeUntil: string | null;
     BookState: '' | 'changed' | 'unchecked' | 'unreadable' | 'newer';
+    Refused?: EngineRefused[];
     State: 'running' | 'stopped' | 'not-installed';
     Station: string;
     Stopped: EngineStopMark;
     Up: number;
     VMs: number;
     Version: string;
+};
+
+export type EngineRefused = {
+    both?: string[];
+    keys?: number;
+    mac: string;
+    mine?: boolean;
+    repeats?: boolean;
+    why?: string;
 };
 
 export type EngineReserveIn = {

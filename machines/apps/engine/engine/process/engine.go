@@ -93,6 +93,9 @@ type Options struct {
 	// value: the device book's head this engine holds and how the book on
 	// disk stands with it (engine.Hello's Book); nil holds none.
 	Book func() (head string, standing engine.BookState)
+	// value: what its readers refuse of each other Mac's stream
+	// (engine.Hello's Refused); nil refuses none.
+	Refused func() []engine.Refused
 	// value: opens this Mac's ssh key agent, each refusal before its socket
 	// opens, and returns what serves it until ctx ends; nil opens none.
 	Agent func(ctx context.Context) (func(context.Context) error, error)

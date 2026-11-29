@@ -69,6 +69,9 @@ const (
 	// value: the subject of the Needs-you line a device book changed
 	// outside Spwn is.
 	DevicesSubject = "devices"
+	// value: the subject of the Needs-you line of another Mac whose stream
+	// names what is not its own, before that Mac's name.
+	OtherMacSubject = "other-mac:"
 )
 
 type Need struct {

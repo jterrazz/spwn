@@ -91,7 +91,7 @@ func (c *Control) Read(ctx context.Context) (engine.Reading, error) {
 		}
 		return r, nil
 	}
-	r.State, r.Version, r.Agent, r.BookState = model.EngineRunning, hello.Version, hello.Agent, hello.BookState
+	r.State, r.Version, r.Agent, r.BookState, r.Refused = model.EngineRunning, hello.Version, hello.Agent, hello.BookState, hello.Refused
 	if !hello.StartedAt.IsZero() {
 		r.Up = c.h.Now().Sub(hello.StartedAt)
 	}
