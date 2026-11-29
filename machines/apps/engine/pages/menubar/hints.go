@@ -2,6 +2,7 @@ package menubar
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/page"
@@ -72,19 +73,37 @@ func settingHint(a page.Action, subject, away string) page.Action {
 
 // value: an exposed port's Declare public…: what declaring means, and
 // the leaf that declares it, the route the owner's to name.
-func declareHint(p ports.Port, mac, self string) page.Action {
+func declareHint(p ports.Port, h ports.MacPorts, self string) page.Action {
 	a := page.Action{ID: ActionDeclareHint + p.Key(), Label: "Declare public", On: page.OnRow, Rows: []string{p.Key()}, Priority: 2}
 	why := "A public port is one you meant to open. Declaring it moves it from Exposed to Public; Machines then watches that it stays as declared. The route is " + catalog.RouteNames() + "."
-	return hintSheet(a, HintDeclarePublic, "Declare a port public", why, hintLine{Command: declareCommand(p, mac, self)})
+	line, ok := declareCommand(p, h, self)
+	if !ok {
+		return hintSheet(a, HintDeclarePublic, "Declare a port public", why)
+	}
+	return hintSheet(a, HintDeclarePublic, "Declare a port public", why, hintLine{Command: line})
 }
 
-func declareCommand(p ports.Port, mac, self string) string {
+func declareCommand(p ports.Port, h ports.MacPorts, self string) (string, bool) {
+	// invariant: the line is words built here: the leaf, a machine's name
+	// in the letters of a name, a port that is a number. A port another Mac
+	// reported whose machine is not such a name has no line at all, and
+	// every word is quoted as a shell reads it, whoever wrote it.
 	line := "station ports declare "
 	switch {
 	case p.Machine.On != "":
-		line += p.Machine.Name + " "
-	case mac != "" && mac != self:
-		line += mac + " "
+		if !h.ThisMac && !ports.Name(p.Machine.Name) {
+			return "", false
+		}
+		line += shellWord(p.Machine.Name) + " "
+	case h.Name != "" && h.Name != self:
+		line += shellWord(h.Name) + " "
 	}
-	return line + strconv.Itoa(p.Port) + " --via <route>"
+	return line + strconv.Itoa(p.Port) + " --via <route>", true
+}
+
+func shellWord(s string) string {
+	if ports.Name(s) {
+		return s
+	}
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }

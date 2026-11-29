@@ -65,8 +65,10 @@ type portsBody struct {
 	Listeners []page.Item
 	// value: each share's audience in the class words, by its row.
 	Audience map[string]page.Value
-	// value: the rows being listed are another Mac's.
+	// value: the rows being listed are another Mac's, and the Mac they are
+	// of, as the listing names it.
 	away bool
+	mac  string
 }
 
 func (b *portsBody) act(a page.Action) {
@@ -106,7 +108,7 @@ func portsOf(f ports.AllMachines, sc portsScope) portsBody {
 	var b portsBody
 	var exposed, public, private, local, listening []page.Item
 	for _, h := range f.Macs {
-		b.away = !h.ThisMac && h.Name != sc.Self
+		b.away, b.mac = !h.ThisMac && h.Name != sc.Self, h.Name
 		mark := len(private)
 		heard := map[string]ports.Port{}
 		for _, p := range h.Ports {
@@ -405,6 +407,13 @@ func (b *portsBody) publicRow(p ports.Port, sc portsScope) page.Item {
 	return page.Item{Row: &row}
 }
 
+func (b *portsBody) target(self string) *page.Target {
+	if b.away {
+		return &page.Target{Name: b.mac}
+	}
+	return macTarget(b.mac, self)
+}
+
 func (b *portsBody) listenerRow(p ports.Port, sc portsScope, share bool) page.Item {
 	named := p.Named()
 	key := p.Key()
@@ -416,8 +425,11 @@ func (b *portsBody) listenerRow(p ports.Port, sc portsScope, share bool) page.It
 		b.linkVerbs(&row, named.Name, key, key, false)
 		return page.Item{Row: &row}
 	}
+	// invariant: Share runs on the Mac whose ports these are, as this Mac's
+	// records name it, never on the Mac a port says it is on: a port another
+	// Mac reported as one of This Mac's VMs' shares nothing here.
 	a := page.Action{ID: ActionSharePortOf + key, Label: VerbShare, On: page.OnRow, Rows: []string{key}, Mutates: true,
-		Run: &page.Run{Call: CallSharePort, In: map[string]string{"VM": p.Machine.Name, "Port": strconv.Itoa(p.Port)}, Target: macTarget(p.Machine.Mac(), sc.Self)},
+		Run: &page.Run{Call: CallSharePort, In: map[string]string{"VM": p.Machine.Name, "Port": strconv.Itoa(p.Port)}, Target: b.target(sc.Self)},
 		Hud: hud("Shared " + named.Name + " of " + p.Machine.Name)}
 	row.Verb = a.ID
 	b.act(a)
@@ -442,7 +454,7 @@ func (b *portsBody) exposedRow(p ports.Port, h ports.MacPorts, self string) page
 		Glyph: symbol("exclamationmark.shield", page.SignalFailing)}
 	show := review(aim{mac: h.Name, this: h.ThisMac}, []string{key})
 	show.ID, show.Label = ActionShowProcess+key, "Show process"
-	declare := declareHint(p, h.Name, self)
+	declare := declareHint(p, h, self)
 	row.Menu = []string{declare.ID, show.ID}
 	b.act(declare)
 	b.act(show)
