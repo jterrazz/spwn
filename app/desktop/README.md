@@ -50,7 +50,7 @@ A build decides its world. A release, the process built without its `dev` featur
 
 A variant is answered as an engine would answer it, and the window draws it: a page not read is loading, one that holds nothing is its document with no block, one not answered in time is unanswered with the document given last. The sentences and the buttons of those three states are the window's, in `page.tsx`; the demo world writes none.
 
-A button is a typed intent of its document. One kind opens a page, and navigates. The other is a call, by the name the command line gives it (`machines.create`), with its target and its arguments as data: the gateway's `act` answers it later, done or refused in a sentence, and the window draws the button busy meanwhile, then the outcome. The demo world acknowledges every call and does nothing, or refuses it in the variant `refusing`.
+A button is a typed intent of its document. One kind opens a page, and navigates. The other is a call, by the name the command line gives it (`machines.create`), with its target and its arguments as data: the gateway's `act` answers it later, done or refused in a sentence, and the window draws the button busy meanwhile, then the outcome. The demo world acknowledges every call and does nothing, or refuses it in the variant `refusing`. Every call it draws is a command of the accepted command line: the Stop of a running workflow is `workflows.stop` and asks a yes, as `workflows stop` does, and Open System Settings is `permissions.ask`. The Library draws no Publish and no Reveal in Finder, which the reference does: the owner removed both (2026-11-29).
 
 A span or a scope picked sends its id, and the page is read again under it: the demo world answers another series per span, and the rows of one machine per scope.
 
@@ -120,7 +120,6 @@ Still false:
 - The values of the frame sit in `src/infrastructure/inbound/window/tokens.css`, and `ui/theme` is still an outline: its page says its values are generated, and nothing generates them yet.
 - The frame is drawn with no component of `ui`: its own notice of the engine and its "not built yet" are styles of `window.css`, beside the blocks of `ui/components` a body is made of.
 - No call does anything: the demo world acknowledges it and is wired to nothing, and under `--world engine` every call is refused.
-- Three buttons name no accepted command. The Stop of a running workflow calls `workflows.stop`, and the command line has no stop for a workflow. Publish calls `library.publish`, which the command line leaves out until a store exists. `library.reveal` has no command; the nearest, `library.edit`, opens the file in an editor. Open System Settings, on Permissions, calls `permissions.ask`, as the Guide does; whether that command is the one meant for it is not decided.
 - The steps of the Guide are written in the demo world; nothing reads `core/engine/permissions`.
 - On Permissions, a sentence longer than its column is cut with an ellipsis.
 - The list of the program declares no mark, so every extension's entry is drawn under one mark, where the reference gives each its own. Its tree follows the program's order, which is not the reference's, and draws no Specs and no Design in OS, which the program does not list.

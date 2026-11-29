@@ -204,11 +204,7 @@ function acted(held: Shelf, row: Row): Action[] {
               ]
             : [];
     return row.source === 'yours'
-        ? [
-              ...starts,
-              call('Edit', 'library.edit', { target: name }),
-              call('Publish', 'library.publish', { target: name }),
-          ]
+        ? [...starts, call('Edit', 'library.edit', { target: name })]
         : [...starts, call('Copy to Yours', 'library.copy', { target: name })];
 }
 

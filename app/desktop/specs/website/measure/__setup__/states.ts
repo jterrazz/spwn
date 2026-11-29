@@ -213,6 +213,12 @@ export const ACCEPTED: readonly Accepted[] = [
         ],
     },
     {
+        parts: ['head-button'],
+        states: ['13', '14', '16', '18', '19', '20'],
+        why: 'The owner removed Publish and Reveal in Finder from the Library (2026-11-29): publishing waits for the Store, and revealing has no command. A file of yours is headed by its other buttons, moved over to the right edge.',
+        words: [['EditPublish', 'Edit']],
+    },
+    {
         parts: ['table', 'column', 'row', 'first-cells', 'badge', 'row-button'],
         states: ['22'],
         why: 'The table of the reference is wider than its page by 45 pixels, so its last column is cut and a button of it reads "Open System Settin": the desktop holds the table in its page, and every button whole.',
