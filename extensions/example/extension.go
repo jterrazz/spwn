@@ -21,6 +21,12 @@ type note struct {
 	Machine  string `json:"machine"`
 	Greeting string `json:"greeting"`
 	Answer   string `json:"answer"`
+	Word     string `json:"word"`
+}
+
+type configured struct {
+	Word  string `json:"word" default:"welcome" help:"the word the specimen says beside the machine's own"`
+	Token string `json:"token" secret:"true" help:"a secret the specimen holds and never shows"`
 }
 
 type noInput struct{}
@@ -59,6 +65,8 @@ func Extension() extension.Extension {
 		}},
 		Tabs:   []extension.Tab{{ID: "example", Title: "Example", Answers: read.Name, Display: "example"}},
 		Checks: []extension.Check{{Name: "welcomed", Read: welcomed}},
+
+		Configuration: extension.Configured[configured]("How the specimen runs."),
 	}
 }
 
@@ -71,7 +79,7 @@ func answer(ctx context.Context, machine extension.Machine, _ noInput) (note, er
 	if err != nil {
 		return note{}, unanswered.Because(machine.Name(), err)
 	}
-	answered := note{Machine: machine.Name(), Answer: strings.TrimSpace(ran.Output)}
+	answered := note{Machine: machine.Name(), Answer: strings.TrimSpace(ran.Output), Word: extension.ConfigurationOf[configured](machine).Word}
 	if len(greetings) > 0 {
 		answered.Greeting = greetings[0].Says
 	}

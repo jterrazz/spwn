@@ -24,7 +24,7 @@ func (d Disk) Usage(ctx context.Context, machine extension.Machine, _ contract.N
 	if err != nil {
 		return contract.Usage{}, err
 	}
-	kept, err := d.Images.Kept(ctx)
+	kept, err := d.Images.Kept(ctx, extension.ConfigurationOf[contract.Configuration](machine).Images)
 	if err != nil {
 		return contract.Usage{}, contract.Unreadable.Because("the images", err)
 	}
@@ -65,7 +65,7 @@ func (d Disk) NearlyFull(ctx context.Context, machine extension.Machine) ([]exte
 	switch {
 	case err != nil:
 		return []extension.Finding{{Says: "the disk of " + machine.Name() + " could not be read", Repair: "check that the machine is running"}}, nil
-	case disk.NearlyFull():
+	case disk.NearlyFull(extension.ConfigurationOf[contract.Configuration](machine).NearlyFull):
 		says := fmt.Sprintf("%s is nearly full: %d MB free of %d", machine.Name(), disk.Free, disk.Used+disk.Free)
 		return []extension.Finding{{Says: says, Repair: "run `storage free " + machine.Name() + "`"}}, nil
 	}

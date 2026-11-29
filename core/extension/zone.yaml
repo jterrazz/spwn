@@ -1,0 +1,9 @@
+zone: core/extension
+purpose: 'The one API everything that extends the core is written against, the core''s own bricks included.'
+imports:
+    - core/kernel
+api: true
+holds:
+    - host
+    - extensiontest
+    - package

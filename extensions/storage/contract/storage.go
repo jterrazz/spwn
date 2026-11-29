@@ -20,6 +20,13 @@ type Wanted struct {
 	Free int `json:"free"`
 }
 
+// value: how the program runs this extension: its section of the configuration, set by the file of the project or
+// by `SPWN_STORAGE_IMAGES` and `SPWN_STORAGE_NEARLY_FULL`. It is not what a machine keeps free: that is the key.
+type Configuration struct {
+	Images     string `json:"images" default:".spwn/images" help:"the folder of this host that keeps the images of its machines"`
+	NearlyFull int    `json:"nearly-full" default:"10" help:"the percentage of a disk that must stay free before it is said nearly full"`
+}
+
 type NoInput struct{}
 
 var UsageOf = extension.Declaration[NoInput, Usage]{

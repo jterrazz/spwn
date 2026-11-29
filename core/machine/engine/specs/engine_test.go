@@ -9,13 +9,21 @@ import (
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/machine/engine"
+	"spwn.sh/core/machine/engine/internal/infrastructure/fake"
 	"spwn.sh/core/machine/machine/standin"
 	"spwn.sh/extensions/example"
 )
 
-func run(t *testing.T, world engine.World, extensions []extension.Extension, args ...string) (int, string, string) {
+// value: where a proof runs the core: a project folder of its own, and a configuration held in memory whose one
+// variable names the stand-in of the program that runs the machines.
+type bench struct {
+	source fake.Configuration
+	world  engine.World
+}
+
+func run(t *testing.T, on bench, extensions []extension.Extension, args ...string) (int, string, string) {
 	t.Helper()
-	core, err := engine.Compose(world, extensions...)
+	core, err := engine.Over(on.source, on.world, extensions...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -24,10 +32,49 @@ func run(t *testing.T, world engine.World, extensions []extension.Extension, arg
 	return int(program.Run(context.Background(), args)), stdout.String(), stderr.String()
 }
 
-func world(t *testing.T) engine.World {
-	return engine.World{
-		Hypervisor: standin.Hypervisor(t, map[string]string{"dev": "running", "lab": "stopped"}, map[string]string{"motd": "echo welcome\n"}),
-		Project:    t.TempDir(),
+func world(t *testing.T) bench {
+	hypervisor := standin.Hypervisor(t, map[string]string{"dev": "running", "lab": "stopped"}, map[string]string{"motd": "echo welcome\n"})
+	return bench{
+		source: fake.Configuration{Variables: map[string]string{"SPWN_ENGINE_HYPERVISOR": hypervisor}},
+		world:  engine.World{Project: t.TempDir()},
+	}
+}
+
+// invariant: the configuration is read once and whole: a value of another kind refuses the program before any call
+// runs, in a sentence that names the key and the variable.
+func TestAWrongConfigurationRefusesTheProgram(t *testing.T) {
+	on := world(t)
+	on.source.Sections = map[string]map[string]string{"engine": {"colour": "red"}}
+	if _, err := engine.Over(on.source, on.world); err == nil || err.Error() != "configuration.refused: the file sets `engine.colour`, a key its section does not declare" {
+		t.Errorf("a key nothing declares: got %v", err)
+	}
+	clash := example.Extension()
+	clash.Configuration.Keys[0].Name = "example-mode"
+	want := "extension.refused: example: the configuration key example-mode has the name of the setting example-mode given by example: how the program runs is neither a state of a machine nor what a machine should be"
+	if _, err := engine.Over(on.source, on.world, clash); err == nil || err.Error() != want {
+		t.Errorf("a configuration key named like a setting: got %v", err)
+	}
+}
+
+// invariant: each unit is handed its own section and no other, a value crosses to a host through the contract, and
+// a secret never does: it says that it is set, and its value is in no stream.
+func TestTheConfigurationCrossesThroughTheContractAndASecretNeverDoes(t *testing.T) {
+	on := world(t)
+	on.source.Variables["SPWN_EXAMPLE_WORD"] = "bonjour"
+	on.source.Variables["SPWN_EXAMPLE_TOKEN"] = "s3cret-value"
+	hypervisor := on.source.Variables["SPWN_ENGINE_HYPERVISOR"]
+	exit, stdout, stderr := run(t, on, []extension.Extension{example.Extension()}, "engine", "configuration", "--json")
+	want := `{"sections":[` +
+		`{"name":"engine","summary":"How the Machine core runs.","keys":[{"name":"hypervisor","kind":"text","value":"` + hypervisor + `","variable":"SPWN_ENGINE_HYPERVISOR","secret":false,"summary":"the program that runs the machines, a name of the PATH or a path"}]},` +
+		`{"name":"example","summary":"How the specimen runs.","keys":[` +
+		`{"name":"word","kind":"text","value":"bonjour","variable":"SPWN_EXAMPLE_WORD","secret":false,"summary":"the word the specimen says beside the machine's own"},` +
+		`{"name":"token","kind":"text","value":"(set)","variable":"SPWN_EXAMPLE_TOKEN","secret":true,"summary":"a secret the specimen holds and never shows"}]}]}` + "\n"
+	if exit != 0 || stdout != want || stderr != "" {
+		t.Errorf("exit %d\n stdout %s\n   want %s\n stderr %q", exit, stdout, want, stderr)
+	}
+	exit, stdout, stderr = run(t, on, []extension.Extension{example.Extension()}, "example", "read", "dev")
+	if exit != 0 || stdout != "machine: dev\ngreeting: hello\nanswer: welcome\nword: bonjour\n" || strings.Contains(stdout+stderr, "s3cret-value") {
+		t.Errorf("the specimen read with its own section: exit %d, stdout %q, stderr %q", exit, stdout, stderr)
 	}
 }
 
@@ -66,7 +113,7 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 			`{"name":"dev","state":"running","tabs":[{"id":"overview","title":"Overview","display":"overview","call":"overview.read"},{"id":"example","title":"Example","display":"example","call":"example.read"}]}` + "\n", ""},
 		{"what the build holds", []string{"engine", "extensions", "--json"}, 0,
 			`{"api":0,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"settings":["example-mode"],"tabs":[{"id":"example","title":"Example","display":"example","call":"example.read"}],"checks":["welcomed"]}]}` + "\n", ""},
-		{"a call, run on the machine, with an entry it ships", []string{"example", "read", "dev"}, 0, "machine: dev\ngreeting: hello\nanswer: welcome\n", ""},
+		{"a call, run on the machine, with an entry it ships", []string{"example", "read", "dev"}, 0, "machine: dev\ngreeting: hello\nanswer: welcome\nword: welcome\n", ""},
 		{"a check, read by the overview", []string{"overview", "read", "dev"}, 0, "machine: dev\n", ""},
 		{"a setting, set by the core", []string{"setting", "set", "dev", "example-mode", "on"}, 0, "machine: dev\nname: example-mode\nvalue: on\neffect: say the word of welcome\n", ""},
 		{"a machine this host does not have", []string{"example", "read", "ghost"}, 2, "",
@@ -103,7 +150,7 @@ func TestWhatTheCoreCannotHoldIsRefusedAtComposition(t *testing.T) {
 		{"a tab no call of its extension answers", []extension.Extension{{Name: "shadow", Summary: "It shows a place nothing answers.", Tabs: []extension.Tab{{ID: "shadow", Title: "Shadow", Answers: "", Display: "shadow"}}}},
 			"extension.refused: shadow: the tab shadow is answered by \"\", which is no call of the extension"},
 	} {
-		if _, err := engine.Compose(engine.World{}, refused.extensions...); err == nil || err.Error() != refused.says {
+		if _, err := engine.Over(fake.Configuration{}, engine.World{}, refused.extensions...); err == nil || err.Error() != refused.says {
 			t.Errorf("%s: got %v, want %s", refused.breaks, err, refused.says)
 		}
 	}

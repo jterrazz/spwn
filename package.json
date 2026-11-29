@@ -1,13 +1,6 @@
 {
     "name": "spwn",
     "private": true,
-    "workspaces": [
-        "apps/*",
-        "apps/gate/*",
-        "primitives/*/package",
-        "primitives/*/web",
-        "specs"
-    ],
     "type": "module",
     "scripts": {
         "lint": "typescript check",
@@ -16,7 +9,8 @@
     "devDependencies": {
         "@jterrazz/test": "^19.0.1",
         "@jterrazz/typescript": "^12.3.0",
-        "turbo": "2.11.7",
+        "@spwn/extension": "workspace:*",
+        "@types/node": "^26.6.5",
         "vite": "^8.3.5",
         "vitest": "^5.0.5"
     },

@@ -8,6 +8,7 @@ import (
 	"io/fs"
 
 	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/configuration"
 )
 
 // invariant: a handler reads a document and the machine it is called for, and answers a document.
@@ -15,6 +16,17 @@ func Bind[In, Out any](declared Declaration[In, Out], run func(context.Context, 
 	return func(machine Machine) Handler {
 		return call.Bind(declared, func(ctx context.Context, in In) (Out, error) { return run(ctx, machine, in) })
 	}
+}
+
+// value: the section of the configuration an extension declares, by its shape: one field per key, with its `json`
+// name, its `help`, its `default`, and whether it is a `secret`. The core names the section after the extension.
+func Configured[Shape any](summary string) Section {
+	return configuration.Declare[Shape]("", summary)
+}
+
+// value: the configuration of the extension a handler is called for, in the shape that declared it.
+func ConfigurationOf[Shape any](machine Machine) Shape {
+	return configuration.Read[Shape](machine.Configuration())
 }
 
 // invariant: a wanted document that is not the key's own is refused before the plan is asked.

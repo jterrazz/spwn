@@ -1,9 +1,9 @@
 package agent
 
 import (
-	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/agent/agent/contract"
 	"spwn.sh/core/agent/agent/internal/application"
+	"spwn.sh/core/kernel/call"
 )
 
 func Compose(peers *call.Router) []call.Handler {

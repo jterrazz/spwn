@@ -52,5 +52,10 @@ func Manifest(e extension.Extension) string {
 		fmt.Fprintf(&b, "    - id: %s\n      title: '%s'\n      display: %s\n      call: %s\n", tab.ID, strings.ReplaceAll(tab.Title, "'", "''"), tab.Display, tab.Answers)
 	}
 	list("checks", checks)
+	var configured []string
+	for _, key := range e.Configuration.Keys {
+		configured = append(configured, key.Name)
+	}
+	list("configuration", configured)
 	return b.String()
 }

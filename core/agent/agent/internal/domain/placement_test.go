@@ -3,9 +3,9 @@ package domain_test
 import (
 	"testing"
 
-	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/agent/agent/contract"
 	"spwn.sh/core/agent/agent/internal/domain"
+	"spwn.sh/core/kernel/failure"
 )
 
 func TestAnAgentWorksOnlyOnARunningMachine(t *testing.T) {

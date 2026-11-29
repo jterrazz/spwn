@@ -50,6 +50,12 @@ type Zone struct {
 	Holds []string `yaml:"holds"`
 	// value: the kinds of entry a zone of data shelves, each a folder of entries.
 	Kinds []string `yaml:"kinds"`
+	// value: the zone that is the API: one package at its root, and the folders it declares.
+	API bool `yaml:"api"`
+	// value: a zone whose folders are extensions, each declared by the `extension.yaml` its value generates; and the
+	// one of them proofs may name, which no program lists.
+	Extensions bool   `yaml:"extensions"`
+	Specimen   string `yaml:"specimen"`
 }
 
 type Brick struct {
@@ -60,23 +66,48 @@ type Brick struct {
 	Ring     string   `yaml:"ring"`
 	Programs []string `yaml:"programs"`
 	Needs    []string `yaml:"needs"`
-	// value: the border as data: what the brick offers, and the slots of others it fills.
+	// value: the brick that composes its zone: it links the bricks it needs whole, as a program does.
+	Composes bool `yaml:"composes"`
+	// value: the border as data: what the brick offers.
 	Publishes Published `yaml:"publishes"`
-	Fills     []Fill    `yaml:"fills"`
 	Path      string    `yaml:"-"`
 	Zone      string    `yaml:"-"`
+	// value: what an extension declares, read from its manifest: absent for a brick.
+	Extension *Manifest `yaml:"-"`
 }
 
 type Published struct {
 	Calls []string `yaml:"calls"`
-	// value: the slots, each filled by data of the store or by an adapter the program lists.
-	Slots []string `yaml:"slots"`
 }
 
-// value: one slot of another brick, named `<brick>.<slot>`, and the key this brick answers under.
-type Fill struct {
-	Slot string `yaml:"slot"`
-	Key  string `yaml:"key"`
+// value: the `extension.yaml` of an extension, generated from its value.
+type Manifest struct {
+	Name     string   `yaml:"extension"`
+	Summary  string   `yaml:"summary"`
+	API      int      `yaml:"api"`
+	Grants   []string `yaml:"grants"`
+	Kinds    []string `yaml:"kinds"`
+	Calls    []string `yaml:"calls"`
+	Keys     []string `yaml:"keys"`
+	Settings []string `yaml:"settings"`
+	Tabs     []struct {
+		ID      string `yaml:"id"`
+		Title   string `yaml:"title"`
+		Display string `yaml:"display"`
+		Call    string `yaml:"call"`
+	} `yaml:"tabs"`
+	Checks        []string `yaml:"checks"`
+	Configuration []string `yaml:"configuration"`
+}
+
+// value: every name an extension gives the program, which nothing but its own folder and the list of a program says.
+func (m Manifest) Names() []string {
+	names := slices.Concat([]string{m.Name}, m.Keys, m.Settings)
+	for _, tab := range m.Tabs {
+		names = append(names, tab.ID, tab.Display)
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
 }
 
 // value: one row of the migration map: a path of the code the skeleton replaces, and where it goes.
@@ -96,8 +127,8 @@ type Tree struct {
 var row = regexp.MustCompile("(?m)^\\| `([^`]+)` +\\| `([^`]+)` +\\|$")
 
 // invariant: the tree is read from its declarations alone: `product.yaml` lists the zones, a zone's `zone.yaml`
-// declares it, and a folder of a zone is a brick when it holds a `brick.yaml`. What the skeleton replaces is known
-// from the migration map alone, which sits outside every zone.
+// declares it, a folder of a zone is a brick when it holds a `brick.yaml`, and every folder of the zone of
+// extensions is one. What the skeleton replaces is known from the migration map alone, which sits outside every zone.
 func Load(fsys fs.FS) (Tree, error) {
 	t := Tree{FS: fsys, Zones: map[string]Zone{}, Bricks: map[string]Brick{}}
 	if err := decode(fsys, "product.yaml", &t.Product); err != nil {
@@ -116,6 +147,16 @@ func Load(fsys fs.FS) (Tree, error) {
 		for _, entry := range t.entries(zonePath) {
 			brick := Brick{Path: zonePath + "/" + entry.Name(), Zone: zonePath}
 			if !entry.IsDir() || t.replaced(brick.Path) {
+				continue
+			}
+			if zone.Extensions {
+				manifest := Manifest{}
+				if err := decode(fsys, brick.Path+"/extension.yaml", &manifest); err != nil && !errors.Is(err, fs.ErrNotExist) {
+					return t, err
+				}
+				brick.Name, brick.Purpose, brick.State, brick.Language, brick.Extension = manifest.Name, manifest.Summary, "live", "go", &manifest
+				brick.Publishes.Calls = manifest.Calls
+				t.Bricks[brick.Path] = brick
 				continue
 			}
 			if err := decode(fsys, brick.Path+"/brick.yaml", &brick); errors.Is(err, fs.ErrNotExist) {

@@ -64,7 +64,23 @@ func Validate(extensions ...extension.Extension) error {
 			owners[claimed] = e.Name
 		}
 	}
+	for _, e := range extensions {
+		for _, key := range e.Configuration.Keys {
+			for _, concept := range []string{"the setting ", "the key "} {
+				if other, taken := owners[concept+key.Name]; taken {
+					return Refused.Of(fmt.Sprintf("%s: the configuration key %s has the name of %s%s given by %s: how the program runs is neither a state of a machine nor what a machine should be", e.Name, key.Name, concept, key.Name, other))
+				}
+			}
+		}
+	}
 	return nil
+}
+
+// value: the section of the configuration an extension declares, named after it: the one name a section can have.
+func Section(e extension.Extension) extension.Section {
+	section := e.Configuration
+	section.Name = e.Name
+	return section
 }
 
 // value: every noun an extension gives the program, each said with its concept.
@@ -147,6 +163,14 @@ func refusal(e extension.Extension) string {
 	for _, check := range e.Checks {
 		if !noun.MatchString(check.Name) || check.Read == nil {
 			return fmt.Sprintf("the check %q has no name or no read", check.Name)
+		}
+	}
+	if err := Section(e).Sound(); err != nil {
+		return "its configuration: " + err.Error()
+	}
+	for _, key := range e.Configuration.Keys {
+		if !noun.MatchString(key.Name) {
+			return fmt.Sprintf("the configuration key %q is not lowercase letters, digits and dashes", key.Name)
 		}
 	}
 	return ""

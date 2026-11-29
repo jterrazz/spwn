@@ -6,4 +6,5 @@ ring: machinery
 needs:
     - core/kernel/call
     - core/kernel/command
+    - core/kernel/configuration
     - core/kernel/failure

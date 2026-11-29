@@ -17,6 +17,7 @@ It is where the API is honoured: `Compose` takes a list of `extension.Extension`
 
 ## Owns
 
+- The configuration of the program: its one reading, from `configuration.yaml` and the environment, by `internal/infrastructure/process`, and the section each unit is handed. The call `engine.configuration` is how a host reads it.
 - The composition of the Machine core: which bricks it is, and the order its parts are listed in.
 - The handle: what a part of the program can do to a machine, and the refusal of what it did not declare.
 - The call `engine.extensions`.

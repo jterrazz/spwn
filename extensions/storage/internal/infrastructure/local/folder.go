@@ -8,15 +8,13 @@ import (
 	"path/filepath"
 )
 
-// value: the images kept in a folder of this host, `.spwn/images` under the project. The zero value is the current
-// folder. It is the one place that touches the host's files, which the grant `host-files` declares.
-type Folder struct {
-	Root string
-}
+// value: the images kept in a folder of this host. It is the one place of the extension that touches the host's
+// files, which the grant `host-files` declares; which folder is the configuration's to say.
+type Host struct{}
 
-func (f Folder) Kept(context.Context) (int64, error) {
+func (Host) Kept(_ context.Context, folder string) (int64, error) {
 	var kept int64
-	err := filepath.WalkDir(filepath.Join(f.Root, ".spwn", "images"), func(_ string, entry fs.DirEntry, err error) error {
+	err := filepath.WalkDir(folder, func(_ string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() {
 			return err
 		}

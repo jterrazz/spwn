@@ -9,6 +9,7 @@ import (
 	"spwn.sh/core/extension"
 	"spwn.sh/core/extension/host"
 	"spwn.sh/core/kernel/command"
+	"spwn.sh/core/kernel/configuration"
 )
 
 // value: a machine held in memory, for the specs of an extension: it answers the commands it was told and shelves
@@ -19,11 +20,12 @@ type Machine struct {
 	answers map[string]extension.Ran
 	Ran     []string
 
-	unplugged bool
+	unplugged  bool
+	configured map[string]string
 }
 
 func NewMachine(name string, of extension.Extension) *Machine {
-	return &Machine{name: name, of: of, answers: map[string]extension.Ran{}}
+	return &Machine{name: name, of: of, answers: map[string]extension.Ran{}, configured: map[string]string{}}
 }
 
 // invariant: a command the machine was not told answers exit 127, as a shell does for a program it does not have.
@@ -36,6 +38,28 @@ func (m *Machine) Answer(output string, exit int, command ...string) *Machine {
 func (m *Machine) Unplug() *Machine {
 	m.unplugged = true
 	return m
+}
+
+// value: a key of the extension's configuration, set as the environment would set it; every other key is its default.
+func (m *Machine) Configure(key, value string) *Machine {
+	m.configured[key] = value
+	return m
+}
+
+func (m *Machine) Configuration() extension.Values {
+	section := host.Section(m.of)
+	resolved, err := configuration.Resolve([]configuration.Section{section}, configuration.Source{Variable: func(name string) (string, bool) {
+		for key, value := range m.configured {
+			if section.Variable(key) == name {
+				return value, true
+			}
+		}
+		return "", false
+	}})
+	if err != nil {
+		panic(err)
+	}
+	return resolved[section.Name]
 }
 
 func (m *Machine) Name() string { return m.name }

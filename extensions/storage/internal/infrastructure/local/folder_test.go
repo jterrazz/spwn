@@ -11,11 +11,10 @@ import (
 	"spwn.sh/extensions/storage/internal/infrastructure/local"
 )
 
-func TestTheFolderKeepsImages(t *testing.T) {
-	portstest.Images(t, func(t *testing.T, sizes ...int) ports.Images {
-		root := t.TempDir()
+func TestTheHostKeepsImages(t *testing.T) {
+	portstest.Images(t, func(t *testing.T, sizes ...int) (ports.Images, string) {
+		folder := filepath.Join(t.TempDir(), "images")
 		for i, size := range sizes {
-			folder := filepath.Join(root, ".spwn", "images")
 			if err := os.MkdirAll(folder, 0o755); err != nil {
 				t.Fatal(err)
 			}
@@ -23,6 +22,6 @@ func TestTheFolderKeepsImages(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		return local.Folder{Root: root}
+		return local.Host{}, folder
 	})
 }

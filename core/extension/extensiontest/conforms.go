@@ -26,6 +26,8 @@ func (p *probe) Run(context.Context, ...string) (extension.Ran, error) {
 
 func (p *probe) Entries(context.Context, string) ([]extension.Entry, error) { return nil, nil }
 
+func (p *probe) Configuration() extension.Values { return extension.Values{} }
+
 // invariant: one suite per concept of the API, which the specs of every extension run: what passes it can be held
 // by the core, whoever wrote it.
 func Conforms(t *testing.T, e extension.Extension) {
@@ -78,6 +80,17 @@ func Conforms(t *testing.T, e extension.Extension) {
 		for _, check := range e.Checks {
 			if _, err := check.Read(ctx, &probe{}); err != nil {
 				t.Errorf("the check %s fails where it should find: %v", check.Name, err)
+			}
+		}
+	})
+	t.Run("a configuration: every key says what it is for, and a secret has no default", func(t *testing.T) {
+		section := host.Section(e)
+		if err := section.Sound(); err != nil {
+			t.Error(err)
+		}
+		for _, key := range section.Keys {
+			if strings.TrimSuffix(key.Summary, ".") != key.Summary || strings.ContainsAny(key.Summary, "\n") {
+				t.Errorf("the key %s: its sentence is a line with no full stop, which the reference page ends", key.Name)
 			}
 		}
 	})

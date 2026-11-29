@@ -1,9 +1,12 @@
 packages:
-    - 'apps/*'
-    - 'apps/gate/*'
+    - 'core/extension/package'
     - 'primitives/*/package'
     - 'primitives/*/web'
-    - 'specs'
+    - 'apps/*/window'
 
 minimumReleaseAgeExclude:
     - '@jterrazz/*'
+
+onlyBuiltDependencies:
+    - sharp
+    - unrs-resolver

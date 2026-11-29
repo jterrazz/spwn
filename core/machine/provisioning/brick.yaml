@@ -7,5 +7,3 @@ needs:
     - core/machine/machine
     - core/machine/setting
     - core/machine/app
-    - core/machine/ports
-    - core/machine/accounts

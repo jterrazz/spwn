@@ -9,5 +9,7 @@ import (
 )
 
 func TestTheFakeKeepsImages(t *testing.T) {
-	portstest.Images(t, func(_ *testing.T, sizes ...int) ports.Images { return fake.Images{Sizes: sizes} })
+	portstest.Images(t, func(_ *testing.T, sizes ...int) (ports.Images, string) {
+		return fake.Images{Folders: map[string][]int{"images": sizes}}, "images"
+	})
 }

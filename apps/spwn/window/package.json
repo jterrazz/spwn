@@ -1,0 +1,16 @@
+{
+    "name": "@spwn/window",
+    "version": "0.1.0",
+    "private": true,
+    "description": "The window of the program: it asks a machine for its tabs and draws each with the display the generated list gives.",
+    "type": "module",
+    "exports": {
+        ".": "./src/window.ts"
+    },
+    "scripts": {
+        "test": "vitest --run"
+    },
+    "dependencies": {
+        "@spwn/extension": "workspace:*"
+    }
+}

@@ -104,4 +104,7 @@ func TestTheKeyAndTheCheckReadTheSameDisk(t *testing.T) {
 	if err != nil || len(findings) != 1 || findings[0] != want {
 		t.Errorf("a disk under a tenth free: got %+v, %v", findings, err)
 	}
+	if findings, err := e.Checks[0].Read(ctx, tight.Configure("nearly-full", "5")); err != nil || len(findings) != 0 {
+		t.Errorf("the same disk, configured to warn under a twentieth: got %+v, %v", findings, err)
+	}
 }

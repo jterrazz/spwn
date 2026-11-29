@@ -10,11 +10,11 @@ import (
 )
 
 func main() {
-	calls, err := spwn.Calls()
+	composed, err := spwn.Compose()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
-	program := command.Program{Name: spwn.Program, Calls: calls, Out: os.Stdout, Err: os.Stderr}
+	program := command.Program{Name: spwn.Program, Calls: composed.Calls, Out: os.Stdout, Err: os.Stderr}
 	os.Exit(int(program.Run(context.Background(), os.Args[1:])))
 }

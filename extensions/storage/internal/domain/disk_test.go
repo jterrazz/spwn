@@ -18,11 +18,14 @@ func TestADiskIsReadFromWhatDfPrints(t *testing.T) {
 	}
 }
 
-func TestADiskIsNearlyFullUnderATenthFree(t *testing.T) {
-	if !(domain.Disk{Used: 9500, Free: 740}).NearlyFull() {
-		t.Error("740 free of 10240 is not nearly full")
+func TestADiskIsNearlyFullUnderThePercentageFree(t *testing.T) {
+	if !(domain.Disk{Used: 9500, Free: 740}).NearlyFull(10) {
+		t.Error("740 free of 10240 is not nearly full at 10")
 	}
-	if (domain.Disk{Used: 5000, Free: 5000}).NearlyFull() {
+	if (domain.Disk{Used: 9500, Free: 740}).NearlyFull(5) {
+		t.Error("740 free of 10240 is nearly full at 5")
+	}
+	if (domain.Disk{Used: 5000, Free: 5000}).NearlyFull(10) {
 		t.Error("half free is nearly full")
 	}
 }

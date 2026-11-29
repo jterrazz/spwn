@@ -6,6 +6,7 @@ import (
 	"io/fs"
 
 	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/core/kernel/confirmation"
 	"spwn.sh/core/kernel/failure"
 )
@@ -28,6 +29,9 @@ type Extension struct {
 	Settings []Setting
 	Tabs     []Tab
 	Checks   []Check
+	// value: how the program runs this extension: the section of the configuration it declares, named after it. It
+	// is not a setting, which is a state of a machine, nor a key, which is what a machine should be.
+	Configuration Section
 }
 
 // value: what an extension reaches beyond the documents it is handed. What it does not declare is refused.
@@ -49,6 +53,8 @@ type Machine interface {
 	Run(ctx context.Context, command ...string) (Ran, error)
 	// invariant: the entries of a kind this extension declares, the project's own before the ones it ships.
 	Entries(ctx context.Context, kind string) ([]Entry, error)
+	// invariant: the values of the section this extension declares, and of no other.
+	Configuration() Values
 }
 
 type Ran struct {
@@ -119,6 +125,8 @@ type (
 	Handler                  = call.Handler
 	Mode                     = failure.Mode
 	Action                   = confirmation.Action
+	Section                  = configuration.Section
+	Values                   = configuration.Values
 )
 
 const (

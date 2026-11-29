@@ -5,10 +5,10 @@ import (
 	"context"
 	"testing"
 
+	"spwn.sh/core/agent/agent"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/failure"
-	"spwn.sh/core/agent/agent"
 	machines "spwn.sh/core/machine/machine/contract"
 )
 

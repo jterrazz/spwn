@@ -1,0 +1,6 @@
+zone: extensions
+purpose: 'Everything the product can lose, each one a folder that gives the core one value through the API.'
+imports:
+    - core/extension
+extensions: true
+specimen: example

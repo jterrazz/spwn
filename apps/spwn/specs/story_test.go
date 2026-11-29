@@ -84,7 +84,7 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 		var stdout, stderr bytes.Buffer
 		run := exec.Command(binary, s.args...)
 		run.Dir, run.Stdout, run.Stderr = project, &stdout, &stderr
-		run.Env = append(os.Environ(), "PATH="+filepath.Dir(hypervisor)+string(os.PathListSeparator)+os.Getenv("PATH"))
+		run.Env = append(os.Environ(), "SPWN_ENGINE_HYPERVISOR="+hypervisor, "SPWN_STORAGE_NEARLY_FULL=8")
 		exit := 0
 		var exited *exec.ExitError
 		if err := run.Run(); errors.As(err, &exited) {

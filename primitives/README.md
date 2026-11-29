@@ -1,6 +1,6 @@
 # primitives
 
-Bricks that stand alone, each needing the core and no other brick.
+Bricks that stand alone, each needing the kernel and no other brick.
 
 ## Owns
 
@@ -9,7 +9,8 @@ Bricks that stand alone, each needing the core and no other brick.
 
 ## Never
 
-- A need for another brick: two primitives that must meet are joined by a brick of a space, above them.
-- A noun of a space (a machine, an agent, a project): it goes to `spaces/`.
+- A need for another brick: two primitives that must meet are joined above them.
+- The API of extensions: a primitive is used alone, and is no way to extend the core.
+- A noun of the core (a machine, an agent, a project): it goes to `core/`.
 - A generic component or a colour: it goes to `ui/`.
 - An entry someone installs by name: it goes to `store/`.

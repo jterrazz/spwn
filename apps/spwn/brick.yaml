@@ -1,0 +1,15 @@
+brick: spwn
+purpose: 'The one program, as the core, its primitives and the list of its extensions, and the specimen binary that runs them.'
+state: live
+language: go
+programs:
+    - spwn-next
+needs:
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/configuration
+    - core/kernel/generator
+    - core/agent/agent
+    - core/machine/engine
+    - core/machine/machine
+    - primitives/board

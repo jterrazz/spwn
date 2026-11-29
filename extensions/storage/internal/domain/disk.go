@@ -27,9 +27,9 @@ func Read(printed string) (Disk, error) {
 	return Disk{Used: used / 1024, Free: free / 1024}, nil
 }
 
-// invariant: a disk is nearly full when less than a tenth of it is free.
-func (d Disk) NearlyFull() bool {
-	return d.Free*10 < d.Used+d.Free
+// invariant: a disk is nearly full when less than the given percentage of it is free.
+func (d Disk) NearlyFull(percent int) bool {
+	return d.Free*100 < (d.Used+d.Free)*percent
 }
 
 // invariant: megabytes are whole, and a file that takes any space counts for one.

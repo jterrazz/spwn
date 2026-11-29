@@ -3,9 +3,9 @@ package application
 import (
 	"context"
 
-	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/agent/agent/contract"
 	"spwn.sh/core/agent/agent/internal/domain"
+	"spwn.sh/core/kernel/call"
 	machines "spwn.sh/core/machine/machine/contract"
 )
 

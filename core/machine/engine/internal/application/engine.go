@@ -6,6 +6,7 @@ import (
 
 	"spwn.sh/core/extension"
 	"spwn.sh/core/extension/host"
+	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/core/machine/engine/contract"
 	"spwn.sh/core/machine/engine/internal/application/ports"
 )
@@ -13,6 +14,8 @@ import (
 type Engine struct {
 	// invariant: the extensions are answered as the program listed them; none is known here by name.
 	Extensions []extension.Extension
+	Sections   []configuration.Section
+	Resolved   map[string]configuration.Values
 }
 
 func (e Engine) List(context.Context, contract.NoInput) (contract.Build, error) {
@@ -48,14 +51,32 @@ func (e Engine) List(context.Context, contract.NoInput) (contract.Build, error) 
 	return build, nil
 }
 
-// value: the machine a part of the program is handed: its name, a way to run a command on it, and the entries of
-// the project's store.
+// invariant: the configuration is answered as it was resolved when the program started, every section in the order
+// its unit was listed; a secret says that it is set, never what it is.
+func (e Engine) Configuration(context.Context, contract.NoInput) (contract.Configuration, error) {
+	read := contract.Configuration{Sections: make([]contract.Section, len(e.Sections))}
+	for i, section := range e.Sections {
+		shown := section.Shown(e.Resolved[section.Name])
+		keys := make([]contract.Key, len(section.Keys))
+		for j, key := range section.Keys {
+			keys[j] = contract.Key{Name: key.Name, Kind: key.Kind, Value: shown[key.Name], Variable: section.Variable(key.Name), Secret: key.Secret, Summary: key.Summary}
+		}
+		read.Sections[i] = contract.Section{Name: section.Name, Summary: section.Summary, Keys: keys}
+	}
+	return read, nil
+}
+
+// value: the machine a part of the program is handed: its name, a way to run a command on it, the entries of the
+// project's store, and the one section of the configuration that part declared.
 type Handle struct {
 	Machine string
 	Fleet   ports.Fleet
 	Kinds   []extension.Kind
 	Project fs.FS
+	Values  configuration.Values
 }
+
+func (h Handle) Configuration() extension.Values { return h.Values }
 
 func (h Handle) Name() string { return h.Machine }
 
