@@ -46,8 +46,13 @@ func validCheck(check string) bool {
 	return ok && mac != "" && err == nil && n > 0 && n < 65536
 }
 
-// value: the image of that name; else the image a Machinefile of that name is built into, set up
-// by the first boot of the built-in image of its system.
+// invariant: the image of that name; else the image a Machinefile of that
+// name is built into, set up by the first boot of the built-in image of its
+// system. A Machinefile of a system station builds no image for is made of
+// the image station only fetches, under that image's own name, and only
+// when the file's `vm.image.from` is that image's pinned digest: a VM's
+// record then names a built-in, so what locks it never reads the owner's
+// file, and a file that names any other disk has no image.
 func (s *Machinist) imageOf(ctx context.Context, name string) (catalog.Image, bool) {
 	for _, img := range s.o.Images {
 		if img.Name == name {
@@ -61,16 +66,31 @@ func (s *Machinist) imageOf(ctx context.Context, name string) (catalog.Image, bo
 	if err != nil || t.Server {
 		return catalog.Image{}, false
 	}
-	img, ok := catalog.Catalog{Images: s.o.Images}.RecipeFor(t.OS)
+	cat := catalog.Catalog{Images: s.o.Images}
+	img, ok := cat.RecipeFor(t.OS)
 	if !ok {
-		return catalog.Image{}, false
+		return cat.FetchedFrom(t.From)
 	}
 	img.Name, img.Machinefile = t.Name, t.Name
 	return img, true
 }
 
+func (s *Machinist) unknownImage(ctx context.Context, name string) error {
+	unknown := &model.UnknownImageError{Image: name}
+	if s.o.Templates == nil {
+		return unknown
+	}
+	if t, err := s.o.Templates.Template(ctx, name); err == nil {
+		if base, ok := (catalog.Catalog{Images: s.o.Images}).FetchedFor(t.OS); ok {
+			unknown.Extends = base.Name
+		}
+	}
+	return unknown
+}
+
 // invariant: a create from a Machinefile makes the image named after it,
-// and takes what its vm says of how the workspace runs wherever the
+// or the fetched image its pin names where station builds none for its
+// system, and takes what its vm says of how the workspace runs wherever the
 // request says nothing; a server's Machinefile is refused, station
 // setting nothing up in a server.
 func (s *Machinist) fromTemplate(ctx context.Context, r model.CreateRequest) (model.CreateRequest, *model.Template, error) {
@@ -150,7 +170,7 @@ func (s *Machinist) CheckCreate(ctx context.Context, r model.CreateRequest) (mod
 	if named := apart(r.Name, t); named != nil {
 		return r, named
 	}
-	if err := s.built(ctx, r.Image); err != nil {
+	if err := s.built(ctx, r.Image, t); err != nil {
 		return r, err
 	}
 	return r, s.engineUp(ctx, false)
@@ -188,7 +208,7 @@ func (s *Machinist) checkCreate(ctx context.Context, r model.CreateRequest) (mod
 	}
 	img, ok := s.imageOf(ctx, r.Image)
 	if !ok {
-		return r, claims{}, &model.UnknownImageError{Image: r.Image}
+		return r, claims{}, s.unknownImage(ctx, r.Image)
 	}
 	r.Image = img.Name
 	r.Size = unaskedSize(img, server, r.Size)
@@ -247,7 +267,7 @@ func (s *Machinist) Unasked(ctx context.Context, from string) (model.Unasked, er
 	}
 	img, ok := s.imageOf(ctx, r.Image)
 	if !ok {
-		return model.Unasked{}, &model.UnknownImageError{Image: r.Image}
+		return model.Unasked{}, s.unknownImage(ctx, r.Image)
 	}
 	r.Image, r.Lifetime = img.Name, cmp.Or(r.Lifetime, model.Ephemeral)
 	r.Size = unaskedSize(img, false, r.Size)
@@ -271,12 +291,30 @@ func (s *Machinist) NameFor(kind catalog.MachineKind, f model.AllMachines) (stri
 }
 
 // value: refuses an image not built on this Mac, in its name.
-func (s *Machinist) built(ctx context.Context, image string) error {
-	_, _, _, err := s.img.Latest(ctx, image)
+func (s *Machinist) built(ctx context.Context, image string, t *model.Template) error {
+	_, version, _, upstream, err := s.img.Latest(ctx, image)
 	if unbuilt := new(model.NoImageError); errors.As(err, &unbuilt) {
 		return &model.NoImageError{Image: unbuilt.Image, Mac: s.ThisMacName(), Fetched: unbuilt.Fetched}
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	return s.fetchedAsPinned(image, version, upstream, t)
+}
+
+// invariant: a Machinefile made of an image station only fetches is made of
+// the disk its pin names: the version this Mac holds is cloned for it only
+// when its record's upstream is that pin, so a version fetched under
+// another pin is refused, never cloned under the file's.
+func (s *Machinist) fetchedAsPinned(image, version, upstream string, t *model.Template) error {
+	if t == nil {
+		return nil
+	}
+	cat := catalog.Catalog{Images: s.o.Images}
+	if img, ok := cat.Image(image); !ok || !cat.FetchedOnly(image) || img.Upstream == upstream {
+		return nil
+	}
+	return &model.OtherDiskError{Image: image, Mac: s.ThisMacName(), Version: version}
 }
 
 func (s *Machinist) EngineUp(ctx context.Context) error { return s.engineUp(ctx, true) }
@@ -466,7 +504,7 @@ func (s *Machinist) create(ctx context.Context, r model.CreateRequest, build Ima
 	if named := apart(r.Name, t); named != nil {
 		return model.Created{}, named
 	}
-	switch unbuilt := s.built(ctx, r.Image); {
+	switch unbuilt := s.built(ctx, r.Image, t); {
 	case unbuilt == nil:
 		build = nil
 	case build == nil || !errors.As(unbuilt, new(*model.NoImageError)):
@@ -571,7 +609,10 @@ func (s *Machinist) create(ctx context.Context, r model.CreateRequest, build Ima
 			return failed(err)
 		}
 	}
-	disk, version, baked, err := s.img.Latest(ctx, r.Image)
+	disk, version, baked, upstream, err := s.img.Latest(ctx, r.Image)
+	if err == nil {
+		err = s.fetchedAsPinned(r.Image, version, upstream, t)
+	}
 	if err != nil {
 		s.undoCreate(ctx, r.Name, made)
 		return failed(err)

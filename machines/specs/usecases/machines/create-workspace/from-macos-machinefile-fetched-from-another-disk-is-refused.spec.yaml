@@ -1,0 +1,37 @@
+description: 'a macOS Machinefile is not made of a base-macos fetched from another disk than the pin'
+fixture: ../../__fixtures__/build/
+env: one-mac
+runs:
+    - command: 'world upstream-login admin admin'
+      exit: 0
+    - command: 'world edit macbook-pro machinefiles/studio-macos.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: studio-macos
+          machine: { kind: workspace, system: { os: macos, arch: arm64 } }
+          extends: [base-macos]
+          vm: { network: nat }
+      exit: 0
+    - command: 'images update base-macos'
+      exit: 0
+      stdout: |
+          ●	base-macos	26.6.2	fetched
+    - command: '--version >/dev/null; /usr/bin/jq ''(.macs["macbook-pro"].stores.images[] | select(.name == "base-macos")) |= (.version = "26.5.0" | .distro_version = "26.5.0" | .upstream = "ghcr.io/cirruslabs/macos-tahoe-base@sha256:0000000000000000000000000000000000000000000000000000000000000000") | .macs["macbook-pro"].vms |= with_entries(.key |= sub("base-macos-26[.]6[.]2"; "base-macos-26.5.0"))'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'machines create mac --from studio-macos'
+      exit: 2
+      stderr: |
+          Error: image base-macos on macbook-pro was fetched from another disk than the one Machines pins
+          Hint: station images update base-macos
+    - command: 'machines --this-mac --json | /usr/bin/jq -c ''[.macs[].vms[].name]'''
+      exit: 0
+      stdout: |
+          []
+    - command: 'images update base-macos'
+      exit: 0
+      stdout: |
+          ●	base-macos	26.6.2	fetched
+    - command: 'machines create mac --from studio-macos | /usr/bin/tail -1'
+      exit: 0
+      stdout: |
+          ●	mac	Created	Persistent · 4 CPU · 8 GB · 80 GB

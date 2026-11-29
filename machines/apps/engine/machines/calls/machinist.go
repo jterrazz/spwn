@@ -145,9 +145,10 @@ type Releaser interface {
 }
 
 type Images interface {
-	// value: an image's newest version here: its disk, and the account its
-	// key was built into, empty when its record names none.
-	Latest(ctx context.Context, image string) (disk, version, user string, err error)
+	// value: an image's newest version here: its disk, the account its
+	// key was built into, empty when its record names none, and the upstream
+	// its record says its disk started from.
+	Latest(ctx context.Context, image string) (disk, version, user, upstream string, err error)
 	KeyPath() string
 	// value: the image key's public line, the key made when this Mac has none.
 	ImageKey(ctx context.Context) (pub string, err error)

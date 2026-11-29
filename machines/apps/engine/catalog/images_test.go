@@ -65,8 +65,14 @@ func TestAFetchOnlyBaseIsPinnedByDigest(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if from := mf.VM.Image.From; !catalog.PinnedByDigest(from) {
-			t.Errorf("%s is fetched from %q, want its upstream pinned by digest", img.Name, from)
+		if from := mf.VM.Image.From; !catalog.PinnedByDigest(from) || img.Upstream != from {
+			t.Errorf("%s is fetched from %q and carries the upstream %q, want its Machinefile's, pinned by digest", img.Name, from, img.Upstream)
+		}
+		if got, ok := c.FetchedFrom(img.Upstream); !ok || got.Name != img.Name {
+			t.Errorf("the image fetched from %s's pin is %q %v, want %s", img.Name, got.Name, ok, img.Name)
+		}
+		if got, ok := c.FetchedFor(catalog.OS(img.Distro)); !ok || got.Name != img.Name {
+			t.Errorf("the image fetched for %s is %q %v, want %s", img.Distro, got.Name, ok, img.Name)
 		}
 		if img.DistroVersion == "" {
 			t.Errorf("%s says no system.version, want the pinned image's version", img.Name)
@@ -74,6 +80,36 @@ func TestAFetchOnlyBaseIsPinnedByDigest(t *testing.T) {
 	}
 	if fetched == 0 {
 		t.Error("no built-in image is fetched only, want base-macos")
+	}
+}
+
+func TestOnlyAFetchedBasesOwnPinNamesIt(t *testing.T) {
+	c, err := catalog.Assemble(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	macos, _ := c.Image(catalog.MacOSImage)
+	name, _, _ := strings.Cut(macos.Upstream, "@")
+	refused := []string{"", name, name + ":latest", name + "@sha256:" + strings.Repeat("0", 64), strings.ToUpper(macos.Upstream), macos.Upstream + " "}
+	for _, img := range c.Images {
+		if !c.FetchedOnly(img.Name) {
+			refused = append(refused, img.Upstream)
+		}
+	}
+	for _, ref := range refused {
+		if got, ok := c.FetchedFrom(ref); ok {
+			t.Errorf("%q names the fetched image %s, want none", ref, got.Name)
+		}
+	}
+	tagged := catalog.Catalog{Images: []catalog.Image{{Name: "tagged", Upstream: name + ":latest"}}}
+	if got, ok := tagged.FetchedFrom(name + ":latest"); ok {
+		t.Errorf("a tag names the fetched image %s, want none: a tag may move", got.Name)
+	}
+	if got, ok := c.FetchedFor(""); ok {
+		t.Errorf("no system names the fetched image %s, want none", got.Name)
+	}
+	if got, ok := c.FetchedFor(catalog.OSUbuntu); ok {
+		t.Errorf("ubuntu names the fetched image %s, want none", got.Name)
 	}
 }
 

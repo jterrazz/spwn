@@ -1,0 +1,25 @@
+description: 'a macOS Machinefile makes no server, and no image is built from one'
+fixture: ../../__fixtures__/build/
+env: one-mac
+runs:
+    - command: 'world edit macbook-pro machinefiles/studio-macos.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: studio-macos
+          machine: { kind: workspace, system: { os: macos, arch: arm64 } }
+          extends: [base-macos]
+      exit: 0
+    - command: 'machines create mac --server --from studio-macos'
+      exit: 2
+      stderr: |
+          Error: studio-macos is a server's Machinefile: Machines sets up nothing inside a server
+          Hint: station machines create <name> --server
+    - command: 'images build studio-macos --binary $HOME/station-linux'
+      exit: 2
+      stderr: |
+          Error: Machines has no recipe for studio-macos: it is fetched, never built here
+          Hint: station images update studio-macos
+    - command: 'machines --this-mac --json | /usr/bin/jq -c ''[.macs[].vms[].name]'''
+      exit: 0
+      stdout: |
+          []

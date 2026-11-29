@@ -47,8 +47,8 @@ func (p notedPrefs) Write(group string, v any) error {
 
 type unbuilt struct{}
 
-func (unbuilt) Latest(_ context.Context, image string) (ref, version, user string, err error) {
-	return "", "", "", &model.NoImageError{Image: image}
+func (unbuilt) Latest(_ context.Context, image string) (ref, version, user, upstream string, err error) {
+	return "", "", "", "", &model.NoImageError{Image: image}
 }
 func (unbuilt) KeyPath() string { return "/nowhere/station" }
 

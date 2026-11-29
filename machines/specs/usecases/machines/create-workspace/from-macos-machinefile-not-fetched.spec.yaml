@@ -1,0 +1,25 @@
+description: 'a macOS Machinefile whose image is not fetched says how to fetch it and makes nothing'
+fixture: ../../__fixtures__/build/
+env: one-mac
+runs:
+    - command: 'world edit macbook-pro machinefiles/studio-macos.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: studio-macos
+          machine: { kind: workspace, system: { os: macos, arch: arm64 } }
+          extends: [base-macos]
+          vm: { network: nat }
+      exit: 0
+    - command: 'machines create mac --from studio-macos'
+      exit: 2
+      stderr: |
+          Error: image base-macos is not on macbook-pro
+          Hint: station images update base-macos
+    - command: 'machines --this-mac --json | /usr/bin/jq -c ''[.macs[].vms[].name]'''
+      exit: 0
+      stdout: |
+          []
+    - command: 'images --json | /usr/bin/jq -c ''[.images[]? | select(.built or .fetched) | .name]'''
+      exit: 0
+      stdout: |
+          []

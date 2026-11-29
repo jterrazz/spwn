@@ -1916,8 +1916,10 @@ func copied(slice *world.Mac, script []byte) {
 // from: the files of the Machinefiles its Mac held at that build
 // (world.Mac.Built), or holds now when it built none, as the build copied
 // them in, and the name of the one to bake (bakeSlice), empty for a VM
-// made from no Machinefile; false for any other VM. The caller holds the
-// world's lock.
+// made from no Machinefile; false for any other VM. A VM made from a
+// Machinefile over an image station only fetches is a macOS workspace, its
+// image built from no Machinefile: nothing is baked in it, and it holds the
+// files its create copies in alone. The caller holds the world's lock.
 func madeSlice(w *world.World, mac, vm string) (*world.Mac, string, bool) {
 	holder := w.HolderFrom(mac, vm)
 	if holder == "" {
@@ -1931,6 +1933,10 @@ func madeSlice(w *world.World, mac, vm string) (*world.Mac, string, bool) {
 	slice.Self = &world.Self{Kind: v.Kept.Lifetime.Kind(), System: coremachine.System{OS: coremachine.Linux}, Hardware: coremachine.Hardware{Memory: v.Size.Memory, CPUs: v.Size.CPUs}}
 	slice.Passwordless = true
 	if v.Kept.Template == "" {
+		return slice, "", true
+	}
+	if builtin, err := catalog.Builtin(); err == nil && builtin.FetchedOnly(v.Kept.Image) {
+		slice.Self.System.OS = coremachine.MacOS
 		return slice, "", true
 	}
 	if slice.Preferences == nil {

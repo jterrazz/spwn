@@ -42,7 +42,7 @@ func (t machineTemplates) Template(ctx context.Context, name string) (model.Temp
 		return model.Template{}, err
 	}
 	out := model.Template{
-		Name: got.Name, OS: got.OS, Server: got.Kind == catalog.RoleServer, Lifetime: model.Lifetime(got.Lifetime),
+		Name: got.Name, From: got.From, OS: got.OS, Server: got.Kind == catalog.RoleServer, Lifetime: model.Lifetime(got.Lifetime),
 		Network: got.Network, Size: size,
 	}
 	for _, mt := range got.Mounts {

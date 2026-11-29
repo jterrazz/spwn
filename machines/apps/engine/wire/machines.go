@@ -409,16 +409,16 @@ func (i allMachinesImages) ImageKey(ctx context.Context) (string, error) {
 	return i.images.ImageKey(ctx)
 }
 
-func (i allMachinesImages) Latest(ctx context.Context, image string) (disk, version, user string, err error) {
+func (i allMachinesImages) Latest(ctx context.Context, image string) (disk, version, user, upstream string, err error) {
 	r, err := i.images.Latest(ctx, image)
 	var unbuilt *images.NotBuiltError
 	if errors.As(err, &unbuilt) {
-		return "", "", "", &model.NoImageError{Image: image, Fetched: i.cat.FetchedOnly(image)}
+		return "", "", "", "", &model.NoImageError{Image: image, Fetched: i.cat.FetchedOnly(image)}
 	}
 	if err != nil {
-		return "", "", "", err
+		return "", "", "", "", err
 	}
-	return imagescalls.DiskName(r.Name, r.Version), r.Version, r.User, nil
+	return imagescalls.DiskName(r.Name, r.Version), r.Version, r.User, r.Upstream, nil
 }
 
 func createAsker(env kit.Env) kit.Asker {

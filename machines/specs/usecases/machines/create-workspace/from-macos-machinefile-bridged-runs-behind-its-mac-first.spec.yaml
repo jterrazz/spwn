@@ -1,0 +1,29 @@
+description: 'a macOS Machinefile that inherits bridged runs behind its Mac until its lockdown is read'
+fixture: ../../__fixtures__/build/
+env: one-mac
+runs:
+    - command: 'world upstream-login admin admin'
+      exit: 0
+    - command: 'world edit macbook-pro machinefiles/studio-macos.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: studio-macos
+          machine: { kind: workspace, system: { os: macos, arch: arm64 } }
+          extends: [base-macos]
+      exit: 0
+    - command: 'images update base-macos'
+      exit: 0
+      stdout: |
+          ●	base-macos	26.6.2	fetched
+    - command: 'machines create mac --from studio-macos | /usr/bin/tail -1'
+      exit: 0
+      stdout: |
+          ●	mac	Created	Persistent · 4 CPU · 8 GB · 80 GB
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["mac"] | {image: .kept.image, network: .kept.network, runs, bridged: .booted.bridged, login: .guest.login, ran: [.guest.ran[]? | select(startswith("/usr/local/bin/station guest") | not) | sub("/tmp/station[.][A-Za-z0-9X]+"; "<folder>")]}'' world.json'
+      exit: 0
+      stdout: |
+          {"image":"base-macos","network":"bridged","runs":["nat","bridged"],"bridged":true,"login":null,"ran":["/usr/bin/mktemp -d <folder>","sudo -n /bin/bash <folder>/lockdown.sh","/bin/test -f /var/db/station/locked","sudo -n -l /sbin/shutdown -h now >/dev/null && (nohup sudo -n /sbin/shutdown -h now >/dev/null 2>&1 &)","/bin/test -f /var/db/station/locked","sudo bash -s -- \"$HOME\" \"$(id -un)\"","bash -s","/usr/local/bin/station machinefile apply --machinefile 'studio-macos' --phase boot </dev/null","/bin/test -f /var/db/station/locked","/bin/test -f /var/db/station/locked"]}
+    - command: 'machines --this-mac --json | /usr/bin/jq -c ''.macs[].vms[] | select(.name == "mac") | {state, bridged}'''
+      exit: 0
+      stdout: |
+          {"state":"running","bridged":true}
