@@ -276,6 +276,10 @@ type Package struct {
 	Methods    []MethodSpec `yaml:"methods"`
 	Writes     []Stored     `yaml:"writes,omitempty"`
 	Disk       *Disk        `yaml:"disk,omitempty"`
+	// value: the program of the package station signs in for the owner, and
+	// how a password granted for it reaches it inside a VM.
+	SignIn *LoginProgram `yaml:"signin,omitempty"`
+	Grant  *Delivery     `yaml:"grant,omitempty"`
 }
 
 // value: one value the owner gives a package, a form field in the menu bar:

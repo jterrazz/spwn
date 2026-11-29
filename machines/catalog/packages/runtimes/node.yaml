@@ -41,3 +41,21 @@ disk:
                 uses: npm
               - delete: [~/.npm/_npx, ~/.npm/_logs, ~/.npm/_cacache]
                 prune: [~/.npm]
+signin:
+    rank: 2
+    program: npm
+    label: npm
+    flow: link
+    site: www.npmjs.com
+    detect: [whoami]
+    reads:
+        out: ENEEDAUTH
+    login: [login, --auth-type=web]
+    remove: [logout]
+grant:
+    inject: |-
+        umask 077; IFS= read -r t; f="$HOME/.npmrc"; touch "$f"; { grep -v '^//registry.npmjs.org/:_authToken=' "$f"; printf '//registry.npmjs.org/:_authToken=%s\n' "$t"; } > "$f.station" && mv "$f.station" "$f"
+    remove: |-
+        f="$HOME/.npmrc"; [ -f "$f" ] || exit 0; umask 077; grep -v '^//registry.npmjs.org/:_authToken=' "$f" > "$f.station"; mv "$f.station" "$f"
+    kinds: [token, fine-grained]
+    store: NPM_CONFIG_USERCONFIG

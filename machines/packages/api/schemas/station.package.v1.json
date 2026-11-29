@@ -188,6 +188,45 @@
       ],
       "type": "object"
     },
+    "Delivery": {
+      "additionalProperties": false,
+      "properties": {
+        "capture": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "capture-kind": {
+          "type": "string"
+        },
+        "env": {
+          "items": {
+            "$ref": "#/$defs/EnvVar"
+          },
+          "type": "array"
+        },
+        "inject": {
+          "type": "string"
+        },
+        "kinds": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "remove": {
+          "type": "string"
+        },
+        "store": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kinds"
+      ],
+      "type": "object"
+    },
     "Deprecation": {
       "additionalProperties": false,
       "properties": {
@@ -261,6 +300,22 @@
           "type": "string"
         }
       },
+      "type": "object"
+    },
+    "EnvVar": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name"
+      ],
       "type": "object"
     },
     "FileMethod": {
@@ -362,6 +417,72 @@
           "type": "string"
         }
       },
+      "type": "object"
+    },
+    "LoginProgram": {
+      "additionalProperties": false,
+      "properties": {
+        "brand": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "code-after": {
+          "type": "string"
+        },
+        "detect": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "flow": {
+          "enum": [
+            "device-code",
+            "link",
+            "paste"
+          ],
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "login": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "page": {
+          "type": "string"
+        },
+        "program": {
+          "type": "string"
+        },
+        "rank": {
+          "type": "integer"
+        },
+        "reads": {
+          "$ref": "#/$defs/SignInRead"
+        },
+        "remove": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "site": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "rank",
+        "label",
+        "site",
+        "detect",
+        "remove"
+      ],
       "type": "object"
     },
     "MacOSDefaults": {
@@ -829,6 +950,33 @@
       ],
       "type": "object"
     },
+    "SignInRead": {
+      "additionalProperties": false,
+      "properties": {
+        "json": {
+          "type": "string"
+        },
+        "out": {
+          "type": "string"
+        },
+        "plan-key": {
+          "type": "string"
+        },
+        "plans": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "who": {
+          "type": "string"
+        },
+        "who-key": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "SkillMethod": {
       "additionalProperties": false,
       "properties": {
@@ -1012,6 +1160,9 @@
     "disk": {
       "$ref": "#/$defs/Disk"
     },
+    "grant": {
+      "$ref": "#/$defs/Delivery"
+    },
     "guided": {
       "type": "boolean"
     },
@@ -1132,6 +1283,9 @@
         "$ref": "#/$defs/Value"
       },
       "type": "array"
+    },
+    "signin": {
+      "$ref": "#/$defs/LoginProgram"
     },
     "supersedes": {
       "type": "string"

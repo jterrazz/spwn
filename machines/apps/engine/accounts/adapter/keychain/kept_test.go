@@ -24,7 +24,7 @@ import (
 const fakeValue = "FAKE000"
 
 func pick(fits func(catalog.Delivery) bool) catalog.Delivery {
-	for _, d := range catalog.Deliveries {
+	for _, d := range catalog.Deliveries() {
 		if fits(d) {
 			return d
 		}
@@ -275,7 +275,7 @@ func TestAnEnvironmentFileProgramGetsAFileOfItsOwnAndLosesItByName(t *testing.T)
 }
 
 func TestEachKindOfAnEnvironmentFileProgramIsExportedAsItsOwnVariable(t *testing.T) {
-	for _, d := range catalog.Deliveries {
+	for _, d := range catalog.Deliveries() {
 		if len(d.Env) == 0 {
 			continue
 		}

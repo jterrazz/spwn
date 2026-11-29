@@ -20,7 +20,7 @@ func Grants(t *testing.T, subject func(t *testing.T) GrantsSubject) {
 	ctx := context.Background()
 	entry := func(t *testing.T, s GrantsSubject) string {
 		t.Helper()
-		id, err := s.Passwords.Add(ctx, typed("GitHub deploy"))
+		id, err := s.Passwords.Add(ctx, typed("Deploy token"))
 		if err != nil {
 			t.Fatalf("Add the password: %v", err)
 		}

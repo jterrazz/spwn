@@ -66,14 +66,9 @@ func (f Scene) programRows(name string, where accounts.Where) []accounts.Program
 }
 
 func programOf(provider string) (accounts.Program, bool) {
-	for _, p := range catalog.Providers {
-		if p.ID != provider {
-			continue
-		}
-		for _, known := range catalog.LoginPrograms {
-			if known.Label == p.Label {
-				return accounts.Program(known.Name), true
-			}
+	for _, known := range catalog.LoginPrograms() {
+		if known.BrandID() == provider {
+			return accounts.Program(known.Name), true
 		}
 	}
 	return "", false

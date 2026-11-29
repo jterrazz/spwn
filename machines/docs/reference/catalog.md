@@ -60,6 +60,8 @@ The lists stand by category, in the categories' order (`Package Managers`, `Runt
 | `ports`           | manager, app | the ports it serves on, each a `port` and its `label`, a hint a listening port is shown with ("probably Vite"), and what a shared port sets: `http`, `env`                                                                                                                                             |
 | `disk`            | manager, app | its Disk row ([Disk](disk.md)): `paths`, `installed`, `removal`, `size`, `free`, `erase`, `no-erase`, `quit`, `relocate`, `misplaced`                                                                                                                                                                  |
 | `agent`           | manager, app | its line in the machine's [`spwn` skill](apps-and-skills.md#the-spwn-skill), for an AI agent: when to use it and the one command shape; absent, the skill says its `description`                                                                                                                       |
+| `signin`          | manager, app | the program of the package Machines signs in for the owner ([A sign-in and its grant](#a-sign-in-and-its-grant))                                                                                                                                                                                       |
+| `grant`           | manager, app | how a password granted for that program reaches it inside a VM                                                                                                                                                                                                                                         |
 | `help`            | setting      | the hint a form shows                                                                                                                                                                                                                                                                                  |
 | `requires-one-of` | setting      | apps of which any one serves, never beside `requires`                                                                                                                                                                                                                                                  |
 | `guided`          | setting      | it opens System Settings for the owner to finish                                                                                                                                                                                                                                                       |
@@ -76,6 +78,35 @@ A disk action (`free`, `erase`, a misplaced row's `free`) runs a command, delete
 No path of a disk row (a path, an install, a misplaced folder, what an action deletes or prunes) may lie inside another app's container, `~/Library/Containers` or `~/Library/Group Containers`, in any letter case or through a wildcard: macOS blocks Machines from reading there, and the package is refused at decode ([Disk](disk.md#the-groups)).
 
 A port's `env` maps a variable name to a template the app's server is started with once the port is shared: `{url}` is the shared URL and `{host}` the name it is reached by, the only two braces a value may hold (any other is refused at decode); `http: true` marks a dev server that speaks HTTP.
+
+### A sign-in and its grant
+
+A program Machines signs in ([Accounts](accounts.md)) is the `signin` key of the package that provides its command, and its `grant` key beside it. The built-in packages alone are read for them: every surface lists the programs in the order of their `rank`.
+
+| Key of `signin` | Value                                                                                                                      |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `rank`          | what orders it among the programs, from 1; one rank, one program                                                           |
+| `program`       | the command it runs, one the package `provides`; absent, the package's name                                                |
+| `label`         | its name in words                                                                                                          |
+| `brand`         | the brand its logo is drawn by; absent, the program's name                                                                 |
+| `flow`          | how its login asks the owner: `device-code`, `link`, `paste`; absent with `login`, for a program signed in only by a grant |
+| `site`          | the site the owner is sent to, or where its key is made                                                                    |
+| `page`          | the page a device code is entered at                                                                                       |
+| `detect`        | the arguments of the read that says whether it is signed in                                                                |
+| `reads`         | how that answer reads: `json` (the key that is true when signed in), `out`, `who`, `who-key`, `plan-key`, `plans`          |
+| `login`         | the arguments of its own login                                                                                             |
+| `code`          | the pattern whose first group is the one-time code, read after a line holding `code-after`                                 |
+| `remove`        | the arguments that end its sign-in on the machine                                                                          |
+
+| Key of `grant`            | Value                                                                                                                        |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `kinds`                   | the kinds a token typed for the program may be, the first offered by default                                                 |
+| `env`                     | the variable a token of each kind is exported as, each a `kind` and a `name`, for a program that reads an environment file   |
+| `inject`, `remove`        | the shell lines that write the token read on stdin into the program's own store, and delete it; `{path}` is the guest's PATH |
+| `capture`, `capture-kind` | the command on the owner's Mac that prints the token its sign-in left, and that token's kind                                 |
+| `store`                   | the variable that moves the program's own store                                                                              |
+
+A sign-in whose keys cannot be run is refused at decode, at its line: a login without its flow, a page or a code outside a device code, a pattern without its group, a grant with no sign-in, both `env` and `inject`, or neither. Two packages that sign in one program, or stand at one rank, are refused when the catalog is judged whole.
 
 ## The selector
 

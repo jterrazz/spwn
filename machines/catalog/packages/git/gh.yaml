@@ -27,3 +27,23 @@ disk:
         - delete: ['{cache}/gh/*']
     erase:
         - delete: ['{state}/gh/*']
+signin:
+    rank: 1
+    label: GitHub
+    brand: github
+    flow: device-code
+    site: github.com
+    page: https://github.com/login/device
+    detect: [auth, status, --hostname, github.com]
+    reads:
+        who: account (\S+)
+    login: [auth, login, --web, --hostname, github.com, --git-protocol, https, --skip-ssh-key]
+    code: 'one-time code: ([0-9A-F]{4}-[0-9A-F]{4})'
+    remove: [auth, logout, --hostname, github.com]
+grant:
+    inject: '{path}; gh auth login --with-token -h github.com'
+    remove: '{path}; gh auth logout -h github.com'
+    capture: [gh, auth, token, -h, github.com]
+    capture-kind: oauth-token
+    kinds: [fine-grained, token]
+    store: GH_CONFIG_DIR

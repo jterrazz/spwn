@@ -32,7 +32,7 @@ type scripted struct {
 }
 
 func (s *scripted) named(line string) string {
-	for _, p := range catalog.LoginPrograms {
+	for _, p := range catalog.LoginPrograms() {
 		if strings.HasSuffix(line, " '"+p.Name+"'") {
 			return p.Name
 		}
@@ -105,7 +105,7 @@ func (s *scripted) Mac() string { return "this-mac" }
 func (s *scripted) Now() time.Time { return time.Date(2026, 11, 14, 9, 0, 0, 0, time.UTC) }
 
 func flowed(f catalog.Flow) catalog.LoginProgram {
-	for _, p := range catalog.LoginPrograms {
+	for _, p := range catalog.LoginPrograms() {
 		if p.Flow == f {
 			return p
 		}
@@ -249,7 +249,7 @@ func signedOut(m *scripted, p catalog.LoginProgram) *scripted {
 }
 
 func codeAfterLink() catalog.LoginProgram {
-	for _, p := range catalog.LoginPrograms {
+	for _, p := range catalog.LoginPrograms() {
 		if p.Flow == catalog.FlowDeviceCode && p.CodeAfter != "" {
 			return p
 		}

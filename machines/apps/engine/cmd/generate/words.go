@@ -485,7 +485,7 @@ func refusalWords() map[string]word {
 
 func programWords() map[string]word {
 	out := map[string]word{}
-	for _, t := range catalog.LoginPrograms {
+	for _, t := range catalog.LoginPrograms() {
 		out[t.Name] = word{Word: t.Label, Detail: t.Name, Tone: verdict.Plain}
 	}
 	return out

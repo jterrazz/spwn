@@ -38,3 +38,17 @@ disk:
               - ~/.codex/thread_history_1.sqlite
               - ~/.codex/computer-use/*
     quit: codex
+signin:
+    rank: 5
+    label: Codex
+    site: platform.openai.com
+    detect: [login, status]
+    reads:
+        out: Not logged in
+        who: ^(API key) configured
+    remove: [logout]
+grant:
+    inject: '{path}; codex login --with-api-key'
+    remove: '{path}; codex logout'
+    kinds: [api-key]
+    store: CODEX_HOME

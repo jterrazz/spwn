@@ -46,7 +46,7 @@ func TestEveryProgramStationSignsInHasAWayInAndOutOfAVM(t *testing.T) {
 }
 
 func TestARemovalSaysAnEnvironmentFileProgramLeavesNewShellsOnly(t *testing.T) {
-	for _, d := range catalog.Deliveries {
+	for _, d := range catalog.Deliveries() {
 		got := accounts.RevokedSentence(accounts.Program(d.Program))
 		if strings.Contains(got, "New shells no longer see it") != (len(d.Env) > 0) {
 			t.Errorf("%s (variables %v): %q", d.Program, d.Env, got)

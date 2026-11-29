@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/jterrazz/studio-station/apps/engine/accounts"
-	"github.com/jterrazz/studio-station/apps/engine/catalog"
 	"github.com/jterrazz/studio-station/apps/engine/page"
 )
 
@@ -134,12 +133,7 @@ func signInWords(r accounts.ProgramRow) []string {
 	return out
 }
 
-// value: a program's logo, drawn by the brand its label names.
+// value: a program's logo, drawn by its brand.
 func logo(p accounts.Program) page.Glyph {
-	for _, provider := range catalog.Providers {
-		if provider.Label == p.Label() {
-			return page.Glyph{Kind: "account:" + provider.ID}
-		}
-	}
-	return page.Glyph{Kind: "account:" + string(p)}
+	return page.Glyph{Kind: "account:" + p.Brand()}
 }

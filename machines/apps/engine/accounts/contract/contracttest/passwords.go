@@ -12,7 +12,7 @@ import (
 
 // value: a program whose sign-in this Mac can take a token from.
 func capturing() accounts.Program {
-	for _, d := range catalog.Deliveries {
+	for _, d := range catalog.Deliveries() {
 		if len(d.Capture) > 0 {
 			return accounts.Program(d.Program)
 		}
@@ -44,12 +44,12 @@ func Passwords(t *testing.T, subject func(t *testing.T) contract.Passwords) {
 
 	t.Run("a typed password is listed by its label, program and kind, its grants none", func(t *testing.T) {
 		p := subject(t)
-		id, err := p.Add(ctx, typed("GitHub deploy"))
+		id, err := p.Add(ctx, typed("Deploy token"))
 		if err != nil || id == "" {
 			t.Fatalf("Add = %q, %v", id, err)
 		}
 		e, ok := listed(t, p, id)
-		if !ok || e.Label != "GitHub deploy" || e.Program != capturing() || e.Kind != accounts.KeyFineGrained || len(e.Grants) != 0 || e.Grants == nil {
+		if !ok || e.Label != "Deploy token" || e.Program != capturing() || e.Kind != accounts.KeyFineGrained || len(e.Grants) != 0 || e.Grants == nil {
 			t.Fatalf("listed %+v, %v; want the typed password, no grant", e, ok)
 		}
 		if err := p.Check(ctx, id); err != nil {
@@ -59,10 +59,10 @@ func Passwords(t *testing.T, subject func(t *testing.T) contract.Passwords) {
 
 	t.Run("a label taken is refused", func(t *testing.T) {
 		p := subject(t)
-		if _, err := p.Add(ctx, typed("GitHub deploy")); err != nil {
+		if _, err := p.Add(ctx, typed("Deploy token")); err != nil {
 			t.Fatalf("Add: %v", err)
 		}
-		if _, err := p.Add(ctx, typed("GitHub deploy")); codeOf(err) != accounts.VaultLabelTaken {
+		if _, err := p.Add(ctx, typed("Deploy token")); codeOf(err) != accounts.VaultLabelTaken {
 			t.Fatalf("Add again = %v; want %s", err, accounts.VaultLabelTaken)
 		}
 	})
@@ -87,7 +87,7 @@ func Passwords(t *testing.T, subject func(t *testing.T) contract.Passwords) {
 
 	t.Run("a password removed is no longer listed nor known", func(t *testing.T) {
 		p := subject(t)
-		id, err := p.Add(ctx, typed("GitHub deploy"))
+		id, err := p.Add(ctx, typed("Deploy token"))
 		if err != nil {
 			t.Fatalf("Add: %v", err)
 		}

@@ -211,8 +211,8 @@ type AccountsSpec struct {
 type ProgramName string
 
 func (ProgramName) Enum() []string {
-	names := make([]string, 0, len(LoginPrograms))
-	for _, p := range LoginPrograms {
+	names := make([]string, 0, len(LoginPrograms()))
+	for _, p := range LoginPrograms() {
 		names = append(names, p.Name)
 	}
 	return names

@@ -277,6 +277,16 @@ func checkPackage(file string, doc *yaml.Node, it Package) error {
 			return refused(file, doc, "disk", problem)
 		}
 	}
+	if it.SignIn != nil {
+		if problem := it.checkSignIn(); problem != "" {
+			return refused(file, doc, "signin", problem)
+		}
+	}
+	if it.Grant != nil {
+		if problem := it.checkGrant(); problem != "" {
+			return refused(file, doc, "grant", problem)
+		}
+	}
 	return nil
 }
 
@@ -324,6 +334,7 @@ func foreignKey(it Package) string {
 		{"bundle", it.Bundle != ""}, {"version-read", it.Version != nil}, {"supersedes", it.Supersedes != ""},
 		{"accepts", len(it.Accepts) > 0}, {"updates", it.Updates != ""}, {"live", it.Live != nil}, {"disk", it.Disk != nil},
 		{"ports", len(it.Ports) > 0}, {"agent", it.Agent != ""},
+		{"signin", it.SignIn != nil}, {"grant", it.Grant != nil},
 	}
 	setting := []key{
 		{"help", it.Help != ""}, {"requires-one-of", len(it.RequiresOneOf) > 0},

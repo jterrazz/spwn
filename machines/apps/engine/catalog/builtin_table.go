@@ -5573,7 +5573,29 @@ func builtinCatalog() (Catalog, error) {
 											"~/.npm/_logs",
 											"~/.npm/_cacache"},
 										Prune: []string{
-											"~/.npm"}}}}}}},
+											"~/.npm"}}}}}},
+					SignIn: &LoginProgram{
+						Rank:  2,
+						Name:  "npm",
+						Label: "npm",
+						Flow:  "link",
+						Site:  "www.npmjs.com",
+						Detect: []string{
+							"whoami"},
+						Reads: SignInRead{
+							Out: "ENEEDAUTH"},
+						Login: []string{
+							"login",
+							"--auth-type=web"},
+						Remove: []string{
+							"logout"}},
+					Grant: &Delivery{
+						Inject: "umask 077; IFS= read -r t; f=\"$HOME/.npmrc\"; touch \"$f\"; { grep -v '^//registry.npmjs.org/:_authToken=' \"$f\"; printf '//registry.npmjs.org/:_authToken=%s\\n' \"$t\"; } > \"$f.station\" && mv \"$f.station\" \"$f\"",
+						Remove: "f=\"$HOME/.npmrc\"; [ -f \"$f\" ] || exit 0; umask 077; grep -v '^//registry.npmjs.org/:_authToken=' \"$f\" > \"$f.station\"; mv \"$f.station\" \"$f\"",
+						Kinds: []string{
+							"token",
+							"fine-grained"},
+						Store: "NPM_CONFIG_USERCONFIG"}},
 				Folder: "runtimes",
 				File:   "packages/runtimes/node.yaml",
 				Origin: "built-in"},
@@ -6334,7 +6356,50 @@ func builtinCatalog() (Catalog, error) {
 						Erase: []Action{
 							{
 								Delete: []string{
-									"{state}/gh/*"}}}}},
+									"{state}/gh/*"}}}},
+					SignIn: &LoginProgram{
+						Rank:  1,
+						Label: "GitHub",
+						Brand: "github",
+						Flow:  "device-code",
+						Site:  "github.com",
+						Page:  "https://github.com/login/device",
+						Detect: []string{
+							"auth",
+							"status",
+							"--hostname",
+							"github.com"},
+						Reads: SignInRead{
+							Who: "account (\\S+)"},
+						Login: []string{
+							"auth",
+							"login",
+							"--web",
+							"--hostname",
+							"github.com",
+							"--git-protocol",
+							"https",
+							"--skip-ssh-key"},
+						Code: "one-time code: ([0-9A-F]{4}-[0-9A-F]{4})",
+						Remove: []string{
+							"auth",
+							"logout",
+							"--hostname",
+							"github.com"}},
+					Grant: &Delivery{
+						Inject: "{path}; gh auth login --with-token -h github.com",
+						Remove: "{path}; gh auth logout -h github.com",
+						Capture: []string{
+							"gh",
+							"auth",
+							"token",
+							"-h",
+							"github.com"},
+						CaptureKind: "oauth-token",
+						Kinds: []string{
+							"fine-grained",
+							"token"},
+						Store: "GH_CONFIG_DIR"}},
 				Folder: "git",
 				File:   "packages/git/gh.yaml",
 				Origin: "built-in"},
@@ -7218,7 +7283,43 @@ func builtinCatalog() (Catalog, error) {
 									"~/.claude/projects/*",
 									"~/.claude/history.jsonl",
 									"~/.claude/file-history/*"}}},
-						Quit: "claude"}},
+						Quit: "claude"},
+					SignIn: &LoginProgram{
+						Rank:  3,
+						Label: "Claude",
+						Flow:  "paste",
+						Site:  "claude.com",
+						Detect: []string{
+							"auth",
+							"status"},
+						Reads: SignInRead{
+							JSON:    "loggedIn",
+							WhoKey:  "email",
+							PlanKey: "subscriptionType",
+							Plans: map[string]string{
+								"enterprise": "Enterprise plan",
+								"max":        "Max plan",
+								"pro":        "Pro plan",
+								"team":       "Team plan"}},
+						Login: []string{
+							"auth",
+							"login",
+							"--claudeai"},
+						Remove: []string{
+							"auth",
+							"logout"}},
+					Grant: &Delivery{
+						Env: []EnvVar{
+							{
+								Kind: "oauth-token",
+								Name: "CLAUDE_CODE_OAUTH_TOKEN"},
+							{
+								Kind: "api-key",
+								Name: "ANTHROPIC_API_KEY"}},
+						Kinds: []string{
+							"oauth-token",
+							"api-key"},
+						Store: "CLAUDE_CONFIG_DIR"}},
 				Folder: "ai-agents",
 				File:   "packages/ai-agents/claude.yaml",
 				Origin: "built-in"},
@@ -7282,7 +7383,25 @@ func builtinCatalog() (Catalog, error) {
 									"~/.codex/archived_sessions/*",
 									"~/.codex/thread_history_1.sqlite",
 									"~/.codex/computer-use/*"}}},
-						Quit: "codex"}},
+						Quit: "codex"},
+					SignIn: &LoginProgram{
+						Rank:  5,
+						Label: "Codex",
+						Site:  "platform.openai.com",
+						Detect: []string{
+							"login",
+							"status"},
+						Reads: SignInRead{
+							Out: "Not logged in",
+							Who: "^(API key) configured"},
+						Remove: []string{
+							"logout"}},
+					Grant: &Delivery{
+						Inject: "{path}; codex login --with-api-key",
+						Remove: "{path}; codex logout",
+						Kinds: []string{
+							"api-key"},
+						Store: "CODEX_HOME"}},
 				Folder: "ai-agents",
 				File:   "packages/ai-agents/codex.yaml",
 				Origin: "built-in"},

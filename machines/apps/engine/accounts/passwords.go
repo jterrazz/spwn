@@ -128,11 +128,11 @@ func SummarizeVault(entries []VaultEntry) verdict.Verdict {
 
 func (t Program) Delivery() (catalog.Delivery, bool) {
 	// value: how a password granted for the program reaches it in a VM.
-	i := slices.IndexFunc(catalog.Deliveries, func(d catalog.Delivery) bool { return d.Program == string(t) })
+	i := slices.IndexFunc(catalog.Deliveries(), func(d catalog.Delivery) bool { return d.Program == string(t) })
 	if i < 0 {
 		return catalog.Delivery{}, false
 	}
-	return catalog.Deliveries[i], true
+	return catalog.Deliveries()[i], true
 }
 
 func RevokedSentence(t Program) string {

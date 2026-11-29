@@ -275,6 +275,9 @@ func whole(pkgs []Placed, files map[string]string) error {
 	if err := managers(pkgs, files); err != nil {
 		return err
 	}
+	if err := signInsOf(pkgs, files); err != nil {
+		return err
+	}
 	renamed := map[string]string{}
 	for _, p := range pkgs {
 		it := p.Package

@@ -87,7 +87,7 @@ func NewSignIns(m Machines) *SignIns {
 }
 
 func loginOf(p accounts.Program) catalog.LoginProgram {
-	for _, known := range catalog.LoginPrograms {
+	for _, known := range catalog.LoginPrograms() {
 		if known.Name == string(p) {
 			return known
 		}
@@ -124,7 +124,7 @@ func (s *SignIns) Read(ctx context.Context, machine string) (accounts.ProgramsRe
 	if !ok {
 		return accounts.ProgramsRead{Verdict: unknown(name), Programs: []accounts.ProgramRow{}}, nil
 	}
-	rows := make([]accounts.ProgramRow, 0, len(catalog.LoginPrograms))
+	rows := make([]accounts.ProgramRow, 0, len(catalog.LoginPrograms()))
 	for _, program := range accounts.Programs() {
 		facts := accounts.Facts{Program: program, State: accounts.ProgramSignedOut}
 		if !where.Stopped && where.FarMac == "" {

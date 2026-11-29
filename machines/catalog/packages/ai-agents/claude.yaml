@@ -50,3 +50,28 @@ disk:
               - ~/.claude/history.jsonl
               - ~/.claude/file-history/*
     quit: claude
+signin:
+    rank: 3
+    label: Claude
+    flow: paste
+    site: claude.com
+    detect: [auth, status]
+    reads:
+        json: loggedIn
+        who-key: email
+        plan-key: subscriptionType
+        plans:
+            max: Max plan
+            pro: Pro plan
+            team: Team plan
+            enterprise: Enterprise plan
+    login: [auth, login, --claudeai]
+    remove: [auth, logout]
+grant:
+    env:
+        - kind: oauth-token
+          name: CLAUDE_CODE_OAUTH_TOKEN
+        - kind: api-key
+          name: ANTHROPIC_API_KEY
+    kinds: [oauth-token, api-key]
+    store: CLAUDE_CONFIG_DIR

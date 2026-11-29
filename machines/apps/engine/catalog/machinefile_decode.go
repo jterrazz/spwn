@@ -433,7 +433,7 @@ func (a AccountsSpec) Problem() string {
 			}
 		}
 	}
-	for _, p := range LoginPrograms {
+	for _, p := range LoginPrograms() {
 		if len(p.Login) == 0 && slices.Contains(a.SignIns, ProgramName(p.Name)) {
 			return p.Name + " signs in only by a grant: list it under grants"
 		}

@@ -19,7 +19,7 @@ This page is the target. Reading who is signed in (`accounts.list`), the redacti
 
 ## Three concepts
 
-- **Sign-in**: a program's login on one machine, done by the program itself. The catalog owns how each program is read, logged in and logged out (`apps/engine/catalog/accounts.go`); a Machinefile names only which programs a machine signs in to. A program the catalog gives no login, `codex`, is signed in only by a grant: Machines reads it and signs it out, and its row offers no sign-in, saying to grant it a password on a workspace and to run its own login on a Mac.
+- **Sign-in**: a program's login on one machine, done by the program itself. The catalog owns how each program is read, logged in and logged out: the `signin` key of the package that provides it ([the package format](catalog.md#a-sign-in-and-its-grant)), but for `wrangler`, which no package installs and which is still a row of `apps/engine/catalog/accounts.go`; a Machinefile names only which programs a machine signs in to. A program the catalog gives no login, `codex`, is signed in only by a grant: Machines reads it and signs it out, and its row offers no sign-in, saying to grant it a password on a workspace and to run its own login on a Mac.
 - **Vault entry**: one secret on the owner's Mac, with a label, the program it is for, what kind it is and who it signs in as.
 - **Grant**: an entry given to a machine, until it is removed.
 

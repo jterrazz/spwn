@@ -9,14 +9,9 @@ import (
 
 func programFor(t *testing.T, provider string) accounts.Program {
 	t.Helper()
-	for _, p := range catalog.Providers {
-		if p.ID != provider {
-			continue
-		}
-		for _, known := range catalog.LoginPrograms {
-			if known.Label == p.Label {
-				return accounts.Program(known.Name)
-			}
+	for _, known := range catalog.LoginPrograms() {
+		if known.BrandID() == provider {
+			return accounts.Program(known.Name)
 		}
 	}
 	t.Fatalf("no login program for %s", provider)

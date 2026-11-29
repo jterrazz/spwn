@@ -12,32 +12,27 @@ import (
 type Program string
 
 func (Program) Enum() []string {
-	names := make([]string, 0, len(catalog.LoginPrograms))
-	for _, t := range catalog.LoginPrograms {
+	names := make([]string, 0, len(catalog.LoginPrograms()))
+	for _, t := range catalog.LoginPrograms() {
 		names = append(names, t.Name)
 	}
 	return names
 }
 
 func Programs() []Program {
-	programs := make([]Program, 0, len(catalog.LoginPrograms))
-	for _, t := range catalog.LoginPrograms {
+	programs := make([]Program, 0, len(catalog.LoginPrograms()))
+	for _, t := range catalog.LoginPrograms() {
 		programs = append(programs, Program(t.Name))
 	}
 	return programs
 }
 
 func ProgramOf(account string) Program {
-	// value: the program a provider's id names, by the catalog's
-	// label; an id no program carries is its own name.
-	for _, p := range catalog.Providers {
-		if p.ID != account {
-			continue
-		}
-		for _, known := range catalog.LoginPrograms {
-			if known.Label == p.Label {
-				return Program(known.Name)
-			}
+	// value: the program a brand's id names, by the catalog's sign-ins; an
+	// id no program carries is its own name.
+	for _, known := range catalog.LoginPrograms() {
+		if known.BrandID() == account {
+			return Program(known.Name)
 		}
 	}
 	return Program(account)
@@ -50,13 +45,22 @@ func (t Program) Label() string {
 	return string(t)
 }
 
+func (t Program) Brand() string {
+	// value: the brand the program's logo is drawn by, its own name when
+	// the catalog signs in no such program.
+	if known, ok := t.login(); ok {
+		return known.BrandID()
+	}
+	return string(t)
+}
+
 func (t Program) Known() bool {
 	_, ok := t.login()
 	return ok
 }
 
 func (t Program) login() (catalog.LoginProgram, bool) {
-	for _, known := range catalog.LoginPrograms {
+	for _, known := range catalog.LoginPrograms() {
 		if known.Name == string(t) {
 			return known, true
 		}
