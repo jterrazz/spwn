@@ -1,4 +1,4 @@
-description: 'a deleted ephemeral workspace in use: the next command says so, runs on This Mac, clears the choice'
+description: 'a deleted workspace in use: the next command is refused, runs nowhere, and clears the choice'
 env:
     - two-macs
     - engine
@@ -13,15 +13,18 @@ runs:
       exit: 0
       stdout: |
           ●	linux-1	deleted
-    - command: 'overview --json | /usr/bin/jq -r .machine.name'
-      exit: 0
-      stdout: |
-          macbook-pro
+    - command: 'machines stop api'
+      exit: 2
       stderr: |
-          linux-1 is gone (deleted at 10:10) · back on This Mac
+          Error: linux-1 is gone (deleted at 10:10): nothing ran, and this terminal is back on This Mac
+          Hint: run it again for This Mac, or station use <machine>
     - command: 'use'
       exit: 0
       stdout: |
           	On This Mac in this terminal.
+    - command: 'overview --json | /usr/bin/jq -r .machine.name'
+      exit: 0
+      stdout: |
+          macbook-pro
     - command: 'shell prompt'
       exit: 0

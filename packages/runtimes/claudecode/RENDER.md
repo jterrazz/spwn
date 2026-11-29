@@ -16,7 +16,7 @@ The `Adapter` value in `adapter.go` bundles all three and self-registers with `p
 
 [Claude Code](https://www.anthropic.com/claude-code) reads a `CLAUDE.md` from the working directory on startup, treats `@path/to/file.md` as `#include`-style imports, and uses the composed text as the session's system prompt. Native skill discovery walks `$HOME/.claude/skills/<name>/SKILL.md`.
 
-This package is the only place in Spwn that encodes those conventions. Everything user-authored under `spwn/` uses the neutral name `AGENTS.md`; the rename to `CLAUDE.md` happens here.
+This package is the only place in Spwn that encodes those conventions. Everything user-authored in a project's folders uses the neutral name `AGENTS.md`; the rename to `CLAUDE.md` happens here.
 
 ## One self-contained prompt per agent
 
@@ -40,7 +40,7 @@ No separate `world/physics.md`, `world/faculties.md`, `world/AGENTS.md`, `world/
 | `agents/<name>/.claude/settings.json`      | Claude Code settings: permissions, hooks, model pin              |
 | `agents/<name>/.claude/skills/<skill>/...` | User-authored and tool-shipped skills                            |
 
-User-authored skills (`spwn/skills/...`) and tool-shipped skills (`SKILL.md` files from each resolved `tool.Tool`) are emitted by the renderer into each agent's `.claude/skills/<skill>/` tree. Claude Code discovers them through its native skill walker; no `/world/skills` directory or spawn-time symlink is involved.
+User-authored skills (`skills/...`) and tool-shipped skills (`SKILL.md` files from each resolved `tool.Tool`) are emitted by the renderer into each agent's `.claude/skills/<skill>/` tree. Claude Code discovers them through its native skill walker; no `/world/skills` directory or spawn-time symlink is involved.
 
 ## What this adapter does NOT touch
 

@@ -182,6 +182,13 @@ func DriftOf(p Plan, access *Access) Drift {
 		apps.Differing = append(apps.Differing, Differing{Package: b.Package, Block: b.ID, Condition: Extra})
 		apply.extra(b.Package)
 	}
+	// invariant: what Machines left of a setting its definition no longer
+	// accounts for is a difference, an extra of the settings: the machine
+	// holds what neither the file nor the catalogue asks.
+	for _, l := range p.Left {
+		c := chapters[ChapterSettings]
+		c.Differing = append(c.Differing, Differing{Package: l.Package, Condition: Extra, Seen: strings.Join(l.Files, ", ")})
+	}
 	for _, l := range p.Lines {
 		c := chapters[of[l.Step.Package]]
 		c.Listed++

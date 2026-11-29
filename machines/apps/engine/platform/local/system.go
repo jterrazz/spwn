@@ -87,6 +87,10 @@ type FS interface {
 	// value: the file at path replaced whole, at once and durably, with its
 	// own mode and owner; one not there yet is made with perm.
 	Replace(path string, data []byte, perm fs.FileMode) error
+	// value: Replace, only while path still holds what was seen, read
+	// again just before the rename (ErrChanged), and never by an
+	// overwrite in place.
+	Swap(path string, seen Seen, data []byte, perm fs.FileMode) error
 	// value: data added at the end of the file, in one write opened for
 	// appending, so a writer that appends to the same file (a
 	// supervisor's output file) loses nothing; a file not there yet is made with perm.
@@ -103,6 +107,10 @@ type FS interface {
 	Chown(path string, uid, gid int) error
 	Readlink(path string) (string, error)
 	Symlink(target, path string) error
+	// value: the entry at path opened where it stands: a link is never
+	// followed (its open answers syscall.ELOOP), and a folder opened lists
+	// its entries from that handle.
+	OpenUnfollowed(path string) (fs.File, error)
 }
 
 type Env interface {
@@ -187,11 +195,12 @@ type Clock interface {
 }
 
 type System struct {
-	Run     Runner
-	FS      FS
-	Env     Env
-	Net     Net
-	Sockets Sockets
-	Clock   Clock
-	owner   *invoker
+	Run       Runner
+	FS        FS
+	Env       Env
+	Net       Net
+	Sockets   Sockets
+	Clock     Clock
+	owner     *invoker
+	unclaimed string
 }

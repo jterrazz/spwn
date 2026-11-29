@@ -1,6 +1,7 @@
 import type { CoreJournalKind, CoreJournalReadLine } from '@jterrazz/station-api';
 
 import { sentence } from '../../../domain/format';
+import { keyTyped } from '../../../domain/machines/machines';
 import { machineRoute } from '../../navigation/route';
 import type { PlainPage, Route } from '../../navigation/route';
 import { countOf } from '../../words/engine-words';
@@ -12,7 +13,7 @@ function onShelf(page: PlainPage): (name: string) => Route {
 const ROUTE_OF_KIND: Readonly<Record<CoreJournalKind, (name: string) => Route>> = {
     app: onShelf('catalog-apps'),
     image: () => ({ page: 'storage' }),
-    machine: (name) => machineRoute(name),
+    machine: (name) => machineRoute(keyTyped(name)),
     setting: onShelf('catalog-settings'),
     skill: onShelf('catalog-skills'),
 };

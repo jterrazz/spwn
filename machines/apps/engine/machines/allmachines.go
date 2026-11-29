@@ -373,7 +373,8 @@ type RefusedMac struct{ Name, Why string }
 
 type Unasked struct {
 	// value: a create asked for its machine file alone: that file, its
-	// image, size and lifetime, no name; the kind its name is given by;
+	// image, size and lifetime, no name but a shared machine file's own;
+	// the kind its name is given by;
 	// the built-in Linux image whose own file it is, empty for any other
 	// file.
 	Request CreateRequest
@@ -426,6 +427,9 @@ type Created struct {
 	// value: its first start's boot phase; nil when made from no
 	// Machinefile.
 	Boot *FirstStart
+	// value: the other Macs that hold a VM of its name: its bare name is
+	// This Mac's from now, and each of theirs is reached by its address.
+	AlsoOn []string `json:",omitempty"`
 }
 
 type Step struct {
@@ -480,15 +484,4 @@ type Edited struct {
 	NoCheck bool
 	// value: the VM runs, so the change waits for its next start.
 	Running bool
-}
-
-func FindVM(f AllMachines, name string) (MacView, VM, bool) {
-	for _, h := range f.Macs {
-		for _, vm := range h.VMs {
-			if vm.Name == name {
-				return h, vm, true
-			}
-		}
-	}
-	return MacView{}, VM{}, false
 }

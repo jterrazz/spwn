@@ -1,8 +1,18 @@
-import { button, component, content, dialog, field, focused, within } from '@jterrazz/test';
+import {
+    button,
+    component,
+    content,
+    dialog,
+    field,
+    focused,
+    waitUntil,
+    within,
+} from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { composeReplay } from '../../../composition/compose';
 import { recordingsOf } from '../../../infrastructure/outbound/engine-replay/recordings';
+import { recordingOf } from '../../../infrastructure/outbound/engine-replay/replay';
 import { EngineProvider } from '../../dependencies/dependencies';
 import { PAGES } from '../../screens/registry';
 import { Window } from '../window';
@@ -24,6 +34,42 @@ function windowOnHome() {
             <Window initial={{ page: 'home' }} pages={PAGES} />
         </EngineProvider>
     );
+}
+
+const LONGEST = [
+    ['development-linux', 'jterrazz-mac-mini-new'],
+    ['development-macos', 'jterrazz-mac-mini-new'],
+    ['studio-infrastructure', 'jterrazz-mac-mini'],
+] as const;
+
+// value: two-macs with its other Mac and that Mac's server under other names, in every request and answer.
+function windowNaming(vm: string, mac: string) {
+    const said = JSON.stringify(recordingFor('two-macs'))
+        .replaceAll('"infra"', JSON.stringify(vm))
+        .replaceAll('mac-mini', mac);
+    const dependencies = composeReplay({ recording: recordingOf(JSON.parse(said)) });
+    return (
+        <EngineProvider dependencies={dependencies}>
+            <Window initial={{ page: 'home' }} pages={PAGES} />
+        </EngineProvider>
+    );
+}
+
+function textOf(row: HTMLElement): string {
+    return row.textContent ?? '';
+}
+
+function tabRows(address: string): HTMLElement[] {
+    const labels = [...document.querySelectorAll<HTMLElement>('[role="option"] span')];
+    return labels.filter((label) => textOf(label).startsWith(`${address} › `));
+}
+
+function pathNames(): HTMLElement[] {
+    return [...document.querySelectorAll<HTMLElement>('nav[aria-label="Path"] [data-fits]')];
+}
+
+function cut(drawn: HTMLElement[]): string[] {
+    return drawn.filter((one) => one.scrollWidth > one.clientWidth).map(textOf);
 }
 
 describe('Find', () => {
@@ -113,5 +159,37 @@ describe('Find', () => {
             await visitor.see(within(sheet, field('Name')));
         });
         expect(result.html.text).toContain('value="gate5"');
+    });
+
+    test("another Mac's machine is listed by its address, and the longest real addresses are drawn whole", async () => {
+        // Given - two-macs, its other Mac and that Mac's server named as the three longest of the owner's machines
+        const clipped: string[] = [];
+        const drawn: string[] = [];
+
+        // When - Find lists each one's tabs
+        for (const [vm, mac] of LONGEST) {
+            const address = `${vm}.${mac}`;
+            await component.render(windowNaming(vm, mac), async (visitor) => {
+                await visitor.see(content('2 things need you.'));
+                await visitor.click(button('Find'));
+                await visitor.fill(query, `${address} ›`);
+                await waitUntil(() => tabRows(address).length > 0, { why: `${address} listed` });
+                clipped.push(...cut(tabRows(address)));
+
+                // When - the machine itself is picked, and the title bar names it
+                await visitor.fill(query, address);
+                await visitor.press('Enter');
+                await visitor.gone(find);
+                await waitUntil(() => pathNames().some((one) => textOf(one) === vm), {
+                    why: `${vm} in the title bar`,
+                });
+                drawn.push(pathNames().map(textOf).join(' / '));
+                clipped.push(...cut(pathNames()));
+            });
+        }
+
+        // Then - each was listed with its tabs and titled by its Mac then its name, and nothing drawn is cut
+        expect(drawn).toStrictEqual(LONGEST.map(([vm, mac]) => `Fleet / ${mac} / ${vm}`));
+        expect(clipped).toStrictEqual([]);
     });
 });

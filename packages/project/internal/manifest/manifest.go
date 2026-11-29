@@ -4,7 +4,7 @@
 // Schema model (v1):
 //
 //   - Agents are the primary runtime unit. Their on-disk presence at
-//     spwn/agents/<name>/ is the source of truth for the project's
+//     agents/<name>/ is the source of truth for the project's
 //     roster.
 //   - Worlds are inline entries in spwn.yaml under `worlds:`. Each one
 //     declares which agents it deploys, where the workspace mounts
@@ -47,6 +47,12 @@ type Manifest struct {
 	// every world inherits these. Agent-level agent.yaml can add
 	// more but cannot remove project-level dependency.
 	Deps []string `yaml:"dependencies,omitempty"`
+
+	// Folders renames the folder of a kind of what the project declares
+	// (agents, skills, tools, hooks, commands, profiles), each key a kind
+	// and each value its folder's slash path from the root. A kind it
+	// does not name keeps the folder of its own name.
+	Folders map[string]string `yaml:"folders,omitempty"`
 }
 
 // Runtime is the project-wide runtime block. Exactly one field today
@@ -63,7 +69,7 @@ type Runtime struct {
 // World is one inline world entry in spwn.yaml.
 type World struct {
 	// Agents is the ordered list of agent names this world deploys.
-	// Each name must match a directory under spwn/agents/.
+	// Each name must match a directory under agents/.
 	Agents []string `yaml:"agents"`
 
 	// Workspaces is the list of host paths to mount inside the
@@ -101,7 +107,7 @@ type World struct {
 //	    patterns: ["*.md"]    # default: [] (matches all)
 //	agent: <agent-name>      must be one of the world's agents
 //	prompt: <inline body>    exactly one of prompt / command
-//	command: command/<name>  references spwn/commands/<name>.md
+//	command: command/<name>  references commands/<name>.md
 //	catchup: collapse|skip   cron only; default collapse
 //
 // Catchup semantics mirror Apple Reminders: when the architect was
@@ -124,7 +130,7 @@ type Automation struct {
 	Prompt string `yaml:"prompt,omitempty"`
 
 	// Command is a `command/<name>` ref resolving to
-	// spwn/commands/<name>.md. The file's body is the prompt template.
+	// commands/<name>.md. The file's body is the prompt template.
 	// Mutually exclusive with Prompt.
 	Command string `yaml:"command,omitempty"`
 
@@ -252,11 +258,30 @@ func Read(t *platform.Tree, path string) (*Manifest, error) {
 	}
 	var m Manifest
 	if err := yaml.Unmarshal(data, &m); err != nil {
-		return nil, fmt.Errorf("parse %s: %w", path, err)
+		return nil, &ParseError{Path: path, Err: err}
 	}
 	ApplyDefaults(&m)
 	return &m, nil
 }
+
+// ParseCode is the code of a spwn.yaml that does not parse as a manifest.
+const ParseCode = "spwn-yaml.parse"
+
+// ParseError refuses a spwn.yaml that does not parse as a manifest,
+// naming its path.
+type ParseError struct {
+	Path string
+	Err  error
+}
+
+func (e *ParseError) Error() string {
+	return ParseCode + ": parse " + e.Path + ": " + e.Err.Error()
+}
+
+func (e *ParseError) Unwrap() error { return e.Err }
+
+// Code is ParseCode.
+func (e *ParseError) Code() string { return ParseCode }
 
 // ApplyDefaults fills in optional fields that were left blank.
 func ApplyDefaults(m *Manifest) {

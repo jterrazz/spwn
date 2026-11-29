@@ -2,14 +2,20 @@ import { button, component, content, dialog, file, heading, region, within } fro
 import { describe, expect, test } from 'vitest';
 
 import { pageOver } from '../../../../../composition/__tests__/page-over';
+import { keyTyped } from '../../../../../domain/machines/machines';
 import { isRecord } from '../../../../../domain/request-key';
 import { recordingsOf } from '../../../../../infrastructure/outbound/engine-replay/recordings';
 import type { Recording } from '../../../../../infrastructure/outbound/engine-replay/replay';
+import { routeTo } from '../../../../navigation/__tests__/routes';
 
 const recordingFor = await recordingsOf('stories', 'two-macs', 'leftovers');
 
 function signInsOver(world: string, machine: string) {
-    return pageOver(recordingFor(world), { machine, page: 'machine', tab: 'Sign-ins' });
+    return pageOver(recordingFor(world), {
+        machine: keyTyped(machine),
+        page: 'machine',
+        tab: 'Sign-ins',
+    });
 }
 
 function refusingSignIns(world: string, machine: string): Recording {
@@ -107,7 +113,7 @@ describe('sign-ins', () => {
         // Given - api's Sign-ins over leftovers, its sign-ins read refused by the engine
         const recording = refusingSignIns('leftovers', 'api');
         const result = await component.render(
-            pageOver(recording, { machine: 'api', page: 'machine', tab: 'Sign-ins' }),
+            pageOver(recording, routeTo('api', 'Sign-ins')),
             async (visitor) => {
                 // When - the engine sends the view unread, with the code of its refusal
                 // Then - the page draws what the call answers

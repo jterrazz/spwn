@@ -63,6 +63,7 @@ func (m machine) router(env kit.Env) *remote.Router {
 		Engine:  unix.New(guestRelay{m.macEngine()}, func() contract.Hello { return m.far.router.Served() }, m.imageOf, func(name string, in json.RawMessage) []string { return m.far.router.Asks(name, in) }),
 		Locate:  m.locate,
 		Holder:  m.holder,
+		Holds:   m.holdsOrHeld,
 		Version: Version(),
 		Label:   m.label,
 		Unborn:  m.unborn,
@@ -141,33 +142,28 @@ func (m machine) locate(name string) (coremachine.Ref, bool) {
 }
 
 // invariant: a VM of another Mac is found in that Mac's own list, asked of
-// every other Mac at once; a name none of them holds is unknown, and while a
-// Mac is silent the VM may be its own, so that silence is the answer: the
-// silent Mac that held it at its last answer first.
+// every other Mac at once; the one Mac that holds it, answering or silent
+// and holding it at its last answer, is its holder, and a name more than one
+// holds is refused naming each, never guessed. A name none of them holds is
+// unknown, and while a Mac is silent the VM may be its own, so that silence
+// is the answer.
 func (m machine) holder(ctx context.Context, vm string) (string, error) {
-	r := m.far.router
 	others := m.machines(false).OtherMacs()
-	got := each.All(ctx, others, func(ctx context.Context, mac string) (bool, error) {
-		out, err := call.Read(ctx, r, coremachine.Ref{Name: mac}, machinescalls.List, machinescalls.ListIn{ThisMac: true}, nil)
-		if err != nil {
-			return false, err
-		}
-		for _, mac := range out.All.Macs {
-			if slices.ContainsFunc(mac.VMs, func(v model.VM) bool { return v.Name == vm }) {
-				return true, nil
-			}
-		}
-		return false, nil
-	})
+	got := each.All(ctx, others, func(ctx context.Context, mac string) (bool, error) { return m.holds(ctx, mac, vm) })
+	var holders, silent []string
 	for _, mac := range others {
-		if got[mac].Err == nil && got[mac].Value {
-			return mac, nil
+		switch {
+		case got[mac].Err == nil && got[mac].Value:
+			holders = append(holders, mac)
+		case got[mac].Err != nil && m.machines(false).Remembers(mac, vm):
+			holders, silent = append(holders, mac), append(silent, mac)
 		}
 	}
-	for _, mac := range others {
-		if got[mac].Err != nil && m.machines(false).Remembers(mac, vm) {
-			return mac, nil
-		}
+	switch {
+	case len(holders) == 1:
+		return holders[0], nil
+	case len(holders) > 1:
+		return "", call.Ambiguous(vm, holders, silent)
 	}
 	for _, mac := range others {
 		if err := got[mac].Err; err != nil {
@@ -177,18 +173,64 @@ func (m machine) holder(ctx context.Context, vm string) (string, error) {
 	return "", &model.UnknownMachineError{Name: vm}
 }
 
+// value: whether that other Mac's own list holds a VM of that name.
+func (m machine) holds(ctx context.Context, mac, vm string) (bool, error) {
+	out, err := call.Read(ctx, m.far.router, coremachine.Ref{Name: mac}, machinescalls.List, machinescalls.ListIn{ThisMac: true}, nil)
+	if err != nil {
+		return false, err
+	}
+	for _, h := range out.All.Macs {
+		if slices.ContainsFunc(h.VMs, func(v model.VM) bool { return v.Name == vm }) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// invariant: a full address of a silent Mac is checked against what that
+// Mac held at its last answer, as a bare name is: a VM it listed then is
+// held, and one it never listed cannot be told, which is that Mac's silence.
+func (m machine) holdsOrHeld(ctx context.Context, mac, vm string) (bool, error) {
+	held, err := m.holds(ctx, mac, vm)
+	if err != nil && m.machines(false).Remembers(mac, vm) {
+		return true, nil
+	}
+	return held, err
+}
+
 // value: the Mac that runs a VM: this Mac for one it holds the record of,
 // else the other Mac whose list names it; ok false for a Mac's name or a
 // name no Mac holds.
-func (m machine) macOf(ctx context.Context, name string) (string, bool) {
-	if ref, known := m.locate(name); known {
-		return ref.On, ref.On != ""
-	}
+func (m machine) resolved(ctx context.Context, at coremachine.Ref) (call.Target, error) {
+	// value: the Router's resolution of an address a call's input carries,
+	// the one `--on` takes, checked as `use` checks one: a VM of another
+	// Mac is taken only once that Mac holds it, since these calls answer
+	// for it without asking that Mac. A machine with no Router knows
+	// itself alone.
 	if m.far.router == nil {
-		return "", false
+		return call.Resolver{This: m.profile.Ref, Kind: m.profile.Kind}.Resolve(ctx, at)
 	}
-	mac, err := m.holder(ctx, name)
-	return mac, err == nil && mac != ""
+	t, err := m.far.router.Check(ctx, at)
+	var unknown *model.UnknownMachineError
+	if errors.As(err, &unknown) {
+		// value: a name no Mac holds, in the resolution's own code.
+		return call.Target{}, call.NoMachine(unknown.Name)
+	}
+	return t, err
+}
+
+func (m machine) macOf(ctx context.Context, name string) (string, bool) {
+	return m.macAt(ctx, coremachine.Ref{Name: name})
+}
+
+func (m machine) macAt(ctx context.Context, at coremachine.Ref) (string, bool) {
+	// value: the same, for an address: `<vm>.<computer>` is that computer's.
+	if m.far.router == nil {
+		ref, known := m.locate(at.Name)
+		return ref.On, known && ref.On != "" && (at.On == "" || at.On == ref.On)
+	}
+	t, err := m.far.router.Resolve(ctx, at)
+	return t.Computer(), err == nil && t.VM() != ""
 }
 
 // value: the image a VM of this Mac was made from, as its record keeps it;
@@ -412,11 +454,7 @@ func (m machine) socketDoor() door {
 		return door{}
 	}
 	return door{far: func(t coremachine.Ref) bool {
-		if t.Name == "" || t.Name == m.profile.Ref.Name {
-			return false
-		}
-		ref, _ := m.locate(t.Name)
-		return ref.On != m.profile.Ref.Name
+		return m.far.router != nil && !m.far.router.Serves(t)
 	}, up: m.world.runs, acts: m.doorBoard()}
 }
 

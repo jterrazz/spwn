@@ -189,7 +189,7 @@ func TestAMacsBusiestProcessesHoldItsVMsWhichOpenTheirPages(t *testing.T) {
 	if got := labels(s.Items); !slices.Equal(got, []string{"linux-3", "infra", "mds_stores"}) {
 		t.Fatalf("processes %q, want linux-3 once, by its name, then infra, then mds_stores", got)
 	}
-	if r := s.Items[0].Row; r.Nav != machinePage("linux-3") || r.Glyph.Kind != "workspace" || r.Cells[0].Live != "cpuh:linux-3" {
+	if r := s.Items[0].Row; r.Nav != machinePage("linux-3."+miniMac) || r.Glyph.Kind != "workspace" || r.Cells[0].Live != "cpuh:linux-3" {
 		t.Fatalf("linux-3 %+v, want the workspace mark, its share of the Mac live, opening its page", r)
 	}
 	memory := sectionOf(p, SectionMemory).Items[0].Gauge

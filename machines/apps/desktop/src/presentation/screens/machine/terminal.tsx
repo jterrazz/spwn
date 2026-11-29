@@ -1,5 +1,6 @@
-import type { MachinesSshOutput, MachinesVM } from '@jterrazz/station-api';
+import type { MachinesMacView, MachinesSshOutput, MachinesVM } from '@jterrazz/station-api';
 
+import { addressOf } from '../../../domain/machines/machines';
 import { useRead } from '../../dependencies/dependencies';
 import type { Reading } from '../../dependencies/dependencies';
 import { Openable } from '../../kit/openable';
@@ -21,9 +22,9 @@ export function terminalHeld(vm: MachinesVM, ssh: Reading<MachinesSshOutput>): s
 }
 
 // invariant: the command is the engine's own, read on this Mac's engine, the one whose Mac opens the terminal:
-// invariant: `machines.ssh` answers how this Mac reaches the VM, wherever it runs.
-export function TerminalButton({ vm }: { vm: MachinesVM }) {
-    const ssh = useRead('machines.ssh', { Name: vm.Name });
+// invariant: `machines.ssh` answers how this Mac reaches the VM, wherever it runs, asked by the VM's address.
+export function TerminalButton({ mac, vm }: { mac: MachinesMacView; vm: MachinesVM }) {
+    const ssh = useRead('machines.ssh', { Name: addressOf({ mac, vm }) });
     const openable = vm.SSH && ssh.kind === 'read' ? Openable.ofSsh(ssh.out) : undefined;
     return <OpenButton held={terminalHeld(vm, ssh)} label="Open in Terminal" openable={openable} />;
 }

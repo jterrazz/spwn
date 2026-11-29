@@ -60,6 +60,10 @@ type ApplyIn struct {
 	// running then may end within catalog.InFlightCap more, and the run
 	// answers with what it did; zero or less, no bound but the phase's own.
 	Within time.Duration
+	// value: the caller reads the run's `spwn` skill in its SkillFailed, so
+	// the run is asked only of a binary that writes the skill
+	// (machinefile.SkillAbility): a create's apply.
+	SaysSkill bool
 }
 
 const (
@@ -78,6 +82,9 @@ func (in ApplyIn) Asks() []string {
 	if in.Within > 0 {
 		asks = append(asks, WithinAbility)
 	}
+	if in.SaysSkill {
+		asks = append(asks, machinefile.SkillAbility)
+	}
 	return asks
 }
 
@@ -86,9 +93,9 @@ var Apply = call.Call[Deps, ApplyIn, machinefile.Applied]{
 	// by the method and at the version its step chose, or set by
 	// settings.apply, one at a time in the plan's order; then the owner's
 	// lines of its phase.
-	Name: "machinefile.apply", Document: 2, Where: call.AtTarget, Applies: machine.Anywhere, Confirm: confirm.Remove, Journal: keptApply,
+	Name: "machinefile.apply", Document: 3, Where: call.AtTarget, Applies: machine.Anywhere, Confirm: confirm.Remove, Journal: keptApply,
 	Errors:    []fail.Code{NotFound, NeedsTerminal, NameTaken, BadPhase, confirm.YesNeeded, Busy},
-	Abilities: []string{LeaveAskingAbility, WithinAbility},
+	Abilities: []string{LeaveAskingAbility, WithinAbility, machinefile.SkillAbility},
 	Run: func(ctx context.Context, d Deps, in ApplyIn, p call.Progress) (answer machinefile.Applied, err error) {
 		defer func() { answer = answer.Answered() }()
 		journal.Mark(ctx, d.Now(), "plan")
@@ -103,13 +110,15 @@ var Apply = call.Call[Deps, ApplyIn, machinefile.Applied]{
 		// `station machinefile apply`. One run of the machine at a time: an upgrade or
 		// the night's holding it is waited for, a while. An apply run to its
 		// end reads the last night's waiting versions against the ranges it
-		// applied, so a range moved past one clears it at once.
+		// applied, so a range moved past one clears it at once. It is
+		// recorded as applied only run to its end with no file's lines
+		// broken, by their own exit, their timeout or the phase's bound.
 		release, err := take(ctx, d)
 		if err != nil {
 			return machinefile.Applied{}, err
 		}
 		defer release()
-		plan, err := judged(ctx, d, in.Machinefile, in.Phase)
+		plan, err := judged(ctx, d, d.Machine, in.Machinefile, in.Phase)
 		if err != nil {
 			return machinefile.Applied{}, err
 		}
@@ -151,14 +160,12 @@ var Apply = call.Call[Deps, ApplyIn, machinefile.Applied]{
 			removed, blocks := r.remove(ctx, plan)
 			out.Removed, out.Blocks = removed, append(out.Blocks, blocks...)
 		}
-		if s, ok := plan.Script(); ok && ctx.Err() == nil {
-			out.Ran = ran(ctx, d, s, p)
-		}
+		out.Ran = runAll(ctx, d, plan.PhaseScripts(), p)
 		out.Interrupted = ctx.Err() != nil
 		if err := relock(ctx, d, plan, out.Done); err != nil {
 			return out, err
 		}
-		if ctx.Err() == nil && !r.cut {
+		if ctx.Err() == nil && !r.cut && !anyBroken(out) {
 			if err := d.Ledger.PutApply(ctx, plan.Name, d.Now().UTC()); err != nil {
 				return out, err
 			}
@@ -166,15 +173,67 @@ var Apply = call.Call[Deps, ApplyIn, machinefile.Applied]{
 		if n, ran, err := d.Ledger.Night(ctx); err == nil && ran && n.Machinefile == plan.Name {
 			_ = d.Ledger.Write(context.WithoutCancel(ctx), n.Reread(plan))
 		}
+		if in.Phase != catalog.PhaseImage {
+			out.SkillFailed, out.SkillLeft = spwnSkill(ctx, d, plan.Name)
+		}
 		return out, ctx.Err()
 	},
 }
 
-// invariant: the owner's lines of a phase run once its packages are carried
+// invariant: an apply is recorded as applied only when nothing it carried
+// ended broken: a package, a block of ~/.zshrc, a removal or a file's
+// lines, the steps its exit counts as failed. So the time drift reads is
+// the last apply that left the machine as its Machinefile says.
+func anyBroken(out machinefile.Applied) bool {
+	broken := func(s catalog.State) bool { return s == catalog.StateBroken }
+	return slices.ContainsFunc(out.Done, func(d machinefile.Done) bool { return broken(d.State) }) ||
+		slices.ContainsFunc(out.Removed, func(d machinefile.Done) bool { return broken(d.State) }) ||
+		slices.ContainsFunc(out.Blocks, func(b machinefile.BlockDone) bool { return broken(b.State) }) ||
+		slices.ContainsFunc(out.Ran, func(r machinefile.Ran) bool { return broken(r.State) })
+}
+
+// invariant: each file's lines of a phase run in the chain's order, all of
+// them within one catalog.RunBound from the first's start, each given the
+// time left. One whose turn comes with none left is not run and ends
+// broken, naming the file whose lines ran into the bound: the phase fails,
+// since what it leaves unrun (a later file's hardening) is never taken as
+// done. The first that ends broken by its own lines ends the phase: the
+// files' after it are not run, each said absent after the file that
+// failed. An interrupt is no failure: a run interrupted before a file's
+// turn, or during it, runs none of the rest and says nothing of them.
+func runAll(ctx context.Context, d Deps, scripts []machinefile.Script, p call.Progress) (out []machinefile.Ran) {
+	failed, last, until := "", "", d.Now().Add(catalog.RunBound)
+	for _, s := range scripts {
+		if ctx.Err() != nil {
+			break
+		}
+		left := until.Sub(d.Now())
+		switch {
+		case failed != "":
+			out = append(out, machinefile.Ran{Script: s, State: catalog.StateAbsent, Detail: "after " + failed + "'s lines, which failed"})
+			continue
+		case left <= 0:
+			out = append(out, machinefile.Ran{Script: s, State: catalog.StateBroken, Detail: "the phase's " + strconv.Itoa(int(catalog.RunBound.Minutes())) + " minutes were spent before " + s.Origin.Name + "'s lines, by " + last + "'s"})
+			continue
+		}
+		r := ran(ctx, d, s, left, p)
+		out = append(out, *r)
+		last = s.Origin.Name
+		if ctx.Err() != nil {
+			break
+		}
+		if r.State == catalog.StateBroken {
+			failed = s.Origin.Name
+		}
+	}
+	return out
+}
+
+// invariant: one file's lines of a phase run once its packages are carried
 // out, as this machine's user from its home, and stop at the first line
 // that fails: their run ends broken, with the last words they said
 // (saidLines), and what was applied stays applied.
-func ran(ctx context.Context, d Deps, s machinefile.Script, p call.Progress) *machinefile.Ran {
+func ran(ctx context.Context, d Deps, s machinefile.Script, within time.Duration, p call.Progress) *machinefile.Ran {
 	task := "run." + string(s.Phase)
 	journal.Mark(ctx, d.Now(), task)
 	p.Step(task, secret.Kept(strings.Join(machinefile.ScriptLines(s.Lines), "\n")))
@@ -184,7 +243,7 @@ func ran(ctx context.Context, d Deps, s machinefile.Script, p call.Progress) *ma
 		p.Done(task, errors.New(out.Detail))
 		return out
 	}
-	got, err := d.Shell.Run(ctx, s.Lines)
+	got, err := d.Shell.Run(ctx, s.Lines, within)
 	switch {
 	case err != nil:
 		out.State, out.Detail = catalog.StateBroken, err.Error()

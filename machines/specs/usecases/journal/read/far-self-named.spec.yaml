@@ -10,14 +10,14 @@ runs:
           {"v":2,"id":"1","call":"journal.read","target":{},"in":{}}
       exit: 0
       stdout: |
-          [{"t":"Today","l":[{"t":"infra restarted","on":["infra"],"r":null}]},{"t":"Last night","l":[{"t":"ripgrep","on":["mac-mini"],"r":"mac-mini"},{"t":"node","on":["mac-mini"],"r":null}]}]
+          [{"t":"Today","l":[{"t":"infra restarted","on":["infra.mac-mini"],"r":null}]},{"t":"Last night","l":[{"t":"ripgrep","on":["mac-mini"],"r":"mac-mini"},{"t":"node","on":["mac-mini"],"r":null}]}]
           null
     - command: 'journal --on mac-mini'
       exit: 0
       stdout: |
           	On mac-mini:
           # Today
-          ●	infra restarted	08:00	infra	you
+          ●	infra restarted	08:00	infra.mac-mini	you
           # Last night
           ✗	ripgrep	03:01	mac-mini		download timed out
           ●	node	03:00	mac-mini		24.11.0 to 24.11.1

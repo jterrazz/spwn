@@ -46,7 +46,7 @@ func laptopSharingOn(t *testing.T, lacks ...string) (r *remote.Router, ran *int)
 	}
 	macs := fake.New()
 	macs.Serve(mini, fake.Mac{Registry: far, Profile: machine.Profile{Ref: machine.Ref{Name: mini}, Kind: machine.Computer}, Version: "v0.21.0-3-gabcdef1", Lacks: lacks})
-	r = remote.NewRouter(near, laptop, remote.Reach{Macs: macs, Version: "v0.21.0"})
+	r = remote.NewRouter(near, laptop, remote.Reach{Macs: macs, Version: "v0.21.0", Locate: func(name string) (machine.Ref, bool) { return machine.Ref{Name: name}, name == mini }})
 	t.Cleanup(r.Close)
 	return r, ran
 }

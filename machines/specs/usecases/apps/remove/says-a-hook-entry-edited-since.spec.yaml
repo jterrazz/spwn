@@ -1,0 +1,24 @@
+description: apps remove rtk leaves the hook entry the owner edited since Machines wrote it, and says so
+fixture: ../../__fixtures__/rtk/
+env: two-macs
+runs:
+    - command: '--version >/dev/null; /bin/mkdir -p .claude; printf ''{\n  "theme": "dark"\n}\n'' > .claude/settings.json'
+      exit: 0
+    - command: 'apps install rtk'
+      exit: 0
+      stdout: |
+          ●	rtk	1.0.0	brew
+          ●	rtk-claude-hook			~/.claude/settings.json: merged an entry in /hooks/PreToolUse
+    - command: '--version >/dev/null; printf ''{\n  "theme": "dark",\n  "hooks": {\n    "PreToolUse": [\n      {\n        "matcher": "Bash",\n        "hooks": [\n          {\n            "type": "command",\n            "command": "rtk hook claude --verbose"\n          }\n        ]\n      }\n    ]\n  }\n}\n'' > .claude/settings.json; /bin/cp .claude/settings.json mine'
+      exit: 0
+    - command: 'apps remove rtk --yes'
+      exit: 0
+      stdout: |
+          ●	rtk		brew
+          ◐	rtk-claude-hook			~/.claude/settings.json: nothing taken back; ~/.claude/settings.json /hooks/PreToolUse: an entry Machines wrote here is changed or deleted since: what is there is yours, left as it is
+    - command: '--version >/dev/null; /usr/bin/cmp .claude/settings.json mine && echo same'
+      exit: 0
+      stdout: |
+          same
+      files:
+          .local/state/station/merged.json: absent

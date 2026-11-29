@@ -22,7 +22,7 @@ type handed struct {
 }
 
 func applying(answer machinefile.Applied, err error, got *handed) *Machinist {
-	apply := func(ctx context.Context, _, _ string, within time.Duration) (machinefile.Applied, error) {
+	apply := func(ctx context.Context, _, _ string, within time.Duration, _ bool) (machinefile.Applied, error) {
 		if got != nil {
 			got.within = within
 			got.until, _ = ctx.Deadline()
@@ -81,6 +81,31 @@ func TestACreatesApplyCountsWhatItDidAndNamesWhatItLeft(t *testing.T) {
 	}
 }
 
+// invariant: a guest whose station lacks the skill's ability alone is
+// asked again without it: its packages count and its skill is said to
+// predate the skill; a guest lacking another ability is asked once, and
+// its image's rebuild named.
+func TestACreateWhoseGuestPredatesTheSkillAppliesTheRestAndSaysSo(t *testing.T) {
+	for _, lacked := range []string{machinefile.SkillAbility, "machinefile.apply.leave-asking"} {
+		var asked []bool
+		apply := func(_ context.Context, _, _ string, _ time.Duration, saysSkill bool) (machinefile.Applied, error) {
+			asked = append(asked, saysSkill)
+			if saysSkill || lacked != machinefile.SkillAbility {
+				return machinefile.Applied{}, fail.New(fail.FarTooOld, call.FarTooOld, "web", map[string]string{"version": "dev", "call": lacked})
+			}
+			return machinefile.Applied{Done: []machinefile.Done{done("jq", machinefile.Install, catalog.StateOK, "", "")}}, nil
+		}
+		b := &model.FirstStart{}
+		(&Machinist{h: keepingMac{kept: map[string]string{}}, o: Options{Apply: apply}}).applyAll(context.Background(), "web", "studio-linux", b)
+		switch {
+		case lacked == machinefile.SkillAbility && (!slices.Equal(asked, []bool{true, false}) || b.SkillFailed != model.SkillPredates || len(b.Applied) != 1 || b.Unapplied != ""):
+			t.Errorf("lacking the skill: asked %v, skill %q, applied %v, unapplied %q; want asked again, jq applied, the skill said to predate", asked, b.SkillFailed, b.Applied, b.Unapplied)
+		case lacked != machinefile.SkillAbility && (!slices.Equal(asked, []bool{true}) || b.SkillFailed != "" || b.Unapplied != model.ImageOlder("studio-linux")):
+			t.Errorf("lacking %s: asked %v, skill %q, unapplied %q; want one ask and the rebuild named", lacked, asked, b.SkillFailed, b.Unapplied)
+		}
+	}
+}
+
 func TestACreatesApplyThatAnswersForNoPackageKeepsTheWorkspace(t *testing.T) {
 	b := &model.FirstStart{}
 	answer := machinefile.Applied{Done: []machinefile.Done{done("jq", machinefile.Install, catalog.StateOK, "", "")}}
@@ -107,7 +132,7 @@ func (deafEngine) GuestExec(context.Context, string, string, string) (GuestRan, 
 
 func TestACreateWhoseMachinefileWasNotCopiedSaysItsApplyDidNotRun(t *testing.T) {
 	applied := false
-	apply := func(context.Context, string, string, time.Duration) (machinefile.Applied, error) {
+	apply := func(context.Context, string, string, time.Duration, bool) (machinefile.Applied, error) {
 		applied = true
 		return machinefile.Applied{}, nil
 	}
@@ -120,7 +145,7 @@ func TestACreateWhoseMachinefileWasNotCopiedSaysItsApplyDidNotRun(t *testing.T) 
 
 func TestACreateStoppedDuringItsApplySaysSo(t *testing.T) {
 	ctx, stop := context.WithCancel(context.Background())
-	apply := func(ctx context.Context, _, _ string, _ time.Duration) (machinefile.Applied, error) {
+	apply := func(ctx context.Context, _, _ string, _ time.Duration, _ bool) (machinefile.Applied, error) {
 		stop()
 		<-ctx.Done()
 		return machinefile.Applied{}, ctx.Err()

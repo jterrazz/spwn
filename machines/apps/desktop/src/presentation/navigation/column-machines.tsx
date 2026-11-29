@@ -1,7 +1,8 @@
 import type { MachinesMacView } from '@jterrazz/station-api';
 import { useState } from 'react';
 
-import { machineNamesOf } from '../../domain/machines/machines';
+import type { MachineKey } from '../../domain/machines/machines';
+import { machineKey, machineNamesOf } from '../../domain/machines/machines';
 import { useCore, useReach } from '../dependencies/dependencies';
 import { Icon } from '../ui/icon';
 import { identityOf, MachineIcon, NavItem } from '../ui/index';
@@ -41,12 +42,13 @@ type MacProps = {
 };
 
 // invariant: a Mac folds its VMs under its row, which then says how many it holds; the Mac of the open machine
-// invariant: stays open, so the open machine is always in sight.
+// invariant: stays open, so the open machine is always in sight. A VM's row is keyed and opened by its machine's key,
+// invariant: its address when another Mac holds it.
 function Mac({ mac, listed, route, go }: MacProps) {
     const [folded, setFolded] = useState(false);
-    const vms = mac.VMs ?? [];
-    const on = (machine: string) => route.page === 'machine' && route.machine === machine;
-    const holdsOpen = vms.some((vm) => on(vm.Name));
+    const vms = (mac.VMs ?? []).map((vm) => ({ key: machineKey(mac, vm.Name), vm }));
+    const on = (machine: MachineKey) => route.page === 'machine' && route.machine === machine;
+    const holdsOpen = vms.some(({ key }) => on(key));
     const open = !folded || holdsOpen;
     return (
         <div className={styles.mac}>
@@ -69,21 +71,21 @@ function Mac({ mac, listed, route, go }: MacProps) {
                 )}
                 <NavItem
                     count={open ? undefined : { urgent: false, value: vms.length }}
-                    current={on(mac.Name)}
+                    current={on(machineKey(mac))}
                     label={mac.Name}
                     lead={<MachineIcon kind="mac" />}
                     onSelect={() => {
-                        go(machineRoute(mac.Name));
+                        go(machineRoute(machineKey(mac)));
                     }}
                     state={macState(mac)}
                 />
             </div>
             {open && vms.length > 0 ? (
                 <div className={styles.vms}>
-                    {vms.map((vm) => (
+                    {vms.map(({ key, vm }) => (
                         <NavItem
-                            current={on(vm.Name)}
-                            key={vm.Name}
+                            current={on(key)}
+                            key={key}
                             label={vm.Name}
                             lead={
                                 <MachineIcon
@@ -92,7 +94,7 @@ function Mac({ mac, listed, route, go }: MacProps) {
                                 />
                             }
                             onSelect={() => {
-                                go(machineRoute(vm.Name));
+                                go(machineRoute(key));
                             }}
                             state={vmState(vm)}
                         />

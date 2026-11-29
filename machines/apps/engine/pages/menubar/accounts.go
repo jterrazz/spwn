@@ -62,7 +62,7 @@ func Accounts(s SignIns, of AccountsOf, thisMac page.Context) page.Page {
 	p.Actions = b.actions()
 	full := page.Action{ID: ActionFullList, Label: FullListInTerminal, Icon: "arrow.up.forward", On: page.OnPage, Priority: 2, Run: &page.Run{Terminal: true, Argv: []string{"accounts", "--all-machines"}}}
 	if of.Mac != "" {
-		full.Run.Argv = onMac([]string{"accounts"}, of.Mac, thisMac.Machine)
+		full.Run.Argv = aimNamed(of.Mac, thisMac.Machine).on("accounts")
 	}
 	p.Actions = append(p.Actions, full)
 	p.Footer = &page.Footer{Kind: page.FooterTerminals, Buttons: []string{ActionFullList}}
@@ -207,10 +207,11 @@ func (b accountsBody) signIn(m MachineSignIns, r accounts.ProgramRow) (page.Row,
 	if r.Line != "" {
 		row.Detail = page.Texts(what, r.Line)
 	}
-	argv := []string{"accounts"}
-	if m.VM || m.Name != b.self {
-		argv = append(argv, "--on", m.Name)
+	at := aim{mac: m.Mac, this: m.ThisMac}
+	if m.VM {
+		at = at.holding(m.Name)
 	}
+	argv := at.on("accounts")
 	verb := page.Action{ID: row.Verb, Label: VerbSignIn, On: page.OnRow, Rows: []string{key}, Busy: VerbWaiting, Default: true,
 		Run: &page.Run{Terminal: true, Argv: argv}, Hud: hud("Terminal", "station accounts on "+b.label(m))}
 	return row, verb

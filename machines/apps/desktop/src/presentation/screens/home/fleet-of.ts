@@ -9,6 +9,7 @@ import type {
 
 import { cpuOf } from '../../../domain/activity/measures';
 import { gigabytes, percent } from '../../../domain/format';
+import { machineKey } from '../../../domain/machines/machines';
 import type { IdentityOf } from '../../kit/identity';
 import type { FleetBoardProps, FleetMac, FleetMachine, FleetShare } from '../../ui/index';
 import { countOf } from '../../words/engine-words';
@@ -64,7 +65,11 @@ type MacReads = {
     identityOf: IdentityOf;
 };
 
-function machineOf(vm: MachinesVM, { room, report, identityOf }: MacReads): FleetMachine {
+function machineOf(
+    mac: MachinesMacView,
+    vm: MachinesVM,
+    { room, report, identityOf }: MacReads,
+): FleetMachine {
     const placed = room === undefined ? undefined : placedOf(room).get(vm.Name);
     return {
         cpu: cpuOfVm(vm.Name, report),
@@ -72,6 +77,7 @@ function machineOf(vm: MachinesVM, { room, report, identityOf }: MacReads): Flee
         line: vm.Head?.Line,
         memory: placed === undefined ? '' : heldOf(placed.share),
         name: vm.Name,
+        opens: machineKey(mac, vm.Name),
         purpose: vm.Purpose,
         sentence: vm.Head?.Sentence ?? '',
         share:
@@ -94,7 +100,7 @@ function macOf(mac: MachinesMacView, reads: MacReads): FleetMac {
         cpu: cpuOfMac(reads.report),
         free: room === undefined ? '' : `${gigabytes(room.Capacity.Free)} free`,
         kind: vms.length === 0 ? undefined : countOf('machine', vms.length),
-        machines: vms.map((vm) => machineOf(vm, reads)),
+        machines: vms.map((vm) => machineOf(mac, vm, reads)),
         name: mac.Name,
         state: macCardState(mac),
         system:

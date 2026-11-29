@@ -1,0 +1,27 @@
+description: 'ssh to an address whose VM half is a computer, or that This Mac does not hold, is refused'
+env: two-computers-one-name-on-macbook
+runs:
+    - command: 'machines ssh mini.macbook'
+      exit: 2
+      stderr: |
+          Error: mini is a computer, not a VM of macbook
+          Hint: station machines
+    - command: 'machines ssh macbook.macbook'
+      exit: 2
+      stderr: |
+          Error: macbook is a computer, not a VM of macbook
+          Hint: station machines
+    - command: 'machines ssh nope.macbook'
+      exit: 2
+      stderr: |
+          Error: macbook has no VM named nope
+          Hint: station machines
+    - command: 'machines ssh nope.mini'
+      exit: 2
+      stderr: |
+          Error: mini has no VM named nope
+          Hint: station machines
+    - command: 'machines ssh development-linux.macbook'
+      exit: 0
+      stdout: |
+          ssh you@development-linux.macbook

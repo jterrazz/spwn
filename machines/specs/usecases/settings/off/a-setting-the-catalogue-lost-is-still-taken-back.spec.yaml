@@ -1,0 +1,61 @@
+description: a setting whose package is gone is shown by its record, and off takes it back
+env: two-macs
+runs:
+    - command: 'world edit macbook-pro catalog/terminal/fmt.yaml'
+      stdin: |
+          package: station.package/v1
+          kind: setting
+          name: fmt
+          description: 'The formatter values'
+          reversible: true
+          methods:
+              - os: any
+                file:
+                    copy:
+                        - from: zed/.oxfmtrc.json
+                          to: ~/.oxfmtrc.json
+                    mode: merge
+      exit: 0
+    - command: 'settings apply fmt'
+      exit: 0
+      stdout: |
+          ●	fmt	~/.oxfmtrc.json: merged /printWidth, /tabWidth and 4 more
+    - command: '--version >/dev/null; /usr/bin/jq ''del(.macs["macbook-pro"].files["catalog/terminal/fmt.yaml"])'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'settings --all | /usr/bin/grep -P "\tfmt\t"'
+      exit: 0
+      stdout: |
+          ◐	fmt	no longer in the catalogue: what Machines wrote is still in ~/.oxfmtrc.json; station settings off fmt takes it back
+    - command: 'world edit macbook-pro machinefiles/macbook-pro.machine.yaml'
+      stdin: |
+          machinefile: station.machinefile/v1
+          name: macbook-pro
+          machine: { kind: computer, system: { os: macos } }
+      exit: 0
+    - command: 'machinefile plan | /usr/bin/grep -P "\tfmt\t"'
+      exit: 0
+      stdout: |
+          ◐	fmt		no longer in the catalogue: what Machines wrote is still in ~/.oxfmtrc.json; station settings off fmt takes it back
+    - command: 'machinefile drift | /usr/bin/grep -P "\tfmt\t"'
+      exit: 0
+      stdout: |
+          ◐	fmt	setting	left by Machines · no longer in the catalogue: what Machines wrote is still in ~/.oxfmtrc.json; station settings off fmt takes it back
+    - command: 'machinefile drift --json | /usr/bin/jq -c ".left"'
+      exit: 0
+      stdout: |
+          [{"package":"fmt","files":["~/.oxfmtrc.json"],"detail":"no longer in the catalogue: what Machines wrote is still in ~/.oxfmtrc.json; station settings off fmt takes it back"}]
+    - command: 'settings --json | /usr/bin/jq -c ".settings[] | select(.name == \"fmt\") | .left"'
+      exit: 0
+      stdout: |
+          ["~/.oxfmtrc.json"]
+    - command: 'settings off fmt --yes'
+      exit: 0
+      stdout: |
+          ●	fmt	~/.oxfmtrc.json: removed
+      files:
+          .oxfmtrc.json: absent
+          .local/state/station/merged.json: absent
+    - command: 'settings --all | /usr/bin/grep -c -P "\tfmt\t"'
+      exit: 1
+      stdout: |
+          0

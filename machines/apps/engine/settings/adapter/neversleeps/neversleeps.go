@@ -45,7 +45,7 @@ func (n *NeverSleeps) Observe(_ context.Context, it catalog.Setting) (settings.O
 	return o, nil
 }
 
-func (n *NeverSleeps) Apply(_ context.Context, it catalog.Setting, _ map[string]string) (settings.Change, error) {
+func (n *NeverSleeps) Apply(_ context.Context, it catalog.Setting, _ map[string]string, _ settings.Write) (settings.Change, error) {
 	change := settings.Change{Before: n.values()}
 	if err := n.prefs.Set(true); err != nil {
 		return change, err

@@ -213,7 +213,11 @@ func (s vmSheet) server(h model.MacView) []page.Action {
 // made, by the name asked.
 func (s vmSheet) opening(a page.Action, name string) page.Action {
 	run := *a.Run
-	run.Then = &page.Run{Terminal: true, Argv: []string{"--on", answer(name)}, Target: run.Target}
+	made := aim{this: true}
+	if run.Target != nil {
+		made = aim{mac: run.Target.Name}
+	}
+	run.Then = &page.Run{Terminal: true, Argv: made.holding(answer(name)).on(), Target: run.Target}
 	return page.Action{ID: ActionCreateOpen + a.ID, Label: "Create and Open in Terminal", Icon: "terminal", Key: "opt+enter", Priority: 4, Mutates: true,
 		Run: &run, Form: a.Form, Hud: a.Hud}
 }

@@ -25,19 +25,26 @@ var List = call.Watch[Deps, ListIn, []settings.Row]{
 			i   int
 			row settings.Row
 		}
-		rows := make([]settings.Row, len(pkgs), len(pkgs)+len(catalog.CheckedSettings))
+		// invariant: the record is the source of what Machines owes: what
+		// it holds that a setting as defined today does not account for
+		// (leftOf) is on that setting's row, and a setting the catalogue has
+		// no longer has a row of its own.
+		held := leftOf(ctx, d)
+		gone := unlisted(d, held)
+		rows := make([]settings.Row, len(pkgs), len(pkgs)+len(catalog.CheckedSettings)+len(gone))
 		answers := make(chan answer, len(pkgs)+len(catalog.CheckedSettings))
 		left := 0
 		for i, it := range pkgs {
 			if !d.Settings.Lives(it) || off[it.Name] {
-				rows[i], _ = judge(ctx, d, it, off)
+				row, _ := judge(ctx, d, it, off)
+				rows[i] = withLeft(row, held)
 				continue
 			}
 			rows[i] = settings.Row{Name: it.Name, Package: it, Group: settings.GroupOf(it), State: settings.StateReading, Origin: originOf(d, it.Name)}
 			left++
 			go func() {
 				row, _ := judge(ctx, d, it, off)
-				answers <- answer{i, row}
+				answers <- answer{i, withLeft(row, held)}
 			}()
 		}
 		expect := sync.OnceValue(func() settings.Expectation { return expectation(ctx, d, off) })
@@ -47,6 +54,7 @@ var List = call.Watch[Deps, ListIn, []settings.Row]{
 			left++
 			go func() { answers <- answer{i, judgeChecked(ctx, d, it, off, expect())} }()
 		}
+		rows = append(rows, gone...)
 		out := make(chan []settings.Row)
 		go func() {
 			defer close(out)

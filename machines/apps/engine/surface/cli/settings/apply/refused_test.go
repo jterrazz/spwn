@@ -43,7 +43,7 @@ func (elsewhere) Watch(context.Context, machine.Ref, string, any, call.Progress)
 
 func TestASettingThatLivesElsewhereSaysWhyWithItsTokenWithheld(t *testing.T) {
 	var a pagesettings.MachineApply
-	if err := applyLiving(t.Context(), kit.Env{Calls: elsewhere{}}, settings.LivesOn{}, []string{"dock"}, kit.IO{}, &a); err != nil {
+	if err := applyLiving(t.Context(), kit.Env{Calls: elsewhere{}}, &Input{}, settings.LivesOn{}, []string{"dock"}, kit.IO{}, &a); err != nil {
 		t.Fatalf("apply failed with %v; want the setting said elsewhere", err)
 	}
 	if len(a.Elsewhere) != 1 || a.Elsewhere[0].Why != "fetch https://withheld@proxy.example/x refused" {

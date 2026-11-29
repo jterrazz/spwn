@@ -2,9 +2,10 @@ package calls
 
 import (
 	"context"
-	"errors"
 	"strconv"
 	"time"
+
+	"github.com/jterrazz/studio-station/apps/engine/core/call"
 
 	model "github.com/jterrazz/studio-station/apps/engine/machines"
 	"github.com/jterrazz/studio-station/apps/engine/machines/contract"
@@ -16,32 +17,14 @@ func (s *Machinist) CheckPipe(ctx context.Context, name string) (model.VMRecord,
 	if err := s.CheckMac(); err != nil {
 		return model.VMRecord{}, err
 	}
-	m, err := s.lookup(name)
-	var unknown *model.UnknownMachineError
-	if errors.As(err, &unknown) {
-		if mac, ok := s.macOf(ctx, name); ok {
-			return model.VMRecord{}, &model.NotThisMacError{Name: name, Mac: mac}
-		}
-	}
+	t, err := s.Resolve(ctx, name)
 	if err != nil {
 		return model.VMRecord{}, err
 	}
-	return s.VM(m.Name, "pipe")
-}
-
-func (s *Machinist) macOf(ctx context.Context, name string) (string, bool) {
-	allMachines, err := s.AllMachines(ctx, false)
-	if err != nil {
-		return "", false
+	if t.Row() == call.FarVM {
+		return model.VMRecord{}, &model.NotThisMacError{Name: t.VM(), Mac: t.Computer()}
 	}
-	for _, h := range allMachines.Macs {
-		for _, vm := range h.VMs {
-			if vm.Name == name {
-				return h.Name, true
-			}
-		}
-	}
-	return "", false
+	return s.VM(t.Name(), "pipe")
 }
 
 func (s *Machinist) Pipe(ctx context.Context, name string, pipe func(ctx context.Context, ip string, port int) error) error {
@@ -51,6 +34,7 @@ func (s *Machinist) Pipe(ctx context.Context, name string, pipe func(ctx context
 	if err != nil {
 		return err
 	}
+	name = rec.Name
 	state, err := s.hypervisorState(ctx, name)
 	if err != nil {
 		return err

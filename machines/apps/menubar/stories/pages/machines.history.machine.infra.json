@@ -1853,12 +1853,12 @@
       "destructive": true
     },
     {
-      "label": "Copy ssh admin@infra",
+      "label": "Copy ssh admin@infra.mac-mini",
       "on": "page",
       "priority": 4,
       "id": "copy-ssh",
       "run": {
-        "copy": "ssh admin@infra"
+        "copy": "ssh admin@infra.mac-mini"
       },
       "icon": "doc.on.doc",
       "hud": {
@@ -1866,7 +1866,7 @@
         "items": [
           {
             "kind": "text",
-            "text": "Copied ssh admin@infra"
+            "text": "Copied ssh admin@infra.mac-mini"
           }
         ]
       }
@@ -1925,7 +1925,7 @@
         "terminal": true,
         "argv": [
           "--on",
-          "infra"
+          "infra.mac-mini"
         ]
       },
       "icon": "terminal"
@@ -2069,7 +2069,7 @@
     "kind": "ssh",
     "copy": {
       "kind": "command",
-      "text": "ssh admin@infra"
+      "text": "ssh admin@infra.mac-mini"
     },
     "buttons": [
       "copy-ssh",

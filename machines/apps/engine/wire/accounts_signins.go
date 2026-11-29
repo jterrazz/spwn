@@ -80,6 +80,12 @@ func (s signInMachines) Where(ctx context.Context, name string) (accounts.Where,
 	if s.local(name) {
 		return accounts.Where{Kind: s.m.profile.Kind}, true
 	}
+	// invariant: a full address is a VM of another Mac, as the call
+	// resolved it: answered as that Mac's, and never looked up here, where
+	// its VM half could be this Mac's own VM.
+	if at, err := coremachine.ParseAddress(name); err == nil && at.On != "" {
+		return accounts.Where{Kind: coremachine.Workspace, FarMac: s.m.label(at.On)}, true
+	}
 	found, err := s.m.machines(false).Lookup(ctx, name)
 	if err != nil {
 		if mac, held := s.m.holder(ctx, name); held == nil && mac != "" {

@@ -5,7 +5,7 @@ runs:
       exit: 0
       stdout: |
           ●	tart		shell
-          ●	tart-launcher			~/.local/bin/tart
+          ●	tart-launcher			~/.local/bin/tart: written
     - command: '--version >/dev/null; /bin/cat .calls'
       exit: 0
       stdout: |

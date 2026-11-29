@@ -90,6 +90,7 @@ var (
 	ErrBadName        = errors.New("not a name an agent takes")
 	ErrUnknownHarness = errors.New("not a harness")
 	ErrBadArchive     = errors.New("not an agent's archive")
+	ErrArchiveExists  = errors.New("an archive of that name is already there")
 )
 
 // value: what an agent's name may be, and what an agent's archive's name
@@ -118,6 +119,14 @@ func ValidName(name string) bool {
 	// invariant: a name is lowercase letters, digits and dashes, starts with
 	// a letter, is at most MaxName long, and is no verb of the noun.
 	return len(name) <= MaxName && namePattern.MatchString(name) && !slices.Contains(Verbs(), name)
+}
+
+func OneName(name string) bool {
+	// invariant: an agent is asked for by one name of the folder its Mind is
+	// in, whatever name it was made under: not empty, `.` nor `..`, and
+	// holding no /, :, \ nor NUL. It is Agents' rule for a name a path is
+	// built from, held equal to it by the adapter's test.
+	return name != "" && name != "." && name != ".." && !strings.ContainsAny(name, "/:\\\x00")
 }
 
 func (e Edit) Check() error {
