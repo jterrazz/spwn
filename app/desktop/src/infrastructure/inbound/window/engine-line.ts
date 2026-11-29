@@ -30,16 +30,3 @@ export function said(line: EngineLine): string {
         }
     }
 }
-
-/** The window, opened in the element it is given: one line, the engine's, written again at each sentence followed. */
-export function open(
-    root: HTMLElement,
-    follow: (heard: (sentence: string) => void) => () => void,
-): () => void {
-    const line = root.ownerDocument.createElement('p');
-    line.className = 'engine';
-    root.replaceChildren(line);
-    return follow((sentence) => {
-        line.textContent = sentence;
-    });
-}

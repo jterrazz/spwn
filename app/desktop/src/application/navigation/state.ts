@@ -1,0 +1,161 @@
+import type { Navigation, NavigationEntry, Space } from '../gateway/engine.ts';
+
+/** The three spaces, in the order of the switch. */
+export const SPACES: readonly Space[] = ['machine', 'agent', 'os'];
+
+/** The widths of the bar, in pixels: what it snaps to, its bounds, and the width under which it collapses. */
+export const BAR = { collapse: 200, initial: 256, max: 360, min: 248, snap: 4 } as const;
+
+/** The two pages of the foot, which belong to no space. */
+export const AROUND = { devices: 'around/devices', settings: 'around/settings' } as const;
+
+/**
+ * Where the desktop is: the space shown, the page open, the last page of each space, the pages gone through, and
+ * the bar, its width and whether it is collapsed.
+ */
+export type Navigated = {
+    readonly ahead: readonly string[];
+    readonly collapsed: boolean;
+    readonly last: Readonly<Partial<Record<Space, string>>>;
+    readonly page: string;
+    readonly past: readonly string[];
+    readonly space: Space;
+    readonly width: number;
+};
+
+/** The first page of a space. */
+export function first(space: Space): string {
+    return `${space}/overview`;
+}
+
+/** The desktop as it first opens. */
+export const START: Navigated = {
+    ahead: [],
+    collapsed: false,
+    last: {},
+    page: first('machine'),
+    past: [],
+    space: 'machine',
+    width: BAR.initial,
+};
+
+/** The space a page belongs to, when it belongs to one. */
+export function spaceOf(page: string): Space | undefined {
+    return SPACES.find((space) => page.startsWith(`${space}/`));
+}
+
+function shown(state: Navigated, page: string): Navigated {
+    const space = spaceOf(page);
+    if (space === undefined) {
+        return { ...state, page };
+    }
+    return { ...state, last: { ...state.last, [space]: page }, page, space };
+}
+
+/** A page opened: the one left is kept behind, and nothing is ahead any more. */
+export function opened(state: Navigated, page: string): Navigated {
+    if (page === state.page) {
+        return state;
+    }
+    return shown({ ...state, ahead: [], past: [...state.past, state.page] }, page);
+}
+
+/** A space switched to: it opens on the page it was left on, or on its first. */
+export function switched(state: Navigated, space: Space): Navigated {
+    if (space === state.space && spaceOf(state.page) === space) {
+        return state;
+    }
+    return opened(state, state.last[space] ?? first(space));
+}
+
+/** One page back. */
+export function back(state: Navigated): Navigated {
+    const page = state.past.at(-1);
+    if (page === undefined) {
+        return state;
+    }
+    return shown(
+        { ...state, ahead: [state.page, ...state.ahead], past: state.past.slice(0, -1) },
+        page,
+    );
+}
+
+/** One page forward again. */
+export function forward(state: Navigated): Navigated {
+    const [page, ...ahead] = state.ahead;
+    if (page === undefined) {
+        return state;
+    }
+    return shown({ ...state, ahead, past: [...state.past, state.page] }, page);
+}
+
+/** The edge of the bar dragged to a place: under the collapse width it collapses, else it snaps within its bounds. */
+export function dragged(state: Navigated, at: number): Navigated {
+    if (at < BAR.collapse) {
+        return { ...state, collapsed: true };
+    }
+    const snapped = Math.round(at / BAR.snap) * BAR.snap;
+    return { ...state, collapsed: false, width: Math.min(BAR.max, Math.max(BAR.min, snapped)) };
+}
+
+/** The bar collapsed, or expanded back to the width it had. */
+export function toggled(state: Navigated): Navigated {
+    return { ...state, collapsed: !state.collapsed };
+}
+
+/** What the desktop keeps between two launches, as text: the bar, the space, the page and each space's last. */
+export function kept(state: Navigated): string {
+    return JSON.stringify({
+        collapsed: state.collapsed,
+        last: state.last,
+        page: state.page,
+        space: state.space,
+        width: state.width,
+    });
+}
+
+function read(text: string | undefined): Record<string, unknown> {
+    try {
+        const value: unknown = JSON.parse(text ?? '');
+        return typeof value === 'object' && value !== null ? { ...value } : {};
+    } catch {
+        return {};
+    }
+}
+
+/** The desktop as it was kept: each part read on its own, and one that cannot be read is as at first. */
+export function restored(text: string | undefined): Navigated {
+    const held = read(text);
+    const lasts = Object.entries(read(JSON.stringify(held.last)));
+    const last = Object.fromEntries(
+        lasts.filter(
+            (entry): entry is [Space, string] =>
+                typeof entry[1] === 'string' && spaceOf(entry[1]) === entry[0],
+        ),
+    );
+    const space = SPACES.find((known) => known === held.space) ?? START.space;
+    const page = typeof held.page === 'string' && held.page !== '' ? held.page : first(space);
+    const sized = dragged(START, typeof held.width === 'number' ? held.width : BAR.initial);
+    return {
+        ...START,
+        collapsed: held.collapsed === true,
+        last,
+        page,
+        space: spaceOf(page) ?? space,
+        width: sized.collapsed ? BAR.initial : sized.width,
+    };
+}
+
+/** The two entries of the foot, in the order they are drawn. */
+export const FOOT: readonly NavigationEntry[] = [
+    { label: 'Devices', mark: 'phone', nested: false, page: AROUND.devices },
+    { label: 'Settings', mark: 'sliders', nested: false, page: AROUND.settings },
+];
+
+/** The entry that opens a page, in the foot or in a navigation; none when nothing opens it. */
+export function entered(navigation: Navigation, page: string): NavigationEntry | undefined {
+    return [
+        ...FOOT,
+        ...SPACES.flatMap((space) => navigation[space]).flatMap((group) => group.entries),
+    ].find((entry) => entry.page === page);
+}

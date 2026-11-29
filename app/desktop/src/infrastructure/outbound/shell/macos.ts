@@ -2,6 +2,9 @@ import { invoke } from '@tauri-apps/api/core';
 
 import type { Shell } from '../../../application/gateway/shell.ts';
 
+// value: the one key the desktop writes in what its own webview keeps.
+const KEPT = 'spwn.desktop';
+
 // invariant: outside the process of the desktop nothing answers the shell, and the window is already on screen:
 // invariant: a refused `window_ready` is nothing to say.
 async function ready(): Promise<void> {
@@ -12,10 +15,32 @@ async function ready(): Promise<void> {
     }
 }
 
-/** The shell of macOS: the process of the desktop shows its window once the page has drawn. */
+// invariant: a webview that refuses to keep anything keeps nothing, and the desktop opens as at first.
+function keep(text: string): void {
+    try {
+        globalThis.localStorage.setItem(KEPT, text);
+    } catch {
+        return;
+    }
+}
+
+function kept(): string | undefined {
+    try {
+        return globalThis.localStorage.getItem(KEPT) ?? undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+/**
+ * The shell of macOS: the process of the desktop shows its window once the page has drawn, and what the desktop
+ * keeps is one text its own webview holds.
+ */
 export const shell: Shell = {
     drawn: () => {
         void ready();
     },
+    keep,
+    kept,
     system: 'macos',
 };

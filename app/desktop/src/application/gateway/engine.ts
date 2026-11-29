@@ -17,7 +17,34 @@ export type EngineLine =
     | { readonly state: 'running'; readonly version: string }
     | { readonly state: 'stopped' };
 
-/** The engine the desktop asks: it is followed, and says its line again each time it changes. */
+/** The three spaces of the program, in the order the desktop shows them. */
+export type Space = 'agent' | 'machine' | 'os';
+
+/**
+ * One entry of a navigation tree: the page it opens, its label, and its mark, the name of an icon or, for an entry
+ * `nested` under the one above it, the name of a data colour.
+ */
+export type NavigationEntry = {
+    readonly label: string;
+    readonly mark: string;
+    readonly nested: boolean;
+    readonly page: string;
+};
+
+/** A group of entries, under its title when it has one. */
+export type NavigationGroup = {
+    readonly entries: readonly NavigationEntry[];
+    readonly title: string | undefined;
+};
+
+/** The navigation of the program: the tree of each space, as the engine gives it. */
+export type Navigation = Readonly<Record<Space, readonly NavigationGroup[]>>;
+
+/**
+ * The engine the desktop asks: it is followed, and says its line again each time it changes; its navigation is
+ * followed the same way, said once at first and again each time a machine comes or goes.
+ */
 export type Engine = {
     readonly follow: (heard: (line: EngineLine) => void) => () => void;
+    readonly navigate: (heard: (navigation: Navigation) => void) => () => void;
 };
