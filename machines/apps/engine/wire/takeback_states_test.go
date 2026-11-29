@@ -131,11 +131,11 @@ func (b *hookBench) declareWhole() {
 }
 
 // value: the same setting as a package whose method writes no file any
-// more: a procedure, which no applier of this bench carries out.
+// more: macOS defaults, the effect no Applier writes yet.
 func (b *hookBench) declareFileless() {
 	b.catalogue(catalog.Setting{
 		Name: hookSetting, Kinds: []catalog.MachineKind{catalog.Mac}, Requires: hookApp, Reversible: true,
-		Effect: catalog.ProcNeverSleeps,
+		Effect: catalog.MacOSDefaults{Domain: "com.example.app"},
 	})
 }
 
@@ -553,8 +553,8 @@ func hookCells() map[string]map[string]hookCell {
 			"bare apply":      {file: "merged", record: hookRecorded + " +applied", words: "nothing said", left: hookElsewhere},
 			"machinefile":     {file: "merged", record: hookRecorded + " +applied", words: "plan leave (VMs only)", left: hookElsewhere},
 		},
-		// invariant: the bench has no applier for the procedure the package
-		// became, so its own verbs fail or read nothing here; what the cells
+		// invariant: no applier writes the effect the package came to
+		// have, so its own verbs fail or read nothing here; what the cells
 		// hold is the record: off and the removal take the merge back by it,
 		// and until then the row says what is left.
 		"recorded as a merge, and the package now has no file method": {

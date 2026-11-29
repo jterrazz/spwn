@@ -124,9 +124,10 @@ func (p Procedure) Kind() EffectKind { return EffectKind("procedure:" + string(p
 func (p Procedure) Name() string { return string(p) }
 
 func Procedures() []string {
-	// value: the procedures this station carries. A builtin a newer catalog
-	// names and this list lacks decodes, and its apply is refused with
-	// `update station`.
+	// value: the procedures a world fakes by name. Whether a station
+	// carries one is the presence of its Applier, never this list: a builtin
+	// a newer catalog names decodes, and its apply is refused with `update
+	// station`.
 	return []string{
 		string(ProcGitSigning), string(ProcSSHKey), string(ProcGitHubLogin), string(ProcSpotlight), string(ProcDNS),
 		string(ProcDockReset), string(ProcDockSpacer), string(ProcAutologin), string(ProcRestartAfterPowerCut),
@@ -194,12 +195,3 @@ const GitShortcutsSetting = "git-shortcuts"
 const TailscaleCLISetting = "tailscale-cli"
 
 const ContainerSource = "docker"
-
-func (p Procedure) Known() bool {
-	for _, k := range Procedures() {
-		if k == string(p) {
-			return true
-		}
-	}
-	return false
-}
