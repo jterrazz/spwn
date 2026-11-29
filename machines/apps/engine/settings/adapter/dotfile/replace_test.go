@@ -1,7 +1,10 @@
 package dotfile_test
 
 import (
+	"errors"
+	"io/fs"
 	"slices"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -117,5 +120,85 @@ func TestOneFileOfTheOwnersLeavesEveryFileOfTheSetting(t *testing.T) {
 	}
 	if got := b.read(); got != wholeMine {
 		t.Errorf("the file reads %q, want %q", got, wholeMine)
+	}
+}
+
+var errFull = errors.New("no space left on device")
+
+// value: the bench's disk, filling as one file is written: a write in
+// place has already cut that file and leaves half of the new text, a
+// replace leaves it as it was; with back set, the replace that would put
+// that other file back as it was is refused too.
+type filling struct {
+	disk
+	at, back string
+	puts     map[string]int
+}
+
+func (f filling) WriteFile(p string, data []byte, perm fs.FileMode) error {
+	if strings.HasSuffix(p, f.at) {
+		_ = f.disk.WriteFile(p, data[:len(data)/2], perm)
+		return errFull
+	}
+	return f.disk.WriteFile(p, data, perm)
+}
+
+func (f filling) Replace(p string, data []byte, perm fs.FileMode) error {
+	f.puts[p]++
+	if strings.HasSuffix(p, f.at) || (f.back != "" && strings.HasSuffix(p, f.back) && f.puts[p] > 1) {
+		return errFull
+	}
+	return f.disk.Replace(p, data, perm)
+}
+
+func (b *bench) four(files filling) {
+	b.t.Helper()
+	b.over(files, b.ours)
+	from := b.first().From
+	b.setting.Effect = catalog.Dotfiles{Mode: catalog.WriteFile, Files: []catalog.Copy{
+		b.first(), {From: from, To: "~/.app/made/a.conf"}, {From: from, To: "~/.app/b.conf"}, {From: from, To: "~/.app/c.conf"},
+	}}
+	b.write(wholeMine, 0o640)
+}
+
+func TestAWriteThatFailsOnOneFileLeavesEveryFileOfTheSettingAsItWas(t *testing.T) {
+	b := newBench(t, catalog.WriteFile, wholeOurs, ".app/tool.conf")
+	b.four(filling{disk: b.files, at: "/.app/b.conf", puts: map[string]int{}})
+
+	change, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{Replace: true})
+
+	if want := "~/.app/b.conf was not written, and every file of the setting is as it was"; !errors.Is(err, errFull) || !strings.Contains(err.Error(), want) {
+		t.Errorf("Apply = %v, want the disk's refusal saying %q", err, want)
+	}
+	if got := said(change.Steps); len(got) != 0 {
+		t.Errorf("the failed apply said %q, want no file said written", got)
+	}
+	if got := b.read(); got != wholeMine {
+		t.Errorf("the owner's file reads %q, want it back as it was, %q", got, wholeMine)
+	}
+	if info, err := b.files.Stat(b.file); err != nil || info.Mode().Perm() != 0o640 {
+		t.Errorf("the owner's file has mode %v, %v; want 0640 back", info, err)
+	}
+	for _, name := range []string{"made/a.conf", "b.conf", "c.conf"} {
+		if !b.gone(b.home + "/.app/" + name) {
+			t.Errorf("~/.app/%s is there after the failed apply; want none of the setting's files written", name)
+		}
+	}
+}
+
+func TestAFileAFailedWriteCouldNotPutBackIsNamedWithWhatItHolds(t *testing.T) {
+	b := newBench(t, catalog.WriteFile, wholeOurs, ".app/tool.conf")
+	b.four(filling{disk: b.files, at: "/.app/b.conf", back: "/.app/tool.conf", puts: map[string]int{}})
+
+	_, err := b.applier.Apply(t.Context(), b.setting, nil, settings.Write{Replace: true})
+
+	if want := "~/.app/b.conf was not written, and ~/.app/tool.conf could not be put back as it was: it holds what Machines writes"; err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("Apply = %v, want it to say %q", err, want)
+	}
+	if got := b.read(); got != wholeOurs {
+		t.Errorf("the file reads %q, want what the sentence says it holds, %q", got, wholeOurs)
+	}
+	if !b.gone(b.home+"/.app/made/a.conf") || !b.gone(b.home+"/.app/b.conf") {
+		t.Error("the files that could be taken back were not")
 	}
 }

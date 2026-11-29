@@ -24,7 +24,6 @@ type Files interface {
 	// value: the file opened to be read, so a read stops at its bound.
 	Open(path string) (fs.File, error)
 	ReadFile(path string) ([]byte, error)
-	WriteFile(path string, data []byte, perm fs.FileMode) error
 	// value: the file replaced whole, at once, with its own mode and
 	// owner; one not there yet is made with perm.
 	Replace(path string, data []byte, perm fs.FileMode) error
@@ -262,29 +261,96 @@ func (a *Applier) Apply(ctx context.Context, it catalog.Setting, _ map[string]st
 	return change, nil
 }
 
+// value: one file of a setting as it stood before the setting was written.
+type earlier struct {
+	to, full string
+	data     []byte
+	there    bool
+	mode     fs.FileMode
+}
+
+// invariant: a setting of several whole files is all written or none: each
+// file lands whole (local.Rewrite, through a link to the file it names),
+// and a write that fails puts back, last first, every file written before
+// it, bytes and mode, a file that was not there removed; no file is said
+// written unless all are, and one that cannot be put back is named with
+// what it holds.
 func (a *Applier) whole(d catalog.Dotfiles, change *settings.Change) error {
+	texts := make([][]byte, 0, len(d.Files))
 	for _, c := range d.Files {
 		data, err := fs.ReadFile(a.o.Ours, c.From)
 		if err != nil {
 			return err
 		}
+		texts = append(texts, data)
+	}
+	var wrote []earlier
+	steps := make([]settings.ChangeStep, 0, len(d.Files))
+	for i, c := range d.Files {
 		mode := c.Mode
 		if mode == 0 {
 			mode = 0o600
 		}
-		full := expand(a.o.Home, c.To)
-		if err := a.files.MkdirAll(path.Dir(full), 0o750); err != nil {
-			return err
+		was, err := a.before(c.To)
+		if err == nil {
+			err = a.files.MkdirAll(path.Dir(was.full), 0o750)
 		}
-		if err := a.files.WriteFile(full, data, mode); err != nil {
-			return err
+		if err != nil {
+			return a.putBack(c.To, err, wrote)
 		}
-		if err := a.files.Chmod(full, mode); err != nil {
-			return err
+		wrote = append(wrote, was)
+		err = local.Rewrite(a.files, was.full, mode, func([]byte) ([]byte, bool, error) { return texts[i], true, nil })
+		if err == nil {
+			err = a.files.Chmod(was.full, mode)
 		}
-		change.Steps = append(change.Steps, settings.ChangeStep{Label: c.To, State: catalog.StateOK, Detail: "written"})
+		if err != nil {
+			return a.putBack(c.To, err, wrote)
+		}
+		steps = append(steps, settings.ChangeStep{Label: c.To, State: catalog.StateOK, Detail: "written"})
 	}
+	change.Steps = append(change.Steps, steps...)
 	return nil
+}
+
+func (a *Applier) before(to string) (earlier, error) {
+	was := earlier{to: to, full: expand(a.o.Home, to)}
+	info, err := a.files.Stat(was.full)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return was, nil
+	case err != nil:
+		return was, err
+	}
+	was.there, was.mode = true, info.Mode().Perm()
+	was.data, err = a.files.ReadFile(was.full)
+	return was, err
+}
+
+func (a *Applier) putBack(refused string, cause error, wrote []earlier) error {
+	var left []string
+	for _, was := range slices.Backward(wrote) {
+		var err error
+		if was.there {
+			err = local.Rewrite(a.files, was.full, was.mode, func([]byte) ([]byte, bool, error) { return was.data, true, nil })
+			if err == nil {
+				err = a.files.Chmod(was.full, was.mode)
+			}
+		} else if err = a.files.Remove(was.full); errors.Is(err, fs.ErrNotExist) {
+			err = nil
+		}
+		if err == nil {
+			continue
+		}
+		if now, unread := a.files.ReadFile(was.full); was.there && unread == nil && bytes.Equal(now, was.data) {
+			continue
+		}
+		left = append(left, was.to)
+		cause = errors.Join(cause, err)
+	}
+	if len(left) > 0 {
+		return fmt.Errorf("%s was not written, and %s could not be put back as it was: it holds what Machines writes: %w", refused, strings.Join(left, ", "), cause)
+	}
+	return fmt.Errorf("%s was not written, and every file of the setting is as it was: %w", refused, cause)
 }
 
 func (a *Applier) write(r *record, setting string, mode catalog.WriteMode, c catalog.Copy) ([]settings.ChangeStep, error) {
