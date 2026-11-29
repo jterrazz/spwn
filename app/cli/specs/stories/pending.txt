@@ -421,6 +421,11 @@ refusal workflows logs not-open
 command workflows run
 option workflows run --plan
 refusal workflows run not-open
+command workflows stop
+option workflows stop --plan
+option workflows stop --yes
+refusal workflows stop not-open
+refusal workflows stop needs-confirmation
 command studio show
 refusal studio show not-open
 command board read

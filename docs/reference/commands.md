@@ -125,6 +125,7 @@ A command is its call, name for name: `spwn <noun> <verb>` is the call `<noun>.<
 | `spwn workflows show`                   | `workflows.show` (outline)  | a paired Mac too | `<workflow>`                                                                     |                   | `not-open`                       |        | 0 of 2  |
 | `spwn workflows logs`                   | `workflows.logs` (outline)  | a paired Mac too | `[<workflow>]` `[--lines <number>]` `[--follow]`                                 |                   | `not-open`                       |        | 0 of 4  |
 | `spwn workflows run`                    | `workflows.run` (outline)   | a paired Mac too | `<workflow>`                                                                     | `--plan`          | `not-open`                       |        | 0 of 3  |
+| `spwn workflows stop`                   | `workflows.stop` (outline)  | a paired Mac too | `<workflow>`                                                                     | `--plan`, `--yes` | `not-open`, `needs-confirmation` |        | 0 of 5  |
 | `spwn studio show`, `spwn studio`       | `studio.show` (outline)     | a paired Mac too |                                                                                  |                   | `not-open`                       |        | 0 of 2  |
 | `spwn board read`                       | `board.read`                | a paired Mac too | `<channel>` `[--project <path>]` `[--lines <number>]` (owed) `[--follow]` (owed) |                   | `not-open`                       |        | 0 of 5  |
 | `spwn board post`                       | `board.post`                | a paired Mac too | `<channel>` `<text>` `[--project <path>]`                                        |                   | `not-open`                       |        | 0 of 3  |
@@ -193,7 +194,7 @@ A program runs these and no person types them: `spwn --help` lists none. Each st
 | `spwn internal pipe`   | none: the stream between a Mac and one of its machines, which a remote shell can only start as a command | this Mac | `<machine>` |         |              | yes    | pending |
 | `spwn internal shell`  | none: what a shell runs when it starts, to learn the terminal it is and the machine it works on          | this Mac | `<shell>`   |         |              | yes    | pending |
 
-157 commands: 132 of the program, 25 given by extensions.
+158 commands: 133 of the program, 25 given by extensions.
 
 ## Accepted and not declared
 

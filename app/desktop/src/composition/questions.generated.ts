@@ -122,4 +122,9 @@ export const questions: Readonly<Record<string, Question>> = {
         loses: 'The access, until it is given again.',
         title: 'Revoke this access?',
     },
+    'workflows.stop': {
+        detail: 'The run of the workflow is stopped where it is.',
+        loses: 'The step it is in the middle of, and the steps after it.',
+        title: 'Stop this workflow?',
+    },
 };

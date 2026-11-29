@@ -5,7 +5,7 @@ The OS space: what composes primitives, machines and agents into one way of work
 | Brick      | Status  | Is                                                                  |
 | ---------- | ------- | ------------------------------------------------------------------- |
 | `project`  | outline | the project a studio works on, declared at the root of a repository |
-| `workflow` | outline | what runs with no person asking, listed, read and run by hand       |
+| `workflow` | outline | what runs with no person asking, listed, read, run and stopped      |
 | `studio`   | outline | one read of a studio; a proposal of the command line, to confirm    |
 
 ## Owns

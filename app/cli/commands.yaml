@@ -170,6 +170,7 @@ commands:
     - { name: workflows show, group: os }
     - { name: workflows logs, group: os }
     - { name: workflows run, group: os }
+    - { name: workflows stop, group: os }
     - { name: studio show, group: os, bare: true }
     - { name: board read, group: os }
     - { name: board post, group: os }
