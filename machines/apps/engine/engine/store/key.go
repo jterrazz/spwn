@@ -50,6 +50,17 @@ func (f Family) Exported() bool {
 	return f.PerMachine() && f != FamilyActs
 }
 
+func (f Family) Hosted() bool {
+	// invariant: a Mac keeps these families of each VM it has as of itself;
+	// its mac:, its ports: and its awake: are its own alone.
+	switch f {
+	case FamilyOverview, FamilyActivity, FamilySignins:
+		return true
+	default:
+		return false
+	}
+}
+
 func (f Family) known() bool {
 	switch f {
 	case FamilyTailnet, FamilyRecords, FamilyVault, FamilyNode:

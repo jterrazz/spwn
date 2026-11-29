@@ -40,6 +40,15 @@ This amends [ADR-016](016-api-v2-and-remote-by-api.md) (a far Mac's data now als
 
 **Status:** Proposed
 
-It qualifies "Far Macs read their own store": the copy of another Mac writes, fails and drops only that Mac's own keys in this Mac's store, a key of a family a Mac exports (`mac:`, `ports:`, `overview:`, `awake:`, `activity:`, `signins:`) whose machine is neither This Mac nor another Mac of its records, that no reader of This Mac owns and no other Mac's copy holds; any other key its stream names is refused and said once in the engine's log.
+It qualifies "Far Macs read their own store": what the copy of another Mac may write comes from which Mac its link reaches, never from which Mac spoke first.
+
+- **Its own name.** A key of a family a Mac exports (`mac:`, `ports:`, `overview:`, `awake:`, `activity:`, `signins:`) whose machine is a Mac's name is admitted from the link to that Mac alone. A name that is neither the link's own nor a VM it lists is refused, so nothing is claimed for a Mac the records do not name yet.
+- **The VMs it lists.** An `overview:`, `activity:` or `signins:` key whose machine is a VM is admitted from a link only when that Mac's own `mac:` slice lists the VM, and the name is not This Mac's, not a VM This Mac has, not another Mac of the records.
+- **This Mac's VMs, stopped included.** What This Mac has is what its engine holds from its start and what its own `mac:` slice lists; no other Mac is dialed before This Mac's first reading of itself, and a copy under a name This Mac comes to have is removed.
+- **A name two Macs list.** A VM name two other Macs both list is copied from neither, since the bare key says neither Mac's, and is said once naming both.
+
+Any other key a stream names is refused and said once in the engine's log, 64 keys of one Mac at most, then once that more are not said. A stream removes only a copy it wrote. What an earlier engine remembered is judged again by these rules when it is taken and when it is replayed.
+
+One residual is accepted: a Mac that lists a VM name another Mac has can hide that VM's slices on This Mac, never write them. It ends when keys carry the Mac's address, which is a change of the wire and a decision of its own.
 
 The wire, `calls.json` and the state revision do not move: a Mac of the same release exports nothing else, so it is copied as before.
