@@ -21,7 +21,7 @@ func TestAPatternRefusesABlockItDoesNotHold(t *testing.T) {
 		"an empty page of any":        {page.Settings, nil, ""},
 		"tiles in a table":            {page.Listing, []page.Block{page.Tiles{}}, "block 1 is a tiles, which the pattern table does not hold: it holds [notice table]"},
 		"two tables in a table":       {page.Listing, []page.Block{table, table}, "the pattern table holds one table, and the page has 2"},
-		"a table in a gallery":        {page.Gallery, []page.Block{table}, "block 1 is a table, which the pattern gallery does not hold: it holds [notice]"},
+		"a table in a gallery":        {page.Gallery, []page.Block{table}, "block 1 is a table, which the pattern gallery does not hold: it holds [notice cards]"},
 		"no pattern":                  {"wall", nil, `the pattern "wall" is none of [dashboard table object gallery document settings]`},
 	} {
 		err := page.Document{Says: "It.", Blocks: c.blocks}.Fits(c.pattern)

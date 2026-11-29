@@ -22,12 +22,20 @@ const (
 type Unit string
 
 const (
+	Bytes         Unit = "B"
+	Cores         Unit = "cores"
 	Count         Unit = "count"
+	Days          Unit = "days"
 	Gigabytes     Unit = "GB"
+	Hours         Unit = "h"
+	Kilobytes     Unit = "KB"
 	Megabytes     Unit = "MB"
 	MegabytesASec Unit = "MB/s"
 	Minutes       Unit = "min"
+	Milliseconds  Unit = "ms"
 	Percent       Unit = "percent"
+	Seconds       Unit = "s"
+	Terabytes     Unit = "TB"
 	weightDanger       = "danger"
 	weightPlain        = "plain"
 	weightPrimary      = "primary"
@@ -35,7 +43,7 @@ const (
 
 var (
 	tones   = []Tone{Bad, Busy, New, OK, Plain, Warn}
-	units   = []Unit{Count, Gigabytes, Megabytes, MegabytesASec, Minutes, Percent}
+	units   = []Unit{Bytes, Cores, Count, Days, Gigabytes, Hours, Kilobytes, Megabytes, MegabytesASec, Minutes, Milliseconds, Percent, Seconds, Terabytes}
 	weights = []string{weightDanger, weightPlain, weightPrimary}
 )
 
@@ -67,8 +75,8 @@ type Button interface {
 
 type Ask struct {
 	Arguments map[string]string `json:"arguments,omitempty"`
+	Asks      Asks              `json:"asks"`
 	Call      string            `json:"call"`
-	Confirms  bool              `json:"confirms"`
 	Label     string            `json:"label"`
 	Target    string            `json:"target,omitempty"`
 	Weight    string            `json:"weight"`
@@ -163,7 +171,8 @@ type Brief struct {
 	Title string `json:"title"`
 }
 
-// value: one block of a page, of a closed list of four: a notice, a row of tiles, a line of briefs, a table.
+// value: one block of a page, of a closed list of eleven: here a notice, a row of tiles, a line of briefs, a table;
+// the seven others are beside, in `blocks.go`.
 type Block interface {
 	json.Marshaler
 	block() string
@@ -181,6 +190,7 @@ type (
 		None   string  `json:"none"`
 	}
 	Table struct {
+		Aside   Cell     `json:"aside,omitempty"`
 		Columns []string `json:"columns"`
 		None    string   `json:"none"`
 		Rows    [][]Cell `json:"rows"`
@@ -200,6 +210,7 @@ type Document struct {
 	Says    string   `json:"says"`
 	Scope   *Pick    `json:"scope,omitempty"`
 	Span    *Pick    `json:"span,omitempty"`
+	Tabs    *Pick    `json:"tabs,omitempty"`
 }
 
 func (Ask) action() string  { return "call" }
@@ -246,6 +257,9 @@ func kinded(kind string, fields any) ([]byte, error) {
 
 func (v Ask) MarshalJSON() ([]byte, error) {
 	type fields Ask
+	if v.Asks.Kind == "" {
+		v.Asks.Kind = AsksNothing
+	}
 	return kinded(v.action(), fields(v))
 }
 
@@ -365,6 +379,7 @@ func soundAction(act Button) error {
 		if a.Call == "" || a.Label == "" || !slices.Contains(weights, a.Weight) {
 			return fmt.Errorf("an action names no call, has no label or has a weight that is none of %v", weights)
 		}
+		return soundAsks(a.Asks)
 	case Open:
 		if a.Page == "" || a.Label == "" || !slices.Contains(weights, a.Weight) {
 			return fmt.Errorf("an action opens no page, has no label or has a weight that is none of %v", weights)
@@ -420,8 +435,9 @@ func soundBlock(block Block) error {
 				}
 			}
 		}
+		return soundAside(b.Aside)
 	default:
-		return fmt.Errorf("it is of no kind")
+		return soundWider(block)
 	}
 	return nil
 }

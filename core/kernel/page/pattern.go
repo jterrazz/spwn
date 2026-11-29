@@ -26,15 +26,15 @@ const (
 // value: the six patterns, in the order they were accepted.
 var Patterns = []Pattern{Dashboard, Listing, Object, Gallery, Prose, Settings}
 
-// value: the blocks each pattern holds, by the word each block says of its kind. A pattern whose own block is not
-// declared yet holds a notice alone: its page is drawn by code until that block exists.
+// value: the blocks each pattern holds at the top of its page, by the word each block says of its kind. What a split
+// or a tree holds inside is held to `Sound` alone.
 var held = map[Pattern][]string{
-	Dashboard: {"notice", "tiles", "briefs", "table"},
+	Dashboard: {"notice", "tiles", "briefs", "table", "cards", "split"},
 	Listing:   {"notice", "table"},
-	Object:    {"notice", "tiles", "briefs", "table"},
-	Gallery:   {"notice"},
-	Prose:     {"notice"},
-	Settings:  {"notice"},
+	Object:    {"notice", "tiles", "briefs", "table", "facts", "holds", "cards", "code", "words", "split"},
+	Gallery:   {"notice", "cards"},
+	Prose:     {"notice", "browser", "code", "words"},
+	Settings:  {"notice", "facts", "words"},
 }
 
 // value: the kinds of block a pattern holds; none for a word that is no pattern.

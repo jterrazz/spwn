@@ -36,7 +36,7 @@ func TestADocumentIsWrittenAsItIsRead(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"actions":[{"kind":"call","arguments":{"older-than":"30d"},"call":"disk.clean","confirms":false,"label":"Clean","target":"dev","weight":"primary"}],` +
+	want := `{"actions":[{"kind":"call","arguments":{"older-than":"30d"},"asks":{"kind":"none"},"call":"disk.clean","label":"Clean","target":"dev","weight":"primary"}],` +
 		`"blocks":[` +
 		`{"kind":"notice","action":{"kind":"open","label":"See it","page":"machine/disk","weight":"plain"},"detail":"dev has 2 GB left.","title":"Nearly full","tone":"warn"},` +
 		`{"kind":"tiles","tiles":[{"line":"normal","reads":{"kind":"amount","amount":{"of":32,"unit":"GB","value":21.4}},"title":"Used"},{"line":"","reads":{"kind":"said","words":"not read"},"title":"Images"}]},` +
@@ -58,7 +58,7 @@ func TestADocumentThatIsNotSoundIsRefused(t *testing.T) {
 		"no sentence":           {page.Document{}, "the page does not say its sentence"},
 		"a tone of no list":     {page.Document{Says: "It.", Blocks: []page.Block{page.Notice{Title: "Full", Tone: "red"}}}, "block 1: a notice has no title, or a tone that is none of [bad busy new ok plain warn]"},
 		"a row too short":       {page.Document{Says: "It.", Blocks: []page.Block{page.Table{Title: table.Title, None: table.None, Columns: table.Columns, Rows: [][]page.Cell{{page.Text{Text: "dev"}}}}}}, `block 1: row 1 of the table "Machines" holds 1 cells for 2 columns`},
-		"a unit of no list":     {page.Document{Says: "It.", Blocks: []page.Block{page.Tiles{Tiles: []page.Tile{{Title: "Used", Reads: page.Measured{Amount: page.Quantity{Unit: "TB"}}}}}}}, `block 1: an amount is in the unit "TB", which is none of [count GB MB MB/s min percent]`},
+		"a unit of no list":     {page.Document{Says: "It.", Blocks: []page.Block{page.Tiles{Tiles: []page.Tile{{Title: "Used", Reads: page.Measured{Amount: page.Quantity{Unit: "furlongs"}}}}}}}, `block 1: an amount is in the unit "furlongs", which is none of [B cores count days GB h KB MB MB/s min ms percent s TB]`},
 		"briefs that say none":  {page.Document{Says: "It.", Blocks: []page.Block{page.Briefs{}}}, "block 1: a line of briefs does not say what it says when it holds none"},
 		"an action of no call":  {page.Document{Says: "It.", Actions: []page.Button{page.Ask{Label: "Go", Weight: "plain"}}}, "an action names no call, has no label or has a weight that is none of [danger plain primary]"},
 		"a weight of no list":   {page.Document{Says: "It.", Actions: []page.Button{page.Open{Label: "Go", Page: "machine/disk", Weight: "loud"}}}, "an action opens no page, has no label or has a weight that is none of [danger plain primary]"},

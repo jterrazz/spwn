@@ -15,6 +15,7 @@ type (
 	Unanswered struct {
 		After    int       `json:"after"`
 		Document *Document `json:"document,omitempty"`
+		Remedy   Button    `json:"remedy,omitempty"`
 	}
 	// value: the document, when it was read, and whether it is one kept from before that could not be read again.
 	Answered struct {
@@ -46,7 +47,8 @@ type Outcome interface {
 
 type (
 	Done struct {
-		Says string `json:"says"`
+		Opens string `json:"opens,omitempty"`
+		Says  string `json:"says"`
 	}
 	Refused struct {
 		Why string `json:"why"`

@@ -100,17 +100,23 @@ func (p Program) Run(ctx context.Context, args []string) failure.Exit {
 	}
 	e := failure.From(err)
 	if asJSON {
-		var document errorDocument
-		document.Error.Code, document.Error.Type, document.Error.Subject = e.Mode.Code, e.Mode.Type, e.Subject
-		document.Error.When, document.Error.Repair = e.Mode.When, e.Mode.Repair
-		if e.Cause != nil {
-			document.Error.Cause = e.Cause.Error()
-		}
-		writeJSON(p.Out, document)
+		writeJSON(p.Out, failed(e))
 	} else {
 		fmt.Fprint(p.Err, told(e))
 	}
 	return e.Mode.Type.Exit()
+}
+
+// value: the one document a failure is under `--json`: its code, its type, what it is about, its sentence, its
+// repair, and its cause when it has one.
+func failed(e *failure.Error) errorDocument {
+	var document errorDocument
+	document.Error.Code, document.Error.Type, document.Error.Subject = e.Mode.Code, e.Mode.Type, e.Subject
+	document.Error.When, document.Error.Repair = e.Mode.When, e.Mode.Repair
+	if e.Cause != nil {
+		document.Error.Cause = e.Cause.Error()
+	}
+	return document
 }
 
 func (p Program) answer(ctx context.Context, words []string, flags map[string]string, asJSON bool) error {

@@ -50,7 +50,7 @@ describe('index', () => {
     test('a document of the kernel is read with no key renamed', () => {
         // Given - a document as the kernel writes it, word for word
         const written =
-            '{"actions":[{"kind":"call","call":"example.free","confirms":true,"label":"Free space","target":"dev","weight":"primary"}],"blocks":[{"kind":"tiles","tiles":[{"line":"on its own disk","reads":{"kind":"amount","amount":{"unit":"MB","value":900}},"title":"Used"}]}],"says":"What a machine keeps, and what it can free."}';
+            '{"actions":[{"kind":"call","asks":{"kind":"yes"},"call":"example.free","label":"Free space","target":"dev","weight":"primary"}],"blocks":[{"kind":"tiles","tiles":[{"line":"on its own disk","reads":{"kind":"amount","amount":{"unit":"MB","value":900}},"title":"Used"}]}],"says":"What a machine keeps, and what it can free."}';
 
         // When - it is read as the document of a page
         const document = pageOf(written);
@@ -58,7 +58,7 @@ describe('index', () => {
         const asked: Call = { arguments: {}, call: 'example.free', target: 'dev' };
 
         // Then - its blocks say their kind, and its button names the call a typed action makes
-        expect(api).toBe(7);
+        expect(api).toBe(8);
         expect(kinds).toStrictEqual(['tiles']);
         expect(document.actions?.[0]).toMatchObject({ call: asked.call, target: asked.target });
     });

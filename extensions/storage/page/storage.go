@@ -20,7 +20,7 @@ func Storage(answer json.RawMessage) (extension.Document, error) {
 	return extension.Document{
 		Says: "What a machine keeps, and what it can free.",
 		Actions: []extension.Button{
-			extension.Ask{Call: contract.Free.Name, Label: "Free space", Weight: "primary", Confirms: true, Target: usage.Machine},
+			extension.Ask{Call: contract.Free.Name, Label: "Free space", Weight: "primary", Asks: extension.Asks{Kind: extension.AsksYes}, Target: usage.Machine},
 		},
 		Blocks: []extension.Block{
 			extension.Tiles{Tiles: []extension.Tile{

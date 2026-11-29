@@ -789,6 +789,7 @@ const (
 	paged        = "a page is blocks or code"
 	twinned      = "the API has one number in both languages"
 	enveloped    = "`--json` answers one envelope"
+	blocked      = "the blocks of a page are one list"
 	faces        = "a face holds no rule"
 	scriptLayers = "TypeScript keeps the same layers"
 	twins        = "a generated type has no twin written by hand"
@@ -2004,9 +2005,9 @@ var fixtures = []fixture{
 	{twinned, "the package that says no number", func(f map[string]string) {
 		f["core/extension/package/src/index.ts"] = "export const other = 0;\n"
 	}, "core/extension/package/src/index.ts: does not say `export const api = 0;`", ""},
-	{twinned, "the package that exports from another file", func(f map[string]string) {
-		f["core/extension/package/src/index.ts"] += "export * from './more';\n"
-	}, "core/extension/package/src/index.ts: exports from another file", ""},
+	{twinned, "the package that exports from another folder", func(f map[string]string) {
+		f["core/extension/package/src/index.ts"] += "export * from '../more';\n"
+	}, "core/extension/package/src/index.ts: exports from another folder", ""},
 
 	{enveloped, "a command line that declares no envelope", func(f map[string]string) {
 		f["app/cli/messages.yaml"] = strings.Replace(soundMessages, soundSlots, "", 1)
@@ -2026,6 +2027,27 @@ var fixtures = []fixture{
 	{enveloped, "what answers `--json` and writes no citation", func(f map[string]string) {
 		f["core/kernel/command/command.go"] = strings.Replace(soundEnvelope, "\tCitation *int `json:\"citation\"`\n", "", 1)
 	}, "core/kernel/command: writes no key `citation`", "The wire has no place for a citation"},
+
+	{enveloped, "an answer written outside the envelope", func(f map[string]string) {
+		f["core/kernel/command/command.go"] = soundEnvelope + "\nfunc answer() { writeJSON(p.Out, document) }\n"
+	}, "core/kernel/command: writes `document` as JSON outside the envelope", "`--json` has a path outside the envelope"},
+	{enveloped, "an envelope that writes a third key", func(f map[string]string) {
+		f["core/kernel/command/command.go"] = strings.Replace(soundEnvelope, "\tCitation *int `json:\"citation\"`\n", "\tCitation *int `json:\"citation\"`\n\tDrawing  any  `json:\"drawing\"`\n", 1)
+	}, "core/kernel/command: its envelope writes the keys [data citation drawing]", ""},
+	{enveloped, "a second place that encodes an answer", func(f map[string]string) {
+		f["core/kernel/command/command.go"] = soundEnvelope + "\nfunc one() { json.NewEncoder(w) }\n\nfunc two() { json.NewEncoder(w) }\n"
+	}, "core/kernel/command: encodes JSON in 2 places", ""},
+
+	{blocked, "a block the kernel writes and the package does not read", func(f map[string]string) {
+		f["core/kernel/page/page.go"] = "package page\n\nfunc (Notice) block() string { return \"notice\" }\nfunc (Wall) block() string   { return \"wall\" }\n"
+		f["core/extension/package/src/index.ts"] += "\nexport type Block =\n    | { readonly kind: 'notice' };\n\nexport type Other = 1;\n"
+	}, "core/extension/package/src/index.ts: reads no block `wall`, which core/kernel/page writes", "The desktop draws a block the kernel does not know"},
+	{blocked, "a block the package reads and the kernel does not write", func(f map[string]string) {
+		f["core/extension/package/src/index.ts"] += "\nexport type Block =\n    | { readonly kind: 'wall' };\n\nexport type Other = 1;\n"
+	}, "core/extension/package/src/index.ts: reads the block `wall`, which core/kernel/page does not write", ""},
+	{blocked, "a face that declares a block of its own", func(f map[string]string) {
+		f["app/desktop/src/application/page/block.ts"] = "export type Block =\n    | { readonly kind: 'cards' };\n"
+	}, "app/desktop/src/application/page/block.ts: declares a `Block` of its own", ""},
 
 	{shaped, "a text held to no grammar", taking("{name: label, as: option, takes: text}"),
 		"core/machine/machine/brick.yaml: machines.list says `label` takes text and not what the text is held to", "A text is free"},

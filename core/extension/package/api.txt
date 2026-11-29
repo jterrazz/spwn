@@ -1,11 +1,14 @@
-api: 7
+api: 8
 
 Action type
+Aside type
 Ask type
 Asked type
+Asks type
 Block type
 Brief type
 Call type
+Card type
 Cell type
 Client type
 CodedPage type
@@ -16,15 +19,21 @@ Outcome type
 Page type
 PageDocument type
 PageRead type
+Panel type
+Part type
 Pattern type
 Pick type
+Preview type
 Quantity type
 Reading type
 Series type
 Space type
+Stamp type
 Tile type
 Tone type
+Twig type
 Unit type
+Written type
 api const
 definePage function
 escaped function

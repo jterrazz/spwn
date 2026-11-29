@@ -36,6 +36,31 @@ type (
 	Option   = page.Option
 	Tone     = page.Tone
 	Unit     = page.Unit
+	Asks     = page.Asks
+	Stamp    = page.Stamp
+	Cards    = page.Cards
+	Card     = page.Card
+	Figure   = page.Figure
+	Preview  = page.Preview
+	Rest     = page.Rest
+	Screen   = page.Screen
+	Trend    = page.Trend
+	Code     = page.Code
+	Written  = page.Written
+	Holds    = page.Holds
+	Held     = page.Held
+	Part     = page.Part
+	Chip     = page.Chip
+	Word     = page.Word
+	Words    = page.Words
+	Browser  = page.Browser
+	Twig     = page.Twig
+	Waits    = page.Waits
+	Panel    = page.Panel
+	Sought   = page.Sought
+	Facts    = page.Facts
+	Fact     = page.Fact
+	Split    = page.Split
 )
 
 const (
@@ -52,6 +77,14 @@ const (
 	OK    = page.OK
 	Plain = page.Plain
 	Warn  = page.Warn
+
+	AsksNothing = page.AsksNothing
+	AsksYes     = page.AsksYes
+	AsksName    = page.AsksName
+
+	LineAdded   = page.LineAdded
+	LineChanged = page.LineChanged
+	LinePlain   = page.LinePlain
 
 	Count         = page.Count
 	Gigabytes     = page.Gigabytes

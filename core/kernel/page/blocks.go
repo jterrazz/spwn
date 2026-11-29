@@ -1,0 +1,412 @@
+package page
+
+import (
+	"encoding/json"
+	"fmt"
+	"slices"
+)
+
+// value: what a call asks of the owner before it is made, as its command line does: nothing; a yes or a no; or the
+// name of what it is made on, typed, and then which input of the call is typed. The question and what is lost are
+// the declaration of the call's: a document repeats neither.
+type Asks struct {
+	Kind  string `json:"kind"`
+	Input string `json:"input,omitempty"`
+}
+
+const (
+	AsksNothing = "none"
+	AsksYes     = "yes"
+	AsksName    = "name"
+)
+
+var asked = []string{AsksNothing, AsksYes, AsksName}
+
+// value: words under a tone, where no kind is said: the state of a card, or of what is open in a browser.
+type Stamp struct {
+	Text string `json:"text"`
+	Tone Tone   `json:"tone"`
+}
+
+// value: what a card shows of the thing it stands for: at rest, the state it is in since an instant and what is said
+// of it; the instant of the screen it showed last, never the picture; or its series over a span of seconds.
+type Preview interface {
+	json.Marshaler
+	preview() string
+}
+
+type (
+	Rest struct {
+		At    string `json:"at"`
+		Says  string `json:"says"`
+		State string `json:"state"`
+	}
+	Screen struct {
+		At string `json:"at"`
+	}
+	Trend struct {
+		Measured string `json:"measured"`
+		Series   Series `json:"series"`
+		Span     int    `json:"span"`
+	}
+)
+
+type Figure struct {
+	Reads Reading `json:"reads"`
+	Title string  `json:"title"`
+}
+
+// value: one card, a thing by its name: its mark, its label, one line said of it, its state, what it shows, a few
+// figures, the page it opens, and what is said at its end of where a press leads.
+type Card struct {
+	Badge    *Stamp   `json:"badge,omitempty"`
+	Figures  []Figure `json:"figures,omitempty"`
+	Label    string   `json:"label"`
+	Line     string   `json:"line"`
+	Mark     string   `json:"mark"`
+	Nested   bool     `json:"nested"`
+	Opens    string   `json:"opens,omitempty"`
+	Preview  Preview  `json:"preview,omitempty"`
+	Trailing string   `json:"trailing,omitempty"`
+}
+
+// value: one line of a file as it is written, and whether it is added to it, changed in it, or plain.
+type Written struct {
+	Change string `json:"change"`
+	Text   string `json:"text"`
+}
+
+const (
+	LineAdded   = "added"
+	LineChanged = "changed"
+	LinePlain   = "plain"
+)
+
+var changes = []string{LineAdded, LineChanged, LinePlain}
+
+// value: one part of a line of what a thing holds: another thing by its name, or a word between two.
+type Part interface {
+	json.Marshaler
+	part() string
+}
+
+type (
+	Chip struct {
+		Label string `json:"label"`
+		Mark  string `json:"mark"`
+		Opens string `json:"opens,omitempty"`
+		Quiet bool   `json:"quiet"`
+	}
+	Word struct {
+		Text string `json:"text"`
+	}
+)
+
+type Held struct {
+	Label string `json:"label"`
+	Parts []Part `json:"parts"`
+}
+
+// value: what waits on a row of a tree: how much, and whether it waits for the owner.
+type Waits struct {
+	Amount Quantity `json:"amount"`
+	Urgent bool     `json:"urgent"`
+}
+
+// value: one row of a tree of files: the id a press sends, how deep it is (a source at 0, a folder at 1, a file at
+// 2), its label and the small words beside it, the page it opens, whether a folder is unfolded, whether it is the
+// current one, and what waits on it.
+type Twig struct {
+	Current  bool   `json:"current"`
+	Deep     int    `json:"deep"`
+	ID       string `json:"id"`
+	Label    string `json:"label"`
+	Note     *Waits `json:"note,omitempty"`
+	Page     string `json:"page,omitempty"`
+	Small    string `json:"small,omitempty"`
+	Unfolded *bool  `json:"unfolded,omitempty"`
+}
+
+// value: what stands beside a tree: the thing open in it, with a head of its own over its own blocks.
+type Panel struct {
+	Actions []Button `json:"actions"`
+	Badge   *Stamp   `json:"badge,omitempty"`
+	Blocks  []Block  `json:"blocks"`
+	Label   string   `json:"label"`
+	Mark    string   `json:"mark"`
+	Says    string   `json:"says"`
+}
+
+type Sought struct {
+	Label string `json:"label"`
+	Text  string `json:"text"`
+}
+
+type Fact struct {
+	Label string `json:"label"`
+	Value Cell   `json:"value"`
+}
+
+// value: the seven blocks beside the first four: cards under a title; the lines of a file; the lines of what a thing
+// is made of; one quiet paragraph; a tree of files beside the one open; facts, each a label and what is read of it;
+// and main blocks beside side ones. A block with a title may say an aside at its end: a badge, or text.
+type (
+	Cards struct {
+		Aside Cell   `json:"aside,omitempty"`
+		Cards []Card `json:"cards"`
+		Title string `json:"title"`
+	}
+	Code struct {
+		Aside Cell      `json:"aside,omitempty"`
+		Lines []Written `json:"lines"`
+		Title string    `json:"title"`
+	}
+	Holds struct {
+		Aside Cell   `json:"aside,omitempty"`
+		Rows  []Held `json:"rows"`
+		Title string `json:"title"`
+	}
+	Words struct {
+		Aside Cell   `json:"aside,omitempty"`
+		Text  string `json:"text"`
+		Title string `json:"title"`
+	}
+	Browser struct {
+		Beside Panel  `json:"beside"`
+		None   string `json:"none"`
+		Rows   []Twig `json:"rows"`
+		Sought Sought `json:"sought"`
+	}
+	Facts struct {
+		Facts []Fact `json:"facts"`
+		Title string `json:"title"`
+	}
+	Split struct {
+		Main []Block `json:"main"`
+		Side []Block `json:"side"`
+	}
+)
+
+func (Rest) preview() string   { return "rest" }
+func (Screen) preview() string { return "screen" }
+func (Trend) preview() string  { return "series" }
+
+func (Chip) part() string { return "chip" }
+func (Word) part() string { return "word" }
+
+func (Cards) block() string   { return "cards" }
+func (Code) block() string    { return "code" }
+func (Holds) block() string   { return "holds" }
+func (Words) block() string   { return "words" }
+func (Browser) block() string { return "browser" }
+func (Facts) block() string   { return "facts" }
+func (Split) block() string   { return "split" }
+
+// value: the kinds of block a document may hold, by the word each says: the one list every face draws from.
+var Kinds = []string{"notice", "tiles", "briefs", "table", "cards", "code", "holds", "words", "browser", "facts", "split"}
+
+func (v Rest) MarshalJSON() ([]byte, error) {
+	type fields Rest
+	return kinded(v.preview(), fields(v))
+}
+
+func (v Screen) MarshalJSON() ([]byte, error) {
+	type fields Screen
+	return kinded(v.preview(), fields(v))
+}
+
+func (v Trend) MarshalJSON() ([]byte, error) {
+	type fields Trend
+	v.Series.Points = listed(v.Series.Points)
+	return kinded(v.preview(), fields(v))
+}
+
+func (v Chip) MarshalJSON() ([]byte, error) {
+	type fields Chip
+	return kinded(v.part(), fields(v))
+}
+
+func (v Word) MarshalJSON() ([]byte, error) {
+	type fields Word
+	return kinded(v.part(), fields(v))
+}
+
+func (v Held) MarshalJSON() ([]byte, error) {
+	type fields Held
+	v.Parts = listed(v.Parts)
+	return json.Marshal(fields(v))
+}
+
+func (v Panel) MarshalJSON() ([]byte, error) {
+	type fields Panel
+	v.Actions, v.Blocks = listed(v.Actions), listed(v.Blocks)
+	return json.Marshal(fields(v))
+}
+
+func (v Cards) MarshalJSON() ([]byte, error) {
+	type fields Cards
+	v.Cards = listed(v.Cards)
+	return kinded(v.block(), fields(v))
+}
+
+func (v Code) MarshalJSON() ([]byte, error) {
+	type fields Code
+	v.Lines = listed(v.Lines)
+	return kinded(v.block(), fields(v))
+}
+
+func (v Holds) MarshalJSON() ([]byte, error) {
+	type fields Holds
+	v.Rows = listed(v.Rows)
+	return kinded(v.block(), fields(v))
+}
+
+func (v Words) MarshalJSON() ([]byte, error) {
+	type fields Words
+	return kinded(v.block(), fields(v))
+}
+
+func (v Browser) MarshalJSON() ([]byte, error) {
+	type fields Browser
+	v.Rows = listed(v.Rows)
+	return kinded(v.block(), fields(v))
+}
+
+func (v Facts) MarshalJSON() ([]byte, error) {
+	type fields Facts
+	v.Facts = listed(v.Facts)
+	return kinded(v.block(), fields(v))
+}
+
+func (v Split) MarshalJSON() ([]byte, error) {
+	type fields Split
+	v.Main, v.Side = listed(v.Main), listed(v.Side)
+	return kinded(v.block(), fields(v))
+}
+
+func soundAsks(asks Asks) error {
+	switch {
+	case asks.Kind == "":
+	case !slices.Contains(asked, asks.Kind):
+		return fmt.Errorf("an action asks %q of the owner, which is none of %v", asks.Kind, asked)
+	case asks.Kind == AsksName && asks.Input == "":
+		return fmt.Errorf("an action asks for a name typed, and does not say which input of its call is typed")
+	case asks.Kind != AsksName && asks.Input != "":
+		return fmt.Errorf("an action names the input %q as typed, and asks for no name", asks.Input)
+	}
+	return nil
+}
+
+func soundAside(aside Cell) error {
+	switch aside.(type) {
+	case nil, Text:
+		return nil
+	case Badge:
+		return soundCell(aside)
+	}
+	return fmt.Errorf("an aside is a %s: it is a badge or text", aside.cell())
+}
+
+func soundStamp(stamp *Stamp) error {
+	if stamp != nil && !slices.Contains(tones, stamp.Tone) {
+		return fmt.Errorf("a badge has the tone %q, which is none of %v", stamp.Tone, tones)
+	}
+	return nil
+}
+
+func soundBlocks(blocks []Block) error {
+	for _, block := range blocks {
+		if err := soundBlock(block); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// invariant: each of the seven is sound before it is sent: it says its title, a tree or an empty list says what it
+// says when it holds nothing, a line is added, changed or plain, a row of a tree is no deeper than a file, and what
+// a block holds is sound in turn.
+func soundWider(block Block) error {
+	switch b := block.(type) {
+	case Cards:
+		if b.Title == "" {
+			return fmt.Errorf("cards have no title")
+		}
+		for _, card := range b.Cards {
+			if card.Label == "" || card.Mark == "" {
+				return fmt.Errorf("a card has no label or no mark")
+			}
+			if err := soundStamp(card.Badge); err != nil {
+				return err
+			}
+			for _, figure := range card.Figures {
+				if figure.Title == "" || figure.Reads == nil {
+					return fmt.Errorf("a figure of the card %q has no title or reads nothing", card.Label)
+				}
+			}
+		}
+		return soundAside(b.Aside)
+	case Code:
+		if b.Title == "" {
+			return fmt.Errorf("the lines of a file have no title")
+		}
+		for _, line := range b.Lines {
+			if !slices.Contains(changes, line.Change) {
+				return fmt.Errorf("a line of %q is %q, which is none of %v", b.Title, line.Change, changes)
+			}
+		}
+		return soundAside(b.Aside)
+	case Holds:
+		if b.Title == "" {
+			return fmt.Errorf("what a thing holds has no title")
+		}
+		for _, row := range b.Rows {
+			if row.Label == "" || slices.Contains(row.Parts, nil) {
+				return fmt.Errorf("a line of %q has no label, or a part of no kind", b.Title)
+			}
+		}
+		return soundAside(b.Aside)
+	case Words:
+		if b.Title == "" || b.Text == "" {
+			return fmt.Errorf("a paragraph has no title or no words")
+		}
+		return soundAside(b.Aside)
+	case Browser:
+		if b.None == "" || b.Sought.Label == "" {
+			return fmt.Errorf("a tree does not say what it says when no row is left, or what is sought in it")
+		}
+		for _, row := range b.Rows {
+			if row.ID == "" || row.Label == "" || row.Deep < 0 || row.Deep > 2 {
+				return fmt.Errorf("a row of a tree has no id, no label, or is deeper than a file")
+			}
+		}
+		for _, act := range b.Beside.Actions {
+			if err := soundAction(act); err != nil {
+				return err
+			}
+		}
+		if err := soundStamp(b.Beside.Badge); err != nil {
+			return err
+		}
+		return soundBlocks(b.Beside.Blocks)
+	case Facts:
+		if b.Title == "" {
+			return fmt.Errorf("facts have no title")
+		}
+		for _, fact := range b.Facts {
+			if fact.Label == "" {
+				return fmt.Errorf("a fact of %q has no label", b.Title)
+			}
+			if err := soundCell(fact.Value); err != nil {
+				return err
+			}
+		}
+		return nil
+	case Split:
+		if err := soundBlocks(b.Main); err != nil {
+			return err
+		}
+		return soundBlocks(b.Side)
+	}
+	return fmt.Errorf("it is of no kind")
+}

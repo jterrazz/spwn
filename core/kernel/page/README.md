@@ -1,10 +1,10 @@
 # page
 
-The document of a page: four blocks of a closed list, written once for every face that draws one.
+The document of a page: eleven blocks of a closed list, written once for every face that draws one.
 
 ## Contract
 
-- Owns: the shape of a page's document (its sentence, the actions of its head, what is picked, its blocks); the four blocks, `notice`, `tiles`, `briefs` and `table`; the nine cells of a table; a quantity, a series, a tone, a unit; an action, which names a call as the command line names it or opens a page; and `Sound`, which refuses a document before it is sent.
+- Owns: the shape of a page's document (its sentence, the actions of its head, what is picked, its blocks); the eleven blocks, `notice`, `tiles`, `briefs` and `table` in `page.go`, and `cards`, `code`, `holds`, `words`, `browser`, `facts` and `split` in `blocks.go`; the nine cells of a table; a quantity, a series, a tone, a unit; an action, which names a call as the command line names it or opens a page, and says what the call asks of the owner first (`none`, `yes`, or a `name` typed and which input is typed); and `Sound`, which refuses a document before it is sent.
 - Owns: the six patterns of a page (`dashboard`, `table`, `object`, `gallery`, `document`, `settings`), what each holds, and `Fits`, which refuses a block its pattern does not hold, in `pattern.go`.
 - Owns: the navigation of the window (three spaces, their groups, what waits), in `navigation.go`; and what a read of a page and an act answer, each by one word of state, in `read.go`.
 - Imports: nothing.
@@ -15,7 +15,9 @@ A document holds no route, no markup and no colour: its types have no place for 
 
 ## What it does not hold yet
 
-- **Three patterns hold a notice alone**: `gallery`, `document` and `settings` wait for their blocks (`cards`, `prose`, `form`), which come with the first page that needs one.
-- **The block `share`** and the summary of a domain wait for the first presenter that needs them.
+- **What a pattern holds is judged at the top of a page alone**: the blocks inside a `split` or beside a `browser` are held to `Sound`, not to `Fits`.
+- **How many cards stand on a line** is not said: a document holds no layout, so the desktop app picks it.
+- **The question a call asks, and what is lost**, are not in a document: they are the declaration of the call's, and no call declares them as two fields yet.
+- **The blocks `share` and `form`** wait for the first presenter that needs them.
 - **The arguments of an action** are text by name. They become the inputs their call declares when the types of a call are generated for TypeScript.
 - **No call answers a document or the navigation**: the presenters are pure and proved alone; the read of a page, which runs the call and then its presenter, is the engine's and is not written.

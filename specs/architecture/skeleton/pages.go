@@ -148,6 +148,78 @@ func (t Tree) enveloped() []string {
 			v = append(v, fmt.Sprintf("%s: writes no key `%s`: what answers `--json` writes the envelope, %v, and `citation` is null until one is printed", envelopeWriter, key, envelopeKeys))
 		}
 	}
+	if shape := envelopeShape.FindStringSubmatch(written); shape != nil {
+		var tags []string
+		for _, tag := range jsonTag.FindAllStringSubmatch(shape[1], -1) {
+			tags = append(tags, tag[1])
+		}
+		if !slices.Equal(tags, envelopeKeys) {
+			v = append(v, fmt.Sprintf("%s: its envelope writes the keys %v: it is %v, in that order, and nothing else", envelopeWriter, tags, envelopeKeys))
+		}
+	}
+	for _, wrote := range jsonWrite.FindAllStringSubmatch(written, -1) {
+		if !strings.HasPrefix(wrote[1], "envelope{") && !strings.HasPrefix(wrote[1], "failed(") {
+			v = append(v, fmt.Sprintf("%s: writes `%s` as JSON outside the envelope: every answer of `--json` is `envelope{...}`, and a failure is the one document `failed(...)` forms", envelopeWriter, wrote[1]))
+		}
+	}
+	if encoders := strings.Count(written, "json.NewEncoder(") + strings.Count(written, "json.MarshalIndent("); encoders > 1 {
+		v = append(v, fmt.Sprintf("%s: encodes JSON in %d places: one function writes every answer of `--json`", envelopeWriter, encoders))
+	}
+	return v
+}
+
+var (
+	envelopeShape = regexp.MustCompile(`(?s)type envelope struct \{(.*?)\n\}`)
+	jsonTag       = regexp.MustCompile("`json:\"([a-z]+)[\",]")
+	jsonWrite     = regexp.MustCompile(`writeJSON\([\w.]+, ([^\n]*)\)`)
+	blockKind     = regexp.MustCompile(`\) block\(\) string\s*\{ return "(\w+)" \}`)
+	scriptBlocks  = regexp.MustCompile(`(?s)\nexport type Block =(.*?);\n\n`)
+	scriptKind    = regexp.MustCompile(`readonly kind: '(\w+)'`)
+	ownShape      = regexp.MustCompile(`(?m)^export type (Block|PageDocument|Cell|Action) =`)
+)
+
+const pageBrick = kernel + "/page"
+
+// invariant: the blocks of a page are one list in every language: each kind the kernel writes is a kind the package
+// of the API reads, and the reverse, and no face declares a block, a cell, an action or a document of its own: it
+// imports them, so a block a face needs is added to the kernel first, or it is not drawn.
+func (t Tree) blocked() []string {
+	var v []string
+	var written []string
+	for _, source := range t.files(pageBrick, isGo) {
+		if strings.HasSuffix(source, "_test.go") {
+			continue
+		}
+		raw, _ := fs.ReadFile(t.FS, source)
+		for _, kind := range blockKind.FindAllStringSubmatch(string(raw), -1) {
+			written = append(written, kind[1])
+		}
+	}
+	var read []string
+	if blocks := scriptBlocks.FindStringSubmatch(scriptSource(t.FS)); blocks != nil {
+		for _, kind := range scriptKind.FindAllStringSubmatch(blocks[1], -1) {
+			read = append(read, kind[1])
+		}
+	}
+	slices.Sort(written)
+	slices.Sort(read)
+	written, read = slices.Compact(written), slices.Compact(read)
+	for _, kind := range written {
+		if !slices.Contains(read, kind) {
+			v = append(v, fmt.Sprintf("%s: reads no block `%s`, which %s writes: the blocks are one list in both languages", scriptEntry, kind, pageBrick))
+		}
+	}
+	for _, kind := range read {
+		if !slices.Contains(written, kind) {
+			v = append(v, fmt.Sprintf("%s: reads the block `%s`, which %s does not write: the blocks are one list in both languages", scriptEntry, kind, pageBrick))
+		}
+	}
+	for _, source := range t.files("app", isScript) {
+		raw, _ := fs.ReadFile(t.FS, source)
+		for _, own := range ownShape.FindAllStringSubmatch(string(raw), -1) {
+			v = append(v, fmt.Sprintf("%s: declares a `%s` of its own: a face imports it from `@spwn/extension`, and a block it needs is added to %s first", source, own[1], pageBrick))
+		}
+	}
 	return v
 }
 
@@ -165,23 +237,39 @@ var (
 // value: the exported surface of the API in the other language: every name its entry exports, each with what it is,
 // sorted.
 func ScriptSurface(fsys fs.FS) (string, error) {
-	raw, err := fs.ReadFile(fsys, scriptEntry)
-	if err != nil {
+	if _, err := fs.Stat(fsys, scriptEntry); err != nil {
 		return "", err
 	}
 	var declared []string
-	for _, exported := range scriptExport.FindAllStringSubmatch(string(raw), -1) {
+	for _, exported := range scriptExport.FindAllStringSubmatch(scriptSource(fsys), -1) {
 		declared = append(declared, exported[2]+" "+exported[1]+"\n")
 	}
 	slices.Sort(declared)
 	return strings.Join(declared, ""), nil
 }
 
+// value: the source of the API in the other language: its entry and the files beside it, which the entry exports
+// whole, one after the other.
+func scriptSource(fsys fs.FS) string {
+	folder := path.Dir(scriptEntry)
+	entries, _ := fs.ReadDir(fsys, folder)
+	source := ""
+	for _, entry := range entries {
+		if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".ts") {
+			raw, _ := fs.ReadFile(fsys, path.Join(folder, entry.Name()))
+			source += "\n" + string(raw) + "\n"
+		}
+	}
+	return source
+}
+
+var scriptStranger = regexp.MustCompile(`(?m)^export (?:type )?(?:\*|\{[^}]*\}) from '(?:[^.]|\.[^/])`)
+
 // value: the committed report of the surface in the other language.
 const ScriptReport = scriptFolder + "/api.txt"
 
 // invariant: the API has one number in both languages: the entry of `@spwn/extension` says the number the surface of
-// `core/extension` is committed under, and exports everything from the one file its surface is read from.
+// `core/extension` is committed under, and its surface is read from the files beside that entry.
 func (t Tree) twinned() []string {
 	committed, _ := fs.ReadFile(t.FS, api+"/api.txt")
 	number := 0
@@ -198,8 +286,8 @@ func (t Tree) twinned() []string {
 		return []string{fmt.Sprintf("%s: does not say `export const api = %d;`: the API has one number in both languages", scriptEntry, number)}
 	case said[1] != strconv.Itoa(number):
 		return []string{fmt.Sprintf("%s: says the API is %s, and %s/api.txt says %d: the API has one number in both languages", scriptEntry, said[1], api, number)}
-	case strings.Contains(string(raw), "\nexport * from") || strings.Contains(string(raw), "\nexport {"):
-		return []string{fmt.Sprintf("%s: exports from another file: the surface is read from this one file, name by name", scriptEntry)}
+	case scriptStranger.MatchString(scriptSource(t.FS)):
+		return []string{fmt.Sprintf("%s: exports from another folder: the surface is read from the files beside the entry, name by name", scriptEntry)}
 	}
 	return nil
 }
