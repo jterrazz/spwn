@@ -18,8 +18,12 @@ export default defineConfig({
             entry: {
                 'catalog/x/tools/x/index.js':
                     'the X tool the gate runs by the path its tool.yaml names',
+                'apps/spwn/screens/*.ts':
+                    'the screens of the program, each the host of one display of a brick: the skeleton has no shell that imports them yet',
             },
             ignore: {
+                'primitives/*/display/contract.ts':
+                    'the documents of a brick written for its display by `make skeleton-generate`, every one of them whether a component draws it yet or not',
                 'machines/**':
                     "station's tree, whose npm workspace knip cannot see from the root (pnpm's globs do not reach it): its configs, declarations and imports of its own packages read as unused or unlisted here, and its own `make check` runs knip over it with the right workspace",
             },

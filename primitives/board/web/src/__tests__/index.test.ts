@@ -33,6 +33,8 @@ describe('index', () => {
         // Given - a program that answers an error document
 
         // Then - nothing is drawn
-        expect(() => page(errorDocument, 'general')).toThrow('board read general did not answer a thread');
+        expect(() => page(errorDocument, 'general')).toThrow(
+            'board read general did not answer a thread',
+        );
     });
 });
