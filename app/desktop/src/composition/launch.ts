@@ -7,11 +7,12 @@ import { contributions } from './contributions.generated.ts';
 
 /**
  * What a launch asks of the desktop: the `world` it draws; the `variant` the demo world answers in; the `page` it
- * opens on, when one is asked; and whether its bar is `collapsed`.
+ * opens on, when one is asked; whether its bar is `collapsed`; and what Find opens on, when it is `sought`.
  */
 export type Launch = {
     readonly collapsed: boolean;
     readonly page: string | undefined;
+    readonly sought: string | undefined;
     readonly variant: Variant;
     readonly world: 'demo' | 'engine';
 };
@@ -20,7 +21,13 @@ export type Launch = {
 export type Profile = 'dev' | 'release';
 
 // value: the launch of a release: the engine, where the shell kept the desktop, and nothing a word could change.
-const RELEASED: Launch = { collapsed: false, page: undefined, variant: 'drawn', world: 'engine' };
+const RELEASED: Launch = {
+    collapsed: false,
+    page: undefined,
+    sought: undefined,
+    variant: 'drawn',
+    world: 'engine',
+};
 
 function after(words: readonly string[], flag: string): string | undefined {
     const at = words.indexOf(flag);
@@ -31,7 +38,8 @@ function after(words: readonly string[], flag: string): string | undefined {
  * A launch, from the profile of its build and the words it was started with. A release draws the engine and reads
  * no word, so no build that ships shows the demo world's Macs as real ones. A build of development draws the demo
  * world unless `--world engine` asks for the engine, and reads `--variant` and one of the demo world's, `--page`
- * and the name of a page, `--collapsed`; a word that is none of them asks for nothing.
+ * and the name of a page, `--collapsed`, `--find` and what Find opens on; a word that is none of them asks for
+ * nothing.
  */
 export function launched(profile: Profile, words: readonly string[]): Launch {
     if (profile === 'release') {
@@ -41,6 +49,7 @@ export function launched(profile: Profile, words: readonly string[]): Launch {
     return {
         collapsed: words.includes('--collapsed'),
         page: after(words, '--page'),
+        sought: after(words, '--find'),
         variant: VARIANTS.find((known) => known === variant) ?? 'drawn',
         world: after(words, '--world') === 'engine' ? 'engine' : 'demo',
     };
@@ -61,16 +70,17 @@ function read(text: string | undefined): Record<string, unknown> {
 }
 
 /**
- * The shell as a launch starts it: what it kept, with the page and the bar the launch asks for in their place. A
- * launch that asks for neither starts where the shell kept the desktop.
+ * The shell as a launch starts it: what it kept, with the page and the bar the launch asks for in their place, and
+ * Find open on what it seeks. A launch that asks for none of them starts where the shell kept the desktop.
  */
 export function starting(shell: Shell, launch: Launch): Shell {
+    const seeking = launch.sought === undefined ? shell : { ...shell, sought: launch.sought };
     if (launch.page === undefined && !launch.collapsed) {
-        return shell;
+        return seeking;
     }
     let first = true;
     return {
-        ...shell,
+        ...seeking,
         kept: () => {
             if (!first) {
                 return shell.kept();

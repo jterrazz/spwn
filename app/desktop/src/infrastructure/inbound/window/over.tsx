@@ -143,12 +143,14 @@ function useFound(find: (finding: boolean) => void): void {
 export function Finding({
     act,
     navigation,
+    seeking,
 }: {
     readonly act: Act;
     readonly navigation: Navigation;
+    readonly seeking: string | undefined;
 }): ReactElement {
-    const [finding, find] = useState(false);
-    const [typed, type] = useState('');
+    const [finding, find] = useState(seeking !== undefined);
+    const [typed, type] = useState(seeking ?? '');
     useFound(find);
     const leave = (): void => {
         find(false);
