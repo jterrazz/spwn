@@ -234,7 +234,7 @@ func TestACommandInsideAVMWhoseHypervisorDoesNotAnswerIsNeverToldItIsStopped(t *
 		model.VMRecord{Name: "api", Lifetime: model.Persistent, Want: model.WantRunning},
 		model.VMRecord{Name: "web", Lifetime: model.Persistent, Want: model.WantRunning},
 	)
-	h.m.silent = &model.NoEngineError{Hypervisor: "tart", Package: "tart"}
+	h.m.silent = &model.NoEngineError{Hypervisor: "hyper", Package: "hyper"}
 	h.d.Remember(engine.Memory{"api": {State: engine.StateRunning}})
 	h.d.adopt(cancelled(t))
 	for _, vm := range []string{"api", "web"} {
@@ -242,7 +242,7 @@ func TestACommandInsideAVMWhoseHypervisorDoesNotAnswerIsNeverToldItIsStopped(t *
 		_, attached := h.d.GuestAttach(t.Context(), vm, "true")
 		for _, err := range []error{ran, attached} {
 			var op *enginecalls.OpError
-			if !errors.As(err, &op) || op.Code != enginecalls.GuestAbsent || op.Message != vm+" was not read: tart is not installed or does not answer" || op.Hint != "station apps install tart" {
+			if !errors.As(err, &op) || op.Code != enginecalls.GuestAbsent || op.Message != vm+" was not read: hyper is not installed or does not answer" || op.Hint != "station apps install hyper" {
 				t.Errorf("a command inside %s under a silent hypervisor answered %+v; want it not read, in the hypervisor's words, with its install", vm, err)
 			}
 		}

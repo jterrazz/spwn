@@ -115,7 +115,7 @@ function ScopeSwitch({
 function footOf(size: number | undefined): string | undefined {
     return size === undefined
         ? undefined
-        : `Only what your machines carry is shown. The catalog holds ${countOf('package', size)} across apps, skills and settings.`;
+        : `Only what your machines carry is shown. Apps, skills and settings: ${countOf('package', size)}.`;
 }
 
 function Groups<T>({

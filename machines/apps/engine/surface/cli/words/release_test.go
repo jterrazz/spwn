@@ -24,12 +24,12 @@ func TestABuildOfNoReleaseIsNeverToldToUpdate(t *testing.T) {
 		message, hint string
 	}{
 		{
-			&fail.Error{Code: call.CallerTooOld, Subject: "mac-mini", Detail: map[string]string{"version": "v3.1.0", "here": "abc1234"}},
+			&fail.Error{Code: call.CallerTooOld, Subject: "mac-mini", Detail: map[string]string{"version": "v3.1.0", "build":"abc1234"}},
 			"mac-mini runs station v3.1.0: this station is a build of no release (abc1234), which speaks only to such builds",
 			"run the same build on both: a release here (curl -fsSL https://spwn.sh/install.sh | bash), or this build on mac-mini",
 		},
 		{
-			&fail.Error{Code: call.CallerTooOld, Subject: "mac-mini", Detail: map[string]string{"version": "v3.1.0", "here": ""}},
+			&fail.Error{Code: call.CallerTooOld, Subject: "mac-mini", Detail: map[string]string{"version": "v3.1.0", "build":""}},
 			"mac-mini runs station v3.1.0: this station is a build of no release, which speaks only to such builds",
 			"run the same build on both: a release here (curl -fsSL https://spwn.sh/install.sh | bash), or this build on mac-mini",
 		},

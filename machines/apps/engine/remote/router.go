@@ -300,7 +300,7 @@ func (r *Router) endpoint(ctx context.Context, t call.Target, name string, in js
 		return nil, "", fail.New(fail.Refused, call.CallerTooOld, t.Computer(), detail)
 	case api.HereNoRelease:
 		r.release(l)
-		detail["here"] = r.reach.Version
+		detail["build"] = r.reach.Version
 		return nil, "", fail.New(fail.Refused, call.CallerTooOld, t.Computer(), detail)
 	case api.Speaks:
 	}
