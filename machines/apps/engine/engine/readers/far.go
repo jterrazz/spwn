@@ -727,7 +727,7 @@ func decode(family store.Family, raw json.RawMessage) (any, error) {
 	case store.FamilyPorts:
 		return decodeAs[macPorts](raw)
 	case store.FamilyOverview:
-		return decodeAs[overviewKept](raw)
+		return reported(raw)
 	case store.FamilyAwake:
 		return decodeAs[awakeReport](raw)
 	case store.FamilyActivity:

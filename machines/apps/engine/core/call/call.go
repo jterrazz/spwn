@@ -105,6 +105,9 @@ type Watch[D, In, Out any] struct {
 	// value: as a Call's.
 	Document int
 	Run      func(ctx context.Context, d D, in In, p Progress) (<-chan Update[Out], error)
+	// value: what an answer another computer gave keeps here, theirs saying
+	// whether a machine is that computer's to speak for; nil keeps it whole.
+	Afar func(out Out, theirs func(machine string) bool) Out
 }
 
 func (w Watch[D, In, Out]) Schema() string { return schema(w.Name, w.Document) }
@@ -134,6 +137,9 @@ type Meta struct {
 	// value: the call's Repairs over its In, its Go value or its wire form;
 	// nil for a call that repairs no act.
 	Repairs func(in any) (family, subject string)
+	// value: the watch's Afar over the wire form of its Out; nil for a call
+	// whose answer from another computer is kept whole.
+	Afar func(out json.RawMessage, theirs func(machine string) bool) (json.RawMessage, error)
 }
 
 type Handler interface {
@@ -242,8 +248,23 @@ func BindWatch[D, In, Out any](w Watch[D, In, Out], d D) Handler {
 	return watched[D, In, Out]{meta: Meta{
 		Name: w.Name, Section: w.Section, Where: w.Where, Applies: w.Applies, Needs: w.Needs, Errors: w.Errors,
 		In: reflect.TypeFor[In]().Name(), Out: reflect.TypeFor[Out]().Name(), InType: reflect.TypeFor[In](), OutType: reflect.TypeFor[Out](), Watch: true,
-		Document: w.Document,
+		Document: w.Document, Afar: afar(w.Afar),
 	}, runFn: w.Run, deps: d}
+}
+
+func afar[Out any](keep func(Out, func(string) bool) Out) func(json.RawMessage, func(string) bool) (json.RawMessage, error) {
+	if keep == nil {
+		return nil
+	}
+	return func(raw json.RawMessage, theirs func(string) bool) (json.RawMessage, error) {
+		// invariant: an answer that is not the call's Out is refused, never
+		// handed on as it came.
+		var out Out
+		if err := Decode(raw, &out); err != nil {
+			return nil, err
+		}
+		return json.Marshal(keep(out, theirs))
+	}
 }
 
 type bound[D, In, Out any] struct {

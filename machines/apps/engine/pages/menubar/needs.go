@@ -277,6 +277,10 @@ func (w needSaid) upkeep(s overview.Summary) []Need {
 				own.Label, own.Run, own.Hud = VerbCopyFix, &page.Run{Copy: n.Command}, hud("Copied "+n.Command)
 				item.Own = &own
 			}
+			if n.Theirs != "" {
+				// invariant: a line another Mac reported is words of its row, said as that Mac's: no verb copies it.
+				item.Detail = append(item.Detail, "fix it on "+label+": "+n.Theirs)
+			}
 		case section.Apps:
 			if !n.Broken && n.Call == CallUpdate {
 				updates += leading(n.Text)

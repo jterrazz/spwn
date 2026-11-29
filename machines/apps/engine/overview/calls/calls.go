@@ -44,6 +44,12 @@ var Read = call.Watch[*Overview, ReadIn, ReadOut]{
 		}
 		return call.Updates(ctx, mapped(ctx, r.Compose(ctx, in.Elsewhere), func(s overview.Summary) ReadOut { return ReadOut{Summary: s} })), nil
 	},
+	Afar: func(out ReadOut, theirs func(machine string) bool) ReadOut {
+		// invariant: an Overview another computer answered is a reported
+		// one on every surface that asked for it, the command line included.
+		out.Summary = out.Summary.Reported().Within(theirs)
+		return out
+	},
 }
 
 func mapped[A, B any](ctx context.Context, in <-chan A, f func(A) B) <-chan B {

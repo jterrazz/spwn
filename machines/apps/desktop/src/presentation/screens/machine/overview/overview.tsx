@@ -78,6 +78,7 @@ function NeedsOf({ overview, mac, name, title, go }: NeedsOfProps) {
     }
     return (
         <Needs
+            away={mac.ThisMac ? undefined : mac.Name}
             go={go}
             macs={[mac]}
             names="needs-you"

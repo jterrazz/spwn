@@ -156,6 +156,9 @@ func fixValue(n overview.Need, self []string) page.Value {
 		return page.Text(fixWords(n, self))
 	case n.Command != "":
 		return page.Text(n.Command)
+	case n.Theirs != "":
+		// invariant: a line another Mac reported is said as that machine's to run, never as one to paste here.
+		return page.Text("on that machine: " + n.Theirs)
 	case n.Path != "":
 		return page.Text(n.Path)
 	}

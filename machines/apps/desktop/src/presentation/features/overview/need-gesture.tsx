@@ -7,23 +7,15 @@ import type {
     Target,
 } from '@jterrazz/station-api';
 import { useState } from 'react';
-import type { ReactNode } from 'react';
 
 import type { In, ReadName } from '../../../application/ports/engine.port';
 import type { ConfirmForm, ConfirmKind } from '../../../application/use-cases/confirms';
-import { sentence } from '../../../domain/format';
 import { findMachine, targetOf } from '../../../domain/machines/machines';
 import type { Found } from '../../../domain/machines/machines';
 import { useGesture } from '../../dependencies/use-gesture';
 import { GestureButton, GestureRow } from '../../kit/gestures';
 import { LoginSheet } from '../../kit/login-sheet';
-import { Openable } from '../../kit/openable';
-import { OpenButton } from '../../kit/opens';
-import { carriesCommand } from '../../ui/command';
-import { CopyButton } from '../../ui/copy-button';
 import { Button, Row } from '../../ui/index';
-import type { RowProps } from '../../ui/row';
-import { wordOf } from '../../words/engine-words';
 import {
     deleteInputOf,
     loginProgramOf,
@@ -38,9 +30,8 @@ import {
     wakeInputOf,
 } from '../../words/provisional';
 import type { NeedCall } from '../../words/provisional';
-import { needState } from '../../words/shown';
-
-import styles from './needs.module.css';
+import { rowOf, runsWhereReported, Said, verbOf } from './need-said';
+import type { NeedProps } from './need-said';
 
 const UPDATE_REREADS: readonly CallName[] = ['overview.read', 'apps.list'];
 const REMOVE_REREADS: readonly CallName[] = ['overview.read', 'background.list'];
@@ -49,28 +40,7 @@ const START_REREADS: readonly CallName[] = ['engine.read', 'overview.read'];
 const UPGRADE_REREADS: readonly CallName[] = ['overview.read', 'machinefile.drift'];
 const LIFECYCLE_REREADS: readonly CallName[] = ['overview.read'];
 
-type Props = {
-    need: OverviewNeed;
-    primary: boolean;
-    macs: readonly MachinesMacView[];
-    onOpen: () => void;
-    named?: boolean;
-};
-
-function rowOf({ need, onOpen, named = false }: Props, gesture: ReactNode): RowProps {
-    return {
-        link: gesture,
-        onOpen,
-        sentence: sentence([need.Machine, need.Noun]),
-        state: named ? { ...needState(need), said: 'name' } : needState(need),
-        stateAt: 'start',
-        title: need.Text,
-    };
-}
-
-function verbOf(need: OverviewNeed): string {
-    return wordOf('OverviewVerb', need.Verb).Word;
-}
+type Props = NeedProps;
 
 function needTarget(need: OverviewNeed, macs: readonly MachinesMacView[]): Target | undefined {
     const found = findMachine(macs, need.On);
@@ -248,53 +218,10 @@ function Login(props: Props & { found: Found; program: AccountsProgram }) {
     );
 }
 
-function Opened(props: Props & { label: string; openable: Openable }) {
-    const { label, openable, primary } = props;
-    const variant = primary ? 'primary' : 'plain';
-    return (
-        <Row
-            {...rowOf(
-                props,
-                <OpenButton held="" label={label} openable={openable} variant={variant} />,
-            )}
-        />
-    );
-}
-
-function Said(props: Props) {
-    const { need } = props;
-    const { Command, Path } = need;
-    const onThisMac = findMachine(props.macs, need.Machine)?.mac.ThisMac === true;
-    const pane = onThisMac ? Openable.ofPane(need) : undefined;
-    if (pane) {
-        return <Opened {...props} label={`${verbOf(need)} ${need.Object}`} openable={pane} />;
-    }
-    const line = Openable.ofFixLine(need);
-    if (line) {
-        return <Opened {...props} label={verbOf(need)} openable={line} />;
-    }
-    if (Command !== '') {
-        return (
-            <Row
-                {...rowOf(
-                    props,
-                    <CopyButton label="Copy the command" name="Copy the command" text={Command} />,
-                )}
-            />
-        );
-    }
-    return (
-        <Row
-            {...rowOf(props, null)}
-            below={
-                Path === '' || carriesCommand(Path) ? null : (
-                    <span className={styles.path}>{Path}</span>
-                )
-            }
-        />
-    );
-}
-
 export function NeedLine(props: Props) {
-    return props.need.Call === '' ? <Said {...props} /> : <Call {...props} />;
+    return props.need.Call === '' || !runsWhereReported(props) ? (
+        <Said {...props} />
+    ) : (
+        <Call {...props} />
+    );
 }
