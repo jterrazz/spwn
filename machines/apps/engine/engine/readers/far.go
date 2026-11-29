@@ -128,7 +128,8 @@ func (f *Far) Remember(held engine.Held) {
 	// Mac does not answer, kept as it was and marked stale; a Mac that
 	// answers is copied from its own snapshot, so an engine that remembers
 	// counts the revisions of one that does not.
-	c := claims{thisMac: f.ThisMac, macs: f.Macs(), vms: func(mac string) []string { return listed(mac, held[mac]) }}
+	said := func(mac string) []string { return listed(mac, held[mac]) }
+	c := claims{thisMac: f.ThisMac, macs: f.Macs(), vms: said, says: said}
 	if f.Hosts != nil {
 		c.mine = f.Hosts()
 	}
@@ -171,6 +172,9 @@ type claims struct {
 	mine    []string
 	macs    []string
 	vms     func(mac string) []string
+	// value: the VMs a Mac says it has, as it sent them: those it is held
+	// as listing and those held back from its list.
+	says func(mac string) []string
 }
 
 func (f *Far) claims() claims {
@@ -180,10 +184,28 @@ func (f *Far) claims() claims {
 	if f.Hosts != nil {
 		c.mine = append(c.mine, f.Hosts()...)
 	}
+	said := map[string][]string{}
 	f.mu.Lock()
 	c.macs = slices.Collect(maps.Keys(f.links))
+	for mac, l := range f.links {
+		if sent, parted := l.sent[store.Of(store.FamilyMac, mac)].(macView); parted {
+			said[mac] = names(sent.VMs)
+		}
+	}
 	f.mu.Unlock()
+	c.says = func(mac string) []string {
+		if sent, parted := said[mac]; parted {
+			return sent
+		}
+		return c.vms(mac)
+	}
 	return c
+}
+
+func sharedBy(name, mac, other string) string {
+	both := []string{mac, other}
+	slices.Sort(both)
+	return both[0] + " and " + both[1] + " both name a machine " + name + ": neither's is shown until one is renamed"
 }
 
 const whyNoKey = "it is no key of the store"
@@ -216,12 +238,17 @@ func (c claims) refusal(mac string, k store.Key) (why, with string) {
 			return c.thisMac + " has a VM of that name", c.thisMac
 		}
 		return c.thisMac + " has a VM of that name", ""
-	case !slices.Contains(c.vms(mac), m):
-		for _, other := range slices.Sorted(slices.Values(c.macs)) {
-			if slices.Contains(c.vms(other), m) {
-				return "it names a VM of " + other, ""
-			}
+	}
+	for _, other := range slices.Sorted(slices.Values(c.macs)) {
+		if other == mac || !slices.Contains(c.says(other), m) {
+			continue
 		}
+		if slices.Contains(c.says(mac), m) {
+			return sharedBy(m, mac, other), other
+		}
+		return "it names a VM of " + other, ""
+	}
+	if !slices.Contains(c.vms(mac), m) {
 		return mac + " lists no VM of that name", mac
 	}
 	return "", ""
@@ -254,26 +281,30 @@ type spoken struct {
 // Mac, a VM This Mac has, another Mac of the records or a VM another Mac is
 // already held as listing: the first held keeps the name. What is no name
 // of a machine is another's too, and never said by its bytes.
-func (c claims) anothers(mac, name string) string {
+func (c claims) anothers(mac, name string) (why, with string) {
 	if _, err := store.ParseKey(string(store.Of(store.FamilyOverview, name))); err != nil {
-		return whyNoKey
+		return whyNoKey, ""
 	}
 	switch {
 	case name == mac:
-		return ""
+		return "", ""
 	case name == c.thisMac:
-		return "it is " + c.thisMac
+		return "it is " + c.thisMac, ""
 	case slices.Contains(c.mine, name):
-		return "it is a VM of " + c.thisMac
+		return "it is a VM of " + c.thisMac, ""
 	case slices.Contains(c.macs, name):
-		return "it is " + name + ", another Mac"
+		return "it is " + name + ", another Mac", ""
 	}
 	for _, other := range slices.Sorted(slices.Values(c.macs)) {
-		if other != mac && slices.Contains(c.vms(other), name) {
-			return "it is a VM of " + other
+		if other == mac || !slices.Contains(c.says(other), name) {
+			continue
 		}
+		if slices.Contains(c.says(mac), name) {
+			return sharedBy(name, mac, other), other
+		}
+		return "it is a VM of " + other, ""
 	}
-	return ""
+	return "", ""
 }
 
 // invariant: a Mac's own mac: slice is held without the VMs it lists under
@@ -289,14 +320,24 @@ func (c claims) own(mac string, k store.Key, v any) (any, []spoken) {
 		if k != store.Of(store.FamilyMac, mac) {
 			return v, nil
 		}
+		said, others := names(held.VMs), c.says
+		c.says = func(of string) []string {
+			if of == mac {
+				return said
+			}
+			return others(of)
+		}
 		kept := make([]machines.VM, 0, len(held.VMs))
 		for _, vm := range held.VMs {
-			why := c.anothers(mac, vm.Name)
-			if why == "" {
+			why, with := c.anothers(mac, vm.Name)
+			switch {
+			case why == "":
 				kept = append(kept, vm)
-				continue
+			case with != "":
+				told = append(told, spoken{id: store.Key("shared " + vm.Name), said: why, why: why, with: with})
+			default:
+				told = append(told, spoken{id: store.Key("lists " + vm.Name), said: mac + " lists a VM named " + vm.Name + ", which is not its own to name: " + why, why: why})
 			}
-			told = append(told, spoken{id: store.Key("lists " + vm.Name), said: mac + " lists a VM named " + vm.Name + ", which is not its own to name: " + why, why: why})
 		}
 		if len(told) == 0 {
 			return v, nil
@@ -321,11 +362,15 @@ func (c claims) own(mac string, k store.Key, v any) (any, []spoken) {
 				kept = append(kept, n)
 				continue
 			}
-			s := spoken{id: store.Key("speaks " + aim), why: c.anothers(mac, aim)}
+			s := spoken{id: store.Key("speaks " + aim)}
+			s.why, s.with = c.anothers(mac, aim)
 			if s.why == "" {
 				s.why, s.with = mac+" lists no VM of that name", mac
 			}
 			s.said = mac + " speaks for " + aim + " in a need, which is not shown: " + s.why
+			if s.with != "" && s.with != mac {
+				s.id, s.said = store.Key("shared "+aim), s.why
+			}
 			told = append(told, s)
 		}
 		held.Summary.Needs = kept
@@ -410,6 +455,26 @@ func (f *Far) Refused() []engine.Refused {
 	return out
 }
 
+func (f *Far) Shared() []engine.SharedName {
+	// invariant: a VM name more than one other Mac says it has is no Mac's
+	// while they do, whoever was heard first, and is told as such: read from
+	// what each says now, counted for no one, ended when one says it no more.
+	c := f.claims()
+	by := map[string][]string{}
+	for _, mac := range slices.Sorted(slices.Values(c.macs)) {
+		for _, name := range c.says(mac) {
+			if _, with := c.anothers(mac, name); with != "" && !slices.Contains(by[name], mac) {
+				by[name] = append(by[name], mac)
+			}
+		}
+	}
+	out := make([]engine.SharedName, 0, len(by))
+	for _, name := range slices.Sorted(maps.Keys(by)) {
+		out = append(out, engine.SharedName{Name: name, Macs: by[name]})
+	}
+	return out
+}
+
 func (f *Far) fail(mac string, k store.Key, why string) {
 	f.writes.Lock()
 	defer f.writes.Unlock()
@@ -488,8 +553,11 @@ func (f *Far) sweep(mac string, l *link) {
 		}
 		v, told := c.own(mac, k, sent)
 		for _, s := range told {
+			if s.with == "" {
+				s.with = mac
+			}
 			if s.why != whyNoKey {
-				f.tell(mac, s.id, s.said, s.why, mac)
+				f.tell(mac, s.id, s.said, s.why, s.with)
 			}
 		}
 		f.mu.Lock()

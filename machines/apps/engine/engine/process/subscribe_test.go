@@ -96,9 +96,12 @@ type fakeReading struct {
 	due   atomic.Int32
 	// value: what its readers refuse of the other Macs.
 	refused []engine.Refused
+	shared  []engine.SharedName
 }
 
 func (r *fakeReading) Refused() []engine.Refused { return r.refused }
+
+func (r *fakeReading) Shared() []engine.SharedName { return r.shared }
 
 func newReading(clock *manualClock) *fakeReading {
 	return &fakeReading{st: store.New(store.EpochOf(clock.Now(), 1), clock.Now(), func(err error) *fail.Error { return &fail.Error{Message: err.Error()} })}

@@ -123,6 +123,26 @@ func TestARefusedFileOfTheOwnerIsANeedWithTheFileToFix(t *testing.T) {
 	}
 }
 
+func TestAVMNameTwoOtherMacsListIsOneNeedThatNamesBothAndAccusesNeither(t *testing.T) {
+	head := overview.Head{Name: "laptop", Kind: machine.Computer, ThisMac: true}
+	reading := &engine.Reading{State: machines.EngineRunning, Shared: []engine.SharedName{{Name: "build", Macs: []string{"mac-mini", "mac-studio"}}}}
+
+	got := summarize(head, nil, nil, reading, nil, &machines.RollUp{}, nil).Needs
+	if len(got) != 1 {
+		t.Fatalf("%d needs, want the one of the name: %+v", len(got), got)
+	}
+	n := got[0]
+	if n.Subject != overview.SharedNameSubject+"build" || n.Text != "mac-mini and mac-studio both name a machine build" || n.Detail != "Neither's build is shown until one is renamed." {
+		t.Errorf("the need is %q %q %q", n.Subject, n.Text, n.Detail)
+	}
+	if said := n.Text + n.Detail; strings.Contains(said, "tried") || strings.Contains(said, "forget") || n.Command != "" || n.Call != "" || n.Broken {
+		t.Errorf("the need %+v accuses a Mac or carries a gesture, want neither", n)
+	}
+	if n.Machine != "laptop" || n.Section != section.Overview || n.Upkeep != overview.NeedsYou {
+		t.Errorf("the need %+v, want This Mac's, of its Overview, needing you", n)
+	}
+}
+
 func TestAnotherMacWhoseStreamIsRefusedIsOneNeedPerMacWithItsCountAndNoKey(t *testing.T) {
 	head := overview.Head{Name: "laptop", Kind: machine.Computer, ThisMac: true}
 	reading := &engine.Reading{State: machines.EngineRunning, Refused: []engine.Refused{

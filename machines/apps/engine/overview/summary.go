@@ -72,6 +72,9 @@ const (
 	// value: the subject of the Needs-you line of another Mac whose stream
 	// names what is not its own, before that Mac's name.
 	OtherMacSubject = "other-mac:"
+	// value: the subject of the Needs-you line of a VM name more than one
+	// other Mac lists, before that name.
+	SharedNameSubject = "shared-name:"
 )
 
 type Need struct {

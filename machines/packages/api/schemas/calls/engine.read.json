@@ -29,6 +29,12 @@
           },
           "type": "array"
         },
+        "Shared": {
+          "items": {
+            "$ref": "#/$defs/engine.SharedName"
+          },
+          "type": "array"
+        },
         "State": {
           "enum": [
             "running",
@@ -88,6 +94,28 @@
       },
       "required": [
         "mac"
+      ],
+      "type": "object"
+    },
+    "engine.SharedName": {
+      "additionalProperties": false,
+      "properties": {
+        "macs": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "macs",
+        "name"
       ],
       "type": "object"
     },

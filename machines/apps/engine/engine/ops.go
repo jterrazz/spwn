@@ -38,6 +38,28 @@ type Hello struct {
 	// value: each other Mac whose stream names what is not its own, as
 	// this engine refuses it; none while every Mac says its own alone.
 	Refused []Refused `json:"refused,omitempty"`
+	// value: each VM name more than one other Mac lists, shown for none of
+	// them while they do.
+	Shared []SharedName `json:"shared,omitempty"`
+}
+
+type SharedName struct {
+	// value: a VM name more than one other Mac lists, and those Macs in
+	// name order. It accuses no one: two Macs may each have a VM so named.
+	Name string   `json:"name"`
+	Macs []string `json:"macs"`
+}
+
+func (s SharedName) Text() string {
+	last := len(s.Macs) - 1
+	if last < 1 {
+		return strings.Join(s.Macs, "") + " names a machine " + s.Name + " another Mac names too"
+	}
+	return strings.Join(s.Macs[:last], ", ") + " and " + s.Macs[last] + " both name a machine " + s.Name
+}
+
+func (s SharedName) Detail() string {
+	return "Neither's " + s.Name + " is shown until one is renamed."
 }
 
 type Refused struct {

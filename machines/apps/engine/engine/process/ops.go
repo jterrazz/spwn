@@ -36,7 +36,7 @@ func (d *Engine) Hello() engine.Hello {
 		h.Book, h.BookState = d.o.Book()
 	}
 	if d.o.Reading != nil {
-		h.Refused = d.o.Reading.Refused()
+		h.Refused, h.Shared = d.o.Reading.Refused(), d.o.Reading.Shared()
 	}
 	return h
 }

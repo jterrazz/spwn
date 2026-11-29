@@ -50,7 +50,8 @@ func TestAnEngineThatDoesNotAnswerIsStoppedWhenItsJobManagerHoldsItsJobWhateverT
 type refusingPeer struct{ Peer }
 
 func (refusingPeer) Hello(context.Context) (engine.Hello, error) {
-	return engine.Hello{Version: "v3", Refused: []engine.Refused{{Mac: "mac-mini", Keys: 3, Why: "it names mac-studio, another Mac"}}}, nil
+	return engine.Hello{Version: "v3", Refused: []engine.Refused{{Mac: "mac-mini", Keys: 3, Why: "it names mac-studio, another Mac"}},
+		Shared: []engine.SharedName{{Name: "build", Macs: []string{"mac-mini", "mac-studio"}}}}, nil
 }
 
 func (refusingPeer) VMs(context.Context) ([]engine.VMView, error) { return nil, model.ErrEngineDown }
@@ -65,13 +66,14 @@ func TestWhatARunningEngineRefusesOfAnotherMacIsInItsHelloAndInItsReading(t *tes
 	if got := h.d.Hello().Refused; got != nil {
 		t.Errorf("an engine that keeps no store says it refuses %+v, want nothing", got)
 	}
-	h.d.o.Reading = &fakeReading{refused: want}
-	if got := h.d.Hello().Refused; !reflect.DeepEqual(got, want) {
-		t.Errorf("the hello says it refuses %+v, want %+v", got, want)
+	shared := []engine.SharedName{{Name: "build", Macs: []string{"mac-mini", "mac-studio"}}}
+	h.d.o.Reading = &fakeReading{refused: want, shared: shared}
+	if got := h.d.Hello(); !reflect.DeepEqual(got.Refused, want) || !reflect.DeepEqual(got.Shared, shared) {
+		t.Errorf("the hello says it refuses %+v and that %+v are shared, want %+v and %+v", got.Refused, got.Shared, want, shared)
 	}
 	r, err := NewControl(bareMac{}, refusingPeer{}, nil, nil, installedJob{installed: true}, ControlOptions{}).Read(t.Context())
-	if err != nil || !reflect.DeepEqual(r.Refused, want) {
-		t.Errorf("the reading says it refuses %+v, %v; want %+v", r.Refused, err, want)
+	if err != nil || !reflect.DeepEqual(r.Refused, want) || !reflect.DeepEqual(r.Shared, shared) {
+		t.Errorf("the reading says it refuses %+v and that %+v are shared, %v; want %+v and %+v", r.Refused, r.Shared, err, want, shared)
 	}
 }
 

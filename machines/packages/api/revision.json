@@ -388,6 +388,7 @@
     "type:engine.Refused": "mac!{\"type\":\"string\"}",
     "type:engine.ReserveIn": "to?{\"enum\":[\"local\",\"private\",\"public\"],\"type\":\"string\"}",
     "type:engine.RestartReport": "Already!{\"type\":\"boolean\"} Installed!{\"$ref\":\"#/$defs/engine.Installed\"} LocalNetwork!{\"type\":\"string\"} PID!{\"type\":\"integer\"} VMs!{\"type\":\"integer\"} Version!{\"type\":\"string\"}",
+    "type:engine.SharedName": "macs!{\"items\":{\"type\":\"string\"},\"type\":[\"array\",\"null\"]} name!{\"type\":\"string\"}",
     "type:engine.SliceOut": "state!{\"type\":\"string\"}",
     "type:engine.StartReport": "Already!{\"type\":\"boolean\"} Installed!{\"$ref\":\"#/$defs/engine.Installed\"} LocalNetwork!{\"type\":\"string\"} PID!{\"type\":\"integer\"} Version!{\"type\":\"string\"}",
     "type:engine.StateFrame": "event!{\"type\":\"string\"} rev!{\"type\":\"integer\"}",

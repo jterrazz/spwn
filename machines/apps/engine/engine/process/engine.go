@@ -206,6 +206,9 @@ type Reading interface {
 	// value: what the readers refuse of each other Mac's stream
 	// (engine.Hello's Refused).
 	Refused() []engine.Refused
+	// value: the VM names more than one other Mac lists (engine.Hello's
+	// Shared).
+	Shared() []engine.SharedName
 	Store() *store.Store
 	// value: the store holds what the engine reads before it answers.
 	Ready(ctx context.Context)

@@ -1500,6 +1500,7 @@ export type EngineHello = {
     page?: number;
     pid: number;
     refused?: EngineRefused[];
+    shared?: EngineSharedName[];
     started_at: string;
     version: string;
 };
@@ -1563,6 +1564,7 @@ export type EngineReading = {
     AwakeUntil: string | null;
     BookState: '' | 'changed' | 'unchecked' | 'unreadable' | 'newer';
     Refused?: EngineRefused[];
+    Shared?: EngineSharedName[];
     State: 'running' | 'stopped' | 'not-installed';
     Station: string;
     Stopped: EngineStopMark;
@@ -1594,6 +1596,11 @@ export type EngineRestartReport = {
     PID: number;
     VMs: number;
     Version: string;
+};
+
+export type EngineSharedName = {
+    macs: string[] | null;
+    name: string;
 };
 
 export type EngineSliceOut = {
