@@ -124,7 +124,7 @@ func (e enum[E]) read(n *Node, path string, r *reading) E {
 			return word.Value
 		}
 	}
-	r.refuse(n, path, "no-word", fmt.Sprintf("%s is `%s`, and it is one of `%s`", subject(path), n.Text, strings.Join(known, "`, `")), nearest(n.Text, known))
+	r.refused(n, Fault{Rule: "no-word", Path: path, Words: known}, fmt.Sprintf("%s is `%s`, and it is one of `%s`", subject(path), n.Text, strings.Join(known, "`, `")), nearest(n.Text, known))
 	return ""
 }
 
@@ -266,6 +266,7 @@ func Defaulted[V any](f *Fields, key string, into *V, of Type[V], otherwise V, s
 type Group struct {
 	id   string
 	says string
+	arms []string
 	has  []string
 }
 
@@ -279,6 +280,7 @@ func ExactlyOne(f *Fields, id, says string) *Group {
 }
 
 func Arm[V any](f *Fields, g *Group, key string, into *V, of Type[V], says string, role Role) {
+	g.arms = append(g.arms, key)
 	if f.shape != nil {
 		for i := range f.shape.Groups {
 			if f.shape.Groups[i].ID == g.id {
@@ -355,10 +357,10 @@ func (o *object[T]) read(n *Node, path string, r *reading) T {
 		switch len(group.has) {
 		case 1:
 		case 0:
-			r.refuse(n, path, "none."+group.id, subject(path)+" "+group.says+", and it has none", "")
+			r.refused(n, Fault{Rule: "none." + group.id, Path: path, Arms: group.arms}, subject(path)+" "+group.says+", and it has none", "")
 		default:
 			at, _ := n.Key(group.has[1])
-			r.refuse(at, path, "two."+group.id, subject(path)+" "+group.says+", and it has `"+strings.Join(group.has, "` and `")+"`", "")
+			r.refused(at, Fault{Rule: "two." + group.id, Path: path, Has: group.has, Arms: group.arms}, subject(path)+" "+group.says+", and it has `"+strings.Join(group.has, "` and `")+"`", "")
 		}
 	}
 	for _, key := range n.Keys {
@@ -396,6 +398,8 @@ type Document[T any] struct {
 	Root    Type[T]
 	// value: the keys it no longer has, each with the words it is refused with.
 	Retired []Hint
+	// value: the document's own sentence for a refusal it keeps words for, or nothing, for the reading's own.
+	Sentences func(Fault) string
 }
 
 // invariant: a key is described or retired, never both.
@@ -428,7 +432,7 @@ func (d Document[T]) Describe() Shape { return d.Root.Shape() }
 func (d Document[T]) Parse(file string, raw []byte) (T, *Node, Refusals) {
 	var read T
 	d.whole()
-	r := &reading{file: file, see: d.Address, head: "kind", retired: d.Retired}
+	r := &reading{file: file, see: d.Address, head: "kind", retired: d.Retired, words: d.Sentences}
 	root := tree(raw, r)
 	if root == nil {
 		return read, nil, r.refusals

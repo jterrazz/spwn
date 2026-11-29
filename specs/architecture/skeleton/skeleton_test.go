@@ -1675,7 +1675,7 @@ var fixtures = []fixture{
 	}, "store/plugins/timezone/entry.yaml:1:1: it has no `kind`: a plugin opens with `kind: plugin`", ""},
 	{manifests, "a method that installs an app two ways", func(f map[string]string) {
 		f["store/plugins/timezone/entry.yaml"] += "app:\n    methods:\n        - {os: macos, cask: clock, bun: clock}\n"
-	}, "store/plugins/timezone/entry.yaml:8:36: `app.methods[0]` has exactly one way, and it has `cask` and `bun`", "A method installs an app two ways"},
+	}, "store/plugins/timezone/entry.yaml:8:36: the method 1 of its app has the ways [cask bun], and a method has exactly one of [apt cask bun script path]", "A method installs an app two ways"},
 	{supported, "a proof that is owed, with no case and no pending line", func(f map[string]string) {
 		f["core/plugin/specs/schema/pending.txt"] = strings.Replace(f["core/plugin/specs/schema/pending.txt"], "plugin permissions effect\n", "", 1)
 	}, "core/plugin/specs/schema/pending.txt: `plugin permissions effect` is owed: no case proves it, and no line says it is pending", "A property is neither proved nor pending"},

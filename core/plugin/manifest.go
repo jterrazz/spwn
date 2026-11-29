@@ -1,6 +1,11 @@
 package plugin
 
-import "spwn.sh/core/kernel/schema"
+import (
+	"fmt"
+	"strings"
+
+	"spwn.sh/core/kernel/schema"
+)
 
 // value: the document of a plugin, its `entry.yaml`, as it is read: everything a plugin may hold and declare. Each
 // key is a contribution point; an absent key is an absent contribution, and a key `Document` does not describe is
@@ -127,7 +132,36 @@ var Document = schema.Document[Manifest]{Kind: "plugin", Address: "docs/referenc
 		}
 		return ""
 	}),
-), Retired: retired}
+), Retired: retired, Sentences: said}
+
+// value: the words the manifest refused with before it was described, kept as they were for the faults they name;
+// every other fault is said by the reading.
+func said(f schema.Fault) string {
+	listed := func(words []string) string { return "[" + strings.Join(words, " ") + "]" }
+	switch f.Property() + " " + f.Rule {
+	case "name does-not-fit":
+		return "its name is not lowercase letters, digits and dashes"
+	case "summary missing", "summary empty-text":
+		return "it has no summary"
+	case "service.entry too-few":
+		return "its service has no entry: the command the host starts it with"
+	case "service.cookies.domains too-few":
+		return "the cookies of its service name no domain"
+	case "app.methods too-few":
+		return "its app has no method"
+	case "app.installs no-word":
+		return fmt.Sprintf("its app installs %q, which is no way of a method: %s", f.Text, listed(f.Words))
+	case "app.methods none.system", "app.methods two.system":
+		return fmt.Sprintf("the method %d of its app names one system, by `os` or by `family`", f.Item())
+	case "app.methods none.way", "app.methods two.way":
+		return fmt.Sprintf("the method %d of its app has the ways %s, and a method has exactly one of %s", f.Item(), listed(f.Has), listed(f.Arms))
+	case "settings.name does-not-fit":
+		return fmt.Sprintf("its setting %q is not named in lowercase letters, digits and dashes", f.Text)
+	case "skills.name does-not-fit":
+		return fmt.Sprintf("its skill %q is not named in lowercase letters, digits and dashes", f.Text)
+	}
+	return ""
+}
 
 var service = schema.Object("a service", "One service of the host a plugin shows inside the closed place an agent works in.",
 	func(s *Service, f *schema.Fields) {

@@ -14,7 +14,7 @@ var Document = schema.Document[Manifest]{Kind: "plugin", Address: "docs/referenc
 
 ```text
 zed/entry.yaml:4:1: `sumary` is no key of a plugin; the nearest is `summary`
-zed/entry.yaml:9:11: `app.methods[0]` has exactly one way, and it has `cask` and `bun`
+zed/entry.yaml:9:11: the method 1 of its app has the ways [cask bun], and a method has exactly one of [apt cask bun script path]
 every key it reads: docs/reference/plugin-manifest.md
 ```
 
@@ -33,6 +33,7 @@ every key it reads: docs/reference/plugin-manifest.md
 - The list of properties of a document, each with the proofs it owes.
 - The bite of a proof on a system: a run that stays green once the property it claims is taken out proves nothing.
 - `Retired`: the words a key that is gone is refused with.
+- `Sentences`: a document's own words for a refusal, asked of a `Fault`, where it keeps the sentences it had before it was described.
 
 ## Never
 

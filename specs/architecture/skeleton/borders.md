@@ -675,7 +675,7 @@ store/plugins/timezone/entry.yaml:1:1: `manifest` is no key of a plugin now: a p
 Rule: the document of a plugin is a manifest of the plugin API.
 
 ```text
-store/plugins/timezone/entry.yaml:8:36: `app.methods[0]` has exactly one way, and it has `cask` and `bun`
+store/plugins/timezone/entry.yaml:8:36: the method 1 of its app has the ways [cask bun], and a method has exactly one of [apt cask bun script path]
 ```
 
 ### A property is neither proved nor pending
