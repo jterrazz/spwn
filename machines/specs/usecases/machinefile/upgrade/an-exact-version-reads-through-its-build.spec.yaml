@@ -22,6 +22,10 @@ runs:
           ●	java	temurin-21.0.13+9.0.LTS	mise
     - command: 'machinefile plan'
       exit: 0
+      stdout: |
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
     - command: 'machinefile update'
       exit: 0
       stdout: |

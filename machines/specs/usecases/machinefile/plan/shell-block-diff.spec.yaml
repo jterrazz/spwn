@@ -26,6 +26,9 @@ runs:
       exit: 0
     - command: 'machinefile plan --diff'
       exit: 0
+      stdout: |
+          # the spwn skill writes ~/.agents/skills/spwn/SKILL.md, exists, whole, only where it differs
+          # the spwn skill writes ~/.claude/skills/spwn/SKILL.md, exists, whole, only where it differs
     - command: '--version >/dev/null; /usr/bin/sed -i.bak ''s/opt\/homebrew\/opt/opt\/mine/g'' .zshrc'
       exit: 0
     - command: 'machinefile plan --diff'
@@ -36,8 +39,13 @@ runs:
           @@ -1,1 +1,1 @@
           -[[ -d /opt/mine/postgresql@18/bin ]] && path=(/opt/mine/postgresql@18/bin $path)
           +[[ -d /opt/homebrew/opt/postgresql@18/bin ]] && path=(/opt/homebrew/opt/postgresql@18/bin $path)
+          # the spwn skill writes ~/.agents/skills/spwn/SKILL.md, exists, whole, only where it differs
+          # the spwn skill writes ~/.claude/skills/spwn/SKILL.md, exists, whole, only where it differs
     - command: 'machinefile plan'
       exit: 0
       stdout: |
           # Left as it is
           ◐	postgres	shell	~/.zshrc [station:postgres/path] · edited by hand: station machinefile plan --diff shows how
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs

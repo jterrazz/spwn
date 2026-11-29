@@ -10,6 +10,10 @@ import (
 // whatever method carries its package.
 const fileMethod = "file"
 
+// value: the words of a file a setting writes that the line's app brings.
+
+const BroughtBy = "brought by "
+
 func undeclared(l machinefile.Line) string {
 	if l.Undeclared {
 		return catalog.WritesUndeclared
@@ -33,7 +37,11 @@ func skillSection(p machinefile.Plan) []page.Section {
 func fileRows(l machinefile.Line) []page.Row {
 	rows := make([]page.Row, 0, len(l.Writes))
 	for _, w := range l.Writes {
-		rows = append(rows, page.Row{ID: l.Step.Package + "/" + w.Path, Label: l.Step.Package, Mark: page.Absent, Cells: []page.Value{page.Texts(fileMethod)}, Detail: page.Texts(w.Words()...)})
+		label, words := l.Step.Package, w.Words()
+		if w.Setting != "" {
+			label, words = w.Setting, append(words, BroughtBy+l.Step.Package)
+		}
+		rows = append(rows, page.Row{ID: l.Step.Package + "/" + w.Path, Label: label, Mark: page.Absent, Cells: []page.Value{page.Texts(fileMethod)}, Detail: page.Texts(words...)})
 	}
 	return rows
 }

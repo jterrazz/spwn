@@ -163,7 +163,7 @@ func settingAppliers(m machine, seen *written) []settingscontract.Applier {
 	return append(appliers,
 		git.NewIdentity(m.sys.Run),
 		settingsgh.NewLogin(m.sys.Run, m.sharedRead()),
-		settingstailscale.New(m.sys.FS, settingstailscale.Options{
+		settingstailscale.New(fsys, settingstailscale.Options{
 			Bin: m.paths.Bin, Shown: m.expander().Display(filepath.Join(m.paths.Bin, catalog.TailnetCLI)),
 			AppStoreCLI: m.tailnetCLI().AppStoreCLI, LookPath: m.sys.Run.LookPath,
 		}),

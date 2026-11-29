@@ -17,6 +17,7 @@ runs:
       stdout: |
           # To install
           ○	starship	brew
+          ○	starship-dotfiles	file	~/.config/starship.toml · new · whole · brought by starship
           ○	fd	brew
           # To set
           ○	starship-dotfiles	file

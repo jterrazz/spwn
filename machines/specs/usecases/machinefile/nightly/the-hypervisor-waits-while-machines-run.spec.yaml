@@ -13,6 +13,7 @@ runs:
       stdout: |
           # To install
           ○	tart	shell	runs a script: its writes are not declared
+          ○	tart-launcher	file	~/.local/bin/tart · new · whole · brought by tart
           # Written at its end
           ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
           ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs

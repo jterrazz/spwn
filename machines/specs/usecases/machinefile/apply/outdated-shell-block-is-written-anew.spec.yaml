@@ -52,6 +52,9 @@ runs:
       stdout: |
           # To set
           ○	served	shell	~/.zshrc [station:served]: 1 line · Machines' earlier text, written anew
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
     - command: 'machinefile plan --diff'
       exit: 0
       stdout: |
@@ -60,11 +63,16 @@ runs:
           @@ -1,1 +1,1 @@
           -export SERVED_PORT=8080
           +export SERVED_PORT=9090
+          # the spwn skill writes ~/.agents/skills/spwn/SKILL.md, exists, whole, only where it differs
+          # the spwn skill writes ~/.claude/skills/spwn/SKILL.md, exists, whole, only where it differs
     - command: 'machinefile apply'
       exit: 0
       stdout: |
           # To set
           ○	served	shell	~/.zshrc [station:served]: 1 line · Machines' earlier text, written anew
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
           ●	homebrew	5.0.1	script	the manager of served
           ●	served	0.23.4	brew	port 9090
           ●	served		shell	~/.zshrc [station:served]: written
@@ -86,6 +94,9 @@ runs:
       stdout: |
           # Left as it is
           ◐	served	shell	~/.zshrc [station:served] · edited by hand: station machinefile plan --diff shows how
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
           ●	homebrew	5.0.1	script	the manager of served
           ●	served	0.23.4	brew	port 8080
           ◐	served		shell	~/.zshrc [station:served]: edited by hand: left as it is

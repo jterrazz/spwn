@@ -917,6 +917,9 @@
         "Path": {
           "type": "string"
         },
+        "Setting": {
+          "type": "string"
+        },
         "State": {
           "enum": [
             "",

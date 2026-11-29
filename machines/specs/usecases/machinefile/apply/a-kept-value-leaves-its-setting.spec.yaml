@@ -51,11 +51,17 @@ runs:
       stdout: |
           # Left as it is
           ◐	fmt	file	kept: ~/.oxfmtrc.json /tabWidth still yours, not this setting's value, so it does not hold
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
     - command: 'machinefile apply'
       exit: 0
       stdout: |
           # Left as it is
           ◐	fmt	file	kept: ~/.oxfmtrc.json /tabWidth still yours, not this setting's value, so it does not hold
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
           ◐	fmt		file	kept: ~/.oxfmtrc.json /tabWidth still yours, not this setting's value, so it does not hold
           ◐	1 left as it is
     - command: 'machinefile drift'

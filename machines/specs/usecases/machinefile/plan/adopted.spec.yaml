@@ -37,6 +37,9 @@ runs:
       stdout: |
           # Adopted
           ?	ripgrep	brew	on PATH, not managed by brew
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
     - command: 'machinefile drift'
       exit: 0
       stdout: |

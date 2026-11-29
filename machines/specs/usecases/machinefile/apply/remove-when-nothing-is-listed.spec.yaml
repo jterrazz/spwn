@@ -31,4 +31,7 @@ runs:
       stdout: |
           # Extra
           ?	fd	brew	installed by Machines for macbook-pro, listed no longer
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
           ●	fd		brew	removed

@@ -51,6 +51,8 @@ func Diffs(ctx context.Context, env kit.Env, p machinefile.Plan) string {
 			case strings.Contains(drawn, "--- "+w.Path):
 			case w.Text != "":
 				out.WriteString(settings.UnifiedDiff("", w.Text, w.Path, "Machines' "+w.Path))
+			case w.Setting != "":
+				out.WriteString("# " + w.Setting + ", " + pagemachinefile.BroughtBy + l.Step.Package + ", writes " + strings.Join(w.Words(), ", ") + "\n")
 			default:
 				out.WriteString("# " + l.Step.Package + " writes " + strings.Join(w.Words(), ", ") + "\n")
 			}

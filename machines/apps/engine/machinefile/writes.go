@@ -26,6 +26,9 @@ func (FileState) Enum() []string {
 type FileWrite struct {
 	catalog.FileWrite
 	State FileState
+	// value: the setting that writes it, where the line's app brings one:
+	// its install applies that setting once the app is there.
+	Setting string `json:",omitempty"`
 }
 
 // value: the words of a copy of the `spwn` skill a run writes at its end:
@@ -51,6 +54,9 @@ func (w FileWrite) Words() []string {
 // answer for the step's method on the plan's system, unread until the
 // machine is asked; a step whose method runs a script and declares no file
 // says so instead, since nothing knows what it writes before it runs.
+// invariant: an app's install applies each setting the app brings, so the
+// line of an app names the files of those settings too, each under the
+// setting that writes it.
 func written(cat catalog.Catalog, sys catalog.System, l Line) Line {
 	if !l.Acts() {
 		return l
@@ -61,6 +67,17 @@ func written(cat catalog.Catalog, sys catalog.System, l Line) Line {
 	}
 	for _, f := range it.Package.Files(l.Step.Spec, sys) {
 		l.Writes = append(l.Writes, FileWrite{FileWrite: f, State: FileUnread})
+	}
+	if it.Package.Kind == catalog.KindApp {
+		for _, brought := range it.Package.Then {
+			setting, known := cat.Setting(brought)
+			if !known {
+				continue
+			}
+			for _, f := range setting.Files() {
+				l.Writes = append(l.Writes, FileWrite{FileWrite: f, State: FileUnread, Setting: brought})
+			}
+		}
 	}
 	l.Undeclared = it.Package.Undeclared(catalog.Method(l.Step.Method), sys)
 	return l

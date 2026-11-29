@@ -15,6 +15,7 @@ runs:
           	On mac-mini:
           # To install
           ○	gh	brew
+          ○	github-login	file	~/.config/gh/hosts.yml · new · brought by gh
           # Written at its end
           ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · new · whole · only where it differs
           ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · new · whole · only where it differs

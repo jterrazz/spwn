@@ -36,6 +36,9 @@ runs:
       stdout: |
           # Left as it is
           ◐	git-shortcuts	git-aliases	~/.gitconfig [alias]
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
           ◐	git-shortcuts		git-aliases	~/.gitconfig [alias]
           ◐	1 left as it is
     - command: '--version >/dev/null; /usr/bin/grep -c "m mine" .gitconfig'

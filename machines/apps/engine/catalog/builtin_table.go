@@ -5082,7 +5082,12 @@ func builtinCatalog() (Catalog, error) {
 					"mac"},
 				Requires:   "tailscale",
 				Effect:     Procedure("tailscale-cli"),
-				Reversible: true}},
+				Reversible: true,
+				Writes: []Stored{
+					{
+						Path:  "~/.local/bin/tailscale",
+						Level: "settings",
+						Note:  "a two-line script that runs the App Store app's own command; a link found there is replaced, a file Machines did not write is left"}}}},
 		Images: []Image{
 			{
 				Name:        "base-ubuntu",
@@ -10309,7 +10314,12 @@ func builtinCatalog() (Catalog, error) {
 								OS: "macos",
 								Machine: Roles{
 									"computer"}},
-							Builtin: "tailscale-cli"}}},
+							Builtin: "tailscale-cli"}},
+					Writes: []Stored{
+						{
+							Path:  "~/.local/bin/tailscale",
+							Level: "settings",
+							Note:  "a two-line script that runs the App Store app's own command; a link found there is replaced, a file Machines did not write is left"}}},
 				Folder: "network",
 				File:   "packages/network/tailscale-cli.yaml",
 				Origin: "built-in"}}}, nil

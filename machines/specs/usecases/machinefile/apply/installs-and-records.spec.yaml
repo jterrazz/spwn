@@ -32,6 +32,9 @@ runs:
     - command: 'machinefile apply'
       exit: 0
       stdout: |
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
           ●	git-shortcuts		git-aliases	~/.gitconfig [alias]
           ●	homebrew	5.0.1	script	the manager of jq
           ●	jq	1.8.1	brew

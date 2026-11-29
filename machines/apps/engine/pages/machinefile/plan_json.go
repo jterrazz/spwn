@@ -34,6 +34,8 @@ type WriteJSON struct {
 	Part  string `json:"part,omitempty"`
 	Block string `json:"block,omitempty"`
 	Text  string `json:"text,omitempty"`
+	// value: the setting that writes it, where the line's app brings one.
+	Setting string `json:"setting,omitempty"`
 }
 
 type NeedJSON struct {
@@ -137,7 +139,7 @@ type LeftJSON struct {
 }
 
 func writeJSON(w machinefile.FileWrite) WriteJSON {
-	return WriteJSON{Path: w.Path, State: string(w.State), Part: string(w.Part), Block: w.Block, Text: w.Text}
+	return WriteJSON{Path: w.Path, State: string(w.State), Part: string(w.Part), Block: w.Block, Text: w.Text, Setting: w.Setting}
 }
 
 func lineJSON(l machinefile.Line, result, detail string) LineJSON {

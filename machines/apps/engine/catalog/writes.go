@@ -66,6 +66,13 @@ func Written(files []FileWrite) string {
 	return strings.Join(said, ", ")
 }
 
+func Witnessed(kind EffectKind) bool {
+	// value: whether an effect of the kind writes its files through the
+	// machine's files, where a world's witness sees each; any other writes
+	// by a child process or through files of its own port.
+	return kind == EffectTouch || kind == EffectDotfile || kind == EffectGitAliases || kind == EffectShell
+}
+
 // value: the file every shell block is written into.
 
 const ShellFile = "~/.zshrc"

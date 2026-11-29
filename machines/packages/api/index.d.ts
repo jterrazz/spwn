@@ -2042,6 +2042,7 @@ export type MachinefileFileWrite = {
     Note?: string;
     Part?: 'whole' | 'block' | 'merged';
     Path: string;
+    Setting?: string;
     State: '' | 'new' | 'exists' | 'unread';
     Text?: string;
 };

@@ -303,8 +303,8 @@ func judgedOnce(ctx context.Context, d Deps, this machinefile.Machine, asked str
 // the VM's files; with no reader, each stays unread.
 // invariant: the plan names the machine's `spwn` skill too, each copy the
 // run writes at its end, wherever a run of its phase writes one: it is
-// there once a run wrote it. A plan no line of which acts names no copy
-// already there: its run has nothing new to say in it.
+// there once a run wrote it. A plan no line of which acts names them
+// still: its apply writes a copy that differs all the same.
 func (d Deps) withFiles(ctx context.Context, p machinefile.Plan) machinefile.Plan {
 	if d.Skill != nil && p.Phase != catalog.PhaseImage {
 		state := machinefile.FileNew
@@ -314,11 +314,7 @@ func (d Deps) withFiles(ctx context.Context, p machinefile.Plan) machinefile.Pla
 			state = machinefile.FileExists
 		}
 		p.Skill = nil
-		acts := slices.ContainsFunc(p.Lines, machinefile.Line.Acts)
 		for _, at := range catalog.SpwnSkillFiles {
-			if !acts && state == machinefile.FileExists {
-				break
-			}
 			p.Skill = append(p.Skill, machinefile.FileWrite{FileWrite: catalog.FileWrite{Path: at, Level: catalog.LevelKept, Part: catalog.PartWhole}, State: state})
 		}
 	}

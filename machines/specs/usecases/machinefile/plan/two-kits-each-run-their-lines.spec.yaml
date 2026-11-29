@@ -70,6 +70,9 @@ runs:
           ○	npm install --global pnpm	run.boot	node-kit
           ○	git clone https://github.com/jterrazz/studio-os.git ~/Developer/studio-os	run.boot	repo-kit
           ○	cd ~/Developer/studio-os && make install	run.boot	linux-1
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
           ✗	run.boot		node-kit	1 line · exited 1: bash: line 1: the line failed; station: exit 1 at: npm install --global pnpm
           ○	run.boot		repo-kit	1 line · not run · after node-kit's lines, which failed
           ○	run.boot		linux-1	1 line · not run · after node-kit's lines, which failed

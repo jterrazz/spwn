@@ -17,7 +17,10 @@ Decided with the owner and left for later, each with what starts it.
 - **No way to refuse one write.** `apps install` says the settings an app brings and their files before it applies them, and applies them; a flag that installs without what the app brings is not decided.
 - **An install off a terminal says nothing before it writes**: its lines of what runs are a terminal's alone.
 - **A setting an app brings is not read new or there** before an install, as a plan reads it: the line names the path and how much of it.
-- **`authorized-key` and the real macOS procedures** write past the witnessed files (a folder handle, a system program), so no story watches what they write.
+- **`authorized-key` and the real macOS procedures** write past the witnessed files (a folder handle, a system program), so no story watches what they write; the list is `unwitnessed`, `apps/engine/catalog/witnessed_test.go`.
+- **An apply does not ask before a script whose writes are not declared.** The plan says the line; apply confirms removals alone. Asking would stop every unattended apply (a VM's first boot, the night), so where it asks is the owner's to rule.
+- **The skill's rows do not say whether a copy differs**: every plan names both copies, `only where it differs`, since the plan does not compose the skill.
+- **A setting an app brings that declares no file has no row in the plan.**
 
 ## Station becomes Machines, past the display name
 The owner's ask (2026-11-20): rename station to machines everywhere, now

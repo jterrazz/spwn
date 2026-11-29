@@ -69,9 +69,7 @@ func TestEverySettingOfTheCatalogueThatWritesFilesWritesOnlyTheFilesItDeclares(t
 
 	wrote := 0
 	for _, it := range c.Settings {
-		switch it.Effect.Kind() {
-		case catalog.EffectTouch, catalog.EffectDotfile, catalog.EffectGitAliases, catalog.EffectShell:
-		default:
+		if !catalog.Witnessed(it.Effect.Kind()) {
 			continue
 		}
 		applier, _ := appliers.For(it)

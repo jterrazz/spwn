@@ -42,6 +42,9 @@ runs:
       stdout: |
           # Extra
           ?	node	mise	installed by Machines for linux-1, listed no longer
+          # Written at its end
+          ○	spwn skill	file	~/.agents/skills/spwn/SKILL.md · exists · whole · only where it differs
+          ○	spwn skill	file	~/.claude/skills/spwn/SKILL.md · exists · whole · only where it differs
           ●	apt	1.0.0	apt	the manager of jq
           ●	jq	1.0.0	apt
           ●	node		mise	removed
