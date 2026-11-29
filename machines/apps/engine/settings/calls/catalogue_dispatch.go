@@ -12,15 +12,13 @@ import (
 
 const ReadBudget = 5 * time.Second
 
-// invariant: a package runs through the Applier of its effect's kind; an
-// effect no Applier writes is an error, never a silent success.
+// invariant: a package runs through the Applier of its effect's kind, found
+// by that key alone: the family holds no list of the procedures a station
+// carries. An effect no Applier writes is an error, never a silent success.
 func (s *Catalogue) handler(it catalog.Setting) (handler, error) {
-	if p, ok := it.Effect.(catalog.Procedure); ok && !p.Known() {
-		return handler{}, &settings.UnhandledError{Package: it.Name, Builtin: string(p)}
-	}
 	a, ok := s.appliers.For(it)
 	if !ok {
-		return handler{}, &settings.UnhandledError{Package: it.Name}
+		return handler{}, unhandled(it)
 	}
 	h := handler{
 		install: func(ctx context.Context, values map[string]string, by settings.Write) (settings.Change, error) {
@@ -40,6 +38,16 @@ func (s *Catalogue) handler(it catalog.Setting) (handler, error) {
 		h.uninstall = func(ctx context.Context) (settings.Change, error) { return a.Undo(ctx, it) }
 	}
 	return h, nil
+}
+
+// value: a procedure no Applier of this program answers is one a newer
+// catalog named: every procedure this station carries is compiled in with
+// its Applier.
+func unhandled(it catalog.Setting) error {
+	if p, ok := it.Effect.(catalog.Procedure); ok {
+		return &settings.UnhandledError{Package: it.Name, Builtin: p.Name()}
+	}
+	return &settings.UnhandledError{Package: it.Name}
 }
 
 func (s *Catalogue) Appliers() settingscontract.Appliers { return s.appliers }
