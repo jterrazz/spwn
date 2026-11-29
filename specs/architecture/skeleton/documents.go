@@ -4,9 +4,13 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"io/fs"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
@@ -315,14 +319,50 @@ func Keys(d schema.Described) string {
 func (t Tree) heldDocuments() []string {
 	var v []string
 	for _, file := range t.zoneFiles(isGo) {
-		raw, _ := fs.ReadFile(t.FS, file)
 		switch {
-		case t.proof(file), strings.HasPrefix(file, kernel+"/schema/"), !strings.Contains(string(raw), "schema.Document["):
+		case t.proof(file), strings.HasPrefix(file, kernel+"/schema/"), !t.describes(file):
 		case !slices.ContainsFunc(Documents, func(d Described) bool { return d.Folder == path.Dir(file) }):
 			v = append(v, file+": describes a document `Documents` does not list: its properties are on no page of what is supported, and none is proved or pending")
 		}
 	}
 	return v
+}
+
+// value: whether a Go file writes the type of a described document, `Document[…]` of the schema brick, under
+// whatever name the file imports the brick by.
+func (t Tree) describes(file string) bool {
+	raw, _ := fs.ReadFile(t.FS, file)
+	parsed, err := parser.ParseFile(token.NewFileSet(), file, raw, parser.SkipObjectResolution)
+	if err != nil {
+		return false
+	}
+	var names []string
+	for _, spec := range parsed.Imports {
+		if imported, _ := strconv.Unquote(spec.Path.Value); imported == Module+"/"+kernel+"/schema" {
+			name := "schema"
+			if spec.Name != nil {
+				name = spec.Name.Name
+			}
+			names = append(names, name)
+		}
+	}
+	found := false
+	ast.Inspect(parsed, func(n ast.Node) bool {
+		var generic ast.Expr
+		switch indexed := n.(type) {
+		case *ast.IndexExpr:
+			generic = indexed.X
+		case *ast.IndexListExpr:
+			generic = indexed.X
+		}
+		if selector, isSelector := generic.(*ast.SelectorExpr); isSelector && selector.Sel.Name == "Document" {
+			if brick, isName := selector.X.(*ast.Ident); isName && slices.Contains(names, brick.Name) {
+				found = true
+			}
+		}
+		return !found
+	})
+	return found
 }
 
 // value: the one file of a folder that names an old shape: the list of the keys its document no longer has.
