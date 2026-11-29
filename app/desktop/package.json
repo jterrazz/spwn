@@ -6,10 +6,12 @@
     "type": "module",
     "exports": {
         ".": "./src/macos.ts",
-        "./linux": "./src/linux.ts"
+        "./linux": "./src/linux.ts",
+        "./proof": "./src/composition/proof.ts"
     },
     "scripts": {
         "build": "vite build",
+        "build:proof": "vite build --mode proof",
         "tauri": "tauri",
         "test": "vitest --run"
     },
