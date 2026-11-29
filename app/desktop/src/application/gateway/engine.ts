@@ -1,10 +1,11 @@
-import type { PageRead } from '../page/document.ts';
+import type { Outcome, PageRead } from '../page/document.ts';
 
 /**
  * What the engine says of itself, as the desktop needs it: one state of a closed list, each with the facts the
  * engine gave and no sentence. `absent` carries where nobody answered, when the app knows it; `judging` is an
  * engine that answers and has not said yet whether the app can read it; `incompatible` carries which side is the
- * older and `reads`, the revision of the engine's state this build reads.
+ * older and `reads`, the revision of the engine's state this build reads; `demo` is no engine at all, a world
+ * written for a demonstration, which the window says so nothing of it is taken for a real Mac.
  */
 export type EngineLine =
     | { readonly at: string | undefined; readonly state: 'absent' }
@@ -15,6 +16,7 @@ export type EngineLine =
       }
     | { readonly said: string; readonly state: 'unread' }
     | { readonly state: 'connecting' }
+    | { readonly state: 'demo' }
     | { readonly state: 'judging' }
     | { readonly state: 'running'; readonly version: string }
     | { readonly state: 'stopped' };
@@ -45,19 +47,47 @@ export type NavigationGroup = {
     readonly unread: undefined | { readonly why: string | undefined };
 };
 
-/** The navigation of the program: the tree of each space, as the engine gives it. */
-export type Navigation = Readonly<Record<Space, readonly NavigationGroup[]>>;
+/**
+ * The navigation of the program: the tree of each space, as the engine gives it, and how many things are `waiting`
+ * for the owner outside any space, in the inbox and in Settings, when the engine counts them.
+ */
+export type Navigation = Readonly<Record<Space, readonly NavigationGroup[]>> & {
+    readonly waiting?: { readonly inbox: number; readonly settings: number };
+};
+
+/** What a page is read under: the id of the `span` and of the `scope` its document offers, when one is picked. */
+export type Asked = { readonly scope?: string; readonly span?: string };
+
+/**
+ * One call of the program, as its command line names it, `machines.create`: what it is made on as `target`, and its
+ * `arguments`, each by the name of its option.
+ */
+export type Call = {
+    readonly arguments: Readonly<Record<string, string>>;
+    readonly call: string;
+    readonly target: string | undefined;
+};
 
 /**
  * The engine the desktop asks: it is followed, and says its line again each time it changes; its navigation is
  * followed the same way, said once at first and again each time a machine comes or goes; a page is read by the
- * name its entry opens, answered once at first, before `read` returns, and again each time what it holds changes.
- * Reading asks the engine for nothing it would do: no page is a gesture. A button a document declares is handed
- * back by its `intent`, and the engine answers in one sentence what it made of it.
+ * name its entry opens and under what is `asked` of it, answered once at first, before `read` returns, and again
+ * each time what it holds changes. Reading asks the engine for nothing it would do: no page is a gesture. A call a
+ * document declares is made by `act`, which answers later what it became, and never throws.
  */
 export type Engine = {
+    readonly act: (call: Call) => Promise<Outcome>;
     readonly follow: (heard: (line: EngineLine) => void) => () => void;
-    readonly intend: (intent: string) => string;
     readonly navigate: (heard: (navigation: Navigation) => void) => () => void;
-    readonly read: (page: string, heard: (read: PageRead) => void) => () => void;
+    readonly read: (page: string, asked: Asked, heard: (read: PageRead) => void) => () => void;
+};
+
+/**
+ * What an extension of the program contributes to the desktop, as the list of the program gives it: its `name`,
+ * the `space` it adds to, and the `title` its entry is read by. Its page is named `<space>/<name>`.
+ */
+export type Contribution = {
+    readonly name: string;
+    readonly space: Space;
+    readonly title: string;
 };

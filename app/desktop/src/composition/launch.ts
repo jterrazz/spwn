@@ -3,11 +3,11 @@ import type { Shell } from '../application/gateway/shell.ts';
 import { demoWorld, VARIANTS } from '../infrastructure/outbound/demo-world/world.ts';
 import type { Variant } from '../infrastructure/outbound/demo-world/world.ts';
 import { replacedEngine } from '../infrastructure/outbound/replaced-engine/engine.ts';
+import { contributions } from './contributions.generated.ts';
 
 /**
- * What a launch asks of the desktop: the `world` it draws, the demo world unless the engine the Mac runs is asked
- * for; the `variant` the demo world answers in; the `page` it opens on, when one is asked; and whether its bar is
- * `collapsed`.
+ * What a launch asks of the desktop: the `world` it draws; the `variant` the demo world answers in; the `page` it
+ * opens on, when one is asked; and whether its bar is `collapsed`.
  */
 export type Launch = {
     readonly collapsed: boolean;
@@ -16,16 +16,27 @@ export type Launch = {
     readonly world: 'demo' | 'engine';
 };
 
+/** What a build is: one of development, or a release. Its process says which; nothing else decides it. */
+export type Profile = 'dev' | 'release';
+
+// value: the launch of a release: the engine, where the shell kept the desktop, and nothing a word could change.
+const RELEASED: Launch = { collapsed: false, page: undefined, variant: 'drawn', world: 'engine' };
+
 function after(words: readonly string[], flag: string): string | undefined {
     const at = words.indexOf(flag);
     return at === -1 ? undefined : words[at + 1];
 }
 
 /**
- * A launch, read from the words it was started with: `--world demo` or `--world engine`, `--variant` and one of
- * the demo world's, `--page` and the name of a page, `--collapsed`. A word that is none of them asks for nothing.
+ * A launch, from the profile of its build and the words it was started with. A release draws the engine and reads
+ * no word, so no build that ships shows the demo world's Macs as real ones. A build of development draws the demo
+ * world unless `--world engine` asks for the engine, and reads `--variant` and one of the demo world's, `--page`
+ * and the name of a page, `--collapsed`; a word that is none of them asks for nothing.
  */
-export function launched(words: readonly string[]): Launch {
+export function launched(profile: Profile, words: readonly string[]): Launch {
+    if (profile === 'release') {
+        return RELEASED;
+    }
     const variant = after(words, '--variant');
     return {
         collapsed: words.includes('--collapsed'),
@@ -35,9 +46,9 @@ export function launched(words: readonly string[]): Launch {
     };
 }
 
-/** The engine a launch draws: the demo world in the variant asked, or the engine the Mac already runs. */
+/** The engine a launch draws: the demo world, with the extensions of the program, or the engine the Mac runs. */
 export function chosen(launch: Launch): Engine {
-    return launch.world === 'engine' ? replacedEngine() : demoWorld(launch.variant);
+    return launch.world === 'engine' ? replacedEngine() : demoWorld(launch.variant, contributions);
 }
 
 function read(text: string | undefined): Record<string, unknown> {

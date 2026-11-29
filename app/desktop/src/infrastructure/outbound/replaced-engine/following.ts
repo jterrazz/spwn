@@ -133,8 +133,12 @@ export function following(transport: Transport): Engine {
                 heard(listed(mirror));
             });
         },
-        read: (page, heard) => paged(mirror, page, heard, silenced(client, mirror)),
-        intend: () => 'Nothing here acts on it yet.',
+        read: (page, _asked, heard) => paged(mirror, page, heard, silenced(client, mirror)),
+        act: async (call) =>
+            await Promise.resolve({
+                state: 'refused',
+                why: `Spwn Next makes no call of this engine: ${call.call} was not made.`,
+            }),
         follow: (heard) => {
             let link: Link | undefined;
             let asked = {};

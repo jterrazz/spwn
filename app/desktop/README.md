@@ -35,18 +35,25 @@ The window is never narrower than 1080: the bar at its widest, 360, beside a pag
 
 ## The world a launch draws
 
-The desktop is built design first, on a demo world; plugging an engine comes last. `src/infrastructure/outbound/demo-world/` holds the content of the approved reference as typed documents, behind the gateway of the engine, and `src/composition/launch.ts` chooses the world from the words of the launch, never from the environment:
+The desktop is built design first, on a demo world; plugging an engine comes last. `src/infrastructure/outbound/demo-world/` holds the content of the approved reference as typed documents, behind the gateway of the engine, and `src/composition/launch.ts` chooses the world from the build, never from the environment.
 
-| Word                  | Chooses                                                                        |
-| --------------------- | ------------------------------------------------------------------------------ |
-| `--world demo`        | the demo world, which is the default                                           |
-| `--world engine`      | the engine the Mac already runs, through the adapter of the replaced engine    |
-| `--variant <name>`    | how the demo world answers every page: `drawn`, `loading`, `empty` or `failed` |
-| `--page <id>`         | the page the window opens on, `<space>/<entry>`                                |
-| `--collapsed`         | the bar as its rail                                                            |
-| `--width`, `--height` | the size of the window, read by the process                                    |
+A build decides its world. A release, the process built without its `dev` feature, draws the engine the Mac runs and reads no word of its launch, so no build that ships shows the demo world's Macs as real ones. A build of development (`specs/bench/build-next.sh` makes one, and the proof is always one) draws the demo world, says "Demo world" at its foot, and reads these words:
 
-In the demo world a button is drawn and declared and does nothing: its press is an intent the gateway receives, `intend`, and the world answers that it acknowledged it and that it is wired to nothing yet. The window says that answer in a status line no eye sees.
+| Word                  | Chooses                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------- |
+| `--world engine`      | the engine the Mac already runs, through the adapter of the replaced engine                 |
+| `--variant <name>`    | how the demo world answers: `drawn`, `loading`, `empty`, `failed`, or `refusing` every call |
+| `--page <id>`         | the page the window opens on, `<space>/<entry>`                                             |
+| `--collapsed`         | the bar as its rail                                                                         |
+| `--width`, `--height` | the size of the window, read by the process                                                 |
+
+A variant is answered as an engine would answer it, and the window draws it: a page not read is loading, one that holds nothing is its document with no block, one not answered in time is unanswered with the document given last. The sentences and the buttons of those three states are the window's, in `page.tsx`; the demo world writes none.
+
+A button is a typed intent of its document. One kind opens a page, and navigates. The other is a call, by the name the command line gives it (`machines.create`), with its target and its arguments as data: the gateway's `act` answers it later, done or refused in a sentence, and the window draws the button busy meanwhile, then the outcome. The demo world acknowledges every call and does nothing, or refuses it in the variant `refusing`.
+
+A span or a scope picked sends its id, and the page is read again under it: the demo world answers another series per span, and the rows of one machine per scope.
+
+The extensions of each tree are the ones the program lists, read from `src/composition/contributions.generated.ts`; the demo world supplies their data, and writes a page for the one that measures.
 
 Four pages of the demo world are built: the Overview of each space, and the page of Machine that measures. Every other page says it is not built yet, under its own name.
 
@@ -100,7 +107,7 @@ Which lines are tiles is a list in the adapter of the replaced engine, `FIGURES`
 
 What it answers for the recorded world of two Macs is `specs/pages/machine-overview.two-macs.json`, held by a test of the adapter.
 
-A page is read and never written: a button on it is declared by its document and handed back as an intent, which the replaced engine's adapter answers with "Nothing here acts on it yet." Reading it sends the engine nothing the frame did not already send: its two views come with the one stream `engine.state`, and the process lets through no other name than the two of `native.json`.
+Under `--world engine` a page is read and never written: a call a button of it would make is refused by the replaced engine's adapter, which says the call was not made. Reading it sends the engine nothing the frame did not already send: its two views come with the one stream `engine.state`, and the process lets through no other name than the two of `native.json`.
 
 What the navigation answers for the recorded world of two Macs is `specs/navigation/navigation.read.json`, held by a test of the adapter: the document the engine of this tree will have to give, each entry by its label, its mark and whether it is nested.
 
@@ -111,15 +118,19 @@ Still false:
 - To say one line and list the Macs, the adapter follows every view of the engine. The verdict comes with the stream `engine.state`, which the replaced desktop opens on all its views at once, and the adapter holds that stream as it is.
 - The values of the frame sit in `src/infrastructure/inbound/window/tokens.css`, and `ui/theme` is still an outline: its page says its values are generated, and nothing generates them yet.
 - The frame is drawn with no component of `ui`: its own notice of the engine and its "not built yet" are styles of `window.css`, beside the blocks of `ui/components` a body is made of.
-- No button acts: every one is declared, and its intent is acknowledged by the demo world and wired to nothing. A span or a scope picked does not change what is drawn.
-- Of the 28 states of the reference, ten are drawn. The tabs of a page, the sheets that ask or confirm, the Library, the pages of an extension, of a machine, of Settings and of Devices are not built.
+- No call does anything: the demo world acknowledges it and is wired to nothing, and under `--world engine` every call is refused. A call that asks to be confirmed is not made, since the sheet that confirms is not built.
+- The Stop of a running workflow calls `workflows.stop`, a name the accepted command line does not have yet.
+- The mark of an extension's entry is supplied by the demo world, by the title of the contribution: the list of the program declares none. Its tree follows the program's order, which is not the reference's, and draws no Specs and no Design in OS, which the program does not list.
+- Of the 28 states of the reference, eleven are drawn. The tabs of a page, the sheets that ask or confirm, the Library, the pages of an extension, of a machine, of Settings and of Devices are not built.
+- Two rules are held by no border: that `application/` names no noun of a brick beyond the names of the extensions, and that a page body is blocks only, which the closed `Block` union holds in the compiler alone.
 - Under `--world engine` the Overview shows no gesture and no graph, and its words are the replaced engine's own: a tile says "set by Machines", a machine's kind is "linux".
-- The marks on the inbox and on Settings that the reference draws are not drawn: nothing declares them yet.
 - Find and the inbox open nothing, and opening a machine does not swap the tree for that machine's own.
 - No budget of size or speed is written or held for the build.
 - The lights of the window are the system's; the page draws none, so a capture in a browser shows none.
 
-`pnpm run build:proof` builds the same desktop into `dist-proof/`, for a browser that has no engine. `proof.html` draws the demo world, and reads the words of a launch from its address: `?page=<id>`, `&variant=<name>`, `&collapsed`. `pnpm run test:stories` drives it as a user, in a real browser: `specs/website/` holds one story per state drawn, written with `@jterrazz/test`. A story sees what is said, what can be pressed and what a press hands back; it does not see a pixel, which the measure against the reference does, and it does not run under `pnpm run test`, since it needs a browser installed.
+`pnpm run build:proof` builds the same desktop into `dist-proof/`, for a browser that has no engine. `proof.html` draws the demo world, and reads the words of a launch from its address: `?page=<id>`, `&variant=<name>`, `&collapsed`. `pnpm run test:stories` drives it as a user, in a real browser, and `make check` runs it as `make stories`. `specs/website/window/` holds the stories, written with `@jterrazz/test`: what is said, what can be pressed, what a press becomes.
+
+`specs/website/measure/` holds the measure against the reference, which runs with the stories: every built state is drawn in Chromium and in WebKit, in the frame the reference was recorded in, and the place and the size of each of its parts are compared with the record, to a hundredth of a pixel. `pnpm run measure` runs it alone, and `pnpm run measure -t "state 11"` one state. `__setup__/states.ts` lists the states, the parts measured, and the differences that were decided, each with its reason: a row that differs and is under none of them turns its state red. The records are `reference/<number>-<id>.<browser>.json`; to record them again, or a state added to the list, copy the page of the reference to `reference/page.html`, which is never committed, and run `pnpm run measure:record`. Neither runs under `pnpm run test`, since both need the two browsers installed.
 
 `proof.html?world=<name>` draws a recorded world of the replaced engine instead, with `&unlisted` for an engine that has not read its machines, `&unsummed` for one that has not read what it says of this Mac and `&dropped` for one that stops answering after a second and a half. The build of the application never holds it.
 
@@ -131,11 +142,12 @@ Nothing ships a Linux desktop of Spwn. `src/linux.ts` exists so that the app has
 
 - `src/macos.ts` and `src/linux.ts`: one entry per system, each the composition handed its shell; the entry of macOS opens the window in the page that loads it.
 - `src/composition/compose.ts`: what an entry is handed, and the one place that names the adapter of the replaced engine; `src/composition/displays.generated.ts`: every display this build draws, written from the list of the program.
-- `src/composition/launch.ts`: the words of a launch, the world they choose and where the window opens.
+- `src/composition/launch.ts`: the profile of a build and the words of a launch, the world they choose and where the window opens; `src/composition/contributions.generated.ts`: every extension of the program with the space it adds to, written from the list of the program.
+- `src/infrastructure/inbound/window/formed.ts`: what the window forms from the values of a document: the words of a number, an age, a length of time, the shares of a series, the colour of a measure.
 - `src/composition/proof.ts` and `proof.html`: the desktop of a proof, over the demo world or a recorded one.
 - `src/infrastructure/outbound/demo-world/`: the demo world: `world.ts`, its variants and its pages by id; `navigation.ts`, its trees; `machine.ts` and `spaces.ts`, its documents; `cells.ts`, what they are written with.
 - `src/infrastructure/inbound/window/cells.tsx`: a cell of a table, the buttons, the span and the scope of a head, each drawn by its component and handed what a press does.
-- `specs/website/`: the stories of the window, driven in a browser over the proof.
+- `specs/website/`: the stories of the window and the measure of its states against the reference, driven in a browser over the proof.
 - `src/application/gateway/shell.ts`: the system the app runs on, as the app needs it, and what the app keeps of its own; `src/application/gateway/engine.ts`: the engine's line, a closed list of states that carries facts and no sentence, its navigation, the tree of each space, and the reading of a page.
 - `src/application/navigation/state.ts`: where the desktop is, and every move of it: a page opened, a space switched to, back and forward, the edge dragged, the bar collapsed, what is kept and restored.
 - `src/application/page/document.ts`: the document of a page, its blocks and what the engine answers for a page; `state.ts`: the state a page is shown in.

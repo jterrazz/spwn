@@ -5,11 +5,17 @@ import type { PageDocument, PageRead } from '../document.ts';
 import { showing } from '../state.ts';
 
 const DOCUMENT: PageDocument = {
-    blocks: [{ kind: 'tiles', tiles: [] }],
+    blocks: [{ detail: '', kind: 'notice', title: 'One thing waits', tone: 'warn' }],
     says: 'Everything is fine.',
 };
 
-const NOTHING: PageDocument = { blocks: [], says: '' };
+const NOTHING: PageDocument = {
+    blocks: [
+        { kind: 'tiles', tiles: [] },
+        { columns: ['Machine'], kind: 'table', none: 'None.', rows: [], title: 'Fleet' },
+    ],
+    says: '',
+};
 
 const READ = '2026-11-04T10:00:00Z';
 
@@ -46,8 +52,22 @@ describe('state', () => {
         expect(states).toStrictEqual(Array.from({ length: 8 }, () => 'unbuilt'));
     });
 
-    test('a document is drawn, or empty when it holds no block, whatever the engine says', () => {
-        // Given - a document with a block and one with none, neither said kept
+    test('a page the engine did not answer in time is unanswered, with what it gave last, whatever the engine says', () => {
+        // Given - a page not answered in five seconds, with the document given last
+
+        // When - it is shown under every line
+        const states = EVERY.map((line) =>
+            showing(line, { after: 5, document: NOTHING, state: 'unanswered' }),
+        );
+
+        // Then - it is unanswered under all eight, its seconds and its document kept
+        expect(states).toStrictEqual(
+            Array.from({ length: 8 }, () => ({ after: 5, document: NOTHING, state: 'unanswered' })),
+        );
+    });
+
+    test('a document is drawn, or empty when no block of it holds anything, whatever the engine says', () => {
+        // Given - a document with a notice and one whose tiles and table hold nothing, neither said kept
 
         // When - each is shown under every line
         const drawn = EVERY.map((line) =>
@@ -60,7 +80,7 @@ describe('state', () => {
 
         // Then - the first is drawn and the second empty, under all eight
         expect(drawn).toStrictEqual(
-            Array.from({ length: 8 }, () => ({ document: DOCUMENT, state: 'drawn' })),
+            Array.from({ length: 8 }, () => ({ at: READ, document: DOCUMENT, state: 'drawn' })),
         );
         expect(empty).toStrictEqual(Array.from({ length: 8 }, () => 'empty'));
     });

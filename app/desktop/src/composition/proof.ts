@@ -46,7 +46,7 @@ function worded(asked: URLSearchParams): string[] {
 
 /** The desktop of a proof: the same composition, over the world its page asks for. */
 export async function proof(asked: URLSearchParams, page: Document): Promise<() => void> {
-    const launch = launched(worded(asked));
+    const launch = launched('dev', worded(asked));
     return compose(starting(shell, launch), await asking(asked, launch)).open(page);
 }
 

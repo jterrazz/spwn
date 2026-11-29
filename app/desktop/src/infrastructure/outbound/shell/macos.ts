@@ -16,17 +16,23 @@ async function ready(): Promise<void> {
 }
 
 /**
- * The words the process of the desktop was started with, after its own name. Outside that process nothing answers,
- * and a launch that cannot be read asks for nothing.
+ * What the process of the desktop says of its launch: whether it is a build of development, and the words it was
+ * started with, after its own name. Outside that process nothing answers, and a launch that cannot be read is a
+ * release that asks for nothing.
  */
-export async function asked(): Promise<string[]> {
+export async function asked(): Promise<{ readonly dev: boolean; readonly words: string[] }> {
     try {
-        const words: unknown = await invoke('window_asked');
-        return Array.isArray(words)
-            ? words.filter((word): word is string => typeof word === 'string')
-            : [];
+        const said: unknown = await invoke('window_asked');
+        const launch: object = typeof said === 'object' && said !== null ? said : {};
+        const words: unknown = Reflect.get(launch, 'words');
+        return {
+            dev: Reflect.get(launch, 'dev') === true,
+            words: Array.isArray(words)
+                ? words.filter((word): word is string => typeof word === 'string')
+                : [],
+        };
     } catch {
-        return [];
+        return { dev: false, words: [] };
     }
 }
 

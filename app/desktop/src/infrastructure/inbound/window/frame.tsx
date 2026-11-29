@@ -19,6 +19,7 @@ const NAMES: Readonly<Record<Space, string>> = { agent: 'Agent', machine: 'Machi
 export const SHORT: Readonly<Record<EngineLine['state'], string>> = {
     absent: 'No engine',
     connecting: 'Looking for the engine',
+    demo: 'Demo world',
     incompatible: 'Engine does not match',
     judging: 'Engine not read yet',
     running: 'Engine running',
@@ -149,15 +150,20 @@ export function Tree({
     );
 }
 
-/** The foot of the bar: the state of the engine in a few words, then Devices and Settings. */
+/**
+ * The foot of the bar: the state of the engine in a few words, then Devices and Settings, the last marked while
+ * something `waits` for the owner there.
+ */
 export function Foot({
     act,
     line,
     state,
+    waits,
 }: {
     readonly act: Act;
     readonly line: EngineLine;
     readonly state: Navigated;
+    readonly waits: number;
 }): ReactElement {
     return (
         <div className="nf">
@@ -178,6 +184,7 @@ export function Foot({
                     type="button"
                 >
                     <Icon name={entry.mark} />
+                    {entry === FOOT.at(-1) && waits > 0 ? <span className="pip" /> : undefined}
                 </button>
             ))}
         </div>

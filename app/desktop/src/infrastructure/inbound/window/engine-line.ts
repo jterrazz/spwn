@@ -14,6 +14,9 @@ export function said(line: EngineLine): string {
         case 'connecting': {
             return 'Looking for the engine.';
         }
+        case 'demo': {
+            return 'This is the demo world: nothing here is read from an engine, and no Mac shown is a real one.';
+        }
         case 'incompatible': {
             return line.older === 'desktop'
                 ? `The engine answers, and speaks a newer revision of its state than revision ${line.reads}, the one Spwn Next reads. Spwn Next shows nothing until they match: update Spwn Next.`

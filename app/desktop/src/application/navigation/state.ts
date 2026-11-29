@@ -6,8 +6,12 @@ export const SPACES: readonly Space[] = ['machine', 'agent', 'os'];
 /** The widths of the bar, in pixels: what it snaps to, its bounds, and the width under which it collapses. */
 export const BAR = { collapse: 200, initial: 256, max: 360, min: 248, snap: 4 } as const;
 
-/** The two pages of the foot, which belong to no space. */
-export const AROUND = { devices: 'around/devices', settings: 'around/settings' } as const;
+/** The pages that belong to no space: the two of the foot, and the Guide. */
+export const AROUND = {
+    devices: 'around/devices',
+    guide: 'around/guide',
+    settings: 'around/settings',
+} as const;
 
 /**
  * Where the desktop is: the space shown, the page open, the last page of each space, the pages gone through, and
@@ -152,10 +156,14 @@ export const FOOT: readonly NavigationEntry[] = [
     { label: 'Settings', mark: 'sliders', nested: false, page: AROUND.settings },
 ];
 
+// value: the page that explains, which a page with nothing yet opens and no entry of the bar does.
+const GUIDE: NavigationEntry = { label: 'Guide', mark: 'book', nested: false, page: AROUND.guide };
+
 /** The entry that opens a page, in the foot or in a navigation; none when nothing opens it. */
 export function entered(navigation: Navigation, page: string): NavigationEntry | undefined {
     return [
         ...FOOT,
+        GUIDE,
         ...SPACES.flatMap((space) => navigation[space]).flatMap((group) => group.entries),
     ].find((entry) => entry.page === page);
 }

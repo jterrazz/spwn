@@ -16,27 +16,24 @@
             "kind": "tiles",
             "tiles": [
                 {
-                    "figure": "1",
                     "line": "",
-                    "title": "Running",
-                    "unit": "of 2 machines"
+                    "reads": { "figure": "1", "kind": "said", "words": "of 2 machines" },
+                    "title": "Running"
                 },
                 {
                     "line": "The engine gave no CPU figure.",
-                    "title": "CPU",
-                    "unit": "Not read"
+                    "reads": { "kind": "said", "words": "Not read" },
+                    "title": "CPU"
                 },
                 {
-                    "figure": "12.4",
                     "line": "",
-                    "title": "Memory",
-                    "unit": "of 16 GB"
+                    "reads": { "figure": "12.4", "kind": "said", "words": "of 16 GB" },
+                    "title": "Memory"
                 },
                 {
-                    "figure": "388",
                     "line": "34.8 GB can rebuild · 1 misplaced",
-                    "title": "Disk",
-                    "unit": "GB free"
+                    "reads": { "figure": "388", "kind": "said", "words": "GB free" },
+                    "title": "Disk"
                 }
             ]
         },

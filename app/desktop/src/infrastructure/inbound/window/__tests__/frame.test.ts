@@ -105,6 +105,7 @@ describe('frame', () => {
                 act: still,
                 line: { state: 'running', version },
                 state: opened(START, AROUND.devices),
+                waits: 1,
             }),
         );
 
@@ -114,5 +115,6 @@ describe('frame', () => {
         );
         expect(drawn).toContain('<button aria-current="page" aria-label="Devices"');
         expect(drawn).toContain('<button aria-label="Settings"');
+        expect(drawn.match(/class="pip"/gu)).toHaveLength(1);
     });
 });
