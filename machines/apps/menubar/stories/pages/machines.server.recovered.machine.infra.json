@@ -583,8 +583,7 @@
             "glyph": {
               "kind": "port:traefik"
             },
-            "verb": "open-port:infra:443",
-            "quick": "qr:infra:443"
+            "quick": "copy:infra:443"
           }
         },
         {
@@ -2132,25 +2131,6 @@
       "destructive": true
     },
     {
-      "label": "Copy ssh admin@infra.mac-mini",
-      "on": "page",
-      "priority": 4,
-      "id": "copy-ssh",
-      "run": {
-        "copy": "ssh admin@infra.mac-mini"
-      },
-      "icon": "doc.on.doc",
-      "hud": {
-        "kind": "list",
-        "items": [
-          {
-            "kind": "text",
-            "text": "Copied ssh admin@infra.mac-mini"
-          }
-        ]
-      }
-    },
-    {
       "label": "Copy link to Traefik",
       "on": "row",
       "rows": [
@@ -2171,26 +2151,6 @@
           }
         ]
       }
-    },
-    {
-      "label": "Open Traefik",
-      "on": "row",
-      "rows": [
-        "infra:443"
-      ],
-      "id": "open-port:infra:443",
-      "run": {
-        "open": "https://example.com"
-      }
-    },
-    {
-      "label": "Show QR for Traefik",
-      "on": "row",
-      "rows": [
-        "infra:443"
-      ],
-      "id": "qr:infra:443",
-      "icon": "qrcode"
     },
     {
       "label": "Copy link to Kubernetes API",
@@ -2366,12 +2326,7 @@
   ],
   "footer": {
     "kind": "ssh",
-    "copy": {
-      "kind": "command",
-      "text": "ssh admin@infra.mac-mini"
-    },
     "buttons": [
-      "copy-ssh",
       "open-station"
     ]
   },

@@ -80,6 +80,8 @@ type Call[D, In, Out any] struct {
 	// and its subject as the input names it; nil for a call that repairs
 	// no act.
 	Repairs func(in In) (family, subject string)
+	// value: as a Watch's.
+	Afar func(out Out, from Reporter) Out
 }
 
 type Asker interface {
@@ -108,6 +110,20 @@ type Watch[D, In, Out any] struct {
 	// value: as a Call's.
 	Document int
 	Run      func(ctx context.Context, d D, in In, p Progress) (<-chan Update[Out], error)
+	// value: what an answer another computer gave keeps here, handed who
+	// gave it; nil keeps it whole.
+	Afar func(out Out, from Reporter) Out
+}
+
+type Reporter struct {
+	// value: the computer an answer came from, as the Router that asked
+	// resolved it, and whether a machine is that computer's to speak for:
+	// itself, or a VM this Mac's records hold as its own; and the machine
+	// the answer is of, that computer or the VM of it that was addressed.
+	// None is a word of the answer.
+	Computer string
+	Theirs   func(machine string) bool
+	Machine  string
 }
 
 func (w Watch[D, In, Out]) Schema() string { return schema(w.Name, w.Document) }
@@ -138,6 +154,9 @@ type Meta struct {
 	// value: the call's Repairs over its In, its Go value or its wire form;
 	// nil for a call that repairs no act.
 	Repairs func(in any) (family, subject string)
+	// value: the call's Afar over the wire form of its Out; nil for a call
+	// whose answer from another computer is kept whole.
+	Afar func(out json.RawMessage, from Reporter) (json.RawMessage, error)
 }
 
 type Handler interface {
@@ -215,7 +234,7 @@ func Bind[D, In, Out any](c Call[D, In, Out], d D) Handler {
 		HereOnly: c.HereOnly,
 		In:       reflect.TypeFor[In]().Name(), Out: reflect.TypeFor[Out]().Name(), InType: reflect.TypeFor[In](), OutType: reflect.TypeFor[Out](),
 		Document: c.Document, Abilities: c.Abilities, Journal: lifted(c.Journal), Guide: c.Guide,
-		Repairs: repairing(c.Repairs),
+		Repairs: repairing(c.Repairs), Afar: afar(c.Afar),
 	}, runFn: c.Run, deps: d}
 }
 
@@ -247,8 +266,23 @@ func BindWatch[D, In, Out any](w Watch[D, In, Out], d D) Handler {
 	return watched[D, In, Out]{meta: Meta{
 		Name: w.Name, Section: w.Section, Where: w.Where, Applies: w.Applies, Needs: w.Needs, Errors: w.Errors,
 		In: reflect.TypeFor[In]().Name(), Out: reflect.TypeFor[Out]().Name(), InType: reflect.TypeFor[In](), OutType: reflect.TypeFor[Out](), Watch: true,
-		Document: w.Document,
+		Document: w.Document, Afar: afar(w.Afar),
 	}, runFn: w.Run, deps: d}
+}
+
+func afar[Out any](keep func(Out, Reporter) Out) func(json.RawMessage, Reporter) (json.RawMessage, error) {
+	if keep == nil {
+		return nil
+	}
+	return func(raw json.RawMessage, from Reporter) (json.RawMessage, error) {
+		// invariant: an answer that is not the call's Out is refused, never
+		// handed on as it came.
+		var out Out
+		if err := Decode(raw, &out); err != nil {
+			return nil, err
+		}
+		return json.Marshal(keep(out, from))
+	}
 }
 
 type bound[D, In, Out any] struct {

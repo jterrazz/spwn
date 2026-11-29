@@ -65,6 +65,10 @@ type portsBody struct {
 	Listeners []page.Item
 	// value: each share's audience in the class words, by its row.
 	Audience map[string]page.Value
+	// value: the rows being listed are another Mac's, and the Mac they are
+	// of, as the listing names it.
+	away bool
+	mac  string
 }
 
 func (b *portsBody) act(a page.Action) {
@@ -104,6 +108,7 @@ func portsOf(f ports.AllMachines, sc portsScope) portsBody {
 	var b portsBody
 	var exposed, public, private, local, listening []page.Item
 	for _, h := range f.Macs {
+		b.away, b.mac = !h.ThisMac && h.Name != sc.Self, h.Name
 		mark := len(private)
 		heard := map[string]ports.Port{}
 		for _, p := range h.Ports {
@@ -294,7 +299,10 @@ func (b *portsBody) sharedRow(s ports.SharedPort, a ports.Answer, h ports.MacPor
 	link := cmpWord(s.URLs.Public, key)
 	verbs := b.linkVerbs(&row, named.Name, key, link, s.HTTP && s.URLs.Public != "")
 	b.act(stop)
-	row.Menu = slices.Concat(verbs, []string{"-", stop.ID})
+	row.Menu = []string{stop.ID}
+	if len(verbs) > 0 {
+		row.Menu = slices.Concat(verbs, []string{"-", stop.ID})
+	}
 	b.Shares = append(b.Shares, page.Item{Row: &row})
 	return page.Item{Row: &row}
 }
@@ -350,6 +358,19 @@ func rightsOf(detail string) string {
 // one, and offers its QR beside; the QR is the link's on a phone. It
 // returns them in the order a share's menu lists them.
 func (b *portsBody) linkVerbs(row *page.Row, name, key, link string, web bool) []string {
+	// invariant: a link of another Mac's port is that Mac's word: it is
+	// never opened in a click, whatever it says it is, and it is copied
+	// only as the address built again here from its parts; one that is no
+	// such address has no verb. The engine builds it where another Mac's
+	// ports come in; a page builds it again, since it draws whatever
+	// reading it is handed.
+	if b.away {
+		built, ok := ports.BuiltHere(link)
+		if !ok {
+			return nil
+		}
+		link, web = built, false
+	}
 	copyIt := page.Action{ID: ActionCopyPort + key, Label: "Copy link to " + name, On: page.OnRow, Rows: []string{row.ID}, Run: &page.Run{Copy: link}, Hud: hud("Copied " + link)}
 	if !web {
 		row.Verb = copyIt.ID
@@ -386,6 +407,13 @@ func (b *portsBody) publicRow(p ports.Port, sc portsScope) page.Item {
 	return page.Item{Row: &row}
 }
 
+func (b *portsBody) target(self string) *page.Target {
+	if b.away {
+		return &page.Target{Name: b.mac}
+	}
+	return macTarget(b.mac, self)
+}
+
 func (b *portsBody) listenerRow(p ports.Port, sc portsScope, share bool) page.Item {
 	named := p.Named()
 	key := p.Key()
@@ -397,8 +425,11 @@ func (b *portsBody) listenerRow(p ports.Port, sc portsScope, share bool) page.It
 		b.linkVerbs(&row, named.Name, key, key, false)
 		return page.Item{Row: &row}
 	}
+	// invariant: Share runs on the Mac whose ports these are, as this Mac's
+	// records name it, never on the Mac a port says it is on: a port another
+	// Mac reported as one of This Mac's VMs' shares nothing here.
 	a := page.Action{ID: ActionSharePortOf + key, Label: VerbShare, On: page.OnRow, Rows: []string{key}, Mutates: true,
-		Run: &page.Run{Call: CallSharePort, In: map[string]string{"VM": p.Machine.Name, "Port": strconv.Itoa(p.Port)}, Target: macTarget(p.Machine.Mac(), sc.Self)},
+		Run: &page.Run{Call: CallSharePort, In: map[string]string{"VM": p.Machine.Name, "Port": strconv.Itoa(p.Port)}, Target: b.target(sc.Self)},
 		Hud: hud("Shared " + named.Name + " of " + p.Machine.Name)}
 	row.Verb = a.ID
 	b.act(a)
@@ -423,7 +454,7 @@ func (b *portsBody) exposedRow(p ports.Port, h ports.MacPorts, self string) page
 		Glyph: symbol("exclamationmark.shield", page.SignalFailing)}
 	show := review(aim{mac: h.Name, this: h.ThisMac}, []string{key})
 	show.ID, show.Label = ActionShowProcess+key, "Show process"
-	declare := declareHint(p, h.Name, self)
+	declare := declareHint(p, h, self)
 	row.Menu = []string{declare.ID, show.ID}
 	b.act(declare)
 	b.act(show)

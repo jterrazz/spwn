@@ -34,21 +34,23 @@ describe('openable', () => {
         expect(made).toStrictEqual([]);
     });
 
-    test("a share's local address opens from its own Mac alone, its public one from any", () => {
+    test("a share's address opens from its own Mac alone, public or local", () => {
         // Given - the same share with a public address, and with a local one alone
         const localOnly = { ...SHARE, urls: { ...SHARE.urls, public: '' } };
 
         // When - each is read on this Mac's row and on another Mac's
         const opens = [
-            Openable.ofShare(SHARE, false)?.value,
+            Openable.ofShare(SHARE, true)?.value,
             Openable.ofShare(localOnly, true)?.value,
+            Openable.ofShare(SHARE, false)?.value,
             Openable.ofShare(localOnly, false)?.value,
         ];
 
-        // Then - the public address anywhere, the local one on this Mac only
+        // Then - each on this Mac, and neither on another Mac's row
         expect(opens).toStrictEqual([
             'https://mac.tail1234.ts.net:40001',
             'http://127.0.0.1:40001',
+            undefined,
             undefined,
         ]);
     });

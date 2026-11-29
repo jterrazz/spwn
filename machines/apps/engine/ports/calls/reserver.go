@@ -214,7 +214,11 @@ func answered(name string, answers map[string]ports.MacPorts) ports.MacPorts {
 	if !ok {
 		return ports.MacPorts{Name: name, Shared: []ports.SharedPort{}}
 	}
-	view.Name, view.ThisMac, view.Reachable = name, false, true
+	// invariant: another Mac's ports are taken in as reported ones, built
+	// here as the ports of the Mac that was asked: no field of theirs
+	// leaves this call as that Mac wrote it.
+	view = view.Reported(name)
+	view.Reachable = true
 	if view.Shared == nil {
 		view.Shared = []ports.SharedPort{}
 	}

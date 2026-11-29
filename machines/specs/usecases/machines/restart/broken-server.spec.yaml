@@ -18,7 +18,7 @@ runs:
     - command: 'overview --on mac-mini | /usr/bin/grep infra'
       exit: 0
       stdout: |
-          ✗	infra is broken: rebooting in a loop	station machines restart infra --on mac-mini
+          ✗	infra is broken: rebooting in a loop	fix it on mac-mini
           	VMs	○ infra stopped
     - command: 'machines restart infra --on mac-mini'
       exit: 0

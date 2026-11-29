@@ -219,7 +219,6 @@
               "title:infra",
               "open:infra",
               "open-station@infra",
-              "open-link@infra",
               "-",
               "copy-of:infra",
               "-",
@@ -3908,33 +3907,6 @@
       "icon": "terminal"
     },
     {
-      "label": "Open Traefik",
-      "on": "menu",
-      "id": "open-link@infra",
-      "run": {
-        "open": "infra:443"
-      },
-      "icon": "safari"
-    },
-    {
-      "label": "SSH command",
-      "on": "menu",
-      "id": "copy-ssh@infra",
-      "run": {
-        "copy": "ssh infra.mac-mini"
-      },
-      "icon": "terminal",
-      "hud": {
-        "kind": "list",
-        "items": [
-          {
-            "kind": "text",
-            "text": "Copied ssh infra.mac-mini"
-          }
-        ]
-      }
-    },
-    {
       "label": "Link to Traefik",
       "on": "menu",
       "priority": 4,
@@ -3978,7 +3950,6 @@
       "id": "copy-of:infra",
       "icon": "doc.on.doc",
       "submenu": [
-        "copy-ssh@infra",
         "copy:infra:443@infra",
         "copy:infra:6443@infra"
       ]

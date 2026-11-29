@@ -62,13 +62,13 @@ func Body(s overview.Summary, self []string, all bool) []page.Section {
 	}
 	lines := make([]page.Item, 0, len(s.Lines)+2)
 	for _, l := range s.Lines {
-		row := page.Row{ID: string(l.Section), Label: sectionTitle(string(l.Section)), Cells: []page.Value{lineValue(l)}}
+		row := page.Row{ID: string(l.Section), Label: sectionTitle(string(l.Section)), Cells: []page.Value{lineValue(l, s.By != "")}}
 		if l.Pending {
 			row.Mark = page.Awaiting
 		}
 		lines = append(lines, page.Item{Row: &row})
 	}
-	if s.Head.ThisMac && len(s.VMs) > 0 {
+	if s.Head.Mac() && len(s.VMs) > 0 {
 		row := page.Row{ID: "vms", Label: "VMs", Cells: []page.Value{vmsValue(s.VMs)}}
 		lines = append(lines, page.Item{Row: &row})
 	}
@@ -151,7 +151,17 @@ func needsYou(needs []overview.Need, self []string, all bool) page.Section {
 }
 
 func fixValue(n overview.Need, self []string) page.Value {
+	// invariant: the fix column is a line to paste, so a need another
+	// computer reported prints none there: not its call, whose name, input
+	// and typed answer are that computer's words, nor the line it said, nor
+	// the file it names; only where it is fixed.
 	switch {
+	case n.By != "" && (n.Call != "" || n.Theirs != "" || n.Path != ""):
+		by := n.By
+		if len(self) > 0 && self[0] != "" {
+			by = page.MacName(n.By, self[0])
+		}
+		return page.Text("fix it on " + by)
 	case n.Call != "":
 		return page.Text(fixWords(n, self))
 	case n.Command != "":
@@ -195,16 +205,31 @@ func fixWords(n overview.Need, self []string) string {
 	if len(self) > 0 && self[0] != "" && n.On != "" && !slices.Contains(self, n.On) {
 		words = append(words, "--on", page.MacName(n.On, self[0]))
 	}
+	// invariant: the line is one a shell reads, so each word of it is one
+	// word to the shell, whatever its input holds.
+	for i, w := range words {
+		words[i] = shellWord(w)
+	}
 	return strings.Join(words, " ")
 }
 
-func lineValue(l overview.Line) page.Value {
+func shellWord(s string) string {
+	if s != "" && strings.Trim(s, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-/:=@,+~") == "" {
+		return s
+	}
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
+func lineValue(l overview.Line, reported bool) page.Value {
+	// invariant: an ssh line is built from the word of This Mac's own
+	// Overview, or of one of its VMs': the word of a reported one is another
+	// computer's choice, so its line stays words and is no line to paste.
 	switch {
 	case l.Pending:
 		return page.Pending()
 	case l.Unread != "":
 		return page.Text(l.Unread)
-	case l.Section == coresection.SSH && len(l.Parts) == 1:
+	case l.Section == coresection.SSH && len(l.Parts) == 1 && !reported:
 		if ssh, err := catalog.SSHCommand("", l.Parts[0].Word); err == nil {
 			return page.Text(ssh)
 		}
@@ -280,9 +305,11 @@ func Up(d time.Duration) page.Value {
 }
 
 func Hints(s overview.Summary, self []string, all bool) []page.Hint {
+	// invariant: a hint is a line to paste, so it is the first call of a need
+	// of This Mac or of one of its VMs, never one another computer reported.
 	var out []page.Hint
 	for _, n := range s.Needs {
-		if n.Call != "" {
+		if n.Call != "" && n.By == "" {
 			out = append(out, page.Hint{Command: fixWords(n, self)})
 			break
 		}

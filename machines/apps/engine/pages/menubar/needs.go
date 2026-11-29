@@ -255,7 +255,11 @@ func (w needSaid) upkeep(s overview.Summary) []Need {
 			said := strings.Replace(n.Text, ": ", " ", 1)
 			row(said+" on "+label, strings.ToLower(said), VerbHowTo)
 			item.Glyph = symbol("shield", page.SignalWaits)
-			item.Verb = settingHint(item.Verb, n.Subject)
+			away := ""
+			if n.By != "" || mac != w.self {
+				away = label
+			}
+			item.Verb = settingHint(item.Verb, n.Subject, away)
 			if n.Path != "" {
 				item.Detail = []string{"Machines never changes it for you"}
 			}
@@ -276,6 +280,10 @@ func (w needSaid) upkeep(s overview.Summary) []Need {
 				own := item.Verb
 				own.Label, own.Run, own.Hud = VerbCopyFix, &page.Run{Copy: n.Command}, hud("Copied "+n.Command)
 				item.Own = &own
+			}
+			if n.Theirs != "" {
+				// invariant: a line another Mac reported is words of its row, said as that Mac's: no verb copies it.
+				item.Detail = append(item.Detail, "fix it on "+label+": "+n.Theirs)
 			}
 		case section.Apps:
 			if !n.Broken && n.Call == CallUpdate {

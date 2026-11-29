@@ -621,8 +621,7 @@
             "glyph": {
               "kind": "symbol:network"
             },
-            "verb": "open-url:linux-3:8080",
-            "quick": "copy:linux-3:8080"
+            "verb": "copy:linux-3:8080"
           }
         },
         {
@@ -1860,19 +1859,7 @@
       }
     },
     {
-      "label": "Open",
-      "on": "row",
-      "rows": [
-        "shared:linux-3:8080"
-      ],
-      "id": "open-url:linux-3:8080",
-      "run": {
-        "open": "https://mac-mini.tail77a797.ts.net:40001"
-      }
-    },
-    {
-      "key": "cmd+enter",
-      "label": "Copy link",
+      "label": "Copy",
       "on": "row",
       "rows": [
         "shared:linux-3:8080"

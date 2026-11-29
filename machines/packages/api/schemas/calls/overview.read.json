@@ -202,6 +202,9 @@
         "Broken": {
           "type": "boolean"
         },
+        "By": {
+          "type": "string"
+        },
         "Call": {
           "type": "string"
         },
@@ -272,6 +275,9 @@
           "type": "string"
         },
         "Text": {
+          "type": "string"
+        },
+        "Theirs": {
           "type": "string"
         },
         "Upkeep": {
@@ -373,6 +379,9 @@
     "overview.Summary": {
       "additionalProperties": false,
       "properties": {
+        "By": {
+          "type": "string"
+        },
         "Engine": {
           "enum": [
             "",

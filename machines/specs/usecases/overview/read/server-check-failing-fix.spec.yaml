@@ -1,4 +1,4 @@
-description: 'a server whose check fails needs you on its Mac''s Overview, its fix the restart of it by name'
+description: 'a failing server needs you on its Mac''s Overview, which prints no line when read from another Mac'
 env:
     - stories
     - engine
@@ -6,5 +6,5 @@ runs:
     - command: 'overview --on mac-mini | /usr/bin/grep infra'
       exit: 0
       stdout: |
-          ✗	infra check failing since 10:18	station machines restart infra --on mac-mini
+          ✗	infra check failing since 10:18	fix it on mac-mini
           	VMs	● infra running · ● linux-3 running · ● review-bot running

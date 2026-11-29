@@ -291,10 +291,22 @@ func (f finder) ports() []entry {
 			addr := s.VM + ":" + strconv.Itoa(s.GuestPort)
 			taken[addr] = true
 			url := s.URLs.Public
+			// invariant: a share of another Mac's is never opened, its
+			// address being that Mac's word, and is copied only as the
+			// address built again here from its parts; one that is no such
+			// address is no entry, an entry being its verb.
+			own := h.ThisMac || h.Name == f.self
+			if !own {
+				built, ok := ports.BuiltHere(url)
+				if !ok {
+					continue
+				}
+				url = built
+			}
 			row := page.Row{ID: "shared:" + addr, Label: named.Name, Detail: page.Texts(addr), Glyph: portGlyph(named)}
 			e := entry{row: row, tags: portTags(named, s.GuestPort, s.VM, "shared")}
 			copyLink := page.Action{ID: "copy:" + addr, Label: VerbCopy, Run: &page.Run{Copy: url}, Hud: hud("Copied " + url)}
-			if s.HTTP && url != "" {
+			if own && s.HTTP && url != "" {
 				e.verb = page.Action{ID: "open-url:" + addr, Label: VerbOpen, Run: &page.Run{Open: url}}
 				copyLink.Label, copyLink.Key = "Copy link", "cmd+enter"
 				e.alt = &copyLink

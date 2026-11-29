@@ -123,6 +123,7 @@ function Alarm({ found, name, go }: { found: Found; name: string; go: Go }) {
     }
     return (
         <Needs
+            away={found.mac.ThisMac ? undefined : found.mac.Name}
             go={go}
             macs={[found.mac]}
             names="needs-you"

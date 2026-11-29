@@ -194,8 +194,8 @@ func TestEveryPortAServerServesCopiesTheAddressThatReachesIt(t *testing.T) {
 		t.Fatalf("copied %q, want %q", copied, want)
 	}
 	traefik := sectionOf(p, SectionPorts).Items[0].Row
-	if open := action(p, traefik.Verb); open == nil || open.Run == nil || open.Run.Open != "https://example.com" || traefik.Quick != ActionQR+traefik.ID {
-		t.Fatalf("Traefik opens %+v and its quick is %q, want example.com opened and its QR", open, traefik.Quick)
+	if traefik.Verb != "" || traefik.Quick != "copy:"+traefik.ID {
+		t.Fatalf("Traefik, a port of another Mac's server, has the verb %q and the quick %q: want it copied, never opened", traefik.Verb, traefik.Quick)
 	}
 	if got := traefik.Detail.Items[0].Text; got != "example.com" {
 		t.Fatalf("Traefik reads %q, want the site its route reaches", got)

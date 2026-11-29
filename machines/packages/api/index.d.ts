@@ -2870,6 +2870,7 @@ export type OverviewLine = {
 export type OverviewNeed = {
     Args: Record<string, string> | null;
     Broken: boolean;
+    By?: string;
     Call: string;
     Command: string;
     Confirm: string;
@@ -2886,6 +2887,7 @@ export type OverviewNeed = {
     Severity: 'broken' | 'needs-a-look';
     Subject: string;
     Text: string;
+    Theirs?: string;
     Upkeep: 'needs-you' | 'can-wait';
     Verb: 'review' | 'restart' | 'start' | 'try-again' | 'update' | 'remove' | 'delete' | 'upgrade' | 'wake' | 'move' | 'start-engine' | 'open-settings' | 'in-terminal' | 'fix';
 };
@@ -2901,6 +2903,7 @@ export type OverviewPart = {
 };
 
 export type OverviewSummary = {
+    By?: string;
     Engine: '' | 'running' | 'stopped';
     Head: OverviewHead;
     Lines: OverviewLine[] | null;

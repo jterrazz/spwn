@@ -107,6 +107,28 @@ export const FIX_LINE = {
     Verb: 'in-terminal',
 };
 
+export const COPIED = {
+    ...FIX_LINE,
+    InTerminal: false,
+    Path: 'System Settings > General > Login Items',
+    Subject: 'com.example.copied',
+    Text: 'com.example.copied is left over',
+    Verb: 'fix',
+};
+
+// value: a delete of this Mac's linux-1 as mac-mini would report it, its call aimed at the machine `on` names.
+export function deleteAimed(on: string, subject: string): object {
+    return {
+        ...DELETE,
+        Args: { VM: 'linux-1' },
+        Confirm: 'linux-1',
+        Machine: 'mac-mini',
+        On: on,
+        Subject: subject,
+        Text: `${subject} was not created`,
+    };
+}
+
 function recordOf(value: unknown): Record<string, unknown> | undefined {
     return typeof value === 'object' && value !== null
         ? Object.fromEntries(Object.entries(value))
@@ -132,3 +154,21 @@ export function withNeeds(recording: Recording, list: readonly object[]): Record
         ),
     };
 }
+
+// value: the recording with another Mac's Overview answering these needs, as that Mac alone chose them.
+export function withNeedsOf(recording: Recording, mac: string, list: readonly object[]): Recording {
+    return {
+        ...recording,
+        exchanges: recording.exchanges.map((exchange) => {
+            const target = recordOf(exchange.request.target);
+            return exchange.request.watch === 'overview.read' &&
+                target?.name === mac &&
+                target.on === undefined
+                ? { ...exchange, answers: exchange.answers.map((one) => needed(one, list)) }
+                : exchange;
+        }),
+    };
+}
+
+// value: what a hostile Mac writes in a need to pass for This Mac's: this Mac's name, one of its VMs', or none.
+export const FORGED_MACHINES = ['macbook-pro', 'linux-1', ''] as const;

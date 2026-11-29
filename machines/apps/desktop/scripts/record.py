@@ -225,9 +225,21 @@ def follows(requests, answered):
     return [request for request in more if keyOf(request) not in asked_already]
 
 
+def read_after_the_list(seed, request, fixture):
+    """One read over its own world. An Overview asked of another machine is asked as the window asks it, after
+    machines.list has answered: this Mac's records then name the VMs of the other Macs, and a need another Mac
+    reports of one of its VMs keeps that machine."""
+    door = Door(seed, fixture)
+    if callOf(request) == "overview.read" and "target" in request:
+        door.ask([MACHINES])
+    [answered] = door.ask([request])
+    door.close()
+    return answered
+
+
 def asked(seed, requests, fixture):
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-        return list(pool.map(lambda request: serve(seed, [request], fixture)[1][0], requests))
+        return list(pool.map(lambda request: read_after_the_list(seed, request, fixture), requests))
 
 
 CREATE_LINUX_2 = {"call": "machines.create-workspace", "in": {"Request": {"Name": "linux-2", "From": "base-ubuntu", "Lifetime": "ephemeral", "Purpose": "Lot shell", "Size": {"MemoryBytes": 4294967296}}}}

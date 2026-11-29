@@ -110,8 +110,6 @@
               "open:infra",
               "open-station@infra",
               "-",
-              "copy-of:infra",
-              "-",
               "restart@infra",
               "stop@infra",
               "-",
@@ -2439,33 +2437,6 @@
         ]
       },
       "icon": "terminal"
-    },
-    {
-      "label": "SSH command",
-      "on": "menu",
-      "id": "copy-ssh@infra",
-      "run": {
-        "copy": "ssh infra.mac-mini"
-      },
-      "icon": "terminal",
-      "hud": {
-        "kind": "list",
-        "items": [
-          {
-            "kind": "text",
-            "text": "Copied ssh infra.mac-mini"
-          }
-        ]
-      }
-    },
-    {
-      "label": "Copy",
-      "on": "menu",
-      "id": "copy-of:infra",
-      "icon": "doc.on.doc",
-      "submenu": [
-        "copy-ssh@infra"
-      ]
     },
     {
       "label": "Restart",

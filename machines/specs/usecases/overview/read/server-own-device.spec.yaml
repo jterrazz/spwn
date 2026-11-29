@@ -7,7 +7,7 @@ runs:
           	On infra:
           	Activity	memory 15 of 24 GB · 44.0 GB free
           	Ports	Public 0 · Private 0
-          	SSH	ssh infra
+          	SSH	infra
           	Apps, settings, accounts: not managed by Machines
           # Health
           ●	Running
@@ -25,7 +25,7 @@ runs:
           	On infra-2:
           	Activity	? not measured
           	Ports	Public 0 · Private 0
-          	SSH	ssh infra-2
+          	SSH	infra-2
           	Apps, settings, accounts: not managed by Machines
           # Health
           ●	Running

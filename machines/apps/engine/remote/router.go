@@ -26,6 +26,10 @@ type Reach struct {
 	Holder func(ctx context.Context, vm string) (mac string, err error)
 	// value: whether another Mac holds that VM, for Check; nil checks none.
 	Holds func(ctx context.Context, mac, vm string) (bool, error)
+	// value: whether this Mac's records hold that name as a VM of that other
+	// Mac and as nothing of this Mac's own; false while they do not read. Nil
+	// lists none.
+	Lists func(mac, vm string) bool
 	// value: the version Hello answers with.
 	Version string
 	// value: a Mac's name as the owner reads it (mac-mini); nil keeps it whole.
@@ -123,7 +127,19 @@ func (r *Router) Invoke(ctx context.Context, target machine.Ref, name string, in
 		r.broke(t.Computer(), l, err)
 		return r.named(t, r.labeled(t.Computer(), err))
 	}
+	answer, err = r.afar(t, name, answer)
+	if err != nil {
+		return r.unread(t, name, version, err)
+	}
 	return r.decoded(t, name, version, answer, out)
+}
+
+func (r *Router) decoded(t call.Target, name, version string, answer json.RawMessage, out any) error {
+	decoded := call.Decode(answer, out)
+	if decoded == nil {
+		return nil
+	}
+	return r.unread(t, name, version, decoded)
 }
 
 // invariant: an answer this station cannot read is another release's
@@ -131,17 +147,42 @@ func (r *Router) Invoke(ctx context.Context, target machine.Ref, name string, in
 // its call's shape may have moved, and the repair is a rebuild. From the
 // same version it is a failure of the answer itself (cut short, mangled),
 // said as bad output, never hidden behind a rebuild.
-func (r *Router) decoded(t call.Target, name, version string, answer json.RawMessage, out any) error {
-	decoded := call.Decode(answer, out)
-	if decoded == nil {
-		return nil
-	}
+func (r *Router) unread(t call.Target, name, version string, cause error) error {
 	e := fail.New(fail.Failed, call.BadOutput, name, map[string]string{"out": name})
 	if version != r.reach.Version {
 		e = fail.New(fail.FarTooOld, call.FarTooOld, t.Name(), map[string]string{"document": name, "version": version})
 	}
-	e.Cause = decoded
+	e.Cause = cause
 	return e
+}
+
+// invariant: an answer another computer gave, its own or one of its VMs',
+// passes the call's Afar before any surface reads it: which computer
+// answered is this Router's own resolution of the address, never a word of
+// the answer. This machine's answers, and those of its own VMs, are whole.
+func (r *Router) afar(t call.Target, name string, answer json.RawMessage) (json.RawMessage, error) {
+	h, ok := r.registry.Lookup(name)
+	if !ok || h.Meta().Afar == nil || t.Row() != call.OtherComputer && t.Row() != call.FarVM {
+		return answer, nil
+	}
+	return h.Meta().Afar(answer, call.Reporter{Computer: t.Computer(), Machine: t.Name(), Theirs: func(machine string) bool { return r.theirs(t, machine) }})
+}
+
+// invariant: a name an answer of t's computer gives is that computer's to
+// speak for only when it is that computer itself, or a VM this Mac's records
+// hold as its own. Any other name is not: this machine, one of its VMs,
+// another computer, a name no record holds, and every name while the
+// records do not read.
+func (r *Router) theirs(t call.Target, name string) bool {
+	switch {
+	case name == "" || name == r.thisMac.Ref.Name:
+		return false
+	case name == t.Computer():
+		return true
+	case r.reach.Lists == nil:
+		return false
+	}
+	return r.reach.Lists(t.Computer(), name)
 }
 
 func (r *Router) Watch(ctx context.Context, target machine.Ref, name string, in any, p call.Progress) (<-chan call.Update[any], error) {
@@ -160,7 +201,7 @@ func (r *Router) Watch(ctx context.Context, target machine.Ref, name string, in 
 		return nil, err
 	}
 	guest := func() (<-chan call.Update[any], error) {
-		l, _, err := r.endpoint(ctx, t, name, raw)
+		l, version, err := r.endpoint(ctx, t, name, raw)
 		if err != nil {
 			return nil, r.named(t, err)
 		}
@@ -170,7 +211,14 @@ func (r *Router) Watch(ctx context.Context, target machine.Ref, name string, in 
 			r.release(l)
 			return nil, err
 		}
-		return wire(ctx, updates, func() { r.release(l) }), nil
+		kept := func(answer json.RawMessage) (json.RawMessage, error) {
+			answer, err := r.afar(t, name, answer)
+			if err != nil {
+				return nil, r.unread(t, name, version, err)
+			}
+			return answer, nil
+		}
+		return wire(ctx, updates, kept, func() { r.release(l) }), nil
 	}
 	if born, ok := r.unborn(ctx, t, name, guest); ok {
 		return born, nil
@@ -181,7 +229,7 @@ func (r *Router) Watch(ctx context.Context, target machine.Ref, name string, in 
 	return guest()
 }
 
-func wire(ctx context.Context, updates <-chan call.Update[json.RawMessage], ended func()) <-chan call.Update[any] {
+func wire(ctx context.Context, updates <-chan call.Update[json.RawMessage], kept func(json.RawMessage) (json.RawMessage, error), ended func()) <-chan call.Update[any] {
 	out := make(chan call.Update[any])
 	go func() {
 		defer close(out)
@@ -189,7 +237,11 @@ func wire(ctx context.Context, updates <-chan call.Update[json.RawMessage], ende
 		for u := range updates {
 			next := call.Update[any]{Err: u.Err}
 			if u.Err == nil {
-				next.Value = u.Value
+				answer, err := kept(u.Value)
+				next.Err = err
+				if err == nil {
+					next.Value = answer
+				}
 			}
 			select {
 			case out <- next:
@@ -507,7 +559,8 @@ func (r *Router) ServeWatch(ctx context.Context, target machine.Ref, name string
 			r.release(l)
 			return nil, err
 		}
-		return wire(ctx, updates, func() { r.release(l) }), nil
+		whole := func(answer json.RawMessage) (json.RawMessage, error) { return answer, nil }
+		return wire(ctx, updates, whole, func() { r.release(l) }), nil
 	}
 	if born, ok := r.unborn(ctx, vm, name, guest); ok {
 		return born, nil
