@@ -10,13 +10,16 @@ func Extension() extension.Extension {
 		Grants:  []extension.Grant{extension.RunOnMachine},
 		Commands: []extension.Command{
 			{Call: "servers.list", On: extension.OnMachine, Bare: true, Far: true},
-			{Call: "servers.enable", On: extension.OnMachine, Far: true, Plans: true},
+			{Call: "servers.enable", On: extension.OnMachine, Far: true, Plans: true, Inputs: []extension.Input{
+				{Name: "check", As: extension.AsOption, Takes: extension.TakesText},
+			}},
 			{Call: "servers.disable", On: extension.OnMachine, Far: true, Plans: true, Confirms: true},
 		},
 		Outline: &extension.Outline{
 			Calls: []string{"servers.list", "servers.enable", "servers.disable"},
 			Awaits: []string{
-				"an extension enabled on some machines and not on others, which no concept of the API says",
+				"an extension switched on for some machines and not for others, which no concept of the API says: one read, whether it is on for the machine a call is for, and one fact, kept by the engine and declared under a key of the Machinefile",
+				"how long a server stayed up and what watches it, which only the owner can redo: a kept record, when an extension keeps a history alone",
 			},
 		},
 	}

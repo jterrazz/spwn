@@ -30,6 +30,8 @@ type Product struct {
 	Zones   []string `yaml:"zones"`
 	// value: the folder of these laws, which is the skeleton's and no zone.
 	Laws string `yaml:"laws"`
+	// value: the one folder name the program keeps its files under, in each root the system gives it.
+	Leaf string `yaml:"leaf"`
 	// value: the folders of the root that are no zone: each folder of one that holds a `unit.yaml` is a unit.
 	Beside []string `yaml:"beside"`
 	// value: the units declared here, each by its path, because their folder is laid out by another law: the chapters
@@ -170,6 +172,11 @@ type Published struct {
 	Fans     []string `yaml:"fans"`
 	Watches  []string `yaml:"watches"`
 	Terminal []string `yaml:"terminal"`
+	// value: what each call of the brick takes, one entry per call it declares, empty for a call that takes nothing:
+	// the one source the options of its command and the fields of the desktop app are derived from.
+	Inputs map[string][]Input `yaml:"inputs"`
+	// value: what the brick keeps in the memory of the engine that only the owner can redo, each by its name.
+	Records []string `yaml:"records"`
 	// value: the calls of the brick no command reaches, each with who asks it instead.
 	Uncommanded   map[string]string `yaml:"uncommanded"`
 	Kinds         []string          `yaml:"kinds"`
@@ -253,8 +260,29 @@ type Offer struct {
 	Plans    bool   `yaml:"plans"`
 	Confirms bool   `yaml:"confirms"`
 	Names    bool   `yaml:"names"`
+	Fans     bool   `yaml:"fans"`
+	Watches  bool   `yaml:"watches"`
 	Terminal bool   `yaml:"terminal"`
 	Owed     bool   `yaml:"owed"`
+	// value: what the call takes; absent for a call that takes nothing.
+	Inputs []Input `yaml:"inputs"`
+}
+
+// value: one thing a call takes, as its declaration says it: its name, where it is written on the command line, and
+// what it holds. It holds a name the list of a noun answers (`of`), a value of a kind (`takes`), or one word among a
+// few (`among`); a switch holds nothing.
+type Input struct {
+	Name  string   `yaml:"name"`
+	As    string   `yaml:"as"`
+	Of    string   `yaml:"of"`
+	Takes string   `yaml:"takes"`
+	Among []string `yaml:"among"`
+	// value: the call is refused without it.
+	Required bool `yaml:"required"`
+	// value: it is given as many times as there are things to name.
+	Many bool `yaml:"many"`
+	// value: a living call is declared with it and does not read it yet.
+	Owed bool `yaml:"owed"`
 }
 
 // value: every name an extension gives the program, which nothing but its own folder and the list of a program says.

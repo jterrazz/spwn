@@ -14,6 +14,7 @@ zones:
     - store
     - app
 laws: specs/architecture/skeleton
+leaf: spwn-next
 beside:
     - specs
     - scripts

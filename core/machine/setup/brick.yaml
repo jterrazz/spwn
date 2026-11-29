@@ -10,3 +10,6 @@ publishes:
         - setup.init
     plans:
         - setup.init
+    inputs:
+        setup.init:
+            - { name: name, as: option, takes: text }

@@ -66,8 +66,10 @@ func (d Disk) NearlyFull(ctx context.Context, machine extension.Machine) ([]exte
 	case err != nil:
 		return []extension.Finding{{Says: "the disk of " + machine.Name() + " could not be read", Repair: "check that the machine is running"}}, nil
 	case disk.NearlyFull(extension.ConfigurationOf[contract.Configuration](machine).NearlyFull):
-		says := fmt.Sprintf("%s is nearly full: %d MB free of %d", machine.Name(), disk.Free, disk.Used+disk.Free)
-		return []extension.Finding{{Says: says, Repair: "run `storage free " + machine.Name() + "`"}}, nil
+		return []extension.Finding{{
+			Says:   fmt.Sprintf("%s is nearly full: %d MB free of %d", machine.Name(), disk.Free, disk.Used+disk.Free),
+			Repair: "run `storage free " + machine.Name() + "`",
+		}}, nil
 	}
 	return nil, nil
 }

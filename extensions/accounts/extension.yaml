@@ -1,6 +1,6 @@
 extension: accounts
 summary: 'Sign a machine in to the services its tools need.'
-api: 4
+api: 5
 status: living
 space: machine
 grants:
@@ -20,9 +20,19 @@ commands:
       on: machine
       plans: true
       terminal: true
+      inputs:
+          - name: provider
+            as: argument
+            takes: text
+            required: true
     - call: accounts.sign-out
       on: machine
       plans: true
+      inputs:
+          - name: provider
+            as: argument
+            takes: text
+            required: true
 keys:
     - signins
 tabs:

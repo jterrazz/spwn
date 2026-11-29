@@ -36,3 +36,25 @@ publishes:
         - engine.uninstall
     uncommanded:
         engine.beat: 'the face that holds the engine, on its timer, to tell every job the time'
+    inputs:
+        extensions.list: []
+        configuration.show: []
+        engine.beat:
+            - { name: machine, as: argument, of: machines, required: true }
+        engine.status: []
+        engine.quit:
+            - { name: stop-machines, as: switch }
+        engine.restart: []
+        engine.upgrade:
+            - { name: check, as: switch }
+            - { name: channel, as: option, takes: text }
+        engine.doctor: []
+        engine.logs:
+            - { name: follow, as: switch }
+            - { name: lines, as: option, takes: number }
+            - { name: since, as: option, takes: duration }
+            - { name: extension, as: option, of: extensions }
+        engine.uninstall: []
+        extensions.show:
+            - { name: extension, as: argument, of: extensions, required: true }
+        preferences.show: []

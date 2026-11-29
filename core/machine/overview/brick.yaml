@@ -12,3 +12,7 @@ publishes:
         - overview.read
     uncommanded:
         overview.glance: 'the menu bar of the desktop app, for the one line it says of each machine'
+    inputs:
+        overview.read:
+            - { name: all, as: switch, owed: true }
+        overview.glance: []

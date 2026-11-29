@@ -1,6 +1,6 @@
 extension: automations
 summary: 'See what a machine runs with no window, and remove what should not.'
-api: 4
+api: 5
 status: outline
 space: machine
 grants:
@@ -13,10 +13,18 @@ commands:
       on: machine
       bare: true
       far: true
+      inputs:
+          - name: all
+            as: switch
     - call: automations.remove
       on: machine
       far: true
       plans: true
       confirms: true
+      inputs:
+          - name: label
+            as: argument
+            takes: text
+            required: true
 tabs:
     - id: automations

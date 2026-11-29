@@ -28,3 +28,17 @@ publishes:
         - settings.set
     terminal:
         - settings.set
+    inputs:
+        settings.set:
+            - { name: name, as: argument, of: settings, required: true }
+            - { name: value, as: argument, takes: text, required: true }
+        settings.show:
+            - { name: name, as: argument, of: settings, required: true }
+        settings.unset:
+            - { name: name, as: argument, of: settings, required: true }
+        settings.list:
+            - { name: all, as: switch }
+        settings.diff:
+            - { name: setting, as: argument, of: settings, required: true }
+    records:
+        - setting.applied

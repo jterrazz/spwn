@@ -25,3 +25,29 @@ publishes:
         - sources.remove
     terminal:
         - library.edit
+    inputs:
+        library.list:
+            - { name: source, as: option, of: sources }
+            - { name: kind, as: option, takes: text }
+        library.show:
+            - { name: name, as: argument, of: library, required: true }
+            - { name: text, as: switch }
+        library.new:
+            - { name: kind, as: argument, takes: text, required: true }
+            - { name: name, as: argument, takes: text, required: true }
+        library.copy:
+            - { name: name, as: argument, of: library, required: true }
+            - { name: new-name, as: argument, takes: text }
+        library.edit:
+            - { name: name, as: argument, of: library, required: true }
+        library.validate:
+            - { name: name, as: argument, of: library, many: true }
+        sources.list: []
+        sources.add:
+            - { name: name, as: argument, takes: text, required: true }
+            - { name: url, as: argument, takes: url, required: true }
+            - { name: folder, as: option, takes: path }
+        sources.remove:
+            - { name: name, as: argument, of: sources, required: true }
+        sources.update:
+            - { name: name, as: argument, of: sources, many: true }

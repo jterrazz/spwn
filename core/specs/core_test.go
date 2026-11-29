@@ -107,7 +107,7 @@ func TestTheCoreComposesWithNoExtension(t *testing.T) {
 		stdout string
 	}{
 		{[]string{"machines", "show", "dev", "--json"}, 0, `{"name":"dev","state":"running","tabs":[{"id":"overview","title":"Overview","display":"overview","call":"overview.read"}]}` + "\n"},
-		{[]string{"extensions", "list", "--json"}, 0, `{"api":4,"extensions":[]}` + "\n"},
+		{[]string{"extensions", "list", "--json"}, 0, `{"api":5,"extensions":[]}` + "\n"},
 		{[]string{"overview", "read", "dev", "--json"}, 0, `{"machine":"dev","findings":[]}` + "\n"},
 		{[]string{"overview", "glance", "dev", "--json"}, 0, `{"machine":"dev","lines":[]}` + "\n"},
 		{[]string{"engine", "beat", "dev", "--json"}, 0, `{"machine":"dev","jobs":[]}` + "\n"},
@@ -133,7 +133,7 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 		{"a tab, after the core's own", []string{"machines", "show", "dev", "--json"}, 0,
 			`{"name":"dev","state":"running","tabs":[{"id":"overview","title":"Overview","display":"overview","call":"overview.read"},{"id":"example","title":"Example","display":"example","call":"example.read"}]}` + "\n", ""},
 		{"what the build holds", []string{"extensions", "list", "--json"}, 0,
-			`{"api":4,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"tabs":[{"id":"example","title":"Example","display":"example","call":"example.read"}],"checks":["welcomed"],"glances":["greeted"],"jobs":["greet"],"histories":["greetings"]}]}` + "\n", ""},
+			`{"api":5,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"tabs":[{"id":"example","title":"Example","display":"example","call":"example.read"}],"checks":["welcomed"],"glances":["greeted"],"jobs":["greet"],"histories":["greetings"]}]}` + "\n", ""},
 		{"a glance, before any beat of the clock", []string{"overview", "glance", "dev"}, 0, "machine: dev\ngreeted  Example  never greeted\n", ""},
 		{"a job, told the time by the core", []string{"engine", "beat", "dev"}, 0, "machine: dev\nexample.greet\n", ""},
 		{"the clock beats again", []string{"engine", "beat", "dev"}, 0, "machine: dev\nexample.greet\n", ""},

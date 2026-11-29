@@ -25,3 +25,15 @@ publishes:
         - images.delete
     tabs:
         - images
+    inputs:
+        images.list: []
+        images.show:
+            - { name: image, as: argument, of: images, required: true }
+        images.build:
+            - { name: machinefile, as: argument, of: machinefile, many: true }
+        images.update:
+            - { name: image, as: argument, of: images, many: true }
+        images.delete:
+            - { name: image, as: argument, of: images, required: true }
+    records:
+        - machine.images

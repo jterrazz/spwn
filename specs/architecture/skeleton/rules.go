@@ -73,17 +73,22 @@ var Rules = []Rule{
 	{"the skeleton never points back", "the new tree is read as if nothing came before it: nothing outside the folder of what it replaces names that folder, the one line that sets it aside for the toolchain and the bridges of one table excepted; and no page, declaration or folder says a word the product gave up", Tree.silent},
 	{"what is replaced is reached through the bridges of one table", "the code that is replaced is not moved into the new tree: a face reaches it through a folder listed once, `Bridges`, so the swap is deleting each folder with its line, and it is done when the table is empty", Tree.bridged},
 	{"a bridge is an adapter the composition alone names", "a bridge fills a gateway of the application and shows no type of the wire, so the application and what the owner touches never learn what is behind it, and deleting it changes one line of the composition", Tree.composedAlone},
-	{"a command is its call, name for name, and a call is commanded", "the command line and the calls are one list read two ways: `spwn <noun> <verb>` is the call `<noun>.<verb>` a brick declares, another only by an exception of one table that says why, and none only when it says why; a call is the name of a command or says who asks it, and what a program runs hides under `internal` and is no call", Tree.commanded},
-	{"a word of the command line has one owner", "nothing an extension or a brick is named can take a word the program says already: a noun of the core, a word that stands alone, the hidden noun; an extension gives calls under its own name alone", Tree.shadowed},
-	{"an extension says how each of its calls is commanded", "the machinery of a command of an extension is its manifest's, one entry per call it gives or owes with what the call acts on, so no law and no generator knows a feature", Tree.machinery},
+	{"a command is its call, name for name, and a call is commanded", "the command line and the calls are one list read two ways: `spwn <noun> <verb>` is the call `<noun>.<verb>` a brick declares, another only by an exception of one table that says why, and none only when it says why; a call is the name of a command, is asked beside the command of its own noun, or says who asks it; a command that asks a call of another noun says why, and that never makes the call commanded; what a program runs hides under `internal` and is no call", Tree.commanded},
+	{"a word of the command line has one owner", "nothing an extension or a brick is named can take a word the program says already: a noun of the core, a word that stands alone, the hidden noun, a word the command line gave up; an extension gives calls under its own name alone", Tree.shadowed},
+	{"an extension says how each of its calls is commanded", "the machinery of a command of an extension is its manifest's, one entry per call it gives or owes with what the call acts on, a thing the program lists, and the same marks a brick has, held to one another the same way, so no law and no generator knows a feature", Tree.machinery},
+	{"every call says what it takes", "the options of a command and the fields of the desktop app are derived from one declaration: each call a brick declares has its inputs written, an extension says them in the entry of its command and a command that is no call says its own; an input is an argument, an option or a switch, holds a name of a noun the program lists, a value of a closed kind or one word among a few, and is never an option a mark offers", Tree.shaped},
 	{"an option is offered by a mark of its call", "no command declares `--plan`, `--yes`, `--confirm`, `--all-machines` or `--watch`: the call says it changes something, asks, fans out or watches, and the marks are held to one another", Tree.optioned},
 	{"a call is local unless marked", "a paired Mac reaches the calls a declaration marks as far and no other: the keys, the secrets, the consents and the memory of this Mac are never marked, a device never clears what is said of itself, and what an extension says acts on this Mac stays on it", Tree.reach},
-	{"every command, option, refusal and sentence has a story", "what a person types and what a person reads is told by a document of the test framework that crosses the built program and asserts something, or waits on a list that only shrinks: each command, each option and refusal its marks give it, each message, exit status and failure", Tree.storied},
+	{"every command, option, refusal and sentence has a story", "what a person types and what a person reads is told by a document of the test framework that crosses the built program and asserts something, or waits on a list that only shrinks: each command, told by a run that asserts what it prints, each option and refusal its marks and its inputs give it, each message and exit status, and each failure and finding, told by the sentence a person reads and never by a code, which no run prints without `--json`", Tree.storied},
+	{"a failure and a finding are written where they are declared", "every sentence of the engine is read from its declaration, so a story is held to its words: a failure is one literal with its code, its type, its sentence and its repair under their names, each a text, and no function builds one; the sentence of a finding is written where the finding is", Tree.readable},
+	{"a row is given a tone, never a colour", "what a person sees is said the same to a pipe: the tones are one closed list of the command line, each with what it means, a presenter names one, and the one adapter that knows who reads writes the escape of the terminal", Tree.toned},
 	{"a presenter imports no call", "the command line is drawn apart from what it asks: a presenter is handed the documents of a contract and nothing else of a brick, and the generic UI knows no noun", Tree.presented},
 	{"a command crosses its face one way", "parsed, asked through a port, handed to a presenter, drawn by an adapter: what parses knows nothing of what draws, an adapter knows no presenter, and what reaches out is never started by what comes in", Tree.flow},
 	{"what draws does no input and no output", "the generic UI and the presenters answer values an adapter writes, so one document is said the same to a person, to a pipe and as data", Tree.mute},
 	{"`--json` is the data, never the drawing", "the one output that is a contract is the document a call answered, written as it is: its adapter imports nothing that draws, and a drawing is never serialised", Tree.data},
 	{"no code of the command line forms a sentence", "a sentence a person reads has one owner: the unit whose call declares the failure or the finding, or the one list of messages of the command line, where an entry holds the sentence word for word or says it is owed", Tree.sentences},
+	{"the program keeps its files under one leaf", "this tree runs beside the release it replaces and shares no path with it: the product names one folder name, which is not the name of the program, one brick writes it, and no code names another folder of the roots the system gives", Tree.beside},
+	{"a kept record has one owner", "what only the owner can redo is kept in the memory of the engine under a name one brick declares, so the day the old memory is read each of its documents has one place to go: a brick of the engine or of a space keeps a record, a primitive keeps none, and an extension keeps a history", Tree.recorded},
 	{"the migration map gives every path one owner", "what is replaced has exactly one destination, and the map cannot rot", Tree.owners},
 	{"everything that is replaced has a row", "nothing of the product is left without a home: every unit of the code set aside goes to a unit of the skeleton, or is deleted with its reason", Tree.placed},
 }
@@ -1667,7 +1672,10 @@ func (t Tree) apart() []string {
 
 // invariant: a migration is a noun of the product, the steps of the brick `migrations`; what points back is the
 // verb, said of code that came from somewhere.
-var unspoken = regexp.MustCompile(`(?i)\b(legacy|today|todays|migrat(e|ed|ing)|station|rooms|worlds)\b`)
+var unspoken = regexp.MustCompile(`(?i)\b(legacy|today|todays|migrat(e|es|ed|ing)|stations?|rooms|worlds)\b`)
+
+// value: a command the command line gave up, said as a person would type it.
+var typedRetired = regexp.MustCompile("`spwn (help|version)\\b")
 
 // value: the two words the Agent space gave up for the closed place an agent works in, in the singular: no page, no
 // declaration and no folder says one. Code is left alone, where the same letters name what a core is composed with.
@@ -1693,6 +1701,9 @@ func (t Tree) silent() []string {
 		raw, _ := fs.ReadFile(t.FS, file)
 		if said := givenUp.FindString(string(raw)); said != "" && !isCode(file) && bridgeOf(file) == "" {
 			v = append(v, fmt.Sprintf("%s: says %q, a word the product gave up", file, said))
+		}
+		if said := typedRetired.FindString(string(raw)); said != "" && !isCode(file) && bridgeOf(file) == "" {
+			v = append(v, fmt.Sprintf("%s: says %s`, a command the command line gave up: the help and the version are options", file, said))
 		}
 	}
 	outside := t.files("docs", func(string) bool { return true })

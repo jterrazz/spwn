@@ -546,7 +546,7 @@ const (
 func sound() map[string]string {
 	return map[string]string{
 		"go.mod":                         "module spwn.sh\n\ngo 1.27.3\n\nrequire go.yaml.in/yaml/v3 v3.0.5\n",
-		"product.yaml":                   "product: spwn\nprogram: spwn\nzones: [core/kernel, core/extension, core/plugin, core/engine, core/machine, core/agent, core/os, primitives, extensions, ui, store, app]\nlaws: laws\nbeside: [docs]\nparts:\n    - {name: Machines, space: machine, state: running, home: [core/machine]}\n",
+		"product.yaml":                   "product: spwn\nprogram: spwn\nzones: [core/kernel, core/extension, core/plugin, core/engine, core/machine, core/agent, core/os, primitives, extensions, ui, store, app]\nlaws: laws\nleaf: spwn-next\nbeside: [docs]\nparts:\n    - {name: Machines, space: machine, state: running, home: [core/machine]}\n",
 		"studio.config.ts":               "export default { roots: { __legacy__: 'set aside' } };\n",
 		"README.md":                      "# spwn\n",
 		"pnpm-workspace.yaml":            "packages:\n    - 'core/extension/package'\n",
@@ -595,7 +595,7 @@ func sound() map[string]string {
 		"core/engine/link/brick.yaml":                                   brick("link", "outline"),
 		"core/machine/zone.yaml":                                        zone("core/machine", "imports: [core/kernel, core/extension, core/engine]\n", "space: machine\n"),
 		"core/machine/machine/README.md":                                bordered("machine", "It is machine."),
-		"core/machine/machine/brick.yaml":                               brick("machine", "living", "needs: [core/kernel/call]\n", "publishes:\n    calls: [machines.list]\n"),
+		"core/machine/machine/brick.yaml":                               brick("machine", "living", "needs: [core/kernel/call]\n", "publishes:\n    calls: [machines.list]\n    inputs: {machines.list: []}\n"),
 		"core/machine/machine/contract/list.go":                         "package contract\n\nimport _ \"spwn.sh/core/kernel/call\"\n",
 		"core/machine/machine/composition.go":                           "package machine\n\nimport _ \"spwn.sh/core/machine/machine/contract\"\n",
 		"core/machine/machine/specs/standin/standin.go":                 "package standin\n\nimport _ \"os\"\n",
@@ -628,7 +628,7 @@ func sound() map[string]string {
 		"primitives/flow/README.md":                                    outlined("flow", "It is flow."),
 		"primitives/flow/brick.yaml":                                   brick("flow", "outline"),
 		"primitives/board/README.md":                                   bordered("board", "It is board."),
-		"primitives/board/brick.yaml":                                  brick("board", "living", "needs: [core/kernel/call]\n", "publishes:\n    calls: [board.post]\n"),
+		"primitives/board/brick.yaml":                                  brick("board", "living", "needs: [core/kernel/call]\n", "publishes:\n    calls: [board.post]\n    inputs: {board.post: []}\n"),
 		"primitives/board/contract/post.go":                            "package contract\n\nimport _ \"spwn.sh/core/kernel/call\"\n",
 		"primitives/board/internal/domain/board.go":                    "package domain\n\nimport _ \"spwn.sh/primitives/board/contract\"\n",
 		"primitives/board/internal/application/board.go":               "package application\n\nimport _ \"spwn.sh/primitives/board/internal/domain\"\n",
@@ -805,10 +805,18 @@ const (
 	mute      = "what draws does no input and no output"
 	data      = "`--json` is the data, never the drawing"
 	sentences = "no code of the command line forms a sentence"
+	shaped    = "every call says what it takes"
+	readable  = "a failure and a finding are written where they are declared"
+	toned     = "a row is given a tone, never a colour"
+	beside    = "the program keeps its files under one leaf"
+	recorded  = "a kept record has one owner"
+	// value: a failure of the sound tree, whole, and the file a brick declares one in.
+	goneFile = "core/machine/machine/contract/errors.go"
+	gone     = "package contract\n\nvar Gone = failure.Mode{\n\tCode:   \"machines.gone\",\n\tType:   failure.Refused,\n\tWhen:   \"the machine is gone\",\n\tRepair: \"list them\",\n}\n"
 	// value: the command line of the sound tree: a command per call a brick declares, one that is no call, the one
 	// sentence it says by itself, the one story it tells, and the list of what waits for its story.
 	soundCommands = "commands:\n    - {name: machines list, group: machine}\n    - {name: board post, group: os}\n    - {name: open, group: spwn, closed: true, because: 'It starts the app.'}\n"
-	soundMessages = "messages:\n    - {id: not-open, exit: 3, says: 'Spwn is not open.'}\nexits:\n    - {code: 0, means: 'Done.'}\n    - {code: 3, means: 'Spwn is not open.'}\n"
+	soundMessages = "messages:\n    - {id: not-open, exit: 3, says: 'Spwn is not open.'}\nexits:\n    - {code: 0, means: 'Done.'}\n    - {code: 3, means: 'Spwn is not open.'}\ntones:\n    - {name: quiet, means: 'It matters less.'}\n"
 	soundStory    = "description: 'A message is posted to a channel.'\nruns:\n    - command: 'board post dev hello'\n      exit: 0\n      stdout: |\n          posted\n"
 	soundPending  = "command machines list\nrefusal machines list not-open\nrefusal board post not-open\ncommand open\nmessage not-open\nexit 3\noption --json\noption --quiet\noption --on\noption --help\noption --version\n"
 	owners        = "the migration map gives every path one owner"
@@ -1343,10 +1351,10 @@ var fixtures = []fixture{
 		f["app/cli/specs/stories/pending.txt"] = strings.Replace(soundPending, "exit 3\n", "", 1)
 	}, "app/cli/specs/stories/pending.txt: `exit 3` has no story and no line here", ""},
 	{storied, "a failure of the engine with no story and no pending line", func(f map[string]string) {
-		f["core/machine/machine/contract/errors.go"] = "package contract\n\nvar Gone = failure.Mode{\n\tCode:   \"machines.gone\",\n\tRepair: \"list them\",\n}\n"
+		f[goneFile] = gone
 	}, "app/cli/specs/stories/pending.txt: `failure machines.gone` has no story and no line here", "A sentence of the engine has no story"},
 	{storied, "a failure of an extension with no story and no pending line", func(f map[string]string) {
-		f["extensions/accounts/contract/errors.go"] = "package contract\n\nvar Out = extension.Mode{\n\tCode: \"accounts.signed-out\",\n}\n"
+		f["extensions/accounts/contract/errors.go"] = "package contract\n\nvar Out = extension.Mode{\n\tCode:   \"accounts.signed-out\",\n\tType:   extension.Refused,\n\tWhen:   \"nobody is signed in\",\n\tRepair: \"sign in\",\n}\n"
 	}, "extensions/accounts/specs/stories/pending.txt: `failure accounts.signed-out` has no story and no line here", ""},
 	{storied, "a pending line whose story is told", func(f map[string]string) {
 		f["app/cli/specs/stories/pending.txt"] += "command board post\n"
@@ -1754,6 +1762,155 @@ var fixtures = []fixture{
 	{placed, "an old folder with a row for one half of it", func(f map[string]string) {
 		f["__legacy__/apps/gate/main.go"] = "package main\n"
 	}, "__legacy__/MIGRATION.md: __legacy__/apps/gate has no row", ""},
+
+	{commanded, "a command that also asks a call of another noun", func(f map[string]string) {
+		f["app/cli/commands.yaml"] = strings.Replace(soundCommands, "{name: machines list, group: machine}", "{name: machines list, group: machine, also: [board.post]}", 1)
+	}, "app/cli/commands.yaml: `machines list` also asks board.post, a call of another noun", "A command reaches into another noun"},
+	{commanded, "a command that asks a call of another noun and does not say why", func(f map[string]string) {
+		f["app/cli/commands.yaml"] = strings.Replace(soundCommands, "{name: machines list, group: machine}", "{name: machines list, group: machine, asks: {board.post: ''}}", 1)
+	}, "app/cli/commands.yaml: `machines list` asks board.post, a call of another noun, and does not say why", ""},
+	{shadowed, "an extension named as a noun the Agent space gave up", func(f map[string]string) {
+		f["extensions/rooms/README.md"] = bordered("rooms", "It is here.")
+		f["extensions/rooms/extension.yaml"] = manifest("rooms")
+	}, "extensions/rooms/extension.yaml: is named `rooms`, a word the command line no longer says", "An extension takes a word the command line gave up"},
+	{shadowed, "an extension named as the help", func(f map[string]string) {
+		f["extensions/help/README.md"] = bordered("help", "It is help.")
+		f["extensions/help/extension.yaml"] = manifest("help")
+	}, "extensions/help/extension.yaml: is named `help`, a word the command line no longer says", ""},
+	{machinery, "an extension whose call acts on a thing the program does not list", func(f map[string]string) {
+		f["extensions/accounts/extension.yaml"] = strings.Replace(f["extensions/accounts/extension.yaml"], ", on: machine", ", on: agent", 1)
+	}, "extensions/accounts/extension.yaml: says accounts.list acts on `agent`, and nothing declares the call agents.list", "An extension acts on a thing nothing lists"},
+	{machinery, "an extension whose call for every machine no paired Mac reaches", func(f map[string]string) {
+		f["extensions/accounts/extension.yaml"] = strings.Replace(f["extensions/accounts/extension.yaml"], "bare: true", "bare: true, fans: true", 1)
+	}, "extensions/accounts/extension.yaml: accounts.list answers for every machine, and is not a call for a machine marked `far`", ""},
+	{machinery, "an extension whose watch changes something", func(f map[string]string) {
+		f["extensions/accounts/extension.yaml"] = strings.Replace(f["extensions/accounts/extension.yaml"], "bare: true", "bare: true, watches: true, plans: true", 1)
+	}, "extensions/accounts/extension.yaml: accounts.list answers again at each change and is marked `plans`", ""},
+
+	{shaped, "a call that does not say what it takes", func(f map[string]string) {
+		f[machineBrick] = strings.Replace(f[machineBrick], "    inputs: {machines.list: []}\n", "", 1)
+	}, "core/machine/machine/brick.yaml: declares machines.list and not what it takes", "A call does not say what it takes"},
+	{shaped, "the inputs of a call the brick does not declare", func(f map[string]string) {
+		f[machineBrick] = strings.Replace(f[machineBrick], "{machines.list: []}", "{machines.list: [], machines.fly: []}", 1)
+	}, "core/machine/machine/brick.yaml: says what machines.fly takes, and does not declare it", ""},
+	{shaped, "an input that does not say where it is written", taking("{name: name, of: machines}"),
+		"core/machine/machine/brick.yaml: machines.list does not say where `name` is written", ""},
+	{shaped, "an option a mark offers, declared as an input", taking("{name: plan, as: switch}"),
+		"core/machine/machine/brick.yaml: machines.list declares `--plan`, which a mark of the call offers or every command takes", "A call declares an option that is machinery"},
+	{shaped, "an input that does not say what it holds", taking("{name: name, as: argument}"),
+		"core/machine/machine/brick.yaml: machines.list does not say what `name` holds", "An input holds nothing a field can be drawn from"},
+	{shaped, "an input of a kind nothing knows", taking("{name: size, as: option, takes: bytes}"),
+		"core/machine/machine/brick.yaml: machines.list says `size` takes \"bytes\"", ""},
+	{shaped, "a name of a noun the program does not list", taking("{name: agent, as: argument, of: agents}"),
+		"core/machine/machine/brick.yaml: machines.list says `agent` is a name of `agents`, and nothing declares the call agents.list", "An input names a thing nothing lists"},
+	{shaped, "a switch that holds a value", taking("{name: all, as: switch, takes: text}"),
+		"core/machine/machine/brick.yaml: machines.list says the switch `all` holds a value", ""},
+	{shaped, "a required argument after one that is not", taking("{name: first, as: argument, takes: text}, {name: second, as: argument, takes: text, required: true}"),
+		"core/machine/machine/brick.yaml: machines.list requires the argument `second` after one it does not require", ""},
+	{shaped, "an argument after one given many times", taking("{name: first, as: argument, takes: text, many: true}, {name: second, as: argument, takes: text}"),
+		"core/machine/machine/brick.yaml: machines.list places the argument `second` after one given many times", ""},
+	{shaped, "an input declared twice", taking("{name: all, as: switch}, {name: all, as: switch}"),
+		"core/machine/machine/brick.yaml: machines.list takes `all` twice", ""},
+	{shaped, "an input owed by a call that is not written", func(f map[string]string) {
+		f["core/machine/image/brick.yaml"] = brick("image", "outline", "needs: [core/machine/machine]\n", "publishes:\n    calls: [images.list]\n    inputs: {images.list: [{name: all, as: switch, owed: true}]}\n")
+	}, "core/machine/image/brick.yaml: images.list owes the input `all`, and the call itself is not written", ""},
+	{shaped, "a command that is a call and says what it takes", func(f map[string]string) {
+		f["app/cli/commands.yaml"] = strings.Replace(soundCommands, "{name: machines list, group: machine}", "{name: machines list, group: machine, inputs: [{name: all, as: switch}]}", 1)
+	}, "app/cli/commands.yaml: `machines list` says what it takes, and it is a call", ""},
+	{shaped, "an extension whose input holds nothing", func(f map[string]string) {
+		f["extensions/accounts/extension.yaml"] = strings.Replace(f["extensions/accounts/extension.yaml"], "bare: true", "bare: true, inputs: [{name: provider, as: argument}]", 1)
+	}, "extensions/accounts/extension.yaml: accounts.list does not say what `provider` holds", ""},
+
+	{storied, "a command told by a status alone", func(f map[string]string) {
+		f["app/cli/specs/stories/open/opens.spec.yaml"] = "description: 'It opens.'\nruns:\n    - command: 'open'\n      exit: 0\n"
+		f["app/cli/specs/stories/pending.txt"] = strings.Replace(soundPending, "command open\n", "", 1)
+	}, "app/cli/specs/stories/pending.txt: `command open` has no story and no line here", "A command is told by a status alone"},
+	{storied, "a failure told by its code and not by its sentence", func(f map[string]string) {
+		f[goneFile] = gone
+		f["app/cli/specs/stories/machines/gone.spec.yaml"] = "description: 'A machine that is gone is said.'\nruns:\n    - command: 'machines list'\n      exit: 2\n      stderr: |\n          machines.gone\n"
+	}, "app/cli/specs/stories/pending.txt: `failure machines.gone` has no story and no line here", "A failure is told by its code"},
+	{storied, "a run read by a person that prints a code", func(f map[string]string) {
+		f[goneFile] = gone
+		f["app/cli/specs/stories/machines/gone.spec.yaml"] = "description: 'A machine that is gone is said.'\nruns:\n    - command: 'machines list'\n      exit: 2\n      stderr: |\n          machines.gone: the machine is gone\n"
+	}, "app/cli/specs/stories/machines/gone.spec.yaml: `machines list` prints the code machines.gone and takes no `--json`", "A person is shown a code"},
+	{storied, "a finding with no story and no pending line", func(f map[string]string) {
+		f["extensions/accounts/internal/application/signins.go"] += "\nvar expired = extension.Finding{Says: \"the sign-in to \" + name + \" has expired\", Repair: \"sign in\"}\n"
+	}, "extensions/accounts/specs/stories/pending.txt: `finding the sign-in to … has expired` has no story and no line here", "A finding has no story"},
+	{storied, "an option a call takes, with no story and no pending line", taking("{name: all, as: switch}"),
+		"app/cli/specs/stories/pending.txt: `option machines list --all` has no story and no line here", ""},
+
+	{readable, "a function that builds a failure", func(f map[string]string) {
+		f[goneFile] = "package contract\n\nfunc gone(name string) failure.Mode {\n\treturn failure.Mode{Code: \"machines.gone\", Type: failure.Refused, When: \"the machine is gone\", Repair: \"list them\"}\n}\n"
+	}, "core/machine/machine/contract/errors.go: gone answers a failure", "A failure is built by a function"},
+	{readable, "a failure written by position", func(f map[string]string) {
+		f[goneFile] = "package contract\n\nvar Gone = failure.Mode{\"machines.gone\", failure.Refused, \"the machine is gone\", \"list them\"}\n"
+	}, "core/machine/machine/contract/errors.go: declares a failure by position", ""},
+	{readable, "a failure whose sentence is computed", func(f map[string]string) {
+		f[goneFile] = strings.Replace(gone, "\"the machine is gone\"", "\"the machine \" + name + \" is gone\"", 1)
+	}, "core/machine/machine/contract/errors.go: the failure machines.gone does not hold its sentence", "A failure hides its sentence"},
+	{readable, "a failure that does not say its type", func(f map[string]string) {
+		f[goneFile] = strings.Replace(gone, "\tType:   failure.Refused,\n", "", 1)
+	}, "core/machine/machine/contract/errors.go: the failure machines.gone does not say its type", ""},
+	{readable, "a failure declared twice", func(f map[string]string) {
+		f[goneFile] = gone
+		f["core/machine/setting/contract/errors.go"] = gone
+	}, "core/machine/setting/contract/errors.go: declares the failure machines.gone, which core/machine/machine/contract/errors.go declares already", ""},
+	{readable, "a finding whose sentence is formed elsewhere", func(f map[string]string) {
+		f["extensions/accounts/internal/application/signins.go"] += "\nvar expired = extension.Finding{Says: says, Repair: \"sign in\"}\n"
+	}, "extensions/accounts/internal/application/signins.go: forms the sentence of a finding elsewhere", "A finding hides its sentence"},
+
+	{toned, "a command line with no tone", func(f map[string]string) {
+		f["app/cli/messages.yaml"] = strings.Replace(soundMessages, "tones:\n    - {name: quiet, means: 'It matters less.'}\n", "", 1)
+	}, "app/cli/messages.yaml: declares no tone", ""},
+	{toned, "a tone that does not say what it means", func(f map[string]string) {
+		f["app/cli/messages.yaml"] = strings.Replace(soundMessages, "means: 'It matters less.'", "means: ''", 1)
+	}, "app/cli/messages.yaml: the tone quiet does not say what it means", ""},
+	{toned, "a presenter that writes an escape of the terminal", func(f map[string]string) {
+		f["app/cli/presentation/presenter/machines.go"] = "package presenter\n\nconst red = \"\\x1b[31m\"\n"
+	}, "app/cli/presentation/presenter/machines.go: writes an escape of the terminal", "A presenter picks a colour"},
+	{toned, "the connector that writes an escape of the terminal", func(f map[string]string) {
+		f["app/cli/infrastructure/outbound/engine/socket.go"] = "package engine\n\nconst bold = \"\\033[1m\"\n"
+	}, "app/cli/infrastructure/outbound/engine/socket.go: writes an escape of the terminal", ""},
+
+	{beside, "a product that names no leaf", func(f map[string]string) {
+		f["product.yaml"] = strings.Replace(f["product.yaml"], "leaf: spwn-next\n", "", 1)
+	}, "product.yaml: names no leaf", ""},
+	{beside, "a leaf that is the name of the program", func(f map[string]string) {
+		f["product.yaml"] = strings.Replace(f["product.yaml"], "leaf: spwn-next\n", "leaf: spwn\n", 1)
+	}, "product.yaml: the leaf is `spwn`, the name of the program", "The program shares its folder with the release it replaces"},
+	{beside, "a brick that names another folder of the roots", func(f map[string]string) {
+		f["core/machine/machine/composition.go"] += "\nconst socket = \"~/.local/state/spwn/engine.sock\"\n"
+	}, "core/machine/machine/composition.go: names the folder .local/state/spwn", "A brick writes outside the leaf"},
+	{beside, "a second place that writes the leaf", func(f map[string]string) {
+		f["core/machine/machine/composition.go"] += "\nconst leaf = \"spwn-next\"\n"
+	}, "core/machine/machine/composition.go: writes the leaf `spwn-next`", ""},
+
+	{recorded, "a record two bricks keep", func(f map[string]string) {
+		f[machineBrick] += "    records: [machine.machines]\n"
+		f["core/machine/setting/brick.yaml"] += "publishes:\n    records: [machine.machines]\n"
+	}, "core/machine/setting/brick.yaml: keeps the record machine.machines, which core/machine/machine keeps already", "A record has two owners"},
+	{recorded, "a primitive that keeps a record", func(f map[string]string) {
+		f["primitives/board/brick.yaml"] += "    records: [board.threads]\n"
+	}, "primitives/board/brick.yaml: keeps the record board.threads: a record is kept by a brick of the engine or of a space", ""},
+	{recorded, "a record with no store in its name", func(f map[string]string) {
+		f[machineBrick] += "    records: [machines]\n"
+	}, "core/machine/machine/brick.yaml: keeps the record \"machines\", which is not named `<noun>.<store>`", ""},
+
+	{silent, "a page that types a command the command line gave up", func(f map[string]string) {
+		f["core/agent/README.md"] += "\nRun `spwn help` to read them.\n"
+	}, "core/agent/README.md: says `spwn help`, a command the command line gave up", ""},
+	{silent, "a page that says the old name of the program, in the plural", func(f map[string]string) {
+		f["core/agent/README.md"] += "\nTwo stations ran.\n"
+	}, `core/agent/README.md: says "stations", and the skeleton never points back`, ""},
+}
+
+const machineBrick = "core/machine/machine/brick.yaml"
+
+// value: the sound tree where the one call of the machine brick takes the inputs given.
+func taking(inputs string) func(map[string]string) {
+	return func(f map[string]string) {
+		f[machineBrick] = strings.Replace(f[machineBrick], "{machines.list: []}", "{machines.list: ["+inputs+"]}", 1)
+	}
 }
 
 // invariant: every rule bites: one wrong thing in the sound tree is refused, by the rule that owns it, in its words.
@@ -1888,6 +2045,25 @@ var kept = []struct {
 		f["app/cli/specs/stories/board/closed.spec.yaml"] = "description: 'Nothing is posted while Spwn is closed.'\nruns:\n    - command: 'board post dev hello'\n      exit: 3\n      stderr: |\n          Spwn is not open.\n"
 		f["app/cli/specs/stories/pending.txt"] = "command machines list\nrefusal machines list not-open\ncommand open\noption --json\noption --quiet\noption --on\noption --help\noption --version\n"
 	}},
+	{storied, "a failure told by the run that says its sentence and exits with its status", func(f map[string]string) {
+		f[goneFile] = gone
+		f["app/cli/specs/stories/machines/gone.spec.yaml"] = "description: 'A machine that is gone is said.'\nruns:\n    - command: 'machines list'\n      exit: 2\n      stderr: |\n          the machine is gone\n"
+		f["app/cli/specs/stories/pending.txt"] = strings.Replace(soundPending, "command machines list\n", "", 1)
+	}},
+	{readable, "a failure written whole, and a finding whose sentence is joined where it is", func(f map[string]string) {
+		f[goneFile] = gone
+		f["extensions/accounts/internal/application/signins.go"] += "\nvar expired = []extension.Finding{{Says: fmt.Sprintf(\"the sign-in to %s has expired\", name), Repair: \"sign in\"}, {Says: found.Says}}\n"
+	}},
+	{toned, "the one adapter that knows who reads, which writes the escape", func(f map[string]string) {
+		f["app/cli/infrastructure/outbound/terminal/colour.go"] = "package terminal\n\nconst red = \"\\x1b[31m\"\n"
+	}},
+	{beside, "the brick that reads how the program runs, which writes the leaf", func(f map[string]string) {
+		f["core/kernel/configuration/roots.go"] = "package configuration\n\nconst Leaf = \"spwn-next\"\n\nconst state = \".local/state/spwn-next\"\n"
+	}},
+	{commanded, "a command that asks a call of another noun and says why", func(f map[string]string) {
+		f["app/cli/commands.yaml"] = strings.Replace(soundCommands, "{name: machines list, group: machine}", "{name: machines list, group: machine, asks: {board.post: 'It says what it listed.'}}", 1)
+	}},
+	{shaped, "a call that takes an argument, an option of a kind, a word among a few and a switch", taking("{name: machine, as: argument, of: machines, required: true}, {name: lines, as: option, takes: number}, {name: state, as: option, among: [on, off]}, {name: follow, as: switch}")},
 	{unproved, "the program that lists the extension named as the marker", markerNamed},
 	{marked, "the fake of the extension named as the marker, under its own marked folder", markerNamed},
 	{unnamed, "the marked folders of the tree, beside the extension named as the marker", markerNamed},

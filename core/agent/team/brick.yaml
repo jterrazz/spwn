@@ -10,3 +10,7 @@ publishes:
     far:
         - teams.list
         - teams.show
+    inputs:
+        teams.list: []
+        teams.show:
+            - { name: team, as: argument, of: teams, required: true }

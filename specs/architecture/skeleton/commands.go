@@ -37,12 +37,15 @@ const (
 )
 
 // value: one command of the program that no extension gives: its words, the group of the help it is listed in, and,
-// when it is no call, why. Its call is its name; `also` lists the other calls it asks.
+// when it is no call, why. Its call is its name; `also` lists the other calls of its noun it asks, `asks` the calls
+// of another noun, each with why, and `inputs` what a command that is no call takes.
 type Command struct {
-	Name    string   `yaml:"name"`
-	Group   string   `yaml:"group"`
-	Because string   `yaml:"because"`
-	Also    []string `yaml:"also"`
+	Name    string            `yaml:"name"`
+	Group   string            `yaml:"group"`
+	Because string            `yaml:"because"`
+	Also    []string          `yaml:"also"`
+	Asks    map[string]string `yaml:"asks"`
+	Inputs  []Input           `yaml:"inputs"`
 	// value: a command that answers while the program is closed.
 	Closed bool `yaml:"closed"`
 	// value: the command a bare noun is.
@@ -77,9 +80,17 @@ type commandLine struct {
 	Exceptions []Exception `yaml:"exceptions"`
 }
 
+// value: one tone a row or a word may take: its name, which a presenter says, and what it means. The adapter that
+// knows who reads turns it into a colour, or into nothing.
+type Tone struct {
+	Name  string `yaml:"name"`
+	Means string `yaml:"means"`
+}
+
 type sayings struct {
 	Messages []Message `yaml:"messages"`
 	Exits    []Exit    `yaml:"exits"`
+	Tones    []Tone    `yaml:"tones"`
 }
 
 // value: the groups of the help, in its order: the three spaces, the program itself, what a developer types, and
@@ -245,6 +256,20 @@ type offered struct {
 	fans      bool
 	watches   bool
 	terminal  bool
+	// value: what the command takes: the inputs of its call, or its own when it is no call.
+	inputs []Input
+}
+
+// value: every option of the command that owes a story: the ones its marks offer, then each input that is no
+// argument.
+func (o offered) flags() []string {
+	flags := o.options()
+	for _, in := range o.inputs {
+		if in.As != "argument" {
+			flags = append(flags, "--"+in.Name)
+		}
+	}
+	return flags
 }
 
 func (o offered) options() []string {
@@ -281,9 +306,12 @@ func (t Tree) offers() []offered {
 	owner := t.declaredCalls()
 	var all []offered
 	for _, command := range line.Commands {
-		o := offered{words: command.Name, group: command.Group, call: line.callOf(command), because: command.Because, also: command.Also, closed: command.Closed, bare: command.Bare, terminal: command.Terminal}
+		o := offered{words: command.Name, group: command.Group, call: line.callOf(command), because: command.Because, also: slices.Concat(command.Also, slices.Sorted(maps.Keys(command.Asks))), closed: command.Closed, bare: command.Bare, terminal: command.Terminal, inputs: command.Inputs}
 		o.excepted = o.call != "" && o.call != named(command.Name)
-		for i, name := range slices.Concat([]string{o.call}, command.Also) {
+		if o.call != "" {
+			o.inputs = t.Bricks[owner[o.call]].Publishes.Inputs[o.call]
+		}
+		for i, name := range slices.Concat([]string{o.call}, o.also) {
 			brickPath, declared := owner[name]
 			if !declared {
 				continue
@@ -319,7 +347,7 @@ func (t Tree) offers() []offered {
 			case c.Owed:
 				state = "owed"
 			}
-			all = append(all, offered{words: noun + " " + verb, group: manifest.Space, call: c.Call, state: state, on: c.On, extension: brickPath, bare: c.Bare, far: c.Far, plans: c.Plans, confirms: c.Confirms, names: c.Names, terminal: c.Terminal})
+			all = append(all, offered{words: noun + " " + verb, group: manifest.Space, call: c.Call, state: state, on: c.On, extension: brickPath, bare: c.Bare, far: c.Far, plans: c.Plans, confirms: c.Confirms, names: c.Names, fans: c.Fans, watches: c.Watches, terminal: c.Terminal, inputs: c.Inputs})
 		}
 	}
 	return all
@@ -349,7 +377,7 @@ func (t Tree) commanded() []string {
 			v = append(v, fmt.Sprintf("%s: `%s` is a word the command line no longer says", file, command.Name))
 		case (noun == hiddenGroup) != hidden:
 			v = append(v, fmt.Sprintf("%s: `%s`: what a program runs and no person types is under the one noun `%s`, in the group of that name", file, command.Name, hiddenGroup))
-		case hidden && (call != "" || len(command.Also) > 0):
+		case hidden && (call != "" || len(command.Also) > 0 || len(command.Asks) > 0):
 			v = append(v, fmt.Sprintf("%s: `%s` asks a call: a hidden command starts a process and is no call of the engine, so it says under `because` what it starts", file, command.Name))
 		case call != "" && owner[call] == "":
 			v = append(v, fmt.Sprintf("%s: `%s` is the call %s, which no brick declares: declare it, except it with its reason, or say under `because` why it is no call", file, command.Name, call))
@@ -360,11 +388,26 @@ func (t Tree) commanded() []string {
 		if call != "" && is[call] == "" {
 			is[call] = command.Name
 		}
+		own, _, _ := strings.Cut(call, ".")
 		for _, name := range command.Also {
-			if owner[name] == "" {
+			switch other, _, _ := strings.Cut(name, "."); {
+			case owner[name] == "":
 				v = append(v, fmt.Sprintf("%s: `%s` also asks %s, which no brick declares", file, command.Name, name))
+			case call == "" || other != own:
+				v = append(v, fmt.Sprintf("%s: `%s` also asks %s, a call of another noun: beside its own call a command asks the calls of its noun alone, and says under `asks` why it asks another", file, command.Name, name))
+			default:
+				asked[name] = true
 			}
-			asked[name] = true
+		}
+		for _, name := range slices.Sorted(maps.Keys(command.Asks)) {
+			switch other, _, _ := strings.Cut(name, "."); {
+			case owner[name] == "":
+				v = append(v, fmt.Sprintf("%s: `%s` asks %s, which no brick declares", file, command.Name, name))
+			case strings.TrimSpace(command.Asks[name]) == "":
+				v = append(v, fmt.Sprintf("%s: `%s` asks %s, a call of another noun, and does not say why", file, command.Name, name))
+			case call != "" && other == own:
+				v = append(v, fmt.Sprintf("%s: `%s` asks %s with a reason, and it is a call of its own noun: it goes under `also`", file, command.Name, name))
+			}
 		}
 	}
 	for _, excepted := range line.Exceptions {
@@ -446,6 +489,8 @@ func (t Tree) shadowed() []string {
 		if m := brick.Extension; m != nil {
 			file := brickPath + "/extension.yaml"
 			switch {
+			case slices.Contains(retiredCommands, name):
+				v = append(v, fmt.Sprintf("%s: is named `%s`, a word the command line no longer says", file, name))
 			case name == hiddenGroup:
 				v = append(v, fmt.Sprintf("%s: is named `%s`, the hidden noun of the command line", file, name))
 			case alone[name]:
@@ -472,6 +517,8 @@ func (t Tree) shadowed() []string {
 		gives := slices.Contains(givers[name], brickPath)
 		slices.Sort(givers[name])
 		switch {
+		case slices.Contains(retiredCommands, name):
+			v = append(v, fmt.Sprintf("%s: is named `%s`, a word the command line no longer says", file, name))
 		case name == hiddenGroup:
 			v = append(v, fmt.Sprintf("%s: is named `%s`, the hidden noun of the command line", file, name))
 		case len(givers[name]) > 0 && !gives:
@@ -487,6 +534,7 @@ func (t Tree) shadowed() []string {
 // call it gives or owes, with what the call acts on. Nothing of a command of an extension is written in the laws.
 func (t Tree) machinery() []string {
 	var v []string
+	nouns := t.listedNouns()
 	for _, brickPath := range t.extensions() {
 		manifest := t.Bricks[brickPath].Extension
 		file := brickPath + "/extension.yaml"
@@ -505,6 +553,14 @@ func (t Tree) machinery() []string {
 			said[c.Call] = true
 			if !slices.Contains(targets, c.On) {
 				v = append(v, fmt.Sprintf("%s: does not say what %s acts on: one of %v", file, c.Call, targets))
+			} else if !nouns[c.On+"s"] {
+				v = append(v, fmt.Sprintf("%s: says %s acts on `%s`, and nothing declares the call %ss.list: what a call acts on is a thing the program lists", file, c.Call, c.On, c.On))
+			}
+			if c.Fans && (!c.Far || c.On != "machine") {
+				v = append(v, fmt.Sprintf("%s: %s answers for every machine, and is not a call for a machine marked `far`: every machine is the ones of the paired Macs too", file, c.Call))
+			}
+			if c.Watches && c.Plans {
+				v = append(v, fmt.Sprintf("%s: %s answers again at each change and is marked `plans`: a watch changes nothing", file, c.Call))
 			}
 			if (c.Confirms || c.Names) && !c.Plans {
 				v = append(v, fmt.Sprintf("%s: %s asks before it runs and does not change anything: what asks is marked `plans`", file, c.Call))
@@ -676,8 +732,11 @@ type owing struct {
 	told func(run) bool
 }
 
+// invariant: a run tells a command when it asserts what the command prints: a status alone is told by any command.
 func runs(words string) func(run) bool {
-	return func(r run) bool { return r.command == words || strings.HasPrefix(r.command, words+" ") }
+	return func(r run) bool {
+		return strings.TrimSpace(r.output) != "" && (r.command == words || strings.HasPrefix(r.command, words+" "))
+	}
 }
 
 func (r run) takes(option string) bool {
@@ -688,47 +747,11 @@ func (r run) says(message Message) bool {
 	return message.Says != "" && r.exits && r.exit == message.Exit && strings.Contains(r.output, message.Says)
 }
 
-// value: a failure a call declares, read from the code that declares it: its code, and the list of stories of the
-// unit that owns the sentence.
-var failureCode = regexp.MustCompile(`Code:\s+"([a-z0-9-]+(?:\.[a-z0-9-]+)+)"`)
-
-type failing struct{ code, unit, list string }
-
-// invariant: a sentence of the engine has one owner, the unit whose code declares the failure: a brick of the core
-// answers for it on the list of the program, a living extension on its own.
-func (t Tree) failures() []failing {
-	var all []failing
-	seen := map[string]bool{}
-	own := path.Join(t.face(), storiesFolder, pendingStories)
-	for _, file := range t.zoneFiles(isGo) {
-		if t.proof(file) {
-			continue
-		}
-		unit, list := t.brickOf(file), own
-		if brick := t.Bricks[unit]; brick.Extension != nil {
-			if path.Base(unit) == t.Zones[brick.Zone].Specimen {
-				continue
-			}
-			list = path.Join(unit, storiesFolder, pendingStories)
-		}
-		if unit == "" {
-			unit = path.Dir(file)
-		}
-		raw, _ := fs.ReadFile(t.FS, file)
-		for _, found := range failureCode.FindAllSubmatch(raw, -1) {
-			if code := string(found[1]); !seen[code] {
-				seen[code] = true
-				all = append(all, failing{code, unit, list})
-			}
-		}
-	}
-	slices.SortFunc(all, func(a, b failing) int { return strings.Compare(a.code, b.code) })
-	return all
-}
-
-// invariant: what owes a story is derived, never listed: each command, each option a mark offers it, each refusal a
-// mark makes it give, then each message, each exit status, each option every command takes and each failure a call
-// declares. A living extension answers for its own on its own list; an outline owes nothing yet.
+// invariant: what owes a story is derived, never listed: each command, each option a mark offers it or its call
+// takes, each refusal a mark makes it give, then each message, each exit status, each option every command takes,
+// each failure a call declares and each finding a check answers. A failure and a finding are told by their sentence,
+// read by a person: a run that takes no `--json`, prints the words, and for a failure exits with its status. A
+// living extension answers for its own on its own list; an outline owes nothing yet.
 func (t Tree) owes() map[string][]owing {
 	owed := map[string][]owing{}
 	messages := map[string]Message{}
@@ -747,7 +770,7 @@ func (t Tree) owes() map[string][]owing {
 		}
 		of := runs(o.words)
 		owed[list] = append(owed[list], owing{"command " + o.words, of})
-		for _, option := range o.options() {
+		for _, option := range o.flags() {
 			owed[list] = append(owed[list], owing{"option " + o.words + " " + option, func(r run) bool { return of(r) && r.takes(option) }})
 		}
 		for _, id := range o.refusals() {
@@ -764,8 +787,16 @@ func (t Tree) owes() map[string][]owing {
 	for _, option := range everywhere {
 		owed[own] = append(owed[own], owing{"option " + option, func(r run) bool { return r.takes(option) }})
 	}
-	for _, failure := range t.failures() {
-		owed[failure.list] = append(owed[failure.list], owing{"failure " + failure.code, func(r run) bool { return strings.Contains(r.output, failure.code) }})
+	engine := t.declaredSentences()
+	for _, failure := range engine.failures {
+		owed[failure.list] = append(owed[failure.list], owing{"failure " + failure.code, func(r run) bool {
+			return failure.sentence != "" && !r.takes("--json") && r.exits && r.exit == failure.exit && strings.Contains(r.output, failure.sentence)
+		}})
+	}
+	for _, finding := range engine.findings {
+		owed[finding.list] = append(owed[finding.list], owing{"finding " + finding.sentence, func(r run) bool {
+			return !r.takes("--json") && finding.printed.MatchString(r.output)
+		}})
 	}
 	return owed
 }
@@ -780,6 +811,7 @@ type standing struct {
 func (t Tree) standings() (map[string]map[string]standing, map[string][]string) {
 	stand := map[string]map[string]standing{}
 	said := map[string][]string{}
+	engine := t.declaredSentences()
 	for list, owes := range t.owes() {
 		folder := path.Dir(list)
 		told, files, malformed := t.stories(folder)
@@ -804,6 +836,13 @@ func (t Tree) standings() (map[string]map[string]standing, map[string][]string) 
 		for _, file := range files {
 			if !tells[file] {
 				said[list] = append(said[list], fmt.Sprintf("%s: tells nothing that is owed: no command, option, refusal, message, exit or failure declared is in its runs", file))
+			}
+		}
+		for _, r := range told {
+			for _, failure := range engine.failures {
+				if !r.takes("--json") && strings.Contains(r.output, failure.code) {
+					said[list] = append(said[list], fmt.Sprintf("%s: `%s` prints the code %s and takes no `--json`: a person reads the sentence of a failure and its repair, and the code is what a program matches", r.file, r.command, failure.code))
+				}
 			}
 		}
 		for _, line := range waiting {
@@ -875,6 +914,42 @@ func (t Tree) storied() []string {
 	}
 	return v
 }
+
+// invariant: a row is given a tone, never a colour. The tones are one closed list of the command line, each with
+// what it means; a presenter names one, and the adapter that knows who reads is the one place that turns it into an
+// escape of the terminal, or into nothing.
+func (t Tree) toned() []string {
+	var v []string
+	file := path.Join(t.face(), messagesFile)
+	tones := t.sayings().Tones
+	if len(tones) == 0 {
+		v = append(v, fmt.Sprintf("%s: declares no tone: the tones a row may take are one closed list, each with what it means", file))
+	}
+	seen := map[string]bool{}
+	for _, tone := range tones {
+		switch {
+		case !inputName.MatchString(tone.Name) || seen[tone.Name]:
+			v = append(v, fmt.Sprintf("%s: the tone %q is not one lowercase name, or is declared twice", file, tone.Name))
+		case strings.TrimSpace(tone.Means) == "":
+			v = append(v, fmt.Sprintf("%s: the tone %s does not say what it means", file, tone.Name))
+		}
+		seen[tone.Name] = true
+	}
+	face := t.face()
+	for _, file := range t.files(face, isGo) {
+		if t.proof(file) || strings.HasPrefix(file, path.Join(face, readerAdapter)+"/") {
+			continue
+		}
+		raw, _ := fs.ReadFile(t.FS, file)
+		if escape.Match(raw) {
+			v = append(v, fmt.Sprintf("%s: writes an escape of the terminal: what draws names a tone, and %s alone turns it into a colour", file, readerAdapter))
+		}
+	}
+	return v
+}
+
+// value: an escape of the terminal, written as code writes it or as the byte itself.
+var escape = regexp.MustCompile(`\\x1[bB]|\\033|\\u001[bB]|\\e\[|\x1b`)
 
 // invariant: the command line is drawn apart from what it asks. A presenter imports no call and no command: it is
 // handed the documents of a contract, and nothing else of a brick or an extension. The generic UI imports nothing
@@ -1089,7 +1164,7 @@ func Commands(t Tree) string {
 	offers := t.offers()
 	var page strings.Builder
 	page.WriteString("# The commands\n\nGenerated by `make skeleton-generate` from `" + path.Join(t.face(), commandsFile) + "`, the calls every brick declares and the manifest of every extension a program lists; never edited by hand.\n\n")
-	page.WriteString("A command is its call, name for name: `spwn <noun> <verb>` is the call `<noun>.<verb>`, and a word that stands alone is a call of the engine. A call written plain is answered; `(owed)` is declared by a living unit and not written; `(outline)` is declared by an outline. A command runs on this Mac unless a call of it is marked far. Its options and its refusals are derived from the marks of its calls. A story is a document of `" + framework + "` (`*" + storySuffix + "`) that crosses the built program; the last column counts what is told among what the command owes: itself, each option and each refusal.\n")
+	page.WriteString("A command is its call, name for name: `spwn <noun> <verb>` is the call `<noun>.<verb>`, and a word that stands alone is a call of the engine. A call written plain is answered; `(owed)` is declared by a living unit and not written; `(outline)` is declared by an outline. A command runs on this Mac unless a call of it is marked far. What it takes is what its call takes, as the unit that owns the call declares it: an argument between angle brackets, an option with what it holds, what is not required between square brackets; the desktop app draws the fields of the same call from the same declaration. Its options and its refusals are derived from the marks of its calls. A story is a document of `" + framework + "` (`*" + storySuffix + "`) that crosses the built program; the last column counts what is told among what the command owes: itself, each option and each refusal.\n")
 	counts := map[bool]int{}
 	for _, group := range groups {
 		var rows [][]string
@@ -1128,7 +1203,7 @@ func Commands(t Tree) string {
 			if o.extension != "" {
 				list = path.Join(o.extension, storiesFolder, pendingStories)
 			}
-			for _, option := range o.options() {
+			for _, option := range o.flags() {
 				owes = append(owes, "option "+o.words+" "+option)
 			}
 			for _, id := range o.refusals() {
@@ -1138,7 +1213,7 @@ func Commands(t Tree) string {
 			if o.extension != "" && o.state == "outline" {
 				stories = "not owed yet"
 			}
-			rows = append(rows, []string{name, is, where, ticked(o.options()), ticked(o.refusals()), yes(o.closed), stories})
+			rows = append(rows, []string{name, is, where, usage(o.inputs), ticked(o.options()), ticked(o.refusals()), yes(o.closed), stories})
 		}
 		if len(rows) == 0 {
 			continue
@@ -1147,7 +1222,7 @@ func Commands(t Tree) string {
 		if group == hiddenGroup {
 			page.WriteString("A program runs these and no person types them: `spwn --help` lists none. Each starts a process or carries a stream; none is a call of the engine, so nothing reaches one through the gateway.\n\n")
 		}
-		page.WriteString(table([]string{"Command", "Call", "Reaches", "Options", "Refuses with", "Closed", "Stories"}, rows))
+		page.WriteString(table([]string{"Command", "Call", "Reaches", "Takes", "Options", "Refuses with", "Closed", "Stories"}, rows))
 	}
 	fmt.Fprintf(&page, "\n%d commands: %d of the program, %d given by extensions.\n", counts[false]+counts[true], counts[false], counts[true])
 	page.WriteString("\n## Accepted and not declared\n\n")
@@ -1168,7 +1243,7 @@ func Commands(t Tree) string {
 		}
 	}
 	page.WriteString(table([]string{"Call", "Of", "Asked by"}, rows))
-	page.WriteString("\n## The options\n\nNo command declares one of these: a mark of a call offers it. What a command takes beside them is the inputs of its call.\n\n")
+	page.WriteString("\n## The options\n\nNo command declares one of these: a mark of a call offers it. What a command takes beside them is the inputs of its call, in the column `Takes`.\n\n")
 	rows = nil
 	for _, option := range everywhere {
 		rows = append(rows, []string{"`" + option + "`", "every command", told(own, "option "+option)})
@@ -1194,11 +1269,24 @@ func Commands(t Tree) string {
 		rows = append(rows, []string{strconv.Itoa(exit.Code), exit.Means, told(own, "exit "+strconv.Itoa(exit.Code))})
 	}
 	page.WriteString(table([]string{"Status", "Means", "Story"}, rows))
-	page.WriteString("\n## The sentences of the engine\n\nEvery other sentence a person reads is a failure a call declares, with what happened and its repair. Its owner is the unit whose code declares it, and it owes a story like a message: a run that prints its code.\n\n")
+	page.WriteString("\n## The tones\n\nA row is given a tone, never a colour: a presenter names one of these, and the one adapter that knows who reads turns it into a colour, or into nothing.\n\n")
 	rows = nil
-	for _, failure := range t.failures() {
-		rows = append(rows, []string{"`" + failure.code + "`", "`" + failure.unit + "`", told(failure.list, "failure "+failure.code)})
+	for _, tone := range sayings.Tones {
+		rows = append(rows, []string{"`" + tone.Name + "`", tone.Means})
 	}
-	page.WriteString(table([]string{"Failure", "Declared by", "Story"}, rows))
+	page.WriteString(table([]string{"Tone", "Means"}, rows))
+	engine := t.declaredSentences()
+	page.WriteString("\n## The sentences of the engine\n\nEvery other sentence a person reads is a failure a call declares, with what happened and its repair, or a finding a check answers. Its owner is the unit whose code declares it, and it owes a story like a message: a run that takes no `--json`, prints the sentence word for word and exits with the status of its type. A person never reads a code: the code is what a program matches, and `--json` alone carries it.\n\n")
+	rows = nil
+	for _, failure := range engine.failures {
+		rows = append(rows, []string{"`" + failure.code + "`", failure.sentence, strconv.Itoa(failure.exit), "`" + failure.unit + "`", told(failure.list, "failure "+failure.code)})
+	}
+	page.WriteString(table([]string{"Failure", "Says", "Exit", "Declared by", "Story"}, rows))
+	page.WriteString("\n## The findings\n\nWhat a check says needs the owner, read from the code that forms it: `" + gap + "` stands for what is computed. A finding is told by a run that prints the sentence.\n\n")
+	rows = nil
+	for _, finding := range engine.findings {
+		rows = append(rows, []string{finding.sentence, "`" + finding.unit + "`", told(finding.list, "finding "+finding.sentence)})
+	}
+	page.WriteString(table([]string{"Finding", "Declared by", "Story"}, rows))
 	return page.String()
 }

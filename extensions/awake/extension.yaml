@@ -1,6 +1,6 @@
 extension: awake
 summary: 'Keep a machine from sleeping while work runs on it, and say when it is kept.'
-api: 4
+api: 5
 status: outline
 space: machine
 grants:
@@ -16,6 +16,15 @@ commands:
     - call: awake.keep
       on: machine
       plans: true
+      inputs:
+          - name: for
+            as: argument
+            takes: duration
+            required: true
+          - name: lid
+            as: switch
+          - name: battery
+            as: switch
     - call: awake.off
       on: machine
       plans: true

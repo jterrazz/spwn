@@ -10,7 +10,11 @@ func Extension() extension.Extension {
 		Grants:  []extension.Grant{extension.RunOnMachine},
 		Commands: []extension.Command{
 			{Call: "awake.show", On: extension.OnMachine, Bare: true},
-			{Call: "awake.keep", On: extension.OnMachine, Plans: true},
+			{Call: "awake.keep", On: extension.OnMachine, Plans: true, Inputs: []extension.Input{
+				{Name: "for", As: extension.AsArgument, Takes: extension.TakesDuration, Required: true},
+				{Name: "lid", As: extension.AsSwitch},
+				{Name: "battery", As: extension.AsSwitch},
+			}},
 			{Call: "awake.off", On: extension.OnMachine, Plans: true},
 		},
 		Outline: &extension.Outline{

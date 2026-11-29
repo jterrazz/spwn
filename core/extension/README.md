@@ -17,6 +17,10 @@ An extension is one value, `extension.Extension{...}`, and each field of it is a
 | `Configuration` | its section of how the program runs: keys, kinds, defaults, which are secret     | `engine`, resolved once          |
 | `Grant`         | what it reaches beyond documents: `run-on-machine`, `host-files`                 | `host.Scoped`, and the rules     |
 
+Beside its calls an extension says how each is commanded, as a `Command`: what the call acts on, the marks its options and its refusals are derived from, and what it takes, input by input. The command line and the desktop app both read that one entry.
+
+Three things wait for a concept and are written nowhere: a page that is blocks or code, in the place of `Tab` and `Glance`; an extension switched on for some machines and not for others, as one read of this API and one fact the engine keeps; and a record only the owner can redo, which an extension does not keep.
+
 ## Read it in five minutes
 
 1. `extension.go`: the whole API: the value, the handle, each concept.

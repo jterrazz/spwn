@@ -25,3 +25,14 @@ publishes:
     kinds:
         - project
         - tool
+    inputs:
+        projects.list: []
+        projects.show:
+            - { name: project, as: argument, of: projects }
+        projects.create:
+            - { name: name, as: argument, takes: text, required: true }
+            - { name: from, as: option, of: projects }
+            - { name: harness, as: option, takes: text }
+        projects.plan: []
+        projects.apply: []
+        projects.diff: []

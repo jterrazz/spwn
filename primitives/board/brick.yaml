@@ -13,3 +13,13 @@ publishes:
     far:
         - board.post
         - board.read
+    inputs:
+        board.post:
+            - { name: channel, as: argument, takes: text, required: true }
+            - { name: text, as: argument, takes: text, required: true }
+            - { name: project, as: option, takes: path }
+        board.read:
+            - { name: channel, as: argument, takes: text, required: true }
+            - { name: project, as: option, takes: path }
+            - { name: lines, as: option, takes: number, owed: true }
+            - { name: follow, as: switch, owed: true }

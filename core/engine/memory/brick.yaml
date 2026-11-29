@@ -14,3 +14,7 @@ publishes:
         - memory.reset
     names:
         - memory.reset
+    inputs:
+        memory.dump:
+            - { name: store, as: option, takes: text }
+        memory.reset: []

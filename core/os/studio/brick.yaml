@@ -11,3 +11,5 @@ publishes:
         - studio.show
     far:
         - studio.show
+    inputs:
+        studio.show: []

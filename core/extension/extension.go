@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 4
+const API = 5
 
 // value: everything one extension adds to the program, as one value: each field is a concept of the core, always in
 // this order, and an absent field is an absent contribution.
@@ -125,11 +125,61 @@ type Command struct {
 	Confirms bool
 	// value: it asks a name typed before it runs.
 	Names bool
+	// value: it answers for every machine at once, the ones of the paired Macs too.
+	Fans bool
+	// value: it answers again at each change, and changes nothing.
+	Watches bool
 	// value: it needs a person at a terminal.
 	Terminal bool
 	// value: it is declared and not written: the command is known by name, and no call answers it yet.
 	Owed bool
+	// value: what the call takes, in the order a person types it: the one source the options of the command and the
+	// fields of the desktop app are derived from. A machine is never one of them: what the call acts on is `On`.
+	Inputs []Input
 }
+
+// value: one thing a call takes: its name, where it is written on the command line, and what it holds. It holds a
+// name the list of a noun answers (`Of`), a value of a kind (`Takes`) or one word among a few (`Among`); a switch
+// holds nothing.
+type Input struct {
+	Name  string
+	As    Place
+	Of    string
+	Takes Value
+	Among []string
+	// value: the call is refused without it.
+	Required bool
+	// value: it is given as many times as there are things to name.
+	Many bool
+	// value: a written call is declared with it and does not read it yet.
+	Owed bool
+}
+
+// value: where an input is written on the command line, one of three.
+type Place string
+
+const (
+	// value: a word after the verb, in its place.
+	AsArgument Place = "argument"
+	// value: `--name`, then what it holds.
+	AsOption Place = "option"
+	// value: `--name` alone: it is there or it is not.
+	AsSwitch Place = "switch"
+)
+
+// value: the kind of value an input takes, when it is no name and no word of a few.
+type Value string
+
+const (
+	TakesText     Value = "text"
+	TakesNumber   Value = "number"
+	TakesSize     Value = "size"
+	TakesDuration Value = "duration"
+	TakesTime     Value = "time"
+	TakesPath     Value = "path"
+	TakesURL      Value = "url"
+	TakesJSON     Value = "json"
+)
 
 // value: what a call acts on, one of four.
 type Target string

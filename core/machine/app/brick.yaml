@@ -42,3 +42,19 @@ publishes:
         - apps
     checks:
         - apps
+    inputs:
+        plugins.list:
+            - { name: all, as: switch }
+        plugins.show:
+            - { name: plugin, as: argument, of: plugins, required: true }
+        plugins.install:
+            - { name: plugin, as: argument, of: library, required: true, many: true }
+        plugins.update:
+            - { name: plugin, as: argument, of: plugins, many: true }
+            - { name: manager, as: option, takes: text, many: true }
+        plugins.move:
+            - { name: plugin, as: argument, of: plugins, required: true }
+            - { name: to, as: option, takes: text, required: true }
+        plugins.remove:
+            - { name: plugin, as: argument, of: plugins, required: true, many: true }
+        plugins.matrix: []

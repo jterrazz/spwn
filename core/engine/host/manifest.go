@@ -43,10 +43,35 @@ func Manifest(e extension.Extension) string {
 				set  bool
 			}{
 				{"bare", command.Bare}, {"far", command.Far}, {"plans", command.Plans}, {"confirms", command.Confirms},
-				{"names", command.Names}, {"terminal", command.Terminal}, {"owed", command.Owed},
+				{"names", command.Names}, {"fans", command.Fans}, {"watches", command.Watches}, {"terminal", command.Terminal}, {"owed", command.Owed},
 			} {
 				if mark.set {
 					b.WriteString("      " + mark.name + ": true\n")
+				}
+			}
+			if len(command.Inputs) > 0 {
+				b.WriteString("      inputs:\n")
+			}
+			for _, in := range command.Inputs {
+				fmt.Fprintf(&b, "          - name: %s\n            as: %s\n", in.Name, in.As)
+				for _, held := range [][2]string{{"of", in.Of}, {"takes", string(in.Takes)}} {
+					if held[1] != "" {
+						b.WriteString("            " + held[0] + ": " + held[1] + "\n")
+					}
+				}
+				if len(in.Among) > 0 {
+					b.WriteString("            among:\n")
+				}
+				for _, one := range in.Among {
+					b.WriteString("                - '" + one + "'\n")
+				}
+				for _, mark := range []struct {
+					name string
+					set  bool
+				}{{"required", in.Required}, {"many", in.Many}, {"owed", in.Owed}} {
+					if mark.set {
+						b.WriteString("            " + mark.name + ": true\n")
+					}
 				}
 			}
 		}

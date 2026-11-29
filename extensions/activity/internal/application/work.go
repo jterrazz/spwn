@@ -51,8 +51,10 @@ func (w Work) Overloaded(ctx context.Context, machine extension.Machine) ([]exte
 	case err != nil:
 		return []extension.Finding{{Says: "the samples of " + machine.Name() + " could not be read", Repair: "run `activity show " + machine.Name() + "`"}}, nil
 	case domain.Overloaded(busy, limit):
-		says := fmt.Sprintf("%s is overloaded: its last %d samples keep more than %d%% of its processors busy", machine.Name(), domain.Streak, limit)
-		return []extension.Finding{{Says: says, Repair: "run `activity show " + machine.Name() + "`, then stop what works too hard on it"}}, nil
+		return []extension.Finding{{
+			Says:   fmt.Sprintf("%s is overloaded: its last %d samples keep more than %d%% of its processors busy", machine.Name(), domain.Streak, limit),
+			Repair: "run `activity show " + machine.Name() + "`, then stop what works too hard on it",
+		}}, nil
 	}
 	return nil, nil
 }

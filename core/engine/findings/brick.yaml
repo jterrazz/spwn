@@ -17,3 +17,12 @@ publishes:
     plans:
         - needs.fix
         - needs.clear
+    inputs:
+        needs.list:
+            - { name: all, as: switch }
+        needs.show:
+            - { name: id, as: argument, of: needs, required: true }
+        needs.fix:
+            - { name: id, as: argument, of: needs, required: true }
+        needs.clear:
+            - { name: id, as: argument, of: needs, required: true }

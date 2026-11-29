@@ -28,3 +28,23 @@ publishes:
         - machinefile.unfollow
     checks:
         - drift
+    inputs:
+        machinefile.diff:
+            - { name: machinefile, as: argument, of: machinefile }
+            - { name: files, as: switch }
+        machinefile.update:
+            - { name: machinefile, as: argument, of: machinefile }
+        machinefile.follow:
+            - { name: machinefile, as: argument, of: machinefile, required: true }
+            - { name: nightly, as: option, takes: time }
+            - { name: no-nightly, as: switch }
+        machinefile.unfollow: []
+        provisioning.nightly: []
+    records:
+        - provisioning.installed
+        - provisioning.blocks
+        - provisioning.applies
+        - provisioning.night
+        - provisioning.bound
+    uncommanded:
+        provisioning.nightly: 'the command `machinefile follow`, which sets the hour of the night, and the clock of the engine, which runs it'

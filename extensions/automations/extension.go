@@ -9,8 +9,12 @@ func Extension() extension.Extension {
 		Space:   extension.MachineSpace,
 		Grants:  []extension.Grant{extension.RunOnMachine},
 		Commands: []extension.Command{
-			{Call: "automations.list", On: extension.OnMachine, Bare: true, Far: true},
-			{Call: "automations.remove", On: extension.OnMachine, Far: true, Plans: true, Confirms: true},
+			{Call: "automations.list", On: extension.OnMachine, Bare: true, Far: true, Inputs: []extension.Input{
+				{Name: "all", As: extension.AsSwitch},
+			}},
+			{Call: "automations.remove", On: extension.OnMachine, Far: true, Plans: true, Confirms: true, Inputs: []extension.Input{
+				{Name: "label", As: extension.AsArgument, Takes: extension.TakesText, Required: true},
+			}},
 		},
 		Outline: &extension.Outline{
 			Calls: []string{"automations.list", "automations.remove"},

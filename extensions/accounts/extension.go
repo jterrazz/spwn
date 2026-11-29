@@ -26,8 +26,12 @@ func Extension() extension.Extension {
 		},
 		Commands: []extension.Command{
 			{Call: contract.List.Name, On: extension.OnMachine, Bare: true, Far: true},
-			{Call: contract.SignIn.Name, On: extension.OnMachine, Plans: true, Terminal: true},
-			{Call: contract.SignOut.Name, On: extension.OnMachine, Plans: true},
+			{Call: contract.SignIn.Name, On: extension.OnMachine, Plans: true, Terminal: true, Inputs: []extension.Input{
+				{Name: "provider", As: extension.AsArgument, Takes: extension.TakesText, Required: true},
+			}},
+			{Call: contract.SignOut.Name, On: extension.OnMachine, Plans: true, Inputs: []extension.Input{
+				{Name: "provider", As: extension.AsArgument, Takes: extension.TakesText, Required: true},
+			}},
 		},
 		Keys:   []extension.Key{extension.KeyOf("signins", signins.Plan)},
 		Tabs:   []extension.Tab{{ID: "sign-ins", Title: "Sign-ins", Answers: contract.List.Name, Display: "signins"}},

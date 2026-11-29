@@ -40,3 +40,9 @@ exits:
     - { code: 2, means: 'Refused before any effect.' }
     - { code: 3, means: 'Spwn is not open.' }
     - { code: 130, means: 'Interrupted: nothing more is printed, and what finished stays done.' }
+tones:
+    - { name: ok, means: 'It is as it should be.' }
+    - { name: warn, means: 'It needs a look, and nothing is broken yet.' }
+    - { name: error, means: 'It is broken, or it was refused.' }
+    - { name: muted, means: 'It matters less than the rows around it.' }
+    - { name: strong, means: 'It is what the answer is about.' }

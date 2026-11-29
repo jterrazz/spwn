@@ -11,3 +11,7 @@ publishes:
         - journal.show
     uncommanded:
         journal.kept: 'a developer, by hand through `spwn call`: it says how long lines are kept, and no page of the help needs it'
+    inputs:
+        journal.show:
+            - { name: since, as: option, takes: duration }
+        journal.kept: []

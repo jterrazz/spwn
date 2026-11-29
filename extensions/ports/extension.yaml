@@ -1,6 +1,6 @@
 extension: ports
 summary: 'See what listens on a machine, and share a port beyond it.'
-api: 4
+api: 5
 status: outline
 space: machine
 grants:
@@ -17,27 +17,68 @@ commands:
       on: machine
       bare: true
       far: true
+      inputs:
+          - name: all
+            as: switch
     - call: ports.share
       on: machine
       far: true
       plans: true
+      inputs:
+          - name: port
+            as: argument
+            takes: number
+            required: true
+          - name: to
+            as: option
+            takes: text
     - call: ports.unshare
       on: machine
       far: true
       plans: true
+      inputs:
+          - name: port
+            as: argument
+            takes: number
+            required: true
     - call: ports.declare
       on: machine
       far: true
       plans: true
+      inputs:
+          - name: port
+            as: argument
+            takes: number
+            required: true
+          - name: via
+            as: option
+            takes: text
+            required: true
+          - name: url
+            as: option
+            takes: url
     - call: ports.undeclare
       on: machine
       far: true
       plans: true
+      inputs:
+          - name: port
+            as: argument
+            takes: number
+            required: true
     - call: ports.https
       on: machine
       far: true
       plans: true
+      inputs:
+          - name: state
+            as: argument
+            among:
+                - 'on'
+                - 'off'
+            required: true
 tabs:
     - id: ports
 awaits:
     - 'a way to reach a port from outside the machine, given by a technology: the local network, a private network, a tunnel'
+    - 'what it reserved and what was declared for it, which only the owner can redo: a kept record, when an extension keeps a history alone'

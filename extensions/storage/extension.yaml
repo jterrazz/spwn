@@ -1,6 +1,6 @@
 extension: storage
 summary: 'See what a machine keeps, and free what it can rebuild.'
-api: 4
+api: 5
 status: living
 space: machine
 grants:
@@ -14,20 +14,40 @@ commands:
       on: machine
       bare: true
       far: true
+      inputs:
+          - name: all
+            as: switch
+            owed: true
     - call: storage.free
       on: machine
       far: true
       plans: true
       confirms: true
+      inputs:
+          - name: plugin
+            as: argument
+            of: plugins
+            many: true
+            owed: true
     - call: storage.erase
       on: machine
       plans: true
       names: true
       owed: true
+      inputs:
+          - name: plugin
+            as: argument
+            of: plugins
+            required: true
     - call: storage.move
       on: device
       plans: true
       owed: true
+      inputs:
+          - name: folder
+            as: argument
+            takes: path
+            required: true
 keys:
     - storage
 tabs:

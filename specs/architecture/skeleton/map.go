@@ -128,18 +128,18 @@ const TestSystem = "## The test system\n\n" +
 	"3. A release with cases not attested yet: refused; everything else is allowed locally.\n" +
 	"4. Journeys per system: about five, a list, never a matrix.\n"
 
-// value: a table as the formatter of the repository leaves it: every cell padded to the width of its column.
+// value: a table as the formatter of the repository leaves it: every cell padded to the width of its column, counted in characters.
 func table(head []string, rows [][]string) string {
 	widths := make([]int, len(head))
 	for _, row := range append([][]string{head}, rows...) {
 		for i, cell := range row {
-			widths[i] = max(widths[i], len(cell), 3)
+			widths[i] = max(widths[i], len([]rune(cell)), 3)
 		}
 	}
 	var b strings.Builder
 	line := func(cells []string, fill string) {
 		for i, cell := range cells {
-			b.WriteString("| " + cell + strings.Repeat(fill, widths[i]-len(cell)) + " ")
+			b.WriteString("| " + cell + strings.Repeat(fill, widths[i]-len([]rune(cell))) + " ")
 		}
 		b.WriteString("|\n")
 	}

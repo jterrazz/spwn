@@ -21,7 +21,11 @@ Only `main.go` and the two declarations exist. The folders below are the plan, e
 
 A command crosses them in one direction: the words are parsed, the call is asked through the gateway, its document is handed to its presenter, and an adapter writes. What parses knows nothing of what draws, an adapter knows no presenter, and what reaches out is never started by what comes in. The generic UI and the presenters answer values and do no input and no output.
 
-`--json` is drawn from the data, never from the drawing: the document a call answered is the contract a program reads, and what a person sees is not serialised. Three things the command line had before are taken back as outline, and written with the first presenter: the citation under an answer, which says where it was read; the tones of a row, picked by the adapter and never by a presenter; and one output for a failure, the same in the three ways of reading.
+`--json` is drawn from the data, never from the drawing: the document a call answered is the contract a program reads, and what a person sees is not serialised. Three things the command line had before are taken back, and written with the first presenter.
+
+- **The tones of a row** are a closed list in `messages.yaml`, each with what it means. A presenter names a tone and never a colour: an escape of the terminal is written by `infrastructure/outbound/terminal` alone, and refused everywhere else in this folder.
+- **One output for a failure.** A person reads the sentence of the failure and its repair, word for word as the unit that declares it wrote them, and the command exits with the status of its type. A person never reads a code: the code is what a program matches, and `--json` alone carries it. A story that prints one without `--json` is refused.
+- **The citation under an answer** says where a person can look and see the same thing. It stays an outline with no rule: such a place is a page of the desktop app, named by its id, and no page is declared before navigation is data.
 
 ## What an option is
 
@@ -38,17 +42,32 @@ No command declares an option that is machinery. A call says what it does, in th
 | `far`              |                   | nothing: every other call is local         |
 | nothing closed     |                   | `not-open`, unless the command is `closed` |
 
-`--json`, `--quiet`, `--on`, `--help` and `--version` are taken by every command. The inputs of a call, and an option only one call has, are the shape of that call, read from its contract.
+`--json`, `--quiet`, `--on`, `--help` and `--version` are taken by every command.
+
+## What a command takes
+
+What a command takes beside those is what its call takes, and the unit that owns the call declares it once: a brick under `inputs` in its `brick.yaml`, one entry per call and an empty one for a call that takes nothing; an extension in the entry of its command; a command that is no call in `commands.yaml`. The options of the command and the fields the desktop app draws for the same call are both derived from that declaration, with what the call acts on, whether it asks before it runs and what it refuses with, which its marks say.
+
+| An input says | With                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------ |
+| `name`        | lowercase letters, digits and dashes; never an option a mark offers or every command takes |
+| `as`          | `argument`, `option` or `switch`                                                           |
+| what it holds | one of `of`, a noun whose list answers the name; `takes`, a closed kind of value; `among`  |
+| `required`    | the call is refused without it; a required argument never follows one that is not          |
+| `many`        | it is given once per thing named; only the last argument is                                |
+| `owed`        | a written call is declared with it and does not read it yet                                |
+
+A call that is written is held to it by a proof: it reads what its declaration says, name for name, and what the declaration adds is marked `owed`.
 
 ## Owns
 
 - `main.go`: it composes the program, hands its calls to the machinery of commands, and exits with the status of the call.
 - The refusal to start: a program that cannot be composed, or whose configuration is wrong, says why and runs nothing.
-- `commands.yaml`: every command no extension gives, with the group of the help it is listed in, and the table of exceptions.
-- `messages.yaml`: the sentences the command line says by itself, when no call answered, and its exit statuses. An entry holds the sentence word for word, or says it is owed.
-- The stories, under `specs/stories/`: documents of `@jterrazz/test`, one `*.spec.yaml` per story, each a list of runs of the built program with the exit status and the output it asserts. A story counts when it has that shape and asserts something. One is owed per command, per option and refusal its marks give it, per message, per exit status and per failure a call declares; what has none is a line of the pending list beside them, which only shrinks.
+- `commands.yaml`: every command no extension gives, with the group of the help it is listed in, and the table of exceptions. Beside its own call a command asks the calls of its noun under `also`; a call of another noun goes under `asks` with why, and that never makes the call commanded.
+- `messages.yaml`: the sentences the command line says by itself, when no call answered, its exit statuses and its tones. An entry holds the sentence word for word, or says it is owed.
+- The stories, under `specs/stories/`: documents of `@jterrazz/test`, one `*.spec.yaml` per story, each a list of runs of the built program with the exit status and the output it asserts. A story counts when it has that shape and asserts something. One is owed per command, per option its marks or its inputs give it, per refusal, per message, per exit status, per failure a call declares and per finding a check answers; what has none is a line of the pending list beside them, which only shrinks. A command is told by a run that asserts what it prints, never by a status alone.
 
-A sentence that is not in `messages.yaml` belongs to the unit whose call declares it, as a failure or a finding: it is written in that unit's contract, and owes a story like any other. The stories of an extension live in the folder of that extension.
+A sentence that is not in `messages.yaml` belongs to the unit whose call declares it, as a failure or a finding: it is written where it is declared, as a text a rule reads, and owes a story that asserts its words. The stories of an extension live in the folder of that extension.
 
 ## Never
 
@@ -63,4 +82,5 @@ A sentence that is not in `messages.yaml` belongs to the unit whose call declare
 
 - The machinery of the kernel still wants two words and a machine first: a bare noun, `--on`, `--plan`, `--confirm`, the exit status 3 and the header of `spwn use` are declared here and written nowhere.
 - No story is written: every command, option, refusal and sentence is a line of a pending list.
-- The inputs of a command and the options one call alone has are not declared in a form a rule reads.
+- A written call still reads the machine it acts on as its first argument, where the command takes `--on`; an input it is declared with and does not read is marked `owed`.
+- The failure of a call is still printed with its code first: the sentence a story asserts is written with the first presenter.

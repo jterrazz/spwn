@@ -10,8 +10,12 @@ func Extension() extension.Extension {
 		Grants:  []extension.Grant{extension.RunOnMachine},
 		Commands: []extension.Command{
 			{Call: "bridge.list", On: extension.OnAgent, Bare: true},
-			{Call: "bridge.start", On: extension.OnAgent, Plans: true},
-			{Call: "bridge.stop", On: extension.OnAgent, Plans: true},
+			{Call: "bridge.start", On: extension.OnAgent, Plans: true, Inputs: []extension.Input{
+				{Name: "service", As: extension.AsArgument, Takes: extension.TakesText},
+			}},
+			{Call: "bridge.stop", On: extension.OnAgent, Plans: true, Inputs: []extension.Input{
+				{Name: "service", As: extension.AsArgument, Takes: extension.TakesText},
+			}},
 		},
 		Outline: &extension.Outline{
 			Calls: []string{"bridge.list", "bridge.start", "bridge.stop"},

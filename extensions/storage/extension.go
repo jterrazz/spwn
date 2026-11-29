@@ -19,10 +19,18 @@ func Extension() extension.Extension {
 			extension.Bind(contract.Free, disk.Free),
 		},
 		Commands: []extension.Command{
-			{Call: contract.UsageOf.Name, On: extension.OnMachine, Bare: true, Far: true},
-			{Call: contract.Free.Name, On: extension.OnMachine, Far: true, Plans: true, Confirms: true},
-			{Call: "storage.erase", On: extension.OnMachine, Plans: true, Names: true, Owed: true},
-			{Call: "storage.move", On: extension.OnDevice, Plans: true, Owed: true},
+			{Call: contract.UsageOf.Name, On: extension.OnMachine, Bare: true, Far: true, Inputs: []extension.Input{
+				{Name: "all", As: extension.AsSwitch, Owed: true},
+			}},
+			{Call: contract.Free.Name, On: extension.OnMachine, Far: true, Plans: true, Confirms: true, Inputs: []extension.Input{
+				{Name: "plugin", As: extension.AsArgument, Of: "plugins", Many: true, Owed: true},
+			}},
+			{Call: "storage.erase", On: extension.OnMachine, Plans: true, Names: true, Owed: true, Inputs: []extension.Input{
+				{Name: "plugin", As: extension.AsArgument, Of: "plugins", Required: true},
+			}},
+			{Call: "storage.move", On: extension.OnDevice, Plans: true, Owed: true, Inputs: []extension.Input{
+				{Name: "folder", As: extension.AsArgument, Takes: extension.TakesPath, Required: true},
+			}},
 		},
 		Keys:   []extension.Key{extension.KeyOf("storage", disk.Plan)},
 		Tabs:   []extension.Tab{{ID: "storage", Title: "Storage", Answers: contract.UsageOf.Name, Display: "storage"}},

@@ -11,3 +11,7 @@ publishes:
         - permissions.ask
     checks:
         - permissions
+    inputs:
+        permissions.list: []
+        permissions.ask:
+            - { name: permission, as: argument, of: permissions, required: true }

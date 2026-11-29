@@ -15,3 +15,15 @@ publishes:
         - devices.forget
     names:
         - devices.forget
+    inputs:
+        devices.list: []
+        devices.show:
+            - { name: device, as: argument, of: devices }
+        devices.pair:
+            - { name: name, as: argument, takes: text, required: true }
+            - { name: key, as: option, takes: text, required: true }
+            - { name: channels, as: option, takes: text, many: true }
+        devices.forget:
+            - { name: device, as: argument, of: devices, required: true }
+    records:
+        - device.book

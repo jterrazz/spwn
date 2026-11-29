@@ -3,23 +3,38 @@ package ports
 import "spwn.sh/core/extension"
 
 func Extension() extension.Extension {
+	port := extension.Input{Name: "port", As: extension.AsArgument, Takes: extension.TakesNumber, Required: true}
 	return extension.Extension{
 		Name:    "ports",
 		Summary: "See what listens on a machine, and share a port beyond it.",
 		Space:   extension.MachineSpace,
 		Grants:  []extension.Grant{extension.RunOnMachine},
 		Commands: []extension.Command{
-			{Call: "ports.list", On: extension.OnMachine, Bare: true, Far: true},
-			{Call: "ports.share", On: extension.OnMachine, Far: true, Plans: true},
-			{Call: "ports.unshare", On: extension.OnMachine, Far: true, Plans: true},
-			{Call: "ports.declare", On: extension.OnMachine, Far: true, Plans: true},
-			{Call: "ports.undeclare", On: extension.OnMachine, Far: true, Plans: true},
-			{Call: "ports.https", On: extension.OnMachine, Far: true, Plans: true},
+			{Call: "ports.list", On: extension.OnMachine, Bare: true, Far: true, Inputs: []extension.Input{
+				{Name: "all", As: extension.AsSwitch},
+			}},
+			{Call: "ports.share", On: extension.OnMachine, Far: true, Plans: true, Inputs: []extension.Input{
+				port,
+				{Name: "to", As: extension.AsOption, Takes: extension.TakesText},
+			}},
+			{Call: "ports.unshare", On: extension.OnMachine, Far: true, Plans: true, Inputs: []extension.Input{port}},
+			{Call: "ports.declare", On: extension.OnMachine, Far: true, Plans: true, Inputs: []extension.Input{
+				port,
+				{Name: "via", As: extension.AsOption, Takes: extension.TakesText, Required: true},
+				{Name: "url", As: extension.AsOption, Takes: extension.TakesURL},
+			}},
+			{Call: "ports.undeclare", On: extension.OnMachine, Far: true, Plans: true, Inputs: []extension.Input{port}},
+			{Call: "ports.https", On: extension.OnMachine, Far: true, Plans: true, Inputs: []extension.Input{
+				{Name: "state", As: extension.AsArgument, Among: []string{"on", "off"}, Required: true},
+			}},
 		},
 		Outline: &extension.Outline{
-			Calls:  []string{"ports.list", "ports.share", "ports.unshare", "ports.declare", "ports.undeclare", "ports.https"},
-			Tabs:   []string{"ports"},
-			Awaits: []string{"a way to reach a port from outside the machine, given by a technology: the local network, a private network, a tunnel"},
+			Calls: []string{"ports.list", "ports.share", "ports.unshare", "ports.declare", "ports.undeclare", "ports.https"},
+			Tabs:  []string{"ports"},
+			Awaits: []string{
+				"a way to reach a port from outside the machine, given by a technology: the local network, a private network, a tunnel",
+				"what it reserved and what was declared for it, which only the owner can redo: a kept record, when an extension keeps a history alone",
+			},
 		},
 	}
 }

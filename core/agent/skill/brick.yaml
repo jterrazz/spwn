@@ -19,3 +19,11 @@ publishes:
         - skills.delete
     kinds:
         - skill
+    inputs:
+        skills.list: []
+        skills.show:
+            - { name: skill, as: argument, of: skills, required: true }
+        skills.create:
+            - { name: name, as: argument, takes: text, required: true }
+        skills.delete:
+            - { name: skill, as: argument, of: skills, required: true }

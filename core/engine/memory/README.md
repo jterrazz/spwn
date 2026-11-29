@@ -11,6 +11,8 @@ What the engine remembers, in one embedded database file: each row a document re
 
 What the owner writes by hand stays a file: his preferences, his Machinefiles. What only the engine writes moves here: the machines it knows, the pairings, the grants, the ledger of what was installed, the journal.
 
+A store that holds what only the owner can redo is a record, and the brick that keeps it names it under `records` in its declaration: one name, one owner, so each document of the memory the program had before has one place to go the day it is read.
+
 ```text
 spwn memory dump
 ```
