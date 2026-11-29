@@ -17,13 +17,13 @@ Every unit of the product is a folder. A `living` unit holds code that builds an
 | `core/os`        | 0      | 1       |
 | `primitives`     | 2      | 5       |
 | `extensions`     | 4      | 4       |
-| `ui`             | 0      | 2       |
+| `ui`             | 1      | 1       |
 | `store`          | 2      | 5       |
 | `app`            | 3      | 1       |
 | `specs`          | 1      | 3       |
 | `scripts`        | 0      | 1       |
 | `docs`           | 3      | 1       |
-| all              | 32     | 40      |
+| all              | 33     | 39      |
 
 ## Extension or plugin
 
@@ -149,7 +149,7 @@ The space `os`, one of the three: machine <- agent <- os.
 
 | Unit            | Kind | Status  | Purpose                                                                          | Contributes | Code today                                             |
 | --------------- | ---- | ------- | -------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------ |
-| `ui/components` | ui   | outline | The generic components every display is drawn with.                              |             | `__legacy__/machines/apps/desktop/src/presentation/ui` |
+| `ui/components` | ui   | living  | The generic components every display is drawn with.                              |             | `__legacy__/machines/apps/desktop/src/presentation/ui` |
 | `ui/theme`      | ui   | outline | The generated values of the design system, the palette of the window everywhere. |             |                                                        |
 
 ## store
