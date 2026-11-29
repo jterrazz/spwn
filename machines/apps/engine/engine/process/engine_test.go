@@ -29,9 +29,8 @@ type fakeMachines struct {
 	saveErr error
 	off     func(vm string)
 	offed   []string
-	lock    model.Lock
+	owed    bool
 	lockErr error
-	locks   []string
 }
 
 func (f *fakeMachines) Records() ([]model.VMRecord, error) { return f.records, nil }
@@ -62,22 +61,17 @@ func (f *fakeMachines) PowerOff(_ context.Context, vm string) error {
 }
 
 func (f *fakeMachines) EngineRunning(_ context.Context, name string) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	return f.stuck[name], f.silent
 }
 
 func (f *fakeMachines) MarkUptime(context.Context, model.UptimeMark) error { return nil }
 
-func (f *fakeMachines) LockOf(context.Context, string) (model.Lock, error) {
+func (f *fakeMachines) OwesLockdown(context.Context, string) (bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return f.lock, f.lockErr
-}
-
-func (f *fakeMachines) Lock(_ context.Context, name, disk string) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.locks = append(f.locks, name+"="+disk)
-	return nil
+	return f.owed, f.lockErr
 }
 
 func (f *fakeMachines) ThisMacName() string  { return "x" }
@@ -101,14 +95,20 @@ type fakeHypervisor struct {
 	mu    sync.Mutex
 	boots int
 	live  map[string]*fakeRun
+	// value: the networks it booted on, in order; the VMs it was told to
+	// shut down, and what a shutdown does besides.
+	on    []model.Network
+	downs []string
+	down  func(vm string)
 }
 
 func newHypervisor() *fakeHypervisor { return &fakeHypervisor{live: map[string]*fakeRun{}} }
 
-func (h *fakeHypervisor) Boot(_ context.Context, vm string, _ model.Network, _ []model.Mount) (Run, error) {
+func (h *fakeHypervisor) Boot(_ context.Context, vm string, on model.Network, _ []model.Mount) (Run, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.boots++
+	h.on = append(h.on, on)
 	r := &fakeRun{vm: vm, pid: 1000 + h.boots, ended: make(chan model.RunEnd, 1)}
 	h.live[vm] = r
 	return r, nil
@@ -146,7 +146,22 @@ func (h *fakeHypervisor) started() int {
 	return h.boots
 }
 
-func (*fakeHypervisor) Shutdown(context.Context, string, time.Duration) error { return nil }
+func (h *fakeHypervisor) Shutdown(_ context.Context, vm string, _ time.Duration) error {
+	h.mu.Lock()
+	h.downs = append(h.downs, vm)
+	down := h.down
+	h.mu.Unlock()
+	if down != nil {
+		down(vm)
+	}
+	return nil
+}
+
+func (h *fakeHypervisor) shutdowns() int {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return len(h.downs)
+}
 
 func (*fakeHypervisor) Console(context.Context, string, int) ([]string, error) { return nil, nil }
 

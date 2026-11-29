@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/jterrazz/studio-station/apps/engine/catalog"
-	"github.com/jterrazz/studio-station/apps/engine/core/store"
 	model "github.com/jterrazz/studio-station/apps/engine/machines"
 	"github.com/jterrazz/studio-station/apps/engine/machines/contract"
 )
@@ -98,44 +97,27 @@ func (s *Machinist) Locks(ctx context.Context, vm string) (bool, error) {
 	return ok, err
 }
 
-func (s *Machinist) LockOf(ctx context.Context, vm string) (model.Lock, error) {
+func (s *Machinist) OwesLockdown(ctx context.Context, vm string) (bool, error) {
 	// invariant: what gates a run on the Mac's network errs closed: a record
 	// or an image that cannot be read is an error, never an image with no
-	// lockdown, and a disk the hypervisor cannot tell apart is an empty
-	// Disk, which no record's lock holds for.
+	// lockdown.
 	rec, err := s.VM(vm, "")
 	if err != nil {
-		return model.Lock{Owed: true}, err
+		return false, err
 	}
 	img, ok := s.imageOf(ctx, rec.Image)
 	if !ok {
-		return model.Lock{Owed: true}, &model.UnknownImageError{Image: rec.Image}
+		return false, &model.UnknownImageError{Image: rec.Image}
 	}
-	if img.FirstLogin == "" {
-		return model.Lock{}, nil
-	}
-	disk, _ := s.engine.Identity(ctx, vm)
-	return model.Lock{Owed: true, Disk: disk}, nil
+	return img.FirstLogin != "", nil
 }
 
-func (s *Machinist) Lock(ctx context.Context, vm, disk string) error {
-	// invariant: a record's lock is written here alone, by the engine, from
-	// a marker a key dial read (or emptied when a guest is met without it):
-	// Save keeps the one stored, so no other write makes or carries one.
-	err := s.recs.Amend(ctx, vm, func(stored *model.Record) { stored.Locked = disk })
-	if errors.Is(err, store.ErrNotFound) {
-		return &model.UnknownMachineError{Name: vm}
-	}
-	return err
-}
-
-// value: a running VM's address, read on the network its engine runs it on.
+// value: a running VM's address, read on the network its record asks: the
+// one its run is on once its engine has moved it there, and none before.
 func (s *Machinist) address(ctx context.Context, vm string, wait time.Duration) (netip.Addr, error) {
 	var on model.Network
 	if rec, err := s.VM(vm, ""); err == nil {
-		if l, read := s.LockOf(ctx, vm); read == nil {
-			on = model.BootNetwork(rec, l)
-		}
+		on.Bridged = rec.Network == model.Bridged
 	}
 	return s.engine.Address(ctx, vm, on, wait)
 }

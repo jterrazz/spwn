@@ -36,10 +36,6 @@ type Hypervisor interface {
 	// invariant: a bridged Boot runs on the Mac's network or not at all: with
 	// no interface to bridge it is ErrNoBridge, never a run behind the Mac.
 	Boot(ctx context.Context, vm string, o BootOptions) (Run, error)
-	// invariant: Identity is the disk held under that name now, the same for
-	// as long as it is that disk and another once it is deleted and made
-	// again, cloned or renamed onto the name; an error when it cannot tell.
-	Identity(ctx context.Context, vm string) (string, error)
 	Adopt(ctx context.Context, vm string) (Run, bool)
 	Shutdown(ctx context.Context, vm string, grace time.Duration) error
 	// invariant: Delete refuses a running VM; its caller stops the run first.

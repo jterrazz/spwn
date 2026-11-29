@@ -596,7 +596,7 @@ func (s *Machinist) create(ctx context.Context, r model.CreateRequest, build Ima
 	}
 	running := model.StepRunning
 	if r.Network == catalog.NetworkBridged {
-		if l, read := s.LockOf(ctx, r.Name); read != nil || !l.Holds(rec) {
+		if owed, read := s.OwesLockdown(ctx, r.Name); read != nil || owed {
 			running = model.StepRunningBehind
 		}
 	}
@@ -797,9 +797,9 @@ func (s *Machinist) Save(r model.VMRecord) error {
 	// write, so none outlives its create; a record gone (deleted) is never
 	// made again, and its save reads the VM unknown.
 	err := s.recs.Amend(context.Background(), r.Name, func(stored *model.Record) {
-		birth, owner, locked := stored.Birth, stored.Owner, stored.Locked
+		birth, owner := stored.Birth, stored.Owner
 		*stored = storedOf(r)
-		stored.Birth, stored.Owner, stored.Locked = birth, owner, locked
+		stored.Birth, stored.Owner = birth, owner
 	})
 	if errors.Is(err, store.ErrNotFound) {
 		return &model.UnknownMachineError{Name: r.Name}

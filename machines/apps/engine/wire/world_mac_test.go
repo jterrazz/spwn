@@ -65,8 +65,7 @@ func (quietMachines) EngineRunning(context.Context, string) (bool, error) { retu
 func (quietMachines) ThisMacName() string                                 { return "here" }
 func (quietMachines) ThisMacLabel() string                                { return "here" }
 func (quietMachines) MarkUptime(context.Context, model.UptimeMark) error  { return nil }
-func (quietMachines) LockOf(context.Context, string) (model.Lock, error)  { return model.Lock{}, nil }
-func (quietMachines) Lock(context.Context, string, string) error          { return nil }
+func (quietMachines) OwesLockdown(context.Context, string) (bool, error)  { return false, nil }
 
 type quietTailnet struct{}
 

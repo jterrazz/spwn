@@ -15,4 +15,4 @@ runs:
     - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["macos-1"] | {runs, pid}'' world.json'
       exit: 0
       stdout: |
-          {"runs":null,"pid":null}
+          {"runs":["nat"],"pid":null}

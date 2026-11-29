@@ -17,15 +17,15 @@ runs:
       stderr: |
           Error: mac-1 is kept, failing SSH answers: its lockdown exited 1: the lockdown was cut after its key
           Hint: station machines start mac-1, or station machines delete mac-1
-    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["mac-1"] | {runs, pid, locked: .kept.locked, unlocked: .guest.unlocked}'' world.json'
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["mac-1"] | {runs, pid, unlocked: .guest.unlocked}'' world.json'
       exit: 0
       stdout: |
-          {"runs":["nat"],"pid":null,"locked":null,"unlocked":true}
+          {"runs":["nat"],"pid":null,"unlocked":true}
     - command: 'machines start mac-1'
       exit: 0
       stdout: |
           ●	mac-1	started
-    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["mac-1"] | {runs, bridged: .booted.bridged, locked: .kept.locked, unlocked: .guest.unlocked}'' world.json'
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["mac-1"] | {runs, bridged: .booted.bridged, unlocked: .guest.unlocked}'' world.json'
       exit: 0
       stdout: |
-          {"runs":["nat","nat","bridged"],"bridged":true,"locked":"disk-2","unlocked":null}
+          {"runs":["nat","nat","bridged"],"bridged":true,"unlocked":null}

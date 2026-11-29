@@ -113,8 +113,7 @@
                         "lifetime": "persistent",
                         "want": "running",
                         "created_at": "2026-11-04T09:00:00Z",
-                        "network": "bridged",
-                        "locked": "disk-0"
+                        "network": "bridged"
                     },
                     "disk": true,
                     "size": {

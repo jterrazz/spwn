@@ -6,7 +6,6 @@ import (
 	"maps"
 	"net/netip"
 	"slices"
-	"strconv"
 	"sync"
 	"time"
 
@@ -28,6 +27,7 @@ var (
 	ErrScripted  = errors.New("the hypervisor refused to boot it, as the world scripted it")
 	ErrNoAddress = errors.New("the VM got no address, as the world scripted it")
 	ErrNoListing = errors.New("the hypervisor could not list its disks, as the world scripted it")
+	ErrNoStop    = errors.New("the hypervisor did not stop it, as the world scripted it")
 	// value: a resize the world scripts to fail, its disk kept as cloned.
 	ErrResizeScripted = errors.New("the hypervisor refused to resize it, as the world scripted it")
 )
@@ -281,19 +281,6 @@ func (h *Hypervisor) Boot(ctx context.Context, vm string, opts contract.BootOpti
 	return &run{h: h, vm: vm, pid: v.PID}, nil
 }
 
-func (h *Hypervisor) Identity(_ context.Context, vm string) (string, error) {
-	h.w.Lock()
-	defer h.w.Unlock()
-	v, ok := h.disk(vm)
-	if !ok {
-		return "", ErrNoDisk
-	}
-	if h.w.Fails("Hypervisor.Identity") {
-		return "", ErrScripted
-	}
-	return "disk-" + strconv.Itoa(v.Born), nil
-}
-
 // value: what a clone takes on the world's clock, so a create over the world
 // has a step of a duration; a boot takes none, since every uptime a story
 // reads begins there.
@@ -394,6 +381,9 @@ func (h *Hypervisor) Shutdown(_ context.Context, vm string, _ time.Duration) err
 	if !ok {
 		return ErrNoDisk
 	}
+	if h.w.Fails("Hypervisor.Shutdown") {
+		return ErrNoStop
+	}
 	if v.Running() {
 		v.Down(h.w.Now, &machines.RunEnd{Reason: machines.GuestPoweroff})
 	}
@@ -441,7 +431,7 @@ func (h *Hypervisor) Address(_ context.Context, vm string, on machines.Network, 
 	if !ok || !v.Running() {
 		return netip.Addr{}, ErrNotBoot
 	}
-	if h.w.Fails("Hypervisor.Address") {
+	if h.w.Fails("Hypervisor.Address") || on.Bridged && h.w.Fails("Hypervisor.BridgedAddress") {
 		return netip.Addr{}, ErrNoAddress
 	}
 	// invariant: a run's address is read on the network it was booted on: one

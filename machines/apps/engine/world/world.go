@@ -572,8 +572,6 @@ type Kept struct {
 	// value: what it is for; the session that made it, empty for the owner.
 	Purpose string `json:"purpose,omitempty"`
 	Creator string `json:"creator,omitempty"`
-	// value: the disk a key dial read its lockdown's marker on.
-	Locked string `json:"locked,omitempty"`
 }
 
 func (v *VM) Running() bool { return v.PID != 0 }
@@ -614,6 +612,7 @@ const (
 	CutBeforeLock      = "before-lock"
 	CutBeforeKey       = "before-key"
 	CutAfterKey        = "after-key"
+	CutUnmarked        = "unmarked"
 	CutNeverEnds       = "never-ends"
 	CutDropsAfterPrint = "drops-after-print"
 )

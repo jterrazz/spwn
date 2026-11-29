@@ -1,0 +1,20 @@
+description: 'a bridged macOS workspace whose disk was swapped in its folder is locked down behind its Mac first'
+fixture: ../../__fixtures__/build/
+env: bridged-macos
+runs:
+    - command: 'machines stop macos-1 --yes'
+      exit: 0
+      stdout: |
+          ●	macos-1	stopped, kept
+    - command: 'world upstream-login admin admin'
+      exit: 0
+    - command: '--version >/dev/null; /usr/bin/jq ''.macs["macbook-pro"].vms["macos-1"].guest = {"login": {"user": "admin", "password": "admin"}}'' world.json > w.json && /bin/mv w.json world.json'
+      exit: 0
+    - command: 'machines start macos-1'
+      exit: 0
+      stdout: |
+          ●	macos-1	started
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["macos-1"] | {runs, bridged: .booted.bridged, login: .guest.login, lockdowns: [.guest.ran[]? | select(contains("lockdown.sh"))] | length}'' world.json'
+      exit: 0
+      stdout: |
+          {"runs":["nat","bridged"],"bridged":true,"login":null,"lockdowns":1}

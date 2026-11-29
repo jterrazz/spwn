@@ -17,10 +17,10 @@ runs:
       stderr: |
           Error: mac-1 is kept, failing SSH answers: no dial read its lockdown in 60 s: no ip: the VM got no address, as the world scripted it
           Hint: station machines start mac-1, or station machines delete mac-1
-    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["mac-1"] | {runs, pid, locked: .kept.locked, want: .kept.want}'' world.json'
+    - command: '--version >/dev/null; /usr/bin/jq -c ''.macs[.this_mac].vms["mac-1"] | {runs, pid, want: .kept.want}'' world.json'
       exit: 0
       stdout: |
-          {"runs":["nat"],"pid":null,"locked":null,"want":"stopped"}
+          {"runs":["nat"],"pid":null,"want":"stopped"}
     - command: 'machines --this-mac'
       exit: 0
       stdout: |
