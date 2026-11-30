@@ -1334,6 +1334,7 @@ flowchart BT
         core_engine_findings["findings"]
         core_engine_navigation["navigation"]
         core_engine_permissions["permissions"]
+        core_engine_system["system"]
     end
 
     subgraph core_machine["core/machine"]

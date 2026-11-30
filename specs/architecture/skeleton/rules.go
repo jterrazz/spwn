@@ -147,7 +147,7 @@ var (
 		"github.com/santhosh-tekuri/jsonschema/v6": {},
 		"golang.org/x/text":                        {},
 		"golang.org/x/sys":                         {},
-		"golang.org/x/sys/unix":                    {"app/engine/engine.go"},
+		"golang.org/x/sys/unix":                    {"app/engine/engine.go", "core/engine/system/internal/infrastructure/local"},
 	}
 	// value: what the standard library reaches the world through, closed to a contract and a domain.
 	impure = []string{"os", "os/exec", "os/signal", "net", "net/http", "io/fs", "time", "math/rand", "math/rand/v2", "syscall"}

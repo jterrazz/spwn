@@ -496,5 +496,23 @@ failure settings.not-applied
 failure settings.not-set
 failure settings.store-failed
 failure settings.unknown-setting
+failure system.archive-too-large
+failure system.changed
+failure system.failed
+failure system.hostile-archive
+failure system.interrupted
+failure system.link
+failure system.no-file
+failure system.no-folder
+failure system.no-program
+failure system.not-a-file
+failure system.not-owner
+failure system.open-folder
+failure system.outside
+failure system.read-only
+failure system.taken
+failure system.too-large
+failure system.too-much-output
+failure system.two-names
 finding the permission … is not given: the program asks for it …
 finding this check could not be read: …
