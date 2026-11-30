@@ -76,6 +76,25 @@ func (r *Ran) Names() []string {
 	return slices.Clone(r.calls)
 }
 
+// value: what the link of a Mac was told: each device, by the book's name and fingerprint, that tried a call answered
+// at that Mac alone, in order.
+type Tried struct {
+	mu      sync.Mutex
+	devices []devices.Row
+}
+
+func (t *Tried) Devices() []devices.Row {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return slices.Clone(t.devices)
+}
+
+func (t *Tried) add(_ context.Context, device devices.Row) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.devices = append(t.devices, device)
+}
+
 func (r *Ran) add(name string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -143,6 +162,7 @@ type Mac struct {
 	Name    string
 	Line    string
 	Ran     *Ran
+	Tried   *Tried
 	Devices []call.Handler
 	Link    link.Link
 }
@@ -170,8 +190,8 @@ func New(t *testing.T, name, version string, options ...Option) *Mac {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := &Mac{Name: name, Line: line, Ran: ran, Devices: brick.Calls}
-	m.Link = link.Compose(link.Given{Build: channel.Build{Version: version}, Channels: channels, Calls: brick.Door(slices.Concat(calls, brick.Calls)), Recognize: brick.Recognize})
+	m := &Mac{Name: name, Line: line, Ran: ran, Tried: &Tried{}, Devices: brick.Calls}
+	m.Link = link.Compose(link.Given{Build: channel.Build{Version: version}, Channels: channels, Calls: brick.Door(slices.Concat(calls, brick.Calls)), Recognize: brick.Recognize, Tried: m.Tried.add})
 	return m
 }
 
