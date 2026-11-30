@@ -52,6 +52,17 @@ type Order struct {
 // released Spwn's. A folder that holds one of them is refused too, so the home is never shared whole.
 var Unshared = []string{".ssh", ".gnupg", "Library", ".config", ".local"}
 
+// invariant: a file of the home a copy reads or writes is named by a clean path below it, never the home whole, and
+// its first folder is neither hidden, its name starting with a dot, nor Library, compared caseless as a Mac reads
+// them: keys, the Mac's own data and the files of each Spwn, the released one's included, all live there.
+func Copied(below string) bool {
+	if below == "" || path.Clean(below) != below || path.IsAbs(below) || below == "." || strings.HasPrefix(below, "../") || below == ".." {
+		return false
+	}
+	first, _, _ := strings.Cut(below, "/")
+	return !strings.HasPrefix(first, ".") && !strings.EqualFold(first, "Library")
+}
+
 var mountWord = regexp.MustCompile(`^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$`)
 
 // invariant: the folders a machine shares are written apart by commas, each a clean path from the home in letters,

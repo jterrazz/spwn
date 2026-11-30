@@ -38,7 +38,9 @@ type Row struct {
 // value: what keeps the rows of every store, as an adapter answers it. Each write is atomic alone: it lands whole or
 // not at all. A list is sorted by key, and every row of every store by store, then key, the bytes of each name
 // compared. An amend reads and writes one row in one step, so two amends never interleave; a change that fails
-// writes nothing. Emptying several stores is one step too.
+// writes nothing. Emptying several stores is one step too, and so is a rekey.
+// invariant: a rekey runs the plan `Planned` draws from its moves, in one step: every row each move moves, to its key
+// and its document, or none when the plan is refused; a row no move moves is left as it is.
 type Shelf interface {
 	Put(ctx context.Context, store, key string, document []byte) error
 	Get(ctx context.Context, store, key string) (document []byte, found bool, err error)
@@ -47,6 +49,7 @@ type Shelf interface {
 	Delete(ctx context.Context, store, key string) error
 	Amend(ctx context.Context, store, key string, change func(current []byte, found bool) ([]byte, error)) error
 	Empty(ctx context.Context, stores ...string) error
+	Rekey(ctx context.Context, moves []Move) error
 }
 
 var (
@@ -61,6 +64,12 @@ var (
 		Type:   failure.Failed,
 		When:   "a document kept in the store no longer fits its description, so it is not read and nothing is written over it",
 		Repair: "print the memory to read the document, then report it: the store owes a step that reads it",
+	}
+	Held = failure.Mode{
+		Code:   "record.held",
+		Type:   failure.Refused,
+		When:   "a document is kept at that key already, so nothing was moved onto it",
+		Repair: "pick a key no document is kept at",
 	}
 )
 

@@ -23,6 +23,10 @@ type Host interface {
 	Resize(ctx context.Context, name string, size domain.Size) error
 	// invariant: a running machine is refused, `contract.Running`, and never stopped for it.
 	Delete(ctx context.Context, name string) error
+	// invariant: a stopped machine takes the new name with everything the host keeps of it, or keeps its old name
+	// whole: a running one is refused, `contract.Running`, and never stopped for it; a name the host holds is
+	// `contract.Taken`.
+	Rename(ctx context.Context, from, to string) error
 	// invariant: changed is called each time the fleet may have changed; Watch returns nil when the context is done
 	// or the host has nothing more to say.
 	Watch(ctx context.Context, changed func()) error

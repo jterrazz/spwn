@@ -27,6 +27,7 @@ type Fleet struct {
 	made     func(ctx context.Context, name string) (bool, error)
 	guests   Guests
 	host     *own.Host
+	copier   *application.Copier
 }
 
 // value: where mac says this computer is a Mac, this Mac, then the fleet of the machines the released Spwn runs on
@@ -81,7 +82,7 @@ type Home = own.Home
 // value: with ssh, the files Spwn keeps for the owner's own ssh, from which `machines ssh` and `machines exec` reach
 // a machine; with none, they reach none.
 func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf record.Shelf, clock func() time.Time, pages []contract.Page, root func(name string, made bool, run func(ctx context.Context, argv []string) (system.Ran, error)) system.RootPort, home func(ctx context.Context) (Home, error), locks func(ctx context.Context, image string) (bool, error), key func(ctx context.Context) (string, error), reach func(ctx context.Context, address, fingerprint string) (Shell, error), programs map[string]Program, ssh *SSH) Fleet {
-	host := &own.Host{Open: open, Book: record.Open(own.Store, own.Document, shelf), Clock: clock, Root: root, Home: home, Unshared: Unshared, Locks: locks, SSH: ssh}
+	host := &own.Host{Open: open, Book: record.Open(own.Store, own.Document, shelf), Clock: clock, Root: root, Home: home, Unshared: Unshared, Locks: locks, Shelf: shelf, SSH: ssh}
 	if key != nil && reach != nil {
 		host.Keys, host.Reach = own.Keyed{Own: key, Reach: reach}, reach
 	}
@@ -92,7 +93,20 @@ func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf re
 	guests := Guests{Pinned: host.Pinned, Dial: host.Dial}
 	fleet := over(host, pages, kept(application.Machines{Host: host, Pages: pages, Unshared: Unshared}, host.Made, guests, programs), reaching)
 	fleet.made, fleet.host, fleet.guests = host.Made, host, guests
+	fleet.copier.Guests = &guests
+	if home != nil {
+		fleet.copier.Home = func(ctx context.Context) (application.Home, error) {
+			opened, err := home(ctx)
+			return application.Home{Path: opened.Path, Files: opened.Files}, err
+		}
+	}
 	return fleet
+}
+
+// value: the same fleet, whose copies read a path of this Mac that is not absolute from the folder of the project.
+func (f Fleet) Reaching(project string) Fleet {
+	f.copier.Project = project
+	return f
 }
 
 // value: the paired Macs as the link reaches them, and a paired Mac as it knows it, which `machines unlock` and
@@ -151,6 +165,25 @@ func kept(machines application.Machines, made func(ctx context.Context, name str
 	}
 }
 
+// value: the same fleet, whose machines each carry, when they are renamed, every row these carries move: each store
+// whose keys or documents name a machine, carried by the brick that keeps it. A fleet the engine did not make renames
+// nothing.
+func (f Fleet) Carrying(carries []record.Carry) Fleet {
+	if f.host != nil {
+		f.host.Carries = slices.Clone(carries)
+	}
+	return f
+}
+
+// value: the same fleet, whose renames, once whole, are told to what names a machine outside the memory: the machine
+// each terminal chose with `use`. A fleet the engine did not make renames nothing.
+func (f Fleet) Following(follow func(ctx context.Context, from, to string)) Fleet {
+	if f.host != nil {
+		f.host.Follow = follow
+	}
+	return f
+}
+
 // value: the way into the machines of this Mac under the pins their records hold; none pinned on a fleet the engine
 // did not make.
 func (f Fleet) Guests() Guests {
@@ -202,7 +235,8 @@ func Over(host gateway.Host, pages []contract.Page) Fleet {
 
 func over(host gateway.Host, pages []contract.Page, keep func(ctx context.Context, name, system string) error, reaching *application.Reaching) Fleet {
 	machines := application.Machines{Host: host, Pages: pages, Unshared: Unshared, Keep: keep, Reaching: reaching}
-	return Fleet{machines: machines, made: unmade, guests: Guests{Pinned: unpinned, Dial: undialed}, Calls: []call.Handler{
+	copier := &application.Copier{Machines: machines}
+	return Fleet{machines: machines, made: unmade, guests: Guests{Pinned: unpinned, Dial: undialed}, copier: copier, Calls: []call.Handler{
 		call.Bind(contract.List, machines.List),
 		call.Bind(contract.Read, machines.Read),
 		call.Bind(contract.Create, machines.Create),
@@ -216,6 +250,9 @@ func over(host gateway.Host, pages []contract.Page, keep func(ctx context.Contex
 		call.Bind(contract.Logs, machines.Logs),
 		call.Bind(contract.SSH, machines.SSH),
 		call.Bind(contract.Exec, machines.Exec),
+		call.Bind(contract.Copy, func(ctx context.Context, in contract.CopyInput) (contract.Copied, error) {
+			return copier.Copy(ctx, in)
+		}),
 	}}
 }
 

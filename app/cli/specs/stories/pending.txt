@@ -110,6 +110,7 @@ refusal machines cleanup needs-confirmation
 refusal machines ssh not-open
 command machines cp
 option machines cp --plan
+option machines cp --overwrite
 refusal machines cp not-open
 command machines logs
 option machines logs --follow
@@ -241,7 +242,6 @@ refusal agents logs not-open
 option skills create --plan
 option skills delete --plan
 refusal skills delete needs-confirmation
-refusal sandboxes list not-open
 command sandboxes show
 refusal sandboxes show not-open
 command sandboxes create
@@ -316,6 +316,7 @@ message declined
 message one-machine-or-all
 message working-on
 message working-on-plain
+message use-renamed
 exit 130
 option --quiet
 failure agent.fleet-failed
@@ -418,9 +419,11 @@ failure machine.bad-command
 failure machine.bad-lines
 failure machine.bad-mount
 failure machine.bad-name
+failure machine.bad-path
 failure machine.bad-size
 failure machine.bad-wake
 failure machine.elsewhere
+failure machine.exists
 failure machine.host-failed
 failure machine.kept
 failure machine.no-image
@@ -485,6 +488,7 @@ failure project.not-recorded
 failure project.not-written
 failure project.unreadable
 failure record.damaged
+failure record.held
 failure record.unfit
 failure sandbox.bad-lines
 failure sandbox.bad-name

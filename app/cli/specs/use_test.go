@@ -116,16 +116,54 @@ func TestTheNextUseTakesAwayTheTerminalsThatAreGone(t *testing.T) {
 }
 
 // value: the choices of terminals, kept in memory: `t1` uses `build`, `t3` came back to This Mac from `build`.
-type chosen map[string]gateway.Choice
+type chosen map[string]life.Choice
 
-func (c chosen) Read(_ context.Context, terminal string) (gateway.Choice, bool, error) {
+func (c chosen) Read(_ context.Context, terminal string) (life.Choice, bool, error) {
 	choice, found := c[terminal]
 	return choice, found, nil
 }
 
-func (c chosen) Write(_ context.Context, terminal string, choice gateway.Choice) error {
+func (c chosen) Write(_ context.Context, terminal string, choice life.Choice) error {
 	c[terminal] = choice
 	return nil
+}
+
+func (chosen) Renamed(context.Context, string) (string, bool, error) { return "", false, nil }
+
+// invariant: a terminal whose choice the engine could not rewrite at a rename finds the rename kept beside it, says
+// that it used the old name, now named the new, and runs its command on the new one; its choice is rewritten, so the
+// next command says only the header. A choice of another machine, or one the file keeps no rename for, is followed as
+// it is.
+func TestATerminalFollowsAMachineRenamedWhileItsChoiceWasHeld(t *testing.T) {
+	home := t.TempDir()
+	state := filepath.Join(home, ".local/state/spwn-next")
+	folder := uses.Folder{Home: home, State: state, Open: system.Folder, Placed: held.Placed}
+	run := func(at string) (string, string) {
+		var asked [][]string
+		command, _, errs := choosing(t, echo{asked: &asked}, folder, at, terminal.Pipe)
+		if exit := command.Do(context.Background(), []string{"plugins", "list"}); exit != 0 {
+			t.Fatalf("%s: exit %d, %s", at, exit, errs.String())
+		}
+		return strings.Join(slices.Concat(asked...), " "), errs.String()
+	}
+	for _, at := range []string{"t1", "t2"} {
+		command, _, errs := choosing(t, echo{asked: new([][]string)}, folder, at, terminal.Pipe)
+		if exit := command.Do(context.Background(), []string{"use", map[string]string{"t1": "build", "t2": "lab"}[at]}); exit != 0 {
+			t.Fatalf("use: exit %d, %s", exit, errs.String())
+		}
+	}
+	if err := os.WriteFile(filepath.Join(state, "use", life.Renames), []byte(`{"build":"forge"}`+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ at, asked, said string }{
+		{"t1", "plugins list --on forge", "this terminal used build, now named forge\non forge (spwn-next use)\n"},
+		{"t1", "plugins list --on forge", "on forge (spwn-next use)\n"},
+		{"t2", "plugins list --on lab", "on lab (spwn-next use)\n"},
+	} {
+		if asked, said := run(c.at); asked != c.asked || said != c.said {
+			t.Errorf("%s: asked %q, said %q; want %q, %q", c.at, asked, said, c.asked, c.said)
+		}
+	}
 }
 
 // value: an engine that answers every command with the words it was asked, as words or as the document of a call.
@@ -183,8 +221,8 @@ func choosing(t *testing.T, engine gateway.Engine, choices gateway.Uses, at stri
 
 func kept() chosen {
 	return chosen{
-		"t1": {Machine: "build", Since: time.Date(2026, 11, 30, 14, 2, 0, 0, time.UTC)},
-		"t3": {Before: "build", Since: time.Date(2026, 11, 30, 14, 3, 0, 0, time.UTC)},
+		"t1": {Machine: "build", Since: "2026-11-30T14:02:00Z"},
+		"t3": {Before: "build", Since: "2026-11-30T14:03:00Z"},
 	}
 }
 

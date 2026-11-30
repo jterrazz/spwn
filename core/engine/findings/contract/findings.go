@@ -47,9 +47,14 @@ type Cleared struct {
 	Need string `json:"need"`
 }
 
-// value: a clear as the memory keeps it, under the id of the need: what the need said when the owner cleared it.
+// value: a clear as the memory keeps it, under the id of the need: what the need said when the owner cleared it, and
+// the Mac that read it, the machine it is about and the check that found it, which its id is drawn from with what it
+// says; a clear kept before a clear named them names none.
 type Clearance struct {
-	Says string `json:"says"`
+	Says    string `json:"says"`
+	From    string `json:"from,omitempty"`
+	Machine string `json:"machine,omitempty"`
+	Check   string `json:"check,omitempty"`
 }
 
 var ClearanceDocument = schema.Document[Clearance]{
@@ -57,6 +62,9 @@ var ClearanceDocument = schema.Document[Clearance]{
 	Address: "core/engine/findings/README.md",
 	Root: schema.Object("a clear", "One need the owner cleared at this Mac, kept under its id.", func(c *Clearance, f *schema.Fields) {
 		schema.Required(f, "says", &c.Says, schema.String(), "what the need said when it was cleared", schema.Label)
+		schema.Optional(f, "from", &c.From, schema.String(schema.NonEmpty()), "the Mac that read the need; none in a clear kept before a clear named it", schema.Label)
+		schema.Optional(f, "machine", &c.Machine, schema.String(schema.NonEmpty()), "the machine the need is about, which a rename of it carries the clear to; none in a clear kept before a clear named it", schema.Label)
+		schema.Optional(f, "check", &c.Check, schema.String(schema.NonEmpty()), "the check that found the need; none in a clear kept before a clear named it", schema.Label)
 	}),
 }
 

@@ -58,7 +58,7 @@ func TestTheReleasedHostReadsByFixedLines(t *testing.T) {
 	if err != nil || !slices.Equal(fleet, []domain.Machine{{Name: "alpha", State: domain.Stopped}, {Name: "mid", State: domain.Stopped}, {Name: "zeta", State: domain.Running}}) {
 		t.Errorf("the fleet: got %+v, %v", fleet, err)
 	}
-	for does, err := range map[string]error{"start": host.Start(ctx, "alpha"), "stop": host.Stop(ctx, "zeta"), "delete": host.Delete(ctx, "zeta")} {
+	for does, err := range map[string]error{"start": host.Start(ctx, "alpha"), "stop": host.Stop(ctx, "zeta"), "delete": host.Delete(ctx, "zeta"), "rename": host.Rename(ctx, "alpha", "beta")} {
 		var known *failure.Error
 		if !errors.As(err, &known) || known.Mode.Code != contract.Released.Code || known.Mode.When != "this machine is still run by the released Spwn" {
 			t.Errorf("%s: got %v", does, err)

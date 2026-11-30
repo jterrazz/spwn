@@ -7,17 +7,17 @@ import (
 	"path/filepath"
 	"strings"
 
-	"spwn.sh/app/cli/application/gateway"
 	life "spwn.sh/core/engine/engine/contract"
 	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/kernel/failure"
 )
 
-// value: the folder of the program's state the choices are kept in, one file per terminal named by it, and the most
-// bytes one is read at.
+// value: the folder of the program's state the choices are kept in, one file per terminal named by it; the most bytes
+// one is read at, and the most the file of renames beside them is read at.
 const (
-	folder = "use"
-	most   = 1 << 12
+	folder      = life.UseFolder
+	most        = 1 << 12
+	mostRenames = 1 << 16
 )
 
 // value: the choice of each terminal, kept below the home in the folder `use` of the program's state, as the
@@ -33,30 +33,52 @@ type Folder struct {
 
 // invariant: a terminal that chose nothing, or whose file is not one choice, reads as no choice; a file of the
 // folder is reached by the name of its terminal alone, never outside the folder.
-func (f Folder) Read(ctx context.Context, terminal string) (gateway.Choice, bool, error) {
+func (f Folder) Read(ctx context.Context, terminal string) (life.Choice, bool, error) {
 	files, name, err := f.opened(terminal)
 	if err != nil {
-		return gateway.Choice{}, false, err
+		return life.Choice{}, false, err
 	}
 	read, err := files.Read(ctx, name, most)
 	if absent(err) {
-		return gateway.Choice{}, false, nil
+		return life.Choice{}, false, nil
 	}
 	if err != nil {
-		return gateway.Choice{}, false, life.Unkept.Because(name, err)
+		return life.Choice{}, false, life.Unkept.Because(name, err)
 	}
-	var choice gateway.Choice
+	var choice life.Choice
 	if json.Unmarshal(read.Bytes, &choice) != nil {
-		return gateway.Choice{}, false, nil
+		return life.Choice{}, false, nil
 	}
 	return choice, true, nil
+}
+
+// invariant: a machine is renamed when the file of renames, which the engine writes beside the choices, keeps a new
+// name for it; a file absent or that is not one map of names keeps none.
+func (f Folder) Renamed(ctx context.Context, machine string) (string, bool, error) {
+	files, name, err := f.opened(life.Renames)
+	if err != nil {
+		return "", false, err
+	}
+	read, err := files.Read(ctx, name, mostRenames)
+	if absent(err) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, life.Unkept.Because(name, err)
+	}
+	var renames map[string]string
+	if json.Unmarshal(read.Bytes, &renames) != nil {
+		return "", false, nil
+	}
+	now, renamed := renames[machine]
+	return now, renamed && now != "", nil
 }
 
 // invariant: the folder of the state is made as the engine makes it, so an engine that opens after finds its own,
 // with the folder `use` in it, closed to others, then held by the door, which follows no link to it; the file is
 // replaced whole at 0600, or taken away when the choice is none, This Mac with nothing before. The file of every
 // other terminal whose session is gone is taken away after.
-func (f Folder) Write(ctx context.Context, terminal string, choice gateway.Choice) error {
+func (f Folder) Write(ctx context.Context, terminal string, choice life.Choice) error {
 	files, name, err := f.opened(terminal)
 	if err != nil {
 		return err

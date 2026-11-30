@@ -47,6 +47,9 @@ func Sheet(programs system.Runner) Presence {
 // value: the store of the book, which the engine hands the memory with every store a brick declares.
 var Store = application.Store
 
+// value: what a machine renamed takes of the book: every grant it held, under its new name.
+var Carried = application.Carried
+
 // value: what the engine hands the vault: the shelf of its memory, its clock, the names of the machines of this Mac,
 // and the doors to this Mac; a door left nil is the one of a Mac that reaches none.
 type Given struct {

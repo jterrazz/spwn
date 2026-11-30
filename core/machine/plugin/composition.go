@@ -16,6 +16,9 @@ import (
 // fill it again, so a reset never empties it.
 var Store = record.Declare("plugins.installs", record.Kept, contract.InstallDocument)
 
+// value: what a machine renamed takes of the install records: each of its own, under its new name.
+var Carried = memory.Carried(Store.Name)
+
 // value: what the brick is handed: a plugin's file of the Library by its name and the names of every plugin, the
 // shelf of the engine's memory, the port of root of each machine, the guard of `core/engine/system` that says
 // whether a program reaches root by itself, and its confinement, which a script that is no admin step runs under on a

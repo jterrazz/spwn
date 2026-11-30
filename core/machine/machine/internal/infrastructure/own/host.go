@@ -3,10 +3,12 @@ package own
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"path"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	systemcontract "spwn.sh/core/engine/system/contract"
@@ -50,6 +52,17 @@ type Host struct {
 	Reach func(ctx context.Context, address, fingerprint string) (Shell, error)
 	// value: how long a guest that booted is given to print its host key; zero is two minutes.
 	Boot time.Duration
+	// value: the shelf the record is kept on, and the carry of every other store whose keys or documents name a
+	// machine, each handed by the brick that keeps it, which a rename runs with its record in one step; with no
+	// shelf, nothing is renamed.
+	Shelf   record.Shelf
+	Carries []record.Carry
+	// value: what follows a rename done outside the memory, told the old name and the new once the machine is whole
+	// under the new; nothing it does undoes the rename.
+	Follow func(ctx context.Context, from, to string)
+	// value: the names a rename of this engine is moving now, which no read puts back.
+	mu     sync.Mutex
+	moving map[string]bool
 	// value: the files Spwn keeps for the owner's own ssh; none keeps none.
 	SSH *SSH
 }
@@ -196,6 +209,14 @@ func (h *Host) Machines(ctx context.Context) ([]domain.Machine, error) {
 	made := map[string]Record{}
 	for _, entry := range records {
 		made[entry.Key] = entry.Document
+		if entry.Document.Renaming != "" && !h.inFlight(entry.Key) {
+			if err := h.putBack(ctx, opened, guests, entry.Key, entry.Document.Renaming); err != nil {
+				return nil, err
+			}
+			if guests, err = opened.Guests(ctx); err != nil {
+				return nil, err
+			}
+		}
 	}
 	fleet := []domain.Machine{}
 	for _, guest := range guests {
@@ -665,6 +686,159 @@ func (h *Host) Seal(ctx context.Context, name string, system hypervisor.System) 
 	}
 	defer func() { _ = authorized.End(context.WithoutCancel(ctx)) }()
 	return answered(ctx, authorized, []systemcontract.Admin{sealed})
+}
+
+// invariant: a machine is renamed only stopped, with its record, under a name no guest and no record holds. The record
+// says the rename first, then the guest is renamed, then one step of the memory moves the record, its pin, its mounts
+// and its image with it, under the new name, beside every store it carries; a step that fails puts the guest back
+// under the old name, so the machine is whole under one name or the other, never split. An engine that ends between
+// the two leaves the record saying the rename, and the next read puts the guest back under the old name. Once whole
+// under the new name, what follows a rename outside the memory is told it.
+func (h *Host) Rename(ctx context.Context, from, to string) error {
+	if h.Shelf == nil {
+		return errors.New("this engine keeps no memory to rename a machine in")
+	}
+	opened, err := h.Open(ctx)
+	if err != nil {
+		return err
+	}
+	h.hold(from, true)
+	defer h.hold(from, false)
+	guests, err := opened.Guests(ctx)
+	if err != nil {
+		return err
+	}
+	at := slices.IndexFunc(guests, func(g hypervisor.Guest) bool { return g.Name == from })
+	switch {
+	case at < 0:
+		return contract.NoMachine.Of(from)
+	case guests[at].Running:
+		return contract.Running.Of(from)
+	case slices.ContainsFunc(guests, func(g hypervisor.Guest) bool { return g.Name == to }):
+		return contract.Taken.Of(to)
+	}
+	if _, found, err := h.Book.Get(ctx, to); err != nil || found {
+		return cmp.Or(err, error(contract.Taken.Of(to)))
+	}
+	err = h.Book.Amend(ctx, from, func(kept Record, found bool) ([]byte, error) {
+		if !found {
+			return nil, contract.NoMachine.Of(from)
+		}
+		kept.Renaming = to
+		return Written(kept)
+	})
+	if err != nil {
+		return err
+	}
+	if err := opened.Rename(ctx, from, to); err != nil {
+		return errors.Join(renamed(from, to, err), h.settled(ctx, opened, from, to))
+	}
+	moves := []record.Move{{Store: Store.Name, Row: func(key string, current []byte) (string, []byte, bool, error) {
+		if key != from {
+			return key, current, false, nil
+		}
+		var kept Record
+		if err := json.Unmarshal(current, &kept); err != nil {
+			return "", nil, false, err
+		}
+		kept.Name, kept.Renaming = to, ""
+		next, err := Written(kept)
+		if err != nil {
+			return "", nil, false, err
+		}
+		if _, refusals := Document.Judge(Store.Name+"/"+to, next); len(refusals) > 0 {
+			return "", nil, false, record.Unfit.Because(Store.Name+"/"+to, refusals)
+		}
+		return to, next, true, nil
+	}}}
+	for _, carry := range h.Carries {
+		moves = append(moves, carry(from, to))
+	}
+	if err := h.Shelf.Rekey(ctx, moves); err != nil {
+		if is(err, record.Held) {
+			err = contract.Taken.Because(to, err)
+		}
+		return errors.Join(err, h.settled(ctx, opened, from, to))
+	}
+	if h.Follow != nil {
+		h.Follow(context.WithoutCancel(ctx), from, to)
+	}
+	return nil
+}
+
+// value: a rename that failed, put back whole under the old name, whatever the guest's name is now.
+func (h *Host) settled(ctx context.Context, opened hypervisor.Hypervisor, from, to string) error {
+	ctx = context.WithoutCancel(ctx)
+	guests, err := opened.Guests(ctx)
+	if err != nil {
+		return err
+	}
+	return h.putBack(ctx, opened, guests, from, to)
+}
+
+// invariant: a record that says a rename no rename of this engine is moving is put back whole under its own name: its
+// guest, when it stands under the new name alone, is renamed back, then the record says no rename. A guest that
+// stands under neither name is left as it is, and so is the record.
+func (h *Host) putBack(ctx context.Context, opened hypervisor.Hypervisor, guests []hypervisor.Guest, from, to string) error {
+	there := func(name string) bool {
+		return slices.ContainsFunc(guests, func(g hypervisor.Guest) bool { return g.Name == name })
+	}
+	switch {
+	case there(from):
+	case there(to):
+		if _, found, err := h.Book.Get(ctx, to); err != nil || found {
+			return err
+		}
+		if err := opened.Rename(ctx, to, from); err != nil {
+			return err
+		}
+	default:
+		return nil
+	}
+	return h.unsaid(ctx, from)
+}
+
+// value: the record of the machine of that name, saying no rename.
+func (h *Host) unsaid(ctx context.Context, name string) error {
+	return h.Book.Amend(context.WithoutCancel(ctx), name, func(kept Record, found bool) ([]byte, error) {
+		if !found {
+			return nil, contract.NoMachine.Of(name)
+		}
+		kept.Renaming = ""
+		return Written(kept)
+	})
+}
+
+func (h *Host) hold(name string, on bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.moving == nil {
+		h.moving = map[string]bool{}
+	}
+	if on {
+		h.moving[name] = true
+		return
+	}
+	delete(h.moving, name)
+}
+
+func (h *Host) inFlight(name string) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.moving[name]
+}
+
+// invariant: a rename the hypervisor refuses is said in the words of this brick: a guest that runs, a name taken.
+func renamed(from, to string, err error) error {
+	switch {
+	case is(err, hypervisor.Running):
+		return contract.Running.Of(from)
+	case is(err, hypervisor.Taken):
+		return contract.Taken.Of(to)
+	case is(err, hypervisor.Missing):
+		return contract.NoMachine.Of(from)
+	}
+	return err
 }
 
 // value: whether the engine of this Mac made the machine of that name: its record is in the engine's memory.

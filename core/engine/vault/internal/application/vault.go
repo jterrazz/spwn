@@ -65,6 +65,35 @@ func (v Vault) write(ctx context.Context, book domain.Book) error {
 	return v.Book.Put(ctx, key, document)
 }
 
+// invariant: a machine renamed takes every grant of the book, each to the new name, so a machine that takes the old
+// name later is granted nothing; a grant the new name already held is kept once. A book that names no grant of the
+// machine is left as it is.
+func Carried(from, to string) record.Move {
+	return record.Move{Store: Store.Name, Row: func(kept string, document []byte) (string, []byte, bool, error) {
+		var book stored
+		if kept != key || json.Unmarshal(document, &book) != nil {
+			return kept, document, false, nil
+		}
+		moved := false
+		for i, entry := range book.Secrets {
+			if !slices.Contains(entry.Granted, from) {
+				continue
+			}
+			moved = true
+			granted := slices.DeleteFunc(slices.Clone(entry.Granted), func(machine string) bool { return machine == from })
+			if !slices.Contains(granted, to) {
+				granted = append(granted, to)
+			}
+			book.Secrets[i].Granted = granted
+		}
+		if !moved {
+			return kept, document, false, nil
+		}
+		next, err := json.Marshal(book)
+		return kept, next, true, err
+	}}
+}
+
 func rowOf(entry contract.Entry) contract.Row {
 	granted := slices.Clone(entry.Granted)
 	if granted == nil {
