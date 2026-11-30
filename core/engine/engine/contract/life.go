@@ -1,6 +1,7 @@
 package contract
 
 import (
+	"spwn.sh/core/engine/host"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/confirmation"
 	"spwn.sh/core/kernel/failure"
@@ -19,11 +20,11 @@ var OpenOf = call.Declaration[OpenInput, NoInput]{
 }
 
 type QuitInput struct {
-	StopMachines string `json:"stop-machines" call:"switch" help:"stop every machine of its own that runs first, its disk kept"`
+	StopMachines string `json:"stop-machines" call:"switch" help:"stop every running machine first, its disk kept"`
 }
 
-// value: what quitting did to the machines: the ones of its own it stopped first, when that was asked; every other
-// machine is left as it is, the released Spwn's always, and a plain quit lists none.
+// value: what quitting did to the machines: the ones it stopped first, when that was asked; every other machine is
+// left as it is, and a plain quit lists none.
 type Quit struct {
 	Stopped []string `json:"stopped"`
 }
@@ -35,21 +36,21 @@ var MachinesUnread = failure.Mode{
 	Repair: "run doctor, which says whether the program that runs the machines answers, then quit again",
 }
 
-var MachineUnstopped = failure.Mode{
-	Code:   "engine.machine-unstopped",
-	Type:   failure.Failed,
-	When:   "a machine that runs could not be stopped, so Spwn stays open",
-	Repair: "read why it did not stop, then quit again, or quit without --stop-machines",
+var MachineKept = failure.Mode{
+	Code:   "engine.machine-kept",
+	Type:   failure.Refused,
+	When:   "this machine is still run by the released Spwn, so it was not stopped and Spwn stays open",
+	Repair: "stop it from the released Spwn, which runs it, or quit without --stop-machines",
 }
 
 var QuitOf = call.Declaration[QuitInput, Quit]{
 	Name:    "engine.quit",
-	Summary: "Close Spwn: its engine ends once every call it took has answered, and the machines that run keep running unless it is asked to stop its own first.",
+	Summary: "Close Spwn: its engine ends once every call it took has answered, and the machines that run keep running unless it is asked to stop them first.",
 	Example: "quit --stop-machines --yes",
-	Errors:  []failure.Mode{MachinesUnread, MachineUnstopped},
+	Errors:  []failure.Mode{MachinesUnread, MachineKept, host.NoMachine, host.Unreachable},
 	Confirm: func(in QuitInput) confirmation.Action {
 		if in.StopMachines != "" {
-			return confirmation.Action{Consequence: "every machine of its own that runs stops, its disk kept, then Spwn closes, and what it shares from this Mac ends with it"}
+			return confirmation.Action{Consequence: "every running machine stops, its disk kept, then Spwn closes, and what it shares from this Mac ends with it"}
 		}
 		return confirmation.Action{Consequence: "Spwn closes, and what it shares from this Mac ends with it, while its machines keep running"}
 	},

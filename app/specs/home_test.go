@@ -101,20 +101,10 @@ func homeless(env []string) error {
 
 const root = "../.."
 
-// value: the list of places a built program reads its `tart` at, in place of the ones Homebrew installs it at, so a
-// proof never runs the `tart` of the computer it runs on.
-const installed = "spwn.sh/core/machine/hypervisor/internal/infrastructure/tart.installed"
-
-// invariant: the program is built to read its `tart` at one place alone: the absolute path a proof names, where it
-// lays its own, or else a place of its own folder where nothing is installed.
-func build(t *testing.T, tree string, tart ...string) string {
+func build(t *testing.T, tree string) string {
 	t.Helper()
 	binary := filepath.Join(t.TempDir(), "spwn")
-	place := filepath.Join(filepath.Dir(binary), "homebrew", "bin", "tart")
-	if len(tart) == 1 {
-		place = tart[0]
-	}
-	command := exec.Command("go", "build", "-ldflags=-X "+installed+"="+place, "-o", binary, "./app/cli")
+	command := exec.Command("go", "build", "-o", binary, "./app/cli")
 	command.Dir, command.Env = tree, append(os.Environ(), "GOWORK=off")
 	if out, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("the program does not build: %v\n%s", err, out)

@@ -9,12 +9,7 @@ type Fleet interface {
 	Find(ctx context.Context, machine string) error
 	Names(ctx context.Context) ([]string, error)
 	Run(ctx context.Context, machine string, command []string) (output string, exit int, err error)
-}
-
-// value: the machines this engine runs itself, as its quit needs them.
-type Guests interface {
-	// value: the names of the ones that run now.
-	Running(ctx context.Context) ([]string, error)
-	// invariant: it returns once the machine is stopped, its disk kept; an error is already one a person can read.
-	Stop(ctx context.Context, machine string) error
+	// invariant: a machine that runs is stopped, its disk kept, and answers true once it is stopped; one that does not
+	// run is left as it is and answers false.
+	Stop(ctx context.Context, machine string) (stopped bool, err error)
 }

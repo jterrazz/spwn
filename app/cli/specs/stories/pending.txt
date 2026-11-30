@@ -448,7 +448,6 @@ failure configuration.refused
 failure engine.bad-switches
 failure engine.declared
 failure engine.job-failed
-failure engine.machine-unstopped
 failure extension.machine-unreachable
 failure extension.no-machine
 failure extension.not-granted

@@ -75,7 +75,7 @@ When it fails:
 
 ## engine quit
 
-Close Spwn: its engine ends once every call it took has answered, and the machines that run keep running unless it is asked to stop its own first.
+Close Spwn: its engine ends once every call it took has answered, and the machines that run keep running unless it is asked to stop them first.
 
 ```sh
 spwn-next quit --stop-machines --yes
@@ -83,14 +83,16 @@ spwn-next quit --stop-machines --yes
 
 Usage: `spwn-next engine quit [--stop-machines] [--plan] [--yes] [--json]`
 
-- `--stop-machines`: stop every machine of its own that runs first, its disk kept
+- `--stop-machines`: stop every running machine first, its disk kept
 - `--plan`: say the steps it would take and the files it would write, and change nothing.
 - `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
 
 When it fails:
 
 - `engine.machines-unread` (failed, exit 1): the machines could not be listed, so none was stopped and Spwn stays open. Repair: run doctor, which says whether the program that runs the machines answers, then quit again.
-- `engine.machine-unstopped` (failed, exit 1): a machine that runs could not be stopped, so Spwn stays open. Repair: read why it did not stop, then quit again, or quit without --stop-machines.
+- `engine.machine-kept` (refused, exit 2): this machine is still run by the released Spwn, so it was not stopped and Spwn stays open. Repair: stop it from the released Spwn, which runs it, or quit without --stop-machines.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
 ## engine restart
 

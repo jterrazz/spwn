@@ -22,13 +22,19 @@ func state(t *testing.T, released, machine string) string {
 }
 
 // invariant: quit leaves the machines up. With a machine running, quit asked without the word is refused and the
-// engine keeps answering; with the word alone, the engine stops none and ends cleanly, its socket removed and its lock
-// free, the released Spwn asked nothing but its list, the machine still running, and the command line says Spwn is
-// not open. The log the engine wrote is read with Spwn closed, its opening and its quit in it.
+// engine keeps answering; quit asked to stop the machines is refused, since the released Spwn runs them, and Spwn
+// stays open; with the word alone, the engine stops none and ends cleanly, its socket removed and its lock free, the
+// released Spwn asked nothing but its list, the machine still running, and the command line says Spwn is not open.
+// The log the engine wrote is read with Spwn closed, its opening and its quit in it. A `tart` first on the PATH
+// writes down every run of it, and none is written: no program of this tree runs a hypervisor before the swap.
 func TestQuitLeavesTheMachinesUp(t *testing.T) {
 	binary := build(t, root)
 	p := placed(t)
 	released, asked := mac.Witnessed(t, map[string]string{"dev": "running"}, 0)
+	hypervisor := filepath.Join(t.TempDir(), "tart-runs")
+	if err := os.WriteFile(filepath.Join(released, "tart"), []byte("#!/bin/sh\necho \"$*\" >> '"+hypervisor+"'\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	adds := []string{"PATH=" + released + ":" + os.Getenv("PATH")}
 	closed := held(t, func(stdin io.Reader) (int, string) {
 		exit, _, stderr := told(t, binary, t.TempDir(), p.home, stdin, engine, adds...)
@@ -36,10 +42,16 @@ func TestQuitLeavesTheMachinesUp(t *testing.T) {
 	})
 	p.opened(t)
 	pid := p.pid(t)
+	if exit, _, stderr := told(t, binary, t.TempDir(), p.home, nil, []string{"status"}, adds...); exit != 0 {
+		t.Fatalf("status: exit %d, want 0\n%s", exit, stderr)
+	}
 	for _, s := range []step{
 		{"quit without the word is refused", []string{"quit"}, 2, "",
 			"the call destroys what is named above, and nothing confirmed it: Spwn closes, and what it shares from this Mac ends with it, while its machines keep running\n  repair: read what is lost, then run it again with --yes\n"},
 		{"the engine still answers", []string{"machines", "list"}, 0, "dev\trunning\n", ""},
+		{"a machine the released Spwn runs is never stopped here, and the quit is refused", []string{"quit", "--stop-machines", "--yes"}, 2, "",
+			"this machine is still run by the released Spwn, so it was not stopped and Spwn stays open: dev\n  repair: stop it from the released Spwn, which runs it, or quit without --stop-machines\n"},
+		{"the engine still answers after the refused stop", []string{"machines", "list"}, 0, "dev\trunning\n", ""},
 		{"quit with the word stops no machine", []string{"quit", "--yes"}, 0, `{"data":{"stopped":[]},"citation":null}` + "\n", ""},
 	} {
 		exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, nil, s.args, adds...)
@@ -74,120 +86,8 @@ func TestQuitLeavesTheMachinesUp(t *testing.T) {
 			t.Errorf("logs after quit: exit %d, want 0 and a line %s\n%s", exit, says, stdout)
 		}
 	}
-}
-
-// value: the script the released Spwn installs at `~/.local/bin/tart`, which forces its own folder of machines on
-// every run; this one marks that it ran, then answers as that folder, whose one machine `dev` runs.
-func releasedShim(ran, folder string) string {
-	return "#!/bin/sh\n: > '" + ran + "'\nTART_HOME='" + folder + "'\nexport TART_HOME\necho '[{\"Name\":\"dev\",\"Source\":\"local\",\"Running\":true}]'\n"
-}
-
-// value: a file laid at place, with its mode set whatever the umask of the computer.
-func laidAt(t *testing.T, place string, data []byte, mode os.FileMode) {
-	t.Helper()
-	if err := os.MkdirAll(filepath.Dir(place), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(place, data, mode); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chmod(place, mode); err != nil {
-		t.Fatal(err)
-	}
-}
-
-// invariant: quit --stop-machines runs no `tart` but the one installed where Homebrew installs it, by its absolute
-// path, and only a program of this system that only its owner can change. The released Spwn's script at
-// `~/.local/bin/tart`, first on the PATH the engine is opened with, is never run, and the folder of machines it forces
-// is left byte for byte, whatever stands at the Homebrew place: nothing, a script, or a program its group can write.
-// Each refuses the quit in its own words, and Spwn stays open until a plain quit closes it. The TART_HOME the engine
-// inherited, and the folder `tart` takes when it is not told, `~/.tart`, are never touched, and the machine the
-// released Spwn runs is never asked to stop.
-func TestQuitNeverRunsTheTartOnItsPath(t *testing.T) {
-	folder, err := filepath.EvalSymlinks(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	homebrew := filepath.Join(folder, "homebrew", "bin", "tart")
-	binary := build(t, root, homebrew)
-	itself, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
-	program, err := os.ReadFile(itself)
-	if err != nil {
-		t.Fatal(err)
-	}
-	unread := "the machines could not be listed, so none was stopped and Spwn stays open: machines: "
-	untrusted := "the tart installed where Homebrew installs it is not a program of this system that only its owner can change, so it is never run: "
-	for _, c := range []struct {
-		name string
-		lay  func()
-		says func(at, file string) string
-	}{
-		{"nothing at the Homebrew place", func() {}, func(at, _ string) string {
-			return "no tart is installed where Homebrew installs it, so no machine of its own is run or listed: " + at
-		}},
-		{"a script at the Homebrew place", func() { laidAt(t, homebrew, []byte(releasedShim(homebrew+".ran", homebrew+".vms")), 0o755) }, func(at, file string) string {
-			return untrusted + at + ": " + file + " is a script"
-		}},
-		{"a program its group can write", func() { laidAt(t, homebrew, program, 0o775) }, func(at, file string) string {
-			return untrusted + at + ": " + file + " can be changed by others than its owner"
-		}},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			_ = os.Remove(homebrew)
-			c.lay()
-			p := placed(t)
-			released, asked := mac.Witnessed(t, map[string]string{"dev": "running"}, 0)
-			shims := filepath.Join(p.home, ".local", "bin")
-			ran, shimFolder := filepath.Join(t.TempDir(), "shim-ran"), filepath.Join(p.home, "released", "vms")
-			laidAt(t, filepath.Join(shims, "tart"), []byte(releasedShim(ran, shimFolder)), 0o755)
-			inherited := t.TempDir()
-			for _, laid := range []string{filepath.Join(inherited, "vms", "dev", "config.json"), filepath.Join(p.home, ".tart", "vms", "dev", "config.json"), filepath.Join(shimFolder, "dev", "config.json"), filepath.Join(shimFolder, "dev", "disk.img")} {
-				laidAt(t, laid, []byte("{}\n"), 0o600)
-			}
-			before, tartBefore, shimBefore := inventory(t, inherited), inventory(t, filepath.Join(p.home, ".tart")), inventory(t, shimFolder)
-			adds := []string{"PATH=" + shims + ":" + released + ":" + os.Getenv("PATH"), "TART_HOME=" + inherited}
-			closed := held(t, func(stdin io.Reader) (int, string) {
-				exit, _, stderr := told(t, binary, t.TempDir(), p.home, stdin, engine, adds...)
-				return exit, stderr
-			})
-			p.opened(t)
-			pid := p.pid(t)
-			exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, nil, []string{"quit", "--stop-machines", "--yes"}, adds...)
-			want := unread + c.says(homebrew, homebrew) + "\n  repair: run doctor, which says whether the program that runs the machines answers, then quit again\n"
-			if exit != 1 || stdout != "" || stderr != want {
-				t.Fatalf("quit --stop-machines:\n exit %d, want 1\n stdout %q\n stderr %q\n   want %q", exit, stdout, stderr, want)
-			}
-			if exit, stdout, _ := told(t, binary, t.TempDir(), p.home, nil, []string{"quit", "--yes"}, adds...); exit != 0 || stdout != `{"data":{"stopped":[]},"citation":null}`+"\n" {
-				t.Fatalf("quit after the refused stop: exit %d, stdout %q; want Spwn open and closed by it", exit, stdout)
-			}
-			if !p.gone(pid, 2*time.Second) {
-				t.Fatal("the engine outlived its quit by two seconds, or left its socket or its lock behind")
-			}
-			if exit, stderr := closed(); exit != 0 {
-				t.Fatalf("the engine did not end cleanly at its quit: exit %d\n%s", exit, stderr)
-			}
-			for _, mark := range []string{ran, homebrew + ".ran"} {
-				if _, err := os.Stat(mark); err == nil {
-					t.Errorf("a script was run as tart: %s", mark)
-				}
-			}
-			unchanged(t, shimBefore, inventory(t, shimFolder))
-			unchanged(t, before, inventory(t, inherited))
-			unchanged(t, tartBefore, inventory(t, filepath.Join(p.home, ".tart")))
-			if now := state(t, released, "dev"); now != "running" {
-				t.Fatalf("the released Spwn's machine is %s after quit, want running", now)
-			}
-			if commands, err := os.ReadFile(asked); err == nil {
-				for _, line := range strings.Split(strings.TrimSpace(string(commands)), "\n") {
-					if line != "machines --this-mac --json" {
-						t.Errorf("the released Spwn was asked %q, and a quit asks none of its machines to change", line)
-					}
-				}
-			}
-		})
+	if runs, err := os.ReadFile(hypervisor); err == nil {
+		t.Errorf("the program ran the `tart` of its PATH, and no program of this tree runs a hypervisor before the swap:\n%s", runs)
 	}
 }
 

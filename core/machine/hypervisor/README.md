@@ -12,7 +12,7 @@ A guest that is not locked down never runs on the network. Every start onto the 
 4. `internal/application/hypervisor.go`: the sequence, the cut of a guest that was not read locked down, the stop said only once the technology lists the guest stopped, and the read of the runs an engine finds.
 5. `internal/application/gateway/technology.go`: what the brick asks of the technology; its boot onto the network takes a proof.
 6. `internal/infrastructure/tart/`: `tart`, run through the door of `core/engine/system`. `home.go` is the one file that tells each run where the engine's own guests are: the folder of machines, `vms`, inside the engine's own folder of data, never inherited and never the folder `tart` takes when it is not told; each run is handed that and the PATH of the system's own folders, and nothing else. `installed.go` is the one place `tart` is found: read once through the door's `Installs` where Homebrew installs it, `/opt/homebrew/bin/tart` then `/usr/local/bin/tart`, its links followed, and taken only when it is a program of the system, Mach-O or ELF and never a script, owned by root or the engine's account and writable by no one else; it is run by that absolute path, never by its name on a PATH, so the released Spwn's script at `~/.local/bin/tart`, which forces its own folder of machines, is never run.
-7. `composition.go`: `Tart` composes it on the engine's own folder of data and the `tart` Homebrew installed, and refuses any other, `hypervisor.tart-missing` when none is there and `hypervisor.tart-untrusted` for anything else at its place; `Over` takes any technology. `core/core.go` composes it for the engine's quit, which lists the guests that run and stops each one.
+7. `composition.go`: `Tart` composes it on the engine's own folder of data and the `tart` Homebrew installed, and refuses any other, `hypervisor.tart-missing` when none is there and `hypervisor.tart-untrusted` for anything else at its place; `Over` takes any technology. No program composes it before the swap: the program's machines are the released Spwn's, through `core/machine/machine`'s `replaced`.
 8. `specs/`: the stories of the sequence over the fake, the suite every technology passes, the fake, and `tart` held to it on the model of `specs/systems`.
 
 ## Owns
@@ -33,8 +33,7 @@ A guest that is not locked down never runs on the network. Every start onto the 
 
 ## What is a seed here
 
-- Only the quit asks it yet, through its guests and its stop: the fleet of `core/machine/machine` comes over it with `image`, which says what lockdown a start onto the network hands.
+- Nothing asks it yet: it is composed first in the new engine's test account, and the fleet of `core/machine/machine` comes over it with `image`, which says what lockdown a start onto the network hands.
 - The real `tart` boots no guest in a proof of this tree: a boot, a bridged boot, an address leased and the Mac's default interface are the cases of `specs/acceptance/hypervisor/`, each a line of its `pending.txt`, run in the test account of the new engine.
 - The open window: an engine killed outright between the two boots leaves its guest running behind the Mac until the next engine opens; that engine's first act, `Opened`, reads it again or stops it, and boots nothing onto the network. The window is the time no engine runs.
-- A built program run by a proof finds no `tart`: its build names the places with `-X`, at a folder where nothing is installed unless the proof lays its own `tart` there, a program it builds.
 - Nothing is stopped at the engine's end yet: a guest it booted behind the Mac and was reading is left to the next engine's `Opened`.

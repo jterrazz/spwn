@@ -141,21 +141,14 @@ type Page struct {
 }
 
 // value: the machines, as a space gives them to the engine: the calls that answer for them, the names of the ones
-// that are there, whether one is there, and a command run on one. An error it answers is already one a person can
-// read.
+// that are there, whether one is there, a command run on one, and one stopped when it runs. An error it answers is
+// already one a person can read.
 type Fleet struct {
 	Calls []call.Handler
 	Names func(ctx context.Context) ([]string, error)
 	Find  func(ctx context.Context, machine string) error
 	Run   func(ctx context.Context, machine string, command []string) (output string, exit int, err error)
-}
-
-// value: the machines this engine runs itself, in its own folder of machines, as the space that runs them gives
-// them to the quit: the names of the ones that run now, and one stopped, its disk kept. An error it answers is already
-// one a person can read.
-type Guests struct {
-	Running func(ctx context.Context) ([]string, error)
-	Stop    func(ctx context.Context, machine string) error
+	Stop  func(ctx context.Context, machine string) (stopped bool, err error)
 }
 
 // value: what every part gave, collected once, for the bricks of a space that own each concept.
@@ -179,13 +172,11 @@ type Declared = application.Declared
 // give through the API, built from what every part gave, the machines, handed the owner's environment as the engine
 // was given it, read by name, and what every part shows on a machine, and what the file a machine follows declares.
 // invariant: the engine names no brick of a space. With nothing handed, it composes whole: no part of a space, no
-// machine, no machine that follows a file, and no machine of its own.
+// machine, and no machine that follows a file.
 type Spaces struct {
 	Parts    func(Given) []extension.Extension
 	Fleet    func(variable func(name string) (string, bool), pages []Page) Fleet
 	Declared func(Given) Declared
-	// value: the machines the engine runs itself, kept in the folder of machines of its folder of data.
-	Guests func(data string) Guests
 	// value: the door to the programs of the Mac the engine runs on, which the engine's own bricks run through; with
 	// none, they run nothing.
 	Mac systemfiles.Runner
@@ -387,12 +378,8 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		log = unwritten{}
 	}
 	path, _ := source.Variable("PATH")
-	own := ran{}
-	if spaces.Guests != nil {
-		own.given = spaces.Guests(data)
-	}
 	engine := application.Engine{
-		Extensions: extensions, Sections: sections, Resolved: resolved, Fleet: fleet, Guests: own, Clock: clock, Jobs: jobs,
+		Extensions: extensions, Sections: sections, Resolved: resolved, Fleet: fleet, Clock: clock, Jobs: jobs,
 		PID: world.PID, Since: world.Since, Socket: socket, Process: process, Log: log,
 	}
 	calls := slices.Concat(fleet.given.Calls, []call.Handler{
@@ -473,21 +460,9 @@ func (r *reached) Run(ctx context.Context, name string, command []string) (strin
 	return r.given.Run(ctx, name, command)
 }
 
-// value: the machines the engine runs itself: the ones a space gave, or none, so none runs and none is stopped.
-type ran struct {
-	given Guests
-}
-
-func (r ran) Running(ctx context.Context) ([]string, error) {
-	if r.given.Running == nil {
-		return nil, nil
-	}
-	return r.given.Running(ctx)
-}
-
-func (r ran) Stop(ctx context.Context, name string) error {
+func (r *reached) Stop(ctx context.Context, name string) (bool, error) {
 	if r.given.Stop == nil {
-		return host.NoMachine.Of(name)
+		return false, host.NoMachine.Of(name)
 	}
 	return r.given.Stop(ctx, name)
 }
