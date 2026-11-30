@@ -474,9 +474,13 @@ func coded(t *testing.T, parts []extension.Extension, units map[string]string) s
 	from := func(line string) string { return line[strings.Index(line, " from "):] }
 	slices.SortFunc(imports, func(a, b string) int { return strings.Compare(from(a), from(b)) })
 	slices.Sort(names)
-	return "import type { CodedPage } from '@spwn/extension';\n\n" + strings.Join(imports, "") +
+	list, head := "{}", "import type { CodedPage } from '@spwn/extension';\n"
+	if len(names) > 0 {
+		list, head = "{ "+strings.Join(names, ", ")+" }", head+"\n"+strings.Join(imports, "")
+	}
+	return head +
 		"\n/** The body of every coded page this build draws, by the name its page gives; written by `make skeleton-generate` from the list of the program. */\n" +
-		"export const pages: Record<string, CodedPage> = { " + strings.Join(names, ", ") + " };\n"
+		"export const pages: Record<string, CodedPage> = " + list + ";\n"
 }
 
 // invariant: what an extension contributes to the desktop is read from the list of the program, in its order: the

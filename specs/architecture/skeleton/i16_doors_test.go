@@ -20,7 +20,7 @@ var fixturesI16 = []fixture{
 		f["core/machine/machine/composition.go"] = "package machine\n\nimport _ \"database/sql\"\n"
 	}, ""},
 	{doors, "an adapter that came behind its door and kept its line", func(f map[string]string) {
-		f["core/machine/machine/internal/infrastructure/tart/host.go"] = "package tart\n"
+		f["app/cli/infrastructure/outbound/desktop/desktop.go"] = "package desktop\n"
 	}, ""},
 	{doors, "an adapter of an extension that reads a file", func(f map[string]string) {
 		f["extensions/accounts/internal/infrastructure/local/local.go"] = "package local\n\nimport \"os\"\n\nvar _, _ = os.ReadFile(\"kept\")\n"

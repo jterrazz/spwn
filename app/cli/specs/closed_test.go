@@ -39,12 +39,16 @@ func declared(t *testing.T) (map[string]string, []string) {
 	return excepted, closed
 }
 
-// invariant: the list of commands is what the command line reads of them: each exception names its call, and the
-// commands declared `closed` are the ones that answer with Spwn closed.
+// invariant: the list of commands is what the command line reads of them: each exception names its call, a bare noun
+// the call of its command declared `bare`, and the commands declared `closed` are the ones that answer with Spwn
+// closed.
 func TestTheListOfCommandsIsWhatTheCommandLineReads(t *testing.T) {
 	excepted, closed := declared(t)
 	if excepted["reset"] != "memory.reset" {
 		t.Errorf("reset reaches %q", excepted["reset"])
+	}
+	if excepted["devices"] != "devices.list" || excepted["machines"] != "machines.list" {
+		t.Errorf("a bare noun reaches %q and %q", excepted["devices"], excepted["machines"])
 	}
 	if !slices.Contains(closed, "memory dump") || slices.Contains(closed, "machines list") {
 		t.Errorf("the closed commands are %v", closed)

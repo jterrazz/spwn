@@ -2,11 +2,24 @@
 
 The built program on a real machine, story by story, before a release.
 
-## Contract
+## Owns
 
-- Owns: the stories that cross the whole program as a person meets it, and the gates that run them.
-- Imports: the built binary and the application, and nothing of their code.
-- Imported by: nothing; a release waits for it.
+- The stories that cross the whole program as a person meets it, on a real machine, and the gates that run them.
+- `pending.txt`: every story written whose real run has not passed yet; a line leaves it when one does.
+
+## Never
+
+- Imports the code of the program: it runs the built binary and the application.
+- Runs on a Mac or an account of the owner: the new engine's own guests live in its test account.
+- Is run by the gate: a release waits for it.
+
+## What is here
+
+```text
+specs/acceptance/
+  <brick>/<story>.md     one story: where it runs, what is given, what is done, what is expected
+  pending.txt            the stories no real run has passed yet
+```
 
 ## Pending
 
@@ -15,6 +28,19 @@ Each case is owed on a real machine of the system it names, says exactly what th
 ### A link out named by a case variant of its name is never reached through
 
 On macOS. A project holds `Out`, a link to a folder outside; `machinefile plan dev --file out/Machinefile`, and the door's `Read` and `Write` of `out/…`, `OUT/…` and `oUt/…`, are each refused as `system.link` or `system.no-folder`, and nothing outside is read or changed. A case-sensitive folder cannot fail it, so Linux proves nothing. Attestation: the case told by the built program in a project on the case-insensitive APFS volume of a throwaway macOS guest, its exit status and its output written beside this case.
+
+### One plan with two admin steps asks the owner once, and gives the rights back at its end
+
+On macOS, by hand, in a throwaway macOS guest with a logged-in session, never on the owner's Mac. The host's port of root, `RootPort` of `core/engine/system`, starts one child per plan, `internal root-plan`, which asks `sudo -A -v` once with a question that names every admin step and its exact command, runs each step behind `sudo -n --`, and ends with `sudo -k` (ADR-011). The stories on fakes prove that order; only a real sudo proves what it holds. Given the guest's user an administrator whose sudo asks a password, and a Machinefile whose two steps are admin steps:
+
+1. `machinefile apply` asks exactly once, through the askpass the window draws, and the question names both steps and their commands before either runs.
+2. Both steps run as root, in the plan's order, and the second asks nothing.
+3. Right after the plan, `sudo -n true` from the same session fails: the ticket was given back. The same holds after a plan whose second step fails, after one interrupted by Ctrl-C, and after the child is killed with `kill -9` and the engine started again.
+4. A refused question runs no step, and nothing is left: `sudo -n true` fails.
+5. That the ticket is keyed to the child, not the engine: a `sudo -n true` run by the engine and one from another terminal during the plan both fail.
+6. Whether Touch ID answers the question on a Mac whose owner enabled `pam_tid` for sudo, and that it does not elsewhere.
+
+Attestation: each step's command, its exit status and the lines sudo wrote, written beside this case.
 
 ### The permissions of this Mac are Spwn Next's
 
@@ -30,3 +56,7 @@ Owed, by hand, in a throwaway macOS guest with a logged-in session. Spwn Next is
     - Open at login: Spwn Next is listed under `Open at Login` in `General, Login Items`, and its row reads `not-read`, with the reason that the window has told the engine nothing, while no window tells it; `granted` once one does.
     - Notifications: whether Spwn Next is listed in `Notifications`, which macOS does only once an app has asked and nothing of Spwn Next asks yet, and its row reads as Open at login's does.
     - Touch ID: a finger is enrolled in `Touch ID & Password`, and its row reads as Open at login's does.
+
+## Not here yet
+
+- The runner: each story is run by hand in the new engine's test account (the REAL lot), and no rule yet holds `pending.txt` to the stories.

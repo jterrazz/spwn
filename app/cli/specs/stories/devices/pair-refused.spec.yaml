@@ -1,0 +1,29 @@
+description: a pairing is refused by the first rule it breaks, and with no device key nothing is sealed
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: devices pair Phone --key 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICPvVbJFsgd9/YoR5xekLF66Etmz+QbEg9bW03ycfl2m phone'
+      exit: 2
+      stderr: |
+          a device is named with small letters, digits and dashes, a letter first, 63 at most: Phone
+            repair: name the device again, as `phone` or `mini`
+    - command: devices pair phone --key 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQ phone'
+      exit: 2
+      stderr: |
+          what --key holds is not a public key line Spwn pairs by, `ecdsa-sha2-nistp256` or `ssh-ed25519` then its base64: phone
+            repair: copy the public key line from the device itself, never its private key
+    - command: devices pair phone --key 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICPvVbJFsgd9/YoR5xekLF66Etmz+QbEg9bW03ycfl2m phone' --channels devices
+      exit: 2
+      stderr: |
+          --channels names a channel this program does not have, or one twice: devices
+            repair: name each channel once, as `spwn devices show` lists them for this Mac, or leave --channels out for every channel
+    - command: devices pair phone --key 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICPvVbJFsgd9/YoR5xekLF66Etmz+QbEg9bW03ycfl2m phone' --channels machines
+      exit: 1
+      stderr: |
+          no device key seals the book here, since this build reaches no Secure Enclave: this Mac
+            repair: pair the device from a build of Spwn that holds this Mac's device key
+    - command: devices list --json
+      exit: 0
+      stdout: |
+          {"data":{"fingerprint":"","changed":false,"unchecked":false,"devices":[],"broken":[]},"citation":null}
