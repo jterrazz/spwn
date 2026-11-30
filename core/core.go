@@ -43,6 +43,8 @@ import (
 	projects "spwn.sh/core/os/project/contract"
 	projectpage "spwn.sh/core/os/project/page"
 	"spwn.sh/core/os/workflow"
+	workflows "spwn.sh/core/os/workflow/contract"
+	workflowpage "spwn.sh/core/os/workflow/page"
 )
 
 type (
@@ -131,15 +133,14 @@ func spaced() engine.Spaces {
 			{ID: "teams", Title: "Teams", Mark: "team", Group: "Workforce", Order: 2, Space: extension.AgentSpace, Pattern: extension.Listing, Answer: asked(teams.List, teams.ListInput{}), Blocks: teampage.Teams},
 			{ID: "sandboxes", Title: "Sandboxes", Mark: "globe", Group: "Workforce", Order: 3, Space: extension.AgentSpace, Pattern: extension.Listing, Answer: asked(sandboxes.List, sandboxes.ListInput{}), Blocks: sandboxpage.Sandboxes},
 			{ID: "projects", Title: "Projects", Mark: "folder", Group: "Work", Order: 2, Space: extension.OSSpace, Pattern: extension.Listing, Answer: asked(projects.List, projects.None{}), Blocks: projectpage.Projects},
-			{ID: "workflows", Title: "Workflows", Mark: "flow", Group: "Work", Order: 3, Space: extension.OSSpace},
+			{ID: "workflows", Title: "Workflows", Mark: "flow", Group: "Work", Order: 3, Space: extension.OSSpace, Pattern: extension.Listing, Answer: asked(workflows.List, workflows.ListInput{}), Blocks: workflowpage.Workflows},
 		},
 	}
 }
 
 // invariant: a list of a space is answered by the call of its brick, asked as any brick asks another, with the input
 // that names nothing: the project of the folder the engine runs in, on This Mac. The lists and their groups are the
-// trees of `app/specs/trees/`. The workflows list no page yet: their `workflows.list` is owed, so their entry is
-// listed and nothing reads it.
+// trees of `app/specs/trees/`.
 func asked[In, Out any](declared call.Declaration[In, Out], in In) func(ctx context.Context, peers *call.Router) (any, error) {
 	return func(ctx context.Context, peers *call.Router) (any, error) {
 		return call.Ask(ctx, peers, declared, in)

@@ -366,6 +366,10 @@
                         "title": "Projects"
                     },
                     {
+                        "page": "os/workflows",
+                        "title": "Workflows"
+                    },
+                    {
                         "page": "machine/dev/overview",
                         "title": "Overview"
                     },
@@ -1335,7 +1339,44 @@
         },
         "told": {
             "answer": {
-                "state": "absent"
+                "document": {
+                    "blocks": [
+                        {
+                            "kind": "table",
+                            "columns": ["Workflow", "Agent", "Machine", "Starts"],
+                            "none": "No workflow yet: a workflow is a file of the project's `workflows` folder.",
+                            "rows": [
+                                [
+                                    {
+                                        "kind": "named",
+                                        "label": "nightly",
+                                        "mark": "flow",
+                                        "nested": false
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": false,
+                                        "text": "neo"
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "dev"
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "on the clock 0 6 * * *"
+                                    }
+                                ]
+                            ],
+                            "title": ""
+                        }
+                    ],
+                    "says": "1 workflow · of the project site"
+                },
+                "kept": false,
+                "state": "read"
             }
         }
     }

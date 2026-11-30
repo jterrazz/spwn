@@ -251,7 +251,7 @@ func TestAPageOfBlocksIsReadThroughItsCallAndTheTreeNamesIt(t *testing.T) {
 	every := `{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/example"}],"title":"Extensions"}`
 	workforce := `[{"entries":[{"label":"Agents","mark":"agent","nested":false,"page":"agent/agents"},{"label":"Teams","mark":"team","nested":false,"page":"agent/teams"},{"label":"Sandboxes","mark":"globe","nested":false,"page":"agent/sandboxes"}],"title":"Workforce"}]`
 	work := `[{"entries":[{"label":"Projects","mark":"folder","nested":false,"page":"os/projects"},{"label":"Workflows","mark":"flow","nested":false,"page":"os/workflows"}],"title":"Work"}]`
-	lists := `{"page":"agent/agents","title":"Agents"},{"page":"agent/teams","title":"Teams"},{"page":"agent/sandboxes","title":"Sandboxes"},{"page":"os/projects","title":"Projects"}`
+	lists := `{"page":"agent/agents","title":"Agents"},{"page":"agent/teams","title":"Teams"},{"page":"agent/sandboxes","title":"Sandboxes"},{"page":"os/projects","title":"Projects"},{"page":"os/workflows","title":"Workflows"}`
 	welcomed := `[{"kind":"named","label":"dev","mark":"blue","nested":false,"opens":"machine/dev"},{"kind":"text","quiet":false,"text":"welcome"}]`
 	for _, step := range []struct {
 		does   string

@@ -87,6 +87,7 @@ describe('engine', () => {
         ['agent/teams', '1 team · of the project site', 'neo, trinity'],
         ['agent/sandboxes', '1 sandbox on This Mac · of the project site', 'neo leads · trinity'],
         ['os/projects', '1 project in the folder Spwn runs in', 'Not applied'],
+        ['os/workflows', '1 workflow · of the project site', 'on the clock 0 6 * * *'],
     ])(
         'draws the list %s from the engine as the recording holds it, word for word',
         async (page, says, row) => {
@@ -110,19 +111,19 @@ describe('engine', () => {
         },
     );
 
-    test('draws the Work of OS as the engine lists it, and Workflows as not built', async () => {
-        // Given - the desktop on the engine of this tree, opened on Workflows, whose list the engine does not answer yet
+    test('draws the Work of OS as the engine lists it, Workflows among it', async () => {
+        // Given - the desktop on the engine of this tree, opened on Workflows
         const result = await website.visit(
             '/proof.html?source=engine&page=os/workflows',
             async (visitor) => {
-                // When - the page says what the engine gave of it
-                await visitor.see(content('Workflows is not built yet'));
+                // When - the page draws the workflow the engine listed
+                await visitor.see(content('nightly'));
             },
         );
 
         // Then - the tree of OS lists its Work from the engine, and the page draws nothing the engine did not give
         expect(result.content.text).toMatch(/WORK\nProjects\nWorkflows\n/v);
-        expect(result.content.text).not.toMatch(/Studios|Demo/v);
+        expect(result.content.text).not.toMatch(/Studios|Demo|is not built yet/v);
         expect(result.errors.text).toBe('');
     });
 

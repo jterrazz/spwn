@@ -62,13 +62,14 @@ var askings = []struct{ call, input string }{
 }
 
 // value: the project the engine of the recording runs in, by the path of each of its files: the project `site`, two
-// agents of one team, the team, and a sandbox on This Mac that holds both agents.
+// agents of one team, the team, a sandbox on This Mac that holds both agents, and a workflow on a clock.
 var recordedFiles = map[string]string{
-	"spwn.yaml":           "name: site\nharness: claude-code\n",
-	"agents/neo.yaml":     "kind: agent\nsummary: Keeps the pages of the site.\nteam: core\nharness: claude-code\n",
-	"agents/trinity.yaml": "kind: agent\nsummary: Reads what neo writes.\nteam: core\nharness: codex\n",
-	"teams/core.yaml":     "kind: team\ntitle: Core\nsummary: The two who keep the site.\n",
-	"sandboxes/lab.yaml":  "kind: sandbox\nagents:\n  - neo\n  - trinity\n",
+	"spwn.yaml":              "name: site\nharness: claude-code\n",
+	"workflows/nightly.yaml": "kind: workflow\nagent: neo\nmachine: dev\non: {clock: '0 6 * * *'}\ntask: write the report\n",
+	"agents/neo.yaml":        "kind: agent\nsummary: Keeps the pages of the site.\nteam: core\nharness: claude-code\n",
+	"agents/trinity.yaml":    "kind: agent\nsummary: Reads what neo writes.\nteam: core\nharness: codex\n",
+	"teams/core.yaml":        "kind: team\ntitle: Core\nsummary: The two who keep the site.\n",
+	"sandboxes/lab.yaml":     "kind: sandbox\nagents:\n  - neo\n  - trinity\n",
 }
 
 func seededProject(t *testing.T) string {
