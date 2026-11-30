@@ -4,7 +4,6 @@ import (
 	"context"
 	"strings"
 	"testing"
-	"time"
 
 	devices "spwn.sh/core/engine/device/contract"
 	"spwn.sh/core/engine/link/specs/linktest"
@@ -95,8 +94,8 @@ func TestAKeyThatBreaksFailsOneHandshakeAndTheDoorServesOn(t *testing.T) {
 		if !strings.Contains(err.Error(), "the enclave broke while it signed") {
 			t.Errorf("the door told %v", err)
 		}
-	case <-time.After(10 * time.Second):
-		t.Error("the door told nobody its key broke")
+	default:
+		t.Error("the door told nobody its key broke before the dialer heard the handshake fail")
 	}
 	b.Key.Breaks.Store(false)
 	if peer, err := a.Reach(t, b, b.Name); peer == nil || err != nil {

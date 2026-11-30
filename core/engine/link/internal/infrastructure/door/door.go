@@ -22,6 +22,16 @@ type Door struct {
 	Greet     func(ctx context.Context, line string, greeting []byte) ([]byte, error)
 	Serve     func(ctx context.Context, line string, frame []byte) []byte
 	Broke     func(err error)
+	// value: what runs `cut` once `after` is spent, and the stop that disarms it; the system's timer when none, and a
+	// proof's own, which no real clock waits on.
+	after func(after time.Duration, cut func()) (stop func() bool)
+}
+
+func (d Door) late(cut func()) (stop func() bool) {
+	if d.after != nil {
+		return d.after(handshake, cut)
+	}
+	return time.AfterFunc(handshake, cut).Stop
 }
 
 const (
@@ -101,9 +111,9 @@ func (d Door) answer(ctx context.Context, stream io.ReadWriteCloser) error {
 	if err != nil {
 		return err
 	}
-	late := time.AfterFunc(handshake, func() { _ = conn.Close() })
+	disarm := d.late(func() { _ = conn.Close() })
 	server, channels, requests, err := ssh.NewServerConn(conn, terms)
-	late.Stop()
+	disarm()
 	if err != nil {
 		return err
 	}
