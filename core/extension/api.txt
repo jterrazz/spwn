@@ -1,4 +1,4 @@
-api: 18
+api: 19
 
 const (
 	AsArgument	Place	= "argument"
@@ -107,7 +107,7 @@ const (
 	TakesSecret	Value	= "secret"
 )
 
-const API = 18
+const API = 19
 
 const ThisMac = "This Mac"
 
@@ -349,6 +349,8 @@ type Machine interface {
 	History(ctx context.Context, history string) ([]json.RawMessage, error)
 
 	TurnedOn(ctx context.Context) (bool, error)
+
+	Engine() int
 }
 
 type Outline struct {

@@ -258,6 +258,8 @@ func input(program string, meta call.Meta, arguments []string, flags map[string]
 				document[in.Name] = value
 				delete(flags, in.Name)
 			}
+		case in.Rest && len(arguments) > 0:
+			document[in.Name], arguments = strings.Join(arguments, " "), nil
 		case len(arguments) > 0:
 			document[in.Name], arguments = arguments[0], arguments[1:]
 		case in.Optional:
@@ -272,14 +274,26 @@ func input(program string, meta call.Meta, arguments []string, flags map[string]
 	return raw, document, err
 }
 
+// value: an input as it is typed: an argument between angle brackets, the words with three dots after their name, and
+// a flag or a switch by its name after two dashes.
+func Written(in call.Input) string {
+	switch {
+	case in.Rest:
+		return "<" + in.Name + "...>"
+	case in.Argument:
+		return "<" + in.Name + ">"
+	}
+	return "--" + in.Name
+}
+
 func Usage(program string, meta call.Meta) string {
 	usage := program + " " + meta.Brick() + " " + meta.Verb()
 	for _, in := range meta.Inputs {
 		switch {
 		case in.Optional:
-			usage += " [<" + in.Name + ">]"
+			usage += " [" + Written(in) + "]"
 		case in.Argument:
-			usage += " <" + in.Name + ">"
+			usage += " " + Written(in)
 		}
 	}
 	for _, in := range meta.Inputs {
@@ -310,10 +324,7 @@ func Help(program string, meta call.Meta) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s\n\n%s\n\nInputs\n", Usage(program, meta), meta.Summary)
 	for _, in := range meta.Inputs {
-		name := "<" + in.Name + ">"
-		if !in.Argument {
-			name = "--" + in.Name
-		}
+		name := Written(in)
 		if in.Short != "" {
 			name += ", -" + in.Short
 		}

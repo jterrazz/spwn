@@ -21,10 +21,7 @@ func Skill(program, brick, purpose string, calls []call.Meta) string {
 			b.WriteString("\n")
 		}
 		for _, in := range meta.Inputs {
-			name := "<" + in.Name + ">"
-			if !in.Argument {
-				name = "--" + in.Name
-			}
+			name := command.Written(in)
 			if in.Short != "" {
 				name += "`, `-" + in.Short
 			}

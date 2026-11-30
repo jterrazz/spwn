@@ -249,6 +249,9 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 				return nil, err
 			}
 			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: folder, Values: resolved[part.Name], Kept: kept, Switches: *switches}
+			if name == extension.ThisMac {
+				handle.Process = world.PID
+			}
 			return host.Scoped(part, handle), nil
 		}
 	}
