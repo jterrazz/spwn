@@ -50,6 +50,8 @@ publishes:
                 machinefile.key-refused,
                 machinefile.step-failed,
                 machinefile.follows-another,
+                machinefile.root-refused,
+                machinefile.root-kept,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]

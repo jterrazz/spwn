@@ -257,6 +257,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		jobs    []application.Job
 	)
 	held := map[string]bool{}
+	effects := make([]effect.Effect, 0, len(world.Effects))
 	for _, given := range world.Effects {
 		if err := given.Sound(); err != nil {
 			return Core{}, host.Refused.Of("the effect " + given.Name + ": " + err.Error())
@@ -264,7 +265,22 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		if held[given.Name] {
 			return Core{}, host.Refused.Of("the effect " + given.Name + ": it is listed twice")
 		}
+		if err := asUser(given.Undo); err != nil {
+			return Core{}, host.Refused.Of("the effect " + given.Name + ": " + err.Error())
+		}
 		held[given.Name] = true
+		set := given.Set
+		given.Set = func(value string) ([]effect.Step, error) {
+			steps, err := set(value)
+			if err == nil {
+				err = asUser(steps)
+			}
+			if err != nil {
+				return nil, err
+			}
+			return steps, nil
+		}
+		effects = append(effects, given)
 	}
 	keys = append(keys, switches.Key())
 	for _, given := range extensions {
@@ -274,7 +290,14 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 				if err != nil {
 					return nil, err
 				}
-				return key.Plan(ctx, own, wanted)
+				steps, err := key.Plan(ctx, own, wanted)
+				if err == nil {
+					err = asUser(steps)
+				}
+				if err != nil {
+					return nil, err
+				}
+				return steps, nil
 			}})
 		}
 		for _, check := range given.Checks {
@@ -326,7 +349,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	peers := &call.Router{}
 	linked := &link.Link{}
 	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers, Reporters: func() []findings.Reporter { return Reporting(*linked) }})
-	handed := Given{Files: folder, Effects: world.Effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open}
+	handed := Given{Files: folder, Effects: effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open}
 	var above []extension.Extension
 	if spaces.Parts != nil {
 		above = spaces.Parts(handed)
@@ -470,6 +493,22 @@ func Reporting(linked link.Link) []findings.Reporter {
 // value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the
 // histories of the parts add theirs.
 var stores = []record.Store{application.Store, device.Store}
+
+// invariant: every step an extension or an effect plans runs as the user. A step is an admin step only where the
+// manifest of its plugin says `needs: sudo`, and neither an extension nor an effect is handed one, so a step that
+// claims root is refused; so is a step that reaches root by itself, which only an admin step may do, through the one
+// port of root. Either refuses its whole plan before anything runs.
+func asUser(steps []effect.Step) error {
+	for _, step := range steps {
+		switch {
+		case step.Root:
+			return systemfiles.NotAdmin.Of(step.Does)
+		case len(step.Run) > 0 && system.Escalates(step.Run[0]):
+			return systemfiles.Escalates.Of(step.Does)
+		}
+	}
+	return nil
+}
 
 // invariant: a page is listed on a machine where its part is on; a part of the core or of a space is always on, and a
 // switch that cannot be read lists the page, since the tree never fails on what could not be read.

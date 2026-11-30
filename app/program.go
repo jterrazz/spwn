@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"io"
 	"slices"
 
 	"spwn.sh/core"
@@ -41,6 +42,9 @@ var faces = []configuration.Section{configuration.Declare[CLI]("cli", "How the c
 type Composed struct {
 	Calls []call.Handler
 	Parts []extension.Extension
+	// value: the call of the command declared `bare` by an extension, under the noun of the extension: what `spwn <noun>`
+	// reaches.
+	Bare map[string]string
 	// value: every section of the configuration a unit of the program declares, which its reference page is written
 	// from.
 	Sections []configuration.Section
@@ -92,7 +96,32 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 	}
 	cli := configuration.Read[CLI](composed.Faces[faces[0].Name])
 	linked := composed.Link(channel.Build{}, channels, calls)
-	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep, Link: linked}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Bare: bared(extensions), Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep, Link: linked}, nil
+}
+
+// value: the call each extension names as its bare noun, by the name of the extension.
+func bared(extensions []extension.Extension) map[string]string {
+	bare := map[string]string{}
+	for _, e := range extensions {
+		for _, c := range e.Commands {
+			if c.Bare {
+				bare[e.Name] = c.Call
+			}
+		}
+	}
+	return bare
+}
+
+// value: the process `internal root-plan`: the child of one plan's root on this host, reading the engine on in and
+// answering on out, which gives the rights back however it ends.
+func RootPlan(in io.Reader, out io.Writer) error {
+	return system.RootPlan(in, out)
+}
+
+// value: what the engine runs once when it starts: it gives back the rights of an administrator a child of a plan
+// killed before its end may have left.
+func ForgetRoot(ctx context.Context) error {
+	return system.ForgetRoot(ctx)
 }
 
 // value: the folder of a project as the board reaches it, opened through the one door to the files of this computer

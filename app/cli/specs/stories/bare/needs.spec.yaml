@@ -1,0 +1,13 @@
+description: the bare noun `needs` is `needs list`, and answers what it answers
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: needs list --json
+      exit: 0
+      stdout: |
+          {"data":{"needs":[],"counts":[]},"citation":null}
+    - command: needs --json
+      exit: 0
+      stdout: |
+          {"data":{"needs":[],"counts":[]},"citation":null}
