@@ -101,10 +101,14 @@ func homeless(env []string) error {
 
 const root = "../.."
 
-func build(t *testing.T, tree string) string {
+func build(t *testing.T, tree string, program ...string) string {
 	t.Helper()
 	binary := filepath.Join(t.TempDir(), "spwn")
-	command := exec.Command("go", "build", "-o", binary, "./app/cli")
+	target := "./app/cli"
+	if len(program) > 0 {
+		target = program[0]
+	}
+	command := exec.Command("go", "build", "-o", binary, target)
 	command.Dir, command.Env = tree, append(os.Environ(), "GOWORK=off")
 	if out, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("the program does not build: %v\n%s", err, out)

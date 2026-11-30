@@ -14,6 +14,7 @@ import (
 	"time"
 
 	system "spwn.sh/core/engine/system/contract"
+	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/core/machine/hypervisor/contract"
 	"spwn.sh/core/machine/hypervisor/internal/domain"
 )
@@ -27,15 +28,19 @@ type Tart struct {
 	// to; none when a proof names the program itself.
 	installs  system.Installs
 	installed system.Installed
+	// value: the engine's own folder of data, through the door of files, where a guest's configuration is read; none
+	// when a proof names no folder.
+	files system.Files
 	// value: how often a boot looks whether its guest runs yet; zero is a tenth of a second.
 	Poll time.Duration
 }
 
 // value: how long a run's answer may grow while its guest lives, and how many looks a boot takes before it is late.
 const (
-	runBound = 64 << 20
-	looks    = 300
-	stopWait = "30"
+	runBound    = 64 << 20
+	configBound = 64 << 10
+	looks       = 300
+	stopWait    = "30"
 )
 
 // value: the guests kept in the folder of machines of the engine's folder of data, run by the `tart` at binary, an
@@ -53,7 +58,7 @@ func New(runner system.Runner, data, binary string) (*Tart, error) {
 
 // value: the guests kept in the folder of machines of the engine's folder of data, run by the engine's own `tart`,
 // read through installs at its place in that folder, and read again before each run.
-func Own(ctx context.Context, runner system.Runner, installs system.Installs, data string) (*Tart, error) {
+func Own(ctx context.Context, runner system.Runner, installs system.Installs, files system.Files, data string) (*Tart, error) {
 	if _, err := home(data); err != nil {
 		return nil, err
 	}
@@ -62,22 +67,35 @@ func Own(ctx context.Context, runner system.Runner, installs system.Installs, da
 	if err != nil {
 		return nil, err
 	}
+	if err := Sealed(ctx, files); err != nil {
+		return nil, err
+	}
 	technology, err := New(runner, data, place)
 	if err != nil {
 		return nil, err
 	}
-	technology.installs, technology.installed = installs, installed
+	technology.installs, technology.installed, technology.files = installs, installed, files
 	return technology, nil
+}
+
+// value: the same guests, their configuration read through files, the engine's own folder of data.
+func (t *Tart) Reads(files system.Files) *Tart {
+	t.files = files
+	return t
 }
 
 func (t *Tart) command(args ...string) system.Command {
 	return system.Command{Program: t.binary, Args: args, Env: environment(t.folder)}
 }
 
-// invariant: a run of `tart` is made only once its file was read again and is still the one the engine read.
+// invariant: a run of `tart` is made only once its file was read again, is still the one the engine read, and still has
+// the bytes summed at install.
 func (t *Tart) run(ctx context.Context, command system.Command) (system.Ran, error) {
 	if t.installs != nil {
 		if err := held(ctx, t.installs, t.binary, t.installed); err != nil {
+			return system.Ran{}, err
+		}
+		if err := Sealed(ctx, t.files); err != nil {
 			return system.Ran{}, err
 		}
 	}
@@ -94,6 +112,7 @@ func (t *Tart) Guests(ctx context.Context) ([]contract.Guest, error) {
 		Name    string
 		Source  string
 		Running bool
+		Disk    int
 	}
 	if err := json.Unmarshal([]byte(ran.Output), &listed); err != nil {
 		return nil, fmt.Errorf("tart list: %w", err)
@@ -101,7 +120,7 @@ func (t *Tart) Guests(ctx context.Context) ([]contract.Guest, error) {
 	guests := []contract.Guest{}
 	for _, one := range listed {
 		if one.Source == "local" {
-			guests = append(guests, contract.Guest{Name: one.Name, Running: one.Running})
+			guests = append(guests, contract.Guest{Name: one.Name, Running: one.Running, Disk: one.Disk})
 		}
 	}
 	slices.SortFunc(guests, func(a, b contract.Guest) int { return cmp.Compare(a.Name, b.Name) })
@@ -150,7 +169,7 @@ func (t *Tart) start(ctx context.Context, name string, run system.Command) error
 		if err != nil {
 			return err
 		}
-		if slices.Contains(guests, contract.Guest{Name: name, Running: true}) {
+		if slices.ContainsFunc(guests, func(g contract.Guest) bool { return g.Name == name && g.Running }) {
 			return nil
 		}
 	}
@@ -176,6 +195,64 @@ func (t *Tart) Address(ctx context.Context, name string, network contract.Networ
 
 func (t *Tart) Stop(ctx context.Context, name string) error {
 	_, err := t.ask(ctx, name, "stop", "--timeout", stopWait, name)
+	return err
+}
+
+// invariant: a guest is made by `tart clone` from a guest of the same folder, never from a registry, and its system is
+// read from the configuration `tart` wrote for it in the engine's own folder of guests; a clone whose system cannot be
+// read is a failure, never a guess.
+func (t *Tart) Create(ctx context.Context, name, from string) (contract.Made, error) {
+	ran, err := t.run(ctx, t.command("clone", from, name))
+	switch {
+	case err != nil:
+		return contract.Made{}, err
+	case ran.Exit != 0 && strings.Contains(ran.Errors, fmt.Sprintf("VM %q already exists", name)):
+		return contract.Made{}, contract.Taken.Of(name)
+	case ran.Exit != 0:
+		return contract.Made{}, refusal(from, "clone", ran)
+	}
+	return t.system(ctx, name)
+}
+
+// value: the systems `tart` writes in a guest's configuration, by the word it writes.
+var systems = map[string]contract.System{"darwin": contract.MacOS, "linux": contract.Linux}
+
+func (t *Tart) system(ctx context.Context, name string) (contract.Made, error) {
+	if t.files == nil {
+		return contract.Made{}, fmt.Errorf("tart clone %s: no folder of data to read its system in", name)
+	}
+	read, err := t.files.Read(ctx, filepath.Join(configuration.Machines, name, "config.json"), configBound)
+	if err != nil {
+		return contract.Made{}, fmt.Errorf("tart clone %s: %w", name, err)
+	}
+	var written struct {
+		OS string `json:"os"`
+	}
+	if err := json.Unmarshal(read.Bytes, &written); err != nil {
+		return contract.Made{}, fmt.Errorf("tart clone %s: %w", name, err)
+	}
+	system, known := systems[written.OS]
+	if !known {
+		return contract.Made{}, fmt.Errorf("tart clone %s: a system %q this build does not run", name, written.OS)
+	}
+	return contract.Made{System: system}, nil
+}
+
+// invariant: a resize is one `tart set`, naming only what it changes; nothing to change runs nothing.
+func (t *Tart) Resize(ctx context.Context, name string, size contract.Size) error {
+	args := []string{"set", name}
+	for _, given := range []struct {
+		flag  string
+		value int
+	}{{"--cpu", size.CPUs}, {"--memory", size.Memory}, {"--disk-size", size.Disk}} {
+		if given.value > 0 {
+			args = append(args, given.flag, strconv.Itoa(given.value))
+		}
+	}
+	if len(args) == 2 {
+		return nil
+	}
+	_, err := t.ask(ctx, name, args...)
 	return err
 }
 

@@ -1,0 +1,19 @@
+description: an archive holding a link or a second name of a file lands nothing
+
+fixture: [../__fixtures__/open/, ./__fixtures__/hostile/]
+
+runs:
+    - command: agents import link.archive --as link
+      exit: 2
+      stderr: |
+          the archive is no agent's: it holds a link, a device, a name that leaves it or no agent.yaml, or is past its bound, and nothing of it landed: link: the archive holds a link, an absolute or climbing name, an entry written twice, or an entry that is no plain file or folder, and nothing of it landed: agents/link: SOUL.md: no plain file and no folder
+            repair: export the agent again, and import that archive
+    - command: agents import hard-link.archive --as hard-link
+      exit: 2
+      stderr: |
+          the archive is no agent's: it holds a link, a device, a name that leaves it or no agent.yaml, or is past its bound, and nothing of it landed: hard-link: the archive holds a link, an absolute or climbing name, an entry written twice, or an entry that is no plain file or folder, and nothing of it landed: agents/hard-link: SOUL.md: no plain file and no folder
+            repair: export the agent again, and import that archive
+    - command: agents list
+      exit: 0
+      stdout: |
+          {"data":{"agents":[]},"citation":null}

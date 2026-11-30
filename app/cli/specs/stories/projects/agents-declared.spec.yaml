@@ -1,0 +1,11 @@
+description: a spwn.yaml that declares agents is refused whole, and the refusal points to the agents' files
+
+fixture: [../__fixtures__/open/, ./__fixtures__/declared/]
+
+runs:
+    - command: projects plan
+      exit: 2
+      stderr: |
+          spwn.yaml is not the declaration of a project: spwn.yaml: yaml: unmarshal errors:
+            line 2: field agents not found in type files.declaration
+            repair: write it as YAML with `name` and an optional `harness`, and nothing else: each agent is declared by its own file, which `spwn agents create` writes, never in spwn.yaml

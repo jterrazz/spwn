@@ -3,9 +3,12 @@ package tart
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strings"
 
 	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/machine/hypervisor/contract"
@@ -28,7 +31,7 @@ func Place(data string) string {
 // released Spwn puts first on the PATH, or a program the admin group can change, is never run. The engine runs
 // its own copy alone, at Place, by its absolute path, and only when that path is the file itself, no link, and the file
 // is a program of the system it runs on, never a script, owned by the account the engine runs as and writable by no
-// one else. Nothing there is TartMissing; anything else there is TartUntrusted. What is answered is the file as it was
+// one else, in a folder that is the account's too and that no one else can write. Nothing there is TartMissing; anything else there is TartUntrusted. What is answered is the file as it was
 // read, with the device and inode of the file and of its folder, which every run is held to.
 func Find(ctx context.Context, installs system.Installs, on, place string) (system.Installed, error) {
 	found, there, err := installs.Installed(ctx, place)
@@ -71,6 +74,42 @@ func untrusted(found system.Installed, on, place string) string {
 		return found.Path + " can be changed by others than its owner"
 	case found.Permissions&0o111 == 0:
 		return found.Path + " cannot be run"
+	case found.FolderOwner != system.Self:
+		return filepath.Dir(found.Path) + " is not owned by the engine's account"
+	case found.FolderPermissions&0o022 != 0:
+		return filepath.Dir(found.Path) + " can be changed by others than its owner"
 	}
 	return ""
+}
+
+// value: where the program and the sum recorded for it at install are, below the engine's folder of data, the root of
+// the door of files.
+const (
+	programName = "tart/tart.app/Contents/MacOS/tart"
+	sumName     = "tart/tart.sum"
+)
+
+// value: the most bytes of the program that are read to be summed, and of the sum recorded for it.
+const (
+	programBound = 256 << 20
+	sumBound     = 128
+)
+
+// invariant: the program is run only when the sum of its bytes, read through the door of files, is the one recorded
+// when it was placed: a sum never recorded, one that is not a sum, or another sum, is TartUntrusted, so a program put
+// there by anything but the install is never run.
+func Sealed(ctx context.Context, files system.Files) error {
+	recorded, err := files.Read(ctx, sumName, sumBound)
+	if err != nil {
+		return contract.TartUntrusted.Because(sumName+": no sum was recorded at install", err)
+	}
+	program, err := files.Read(ctx, programName, programBound)
+	if err != nil {
+		return contract.TartUntrusted.Because(programName, err)
+	}
+	summed := sha256.Sum256(program.Bytes)
+	if strings.TrimSpace(string(recorded.Bytes)) != hex.EncodeToString(summed[:]) {
+		return contract.TartUntrusted.Of(programName + ": its bytes are not the ones summed at install")
+	}
+	return nil
 }

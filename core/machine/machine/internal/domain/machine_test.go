@@ -35,3 +35,30 @@ func TestAMachineIsFoundByItsName(t *testing.T) {
 		t.Errorf("a machine outside the fleet: %v, want %s", err, contract.NoMachine.Code)
 	}
 }
+
+func TestAThirdMachineRunningMacOSIsNotStarted(t *testing.T) {
+	mac := func(name string, state domain.State) domain.Machine {
+		return domain.Machine{Name: name, State: state, System: domain.MacOS}
+	}
+	fleet := []domain.Machine{mac("one", domain.Running), mac("two", domain.Running), mac("three", domain.Stopped), {Name: "box", State: domain.Stopped, System: "linux"}}
+	err := domain.Room(fleet, fleet[2])
+	if failure.From(err).Mode.Code != contract.TwoMacs.Code || err.Error() != "machine.two-macs: three: one and two run" {
+		t.Errorf("a third macOS: %v, want %s naming the two that run", err, contract.TwoMacs.Code)
+	}
+	if err := domain.Room(fleet, fleet[3]); err != nil {
+		t.Errorf("a Linux machine beside two macOS: %v, want room", err)
+	}
+	fleet[1].State = domain.Stopped
+	if err := domain.Room(fleet, fleet[2]); err != nil {
+		t.Errorf("a second macOS: %v, want room", err)
+	}
+}
+
+func TestARunningMachineIsNotDeleted(t *testing.T) {
+	if err := domain.Deletable(domain.Machine{Name: "dev", State: domain.Running}); failure.From(err).Mode.Code != contract.Running.Code {
+		t.Errorf("a running machine: %v, want %s", err, contract.Running.Code)
+	}
+	if err := domain.Deletable(domain.Machine{Name: "dev", State: domain.Stopped}); err != nil {
+		t.Errorf("a stopped machine: %v, want it deletable", err)
+	}
+}

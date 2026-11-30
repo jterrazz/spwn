@@ -249,6 +249,26 @@ func (f *Files) Remove(_ context.Context, name string, seen contract.Seen) error
 	return nil
 }
 
+func (f *Files) Discard(_ context.Context, folder string) error {
+	clean, err := f.folder(folder)
+	if err != nil {
+		return err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for name := range f.folders {
+		if name == clean || strings.HasPrefix(name, clean+"/") {
+			delete(f.folders, name)
+		}
+	}
+	for name := range f.files {
+		if strings.HasPrefix(name, clean+"/") {
+			delete(f.files, name)
+		}
+	}
+	return nil
+}
+
 func (f *Files) List(_ context.Context, folder string) ([]string, error) {
 	if folder != "." {
 		clean, err := f.folder(folder)
