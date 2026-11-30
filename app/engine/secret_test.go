@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"math/rand/v2"
-	"net"
 	"slices"
 	"strings"
 	"sync"
@@ -126,6 +125,27 @@ func holding(key secret.Value) []call.Handler {
 	}
 }
 
+// value: one end of a connection held in memory: what it reads, and what it writes.
+type end struct {
+	in  *io.PipeReader
+	out *io.PipeWriter
+}
+
+func (e end) Read(b []byte) (int, error)  { return e.in.Read(b) }
+func (e end) Write(b []byte) (int, error) { return e.out.Write(b) }
+
+func (e end) Close() error {
+	_ = e.in.Close()
+	return e.out.Close()
+}
+
+// value: the two ends of a connection held in memory, each write handed to the other end's read.
+func joined() (end, end) {
+	toHere, fromThere := io.Pipe()
+	toThere, fromHere := io.Pipe()
+	return end{in: toHere, out: fromHere}, end{in: toThere, out: fromThere}
+}
+
 // value: what every surface carried after each call held the key was asked, through the engine as it serves: by
 // name across a connection, then by its words as a face asks it, with the word given to each act.
 func surfaces(t *testing.T, key secret.Value) map[string]string {
@@ -137,7 +157,7 @@ func surfaces(t *testing.T, key secret.Value) map[string]string {
 	across := make([]call.Handler, len(handlers))
 	for i, handler := range handlers {
 		across[i] = command.Remote(handler.Meta(), func() (io.ReadWriteCloser, error) {
-			here, there := net.Pipe()
+			here, there := joined()
 			go func() {
 				defer there.Close()
 				_ = command.Serve(context.Background(), struct {
@@ -206,7 +226,7 @@ func said(err error) string {
 func TestNoSecretHeldAsAValueCrossesTheEngine(t *testing.T) {
 	seed := *seeded
 	if seed == 0 {
-		seed = uint64(time.Now().UnixNano())
+		seed = rand.Uint64()
 	}
 	t.Logf("seed %d: run again with -args -secret-seed=%d", seed, seed)
 	r := rand.New(rand.NewPCG(seed, 2026))
