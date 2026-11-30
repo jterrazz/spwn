@@ -53,6 +53,8 @@ type Core struct {
 	State    string
 	// value: the opening of the memory, in the folder the engine holds by a descriptor, which the engine alone does.
 	Remember func(ctx context.Context, folder int) (closed func() error, err error)
+	// value: the calls that answer with no engine, on the memory read in the folder a reader holds by a descriptor.
+	Recall func(ctx context.Context, folder int) (calls []call.Handler, closed func() error, err error)
 }
 
 // value: where the configuration and the time are read from, as whoever composes the engine hands them.
@@ -280,7 +282,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	calls = append(calls, remembered.Calls...)
 	peers := &call.Router{}
 	peers.List(calls...)
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Remember: remembered.Open}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Remember: remembered.Open, Recall: remembered.Recall}, nil
 }
 
 // value: the stores of the memory, each declared by the brick that keeps it; none keeps one yet.

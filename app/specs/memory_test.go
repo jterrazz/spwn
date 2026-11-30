@@ -10,10 +10,11 @@ import (
 )
 
 // invariant: the memory is the engine's own, and a reset reaches nothing else. In a home seeded with the released
-// tree, `memory dump` with Spwn closed says that Spwn is not open and adds no path; the engine opened makes its memory
-// at 0600 in its own folder alone; `memory dump` answers, `memory.reset` empties what the program fills again, and once the
-// engine is closed every seeded path is the same bytes with the same time of change, and every new path lies in the
-// folder of the engine's state.
+// tree, `memory dump` with Spwn closed answers an empty memory and adds no path, and `reset` says that Spwn is not
+// open; the engine opened makes its memory at 0600 in its own folder alone; `memory dump` answers, `reset` and
+// `memory reset` both reach `memory.reset`, which empties what the program fills again; once the engine is closed,
+// `memory dump` reads the memory and writes nothing to it, every seeded path is the same bytes with the same time of
+// change, and every new path lies in the folder of the engine's state.
 func TestTheMemoryIsTheEnginesAlone(t *testing.T) {
 	binary := build(t, root)
 	home := t.TempDir()
@@ -23,9 +24,13 @@ func TestTheMemoryIsTheEnginesAlone(t *testing.T) {
 	p := place{home: home, state: state, socket: filepath.Join(state, "engine.sock"), lock: filepath.Join(state, "engine.lock")}
 	before := inventory(t, home)
 
-	exit, stdout, stderr := told(t, binary, t.TempDir(), home, nil, []string{"memory", "dump"}, adds...)
-	if exit != 3 || stdout != "" || stderr != "Spwn is not open. Open it: spwn-next open\n" {
-		t.Fatalf("memory dump with Spwn closed:\n exit %d, want 3\n stdout %q\n stderr %q", exit, stdout, stderr)
+	exit, stdout, stderr := told(t, binary, t.TempDir(), home, nil, []string{"memory", "dump", "--json"}, adds...)
+	if exit != 0 || !strings.Contains(stdout, `"rows":[]`) || stderr != "" {
+		t.Fatalf("memory dump with Spwn closed and no memory:\n exit %d, want 0\n stdout %q\n stderr %q", exit, stdout, stderr)
+	}
+	unchanged(t, before, inventory(t, home))
+	if exit, _, stderr := told(t, binary, t.TempDir(), home, nil, []string{"reset", "--yes"}, adds...); exit != 3 || stderr != "Spwn is not open. Open it: spwn-next open\n" {
+		t.Fatalf("reset with Spwn closed: exit %d, want 3\n%s", exit, stderr)
 	}
 	unchanged(t, before, inventory(t, home))
 
@@ -41,13 +46,25 @@ func TestTheMemoryIsTheEnginesAlone(t *testing.T) {
 	if err != nil || !memory.Mode().IsRegular() || memory.Mode().Perm() != 0o600 {
 		t.Fatalf("the memory is not a file of the engine's own at 0600: %v, %v", memory, err)
 	}
-	for _, asked := range [][]string{{"memory", "dump"}, {"memory", "reset", "--yes"}, {"memory", "dump"}} {
+	for _, asked := range [][]string{{"memory", "dump"}, {"reset", "--yes"}, {"memory", "reset", "--yes"}, {"memory", "dump"}} {
 		if exit, stdout, stderr := told(t, binary, t.TempDir(), home, nil, asked, adds...); exit != 0 {
 			t.Fatalf("spwn-next %s: exit %d\n%s%s", strings.Join(asked, " "), exit, stdout, stderr)
 		}
 	}
 	if exit, stderr := ended(t, p.pid(t), closed); exit != 0 {
 		t.Fatalf("the engine did not end at the end of its stdin: exit %d\n%s", exit, stderr)
+	}
+
+	kept, err := os.ReadFile(filepath.Join(state, "memory.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	exit, stdout, stderr = told(t, binary, t.TempDir(), home, nil, []string{"memory", "dump", "--json"}, adds...)
+	if exit != 0 || !strings.Contains(stdout, `"rows":[]`) || stderr != "" {
+		t.Fatalf("memory dump with Spwn closed after the engine:\n exit %d, want 0\n stdout %q\n stderr %q", exit, stdout, stderr)
+	}
+	if read, _ := os.ReadFile(filepath.Join(state, "memory.db")); string(read) != string(kept) {
+		t.Fatal("memory dump with Spwn closed wrote the memory")
 	}
 
 	after := inventory(t, home)

@@ -31,7 +31,7 @@ When it fails:
 Empty what the program can fill again by itself, and nothing only the owner can redo.
 
 ```sh
-spwn-next reset --confirm reset
+spwn-next reset --yes
 ```
 
 Usage: `spwn-next memory reset [--yes] [--json]`

@@ -38,6 +38,8 @@ type Composed struct {
 	Socket, State string
 	// value: the opening of the memory, which the engine alone does, in the folder it holds by a descriptor.
 	Remember func(ctx context.Context, folder int) (closed func() error, err error)
+	// value: the calls that answer with no engine, on the memory read in the folder a reader holds by a descriptor.
+	Recall func(ctx context.Context, folder int) (calls []call.Handler, closed func() error, err error)
 }
 
 // invariant: the program is the core, the primitives it lists, and the extensions of `extensions.go`; nothing else is
@@ -54,5 +56,5 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 		return Composed{}, err
 	}
 	calls := slices.Concat(board.Compose(), composed.Calls, core.Agents(composed))
-	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Remember: composed.Remember}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Remember: composed.Remember, Recall: composed.Recall}, nil
 }

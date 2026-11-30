@@ -8,13 +8,13 @@ What the engine remembers, in one embedded database file: each row a document re
 - The shelf of `core/kernel/record` the books of the bricks are opened on. It passes the contract every shelf passes, `specs/gatewaytest`, as the shelf held in the process for the proofs of a brick that keeps a store does, `specs/fake`. Each write lands whole or not at all, an amend is one step, and a reader beside a writer sees the memory as it was before the write. A writer killed with no warning leaves every write it finished and none of the step it was inside.
 - Its opening, by the engine alone, once it holds its folder and its lock, so one process writes it. It opens in the folder the engine works in, by its bare name. Before the open, the file and the names the database keeps beside it (`-wal`, `-shm`, `-journal`) are read through the descriptor with no link followed. Each must be a regular file of its owner alone with one name. Every connection is opened before the file is read again through the descriptor, so the file the database opened is the one checked.
 - The chain of `migrations`, run at the opening in one step, after a copy of the file is made beside it, `memory.db.before-<n>`. A memory of a newer shape is refused before anything is written to it.
-- `memory.dump`: every row, sorted by store then key, each document as it was judged when it was written, and nothing else of the program.
+- `memory.dump`: every row, sorted by store then key, each document as it was judged when it was written, and nothing else of the program. With no engine it still answers, `closed: true` in `app/cli/commands.yaml`: the command line holds the engine's folder by a descriptor as the engine does, takes the engine's lock shared, and opens the file read-only after the same checks, so no engine opens it meanwhile. A folder or a file not there reads as an empty memory, and nothing is made; a lock an engine holds, one still starting, refuses the read.
 - `memory.reset`, the command `reset`: it empties every store declared as filled again by the program, in one step, and reaches no kept store and no row of a store the program does not declare.
 
 ## Never
 
 - A file outside the engine's folder, or a file of the released program.
-- An opening by the command line: it asks the engine, and says that Spwn is not open when no engine answers.
+- A write by the command line: every call but the dump asks the engine, and says that Spwn is not open when no engine answers.
 - A column written by hand: a store is declared once with its description, and its documents are judged by it.
 - A secret's value, or anything only the keychain holds.
 

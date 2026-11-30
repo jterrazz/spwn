@@ -56,6 +56,21 @@ func (m Memory) Reset(ctx context.Context, _ contract.ResetInput) (contract.Rese
 	return contract.Reset{Emptied: emptied}, nil
 }
 
+// value: the memory read with no engine where none was ever made: it holds no row, and takes no write.
+type Nothing struct{}
+
+func (Nothing) Put(context.Context, string, string, []byte) error { return contract.Closed.Of("") }
+func (Nothing) Get(context.Context, string, string) ([]byte, bool, error) {
+	return nil, false, nil
+}
+func (Nothing) List(context.Context, string) ([]record.Row, error) { return []record.Row{}, nil }
+func (Nothing) All(context.Context) ([]record.Row, error)          { return []record.Row{}, nil }
+func (Nothing) Delete(context.Context, string, string) error       { return contract.Closed.Of("") }
+func (Nothing) Amend(context.Context, string, string, func([]byte, bool) ([]byte, error)) error {
+	return contract.Closed.Of("")
+}
+func (Nothing) Empty(context.Context, ...string) error { return contract.Closed.Of("") }
+
 // value: the shelf as the program holds it from its composition: none until the engine opens the memory in its folder,
 // and every call refused as closed until then.
 type Held struct {

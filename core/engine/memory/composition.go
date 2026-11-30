@@ -22,10 +22,14 @@ type Memory struct {
 	Calls []call.Handler
 	Shelf record.Shelf
 	Open  func(ctx context.Context, folder int) (closed func() error, err error)
+	// value: the calls that answer with no engine, `memory.dump` alone, on the memory read in the folder its reader
+	// holds by a descriptor, or on nothing when the folder is not there, which is -1.
+	Recall func(ctx context.Context, folder int) (calls []call.Handler, closed func() error, err error)
 }
 
-// invariant: every process of the program composes the memory, and none opens it but the engine, once it holds its
-// folder and its lock: until then each call is refused as closed, and the command line never opens the file.
+// invariant: every process of the program composes the memory, and none writes it but the engine, once it holds its
+// folder and its lock: until then each call is refused as closed. With no engine, the command line reads it alone,
+// holding that lock itself, and answers its dump.
 func Compose(given Given) Memory {
 	held := &application.Held{}
 	memory := application.Memory{Stores: given.Stores, Shelf: held}
@@ -42,6 +46,20 @@ func Compose(given Given) Memory {
 				held.Hold(nil)
 				return shelf.Close()
 			}, nil
+		},
+		Recall: func(ctx context.Context, folder int) ([]call.Handler, func() error, error) {
+			read := application.Memory{Stores: given.Stores, Shelf: application.Nothing{}}
+			closed := func() error { return nil }
+			if folder >= 0 {
+				shelf, found, err := sqlite.Read(ctx, folder, given.Chain)
+				if err != nil {
+					return nil, nil, err
+				}
+				if found {
+					read.Shelf, closed = shelf, shelf.Close
+				}
+			}
+			return []call.Handler{call.Bind(contract.Print, read.Dump)}, closed, nil
 		},
 	}
 }

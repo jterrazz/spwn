@@ -77,7 +77,7 @@ func (p Process) Run(ctx context.Context) error {
 	if p.State == "" {
 		return Unplaced.Of("")
 	}
-	folder, refused := p.trusted()
+	folder, refused := p.trusted(true)
 	if refused != nil {
 		return refused
 	}
@@ -123,29 +123,128 @@ func (p Process) Run(ctx context.Context) error {
 	return nil
 }
 
+// invariant: with no engine, a reader holds the engine's folder as the engine does, and makes nothing in the home: a
+// folder or a lock that is not there reads as nothing, handed -1. It takes the engine's lock shared before it reads,
+// so no engine opens the memory meanwhile, and a lock an engine holds refuses it as it refuses a second engine. It
+// moves into the folder by its descriptor, anything the database makes there is made at 0600, and once done it
+// releases the lock and goes back to the folder it worked in.
+func Recall(ctx context.Context, state string, read func(ctx context.Context, folder int) ([]call.Handler, func() error, error)) ([]call.Handler, func(), error) {
+	p := Process{State: state}
+	if state == "" {
+		return nil, nil, Unplaced.Of("")
+	}
+	folder, refused := p.trusted(false)
+	if refused != nil {
+		return nil, nil, refused
+	}
+	if folder < 0 {
+		return nothing(ctx, read)
+	}
+	lock, refused := p.shared(folder)
+	if refused != nil || lock == nil {
+		_ = unix.Close(folder)
+		if refused != nil {
+			return nil, nil, refused
+		}
+		return nothing(ctx, read)
+	}
+	back, err := unix.Open(".", unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC, 0)
+	if err != nil {
+		_ = lock.Close()
+		_ = unix.Close(folder)
+		return nil, nil, Unplaced.Because(state, err)
+	}
+	mask := unix.Umask(0o077)
+	done := func(closed func() error) func() {
+		return func() {
+			if closed != nil {
+				_ = closed()
+			}
+			unix.Umask(mask)
+			_ = unix.Fchdir(back)
+			_ = unix.Close(back)
+			_ = lock.Close()
+			_ = unix.Close(folder)
+		}
+	}
+	if err := unix.Fchdir(folder); err != nil {
+		done(nil)()
+		return nil, nil, Unplaced.Because(state, err)
+	}
+	calls, closed, err := read(ctx, folder)
+	if err != nil {
+		done(nil)()
+		return nil, nil, err
+	}
+	return calls, done(closed), nil
+}
+
+func nothing(ctx context.Context, read func(ctx context.Context, folder int) ([]call.Handler, func() error, error)) ([]call.Handler, func(), error) {
+	calls, closed, err := read(ctx, -1)
+	if err != nil {
+		return nil, nil, err
+	}
+	return calls, func() { _ = closed() }, nil
+}
+
+// invariant: the lock a reader takes is opened through the descriptor, read-only, with no link followed, and must be
+// a regular file of its owner with one name; it is taken shared, and a lock not there is none.
+func (p Process) shared(folder int) (*os.File, *failure.Error) {
+	fd, err := unix.Openat(folder, configuration.Lock, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
+	switch {
+	case errors.Is(err, unix.ENOENT):
+		return nil, nil
+	case errors.Is(err, unix.ELOOP):
+		return nil, Foreign.Of(p.State + ": " + configuration.Lock + " is a link")
+	case err != nil:
+		return nil, Unplaced.Because(p.State, err)
+	}
+	lock := os.NewFile(uintptr(fd), filepath.Join(p.State, configuration.Lock))
+	var st unix.Stat_t
+	if err := unix.Fstat(fd, &st); err != nil {
+		_ = lock.Close()
+		return nil, Unplaced.Because(p.State, err)
+	}
+	if st.Mode&unix.S_IFMT != unix.S_IFREG || st.Uid != uint32(os.Getuid()) || st.Nlink != 1 {
+		_ = lock.Close()
+		return nil, Foreign.Of(p.State + ": " + configuration.Lock + " is not a lock of its own")
+	}
+	if err := unix.Flock(fd, unix.LOCK_SH|unix.LOCK_NB); err != nil {
+		holder, _ := io.ReadAll(lock)
+		_ = lock.Close()
+		return nil, Held.Of(p.socket() + ": pid " + strings.TrimSpace(string(holder)))
+	}
+	return lock, nil
+}
+
 // invariant: the folder of the program's state is trusted by what it is, never by its name. It is made with `Mkdir`
 // where the home puts it, the parents it lacks made first, then opened with no link followed, and its descriptor
 // says the rest: a folder, its owner's alone at 0700; its parents, walked up by `..` from it, are the folders of the
 // home's `.local/state` and `.local` themselves, then the home; and none of its parents up to the root is a folder
 // of another program's state, the released Spwn's first, each known by its device and its number. Anything else
-// refuses the engine, and the descriptor is closed.
-func (p Process) trusted() (int, *failure.Error) {
+// refuses the engine, and the descriptor is closed. A reader that makes nothing is handed -1 for a folder not there.
+func (p Process) trusted(making bool) (int, *failure.Error) {
 	state := filepath.Dir(p.State)
 	local := filepath.Dir(state)
-	for _, at := range []string{local, state} {
+	for _, at := range []string{local, state, p.State} {
 		info, err := os.Lstat(at)
-		if err == nil && !info.IsDir() {
+		if err == nil && at != p.State && !info.IsDir() {
 			return -1, Foreign.Of(p.State + ": " + at + " is not a folder")
+		}
+		if errors.Is(err, os.ErrNotExist) && !making {
+			return -1, nil
 		}
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
 			return -1, Unplaced.Because(at, err)
 		}
 	}
-	if err := os.MkdirAll(state, 0o700); err != nil {
-		return -1, Unplaced.Because(state, err)
-	}
-	if err := os.Mkdir(p.State, 0o700); err != nil && !errors.Is(err, os.ErrExist) {
-		return -1, Unplaced.Because(p.State, err)
+	if making {
+		if err := os.MkdirAll(state, 0o700); err != nil {
+			return -1, Unplaced.Because(state, err)
+		}
+		if err := os.Mkdir(p.State, 0o700); err != nil && !errors.Is(err, os.ErrExist) {
+			return -1, Unplaced.Because(p.State, err)
+		}
 	}
 	folder, err := unix.Open(p.State, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
 	if errors.Is(err, unix.ELOOP) || errors.Is(err, unix.ENOTDIR) {
