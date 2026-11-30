@@ -39,7 +39,7 @@ A keep-awake holds a Mac by `caffeinate -i -t` for a term from one minute to a d
 
 ## What is a seed here
 
-- The lid is not held: closing it ends a keep-awake, and `--lid` is declared and owed. The one program that holds a Mac awake lid closed is `pmset -a disablesleep`, a run as root, which the rule "the program never runs sudo" refuses; the clamshell call of IOKit runs as the user, and no port of the core gives it to an extension yet.
+- The lid is not held: closing it ends a keep-awake, and `--lid` is refused by `awake.lid-needs-permission` before anything runs. Holding a Mac awake lid closed is `pmset -a disablesleep`, a run as root, which the rule "the engine never runs sudo" refuses; what a privileged helper must attest before it holds the lid is the pending story `specs/acceptance/awake/the-lid-holds-a-mac-awake-closed.md`.
 - No moment is said: the page says the term and what is left, never the hour it began or ends.
 - A Mac kept awake by another program, or by Never sleeps in its settings, is not read: only what this program holds is.
 - Heavy thermal pressure and Low Power Mode are not read, so neither ends a keep-awake.

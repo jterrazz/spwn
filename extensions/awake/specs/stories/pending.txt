@@ -9,6 +9,7 @@ command awake off
 option awake off --plan
 refusal awake off not-open
 failure awake.battery-low
+failure awake.lid-needs-permission
 failure awake.no-battery
 failure awake.not-a-mac
 failure awake.not-kept

@@ -36,15 +36,17 @@ Keep a Mac from sleeping when idle, for a term from one minute to a day.
 spwn-next awake keep this-mac 4h
 ```
 
-Usage: `spwn-next awake keep <machine> <for...> [--battery] [--json]`
+Usage: `spwn-next awake keep <machine> <for...> [--lid] [--battery] [--json]`
 
 - `<machine>`: the machine
 - `<for...>`: how long, from 1m to 24h, as 30m or 4h, or until an hour of the Mac's day, as until 18:00
+- `--lid`: stay awake with the lid closed
 - `--battery`: stay awake on battery
 
 When it fails:
 
 - `awake.out-of-bounds` (refused, exit 2): the term is not a length from 1 minute to 24 hours. Repair: ask a term such as 30m, 4h or 24h.
+- `awake.lid-needs-permission` (refused, exit 2): holding a Mac awake with its lid closed needs a permission Spwn does not have yet. Repair: ask the keep-awake without --lid, and keep the lid open.
 - `awake.no-battery` (refused, exit 2): the Mac has no battery, so it cannot be kept awake on one. Repair: ask the keep-awake without --battery.
 - `awake.unplugged` (refused, exit 2): the Mac draws from its battery, and unplugging ends a keep-awake not asked to stay on battery. Repair: plug the Mac in, or ask it with --battery.
 - `awake.battery-low` (refused, exit 2): the Mac draws from a battery at 20 % or less, which ends every keep-awake. Repair: plug the Mac in, then ask it again.

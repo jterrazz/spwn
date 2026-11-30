@@ -60,13 +60,17 @@ func (a *Awake) Show(ctx context.Context, machine extension.Machine, _ contract.
 	return a.answer(machine.Name(), power, now), nil
 }
 
-// invariant: a keep-awake is refused before anything runs when the Mac is powered so that it would not hold; a new one
-// replaces the one that held, and holds the Mac by `caffeinate` for its term, which lets go when the term is reached
-// or the keep-awake ends.
+// invariant: a keep-awake is refused before anything runs when it asks to hold the lid closed, which needs a
+// permission the program does not have, or when the Mac is powered so that it would not hold; a new one replaces the
+// one that held, and holds the Mac by `caffeinate` for its term, which lets go when the term is reached or the
+// keep-awake ends.
 func (a *Awake) Keep(ctx context.Context, machine extension.Machine, in contract.KeepInput) (contract.Awake, error) {
 	asked, err := domain.Ask(in.For)
 	if err != nil {
 		return contract.Awake{}, contract.OutOfBounds.Of(in.For)
+	}
+	if in.Lid == "true" {
+		return contract.Awake{}, contract.LidNeedsPermission.Of(machine.Name())
 	}
 	stays := in.Battery == "true"
 	power, err := a.power(ctx, machine)

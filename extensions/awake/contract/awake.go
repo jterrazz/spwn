@@ -41,6 +41,7 @@ type NoInput struct{}
 
 type KeepInput struct {
 	For     string `json:"for" call:"words" help:"how long, from 1m to 24h, as 30m or 4h, or until an hour of the Mac's day, as until 18:00"`
+	Lid     string `json:"lid" call:"switch" help:"stay awake with the lid closed"`
 	Battery string `json:"battery" call:"switch" help:"stay awake on battery"`
 }
 
@@ -55,7 +56,7 @@ var Keep = extension.Declaration[KeepInput, Awake]{
 	Name:    "awake.keep",
 	Summary: "Keep a Mac from sleeping when idle, for a term from one minute to a day.",
 	Example: "awake keep this-mac 4h",
-	Errors:  []extension.Mode{OutOfBounds, NoBattery, Unplugged, BatteryLow, NotAMac, Unreadable},
+	Errors:  []extension.Mode{OutOfBounds, LidNeedsPermission, NoBattery, Unplugged, BatteryLow, NotAMac, Unreadable},
 }
 
 var Off = extension.Declaration[NoInput, Awake]{
@@ -71,6 +72,12 @@ var (
 		Type:   extension.Refused,
 		When:   "the term is not a length from 1 minute to 24 hours",
 		Repair: "ask a term such as 30m, 4h or 24h",
+	}
+	LidNeedsPermission = extension.Mode{
+		Code:   "awake.lid-needs-permission",
+		Type:   extension.Refused,
+		When:   "holding a Mac awake with its lid closed needs a permission Spwn does not have yet",
+		Repair: "ask the keep-awake without --lid, and keep the lid open",
 	}
 	NoBattery = extension.Mode{
 		Code:   "awake.no-battery",

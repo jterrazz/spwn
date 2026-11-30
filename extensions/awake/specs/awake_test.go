@@ -195,6 +195,19 @@ func TestAKeepAwakeUntilAnHourOnBatteryAnswersThroughItsCommand(t *testing.T) {
 	}
 }
 
+// invariant: `--lid` is refused before anything runs, in its own words: holding a Mac awake with its lid closed needs
+// a permission the program does not have yet, so the switch is never taken in silence.
+func TestALidHeldClosedIsRefusedBeforeAnythingRuns(t *testing.T) {
+	mac := extensiontest.NewMachine("mac", awake.Extension()).On(laptop(85, false, 0))
+	exit, answered, refused := mac.Command("awake", "keep", "mac", "4h", "--lid")
+	if exit != 2 || answered != "" || refused != "awake.lid-needs-permission: mac" {
+		t.Errorf("exit %d\n answered %q\n refused %q", exit, answered, refused)
+	}
+	if len(mac.Ran) != 0 {
+		t.Errorf("a refused lid ran %q", mac.Ran)
+	}
+}
+
 // invariant: through the command the core derives, `awake show` answers the read of a Mac that nothing holds.
 func TestAwakeShowAnswersThroughItsCommand(t *testing.T) {
 	mac := extensiontest.NewMachine("mac", awake.Extension()).On(systems.MacOS())

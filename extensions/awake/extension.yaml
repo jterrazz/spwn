@@ -28,11 +28,11 @@ commands:
             required: true
           - name: lid
             as: switch
-            owed: true
           - name: battery
             as: switch
       refuses:
           - awake.out-of-bounds
+          - awake.lid-needs-permission
           - awake.no-battery
           - awake.unplugged
           - awake.battery-low

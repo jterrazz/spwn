@@ -21,9 +21,9 @@ func Extension() extension.Extension {
 		},
 		Commands: []extension.Command{
 			{Call: contract.Show.Name, On: extension.OnMachine, Bare: true, Far: true, Refuses: []string{"awake.not-a-mac", "awake.unreadable"}},
-			{Call: contract.Keep.Name, On: extension.OnMachine, Plans: true, Far: true, Refuses: []string{"awake.out-of-bounds", "awake.no-battery", "awake.unplugged", "awake.battery-low", "awake.not-a-mac", "awake.unreadable"}, Inputs: []extension.Input{
+			{Call: contract.Keep.Name, On: extension.OnMachine, Plans: true, Far: true, Refuses: []string{"awake.out-of-bounds", "awake.lid-needs-permission", "awake.no-battery", "awake.unplugged", "awake.battery-low", "awake.not-a-mac", "awake.unreadable"}, Inputs: []extension.Input{
 				{Name: "for", As: extension.AsArgument, Takes: extension.TakesDuration, Required: true},
-				{Name: "lid", As: extension.AsSwitch, Owed: true},
+				{Name: "lid", As: extension.AsSwitch},
 				{Name: "battery", As: extension.AsSwitch},
 			}},
 			{Call: contract.Off.Name, On: extension.OnMachine, Plans: true, Far: true, Refuses: []string{"awake.not-kept", "awake.not-a-mac", "awake.unreadable"}},
