@@ -614,8 +614,8 @@ func unchanged(t *testing.T, before, after map[string]entry) {
 	}
 }
 
-// invariant: the engine binds its socket 0600 in a folder 0700 that holds its state alone, and makes the folder of
-// its machines 0700 in a folder 0700 that holds its data alone.
+// invariant: the engine binds its socket and the ssh agent's beside it 0600 in a folder 0700 that holds its state
+// alone, and makes the folder of its machines 0700 in a folder 0700 that holds its data alone.
 func TestTheSocketIsTheOwnersAlone(t *testing.T) {
 	binary := build(t, root)
 	p := placed(t)
@@ -624,7 +624,7 @@ func TestTheSocketIsTheOwnersAlone(t *testing.T) {
 		return exit, stderr
 	})
 	p.opened(t)
-	for at, mode := range map[string]os.FileMode{p.state: 0o700, p.socket: 0o600, p.lock: 0o600, p.data: 0o700, p.machines: 0o700} {
+	for at, mode := range map[string]os.FileMode{p.state: 0o700, p.socket: 0o600, filepath.Join(p.state, "agent.sock"): 0o600, p.lock: 0o600, p.data: 0o700, p.machines: 0o700} {
 		info, err := os.Stat(at)
 		if err != nil {
 			t.Fatal(err)
