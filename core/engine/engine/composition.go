@@ -529,9 +529,14 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 				}
 				return steps, nil
 			}
-			held := extension.Key{Name: key.Name, Phase: key.Phase, Accepts: key.Accepts, Items: key.Items, Plan: func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
+			held := extension.Key{Name: key.Name, Phase: key.Phase, Waits: key.Waits, Accepts: key.Accepts, Items: key.Items, Plan: func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
 				return owned(func(own extension.Machine) ([]extension.Step, error) { return key.Plan(ctx, own, wanted) }, ctx, m)
 			}}
+			if key.Update != nil {
+				held.Update = func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
+					return owned(func(own extension.Machine) ([]extension.Step, error) { return key.Update(ctx, own, wanted) }, ctx, m)
+				}
+			}
 			if key.Remove != nil {
 				held.Remove = func(ctx context.Context, m extension.Machine, items []string) ([]extension.Removal, error) {
 					own, err := open(given)(ctx, m.Name())

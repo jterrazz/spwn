@@ -93,6 +93,48 @@ func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in c
 	case *in.Seen != digest:
 		return contract.Applied{}, contract.PlanChanged.Of(*in.Seen)
 	}
+	return f.carry(ctx, machine, file, digest, keys, true)
+}
+
+// invariant: an update moves what the file lists as far as the file allows, and never writes the file: each key whose
+// owner moves its items (`Key.Update`) is asked for the steps that move them, for the document the file gives it now,
+// and a key that moves nothing is left out. The steps are shown, confirmed by their digest and run exactly as an
+// apply's: a step that fails stops its key and what waits on it, and admin steps run through the one port of root,
+// asked once. What moved is said, step by step; the record of what was applied is an apply's alone, so an update
+// leaves it as it was.
+func (f Machinefiles) Update(ctx context.Context, machine extension.Machine, in contract.UpdateInput) (contract.Applied, error) {
+	follows, err := f.followed(ctx, machine)
+	if err != nil {
+		return contract.Applied{}, err
+	}
+	if follows != "" && in.Machinefile != "" && in.Machinefile != follows {
+		return contract.Applied{}, contract.FollowsAnother.Of(follows)
+	}
+	file, err := f.resolve(ctx, machine, in.Machinefile)
+	if err != nil {
+		return contract.Applied{}, err
+	}
+	keys, err := f.moves(ctx, machine, file)
+	if err != nil {
+		return contract.Applied{}, err
+	}
+	said := shown(flat(keys))
+	digest := domain.Digest(machine.Name(), file, said)
+	switch {
+	case in.Seen == nil:
+		return contract.Applied{}, contract.Unseen.Of(digest + ", the update of " + file + " on " + machine.Name() + ": " + domain.Told(said))
+	case *in.Seen != digest:
+		return contract.Applied{}, contract.PlanChanged.Of(*in.Seen)
+	}
+	return f.carry(ctx, machine, file, digest, keys, false)
+}
+
+// invariant: the steps of the keys run in their order, each through the handle or, an admin step, through the one
+// authorization asked before the first; a step that does not succeed stops the steps of its key after it and of every
+// key that waits on it, and the rest run. Asked to keep, the record of what was applied is written for the keys whose
+// steps all ran.
+func (f Machinefiles) carry(ctx context.Context, machine extension.Machine, file, digest string, keys []keyed, keeps bool) (applied contract.Applied, err error) {
+	steps := flat(keys)
 	authorized, err := f.authorize(ctx, machine, steps)
 	if err != nil {
 		return contract.Applied{}, err
@@ -152,8 +194,10 @@ func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in c
 			applied.Steps = append(applied.Steps, contract.Done{Key: p.key, Does: p.step.Does(), Output: strings.TrimSpace(ran.Output)})
 		}
 	}
-	if err := f.keep(ctx, machine, file, keys, stopped); err != nil {
-		return contract.Applied{}, contract.StepFailed.Because("the record of what was applied", err)
+	if keeps {
+		if err := f.keep(ctx, machine, file, keys, stopped); err != nil {
+			return contract.Applied{}, contract.StepFailed.Because("the record of what was applied", err)
+		}
 	}
 	if len(failed) == 0 {
 		return applied, nil
@@ -343,7 +387,8 @@ func (f Machinefiles) List(ctx context.Context, machine extension.Machine, _ con
 
 // invariant: an explanation reads the file's chain and nothing else: no owner is asked and nothing runs. Each key is
 // said with its document and the file that gives it, in the order of the names; a key named that the chain does not
-// declare is `machinefile.no-key`.
+// declare is `machinefile.no-key`. A key named with a path below it (`plugins.git`) is said at that path alone, with
+// everything under it and the file that gives the key; a path its document does not hold is `machinefile.no-key` too.
 func (f Machinefiles) Explain(ctx context.Context, machine extension.Machine, in contract.ExplainInput) (contract.Explained, error) {
 	file, err := f.resolve(ctx, machine, in.File)
 	if err != nil {
@@ -354,9 +399,18 @@ func (f Machinefiles) Explain(ctx context.Context, machine extension.Machine, in
 		return contract.Explained{}, err
 	}
 	explained := contract.Explained{Machine: machine.Name(), File: file, Values: []contract.Value{}}
+	named, below, _ := strings.Cut(in.Key, ".")
 	for _, key := range slices.Sorted(maps.Keys(resolved)) {
-		if in.Key == "" || in.Key == key {
+		switch {
+		case in.Key == "":
 			explained.Values = append(explained.Values, contract.Value{Key: key, Value: resolved[key].Document, From: resolved[key].File})
+		case key != named:
+		case below == "":
+			explained.Values = append(explained.Values, contract.Value{Key: key, Value: resolved[key].Document, From: resolved[key].File})
+		default:
+			if value, held := domain.Under(resolved[key].Document, below); held {
+				explained.Values = append(explained.Values, contract.Value{Key: in.Key, Value: value, From: resolved[key].File})
+			}
 		}
 	}
 	if in.Key != "" && len(explained.Values) == 0 {
@@ -637,6 +691,43 @@ func (f Machinefiles) plan(ctx context.Context, machine extension.Machine, file,
 		}
 		if held || len(k.removes) > 0 {
 			keys = append(keys, k)
+		}
+	}
+	return keys, nil
+}
+
+// invariant: an update reads the file as a plan does, whole and in the same order, and asks only the owners of the
+// apply part that move their items, for the document the file gives them; a key whose owner moves nothing, or moves
+// nothing now, is left out.
+func (f Machinefiles) moves(ctx context.Context, machine extension.Machine, file string) ([]keyed, error) {
+	declared, err := f.read(ctx, file)
+	if err != nil {
+		return nil, err
+	}
+	names, err := domain.Ordered(slices.Collect(maps.Keys(declared)), f.owned())
+	if err != nil {
+		return nil, err
+	}
+	owners := map[string]extension.Key{}
+	waits := map[string][]string{}
+	for _, key := range f.Keys {
+		owners[key.Name], waits[key.Name] = key, key.Waits
+	}
+	if names, err = domain.Waiting(names, waits); err != nil {
+		return nil, err
+	}
+	var keys []keyed
+	for _, key := range names {
+		owner := owners[key]
+		if owner.Update == nil || !domain.In(string(owner.Phase), string(extension.PhaseApply)) {
+			continue
+		}
+		steps, err := owner.Update(ctx, machine, declared[key])
+		if err != nil {
+			return nil, contract.KeyRefused.Because(key, err)
+		}
+		if len(steps) > 0 {
+			keys = append(keys, keyed{key: key, wanted: declared[key], held: true, steps: steps})
 		}
 	}
 	return keys, nil

@@ -1,0 +1,9 @@
+description: a path below a key, typed with its dots, is explained as data, the file that gives it named
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/plugins/]
+
+runs:
+    - command: machinefile explain --on dev plugins.git --file Machinefile --json
+      exit: 0
+      stdout: |
+          {"data":{"machine":"dev","file":"Machinefile","values":[{"key":"plugins.git","value":"git","from":"Machinefile"}]},"citation":null,"machine":"dev"}

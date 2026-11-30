@@ -47,6 +47,11 @@ export const questions: Readonly<Record<string, Question>> = {
         loses: 'The link between the machine and the file; nothing installed is removed.',
         title: 'Stop following this Machinefile?',
     },
+    'machinefile.update': {
+        detail: 'Each item the file lists moves as far as the file allows; the file itself is not written.',
+        loses: 'The versions the items had before.',
+        title: 'Update from this Machinefile?',
+    },
     'machines.cleanup': {
         detail: 'What the machines no longer use is removed.',
         loses: 'What is removed, which is kept nowhere else.',
