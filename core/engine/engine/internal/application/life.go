@@ -16,9 +16,13 @@ import (
 
 // invariant: quitting stops a machine only when it is asked to: then each machine that runs is stopped first, its
 // disk kept, and a machine that cannot be stopped refuses the quit, so Spwn stays open. Every other machine is named
-// as left as it is, and the process is asked to end once the call has answered.
+// as left as it is, and the process is asked to end once the call has answered. Machines that cannot be listed
+// refuse the quit too.
 func (e Engine) Quit(ctx context.Context, in contract.QuitInput) (contract.Quit, error) {
-	names, _ := e.Fleet.Names(ctx)
+	names, err := e.Fleet.Names(ctx)
+	if err != nil {
+		return contract.Quit{}, err
+	}
 	names = slices.Sorted(slices.Values(names))
 	quit := contract.Quit{Kept: []string{}, Stopped: []string{}}
 	for _, name := range names {

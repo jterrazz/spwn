@@ -2,6 +2,7 @@ package specs_test
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -78,6 +79,40 @@ func TestTheSectionOfAFaceIsResolvedBesideTheEngine(t *testing.T) {
 type grant struct {
 	Part  string `json:"part"`
 	Grant string `json:"grant"`
+}
+
+// value: the engine held open, which records whether it was asked to end.
+type ending struct{ ended *bool }
+
+func (e ending) End(bool)                       { *e.ended = true }
+func (ending) Held() bool                       { return true }
+func (ending) Answers() bool                    { return true }
+func (ending) Foreign() string                  { return "" }
+func (ending) Stale() string                    { return "" }
+func (ending) Shadowed(string, []string) string { return "" }
+
+// invariant: a quit that cannot read which machines there are refuses with what the fleet said, and the engine is
+// not asked to end, so no machine it would have stopped or kept goes unsaid.
+func TestAQuitThatCannotNameTheMachinesRefuses(t *testing.T) {
+	ended := false
+	spaces := engine.Spaces{Fleet: func(engine.Hypervisor, []engine.Page) engine.Fleet {
+		return engine.Fleet{Names: func(context.Context) ([]string, error) {
+			return nil, errors.New("tart: the machines could not be listed")
+		}}
+	}}
+	composed, err := engine.Over(fake.Configuration{}, &fake.Clock{}, engine.World{Project: t.TempDir(), Process: ending{&ended}}, spaces)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, words := range [][]string{{"quit", "--yes"}, {"quit", "--stop-machines", "--yes"}} {
+		exit, _, refused := command.Program{Name: "spwn", Calls: composed.Calls}.Told(context.Background(), append([]string{"engine"}, words...))
+		if exit == 0 || !strings.Contains(refused, "the machines could not be listed") {
+			t.Errorf("engine %v: exit %d, refused %q, want what the fleet said", words, exit, refused)
+		}
+	}
+	if ended {
+		t.Error("the engine was asked to end on a quit that refused")
+	}
 }
 
 func listed[Out any](name string) call.Handler {
