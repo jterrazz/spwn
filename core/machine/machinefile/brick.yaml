@@ -47,6 +47,7 @@ publishes:
                 machinefile.unknown-key,
                 machinefile.key-refused,
                 machinefile.step-failed,
+                machinefile.follows-another,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]

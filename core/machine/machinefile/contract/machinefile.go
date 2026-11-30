@@ -42,6 +42,14 @@ func (in FileInput) Named() string {
 	return in.File
 }
 
+// value: the history the core keeps of the file a machine follows, the last one alone: only that file is applied to
+// it. `machinefile follow` writes it.
+const Follows = "follows"
+
+type Followed struct {
+	File string `json:"file"`
+}
+
 var PlanOf = call.Declaration[FileInput, Plan]{
 	Name:    "machinefile.plan",
 	Summary: "Say what would bring a machine to what its file declares, and change nothing.",
@@ -53,7 +61,7 @@ var Apply = call.Declaration[FileInput, Applied]{
 	Name:    "machinefile.apply",
 	Summary: "Run the plan of a file on a machine, step by step, and stop at the first that fails.",
 	Example: "machinefile apply dev --yes",
-	Errors:  []failure.Mode{NoFile, BadFile, UnknownKey, KeyRefused, StepFailed},
+	Errors:  []failure.Mode{NoFile, BadFile, UnknownKey, KeyRefused, StepFailed, FollowsAnother},
 	Confirm: func(in FileInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the machine is changed as the plan of " + in.Named() + " lists"}
 	},
@@ -89,5 +97,11 @@ var (
 		Type:   failure.Failed,
 		When:   "a step did not succeed on the machine; the steps after it were not run",
 		Repair: "read what the step answered, repair it on the machine, then plan again",
+	}
+	FollowsAnother = failure.Mode{
+		Code:   "machinefile.follows-another",
+		Type:   failure.Refused,
+		When:   "the machine follows another file, and only the file it follows is applied to it",
+		Repair: "apply the file it follows, or make it follow this one first with `spwn machinefile follow <file>`",
 	}
 )

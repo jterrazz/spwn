@@ -52,5 +52,6 @@ When it fails:
 - `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `extensions list` to read the keys this build holds, then remove the key or use a build that holds its owner.
 - `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: write under the key the document its owner reads.
 - `machinefile.step-failed` (failed, exit 1): a step did not succeed on the machine; the steps after it were not run. Repair: read what the step answered, repair it on the machine, then plan again.
+- `machinefile.follows-another` (refused, exit 2): the machine follows another file, and only the file it follows is applied to it. Repair: apply the file it follows, or make it follow this one first with `spwn machinefile follow <file>`.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.

@@ -47,6 +47,7 @@ func ran(t *testing.T, engine gateway.Engine, reader terminal.Reader, args ...st
 // the status of its type.
 func TestARefusalIsSaidThreeWays(t *testing.T) {
 	noFile := refusing{machinefile.NoFile.Of("absent.yaml")}
+	follows := refusing{machinefile.FollowsAnother.Of("Machinefile")}
 	closed := refusing{gateway.Closed}
 	cases := []struct {
 		does   string
@@ -63,6 +64,12 @@ func TestARefusalIsSaidThreeWays(t *testing.T) {
 			"the project holds no file of that name: absent.yaml\n  repair: write the file, or name another with --file\n"},
 		{"machinefile apply, its file absent, as data", noFile, terminal.Pipe, []string{"machinefile", "apply", "dev", "--file", "absent.yaml", "--yes", "--json"}, 2,
 			`{"error":{"code":"machinefile.no-file","type":"not-found","subject":"absent.yaml","when":"the project holds no file of that name","repair":"write the file, or name another with --file"}}` + "\n", ""},
+		{"machinefile apply, on a machine that follows another file, for a person", follows, terminal.Person, []string{"machinefile", "apply", "dev", "--file", "other.yaml", "--yes"}, 2, "",
+			"\x1b[31mthe machine follows another file, and only the file it follows is applied to it: Machinefile\x1b[0m\n  repair: apply the file it follows, or make it follow this one first with `spwn machinefile follow <file>`\n"},
+		{"machinefile apply, on a machine that follows another file, for a pipe", follows, terminal.Pipe, []string{"machinefile", "apply", "dev", "--file", "other.yaml", "--yes"}, 2, "",
+			"the machine follows another file, and only the file it follows is applied to it: Machinefile\n  repair: apply the file it follows, or make it follow this one first with `spwn machinefile follow <file>`\n"},
+		{"machinefile apply, on a machine that follows another file, as data", follows, terminal.Pipe, []string{"machinefile", "apply", "dev", "--file", "other.yaml", "--yes", "--json"}, 2,
+			`{"error":{"code":"machinefile.follows-another","type":"refused","subject":"Machinefile","when":"the machine follows another file, and only the file it follows is applied to it","repair":"apply the file it follows, or make it follow this one first with ` + "`spwn machinefile follow <file>`" + `"}}` + "\n", ""},
 		{"Spwn is not open, for a person", closed, terminal.Person, []string{"machines", "list"}, 3, "", "\x1b[31mSpwn is not open. Open it: spwn open\x1b[0m\n"},
 		{"Spwn is not open, for a pipe", closed, terminal.Pipe, []string{"machines", "list"}, 3, "", "Spwn is not open. Open it: spwn open\n"},
 		{"Spwn is not open, as data", closed, terminal.Pipe, []string{"machines", "list", "--json"}, 3,

@@ -10,6 +10,7 @@ import (
 	"spwn.sh/core/engine/specs/extensiontest"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/machine/machinefile"
+	"spwn.sh/core/machine/machinefile/contract"
 )
 
 // value: a key of the proofs, under a name the brick has never heard of: it wants one word said on the machine.
@@ -37,7 +38,7 @@ const (
 )
 
 // invariant: every declared outcome of the two calls, once, through the command derived from their declaration, on
-// a machine held in memory, over real files. What it answers is exact, but for the words of the YAML reader.
+// machines held in memory, over real files: `dev` follows no file, `lab` follows `Machinefile`. What it answers is exact, but for the words of the YAML reader.
 func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 	project := t.TempDir()
 	for name, content := range files {
@@ -74,10 +75,22 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		{"machinefile.apply", "machinefile.key-refused", []string{"machinefile", "apply", "dev", "--file", "wrong.yaml", "--yes"}, 2, "", refused},
 		{"machinefile.apply", "machinefile.step-failed", []string{"machinefile", "apply", "dev", "--file", "loud.yaml", "--yes"}, 1, "",
 			"machinefile.step-failed: greeting: say shout to dev (exit 127)"},
+		{"machinefile.apply", "machinefile.follows-another", []string{"machinefile", "apply", "lab", "--file", "quiet.yaml", "--yes"}, 2, "",
+			"machinefile.follows-another: Machinefile"},
+		{"machinefile.apply", "done, on a machine that follows the file it is given", []string{"machinefile", "apply", "lab", "--yes"}, 0,
+			`{"machine":"lab","file":"Machinefile","steps":[{"key":"greeting","does":"say hello to lab","output":"hello"}]}` + "\n", ""},
+	}
+	lab := extensiontest.NewMachine("lab", part).Answer("hello\n", 0, "say", "hello")
+	if err := extension.Remember(context.Background(), lab, contract.Follows, contract.Followed{File: "Machinefile"}); err != nil {
+		t.Fatal(err)
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {
-		exit, answered, refused := dev.Command(o.args...)
+		on := dev
+		if o.args[2] == "lab" {
+			on = lab
+		}
+		exit, answered, refused := on.Command(o.args...)
 		tail := o.outcome == "machinefile.bad-file" && strings.HasPrefix(refused, badFile)
 		if exit != o.exit || answered != o.answered || refused != o.refused && !tail {
 			t.Errorf("%s, %s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", o.call, o.outcome, exit, o.exit, answered, o.answered, refused, o.refused)
