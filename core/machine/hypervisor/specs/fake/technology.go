@@ -1,0 +1,160 @@
+package fake
+
+import (
+	"cmp"
+	"context"
+	"maps"
+	"slices"
+	"sync"
+	"time"
+
+	"spwn.sh/core/machine/hypervisor/contract"
+	"spwn.sh/core/machine/hypervisor/internal/domain"
+)
+
+// value: one guest of the fake: whether it runs, where, and what it leases there.
+type guest struct {
+	running bool
+	onto    string
+}
+
+// value: a technology held in memory, which says each thing it was asked, in order, as `boot dev`, `onto dev en0`,
+// `address dev behind`, `stop dev`. A guest leases the address it was told on a network once it runs there, and a
+// stop the fake was told to refuse leaves its guest running.
+type Technology struct {
+	mu      sync.Mutex
+	guests  map[string]*guest
+	leases  map[string]map[contract.Network]string
+	onto    string
+	refuses map[string]bool
+	asked   []string
+}
+
+func New(guests ...contract.Guest) *Technology {
+	t := &Technology{guests: map[string]*guest{}, leases: map[string]map[contract.Network]string{}, onto: "en0", refuses: map[string]bool{}}
+	for _, g := range guests {
+		t.guests[g.Name] = &guest{running: g.Running}
+	}
+	return t
+}
+
+// value: the address the guest leases on that network whenever it runs there.
+func (t *Technology) Leases(name string, network contract.Network, address string) *Technology {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.leases[name] == nil {
+		t.leases[name] = map[contract.Network]string{}
+	}
+	t.leases[name][network] = address
+	return t
+}
+
+// value: the Mac's default interface; empty is a Mac with none.
+func (t *Technology) Onto(onto string) *Technology {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.onto = onto
+	return t
+}
+
+// value: a guest whose every stop is asked and leaves it running.
+func (t *Technology) Unstoppable(name string) *Technology {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.refuses[name] = true
+	return t
+}
+
+func (t *Technology) Asked() []string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return slices.Clone(t.asked)
+}
+
+func (t *Technology) note(said string) {
+	t.asked = append(t.asked, said)
+}
+
+func (t *Technology) Guests(context.Context) ([]contract.Guest, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	guests := []contract.Guest{}
+	for _, name := range slices.Sorted(maps.Keys(t.guests)) {
+		guests = append(guests, contract.Guest{Name: name, Running: t.guests[name].running})
+	}
+	slices.SortFunc(guests, func(a, b contract.Guest) int { return cmp.Compare(a.Name, b.Name) })
+	return guests, nil
+}
+
+func (t *Technology) Boot(_ context.Context, name string) error {
+	return t.boot(name, "", "boot "+name)
+}
+
+func (t *Technology) Bridge(_ context.Context, name, onto string, _ domain.Proof) error {
+	return t.boot(name, onto, "onto "+name+" "+onto)
+}
+
+func (t *Technology) boot(name, onto, said string) error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.note(said)
+	g, there := t.guests[name]
+	switch {
+	case !there:
+		return contract.Missing.Of(name)
+	case g.running:
+		return contract.Unbooted.Of(name + ": it runs already")
+	}
+	g.running, g.onto = true, onto
+	return nil
+}
+
+func (t *Technology) Address(_ context.Context, name string, network contract.Network, _ time.Duration) (string, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.note("address " + name + " " + map[contract.Network]string{contract.Behind: "behind", contract.Bridged: "bridged"}[network])
+	g, there := t.guests[name]
+	if !there {
+		return "", contract.Missing.Of(name)
+	}
+	if !g.running || (g.onto != "") != (network == contract.Bridged) {
+		return "", nil
+	}
+	return t.leases[name][network], nil
+}
+
+func (t *Technology) Stop(_ context.Context, name string) error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.note("stop " + name)
+	g, there := t.guests[name]
+	switch {
+	case !there:
+		return contract.Missing.Of(name)
+	case t.refuses[name]:
+		return contract.Unstopped.Of(name)
+	}
+	g.running, g.onto = false, ""
+	return nil
+}
+
+func (t *Technology) Interface(context.Context) (string, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.onto, nil
+}
+
+// value: where a guest runs now: empty when it is stopped, `behind` behind the Mac, else the interface it is bridged
+// onto.
+func (t *Technology) Where(name string) string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	g := t.guests[name]
+	switch {
+	case g == nil || !g.running:
+		return ""
+	case g.onto == "":
+		return "behind"
+	}
+	return g.onto
+}

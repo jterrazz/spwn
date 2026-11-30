@@ -1,0 +1,48 @@
+package contract
+
+import "spwn.sh/core/kernel/failure"
+
+var (
+	Missing = failure.Mode{
+		Code:   "hypervisor.missing",
+		Type:   failure.NotFound,
+		When:   "the hypervisor has no guest of that name",
+		Repair: "name a guest of this Mac, as `spwn machines list` names it",
+	}
+	Unlocked = failure.Mode{
+		Code:   "hypervisor.unlocked",
+		Type:   failure.Failed,
+		When:   "the guest was not read locked down behind the Mac, so it was stopped and never put on the network",
+		Repair: "start it again; if it fails again, delete it and create it from its image",
+	}
+	Unaddressed = failure.Mode{
+		Code:   "hypervisor.unaddressed",
+		Type:   failure.Failed,
+		When:   "the guest behind the Mac leased no address, so its lockdown could not run and it was stopped",
+		Repair: "start it again; if it leases no address again, delete it and create it from its image",
+	}
+	Unbridged = failure.Mode{
+		Code:   "hypervisor.unbridged",
+		Type:   failure.Refused,
+		When:   "the Mac has no default network interface to put the guest onto",
+		Repair: "connect the Mac to a network, then start the guest again",
+	}
+	Unstopped = failure.Mode{
+		Code:   "hypervisor.unstopped",
+		Type:   failure.Failed,
+		When:   "the hypervisor still runs the guest after it was asked to stop it",
+		Repair: "stop it again; if it still runs, quit Spwn, which stops what it runs",
+	}
+	Unguarded = failure.Mode{
+		Code:   "hypervisor.unguarded",
+		Type:   failure.Refused,
+		When:   "a guest was asked onto the network with no lockdown to run on it",
+		Repair: "start it behind the Mac, or from an image that declares its default login",
+	}
+	Unbooted = failure.Mode{
+		Code:   "hypervisor.unbooted",
+		Type:   failure.Failed,
+		When:   "the hypervisor could not boot the guest",
+		Repair: "read the cause, then start it again",
+	}
+)

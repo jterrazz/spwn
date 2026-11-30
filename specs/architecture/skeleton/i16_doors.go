@@ -22,7 +22,6 @@ const memoryDoor = "core/engine/memory"
 // by its one file; a line leaves when its adapter does.
 var stillOutside = map[string]string{
 	"app/engine/engine.go":                               "write",
-	"core/machine/machine/internal/infrastructure/tart":  "os/exec",
 	"core/machine/setting/internal/infrastructure/files": "write",
 	"core/engine/engine/internal/infrastructure/files":   "write",
 }
