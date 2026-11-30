@@ -19,8 +19,10 @@ import (
 )
 
 type (
-	World = engine.World
-	Core  = engine.Core
+	World   = engine.World
+	Core    = engine.Core
+	Process = engine.Process
+	Log     = engine.Log
 )
 
 // invariant: this file is the only place of the repository, outside the spaces and their proofs, that names a brick
@@ -54,6 +56,10 @@ var spaces = engine.Spaces{
 				ran, err := fleet.Run(ctx, name, command)
 				return ran.Output, ran.Exit, said(name, err)
 			},
+			Stop: func(ctx context.Context, name string) (bool, error) {
+				stopped, err := fleet.Stop(ctx, name)
+				return stopped, said(name, err)
+			},
 		}
 	},
 	Mac: system.Programs(),
@@ -76,7 +82,7 @@ func Agents(composed Core) []call.Handler {
 }
 
 // invariant: a machine that is not there, or cannot be reached, is said in the words of the API, whichever brick
-// was asked.
+// was asked; one the released Spwn still runs is refused in the words of its brick.
 func said(name string, err error) error {
 	var known *failure.Error
 	switch {
@@ -84,6 +90,8 @@ func said(name string, err error) error {
 		return nil
 	case errors.As(err, &known) && (known.Mode.Code == machines.NoMachine.Code || known.Mode.Code == machines.BadName.Code):
 		return host.NoMachine.Of(name)
+	case errors.As(err, &known) && known.Mode.Code == machines.Released.Code:
+		return known
 	}
 	return host.Unreachable.Because(name, err)
 }

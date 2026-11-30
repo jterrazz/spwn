@@ -1,0 +1,10 @@
+description: restart --plan says each step of a restart in its order and the file it writes, and restarts nothing
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: restart --plan
+      exit: 0
+      stdout: |
+          {"data":{"steps":["take no new call, and wait for every call already taken to answer","end every watch","release the socket and the lock","start the engine again in the same process, so the app that holds it never sees it end","answer again on the same socket, the machines that run still running"],"writes":["{{any}}"]},"citation":null}
+      stderr: ''

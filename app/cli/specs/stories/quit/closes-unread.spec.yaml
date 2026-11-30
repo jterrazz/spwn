@@ -1,0 +1,10 @@
+description: a plain quit lists no machine, so it closes Spwn even when nothing runs the machines
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: quit --yes
+      exit: 0
+      stdout: |
+          {"data":{"stopped":[]},"citation":null}
+      stderr: ''

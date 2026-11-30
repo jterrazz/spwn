@@ -49,6 +49,11 @@ func (h *Host) Start(_ context.Context, name string) error {
 	return nil
 }
 
+func (h *Host) Stop(_ context.Context, name string) error {
+	h.set(domain.Machine{Name: name, State: domain.Stopped})
+	return nil
+}
+
 func (h *Host) Delete(_ context.Context, name string) error {
 	h.fleet = slices.DeleteFunc(h.fleet, func(machine domain.Machine) bool { return machine.Name == name })
 	return nil
