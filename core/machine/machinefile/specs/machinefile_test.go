@@ -210,6 +210,14 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		{"machinefile.unfollow", "done", []string{"machinefile", "unfollow", "--on", "fen", "--yes"}, 0, `{"machine":"fen","file":"","was":"Machinefile"}` + "\n", ""},
 		{"machinefile.unfollow", "done, following none", []string{"machinefile", "unfollow", "--on", "fen", "--yes"}, 0, `{"machine":"fen","file":"","was":""}` + "\n", ""},
 		{"machinefile.plan", "machinefile.follows-none, once unfollowed", []string{"machinefile", "plan", "--on", "fen"}, 2, "", "machinefile.follows-none: fen"},
+
+		{"machinefile.validate", "done", []string{"machinefile", "validate", "--on", "fen", "Machinefile", "stranger.yaml", "wrong.yaml", "absent.yaml"}, 0,
+			`{"valid":false,"files":[{"file":"Machinefile","refused":[]},` +
+				`{"file":"stranger.yaml","refused":[{"place":"moat","says":"nothing in this build owns that key, so the whole file is refused and nothing was planned","write":"run ` + "`extensions list`" + ` to read the keys this build holds, then remove the key or use a build that holds its owner"}]},` +
+				`{"file":"wrong.yaml","refused":[{"place":"greeting","says":"json: cannot unmarshal array into Go value of type string","write":"write under the key the document its owner reads"}]},` +
+				`{"file":"absent.yaml","refused":[{"place":"","says":"machinefile.no-file: absent.yaml","write":"write the file, or name another"}]}]}` + "\n", ""},
+		{"machinefile.validate", "done, every file valid", []string{"machinefile", "validate", "--on", "fen", "Machinefile", "admin.yaml"}, 0,
+			`{"valid":true,"files":[{"file":"Machinefile","refused":[]},{"file":"admin.yaml","refused":[]}]}` + "\n", ""},
 	}
 	lab := extensiontest.NewMachine("lab", part).On(system)
 	fen := extensiontest.NewMachine("fen", part).On(system)

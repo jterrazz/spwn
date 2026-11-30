@@ -185,6 +185,42 @@ func (f Machinefiles) Follow(ctx context.Context, machine extension.Machine, in 
 	return contract.Following{Machine: machine.Name(), File: in.Machinefile, Was: was}, nil
 }
 
+// invariant: a validation asks no owner to plan and runs nothing on any machine: each file is read below the project's
+// folder, and every key nothing owns, and every document its owner does not read, is said with what to write
+// instead. A file that cannot be read is one refusal, of the whole file.
+func (f Machinefiles) Validate(ctx context.Context, _ extension.Machine, in contract.ValidateInput) (contract.Validation, error) {
+	validation := contract.Validation{Valid: true, Files: []contract.Validated{}}
+	owners := map[string]extension.Key{}
+	for _, key := range f.Keys {
+		owners[key.Name] = key
+	}
+	for _, file := range strings.Fields(in.Machinefiles) {
+		validated := contract.Validated{File: file, Refused: []contract.Refusal{}}
+		declared, err := f.read(ctx, file)
+		var refused *failure.Error
+		switch {
+		case errors.As(err, &refused):
+			validated.Refused = append(validated.Refused, contract.Refusal{Says: refused.Error(), Write: refused.Mode.Repair})
+		case err != nil:
+			validated.Refused = append(validated.Refused, contract.Refusal{Says: err.Error(), Write: contract.BadFile.Repair})
+		}
+		for _, key := range slices.Sorted(maps.Keys(declared)) {
+			owner, owned := owners[key]
+			switch {
+			case !owned:
+				validated.Refused = append(validated.Refused, contract.Refusal{Place: key, Says: contract.UnknownKey.When, Write: contract.UnknownKey.Repair})
+			case owner.Accepts != nil:
+				if err := owner.Accepts(declared[key]); err != nil {
+					validated.Refused = append(validated.Refused, contract.Refusal{Place: key, Says: err.Error(), Write: contract.KeyRefused.Repair})
+				}
+			}
+		}
+		validation.Valid = validation.Valid && len(validated.Refused) == 0
+		validation.Files = append(validation.Files, validated)
+	}
+	return validation, nil
+}
+
 // invariant: a machine that stops following its file keeps everything it holds: nothing runs on it, nothing is
 // removed, and the file is not read.
 func (f Machinefiles) Unfollow(ctx context.Context, machine extension.Machine, _ contract.UnfollowInput) (contract.Following, error) {

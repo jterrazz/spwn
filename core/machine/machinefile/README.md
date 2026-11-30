@@ -15,7 +15,7 @@ It is the example of a core concept whose every word comes from outside: the fil
 
 ## Read it in five minutes
 
-1. `contract/machinefile.go`: five calls, their documents, the ways they fail. `apply` and `unfollow` ask first.
+1. `contract/machinefile.go`: six calls, their documents, the ways they fail. `apply` and `unfollow` ask first.
 2. `internal/domain/machinefile.go`: the rules: planned whole or not at all, in the order of the names; the digest that names one plan.
 3. `internal/application/machinefile.go`: `plan` asks each key's owner for its steps, as documents, for one phase; `Apply` runs them through the handle, an admin step through the port of root, a step that fails stopping its own key alone, and records what each key applied; `Diff` reads the same plan key by key; `Follow` and `Unfollow` write the history of the machine alone.
 4. `internal/application/gateway/files.go`, `internal/infrastructure/files/`: where a file is read from: through the door of `core/engine/system`, below the project's folder alone.
@@ -26,9 +26,10 @@ It is the example of a core concept whose every word comes from outside: the fil
 
 - The file: where it is read, that it is a document of keys, and the refusal of a key nothing owns.
 - The refusal of a file the project's folder does not give, `machinefile.unreadable`: a name that leaves it, a link or a second name, as `core/specs/project_test.go` proves on a real folder.
-- The calls `machinefile.plan`, `apply`, `diff`, `follow` and `unfollow`, and every error code that starts with `machinefile.`.
+- The calls `machinefile.plan`, `apply`, `diff`, `follow`, `unfollow` and `validate`, and every error code that starts with `machinefile.`.
 - The file a machine follows, by its path, in the history `follows`: a call with no file named reads that one, a machine that follows none is refused, `machinefile.follows-none`, and an apply of another file is refused, `machinefile.follows-another`, with `machinefile follow` as the way.
 - The order of the keys in a plan, its digest, and the rule that an apply runs exactly the plan a person was shown: with no digest it runs nothing and shows the plan with its digest, `machinefile.unseen`; handed the digest shown, an apply whose plan changed since runs nothing, `machinefile.plan-changed`. Why is [ADR-016](../../../docs/decisions/016-an-apply-runs-the-plan-that-was-read-of-the-file-the-machine-follows.md).
+- A validation, `machinefile validate <file>...`: each file read with no machine in mind, every key nothing owns and every document its owner does not read (`Key.Accepts`) said with what to write instead; it plans and runs nothing. Its place is the key, not yet the line.
 - The phase a plan reads, `--phase image|boot|apply`, apply when left out: a key says its own, and is left out of the others; any other word is `machinefile.bad-phase`.
 - A step that fails, `machinefile.step-failed`: the steps of its key after it are not run, every other key's are, and the refusal says which waited and how many ran; an apply run again plans only what is left.
 - The record `applied`, per machine and file: the document under each key whose steps all last ran. It starts empty and only an apply writes it, so `apply --remove` takes back, through each key's `Remove`, what that record lists and the file no longer does, and never what another program installed. `--remove` is confirmed by the machine's name typed again, `--confirm <machine>`; a yes alone, from the command line or any surface, is refused before anything runs.

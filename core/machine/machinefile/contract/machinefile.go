@@ -69,6 +69,29 @@ type FollowInput struct {
 
 type UnfollowInput struct{}
 
+type ValidateInput struct {
+	Machinefiles string `json:"machinefile" call:"words" help:"the files of the project to read, by their paths, separated by spaces"`
+}
+
+// value: one thing a file says that Spwn refuses: where, the key or the whole file when empty; what is wrong; and what
+// to write instead.
+type Refusal struct {
+	Place string `json:"place"`
+	Says  string `json:"says"`
+	Write string `json:"write"`
+}
+
+type Validated struct {
+	File    string    `json:"file"`
+	Refused []Refusal `json:"refused"`
+}
+
+// value: every file read with no machine in mind; valid when none of them holds a refusal.
+type Validation struct {
+	Valid bool        `json:"valid"`
+	Files []Validated `json:"files"`
+}
+
 // value: the state of a key of the file on a machine, as its plan reads: present when it plans nothing, changed when
 // it plans a step.
 const (
@@ -175,6 +198,12 @@ var Unfollow = call.Declaration[UnfollowInput, Following]{
 	Confirm: func(UnfollowInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the machine is no longer brought to what its file says; nothing installed is removed"}
 	},
+}
+
+var Validate = call.Declaration[ValidateInput, Validation]{
+	Name:    "machinefile.validate",
+	Summary: "Read files with no machine in mind, and say every key Spwn refuses in them, with what to write instead.",
+	Example: "machinefile validate machines/laptop.yaml",
 }
 
 func named(file string) string {

@@ -135,3 +135,21 @@ When it fails:
 
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+
+## machinefile validate
+
+Read files with no machine in mind, and say every key Spwn refuses in them, with what to write instead.
+
+```sh
+spwn-next machinefile validate machines/laptop.yaml
+```
+
+Usage: `spwn-next machinefile validate <machinefile...> [--on <machine>] [--json]`
+
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
+- `<machinefile...>`: the files of the project to read, by their paths, separated by spaces
+
+When it fails:
+
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.

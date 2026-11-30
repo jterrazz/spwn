@@ -14,10 +14,10 @@ publishes:
         - machinefile.diff
         - machinefile.follow
         - machinefile.unfollow
+        - machinefile.validate
     owed:
         - machinefile.list
         - machinefile.explain
-        - machinefile.validate
     far:
         - machinefile.plan
         - machinefile.apply
