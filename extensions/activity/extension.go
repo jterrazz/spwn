@@ -4,21 +4,22 @@ import (
 	"spwn.sh/core/extension"
 	"spwn.sh/extensions/activity/contract"
 	"spwn.sh/extensions/activity/internal/application"
-	"spwn.sh/extensions/activity/internal/infrastructure/linux"
+	"spwn.sh/extensions/activity/internal/infrastructure/kernel"
+	"spwn.sh/extensions/activity/page"
 )
 
 func Extension() extension.Extension {
-	work := application.Work{Meter: linux.Meter{}}
+	work := application.Work{Meter: kernel.Meter{}}
 	return extension.Extension{
 		Name:    "activity",
 		Summary: "See how hard a machine works, now and over the last hours.",
 		Space:   extension.MachineSpace,
 		Grants:  []extension.Grant{extension.RunOnMachine},
 		Calls:   []extension.Call{extension.Bind(contract.Read, work.Read)},
-		Commands: []extension.Command{{Call: contract.Read.Name, On: extension.OnMachine, Bare: true, Far: true, Refuses: []string{"activity.unreadable"}, Inputs: []extension.Input{
-			{Name: "history", As: extension.AsSwitch, Owed: true},
+		Commands: []extension.Command{{Call: contract.Read.Name, On: extension.OnMachine, Bare: true, Far: true, Refuses: []string{"activity.unreadable", "activity.unknown-span"}, Inputs: []extension.Input{
+			{Name: "span", As: extension.AsOption, Among: contract.Spans, Default: contract.Spans[0]},
 		}}},
-		Pages:  []extension.Page{{ID: "activity", Title: "Activity", Icon: extension.PulseIcon, Order: 1, Pattern: extension.Dashboard, Answers: contract.Read.Name, Code: "activity", Brief: work.Brief}},
+		Pages:  []extension.Page{{ID: "activity", Title: "Activity", Icon: extension.PulseIcon, Order: 1, Pattern: extension.Dashboard, Answers: contract.Read.Name, Blocks: page.Activity, Brief: work.Brief}},
 		Checks: []extension.Check{{Name: "overloaded", Read: work.Overloaded}},
 		Jobs:   []extension.Job{{Name: "sample", Run: work.Sample}},
 

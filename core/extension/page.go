@@ -127,3 +127,8 @@ const (
 
 // value: every icon a page may say, sorted.
 var Icons = page.Icons
+
+// value: the page a row opens for a machine it names: the machine's place in the tree, as the tree names it.
+func MachinePlace(machine string) string {
+	return page.MachinePlace(machine)
+}

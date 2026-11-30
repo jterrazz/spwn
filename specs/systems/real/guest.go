@@ -59,7 +59,7 @@ func guest(in marked, name, only, folder string, out io.Writer) error {
 	report := Report{System: name, Release: release(), Versions: map[string]string{}, Cases: map[string][]Said{}, Refused: map[string]string{}}
 	for _, file := range slices.Sorted(maps.Keys(cases)) {
 		program := programOf(file)
-		if !system.Has([]string{program}) || (only != "" && program != only) {
+		if !system.Runs(program, cases[file]) || (only != "" && program != only) {
 			continue
 		}
 		if _, err := exec.LookPath(program); err != nil {
