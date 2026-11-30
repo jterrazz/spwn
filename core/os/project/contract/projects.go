@@ -12,19 +12,30 @@ const File = "spwn.yaml"
 // value: the harness an agent thinks with when neither it nor its project names one.
 const Starter = "claude-code"
 
-type Agent struct {
+// value: a project as its file declares it: where it lives below the folder Spwn runs in, `.` for that folder itself,
+// and the harness its agents think with. Its agents are the Agent space's: `agents list --project <name>` reads them.
+type Project struct {
 	Name    string `json:"name"`
+	Folder  string `json:"folder"`
+	File    string `json:"file"`
 	Harness string `json:"harness"`
-	// value: the file the agent's prompt is read from, below the project's folder.
-	Prompt string `json:"prompt"`
 }
 
-// value: a project as its file declares it: where it lives below the folder Spwn runs in, `.` for that folder itself.
-type Project struct {
-	Name   string  `json:"name"`
-	Folder string  `json:"folder"`
-	File   string  `json:"file"`
-	Agents []Agent `json:"agents"`
+// value: one agent of a project as the program hands it, which the project renders and never reads: its name, the
+// paths of its file and of its prompt below the project's folder, and its prompt when it holds one.
+type Agent struct {
+	Name   string
+	File   string
+	Prompt string
+	Says   []byte
+	Holds  bool
+}
+
+// value: the agents of a project as the program hands them: the folder below the project's that keeps them, and each
+// agent, in the order of their names.
+type Kept struct {
+	Folder string
+	Agents []Agent
 }
 
 type Listed struct {
@@ -103,7 +114,7 @@ var List = call.Declaration[None, Projects]{
 
 var Show = call.Declaration[Named, Project]{
 	Name:    "projects.show",
-	Summary: "Show a project, by default the one of this folder: its file, its agents.",
+	Summary: "Show a project, by default the one of this folder: its folder, its file, the harness of its agents.",
 	Example: "projects show",
 	Errors:  []failure.Mode{NoProject, UnknownProject, BadFile, Unreadable},
 }
@@ -156,7 +167,7 @@ var (
 		Code:   "project.bad-file",
 		Type:   failure.Refused,
 		When:   "spwn.yaml is not the declaration of a project",
-		Repair: "write it as YAML with `name`, an optional `harness`, and `agents`, each agent a name with an optional `harness`",
+		Repair: "write it as YAML with `name` and an optional `harness`, and nothing else: each agent is declared by its own file, which `spwn agents create` writes, never in spwn.yaml",
 	}
 	Unreadable = failure.Mode{
 		Code:   "project.unreadable",

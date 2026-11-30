@@ -63,6 +63,18 @@ var (
 		When:   "the engine's own tart is not a program of this system that only the engine's account can change, or not the file the engine read, so it is never run",
 		Repair: "install Spwn again, which places its own tart, then open it again",
 	}
+	Taken = failure.Mode{
+		Code:   "hypervisor.taken",
+		Type:   failure.Refused,
+		When:   "a guest of that name is there already, so none is made over it",
+		Repair: "name the new machine another way, or delete the one there first",
+	}
+	Unplaced = failure.Mode{
+		Code:   "hypervisor.tart-unplaced",
+		Type:   failure.Failed,
+		When:   "the engine's own tart could not be placed in its folder of data: its release was not fetched, or its bytes are not the ones this build pins",
+		Repair: "check that this Mac reaches github.com, then open Spwn again; nothing was placed",
+	}
 	Unbooted = failure.Mode{
 		Code:   "hypervisor.unbooted",
 		Type:   failure.Failed,

@@ -80,11 +80,24 @@ type Composed struct {
 	End  func(ctx context.Context)
 }
 
+// value: the program inside the app of Spwn, by its path there.
+const Inside = "Contents/Resources/bin/" + Program
+
 // invariant: the program is the core, the primitives it lists, and the extensions of `extensions.go`; nothing else is
 // linked. The sections its faces read are resolved beside the core's, and the process it runs in and the log it reads
-// are the ones its face hands, none for a program composed for its declarations alone.
-func Compose(process core.Process, log core.Log) (Composed, error) {
-	return Over(core.World{Effects: store.Effects, Faces: faces, Process: process, Log: log}, Extensions...)
+// are the ones its face hands, none for a program composed for its declarations alone. It is installed in the app
+// its face found, by the folder that holds it and its name there, and nowhere when none is found; it asks its
+// releases on GitHub and reads the signatures of its apps with codesign, both through the one door.
+func Compose(process core.Process, log core.Log, at, app string) (Composed, error) {
+	install := engine.Installed{Version: configuration.Version, Releases: engine.ReleasesOf(system.Programs()), Signatures: system.Codesign(system.Programs())}
+	if at != "" {
+		apps, err := system.Folder(at)
+		if err != nil {
+			return Composed{}, err
+		}
+		install.Apps, install.At, install.App, install.Program = apps, at, app, Inside
+	}
+	return Over(core.World{Effects: store.Effects, Faces: faces, Process: process, Log: log, Install: install}, Extensions...)
 }
 
 // invariant: the program composes with any list of extensions, the empty one included: the proofs hand it none, or
@@ -101,7 +114,7 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 	if err != nil {
 		return Composed{}, err
 	}
-	calls := slices.Concat(board.Compose(boardFolder), kept.Calls, read.Calls, composed.Calls, core.Agents(composed))
+	calls := slices.Concat(board.Compose(boardFolder), kept.Calls, read.Calls, composed.Calls, core.Agents(composed, offered(read.Files), read.Yours))
 	channels, err := engine.Channels(calls, journal.Closed...)
 	if err != nil {
 		return Composed{}, err
@@ -179,11 +192,13 @@ type Shelf struct {
 	Sources                   engined.Sources
 }
 
-// value: the Library as the program composes it: its calls, and its one read of an entry as a tree, which a brick
-// that takes an entry that is a folder, an agent, is handed.
+// value: the Library as the program composes it: its calls; its one read of an entry as a tree, which a brick that
+// takes an entry that is a folder, an agent, is handed; and yours, the one folder it keeps the owner's own files in,
+// where `library new` writes, which the agents, the skills and the teams are kept in too.
 type Shelved struct {
 	Calls []call.Handler
 	Files func(ctx context.Context, name string) (map[string][]byte, error)
+	Yours string
 }
 
 // invariant: the Library is handed every folder through the one door: his project, a folder he names and each copy
@@ -211,7 +226,19 @@ func Shelve(at Shelf) (Shelved, error) {
 		Git:     system.Git(system.Programs(), at.Path, at.Home, copies),
 		Copies:  shelved.Copies{At: copies, Open: open},
 	}
-	return Shelved{Calls: library.Compose(given), Files: library.Files(given)}, nil
+	return Shelved{Calls: library.Compose(given), Files: library.Files(given), Yours: given.Root}, nil
+}
+
+// invariant: a name whose source holds no file of it, or that names no source this Mac follows, is an entry not found,
+// which the brick that asked says in its own words; any other refusal of the Library is its failure.
+func offered(files func(ctx context.Context, name string) (map[string][]byte, error)) func(ctx context.Context, name string) (map[string][]byte, bool, error) {
+	return func(ctx context.Context, name string) (map[string][]byte, bool, error) {
+		entry, err := files(ctx, name)
+		if is(err, shelved.NoFile) || is(err, shelved.NoSource) {
+			return nil, false, nil
+		}
+		return entry, err == nil, err
+	}
 }
 
 func open(path string) (shelved.Folder, error) {

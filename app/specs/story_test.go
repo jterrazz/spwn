@@ -76,7 +76,7 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 		{"an agent is refused a stopped machine, and told the repair", []string{"agents", "start", "ada", "lab"}, 2, "",
 			"the machine is not running, and an agent works only on a running machine: lab\n  repair: start it with `machines start <machine>`, then place the agent again\n"},
 		{"a machine the released Spwn runs is never started here", []string{"machines", "start", "lab"}, 2, "",
-			"this machine is still run by the released Spwn: lab\n  repair: start or delete it from the released Spwn, which runs it\n"},
+			released1("lab")},
 		{"the agent is placed", []string{"agents", "start", "ada", "dev"}, 0, `{"data":{"agent":"ada","machine":"dev"},"citation":null}` + "\n", ""},
 		{"the machine says its pages, the core's own first, each one blocks", []string{"machines", "show", "dev", "--json"}, 0,
 			`{"data":{"name":"dev","state":"running","pages":[` +
@@ -106,9 +106,9 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 		{"a call of an extension on no machine is refused in the words of the API", []string{"storage", "show", "ghost"}, 2, "",
 			"this host has no machine of that name: ghost\n  repair: run `machines list` to read the names\n"},
 		{"deleting the machine lists the loss and stops", []string{"machines", "delete", "dev"}, 2, "",
-			"the call destroys what is named above, and nothing confirmed it: the machine dev, its disk and everything on it\n  repair: read what is lost, then run it again with --yes\n"},
-		{"with the word, it is still the released Spwn's to delete", []string{"machines", "delete", "dev", "--yes"}, 2, "",
-			"this machine is still run by the released Spwn: dev\n  repair: start or delete it from the released Spwn, which runs it\n"},
+			"the call destroys what is named above, and its name was not typed again to confirm it: the machine dev, its disk and everything on it\n  repair: read what is lost, then run it again with --confirm and that name\n"},
+		{"with its name, it is still the released Spwn's to delete", []string{"machines", "delete", "dev", "--confirm", "dev"}, 2, "",
+			released1("dev")},
 	}
 	for _, s := range story {
 		exit, stdout, stderr := told(t, binary, t.TempDir(), home, nil, s.args, adds...)

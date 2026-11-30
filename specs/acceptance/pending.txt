@@ -3,12 +3,14 @@ device/a-mac-with-no-enclave-holds-no-device-key.md
 device/an-unattended-key-signs-with-no-presence-asked.md
 device/the-device-key-is-made-once-in-the-enclave.md
 device/the-head-is-a-keychain-item-of-its-own.md
+engine/a-signed-upgrade-keeps-its-team-and-its-grants.md
 hypervisor/a-boot-behind-the-mac-runs-and-leases.md
 hypervisor/a-bridged-guest-is-addressed-by-arp.md
 hypervisor/a-mac-with-no-default-route-refuses-a-bridged-start.md
 hypervisor/a-run-of-tart-stays-in-the-engines-own-folder.md
 hypervisor/a-start-onto-the-network-boots-twice.md
 hypervisor/an-engine-killed-between-the-boots-leaves-no-bridged-run.md
+hypervisor/the-engine-places-its-own-tart-from-the-pinned-release.md
 hypervisor/the-engines-own-tart-is-the-one-run.md
 vault/a-grant-is-asked-at-this-mac-every-time.md
 vault/a-value-is-typed-in-a-hidden-field-and-kept-in-the-keychain.md

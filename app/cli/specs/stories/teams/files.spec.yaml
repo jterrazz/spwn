@@ -1,0 +1,29 @@
+description: the teams of the project are read from their files, with the agents that name them
+
+fixture: [../__fixtures__/open/, ./__fixtures__/core/]
+
+runs:
+    - command: teams list
+      exit: 0
+      stdout: |
+          {"data":{"teams":[{"name":"broken","agents":[],"unreached":"a file that is no team's"},{"name":"core","title":"Core","description":"the core of it","colour":"blue","agents":["neo"]}]},"citation":null}
+    - command: teams show core
+      exit: 0
+      stdout: |
+          {"data":{"name":"core","title":"Core","description":"the core of it","colour":"blue","agents":["neo"]},"citation":null}
+    - command: teams show ../core
+      exit: 2
+      stderr: |
+          the name is not one a team takes: lowercase letters, digits and dashes, starting with a letter, at most 63, and no verb of `teams`: ../core
+            repair: name it like `core`
+    - command: teams show ghost
+      exit: 2
+      stderr: |
+          this project has no team of that name: ghost
+            repair: run `teams list` to read the names
+    - command: teams show broken
+      exit: 1
+      stderr: |
+          the files of the project could not be read, or a team's file is no team's: broken: yaml: unmarshal errors:
+            line 1: cannot unmarshal !!seq into domain.Said
+            repair: run it again, and report the message above if it fails the same way

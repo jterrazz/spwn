@@ -89,6 +89,7 @@ type grant struct {
 type ending struct{ ended *bool }
 
 func (e ending) End(bool)                            { *e.ended = true }
+func (e ending) Try(engine.Trial)                    { *e.ended = true }
 func (ending) Held() bool                            { return true }
 func (ending) Answers() bool                         { return true }
 func (ending) Foreign() string                       { return "" }
@@ -97,7 +98,7 @@ func (ending) First(string, []string) (string, bool) { return "", false }
 
 // value: the machines, as a fleet that cannot list them gives them, counting each time it was asked.
 func unlisted(asked *int) engine.Spaces {
-	return engine.Spaces{Fleet: func(func(string) (string, bool), []engine.Page) engine.Fleet {
+	return engine.Spaces{Fleet: func(engine.Reach) engine.Fleet {
 		return engine.Fleet{Names: func(context.Context) ([]string, error) {
 			*asked++
 			return nil, errors.New("tart: the machines could not be listed")
@@ -150,7 +151,7 @@ func TestTheDoctorSaysNoSecretTheFleetSaid(t *testing.T) {
 		errors.New("tart: the registry refused " + token),
 		&failure.Error{Mode: failure.Unexpected, Subject: "the registry refused " + token},
 	} {
-		spaces := engine.Spaces{Fleet: func(func(string) (string, bool), []engine.Page) engine.Fleet {
+		spaces := engine.Spaces{Fleet: func(engine.Reach) engine.Fleet {
 			return engine.Fleet{Names: func(context.Context) ([]string, error) { return nil, said }}
 		}}
 		ended := false

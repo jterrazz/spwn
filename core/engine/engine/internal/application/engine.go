@@ -29,6 +29,8 @@ type Engine struct {
 	// which `logs` reads.
 	Process gateway.Process
 	Log     gateway.Log
+	// value: where the program is installed, which `upgrade` replaces.
+	Install Install
 }
 
 func (e Engine) Status(context.Context, contract.NoInput) (contract.Status, error) {
