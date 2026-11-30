@@ -62,10 +62,38 @@ fn gone_within(pid: i32, limit: Duration) -> bool {
     !alive(pid)
 }
 
+// value: a bundle laid in the build's own folder, whose way holds no link and nothing others can write, as an app
+// value: in `/Applications` has: its folder of resources, holding the engine. It is removed whole when it is dropped,
+// value: so no link of a proof is left in the tree.
+struct Laid {
+    root: PathBuf,
+    resources: PathBuf,
+}
+
+impl Drop for Laid {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.root);
+    }
+}
+
+fn bundle(name: &str) -> Laid {
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("target")
+        .join(format!("bundle-{name}-{}-{n}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let resources = root.join("Spwn Next.app/Contents/Resources");
+    std::fs::create_dir_all(resources.join("bin")).unwrap();
+    std::fs::write(resources.join(UNDER_RESOURCES), "#!/bin/sh\n").unwrap();
+    std::fs::set_permissions(resources.join(UNDER_RESOURCES), std::fs::Permissions::from_mode(0o755)).unwrap();
+    Laid { root, resources }
+}
+
 #[test]
 fn the_engine_is_the_program_of_the_bundle_and_never_one_of_the_path() {
     // Given - the folder of the bundle's resources, and folders that are not absolute
-    let resources = PathBuf::from("/Applications/Spwn Next.app/Contents/Resources");
+    let laid = bundle("placed");
+    let resources = laid.resources.clone();
 
     // When - each places the engine
     let placed = bundled(Some(resources.clone()));
@@ -75,6 +103,42 @@ fn the_engine_is_the_program_of_the_bundle_and_never_one_of_the_path() {
     assert_eq!(UNDER_RESOURCES, "bin/spwn-next");
     assert_eq!(bundled(Some(PathBuf::from("Resources"))), None);
     assert_eq!(bundled(None), None);
+}
+
+#[test]
+fn a_bundle_reached_through_a_link_or_that_others_can_write_places_no_engine() {
+    // Given - a bundle reached by a link to its folder, one whose engine is a link, one that climbs, one whose folder
+    // others can write, one whose engine others can write, and one with no engine
+    let linked = bundle("linked");
+    let alias = linked.root.join("Alias.app");
+    std::os::unix::fs::symlink(linked.root.join("Spwn Next.app"), &alias).unwrap();
+    let pointed = bundle("pointed");
+    let elsewhere = pointed.resources.join("bin/elsewhere");
+    std::fs::rename(pointed.resources.join(UNDER_RESOURCES), &elsewhere).unwrap();
+    std::os::unix::fs::symlink(&elsewhere, pointed.resources.join(UNDER_RESOURCES)).unwrap();
+    let climbing = bundle("climbing");
+    let open_folder = bundle("open-folder");
+    std::fs::set_permissions(open_folder.resources.join("bin"), std::fs::Permissions::from_mode(0o777)).unwrap();
+    let open_engine = bundle("open-engine");
+    std::fs::set_permissions(open_engine.resources.join(UNDER_RESOURCES), std::fs::Permissions::from_mode(0o757)).unwrap();
+    let empty = bundle("empty");
+    std::fs::remove_file(empty.resources.join(UNDER_RESOURCES)).unwrap();
+
+    // When - each places the engine
+    let placed: Vec<Option<PathBuf>> = [
+        alias.join("Contents/Resources"),
+        pointed.resources.clone(),
+        climbing.resources.join("../Resources"),
+        open_folder.resources.clone(),
+        open_engine.resources.clone(),
+        empty.resources.clone(),
+    ]
+    .into_iter()
+    .map(|resources| bundled(Some(resources)))
+    .collect();
+
+    // Then - none places one
+    assert_eq!(placed, vec![None; 6]);
 }
 
 #[test]

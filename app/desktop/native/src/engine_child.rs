@@ -1,7 +1,8 @@
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
 use std::io::{self, BufRead, BufReader, Read, Write};
-use std::path::{Path, PathBuf};
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Component, Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::Mutex;
 use std::thread;
@@ -33,12 +34,29 @@ const LONGEST: u64 = 64 << 10;
 
 const POLL: Duration = Duration::from_millis(50);
 
-// invariant: the engine is the program of the bundle, at an absolute path under its resources; a folder that is not
-// invariant: absolute places none, and no program is ever looked up on the PATH.
+// invariant: the engine is the program of the bundle, at an absolute path under its resources, and no program is ever
+// invariant: looked up on the PATH. The path is read one name at a time from the root, no link followed: a folder that
+// invariant: is not absolute, a name that climbs, a link anywhere on the way or at the program, a program that is no
+// invariant: plain file, and a name on the way that others can write, places none.
 pub fn bundled(resources: Option<PathBuf>) -> Option<PathBuf> {
-    resources
-        .filter(|folder| folder.is_absolute())
-        .map(|folder| folder.join(UNDER_RESOURCES))
+    let program = resources
+        .filter(|folder| folder.is_absolute())?
+        .join(UNDER_RESOURCES);
+    let mut walked = PathBuf::new();
+    for name in program.components() {
+        match name {
+            Component::RootDir | Component::Normal(_) => walked.push(name),
+            _ => return None,
+        }
+        let seen = std::fs::symlink_metadata(&walked).ok()?;
+        if seen.file_type().is_symlink() || seen.permissions().mode() & 0o002 != 0 {
+            return None;
+        }
+    }
+    std::fs::symlink_metadata(&program)
+        .ok()
+        .filter(|seen| seen.is_file())
+        .map(|_| program)
 }
 
 // value: the engine started as a child of the app: its process, and the write end of its stdin, which the app holds
