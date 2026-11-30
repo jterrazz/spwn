@@ -45,6 +45,7 @@ It is the example of a core brick with everything: a rule of its own, a gateway 
 - Two states. A machine is made from a guest the hypervisor holds, named by `--image`; the calls `images.*` are not written, and a create takes its sizes and `--ephemeral`, but not yet its template, its network, its purpose or `--no-start` (each is `owed`), and an edit does not rename.
 - A machine is addressed by its name on this Mac alone: the address `<mac>/<name>` waits for the link.
 - The engine's own machines start behind the Mac alone, with no lockdown and no mount, and no call reads a machine's console.
+- Lot S4-03b, after this one, owns the rest: `images.*`, the mounts, the console, the lockdown and the rows that refuse Awake inside a machine.
 - The adapters are proved against stand-ins for their programs, never against a real machine.
 - A watch looks at the fleet every second, every thirty on `replaced`; nothing is pushed by the host.
 - Unless its configuration says `tart`, which only the test account of the new engine will, the program composes `Replaced`: a create, a start, a stop and a delete are refused, since every machine is still the released Spwn's, and no `tart` runs.
