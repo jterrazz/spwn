@@ -18,13 +18,13 @@ On macOS. A project holds `Out`, a link to a folder outside; `machinefile plan d
 
 ### One plan with two admin steps asks the owner once, and gives the rights back at its end
 
-On macOS, by hand, in a throwaway macOS guest with a logged-in session, never on the owner's Mac. The host's port of root, `Root` of `core/engine/system`, asks `sudo -A -v` once with a question that names every admin step, runs each step behind `sudo -n`, and ends with `sudo -k` (ADR-011). The stories on fakes prove that order; only a real sudo proves what it holds. Given the guest's user an administrator whose sudo asks a password, and a Machinefile whose two steps are admin steps:
+On macOS, by hand, in a throwaway macOS guest with a logged-in session, never on the owner's Mac. The host's port of root, `Root` of `core/engine/system`, starts one child per plan, `internal root-plan`, which asks `sudo -A -v` once with a question that names every admin step and its exact command, runs each step behind `sudo -n --`, and ends with `sudo -k` (ADR-011). The stories on fakes prove that order; only a real sudo proves what it holds. Given the guest's user an administrator whose sudo asks a password, and a Machinefile whose two steps are admin steps:
 
-1. `machinefile apply` asks exactly once, through the askpass the window draws, and the question names both steps before either runs.
+1. `machinefile apply` asks exactly once, through the askpass the window draws, and the question names both steps and their commands before either runs.
 2. Both steps run as root, in the plan's order, and the second asks nothing.
-3. Right after the plan, `sudo -n true` from the same session fails: the ticket was given back. The same holds after a plan whose second step fails, and after one interrupted by Ctrl-C.
+3. Right after the plan, `sudo -n true` from the same session fails: the ticket was given back. The same holds after a plan whose second step fails, after one interrupted by Ctrl-C, and after the child is killed with `kill -9` and the engine started again.
 4. A refused question runs no step, and nothing is left: `sudo -n true` fails.
-5. Whether the ticket is keyed to the engine's process: a `sudo -n true` from another terminal during the plan, and what it answers.
+5. That the ticket is keyed to the child, not the engine: a `sudo -n true` run by the engine and one from another terminal during the plan both fail.
 6. Whether Touch ID answers the question on a Mac whose owner enabled `pam_tid` for sudo, and that it does not elsewhere.
 
 Attestation: each step's command, its exit status and the lines sudo wrote, written beside this case.
