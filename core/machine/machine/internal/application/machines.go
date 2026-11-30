@@ -70,6 +70,21 @@ func (m Machines) Start(ctx context.Context, in contract.NameInput) (contract.Ma
 	return contract.Machine{Name: started.Name, State: string(started.State)}, nil
 }
 
+// invariant: a machine that runs is stopped, its disk kept; one that does not run is left as it is, and says so.
+func (m Machines) Stop(ctx context.Context, name string) (bool, error) {
+	machine, err := m.find(ctx, name)
+	if err != nil {
+		return false, err
+	}
+	if machine.State != domain.Running {
+		return false, nil
+	}
+	if err := m.Host.Stop(ctx, machine.Name); err != nil {
+		return false, contract.HostFailed.Because(machine.Name, err)
+	}
+	return true, nil
+}
+
 func (m Machines) Delete(ctx context.Context, in contract.NameInput) (contract.Deleted, error) {
 	machine, err := m.find(ctx, in.Name)
 	if err != nil {

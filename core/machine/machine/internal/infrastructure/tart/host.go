@@ -65,6 +65,11 @@ func (h Host) Start(ctx context.Context, name string) error {
 	return errors.New("tart run: the machine is still not running after ten seconds")
 }
 
+func (h Host) Stop(ctx context.Context, name string) error {
+	_, err := h.run(ctx, "stop", name)
+	return err
+}
+
 func (h Host) Delete(ctx context.Context, name string) error {
 	_, err := h.run(ctx, "delete", name)
 	return err

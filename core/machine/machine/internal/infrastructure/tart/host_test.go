@@ -11,7 +11,7 @@ import (
 	"spwn.sh/core/machine/machine/specs/gatewaytest"
 )
 
-// value: a stand-in that answers the four `tart` commands the adapter speaks, one file per machine beside it; what
+// value: a stand-in that answers the five `tart` commands the adapter speaks, one file per machine beside it; what
 // is run on a machine is run here.
 const program = `#!/bin/sh
 machines="$(dirname "$0")/machines"
@@ -27,6 +27,7 @@ list)
 	printf ']\n'
 	;;
 run) printf running > "$machines/$3" ;;
+stop) printf stopped > "$machines/$2" ;;
 delete) rm "$machines/$2" ;;
 exec)
 	shift 2

@@ -20,6 +20,7 @@ list)
 	printf ']\n'
 	;;
 run) printf running > "$here/machines/$3" ;;
+stop) printf stopped > "$here/machines/$2" ;;
 delete) rm "$here/machines/$2" ;;
 exec)
 	shift 2
@@ -29,7 +30,7 @@ esac
 `
 
 // value: what stands in for the program that runs the machines, in the proofs of whatever is built on this brick:
-// a folder holding a `tart` that speaks the adapter's four commands, one file per machine with its state, and the
+// a folder holding a `tart` that speaks the adapter's five commands, one file per machine with its state, and the
 // programs found inside every machine, each a shell script. It answers the path of that `tart`.
 func Hypervisor(t *testing.T, machines, inside map[string]string) string {
 	t.Helper()

@@ -35,6 +35,15 @@ func Host(t *testing.T, open func(t *testing.T, fleet ...domain.Machine) gateway
 			t.Errorf("got %+v", fleet)
 		}
 	})
+	t.Run("a stopped machine is stopped when Stop returns, and stays in the fleet", func(t *testing.T) {
+		host := open(t, dev, lab)
+		if err := host.Stop(ctx, "lab"); err != nil {
+			t.Fatal(err)
+		}
+		if fleet, _ := host.Machines(ctx); !slices.Equal(fleet, []domain.Machine{dev, {Name: "lab", State: domain.Stopped}}) {
+			t.Errorf("got %+v", fleet)
+		}
+	})
 	t.Run("a deleted machine leaves the fleet", func(t *testing.T) {
 		host := open(t, dev, lab)
 		if err := host.Delete(ctx, "lab"); err != nil {
