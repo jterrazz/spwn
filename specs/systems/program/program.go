@@ -169,12 +169,22 @@ type Answer struct {
 	Unproven bool
 }
 
+// value: who a run runs as: the machine's user, as every run does, or root, behind `sudo -n`, which a real run
+// reaches inside a guest the runner marked and nowhere else.
+type Caller int
+
+const (
+	AsUser Caller = iota
+	AsRoot
+)
+
 // value: one shape of a run a model answers, written as a person types it, a word in angle brackets standing for any
-// word that is no option; and what the program answers to it, from the words it was given. Keyed is a run whose
-// output is JSON with the members of each object in an order the program draws each time: it is read in the order
-// Keyed gives, on the model and from the real program alike.
+// word that is no option; who it runs as; and what the program answers to it, from the words it was given. Keyed is a
+// run whose output is JSON with the members of each object in an order the program draws each time: it is read in
+// the order Keyed gives, on the model and from the real program alike.
 type Claim struct {
 	Shape  string
+	As     Caller
 	Answer func(state State, words map[string]string, stdin string) (Answer, State)
 	Keyed  bool
 }
@@ -220,8 +230,12 @@ type Model struct {
 	Serves  map[string]Process
 }
 
-// value: the shape a run takes, said with the program first, as a case and a failure name it.
+// value: the shape a run takes, said with the program first, as a case and a failure name it, and behind `sudo -n`
+// for a run as root.
 func (c Claim) Name(program string) string {
+	if c.As == AsRoot {
+		return "sudo -n " + program + " " + c.Shape
+	}
 	return program + " " + c.Shape
 }
 

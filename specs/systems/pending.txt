@@ -10,6 +10,9 @@ programs/git/cases/set-then-get.spec.yaml
 programs/git/cases/unset-all.spec.yaml
 programs/mkdir/cases/parents.spec.yaml
 programs/rm/cases/force.spec.yaml
+programs/sudo/cases/apt-get-install-of-a-held-package.spec.yaml
+programs/systemctl/cases/tailscaled-runs-and-is-enabled.spec.yaml
+programs/tailscale/cases/logged-out.spec.yaml
 programs/tailscale/cases/nothing-served.spec.yaml
 programs/tart/cases/clone-of-none.spec.yaml
 programs/tart/cases/clone-onto-a-taken-name.spec.yaml

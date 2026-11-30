@@ -1,0 +1,6 @@
+description: an install as root of a package the system holds already says nothing and succeeds
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -n apt-get install -y -qq git
+      exit: 0

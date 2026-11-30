@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"spwn.sh/specs/systems"
 )
 
 const (
@@ -205,6 +207,65 @@ func TestTheGuestHalfStartedOutsideAGuestTheRunnerMadeRefusesBeforeAnyCaseRuns(t
 	err := dispatch([]string{"guest", "-system", "ubuntu-24.04", tree(t)})
 	if want := "refused: " + marker + " does not hold what the runner wrote when it made this guest, so this is not a guest of a real run"; err == nil || err.Error() != want {
 		t.Errorf("got %v, want %q", err, want)
+	}
+}
+
+// value: a `sudo` on the PATH that writes each run it is asked for to a log and runs nothing.
+func sudo(t *testing.T) (log string) {
+	t.Helper()
+	dir := t.TempDir()
+	log = filepath.Join(dir, "sudo.log")
+	if err := os.WriteFile(filepath.Join(dir, "sudo"), []byte("#!/bin/sh\necho \"$*\" >> "+log+"\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	return log
+}
+
+const rootCase = "description: install as root\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: -n apt-get install -y -qq git\n      exit: 0\n"
+
+func TestTheHostRefusesACaseRunAsRootAndNeverCallsSudo(t *testing.T) {
+	log := sudo(t)
+	dir := tree(t)
+	name := filepath.Join(dir, "programs/sudo/cases/install-as-root.spec.yaml")
+	if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(name, []byte(rootCase), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	err := dispatch([]string{"guest", "-system", "ubuntu-24.04", "-marker", "g 1", dir})
+	if want := "refused: " + marker + " does not hold what the runner wrote when it made this guest, so this is not a guest of a real run"; err == nil || err.Error() != want {
+		t.Errorf("got %v, want %q", err, want)
+	}
+	if _, err := os.Stat(log); !os.IsNotExist(err) {
+		t.Errorf("sudo was called on the host: %v", err)
+	}
+}
+
+func TestARunAsRootOutsideAMarkedGuestIsRefusedBeforeAnyRun(t *testing.T) {
+	log := sudo(t)
+	cases, err := systems.Read(os.DirFS("../"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := "programs/sudo/cases/apt-get-install-of-a-held-package.spec.yaml"
+	_, err = runCase(marked{}, "../", file, "sudo", cases[file])
+	if want := "`apt-get install -y -qq git` runs as root, which only a guest the runner marked does"; err == nil || err.Error() != want {
+		t.Errorf("got %v, want %q", err, want)
+	}
+	if _, err := command(marked{sudo: []string{"sudo", "-n"}}, "sudo", []string{"apt-get", "install"}); err == nil {
+		t.Error("a sudo that may ask for a password was run")
+	}
+	if err := prepare(marked{}, "ubuntu-24.04"); err == nil || !strings.Contains(err.Error(), "only a guest the runner marked does") {
+		t.Errorf("the guest's preparation ran outside a marked guest: %v", err)
+	}
+	if _, err := os.Stat(log); !os.IsNotExist(err) {
+		t.Errorf("sudo was called outside a marked guest: %v", err)
+	}
+	in := marked{sudo: []string{"sudo", "-n"}}
+	if got, _ := asRoot(in, []string{"apt-get", "install"}); !slices.Equal(got, []string{"sudo", "-n", "apt-get", "install"}) {
+		t.Errorf("a marked guest runs as root by %v", got)
 	}
 }
 

@@ -9,9 +9,9 @@ import (
 )
 
 // value: `systemctl is-active` and `is-enabled`, as far as a case has said what they answer: a unit is named with or
-// without its `.service`; a service the state knows says its word, `active` exiting 0 and `disabled` exiting 1; a unit
-// the system does not know is `inactive` and `not-found`, each exiting 4. A word no case has said is unproven. What it
-// reads of a machine is every service and its two words.
+// without its `.service`; a service the state knows says its word, `active` and `enabled` exiting 0 and `disabled`
+// exiting 1; a unit the system does not know is `inactive` and `not-found`, each exiting 4. A word no case has said is
+// unproven. What it reads of a machine is every service and its two words.
 func Model() program.Model {
 	return program.Model{
 		Program: "systemctl",
@@ -41,6 +41,8 @@ func enabled(state program.State, words map[string]string, _ string) (program.An
 		return program.Answer{Stdout: "not-found\n", Exit: 4}, state
 	case service.Startup == program.Disabled:
 		return program.Answer{Stdout: string(program.Disabled) + "\n", Exit: 1}, state
+	case service.Startup == program.Enabled:
+		return program.Answer{Stdout: string(program.Enabled) + "\n"}, state
 	}
 	return program.Answer{Unproven: true}, state
 }

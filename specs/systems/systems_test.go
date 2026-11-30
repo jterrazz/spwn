@@ -236,14 +236,12 @@ func TestAPathNoOwnerIsNamedForIsTheMachineUsersAndANamedOneIsItsAccounts(t *tes
 func TestAServiceInAStateNoCaseHasSaidIsUnproven(t *testing.T) {
 	ubuntu := systems.Ubuntu()
 	ubuntu.Ground.Services = map[string]program.Service{"cron": {Activity: program.Inactive, Startup: program.Enabled}}
-	for _, argv := range []string{"systemctl is-active cron", "systemctl is-enabled cron"} {
-		want := "nobody has proven what `" + argv + "` answers on ubuntu-24.04: add a case"
-		if _, err := ubuntu.Boot(nil).Run(words(argv), ""); err == nil || err.Error() != want {
-			t.Errorf("got %v, want %q", err, want)
-		}
+	argv := "systemctl is-active cron"
+	want := "nobody has proven what `" + argv + "` answers on ubuntu-24.04: add a case"
+	if _, err := ubuntu.Boot(nil).Run(words(argv), ""); err == nil || err.Error() != want {
+		t.Errorf("got %v, want %q", err, want)
 	}
-	machine := ubuntu.Boot(nil)
-	if got := machine.Observe()["systemctl"]; !slices.Equal(got, []string{"cron inactive enabled"}) {
+	if got := ubuntu.Boot(nil).Observe()["systemctl"]; !slices.Equal(got, []string{"cron inactive enabled"}) {
 		t.Errorf("systemctl reads %q", got)
 	}
 }
@@ -258,6 +256,28 @@ func TestATailnetThatServesAPortIsUnprovenAndReadByItsPortAndTarget(t *testing.T
 	}
 	if got := mac.Boot(nil).Observe()["tailscale"]; !slices.Equal(got, []string{"443 http://127.0.0.1:5173"}) {
 		t.Errorf("tailscale reads %q", got)
+	}
+}
+
+func TestARunAsRootIsAnsweredOnlyByAClaimAsRootAndNamedBehindSudo(t *testing.T) {
+	machine := systems.Ubuntu().Boot(nil)
+	if answer, err := machine.Run(words("sudo -n apt-get install -y -qq git"), ""); err != nil || answer != (program.Answer{}) {
+		t.Errorf("an install as root of a held package answered %+v, %v", answer, err)
+	}
+	if !slices.Equal(machine.Ran, []string{"sudo -n apt-get install -y -qq <name>"}) {
+		t.Errorf("ran %v", machine.Ran)
+	}
+	for _, argv := range []string{"sudo -n apt-get install -y -qq hello", "sudo apt-get install -y -qq git", "sudo -n"} {
+		want := "nobody has proven what `" + argv + "` answers on ubuntu-24.04: add a case"
+		if _, err := machine.Run(words(argv), ""); err == nil || err.Error() != want {
+			t.Errorf("got %v, want %q", err, want)
+		}
+	}
+	if answer, _ := machine.Run(words("apt-get install -y -qq git"), ""); answer.Exit != 100 {
+		t.Errorf("an install as the user answered %+v", answer)
+	}
+	if _, err := systems.MacOS().Boot(nil).Run(words("sudo -n brew list --cask"), ""); err == nil || err.Error() != "macos has no sudo: a step runs a program the system has" {
+		t.Errorf("got %v", err)
 	}
 }
 
@@ -360,10 +380,12 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `rm -f <path>`: add a case that runs it",
 		"a claim nobody proved: `stat -c %U:%a <path>`: add a case that runs it",
 		"a claim nobody proved: `stat -c %a <path>`: add a case that runs it",
+		"a claim nobody proved: `sudo -n apt-get install -y -qq <name>`: add a case that runs it",
 		"a claim nobody proved: `systemctl is-active <unit>`: add a case that runs it",
 		"a claim nobody proved: `systemctl is-enabled <unit>`: add a case that runs it",
 		"a claim nobody proved: `tailscale funnel status --json`: add a case that runs it",
 		"a claim nobody proved: `tailscale serve status --json`: add a case that runs it",
+		"a claim nobody proved: `tailscale status`: add a case that runs it",
 		"a claim nobody proved: `tart --version`: add a case that runs it",
 		"a claim nobody proved: `tart clone <from> <to>`: add a case that runs it",
 		"a claim nobody proved: `tart delete <name>`: add a case that runs it",
