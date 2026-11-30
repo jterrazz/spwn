@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"spwn.sh/core/engine/system"
+	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/machine/setup"
 )
@@ -37,10 +37,23 @@ func (p *preferences) Keep(_ context.Context, name, value string) error {
 	return nil
 }
 
+// value: the door on a folder as a proof holds it: it makes folders below its root and does nothing else; the real
+// door is proved in `app/specs/init_test.go`.
+type door struct {
+	system.Files
+	root string
+}
+
+func (d door) Make(_ context.Context, folder string) error {
+	return os.MkdirAll(filepath.Join(d.root, folder), 0o700)
+}
+
+func opened(root string) (system.Files, error) { return door{root: root}, nil }
+
 func program(t *testing.T, held *preferences) (home string, run func(args ...string) (int, string, string)) {
 	t.Helper()
 	home = t.TempDir()
-	calls := setup.Compose(setup.Given{Preferences: held, Home: home, Data: filepath.Join(home, ".local", "share", "spwn-next"), Open: system.Folder})
+	calls := setup.Compose(setup.Given{Preferences: held, Home: home, Data: filepath.Join(home, ".local", "share", "spwn-next"), Open: opened})
 	run = func(args ...string) (int, string, string) {
 		exit, answered, refused := command.Program{Name: "spwn", Calls: calls, Excepted: map[string]string{"init": "setup.init"}}.Told(context.Background(), args)
 		return int(exit), strings.TrimSpace(answered), refused
@@ -155,7 +168,7 @@ func TestThePlanOfInitKeepsAndMakesNothing(t *testing.T) {
 func TestAFolderOfDataOutsideTheHomeIsRefused(t *testing.T) {
 	held := &preferences{}
 	home := t.TempDir()
-	calls := setup.Compose(setup.Given{Preferences: held, Home: home, Data: filepath.Dir(home), Open: system.Folder})
+	calls := setup.Compose(setup.Given{Preferences: held, Home: home, Data: filepath.Dir(home), Open: opened})
 	exit, _, refused := command.Program{Name: "spwn", Calls: calls, Excepted: map[string]string{"init": "setup.init"}}.Told(context.Background(), []string{"init", "--name", "macbook"})
 	if exit != 2 || refused != "setup.no-home: "+home {
 		t.Errorf("exit %d, refused %q", exit, refused)

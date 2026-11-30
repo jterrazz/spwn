@@ -34,9 +34,8 @@ var retired = map[string]string{
 	"user_email":   "the git-identity setting of a Machinefile",
 	"user_name":    "the git-identity setting of a Machinefile",
 	"macs":         "nothing: pair the other Mac with spwn devices pair",
-	"ports":        "the ports key of a Machinefile",
 	"off_here":     "the extensions key of a Machinefile, or spwn extensions off",
-	"never_sleeps": "nothing: keep this Mac awake with spwn awake",
+	"never_sleeps": "nothing: keeping this Mac from sleeping is a page of its own now",
 	"machinefile":  "nothing: follow a Machinefile with spwn machinefile follow",
 }
 

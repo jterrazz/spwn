@@ -6,6 +6,7 @@ decided-by: chair, to confirm
 needs:
     - core/engine/system
     - core/kernel/call
+    - core/kernel/command
     - core/kernel/failure
 publishes:
     calls:
