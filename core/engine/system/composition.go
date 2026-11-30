@@ -16,6 +16,11 @@ func Programs() contract.Runner {
 	return local.Runner{}
 }
 
+// value: the programs installed on this computer, read through the one door and never run by it.
+func Installs() contract.Installs {
+	return local.Installs{}
+}
+
 // value: the files of this computer below root, read and written through the one door; a root that is a link holds
 // the folder it names, resolved once, here.
 func Folder(root string) (contract.Files, error) {
@@ -24,13 +29,13 @@ func Folder(root string) (contract.Files, error) {
 
 // value: root in a guest, by `sudo -n` over the machine's own run, only where the record the host keeps of the
 // machine says Spwn made it.
-func Guest(name string, made bool, run func(ctx context.Context, argv []string) (contract.Ran, error)) contract.Root {
+func Guest(name string, made bool, run func(ctx context.Context, argv []string) (contract.Ran, error)) contract.RootPort {
 	return root.Guest{Name: name, Made: made, Run: run}
 }
 
 // value: root on this host, one authorization per plan asked through the program askpass names, held by the child
 // `internal root-plan` of this same program, started for that plan alone.
-func Host(askpass string) contract.Root {
+func Host(askpass string) contract.RootPort {
 	return root.Host{Start: root.Spawn, Askpass: askpass}
 }
 
@@ -38,7 +43,7 @@ func Host(askpass string) contract.Root {
 type Child = root.Child
 
 // value: root on a host whose child of a plan start starts.
-func HostOf(start func(ctx context.Context) (Child, error), askpass string) contract.Root {
+func HostOf(start func(ctx context.Context) (Child, error), askpass string) contract.RootPort {
 	return root.Host{Start: start, Askpass: askpass}
 }
 
@@ -59,7 +64,7 @@ func ForgetRoot(ctx context.Context) error {
 	return root.Forget(ctx, local.Runner{})
 }
 
-// value: whether a program reaches root by itself, which only an admin step may run, through `Root`.
+// value: whether a program reaches root by itself, which only an admin step may run, through `RootPort`.
 func Escalates(program string) bool {
 	return root.Escalates(program)
 }

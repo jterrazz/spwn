@@ -45,7 +45,7 @@ func runSudo(pass *analysis.Pass) (any, error) {
 				return true
 			}
 			if value, isText := text(lit); isText && rootWord.MatchString(value) && !tells(path) {
-				say(pass, lit.Pos(), "spells a way to root outside the one port: a run as root goes through `Root` of core/engine/system, whose adapters alone spell it; the owner is told a line in a `Repair` or a `Summary`")
+				say(pass, lit.Pos(), "spells a way to root outside the one port: a run as root goes through `RootPort` of core/engine/system, whose adapters alone spell it; the owner is told a line in a `Repair` or a `Summary`")
 			}
 			return true
 		})

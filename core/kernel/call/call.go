@@ -26,14 +26,22 @@ type Declaration[In, Out any] struct {
 	// value: what the call destroys, for the input it is given; nil for a call that destroys nothing. A call that
 	// states it runs only once the word is given.
 	Confirm func(in In) confirmation.Action
+	// value: the argument a person types again after `--confirm` to give the word, for a call that destroys what one
+	// name says; empty for a call whose word is `--yes`.
+	Names string
+	// value: the call reads or changes what this Mac trusts, so it is answered at this Mac alone: every far device is
+	// refused it, whatever it was paired for, and no channel opens it.
+	Here bool
 }
 
 // value: one field of a call's In, named by its `json` tag; `call:"argument"` makes it a positional word of the
-// command, `call:"flag"` a `--name value`, `call:"switch"` a `--name` that holds no value, `true` when it is given.
-// A flag or a switch may also be written by one letter, its `short:"m"`, as `-m value`, or `-f` for a switch.
+// command, `call:"argument,optional"` one that may be left out, after every other argument, `call:"flag"` a
+// `--name value`, `call:"switch"` a `--name` that holds no value, `true` when it is given. A flag or a switch may also
+// be written by one letter, its `short:"m"`, as `-m value`, or `-f` for a switch.
 type Input struct {
 	Name     string
 	Argument bool
+	Optional bool
 	Switch   bool
 	Help     string
 	Short    string
@@ -72,6 +80,10 @@ type Meta struct {
 	Inputs  []Input
 	// value: the call asks for the word before it runs.
 	Confirms bool
+	// value: the argument typed again after `--confirm` to give the word; empty when the word is `--yes`.
+	Names string
+	// value: the call is answered at this Mac alone, never to a far device.
+	Here bool
 	// value: the call answers many times, each answer the whole document so far.
 	Watch bool
 	// value: the call answers through each, once when its input does not ask it to follow, then each new part as it
@@ -158,7 +170,10 @@ func metaOf[In, Out any](d Declaration[In, Out], watch bool) Meta {
 	if brick, verb, ok := strings.Cut(d.Name, "."); !ok || brick == "" || verb == "" {
 		panic(fmt.Sprintf("call: %q is not named <brick>.<verb>", d.Name))
 	}
-	return Meta{Name: d.Name, Summary: d.Summary, Example: d.Example, Errors: d.Errors, Inputs: inputs, Confirms: d.Confirm != nil, Watch: watch, Reads: reflect.TypeFor[In](), Answers: reflect.TypeFor[Out]()}
+	if d.Names != "" && (d.Confirm == nil || !slices.ContainsFunc(inputs, func(in Input) bool { return in.Name == d.Names && in.Argument && !in.Optional })) {
+		panic(fmt.Sprintf("call: %s is confirmed by %q, which is no argument it needs, or it destroys nothing", d.Name, d.Names))
+	}
+	return Meta{Name: d.Name, Summary: d.Summary, Example: d.Example, Errors: d.Errors, Inputs: inputs, Confirms: d.Confirm != nil, Names: d.Names, Here: d.Here, Watch: watch, Reads: reflect.TypeFor[In](), Answers: reflect.TypeFor[Out]()}
 }
 
 func inputsOf(in reflect.Type) ([]Input, error) {
@@ -170,6 +185,10 @@ func inputsOf(in reflect.Type) ([]Input, error) {
 		field := in.Field(i)
 		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
 		how, short := field.Tag.Get("call"), field.Tag.Get("short")
+		optional := how == "argument,optional"
+		if optional {
+			how = "argument"
+		}
 		switch {
 		case field.Type.Kind() != reflect.String:
 			return nil, fmt.Errorf("input %s is not a string, the one kind this core derives", field.Name)
@@ -185,8 +204,10 @@ func inputsOf(in reflect.Type) ([]Input, error) {
 			return nil, fmt.Errorf("input %s is written by -%s, which every command takes for itself", field.Name, short)
 		case short != "" && slices.ContainsFunc(inputs, func(in Input) bool { return in.Short == short }):
 			return nil, fmt.Errorf("input %s is written by -%s, as another input of the call is", field.Name, short)
+		case how == "argument" && !optional && slices.ContainsFunc(inputs, func(in Input) bool { return in.Optional }):
+			return nil, fmt.Errorf("input %s is an argument needed after one that may be left out", field.Name)
 		}
-		inputs = append(inputs, Input{Name: name, Argument: how == "argument", Switch: how == "switch", Help: field.Tag.Get("help"), Short: short})
+		inputs = append(inputs, Input{Name: name, Argument: how == "argument", Optional: optional, Switch: how == "switch", Help: field.Tag.Get("help"), Short: short})
 	}
 	return inputs, nil
 }
@@ -220,6 +241,9 @@ func (b bound[In, Out]) Invoke(ctx context.Context, raw json.RawMessage, each fu
 		return planned, nil
 	}
 	if b.confirm != nil && !confirmation.IsGiven(ctx) {
+		if b.meta.Names != "" {
+			return nil, confirmation.NameNeeded.Of(b.confirm(in).Consequence)
+		}
 		return nil, confirmation.Needed.Of(b.confirm(in).Consequence)
 	}
 	if each == nil {

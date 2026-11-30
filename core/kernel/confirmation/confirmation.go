@@ -11,12 +11,26 @@ type Action struct {
 	Consequence string
 }
 
-var Needed = failure.Mode{
-	Code:   "confirmation.needed",
-	Type:   failure.NeedsConfirmation,
-	When:   "the call destroys what is named above, and nothing confirmed it",
-	Repair: "read what is lost, then run it again with --yes",
-}
+var (
+	Needed = failure.Mode{
+		Code:   "confirmation.needed",
+		Type:   failure.NeedsConfirmation,
+		When:   "the call destroys what is named above, and nothing confirmed it",
+		Repair: "read what is lost, then run it again with --yes",
+	}
+	NameNeeded = failure.Mode{
+		Code:   "confirmation.name-needed",
+		Type:   failure.NeedsConfirmation,
+		When:   "the call destroys what is named above, and its name was not typed again to confirm it",
+		Repair: "read what is lost, then run it again with --confirm and that name",
+	}
+	Mismatch = failure.Mode{
+		Code:   "confirmation.mismatch",
+		Type:   failure.Refused,
+		When:   "the name typed after --confirm is not the one the command acts on, so nothing ran",
+		Repair: "type after --confirm the very name the command acts on",
+	}
+)
 
 type given struct{}
 

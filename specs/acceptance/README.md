@@ -2,11 +2,24 @@
 
 The built program on a real machine, story by story, before a release.
 
-## Contract
+## Owns
 
-- Owns: the stories that cross the whole program as a person meets it, and the gates that run them.
-- Imports: the built binary and the application, and nothing of their code.
-- Imported by: nothing; a release waits for it.
+- The stories that cross the whole program as a person meets it, on a real machine, and the gates that run them.
+- `pending.txt`: every story written whose real run has not passed yet; a line leaves it when one does.
+
+## Never
+
+- Imports the code of the program: it runs the built binary and the application.
+- Runs on a Mac or an account of the owner: the new engine's own guests live in its test account.
+- Is run by the gate: a release waits for it.
+
+## What is here
+
+```text
+specs/acceptance/
+  <brick>/<story>.md     one story: where it runs, what is given, what is done, what is expected
+  pending.txt            the stories no real run has passed yet
+```
 
 ## Pending
 
@@ -18,7 +31,7 @@ On macOS. A project holds `Out`, a link to a folder outside; `machinefile plan d
 
 ### One plan with two admin steps asks the owner once, and gives the rights back at its end
 
-On macOS, by hand, in a throwaway macOS guest with a logged-in session, never on the owner's Mac. The host's port of root, `Root` of `core/engine/system`, starts one child per plan, `internal root-plan`, which asks `sudo -A -v` once with a question that names every admin step and its exact command, runs each step behind `sudo -n --`, and ends with `sudo -k` (ADR-011). The stories on fakes prove that order; only a real sudo proves what it holds. Given the guest's user an administrator whose sudo asks a password, and a Machinefile whose two steps are admin steps:
+On macOS, by hand, in a throwaway macOS guest with a logged-in session, never on the owner's Mac. The host's port of root, `RootPort` of `core/engine/system`, starts one child per plan, `internal root-plan`, which asks `sudo -A -v` once with a question that names every admin step and its exact command, runs each step behind `sudo -n --`, and ends with `sudo -k` (ADR-011). The stories on fakes prove that order; only a real sudo proves what it holds. Given the guest's user an administrator whose sudo asks a password, and a Machinefile whose two steps are admin steps:
 
 1. `machinefile apply` asks exactly once, through the askpass the window draws, and the question names both steps and their commands before either runs.
 2. Both steps run as root, in the plan's order, and the second asks nothing.
@@ -43,3 +56,7 @@ Owed, by hand, in a throwaway macOS guest with a logged-in session. Spwn Next is
     - Open at login: Spwn Next is listed under `Open at Login` in `General, Login Items`, and its row reads `not-read`, with the reason that the window has told the engine nothing, while no window tells it; `granted` once one does.
     - Notifications: whether Spwn Next is listed in `Notifications`, which macOS does only once an app has asked and nothing of Spwn Next asks yet, and its row reads as Open at login's does.
     - Touch ID: a finger is enrolled in `Touch ID & Password`, and its row reads as Open at login's does.
+
+## Not here yet
+
+- The runner: each story is run by hand in the new engine's test account (the REAL lot), and no rule yet holds `pending.txt` to the stories.

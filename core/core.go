@@ -70,7 +70,7 @@ var spaces = engine.Spaces{
 // question yet, so every plan with an admin step is refused there before anything runs. Every other machine is a
 // guest of the released Spwn; whether Spwn made it is read from a record the host keeps, never from the guest, and
 // no brick of this tree keeps that record yet, so none says Spwn made it.
-func root(_ context.Context, machine extension.Machine) (systemcontract.Root, error) {
+func root(_ context.Context, machine extension.Machine) (systemcontract.RootPort, error) {
 	if machine.Name() == extension.ThisMac {
 		return system.Host(""), nil
 	}

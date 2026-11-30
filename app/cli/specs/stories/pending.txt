@@ -46,19 +46,8 @@ command permissions list
 refusal permissions list not-open
 command permissions ask
 refusal permissions ask not-open
-command devices list
-refusal devices list not-open
-command devices show
-refusal devices show not-open
-command devices pair
 option devices pair --plan
-option devices pair --key
-option devices pair --channels
-refusal devices pair not-open
-command devices forget
 option devices forget --plan
-option devices forget --confirm
-refusal devices forget not-open
 refusal devices forget needs-confirmation
 command library list
 option library list --source
@@ -446,6 +435,15 @@ failure call.unknown
 failure command.call-broke
 failure command.unknown
 failure configuration.refused
+failure device.channel-off
+failure device.duplicate
+failure device.here-only
+failure device.no-presence
+failure device.own-key
+failure device.presence-refused
+failure device.rolled-back
+failure device.unchecked
+failure device.unpaired
 failure engine.bad-switches
 failure engine.declared
 failure engine.job-failed
@@ -458,6 +456,17 @@ failure findings.by-hand
 failure findings.far
 failure findings.fleet-unread
 failure findings.no-need
+failure hypervisor.halted
+failure hypervisor.missing
+failure hypervisor.running
+failure hypervisor.tart-missing
+failure hypervisor.tart-untrusted
+failure hypervisor.unaddressed
+failure hypervisor.unbooted
+failure hypervisor.unbridged
+failure hypervisor.unguarded
+failure hypervisor.unlocked
+failure hypervisor.unstopped
 failure journal.unread
 failure machine.already-running
 failure machine.bad-name

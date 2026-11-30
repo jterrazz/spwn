@@ -39,7 +39,7 @@ type held struct {
 	ended int
 }
 
-func (h *held) port(context.Context, extension.Machine) (system.Root, error) { return h, nil }
+func (h *held) port(context.Context, extension.Machine) (system.RootPort, error) { return h, nil }
 
 func (h *held) Authorize(_ context.Context, admin []system.Admin) (system.Authorized, error) {
 	steps := make([]string, len(admin))

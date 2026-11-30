@@ -32,7 +32,7 @@ type Runner interface {
 
 // value: the one door a run as root goes through: one authorization for the admin steps of one plan, asked once
 // before the first of them runs, and ended with the plan.
-type Root interface {
+type RootPort interface {
 	// invariant: the steps are every admin step of the plan, named before any runs, each with the words a person
 	// approves and the exact command run as root; a refusal is an error and nothing has run as root.
 	Authorize(ctx context.Context, steps []Admin) (Authorized, error)
@@ -52,6 +52,41 @@ type Authorized interface {
 	// invariant: it gives the authorization back, whatever the plan did; once ended, nothing runs as root by it, and
 	// ending it again does nothing.
 	End(ctx context.Context) error
+}
+
+// value: a program installed on this computer as the door reads it, never running it: the file its links lead to,
+// who owns that file, its nine bits of permission, its first bytes, at most four, and which file and which folder it
+// is, so a later read says whether either was replaced.
+type Installed struct {
+	Path        string
+	Owner       Owner
+	Permissions Permissions
+	Head        []byte
+	File        Identity
+	Folder      Identity
+}
+
+// value: which file or folder of the computer a path led to when it was read: its device and its inode.
+type Identity struct {
+	Device uint64
+	Inode  uint64
+}
+
+// value: who owns a file: the system's root, the account the engine runs as, or another account.
+type Owner string
+
+const (
+	Root  Owner = "root"
+	Self  Owner = "self"
+	Other Owner = "other"
+)
+
+// value: the one door a program installed on this computer is read through before anything runs it.
+type Installs interface {
+	// invariant: path is absolute and clean; its links are followed to the file they lead to, which is read only
+	// when it is a plain file, and never past its first four bytes. A path nothing is at answers not there, and no
+	// error; anything else at it is NotAFile.
+	Installed(ctx context.Context, path string) (installed Installed, there bool, err error)
 }
 
 // value: a file as it was read: whether it was there, and the sum of its bytes, which a write and a removal hold

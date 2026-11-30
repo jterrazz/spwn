@@ -17,7 +17,7 @@ Without a terminal, sudo keys its ticket to the process that ran it, its parent.
 
 ## Decision
 
-On a host, the one port `Root` of `core/engine/system` asks `sudo -A -v` once per plan, before the plan's first step. It never does so in the engine: each plan with admin steps starts one short-lived child, `spwn-next internal root-plan`, which asks, runs the plan's admin steps in order and exits, so the ticket is keyed to that child and dies with it.
+On a host, the one port `RootPort` of `core/engine/system` asks `sudo -A -v` once per plan, before the plan's first step. It never does so in the engine: each plan with admin steps starts one short-lived child, `spwn-next internal root-plan`, which asks, runs the plan's admin steps in order and exits, so the ticket is keyed to that child and dies with it.
 
 - The question names every admin step of the plan and its exact command, word by word. The child builds it from the steps it will run, and runs those alone, word for word.
 - Each admin step runs behind `sudo -n --`, which never asks and reads the program as a program whatever it says. A program that opens with `-` is no name by ADR-003's rule, and refuses the plan.

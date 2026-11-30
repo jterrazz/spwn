@@ -8,4 +8,4 @@ import (
 )
 
 // value: the one port a run as root goes through, for the machine a plan is applied to.
-type Root func(ctx context.Context, machine extension.Machine) (system.Root, error)
+type Root func(ctx context.Context, machine extension.Machine) (system.RootPort, error)
