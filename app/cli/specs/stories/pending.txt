@@ -488,6 +488,7 @@ failure system.hostile-archive
 failure system.interrupted
 failure system.link
 failure system.moved
+failure system.no-door
 failure system.no-file
 failure system.no-folder
 failure system.no-program

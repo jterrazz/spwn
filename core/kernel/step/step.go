@@ -28,7 +28,8 @@ func WritesUnknown(does string, run []string, why string) Step {
 }
 
 // value: the same step, claiming to be an admin step, which runs as root. A claim alone grants nothing: it holds only
-// where the manifest of its plugin says `needs: sudo`, and is refused everywhere else. A plan names each admin step and
+// where the manifest of its plugin says `needs: sudo`, or in a plan an extension declares in `Admin`, which the engine
+// alone runs, and is refused everywhere else. A plan names each admin step and
 // its command before any step runs, and asks for the rights once.
 func (s Step) AsRoot() Step {
 	s.root = true

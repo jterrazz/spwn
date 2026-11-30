@@ -1,0 +1,14 @@
+command automations list
+option automations list --all
+refusal automations list not-open
+command automations remove
+option automations remove --plan
+option automations remove --confirm
+refusal automations remove not-open
+refusal automations remove needs-confirmation
+failure automations.no-job-manager
+failure automations.not-removed
+failure automations.not-yours
+failure automations.outside
+failure automations.spwns-own
+failure automations.unreadable

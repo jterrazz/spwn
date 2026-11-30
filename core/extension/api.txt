@@ -1,4 +1,4 @@
-api: 19
+api: 22
 
 const (
 	AsArgument	Place	= "argument"
@@ -92,6 +92,10 @@ const (
 	RunOnMachine	Grant	= "run-on-machine"
 
 	HostFiles	Grant	= "host-files"
+
+	RunAsRoot	Grant	= "run-as-root"
+
+	HomeFiles	Grant	= "home-files"
 )
 
 const (
@@ -107,7 +111,7 @@ const (
 	TakesSecret	Value	= "secret"
 )
 
-const API = 19
+const API = 22
 
 const ThisMac = "This Mac"
 
@@ -221,6 +225,14 @@ type (
 	Item		= page.Item
 )
 
+type AdminPlan struct {
+	Name	string
+
+	Does	[]Step
+
+	Undo	[]Step
+}
+
 type Call func(Machine) Handler
 
 type Check struct {
@@ -268,8 +280,12 @@ type Extension struct {
 
 	Summary	string
 
-	Space		Space
-	Grants		[]Grant
+	Space	Space
+	Grants	[]Grant
+
+	Admin	[]AdminPlan
+
+	Home		[]string
 	Kinds		[]Kind
 	Calls		[]Call
 	Commands	[]Command
@@ -278,6 +294,10 @@ type Extension struct {
 	Checks		[]Check
 	Jobs		[]Job
 	Histories	[]History
+
+	Opens	func(ctx context.Context, machine Machine) error
+
+	Ends	func(ctx context.Context)
 
 	Configuration	Section
 
@@ -355,6 +375,14 @@ type Machine interface {
 	TurnedOn(ctx context.Context) (bool, error)
 
 	Engine() int
+
+	Root(ctx context.Context, plan string) (Rooted, error)
+
+	Read(ctx context.Context, folder, name string) ([]byte, error)
+
+	Remove(ctx context.Context, folder, name string) error
+
+	Installed(ctx context.Context, path string) (bool, error)
 }
 
 type Outline struct {
@@ -404,6 +432,12 @@ type Question struct {
 type Ran struct {
 	Output	string	`json:"output"`
 	Exit	int	`json:"exit"`
+}
+
+type Rooted interface {
+	Run(ctx context.Context) error
+
+	End(ctx context.Context) error
 }
 
 type Space string

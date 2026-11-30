@@ -84,6 +84,7 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 				`{"id":"sign-ins","title":"Sign-ins","icon":"key","order":4,"pattern":"table","call":"accounts.list"},` +
 				`{"id":"activity","title":"Activity","icon":"pulse","order":1,"pattern":"dashboard","call":"activity.show"},` +
 				`{"id":"awake","title":"Awake","icon":"sun","order":5,"pattern":"dashboard","call":"awake.show"},` +
+				`{"id":"automations","title":"Automations","icon":"layers","order":6,"pattern":"table","call":"automations.list"},` +
 				`{"id":"storage","title":"Storage","icon":"database","order":2,"pattern":"dashboard","call":"storage.show"}]},"citation":null}` + "\n", ""},
 		{"the machine is signed in, and the code its provider asks for is answered", []string{"accounts", "sign-in", "--on", "dev", "npm"}, 0,
 			`{"data":{"machine":"dev","provider":"npm","code":"1A2B-3C4D"},"citation":null,"machine":"dev"}` + "\n", ""},

@@ -373,8 +373,9 @@ func TestEveryConceptOfTheAPIIsUsedByALivingExtension(t *testing.T) {
 	}
 }
 
-// invariant: the coverage bites: with the specimen alone every concept it gives is covered and the grant it does not
-// declare is not, and a list of outlines covers nothing.
+// invariant: the coverage bites: with the specimen alone every concept it gives is covered and the grants and the
+// programs of root it does not declare are not, a concept named by its field when its values are no type of the API,
+// and a list of outlines covers nothing.
 func TestAConceptNoLivingExtensionUsesIsSeen(t *testing.T) {
 	var unused []string
 	for _, concept := range skeleton.Coverage([]extension.Extension{example.Extension()}) {
@@ -382,7 +383,7 @@ func TestAConceptNoLivingExtensionUsesIsSeen(t *testing.T) {
 			unused = append(unused, concept.Concept)
 		}
 	}
-	if !slices.Equal(unused, []string{"Grant `host-files`"}) {
+	if !slices.Equal(unused, []string{"Grant `host-files`", "Grant `run-as-root`", "Grant `home-files`", "AdminPlan", "Home", "Opens", "Ends"}) {
 		t.Errorf("the specimen alone leaves %q unused", unused)
 	}
 	outline := extension.Extension{Name: "soon", Outline: &extension.Outline{Calls: []string{"soon.read"}}}
