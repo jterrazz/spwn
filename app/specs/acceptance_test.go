@@ -3,6 +3,7 @@ package specs_test
 import (
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -14,7 +15,7 @@ var identifier = regexp.MustCompile("`(com(\\.[a-z0-9-]+){2,})`")
 // invariant: the case owed in `specs/acceptance` names Spwn Next by the identifier its bundle declares, read from the
 // bundle's own configuration, and every identifier of Spwn it writes is that one: a name typed by hand is red.
 func TestThePendingCaseNamesSpwnNextByItsBundle(t *testing.T) {
-	data, err := os.ReadFile("../../../../app/desktop/native/tauri.conf.json")
+	data, err := os.ReadFile(filepath.Join(root, "app/desktop/native/tauri.conf.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -24,7 +25,7 @@ func TestThePendingCaseNamesSpwnNextByItsBundle(t *testing.T) {
 	if err := json.Unmarshal(data, &bundle); err != nil || bundle.Identifier == "" {
 		t.Fatalf("the bundle declares no identifier: %v", err)
 	}
-	page, err := os.ReadFile("../../../../specs/acceptance/README.md")
+	page, err := os.ReadFile(filepath.Join(root, "specs/acceptance/README.md"))
 	if err != nil {
 		t.Fatal(err)
 	}

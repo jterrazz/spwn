@@ -16,7 +16,7 @@ Each case waits for a real run, and says exactly what that run attests.
 
 What was tested is two reads and one chain. On 2026-11-30, in a throwaway macOS 26.6.2 guest (25G83), an app bundle whose main program starts a child, as Spwn Next starts its engine, was run from an ssh session. The child's two preflight reads, Accessibility and Screen Recording, were attributed by `tccd` to `com.apple.sshd-keygen-wrapper`, the top of that chain, and answered with that process's grants. So a read of those two run in a guest over `ssh` says the ssh session's consent, never an app's. Neither the program's own permissions nor a child that disclaims its parent was tested.
 
-Owed, by hand, in a throwaway macOS guest with a logged-in session. Spwn Next is named there by the identifier its bundle declares in `app/desktop/native/tauri.conf.json`, `com.jterrazz.spwn.next`, which a test of `core/engine/permissions` holds to that file.
+Owed, by hand, in a throwaway macOS guest with a logged-in session. Spwn Next is named there by the identifier its bundle declares in `app/desktop/native/tauri.conf.json`, `com.jterrazz.spwn.next`, which a test of `app/specs` holds to that file.
 
 1. Spwn Next opened from the Finder or `open -a`, so that launchd starts it; `spwn-next permissions list`, then one `permissions ask` of each of its four rows.
 2. `log show --predicate 'process == "tccd"' --info` over that minute names `com.jterrazz.spwn.next` as `responsible` for every read its engine makes. If it names the engine instead, the Permissions page says the engine's grants, and its sentence changes.
