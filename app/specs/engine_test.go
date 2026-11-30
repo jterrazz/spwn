@@ -22,8 +22,8 @@ import (
 // value: what opens the engine, as Spwn Next starts it.
 var engine = []string{"internal", "engine"}
 
-// value: the place of an engine in a home made for the proof, the roots of the system where `apart` lays them: the
-// root of state, the folder of the program's state in it, its socket and its lock.
+// value: the place of an engine in a home made for the proof, which the home alone sets: the root of state under
+// it, the folder of the program's state in that root, its socket and its lock.
 type place struct {
 	home, root, state, socket, lock string
 }
@@ -31,7 +31,7 @@ type place struct {
 func placed(t *testing.T) place {
 	t.Helper()
 	home := t.TempDir()
-	root := filepath.Join(home, "state")
+	root := filepath.Join(home, ".local", "state")
 	state := filepath.Join(root, "spwn-next")
 	return place{home: home, root: root, state: state, socket: filepath.Join(state, "engine.sock"), lock: filepath.Join(state, "engine.lock")}
 }
@@ -259,8 +259,11 @@ func untouched(t *testing.T, socket string, before os.FileInfo) {
 	}
 }
 
-// value: what the engine says when its socket is not in a folder of its own.
-const foreign = "the socket is not in a folder of spwn-next's own: %s\n  repair: set SPWN_ENGINE_SOCKET to a socket in a folder named spwn-next, reached through no link and apart from the state of any other program, or unset it, then open Spwn again\n"
+// value: what the engine says when its socket is not in a folder of its own, and when it has no place to answer on.
+const (
+	foreign  = "the socket is not in a folder of spwn-next's own: %s\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there\n"
+	unplaced = "the engine has no place to answer on%s\n  repair: set HOME to an absolute path, written clean, then open Spwn again\n"
+)
 
 // value: the released Spwn's folder of state laid under the root of state of the place, as the released Spwn keeps
 // it under the root the system gives it.
@@ -359,7 +362,7 @@ func TestWhatIsNoSocketIsLeft(t *testing.T) {
 			}
 			before := inventory(t, p.home)
 			exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, strings.NewReader(""), engine)
-			want := "the engine has no place to answer on: " + p.socket + ": not a socket\n  repair: set HOME or XDG_STATE_HOME to an absolute path, or SPWN_ENGINE_SOCKET to the socket, then open Spwn again\n"
+			want := fmt.Sprintf(unplaced, ": "+p.socket+": not a socket")
 			if exit != 1 || stdout != "" || stderr != want {
 				t.Fatalf("the engine on %s at its socket:\n exit %d, want 1\n stdout %q\n stderr %q\n   want %q", c.does, exit, stdout, stderr, want)
 			}
@@ -385,14 +388,6 @@ func TestAFolderOfAnothers(t *testing.T) {
 			}
 			return nil, p.socket + ": " + p.state + " is a link"
 		}},
-		{"above", "a folder above its socket, a link into the released Spwn's", func(t *testing.T, p place, theirs string) ([]string, string) {
-			through := filepath.Join(p.root, "through")
-			if err := os.Symlink(theirs, through); err != nil {
-				t.Fatal(err)
-			}
-			socket := filepath.Join(through, "spwn-next", "engine.sock")
-			return []string{"SPWN_ENGINE_SOCKET=" + socket}, socket + ": " + through + " is a link"
-		}},
 		{"lock", "its lock, a link to the released Spwn's", func(t *testing.T, p place, theirs string) ([]string, string) {
 			if err := os.MkdirAll(p.state, 0o700); err != nil {
 				t.Fatal(err)
@@ -401,10 +396,6 @@ func TestAFolderOfAnothers(t *testing.T) {
 				t.Fatal(err)
 			}
 			return nil, p.socket + ": " + p.lock + " is a link"
-		}},
-		{"theirs", "a socket in the released Spwn's state, in a folder named as its own", func(t *testing.T, p place, theirs string) ([]string, string) {
-			socket := filepath.Join(theirs, "spwn-next", "engine.sock")
-			return []string{"SPWN_ENGINE_SOCKET=" + socket}, socket + ": in the state of another program"
 		}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -415,40 +406,59 @@ func TestAFolderOfAnothers(t *testing.T) {
 			if want := fmt.Sprintf(foreign, subject); exit != 2 || stdout != "" || stderr != want {
 				t.Fatalf("the engine with %s:\n exit %d, want 2\n stdout %q\n stderr %q\n   want %q", c.does, exit, stdout, stderr, want)
 			}
-			after := inventory(t, p.home)
-			for name, was := range before {
-				if now, kept := after[name]; !kept || !same(was, now) {
-					t.Errorf("%s: the refused engine removed or changed it", name)
-				}
-			}
-			for name := range after {
-				if _, taken := before[name]; !taken {
-					t.Errorf("%s: written by the refused engine", name)
-				}
-			}
+			unchanged(t, before, inventory(t, p.home))
 		})
 	}
 }
 
-// invariant: a socket placed in a folder that is not spwn-next's own is refused before any effect: the released
-// Spwn's socket, which answers, is never bound, locked or removed, and nothing is written beside it.
-func TestASocketOutsideItsOwnFolderIsRefused(t *testing.T) {
+// invariant: no place of the engine comes from outside but the home: a variable that once named its socket, and the
+// root of state the system may name, are ignored, and the engine opens in `.local/state/spwn-next` under the home,
+// writing nothing where they lead.
+func TestNoPlaceComesFromOutside(t *testing.T) {
 	binary := build(t, root)
 	p := placed(t)
-	theirs := filepath.Join(p.home, "spwn", "engine.sock")
-	before := listening(t, theirs)
-	exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, strings.NewReader(""), engine, "SPWN_ENGINE_SOCKET="+theirs)
-	want := fmt.Sprintf(foreign, theirs)
-	if exit != 2 || stdout != "" || stderr != want {
-		t.Fatalf("the engine on the released Spwn's socket:\n exit %d, want 2\n stdout %q\n stderr %q\n   want %q", exit, stdout, stderr, want)
+	theirs := p.theirs(t)
+	elsewhere := filepath.Join(theirs, "spwn-next", "engine.sock")
+	before := inventory(t, theirs)
+	held(t, func(stdin io.Reader) (int, string) {
+		exit, _, stderr := told(t, binary, t.TempDir(), p.home, stdin, engine, "SPWN_ENGINE_SOCKET="+elsewhere, "XDG_STATE_HOME="+theirs)
+		return exit, stderr
+	})
+	p.opened(t)
+	for _, finding := range moved(before, inventory(t, theirs)) {
+		t.Error(finding)
 	}
-	untouched(t, theirs, before)
-	entries, err := os.ReadDir(filepath.Dir(theirs))
-	if err != nil {
+}
+
+// invariant: a home that is not written clean gives the engine no place: it is refused before any effect, and the
+// released Spwn's state keeps every byte.
+func TestAnUncleanHomeIsRefused(t *testing.T) {
+	binary := build(t, root)
+	p := placed(t)
+	p.theirs(t)
+	if err := os.Mkdir(filepath.Join(p.home, "away"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if len(entries) != 1 {
-		t.Fatalf("the engine wrote beside the released Spwn's socket: %v", entries)
+	before := inventory(t, p.home)
+	exit, stdout, stderr := told(t, binary, t.TempDir(), filepath.Join(p.home, "away")+"/..", strings.NewReader(""), engine)
+	if want := fmt.Sprintf(unplaced, ""); exit != 1 || stdout != "" || stderr != want {
+		t.Fatalf("the engine in an unclean home:\n exit %d, want 1\n stdout %q\n stderr %q\n   want %q", exit, stdout, stderr, want)
+	}
+	unchanged(t, before, inventory(t, p.home))
+}
+
+// value: a home a refused engine left exactly as it was: no path gone, changed or added.
+func unchanged(t *testing.T, before, after map[string]entry) {
+	t.Helper()
+	for name, was := range before {
+		if now, kept := after[name]; !kept || !same(was, now) {
+			t.Errorf("%s: the refused engine removed or changed it", name)
+		}
+	}
+	for name := range after {
+		if _, taken := before[name]; !taken {
+			t.Errorf("%s: written by the refused engine", name)
+		}
 	}
 }
 

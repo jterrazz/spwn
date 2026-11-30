@@ -9,7 +9,6 @@ The configuration is how the program runs. It is read once, when the program sta
 How the Machine core runs.
 
 - `engine.hypervisor` (text, default `tart`), set by `SPWN_ENGINE_HYPERVISOR`: the program that runs the machines, a name of the PATH or a path.
-- `engine.socket` (text, no default), set by `SPWN_ENGINE_SOCKET`: the socket the engine answers on; empty, engine.sock in the folder of the program's state.
 
 ## activity
 
@@ -37,7 +36,6 @@ How the command line knows who it runs for.
 This list is every variable the program reads, and it reads no other.
 
 - `SPWN_ENGINE_HYPERVISOR`
-- `SPWN_ENGINE_SOCKET`
 - `SPWN_ACTIVITY_EVERY`
 - `SPWN_ACTIVITY_OVERLOADED`
 - `SPWN_STORAGE_IMAGES`

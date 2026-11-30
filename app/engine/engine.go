@@ -32,24 +32,25 @@ var (
 		Code:   "engine.foreign",
 		Type:   failure.Refused,
 		When:   "the socket is not in a folder of spwn-next's own",
-		Repair: "set SPWN_ENGINE_SOCKET to a socket in a folder named spwn-next, reached through no link and apart from the state of any other program, or unset it, then open Spwn again",
+		Repair: "move aside what stands at that place, then open Spwn again: the engine makes its own folder there",
 	}
 	Unplaced = failure.Mode{
 		Code:   "engine.unplaced",
 		Type:   failure.Failed,
 		When:   "the engine has no place to answer on",
-		Repair: "set HOME or XDG_STATE_HOME to an absolute path, or SPWN_ENGINE_SOCKET to the socket, then open Spwn again",
+		Repair: "set HOME to an absolute path, written clean, then open Spwn again",
 	}
 )
 
-// value: the engine as the program runs it while it is open: the calls it answers, the socket it answers them on,
-// the folder of the program's state, empty when the system gives none, and the stream whose end closes it.
+// value: the engine as the program runs it while it is open: the calls it answers, the folder of the program's
+// state its socket lies in, empty when the home gives none, and the stream whose end closes it.
 type Process struct {
-	Calls  []call.Handler
-	Socket string
-	State  string
-	Held   io.Reader
+	Calls []call.Handler
+	State string
+	Held  io.Reader
 }
+
+func (p Process) socket() string { return filepath.Join(p.State, configuration.Socket) }
 
 // invariant: the engine lives as long as the stream it is handed stays open, which is the stdin Spwn Next holds:
 // whatever way the parent ends, the pipe closes and the engine ends with it; SIGTERM ends it the same way. Its
@@ -61,12 +62,12 @@ type Process struct {
 // answers one connection per call, and removes its socket when it ends. What refused it is returned, for its face to
 // tell.
 func (p Process) Run(ctx context.Context) error {
-	if p.Socket == "" {
+	if p.State == "" {
 		return Unplaced.Of("")
 	}
-	folder := filepath.Dir(p.Socket)
+	folder := filepath.Dir(p.socket())
 	if filepath.Base(folder) != configuration.Leaf {
-		return Foreign.Of(p.Socket)
+		return Foreign.Of(p.socket())
 	}
 	if refused := p.apart(folder); refused != nil {
 		return refused
@@ -77,7 +78,7 @@ func (p Process) Run(ctx context.Context) error {
 	place := filepath.Join(folder, configuration.Lock)
 	lock, err := os.OpenFile(place, os.O_RDWR|os.O_CREATE|syscall.O_NOFOLLOW, 0o600)
 	if errors.Is(err, syscall.ELOOP) {
-		return Foreign.Of(p.Socket + ": " + place + " is a link")
+		return Foreign.Of(p.socket() + ": " + place + " is a link")
 	}
 	if err != nil {
 		return Unplaced.Because(folder, err)
@@ -85,7 +86,7 @@ func (p Process) Run(ctx context.Context) error {
 	defer lock.Close()
 	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		holder, _ := io.ReadAll(lock)
-		return Held.Of(p.Socket + ": pid " + strings.TrimSpace(string(holder)))
+		return Held.Of(p.socket() + ": pid " + strings.TrimSpace(string(holder)))
 	}
 	defer syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
 	if refused := p.stale(); refused != nil {
@@ -98,10 +99,10 @@ func (p Process) Run(ctx context.Context) error {
 		return Unplaced.Because(folder, err)
 	}
 	before := syscall.Umask(0o177)
-	listener, err := net.Listen("unix", p.Socket)
+	listener, err := net.Listen("unix", p.socket())
 	syscall.Umask(before)
 	if err != nil {
-		return Unplaced.Because(p.Socket, err)
+		return Unplaced.Because(p.socket(), err)
 	}
 	defer listener.Close()
 	ctx, stop := signal.NotifyContext(ctx, syscall.SIGTERM, syscall.SIGINT)
@@ -129,7 +130,7 @@ func (p Process) apart(folder string) *failure.Error {
 	for at := folder; ; at = filepath.Dir(at) {
 		info, err := os.Lstat(at)
 		if err == nil && info.Mode()&os.ModeSymlink != 0 {
-			return Foreign.Of(p.Socket + ": " + at + " is a link")
+			return Foreign.Of(p.socket() + ": " + at + " is a link")
 		}
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
 			return Unplaced.Because(at, err)
@@ -150,7 +151,7 @@ func (p Process) apart(folder string) *failure.Error {
 		return Unplaced.Because(root, err)
 	}
 	if inside(resolved, state) && resolved != filepath.Join(state, configuration.Leaf) {
-		return Foreign.Of(p.Socket + ": in the state of another program")
+		return Foreign.Of(p.socket() + ": in the state of another program")
 	}
 	return nil
 }
@@ -174,22 +175,22 @@ func inside(place, folder string) bool {
 // invariant: nil once nothing is left at the socket's place: a socket that answers nobody is removed; a socket that
 // answers, or anything that is not a socket, is refused and left as it is.
 func (p Process) stale() *failure.Error {
-	info, err := os.Lstat(p.Socket)
+	info, err := os.Lstat(p.socket())
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
 	if err != nil {
-		return Unplaced.Because(p.Socket, err)
+		return Unplaced.Because(p.socket(), err)
 	}
 	if info.Mode().Type() != os.ModeSocket {
-		return Unplaced.Of(p.Socket + ": not a socket")
+		return Unplaced.Of(p.socket() + ": not a socket")
 	}
-	if conn, err := net.DialTimeout("unix", p.Socket, time.Second); err == nil {
+	if conn, err := net.DialTimeout("unix", p.socket(), time.Second); err == nil {
 		_ = conn.Close()
-		return Held.Of(p.Socket)
+		return Held.Of(p.socket())
 	}
-	if err := os.Remove(p.Socket); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return Unplaced.Because(p.Socket, err)
+	if err := os.Remove(p.socket()); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return Unplaced.Because(p.socket(), err)
 	}
 	return nil
 }

@@ -84,8 +84,7 @@ func TestTheConfigurationCrossesThroughTheContractAndASecretNeverDoes(t *testing
 	hypervisor := on.source.Variables["SPWN_ENGINE_HYPERVISOR"]
 	exit, stdout, stderr := run(t, on, []extension.Extension{example.Extension()}, "configuration", "show")
 	want := `{"sections":[` +
-		`{"name":"engine","summary":"How the Machine core runs.","keys":[{"name":"hypervisor","kind":"text","value":"` + hypervisor + `","variable":"SPWN_ENGINE_HYPERVISOR","secret":false,"summary":"the program that runs the machines, a name of the PATH or a path"},` +
-		`{"name":"socket","kind":"text","value":"","variable":"SPWN_ENGINE_SOCKET","secret":false,"summary":"the socket the engine answers on; empty, engine.sock in the folder of the program's state"}]},` +
+		`{"name":"engine","summary":"How the Machine core runs.","keys":[{"name":"hypervisor","kind":"text","value":"` + hypervisor + `","variable":"SPWN_ENGINE_HYPERVISOR","secret":false,"summary":"the program that runs the machines, a name of the PATH or a path"}]},` +
 		`{"name":"example","summary":"How the specimen runs.","keys":[` +
 		`{"name":"word","kind":"text","value":"bonjour","variable":"SPWN_EXAMPLE_WORD","secret":false,"summary":"the word the specimen says beside the machine's own"},` +
 		`{"name":"token","kind":"text","value":"(set)","variable":"SPWN_EXAMPLE_TOKEN","secret":true,"summary":"a secret the specimen holds and never shows"}]}]}` + "\n"

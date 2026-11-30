@@ -234,9 +234,8 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	if spaces.Fleet != nil {
 		fleet.given = spaces.Fleet(settled.Hypervisor, pages)
 	}
-	state := configuration.State(source.Variable)
-	socket := settled.Socket
-	if socket == "" && state != "" {
+	state, socket := configuration.State(source.Variable), ""
+	if state != "" {
 		socket = filepath.Join(state, configuration.Socket)
 	}
 	engine := application.Engine{

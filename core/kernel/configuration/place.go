@@ -14,13 +14,10 @@ const (
 	Keychain = "sh.spwn.next"
 )
 
-// invariant: the folder of the program's state is the leaf under the root of state the system gives: the variable
-// `XDG_STATE_HOME` when it holds an absolute path, else `.local/state` under the home; with neither, there is none.
+// invariant: the folder of the program's state is the leaf under `.local/state` in the home, and the home alone
+// places it: no other variable moves it. A home that is not absolute, or not written clean, gives none.
 func State(variable func(name string) (string, bool)) string {
-	if root, set := variable("XDG_STATE_HOME"); set && filepath.IsAbs(root) {
-		return filepath.Join(root, Leaf)
-	}
-	if home, set := variable("HOME"); set && filepath.IsAbs(home) {
+	if home, set := variable("HOME"); set && filepath.IsAbs(home) && filepath.Clean(home) == home {
 		return filepath.Join(home, ".local", "state", Leaf)
 	}
 	return ""

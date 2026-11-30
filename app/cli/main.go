@@ -40,7 +40,7 @@ func main() {
 	}
 	args := os.Args[1:]
 	if slices.Equal(args, []string{"internal", "engine"}) {
-		process := held.Process{Calls: composed.Calls, Socket: composed.Socket, State: composed.State, Held: os.Stdin}
+		process := held.Process{Calls: composed.Calls, State: composed.State, Held: os.Stdin}
 		os.Exit(run.Tell(process.Run(context.Background())))
 	}
 	os.Exit(run.Do(context.Background(), args))
