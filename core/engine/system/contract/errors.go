@@ -135,6 +135,12 @@ var (
 		When:   "the machine's record does not say Spwn made it, so nothing runs as root there and nothing was asked",
 		Repair: "run the step on a machine Spwn made, or run it there yourself",
 	}
+	NoDoor = failure.Mode{
+		Code:   "system.no-door",
+		Type:   failure.Refused,
+		When:   "the engine holds no door to the files of this machine: only the files of the Mac it runs on are reached",
+		Repair: "run it on the machine itself, with its own Spwn",
+	}
 	RootRefused = failure.Mode{
 		Code:   "system.root-refused",
 		Type:   failure.Refused,

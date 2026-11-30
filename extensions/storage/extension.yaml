@@ -1,6 +1,6 @@
 extension: storage
-summary: 'See what a machine keeps, free what it can rebuild, and erase or move what the home of This Mac keeps.'
-api: 23
+summary: 'See what a machine keeps, and free what it can rebuild.'
+api: 22
 status: living
 space: machine
 grants:
@@ -9,8 +9,6 @@ grants:
 calls:
     - storage.show
     - storage.free
-    - storage.erase
-    - storage.move
 commands:
     - call: storage.show
       on: machine
@@ -44,40 +42,27 @@ commands:
       on: machine
       plans: true
       names: true
+      owed: true
       inputs:
           - name: plugin
             as: argument
             of: plugins
             required: true
-      refuses:
-          - storage.no-data
-          - storage.linked
-          - storage.no-home
-          - storage.not-erased
+      refuses: []
       question:
           title: 'Erase the data of this plugin?'
-          detail: 'What the plugin keeps in the home of This Mac is deleted.'
+          detail: 'What the plugin keeps on the machine is deleted.'
           loses: 'Its data, which nothing rebuilds.'
     - call: storage.move
-      on: machine
+      on: device
       plans: true
-      names: true
+      owed: true
       inputs:
-          - name: plugin
+          - name: folder
             as: argument
-            of: plugins
+            takes: path
             required: true
-      refuses:
-          - storage.not-misplaced
-          - storage.linked
-          - storage.no-home
-          - storage.unsaid
-          - storage.held
-          - storage.not-moved
-      question:
-          title: 'Move the folder this plugin left?'
-          detail: 'The folder moves to where its tool keeps it now, each file checked before the old one goes.'
-          loses: 'Nothing: a file that did not land stays where it was.'
+      refuses: []
 keys:
     - storage
 pages:

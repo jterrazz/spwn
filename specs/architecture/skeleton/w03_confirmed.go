@@ -57,8 +57,7 @@ func (t Tree) confirmed() []string {
 	return t.owed("W-03", v)
 }
 
-// invariant: the kernel's `Action` is named by its own package, or by the API of extensions, whose `Action` is that
-// one type under the only name an extension may import.
+// value: the kernel's action, by its own package or by the name the extension API gives it, its one import.
 func isConfirmationAction(expr ast.Expr) bool {
 	selector, isSelector := expr.(*ast.SelectorExpr)
 	if !isSelector {
