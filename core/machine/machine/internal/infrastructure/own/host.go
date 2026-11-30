@@ -50,6 +50,8 @@ type Host struct {
 	Reach func(ctx context.Context, address, fingerprint string) (Shell, error)
 	// value: how long a guest that booted is given to print its host key; zero is two minutes.
 	Boot time.Duration
+	// value: the files Spwn keeps for the owner's own ssh; none keeps none.
+	SSH *SSH
 }
 
 // value: the print of the host key pinned in the record of the machine of that name; empty when it holds none, or

@@ -1,0 +1,8 @@
+description: with no person at the terminal, a session in a machine is refused before Spwn is asked, exit 2
+
+runs:
+    - command: machines ssh build
+      exit: 2
+      stdout: ''
+      stderr: |
+          this needs a person at a terminal, and none is here: run it in a terminal of your own

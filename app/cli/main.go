@@ -44,6 +44,13 @@ func main() {
 		}
 		os.Exit(0)
 	}
+	if slices.Equal(os.Args[1:], []string{"internal", "guest"}) {
+		if err := app.Guest(context.Background(), os.Stdin, os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, "error:", err)
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
 	life, log := &held.Life{}, &held.Log{}
 	at, bundle, _ := held.Installed(app.Inside)
 	composed, err := app.Compose(life, log, at, bundle, held.Shipped())
@@ -102,6 +109,9 @@ func main() {
 		Prepare:       composed.Prepare,
 		NeedsTerminal: said["needs-terminal"],
 		Questions:     asks,
+		SSH:           "/usr/bin/ssh",
+		Carry:         terminal.Carry,
+		Reaches:       metas(composed.Calls),
 		Inputs: func(name string) []call.Input {
 			at := slices.IndexFunc(composed.Calls, func(h call.Handler) bool { return h.Meta().Name == name })
 			if at < 0 {
@@ -112,7 +122,7 @@ func main() {
 	}
 	args := os.Args[1:]
 	if slices.Equal(args, []string{"internal", "engine"}) {
-		process := held.Process{Calls: composed.Calls, State: composed.State, Data: composed.Data, Held: os.Stdin, Life: life, Remember: composed.Remember, Keep: composed.Keep, Ended: composed.Ended, Forget: app.ForgetRoot, Open: composed.Open, End: composed.End}
+		process := held.Process{Calls: composed.Calls, State: composed.State, Data: composed.Data, Held: os.Stdin, Life: life, Remember: composed.Remember, Keep: composed.Keep, Ended: composed.Ended, Forget: app.ForgetRoot, Open: composed.Open, End: composed.End, Agent: composed.Agent, Peer: app.Peer}
 		ended := process.Run(context.Background())
 		if errors.Is(ended, held.Again) {
 			exit, err := process.Again(context.Background())
@@ -124,7 +134,21 @@ func main() {
 		os.Exit(run.Tell(ended))
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	if len(args) == 3 && args[0] == "internal" && args[1] == "pipe" {
+		exit := run.Pipe(ctx, run.Drawn, args[2])
+		stop()
+		os.Exit(exit)
+	}
 	exit := run.Do(ctx, args)
 	stop()
 	os.Exit(exit)
+}
+
+// value: the declaration of every call the program composes, which the command line answers some of itself.
+func metas(calls []call.Handler) []call.Meta {
+	declared := make([]call.Meta, len(calls))
+	for i, handler := range calls {
+		declared[i] = handler.Meta()
+	}
+	return declared
 }

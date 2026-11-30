@@ -107,11 +107,7 @@ option machines cleanup --plan
 option machines cleanup --yes
 refusal machines cleanup not-open
 refusal machines cleanup needs-confirmation
-command machines ssh
 refusal machines ssh not-open
-refusal machines ssh needs-terminal
-command machines exec
-refusal machines exec not-open
 command machines cp
 option machines cp --plan
 refusal machines cp not-open
@@ -119,12 +115,7 @@ command machines logs
 option machines logs --follow
 option machines logs --lines
 refusal machines logs not-open
-command machines unlock
 refusal machines unlock not-open
-command machines wake
-option machines wake --tell
-option machines wake --no-packet
-refusal machines wake not-open
 command machinefile list
 refusal machinefile list not-open
 refusal machinefile plan not-open
@@ -319,7 +310,6 @@ option memory dump --store
 command replay
 option replay --until
 refusal replay not-open
-command internal guest
 command internal pipe
 command internal root-plan
 command internal shell
@@ -426,13 +416,17 @@ failure link.undescribed
 failure link.unopened
 failure link.unproved
 failure machine.already-running
+failure machine.bad-command
 failure machine.bad-lines
 failure machine.bad-mount
 failure machine.bad-name
 failure machine.bad-size
+failure machine.bad-wake
+failure machine.elsewhere
 failure machine.host-failed
 failure machine.kept
 failure machine.no-image
+failure machine.no-mac
 failure machine.not-made
 failure machine.not-running
 failure machine.released
@@ -442,6 +436,7 @@ failure machine.running
 failure machine.small-disk
 failure machine.taken
 failure machine.two-macs
+failure machine.unaddressed
 failure machine.unlocked
 failure machine.unpinned
 failure machine.unreached

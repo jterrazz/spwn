@@ -8,6 +8,7 @@ import (
 	"spwn.sh/core/machine/setting/contract"
 	"spwn.sh/core/machine/setting/internal/application"
 	"spwn.sh/core/machine/setting/internal/application/gateway"
+	"spwn.sh/core/machine/setting/internal/domain"
 	"spwn.sh/core/machine/setting/internal/infrastructure/files"
 	"spwn.sh/core/plugin"
 )
@@ -19,6 +20,22 @@ import (
 func Compose(project system.Files, given []plugin.Effect) extension.Extension {
 	store := files.Store{Files: project}
 	return Over(store, store, nil, given)
+}
+
+// value: a marked block of a space of the program led first in a text, and taken back from it, as a setting's block
+// is written: what another brick that keeps one block in a file of the owner writes through; damaged markers refuse,
+// and every byte outside the block stays his.
+func Lead(space, name, comment string) (lead, unlead func(text, body string) (string, error)) {
+	mark := domain.Mark{Space: space, Name: name, Comment: comment}
+	lead = func(text, body string) (string, error) {
+		led, _, err := domain.Lead(text, mark, body)
+		return led, err
+	}
+	unlead = func(text, body string) (string, error) {
+		taken, _, err := domain.Take(text, mark, body)
+		return taken, err
+	}
+	return lead, unlead
 }
 
 // value: the brick over the gateways it is handed: the door of each machine's home is asked of homes, and a nil homes

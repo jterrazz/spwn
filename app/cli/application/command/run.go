@@ -54,6 +54,12 @@ type Run struct {
 	NeedsTerminal gateway.Message
 	Questions     []gateway.Question
 	Inputs        func(call string) []call.Input
+	// value: the owner's own ssh, by its path, which `machines ssh` and `machines exec` run; none runs neither here.
+	// And the carrying of a session between the standard streams and a machine's port 22, which `internal pipe` does;
+	// and the declarations of the two calls answered by running it, as the engine declares them.
+	SSH     string
+	Carry   func(ctx context.Context, address string) error
+	Reaches []call.Meta
 }
 
 // value: the option every command takes that picks the output, and no call reads.
@@ -79,6 +85,9 @@ func (r Run) Do(ctx context.Context, args []string) int {
 		return exit
 	}
 	if exit, asked := r.local(ctx, out, args); asked {
+		return exit
+	}
+	if exit, asked := r.reached(ctx, out, args); asked {
 		return exit
 	}
 	args, machine, err := r.used(ctx, r.judged(args))

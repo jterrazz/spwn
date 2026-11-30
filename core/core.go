@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"net"
+	"path/filepath"
 	"slices"
 	"sync"
+	"time"
 
 	"spwn.sh/core/agent/agent"
 	agentcontract "spwn.sh/core/agent/agent/contract"
@@ -97,11 +99,11 @@ func spaced() engine.Spaces {
 			fleet, images := machine.Replaced(system.Programs(), system.Installs(), opened(reach.Home), reach.Variable, shown, onAMac(reach.Computer)), image.Released()
 			if machine.Composes(reach.Values[machine.Section.Name]) {
 				open := opener(reach.Data)
-				fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Locks(reach.Shelf), reach.Own, dialed(reach.Own, reach.Sign), shipped(reach.Guests))
+				fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Locks(reach.Shelf), reach.Own, dialed(reach.Own, reach.Sign), shipped(reach.Guests), spelled(reach))
 				images = image.Own(open, reach.Shelf, reach.Now, image.Builds{Mark: fleet.Mark, Unmark: fleet.Unmark, Bake: builds.bake, Seal: fleet.Seal}, builds.recipes)
 			}
 			return engine.Fleet{
-				Calls: slices.Concat(fleet.Calls, images),
+				Calls: slices.Concat(fleet.Calls, images, machine.MacCalls(paired(reach))),
 				Names: fleet.Names,
 				Find: func(ctx context.Context, name string) error {
 					return said(name, fleet.Find(ctx, name))
@@ -114,7 +116,10 @@ func spaced() engine.Spaces {
 					stopped, err := fleet.Stop(ctx, name)
 					return stopped, said(name, err)
 				},
-				Made: fleet.Made,
+				Made:   fleet.Made,
+				Pinned: fleet.Pinned,
+				Spell:  fleet.Spell,
+				Unled:  fleet.Unled,
 			}
 		},
 		Mac:  system.Programs(),
@@ -202,6 +207,44 @@ func dialed(own func(ctx context.Context) (string, error), sign func(ctx context
 		}
 		return shell{reached}, nil
 	}
+}
+
+// invariant: a paired Mac is the one this Mac's book holds under the name; the link names no address of a paired Mac
+// yet, nor its hardware address, nor whether its engine answers, so an unlock and a wake are refused as unaddressed,
+// and a told wake tells nothing, until the link's door opens on the network. A told wake tells through the engine's
+// notices; its pre-boot known hosts lie in the folder of the program's state.
+func paired(reach engine.Reach) machine.Macs {
+	return machine.Macs{
+		Mac: func(ctx context.Context, name string) (machine.Paired, bool, error) {
+			found, err := reach.Paired(ctx, name)
+			return machine.Paired{}, found, err
+		},
+		Answers: func(context.Context, string) bool { return false },
+		Tell:    reach.Tell,
+		Known:   filepath.Join(reach.State, "ssh"),
+		Look: func(ctx context.Context) bool {
+			select {
+			case <-ctx.Done():
+				return false
+			case <-time.After(10 * time.Second):
+				return true
+			}
+		},
+		Within: time.Hour,
+	}
+}
+
+// invariant: the owner's ssh reaches the machines of this Mac through files Spwn keeps in the folder of the program's
+// state, opened by its path each time they are written, since the engine makes that folder as it opens, and through
+// one block led in his ssh configuration, written as a setting writes its block, so every byte of his stays; with no
+// state folder or no program to carry a session, it reaches none.
+func spelled(reach engine.Reach) *machine.SSH {
+	if reach.State == "" || reach.Self == "" {
+		return nil
+	}
+	lead, unlead := setting.Lead("ssh", "include", "#")
+	state := func() (systemcontract.Files, error) { return system.Folder(reach.State) }
+	return &machine.SSH{State: state, Path: reach.State, Program: reach.Self, Own: reach.Own, Lead: lead, Unlead: unlead}
 }
 
 // value: the systems of a machine, by the name Go gives the system of a guest, and the one architecture a guest of

@@ -317,7 +317,7 @@ func start(t *testing.T, system string, inside *keyedGuest, device lined, progra
 	open := func(context.Context) (guests.Hypervisor, error) {
 		return hypervisorfake.Hypervisor{Technology: technology}, nil
 	}
-	fleet := machine.Own(open, record.InProcess(), func() time.Time { return made }, nil, sudoer, nil, nil, device.Own, reach, programs)
+	fleet := machine.Own(open, record.InProcess(), func() time.Time { return made }, nil, sudoer, nil, nil, device.Own, reach, programs, nil)
 	router := &call.Router{}
 	router.List(fleet.Calls...)
 	if _, err := call.Ask(ctx, router, contract.Create, contract.CreateInput{Name: "dev", Image: "base"}); err != nil {
