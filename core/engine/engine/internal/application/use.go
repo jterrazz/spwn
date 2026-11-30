@@ -28,12 +28,13 @@ func OpenUse(shelf record.Shelf) record.Book[contract.Used] {
 }
 
 // value: the word `use` takes for the machine a terminal used before.
-const before = "-"
+const back = "-"
 
 // invariant: a terminal is known by the name its shell gives it, and one with none is refused before anything is
 // read. Bare, `use` answers the machine the terminal uses, none when it chose none. A machine is chosen only once the
-// machines find it, and `-` takes the one used before, which becomes the one before in turn; the choice is one
-// record, written whole.
+// machines find it, This Mac excepted, which `use` knows itself without asking them, so no other caller of the machines
+// is answered for This Mac otherwise than before; `-` takes the one used before, which becomes the one before in
+// turn; the choice is one record, written whole.
 func (u Use) Use(ctx context.Context, in contract.UseInput) (contract.Used, error) {
 	if in.Terminal == "" {
 		return contract.Used{}, contract.NoTerminal.Of("")
@@ -49,14 +50,16 @@ func (u Use) Use(ctx context.Context, in contract.UseInput) (contract.Used, erro
 		return kept, nil
 	}
 	machine := in.Machine
-	if machine == before {
+	if machine == back {
 		if !found {
 			return contract.Used{}, contract.NoneBefore.Of(in.Terminal)
 		}
 		machine = kept.Before
 	}
-	if err := u.Fleet.Find(ctx, machine); err != nil {
-		return contract.Used{}, err
+	if machine != extension.ThisMac {
+		if err := u.Fleet.Find(ctx, machine); err != nil {
+			return contract.Used{}, err
+		}
 	}
 	prior := kept.Machine
 	if !found {

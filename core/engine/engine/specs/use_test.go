@@ -63,6 +63,7 @@ func TestEachTerminalUsesTheMachineItChose(t *testing.T) {
 		{[]string{"use", "--terminal", "b"}, 0, `{"terminal":"b","machine":"","before":"","since":""}`, ""},
 		{[]string{"use", "-", "--terminal", "a"}, 0, `{"terminal":"a","machine":"dev","before":"build","since":"2026-11-30T14:04:00Z"}`, ""},
 		{[]string{"use", "--terminal", "a"}, 0, `{"terminal":"a","machine":"dev","before":"build","since":"2026-11-30T14:04:00Z"}`, ""},
+		{[]string{"use", "This Mac", "--terminal", "a"}, 0, `{"terminal":"a","machine":"This Mac","before":"dev","since":"2026-11-30T14:05:00Z"}`, ""},
 	} {
 		if exit, answered, refused := run(c.args...); exit != c.exit || answered != c.answered || refused != c.refused {
 			t.Errorf("%v: exit %d, answered %s, refused %q", c.args, exit, answered, refused)

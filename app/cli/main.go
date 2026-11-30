@@ -70,7 +70,9 @@ func main() {
 		NotOpened: said["not-opened"],
 		Alone: engine.Alone{Name: app.Program, Excepted: excepted, Calls: composed.Calls, Recalled: composed.Recalled, Recall: func(ctx context.Context) ([]call.Handler, func(), error) {
 			return held.Recall(ctx, composed.State, composed.Recall)
-		}, Unheld: composed.Unheld},
+		}, Unheld: composed.Unheld, Held: composed.Held, Hold: func(ctx context.Context) (func(), error) {
+			return held.Hold(ctx, composed.State, composed.Remember)
+		}},
 		Closed: closed,
 		Named:    kernel.Program{Name: app.Program, Calls: composed.Calls, Excepted: excepted}.Named,
 		Path:     composed.Path,

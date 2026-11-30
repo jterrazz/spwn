@@ -2,6 +2,7 @@ package contract
 
 import (
 	"spwn.sh/core/engine/host"
+	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/kernel/schema"
@@ -23,6 +24,10 @@ type Used struct {
 	Before   string `json:"before"`
 	Since    string `json:"since"`
 }
+
+// value: the machine a terminal works on when it chose no other, and `use -` may bring it back to: a command is
+// never redirected to it, since it is where every command runs without `use`.
+const Here = extension.ThisMac
 
 var UsedDocument = schema.Document[Used]{Kind: "used", Address: "core/engine/engine/README.md", Root: schema.Object("a machine a terminal uses", "The machine every later command of one terminal runs on, as spwn use chose it.", func(u *Used, f *schema.Fields) {
 	schema.Required(f, "terminal", &u.Terminal, schema.String(schema.NonEmpty()), "the terminal that chose, as SPWN_CLI_TERMINAL names it", schema.Label)

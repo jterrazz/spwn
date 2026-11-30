@@ -145,8 +145,8 @@ func (r Run) terminal(args []string) []string {
 }
 
 // invariant: a command that acts on a machine and gives no `--on` runs where `use` pointed this terminal, and says so
-// first, through the header, so the answer itself stays what it is without `use`; a terminal that chose none, or
-// one with no name, runs on This Mac and says nothing. The machine chosen is named as `--on` would name it, so one
+// first, through the header, so the answer itself stays what it is without `use`; a terminal that chose none, one
+// that came back to This Mac, or one with no name, runs on This Mac and says nothing. The machine chosen is named as `--on` would name it, so one
 // that is gone is refused, and never answered for This Mac. What refuses the question refuses the command.
 func (r Run) used(ctx context.Context, args []string) ([]string, error) {
 	if r.On == nil || r.Terminal == "" || slices.Contains(args, "--help") {
@@ -164,7 +164,7 @@ func (r Run) used(ctx context.Context, args []string) ([]string, error) {
 	if err == nil {
 		err = json.Unmarshal(raw, &chosen)
 	}
-	if err != nil || chosen.Machine == "" {
+	if err != nil || chosen.Machine == "" || chosen.Machine == life.Here {
 		return args, err
 	}
 	if r.Header != nil {

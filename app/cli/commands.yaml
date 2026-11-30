@@ -31,7 +31,7 @@ commands:
     - { name: reset, group: spwn }
     - { name: uninstall, group: spwn, closed: true }
     - { name: init, group: spwn }
-    - { name: use, group: spwn }
+    - { name: use, group: spwn, closed: true }
     - {
           name: completion,
           group: spwn,

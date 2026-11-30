@@ -27,6 +27,9 @@ func (c chose) Ask(_ context.Context, words []string, each func(gateway.Answer))
 		if slices.Contains(words, "t1") {
 			used = life.Used{Terminal: "t1", Machine: "build", Before: "This Mac", Since: "2026-11-30T14:02:00Z"}
 		}
+		if slices.Contains(words, "t3") {
+			used = life.Used{Terminal: "t3", Machine: life.Here, Before: "build", Since: "2026-11-30T14:03:00Z"}
+		}
 		each(gateway.Answer{Call: life.UseOf.Name, Document: used})
 		return nil
 	}
@@ -36,7 +39,8 @@ func (c chose) Ask(_ context.Context, words []string, each func(gateway.Answer))
 
 // invariant: a command that acts on a machine, typed with no `--on` in a terminal that used one, is asked with that
 // machine and says it on the stream of refusals first, in the plain line for a pipe; the answer stays as it is. A
-// command that acts on no machine, one that gives `--on`, and a terminal that chose none say nothing and send none.
+// command that acts on no machine, one that gives `--on`, a terminal that chose none and one that came back to This
+// Mac say nothing and send none.
 func TestACommandRunsWhereUseChoseAndSaysIt(t *testing.T) {
 	raw, err := os.ReadFile("../messages.yaml")
 	if err != nil {
@@ -59,7 +63,8 @@ func TestACommandRunsWhereUseChoseAndSaysIt(t *testing.T) {
 		{"t1", []string{"plugins", "list", "--on", "dev"}, "plugins list --on dev", ""},
 		{"t1", []string{"status"}, "status", ""},
 		{"t2", []string{"plugins", "list"}, "plugins list", ""},
-		{"", []string{"plugins", "list"}, "plugins list", ""},
+		{"t3", []string{"plugins", "list"}, "plugins list", ""},
+		{"",[]string{"plugins", "list"}, "plugins list", ""},
 	} {
 		var asked [][]string
 		var out, errs bytes.Buffer

@@ -341,6 +341,62 @@ func Recall(ctx context.Context, state string, read func(ctx context.Context, fo
 	return calls, done(closed), nil
 }
 
+// invariant: with no engine, the command line holds the engine's folder and its lock as the engine does, for one
+// command, so it writes the memory as the one engine would: the lock is taken exclusive, and a lock an engine holds
+// refuses it as it refuses a second engine. It moves into the folder by its descriptor, anything the database makes
+// there is made at 0600, and once done it closes the memory, releases the lock and goes back to the folder it worked
+// in.
+func Hold(ctx context.Context, state string, remember func(ctx context.Context, folder int) (func() error, error)) (func(), error) {
+	p := Process{State: state}
+	if state == "" {
+		return nil, Unplaced.Of("")
+	}
+	folder, refused := p.trusted(true)
+	if refused != nil {
+		return nil, refused
+	}
+	lock, refused := p.locked(folder)
+	if refused != nil {
+		_ = unix.Close(folder)
+		return nil, refused
+	}
+	if err := unix.Flock(int(lock.Fd()), unix.LOCK_EX|unix.LOCK_NB); err != nil {
+		holder, _ := io.ReadAll(lock)
+		_ = lock.Close()
+		_ = unix.Close(folder)
+		return nil, Held.Of(p.socket() + ": pid " + strings.TrimSpace(string(holder)))
+	}
+	back, err := unix.Open(".", unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC, 0)
+	if err != nil {
+		_ = lock.Close()
+		_ = unix.Close(folder)
+		return nil, Unplaced.Because(state, err)
+	}
+	mask := unix.Umask(0o077)
+	done := func(closed func() error) func() {
+		return func() {
+			if closed != nil {
+				_ = closed()
+			}
+			unix.Umask(mask)
+			_ = unix.Fchdir(back)
+			_ = unix.Close(back)
+			_ = lock.Close()
+			_ = unix.Close(folder)
+		}
+	}
+	if err := unix.Fchdir(folder); err != nil {
+		done(nil)()
+		return nil, Unplaced.Because(state, err)
+	}
+	closed, err := remember(ctx, folder)
+	if err != nil {
+		done(nil)()
+		return nil, err
+	}
+	return done(closed), nil
+}
+
 func nothing(ctx context.Context, read func(ctx context.Context, folder int) ([]call.Handler, func() error, error)) ([]call.Handler, func(), error) {
 	calls, closed, err := read(ctx, -1)
 	if err != nil {

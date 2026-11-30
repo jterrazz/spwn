@@ -61,8 +61,12 @@ type Composed struct {
 	Path string
 	// value: the section of the command line, resolved.
 	CLI CLI
-	// value: the opening of the memory, which the engine alone does, in the folder it holds by a descriptor.
+	// value: the opening of the memory, in the folder its holder holds by a descriptor: the engine, or the command line
+	// for a call of `Held`.
 	Remember func(ctx context.Context, folder int) (closed func() error, err error)
+	// value: the names of the calls that answer with no engine as this process composed them, on the memory it holds
+	// as the engine would.
+	Held []string
 	// value: the calls that answer with no engine, on the memory read in the folder a reader holds by a descriptor.
 	Recall func(ctx context.Context, folder int) (calls []call.Handler, closed func() error, err error)
 	// value: the names of the calls `Recall` answers, which the command line routes to before it recalls anything.
@@ -118,7 +122,7 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 	}
 	cli := configuration.Read[CLI](composed.Faces[faces[0].Name])
 	linked := composed.Link(channel.Build{}, channels, calls)
-	return Composed{Calls: calls, Parts: composed.Parts, Bare: bared(extensions), Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep, Link: linked}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Bare: bared(extensions), Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Held: composed.Held, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep, Link: linked}, nil
 }
 
 // value: the call each extension names as its bare noun, by the name of the extension.

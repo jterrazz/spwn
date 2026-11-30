@@ -50,18 +50,28 @@ type Alone struct {
 	Recall   func(ctx context.Context) (calls []call.Handler, done func(), err error)
 	// value: the names of the calls of `Calls` that answer as they are, nothing recalled and no lock taken.
 	Unheld []string
+	// value: the names of the calls of `Calls` that answer on the memory the command line holds as the engine would,
+	// its lock taken exclusive for one command, and that holding.
+	Held []string
+	Hold func(ctx context.Context) (done func(), err error)
 }
 
-// invariant: only the calls recalled, and the ones of the program that answer unheld, answer, under the declarations
-// they carry, and what was recalled is let go once the command is answered; a command none of them answers is
-// closed, as it is with no engine. The words are routed first by every call of the program, and a command that
-// reaches no call it recalls is closed before anything is recalled, so before the lock of the engine is taken; a call
-// that answers unheld takes no lock either.
+// invariant: only the calls recalled, the ones of the program that answer unheld, and the ones it answers on the memory
+// it holds, answer, under the declarations they carry, and what was recalled or held is let go once the command is
+// answered; a command none of them answers is closed, as it is with no engine. The words are routed first by every
+// call of the program, and a command that reaches none of them is closed before anything is recalled or held, so
+// before the lock of the engine is taken; a call that answers unheld takes no lock either.
 func (a Alone) Ask(ctx context.Context, words []string, each func(gateway.Answer)) error {
 	named, found := command.Program{Name: a.Name, Calls: a.Calls, Excepted: a.Excepted}.Named(words)
 	calls := a.Calls
 	switch {
 	case found && slices.Contains(a.Unheld, named):
+	case found && slices.Contains(a.Held, named) && a.Hold != nil:
+		done, err := a.Hold(ctx)
+		if err != nil {
+			return err
+		}
+		defer done()
 	case found && slices.Contains(a.Recalled, named):
 		recalled, done, err := a.Recall(ctx)
 		if err != nil {
