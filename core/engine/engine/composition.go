@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -362,6 +363,52 @@ type Spaces struct {
 	// value: the name This Mac has, read from the shelf of the memory, which a call that erases on This Mac is
 	// confirmed by; with none, This Mac is named This Mac.
 	Here func(shelf record.Shelf) host.Here
+	// value: the pages that list what a brick of a space keeps, each read once for its whole space.
+	Lists []List
+}
+
+// value: a page that lists what a brick of a space keeps, read once for its whole space and never for a machine: its
+// id, its title, the mark of its entry, its place in its group, the space and the group of its tree that list it, the
+// pattern it is laid out in, the call that answers it, asked as any brick asks another, and the presenter that folds
+// that answer into its document. A list whose brick does not answer it yet says no call: its entry is listed and
+// nothing reads it.
+type List struct {
+	ID, Title, Mark, Group string
+	Order                  int
+	Space                  extension.Space
+	Pattern                extension.Pattern
+	Answer                 func(ctx context.Context, peers *call.Router) (any, error)
+	Blocks                 func(answer json.RawMessage) (extension.Document, error)
+}
+
+// invariant: a list is read as a page of a part is: its call is asked, its answer is written as the wire writes it,
+// and its presenter is handed those bytes alone; a document that is not sound, or that its pattern does not hold, is
+// refused here and reaches no face.
+func (l List) whole(peers *call.Router) func(ctx context.Context) (extension.Document, error) {
+	if l.Answer == nil {
+		return nil
+	}
+	return func(ctx context.Context) (extension.Document, error) {
+		answer, err := l.Answer(ctx, peers)
+		if err != nil {
+			return extension.Document{}, err
+		}
+		written, err := json.Marshal(answer)
+		if err != nil {
+			return extension.Document{}, err
+		}
+		document, err := l.Blocks(written)
+		if err != nil {
+			return extension.Document{}, fmt.Errorf("the presenter of the page %s: %w", l.ID, err)
+		}
+		if err := document.Sound(); err != nil {
+			return extension.Document{}, fmt.Errorf("the page %s: %w", l.ID, err)
+		}
+		if err := document.Fits(l.Pattern); err != nil {
+			return extension.Document{}, fmt.Errorf("the page %s: %w", l.ID, err)
+		}
+		return document, nil
+	}
 }
 
 // invariant: the one place the configuration of the program is read from the process: its file and its environment.
@@ -765,6 +812,9 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 				shown = append(shown, navigation.Page{ID: given.ID, Title: given.Title, Icon: string(given.Icon), Order: given.Order, Space: string(part.Space), Outline: true})
 			}
 		}
+	}
+	for _, list := range spaces.Lists {
+		shown = append(shown, navigation.Page{ID: list.ID, Title: list.Title, Icon: list.Mark, Order: list.Order, Space: string(list.Space), Group: list.Group, Whole: list.whole(peers)})
 	}
 	calls = append(calls, needs.Calls...)
 	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count})...)
