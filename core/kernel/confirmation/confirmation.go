@@ -42,3 +42,15 @@ func Given(ctx context.Context) context.Context {
 func IsGiven(ctx context.Context) bool {
 	return ctx.Value(given{}) == true
 }
+
+type named struct{}
+
+// invariant: a name typed again after `--confirm`, and matched by the surface, gives the word too; a yes never
+// gives this one.
+func Named(ctx context.Context) context.Context {
+	return context.WithValue(Given(ctx), named{}, true)
+}
+
+func IsNamed(ctx context.Context) bool {
+	return ctx.Value(named{}) == true
+}

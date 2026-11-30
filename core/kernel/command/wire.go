@@ -18,6 +18,7 @@ type asked struct {
 	Call      string          `json:"call"`
 	Input     json.RawMessage `json:"input,omitempty"`
 	Confirmed bool            `json:"confirmed,omitempty"`
+	Named     bool            `json:"named,omitempty"`
 	Planned   bool            `json:"planned,omitempty"`
 }
 
@@ -105,7 +106,10 @@ func Serve(ctx context.Context, conn io.ReadWriter, handlers []call.Handler) err
 	if handler == nil {
 		return send(conn, answered{Failure: carry(call.Unknown.Of(in.Call))})
 	}
-	if in.Confirmed {
+	switch {
+	case in.Named:
+		ctx = confirmation.Named(ctx)
+	case in.Confirmed:
 		ctx = confirmation.Given(ctx)
 	}
 	if in.Planned {
@@ -184,7 +188,7 @@ func (r remote) Invoke(ctx context.Context, in json.RawMessage, each func(docume
 		}
 	}()
 	planned := call.IsPlanning(ctx)
-	if err := send(conn, asked{Call: r.meta.Name, Input: in, Confirmed: confirmation.IsGiven(ctx), Planned: planned}); err != nil {
+	if err := send(conn, asked{Call: r.meta.Name, Input: in, Confirmed: confirmation.IsGiven(ctx), Named: confirmation.IsNamed(ctx), Planned: planned}); err != nil {
 		return nil, Lost.Because(r.meta.Name, err)
 	}
 	decoder := json.NewDecoder(conn)
