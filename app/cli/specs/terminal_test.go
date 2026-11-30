@@ -209,11 +209,12 @@ func TestPreferencesEditMakesOnlyItsFolderClosedToOthers(t *testing.T) {
 	}
 	folder := filepath.Join(home, ".config/spwn-next")
 	file := filepath.Join(folder, "preferences.yaml")
-	prepare := func(ctx context.Context) error { return host.Home(home, files).Make(ctx, ".config/spwn-next") }
+	prepare := func(ctx context.Context) error { return host.Home(home, files).Private(ctx, ".config/spwn-next") }
 	var asked [][]string
 	var edited []string
 	person := seat{here: true, asked: &[]string{}, edited: &edited}
-	for range 2 {
+	edit := func() {
+		t.Helper()
 		exit, _, errs := seatedMaking(t, person, unnamedMac{asked: &asked}, file, prepare, "preferences", "edit")
 		if exit != 0 || errs != "" {
 			t.Fatalf("exit %d, err %q", exit, errs)
@@ -226,6 +227,8 @@ func TestPreferencesEditMakesOnlyItsFolderClosedToOthers(t *testing.T) {
 			t.Errorf("a preferences file is there: %v", err)
 		}
 	}
+	edit()
+	edit()
 	if len(edited) != 2 {
 		t.Errorf("opened %v", edited)
 	}

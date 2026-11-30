@@ -720,7 +720,7 @@ func prepared(homed func() (host.Held, error)) func(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		return held.Make(ctx, filepath.Dir(configuration.Preferences()))
+		return held.Private(ctx, filepath.Dir(configuration.Preferences()))
 	}
 }
 
