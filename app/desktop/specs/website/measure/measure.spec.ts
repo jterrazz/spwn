@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
 
+import { STATES } from '../__setup__/states.ts';
+import type { State } from '../__setup__/states.ts';
 import { website } from '../website.specification.ts';
 import { built, differing, recorded, started } from './__setup__/probe.ts';
 import type { Engine } from './__setup__/probe.ts';
-import { STATES } from './__setup__/states.ts';
-import type { State } from './__setup__/states.ts';
 
 const CASES = STATES.flatMap((state) =>
     (['cr', 'wk'] as const).map((engine) => ({
