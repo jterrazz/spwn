@@ -109,6 +109,7 @@ func TestEveryRunOfTartIsToldTheEnginesOwnFolderOfGuests(t *testing.T) {
 	_, _ = technology.Address(ctx, "dev", contract.Bridged, time.Second)
 	_ = technology.Stop(ctx, "dev")
 	_ = technology.Delete(ctx, "dev")
+	_ = technology.Rename(ctx, "dev", "lab")
 	_ = technology.Resize(ctx, "dev", contract.Size{CPUs: 4, Disk: 256})
 	_ = technology.Resize(ctx, "dev", contract.Size{})
 	_, _ = technology.Exec(ctx, "dev", []string{"true"})
@@ -135,6 +136,7 @@ func TestEveryRunOfTartIsToldTheEnginesOwnFolderOfGuests(t *testing.T) {
 		binary + " ip dev --wait 1 --resolver arp",
 		binary + " stop --timeout 30 dev",
 		binary + " delete dev",
+		binary + " rename dev lab",
 		binary + " set dev --cpu 4 --disk-size 256",
 		binary + " exec dev true",
 		binary + " clone ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd image",
@@ -233,6 +235,45 @@ func TestARunWritesItsConsoleInTheEnginesFolderAndSharesEachFolderUnderItsTag(t 
 	console, end, err := technology.Console(context.Background(), "dev")
 	if err != nil || console != "" || end != said+"\n" {
 		t.Fatalf("Console = %q, %q, %v; want the run before emptied, then what tart said", console, end, err)
+	}
+}
+
+// invariant: a guest renamed takes its console with it: read under its new name, none left under the old; a rename
+// `tart` refuses carries nothing.
+func TestARenameCarriesTheConsoleOfTheGuest(t *testing.T) {
+	var runs [][]string
+	refuse := false
+	technology := told(t, func(command system.Command) system.Ran {
+		runs = append(runs, command.Args)
+		if refuse {
+			return system.Ran{Exit: 1, Errors: "VM \"dev\" is running\n"}
+		}
+		return system.Ran{}
+	})
+	ctx := context.Background()
+	files := systemfake.NewFiles()
+	_ = files.Make(ctx, "consoles")
+	_ = files.Write(ctx, "consoles/dev", []byte("the run of dev\n"), 0o600, system.Seen{})
+	technology.Reads(files)
+	refuse = true
+	if err := technology.Rename(ctx, "dev", "build"); err == nil {
+		t.Fatal("a rename tart refused answered nothing")
+	}
+	if console, _, _ := technology.Console(ctx, "dev"); console != "the run of dev\n" {
+		t.Fatalf("a refused rename moved the console: dev holds %q", console)
+	}
+	refuse = false
+	if err := technology.Rename(ctx, "dev", "build"); err != nil {
+		t.Fatalf("Rename = %v", err)
+	}
+	if !slices.Equal(runs[len(runs)-1], []string{"rename", "dev", "build"}) {
+		t.Fatalf("tart was run as %q; want one rename", runs[len(runs)-1])
+	}
+	if console, _, err := technology.Console(ctx, "build"); err != nil || console != "the run of dev\n" {
+		t.Fatalf("Console of build = %q, %v; want the run of dev", console, err)
+	}
+	if console, _, err := technology.Console(ctx, "dev"); err != nil || console != "" {
+		t.Fatalf("Console of dev = %q, %v; want none left", console, err)
 	}
 }
 

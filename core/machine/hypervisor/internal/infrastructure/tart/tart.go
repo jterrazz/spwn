@@ -348,6 +348,52 @@ func (t *Tart) system(ctx context.Context, name string) (contract.Made, error) {
 	return contract.Made{System: system}, nil
 }
 
+// invariant: a guest is renamed by one `tart rename`, which refuses a guest that runs and a name a guest holds; its
+// console goes with it in the engine's folder of data, written under its new name before it leaves the old, and what
+// its last run said is kept under its new name.
+func (t *Tart) Rename(ctx context.Context, from, to string) error {
+	ran, err := t.run(ctx, t.command("rename", from, to))
+	switch {
+	case err != nil:
+		return err
+	case ran.Exit != 0 && strings.Contains(ran.Errors, "non-existent local VM"):
+		return contract.Missing.Of(from)
+	case ran.Exit != 0 && strings.Contains(ran.Errors, fmt.Sprintf("target VM %s already exists", to)):
+		return contract.Taken.Of(to)
+	case ran.Exit != 0 && strings.TrimSpace(ran.Errors) == fmt.Sprintf("VM %q is running", from):
+		return contract.Running.Of(from)
+	case ran.Exit != 0:
+		return refusal(from, "rename", ran)
+	}
+	t.remember(to, t.told(from))
+	t.remember(from, "")
+	if t.files == nil {
+		return nil
+	}
+	return t.carried(ctx, filepath.Join(consoles, from), filepath.Join(consoles, to))
+}
+
+// invariant: a console is carried whole: written at its new name over what was there, then removed from its old one
+// only while it is still what was read; a guest that never ran has none to carry.
+func (t *Tart) carried(ctx context.Context, from, to string) error {
+	read, err := t.files.Read(ctx, from, runBound)
+	var refused *failure.Error
+	switch {
+	case errors.As(err, &refused) && (refused.Mode.Code == system.NoFile.Code || refused.Mode.Code == system.NoFolder.Code):
+		return nil
+	case err != nil:
+		return err
+	}
+	seen := system.Seen{}
+	if there, err := t.files.Read(ctx, to, runBound); err == nil {
+		seen = there.Seen
+	}
+	if err := t.files.Write(ctx, to, read.Bytes, 0o600, seen); err != nil {
+		return err
+	}
+	return t.files.Remove(ctx, from, read.Seen)
+}
+
 // invariant: a resize is one `tart set`, naming only what it changes; nothing to change runs nothing.
 func (t *Tart) Resize(ctx context.Context, name string, size contract.Size) error {
 	args := []string{"set", name}

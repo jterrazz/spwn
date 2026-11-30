@@ -33,6 +33,10 @@ type Technology interface {
 	Create(ctx context.Context, name, from string) (contract.Made, error)
 	// invariant: Delete removes a stopped guest; one that runs is refused. A guest that is not there is `contract.Missing`.
 	Delete(ctx context.Context, name string) error
+	// invariant: Rename gives a stopped guest a name no guest holds, its console going with it; one that runs is
+	// refused, `contract.Running`, a name a guest holds is `contract.Taken`, and a guest that is not there
+	// `contract.Missing`.
+	Rename(ctx context.Context, from, to string) error
 	// invariant: Resize gives a stopped guest the size it is told, what is zero left as it is; one that runs is refused.
 	// A guest that is not there is `contract.Missing`.
 	Resize(ctx context.Context, name string, size contract.Size) error

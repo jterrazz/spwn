@@ -72,6 +72,22 @@ func (h *holder) Delete(_ context.Context, name string) error {
 	return nil
 }
 
+func (h *holder) Rename(_ context.Context, from, to string) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	switch running, there := h.running[from]; {
+	case !there:
+		return guests.Missing.Of(from)
+	case running:
+		return guests.Running.Of(from)
+	case h.has(to):
+		return guests.Taken.Of(to)
+	}
+	h.running[to] = false
+	delete(h.running, from)
+	return nil
+}
+
 func (*holder) Fetch(_ context.Context, _, source string) (guests.Made, error) {
 	return guests.Made{}, guests.Unpinned.Of(source)
 }
