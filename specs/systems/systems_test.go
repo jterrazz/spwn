@@ -38,7 +38,7 @@ func TestARunNoClaimCoversIsAnErrorThatNamesIt(t *testing.T) {
 		"git config --global --list":                 "nobody has proven what `git config --global --list` answers on ubuntu-24.04: add a case",
 		"git config --global --get commit.gpgsign":   "nobody has proven what `git config --global --get commit.gpgsign` answers on ubuntu-24.04: add a case",
 		"git config --global --unset-all user.email": "nobody has proven what `git config --global --unset-all user.email` answers on ubuntu-24.04: add a case",
-		"git config --global sectionless true":       "nobody has proven what `git config --global sectionless true` answers on ubuntu-24.04: add a case",
+		"git config --global --add sectionless true": "nobody has proven what `git config --global --add sectionless true` answers on ubuntu-24.04: add a case",
 		"apt-get install -y git":                     "nobody has proven what `apt-get install -y git` answers on ubuntu-24.04: add a case",
 	} {
 		if _, err := machine.Run(words(argv), ""); err == nil || err.Error() != want {

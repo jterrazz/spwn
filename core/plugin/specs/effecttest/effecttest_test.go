@@ -149,6 +149,22 @@ func TestAManifestRunsEachEffectItSaysWithEachValueItTakes(t *testing.T) {
 	}
 }
 
+func TestAStepThatExitsOtherThanZeroIsSaidWithItsExit(t *testing.T) {
+	sectionless := plugin.Step{Does: "page with less", Run: []string{"git", "config", "--global", "pager", "less"}}
+	got := check(editor([]plugin.Step{setEditor, sectionless}, unsetEditor), "vi")
+	want := []string{
+		"git-editor on ubuntu-24.04: set \"vi\", step 2 (page with less): `git config --global pager less` exits 2",
+		"git-editor on ubuntu-24.04, on the ground git/included: set \"vi\", step 2 (page with less): `git config --global pager less` exits 2",
+		"git-editor on ubuntu-24.04, on the ground git/signed: set \"vi\", step 2 (page with less): `git config --global pager less` exits 2",
+		"git-editor on macos: set \"vi\", step 2 (page with less): `git config --global pager less` exits 2",
+		"git-editor on macos, on the ground git/included: set \"vi\", step 2 (page with less): `git config --global pager less` exits 2",
+		"git-editor on macos, on the ground git/signed: set \"vi\", step 2 (page with less): `git config --global pager less` exits 2",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+}
+
 func TestAStepNoClaimCoversIsSaidInItsWords(t *testing.T) {
 	listed := plugin.Step{Does: "list them", Run: []string{"git", "config", "--list"}}
 	got := check(editor([]plugin.Step{setEditor, listed}, unsetEditor), "vi")
