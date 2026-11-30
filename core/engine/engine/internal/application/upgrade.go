@@ -36,6 +36,9 @@ type Install struct {
 	App      string
 	Program  string
 	Mac      system.Runner
+	// value: the signatures of the apps, read before a new app takes the place of the one that runs; none refuses
+	// every swap.
+	Signatures system.Signatures
 	// value: the folder `.local` of the home, by its path, where the command's link, the state and the data lie,
 	// opened as an uninstall runs; none when the home gives none.
 	Local func() (system.Files, error)
@@ -106,6 +109,10 @@ func (e Engine) Upgrade(ctx context.Context, in contract.UpgradeInput) (contract
 	if err := install.Apps.Unpack(ctx, archive, staged, unpacked); err != nil {
 		return contract.Upgrade{}, contract.Unverified.Because(newest, err)
 	}
+	if err := install.signed(ctx, staged); err != nil {
+		_ = install.Apps.Discard(ctx, staged)
+		return contract.Upgrade{}, contract.Unsigned.Because(newest, err)
+	}
 	if err := install.Apps.Exchange(ctx, install.App, staged); err != nil {
 		_ = install.Apps.Discard(ctx, staged)
 		return contract.Upgrade{}, contract.RolledBack.Because(newest, err)
@@ -130,6 +137,26 @@ func (e Engine) Upgrade(ctx context.Context, in contract.UpgradeInput) (contract
 
 type Trial = gateway.Trial
 
+// invariant: the app unpacked holds under a strict check of its signature, and names the team the app that runs
+// names; an app that runs with no team, or no signatures to read, lets no app take its place.
+func (i Install) signed(ctx context.Context, staged string) error {
+	if i.Signatures == nil {
+		return system.Unsigned.Of(path.Join(i.At, staged) + ": no signature can be read on this computer")
+	}
+	running, err := i.Signatures.Team(ctx, path.Join(i.At, i.App))
+	if err != nil {
+		return err
+	}
+	fetched, err := i.Signatures.Team(ctx, path.Join(i.At, staged))
+	if err != nil {
+		return err
+	}
+	if fetched != running {
+		return system.Unsigned.Of(path.Join(i.At, staged) + ": it is signed by the team " + fetched + ", and the app that runs by " + running)
+	}
+	return nil
+}
+
 // invariant: the build before, beside the app under the staged name, is put back in the app's place in one exchange,
 // then the new one discarded. An exchange back that fails is said as failed, never as rolled back, with the name the
 // build before lies under; the new one stays in place, and both stay where they are.
@@ -153,7 +180,8 @@ func (e Engine) UpgradePlan(_ context.Context, in contract.UpgradeInput) (call.P
 		"ask the page of releases for the newest version of the line; stop when it is not newer than this one",
 		"refuse while a second app lies beside the app, from a swap that did not finish",
 		"fetch its archive, and hold its sum to the one the page names",
-		"unpack it beside the app, then exchange the two in one step",
+		"unpack it beside the app, and hold its signature, checked strictly, to the team of the app that runs",
+		"exchange the two in one step",
 		"ask the new program its version in its place; when it does not answer it, exchange them back",
 		"open Spwn again on the new program, the machines that run still running, and keep the app before beside it",
 		"discard the app before once the new engine answers its first hello; when none comes, exchange them back and open Spwn again on the app before",

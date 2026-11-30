@@ -100,6 +100,36 @@ func echoed(env []string, name string) string {
 	return "unset"
 }
 
+// value: where macOS keeps codesign, as the fake computer holds its model.
+const Codesign = "/usr/bin/codesign"
+
+// value: a model of codesign over the code at each path: signed by a team, signed with no team when the team is
+// empty, and not signed when the path is not there. `--verify --strict` says nothing and ends 0 on signed code, and
+// ends 1 with the sentence of codesign on code not signed; `--display --verbose=2` writes its lines on the stream of
+// errors, `TeamIdentifier=not set` when no team signed it.
+func Signed(teams map[string]string) Program {
+	return Program{Answers: func(command contract.Command) contract.Ran {
+		if len(command.Args) == 0 {
+			return contract.Ran{Errors: "Usage: codesign -s identity [-fv*] [-o flags] [-r reqs] [-i ident] path ...\n", Exit: 2}
+		}
+		at := command.Args[len(command.Args)-1]
+		team, signed := teams[at]
+		if !signed {
+			return contract.Ran{Errors: at + ": code object is not signed at all\n", Exit: 1}
+		}
+		switch {
+		case slices.Equal(command.Args[:len(command.Args)-1], []string{"--verify", "--strict"}):
+			return contract.Ran{}
+		case slices.Equal(command.Args[:len(command.Args)-1], []string{"--display", "--verbose=2"}):
+			if team == "" {
+				team = "not set"
+			}
+			return contract.Ran{Errors: "Executable=" + at + "/Contents/MacOS/Spwn Next\nIdentifier=com.jterrazz.spwn.next\nFormat=app bundle with Mach-O thin (arm64)\nAuthority=Developer ID Application\nTeamIdentifier=" + team + "\n"}
+		}
+		return contract.Ran{Errors: "codesign: unrecognized option\n", Exit: 2}
+	}}
+}
+
 // value: the programs installed on a computer, each as the door would read it at its path, links already followed.
 type Installs map[string]contract.Installed
 

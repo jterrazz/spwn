@@ -442,6 +442,7 @@ failure engine.rollback-failed
 failure engine.rolled-back
 failure engine.unfinished
 failure engine.unremoved
+failure engine.unsigned
 failure engine.unverified
 failure extension.machine-unreachable
 failure extension.no-machine
@@ -531,6 +532,7 @@ failure system.taken
 failure system.too-large
 failure system.too-much-output
 failure system.two-names
+failure system.unsigned
 finding a socket is left at the place of the engine, and no engine answers on it: …
 failure library.bad-address
 failure library.not-followed

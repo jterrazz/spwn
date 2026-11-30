@@ -159,4 +159,10 @@ var (
 		When:   "the computer did not answer as expected",
 		Repair: "run it again, and report the message above if it fails the same way",
 	}
+	Unsigned = failure.Mode{
+		Code:   "system.unsigned",
+		Type:   failure.Refused,
+		When:   "the code is not signed, its signature does not hold under a strict check, or it names no team",
+		Repair: "use a copy signed by its maker, as its release gives it",
+	}
 )

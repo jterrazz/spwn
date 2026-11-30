@@ -15,6 +15,7 @@ import (
 
 	"spwn.sh/core/engine/engine"
 	"spwn.sh/core/engine/engine/specs/fake"
+	doors "spwn.sh/core/engine/system"
 	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/engine/system/specs/contracttest"
 	systems "spwn.sh/core/engine/system/specs/fake"
@@ -104,9 +105,15 @@ func installed(t *testing.T, says string) (*systems.Files, *page, *systems.Runne
 	archive := contracttest.TarGz(contracttest.Entry{Name: program, Body: "1.1.0", Runs: true})
 	sum := sha256.Sum256(archive)
 	releases := &page{release: engine.Release{Version: "v1.1.0", Archive: "spwn-next.tar.gz", Sum: hex.EncodeToString(sum[:])}, archive: archive}
-	mac := &systems.Runner{Programs: map[string]systems.Program{"/Applications/Spwn Next.app/" + program: {Says: says + "\n"}}}
+	mac := &systems.Runner{Programs: map[string]systems.Program{
+		"/Applications/Spwn Next.app/" + program: {Says: says + "\n"},
+		systems.Codesign: systems.Signed(map[string]string{"/Applications/Spwn Next.app": team, "/Applications/.Spwn Next.app.next": team}),
+	}}
 	return apps, releases, mac
 }
+
+// value: the team that signed the app installed and the one released after it.
+const team = "ABCDE12345"
 
 func composedAt(t *testing.T, variables map[string]string, version string, releases engine.Releases, apps system.Files, mac system.Runner, ended *bool) command.Program {
 	t.Helper()
@@ -120,6 +127,9 @@ func composedIn(t *testing.T, process engine.Process, variables map[string]strin
 	}}
 	if apps != nil {
 		world.Install.Apps = apps
+	}
+	if mac != nil {
+		world.Install.Signatures = doors.Codesign(mac)
 	}
 	composed, err := engine.Over(fake.Configuration{Variables: variables}, &fake.Clock{}, world, engine.Spaces{Mac: mac})
 	if err != nil {
@@ -354,5 +364,40 @@ func TestAnArchiveOfAnotherSumIsNeverInstalled(t *testing.T) {
 	}
 	if len(mac.Asked()) != 0 || ended {
 		t.Errorf("a program was run %d times, or Spwn opened again", len(mac.Asked()))
+	}
+}
+
+// invariant: an app whose signature does not hold, or that another team signed, never takes the place of the app
+// that runs, and neither does any app while the one that runs names no team: what was unpacked is discarded, the
+// new program is never run, and Spwn is not asked to open again.
+func TestAnAppNotSignedByTheTeamOfThisOneIsNeverInstalled(t *testing.T) {
+	for _, c := range []struct {
+		does  string
+		teams map[string]string
+	}{
+		{"signed by another team", map[string]string{"/Applications/Spwn Next.app": team, "/Applications/.Spwn Next.app.next": "ZZZZZ99999"}},
+		{"not signed", map[string]string{"/Applications/Spwn Next.app": team}},
+		{"signed with no team", map[string]string{"/Applications/Spwn Next.app": team, "/Applications/.Spwn Next.app.next": ""}},
+		{"beside an app that runs with no team", map[string]string{"/Applications/Spwn Next.app": "", "/Applications/.Spwn Next.app.next": ""}},
+	} {
+		ended := false
+		apps, releases, mac := installed(t, "1.1.0")
+		mac.Programs[systems.Codesign] = systems.Signed(c.teams)
+		told := composedAt(t, nil, "1.0.0", releases, apps, mac, &ended)
+		exit, _, refused := told.Told(context.Background(), []string{"engine", "upgrade"})
+		if exit == 0 || !strings.Contains(refused, "engine.unsigned") {
+			t.Errorf("%s: exit %d, refused %q", c.does, exit, refused)
+		}
+		if names := apps.Names("."); !slices.Equal(names, []string{"Spwn Next.app"}) || holds(t, apps, "Spwn Next.app") != "1.0.0" {
+			t.Errorf("%s: the folder of the apps holds %v", c.does, names)
+		}
+		for _, ran := range mac.Asked() {
+			if ran.Program != systems.Codesign {
+				t.Errorf("%s: %s was run", c.does, ran.Program)
+			}
+		}
+		if ended {
+			t.Errorf("%s: Spwn was asked to open again", c.does)
+		}
 	}
 }

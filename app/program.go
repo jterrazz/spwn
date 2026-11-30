@@ -81,9 +81,9 @@ const Inside = "Contents/Resources/bin/" + Program
 // linked. The sections its faces read are resolved beside the core's, and the process it runs in and the log it reads
 // are the ones its face hands, none for a program composed for its declarations alone. It is installed in the app
 // its face found, by the folder that holds it and its name there, and nowhere when none is found; it asks its
-// releases on GitHub through the one door.
+// releases on GitHub and reads the signatures of its apps with codesign, both through the one door.
 func Compose(process core.Process, log core.Log, at, app string) (Composed, error) {
-	install := engine.Installed{Version: configuration.Version, Releases: engine.ReleasesOf(system.Programs())}
+	install := engine.Installed{Version: configuration.Version, Releases: engine.ReleasesOf(system.Programs()), Signatures: system.Codesign(system.Programs())}
 	if at != "" {
 		apps, err := system.Folder(at)
 		if err != nil {

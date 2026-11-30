@@ -46,7 +46,6 @@ publishes:
         - engine.uninstall
     confirms:
         - engine.quit
-    names:
         - engine.uninstall
     uncommanded:
         engine.beat: 'the face that holds the engine, on its timer, to tell every job the time'
@@ -99,8 +98,11 @@ publishes:
                 engine.releases-unread,
                 engine.ask-cut,
                 engine.not-installed,
+                engine.unfinished,
                 engine.unverified,
+                engine.unsigned,
                 engine.rolled-back,
+                engine.rollback-failed,
             ]
         engine.doctor: []
         engine.logs: [engine.bad-lines, engine.bad-since, engine.logs-unread]

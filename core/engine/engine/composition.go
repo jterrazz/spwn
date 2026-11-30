@@ -72,6 +72,8 @@ type Installed struct {
 	App      string
 	Program  string
 	Local    systemfiles.Files
+	// value: the signatures of the apps, read before a new app takes the place of the one that runs.
+	Signatures systemfiles.Signatures
 }
 
 type (
@@ -464,7 +466,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	given := world.Install
 	install := application.Install{
 		Version: given.Version, Releases: given.Releases, Ask: configuration.Read[Upgrades](resolved[upgrades.Name]).Ask,
-		Apps: given.Apps, At: given.At, App: given.App, Program: given.Program, Mac: spaces.Mac, Asking: make(chan struct{}, 1),
+		Apps: given.Apps, At: given.At, App: given.App, Program: given.Program, Mac: spaces.Mac, Signatures: given.Signatures, Asking: make(chan struct{}, 1),
 	}
 	if state != "" {
 		install.Home = filepath.Dir(filepath.Dir(state))

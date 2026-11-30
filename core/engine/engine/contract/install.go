@@ -63,6 +63,12 @@ var (
 		When:   "what was fetched is not what the page of releases names, so nothing of it was installed",
 		Repair: "run it again; if it fails the same way, report it with the version named above",
 	}
+	Unsigned = failure.Mode{
+		Code:   "engine.unsigned",
+		Type:   failure.Failed,
+		When:   "the app fetched does not hold under a strict check of its signature, or is not signed by the team that signed this one, so nothing of it was installed",
+		Repair: "run it again; if it fails the same way, report it with the version named above",
+	}
 	RolledBack = failure.Mode{
 		Code:   "engine.rolled-back",
 		Type:   failure.Failed,
@@ -85,9 +91,9 @@ var (
 
 var UpgradeOf = call.Declaration[UpgradeInput, Upgrade]{
 	Name:    "engine.upgrade",
-	Summary: "Bring Spwn itself to the newest version of its line: the new app replaces the one in place in one step and must answer there, then Spwn opens again on it; the one before is kept until the new engine answers, and put back when it does not.",
+	Summary: "Bring Spwn itself to the newest version of its line: the new app, signed by the team of this one, replaces the one in place in one step and must answer there, then Spwn opens again on it; the one before is kept until the new engine answers, and put back when it does not.",
 	Example: "upgrade --check",
-	Errors:  []failure.Mode{DevBuild, AskingOff, BadChannel, ReleasesUnread, AskCut, NotInstalled, Unfinished, Unverified, RolledBack, RollbackFailed},
+	Errors:  []failure.Mode{DevBuild, AskingOff, BadChannel, ReleasesUnread, AskCut, NotInstalled, Unfinished, Unverified, Unsigned, RolledBack, RollbackFailed},
 }
 
 // value: what an uninstall took away from this Mac, and what it left there and why, each by where it is.

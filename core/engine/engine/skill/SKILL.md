@@ -143,7 +143,7 @@ When it fails:
 
 ## engine upgrade
 
-Bring Spwn itself to the newest version of its line: the new app replaces the one in place in one step, it must answer there, or the one before is put back; then Spwn opens again on it.
+Bring Spwn itself to the newest version of its line: the new app, signed by the team of this one, replaces the one in place in one step and must answer there, then Spwn opens again on it; the one before is kept until the new engine answers, and put back when it does not.
 
 ```sh
 spwn-next upgrade --check
@@ -163,8 +163,11 @@ When it fails:
 - `engine.releases-unread` (failed, exit 1): the page of releases did not answer, so nothing was installed. Repair: check that this Mac reaches the internet, then run it again.
 - `engine.ask-cut` (failed, exit 1): the ask was cut short before the page of releases answered, which says nothing of the page, and nothing was installed. Repair: run it again, and let it answer.
 - `engine.not-installed` (refused, exit 2): this program does not run from an installed Spwn, so there is no app to replace. Repair: install Spwn with its installer, then upgrade the installed one.
+- `engine.unfinished` (refused, exit 2): a swap before did not finish: a second app still lies beside the app in place, so nothing was fetched. Repair: open Spwn again and let its new version answer, or keep by hand the app that works under the app's name and remove the one said.
 - `engine.unverified` (failed, exit 1): what was fetched is not what the page of releases names, so nothing of it was installed. Repair: run it again; if it fails the same way, report it with the version named above.
+- `engine.unsigned` (failed, exit 1): the app fetched does not hold under a strict check of its signature, or is not signed by the team that signed this one, so nothing of it was installed. Repair: run it again; if it fails the same way, report it with the version named above.
 - `engine.rolled-back` (failed, exit 1): the new version did not answer once it was in place, so the version before is back in its place, and runs. Repair: report it with the version named above, and keep using this one.
+- `engine.rollback-failed` (failed, exit 1): the new version did not answer once it was in place, and the version before could not be put back: the app in place is the new one, and the one before lies beside it under the name said. Repair: quit Spwn, move the app said back to the name of the app in place by hand, then open Spwn again.
 
 ## engine uninstall
 
