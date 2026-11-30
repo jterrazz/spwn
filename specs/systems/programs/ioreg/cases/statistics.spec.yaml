@@ -1,0 +1,11 @@
+description: a Mac's disk driver says what it wrote since the Mac started, in bytes
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -r -c IOBlockStorageDriver -k Statistics
+      exit: 0
+      stdout: |
+          +-o IOBlockStorageDriver  <class IOBlockStorageDriver, id 0x100000a2b, registered, matched, active, busy 0 (0 ms), retain 7>
+              {
+                "Statistics" = {"Operations (Write)"=120000,"Bytes (Read)"=4294967296,"Errors (Write)"=0,"Bytes (Write)"=8589934592,"Operations (Read)"=90000,"Errors (Read)"=0}
+              }

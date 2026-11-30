@@ -1,7 +1,10 @@
 programs/brew/cases/list-of-none.spec.yaml
+programs/cat/cases/disks.spec.yaml
 programs/cat/cases/load.spec.yaml
 programs/cat/cases/memory.spec.yaml
+programs/cat/cases/network.spec.yaml
 programs/defaults/cases/login-user.spec.yaml
+programs/df/cases/data-on-darwin.spec.yaml
 programs/df/cases/root.spec.yaml
 programs/git/cases/add-into-its-section.spec.yaml
 programs/git/cases/file-without-folder.spec.yaml
@@ -12,7 +15,9 @@ programs/git/cases/set-replaces.spec.yaml
 programs/git/cases/set-sectionless.spec.yaml
 programs/git/cases/set-then-get.spec.yaml
 programs/git/cases/unset-all.spec.yaml
+programs/ioreg/cases/statistics.spec.yaml
 programs/mkdir/cases/parents.spec.yaml
+programs/netstat/cases/received.spec.yaml
 programs/nproc/cases/processors.spec.yaml
 programs/rm/cases/force.spec.yaml
 programs/sysctl/cases/hardware.spec.yaml
@@ -45,3 +50,5 @@ programs/tart/cases/run-of-none.spec.yaml
 programs/tart/cases/stop-of-a-stopped-machine.spec.yaml
 programs/tart/cases/stop-of-none.spec.yaml
 programs/tart/cases/version.spec.yaml
+programs/uname/cases/name-on-darwin.spec.yaml
+programs/uname/cases/name-on-linux.spec.yaml

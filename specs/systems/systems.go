@@ -17,7 +17,9 @@ import (
 	dpkgquery "spwn.sh/specs/systems/programs/dpkg-query"
 	"spwn.sh/specs/systems/programs/getent"
 	"spwn.sh/specs/systems/programs/git"
+	"spwn.sh/specs/systems/programs/ioreg"
 	"spwn.sh/specs/systems/programs/mkdir"
+	"spwn.sh/specs/systems/programs/netstat"
 	"spwn.sh/specs/systems/programs/nproc"
 	"spwn.sh/specs/systems/programs/rm"
 	"spwn.sh/specs/systems/programs/stat"
@@ -25,6 +27,7 @@ import (
 	"spwn.sh/specs/systems/programs/systemctl"
 	"spwn.sh/specs/systems/programs/tailscale"
 	"spwn.sh/specs/systems/programs/tart"
+	"spwn.sh/specs/systems/programs/uname"
 )
 
 // value: the models of the programs spwn runs on a machine, one line each: a program is added with its folder and its
@@ -38,7 +41,9 @@ var models = []program.Model{
 	dpkgquery.Model(),
 	getent.Model(),
 	git.Model(),
+	ioreg.Model(),
 	mkdir.Model(),
+	netstat.Model(),
 	nproc.Model(),
 	rm.Model(),
 	stat.Model(),
@@ -46,6 +51,7 @@ var models = []program.Model{
 	systemctl.Model(),
 	tailscale.Model(),
 	tart.Model(),
+	uname.Model(),
 }
 
 // value: one system a machine runs, as a proof sees it: its name, said only in what it prints, the programs it has,
@@ -95,9 +101,10 @@ const user = "admin"
 // file is root's; of the packages its image holds, git is the one the store installs, and its archive, read again
 // before Tailscale was installed, holds a newer git; its ssh server runs, started by its socket, and the Tailscale daemon
 // runs and starts with the system. Its kernel is Linux, on two processors, lightly loaded, with 4 GB of memory of
-// which 3 are free, its root on the disk of every ground.
+// which 3 are free, its root on the disk of every ground; since it started it wrote 2 GiB to its disks, and its
+// network received 700 MiB.
 func Ubuntu() System {
-	return System{Name: "ubuntu-24.04", Capabilities: []string{"apt-get", "cat", "df", "dpkg-query", "getent", "git", "mkdir", "nproc", "rm", "stat", "sudo", "systemctl", "tailscale"}, Ground: program.State{
+	return System{Name: "ubuntu-24.04", Capabilities: []string{"apt-get", "cat", "df", "dpkg-query", "getent", "git", "mkdir", "nproc", "rm", "stat", "sudo", "systemctl", "tailscale", "uname"}, Ground: program.State{
 		Home:       "/home/" + user,
 		Files:      map[string]string{},
 		Users:      []program.User{{Name: "root", UID: 0, Shell: "/bin/bash", Home: "/root"}},
@@ -112,21 +119,22 @@ func Ubuntu() System {
 		Hardware: program.Hardware{
 			Kernel: "Linux", Processors: 2, Load: [3]float64{0.52, 0.58, 0.59},
 			Memory: program.Memory{Total: 4118327296, Available: 3221225472},
-			Root:   root,
+			Root:   root, Written: 2147483648, Received: 734003200,
 		},
 	}}
 }
 
 // value: macOS, which logs its user in at its start, with Homebrew and Tailscale, which serves its tailnet nothing. Its
 // kernel is a Mac's, on eight processors, with 16 GB of memory of which 2 are free, its root on the disk of every
-// ground.
+// ground and its data on a volume of the same disk, 12 GiB of it used; since it started it wrote 8 GiB to its disks,
+// and its network received 1 GiB.
 func MacOS() System {
-	return System{Name: "macos", Capabilities: []string{"brew", "defaults", "df", "git", "mkdir", "rm", "sysctl", "tailscale", "tart"}, Ground: program.State{
+	return System{Name: "macos", Capabilities: []string{"brew", "defaults", "df", "git", "ioreg", "mkdir", "netstat", "rm", "sysctl", "tailscale", "tart", "uname"}, Ground: program.State{
 		LoginUser: user, Home: "/Users/" + user, Files: map[string]string{},
 		Hardware: program.Hardware{
 			Kernel: "Darwin", Processors: 8, Load: [3]float64{1.62, 1.83, 1.98},
 			Memory: program.Memory{Total: 17179869184, Available: 2147483648},
-			Root:   root,
+			Root:   root, Data: program.Disk{Size: root.Size, Used: 12884901888}, Written: 8589934592, Received: 1073741824,
 		},
 	}}
 }
@@ -148,6 +156,12 @@ func Models() []program.Model {
 // value: whether the system has every program a case or a step needs.
 func (s System) Has(needs []string) bool {
 	return !slices.ContainsFunc(needs, func(need string) bool { return !slices.Contains(s.Capabilities, need) })
+}
+
+// value: whether the system runs a case of the program: it has the program, and the kernel the case needs, if it
+// names one.
+func (s System) Runs(program string, c Case) bool {
+	return s.Has([]string{program}) && (c.Kernel == "" || strings.EqualFold(c.Kernel, s.Ground.Hardware.Kernel))
 }
 
 // value: one fake machine of a system: its state as runs leave it, and the claims they answered by.

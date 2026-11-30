@@ -378,7 +378,7 @@ func writePending(dir string) error {
 			return err
 		}
 		for _, system := range systems.All() {
-			if system.Has([]string{programOf(name)}) && !held[system.Name+" "+name+" "+hash(raw)] {
+			if system.Runs(programOf(name), cases[name]) && !held[system.Name+" "+name+" "+hash(raw)] {
 				waiting = append(waiting, name)
 				break
 			}
