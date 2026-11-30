@@ -1,4 +1,4 @@
-description: inside a machine the guest reads the one line it is asked, refuses one that is no call, and writes nothing in its home
+description: the guest answers the one line asked, refuses one that is no call, writes nothing at home
 
 runs:
     - command: internal guest
