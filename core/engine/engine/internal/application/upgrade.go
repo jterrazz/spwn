@@ -1,0 +1,221 @@
+package application
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"path"
+	"strconv"
+	"strings"
+
+	"spwn.sh/core/engine/engine/contract"
+	"spwn.sh/core/engine/engine/internal/application/gateway"
+	system "spwn.sh/core/engine/system/contract"
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/failure"
+)
+
+// value: the version a build of the sources says it is.
+const Dev = "dev"
+
+// value: the most bytes an archive of the app may hold, fetched or unpacked.
+const mostArchive = 1 << 30
+
+var unpacked = system.Bounds{Most: mostArchive, MostEach: 512 << 20, Entries: 100_000}
+
+// value: where the program is installed, and how it learns of a newer version: the version it was built as, the page
+// of releases, whether it may ask that page, the folder that holds the app with its path, the app's name there, the
+// program inside it, and the door its hello is run through. No folder is a program that runs from no app.
+type Install struct {
+	Version  string
+	Releases gateway.Releases
+	Ask      bool
+	Apps     system.Files
+	At       string
+	App      string
+	Program  string
+	Mac      system.Runner
+	// value: the folder `.local` of the home, by its path, where the command's link, the state and the data lie,
+	// opened as an uninstall runs; none when the home gives none.
+	Local func() (system.Files, error)
+	Home  string
+	// value: one ask of the page of releases at a time, whoever asks: the one seat of a channel of one, taken by the
+	// ask that runs; an ask that waits for it may be cut short by its context.
+	Asking chan struct{}
+}
+
+// invariant: a build of the sources asks nothing; a line that is neither stable nor beta, or asking turned off in the
+// configuration, is refused before anything is asked. One ask runs at a time, from the ask to the end of the swap. The
+// versions are compared as semantic versions, a pre-release below its release. An ask cut short by its context says
+// so, never that the page did not answer. Only a newer version is installed, and only by an act: the archive's sum
+// is held to the one its page names, it lands beside the app, takes the app's place in one exchange, and must answer
+// its hello with its own version there, or the exchange is made again and the app before is back. The old app is
+// then discarded, and the engine asked to open again on the new program once the call has answered.
+func (e Engine) Upgrade(ctx context.Context, in contract.UpgradeInput) (contract.Upgrade, error) {
+	install := e.Install
+	if install.Version == Dev || install.Version == "" {
+		return contract.Upgrade{}, contract.DevBuild.Of(install.Version)
+	}
+	channel := in.Channel
+	if channel == "" {
+		channel = "stable"
+	}
+	if channel != "stable" && channel != "beta" {
+		return contract.Upgrade{}, contract.BadChannel.Of(channel)
+	}
+	if !install.Ask || install.Releases == nil {
+		return contract.Upgrade{}, contract.AskingOff.Of("upgrade.ask")
+	}
+	select {
+	case install.Asking <- struct{}{}:
+		defer func() { <-install.Asking }()
+	case <-ctx.Done():
+		return contract.Upgrade{}, contract.AskCut.Because(channel, ctx.Err())
+	}
+	latest, err := install.Releases.Latest(ctx, channel)
+	if err != nil {
+		return contract.Upgrade{}, asked(ctx, channel, err)
+	}
+	current, newest := install.Version, strings.TrimPrefix(latest.Version, "v")
+	order, ok := compared(newest, current)
+	if !ok {
+		return contract.Upgrade{}, contract.ReleasesUnread.Of(latest.Version + " beside " + current)
+	}
+	found := contract.Upgrade{Current: current, Latest: newest, Newer: order > 0}
+	if in.Check != "" || !found.Newer {
+		return found, nil
+	}
+	if install.Apps == nil {
+		return contract.Upgrade{}, contract.NotInstalled.Of(current)
+	}
+	archive, err := install.Releases.Fetch(ctx, latest, mostArchive)
+	if err != nil {
+		return contract.Upgrade{}, asked(ctx, newest, err)
+	}
+	sum := sha256.Sum256(archive)
+	if hex.EncodeToString(sum[:]) != strings.ToLower(latest.Sum) {
+		return contract.Upgrade{}, contract.Unverified.Of(newest)
+	}
+	staged := "." + install.App + ".next"
+	if err := install.Apps.Discard(ctx, staged); err != nil && !is(err, system.NoFolder) {
+		return contract.Upgrade{}, contract.RolledBack.Because(newest, err)
+	}
+	if err := install.Apps.Unpack(ctx, archive, staged, unpacked); err != nil {
+		return contract.Upgrade{}, contract.Unverified.Because(newest, err)
+	}
+	if err := install.Apps.Exchange(ctx, install.App, staged); err != nil {
+		_ = install.Apps.Discard(ctx, staged)
+		return contract.Upgrade{}, contract.RolledBack.Because(newest, err)
+	}
+	if said, err := install.hello(ctx, newest); said != "" || err != nil {
+		if back := install.Apps.Exchange(ctx, install.App, staged); back != nil {
+			return contract.Upgrade{}, contract.RolledBack.Because(newest+": "+said, back)
+		}
+		_ = install.Apps.Discard(ctx, staged)
+		if err != nil {
+			return contract.Upgrade{}, contract.RolledBack.Because(newest, err)
+		}
+		return contract.Upgrade{}, contract.RolledBack.Of(newest + ": " + said)
+	}
+	_ = install.Apps.Discard(ctx, staged)
+	e.Process.End(true)
+	found.Installed = true
+	return found, nil
+}
+
+// invariant: the plan of an upgrade is the upgrade said in its order, with the one folder it replaces; nothing is
+// asked of the page of releases to say it.
+func (e Engine) UpgradePlan(_ context.Context, in contract.UpgradeInput) (call.Plan, error) {
+	if in.Check != "" {
+		return call.Plan{Steps: []string{"ask the page of releases for the newest version of the line, and install nothing"}, Writes: []string{}}, nil
+	}
+	plan := call.Plan{Steps: []string{
+		"ask the page of releases for the newest version of the line; stop when it is not newer than this one",
+		"fetch its archive, and hold its sum to the one the page names",
+		"unpack it beside the app, then exchange the two in one step",
+		"ask the new program its version in its place; when it does not answer it, exchange them back",
+		"discard the app before, then open Spwn again on the new program, the machines that run still running",
+	}, Writes: []string{}}
+	if e.Install.Apps != nil {
+		plan.Writes = append(plan.Writes, path.Join(e.Install.At, e.Install.App))
+	}
+	return plan, nil
+}
+
+// invariant: the hello is the program in its place, asked its version with nothing of the engine's environment, and
+// answering the version it was fetched as.
+func (i Install) hello(ctx context.Context, version string) (string, error) {
+	program := path.Join(i.At, i.App, i.Program)
+	ran, err := i.Mac.Run(ctx, system.Command{Program: program, Args: []string{"--version"}, Env: []string{}, Most: 4096})
+	switch {
+	case err != nil:
+		return "", err
+	case ran.Exit != 0:
+		return "the program in its place exited " + strconv.Itoa(ran.Exit), nil
+	case strings.TrimPrefix(strings.TrimSpace(ran.Output), "v") != version:
+		return "the program in its place says it is " + strings.TrimSpace(ran.Output), nil
+	}
+	return "", nil
+}
+
+// value: a failed ask in the words of the call: cut short by its context, or the page that did not answer.
+func asked(ctx context.Context, subject string, err error) error {
+	if ctx.Err() != nil {
+		return contract.AskCut.Because(subject, ctx.Err())
+	}
+	return contract.ReleasesUnread.Because(subject, err)
+}
+
+// value: the order of two semantic versions, above zero when the first is newer; false when either is no version of
+// three numbers.
+func compared(one, other string) (int, bool) {
+	a, ok := parsed(one)
+	b, also := parsed(other)
+	if !ok || !also {
+		return 0, false
+	}
+	for i := range 3 {
+		if a.numbers[i] != b.numbers[i] {
+			return a.numbers[i] - b.numbers[i], true
+		}
+	}
+	switch {
+	case a.pre == b.pre:
+		return 0, true
+	case a.pre == "":
+		return 1, true
+	case b.pre == "":
+		return -1, true
+	}
+	return strings.Compare(a.pre, b.pre), true
+}
+
+type version struct {
+	numbers [3]int
+	pre     string
+}
+
+func parsed(said string) (version, bool) {
+	core, pre, _ := strings.Cut(strings.TrimPrefix(said, "v"), "-")
+	core, _, _ = strings.Cut(core, "+")
+	parts := strings.Split(core, ".")
+	if len(parts) != 3 {
+		return version{}, false
+	}
+	var v version
+	for i, part := range parts {
+		n, err := strconv.Atoi(part)
+		if err != nil || n < 0 {
+			return version{}, false
+		}
+		v.numbers[i] = n
+	}
+	v.pre = pre
+	return v, true
+}
+
+func is(err error, mode failure.Mode) bool {
+	var failed *failure.Error
+	return errors.As(err, &failed) && failed.Mode.Code == mode.Code
+}

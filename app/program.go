@@ -66,11 +66,24 @@ type Composed struct {
 	Keep func(ctx context.Context, name string, err error) error
 }
 
+// value: the program inside the app of Spwn, by its path there.
+const Inside = "Contents/Resources/bin/" + Program
+
 // invariant: the program is the core, the primitives it lists, and the extensions of `extensions.go`; nothing else is
 // linked. The sections its faces read are resolved beside the core's, and the process it runs in and the log it reads
-// are the ones its face hands, none for a program composed for its declarations alone.
-func Compose(process core.Process, log core.Log) (Composed, error) {
-	return Over(core.World{Effects: store.Effects, Faces: faces, Process: process, Log: log}, Extensions...)
+// are the ones its face hands, none for a program composed for its declarations alone. It is installed in the app
+// its face found, by the folder that holds it and its name there, and nowhere when none is found; it asks its
+// releases on GitHub through the one door.
+func Compose(process core.Process, log core.Log, at, app string) (Composed, error) {
+	install := engine.Installed{Version: configuration.Version, Releases: engine.ReleasesOf(system.Programs())}
+	if at != "" {
+		apps, err := system.Folder(at)
+		if err != nil {
+			return Composed{}, err
+		}
+		install.Apps, install.At, install.App, install.Program = apps, at, app, Inside
+	}
+	return Over(core.World{Effects: store.Effects, Faces: faces, Process: process, Log: log, Install: install}, Extensions...)
 }
 
 // invariant: the program composes with any list of extensions, the empty one included: the proofs hand it none, or

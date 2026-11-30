@@ -1,0 +1,21 @@
+description: with Spwn Next closed, uninstall asks for the word, plans, then takes away what Spwn keeps
+
+fixture: ./__fixtures__/kept/
+
+runs:
+    - command: uninstall
+      exit: 2
+      stdout: ''
+      stderr: |
+          the call destroys what is named above, and nothing confirmed it: the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory and its log
+            repair: read what is lost, then run it again with --yes
+    - command: uninstall --plan
+      exit: 0
+      stdout: |
+          {"data":{"steps":["refuse while Spwn is open","take away the link of the command on PATH, only when it points into the app","take away the folder of what Spwn keeps for itself: its memory and its log","take away the app","leave the disks of your machines, and say where they are"],"writes":["{{path}}/.local/state/spwn-next"]},"citation":null}
+      stderr: ''
+    - command: uninstall --yes
+      exit: 0
+      stdout: |
+          {"data":{"removed":["{{path}}/.local/state/spwn-next"],"left":[]},"citation":null}
+      stderr: ''

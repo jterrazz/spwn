@@ -2,18 +2,11 @@ command overview
 option overview --all
 refusal overview not-open
 refusal quit needs-confirmation
-command upgrade
-option upgrade --plan
-option upgrade --check
-option upgrade --channel
-refusal upgrade not-open
 command reset
 option reset --plan
 option reset --confirm
 refusal reset not-open
 refusal reset needs-confirmation
-command uninstall
-option uninstall --plan
 option uninstall --confirm
 refusal uninstall needs-confirmation
 command init
@@ -419,7 +412,6 @@ message working-on
 exit 130
 option --quiet
 option --on
-option --version
 failure agent.fleet-failed
 failure agent.machine-stopped
 failure agent.no-machine
@@ -443,9 +435,17 @@ failure device.presence-refused
 failure device.rolled-back
 failure device.unchecked
 failure device.unpaired
+failure engine.ask-cut
+failure engine.asking-off
+failure engine.bad-channel
 failure engine.bad-switches
 failure engine.declared
 failure engine.job-failed
+failure engine.not-installed
+failure engine.releases-unread
+failure engine.rolled-back
+failure engine.unremoved
+failure engine.unverified
 failure extension.machine-unreachable
 failure extension.no-machine
 failure extension.not-granted

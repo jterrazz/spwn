@@ -29,7 +29,7 @@ var stillOutside = map[string]string{
 // value: the adapters that still read a file outside the door, by their folder or by their one file, each with why it
 // is not behind the door yet; a line leaves when its adapter comes behind it.
 var readsOutside = map[string]string{
-	"app/engine/engine.go": "the engine face looks at the folder of the program's state, outside every project, before it makes it",
+	"app/engine/engine.go": "the engine face looks at the folder of the program's state, outside every project, before it makes it, and follows the links to the file it runs to find the app it is installed in",
 	"extensions/storage/internal/infrastructure/local/folder.go": "the storage extension sizes a folder of the host its grant host-files names, which the door has no act for",
 }
 

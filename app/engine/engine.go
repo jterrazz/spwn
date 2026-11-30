@@ -778,6 +778,26 @@ func (l *Life) First(name string, search []string) (string, bool) {
 	return "", false
 }
 
+// invariant: the program is installed when the file this process runs, links followed, is the program at `inside`
+// in a folder whose name ends in `.app`: what is answered is the folder that holds that app, by its path, and the
+// app's name there. A program run from anywhere else is installed nowhere, and nothing is read to say it but the
+// file it runs.
+func Installed(inside string) (at, app string, found bool) {
+	running, err := os.Executable()
+	if err != nil {
+		return "", "", false
+	}
+	resolved, err := filepath.EvalSymlinks(running)
+	if err != nil {
+		return "", "", false
+	}
+	bundle, cut := strings.CutSuffix(resolved, string(filepath.Separator)+inside)
+	if !cut || !strings.HasSuffix(bundle, ".app") {
+		return "", "", false
+	}
+	return filepath.Dir(bundle), filepath.Base(bundle), true
+}
+
 // value: the log the engine writes in the folder of the program's state, read as `logs` reads it, and how often a
 // follow looks for the lines written since.
 type Log struct {

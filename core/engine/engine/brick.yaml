@@ -33,11 +33,11 @@ publishes:
         - engine.restart
         - engine.doctor
         - engine.logs
+        - engine.upgrade
+        - engine.uninstall
         - extensions.on
         - extensions.off
     owed:
-        - engine.upgrade
-        - engine.uninstall
         - preferences.show
     plans:
         - engine.quit
@@ -91,10 +91,20 @@ publishes:
                 extension.machine-unreachable,
             ]
         engine.restart: []
-        engine.upgrade: []
+        engine.upgrade:
+            [
+                engine.dev-build,
+                engine.asking-off,
+                engine.bad-channel,
+                engine.releases-unread,
+                engine.ask-cut,
+                engine.not-installed,
+                engine.unverified,
+                engine.rolled-back,
+            ]
         engine.doctor: []
         engine.logs: [engine.bad-lines, engine.bad-since, engine.logs-unread]
-        engine.uninstall: []
+        engine.uninstall: [engine.still-open, engine.unremoved]
         extensions.show: [engine.no-extension]
         extensions.on:
             [
@@ -123,5 +133,5 @@ publishes:
             loses: 'What is running and was not saved.'
         engine.uninstall:
             title: 'Uninstall Spwn?'
-            detail: 'The program is removed from this Mac with what it keeps there.'
-            loses: 'What the program keeps on this Mac.'
+            detail: 'The app, its command on PATH and what it keeps for itself are removed from this Mac; the disks of your machines stay.'
+            loses: 'Its memory and its log.'
