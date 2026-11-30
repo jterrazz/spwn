@@ -17,6 +17,8 @@ import (
 type Program struct {
 	Name  string
 	Calls []call.Handler
+	// value: the commands whose call has another name, by their words: `reset` is `memory.reset`.
+	Excepted map[string]string
 }
 
 // value: one answer of a command: the document a call answered, under the name of that call; or the words of the
@@ -108,8 +110,10 @@ func (p Program) Told(ctx context.Context, args []string) (exit failure.Exit, an
 // value: the noun of the calls a word that stands alone is: `status` is `engine.status`.
 const own = "engine"
 
-// invariant: two words name the call `<noun>.<verb>`; a word that stands alone, or one whose next word names no call
-// with it, is a call of the engine. It answers how many words named the call.
+// invariant: the longest command wins. Two words the exceptions name are the call they give them, and no other; else
+// two words name the call `<noun>.<verb>`; else one word the exceptions name is the call they give it, and no other;
+// else a word that stands alone, or one whose next word names no call with it, is a call of the engine. It answers
+// how many words named the call.
 func (p Program) lookup(words []string) (call.Handler, int, bool) {
 	find := func(name string) (call.Handler, bool) {
 		for _, handler := range p.Calls {
@@ -119,10 +123,24 @@ func (p Program) lookup(words []string) (call.Handler, int, bool) {
 		}
 		return nil, false
 	}
+	excepted := func(named int) (call.Handler, int, bool, bool) {
+		name, given := p.Excepted[strings.Join(words[:named], " ")]
+		if !given {
+			return nil, 0, false, false
+		}
+		handler, found := find(name)
+		return handler, named, found, true
+	}
 	if len(words) >= 2 {
+		if handler, named, found, given := excepted(2); given {
+			return handler, named, found
+		}
 		if handler, found := find(words[0] + "." + words[1]); found {
 			return handler, 2, true
 		}
+	}
+	if handler, named, found, given := excepted(1); given {
+		return handler, named, found
 	}
 	if handler, found := find(own + "." + words[0]); found {
 		return handler, 1, true
