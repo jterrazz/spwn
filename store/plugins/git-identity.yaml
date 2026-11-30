@@ -1,5 +1,5 @@
 kind: plugin
-summary: 'Write the machine''s commits by one name and one address.'
+summary: 'Write the commits of the machine by one name and one address.'
 requires:
     - '@spwn/git'
 settings:
