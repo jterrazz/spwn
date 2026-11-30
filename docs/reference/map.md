@@ -17,7 +17,7 @@ Every unit of the product is a folder. A `living` unit holds code that builds an
 | `core/os`        | 0      | 3       |
 | `primitives`     | 2      | 5       |
 | `extensions`     | 4      | 6       |
-| `ui`             | 0      | 2       |
+| `ui`             | 1      | 1       |
 | `store`          | 2      | 5       |
 | `app`            | 3      | 1       |
 | `specs`          | 2      | 2       |
@@ -56,7 +56,7 @@ The store holds four sizes that nest, each read alone: an image, what a machine 
 | `core/kernel/effect`        | core | living              | What a plugin of the store does that its document cannot say, as steps that are shown before they are run.                       |             |                                                                                                                                                                                                                                                                                            |
 | `core/kernel/failure`       | core | living              | One error, with its code, its type, its exit status and its repair.                                                              |             | `__legacy__/machines/apps/engine/core/fail`<br>`__legacy__/machines/specs/usecases/errors`                                                                                                                                                                                                 |
 | `core/kernel/generator`     | core | living              | What is generated from the declarations of a brick: its skill, and its documents for the other language.                         |             | `__legacy__/machines/apps/engine/cmd/generate`<br>`__legacy__/machines/apps/engine/wire`<br>`__legacy__/machines/packages`                                                                                                                                                                 |
-| `core/kernel/page`          | core | living              | The document of a page: eleven blocks of a closed list, written once for every face that draws one.                              |             |                                                                                                                                                                                                                                                                                            |
+| `core/kernel/page`          | core | living              | The document of a page: twelve blocks of a closed list, written once for every face that draws one.                              |             |                                                                                                                                                                                                                                                                                            |
 | `core/kernel/schema`        | core | living              | A document described once: its strict reading, every refusal with its place, and the list of what is supported.                  |             |                                                                                                                                                                                                                                                                                            |
 | `core/kernel/secret`        | core | outline, to confirm | A value that is never printed, formatted or sent in clear, and opens through one door.                                           |             | `__legacy__/machines/apps/engine/core/secret`                                                                                                                                                                                                                                              |
 
@@ -155,7 +155,7 @@ The space `os`, one of the three: machine <- agent <- os.
 
 | Unit            | Kind | Status  | Purpose                                                                        | Contributes | Code today                                             |
 | --------------- | ---- | ------- | ------------------------------------------------------------------------------ | ----------- | ------------------------------------------------------ |
-| `ui/components` | ui   | outline | The generic components every display is drawn with.                            |             | `__legacy__/machines/apps/desktop/src/presentation/ui` |
+| `ui/components` | ui   | living  | The generic components every display is drawn with.                            |             | `__legacy__/machines/apps/desktop/src/presentation/ui` |
 | `ui/theme`      | ui   | outline | The generated values of `design-system`, the palette of the window everywhere. |             |                                                        |
 
 ## store

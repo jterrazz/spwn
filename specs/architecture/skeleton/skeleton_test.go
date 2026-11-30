@@ -128,6 +128,7 @@ func TestWhatIsGeneratedIsFresh(t *testing.T) {
 		}
 	}
 	fresh(t, "app/desktop/src/composition/pages.generated.ts", coded(t, composed.Parts, units))
+	fresh(t, "app/desktop/src/composition/contributions.generated.ts", contributions(composed.Parts))
 	script, err := skeleton.ScriptSurface(os.DirFS(root))
 	if err != nil {
 		t.Fatal(err)
@@ -444,6 +445,42 @@ func coded(t *testing.T, parts []extension.Extension, units map[string]string) s
 	return "import type { CodedPage } from '@spwn/extension';\n\n" + strings.Join(imports, "") +
 		"\n/** The body of every coded page this build draws, by the name its page gives; written by `make skeleton-generate` from the list of the program. */\n" +
 		"export const pages: Record<string, CodedPage> = { " + strings.Join(names, ", ") + " };\n"
+}
+
+// invariant: what an extension contributes to the desktop is read from the list of the program, in its order: the
+// checks, the glances and the histories it declares, by their names, which an engine answers; its name; whether it is
+// an outline; the space it adds to and the title of its entry, its name with its first letter raised. A brick of
+// the core says no space and contributes no entry.
+func contributions(parts []extension.Extension) string {
+	quoted := func(names []string) string {
+		said := make([]string, len(names))
+		for i, name := range names {
+			said[i] = "'" + name + "'"
+		}
+		return "[" + strings.Join(said, ", ") + "]"
+	}
+	var rows []string
+	for _, part := range parts {
+		if part.Space == "" {
+			continue
+		}
+		var checks, glances, histories []string
+		for _, check := range part.Checks {
+			checks = append(checks, check.Name)
+		}
+		for _, history := range part.Histories {
+			histories = append(histories, history.Name)
+		}
+		if part.Outline != nil {
+			checks = part.Outline.Checks
+		}
+		title := strings.ToUpper(part.Name[:1]) + part.Name[1:]
+		rows = append(rows, fmt.Sprintf("    {\n        checks: %s,\n        glances: %s,\n        histories: %s,\n        name: '%s',\n        outline: %t,\n        space: '%s',\n        title: '%s',\n    },\n",
+			quoted(checks), quoted(glances), quoted(histories), part.Name, part.Outline != nil, part.Space, title))
+	}
+	return "import type { Contribution } from '../application/gateway/engine.ts';\n" +
+		"\n/** Every extension of the program, in its order, with the names it declares that an engine answers, the space it adds to and the title of its entry; written by `make skeleton-generate` from the list of the program. */\n" +
+		"export const contributions: readonly Contribution[] = [\n" + strings.Join(rows, "") + "];\n"
 }
 
 func fresh(t *testing.T, file, want string) {
@@ -1642,6 +1679,12 @@ var fixtures = []fixture{
 		bridge(f)
 		f["app/desktop/src/application/page/state.ts"] = "import { engine } from '../../infrastructure/outbound/replaced-engine/engine';\n"
 	}, "app/desktop/src/application/page/state.ts: imports " + bridgePath + "/engine: a bridge is named by the composition alone", ""},
+	{composed, "what the owner touches that imports what stands in for the engine", func(f map[string]string) {
+		f["app/desktop/src/infrastructure/inbound/window/tree.ts"] = "import { demoEngine } from '../../outbound/demo/demo';\n"
+	}, "app/desktop/src/infrastructure/inbound/window/tree.ts: imports app/desktop/src/infrastructure/outbound/demo/demo: what stands in for the engine is named by the composition alone", "A part of the desktop names what stands in for the engine"},
+	{composed, "the application that imports what stands in for the engine", func(f map[string]string) {
+		f["app/desktop/src/application/page/state.ts"] = "import { demoEngine } from '../../infrastructure/outbound/demo/demo';\n"
+	}, "app/desktop/src/application/page/state.ts: imports app/desktop/src/infrastructure/outbound/demo/demo: what stands in for the engine is named by the composition alone", ""},
 	{composed, "a bridge that exports a type of the wire", func(f map[string]string) {
 		bridge(f)
 		f[bridgePath+"/engine.ts"] += "export interface Frame { id: string }\n"
@@ -1848,6 +1891,9 @@ var fixtures = []fixture{
 	{silent, "a comment that says the old word", func(f map[string]string) {
 		f["core/kernel/call/call.go"] += "// the legacy way\n"
 	}, `core/kernel/call/call.go: says "legacy"`, ""},
+	{silent, "a part of the measure beside its records that says the old word", func(f map[string]string) {
+		f["app/desktop/specs/website/measure/__setup__/probe.ts"] = "export const shown = '2 worlds running';\n"
+	}, `app/desktop/specs/website/measure/__setup__/probe.ts: says "worlds"`, ""},
 	{silent, "a README of the root that points to what is replaced", func(f map[string]string) {
 		f["README.md"] += "\nThe old code is in `__legacy__/`.\n"
 	}, "README.md: names __legacy__: nothing outside the folder of what is replaced imports it or points to it", "A page points back to what is replaced"},
@@ -2216,6 +2262,14 @@ var fixtures = []fixture{
 		f["core/kernel/page/navigation.go"] = "package page\n\ntype Navigation struct {\n\tAgent   []Group `json:\"agent\"`\n\tMachine []Group `json:\"machine\"`\n\tOS      []Group `json:\"os\"`\n}\n"
 		f["core/extension/package/src/index.ts"] += "\nexport type Navigation = Readonly<Record<Space, readonly string[]>> & {\n    readonly inbox?: number;\n};\n"
 	}, "core/extension/package/src/index.ts: `Navigation` reads the keys [agent inbox machine os], and `Navigation` of core/kernel/page writes [agent machine os]", ""},
+	{treed, "a listed page whose reading the package does not read", func(f map[string]string) {
+		f["core/kernel/page/navigation.go"] = "package page\n\ntype Listed struct {\n\tPage    string `json:\"page\"`\n\tReading *Line  `json:\"reading,omitempty\"`\n\tTitle   string `json:\"title\"`\n}\n"
+		f["core/extension/package/src/index.ts"] += "\nexport type ListedPage = {\n    readonly page: string;\n    readonly title: string;\n};\n"
+	}, "core/extension/package/src/index.ts: `ListedPage` reads the keys [page title], and `Listed` of core/kernel/page writes [page reading title]", "The desktop lists a page without what it reads"},
+	{treed, "a reading whose state the package always reads", func(f map[string]string) {
+		f["core/kernel/page/navigation.go"] = "package page\n\ntype Line struct {\n\tSays  string `json:\"says\"`\n\tState *Stamp `json:\"state,omitempty\"`\n}\n"
+		f["core/extension/package/src/index.ts"] += "\nexport type PageLine = {\n    readonly says: string;\n    readonly state: Stamp;\n};\n"
+	}, "core/extension/package/src/index.ts: `PageLine` reads `state` as required Stamp, and `Line` of core/kernel/page writes it as optional Stamp", ""},
 
 	{shaped, "a text held to no grammar", taking("{name: label, as: option, takes: text}"),
 		"core/machine/machine/brick.yaml: machines.list says `label` takes text and not what the text is held to", "A text is free"},
@@ -2440,7 +2494,14 @@ var kept = []struct {
 	{faces, "the bridge, which imports what is replaced", bridge},
 	{bridged, "the bridge, which imports what is replaced", bridge},
 	{composed, "the bridge, named by the composition and filling a gateway", bridge},
+	{composed, "the proofs of the desktop, which compose what stands in for the engine", func(f map[string]string) {
+		f["app/desktop/specs/website/__setup__/demoed.ts"] = "import { demoEngine } from '../../../src/infrastructure/outbound/demo/demo';\n"
+	}},
 	{silent, "the bridge, the one place that says the old words", bridge},
+	{silent, "the records of the reference and the differences decided from them, which say the words the reference drew", func(f map[string]string) {
+		f["app/desktop/specs/website/measure/reference/04-agent-overview.cr.json"] = "{ \"text\": \"2 worlds running, on world-1\" }\n"
+		f["app/desktop/specs/website/measure/__setup__/states.ts"] = "export const words = [['worlds', 'sandboxes']];\n"
+	}},
 }
 
 // value: one case of a fake system, as a fixture writes it, the list of what waits for a real run, and the rows a

@@ -1,4 +1,4 @@
-api: 11
+api: 12
 
 Action type
 Aside type
@@ -12,6 +12,7 @@ Card type
 Cell type
 Client type
 CodedPage type
+ListedPage type
 Navigation type
 NavigationBack type
 NavigationEntry type
@@ -24,6 +25,7 @@ NavigationWaiting type
 Outcome type
 Page type
 PageDocument type
+PageLine type
 PageRead type
 Panel type
 Part type
@@ -35,7 +37,9 @@ Question type
 Reading type
 Series type
 Space type
+Stage type
 Stamp type
+Stepped type
 Tile type
 Tone type
 Twig type

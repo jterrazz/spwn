@@ -1,6 +1,6 @@
 extension: example
 summary: 'The smallest extension that gives one of everything.'
-api: 11
+api: 12
 status: living
 space: machine
 grants:

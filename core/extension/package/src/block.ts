@@ -71,7 +71,26 @@ export type Panel = {
     readonly says: string;
 };
 
-/** One block of a page, of a closed list of eleven. */
+/** One stage of a walk: its label, the page it opens, whether it is the current one, and the tone it was left in. */
+export type Stage = {
+    readonly current: boolean;
+    readonly label: string;
+    readonly opens: string;
+    readonly tone?: Tone;
+};
+
+/** The step a walk is on: what is needed of it, what it says, its state or the field it has typed, its buttons. */
+export type Stepped = {
+    readonly actions: readonly Action[];
+    readonly badge?: Stamp;
+    readonly detail: string;
+    readonly field?: { readonly argument: string; readonly label: string; readonly text: string };
+    readonly label: string;
+    readonly needed: string;
+    readonly says: string;
+};
+
+/** One block of a page, of a closed list of twelve. */
 export type Block =
     | {
           readonly action?: Action;
@@ -123,6 +142,13 @@ export type Block =
     | {
           readonly facts: readonly { readonly label: string; readonly value: Cell }[];
           readonly kind: 'facts';
+          readonly title: string;
+      }
+    | {
+          readonly foot: string;
+          readonly kind: 'steps';
+          readonly on: Stepped;
+          readonly steps: readonly Stage[];
           readonly title: string;
       }
     | { readonly kind: 'split'; readonly main: readonly Block[]; readonly side: readonly Block[] }

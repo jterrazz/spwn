@@ -4,7 +4,7 @@
 FOLDERS := core primitives extensions store app specs
 GO      := $(FOLDERS:%=./%/...)
 
-.PHONY: help install build fix lint test check skeleton skeleton-borders skeleton-generate skeleton-build
+.PHONY: help install build fix lint test stories check skeleton skeleton-borders skeleton-generate skeleton-build
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -27,7 +27,10 @@ test: ## Every test: the Go module, then each TypeScript member
 	go test -count=1 $(GO)
 	pnpm -r run test
 
-check: lint test ## Everything
+stories: ## The desktop as a visitor meets it, in a real browser: its stories, and each built state measured against the reference
+	pnpm --filter @spwn/desktop run test:stories
+
+check: lint test stories ## Everything
 
 skeleton: ## The Go of the tree: gofmt, vet, the rules with their fixtures, every test, the deletion of each extension
 	@test -z "$$(gofmt -l $(FOLDERS))" || { gofmt -l $(FOLDERS); exit 1; }

@@ -1,0 +1,135 @@
+import type { ReactElement, ReactNode } from 'react';
+
+/**
+ * What a card shows of its thing, in a well: a few words above, and under them its series as bars, the place of a
+ * screen as two neutral windows, or nothing.
+ */
+export function Well({
+    colour,
+    points,
+    says,
+    screen,
+}: {
+    readonly colour?: string;
+    readonly points?: readonly number[];
+    readonly says: string;
+    readonly screen: boolean;
+}): ReactElement {
+    return (
+        <div className="ui-well">
+            {screen ? (
+                <div aria-hidden="true" className="ui-screen">
+                    <i />
+                    <i />
+                </div>
+            ) : undefined}
+            <em>{says}</em>
+            {points === undefined ? undefined : (
+                <span aria-hidden="true" className="ui-series" data-colour={colour}>
+                    {points.map((point, at) => (
+                        <i
+                            key={`${at}:${point}`}
+                            style={{ height: `${Math.min(100, Math.max(0, point))}%` }}
+                        />
+                    ))}
+                </span>
+            )}
+        </div>
+    );
+}
+
+type Card = {
+    readonly badge?: ReactNode;
+    readonly bare: boolean;
+    readonly figures?: readonly { readonly text: string; readonly title: string }[];
+    readonly key: string;
+    readonly label: string;
+    readonly line: string;
+    readonly mark: ReactNode;
+    readonly press?: () => void;
+    readonly preview?: ReactNode;
+    readonly trailing?: string;
+};
+
+function One({ card }: { readonly card: Card }): ReactElement {
+    const named = [
+        'ui-card',
+        card.press === undefined ? '' : 'ui-go',
+        card.trailing === undefined ? '' : 'ui-rowed',
+    ];
+    return (
+        <div
+            className={named.filter((name) => name !== '').join(' ')}
+            onClick={card.press}
+            onKeyDown={(event) => {
+                if (event.key === 'Enter' && event.target === event.currentTarget) {
+                    card.press?.();
+                }
+            }}
+            role={card.press === undefined ? undefined : 'button'}
+            tabIndex={card.press === undefined ? undefined : 0}
+        >
+            <div className="ui-card-head">
+                {card.bare ? card.mark : <span className="ui-mark">{card.mark}</span>}
+                <div>
+                    <b>{card.label}</b>
+                    <span className="ui-quiet">{card.line}</span>
+                </div>
+                {card.badge}
+                {card.trailing === undefined ? undefined : (
+                    <span className="ui-dim">{card.trailing}</span>
+                )}
+            </div>
+            {card.preview}
+            {card.figures === undefined ? undefined : (
+                <div className="ui-figures">
+                    {card.figures.map((figure) => (
+                        <span key={figure.title}>
+                            <span className="ui-quiet">{figure.title}</span>
+                            <b>{figure.text}</b>
+                        </span>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+}
+
+/**
+ * Cards, so many `across` a line. Each is a thing by its name: its mark, on a tile unless it is `bare`, its name
+ * over one line, the badge of its state, what it shows in a well, a few figures each under its title, and, on a
+ * card that is one row, what is said at its end. A card with somewhere to go is pressed, by the pointer or by Enter.
+ */
+export function Cards({
+    across,
+    cards,
+}: {
+    readonly across: 1 | 2 | 3;
+    readonly cards: readonly Card[];
+}): ReactElement {
+    return (
+        <div className="ui-cards" data-across={across}>
+            {cards.map((card) => (
+                <One card={card} key={card.key} />
+            ))}
+        </div>
+    );
+}
+
+/** Facts in a card, one to a line: what it is, then what was read of it, at the end of the line. */
+export function Facts({
+    facts,
+}: {
+    readonly facts: readonly { readonly label: string; readonly value: ReactNode }[];
+}): ReactElement {
+    return (
+        <div className="ui-card">
+            <dl className="ui-facts">
+                {facts.flatMap((fact) => [
+                    <dt key={`${fact.label}:label`}>{fact.label}</dt>,
+                    <dd key={`${fact.label}:value`}>{fact.value}</dd>,
+                ])}
+            </dl>
+        </div>
+    );
+}

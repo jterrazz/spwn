@@ -147,9 +147,38 @@ type Fact struct {
 	Value Cell   `json:"value"`
 }
 
-// value: the seven blocks beside the first four: cards under a title; the lines of a file; the lines of what a thing
+// value: one stage of a walk through a few things in order, a step: its label, the page it opens, whether it is the
+// current one, and the tone it was left in once it is behind, none while it is ahead.
+type Stage struct {
+	Current bool   `json:"current"`
+	Label   string `json:"label"`
+	Opens   string `json:"opens"`
+	Tone    Tone   `json:"tone,omitempty"`
+}
+
+// value: what a step has typed: the argument a call of the step carries its text as, its label, and its text.
+type Field struct {
+	Argument string `json:"argument"`
+	Label    string `json:"label"`
+	Text     string `json:"text"`
+}
+
+// value: the step a walk is on: its label, what is needed of it in a few words, what it says then the detail of it,
+// the state it is in or the field it has typed, and its buttons, the first the one that leads.
+type Stepped struct {
+	Actions []Button `json:"actions"`
+	Badge   *Stamp   `json:"badge,omitempty"`
+	Detail  string   `json:"detail"`
+	Field   *Field   `json:"field,omitempty"`
+	Label   string   `json:"label"`
+	Needed  string   `json:"needed"`
+	Says    string   `json:"says"`
+}
+
+// value: the eight blocks beside the first four: cards under a title; the lines of a file; the lines of what a thing
 // is made of; one quiet paragraph; a tree of files beside the one open; facts, each a label and what is read of it;
-// and main blocks beside side ones. A block with a title may say an aside at its end: a badge, or text.
+// main blocks beside side ones; and a walk under its title, the step it is on beside every step, over what its foot
+// says of the whole. A block with a title may say an aside at its end: a badge, or text.
 type (
 	Cards struct {
 		Aside Cell   `json:"aside,omitempty"`
@@ -185,6 +214,12 @@ type (
 		Main []Block `json:"main"`
 		Side []Block `json:"side"`
 	}
+	Steps struct {
+		Foot  string  `json:"foot"`
+		On    Stepped `json:"on"`
+		Steps []Stage `json:"steps"`
+		Title string  `json:"title"`
+	}
 )
 
 func (Rest) preview() string   { return "rest" }
@@ -201,9 +236,10 @@ func (Words) block() string   { return "words" }
 func (Browser) block() string { return "browser" }
 func (Facts) block() string   { return "facts" }
 func (Split) block() string   { return "split" }
+func (Steps) block() string   { return "steps" }
 
 // value: the kinds of block a document may hold, by the word each says: the one list every face draws from.
-var Kinds = []string{"notice", "tiles", "briefs", "table", "cards", "code", "holds", "words", "browser", "facts", "split"}
+var Kinds = []string{"notice", "tiles", "briefs", "table", "cards", "code", "holds", "words", "browser", "facts", "split", "steps"}
 
 func (v Rest) MarshalJSON() ([]byte, error) {
 	type fields Rest
@@ -281,6 +317,18 @@ func (v Facts) MarshalJSON() ([]byte, error) {
 func (v Split) MarshalJSON() ([]byte, error) {
 	type fields Split
 	v.Main, v.Side = listed(v.Main), listed(v.Side)
+	return kinded(v.block(), fields(v))
+}
+
+func (v Stepped) MarshalJSON() ([]byte, error) {
+	type fields Stepped
+	v.Actions = listed(v.Actions)
+	return json.Marshal(fields(v))
+}
+
+func (v Steps) MarshalJSON() ([]byte, error) {
+	type fields Steps
+	v.Steps = listed(v.Steps)
 	return kinded(v.block(), fields(v))
 }
 
@@ -407,6 +455,39 @@ func soundWider(block Block) error {
 			return err
 		}
 		return soundBlocks(b.Side)
+	case Steps:
+		return soundSteps(b)
 	}
 	return fmt.Errorf("it is of no kind")
+}
+
+// invariant: a walk says its title and has exactly one current step; each step says its label and the page it opens,
+// a step behind is left in one of the tones, and the step it is on says its label and holds sound buttons.
+func soundSteps(b Steps) error {
+	current := 0
+	for _, step := range b.Steps {
+		if step.Current {
+			current++
+		}
+	}
+	if b.Title == "" || current != 1 {
+		return fmt.Errorf("a walk has no title, no step, or not exactly one current step")
+	}
+	for _, step := range b.Steps {
+		if step.Label == "" || step.Opens == "" {
+			return fmt.Errorf("a step has no label or opens no page")
+		}
+		if step.Tone != "" && !slices.Contains(tones, step.Tone) {
+			return fmt.Errorf("a step was left in the tone %q, which is none of %v", step.Tone, tones)
+		}
+	}
+	if b.On.Label == "" {
+		return fmt.Errorf("the step a walk is on has no label")
+	}
+	for _, act := range b.On.Actions {
+		if err := soundAction(act); err != nil {
+			return err
+		}
+	}
+	return soundStamp(b.On.Badge)
 }
