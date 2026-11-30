@@ -58,7 +58,7 @@ func TestQuitLeavesTheMachinesUp(t *testing.T) {
 		{"quit without the word is refused", []string{"quit"}, 2, "",
 			"the call destroys what is named above, and nothing confirmed it: Spwn closes, and what it shares from this Mac ends with it, while its machines keep running\n  repair: read what is lost, then run it again with --yes\n"},
 		{"the engine still answers", []string{"machines", "list"}, 0, "dev\trunning\n", ""},
-		{"quit with the word names the machine it leaves", []string{"quit", "--yes"}, 0, `{"data":{"kept":["dev"],"stopped":[]},"citation":null}` + "\n", ""},
+		{"quit with the word stops no machine", []string{"quit", "--yes"}, 0, `{"data":{"stopped":[]},"citation":null}` + "\n", ""},
 	} {
 		exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, nil, s.args, adds...)
 		if exit != s.exit || stdout != s.stdout || stderr != s.stderr {

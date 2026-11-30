@@ -12,5 +12,5 @@ runs:
     - command: quit --stop-machines --yes
       exit: 0
       stdout: |
-          {"data":{"kept":["lab"],"stopped":["dev"]},"citation":null}
+          {"data":{"stopped":["dev"]},"citation":null}
       stderr: ''

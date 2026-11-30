@@ -14,29 +14,26 @@ import (
 	"spwn.sh/core/kernel/failure"
 )
 
-// invariant: quitting stops a machine only when it is asked to: then each machine that runs is stopped first, its
-// disk kept, and a machine that cannot be stopped refuses the quit, so Spwn stays open. Every other machine is named
-// as left as it is, and the process is asked to end once the call has answered. Machines that cannot be listed
-// refuse the quit too.
+// invariant: a plain quit lists no machine and asks nothing of the program that runs them, so it closes even when
+// that program does not answer. Asked to stop the machines, the quit lists them, and each one that runs is stopped
+// first, its disk kept: machines that cannot be listed, or one that cannot be stopped, refuse the quit, so Spwn stays
+// open. The process is asked to end once the call has answered.
 func (e Engine) Quit(ctx context.Context, in contract.QuitInput) (contract.Quit, error) {
-	names, err := e.Fleet.Names(ctx)
-	if err != nil {
-		return contract.Quit{}, contract.MachinesUnread.Because("machines", err)
-	}
-	names = slices.Sorted(slices.Values(names))
-	quit := contract.Quit{Kept: []string{}, Stopped: []string{}}
-	for _, name := range names {
-		if in.StopMachines != "" {
+	quit := contract.Quit{Stopped: []string{}}
+	if in.StopMachines != "" {
+		names, err := e.Fleet.Names(ctx)
+		if err != nil {
+			return contract.Quit{}, contract.MachinesUnread.Because("machines", err)
+		}
+		for _, name := range slices.Sorted(slices.Values(names)) {
 			stopped, err := e.Fleet.Stop(ctx, name)
 			if err != nil {
 				return contract.Quit{}, err
 			}
 			if stopped {
 				quit.Stopped = append(quit.Stopped, name)
-				continue
 			}
 		}
-		quit.Kept = append(quit.Kept, name)
 	}
 	e.Process.End(false)
 	return quit, nil

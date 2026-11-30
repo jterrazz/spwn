@@ -1,4 +1,4 @@
-description: quit asks for the word, then ends the engine and names the machines it leaves running
+description: quit asks for the word, then ends the engine, its machines left running and none of them listed
 
 fixture: ./__fixtures__/open-two-machines/
 
@@ -12,7 +12,7 @@ runs:
     - command: quit --yes
       exit: 0
       stdout: |
-          {"data":{"kept":["dev","lab"],"stopped":[]},"citation":null}
+          {"data":{"stopped":[]},"citation":null}
       stderr: ''
       files:
           hypervisor/machines/dev: { contains: running }

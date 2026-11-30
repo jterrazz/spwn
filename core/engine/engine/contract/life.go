@@ -23,10 +23,9 @@ type QuitInput struct {
 	StopMachines string `json:"stop-machines" call:"switch" help:"stop every running machine first, its disk kept"`
 }
 
-// value: what quitting did to the machines the program knows: the ones it stopped first, when that was asked, and
-// the ones it left as they are, which keep running when they ran.
+// value: what quitting did to the machines: the ones it stopped first, when that was asked; every other machine is
+// left as it is, and a plain quit lists none.
 type Quit struct {
-	Kept    []string `json:"kept"`
 	Stopped []string `json:"stopped"`
 }
 

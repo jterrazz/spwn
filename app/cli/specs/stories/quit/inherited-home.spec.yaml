@@ -11,7 +11,7 @@ runs:
     - command: quit --stop-machines --yes
       exit: 0
       stdout: |
-          {"data":{"kept":[],"stopped":[]},"citation":null}
+          {"data":{"stopped":[]},"citation":null}
       stderr: ''
       files:
           inherited/machines/old: { equals: running }
