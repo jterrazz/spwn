@@ -31,10 +31,10 @@ var Patterns = []Pattern{Dashboard, Listing, Object, Gallery, Prose, Settings}
 var held = map[Pattern][]string{
 	Dashboard: {"notice", "tiles", "briefs", "table", "cards", "split", "shares"},
 	Listing:   {"notice", "table"},
-	Object:    {"notice", "tiles", "briefs", "table", "facts", "holds", "cards", "code", "words", "split", "form"},
+	Object:    {"notice", "tiles", "briefs", "table", "facts", "holds", "cards", "code", "words", "list", "split", "form"},
 	Gallery:   {"notice", "cards"},
 	Prose:     {"notice", "browser", "code", "words"},
-	Settings:  {"notice", "facts", "words", "form"},
+	Settings:  {"notice", "facts", "words", "list", "form"},
 }
 
 // value: the kinds of block a pattern holds; none for a word that is no pattern.

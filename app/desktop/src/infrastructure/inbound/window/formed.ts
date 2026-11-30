@@ -152,11 +152,14 @@ export function aged(at: string, read: string | undefined): string {
         : days(Math.round(seconds / DAY));
 }
 
+/** What a card shows of its thing in a well: its state at rest, its last screen, or its series. */
+export type Welled = Extract<Preview, { readonly kind: 'rest' | 'screen' | 'series' }>;
+
 /**
  * What is said over the preview of a card: what is measured and over how long, when a screen was last seen, or the
  * state a thing rests in, since when, and what the engine says of it.
  */
-export function previewed(preview: Preview, at: string | undefined): string {
+export function previewed(preview: Welled, at: string | undefined): string {
     switch (preview.kind) {
         case 'rest': {
             return `${preview.state} ${aged(preview.at, at)} · ${preview.says}`;

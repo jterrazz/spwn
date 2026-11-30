@@ -14,7 +14,11 @@ import {
     Badge,
     Chip,
     Code,
+    Glyphs,
+    List,
     Section,
+    Sketch,
+    Swatches,
     Switch,
     Well,
 } from '../../../../../../ui/components/package/src/index.ts';
@@ -24,7 +28,7 @@ import type {
     Shares,
     Tiles,
 } from '../../../../../../ui/components/package/src/index.ts';
-import { marked } from './cells.tsx';
+import { celled, marked } from './cells.tsx';
 import type { Hands } from './cells.tsx';
 import {
     amounted,
@@ -37,6 +41,7 @@ import {
     reading,
     united,
 } from './formed.ts';
+import type { Welled } from './formed.ts';
 import { Icon } from './icons.tsx';
 
 /** What a body is drawn with: the hands of its page, and the instant it was read at, which every age is counted from. */
@@ -86,7 +91,7 @@ function opening(page: string | undefined, hands: Hands): { readonly press?: () 
           };
 }
 
-function welled(preview: Preview, at: string | undefined): ReactElement {
+function welled(preview: Welled, at: string | undefined): ReactElement {
     const says = previewed(preview, at);
     return preview.kind === 'series' ? (
         <Well
@@ -100,14 +105,49 @@ function welled(preview: Preview, at: string | undefined): ReactElement {
     );
 }
 
-// invariant: the window picks how many cards stand on a line from what they show: a card that says something at its
-// invariant: end is one row, alone on its line; cards that show a preview or figures stand two by two; the rest,
-// invariant: a name over one line, three by three.
-export function across(cards: readonly Card[]): 1 | 2 | 3 {
-    if (cards.some((card) => card.trailing !== undefined)) {
-        return 1;
+function sampled(preview: Exclude<Preview, Welled>): ReactElement {
+    switch (preview.kind) {
+        case 'colours': {
+            return <Swatches colours={preview.colours} />;
+        }
+        case 'marks': {
+            return (
+                <Glyphs
+                    marks={preview.marks.map((mark, at) => ({
+                        key: `${at}:${mark}`,
+                        mark: <Icon name={mark} />,
+                    }))}
+                />
+            );
+        }
+        case 'sketch': {
+            return <Sketch />;
+        }
     }
-    return cards.some((card) => card.preview !== undefined || card.figures !== undefined) ? 2 : 3;
+}
+
+// invariant: a card shows its thing in a well, or a glimpse of the page it opens over what is said of that page; a
+// invariant: card that shows a glimpse and opens a page says the way it leads at the end of its head.
+function shown(
+    card: Card,
+    at: string | undefined,
+): Pick<Parameters<typeof Cards>[0]['cards'][number], 'preview' | 'way'> {
+    const { preview } = card;
+    if (preview === undefined) {
+        return {};
+    }
+    if (preview.kind === 'rest' || preview.kind === 'screen' || preview.kind === 'series') {
+        return { preview: welled(preview, at) };
+    }
+    return {
+        preview: (
+            <>
+                {sampled(preview)}
+                <span className="ui-quiet">{preview.says}</span>
+            </>
+        ),
+        ...(card.opens === undefined ? {} : { way: <Icon name="forward" /> }),
+    };
 }
 
 /** A card, as its component takes it. */
@@ -133,7 +173,7 @@ export function carded(
                       title: figure.title,
                   })),
               }),
-        ...(card.preview === undefined ? {} : { preview: welled(card.preview, at) }),
+        ...shown(card, at),
         ...(card.switch === undefined
             ? {}
             : {
@@ -178,6 +218,44 @@ export function Coded({
     );
 }
 
+function wide(card: Card): boolean {
+    const welling = card.preview?.kind === 'rest' || card.preview?.kind === 'screen';
+    return card.figures !== undefined || welling || card.preview?.kind === 'series';
+}
+
+// invariant: the window picks how many cards stand on a line from what they show: a card that says something at its
+// invariant: end is one row, alone on its line; cards that show their thing in a well or figures stand two by two;
+// invariant: the rest, a name over one line or a glimpse of the page it opens, three by three.
+/** How many of these cards stand on a line. */
+export function across(cards: readonly Card[]): 1 | 2 | 3 {
+    if (cards.some((card) => card.trailing !== undefined)) {
+        return 1;
+    }
+    return cards.some((card) => wide(card)) ? 2 : 3;
+}
+
+/** A list under its title, each item drawn with what is read of it. */
+export function Itemized({
+    block,
+    drawing,
+}: {
+    readonly block: Extract<Block, { readonly kind: 'list' }>;
+    readonly drawing: Drawing;
+}): ReactElement {
+    return (
+        <Section aside={beside(block.aside)} title={block.title}>
+            <List
+                items={block.items.map((item, at) => ({
+                    key: `${at}:${item.label}`,
+                    label: item.label,
+                    tone: item.tone,
+                    ...(item.value === undefined ? {} : { value: celled(item.value, drawing) }),
+                }))}
+            />
+        </Section>
+    );
+}
+
 // invariant: each share is drawn in the colour of its place, counted from one, and what is left says its label
 // invariant: before its amount.
 /** A whole cut in its shares, as its component takes it. */
@@ -215,13 +293,20 @@ export function parted(part: Part, at: number, hands: Hands): ReactElement {
     );
 }
 
-// invariant: a row of a tree of files is pressed for what it is: a folder folds or unfolds, which is asked of the
-// invariant: page; a source or a file opens its own page.
+function folded(unfolded: boolean): string {
+    return unfolded ? 'down' : 'forward';
+}
+
+function sourced(deep: Twig['deep']): string | undefined {
+    return deep === 0 ? 'folder' : undefined;
+}
+
+// invariant: a row of a tree of files is pressed for what it is: a folder, a row that says whether it is unfolded at
+// invariant: any depth, folds or unfolds, which is asked of the page; a source or a file opens its own page.
 /** A row of a tree of files, as its component takes it. */
 export function twigged(twig: Twig, hands: Hands): Parameters<typeof Files>[0]['rows'][number] {
-    const folder = twig.deep === 1;
-    const names = [undefined, twig.unfolded === true ? 'down' : 'forward', undefined] as const;
-    const name = twig.deep === 0 ? 'folder' : names[twig.deep];
+    const folder = twig.unfolded !== undefined;
+    const name = folder ? folded(twig.unfolded) : sourced(twig.deep);
     return {
         current: twig.current,
         deep: twig.deep,
@@ -229,7 +314,7 @@ export function twigged(twig: Twig, hands: Hands): Parameters<typeof Files>[0]['
         label: twig.label,
         press: () => {
             if (folder) {
-                hands.pick('unfolded', twig.unfolded === true ? '' : twig.id);
+                hands.pick('unfolded', twig.unfolded ? '' : twig.id);
             } else if (twig.page !== undefined) {
                 hands.act({ kind: 'open', label: '', page: twig.page, weight: 'plain' });
             }

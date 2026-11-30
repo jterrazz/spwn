@@ -19,7 +19,17 @@ import {
     Words,
 } from '../../../../../../ui/components/package/src/index.ts';
 import { celled, Pressed, rowed } from './cells.tsx';
-import { across, apportioned, beside, carded, Coded, parted, tiled, twigged } from './drawn.tsx';
+import {
+    across,
+    apportioned,
+    beside,
+    carded,
+    Coded,
+    Itemized,
+    parted,
+    tiled,
+    twigged,
+} from './drawn.tsx';
 import type { Drawing } from './drawn.tsx';
 import { Formed } from './form.tsx';
 import { aged, called, ended } from './formed.ts';
@@ -33,6 +43,9 @@ function Opened({
     readonly drawing: Drawing;
     readonly panel: Panel;
 }): ReactElement {
+    if (panel.label === '') {
+        return <Blocks blocks={panel.blocks} drawing={drawing} />;
+    }
     return (
         <>
             <Head
@@ -200,19 +213,13 @@ function Noticed({
     block,
     drawing,
 }: {
-    readonly block: Extract<Block, { readonly kind: 'notice' }>;
+    readonly block: Extract<Block, { readonly kind: 'split' }>;
     readonly drawing: Drawing;
 }): ReactElement {
     return (
-        <Notice
-            action={
-                block.action === undefined ? undefined : (
-                    <Pressed action={block.action} hands={drawing.hands} small />
-                )
-            }
-            detail={block.detail}
-            title={block.title}
-            tone={block.tone}
+        <Split
+            main={<Blocks blocks={block.main} drawing={drawing} />}
+            side={<Blocks blocks={block.side} drawing={drawing} />}
         />
     );
 }
@@ -247,6 +254,9 @@ function Drawn({
         }
         case 'holds': {
             return <Held block={block} drawing={drawing} />;
+        }
+        case 'list': {
+            return <Itemized block={block} drawing={drawing} />;
         }
         case 'notice': {
             return <Noticed block={block} drawing={drawing} />;

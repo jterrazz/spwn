@@ -48,6 +48,9 @@ type (
 	Rest     = page.Rest
 	Screen   = page.Screen
 	Trend    = page.Trend
+	Swatches = page.Swatches
+	Glyphs   = page.Glyphs
+	Sketch   = page.Sketch
 	Code     = page.Code
 	Written  = page.Written
 	Holds    = page.Holds
@@ -74,6 +77,8 @@ type (
 	Choice   = page.Choice
 	Choosing = page.Choosing
 	Switch   = page.Switch
+	List     = page.List
+	Item     = page.Item
 )
 
 const (
