@@ -23,9 +23,12 @@ const (
 	other   = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMYRnPRb0woo5J/IbiUEUkSJ8kxETUFsKOWJfNno6nc5"
 )
 
-// value: the lockdown as it runs in the guest, every step as root.
+// value: the lockdown as it runs in the guest, every step as root, and the login by this Mac's key between the key
+// put in and the password taken away.
 var lockedDown = []string{
 	"as-root /bin/cat /etc/ssh/ssh_host_ed25519_key.pub",
+	"as-root /bin/cp /var/db/spwn/mac.pub /Users/admin/.ssh/authorized_keys",
+	"login mac-1 as admin, pinned " + pinned,
 	"as-root /usr/bin/dscl . -delete /Users/admin ShadowHashData",
 	"as-root /bin/mkdir -p /var/db/spwn",
 	"as-root /usr/bin/touch /var/db/spwn/locked",
@@ -57,11 +60,25 @@ func lockable(answer func(line string) (guests.Ran, error)) *locking {
 	}
 	l.host = owned(l.technology, record.InProcess())
 	l.host.Locks = func(image string) bool { return image == "macos" }
+	l.host.Keys = keyed{l}
 	l.host.Root = func(name string, made bool, run func(context.Context, []string) (system.Ran, error)) system.RootPort {
 		l.hand(made)
 		return sudoer(name, made, run)
 	}
 	return l
+}
+
+// value: a key of this Mac for the proofs: one step as root puts it in, and its login is said where the guest's lines
+// are, so their order is seen.
+type keyed struct{ l *locking }
+
+func (k keyed) Install() []system.Admin {
+	return []system.Admin{{Does: "put this Mac's key in for admin", Command: system.Command{Program: "/bin/cp", Args: []string{"/var/db/spwn/mac.pub", "/Users/admin/.ssh/authorized_keys"}}}}
+}
+
+func (k keyed) Prove(_ context.Context, guest, hostKey string) error {
+	k.l.note("login " + guest + " as admin, pinned " + hostKey)
+	return nil
 }
 
 func (l *locking) note(line string) {
@@ -148,13 +165,61 @@ func TestALockdownDroppedAfterItsPrintKeepsThePinAndStopsTheMachine(t *testing.T
 	if err := l.host.Start(ctx, "mac-1"); code(err) != string(contract.Unlocked.Code) {
 		t.Fatalf("Start = %v; want %s", err, contract.Unlocked.Code)
 	}
-	if ran := l.said(); !slices.Equal(ran, lockedDown[:2]) {
-		t.Errorf("the guest ran %q; want the print, then the step the dial dropped on", ran)
+	if ran := l.said(); !slices.Equal(ran, lockedDown[:4]) {
+		t.Errorf("the guest ran %q; want the print, the key and its login, then the step the dial dropped on", ran)
 	}
 	if key := l.pin(t); key != pinned {
 		t.Errorf("the record pins %q; want the print, %q", key, pinned)
 	}
 	unbridged(t, l)
+}
+
+// invariant: a lockdown with no key of this Mac to put in for `admin` refuses once the host key is pinned, and says
+// why: the password of `admin` is never taken away, so the owner can still sign in, and the machine is stopped, never
+// put on the network.
+func TestALockdownWithNoKeyRefusesAndLeavesThePasswordInPlace(t *testing.T) {
+	ctx := context.Background()
+	l := lockable(nil)
+	l.host.Keys = nil
+	if err := l.host.Create(ctx, domain.Order{Name: "mac-1", Image: "macos"}); err != nil {
+		t.Fatal(err)
+	}
+	err := l.host.Start(ctx, "mac-1")
+	if code(err) != string(contract.Unlocked.Code) || !strings.Contains(err.Error(), "password is kept") || !strings.Contains(err.Error(), "machines ssh") {
+		t.Fatalf("Start with no key = %v; want %s, saying the password is kept until `machines ssh`", err, contract.Unlocked.Code)
+	}
+	if ran := l.said(); !slices.Equal(ran, lockedDown[:1]) {
+		t.Errorf("the guest ran %q; want the print alone, the password kept", ran)
+	}
+	if key := l.pin(t); key != pinned {
+		t.Errorf("the record pins %q; want %q", key, pinned)
+	}
+	unbridged(t, l)
+}
+
+// invariant: a login by this Mac's key that does not answer leaves the password of `admin` in place, and the machine
+// stopped.
+func TestALockdownWhoseKeyLoginFailsKeepsThePassword(t *testing.T) {
+	ctx := context.Background()
+	l := lockable(nil)
+	l.host.Keys = refusing{}
+	if err := l.host.Create(ctx, domain.Order{Name: "mac-1", Image: "macos"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.host.Start(ctx, "mac-1"); code(err) != string(contract.Unlocked.Code) {
+		t.Fatalf("Start whose key login failed = %v; want %s", err, contract.Unlocked.Code)
+	}
+	if ran := l.said(); slices.ContainsFunc(ran, func(line string) bool { return strings.Contains(line, "dscl") }) {
+		t.Errorf("the guest ran %q; want the password kept", ran)
+	}
+	unbridged(t, l)
+}
+
+// value: a key put in whose login is refused, as a guest that never took it.
+type refusing struct{ keyed }
+
+func (refusing) Prove(context.Context, string, string) error {
+	return errors.New("the login by the key was refused")
 }
 
 // invariant: a guest that prints a host key other than the one its first lockdown pinned is stopped at once, nothing

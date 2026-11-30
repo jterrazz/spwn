@@ -41,6 +41,9 @@ type Host struct {
 	// value: whether a machine made from the image of that name is locked down before it reaches the network, as
 	// `core/machine/image` says it; none says no image is.
 	Locks func(image string) bool
+	// value: this Mac's key, which a lockdown puts in for the guest's user `admin` and proves before it takes the
+	// password away; none until `machines ssh` gives this Mac one, and a lockdown refuses without it, as `Keyless`.
+	Keys Keys
 }
 
 // value: the owner's home as a share is read through: where it is, the door of its files, and the home the system's
