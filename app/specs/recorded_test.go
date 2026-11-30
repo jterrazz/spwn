@@ -61,7 +61,8 @@ func (c *connection) Read(b []byte) (int, error)  { return c.asked.Read(b) }
 func (c *connection) Write(b []byte) (int, error) { return c.told.Write(b) }
 
 // invariant: the recording the desktop replays the engine of this tree from is what the program answers on its wire:
-// every extension listed, over the released Spwn's two machines, the running one sampled three times; each call is
+// every extension listed, over the released Spwn's two machines on a computer that is no Mac, whatever system the
+// proof runs on, the running one sampled three times; each call is
 // asked on a connection of its own, as the desktop asks it, and its line is the last the engine wrote. A hand edit of
 // the file, or a change of what the program answers that the file does not follow, is red; `-record` rewrites it.
 func TestTheRecordingTheDesktopReplaysIsWhatTheEngineAnswers(t *testing.T) {
@@ -70,7 +71,7 @@ func TestTheRecordingTheDesktopReplaysIsWhatTheEngineAnswers(t *testing.T) {
 		t.Fatal(err)
 	}
 	released, home := mac.Programs(t, map[string]string{"dev": "running", "lab": "stopped"}, inside), t.TempDir()
-	source := fake.Configuration{Variables: map[string]string{"PATH": released + ":/usr/bin:/bin", "HOME": home, "SPWN_ACTIVITY_EVERY": "0"}}
+	source := fake.Configuration{Variables: map[string]string{"PATH": released + ":/usr/bin:/bin", "HOME": home, "SPWN_ACTIVITY_EVERY": "0", "SPWN_MACHINES_THIS_MAC": "false"}}
 	composed, err := core.Over(source, &fake.Clock{At: time.Unix(0, 0), Step: time.Minute}, core.World{Project: t.TempDir()}, app.Extensions...)
 	if err != nil {
 		t.Fatal(err)
