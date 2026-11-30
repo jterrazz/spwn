@@ -111,32 +111,32 @@ func TestEveryDeclaredOutcomeOfStorage(t *testing.T) {
 		answered string
 		refused  string
 	}{
-		{"storage.show", "done", shown, []string{"storage", "show", "dev"}, 0, `{"machine":"dev","used":4748,"free":24839,"images":0,"rebuilt":[],"unread":[]}` + "\n", ""},
-		{"storage.show", "storage.unreadable", off, []string{"storage", "show", "off"}, 1, "", "storage.unreadable: off: the machine does not answer"},
+		{"storage.show", "done", shown, []string{"storage", "show", "--on", "dev"}, 0, `{"machine":"dev","used":4748,"free":24839,"images":0,"rebuilt":[],"unread":[]}` + "\n", ""},
+		{"storage.show", "storage.unreadable", off, []string{"storage", "show", "--on", "off"}, 1, "", "storage.unreadable: off: the machine does not answer"},
 
-		{"storage.free", "confirmation.needed", freed, []string{"storage", "free", "dev"}, 2, "", "confirmation.needed: the caches of the machine, which its tools rebuild at their next run"},
-		{"storage.free", "done", freed, []string{"storage", "free", "dev", "--yes"}, 0, `{"machine":"dev","free":5120}` + "\n", ""},
-		{"storage.free", "storage.not-freed", extensiontest.NewMachine("off", e), []string{"storage", "free", "off", "--yes"}, 1, "", "storage.not-freed: off: exit 127"},
-		{"storage.free", "storage.unreadable", extensiontest.NewMachine("mute", e).Answer("", 0, "sh", "-c", sweep), []string{"storage", "free", "mute", "--yes"}, 1, "",
+		{"storage.free", "confirmation.needed", freed, []string{"storage", "free", "--on", "dev"}, 2, "", "confirmation.needed: the caches of the machine, which its tools rebuild at their next run"},
+		{"storage.free", "done", freed, []string{"storage", "free", "--on", "dev", "--yes"}, 0, `{"machine":"dev","free":5120}` + "\n", ""},
+		{"storage.free", "storage.not-freed", extensiontest.NewMachine("off", e), []string{"storage", "free", "--on", "off", "--yes"}, 1, "", "storage.not-freed: off: exit 127"},
+		{"storage.free", "storage.unreadable", extensiontest.NewMachine("mute", e).Answer("", 0, "sh", "-c", sweep), []string{"storage", "free", "--on", "mute", "--yes"}, 1, "",
 			"storage.unreadable: mute: `df` answered exit 127"},
 
-		{"storage.erase", "done", homed(t, e, npmHome), []string{"storage", "erase", mac, "npm", "--confirm", "npm"}, 0, `{"machine":"This Mac","plugin":"npm","erased":[".npm"]}` + "\n", ""},
-		{"storage.erase", "confirmation.needed", homed(t, e, npmHome), []string{"storage", "erase", mac, "npm"}, 2, "",
+		{"storage.erase", "done", homed(t, e, npmHome), []string{"storage", "erase", "--on", mac, "npm", "--confirm", "npm"}, 0, `{"machine":"This Mac","plugin":"npm","erased":[".npm"]}` + "\n", ""},
+		{"storage.erase", "confirmation.needed", homed(t, e, npmHome), []string{"storage", "erase", "--on", mac, "npm"}, 2, "",
 			"confirmation.name-needed: what npm keeps in the home, which nothing rebuilds: .npm"},
-		{"storage.erase", "storage.no-data", homed(t, e, npmHome), []string{"storage", "erase", mac, "docker", "--confirm", "docker"}, 2, "", "storage.no-data: docker"},
-		{"storage.erase", "storage.linked", linked(t, e), []string{"storage", "erase", mac, "npm", "--confirm", "npm"}, 2, "", "storage.linked: .npm: system.link: .npm"},
-		{"storage.erase", "storage.no-home", extensiontest.NewMachine("dev", e), []string{"storage", "erase", "dev", "npm", "--confirm", "npm"}, 2, "", "storage.no-home: dev: extension.no-home: dev"},
-		{"storage.erase", "storage.not-erased", broken(t, e, npmHome), []string{"storage", "erase", mac, "npm", "--confirm", "npm"}, 1, "", "storage.not-erased: .npm: the disk is gone"},
+		{"storage.erase", "storage.no-data", homed(t, e, npmHome), []string{"storage", "erase", "--on", mac, "docker", "--confirm", "docker"}, 2, "", "storage.no-data: docker"},
+		{"storage.erase", "storage.linked", linked(t, e), []string{"storage", "erase", "--on", mac, "npm", "--confirm", "npm"}, 2, "", "storage.linked: .npm: system.link: .npm"},
+		{"storage.erase", "storage.no-home", extensiontest.NewMachine("dev", e), []string{"storage", "erase", "--on", "dev", "npm", "--confirm", "npm"}, 2, "", "storage.no-home: dev: extension.no-home: dev"},
+		{"storage.erase", "storage.not-erased", broken(t, e, npmHome), []string{"storage", "erase", "--on", mac, "npm", "--confirm", "npm"}, 1, "", "storage.not-erased: .npm: the disk is gone"},
 
-		{"storage.move", "done", leaving(t, e, npmHome), []string{"storage", "move", mac, "npm", "--confirm", "npm"}, 0, `{"machine":"This Mac","plugin":"npm","from":".npm","to":".cache/npm"}` + "\n", ""},
-		{"storage.move", "confirmation.needed", leaving(t, e, npmHome), []string{"storage", "move", mac, "npm"}, 2, "",
+		{"storage.move", "done", leaving(t, e, npmHome), []string{"storage", "move", "--on", mac, "npm", "--confirm", "npm"}, 0, `{"machine":"This Mac","plugin":"npm","from":".npm","to":".cache/npm"}` + "\n", ""},
+		{"storage.move", "confirmation.needed", leaving(t, e, npmHome), []string{"storage", "move", "--on", mac, "npm"}, 2, "",
 			"confirmation.name-needed: the folder npm left in the home, each file copied, checked and only then removed: .npm, to where npm says it keeps it now"},
-		{"storage.move", "storage.not-misplaced", homed(t, e, npmHome), []string{"storage", "move", mac, "npm", "--confirm", "npm"}, 2, "", "storage.not-misplaced: .npm: npm keeps it there"},
-		{"storage.move", "storage.linked", linked(t, e), []string{"storage", "move", mac, "npm", "--confirm", "npm"}, 2, "", "storage.linked: .npm: system.link: .npm"},
-		{"storage.move", "storage.no-home", extensiontest.NewMachine("dev", e), []string{"storage", "move", "dev", "npm", "--confirm", "npm"}, 2, "", "storage.no-home: dev: extension.no-home: dev"},
-		{"storage.move", "storage.unsaid", homed(t, e, set(npmHome, "cache/npm")), []string{"storage", "move", mac, "npm", "--confirm", "npm"}, 1, "", "storage.unsaid: npm: .npmrc sets cache to no path below the home"},
-		{"storage.move", "storage.held", leaving(t, e, map[string]string{".npm/_cacache/index": "index", ".cache/npm/_logs/b.log": "kept"}), []string{"storage", "move", mac, "npm", "--confirm", "npm"}, 2, "", "storage.held: .cache/npm"},
-		{"storage.move", "storage.not-moved", brokenLeaving(t, e, npmHome), []string{"storage", "move", mac, "npm", "--confirm", "npm"}, 1, "", "storage.not-moved: .npm: the disk is gone"},
+		{"storage.move", "storage.not-misplaced", homed(t, e, npmHome), []string{"storage", "move", "--on", mac, "npm", "--confirm", "npm"}, 2, "", "storage.not-misplaced: .npm: npm keeps it there"},
+		{"storage.move", "storage.linked", linked(t, e), []string{"storage", "move", "--on", mac, "npm", "--confirm", "npm"}, 2, "", "storage.linked: .npm: system.link: .npm"},
+		{"storage.move", "storage.no-home", extensiontest.NewMachine("dev", e), []string{"storage", "move", "--on", "dev", "npm", "--confirm", "npm"}, 2, "", "storage.no-home: dev: extension.no-home: dev"},
+		{"storage.move", "storage.unsaid", homed(t, e, set(npmHome, "cache/npm")), []string{"storage", "move", "--on", mac, "npm", "--confirm", "npm"}, 1, "", "storage.unsaid: npm: .npmrc sets cache to no path below the home"},
+		{"storage.move", "storage.held", leaving(t, e, map[string]string{".npm/_cacache/index": "index", ".cache/npm/_logs/b.log": "kept"}), []string{"storage", "move", "--on", mac, "npm", "--confirm", "npm"}, 2, "", "storage.held: .cache/npm"},
+		{"storage.move", "storage.not-moved", brokenLeaving(t, e, npmHome), []string{"storage", "move", "--on", mac, "npm", "--confirm", "npm"}, 1, "", "storage.not-moved: .npm: the disk is gone"},
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {

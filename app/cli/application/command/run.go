@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 	"strings"
+	"time"
 
 	"spwn.sh/app/cli/application/gateway"
 	life "spwn.sh/core/engine/engine/contract"
@@ -33,6 +34,26 @@ type Run struct {
 	// searches for a program, as its PATH holds them, which the doctor is sent to judge.
 	Named func(words []string) (call string, found bool)
 	Path  string
+	// value: the name of the terminal this command line runs in, read from its session, empty outside a terminal,
+	// which `use` keeps a machine under, and where it keeps it; whether the words typed name a call that acts on a machine, and whether they give
+	// `--on`; where the machine `use` chose is said before the answer; and the clock a choice is dated by.
+	Terminal string
+	Uses     gateway.Uses
+	On       func(words []string) (acts, given bool)
+	Header   gateway.Header
+	Now      func() time.Time
+	// value: the scripts `completion` prints; the person at this terminal, when one is there; the editor the owner's
+	// environment names and his preferences file, empty with no home, which `preferences edit` opens; what is said
+	// when a command needs a person and none is here; the refusals a question answers; and the inputs each call
+	// declares, by its name, which a question is asked by.
+	Shells        gateway.Shells
+	Seat          gateway.Seat
+	Editor        string
+	Preferences   string
+	Prepare       func(ctx context.Context) error
+	NeedsTerminal gateway.Message
+	Questions     []gateway.Question
+	Inputs        func(call string) []call.Input
 }
 
 // value: the option every command takes that picks the output, and no call reads.
@@ -54,10 +75,27 @@ func (r Run) Do(ctx context.Context, args []string) int {
 	if exit, asked := r.open(ctx, out, args); asked {
 		return exit
 	}
-	args = r.judged(args)
-	err := r.Engine.Ask(ctx, args, out.Answer)
+	if exit, asked := r.use(ctx, out, args); asked {
+		return exit
+	}
+	if exit, asked := r.local(ctx, out, args); asked {
+		return exit
+	}
+	args, machine, err := r.used(ctx, r.judged(args))
+	answer := func(a gateway.Answer) {
+		if a.Call != "" {
+			a.Machine = machine
+		}
+		out.Answer(a)
+	}
+	if err == nil {
+		err = r.Engine.Ask(ctx, args, answer)
+	}
+	if answered, asked := r.asked(err, args); asked {
+		err = r.Engine.Ask(ctx, answered, answer)
+	}
 	if errors.Is(err, gateway.Closed) && r.Alone != nil && r.closed(args) {
-		err = r.Alone.Ask(ctx, args, out.Answer)
+		err = r.Alone.Ask(ctx, args, answer)
 	}
 	switch {
 	case ctx.Err() != nil:
@@ -116,6 +154,48 @@ func (r Run) judged(args []string) []string {
 		return args
 	}
 	return append(slices.Clone(args), "--path", r.Path)
+}
+
+// invariant: a command that acts on a machine and gives no `--on` nor `--all-machines` runs where `use` pointed this
+// terminal, and says so first, through the header, so the answer itself stays what `--on` would print; a terminal
+// that chose none, one that came back to This Mac, or one with no name, runs on This Mac and says nothing. The machine
+// chosen is sent as `--on`, so one that is gone is refused as `--on` refuses it, and never answered for This Mac. A
+// choice that cannot be read refuses the command. The machine the command line named, by `--on` or by `use`, is the
+// one its answer names.
+func (r Run) used(ctx context.Context, args []string) ([]string, string, error) {
+	if r.On == nil || slices.Contains(args, "--help") {
+		return args, "", nil
+	}
+	acts, given := r.On(args)
+	switch {
+	case !acts:
+		return args, "", nil
+	case given:
+		return args, on(args), nil
+	case r.Uses == nil || slices.Contains(args, "--all-machines") || !terminalName.MatchString(r.Terminal):
+		return args, "", nil
+	}
+	choice, found, err := r.Uses.Read(ctx, r.Terminal)
+	if err != nil || !found || choice.Machine == "" {
+		return args, "", err
+	}
+	if r.Header != nil {
+		r.Header.Working(choice.Machine, choice.Since)
+	}
+	return append(slices.Clone(args), "--"+kernel.On, choice.Machine), choice.Machine, nil
+}
+
+// value: the machine `--on` names in the words, given as two words or as one.
+func on(args []string) string {
+	for i, word := range args {
+		if word == "--"+kernel.On && i+1 < len(args) {
+			return args[i+1]
+		}
+		if value, given := strings.CutPrefix(word, "--"+kernel.On+"="); given {
+			return value
+		}
+	}
+	return ""
 }
 
 // value: whether the words typed, before any flag, open with a command declared `closed`.

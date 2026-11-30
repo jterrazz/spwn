@@ -6,7 +6,7 @@ runs:
     - command: agents list --project lab
       exit: 0
       stdout: |
-          {"data":{"agents":[{"name":"ada","description":"ada tries","harness":"codex"}],"project":"lab"},"citation":null}
+          {"data":{"agents":[{"name":"ada","description":"ada tries","harness":"codex"}],"project":"lab"},"citation":null,"machine":null}
     - command: agents list --project ghost
       exit: 2
       stderr: |

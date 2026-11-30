@@ -240,7 +240,7 @@ func TestTheGuardEndsWhatThePowerNoLongerLetsHold(t *testing.T) {
 // the Mac is kept until that hour of its own day, read in its time zone.
 func TestAKeepAwakeUntilAnHourOnBatteryAnswersThroughItsCommand(t *testing.T) {
 	mac := extensiontest.NewMachine("mac", awake.Extension()).On(laptop(85, false, 0))
-	exit, answered, refused := mac.Command("awake", "keep", "mac", "until", "18:00", "--battery")
+	exit, answered, refused := mac.Command("awake", "keep", "--on", "mac", "until", "18:00", "--battery")
 	if want := `{"machine":"mac","battery":true,"percent":85,"on-battery":false,"kept":{"for":14280,"left":14280,"battery":true,"lid":false}}` + "\n"; exit != 0 || answered != want || refused != "" {
 		t.Errorf("exit %d\n answered %q\n     want %q\n refused %q", exit, answered, want, refused)
 	}
@@ -254,7 +254,7 @@ func TestAKeepAwakeUntilAnHourOnBatteryAnswersThroughItsCommand(t *testing.T) {
 // keep-awake that held still holds.
 func TestALidHeldClosedIsRefusedByThePortOfRootOfAHostThatCannotAsk(t *testing.T) {
 	mac := extensiontest.NewMachine("mac", awake.Extension()).On(laptop(85, false, 0))
-	exit, answered, refused := mac.Command("awake", "keep", "mac", "4h", "--lid")
+	exit, answered, refused := mac.Command("awake", "keep", "--on", "mac", "4h", "--lid")
 	want := "awake.lid-refused: mac: system.root-refused: Spwn asks the rights of an administrator for this plan alone, to run keep the Mac awake with its lid closed (pmset -a disablesleep 1)"
 	if exit != 2 || answered != "" || !strings.HasPrefix(refused, want) || strings.Contains(refused, "disablesleep 0") {
 		t.Errorf("exit %d\n answered %q\n refused %q\n    want %q", exit, answered, refused, want)
@@ -446,7 +446,7 @@ func TestAnEngineThatEndsWaitsForTheLidToSleepAgain(t *testing.T) {
 // invariant: through the command the core derives, `awake show` answers the read of a Mac that nothing holds.
 func TestAwakeShowAnswersThroughItsCommand(t *testing.T) {
 	mac := extensiontest.NewMachine("mac", awake.Extension()).On(systems.MacOS())
-	exit, answered, refused := mac.Command("awake", "show", "mac")
+	exit, answered, refused := mac.Command("awake", "show", "--on", "mac")
 	if want := `{"machine":"mac","battery":false,"percent":0,"on-battery":false,"kept":null}` + "\n"; exit != 0 || answered != want || refused != "" {
 		t.Errorf("exit %d\n answered %q\n     want %q\n refused %q", exit, answered, want, refused)
 	}

@@ -194,6 +194,11 @@ func refusal(e extension.Extension) string {
 			return fmt.Sprintf("the grant %q is unknown, or declared twice", grant)
 		}
 	}
+	for _, command := range e.Commands {
+		if noun, verb, named := strings.Cut(command.Call, "."); !named || noun != e.Name || verb == "" {
+			return fmt.Sprintf("the command %q is no call named %s.<verb>: an extension commands its own noun alone", command.Call, e.Name)
+		}
+	}
 	if wrong := admin(e); wrong != "" {
 		return wrong
 	}
@@ -214,8 +219,8 @@ func refusal(e extension.Extension) string {
 		if meta.Brick() != e.Name {
 			return fmt.Sprintf("the call %s is not named %s.<verb>", meta.Name, e.Name)
 		}
-		if slices.ContainsFunc(meta.Inputs, func(in call.Input) bool { return in.Name == "machine" }) {
-			return fmt.Sprintf("the call %s reads an input named machine, which the core reads first", meta.Name)
+		if slices.ContainsFunc(meta.Inputs, func(in call.Input) bool { return in.Name == "machine" || in.On }) {
+			return fmt.Sprintf("the call %s reads an input named machine, or the machine it acts on, which the core reads first", meta.Name)
 		}
 	}
 	for _, kind := range e.Kinds {
@@ -386,8 +391,8 @@ func Keeps(e extension.Extension, history string) (int, error) {
 	return 0, NotGranted.Of(e.Name + ": the history " + history)
 }
 
-// value: the calls of an extension as the program hears them: each reads the machine first, opens it, and hands
-// the extension its scoped handle. A call is far when its declaration or its command says so, and local otherwise.
+// value: the calls of an extension as the program hears them: each reads the machine `--on` names first, This Mac
+// when none is named, opens it, and hands the extension its scoped handle. A call is far when its declaration or its command says so, and local otherwise.
 func Calls(e extension.Extension, open Open) []call.Handler {
 	handlers := make([]call.Handler, len(e.Calls))
 	for i, bound := range e.Calls {
@@ -404,7 +409,7 @@ type onMachine struct {
 
 func (h onMachine) Meta() call.Meta {
 	meta := h.bound(nil).Meta()
-	meta.Inputs = append([]call.Input{{Name: "machine", Argument: true, Help: "the machine"}}, meta.Inputs...)
+	meta.Inputs = append([]call.Input{{Name: "machine", On: true, Help: "the machine it acts on; This Mac, or the one spwn use chose, when it is left out"}}, meta.Inputs...)
 	meta.Errors = append(slices.Clone(meta.Errors), NoMachine, Unreachable)
 	meta.Far = meta.Far || slices.ContainsFunc(h.of.Commands, func(c extension.Command) bool { return c.Call == meta.Name && c.Far })
 	return meta
@@ -418,9 +423,11 @@ func (h onMachine) Invoke(ctx context.Context, raw json.RawMessage, each func(an
 			return nil, call.BadInput.Because(name, err)
 		}
 	}
-	var machine string
-	if err := json.Unmarshal(fields["machine"], &machine); err != nil {
-		return nil, call.BadInput.Because(name, err)
+	machine := extension.ThisMac
+	if given, named := fields["machine"]; named {
+		if err := json.Unmarshal(given, &machine); err != nil {
+			return nil, call.BadInput.Because(name, err)
+		}
 	}
 	delete(fields, "machine")
 	rest, err := json.Marshal(fields)

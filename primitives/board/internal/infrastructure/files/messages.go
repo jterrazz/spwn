@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"path"
+	"time"
 
 	"spwn.sh/primitives/board/contract"
 	"spwn.sh/primitives/board/internal/application/gateway"
@@ -69,6 +70,20 @@ func (m Messages) Texts(ctx context.Context, project string, channel domain.Chan
 			return nil, false, err
 		}
 		texts = append(texts, line.Text)
+	}
+}
+
+// value: how long a follow waits before it reads its channel again; the folder of a project tells no one it changed.
+const poll = 250 * time.Millisecond
+
+func (m Messages) Changed(ctx context.Context, _ string, _ domain.Channel) error {
+	wait := time.NewTimer(poll)
+	defer wait.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-wait.C:
+		return nil
 	}
 }
 

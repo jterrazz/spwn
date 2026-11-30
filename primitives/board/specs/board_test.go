@@ -3,6 +3,7 @@ package specs_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -11,6 +12,7 @@ import (
 	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/primitives/board"
+	"spwn.sh/primitives/board/contract"
 	"spwn.sh/primitives/board/internal/domain"
 	"spwn.sh/primitives/board/specs/fake"
 )
@@ -25,6 +27,11 @@ func (broken) Texts(context.Context, string, domain.Channel) ([]string, bool, er
 	return nil, false, errors.New("the disk is on fire")
 }
 
+func (broken) Changed(ctx context.Context, _ string, _ domain.Channel) error {
+	<-ctx.Done()
+	return ctx.Err()
+}
+
 type outcome struct {
 	call     string
 	outcome  string
@@ -33,6 +40,55 @@ type outcome struct {
 	exit     failure.Exit
 	answered string
 	refused  string
+}
+
+// invariant: a read that follows answers the last messages, then each message posted after, once, numbered by its
+// place in the channel and cut by no count, and ends with no failure when it is interrupted.
+func TestAReadThatFollowsAnswersEachMessagePostedAfter(t *testing.T) {
+	messages := fake.NewMessages("lab")
+	ctx := context.Background()
+	for _, text := range []string{"one", "two"} {
+		if err := messages.Append(ctx, "lab", "general", text); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var read call.Handler
+	for _, handler := range board.Over(messages) {
+		if handler.Meta().Name == "board.read" {
+			read = handler
+		}
+	}
+	if !read.Meta().Follows {
+		t.Fatal("board.read is not declared as a call that follows")
+	}
+	following, interrupt := context.WithCancel(ctx)
+	answers, ended := make(chan string, 8), make(chan error, 1)
+	go func() {
+		_, err := read.Invoke(following, []byte(`{"channel":"general","project":"lab","lines":"1","follow":"true"}`), func(document any) {
+			thread := document.(contract.Thread)
+			var said []string
+			for _, message := range thread.Messages {
+				said = append(said, fmt.Sprintf("%d %s", message.Number, message.Text))
+			}
+			answers <- strings.Join(said, ", ")
+		})
+		ended <- err
+	}()
+	if first := <-answers; first != "2 two" {
+		t.Errorf("the first answer: got %q, want the last message alone", first)
+	}
+	for _, text := range []string{"three", "four"} {
+		if err := messages.Append(ctx, "lab", "general", text); err != nil {
+			t.Fatal(err)
+		}
+		if next := <-answers; !strings.HasSuffix(next, text) || strings.Contains(next, "two") {
+			t.Errorf("after %q was posted: got %q, want it alone, numbered in the channel", text, next)
+		}
+	}
+	interrupt()
+	if err := <-ended; err != nil {
+		t.Errorf("an interrupted follow failed: %v", err)
+	}
 }
 
 // invariant: every declared outcome of every call of the board, once, through
@@ -50,6 +106,11 @@ func TestEveryDeclaredOutcomeOfTheBoard(t *testing.T) {
 			`{"channel":"general","text":"ship it"}` + "\n", ""},
 		{"board.read", "done", onDisk, []string{"board", "read", "general", "--project", project}, 0,
 			`{"channel":"general","messages":[{"number":1,"text":"the build is green"},{"number":2,"text":"ship it"}]}` + "\n", ""},
+		{"board.read", "done, the last one alone", onDisk, []string{"board", "read", "general", "--lines", "1", "--project", project}, 0,
+			`{"channel":"general","messages":[{"number":2,"text":"ship it"}]}` + "\n", ""},
+		{"board.read", "done, every message for 0", onDisk, []string{"board", "read", "general", "-n", "0", "--project", project}, 0,
+			`{"channel":"general","messages":[{"number":1,"text":"the build is green"},{"number":2,"text":"ship it"}]}` + "\n", ""},
+		{"board.read", "board.bad-lines", onDisk, []string{"board", "read", "general", "--lines", "many", "--project", project}, 2, "", "board.bad-lines: many"},
 		{"board.post", "board.bad-channel", onDisk, []string{"board", "post", "../escape", "hello", "--project", project}, 2, "", "board.bad-channel: ../escape"},
 		{"board.read", "board.bad-channel", onDisk, []string{"board", "read", "General", "--project", project}, 2, "", "board.bad-channel: General"},
 		{"board.post", "board.empty-text", onDisk, []string{"board", "post", "general", "  ", "--project", project}, 2, "", "board.empty-text"},

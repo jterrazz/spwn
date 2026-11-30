@@ -16,9 +16,19 @@ func Programs() contract.Runner {
 	return local.Runner{}
 }
 
+// value: the programs of this computer run at the terminal of this process, through the one door.
+func Terminal() contract.Attended {
+	return local.Attended{In: os.Stdin, Out: os.Stdout, Err: os.Stderr}
+}
+
 // value: the programs installed on this computer, read through the one door and never run by it.
 func Installs() contract.Installs {
 	return local.Installs{}
+}
+
+// value: the sessions of the terminals of this computer, read through the one door.
+func Sessions() contract.Sessions {
+	return local.Sessions{}
 }
 
 // value: the files of this computer below root, read and written through the one door; a root that is a link holds

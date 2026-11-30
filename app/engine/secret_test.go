@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	core "spwn.sh/core/engine/engine"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/confirmation"
@@ -153,7 +154,17 @@ func surfaces(t *testing.T, key secret.Value) map[string]string {
 	var log, wire bytes.Buffer
 	shelf := record.InProcess()
 	kept := journal.Compose(shelf, func() time.Time { return time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC) })
-	handlers := Process{Calls: holding(key), Keep: kept.Keep}.guarded(&sync.Mutex{}, context.Background(), &log)
+	var notices []string
+	var noticed sync.Mutex
+	ended := func(name string, _ time.Duration, err error) {
+		notice, told := core.Told(name, time.Hour, err)
+		noticed.Lock()
+		defer noticed.Unlock()
+		if told {
+			notices = append(notices, fmt.Sprintf("%+v", notice))
+		}
+	}
+	handlers := Process{Calls: holding(key), Keep: kept.Keep, Ended: ended}.guarded(&sync.Mutex{}, context.Background(), &log)
 	across := make([]call.Handler, len(handlers))
 	for i, handler := range handlers {
 		across[i] = command.Remote(handler.Meta(), func() (io.ReadWriteCloser, error) {
@@ -192,6 +203,11 @@ func surfaces(t *testing.T, key secret.Value) map[string]string {
 	if len(lines) == 0 || !strings.Contains(log.String(), "specimen.subject refused: specimen.leaked") {
 		t.Fatalf("the journal kept %q and the log %q, want a line of each act that ended and of each call refused", lines, log.String())
 	}
+	noticed.Lock()
+	defer noticed.Unlock()
+	if !slices.ContainsFunc(notices, func(notice string) bool { return strings.Contains(notice, "specimen.subject failed: specimen.leaked") }) {
+		t.Fatalf("the notices told %q, want one of each act that ended", notices)
+	}
 	return map[string]string{
 		"the wire":                wire.String(),
 		"the failure read back":   strings.Join(failed, " | "),
@@ -200,6 +216,7 @@ func surfaces(t *testing.T, key secret.Value) map[string]string {
 		"what a face is handed":   strings.Join(faced, " | "),
 		"the engine's log":        log.String(),
 		"the journal":             strings.Join(lines, "\n"),
+		"the notices":             strings.Join(notices, "\n"),
 	}
 }
 
@@ -220,8 +237,8 @@ func said(err error) string {
 
 // invariant: the one property of a secret the engine holds: a call that holds it as a `secret.Value` and puts it in
 // its failure, the cause of it, a failure that cause holds, its answer, a watch's documents, or a panic, leaves no byte
-// of it on the wire, in what is read back on the other side, in what a face is handed, in the engine's log, or in the
-// journal. The secrets are of no shape the screen knows, drawn anew each round from a seed the run prints, so what
+// of it on the wire, in what is read back on the other side, in what a face is handed, in the engine's log, in the
+// journal, or in the notice told of an act that ended, every act told as one that ran long. The secrets are of no shape the screen knows, drawn anew each round from a seed the run prints, so what
 // keeps them is the value they are held in and the catch of a panic, never a match of the screen.
 func TestNoSecretHeldAsAValueCrossesTheEngine(t *testing.T) {
 	seed := *seeded

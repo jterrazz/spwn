@@ -11,6 +11,8 @@ type Answer struct {
 	Call     string
 	Document any
 	Words    string
+	// value: the machine the command line named for the command, by `--on` or by `use`; empty when it named none.
+	Machine string
 }
 
 // value: what the engine answers when it is not there to answer: the program is closed.

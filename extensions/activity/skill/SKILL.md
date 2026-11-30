@@ -17,9 +17,9 @@ Read how hard a machine works over a span of its samples: how busy it is, its me
 spwn-next activity show dev --span 1h
 ```
 
-Usage: `spwn-next activity show <machine> [--span <span>] [--json]`
+Usage: `spwn-next activity show [--on <machine>] [--span <span>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `--span`: the span read back from the newest sample: 6m, 1h or 24h
 
 When it fails:

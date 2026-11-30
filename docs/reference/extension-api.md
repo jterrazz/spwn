@@ -155,7 +155,7 @@ How the command line offers one call of the extension: what the call acts on, an
 
 | Name       | Type       | What it is                                                                                                                                                                                                        |
 | ---------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Call`     | `string`   | The name of a call the extension gives, or of one it owes.                                                                                                                                                        |
+| `Call`     | `string`   | The name of a call the extension gives, or of one it owes, always `<extension>.<verb>`: an extension commands its own noun alone, and the core refuses any other when it is composed.                             |
 | `On`       | `Target`   | What the call acts on.                                                                                                                                                                                            |
 | `Bare`     | `bool`     | The call a bare noun is.                                                                                                                                                                                          |
 | `Far`      | `bool`     | A paired Mac may ask it; every other call is answered to this Mac alone.                                                                                                                                          |

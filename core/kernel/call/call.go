@@ -37,15 +37,21 @@ type Declaration[In, Out any] struct {
 // value: one field of a call's In, named by its `json` tag; `call:"argument"` makes it a positional word of the
 // command, `call:"argument,optional"` one that may be left out, after every other argument, `call:"words"` the last
 // of them, which takes every word left, `call:"flag"` a `--name value`, `call:"switch"` a `--name` that holds no
-// value, `true` when it is given. A flag or a switch may also be written by one letter, its `short:"m"`, as
+// value, `true` when it is given, and `call:"on"` the machine the call acts on, typed `--on <machine>`, one at most. A flag or a switch may also be written by one letter, its `short:"m"`, as
 // `-m value`, or `-f` for a switch. A flag held by a pointer to a string is nil when it is not given, so the call
-// tells it from a flag given empty.
+// tells it from a flag given empty. A flag held by a list of strings is given as many times as there are values, each
+// `--name value` adding one in the order typed.
 type Input struct {
-	Name     string
+	Name string
+	// value: the input is the machine the call acts on, typed as `--on <machine>` by every command that takes it and
+	// left out for This Mac; only the core gives it: a brick of a space by `call:"on"`, and the host to every call of
+	// an extension.
+	On       bool
 	Argument bool
 	Rest     bool
 	Optional bool
 	Switch   bool
+	Many     bool
 	Help     string
 	Short    string
 }
@@ -188,21 +194,25 @@ func inputsOf(in reflect.Type) ([]Input, error) {
 		field := in.Field(i)
 		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
 		how, short := field.Tag.Get("call"), field.Tag.Get("short")
-		held, optional := field.Type, false
+		held, optional, many := field.Type, false, false
 		switch {
 		case how == "argument,optional":
 			how, optional = "argument", true
 		case how == "flag" && held.Kind() == reflect.Pointer:
 			held = held.Elem()
+		case how == "flag" && held.Kind() == reflect.Slice:
+			held, many = held.Elem(), true
 		}
 		argument := how == "argument" || how == "words"
 		switch {
 		case held.Kind() != reflect.String:
-			return nil, fmt.Errorf("input %s is not a string, the one kind this core derives, nor a flag held by a pointer to one", field.Name)
+			return nil, fmt.Errorf("input %s is not a string, the one kind this core derives, nor a flag held by a pointer to one or a list of them", field.Name)
 		case name == "":
 			return nil, fmt.Errorf("input %s has no json name", field.Name)
-		case !argument && how != "flag" && how != "switch":
-			return nil, fmt.Errorf("input %s is none of `call:\"argument\"`, `call:\"words\"`, `call:\"flag\"` and `call:\"switch\"`", field.Name)
+		case !argument && how != "flag" && how != "switch" && how != "on":
+			return nil, fmt.Errorf("input %s is none of `call:\"argument\"`, `call:\"words\"`, `call:\"flag\"`, `call:\"switch\"` and `call:\"on\"`", field.Name)
+		case how == "on" && (short != "" || slices.ContainsFunc(inputs, func(in Input) bool { return in.On })):
+			return nil, fmt.Errorf("input %s is a second machine the call acts on, or is written by a letter", field.Name)
 		case argument && slices.ContainsFunc(inputs, func(in Input) bool { return in.Rest }):
 			return nil, fmt.Errorf("input %s is an argument after the words, which take every word left", field.Name)
 		case short != "" && argument:
@@ -216,7 +226,7 @@ func inputsOf(in reflect.Type) ([]Input, error) {
 		case how == "argument" && !optional && slices.ContainsFunc(inputs, func(in Input) bool { return in.Optional }):
 			return nil, fmt.Errorf("input %s is an argument needed after one that may be left out", field.Name)
 		}
-		inputs = append(inputs, Input{Name: name, Argument: argument, Rest: how == "words", Optional: optional, Switch: how == "switch", Help: field.Tag.Get("help"), Short: short})
+		inputs = append(inputs, Input{Name: name, On: how == "on", Argument: argument, Rest: how == "words", Optional: optional, Switch: how == "switch", Many: many, Help: field.Tag.Get("help"), Short: short})
 	}
 	return inputs, nil
 }

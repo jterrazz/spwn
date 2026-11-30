@@ -54,12 +54,17 @@ export function launched(profile: Profile, words: readonly string[]): Launch {
     };
 }
 
-/** The demo, as an entry that holds it hands it to the desktop: an engine, in the variant a launch asks for. */
-export type Demo = (variant: Variant) => Engine;
+/**
+ * The demo, as an entry that holds it hands it to the desktop: an engine, in the variant a launch asks for, which
+ * reaches `allow` when the owner presses Allow for the notifications.
+ */
+export type Demo = (variant: Variant, allow: () => void) => Engine;
 
 /** The engine a launch draws: the `demo` its entry handed in, if any and asked for, or the engine the Mac runs. */
-export function chosen(launch: Launch, demo: Demo | undefined): Engine {
-    return launch.source === 'demo' && demo !== undefined ? demo(launch.variant) : replacedEngine();
+export function chosen(launch: Launch, demo: Demo | undefined, shell: Shell): Engine {
+    return launch.source === 'demo' && demo !== undefined
+        ? demo(launch.variant, shell.allow)
+        : replacedEngine();
 }
 
 function read(text: string | undefined): Record<string, unknown> {

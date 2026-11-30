@@ -217,7 +217,8 @@ type Call func(Machine) Handler
 // value: how the command line offers one call of the extension: what the call acts on, and the marks its options and
 // its refusals are derived from. The words of the command are the name of the call; nothing else of it is written.
 type Command struct {
-	// invariant: the name of a call the extension gives, or of one it owes.
+	// invariant: the name of a call the extension gives, or of one it owes, always `<extension>.<verb>`: an extension
+	// commands its own noun alone, and the core refuses any other when it is composed.
 	Call string
 	// value: what the call acts on.
 	On Target

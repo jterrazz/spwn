@@ -1,0 +1,45 @@
+description: a node signed in serves a port to its tailnet, then takes it back
+env:
+    - HOME=$WORKDIR
+serve:
+    - signed-in: { NAME: box.tail0.ts.net }
+runs:
+    - command: status
+      exit: 0
+      stdout: |
+          100.64.0.1  box  admin@  linux  -
+    - command: serve --bg --https 3000 http://127.0.0.1:3000
+      exit: 0
+      stdout: |
+          Available within your tailnet:
+
+          https://box.tail0.ts.net:3000/
+          |-- proxy http://127.0.0.1:3000
+
+          Serve started and running in the background.
+          To disable the proxy, run: tailscale serve --https=3000 off
+    - command: serve status --json
+      exit: 0
+      stdout: |
+          {
+            "TCP": {
+              "3000": {
+                "HTTPS": true
+              }
+            },
+            "Web": {
+              "box.tail0.ts.net:3000": {
+                "Handlers": {
+                  "/": {
+                    "Proxy": "http://127.0.0.1:3000"
+                  }
+                }
+              }
+            }
+          }
+    - command: serve --https 3000 off
+      exit: 0
+    - command: serve status --json
+      exit: 0
+      stdout: |
+          {}

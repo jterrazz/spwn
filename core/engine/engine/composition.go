@@ -128,6 +128,14 @@ type Core struct {
 	// value: the home of the account the process runs as, which a program the engine runs for a primitive is handed
 	// as its own, so git signs in with the owner's keys and reads nothing else of his.
 	Home string
+	// value: the editor the owner's environment names, as the configuration's adapter read its EDITOR, empty when it
+	// names none; and the variables of his environment a program run at his terminal is handed, each that is set, as
+	// `NAME=value`.
+	Editor   string
+	Attended []string
+	// value: what makes the folder of the preferences file, through the home's one owner, when it is missing, and
+	// never the file; it fails when the home is no whole path.
+	Prepare func(ctx context.Context) error
 	// value: the values of each section the faces of the program declare, resolved with the rest: each face reads
 	// its own.
 	Faces map[string]configuration.Values
@@ -160,7 +168,19 @@ type Core struct {
 	// a call, and what every part lets go as it ends, which the engine waits for before it exits.
 	Open func(ctx context.Context) error
 	End  func(ctx context.Context)
+	// value: what the process that holds the engine hands it of every act that ended: the name of its call, how long
+	// it ran, and what it ended on; the engine judges which one to tell the owner of, through `engine.notices`.
+	Ended func(name string, took time.Duration, err error)
 }
+
+// value: the notice the engine tells of an act that ended, and whether it tells one: what `engine.notices` sends.
+func Told(name string, took time.Duration, err error) (contract.Notice, bool) {
+	return application.Told(name, took, err)
+}
+
+// value: the variables of the owner's environment an editor run at his terminal needs: where programs are, his home,
+// what his terminal is, his language, and where a program writes what it keeps for a moment.
+var atTheTerminal = []string{"PATH", "HOME", "USER", "LOGNAME", "SHELL", "TERM", "COLORTERM", "LANG", "LC_ALL", "LC_CTYPE", "TMPDIR"}
 
 // invariant: a channel of security is a guard: when the identity of a device, what a part was granted, the
 // permissions or the vault differ between two engines, the whole link is refused, never the channel alone. The hello
@@ -253,6 +273,9 @@ type Given struct {
 	Plugins func(ctx context.Context) ([]string, error)
 	// value: whether the engine of this Mac made the machine of that name, read from the fleet once a space gave it.
 	Made func(ctx context.Context, machine string) (bool, error)
+	// value: the home of the owner and the folder of the program's data under it, for the calls of a space alone,
+	// empty when the home gives none.
+	Home, Data string
 }
 
 // value: what the machines of a space are composed on: the owner's environment as the engine was given it, read by
@@ -350,15 +373,19 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	for _, given := range extensions {
 		switches.Names = append(switches.Names, given.Name)
 	}
-	theHome := sync.OnceValues(func() (Home, error) {
+	door := sync.OnceValues(func() (systemfiles.Files, error) {
 		home, set := source.Variable("HOME")
 		if !set || !filepath.IsAbs(home) || filepath.Clean(home) != home {
-			return Home{}, errors.New("the home is no whole path")
+			return nil, errors.New("the home is no whole path")
 		}
-		files, err := system.Folder(home)
+		return system.Folder(home)
+	})
+	theHome := sync.OnceValues(func() (Home, error) {
+		files, err := door()
 		if err != nil {
 			return Home{}, err
 		}
+		home, _ := source.Variable("HOME")
 		return Home{Path: home, Files: files, Account: system.Account()}, nil
 	})
 	homed := func() (host.Held, error) {
@@ -576,6 +603,13 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	}
 	path, _ := source.Variable("PATH")
 	home, _ = source.Variable("HOME")
+	editor, _ := source.Variable("EDITOR")
+	var attended []string
+	for _, name := range atTheTerminal {
+		if value, set := source.Variable(name); set {
+			attended = append(attended, name+"="+value)
+		}
+	}
 	given := world.Install
 	install := application.Install{
 		Version: given.Version, Releases: given.Releases, Ask: configuration.Read[Upgrades](resolved[upgrades.Name]).Ask,
@@ -592,6 +626,10 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		Extensions: extensions, Sections: sections, Resolved: resolved, Fleet: fleet, Clock: clock, Jobs: jobs,
 		PID: world.PID, Since: world.Since, Socket: socket, Process: process, Log: log, Install: install,
 	}
+	notices := &application.Notices{Every: application.Every, Needs: func(ctx context.Context) ([]needing.Need, error) {
+		listed, err := call.Ask(ctx, peers, needing.List, needing.ListInput{})
+		return listed.Needs, err
+	}}
 	calls := slices.Concat(fleet.given.Calls, []call.Handler{
 		call.Bind(contract.StatusOf, engine.Status),
 		call.Bind(contract.Extensions, engine.List),
@@ -606,7 +644,10 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		call.BindPlan(contract.UninstallOf, engine.Uninstall, engine.UninstallPlan),
 		call.Bind(contract.On, switches.Turn(true)),
 		call.Bind(contract.Off, switches.Turn(false)),
+		call.BindWatch(contract.NoticesOf, notices.Watch),
+		call.Bind(contract.PreferencesOf, preferences(home, door).Show),
 	})
+	handed.Home, handed.Data = home, data
 	if spaces.Calls != nil {
 		calls = append(calls, spaces.Calls(handed)...)
 	}
@@ -666,7 +707,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			}
 		}
 	}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join, Open: opens, End: ends}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: project, Path: path, Home: home, Editor: editor, Attended: attended, Prepare: prepared(homed), Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join, Open: opens, End: ends, Ended: notices.Ended}, nil
 }
 
 // invariant: what another Mac needs is read through its link, from each Mac this one dialed whose channel of needs
@@ -701,6 +742,28 @@ type opened struct {
 // value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the
 // histories of the parts add theirs.
 var stores = []record.Store{application.Store, device.Store, application.Followed, vault.Store, findings.Store, findings.ClearedStore}
+
+// invariant: the folder of the preferences file is made by the home's one owner, closed to others, with every folder
+// on its way that is not there, and a folder there already is kept as it is; the file is never made.
+func prepared(homed func() (host.Held, error)) func(ctx context.Context) error {
+	return func(ctx context.Context) error {
+		held, err := homed()
+		if err != nil {
+			return err
+		}
+		return held.Private(ctx, filepath.Dir(configuration.Preferences()))
+	}
+}
+
+// invariant: the preferences file is read through the one door on the home the engine holds, by its name at each
+// read, so a file written after the engine opened is read as it is now; with no home there is no file to read.
+func preferences(home string, door func() (systemfiles.Files, error)) application.Preferences {
+	file := configuration.Preferences()
+	if home == "" {
+		return application.Preferences{File: "~/" + file}
+	}
+	return application.Preferences{File: "~/" + file, Names: process.Preferences{Path: file, Home: door}.Names}
+}
 
 // invariant: every step an extension or an effect plans runs as the user. A step is an admin step only where the
 // manifest of its plugin says `needs: sudo`, and neither an extension nor an effect is handed one, so a step that

@@ -1,12 +1,14 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"io"
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"spwn.sh/core"
 	"spwn.sh/core/engine/engine"
@@ -34,7 +36,7 @@ const Program = configuration.Program
 // runs for, set for one invocation by the shell block or by an agent's session, which its terminal adapter reads by
 // name.
 type CLI struct {
-	Terminal string `json:"terminal" help:"this terminal's id, under which spwn use keeps its machine"`
+	Terminal string `json:"terminal" help:"a name for this terminal, under which spwn use keeps its machine; empty, the name is read from the terminal's own session"`
 	Session  string `json:"session" help:"the session of an agent a command is run for; while it is set, every stream is read as a pipe"`
 	Desktop  string `json:"desktop" default:"/usr/bin/open" help:"the program open asks to start the desktop app, handed the words of macOS's open"`
 	App      string `json:"app" default:"Spwn Next" help:"the name macOS knows the desktop app by"`
@@ -57,11 +59,22 @@ type Composed struct {
 	// which the engine knows its own folder by, and the folder of its data, which the engine makes the folder of its
 	// machines in.
 	Socket, State, Data string
+	// value: the home of the account the process runs as, below which the command line keeps the machine each
+	// terminal uses; empty when the environment gives none.
+	Home string
 	// value: the folders this process searches for a program, as its PATH holds them, which the command line sends
 	// the doctor as its own.
 	Path string
 	// value: the section of the command line, resolved.
 	CLI CLI
+	// value: the editor the owner's environment names, `vi` when it names none; his preferences file, which `preferences
+	// edit` opens and Spwn never writes, empty with no home; and the variables of his environment the editor is handed.
+	Editor, Preferences string
+	Attended            []string
+	// value: what makes the folder of the preferences file when it is missing, never the file, through the home's one owner.
+	Prepare func(ctx context.Context) error
+	// value: the refusals a face answers by asking the person at its terminal one input of the call.
+	Questions []core.Question
 	// value: the opening of the memory, which the engine alone does, in the folder it holds by a descriptor.
 	Remember func(ctx context.Context, folder int) (closed func() error, err error)
 	// value: the calls that answer with no engine, on the memory read in the folder a reader holds by a descriptor.
@@ -79,7 +92,12 @@ type Composed struct {
 	// value: what every part sets right on this Mac as the engine opens, and lets go as it ends.
 	Open func(ctx context.Context) error
 	End  func(ctx context.Context)
+	// value: what the engine hands the core of every act that ended, which the core tells the owner of when it ran long.
+	Ended func(name string, took time.Duration, err error)
 }
+
+// value: the editor `preferences edit` runs when the owner's environment names none.
+const plainEditor = "vi"
 
 // value: the program inside the app of Spwn, by its path there.
 const Inside = "Contents/Resources/bin/" + Program
@@ -125,7 +143,11 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 	}
 	cli := configuration.Read[CLI](composed.Faces[faces[0].Name])
 	linked := composed.Link(channel.Build{}, channels, calls)
-	return Composed{Calls: calls, Parts: composed.Parts, Bare: bared(extensions), Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep, Link: linked, Open: composed.Open, End: composed.End}, nil
+	preferences := ""
+	if composed.Home != "" {
+		preferences = filepath.Join(composed.Home, configuration.Preferences())
+	}
+	return Composed{Calls: calls, Parts: composed.Parts, Bare: bared(extensions), Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Home: composed.Home, Path: composed.Path, CLI: cli, Editor: cmp.Or(composed.Editor, plainEditor), Preferences: preferences, Prepare: composed.Prepare, Attended: composed.Attended, Questions: core.Questions, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep, Link: linked, Open: composed.Open, End: composed.End, Ended: composed.Ended}, nil
 }
 
 // value: the call each extension names as its bare noun, by the name of the extension.

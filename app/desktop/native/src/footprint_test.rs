@@ -1,6 +1,7 @@
-const SOURCES: [(&str, &str); 7] = [
+const SOURCES: [(&str, &str); 8] = [
     ("main.rs", include_str!("main.rs")),
     ("menubar.rs", include_str!("menubar.rs")),
+    ("notices.rs", include_str!("notices.rs")),
     ("relay.rs", include_str!("relay.rs")),
     ("engine.rs", include_str!("engine.rs")),
     ("link_log.rs", include_str!("link_log.rs")),
@@ -64,7 +65,11 @@ fn the_process_writes_its_own_log_and_nothing_else() {
     assert!(include_str!("engine.rs").contains("LinkLog::in_folder(app.path().app_log_dir().ok())"));
 }
 
-const PANEL: [(&str, &str); 6] = [
+const PANEL: [(&str, &str); 7] = [
+    (
+        "Notices.swift",
+        include_str!("../macos/menubar/sources/panel/Notices.swift"),
+    ),
     (
         "Bridge.swift",
         include_str!("../macos/menubar/sources/panel/Bridge.swift"),
@@ -122,6 +127,62 @@ fn the_panel_starts_writes_and_opens_nothing() {
     // Then - none does: the panel draws and asks the engine through this process alone, and every source is read
     assert_eq!(doing, []);
     assert_eq!(on_disk, PANEL.len());
+}
+
+fn said_times(word: &str, source: &str) -> usize {
+    source.matches(word).count()
+}
+
+// value: the body of the function a source declares by `head`, to the first line that closes it at `indent`.
+fn body<'a>(source: &'a str, head: &str, indent: &str) -> &'a str {
+    let start = source.find(head).unwrap_or(source.len());
+    let rest = &source[start..];
+    let end = rest.find(&format!("\n{indent}}}")).unwrap_or(rest.len());
+    &rest[..end]
+}
+
+#[test]
+fn the_permission_of_notifications_is_asked_from_one_place_only() {
+    // Given - every source of the panel and of the process
+    let notices = include_str!("../macos/menubar/sources/panel/Notices.swift");
+
+    // When - each is read for what asks macOS to let the app post, and for what reaches that ask
+    let asking: Vec<(&str, usize)> = PANEL
+        .iter()
+        .map(|(name, source)| (*name, said_times("requestAuthorization", source)))
+        .filter(|(_, times)| *times > 0)
+        .collect();
+    let reaching: Vec<(&str, usize, usize)> = SOURCES
+        .iter()
+        .map(|(name, source)| {
+            (
+                *name,
+                said_times("spwn_notices_ask", source),
+                said_times("allow()", source),
+            )
+        })
+        .filter(|(_, asks, allows)| *asks + *allows > 0)
+        .collect();
+    let notices_rs = include_str!("notices.rs");
+    let commanded: Vec<&str> = SOURCES
+        .iter()
+        .filter(|(_, source)| source.contains("notices_allow"))
+        .map(|(name, _)| *name)
+        .collect();
+
+    // Then - the panel asks once, in its `ask`, which its exported `spwnNoticesAsk` alone calls; the process declares
+    // and calls that export once, in `allow`, whose one call is the command the window's Allow invokes (the three
+    // `allow()` are its definition, that call and the command's name); nothing of the process calls the command
+    assert_eq!(asking, [("Notices.swift", 1)]);
+    assert!(body(notices, "static func ask()", "    ").contains("requestAuthorization"));
+    assert_eq!(said_times("Notices.ask()", notices), 1);
+    assert!(body(notices, "public func spwnNoticesAsk()", "").contains("Notices.ask()"));
+    assert_eq!(reaching, [("notices.rs", 2, 3)]);
+    assert_eq!(said_times("mac::allow()", notices_rs), 1);
+    assert!(body(notices_rs, "pub fn allow()", "    ").contains("spwn_notices_ask()"));
+    assert!(body(notices_rs, "pub fn notices_allow()", "").contains("mac::allow();"));
+    assert_eq!(commanded, ["main.rs", "notices.rs"]);
+    assert!(include_str!("main.rs").contains("notices::notices_allow,"));
 }
 
 #[test]

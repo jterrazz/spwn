@@ -65,6 +65,11 @@ type Process struct {
 	Remember func(ctx context.Context, folder int) (closed func() error, err error)
 	// value: what keeps a line of the journal for an act that ended, by the name of its call; none keeps nothing.
 	Keep func(ctx context.Context, name string, err error) error
+	// value: what is handed every act that ended: the name of its call, how long it ran once it ran alone, and what it
+	// ended on; none is handed nothing.
+	Ended func(name string, took time.Duration, err error)
+	// value: the clock an act is timed on; none reads the Mac's.
+	Clock func() time.Time
 	// value: what gives back the rights of an administrator a child of a plan may have left when it was killed before
 	// its end; none gives back nothing.
 	Forget func(ctx context.Context) error
@@ -297,6 +302,25 @@ func (p Process) housed() *failure.Error {
 // that cannot be written is lost, and the engine goes on.
 func write(log io.Writer, from, says string) {
 	_, _ = io.WriteString(log, time.Now().UTC().Format(time.RFC3339)+"\t"+from+"\t"+says+"\n")
+}
+
+// invariant: the folder of the program's state is made as the engine makes it, and held to all `trusted` holds it to,
+// for the command line that keeps files of its own there with no engine: the engine that opens after finds its own
+// folder. No lock is taken; the one thing made in it is the folder named below, one name, made from the folder held
+// and closed to others, or kept as it is when it is there.
+func Placed(state, below string) error {
+	if state == "" || below == "" || below == "." || below == ".." || strings.Contains(below, "/") {
+		return Unplaced.Of(filepath.Join(state, below))
+	}
+	folder, refused := Process{State: state}.trusted(true)
+	if refused != nil {
+		return refused
+	}
+	if err := unix.Mkdirat(folder, below, 0o700); err != nil && !errors.Is(err, unix.EEXIST) {
+		_ = unix.Close(folder)
+		return Unplaced.Because(filepath.Join(state, below), err)
+	}
+	return unix.Close(folder)
 }
 
 // invariant: with no engine, a reader holds the engine's folder as the engine does, and makes nothing in the home: a
@@ -670,7 +694,14 @@ func (p Process) serve(ctx, watching context.Context, listener net.Listener, log
 func (p Process) guarded(one *sync.Mutex, watching context.Context, log io.Writer) []call.Handler {
 	guarded := make([]call.Handler, len(p.Calls))
 	for i, handler := range p.Calls {
-		guarded[i] = logging{Handler: alone{Handler: handler, one: one}, log: log}
+		acting := handler
+		if handler.Meta().Confirms && p.Ended != nil {
+			acting = timed{Handler: handler, ended: p.Ended, now: p.Clock}
+			if p.Clock == nil {
+				acting = timed{Handler: handler, ended: p.Ended, now: time.Now}
+			}
+		}
+		guarded[i] = logging{Handler: alone{Handler: acting, one: one}, log: log}
 		if meta := handler.Meta(); meta.Watch || meta.Follows {
 			guarded[i] = logging{Handler: watched{Handler: handler, watching: watching}, log: log}
 		}
@@ -691,6 +722,21 @@ type journaled struct {
 func (j journaled) Invoke(ctx context.Context, in json.RawMessage, each func(any)) (any, error) {
 	out, err := j.Handler.Invoke(ctx, in, each)
 	_ = j.keep(context.WithoutCancel(ctx), j.Meta().Name, err)
+	return out, err
+}
+
+// invariant: an act is timed from the moment it runs alone to its end, never while it waits for the call before it,
+// and what it ended on is handed by its declared name, whatever it answered.
+type timed struct {
+	call.Handler
+	ended func(name string, took time.Duration, err error)
+	now   func() time.Time
+}
+
+func (t timed) Invoke(ctx context.Context, in json.RawMessage, each func(any)) (any, error) {
+	began := t.now()
+	out, err := t.Handler.Invoke(ctx, in, each)
+	t.ended(t.Meta().Name, t.now().Sub(began), err)
 	return out, err
 }
 

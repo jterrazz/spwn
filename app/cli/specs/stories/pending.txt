@@ -8,17 +8,7 @@ option reset --confirm
 refusal reset not-open
 refusal reset needs-confirmation
 refusal uninstall needs-confirmation
-command init
-option init --plan
-option init --name
-refusal init not-open
-command use
-command completion
 refusal configuration show not-open
-command preferences show
-refusal preferences show not-open
-command preferences edit
-refusal preferences edit needs-terminal
 refusal extensions list not-open
 refusal extensions show not-open
 option needs list --all
@@ -142,6 +132,7 @@ refusal machinefile plan not-open
 option machinefile apply --plan
 option machinefile apply --phase
 option machinefile apply --remove
+option machinefile apply --seen
 refusal machinefile apply not-open
 refusal machinefile apply needs-confirmation
 command machinefile diff
@@ -154,7 +145,6 @@ command machinefile explain
 option machinefile explain --file
 refusal machinefile explain not-open
 command machinefile follow
-option machinefile follow --plan
 option machinefile follow --nightly
 option machinefile follow --no-nightly
 refusal machinefile follow not-open
@@ -263,7 +253,6 @@ refusal agents logs not-open
 option skills create --plan
 option skills delete --plan
 refusal skills delete needs-confirmation
-command sandboxes list
 refusal sandboxes list not-open
 command sandboxes show
 refusal sandboxes show not-open
@@ -337,19 +326,18 @@ command internal root-plan
 command internal shell
 message unknown-command
 message bad-input
-message needs-terminal
 message needs-confirmation
 message declined
 message one-machine-or-all
 message working-on
+message working-on-plain
 exit 130
 option --quiet
-option --on
 failure agent.fleet-failed
 failure agent.machine-stopped
-failure agent.no-machine
 failure agent.unsafe
 failure board.bad-channel
+failure board.bad-lines
 failure board.empty-text
 failure board.no-channel
 failure board.no-project
@@ -371,21 +359,25 @@ failure device.unpaired
 failure engine.ask-cut
 failure engine.asking-off
 failure engine.bad-channel
+failure engine.bad-preferences
 failure engine.bad-switches
 failure engine.declared
 failure engine.job-failed
+failure engine.none-before
+failure engine.no-home
+failure engine.use-unkept
 failure engine.not-installed
 failure engine.releases-unread
 failure engine.rollback-failed
 failure engine.rolled-back
 failure engine.unfinished
+failure engine.unreadable-preferences
 failure engine.unremoved
 failure engine.unsigned
 failure engine.unverified
 failure extension.claimed
 failure extension.machine-unreachable
 failure extension.no-home
-failure extension.no-machine
 failure extension.not-granted
 failure extension.refused
 failure failure.unexpected
@@ -438,21 +430,29 @@ failure machine.bad-size
 failure machine.host-failed
 failure machine.kept
 failure machine.no-image
-failure machine.no-machine
+failure machine.not-made
 failure machine.not-running
 failure machine.released
+failure machine.rollback-failed
+failure machine.rolled-back
 failure machine.running
 failure machine.small-disk
 failure machine.taken
 failure machine.two-macs
 failure machine.unlocked
+failure machine.unpinned
+failure machine.unreached
+failure machine.unverified
 failure machinefile.bad-file
 failure machinefile.follows-another
+failure machinefile.follows-none
 failure machinefile.key-refused
+failure machinefile.plan-changed
 failure machinefile.root-kept
 failure machinefile.root-refused
 failure machinefile.step-failed
 failure machinefile.unknown-key
+failure machinefile.unseen
 failure memory.closed
 failure memory.foreign
 failure memory.newer
@@ -486,6 +486,15 @@ failure project.not-written
 failure project.unreadable
 failure record.damaged
 failure record.unfit
+failure sandbox.bad-lines
+failure sandbox.bad-name
+failure sandbox.bad-workspace
+failure sandbox.exists
+failure sandbox.fleet-failed
+failure sandbox.no-agent
+failure sandbox.not-found
+failure sandbox.not-running
+failure sandbox.unsafe
 failure settings.bad-value
 failure settings.damaged-block
 failure settings.no-home
@@ -495,6 +504,7 @@ failure settings.not-set
 failure settings.owners-block
 failure settings.store-failed
 failure settings.unknown-setting
+failure setup.no-home
 failure skill.unsafe
 failure system.apart
 failure system.archive-too-large
@@ -535,6 +545,13 @@ failure vault.no-presence
 failure vault.not-granted
 failure vault.presence-refused
 failure vault.unknown-machine
+failure workflow.bad-name
+failure workflow.bad-trigger
+failure workflow.files-failed
+failure workflow.no-agent
+failure workflow.not-found
+failure workflow.not-placed
+failure workflow.unsafe
 finding a socket is left at the place of the engine, and no engine answers on it: …
 failure library.bad-address
 failure library.not-followed

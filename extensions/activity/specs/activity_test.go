@@ -95,24 +95,24 @@ func TestEveryDeclaredOutcomeOfActivity(t *testing.T) {
 		answered string
 		refused  string
 	}{
-		{"activity.show", "done", dev, []string{"activity", "show", "dev"}, 0,
+		{"activity.show", "done", dev, []string{"activity", "show", "--on", "dev"}, 0,
 			`{"machine":"dev","span":"6m","system":"linux","now":20,"peak":20,"mean":20,` + ubuntuNow + `,"samples":[` + linux(600, 20, wrote[600], received[600]) + `],"rates":[]}` + "\n", ""},
-		{"activity.show", "done, over an hour", dev, []string{"activity", "show", "dev", "--span", "1h"}, 0,
+		{"activity.show", "done, over an hour", dev, []string{"activity", "show", "--on", "dev", "--span", "1h"}, 0,
 			`{"machine":"dev","span":"1h","system":"linux","now":20,"peak":80,"mean":50,` + ubuntuNow + `,"written":2,"received":0.5,"samples":[` +
 				linux(0, 50, wrote[0], received[0]) + "," + linux(60, 80, wrote[60], received[60]) + "," + linux(600, 20, wrote[600], received[600]) + `],` +
 				`"rates":[{"at":"2026-11-29T12:01:00Z","written":12,"received":2.1},{"at":"2026-11-29T12:10:00Z","written":2,"received":0.5}]}` + "\n", ""},
-		{"activity.show", "done, on a Mac", mac, []string{"activity", "show", "mac"}, 0,
+		{"activity.show", "done, on a Mac", mac, []string{"activity", "show", "--on", "mac"}, 0,
 			`{"machine":"mac","span":"6m","system":"macos","now":20,"peak":20,"mean":20,"memory":{"used":15032385536,"total":17179869184},"disk":{"used":12884901888,"total":31025332224},"samples":[` +
 				`{"at":"2026-11-29T12:00:00Z","system":"macos","busy":20,"memory":{"used":15032385536,"total":17179869184},"disk":{"used":12884901888,"total":31025332224},"written":8589934592,"received":1073741824}],"rates":[]}` + "\n", ""},
-		{"activity.show", "done, on this Mac", here, []string{"activity", "show", extension.ThisMac}, 0,
+		{"activity.show", "done, on this Mac", here, []string{"activity", "show", "--on", extension.ThisMac}, 0,
 			`{"machine":"This Mac","span":"6m","system":"macos","now":20,"peak":20,"mean":20,"memory":{"used":15032385536,"total":17179869184},"disk":{"used":12884901888,"total":31025332224},"samples":[` +
 				`{"at":"2026-11-29T12:00:00Z","system":"macos","busy":20,"memory":{"used":15032385536,"total":17179869184},"disk":{"used":12884901888,"total":31025332224},"written":8589934592,"received":1073741824}],"rates":[]}` + "\n", ""},
-		{"activity.show", "done, with a gap and no figure", gone, []string{"activity", "show", "gone"}, 0,
+		{"activity.show", "done, with a gap and no figure", gone, []string{"activity", "show", "--on", "gone"}, 0,
 			`{"machine":"gone","span":"6m","samples":[{"at":"2026-11-29T12:00:00Z","unread":"` + "`uname -s`" + ` did not answer: the machine does not answer"}],"rates":[]}` + "\n", ""},
-		{"activity.show", "done, before any sample", idle, []string{"activity", "show", "idle"}, 0,
+		{"activity.show", "done, before any sample", idle, []string{"activity", "show", "--on", "idle"}, 0,
 			`{"machine":"idle","span":"6m","samples":[],"rates":[]}` + "\n", ""},
-		{"activity.show", "activity.unreadable", torn, []string{"activity", "show", "torn"}, 1, "", `activity.unreadable: torn: samples: json: unknown field "load"`},
-		{"activity.show", "activity.unknown-span", dev, []string{"activity", "show", "dev", "--span", "2d"}, 2, "", `activity.unknown-span: 2d: the spans are [6m 1h 24h]`},
+		{"activity.show", "activity.unreadable", torn, []string{"activity", "show", "--on", "torn"}, 1, "", `activity.unreadable: torn: samples: json: unknown field "load"`},
+		{"activity.show", "activity.unknown-span", dev, []string{"activity", "show", "--on", "dev", "--span", "2d"}, 2, "", `activity.unknown-span: 2d: the spans are [6m 1h 24h]`},
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {

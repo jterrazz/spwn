@@ -6,11 +6,11 @@ runs:
     - command: skills list
       exit: 0
       stdout: |
-          {"data":{"skills":[{"name":"paper-reading","description":"read a paper and say what it claims","file":"{{workdir}}/skills/paper-reading.yaml"}]},"citation":null}
+          {"data":{"skills":[{"name":"paper-reading","description":"read a paper and say what it claims","file":"{{workdir}}/skills/paper-reading.yaml"}]},"citation":null,"machine":null}
     - command: skills show paper-reading
       exit: 0
       stdout: |
-          {"data":{"name":"paper-reading","description":"read a paper and say what it claims","file":"{{workdir}}/skills/paper-reading.yaml","text":"kind: skill\nsummary: read a paper and say what it claims\n"},"citation":null}
+          {"data":{"name":"paper-reading","description":"read a paper and say what it claims","file":"{{workdir}}/skills/paper-reading.yaml","text":"kind: skill\nsummary: read a paper and say what it claims\n"},"citation":null,"machine":null}
     - command: skills show ../paper-reading
       exit: 2
       stderr: |
@@ -24,7 +24,7 @@ runs:
     - command: skills create focus
       exit: 0
       stdout: |
-          {"data":{"name":"focus","description":"One line of what this skill does.","file":"{{workdir}}/skills/focus.yaml","text":"kind: skill\nsummary: One line of what this skill does.\ninstructions: |\n    ## When to use\n\n    What makes an agent reach for this skill.\n\n    ## Steps\n\n    1. The first step.\n"},"citation":null}
+          {"data":{"name":"focus","description":"One line of what this skill does.","file":"{{workdir}}/skills/focus.yaml","text":"kind: skill\nsummary: One line of what this skill does.\ninstructions: |\n    ## When to use\n\n    What makes an agent reach for this skill.\n\n    ## Steps\n\n    1. The first step.\n"},"citation":null,"machine":null}
     - command: skills create focus
       exit: 2
       stderr: |
@@ -43,12 +43,12 @@ runs:
     - command: skills show focus
       exit: 0
       stdout: |
-          {"data":{"name":"focus","description":"One line of what this skill does.","file":"{{workdir}}/skills/focus.yaml","text":"kind: skill\nsummary: One line of what this skill does.\ninstructions: |\n    ## When to use\n\n    What makes an agent reach for this skill.\n\n    ## Steps\n\n    1. The first step.\n"},"citation":null}
+          {"data":{"name":"focus","description":"One line of what this skill does.","file":"{{workdir}}/skills/focus.yaml","text":"kind: skill\nsummary: One line of what this skill does.\ninstructions: |\n    ## When to use\n\n    What makes an agent reach for this skill.\n\n    ## Steps\n\n    1. The first step.\n"},"citation":null,"machine":null}
     - command: skills delete focus --confirm focus
       exit: 0
       stdout: |
-          {"data":{"name":"focus"},"citation":null}
+          {"data":{"name":"focus"},"citation":null,"machine":null}
     - command: skills list
       exit: 0
       stdout: |
-          {"data":{"skills":[{"name":"paper-reading","description":"read a paper and say what it claims","file":"{{workdir}}/skills/paper-reading.yaml"}]},"citation":null}
+          {"data":{"skills":[{"name":"paper-reading","description":"read a paper and say what it claims","file":"{{workdir}}/skills/paper-reading.yaml"}]},"citation":null,"machine":null}
