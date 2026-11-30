@@ -48,7 +48,7 @@ func planted(t *testing.T, keeps, line, token, account string) []*extensiontest.
 func everything(t *testing.T, dev *extensiontest.Machine) string {
 	t.Helper()
 	e := accounts.Extension()
-	exit, answered, refused := dev.Command("accounts", "list", "dev")
+	exit, answered, refused := dev.Command("accounts", "list", "--on", "dev")
 	said := []string{answered, refused}
 	if exit == 0 {
 		document, err := e.Pages[0].Blocks(json.RawMessage(answered))
@@ -117,7 +117,7 @@ func TestEachKindOfAccountSaysWhoIsSignedInAndWhetherItStillWorks(t *testing.T) 
 			{"printed as its account", token, "signed-in", ""},
 		} {
 			for _, dev := range planted(t, kind.keeps, kind.line(token), token, sign.account) {
-				exit, answered, refused := dev.Command("accounts", "list", "dev")
+				exit, answered, refused := dev.Command("accounts", "list", "--on", "dev")
 				var listed struct {
 					Machine string `json:"machine"`
 					SignIns []struct {
@@ -147,7 +147,7 @@ func TestEachKindOfAccountSaysWhoIsSignedInAndWhetherItStillWorks(t *testing.T) 
 // kind nor whether it runs inside another: never as a Mac it may not be.
 func TestThePageDrawsTheMachineAsTheCoreDrawsIt(t *testing.T) {
 	for _, dev := range planted(t, kinds[0].keeps, kinds[0].line(kinds[0].tokens[0]), kinds[0].tokens[0], "ada") {
-		_, answered, _ := dev.Command("accounts", "list", "dev")
+		_, answered, _ := dev.Command("accounts", "list", "--on", "dev")
 		document, err := accounts.Extension().Pages[0].Blocks(json.RawMessage(answered))
 		if err != nil {
 			t.Fatal(err)

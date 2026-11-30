@@ -40,7 +40,6 @@ publishes:
         - extensions.on
         - extensions.off
         - engine.notices
-    owed:
         - preferences.show
     plans:
         - engine.quit
@@ -134,7 +133,7 @@ publishes:
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
-        preferences.show: []
+        preferences.show: [engine.bad-preferences, engine.unreadable-preferences]
         engine.beat: [engine.job-failed, extension.no-machine, extension.machine-unreachable]
     questions:
         engine.quit:

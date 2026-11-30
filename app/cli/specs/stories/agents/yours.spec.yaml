@@ -6,28 +6,28 @@ runs:
     - command: library new agent ada
       exit: 0
       stdout: |
-          {"data":{"name":"ada","path":"{{workdir}}/agents/ada.yaml"},"citation":null}
+          {"data":{"name":"ada","path":"{{workdir}}/agents/ada.yaml"},"citation":null,"machine":null}
     - command: library new skill focus
       exit: 0
       stdout: |
-          {"data":{"name":"focus","path":"{{workdir}}/skills/focus.yaml"},"citation":null}
+          {"data":{"name":"focus","path":"{{workdir}}/skills/focus.yaml"},"citation":null,"machine":null}
     - command: library new team core
       exit: 0
       stdout: |
-          {"data":{"name":"core","path":"{{workdir}}/teams/core.yaml"},"citation":null}
+          {"data":{"name":"core","path":"{{workdir}}/teams/core.yaml"},"citation":null,"machine":null}
     - command: agents list
       exit: 0
       stdout: |
-          {"data":{"agents":[{"name":"ada","description":"What it is for, in one sentence."}]},"citation":null}
+          {"data":{"agents":[{"name":"ada","description":"What it is for, in one sentence."}]},"citation":null,"machine":null}
     - command: skills list
       exit: 0
       stdout: |
-          {"data":{"skills":[{"name":"focus","description":"What it is for, in one sentence.","file":"{{workdir}}/skills/focus.yaml"}]},"citation":null}
+          {"data":{"skills":[{"name":"focus","description":"What it is for, in one sentence.","file":"{{workdir}}/skills/focus.yaml"}]},"citation":null,"machine":null}
     - command: teams list
       exit: 0
       stdout: |
-          {"data":{"teams":[{"name":"core","description":"What it is for, in one sentence.","agents":[]}]},"citation":null}
+          {"data":{"teams":[{"name":"core","description":"What it is for, in one sentence.","agents":[]}]},"citation":null,"machine":null}
     - command: agents create neo --from ada
       exit: 0
       stdout: |
-          {"data":{"name":"neo","description":"What it is for, in one sentence.","harness":"","folder":"{{workdir}}/agents/neo","layers":[]},"citation":null}
+          {"data":{"name":"neo","description":"What it is for, in one sentence.","harness":"","folder":"{{workdir}}/agents/neo","layers":[]},"citation":null,"machine":null}

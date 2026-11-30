@@ -6,11 +6,11 @@ runs:
     - command: agents list
       exit: 0
       stdout: |
-          {"data":{"agents":[{"name":"broken"},{"name":"neo","description":"neo reviews","harness":"claude-code"}]},"citation":null}
+          {"data":{"agents":[{"name":"broken"},{"name":"neo","description":"neo reviews","harness":"claude-code"}]},"citation":null,"machine":null}
     - command: agents show neo
       exit: 0
       stdout: |
-          {"data":{"name":"neo","description":"neo reviews","harness":"claude-code","folder":"{{workdir}}/agents/neo","layers":[]},"citation":null}
+          {"data":{"name":"neo","description":"neo reviews","harness":"claude-code","folder":"{{workdir}}/agents/neo","layers":[]},"citation":null,"machine":null}
     - command: agents show ../neo
       exit: 2
       stderr: |
@@ -30,7 +30,7 @@ runs:
     - command: agents create ada --team core --harness codex
       exit: 0
       stdout: |
-          {"data":{"name":"ada","description":"A blank agent; replace this line with what ada is for.","team":"core","harness":"codex","folder":"{{workdir}}/agents/ada","layers":[{"name":"journal","files":[]},{"name":"playbooks","files":[]}]},"citation":null}
+          {"data":{"name":"ada","description":"A blank agent; replace this line with what ada is for.","team":"core","harness":"codex","folder":"{{workdir}}/agents/ada","layers":[{"name":"journal","files":[]},{"name":"playbooks","files":[]}]},"citation":null,"machine":null}
     - command: agents create ada
       exit: 2
       stderr: |
@@ -49,19 +49,19 @@ runs:
     - command: agents edit neo --team core --harness codex
       exit: 0
       stdout: |
-          {"data":{"name":"neo","description":"neo reviews","team":"core","harness":"codex"},"citation":null}
+          {"data":{"name":"neo","description":"neo reviews","team":"core","harness":"codex"},"citation":null,"machine":null}
     - command: agents edit ada --team=
       exit: 0
       stdout: |
-          {"data":{"name":"ada","description":"A blank agent; replace this line with what ada is for.","harness":"codex"},"citation":null}
+          {"data":{"name":"ada","description":"A blank agent; replace this line with what ada is for.","harness":"codex"},"citation":null,"machine":null}
     - command: agents fork neo --as neo-2
       exit: 0
       stdout: |
-          {"data":{"from":"neo","to":"neo-2","layers":[]},"citation":null}
+          {"data":{"from":"neo","to":"neo-2","layers":[]},"citation":null,"machine":null}
     - command: agents export neo
       exit: 0
       stdout: |
-          {"data":{"agent":"neo","archive":"{{workdir}}/neo.tar.gz"},"citation":null}
+          {"data":{"agent":"neo","archive":"{{workdir}}/neo.tar.gz"},"citation":null,"machine":null}
     - command: agents export neo --to .
       exit: 2
       stderr: |
@@ -70,7 +70,7 @@ runs:
     - command: agents import neo.tar.gz --as neo-3
       exit: 0
       stdout: |
-          {"data":{"name":"neo-3","description":"neo reviews","team":"core","harness":"codex","folder":"{{workdir}}/agents/neo-3","layers":[]},"citation":null}
+          {"data":{"name":"neo-3","description":"neo reviews","team":"core","harness":"codex","folder":"{{workdir}}/agents/neo-3","layers":[]},"citation":null,"machine":null}
     - command: agents import junk.archive --as junk
       exit: 2
       stderr: |
@@ -94,12 +94,12 @@ runs:
     - command: agents show neo-3
       exit: 0
       stdout: |
-          {"data":{"name":"neo-3","description":"neo reviews","team":"core","harness":"codex","folder":"{{workdir}}/agents/neo-3","layers":[]},"citation":null}
+          {"data":{"name":"neo-3","description":"neo reviews","team":"core","harness":"codex","folder":"{{workdir}}/agents/neo-3","layers":[]},"citation":null,"machine":null}
     - command: agents delete neo-3 --confirm neo-3
       exit: 0
       stdout: |
-          {"data":{"name":"neo-3"},"citation":null}
+          {"data":{"name":"neo-3"},"citation":null,"machine":null}
     - command: agents list
       exit: 0
       stdout: |
-          {"data":{"agents":[{"name":"ada","description":"A blank agent; replace this line with what ada is for.","harness":"codex"},{"name":"broken"},{"name":"neo","description":"neo reviews","team":"core","harness":"codex"},{"name":"neo-2","description":"neo reviews","team":"core","harness":"codex"}]},"citation":null}
+          {"data":{"agents":[{"name":"ada","description":"A blank agent; replace this line with what ada is for.","harness":"codex"},{"name":"broken"},{"name":"neo","description":"neo reviews","team":"core","harness":"codex"},{"name":"neo-2","description":"neo reviews","team":"core","harness":"codex"}]},"citation":null,"machine":null}

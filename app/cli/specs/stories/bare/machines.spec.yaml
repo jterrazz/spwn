@@ -6,8 +6,8 @@ runs:
     - command: machines list --json
       exit: 0
       stdout: |
-          {"data":{"machines":[]},"citation":null}
+          {"data":{"machines":[]},"citation":null,"machine":null}
     - command: machines --json
       exit: 0
       stdout: |
-          {"data":{"machines":[]},"citation":null}
+          {"data":{"machines":[]},"citation":null,"machine":null}

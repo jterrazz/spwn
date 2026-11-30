@@ -17,9 +17,9 @@ Say what would bring a machine to what its file declares, and change nothing.
 spwn-next machinefile plan dev
 ```
 
-Usage: `spwn-next machinefile plan <machine> [--file <file>] [--json]`
+Usage: `spwn-next machinefile plan [--on <machine>] [--file <file>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `--file`: the file to read; Machinefile when absent
 
 When it fails:
@@ -40,9 +40,9 @@ Run the plan of a file on a machine, step by step, and stop at the first that fa
 spwn-next machinefile apply dev --yes
 ```
 
-Usage: `spwn-next machinefile apply <machine> [--file <file>] [--yes] [--json]`
+Usage: `spwn-next machinefile apply [--on <machine>] [--file <file>] [--yes] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `--file`: the file to read; Machinefile when absent
 - `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
 

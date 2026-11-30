@@ -6,7 +6,7 @@ runs:
     - command: projects plan --json
       exit: 0
       stdout: |
-          {"data":{"project":"site","valid":false,"issues":[{"path":"agents/neo/SOUL.md","says":"the agent neo has no prompt","repair":"write who the agent is in agents/neo/SOUL.md","blocks":true}],"adds":[],"overwrites":[],"removes":[]},"citation":null}
+          {"data":{"project":"site","valid":false,"issues":[{"path":"agents/neo/SOUL.md","says":"the agent neo has no prompt","repair":"write who the agent is in agents/neo/SOUL.md","blocks":true}],"adds":[],"overwrites":[],"removes":[]},"citation":null,"machine":null}
     - command: projects apply --yes
       exit: 2
       stderr: |
@@ -15,4 +15,4 @@ runs:
     - command: projects show --json
       exit: 0
       stdout: |
-          {"data":{"name":"site","folder":".","file":"spwn.yaml","harness":"claude-code"},"citation":null}
+          {"data":{"name":"site","folder":".","file":"spwn.yaml","harness":"claude-code"},"citation":null,"machine":null}

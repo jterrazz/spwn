@@ -304,6 +304,25 @@ func write(log io.Writer, from, says string) {
 	_, _ = io.WriteString(log, time.Now().UTC().Format(time.RFC3339)+"\t"+from+"\t"+says+"\n")
 }
 
+// invariant: the folder of the program's state is made as the engine makes it, and held to all `trusted` holds it to,
+// for the command line that keeps files of its own there with no engine: the engine that opens after finds its own
+// folder. No lock is taken; the one thing made in it is the folder named below, one name, made from the folder held
+// and closed to others, or kept as it is when it is there.
+func Placed(state, below string) error {
+	if state == "" || below == "" || below == "." || below == ".." || strings.Contains(below, "/") {
+		return Unplaced.Of(filepath.Join(state, below))
+	}
+	folder, refused := Process{State: state}.trusted(true)
+	if refused != nil {
+		return refused
+	}
+	if err := unix.Mkdirat(folder, below, 0o700); err != nil && !errors.Is(err, unix.EEXIST) {
+		_ = unix.Close(folder)
+		return Unplaced.Because(filepath.Join(state, below), err)
+	}
+	return unix.Close(folder)
+}
+
 // invariant: with no engine, a reader holds the engine's folder as the engine does, and makes nothing in the home: a
 // folder or a lock that is not there reads as nothing, handed -1. It takes the engine's lock shared before it reads,
 // so no engine opens the memory meanwhile, and a lock an engine holds refuses it as it refuses a second engine. It

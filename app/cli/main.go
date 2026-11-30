@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"slices"
+	"time"
 
 	"spwn.sh/app"
 	"spwn.sh/app/cli/application/command"
@@ -15,8 +16,10 @@ import (
 	"spwn.sh/app/cli/infrastructure/outbound/desktop"
 	"spwn.sh/app/cli/infrastructure/outbound/engine"
 	"spwn.sh/app/cli/infrastructure/outbound/terminal"
+	"spwn.sh/app/cli/infrastructure/outbound/uses"
 	"spwn.sh/app/cli/presentation/presenter"
 	held "spwn.sh/app/engine"
+	"spwn.sh/core/engine/system"
 	"spwn.sh/core/kernel/call"
 	kernel "spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/configuration"
@@ -59,6 +62,7 @@ func main() {
 		os.Exit(1)
 	}
 	asData := data.JSON{Out: os.Stdout}
+	sessions := system.Sessions()
 	run := command.Run{
 		Name:      app.Program,
 		Engine:    engine.Socket{Program: kernel.Program{Name: app.Program, Calls: composed.Calls, Excepted: excepted}, Path: composed.Socket},
@@ -71,9 +75,14 @@ func main() {
 		Alone: engine.Alone{Name: app.Program, Excepted: excepted, Calls: composed.Calls, Recalled: composed.Recalled, Recall: func(ctx context.Context) ([]call.Handler, func(), error) {
 			return held.Recall(ctx, composed.State, composed.Recall)
 		}, Unheld: composed.Unheld},
-		Closed: closed,
-		Named:  kernel.Program{Name: app.Program, Calls: composed.Calls, Excepted: excepted}.Named,
-		Path:   composed.Path,
+		Closed:   closed,
+		Named:    kernel.Program{Name: app.Program, Calls: composed.Calls, Excepted: excepted}.Named,
+		Path:     composed.Path,
+		Terminal: terminal.Named(composed.CLI.Terminal, sessions),
+		Uses:     uses.Folder{Home: composed.Home, State: composed.State, Open: system.Folder, Placed: held.Placed, Gone: terminal.Gone(sessions)},
+		On:       kernel.Program{Name: app.Program, Calls: composed.Calls, Excepted: excepted}.On,
+		Header:   terminal.Header{Err: os.Stderr, Reader: terminal.Detect(os.Stderr), Said: said},
+		Now:      time.Now,
 	}
 	args := os.Args[1:]
 	if slices.Equal(args, []string{"internal", "engine"}) {

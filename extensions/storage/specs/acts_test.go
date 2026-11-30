@@ -54,9 +54,9 @@ func TestAnEraseAsksByNameListsWhatGoesAndYesAloneNeverErases(t *testing.T) {
 		args []string
 		says string
 	}{
-		{[]string{"storage", "erase", mac, "npm"}, "confirmation.name-needed: what npm keeps in the home, which nothing rebuilds: .npm"},
-		{[]string{"storage", "erase", mac, "npm", "--yes"}, "command.bad-usage: spwn storage erase <machine> <plugin> [--confirm <plugin>]"},
-		{[]string{"storage", "erase", mac, "npm", "--confirm", "bun"}, "confirmation.mismatch"},
+		{[]string{"storage", "erase", "--on", mac, "npm"}, "confirmation.name-needed: what npm keeps in the home, which nothing rebuilds: .npm"},
+		{[]string{"storage", "erase", "--on", mac, "npm", "--yes"}, "command.bad-usage: spwn storage erase <plugin> [--on <machine>] [--confirm <plugin>]"},
+		{[]string{"storage", "erase", "--on", mac, "npm", "--confirm", "bun"}, "confirmation.mismatch"},
 	} {
 		exit, answered, refused := here.Command(asked.args...)
 		if exit == 0 || answered != "" || !strings.Contains(refused, asked.says) {
@@ -66,7 +66,7 @@ func TestAnEraseAsksByNameListsWhatGoesAndYesAloneNeverErases(t *testing.T) {
 			t.Fatalf("%q changed the home: %v", asked.args, slices.Sorted(maps.Keys(after)))
 		}
 	}
-	if exit, _, refused := here.Command("storage", "erase", mac, "npm", "--confirm", "npm"); exit != 0 {
+	if exit, _, refused := here.Command("storage", "erase", "--on", mac, "npm", "--confirm", "npm"); exit != 0 {
 		t.Fatalf("the erase typed by name refused: %s", refused)
 	}
 	if after := sums(t, root); !maps.Equal(after, map[string][32]byte{".npmrc": before[".npmrc"]}) {
@@ -87,13 +87,13 @@ func TestAnEraseFollowsNoLinkOutOfItsFolder(t *testing.T) {
 		t.Fatal(err)
 	}
 	home := sums(t, root)
-	if exit, _, refused := extensiontest.NewMachine(mac, storage.Extension()).Homed(root).Command("storage", "erase", mac, "npm", "--confirm", "npm"); exit == 0 || !strings.HasPrefix(refused, "storage.linked: .npm") {
+	if exit, _, refused := extensiontest.NewMachine(mac, storage.Extension()).Homed(root).Command("storage", "erase", "--on", mac, "npm", "--confirm", "npm"); exit == 0 || !strings.HasPrefix(refused, "storage.linked: .npm") {
 		t.Errorf("an erase through a link: exit %d, refused %q, want storage.linked", exit, refused)
 	}
 	if !maps.Equal(sums(t, outside), kept) || !maps.Equal(sums(t, root), home) {
 		t.Fatal("an erase through a link changed a file")
 	}
-	if exit, _, refused := extensiontest.NewMachine(mac, storage.Extension()).Homed(root).Command("storage", "erase", mac, "bun", "--confirm", "bun"); exit != 0 {
+	if exit, _, refused := extensiontest.NewMachine(mac, storage.Extension()).Homed(root).Command("storage", "erase", "--on", mac, "bun", "--confirm", "bun"); exit != 0 {
 		t.Fatalf("an erase of a folder holding a link refused: %s", refused)
 	}
 	if !maps.Equal(sums(t, outside), kept) {
@@ -108,7 +108,7 @@ func TestNothingOfTheReleasedTreeIsErasedOrMovedBeforeTheSwap(t *testing.T) {
 	root := laid(t, released.Tree)
 	before := sums(t, root)
 	for _, kept := range contract.Keeps {
-		if exit, _, refused := extensiontest.NewMachine(mac, e).Homed(root).Command("storage", "erase", mac, kept.Plugin, "--confirm", kept.Plugin); exit != 0 {
+		if exit, _, refused := extensiontest.NewMachine(mac, e).Homed(root).Command("storage", "erase", "--on", mac, kept.Plugin, "--confirm", kept.Plugin); exit != 0 {
 			t.Errorf("the erase of %s refused: %s", kept.Plugin, refused)
 		}
 	}
@@ -122,7 +122,7 @@ func TestNothingOfTheReleasedTreeIsErasedOrMovedBeforeTheSwap(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(root, left.Settings), []byte(left.Key+"="+filepath.Join(root, ".cache", left.Plugin)+"\n"), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		if exit, _, refused := extensiontest.NewMachine(mac, e).Homed(root).Command("storage", "move", mac, left.Plugin, "--confirm", left.Plugin); exit != 0 {
+		if exit, _, refused := extensiontest.NewMachine(mac, e).Homed(root).Command("storage", "move", "--on", mac, left.Plugin, "--confirm", left.Plugin); exit != 0 {
 			t.Errorf("the move of %s refused: %s", left.Plugin, refused)
 		}
 	}
@@ -177,7 +177,7 @@ func refusedAMoveTo(t *testing.T, e extension.Extension, place string, whole boo
 			t.Fatal(err)
 		}
 	}
-	exit, _, refused := extensiontest.NewMachine(mac, e).Homed(root).Command("storage", "move", mac, "npm", "--confirm", "npm")
+	exit, _, refused := extensiontest.NewMachine(mac, e).Homed(root).Command("storage", "move", "--on", mac, "npm", "--confirm", "npm")
 	if exit == 0 || !strings.HasPrefix(refused, want) {
 		t.Errorf("a move to %s: exit %d, refused %q, want %q", cache, exit, refused, want)
 	}
@@ -202,7 +202,7 @@ func refusedAMoveTo(t *testing.T, e extension.Extension, place string, whole boo
 func TestAMoveLandsEveryFileWithItsBytesAndLeavesNothingBehind(t *testing.T) {
 	root := laid(t, settled(t, npmHome))
 	before := sums(t, root)
-	if exit, _, refused := extensiontest.NewMachine(mac, storage.Extension()).Homed(root).Command("storage", "move", mac, "npm", "--confirm", "npm"); exit != 0 {
+	if exit, _, refused := extensiontest.NewMachine(mac, storage.Extension()).Homed(root).Command("storage", "move", "--on", mac, "npm", "--confirm", "npm"); exit != 0 {
 		t.Fatalf("the move refused: %s", refused)
 	}
 	want := map[string][32]byte{".npmrc": before[".npmrc"]}
@@ -253,7 +253,7 @@ func TestAMoveThatCannotLandLeavesTheFolderWhole(t *testing.T) {
 		if c.failed {
 			here = extensiontest.NewMachine(mac, e).HomedFailing(root, errors.New("the disk is gone"))
 		}
-		if exit, _, refused := here.Command("storage", "move", mac, "npm", "--confirm", "npm"); exit == 0 || refused != c.says {
+		if exit, _, refused := here.Command("storage", "move", "--on", mac, "npm", "--confirm", "npm"); exit == 0 || refused != c.says {
 			t.Errorf("%s: exit %d, refused %q, want %q", c.does, exit, refused, c.says)
 		}
 		if after := sums(t, root); !maps.Equal(after, before) {
@@ -272,7 +272,7 @@ func TestAMoveFollowsNoLinkToWhereItLands(t *testing.T) {
 		t.Fatal(err)
 	}
 	home := sums(t, root)
-	if exit, _, refused := extensiontest.NewMachine(mac, storage.Extension()).Homed(root).Command("storage", "move", mac, "npm", "--confirm", "npm"); exit == 0 || !strings.HasPrefix(refused, "storage.linked: .cache/npm") {
+	if exit, _, refused := extensiontest.NewMachine(mac, storage.Extension()).Homed(root).Command("storage", "move", "--on", mac, "npm", "--confirm", "npm"); exit == 0 || !strings.HasPrefix(refused, "storage.linked: .cache/npm") {
 		t.Errorf("a move onto a link: exit %d, refused %q, want storage.linked", exit, refused)
 	}
 	if !maps.Equal(sums(t, outside), kept) || !maps.Equal(sums(t, root), home) {
@@ -290,7 +290,7 @@ func TestAMoveReadsNoSettingsThroughALink(t *testing.T) {
 		t.Fatal(err)
 	}
 	home := sums(t, root)
-	if exit, _, refused := extensiontest.NewMachine(mac, storage.Extension()).Homed(root).Command("storage", "move", mac, "npm", "--confirm", "npm"); exit == 0 || !strings.HasPrefix(refused, "storage.unsaid: npm: .npmrc: ") {
+	if exit, _, refused := extensiontest.NewMachine(mac, storage.Extension()).Homed(root).Command("storage", "move", "--on", mac, "npm", "--confirm", "npm"); exit == 0 || !strings.HasPrefix(refused, "storage.unsaid: npm: .npmrc: ") {
 		t.Errorf("settings through a link: exit %d, refused %q, want storage.unsaid", exit, refused)
 	}
 	if !maps.Equal(sums(t, root), home) {

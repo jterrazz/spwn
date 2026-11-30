@@ -17,9 +17,9 @@ Read the word of welcome of a machine, beside the greeting the specimen ships.
 spwn-next example read dev
 ```
 
-Usage: `spwn-next example read <machine> [--json]`
+Usage: `spwn-next example read [--on <machine>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 
 When it fails:
 

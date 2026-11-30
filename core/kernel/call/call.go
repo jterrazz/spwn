@@ -41,7 +41,10 @@ type Declaration[In, Out any] struct {
 // `-m value`, or `-f` for a switch. A flag held by a pointer to a string is nil when it is not given, so the call
 // tells it from a flag given empty.
 type Input struct {
-	Name     string
+	Name string
+	// value: the input is the machine the call acts on, typed as `--on <machine>` by every command that takes it and
+	// left out for This Mac; only the core gives it, to a call it answers on a machine.
+	On       bool
 	Argument bool
 	Rest     bool
 	Optional bool
