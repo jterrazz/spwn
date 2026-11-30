@@ -20,7 +20,7 @@ The hello is format 1, and its link mark is `sha256:2cfc95d2d5d4974670a6204d7a9c
 - `navigation`: a channel of 1 call, marked `sha256:b31dac1afb1d9b6aaa97ef5dbc45a8a6e565b321ad9d0fe7117b02f61448d552`
 - `needs`: a channel of 1 call, marked `sha256:c8029c854f11bda31cf39ba32cd5470ac2885bdee6b4d563ab32ed99f3c725e0`
 - `overview`: a channel of 2 calls, marked `sha256:81bb9fea47f6ddc9385a89bf817c358ba421b4802aa4d01b4965d152baac30ed`
-- `pages`: a channel of 2 calls, marked `sha256:918616312a5be7fa1577b862d7efd3624d0a96d191092846b6ac2ecb3080979f`
+- `pages`: a channel of 2 calls, marked `sha256:5bcab85141a8b3e6d66c2c0ab4ed7591ec97d1e8329af1f4ffa06e02ea41a09e`
 - `permissions`: a guard of 2 calls, marked `sha256:3aa859e30a3dd6a13f24d4ccab5dae283ed41490a698c145f3ae0c7e261bc4a5`
 - `settings`: a channel of 3 calls, marked `sha256:87e7037092865633a55c81f9bd678d7ac0aa0b131f5080617f5b573ffe09c007`
 - `storage`: a channel of 2 calls, marked `sha256:62834a8a67485758bd6463d73fb5067451dbe756a3eb8b51a6ad282cf201e3f8`
