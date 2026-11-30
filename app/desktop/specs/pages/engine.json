@@ -130,12 +130,6 @@
                                 "page": "machine/ports"
                             },
                             {
-                                "label": "Awake",
-                                "mark": "sun",
-                                "nested": false,
-                                "page": "machine/awake"
-                            },
-                            {
                                 "label": "Automations",
                                 "mark": "layers",
                                 "nested": false,
@@ -209,6 +203,12 @@
                                         "mark": "key",
                                         "nested": false,
                                         "page": "machine/dev/sign-ins"
+                                    },
+                                    {
+                                        "label": "Awake",
+                                        "mark": "sun",
+                                        "nested": false,
+                                        "page": "machine/dev/awake"
                                     }
                                 ]
                             }
@@ -258,6 +258,12 @@
                                         "mark": "key",
                                         "nested": false,
                                         "page": "machine/lab/sign-ins"
+                                    },
+                                    {
+                                        "label": "Awake",
+                                        "mark": "sun",
+                                        "nested": false,
+                                        "page": "machine/lab/awake"
                                     }
                                 ]
                             }
@@ -294,6 +300,10 @@
                         "title": "Activity"
                     },
                     {
+                        "page": "machine/dev/awake",
+                        "title": "Awake"
+                    },
+                    {
                         "page": "machine/dev/storage",
                         "title": "Storage"
                     },
@@ -308,6 +318,10 @@
                     {
                         "page": "machine/lab/activity",
                         "title": "Activity"
+                    },
+                    {
+                        "page": "machine/lab/awake",
+                        "title": "Awake"
                     },
                     {
                         "page": "machine/lab/storage",
