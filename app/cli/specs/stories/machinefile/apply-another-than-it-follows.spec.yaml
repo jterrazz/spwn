@@ -1,6 +1,6 @@
 description: applying a file on a machine that follows another is refused, naming machinefile follow
 
-fixture: [../__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/follows-its-machinefile/]
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ../__fixtures__/follows-its-machinefile/]
 
 runs:
     - command: machinefile apply dev --file other.yaml --yes

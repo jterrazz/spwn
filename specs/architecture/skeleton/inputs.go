@@ -58,11 +58,15 @@ func (t Tree) RefusesOf(name string) []string {
 }
 
 // value: what a call takes as a person types it, each input between backquotes: an argument between angle brackets,
-// an option with what it holds, what is not required between square brackets.
+// an option with what it holds, one thing of its noun's list when it names one, and the letter it is also written by,
+// what is not required between square brackets.
 func usage(inputs []Input) string {
 	said := make([]string, len(inputs))
 	for i, in := range inputs {
-		holds := in.Of + in.Takes
+		holds := in.Takes
+		if in.Of != "" {
+			holds = one(in.Of)
+		}
 		if len(in.Among) > 0 {
 			holds = strings.Join(in.Among, ", ")
 		}
@@ -80,11 +84,27 @@ func usage(inputs []Input) string {
 			typed = "[" + typed + "]"
 		}
 		said[i] = "`" + typed + "`"
+		if in.Short != "" {
+			said[i] += " or `-" + in.Short + "`"
+		}
 		if in.Owed {
 			said[i] += " (owed)"
 		}
 	}
 	return strings.Join(said, " ")
+}
+
+// value: one thing of a list, by the noun the list is named for: `machines` holds a `machine`, `sandboxes` a
+// `sandbox`, `libraries` a `library`, and a noun with no plural is its own.
+func one(noun string) string {
+	switch {
+	case strings.HasSuffix(noun, "ies"):
+		return strings.TrimSuffix(noun, "ies") + "y"
+	case strings.HasSuffix(noun, "xes"), strings.HasSuffix(noun, "sses"):
+		return strings.TrimSuffix(noun, "es")
+	default:
+		return strings.TrimSuffix(noun, "s")
+	}
 }
 
 // value: a folder of one of the roots the system gives a program for its configuration, its data, its state, its

@@ -24,6 +24,12 @@ type Shown struct {
 	// value: what reads the page for a machine: the call of its part asked, then its presenter. Nil for a page whose
 	// body is code, which reads its own call and has no document.
 	Read func(ctx context.Context, machine string) (page.Document, error)
+	// value: whether its part is on for a machine; nil for a part that is on everywhere.
+	On func(ctx context.Context, machine string) bool
+}
+
+func (s Shown) on(ctx context.Context, machine string) bool {
+	return s.On == nil || s.On(ctx, machine)
 }
 
 type Navigation struct {
@@ -60,13 +66,13 @@ func (n Navigation) machines(ctx context.Context) ([]string, error) {
 }
 
 // invariant: the pages of one space are listed by their order, and the ones of the core before the ones of the
-// Machine space, whatever order the parts were given in.
-func (n Navigation) groups(machine string) []page.Group {
+// Machine space, whatever order the parts were given in. A page whose part is off on the machine is not listed there.
+func (n Navigation) groups(ctx context.Context, machine string) []page.Group {
 	var groups []page.Group
 	for _, group := range grouped {
 		var entries []page.Entry
 		for _, shown := range slices.SortedStableFunc(slices.Values(n.Pages), func(a, b Shown) int { return a.Order - b.Order }) {
-			if shown.Space == group.space {
+			if shown.Space == group.space && shown.on(ctx, machine) {
 				entries = append(entries, page.Entry{Label: shown.Title, Mark: shown.Icon, Page: domain.Named(machine, shown.ID)})
 			}
 		}
@@ -98,7 +104,7 @@ func (n Navigation) Tree(ctx context.Context, _ contract.NoInput) (page.Navigati
 			tree.Waiting.Inbox += needs
 		}
 		tree.Machine[0].Entries = append(tree.Machine[0].Entries, entry)
-		tree.Places = append(tree.Places, page.Place{Back: page.Back{Label: fleetTitle, Page: domain.First}, Entry: entry, Groups: n.groups(machine)})
+		tree.Places = append(tree.Places, page.Place{Back: page.Back{Label: fleetTitle, Page: domain.First}, Entry: entry, Groups: n.groups(ctx, machine)})
 	}
 	if err := tree.Sound(); err != nil {
 		return page.Navigation{}, contract.Unlisted.Because("the tree", err)
@@ -106,7 +112,8 @@ func (n Navigation) Tree(ctx context.Context, _ contract.NoInput) (page.Navigati
 	return tree, nil
 }
 
-// invariant: a page is listed when it can be read: a page of blocks, once per machine that is there.
+// invariant: a page is listed when it can be read: a page of blocks, once per machine that is there and where its
+// part is on.
 func (n Navigation) List(ctx context.Context, _ contract.NoInput) (contract.Pages, error) {
 	names, err := n.machines(ctx)
 	if err != nil {
@@ -115,7 +122,7 @@ func (n Navigation) List(ctx context.Context, _ contract.NoInput) (contract.Page
 	listed := contract.Pages{Pages: []page.Listed{}}
 	for _, machine := range names {
 		for _, shown := range n.Pages {
-			if shown.Read != nil {
+			if shown.Read != nil && shown.on(ctx, machine) {
 				listed.Pages = append(listed.Pages, page.Listed{Page: domain.Named(machine, shown.ID), Title: shown.Title})
 			}
 		}
