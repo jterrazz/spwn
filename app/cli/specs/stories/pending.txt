@@ -415,8 +415,10 @@ failure link.bad-frame
 failure link.local
 failure link.off
 failure link.refused
+failure link.replayed
 failure link.undescribed
 failure link.unopened
+failure link.unproved
 failure machine.already-running
 failure machine.bad-name
 failure machine.bad-size

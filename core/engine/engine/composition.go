@@ -592,7 +592,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		project = "."
 	}
 	join := func(build channel.Build, channels []channel.Description, program []call.Handler) link.Link {
-		*linked = link.Compose(link.Given{Build: build, Channels: channels, Calls: devices.Door(program), Recognize: devices.Recognize, Tried: needs.Tried})
+		*linked = link.Compose(link.Given{Build: build, Channels: channels, Calls: devices.Door(program), Recognize: devices.Recognize, Named: devices.Named, Own: devices.Own, Sign: devices.Sign, Proves: devices.Proves, Tried: needs.Tried})
 		return *linked
 	}
 	opens := func(ctx context.Context) error {
@@ -646,7 +646,7 @@ func Reporting(linked link.Link) []findings.Reporter {
 
 // value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the
 // histories of the parts add theirs.
-var stores = []record.Store{application.Store, device.Store, application.Followed, vault.Store, findings.Store}
+var stores = []record.Store{application.Store, device.Store, application.Followed, vault.Store, findings.Store, findings.ClearedStore}
 
 // invariant: every step a key of an extension or an effect plans runs as the user. A step is an admin step only where
 // the manifest of its plugin says `needs: sudo`, or where an extension runs a program it names in `Admin` through

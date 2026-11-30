@@ -221,6 +221,43 @@ func TestAMacWithNoDeviceKeyPairsNothing(t *testing.T) {
 	}
 }
 
+// invariant: what the link asks of the key: this Mac signs with its device key alone, and a signature proves a
+// message only for the key that made it, of that message; a device is found by the name this Mac gave it among the
+// trusted. A Mac with no device key signs nothing.
+func TestTheLinkIsAnsweredByTheKeyAndTheBookAlone(t *testing.T) {
+	m := newMac()
+	ctx := context.Background()
+	line, signature, err := m.brick.Sign(ctx, []byte("a hello"))
+	own, _ := m.key.Public(ctx)
+	if err != nil || line != own {
+		t.Fatalf("this Mac signs as %q, %v", line, err)
+	}
+	other, _ := fake.NewKey().Public(ctx)
+	for _, c := range []struct {
+		line, message string
+		proves        bool
+	}{{own, "a hello", true}, {own, "another hello", false}, {other, "a hello", false}, {fake.Device(), "a hello", false}, {"ecdsa-sha2-nistp256 AAAA", "a hello", false}} {
+		if m.brick.Proves(c.line, []byte(c.message), signature) != c.proves {
+			t.Errorf("%q of %q proves %v", c.line, c.message, !c.proves)
+		}
+	}
+	mini := fake.NewKey()
+	miniLine, _ := mini.Public(ctx)
+	if _, err := m.pair(t, "mini", miniLine, ""); err != nil {
+		t.Fatal(err)
+	}
+	if row, err := m.brick.Named(ctx, "mini"); err != nil || row.Name != "mini" || row.Fingerprint == "" {
+		t.Errorf("mini is named %+v, %v", row, err)
+	}
+	if _, err := m.brick.Named(ctx, "laptop"); code(err) != contract.Unknown.Code {
+		t.Errorf("a name never paired: %v", err)
+	}
+	bare := device.Compose(device.Given{Shelf: record.InProcess(), Clock: clock{}, Families: func() []string { return families }})
+	if _, _, err := bare.Sign(ctx, []byte("a hello")); code(err) != contract.NoKey.Code {
+		t.Errorf("a Mac with no device key signed: %v", err)
+	}
+}
+
 func TestAnEntryWhoseSealFailsIsTrustedNowhereAndGivesWayWhenPairedAgain(t *testing.T) {
 	m := newMac()
 	phone := fake.Device()
