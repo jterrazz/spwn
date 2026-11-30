@@ -17,29 +17,22 @@ import (
 )
 
 // invariant: a plain quit lists no machine and asks nothing of the program that runs them, so it closes even when
-// that program does not answer. Asked to stop the machines, the quit lists them, and each one that runs is stopped
-// first, its disk kept: machines that cannot be listed, or one that cannot be stopped, refuse the quit, so Spwn stays
-// open; one whose stop is refused, since another program keeps it, is said as kept. The process is asked to end once
-// the call has answered.
+// that program does not answer. Asked to stop the machines, the quit lists the ones the engine runs itself, and each
+// one that runs is stopped first, its disk kept; a machine the released Spwn runs is never listed, so never stopped.
+// Machines that cannot be listed, or one that cannot be stopped, refuse the quit, so Spwn stays open. The process is
+// asked to end once the call has answered.
 func (e Engine) Quit(ctx context.Context, in contract.QuitInput) (contract.Quit, error) {
 	quit := contract.Quit{Stopped: []string{}}
 	if in.StopMachines != "" {
-		names, err := e.Fleet.Names(ctx)
+		names, err := e.Guests.Running(ctx)
 		if err != nil {
 			return contract.Quit{}, contract.MachinesUnread.Because("machines", err)
 		}
 		for _, name := range slices.Sorted(slices.Values(names)) {
-			stopped, err := e.Fleet.Stop(ctx, name)
-			var refused *failure.Error
-			if errors.As(err, &refused) && refused.Mode.Type == failure.Refused {
-				return contract.Quit{}, contract.MachineKept.Of(name)
+			if err := e.Guests.Stop(ctx, name); err != nil {
+				return contract.Quit{}, contract.MachineUnstopped.Because(name, err)
 			}
-			if err != nil {
-				return contract.Quit{}, err
-			}
-			if stopped {
-				quit.Stopped = append(quit.Stopped, name)
-			}
+			quit.Stopped = append(quit.Stopped, name)
 		}
 	}
 	e.Process.End(false)
@@ -51,7 +44,7 @@ func (e Engine) Quit(ctx context.Context, in contract.QuitInput) (contract.Quit,
 func (e Engine) QuitPlan(_ context.Context, in contract.QuitInput) (call.Plan, error) {
 	machines := "leave every machine as it is: the ones that run keep running"
 	if in.StopMachines != "" {
-		machines = "stop each machine that runs, its disk kept; one that refuses to stop refuses the quit, and Spwn stays open"
+		machines = "stop each machine of its own that runs, its disk kept, and none the released Spwn runs; one that does not stop refuses the quit, and Spwn stays open"
 	}
 	plan := call.Plan{Steps: []string{
 		machines,

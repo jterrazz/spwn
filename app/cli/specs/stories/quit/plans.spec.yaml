@@ -11,7 +11,7 @@ runs:
     - command: quit --stop-machines --plan
       exit: 0
       stdout: |
-          {"data":{"steps":["stop each machine that runs, its disk kept; one that refuses to stop refuses the quit, and Spwn stays open","take no new call, and wait for every call already taken to answer","end every watch","release the socket and the lock, and end the engine"],"writes":["{{any}}"]},"citation":null}
+          {"data":{"steps":["stop each machine of its own that runs, its disk kept, and none the released Spwn runs; one that does not stop refuses the quit, and Spwn stays open","take no new call, and wait for every call already taken to answer","end every watch","release the socket and the lock, and end the engine"],"writes":["{{any}}"]},"citation":null}
       stderr: ''
     - command: machines list --json
       exit: 0

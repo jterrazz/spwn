@@ -1,4 +1,4 @@
-description: quit --stop-machines asks for the word, then a machine another program keeps refuses it
+description: quit --stop-machines asks for the word, then stops each machine of its own that runs, and none the released Spwn runs
 
 fixture: ./__fixtures__/open-two-machines/
 
@@ -7,16 +7,15 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          the call destroys what is named above, and nothing confirmed it: every running machine stops, its disk kept, then Spwn closes, and what it shares from this Mac ends with it
+          the call destroys what is named above, and nothing confirmed it: every machine of its own that runs stops, its disk kept, then Spwn closes, and what it shares from this Mac ends with it
             repair: read what is lost, then run it again with --yes
     - command: quit --stop-machines --yes
-      exit: 2
-      stdout: ''
-      stderr: |
-          another program runs this machine and keeps it, so it was not stopped and Spwn stays open: dev
-            repair: stop it from the program that runs it, or quit without --stop-machines
-    - command: machines list --json
       exit: 0
       stdout: |
-          {"data":{"machines":[{{any}}]},"citation":null}
+          {"data":{"stopped":["own"]},"citation":null}
       stderr: ''
+    - command: status
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open

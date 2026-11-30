@@ -19,6 +19,7 @@ type Engine struct {
 	Sections   []configuration.Section
 	Resolved   map[string]configuration.Values
 	Fleet      gateway.Fleet
+	Guests     gateway.Guests
 	Clock      gateway.Clock
 	Jobs       []Job
 	// value: the process that composed the engine, when it started, and the socket it answers on.

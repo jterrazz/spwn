@@ -11,8 +11,8 @@ import (
 	"spwn.sh/core/machine/machine/internal/infrastructure/replaced"
 )
 
-// value: the fleet as the engine holds it: the calls anyone asks, and the four things only the engine does for the
-// parts it hosts and itself, naming the machines that are there, finding one, running a command on it and stopping it.
+// value: the fleet as the engine holds it: the calls anyone asks, and the three things only the engine does for the
+// parts it hosts, naming the machines that are there, finding one and running a command on it.
 type Fleet struct {
 	Calls    []call.Handler
 	machines application.Machines
@@ -20,7 +20,7 @@ type Fleet struct {
 
 // value: the fleet of the machines the released Spwn runs on this Mac, read only, through the door runner with the
 // owner's environment, read by name from variable: listed by the released command line, read inside by `ssh`, never
-// started, stopped or deleted; pages are what every part of the program shows on a machine.
+// started or deleted; pages are what every part of the program shows on a machine.
 func Replaced(runner system.Runner, variable func(name string) (string, bool), pages []contract.Page) Fleet {
 	return Over(&replaced.Host{Runner: runner, Env: replaced.Owner(variable)}, pages)
 }
@@ -55,9 +55,4 @@ func (f Fleet) Names(ctx context.Context) ([]string, error) {
 
 func (f Fleet) Run(ctx context.Context, name string, command []string) (contract.Ran, error) {
 	return f.machines.Run(ctx, name, command)
-}
-
-// value: whether the machine ran and is stopped now, its disk kept; one that does not run is left as it is.
-func (f Fleet) Stop(ctx context.Context, name string) (bool, error) {
-	return f.machines.Stop(ctx, name)
 }

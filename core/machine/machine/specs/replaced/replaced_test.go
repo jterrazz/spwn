@@ -44,8 +44,8 @@ func TestTheReleasedHostReadsAsEveryHost(t *testing.T) {
 }
 
 // invariant: the machines of this Mac alone, sorted by name, listed by the released command line's one fixed line;
-// a start, a stop and a delete refused in one sentence, word for word; a command run by one fixed line; a watch never
-// faster than thirty seconds.
+// a start and a delete refused in one sentence, word for word; a command run by one fixed line; a watch never faster
+// than thirty seconds.
 func TestTheReleasedHostReadsByFixedLines(t *testing.T) {
 	ctx := context.Background()
 	world := &mac.Released{Agent: true, Listed: []mac.Listed{
@@ -57,7 +57,7 @@ func TestTheReleasedHostReadsByFixedLines(t *testing.T) {
 	if err != nil || !slices.Equal(fleet, []domain.Machine{{Name: "alpha", State: domain.Stopped}, {Name: "mid", State: domain.Stopped}, {Name: "zeta", State: domain.Running}}) {
 		t.Errorf("the fleet: got %+v, %v", fleet, err)
 	}
-	for does, err := range map[string]error{"start": host.Start(ctx, "alpha"), "stop": host.Stop(ctx, "zeta"), "delete": host.Delete(ctx, "zeta")} {
+	for does, err := range map[string]error{"start": host.Start(ctx, "alpha"), "delete": host.Delete(ctx, "zeta")} {
 		var known *failure.Error
 		if !errors.As(err, &known) || known.Mode.Code != contract.Released.Code || known.Mode.When != "this machine is still run by the released Spwn" {
 			t.Errorf("%s: got %v", does, err)

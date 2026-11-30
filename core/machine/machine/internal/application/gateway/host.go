@@ -12,8 +12,6 @@ type Host interface {
 	Machines(ctx context.Context) ([]domain.Machine, error)
 	// invariant: it returns once the machine is running.
 	Start(ctx context.Context, name string) error
-	// invariant: it returns once the machine is stopped, its disk kept.
-	Stop(ctx context.Context, name string) error
 	Delete(ctx context.Context, name string) error
 	// invariant: changed is called each time the fleet may have changed; Watch returns nil when the context is done
 	// or the host has nothing more to say.

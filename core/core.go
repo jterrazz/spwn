@@ -11,6 +11,7 @@ import (
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/failure"
+	"spwn.sh/core/machine/hypervisor"
 	"spwn.sh/core/machine/machine"
 	machines "spwn.sh/core/machine/machine/contract"
 	"spwn.sh/core/machine/machinefile"
@@ -27,8 +28,9 @@ type (
 
 // invariant: this file is the only place of the repository, outside the spaces and their proofs, that names a brick
 // of a space. The engine is handed the bricks here and knows none of them; a program composes the core and never
-// reaches into a space. The machines are the released Spwn's, read through the door and never started: no program
-// of this tree runs a hypervisor.
+// reaches into a space. The machines are the released Spwn's, read through the door and never started or stopped;
+// the engine's own, kept in its own folder of machines, are the hypervisor brick's, the only one that runs `tart`, and
+// only the quit asks it yet, to list the ones that run and stop each one.
 var spaces = engine.Spaces{
 	Parts: func(given engine.Given) []extension.Extension {
 		return []extension.Extension{
@@ -56,10 +58,28 @@ var spaces = engine.Spaces{
 				ran, err := fleet.Run(ctx, name, command)
 				return ran.Output, ran.Exit, said(name, err)
 			},
-			Stop: func(ctx context.Context, name string) (bool, error) {
-				stopped, err := fleet.Stop(ctx, name)
-				return stopped, said(name, err)
+		}
+	},
+	Guests: func(data, path string) engine.Guests {
+		own, err := hypervisor.Tart(system.Programs(), data, path)
+		if err != nil {
+			return engine.Guests{Running: func(context.Context) ([]string, error) { return nil, err }}
+		}
+		return engine.Guests{
+			Running: func(ctx context.Context) ([]string, error) {
+				guests, err := own.Guests(ctx)
+				if err != nil {
+					return nil, err
+				}
+				running := []string{}
+				for _, guest := range guests {
+					if guest.Running {
+						running = append(running, guest.Name)
+					}
+				}
+				return running, nil
 			},
+			Stop: own.Stop,
 		}
 	},
 }

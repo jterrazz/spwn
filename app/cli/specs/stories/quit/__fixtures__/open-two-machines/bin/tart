@@ -1,0 +1,13 @@
+#!/bin/sh
+case "$1" in
+list)
+	running=true
+	[ -e "$TART_HOME/own-stopped" ] && running=false
+	echo "[{\"Name\":\"own\",\"Source\":\"local\",\"Running\":$running}]"
+	;;
+stop) : > "$TART_HOME/own-stopped" ;;
+*)
+	echo "the tart of the engine's own folder, its one machine own running: unexpected invocation: $*" >&2
+	exit 64
+	;;
+esac

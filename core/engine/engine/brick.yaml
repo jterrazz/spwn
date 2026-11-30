@@ -80,13 +80,7 @@ publishes:
         extensions.list: []
         configuration.show: []
         engine.status: []
-        engine.quit:
-            [
-                engine.machines-unread,
-                engine.machine-kept,
-                extension.no-machine,
-                extension.machine-unreachable,
-            ]
+        engine.quit: [engine.machines-unread, engine.machine-unstopped]
         engine.restart: []
         engine.upgrade: []
         engine.doctor: []
