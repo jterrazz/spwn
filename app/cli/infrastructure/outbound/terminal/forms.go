@@ -2,7 +2,6 @@ package terminal
 
 import (
 	"strings"
-	"unicode/utf8"
 
 	"spwn.sh/app/cli/presentation/ui"
 )
@@ -28,7 +27,7 @@ func Write(reader Reader, view ui.View) string {
 // padding, so that `grep` and `cut` read it; it may change between versions, and `--json` is the contract.
 func Plain(view ui.View) string {
 	var b strings.Builder
-	for _, block := range view.Blocks {
+	for _, block := range cleaned(view).Blocks {
 		switch v := block.(type) {
 		case ui.Heading:
 			b.WriteString(v.Text.Text + "\n")
@@ -55,14 +54,14 @@ func Plain(view ui.View) string {
 // table under the names of its columns.
 func Human(view ui.View) string {
 	var b strings.Builder
-	for _, block := range view.Blocks {
+	for _, block := range cleaned(view).Blocks {
 		switch v := block.(type) {
 		case ui.Heading:
 			b.WriteString(toned(ui.Cell{Text: v.Text.Text, Tone: ui.Strong, Mark: v.Text.Mark}) + "\n")
 		case ui.Fields:
 			width := 0
 			for _, field := range v.Fields {
-				width = max(width, utf8.RuneCountInString(field.Label))
+				width = max(width, cells(field.Label))
 			}
 			for _, field := range v.Fields {
 				b.WriteString(toned(ui.Cell{Text: padded(field.Label, width), Tone: ui.Muted}) + "  " + toned(field.Value) + "\n")
@@ -94,7 +93,7 @@ func refused(v ui.Refusal) string {
 func table(v ui.Table) string {
 	widths := make([]int, len(v.Columns))
 	for i, column := range v.Columns {
-		widths[i] = utf8.RuneCountInString(column)
+		widths[i] = cells(column)
 	}
 	for _, row := range v.Rows {
 		for i, c := range row {
@@ -131,9 +130,9 @@ func aligned(row []ui.Cell, widths []int) string {
 
 func width(c ui.Cell) int {
 	if glyph, has := glyphs[c.Mark]; has {
-		return utf8.RuneCountInString(glyph) + 1 + utf8.RuneCountInString(c.Text)
+		return cells(glyph) + 1 + cells(c.Text)
 	}
-	return utf8.RuneCountInString(c.Text)
+	return cells(c.Text)
 }
 
 func toned(c ui.Cell) string {
@@ -148,7 +147,7 @@ func toned(c ui.Cell) string {
 }
 
 func padded(text string, width int) string {
-	return text + strings.Repeat(" ", width-utf8.RuneCountInString(text))
+	return text + strings.Repeat(" ", width-cells(text))
 }
 
 func joined(cells []ui.Cell, by string, text func(ui.Cell) string) string {
