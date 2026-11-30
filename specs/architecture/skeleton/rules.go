@@ -900,6 +900,8 @@ func (t Tree) attested() []string {
 var runsTheProgram = map[string]string{
 	"app/specs/home_test.go":                      "it builds the program and runs it, as a person does, in a home made for the run",
 	"app/specs/deletion_test.go":                  "it builds the program with each extension deleted",
+	"app/cli/specs/stories_test.go":               "it builds the program and runs each story of the command line, with no engine open",
+	"app/engine/specs/engine_test.go":             "it builds the program and runs its engine as Spwn Next's child, on a socket of a sandbox",
 	"specs/architecture/skeleton/borders/main.go": "it runs the proof of each border, as the gate does",
 }
 

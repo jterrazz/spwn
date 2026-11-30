@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"testing"
 
 	"spwn.sh/core/kernel/call"
@@ -44,12 +43,31 @@ var status = call.Bind(call.Declaration[struct{}, greeting]{
 	return greeting{Text: "open"}, nil
 })
 
+// value: one end of a connection held in memory: what it writes the other end reads, and closing it ends both ways.
+type end struct {
+	in  *io.PipeReader
+	out *io.PipeWriter
+}
+
+func (e end) Read(b []byte) (int, error)  { return e.in.Read(b) }
+func (e end) Write(b []byte) (int, error) { return e.out.Write(b) }
+func (e end) Close() error {
+	_ = e.out.Close()
+	return e.in.Close()
+}
+
+func pipe() (end, end) {
+	toHere, fromThere := io.Pipe()
+	toThere, fromHere := io.Pipe()
+	return end{in: toHere, out: fromHere}, end{in: toThere, out: fromThere}
+}
+
 // value: the calls, asked of a program in another process: each connection served by `Serve` on the other end.
 func across(handlers []call.Handler) []call.Handler {
 	remote := make([]call.Handler, len(handlers))
 	for i, handler := range handlers {
 		remote[i] = command.Remote(handler.Meta(), func() (io.ReadWriteCloser, error) {
-			here, there := net.Pipe()
+			here, there := pipe()
 			go func() {
 				defer there.Close()
 				_ = command.Serve(context.Background(), there, handlers)
@@ -103,7 +121,7 @@ func TestACallAnswersTheSameAcrossTheSocket(t *testing.T) {
 // invariant: an engine that stops answering in the middle of a call is said as such, never as an answer.
 func TestALostEngineIsSaid(t *testing.T) {
 	lost := command.Remote(greet.Meta(), func() (io.ReadWriteCloser, error) {
-		here, there := net.Pipe()
+		here, there := pipe()
 		go func() {
 			_, _ = there.Read(make([]byte, 1))
 			_ = there.Close()
