@@ -14,6 +14,7 @@ import (
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/core/kernel/failure"
+	"spwn.sh/core/kernel/secret"
 )
 
 // invariant: a plain quit lists no machine and asks nothing of the program that runs them, so it closes even when
@@ -204,15 +205,15 @@ func (e Engine) Doctor(ctx context.Context, in contract.DoctorInput) (contract.D
 }
 
 // value: a failure as a person reads it in a finding: its sentence, what it is about, then why, a cause that is a
-// failure itself told by its own sentence, and never by its code.
+// failure itself told by its own sentence, and never by its code. Every word a tool or a caller wrote is screened.
 func sentence(err error) string {
 	var known *failure.Error
 	if !errors.As(err, &known) {
-		return err.Error()
+		return secret.Kept(err.Error())
 	}
 	said := known.Mode.When
 	if known.Subject != "" {
-		said += ": " + known.Subject
+		said += ": " + secret.Kept(known.Subject)
 	}
 	if known.Cause != nil {
 		said += ": " + sentence(known.Cause)

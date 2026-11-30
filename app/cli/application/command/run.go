@@ -11,6 +11,7 @@ import (
 	"spwn.sh/core/kernel/call"
 	kernel "spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/failure"
+	"spwn.sh/core/kernel/secret"
 )
 
 // value: the one use case of the command line: the words typed are asked of the engine, and each answer is handed
@@ -71,8 +72,8 @@ func (r Run) Do(ctx context.Context, args []string) int {
 }
 
 // invariant: `open` is read by the words, flags and help of every command, and asks no engine: it asks the desktop
-// app to start, open or not, and the app starts the engine. It says so once the app was asked, and what refused it
-// when it could not be started. Words that name no `open` are not asked here.
+// app to start, open or not, and the app starts the engine. It says so once the app was asked, and what refused it,
+// screened, when it could not be started. Words that name no `open` are not asked here.
 func (r Run) open(ctx context.Context, out gateway.Output, args []string) (int, bool) {
 	var refused error
 	program := kernel.Program{Name: r.Name, Calls: []call.Handler{call.Bind(life.OpenOf, func(ctx context.Context, in life.OpenInput) (life.NoInput, error) {
@@ -95,7 +96,7 @@ func (r Run) open(ctx context.Context, out gateway.Output, args []string) (int, 
 	case helped:
 		return int(failure.ExitOK), true
 	case refused != nil:
-		out.Refuse(gateway.Refusal{Code: r.NotOpened.ID, Type: string(failure.Failed), When: r.NotOpened.Says, Cause: refused.Error(), Exit: r.NotOpened.Exit})
+		out.Refuse(gateway.Refusal{Code: r.NotOpened.ID, Type: string(failure.Failed), When: r.NotOpened.Says, Cause: secret.Kept(refused.Error()), Exit: r.NotOpened.Exit})
 		return r.NotOpened.Exit, true
 	}
 	out.Answer(gateway.Answer{Words: r.Opening.Says + "\n"})
@@ -150,7 +151,7 @@ func refuse(out gateway.Output, err error) int {
 }
 
 func refused(e *failure.Error) gateway.Refusal {
-	refusal := gateway.Refusal{Code: string(e.Mode.Code), Type: string(e.Mode.Type), Subject: e.Subject, When: e.Mode.When, Repair: e.Mode.Repair, Exit: int(e.Mode.Type.Exit())}
+	refusal := gateway.Refusal{Code: string(e.Mode.Code), Type: string(e.Mode.Type), Subject: secret.Kept(e.Subject), When: e.Mode.When, Repair: e.Mode.Repair, Exit: int(e.Mode.Type.Exit())}
 	var declared *failure.Error
 	switch {
 	case e.Cause == nil:
