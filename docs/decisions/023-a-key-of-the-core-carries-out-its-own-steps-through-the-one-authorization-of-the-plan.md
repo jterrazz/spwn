@@ -1,4 +1,4 @@
-# ADR-022: A key of the core carries out its own steps, through the one authorization of the plan
+# ADR-023: A key of the core carries out its own steps, through the one authorization of the plan
 
 **Status:** Proposed
 **Date:** 2026-11-30
