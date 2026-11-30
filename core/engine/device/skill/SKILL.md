@@ -56,7 +56,7 @@ When it fails:
 - `device.bad-channels` (refused, exit 2): --channels names a channel this program does not have, or one twice. Repair: name each channel once, as `spwn devices show` lists them, or leave --channels out for every channel.
 - `device.duplicate` (refused, exit 2): a device of that name or with that key is already paired. Repair: forget the device named after the colon first, or pair this one under another name.
 - `device.own-key` (refused, exit 2): the key is this Mac's own device key, which no book holds. Repair: pair the other device with its own key, read on that device.
-- `device.no-key` (failed, exit 1): this Mac holds no device key to seal the book with: this build reaches no Secure Enclave. Repair: pair the device from a build of Spwn that holds this Mac's device key.
+- `device.no-key` (failed, exit 1): no device key seals the book here, since this build reaches no Secure Enclave. Repair: pair the device from a build of Spwn that holds this Mac's device key.
 - `device.presence-refused` (refused, exit 2): you declined at this Mac, so the device was not let in. Repair: pair it again and accept at this Mac.
 - `device.no-presence` (failed, exit 1): this Mac could not ask you to accept, so the device was not let in. Repair: pair it again at this Mac, where it can ask you.
 - `device.unchecked` (failed, exit 1): the login keychain could not be read, so the book is not checked and nothing is written to it. Repair: unlock this Mac's login keychain, then ask again.

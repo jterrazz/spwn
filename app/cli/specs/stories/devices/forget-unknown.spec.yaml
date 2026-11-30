@@ -1,0 +1,20 @@
+description: a forgetting waits for the word, and a device the book does not hold is refused
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: devices forget phone
+      exit: 2
+      stderr: |
+          the call destroys what is named above, and nothing confirmed it: the pairing of phone, which reaches nothing of this Mac until it is paired again
+            repair: read what is lost, then run it again with --yes
+    - command: devices forget phone --yes
+      exit: 2
+      stderr: |
+          this Mac paired no device of that name: phone
+            repair: run `spwn devices list` to read the name of each device
+    - command: devices show phone
+      exit: 2
+      stderr: |
+          this Mac paired no device of that name: phone
+            repair: run `spwn devices list` to read the name of each device

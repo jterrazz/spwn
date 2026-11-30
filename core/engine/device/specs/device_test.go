@@ -123,6 +123,20 @@ func TestADeviceIsPairedByItsKeyAndKnownByItsFingerprintAlone(t *testing.T) {
 	}
 }
 
+// value: a key made by `ssh-keygen -t ed25519` for the proofs alone, and the fingerprint `ssh-keygen -l` printed for
+// it.
+const (
+	vector      = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICPvVbJFsgd9/YoR5xekLF66Etmz+QbEg9bW03ycfl2m phone"
+	fingerprint = "SHA256:8AmOA7BN4SjyldY1YXK+fmy7q9smp0DheCHqJOHnKOY"
+)
+
+func TestTheFingerprintIsTheOneSshPrintsForTheKey(t *testing.T) {
+	row, err := newMac().pair(t, "phone", vector, "")
+	if err != nil || row.Fingerprint != fingerprint {
+		t.Errorf("paired %+v, %v: the fingerprint is not %s", row, err, fingerprint)
+	}
+}
+
 func TestAPairingIsRefusedByTheRuleItBreaksAndWritesNothing(t *testing.T) {
 	m := newMac()
 	phone := fake.Device()

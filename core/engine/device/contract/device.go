@@ -125,7 +125,7 @@ var (
 	NoKey = failure.Mode{
 		Code:   "device.no-key",
 		Type:   failure.Failed,
-		When:   "this Mac holds no device key to seal the book with: this build reaches no Secure Enclave",
+		When:   "no device key seals the book here, since this build reaches no Secure Enclave",
 		Repair: "pair the device from a build of Spwn that holds this Mac's device key",
 	}
 	PresenceRefused = failure.Mode{

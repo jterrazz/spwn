@@ -65,19 +65,9 @@ refusal permissions ask not-open
 command journal show
 option journal show --since
 refusal journal show not-open
-command devices list
-refusal devices list not-open
-command devices show
-refusal devices show not-open
-command devices pair
 option devices pair --plan
-option devices pair --key
-option devices pair --channels
-refusal devices pair not-open
-command devices forget
 option devices forget --plan
 option devices forget --confirm
-refusal devices forget not-open
 refusal devices forget needs-confirmation
 command library list
 option library list --source
@@ -467,18 +457,12 @@ failure call.unknown
 failure command.bad-usage
 failure command.unknown
 failure configuration.refused
-failure confirmation.needed
-failure device.bad-channels
-failure device.bad-key
-failure device.bad-name
 failure device.channel-off
 failure device.duplicate
-failure device.no-key
 failure device.no-presence
 failure device.own-key
 failure device.presence-refused
 failure device.unchecked
-failure device.unknown
 failure device.unpaired
 failure engine.job-failed
 failure extension.machine-unreachable
