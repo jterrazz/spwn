@@ -1,6 +1,7 @@
 package tailscale
 
 import (
+	"fmt"
 	"maps"
 	"slices"
 
@@ -32,7 +33,7 @@ func served(state program.State, _ map[string]string, _ string) (program.Answer,
 func observe(state program.State) []string {
 	seen := []string{}
 	for _, port := range slices.Sorted(maps.Keys(state.Shares)) {
-		seen = append(seen, port+" "+state.Shares[port])
+		seen = append(seen, fmt.Sprintf("%d %s", port, state.Shares[port]))
 	}
 	return seen
 }

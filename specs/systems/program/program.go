@@ -1,6 +1,7 @@
 package program
 
 import (
+	"fmt"
 	"io/fs"
 	"maps"
 	"path"
@@ -27,14 +28,69 @@ type State struct {
 	Packages  map[string]string
 	Services  map[string]Service
 	Casks     []string
-	Shares    map[string]string
+	Shares    map[Port]Target
 }
 
-// value: one service a system's service manager knows: whether it runs now, in the manager's word (`active`), and
-// whether it starts with the system (`enabled`, `disabled`).
+// value: one service a system's service manager knows: whether it runs now, and whether it starts with the system.
 type Service struct {
-	Active  string
-	Enabled string
+	Activity Activity
+	Startup  Startup
+}
+
+// value: whether a service runs now, in the word `systemctl is-active` prints.
+type Activity string
+
+const (
+	Active   Activity = "active"
+	Inactive Activity = "inactive"
+)
+
+// value: whether a service starts with the system, in the word `systemctl is-enabled` prints.
+type Startup string
+
+const (
+	Enabled  Startup = "enabled"
+	Disabled Startup = "disabled"
+)
+
+// value: a TCP port of a machine, as a share serves it on the tailnet or reaches it on the machine.
+type Port uint16
+
+// value: what a port the tailnet is served on reaches: a port of the machine's own loopback, over HTTP.
+type Target struct {
+	Port Port
+}
+
+// value: the target as `tailscale serve` names it.
+func (t Target) String() string {
+	return fmt.Sprintf("http://127.0.0.1:%d", t.Port)
+}
+
+// value: who owns a path: the machine's user, whose name no case says, or an account the state names.
+type Owner struct {
+	account string
+	user    bool
+}
+
+// value: the owner of every path the state names no owner of.
+var MachineUser = Owner{user: true}
+
+// value: the owner that is the account of that name.
+func Account(name string) Owner {
+	return Owner{account: name}
+}
+
+// value: the name of the account that owns, and false for the machine's user, whose name no case says.
+func (o Owner) Account() (string, bool) {
+	return o.account, !o.user
+}
+
+// value: the owner as a person reads it.
+func (o Owner) String() string {
+	if o.user {
+		return "the machine's user"
+	}
+	return o.account
 }
 
 // value: one account of a system: its name, its number, its login shell and its home.
@@ -56,9 +112,12 @@ func (s State) Clone() State {
 }
 
 // invariant: a path the state names no owner of is the machine's user's, whose name no case says, since a real run's
-// guest names its user after the account that made it: the owner is then empty.
-func (s State) Owner(at string) string {
-	return s.Owners[path.Clean(at)]
+// guest names its user after the account that made it: the owner is then MachineUser.
+func (s State) Owner(at string) Owner {
+	if name, named := s.Owners[path.Clean(at)]; named {
+		return Account(name)
+	}
+	return MachineUser
 }
 
 // invariant: a path the state names no mode of has the mode the machine's user lays it with, the umask 0002 a guest's

@@ -92,7 +92,7 @@ func Ubuntu() System {
 		Owners:   map[string]string{"/etc/passwd": "root"},
 		Modes:    map[string]fs.FileMode{"/etc/passwd": 0o644},
 		Packages: map[string]string{"git": "1:2.43.0-1ubuntu7.3"},
-		Services: map[string]program.Service{"ssh": {Active: "active", Enabled: "disabled"}},
+		Services: map[string]program.Service{"ssh": {Activity: program.Active, Startup: program.Disabled}},
 	}}
 }
 

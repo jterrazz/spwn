@@ -215,6 +215,52 @@ func TestAProgramTheSystemDoesNotHaveIsAnError(t *testing.T) {
 	}
 }
 
+func TestAPathNoOwnerIsNamedForIsTheMachineUsersAndANamedOneIsItsAccounts(t *testing.T) {
+	state := systems.Ubuntu().Boot(map[string]string{"laid": ""}).State
+	if got := state.Owner("/home/admin/laid"); got != program.MachineUser {
+		t.Errorf("a laid file is owned by %v, want the machine's user", got)
+	}
+	if name, named := program.MachineUser.Account(); named || name != "" {
+		t.Errorf("the machine's user names the account %q", name)
+	}
+	if got := state.Owner("/etc/passwd"); got != program.Account("root") {
+		t.Errorf("the accounts file is owned by %v, want root", got)
+	}
+	argv := "stat -c %U:%a laid"
+	want := "nobody has proven what `" + argv + "` answers on ubuntu-24.04: add a case"
+	if _, err := systems.Ubuntu().Boot(map[string]string{"laid": ""}).Run(words(argv), ""); err == nil || err.Error() != want {
+		t.Errorf("got %v, want %q", err, want)
+	}
+}
+
+func TestAServiceInAStateNoCaseHasSaidIsUnproven(t *testing.T) {
+	ubuntu := systems.Ubuntu()
+	ubuntu.Ground.Services = map[string]program.Service{"cron": {Activity: program.Inactive, Startup: program.Enabled}}
+	for _, argv := range []string{"systemctl is-active cron", "systemctl is-enabled cron"} {
+		want := "nobody has proven what `" + argv + "` answers on ubuntu-24.04: add a case"
+		if _, err := ubuntu.Boot(nil).Run(words(argv), ""); err == nil || err.Error() != want {
+			t.Errorf("got %v, want %q", err, want)
+		}
+	}
+	machine := ubuntu.Boot(nil)
+	if got := machine.Observe()["systemctl"]; !slices.Equal(got, []string{"cron inactive enabled"}) {
+		t.Errorf("systemctl reads %q", got)
+	}
+}
+
+func TestATailnetThatServesAPortIsUnprovenAndReadByItsPortAndTarget(t *testing.T) {
+	mac := systems.MacOS()
+	mac.Ground.Shares = map[program.Port]program.Target{443: {Port: 5173}}
+	argv := "tailscale serve status --json"
+	want := "nobody has proven what `" + argv + "` answers on macos: add a case"
+	if _, err := mac.Boot(nil).Run(words(argv), ""); err == nil || err.Error() != want {
+		t.Errorf("got %v, want %q", err, want)
+	}
+	if got := mac.Boot(nil).Observe()["tailscale"]; !slices.Equal(got, []string{"443 http://127.0.0.1:5173"}) {
+		t.Errorf("tailscale reads %q", got)
+	}
+}
+
 // value: a program no system has, as a proof makes one up: `chime <word>` prints its word and remembers it.
 func chime() program.Model {
 	return program.Model{Program: "chime", Claims: []program.Claim{{Shape: "<word>", Answer: func(state program.State, words map[string]string, _ string) (program.Answer, program.State) {

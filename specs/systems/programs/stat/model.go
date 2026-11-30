@@ -53,10 +53,12 @@ func owned(state program.State, words map[string]string, _ string) (program.Answ
 	switch {
 	case !state.Exists(at):
 		return missing(words["path"]), state
-	case state.Owner(at) == "":
+	}
+	name, named := state.Owner(at).Account()
+	if !named {
 		return program.Answer{Unproven: true}, state
 	}
-	return program.Answer{Stdout: fmt.Sprintf("%s:%o\n", state.Owner(at), state.Mode(at).Perm())}, state
+	return program.Answer{Stdout: fmt.Sprintf("%s:%o\n", name, state.Mode(at).Perm())}, state
 }
 
 func where(state program.State, named string) string {

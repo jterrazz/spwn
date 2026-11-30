@@ -28,8 +28,8 @@ func active(state program.State, words map[string]string, _ string) (program.Ans
 	switch {
 	case !known:
 		return program.Answer{Stdout: "inactive\n", Exit: 4}, state
-	case service.Active == "active":
-		return program.Answer{Stdout: "active\n"}, state
+	case service.Activity == program.Active:
+		return program.Answer{Stdout: string(program.Active) + "\n"}, state
 	}
 	return program.Answer{Unproven: true}, state
 }
@@ -39,8 +39,8 @@ func enabled(state program.State, words map[string]string, _ string) (program.An
 	switch {
 	case !known:
 		return program.Answer{Stdout: "not-found\n", Exit: 4}, state
-	case service.Enabled == "disabled":
-		return program.Answer{Stdout: "disabled\n", Exit: 1}, state
+	case service.Startup == program.Disabled:
+		return program.Answer{Stdout: string(program.Disabled) + "\n", Exit: 1}, state
 	}
 	return program.Answer{Unproven: true}, state
 }
@@ -48,7 +48,7 @@ func enabled(state program.State, words map[string]string, _ string) (program.An
 func observe(state program.State) []string {
 	seen := []string{}
 	for _, unit := range slices.Sorted(maps.Keys(state.Services)) {
-		seen = append(seen, unit+" "+state.Services[unit].Active+" "+state.Services[unit].Enabled)
+		seen = append(seen, unit+" "+string(state.Services[unit].Activity)+" "+string(state.Services[unit].Startup))
 	}
 	return seen
 }
