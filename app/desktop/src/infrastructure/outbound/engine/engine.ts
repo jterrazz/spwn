@@ -186,27 +186,13 @@ function wordOf(call: Call): Word {
     };
 }
 
-// value: the words an act answers for the owner to finish it elsewhere, the link and the code a sign-in prints: the
-// value: `code` of its answer, as the engine wrote it; nothing for an answer that carries none.
-function codeOf(answer: unknown): string | undefined {
-    if (!isObject(answer) || typeof answer.code !== 'string' || answer.code.trim() === '') {
-        return undefined;
-    }
-    return answer.code.trim();
-}
-
-// value: what a call became, as the engine told it: done, said by the call and what it was made on, with the code it
-// value: answered for the owner; refused, in the engine's sentence and what it is about; or not made, when no engine
-// value: answered it.
+// value: what a call became, as the engine told it: done, said by the call and what it was made on; refused, in the
+// value: engine's sentence and what it is about; or not made, when no engine answered it.
 function outcomeOf(call: Call, told: Told): Outcome {
     const on = call.target === undefined ? '' : ` on ${call.target}`;
     switch (told.kind) {
         case 'answer': {
-            const code = codeOf(told.answer);
-            return {
-                says: code === undefined ? `${call.call}${on}: done` : `${call.call}${on}: ${code}`,
-                state: 'done',
-            };
+            return { says: `${call.call}${on}: done`, state: 'done' };
         }
         case 'failure': {
             const { subject, when } = told.failure;
