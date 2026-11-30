@@ -33,6 +33,36 @@ func credentials(r *rand.Rand) []string {
 	}
 }
 
+// invariant: S4-13's property, held for the move: a credential typed where a plugin is named, written in the tool's
+// settings where the place is read, or said by the disk when the move fails, reaches no output.
+func TestNoCredentialReachesTheOutputOfAMove(t *testing.T) {
+	e := storage.Extension()
+	r := rand.New(rand.NewPCG(2026, 1201))
+	type run struct {
+		plain string
+		on    *extensiontest.Machine
+		args  []string
+	}
+	var runs []run
+	move := []string{"storage", "move", mac, "npm", "--confirm", "npm"}
+	for _, plain := range slices.Concat(credentials(r), credentials(r), credentials(r)) {
+		runs = append(runs,
+			run{plain, homed(t, e, npmHome), []string{"storage", "move", mac, plain, "--confirm", plain}},
+			run{plain, homed(t, e, npmHome), []string{"storage", "move", mac, plain}},
+			run{plain, homed(t, e, set(npmHome, plain)), move},
+			run{plain, homed(t, e, set(npmHome, "/"+plain+"/npm")), move},
+			run{plain, homed(t, e, set(npmHome, "${"+plain+"}/npm")), move},
+			run{plain, extensiontest.NewMachine(mac, e).HomedFailing(laid(t, settled(t, npmHome)), errors.New("the disk said "+plain)), move},
+		)
+	}
+	for i, each := range runs {
+		_, answered, refused := each.on.Command(each.args...)
+		if strings.Contains(answered, each.plain) || strings.Contains(refused, each.plain) {
+			t.Errorf("run %d: the output carries the credential, %d bytes answered, %d refused", i, len(answered), len(refused))
+		}
+	}
+}
+
 // invariant: S4-13's property, held for the erase: a credential typed where a plugin is named, or said by the disk
 // when the erase fails, reaches no output, the answer or the refusal a person reads.
 func TestNoCredentialReachesTheOutputOfAnErase(t *testing.T) {
