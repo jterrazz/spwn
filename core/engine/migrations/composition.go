@@ -38,6 +38,12 @@ var steps = []memory.Step{
 	},
 	{
 		Number: 5,
+		Says:   "the book of the vault is kept: the name, the kind and the grants of each secret, never its value",
+		Shapes: map[string]string{"vault.book": "30f99555e48e447d"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
+	{
+		Number: 6,
 		Says:   "what each device tried through the link is kept, one row per key, and starts empty",
 		Shapes: map[string]string{"findings.tried": "858df6d66f7bb583"},
 		Change: func(context.Context, memory.Rows) error { return nil },

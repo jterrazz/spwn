@@ -10,9 +10,8 @@ import (
 
 // value: what E-05 refuses: a secret handed to what prints, logs or words an error, by a function of fmt, log, slog or
 // errors, or by a method of a logger or of a test. A struct that holds a secret, however deep, is one. It reads types,
-// so the driver type-checks the package it judges. No Go type exists yet: the brick `core/kernel/secret` is outline,
-// and S3-09 (accounts, where a sign-in could hold a token) is the lot that adds it. The rule names that package, and
-// every type declared in it is a secret from the day it is.
+// so the driver type-checks the package it judges. Every type declared in `core/kernel/secret` is a secret, its
+// `Value` first.
 var Printed = &analysis.Analyzer{
 	Name: "spwnprinted",
 	Doc:  "a secret is never printed, logged or put in an error: it opens through its one door",
