@@ -47,7 +47,12 @@ It is the example of a core brick with everything: a rule of its own, a gateway 
 - Two states. A machine is made from a guest the hypervisor holds, named by `--image`; the calls `images.*` are not written, and a create takes its sizes and `--ephemeral`, but not yet its template, its network, its purpose or `--no-start` (each is `owed`), and an edit does not rename.
 - A machine is addressed by its name on this Mac alone: the address `<mac>/<name>` waits for the link.
 - The engine's own machines start behind the Mac alone, with no lockdown and no mount, and no call reads a machine's console.
-- The guest's own program is kept by `Fleet.Keep`, which nothing calls yet: no host key is pinned in the new tree until the lockdown of S4-03b prints one, so every machine is `machine.unpinned`; the engine's wiring of the pin and the dial, and the keep at a machine's start, come with it. The commands `machines ssh`, `exec`, `cp`, `logs`, `unlock`, `wake` and `internal guest`, `internal pipe` are not written.
+- The guest's own program is kept by `Fleet.Keep`, which nothing calls yet: no host key is pinned in the new tree until the lockdown of S4-03b prints one, so every machine is `machine.unpinned`. Each part still false names the lot that owns it:
+    - The engine's wiring of the pin and the dial into `Keep`, and the keep at a machine's start: S4-04b, the second half of this lot, which needs S4-03b's pinned host keys.
+    - `machines ssh`, `machines exec`, `internal guest`, `internal pipe` and the block Spwn keeps in the owner's ssh configuration for it: S4-04b, since each dials a guest under its pin, and the key of this Mac is put in a guest by `machines ssh` (S4-03b's lockdown runs through `tart exec`).
+    - `machines unlock` and `machines wake`, which reach a paired Mac and not a guest: S4-04b; the moment `wake --tell` tells is NOTIFY's.
+    - `machines logs`: S4-03b, which writes it.
+    - `machines cp`: PROPOSED-A.
 - Lot S4-03b, after this one, owns the rest: `images.*`, the mounts, the console, the lockdown and the rows that refuse Awake inside a machine.
 - The adapters are proved against stand-ins for their programs, never against a real machine; the guest's program alone is also proved against a real sshd in a throwaway container, by hand on a bench.
 - A watch looks at the fleet every second, every thirty on `replaced`; nothing is pushed by the host.
