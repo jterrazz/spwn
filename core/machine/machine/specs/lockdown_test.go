@@ -27,7 +27,7 @@ const (
 // put in and the password taken away.
 var lockedDown = []string{
 	"as-root /bin/cat /etc/ssh/ssh_host_ed25519_key.pub",
-	"as-root /bin/cp /var/db/spwn/mac.pub /Users/admin/.ssh/authorized_keys",
+	"as-root /bin/cp /var/db/spwn/mac.pub /var/db/spwn/admin.keys",
 	"login mac-1 as admin, pinned " + pinned,
 	"as-root /usr/bin/dscl . -delete /Users/admin ShadowHashData",
 	"as-root /bin/mkdir -p /var/db/spwn",
@@ -73,7 +73,7 @@ func lockable(answer func(line string) (guests.Ran, error)) *locking {
 type keyed struct{ l *locking }
 
 func (k keyed) Install() []system.Admin {
-	return []system.Admin{{Does: "put this Mac's key in for admin", Command: system.Command{Program: "/bin/cp", Args: []string{"/var/db/spwn/mac.pub", "/Users/admin/.ssh/authorized_keys"}}}}
+	return []system.Admin{{Does: "put this Mac's key in for admin", Command: system.Command{Program: "/bin/cp", Args: []string{"/var/db/spwn/mac.pub", "/var/db/spwn/admin.keys"}}}}
 }
 
 func (k keyed) Prove(_ context.Context, guest, hostKey string) error {
