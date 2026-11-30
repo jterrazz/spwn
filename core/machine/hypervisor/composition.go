@@ -8,9 +8,10 @@ import (
 	"spwn.sh/core/machine/hypervisor/internal/infrastructure/tart"
 )
 
-// value: the guests of the engine, run by `tart` through the door runner, kept in the engine's own folder of state.
-func Tart(runner system.Runner, state string) (contract.Hypervisor, error) {
-	technology, err := tart.New(runner, state)
+// value: the guests of the engine, run by `tart` through the door runner, kept in the folder of machines of the
+// engine's own folder of data, `tart` looked for on the engine's PATH first.
+func Tart(runner system.Runner, data, path string) (contract.Hypervisor, error) {
+	technology, err := tart.New(runner, data, path)
 	if err != nil {
 		return nil, err
 	}

@@ -20,6 +20,7 @@ import (
 type Tart struct {
 	runner system.Runner
 	folder string
+	path   string
 	// value: how often a boot looks whether its guest runs yet; zero is a tenth of a second.
 	Poll time.Duration
 }
@@ -31,16 +32,18 @@ const (
 	stopWait = "30"
 )
 
-func New(runner system.Runner, state string) (*Tart, error) {
-	folder, err := home(state)
+// value: the guests kept in the folder of machines of the engine's folder of data, `tart` looked for on the PATH the
+// engine was given first.
+func New(runner system.Runner, data, path string) (*Tart, error) {
+	folder, err := home(data)
 	if err != nil {
 		return nil, err
 	}
-	return &Tart{runner: runner, folder: folder}, nil
+	return &Tart{runner: runner, folder: folder, path: path}, nil
 }
 
 func (t *Tart) command(args ...string) system.Command {
-	return system.Command{Program: "tart", Args: args, Env: environment(t.folder)}
+	return system.Command{Program: "tart", Args: args, Env: environment(t.path, t.folder)}
 }
 
 // invariant: a guest is a local machine of the folder; an image `tart` cached from a registry is no guest.
@@ -160,7 +163,7 @@ func (t *Tart) Exec(ctx context.Context, name string, command []string) (contrac
 
 // invariant: the default interface is the one the Mac's table of routes says; a Mac with no default route has none.
 func (t *Tart) Interface(ctx context.Context) (string, error) {
-	ran, err := t.runner.Run(ctx, system.Command{Program: "route", Args: []string{"-n", "get", "default"}, Env: environment(t.folder)})
+	ran, err := t.runner.Run(ctx, system.Command{Program: "route", Args: []string{"-n", "get", "default"}, Env: environment(t.path, t.folder)})
 	if err != nil || ran.Exit != 0 {
 		return "", err
 	}
