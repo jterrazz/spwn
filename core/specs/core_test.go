@@ -17,7 +17,7 @@ import (
 	"spwn.sh/core/kernel/effect"
 	"spwn.sh/core/kernel/record"
 	"spwn.sh/core/kernel/schema"
-	"spwn.sh/core/machine/machine/specs/standin"
+	mac "spwn.sh/core/machine/machine/specs/replaced"
 	"spwn.sh/extensions/example"
 )
 
@@ -54,9 +54,9 @@ func run(t *testing.T, on bench, extensions []extension.Extension, args ...strin
 }
 
 func world(t *testing.T) bench {
-	hypervisor := standin.Hypervisor(t, map[string]string{"dev": "running", "lab": "stopped"}, map[string]string{"motd": "echo welcome\n"})
+	released := mac.Programs(t, map[string]string{"dev": "running", "lab": "stopped"}, map[string]string{"motd": "echo welcome\n"})
 	return bench{
-		source: fake.Configuration{Variables: map[string]string{"SPWN_ENGINE_HYPERVISOR": hypervisor}},
+		source: fake.Configuration{Variables: map[string]string{"PATH": released + ":/usr/bin:/bin", "HOME": t.TempDir()}},
 		clock:  &fake.Clock{At: time.Unix(0, 0), Step: time.Minute},
 		world:  core.World{Project: t.TempDir(), Effects: []effect.Effect{mode}},
 		memory: t.TempDir(),
@@ -84,9 +84,14 @@ var mode = effect.Effect{
 func TestAWrongConfigurationRefusesTheProgram(t *testing.T) {
 	on := world(t)
 	on.source.Sections = map[string]map[string]string{"engine": {"colour": "red"}}
-	if _, err := core.Over(on.source, on.clock, on.world); err == nil || err.Error() != "configuration.refused: the file sets `engine.colour`, a key its section does not declare" {
+	if _, err := core.Over(on.source, on.clock, on.world); err == nil || err.Error() != "configuration.refused: the file has a section `engine`, which no unit of this build declares" {
+		t.Errorf("a section nothing declares: got %v", err)
+	}
+	on.source.Sections = map[string]map[string]string{"example": {"colour": "red"}}
+	if _, err := core.Over(on.source, on.clock, on.world, example.Extension()); err == nil || err.Error() != "configuration.refused: the file sets `example.colour`, a key its section does not declare" {
 		t.Errorf("a key nothing declares: got %v", err)
 	}
+	on.source.Sections = nil
 	clash := example.Extension()
 	clash.Configuration.Keys[0].Name = "example"
 	want := "extension.refused: example: the configuration key example has the name of the key example given by example: how the program runs is not what a machine should be"
@@ -101,10 +106,8 @@ func TestTheConfigurationCrossesThroughTheContractAndASecretNeverDoes(t *testing
 	on := world(t)
 	on.source.Variables["SPWN_EXAMPLE_WORD"] = "bonjour"
 	on.source.Variables["SPWN_EXAMPLE_TOKEN"] = "s3cret-value"
-	hypervisor := on.source.Variables["SPWN_ENGINE_HYPERVISOR"]
 	exit, stdout, stderr := run(t, on, []extension.Extension{example.Extension()}, "configuration", "show")
 	want := `{"sections":[` +
-		`{"name":"engine","summary":"How the Machine core runs.","keys":[{"name":"hypervisor","kind":"text","value":"` + hypervisor + `","variable":"SPWN_ENGINE_HYPERVISOR","secret":false,"summary":"the program that runs the machines, a name of the PATH or a path"}]},` +
 		`{"name":"example","summary":"How the specimen runs.","keys":[` +
 		`{"name":"word","kind":"text","value":"bonjour","variable":"SPWN_EXAMPLE_WORD","secret":false,"summary":"the word the specimen says beside the machine's own"},` +
 		`{"name":"token","kind":"text","value":"(set)","variable":"SPWN_EXAMPLE_TOKEN","secret":true,"summary":"a secret the specimen holds and never shows"}]}]}` + "\n"

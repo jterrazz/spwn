@@ -27,6 +27,12 @@ var (
 		When:   "the machine is running, and a running machine cannot be started",
 		Repair: "nothing to do: it is up, and `machines list` shows it",
 	}
+	Released = failure.Mode{
+		Code:   "machine.released",
+		Type:   failure.Refused,
+		When:   "this machine is still run by the released Spwn",
+		Repair: "start or delete it from the released Spwn, which runs it",
+	}
 	HostFailed = failure.Mode{
 		Code:   "machine.host-failed",
 		Type:   failure.Failed,

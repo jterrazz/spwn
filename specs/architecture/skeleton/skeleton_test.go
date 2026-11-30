@@ -478,7 +478,7 @@ func coded(t *testing.T, parts []extension.Extension, units map[string]string) s
 }
 
 // invariant: what an extension contributes to the desktop is read from the list of the program, in its order: the
-// checks, the glances and the histories it declares, by their names, which an engine answers; its name; whether it is
+// checks and the histories it declares, by their names, which an engine answers; its name; whether it is
 // an outline; the icon and the order of its first page, when it gives or outlines one; the space it adds to and the
 // title of its entry: the title of the first page an outline declares, or
 // its name with its first letter raised. A brick of the core says no space and contributes no entry.
@@ -495,7 +495,7 @@ func contributions(parts []extension.Extension) string {
 		if part.Space == "" {
 			continue
 		}
-		var checks, glances, histories []string
+		var checks, histories []string
 		for _, check := range part.Checks {
 			checks = append(checks, check.Name)
 		}
@@ -513,8 +513,8 @@ func contributions(parts []extension.Extension) string {
 		if pages := host.Listed(part); len(pages) > 0 {
 			listed = fmt.Sprintf("        listed: { icon: '%s', order: %d },\n", pages[0].Icon, pages[0].Order)
 		}
-		rows = append(rows, fmt.Sprintf("    {\n        checks: %s,\n        glances: %s,\n        histories: %s,\n%s        name: '%s',\n        outline: %t,\n        space: '%s',\n        title: '%s',\n    },\n",
-			quoted(checks), quoted(glances), quoted(histories), listed, part.Name, part.Outline != nil, part.Space, title))
+		rows = append(rows, fmt.Sprintf("    {\n        checks: %s,\n        histories: %s,\n%s        name: '%s',\n        outline: %t,\n        space: '%s',\n        title: '%s',\n    },\n",
+			quoted(checks), quoted(histories), listed, part.Name, part.Outline != nil, part.Space, title))
 	}
 	return "import type { Contribution } from '../application/gateway/engine.ts';\n" +
 		"\n/** Every extension of the program, in its order, with the names it declares that an engine answers, the space it adds to and the title of its entry; written by `make skeleton-generate` from the list of the program. */\n" +
@@ -1196,6 +1196,9 @@ var kept = []struct {
 	{unshared, "the adapter `replaced`, which runs the released engine's list", func(f map[string]string) {
 		f["core/machine/machine/internal/infrastructure/replaced/host.go"] = "package replaced\n\nvar list = []string{\"station\", \"machines\", \"--this-mac\", \"--json\"}\n"
 	}},
+	{silent, "the adapter `replaced`, which says the name of the program it runs", func(f map[string]string) {
+		f["core/machine/machine/internal/infrastructure/replaced/host.go"] = "package replaced\n\nvar list = []string{\"station\", \"machines\", \"--this-mac\", \"--json\"}\n"
+	}},
 	{unshared, "the bridge to the released engine, on its socket", func(f map[string]string) {
 		f["app/desktop/src/infrastructure/outbound/replaced-engine/native.json"] = "{\"socket\": \"station/engine.sock\", \"override\": \"STATION_ENGINE_SOCKET\"}\n"
 	}},
@@ -1345,7 +1348,7 @@ var kept = []struct {
 	{silent, "the bridge, the one place that says the old words", bridge},
 	{silent, "the records of the reference and the differences decided from them, which say the words the reference drew", func(f map[string]string) {
 		f["app/desktop/specs/website/measure/reference/04-agent-overview.cr.json"] = "{ \"text\": \"2 worlds running, on world-1\" }\n"
-		f["app/desktop/specs/website/measure/__setup__/states.ts"] = "export const words = [['worlds', 'sandboxes']];\n"
+		f["app/desktop/specs/website/__setup__/states.ts"] = "export const words = [['worlds', 'sandboxes']];\n"
 	}},
 }
 

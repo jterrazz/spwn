@@ -119,16 +119,14 @@ type Given struct {
 }
 
 // value: what stands on the engine, as the one file that names the bricks of the spaces hands it: the parts they
-// give through the API, built from what every part gave, and the machines.
+// give through the API, built from what every part gave, and the machines, handed the owner's environment as the
+// engine was given it, read by name, and what every part shows on a machine.
 // invariant: the engine names no brick of a space. With nothing handed, it composes whole: no part of a space, and
 // no machine.
 type Spaces struct {
 	Parts func(Given) []extension.Extension
-	Fleet func(hypervisor string, pages []Page) Fleet
+	Fleet func(variable func(name string) (string, bool), pages []Page) Fleet
 }
-
-// value: the section the engine declares for itself, like any unit.
-var section = configuration.Declare[contract.Settled]("engine", "How the Machine core runs.")
 
 // invariant: the one place the configuration of the program is read from the process: its file and its environment.
 // An empty project is the folder the process runs in as it is composed, read once and held whole, so a process that
@@ -255,7 +253,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 			pages = append(pages, Page{ID: shown.ID, Title: shown.Title, Icon: string(shown.Icon), Order: shown.Order, Pattern: string(shown.Pattern), Call: shown.Answers, Code: shown.Code})
 		}
 	}
-	sections := []configuration.Section{section}
+	var sections []configuration.Section
 	for _, part := range parts {
 		if len(part.Configuration.Keys) > 0 {
 			sections = append(sections, host.Section(part))
@@ -271,9 +269,8 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		return Core{}, err
 	}
 	maps.Copy(resolved, read)
-	settled := configuration.Read[contract.Settled](resolved[section.Name])
 	if spaces.Fleet != nil {
-		fleet.given = spaces.Fleet(settled.Hypervisor, pages)
+		fleet.given = spaces.Fleet(source.Variable, pages)
 	}
 	state, socket := configuration.State(source.Variable), ""
 	if state != "" {

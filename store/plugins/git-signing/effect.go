@@ -7,9 +7,13 @@ import (
 	"spwn.sh/core/plugin"
 )
 
-// value: the file of its own the keys of signing are written to, a path from the home, read by git through one
-// `path` of a section of spwn's own in the global configuration.
+// value: the file of its own the keys of signing are written to, a path from the home, where each step runs.
 const own = ".config/git/spwn-signing"
+
+// value: that file as the global configuration names it, from the home whatever folder the configuration is in: git
+// reads a `path` with no `~/` from the folder of the file that holds it, which is not the home when the configuration
+// is `~/.config/git/config`.
+const named = "~/" + own
 
 // value: the key that reads that file: the `path` of a conditional include whose condition holds in every repository.
 // No user section has its name, so git opens it at the end of the global configuration, after the user's own keys,
@@ -27,7 +31,7 @@ func Effect() plugin.Effect {
 		Summary: "Whether the machine signs its commits, with its own key.",
 		Set:     signing,
 		Undo: []plugin.Step{
-			{Does: "stop reading the signing spwn wrote", Run: []string{"git", "config", "--global", "--fixed-value", "--unset-all", reads, own}},
+			{Does: "stop reading the signing spwn wrote", Run: []string{"git", "config", "--global", "--fixed-value", "--unset-all", reads, named}},
 			{Does: "remove the file of the signing spwn wrote", Run: []string{"rm", "-f", own}},
 		},
 	}
@@ -47,6 +51,6 @@ func signing(value string) ([]plugin.Step, error) {
 		{Does: "make the folder the signing is written in", Run: []string{"mkdir", "-p", path.Dir(own)}},
 		{Does: "sign with the machine's own key", Run: []string{"git", "config", "--file", own, "gpg.format", "ssh"}},
 		{Does: does, Run: []string{"git", "config", "--file", own, "commit.gpgsign", sign}},
-		{Does: "read the signing after the user's own keys", Run: []string{"git", "config", "--global", "--add", reads, own}},
+		{Does: "read the signing after the user's own keys", Run: []string{"git", "config", "--global", "--add", reads, named}},
 	}, nil
 }

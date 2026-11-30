@@ -233,7 +233,7 @@ func TestARunNeverReachesTheRealHome(t *testing.T) {
 		{"a folder of the short root named otherwise", apart(stray(t, "x", 0o700)), false},
 		{"a folder of the short root open to others", apart(stray(t, "s", 0o755)), false},
 		{"a folder of the short root named s and more than digits", apart(stray(t, "s-", 0o700)), false},
-		{"the home a story is handed", apart(made, "SPWN_ENGINE_HYPERVISOR=/bin/true"), true},
+		{"the home a story is handed", apart(made, "SPWN_ACTIVITY_EVERY=0"), true},
 		{"a home made in the short root", apart(homed(t)), true},
 		{"a folder inside a home made in the short root", apart(filepath.Join(homed(t), "deeper")), true},
 	} {
