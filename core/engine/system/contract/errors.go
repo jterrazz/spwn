@@ -111,6 +111,24 @@ var (
 		When:   "the program said more than its bound, and it was ended with what it started",
 		Repair: "ask it for less, or for its answer in a file",
 	}
+	NotMade = failure.Mode{
+		Code:   "system.not-made",
+		Type:   failure.Refused,
+		When:   "the machine's record does not say Spwn made it, so nothing runs as root there and nothing was asked",
+		Repair: "run the step on a machine Spwn made, or run it there yourself",
+	}
+	RootRefused = failure.Mode{
+		Code:   "system.root-refused",
+		Type:   failure.Refused,
+		When:   "the rights of an administrator were not given for the plan, so none of its steps ran",
+		Repair: "plan again, and give the rights when the plan asks for them",
+	}
+	RootKept = failure.Mode{
+		Code:   "system.root-kept",
+		Type:   failure.Failed,
+		When:   "the rights of an administrator given for the plan could not be given back at its end",
+		Repair: "give them back yourself with `sudo -k` in a terminal",
+	}
 	Failed = failure.Mode{
 		Code:   "system.failed",
 		Type:   failure.Failed,

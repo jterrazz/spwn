@@ -30,6 +30,23 @@ type Runner interface {
 	Run(ctx context.Context, command Command) (Ran, error)
 }
 
+// value: the one door a run as root goes through: one authorization for the admin steps of one plan, asked once
+// before the first of them runs, and ended with the plan.
+type Root interface {
+	// invariant: the steps are the words a person approves of each admin step of the plan, all of them, named before
+	// any runs; a refusal is an error and nothing has run as root.
+	Authorize(ctx context.Context, steps []string) (Authorized, error)
+}
+
+// value: an authorization held for one plan.
+type Authorized interface {
+	// invariant: the command runs as root and asks nothing: one that would ask fails, and nothing asks a second time.
+	Run(ctx context.Context, command Command) (Ran, error)
+	// invariant: it gives the authorization back, whatever the plan did; once ended, nothing runs as root by it, and
+	// ending it again does nothing.
+	End(ctx context.Context) error
+}
+
 // value: a file as it was read: whether it was there, and the sum of its bytes, which a write and a removal hold
 // against what is there when they act.
 type Seen struct {

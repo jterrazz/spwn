@@ -6,10 +6,10 @@ A program is run, and a file read or written, through the two interfaces of this
 
 ## Read it in five minutes
 
-1. `contract/system.go`: the two interfaces. `Runner.Run` runs one `Command`; `Files` reads, writes, removes, lists, makes folders and unpacks below one folder, its root, holding each write to what was `Seen`.
+1. `contract/system.go`: the two interfaces, and `Root`, the port a run as root goes through. `Runner.Run` runs one `Command`; `Files` reads, writes, removes, lists, makes folders and unpacks below one folder, its root, holding each write to what was `Seen`.
 2. `contract/errors.go`: every way the door refuses or fails, each with its code.
 3. `internal/domain/`: what is judged before anything is opened: a name by its letters, what was seen against what is there, the mode a write leaves, and an archive read whole and held to its bounds.
-4. `internal/infrastructure/local/`: the door of this computer: a program in a process group of its own, a file opened one folder at a time with no link followed.
+4. `internal/infrastructure/local/`: the door of this computer: a program in a process group of its own, a file opened one folder at a time with no link followed. `internal/infrastructure/root/`: the two adapters of `Root`, the only place of the tree that spells sudo to run it.
 5. `specs/contracttest/`: the suites, `Runner`, `Files` with `Unpack`, and `Hazards` for what only a real folder holds; the real door passes them on `t.TempDir()`, and the fake of `specs/fake` passes the first two.
 
 ## Owns
@@ -20,6 +20,7 @@ A program is run, and a file read or written, through the two interfaces of this
 - How a file is written: replaced whole or left as it was, under a lock on its folder that leaves no file, refused when it changed since it was seen, has a second name, is not the owner's, or sits in a folder others can write; its mode kept, and never more than its nine bits of permission, so no write and no archive makes a file setuid.
 - How an archive lands: a zip or a tar, read whole and judged before anything is made, then landed in one rename that never replaces anything, or not at all.
 - The files of a machine that is only read: `ReadOnly`, which refuses every write.
+- How a run reaches root, through `Root` alone, one authorization per plan: in a guest Spwn made, `sudo -n` over the machine's own run, asking nothing (`Guest`), and refused on a machine whose record does not say Spwn made it; on a host, `sudo -A -v` once with a question that names every admin step of the plan, each step behind `sudo -n`, and `sudo -k` at the plan's end, even an interrupted one (`Host`). Nothing is installed, no rule of sudo is edited, and no password is kept. Why `sudo -A` is ADR-011.
 
 ## Never
 
