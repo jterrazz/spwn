@@ -17,9 +17,9 @@ List the jobs that run by themselves on a machine: failing first, then orphans, 
 spwn-next automations list this-mac --all
 ```
 
-Usage: `spwn-next automations list <machine> [--all] [--json]`
+Usage: `spwn-next automations list [--on <machine>] [--all] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `--all`: unfold every group
 
 When it fails:
@@ -37,9 +37,9 @@ Remove a job of the machine's user: stop it, then delete its file.
 spwn-next automations remove this-mac com.example.sync --confirm com.example.sync
 ```
 
-Usage: `spwn-next automations remove <machine> <label> [--confirm <label>] [--json]`
+Usage: `spwn-next automations remove <label> [--on <machine>] [--confirm <label>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<label>`: the label of the job, as automations list names it
 - `--confirm`: type `<label>` again to confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
 

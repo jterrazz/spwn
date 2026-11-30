@@ -51,7 +51,7 @@ func keptAwake(t *testing.T) (p place, engined, holding int, closed func() (int,
 		return exit, stderr
 	})
 	p.opened(t)
-	if exit, _, stderr := told(t, binary, t.TempDir(), p.home, nil, []string{"awake", "keep", "dev", "4h", "--json"}, path); exit != 0 {
+	if exit, _, stderr := told(t, binary, t.TempDir(), p.home, nil, []string{"awake", "keep", "--on", "dev", "4h", "--json"}, path); exit != 0 {
 		t.Fatalf("awake keep dev 4h: exit %d\n%s", exit, stderr)
 	}
 	if !soon(5*time.Second, func() bool {

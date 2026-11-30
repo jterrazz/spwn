@@ -66,7 +66,7 @@ func TestQuitLeavesTheMachinesUp(t *testing.T) {
 		{"a machine the released Spwn runs is never stopped here, and the quit is refused", []string{"quit", "--stop-machines", "--yes"}, 2, "",
 			"this machine is still run by the released Spwn, so it was not stopped and Spwn stays open: dev\n  repair: stop it from the released Spwn, which runs it, or quit without --stop-machines\n"},
 		{"the engine still answers after the refused stop", []string{"machines", "list"}, 0, "dev\trunning\nlab\tstopped\n", ""},
-		{"quit with the word stops no machine", []string{"quit", "--yes"}, 0, `{"data":{"stopped":[]},"citation":null}` + "\n", ""},
+		{"quit with the word stops no machine", []string{"quit", "--yes"}, 0, `{"data":{"stopped":[]},"citation":null,"machine":null}` + "\n", ""},
 	} {
 		exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, nil, s.args, adds...)
 		if exit != s.exit || stdout != s.stdout || stderr != s.stderr {
@@ -142,7 +142,7 @@ func TestRestartLosesNoCallItTook(t *testing.T) {
 		t.Fatal("the fleet was never listed")
 	}
 	exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, nil, []string{"restart"}, adds...)
-	if want := `{"data":{"pid":` + strconv.Itoa(pid) + `},"citation":null}` + "\n"; exit != 0 || stdout != want || stderr != "" {
+	if want := `{"data":{"pid":` + strconv.Itoa(pid) + `},"citation":null,"machine":null}` + "\n"; exit != 0 || stdout != want || stderr != "" {
 		t.Fatalf("restart:\n exit %d, want 0\n stdout %q\n   want %q\n stderr %q", exit, stdout, want, stderr)
 	}
 	select {
@@ -216,7 +216,7 @@ func TestDoctorNamesALeftoverSocket(t *testing.T) {
 	want := `{"data":{"findings":[` +
 		`{"check":"install","says":"no program named spwn-next is on PATH, so a terminal cannot run Spwn","repair":"put the folder of Spwn's command on PATH, then run doctor again"},` +
 		`{"check":"socket","says":"a socket is left at the place of the engine, and no engine answers on it: ` + p.socket + `","repair":"open Spwn: its engine removes a socket that answers nobody before it binds its own"},` +
-		`{"check":"open","says":"Spwn is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked","repair":"open Spwn, then run doctor again"}]},"citation":null}` + "\n"
+		`{"check":"open","says":"Spwn is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked","repair":"open Spwn, then run doctor again"}]},"citation":null,"machine":null}` + "\n"
 	if exit != 0 || stdout != want || stderr != "" {
 		t.Fatalf("doctor beside a leftover socket:\n exit %d, want 0\n stdout %q\n   want %q\n stderr %q", exit, stdout, want, stderr)
 	}
@@ -260,12 +260,12 @@ func TestAMachinesWholeLifeLeavesTheReleasedTreeAsItWas(t *testing.T) {
 	p.opened(t)
 	pid := p.pid(t)
 	for _, s := range []step{
-		{"a machine is made from an image of this Mac", []string{"machines", "create", "dev", "--image", "base"}, 0, `{"data":{"name":"dev","state":"stopped","disk":50},"citation":null}` + "\n", ""},
+		{"a machine is made from an image of this Mac", []string{"machines", "create", "dev", "--image", "base"}, 0, `{"data":{"name":"dev","state":"stopped","disk":50},"citation":null,"machine":null}` + "\n", ""},
 		{"it is started", []string{"machines", "start", "dev"}, 0, "name\tdev\nstate\trunning\n", ""},
 		{"it is listed running", []string{"machines", "list"}, 0, "dev\trunning\n", ""},
-		{"it is stopped", []string{"machines", "stop", "dev", "--yes"}, 0, `{"data":{"name":"dev","state":"stopped"},"citation":null}` + "\n", ""},
+		{"it is stopped", []string{"machines", "stop", "dev", "--yes"}, 0, `{"data":{"name":"dev","state":"stopped"},"citation":null,"machine":null}` + "\n", ""},
 		{"it is listed stopped", []string{"machines", "list"}, 0, "dev\tstopped\n", ""},
-		{"it is deleted by its name", []string{"machines", "delete", "dev", "--confirm", "dev"}, 0, `{"data":{"name":"dev"},"citation":null}` + "\n", ""},
+		{"it is deleted by its name", []string{"machines", "delete", "dev", "--confirm", "dev"}, 0, `{"data":{"name":"dev"},"citation":null,"machine":null}` + "\n", ""},
 		{"the fleet holds no machine of the engine's making", []string{"machines", "list"}, 0, "", ""},
 	} {
 		exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, nil, s.args, adds...)

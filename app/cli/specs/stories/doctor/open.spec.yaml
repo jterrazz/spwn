@@ -6,5 +6,5 @@ runs:
     - command: doctor
       exit: 0
       stdout: |
-          {"data":{"findings":[]},"citation":null}
+          {"data":{"findings":[]},"citation":null,"machine":null}
       stderr: ''

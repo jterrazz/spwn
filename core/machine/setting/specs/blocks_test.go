@@ -123,13 +123,13 @@ func TestTheOwnersLinesAroundTheBlockStayTheSameBytes(t *testing.T) {
 	dev := extensiontest.NewMachine("dev", setting.Over(store, store, door, []plugin.Effect{key}))
 	file := filepath.Join(home, ".ssh/authorized_keys")
 
-	if exit, _, refused := dev.Command("settings", "set", "dev", "key", public(4)); exit != 0 {
+	if exit, _, refused := dev.Command("settings", "set", "--on", "dev", "key", public(4)); exit != 0 {
 		t.Fatalf("set: exit %d: %s", exit, refused)
 	}
 	if got, _ := os.ReadFile(file); string(got) != before+block(4)+after {
 		t.Errorf("set: the file holds\n%s\nwant\n%s", got, before+block(4)+after)
 	}
-	if exit, _, refused := dev.Command("settings", "unset", "dev", "key"); exit != 0 {
+	if exit, _, refused := dev.Command("settings", "unset", "--on", "dev", "key"); exit != 0 {
 		t.Fatalf("unset: exit %d: %s", exit, refused)
 	}
 	got, _ := os.ReadFile(file)
@@ -154,7 +154,7 @@ func TestAKeyIsWrittenClosedAndOnlyThroughTheDoor(t *testing.T) {
 	kept := setting.Over(store, store, door, []plugin.Effect{key})
 	dev, lab := extensiontest.NewMachine("dev", kept), extensiontest.NewMachine("lab", kept)
 
-	if exit, _, refused := dev.Command("settings", "set", "dev", "key", public(5)); exit != 0 {
+	if exit, _, refused := dev.Command("settings", "set", "--on", "dev", "key", public(5)); exit != 0 {
 		t.Fatalf("set: exit %d: %s", exit, refused)
 	}
 	if file, err := os.Stat(filepath.Join(fresh, ".ssh/authorized_keys")); err != nil || file.Mode().Perm() != 0o600 {
@@ -164,7 +164,7 @@ func TestAKeyIsWrittenClosedAndOnlyThroughTheDoor(t *testing.T) {
 		t.Errorf("the folder made: %v, %v", folder.Mode(), err)
 	}
 	seen := tree(t, loose)
-	if exit, _, refused := lab.Command("settings", "set", "lab", "key", public(5)); exit != 1 || !strings.HasPrefix(refused, "settings.not-applied: key: .ssh/authorized_keys: ") {
+	if exit, _, refused := lab.Command("settings", "set", "--on", "lab", "key", public(5)); exit != 1 || !strings.HasPrefix(refused, "settings.not-applied: key: .ssh/authorized_keys: ") {
 		t.Errorf("a folder others may write: exit %d: %s", exit, refused)
 	}
 	if !maps.Equal(seen, tree(t, loose)) {
@@ -179,7 +179,7 @@ func TestAKeyIsWrittenClosedAndOnlyThroughTheDoor(t *testing.T) {
 	if err := os.WriteFile(file, []byte(strings.Replace(string(edited), "owner@mac", "edited@mac", 1)), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	exit, answered, refused := dev.Command("settings", "unset", "dev", "key")
+	exit, answered, refused := dev.Command("settings", "unset", "--on", "dev", "key")
 	if want := `{"machine":"dev","name":"key","effect":"leave the block of .ssh/authorized_keys, which the owner edited"}` + "\n"; exit != 0 || answered != want {
 		t.Errorf("unset over an edited block: exit %d\n%s%s", exit, answered, refused)
 	}
@@ -211,12 +211,12 @@ func TestABlockWhoseValueIsNotKeptIsTakenBack(t *testing.T) {
 	dev := extensiontest.NewMachine("dev", setting.Over(store, store, door, []plugin.Effect{motd}))
 	file := filepath.Join(home, ".motd")
 
-	exit, _, refused := dev.Command("settings", "set", "dev", "motd", "hi")
+	exit, _, refused := dev.Command("settings", "set", "--on", "dev", "motd", "hi")
 	if got, _ := os.ReadFile(file); exit != 1 || refused != "settings.store-failed: motd: the disk is full" || string(got) != his {
 		t.Errorf("a value not kept: exit %d: %s\nthe file holds\n%q", exit, refused, got)
 	}
 	store.refuses = false
-	exit, _, refused = dev.Command("settings", "set", "dev", "motd", "hi")
+	exit, _, refused = dev.Command("settings", "set", "--on", "dev", "motd", "hi")
 	if got, _ := os.ReadFile(file); exit != 0 || string(got) != his+"# >>> spwn setting motd >>>\nhi\n# <<< spwn setting motd <<<\n" {
 		t.Errorf("the retry: exit %d: %s\nthe file holds\n%q", exit, refused, got)
 	}
@@ -235,7 +235,7 @@ func TestThisMacsHomeIsUntouchedBeforeTheSwap(t *testing.T) {
 	store := fake.New()
 	mac := extensiontest.NewMachine(extension.ThisMac, setting.Over(store, store, door, []plugin.Effect{wallpaper, key}))
 	for _, args := range [][]string{{"wallpaper", "blue"}, {"key", public(7)}} {
-		exit, _, refused := mac.Command(append([]string{"settings", "set", extension.ThisMac}, args...)...)
+		exit, _, refused := mac.Command(append([]string{"settings", "set", "--on", extension.ThisMac}, args...)...)
 		if exit != 2 || refused != "settings.not-here-yet: "+args[0] {
 			t.Errorf("%s on this Mac: exit %d: %s", args[0], exit, refused)
 		}

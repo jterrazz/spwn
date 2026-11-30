@@ -6,7 +6,7 @@ runs:
     - command: agents list
       exit: 0
       stdout: |
-          {"data":{"agents":[{"name":"Bad.Name","unreached":"a name no agent takes, which no command reaches"}]},"citation":null}
+          {"data":{"agents":[{"name":"Bad.Name","unreached":"a name no agent takes, which no command reaches"}]},"citation":null,"machine":null}
     - command: agents show Bad.Name
       exit: 2
       stderr: |

@@ -34,7 +34,7 @@ What runs the machines of this Mac.
 
 How the command line knows who it runs for.
 
-- `cli.terminal` (text, no default), set by `SPWN_CLI_TERMINAL`: this terminal's id, under which spwn use keeps its machine.
+- `cli.terminal` (text, no default), set by `SPWN_CLI_TERMINAL`: a name for this terminal, under which spwn use keeps its machine; empty, the name is read from the terminal's own session.
 - `cli.session` (text, no default), set by `SPWN_CLI_SESSION`: the session of an agent a command is run for; while it is set, every stream is read as a pipe.
 - `cli.desktop` (text, default `/usr/bin/open`), set by `SPWN_CLI_DESKTOP`: the program open asks to start the desktop app, handed the words of macOS's open.
 - `cli.app` (text, default `Spwn Next`), set by `SPWN_CLI_APP`: the name macOS knows the desktop app by.

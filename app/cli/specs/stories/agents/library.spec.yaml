@@ -6,7 +6,7 @@ runs:
     - command: agents create ada --from scout --team core
       exit: 0
       stdout: |
-          {"data":{"name":"ada","description":"scout looks around","team":"core","harness":"codex","folder":"{{workdir}}/agents/ada","layers":[{"name":"playbooks","files":["look.md"]}]},"citation":null}
+          {"data":{"name":"ada","description":"scout looks around","team":"core","harness":"codex","folder":"{{workdir}}/agents/ada","layers":[{"name":"playbooks","files":["look.md"]}]},"citation":null,"machine":null}
     - command: agents create rex --from ghost
       exit: 2
       stderr: |
@@ -30,4 +30,4 @@ runs:
     - command: agents list
       exit: 0
       stdout: |
-          {"data":{"agents":[{"name":"ada","description":"scout looks around","team":"core","harness":"codex"},{"name":"scout","description":"scout looks around","harness":"codex"}]},"citation":null}
+          {"data":{"agents":[{"name":"ada","description":"scout looks around","team":"core","harness":"codex"},{"name":"scout","description":"scout looks around","harness":"codex"}]},"citation":null,"machine":null}
