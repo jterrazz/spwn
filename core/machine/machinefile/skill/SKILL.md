@@ -38,14 +38,14 @@ When it fails:
 Run the plan of a file on a machine, step by step, and stop at the first that fails.
 
 ```sh
-spwn-next machinefile apply dev --yes
+spwn-next machinefile apply dev --seen 6f5fd6b874e3a3ad --yes
 ```
 
 Usage: `spwn-next machinefile apply <machine> [<machinefile>] [--seen <seen>] [--yes] [--json]`
 
 - `<machine>`: the machine
 - `<machinefile>`: a file of the project; the one the machine follows when left out
-- `--seen`: the digest of the plan you read; the apply is refused when the plan is no longer that one
+- `--seen`: the digest of the plan you read; only that plan runs, and the apply is refused when the plan is no longer that one
 - `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
 
 When it fails:
@@ -58,6 +58,7 @@ When it fails:
 - `machinefile.step-failed` (failed, exit 1): a step did not succeed on the machine; the steps after it were not run. Repair: read what the step answered, repair it on the machine, then plan again.
 - `machinefile.follows-another` (refused, exit 2): the machine follows another file, and only the file it follows is applied to it. Repair: apply the file it follows, or make it follow this one first with `spwn machinefile follow <file>`.
 - `machinefile.follows-none` (refused, exit 2): no file was named, and the machine follows none. Repair: make it follow one with `spwn machinefile follow <file>`, or name the file.
+- `machinefile.unseen` (needs-confirmation, exit 2): nothing ran: the apply names no plan that was read, and here is the plan it would run, after its digest. Repair: read the plan, then apply it with `--seen` and its digest: only that plan runs.
 - `machinefile.plan-changed` (refused, exit 2): the plan is no longer the one you read: the file or the machine changed since, so nothing ran. Repair: read the plan again with `spwn machinefile plan`, then apply it with the digest it answers.
 - `machinefile.root-refused` (refused, exit 2): the plan has admin steps and the rights of an administrator were not given for it, so none of its steps ran. Repair: read the reason, then apply again and give the rights when the plan asks for them, or remove the admin steps from the file.
 - `machinefile.root-kept` (failed, exit 1): every step ran, but the rights of an administrator given for the plan could not be given back at its end. Repair: give them back yourself with `sudo -k` in a terminal on the machine.

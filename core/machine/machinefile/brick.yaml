@@ -68,6 +68,7 @@ publishes:
                 machinefile.step-failed,
                 machinefile.follows-another,
                 machinefile.follows-none,
+                machinefile.unseen,
                 machinefile.plan-changed,
                 machinefile.root-refused,
                 machinefile.root-kept,
@@ -109,7 +110,7 @@ publishes:
     questions:
         machinefile.apply:
             title: 'Apply this Machinefile?'
-            detail: 'The steps of the plan are run on the machine.'
+            detail: 'The steps of the plan shown are run on the machine, and no others.'
             loses: 'What the steps replace on the machine.'
         machinefile.unfollow:
             title: 'Stop following this Machinefile?'

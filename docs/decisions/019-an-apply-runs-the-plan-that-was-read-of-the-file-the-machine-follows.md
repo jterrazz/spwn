@@ -13,7 +13,7 @@ The Machinefile is the owner's file: the schema system's fourth decision says Sp
 
 - A machine follows one file by its path, kept in the history `follows` of `core/machine/machinefile`. `machinefile follow` writes it once the file reads as a document of keys this build owns, and applies nothing; `machinefile unfollow` writes it empty, asks first, and removes nothing. Nothing is copied, and no call of the brick writes the file.
 - `plan`, `diff` and `apply` with no file named read the file followed; a machine that follows none is refused, `machinefile.follows-none`, never handed a file by a default name.
-- Every plan answers a digest: the first 8 bytes of the SHA-256 of the machine, the file and every step in its order. `apply --seen <digest>` runs that plan or nothing: a plan that changed since is refused, `machinefile.plan-changed`, before any step runs and before the rights of root are asked. An apply with no digest shows its own plan and runs it in the same call.
+- Every plan answers a digest: the first 8 bytes of the SHA-256 of the machine, the file and every step in its order. `apply --seen <digest>` runs that plan or nothing: a plan that changed since is refused, `machinefile.plan-changed`, before any step runs and before the rights of root are asked. An apply with no digest reads its plan first and runs nothing: it shows that plan with its digest, `machinefile.unseen`, and the yes is that digest given back, so the digest of what runs is the digest shown.
 - `diff` is the plan read key by key, present or changed, and never acts; `--files` names the files each step would write, or why a step cannot say them.
 
 ## Consequences

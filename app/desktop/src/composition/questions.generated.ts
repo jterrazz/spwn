@@ -38,7 +38,7 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Delete this image?',
     },
     'machinefile.apply': {
-        detail: 'The steps of the plan are run on the machine.',
+        detail: 'The steps of the plan shown are run on the machine, and no others.',
         loses: 'What the steps replace on the machine.',
         title: 'Apply this Machinefile?',
     },

@@ -49,10 +49,11 @@ func (f Machinefiles) Plan(ctx context.Context, machine extension.Machine, in co
 	return contract.Plan{Machine: machine.Name(), File: file, Steps: steps, Digest: domain.Digest(machine.Name(), file, steps)}, nil
 }
 
-// invariant: what is applied is what the plan says now, in its order; the first step that does not succeed stops
-// the rest. A machine that follows a file is given that file alone, and nothing is read of another. An apply handed
-// the digest of the plan a person read runs that plan or nothing: a plan that changed since is refused before any step
-// and before the rights are asked. A plan with admin steps names them all and asks for the rights once, before its
+// invariant: what is applied is the plan a person was shown, in its order; the first step that does not succeed stops
+// the rest. A machine that follows a file is given that file alone, and nothing is read of another. The plan is read
+// first: an apply handed no digest runs nothing and shows that plan with its digest, and one handed a digest runs the
+// plan of that digest or nothing: a plan that changed since is refused before any step and before the rights are
+// asked, so the digest an apply answers is the digest it was shown. A plan with admin steps names them all and asks for the rights once, before its
 // first step: refused, no step runs. Its admin steps run through the one port of root, and the rights are given back
 // when it ends, however it ends.
 func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in contract.ApplyInput) (applied contract.Applied, err error) {
@@ -72,8 +73,12 @@ func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in c
 		return contract.Applied{}, err
 	}
 	steps := flat(keys)
-	digest := domain.Digest(machine.Name(), file, shown(steps))
-	if in.Seen != nil && *in.Seen != digest {
+	said := shown(steps)
+	digest := domain.Digest(machine.Name(), file, said)
+	switch {
+	case in.Seen == nil:
+		return contract.Applied{}, contract.Unseen.Of(digest + ", the plan of " + file + " on " + machine.Name() + ": " + domain.Told(said))
+	case *in.Seen != digest:
 		return contract.Applied{}, contract.PlanChanged.Of(*in.Seen)
 	}
 	authorized, err := f.authorize(ctx, machine, steps)

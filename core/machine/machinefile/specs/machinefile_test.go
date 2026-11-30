@@ -104,6 +104,14 @@ func digest(machine, file string, steps ...contract.Step) string {
 	return hex.EncodeToString(sum[:8])
 }
 
+// value: the two admin steps the key `admin` plans for one program, as a plan shows them.
+func rooted(program string) []contract.Step {
+	return []contract.Step{
+		{Key: "admin", Does: "install " + program + " as root", Run: "apt-get install " + program, Root: true},
+		{Key: "admin", Does: "hold " + program + " as root", Run: "apt-mark hold " + program, Root: true},
+	}
+}
+
 // invariant: every declared outcome of the five calls, once, through the command derived from their declaration, on
 // machines held in memory, over the files of a project held behind the door: `dev` follows no file, `lab` follows
 // `Machinefile`, `fen` is made to follow one and to stop. What it answers is exact, but for the words of the YAML reader.
@@ -119,12 +127,9 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 	hello := func(machine string) contract.Step {
 		return contract.Step{Key: "greeting", Does: "say hello to " + machine, Run: "say hello"}
 	}
-	git := []contract.Step{
-		{Key: "admin", Does: "install git as root", Run: "apt-get install git", Root: true},
-		{Key: "admin", Does: "hold git as root", Run: "apt-mark hold git", Root: true},
-		hello("dev"),
-	}
+	git := append(rooted("git"), hello("dev"))
 	seen := digest("dev", "Machinefile", hello("dev"))
+	loud := digest("dev", "loud.yaml", contract.Step{Key: "greeting", Does: "say shout to dev", Run: "say shout"})
 	outcomes := []struct {
 		call     string
 		outcome  string
@@ -144,11 +149,13 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		{"machinefile.plan", "machinefile.unknown-key", []string{"machinefile", "plan", "dev", "stranger.yaml"}, 2, "", unknownKey},
 		{"machinefile.plan", "machinefile.key-refused", []string{"machinefile", "plan", "dev", "wrong.yaml"}, 2, "", refused},
 
-		{"machinefile.apply", "confirmation.needed", []string{"machinefile", "apply", "dev", "Machinefile"}, 2, "",
-			"confirmation.needed: the machine is changed as the plan of Machinefile lists"},
-		{"machinefile.apply", "done", []string{"machinefile", "apply", "dev", "Machinefile", "--yes"}, 0,
-			`{"machine":"dev","file":"Machinefile","steps":[{"key":"greeting","does":"say hello to dev","output":"hello"}],"digest":"` + seen + `"}` + "\n", ""},
-		{"machinefile.apply", "done, the plan read run", []string{"machinefile", "apply", "dev", "Machinefile", "--seen", seen, "--yes"}, 0,
+		{"machinefile.apply", "confirmation.needed", []string{"machinefile", "apply", "dev", "Machinefile", "--seen", seen}, 2, "",
+			"confirmation.needed: the machine is changed by the plan " + seen + " of Machinefile, and by nothing else"},
+		{"machinefile.apply", "confirmation.needed, no plan named", []string{"machinefile", "apply", "dev", "Machinefile"}, 2, "",
+			"confirmation.needed: nothing yet: the plan of Machinefile is shown first, with its digest, and only that plan runs, given back with --seen"},
+		{"machinefile.apply", "machinefile.unseen", []string{"machinefile", "apply", "dev", "Machinefile", "--yes"}, 2, "",
+			"machinefile.unseen: " + seen + ", the plan of Machinefile on dev: greeting: say hello to dev (say hello)"},
+		{"machinefile.apply", "done", []string{"machinefile", "apply", "dev", "Machinefile", "--seen", seen, "--yes"}, 0,
 			`{"machine":"dev","file":"Machinefile","steps":[{"key":"greeting","does":"say hello to dev","output":"hello"}],"digest":"` + seen + `"}` + "\n", ""},
 		{"machinefile.apply", "machinefile.plan-changed", []string{"machinefile", "apply", "dev", "loud.yaml", "--seen", seen, "--yes"}, 2, "",
 			"machinefile.plan-changed: " + seen},
@@ -158,20 +165,20 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		{"machinefile.apply", "machinefile.unreadable", []string{"machinefile", "apply", "dev", "../Machinefile", "--yes"}, 2, "", unreadable},
 		{"machinefile.apply", "machinefile.unknown-key", []string{"machinefile", "apply", "dev", "stranger.yaml", "--yes"}, 2, "", unknownKey},
 		{"machinefile.apply", "machinefile.key-refused", []string{"machinefile", "apply", "dev", "wrong.yaml", "--yes"}, 2, "", refused},
-		{"machinefile.apply", "machinefile.step-failed", []string{"machinefile", "apply", "dev", "loud.yaml", "--yes"}, 1, "",
+		{"machinefile.apply", "machinefile.step-failed", []string{"machinefile", "apply", "dev", "loud.yaml", "--seen", loud, "--yes"}, 1, "",
 			"machinefile.step-failed: greeting: say shout to dev (exit 1)"},
 		{"machinefile.apply", "machinefile.follows-another", []string{"machinefile", "apply", "lab", "quiet.yaml", "--yes"}, 2, "",
 			"machinefile.follows-another: Machinefile"},
-		{"machinefile.apply", "done, on a machine that follows the file it is given", []string{"machinefile", "apply", "lab", "--yes"}, 0,
+		{"machinefile.apply", "done, on a machine that follows the file it is given", []string{"machinefile", "apply", "lab", "--seen", digest("lab", "Machinefile", hello("lab")), "--yes"}, 0,
 			`{"machine":"lab","file":"Machinefile","steps":[{"key":"greeting","does":"say hello to lab","output":"hello"}],"digest":"` + digest("lab", "Machinefile", hello("lab")) + `"}` + "\n", ""},
 
 		{"machinefile.plan", "done, its admin steps named", []string{"machinefile", "plan", "dev", "admin.yaml"}, 0,
 			`{"machine":"dev","file":"admin.yaml","steps":[{"key":"admin","does":"install git as root","run":"apt-get install git","root":true},{"key":"admin","does":"hold git as root","run":"apt-mark hold git","root":true},{"key":"greeting","does":"say hello to dev","run":"say hello"}],"digest":"` + digest("dev", "admin.yaml", git...) + `"}` + "\n", ""},
-		{"machinefile.apply", "done, its two admin steps asked for once", []string{"machinefile", "apply", "dev", "admin.yaml", "--yes"}, 0,
+		{"machinefile.apply", "done, its two admin steps asked for once", []string{"machinefile", "apply", "dev", "admin.yaml", "--seen", digest("dev", "admin.yaml", git...), "--yes"}, 0,
 			`{"machine":"dev","file":"admin.yaml","steps":[{"key":"admin","does":"install git as root","output":"as root"},{"key":"admin","does":"hold git as root","output":"as root"},{"key":"greeting","does":"say hello to dev","output":"hello"}],"digest":"` + digest("dev", "admin.yaml", git...) + `"}` + "\n", ""},
-		{"machinefile.apply", "machinefile.root-refused", []string{"machinefile", "apply", "dev", "refused.yaml", "--yes"}, 2, "",
+		{"machinefile.apply", "machinefile.root-refused", []string{"machinefile", "apply", "dev", "refused.yaml", "--seen", digest("dev", "refused.yaml", append(rooted("refuse"), hello("dev"))...), "--yes"}, 2, "",
 			"machinefile.root-refused: dev: system.root-refused: the owner"},
-		{"machinefile.apply", "machinefile.root-kept", []string{"machinefile", "apply", "dev", "kept.yaml", "--yes"}, 1, "",
+		{"machinefile.apply", "machinefile.root-kept", []string{"machinefile", "apply", "dev", "kept.yaml", "--seen", digest("dev", "kept.yaml", rooted("keep")...), "--yes"}, 1, "",
 			"machinefile.root-kept: dev: system.root-kept: /usr/bin/sudo"},
 
 		{"machinefile.diff", "done", []string{"machinefile", "diff", "lab"}, 0,
@@ -217,8 +224,8 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		}
 		proven[o.call+" "+o.outcome] = true
 	}
-	if !slices.Equal(dev.Ran, []string{"say hello", "say hello", "say shout", "say hello"}) {
-		t.Errorf("a plan or a diff ran a command, an apply ran more than its steps, or a refused one ran any: %q", dev.Ran)
+	if !slices.Equal(dev.Ran, []string{"say hello", "say shout", "say hello"}) {
+		t.Errorf("a plan or a diff ran a command, an apply ran more than its steps, or one refused or not read ran any: %q", dev.Ran)
 	}
 	if len(fen.Ran) > 0 {
 		t.Errorf("following or unfollowing a file ran %q", fen.Ran)
@@ -247,6 +254,33 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 				t.Errorf("%s declares %s and no specification proves it", meta.Name, mode.Code)
 			}
 		}
+	}
+}
+
+// invariant: an apply runs the plan it showed or nothing. With no digest it shows the plan and its digest and runs
+// nothing; the file changes before the yes, so the yes given with the digest shown is refused and runs nothing; given
+// the digest of the plan shown again, it runs that plan and answers that digest.
+func TestAnApplyRunsThePlanItShowedOrNothing(t *testing.T) {
+	project := systemfake.NewFiles()
+	project.Lay("Machinefile", []byte("greeting: hello\n"), 0o644)
+	dev := extensiontest.NewMachine("dev", machinefile.Compose(project, []extension.Key{greeting}, nil)).On(systems.Ubuntu().With(say()))
+	shown := digest("dev", "Machinefile", contract.Step{Key: "greeting", Does: "say hello to dev", Run: "say hello"})
+	exit, _, refused := dev.Command("machinefile", "apply", "dev", "Machinefile", "--yes")
+	if want := "machinefile.unseen: " + shown + ", the plan of Machinefile on dev: greeting: say hello to dev (say hello)"; exit != 2 || refused != want {
+		t.Fatalf("an apply with no digest: exit %d, refused %q; want 2 and %q", exit, refused, want)
+	}
+	project.Lay("Machinefile", []byte("greeting: there\n"), 0o644)
+	exit, _, refused = dev.Command("machinefile", "apply", "dev", "Machinefile", "--seen", shown, "--yes")
+	if want := "machinefile.plan-changed: " + shown; exit != 2 || refused != want {
+		t.Fatalf("the yes to a plan that changed since it was shown: exit %d, refused %q; want 2 and %q", exit, refused, want)
+	}
+	if len(dev.Ran) > 0 {
+		t.Fatalf("a plan shown or changed since ran %q", dev.Ran)
+	}
+	again := digest("dev", "Machinefile", contract.Step{Key: "greeting", Does: "say there to dev", Run: "say there"})
+	exit, answered, _ := dev.Command("machinefile", "apply", "dev", "Machinefile", "--seen", again, "--yes")
+	if want := `{"machine":"dev","file":"Machinefile","steps":[{"key":"greeting","does":"say there to dev","output":"there"}],"digest":"` + again + `"}` + "\n"; exit != 0 || answered != want || !slices.Equal(dev.Ran, []string{"say there"}) {
+		t.Errorf("the yes to the plan shown again: exit %d, answered %q, ran %q; want 0, %q and the one step", exit, answered, dev.Ran, want)
 	}
 }
 

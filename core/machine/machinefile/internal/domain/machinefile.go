@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"slices"
+	"strings"
 
 	"spwn.sh/core/machine/machinefile/contract"
 )
@@ -32,4 +33,21 @@ func Digest(machine, file string, steps []contract.Step) string {
 	}{machine, file, steps})
 	sum := sha256.Sum256(written)
 	return hex.EncodeToString(sum[:8])
+}
+
+// invariant: a plan is told in one line, each step in its order by its key, its words and its exact command, an admin
+// step marked so; a plan with no step says it does nothing.
+func Told(steps []contract.Step) string {
+	if len(steps) == 0 {
+		return "nothing to do"
+	}
+	told := make([]string, len(steps))
+	for i, step := range steps {
+		run := step.Run
+		if step.Root {
+			run = "as root: " + run
+		}
+		told[i] = step.Key + ": " + step.Does + " (" + run + ")"
+	}
+	return strings.Join(told, "; ")
 }

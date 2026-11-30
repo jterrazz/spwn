@@ -46,9 +46,9 @@ type FileInput struct {
 
 type ApplyInput struct {
 	Machinefile string `json:"machinefile" call:"argument,optional" help:"a file of the project; the one the machine follows when left out"`
-	// value: the digest of the plan a person read, which `machinefile plan` answers; nil when the apply shows its own
-	// plan and runs it in the same call.
-	Seen *string `json:"seen" call:"flag" help:"the digest of the plan you read; the apply is refused when the plan is no longer that one"`
+	// value: the digest of the plan a person read, which `machinefile plan` answers and an apply with none shows; nil
+	// when no plan was read, and then nothing runs.
+	Seen *string `json:"seen" call:"flag" help:"the digest of the plan you read; only that plan runs, and the apply is refused when the plan is no longer that one"`
 }
 
 type DiffInput struct {
@@ -116,11 +116,14 @@ var PlanOf = call.Declaration[FileInput, Plan]{
 var Apply = call.Declaration[ApplyInput, Applied]{
 	Name:    "machinefile.apply",
 	Summary: "Run the plan of a file on a machine, step by step, and stop at the first that fails.",
-	Example: "machinefile apply dev --yes",
-	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, StepFailed, FollowsAnother, FollowsNone, PlanChanged, RootRefused, RootKept},
+	Example: "machinefile apply dev --seen 6f5fd6b874e3a3ad --yes",
+	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, StepFailed, FollowsAnother, FollowsNone, Unseen, PlanChanged, RootRefused, RootKept},
 	Far:     true,
 	Confirm: func(in ApplyInput) confirmation.Action {
-		return confirmation.Action{Consequence: "the machine is changed as the plan of " + named(in.Machinefile) + " lists"}
+		if in.Seen == nil {
+			return confirmation.Action{Consequence: "nothing yet: the plan of " + named(in.Machinefile) + " is shown first, with its digest, and only that plan runs, given back with --seen"}
+		}
+		return confirmation.Action{Consequence: "the machine is changed by the plan " + *in.Seen + " of " + named(in.Machinefile) + ", and by nothing else"}
 	},
 }
 
@@ -217,6 +220,12 @@ var (
 		Type:   failure.Refused,
 		When:   "no file was named, and the machine follows none",
 		Repair: "make it follow one with `spwn machinefile follow <file>`, or name the file",
+	}
+	Unseen = failure.Mode{
+		Code:   "machinefile.unseen",
+		Type:   failure.NeedsConfirmation,
+		When:   "nothing ran: the apply names no plan that was read, and here is the plan it would run, after its digest",
+		Repair: "read the plan, then apply it with `--seen` and its digest: only that plan runs",
 	}
 	PlanChanged = failure.Mode{
 		Code:   "machinefile.plan-changed",
