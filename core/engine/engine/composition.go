@@ -748,6 +748,9 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		Version: given.Version, Releases: given.Releases, Ask: configuration.Read[Upgrades](resolved[upgrades.Name]).Ask,
 		Apps: given.Apps, At: given.At, App: given.App, Program: given.Program, Mac: spaces.Mac, Signatures: given.Signatures, Forget: secrets.Forget, Unled: fleet.given.Unled, Asking: make(chan struct{}, 1),
 	}
+	if filepath.IsAbs(home) {
+		install.His = filepath.Join(home, ".ssh", "config")
+	}
 	if state != "" {
 		install.Home = filepath.Dir(filepath.Dir(state))
 		install.Local = func() (systemfiles.Files, error) { return system.Folder(install.Home) }

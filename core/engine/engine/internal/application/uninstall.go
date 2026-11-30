@@ -132,8 +132,8 @@ func (e Engine) UninstallPlan(context.Context, contract.NoInput) (call.Plan, err
 	if install.Apps != nil {
 		plan.Writes = append(plan.Writes, path.Join(install.At, install.App), path.Join(install.At, before(install.App)))
 	}
-	if install.Unled != nil && install.Home != "" {
-		plan.Writes = append(plan.Writes, path.Join(install.Home, ".ssh/config"))
+	if install.Unled != nil && install.His != "" {
+		plan.Writes = append(plan.Writes, install.His)
 	}
 	plan.Writes = append(plan.Writes, keychained)
 	return plan, nil

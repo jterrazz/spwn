@@ -42,9 +42,10 @@ type Install struct {
 	// value: the vault's forgetting of every item of the program's service in the keychain, which an uninstall asks,
 	// with how many went; the vault is the one part that reaches the keychain.
 	Forget func(ctx context.Context) (int, error)
-	// value: Spwn's block taken back from the owner's ssh configuration, which an uninstall asks of the machines; none
-	// takes back nothing.
+	// value: Spwn's block taken back from the owner's ssh configuration, which an uninstall asks of the machines, and
+	// that configuration's whole path in his home; none takes back nothing.
 	Unled func(ctx context.Context) error
+	His   string
 	// value: the folder `.local` of the home, by its path, where the command's link, the state and the data lie,
 	// opened as an uninstall runs; none when the home gives none.
 	Local func() (system.Files, error)

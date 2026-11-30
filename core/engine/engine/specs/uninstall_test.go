@@ -144,6 +144,28 @@ func TestAnUninstallLeavesNothingButWhatIsNotItsOwn(t *testing.T) {
 	}
 }
 
+// invariant: the plan of an uninstall names the owner's ssh configuration by the path its block is taken back from:
+// `.ssh/config` in his home, never in the folder `.local`.
+func TestAnUninstallPlanNamesTheSshConfigurationItEdits(t *testing.T) {
+	apps, local := uninstallable(t)
+	home := t.TempDir()
+	world := engine.World{Project: t.TempDir(), Process: closed{}, Install: engine.Installed{
+		Version: "1.0.0", At: "/Applications", App: "Spwn Next.app", Program: program, Apps: apps, Local: local, Keychain: kept(t),
+	}}
+	spaces := engine.Spaces{Fleet: func(engine.Reach) engine.Fleet {
+		return engine.Fleet{Unled: func(context.Context) error { return nil }}
+	}}
+	composed, err := engine.Over(fake.Configuration{Variables: map[string]string{"HOME": home}}, &fake.Clock{}, world, spaces)
+	if err != nil {
+		t.Fatal(err)
+	}
+	told := command.Program{Name: "spwn", Calls: composed.Calls}
+	exit, answered, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--plan"})
+	if exit != 0 || !strings.Contains(answered, `"`+home+`/.ssh/config"`) || strings.Contains(answered, ".local/.ssh") {
+		t.Errorf("exit %d, refused %q, answered %s; want %s/.ssh/config among the writes", exit, refused, answered, home)
+	}
+}
+
 // invariant: a part that cannot be taken away stops the uninstall there and is said: the parts before it are gone, and
 // it stays.
 func TestAnUninstallSaysThePartItCouldNotTakeAway(t *testing.T) {
