@@ -61,6 +61,11 @@ type Link struct {
 
 	Guest      func(ctx context.Context, conn io.ReadWriteCloser, user, fingerprint string) (*Shell, error)
 	ReachGuest func(ctx context.Context, address, user, fingerprint string) (*Shell, error)
+
+	// value: the ssh agent the owner's own ssh signs a login to a machine of this Mac through, over one connection:
+	// it holds this Mac's device key alone and signs a login only to a session bound to a host key `pinned` says is
+	// the one pinned for a machine of this Mac, its line `ssh-ed25519` then its key.
+	Agent func(ctx context.Context, conn io.ReadWriter, pinned func(ctx context.Context, hostKey string) bool) error
 }
 
 // invariant: the link is composed from the program's own channels: its hello is theirs and nothing else, so two
@@ -96,6 +101,9 @@ func Compose(given Given) Link {
 				return nil, err
 			}
 			return door.Guest(ctx, conn, key, user, fingerprint)
+		},
+		Agent: func(ctx context.Context, conn io.ReadWriter, pinned func(ctx context.Context, hostKey string) bool) error {
+			return door.Agent(ctx, conn, key, pinned)
 		},
 	}
 }
