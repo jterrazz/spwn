@@ -243,6 +243,28 @@ func TestTheGeneratedSchemaAgreesWithTheReading(t *testing.T) {
 	}
 }
 
+// invariant: what comes free from a description holds for every document the gate lists: generated documents are read
+// whole, each print reads back the same, each mutation is refused at its property under its obligation, and the
+// independent judge agrees with the reading on all of them.
+func TestEveryDescribedDocumentHoldsWhatComesFree(t *testing.T) {
+	for _, described := range skeleton.Documents {
+		for _, fault := range schema.Generated(described.Document, 128) {
+			t.Errorf("%s: %s", described.Schema(), fault)
+		}
+		documents := map[string]string{}
+		for seed := range 64 {
+			valid := schema.Generate(described.Document, uint64(seed))
+			documents[fmt.Sprintf("generated %d", seed)] = string(schema.Print(valid))
+			for _, m := range schema.Mutations(described.Document, valid) {
+				documents[fmt.Sprintf("generated %d, %s %s", seed, m.Property, m.Obligation)] = string(schema.Print(m.Document))
+			}
+		}
+		if apart, _, _ := disagreements(t, described, generator.JSONSchema(described.Document), documents); len(apart) > 0 {
+			t.Errorf("%s: the reading and the generated schema disagree on %q", described.Schema(), apart)
+		}
+	}
+}
+
 // invariant: the agreement bites: a schema that lost one limit, one closed list of keys or one group is seen, on a
 // document the corpus already holds.
 func TestTheIndependentJudgeSeesADerivationThatLies(t *testing.T) {
