@@ -23,9 +23,9 @@ mismatch at the line of the document.
 The stories run on the cli specification of `@jterrazz/test`. `app/cli` is a member of the workspace, a private `cli`
 in the toolchain's words: its runner, `app/cli/specs/stories/cli.specification.ts`, builds the binary with `go build`
 and hands every run a home under the run's working directory, with the variables that lead out of it removed. A story
-names its ground by its `fixture`: the host whose one machine, `dev`, is running is the fixture
-`dev-running/`, in the `__fixtures__/` of the lowest folder its stories share, a `tart` that answers its list and refuses every other call. The Go copy of
-the format is deleted.
+names its ground by its `fixture`: the host whose one machine, `dev`, is running is the fixture `dev-running/`, in
+the `__fixtures__/` of the lowest folder its stories share, a `tart` that answers its list and refuses every other
+call. The Go copy of the format is deleted.
 
 ## Consequences
 
