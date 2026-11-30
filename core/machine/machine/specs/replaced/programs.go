@@ -10,6 +10,9 @@ import (
 	host "spwn.sh/core/machine/machine/internal/infrastructure/replaced"
 )
 
+// value: the label of the released engine's own job on this Mac, ENGINE-BESIDE's row 11, as the job manager lists it.
+const Engine = "com.jterrazz.station.engine"
+
 // value: how long the engine answers a list of the released Spwn again before it runs the command line anew, which a
 // proof of the built program waits out to see a list of its own.
 const Fresh = host.Fresh

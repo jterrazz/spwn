@@ -116,6 +116,9 @@ func (p *Ports) listeners(ctx context.Context, machine extension.Machine) ([]dom
 // signed in, reads what the network serves before it takes a port, and never takes a port the network serves anything
 // on: a private share is served on its own port, a public one on the first port the internet reaches that is free.
 func (p *Ports) Share(ctx context.Context, machine extension.Machine, in contract.ShareInput) (contract.Ports, error) {
+	if err := beside(machine); err != nil {
+		return contract.Ports{}, err
+	}
 	name := machine.Name()
 	port, err := domain.Shareable(in.Port)
 	switch {
@@ -190,6 +193,9 @@ func (p *Ports) Share(ctx context.Context, machine extension.Machine, in contrac
 // is still what it was and the switch stops there and says so. The scheme is kept before any share moves, so a share
 // made after a switch that stopped is served by it.
 func (p *Ports) HTTPS(ctx context.Context, machine extension.Machine, in contract.HTTPSInput) (contract.Ports, error) {
+	if err := beside(machine); err != nil {
+		return contract.Ports{}, err
+	}
 	name := machine.Name()
 	if !slices.Contains(contract.Schemes, in.State) {
 		return contract.Ports{}, contract.UnknownScheme.Of(in.State)
@@ -232,6 +238,15 @@ func (p *Ports) HTTPS(ctx context.Context, machine extension.Machine, in contrac
 	return answer(name, table), nil
 }
 
+// invariant: the table of Tailscale of a machine the released Spwn still holds is the released Spwn's to write, since
+// both share it: every call that would write it is refused here, before anything runs, and a beat asks nothing.
+func beside(machine extension.Machine) error {
+	if machine.Released().Holds() {
+		return contract.Released.Of(machine.Name())
+	}
+	return nil
+}
+
 // value: the link the network printed once it serves the entry, or why it does not.
 func (p *Ports) serve(ctx context.Context, machine extension.Machine, entry domain.Entry) (string, error) {
 	name := machine.Name()
@@ -251,6 +266,9 @@ func (p *Ports) serve(ctx context.Context, machine extension.Machine, entry doma
 // from the private network in the mode it was served in, and one the network did not take back is owed, asked again at
 // every beat, and holds its port from every other share until it goes.
 func (p *Ports) Unshare(ctx context.Context, machine extension.Machine, in contract.PortInput) (contract.Ports, error) {
+	if err := beside(machine); err != nil {
+		return contract.Ports{}, err
+	}
 	name := machine.Name()
 	port, err := domain.Port(in.Port)
 	if err != nil {
@@ -318,6 +336,9 @@ func (p *Ports) Undeclare(ctx context.Context, machine extension.Machine, in con
 // gone with the machine that served it, is forgotten and never served again by itself. A network that could not be
 // read changes nothing, and a machine that shares nothing beyond itself is asked nothing.
 func (p *Ports) Tick(ctx context.Context, machine extension.Machine, _ time.Time) error {
+	if beside(machine) != nil {
+		return nil
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	table, err := p.table(ctx, machine)

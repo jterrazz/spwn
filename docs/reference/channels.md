@@ -18,7 +18,7 @@ The hello is format 3, and its link mark is `sha256:f3f4df35262a05b879631284bf02
 - `machines`: a channel of 7 calls, marked `sha256:359332a0b3e85b355caca3d9e18c0c340b74e59b0efa2b113211e45bb90a9c84`
 - `needs`: a channel of 2 calls, marked `sha256:0d40c1db0a23abd3653439375cd6454cc901735343435f0ad606c9d0154d0b17`
 - `overview`: a channel of 1 call, marked `sha256:2de4ed5af5c1e799ea52811c0fe2c73177a577c59227442d404406159e9875d6`
-- `ports`: a channel of 6 calls, marked `sha256:1076a171e5b8a1fd0d21e2c9a8ba4670b1adb267eee7760c242433d4788b3076`
+- `ports`: a channel of 6 calls, marked `sha256:4822886404521405242d422b08990660dc8982adc102b9e0f9ac94ebeef171a0`
 - `sandboxes`: a channel of 7 calls, marked `sha256:7b77d04ba5136bd9be3af2b421f6af172c1d8e8a5808383ab656d3d98f1727f9`
 - `servers`: a channel of 3 calls, marked `sha256:48e32938a6cd180fbdf7f630c99f0b2b300294bd73392db8016ad09b795ff708`
 - `settings`: a channel of 3 calls, marked `sha256:067a29bae20b438b10faba297d2501fa91b969fac81b9f02a4f9bca5451b9a2f`

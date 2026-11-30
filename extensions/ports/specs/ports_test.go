@@ -673,6 +673,36 @@ func TestTheReleasedTreeAndItsPortRecordsAreUntouched(t *testing.T) {
 	}
 }
 
+// invariant: on a machine the released Spwn still holds, whose table of Tailscale it shares, a share to any audience,
+// an unshare and a switch of scheme are refused in the sentence that the ports are still run by the released Spwn,
+// before anything runs: Tailscale is asked nothing, no `serve` nor `funnel`, and a beat asks nothing either.
+func TestThePortsOfAMachineTheReleasedSpwnHoldsAreNeverServedFromHere(t *testing.T) {
+	machine := signedIn(nil)
+	machine.Releasing("com.example.released.")
+	for _, args := range [][]string{
+		{"share", "--on", "box", "3000", "--confirm", "3000"},
+		{"share", "--on", "box", "3000", "--to", "public", "--confirm", "3000"},
+		{"share", "--on", "box", "3000", "--to", "local", "--confirm", "3000"},
+		{"unshare", "--on", "box", "3000"},
+		{"https", "--on", "box", "off"},
+		{"https", "--on", "box", "on"},
+	} {
+		exit, answered, refused := machine.Command(append([]string{"ports"}, args...)...)
+		if exit != 2 || answered != "" || refused != "ports.released: box" {
+			t.Errorf("%s: exit %d, answered %q, refused %q", strings.Join(args, " "), exit, answered, refused)
+		}
+	}
+	if err := application.New().Tick(context.Background(), machine, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	if len(machine.Ran) != 0 {
+		t.Errorf("ran %q on a machine the released Spwn holds", machine.Ran)
+	}
+	if contract.Released.When != "the ports this Mac shares are still run by the released Spwn" {
+		t.Errorf("the refusal says %q", contract.Released.When)
+	}
+}
+
 // value: every file under the root, by its path there, as its mode and its bytes.
 func snapshot(t *testing.T, root string) map[string]string {
 	t.Helper()

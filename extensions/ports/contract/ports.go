@@ -98,7 +98,7 @@ var Share = extension.Declaration[ShareInput, Ports]{
 	Name:    "ports.share",
 	Summary: "Reserve a machine's port and share it, with the private network unless another audience is named; the link is printed before anything listens.",
 	Example: "ports share 3000 --on build --to private --confirm 3000",
-	Errors:  []extension.Mode{NotAPort, Reserved, UnknownAudience, NoTailscale, SignedOut, Taken, NoFunnelPort, StillShared, Refused, Unreadable},
+	Errors:  []extension.Mode{NotAPort, Reserved, UnknownAudience, NoTailscale, SignedOut, Taken, NoFunnelPort, StillShared, Refused, Unreadable, Released},
 	Names:   "port",
 	Confirm: func(in ShareInput) extension.Action {
 		to := in.To
@@ -127,14 +127,14 @@ var HTTPS = extension.Declaration[HTTPSInput, Ports]{
 	Name:    "ports.https",
 	Summary: "Make a machine's private links https:// with a certificate, or plain http://; a public link stays https://, the one scheme Funnel takes.",
 	Example: "ports https off --on mini",
-	Errors:  []extension.Mode{UnknownScheme, NoTailscale, StillShared, Refused, Unreadable},
+	Errors:  []extension.Mode{UnknownScheme, NoTailscale, StillShared, Refused, Unreadable, Released},
 }
 
 var Unshare = extension.Declaration[PortInput, Ports]{
 	Name:    "ports.unshare",
 	Summary: "Stop sharing a port, and do not share it again until asked.",
 	Example: "ports unshare 3000 --on build",
-	Errors:  []extension.Mode{NotAPort, NotShared, StillShared, Unreadable},
+	Errors:  []extension.Mode{NotAPort, NotShared, StillShared, Unreadable, Released},
 }
 
 var Declare = extension.Declaration[DeclareInput, Ports]{
@@ -235,5 +235,11 @@ var (
 		Type:   extension.Failed,
 		When:   "what the machine serves or listens on, or what Spwn keeps of its ports, could not be read, so nothing was changed",
 		Repair: "check that the machine is running, then run it again",
+	}
+	Released = extension.Mode{
+		Code:   "ports.released",
+		Type:   extension.Refused,
+		When:   "the ports this Mac shares are still run by the released Spwn",
+		Repair: "share it from the released Spwn, which runs this Mac's table of Tailscale until Spwn Next replaces it here, or share a port of a machine of the fleet",
 	}
 )
