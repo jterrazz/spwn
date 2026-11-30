@@ -5,6 +5,8 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"io"
 	"path"
@@ -59,9 +61,9 @@ type load struct {
 }
 
 // invariant: a copy reads its source whole, a file or a folder, held to its bounds, then writes it at its destination,
-// and never over a file or a folder unless it is asked (`--overwrite`): a file of this Mac is written through the door
-// of the home only where no file was seen, or over the one seen; a file of a machine is written by its user `admin`,
-// never root, in a shell that refuses to write over a file. A folder carries folders and files alone, each by a clean
+// and never touches what is there unless it is asked (`--overwrite`), when what is there, a file or a folder, is
+// replaced whole, never merged, and only once what came has landed whole beside it: a file of this Mac is written
+// through the door of the home; a file of a machine by its user `admin`, never root. A folder carries folders and files alone, each by a clean
 // path below it: a link, a device or a path that climbs out refuses the whole copy before anything is written on this
 // Mac. A machine is reached only running, made by Spwn, through the dial under the host key its record pins; this Mac
 // only below the home, never a link, the home whole, or a folder whose name starts with a dot or Library at its top,
@@ -392,52 +394,107 @@ func entered(archive []byte, folder, file func(name string, header *tar.Header, 
 	}
 }
 
-// invariant: a file is written where no file was seen, or over the one seen when it is asked; a folder is made where
-// nothing is, or merged into the folder there when it is asked, each of its files written as one file is. An archive
-// is judged whole before the first write, so a folder that holds a link writes nothing.
+// invariant: without `--overwrite`, nothing there is touched: a file lands only where no file was seen, and a folder
+// lands whole at a name nothing holds, or nothing lands. With it, what is there, a file or a folder, is replaced
+// whole: a file over a file is one write over the one seen; anything else lands whole beside it first, under a name
+// of its own, then trades places with it in one step, and only then is the old one taken away, so a copy cut short
+// leaves the old one whole where it was. An archive is judged whole before the first write, so a folder that holds a
+// link writes nothing.
 func unpacked(ctx context.Context, files system.Files, at string, carried load, overwrite bool) error {
-	if !carried.folder {
-		return written(ctx, files, at, carried.bytes, overwrite)
-	}
-	if _, err := held(carried.bytes); err != nil {
-		return err
-	}
-	there := isFolder(ctx, files, at)
-	if _, err := files.Read(ctx, at, 0); there && !overwrite || !there && !absent(err) {
-		return contract.Exists.Of(at)
-	}
-	if err := files.Make(ctx, at); err != nil {
-		return err
-	}
-	return entered(carried.bytes, func(name string, _ *tar.Header, _ io.Reader) error {
-		return files.Make(ctx, path.Join(at, name))
-	}, func(name string, _ *tar.Header, content io.Reader) error {
-		data, err := io.ReadAll(content)
-		if err != nil {
+	if carried.folder {
+		if _, err := held(carried.bytes); err != nil {
 			return err
 		}
-		return written(ctx, files, path.Join(at, name), data, overwrite)
-	})
-}
-
-func written(ctx context.Context, files system.Files, at string, data []byte, overwrite bool) error {
-	seen := system.Seen{}
+	}
+	folder := isFolder(ctx, files, at)
 	there, err := files.Read(ctx, at, mostCopied)
 	switch {
-	case err == nil && !overwrite:
+	case !folder && absent(err):
+		return land(ctx, files, at, carried, system.Seen{})
+	case !overwrite:
 		return contract.Exists.Of(at)
-	case err == nil:
-		seen = there.Seen
-	case !absent(err):
+	case !folder && err != nil:
+		return err
+	case !folder && !carried.folder:
+		return land(ctx, files, at, carried, there.Seen)
+	}
+	random := make([]byte, 8)
+	_, _ = rand.Read(random)
+	beside := path.Join(path.Dir(at), "."+path.Base(at)+".spwn-copy-"+hex.EncodeToString(random))
+	if err := land(ctx, files, beside, carried, system.Seen{}); err != nil {
 		return err
 	}
-	if err := files.Write(ctx, at, data, 0o600, seen); err != nil {
-		if is(err, system.Changed) {
-			return contract.Exists.Of(at)
+	if err := files.Exchange(ctx, beside, at); err != nil {
+		return errors.Join(err, gone(ctx, files, beside, carried.folder))
+	}
+	return gone(ctx, files, beside, folder)
+}
+
+// value: a file or a folder landed whole at a name: a file written over the one seen, or where none is when nothing
+// was seen; a folder unpacked at a name nothing holds, the folder above it made first.
+func land(ctx context.Context, files system.Files, at string, carried load, seen system.Seen) error {
+	if !carried.folder {
+		if err := files.Write(ctx, at, carried.bytes, 0o600, seen); err != nil {
+			if is(err, system.Changed) {
+				return contract.Exists.Of(at)
+			}
+			return err
 		}
+		return nil
+	}
+	if above := path.Dir(at); above != "." {
+		if err := files.Make(ctx, above); err != nil {
+			return err
+		}
+	}
+	archive, entries, err := repacked(carried.bytes)
+	if err != nil {
 		return err
 	}
-	return nil
+	if entries == 0 {
+		return files.Make(ctx, at)
+	}
+	err = files.Unpack(ctx, archive, at, system.Bounds{Most: mostCopied, MostEach: mostCopied, Entries: mostEntries})
+	if is(err, system.Taken) {
+		return contract.Exists.Of(at)
+	}
+	return err
+}
+
+// value: an archive written again as the door unpacks one: each entry under its clean path below the folder, the
+// folder itself left out, and how many entries it holds.
+func repacked(archive []byte) ([]byte, int, error) {
+	var again bytes.Buffer
+	w := tar.NewWriter(&again)
+	entries := 0
+	err := entered(archive, func(name string, _ *tar.Header, _ io.Reader) error {
+		entries++
+		return w.WriteHeader(&tar.Header{Typeflag: tar.TypeDir, Name: name + "/", Mode: 0o755})
+	}, func(name string, header *tar.Header, content io.Reader) error {
+		entries++
+		if err := w.WriteHeader(&tar.Header{Typeflag: tar.TypeReg, Name: name, Mode: 0o644, Size: header.Size}); err != nil {
+			return err
+		}
+		_, err := io.Copy(w, content)
+		return err
+	})
+	if err == nil {
+		err = w.Close()
+	}
+	return again.Bytes(), entries, err
+}
+
+// value: what stands beside the destination taken away: what was replaced, once what came traded places with it, or
+// what came, when the trade failed; a folder whole, a file only as it is read now.
+func gone(ctx context.Context, files system.Files, at string, folder bool) error {
+	if folder {
+		return files.Erase(ctx, at)
+	}
+	read, err := files.Read(ctx, at, mostCopied)
+	if err != nil {
+		return err
+	}
+	return files.Remove(ctx, at, read.Seen)
 }
 
 func isFolder(ctx context.Context, files system.Files, at string) bool {
@@ -470,19 +527,42 @@ printf %s "$t"`
 const reader = placed + `[ -f "$p" ] || exit 20
 exec dd if="$p" bs=524288 skip="$2" count=1 2>/dev/null`
 
-// value: one write of a machine's file or folder from its input, into a folder there under the name it was read by;
-// with keep, anything there ends 21 and is never written over, the shell's own noclobber closing the race for a file.
-// A folder is unpacked from its archive, merged into the one there when it is asked. It prints where it landed, by
-// its path from the user's home when it is below it.
+// value: one write of a machine's file or folder from its input, into a folder there under the name it was read by.
+// With keep, anything there, a link included, ends 21 and is never touched: a folder lands in one it makes itself,
+// which fails when anything took the name, and a file is made by the shell's own noclobber, closing the race. With
+// replace, what came lands whole in a folder of its own beside the name first; then a file over a file is one rename,
+// and anything else there is renamed aside, what came renamed in, and only then is the old one taken away, put back
+// when the second rename fails. It prints where it landed, by its path from the user's home when it is below it.
 const writer = placed + `[ -d "$p" ] && p=${p%/}/$2
 said() { case $p in "$HOME"/*) printf %s "${p#"$HOME"/}" ;; *) printf %s "$p" ;; esac; }
-if [ "$3" = keep ] && [ -e "$p" ]; then said; exit 21; fi
+there() { [ -e "$p" ] || [ -L "$p" ]; }
+if [ "$3" = keep ] && there; then said; exit 21; fi
+d=$(dirname -- "$p")
+if [ "$4" = folder ]; then mkdir -p -- "$d" || exit 1; fi
+if [ "$3" = keep ]; then
+  if [ "$4" = folder ]; then
+    mkdir -- "$p" 2>/dev/null || { said; exit 21; }
+    tar -xf - -C "$p" || exit 1
+  else
+    set -C
+    cat >"$p" || exit 1
+  fi
+  said; exit 0
+fi
+t=$(mktemp -d "$d/.spwn-copy.XXXXXX") || exit 1
+trap 'rm -rf -- "$t"' EXIT
 if [ "$4" = folder ]; then
-  if [ -e "$p" ] && [ ! -d "$p" ]; then said; exit 21; fi
-  mkdir -p "$p" && tar -xf - -C "$p" || exit 1
+  mkdir -- "$t/new" && tar -xf - -C "$t/new" || exit 1
 else
-  [ "$3" = keep ] && set -C
-  cat >"$p" || exit 1
+  cat >"$t/new" || exit 1
+fi
+if [ "$4" = file ] && [ -f "$p" ] && [ ! -L "$p" ]; then
+  mv -f -- "$t/new" "$p" || exit 1
+elif there; then
+  mv -- "$p" "$t/old" || exit 1
+  if ! mv -- "$t/new" "$p"; then mv -- "$t/old" "$p"; exit 1; fi
+else
+  mv -- "$t/new" "$p" || exit 1
 fi
 said`
 

@@ -145,28 +145,78 @@ func (g Sshd) written(p, name string, keep, folder bool, input []byte) (gateway.
 	}
 	held, err := os.Lstat(p)
 	there := err == nil
-	if keep && there || folder && there && !held.IsDir() {
+	if keep && there {
 		return gateway.Said{Output: said, Exit: 21}, nil
 	}
-	if !folder {
-		if err := os.WriteFile(p, input, 0o644); err != nil {
-			return gateway.Said{Errors: err.Error(), Exit: 1}, nil
+	failed := func(err error) (gateway.Said, error) { return gateway.Said{Errors: err.Error(), Exit: 1}, nil }
+	if folder {
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			return failed(err)
+		}
+	}
+	if keep {
+		if folder {
+			if err := os.Mkdir(p, 0o755); err != nil {
+				return gateway.Said{Output: said, Exit: 21}, nil
+			}
+			if err := unpack(p, input); err != nil {
+				return failed(err)
+			}
+			return gateway.Said{Output: said}, nil
+		}
+		file, err := os.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		if err != nil {
+			return failed(err)
+		}
+		_, err = file.Write(input)
+		if closed := file.Close(); err == nil {
+			err = closed
+		}
+		if err != nil {
+			return failed(err)
 		}
 		return gateway.Said{Output: said}, nil
 	}
-	if err := os.MkdirAll(p, 0o755); err != nil {
-		return gateway.Said{Errors: err.Error(), Exit: 1}, nil
+	aside, err := os.MkdirTemp(filepath.Dir(p), ".spwn-copy.")
+	if err != nil {
+		return failed(err)
 	}
+	defer func() { _ = os.RemoveAll(aside) }()
+	landing := filepath.Join(aside, "new")
+	if folder {
+		err = os.Mkdir(landing, 0o755)
+		if err == nil {
+			err = unpack(landing, input)
+		}
+	} else {
+		err = os.WriteFile(landing, input, 0o644)
+	}
+	if err != nil {
+		return failed(err)
+	}
+	if there && (folder || !held.Mode().IsRegular()) {
+		if err := os.Rename(p, filepath.Join(aside, "old")); err != nil {
+			return failed(err)
+		}
+	}
+	if err := os.Rename(landing, p); err != nil {
+		return failed(err)
+	}
+	return gateway.Said{Output: said}, nil
+}
+
+// value: an archive unpacked into a folder, its folders and files alone.
+func unpack(into string, input []byte) error {
 	entries := tar.NewReader(bytes.NewReader(input))
 	for {
 		header, err := entries.Next()
 		if errors.Is(err, io.EOF) {
-			return gateway.Said{Output: said}, nil
+			return nil
 		}
 		if err != nil {
-			return gateway.Said{Errors: err.Error(), Exit: 1}, nil
+			return err
 		}
-		at := filepath.Join(p, header.Name)
+		at := filepath.Join(into, header.Name)
 		switch header.Typeflag {
 		case tar.TypeDir:
 			err = os.MkdirAll(at, 0o755)
@@ -179,7 +229,7 @@ func (g Sshd) written(p, name string, keep, folder bool, input []byte) (gateway.
 			err = errors.New(header.Name + ": this guest unpacks folders and files alone")
 		}
 		if err != nil {
-			return gateway.Said{Errors: err.Error(), Exit: 1}, nil
+			return err
 		}
 	}
 }

@@ -252,7 +252,7 @@ Usage: `spwn-next machines cp <source> <destination> [--overwrite] [--json]`
 
 - `<source>`: what is copied: a file or a folder of this Mac, by its path, or of a machine, as <machine>:<path>
 - `<destination>`: where it goes: a path of this Mac or <machine>:<path>; a folder there takes it under its own name
-- `--overwrite`: replace what is already at the destination; a folder is merged into the one there
+- `--overwrite`: replace what is already at the destination, a file or a folder, whole: a folder is never merged into the one there
 
 When it fails:
 

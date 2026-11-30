@@ -196,7 +196,7 @@ var Logs = call.Declaration[LogsInput, Console]{
 type CopyInput struct {
 	Source      string `json:"source" call:"argument" help:"what is copied: a file or a folder of this Mac, by its path, or of a machine, as <machine>:<path>"`
 	Destination string `json:"destination" call:"argument" help:"where it goes: a path of this Mac or <machine>:<path>; a folder there takes it under its own name"`
-	Overwrite   string `json:"overwrite" call:"switch" help:"replace what is already at the destination; a folder is merged into the one there"`
+	Overwrite   string `json:"overwrite" call:"switch" help:"replace what is already at the destination, a file or a folder, whole: a folder is never merged into the one there"`
 }
 
 // value: what a copy did: the file read, where it landed, and how many bytes it holds.

@@ -161,8 +161,8 @@ func TestACopyFromAMachineNeverWritesOverAFileUnlessAsked(t *testing.T) {
 }
 
 // invariant: a folder goes whole, its folders and files byte for byte, from the home to a machine, from a machine to
-// another and back to the home, under its own name; one already there is refused unless the copy is asked to merge
-// into it; a folder of a machine that holds a link writes nothing in the home.
+// another and back to the home, under its own name; one already there is refused unless the copy is asked to replace
+// it, and is then replaced whole, never merged; a folder of a machine that holds a link writes nothing in the home.
 func TestAFolderIsCopiedWholeAndNeverOverOneUnlessAsked(t *testing.T) {
 	c := copier(t)
 	copied, err := c.copy(macHome+"/Projects/site", "build:~/", false)
@@ -184,10 +184,12 @@ func TestAFolderIsCopiedWholeAndNeverOverOneUnlessAsked(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := c.copy(macHome+"/Projects/site", "build:~/", true); err != nil {
-		t.Fatalf("a folder merged = %v", err)
+		t.Fatalf("a folder replaced = %v", err)
 	}
 	holds(t, filepath.Join(site, "index.html"), []byte("<p>site</p>\n"))
-	holds(t, filepath.Join(site, "kept.txt"), []byte("kept\n"))
+	if _, err := os.Stat(filepath.Join(site, "kept.txt")); !os.IsNotExist(err) {
+		t.Errorf("a folder replaced kept a file of the one there: %v", err)
+	}
 	if _, err := c.copy("build:~/site", "lab:~/", false); err != nil {
 		t.Fatalf("a folder between machines = %v", err)
 	}
@@ -196,7 +198,7 @@ func TestAFolderIsCopiedWholeAndNeverOverOneUnlessAsked(t *testing.T) {
 	if err != nil || copied.Destination != macHome+"/Downloads/site" {
 		t.Fatalf("copy back = %+v, %v", copied, err)
 	}
-	for file, want := range map[string][]byte{"Downloads/site/index.html": []byte("<p>site</p>\n"), "Downloads/site/kept.txt": []byte("kept\n"), "Downloads/site/assets/logo.bin": spread(3000)} {
+	for file, want := range map[string][]byte{"Downloads/site/index.html": []byte("<p>site</p>\n"), "Downloads/site/assets/logo.bin": spread(3000)} {
 		if read, err := c.mac.Read(context.Background(), file, 1<<20); err != nil || !bytes.Equal(read.Bytes, want) {
 			t.Errorf("%s holds %q, %v", file, read.Bytes, err)
 		}
@@ -216,6 +218,73 @@ func TestAFolderIsCopiedWholeAndNeverOverOneUnlessAsked(t *testing.T) {
 	refusedAs(t, err, contract.BadPath, "a folder that holds a link")
 	if names := c.mac.Names("Documents"); slices.Contains(names, "site") {
 		t.Errorf("a refused folder wrote %v", names)
+	}
+}
+
+// value: the home of this Mac whose trade of two names never happens, as a Mac that loses power at that step.
+type stuck struct{ *systemfake.Files }
+
+func (stuck) Exchange(context.Context, string, string) error { return errors.New("the Mac lost power") }
+
+// invariant: asked to overwrite, a copy replaces what is there whole, a file or a folder, on this Mac and on a
+// machine alike: a folder over a folder holds nothing of the one there, a file takes a folder's place and a folder a
+// file's, and nothing is left beside it. Unasked, the same copies are refused and touch nothing. A copy cut short at
+// the trade leaves the folder there whole, and nothing beside it.
+func TestAnOverwriteReplacesWhatIsThereWhole(t *testing.T) {
+	c := copier(t)
+	for file, content := range map[string]string{"site/index.html": "<p>site</p>\n", "site/sub/a.txt": "a\n", "note": "note\n", "box/report.pdf/inner/x": "x\n", "box2/site": "mine\n"} {
+		at := filepath.Join(c.homes["build"], file)
+		if err := os.MkdirAll(filepath.Dir(at), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(at, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c.mac.Lay("Backups/site/other.txt", []byte("other\n"), 0o600)
+	c.mac.Lay("Inbox/note/x", []byte("x\n"), 0o600)
+	c.mac.Lay("Shelf/site", []byte("mine\n"), 0o600)
+	for _, refused := range [][2]string{{"build:~/site", macHome + "/Backups"}, {"build:~/note", macHome + "/Inbox"}, {"build:~/site", macHome + "/Shelf"}, {report, "build:~/box/"}, {macHome + "/Projects/site", "build:~/box2/"}} {
+		_, err := c.copy(refused[0], refused[1], false)
+		refusedAs(t, err, contract.Exists, refused[0]+" to "+refused[1]+" unasked")
+	}
+	for folder, want := range map[string][]string{"Backups/site": {"other.txt"}, "Inbox/note": {"x"}, "Shelf": {"site"}} {
+		if got := c.mac.Names(folder); !slices.Equal(got, want) {
+			t.Errorf("%s holds %v after a refused copy; want %v", folder, got, want)
+		}
+	}
+	holds(t, filepath.Join(c.homes["build"], "box2", "site"), []byte("mine\n"))
+	holds(t, filepath.Join(c.homes["build"], "box", "report.pdf", "inner", "x"), []byte("x\n"))
+	for _, asked := range [][2]string{{"build:~/site", macHome + "/Backups"}, {"build:~/note", macHome + "/Inbox"}, {"build:~/site", macHome + "/Shelf"}, {report, "build:~/box/"}, {macHome + "/Projects/site", "build:~/box2/"}} {
+		if _, err := c.copy(asked[0], asked[1], true); err != nil {
+			t.Errorf("%s to %s asked to overwrite = %v", asked[0], asked[1], err)
+		}
+	}
+	for folder, want := range map[string][]string{"Backups": {"site"}, "Backups/site": {"index.html", "sub"}, "Inbox": {"note"}, "Shelf": {"site"}, "Shelf/site": {"index.html", "sub"}} {
+		if got := c.mac.Names(folder); !slices.Equal(got, want) {
+			t.Errorf("%s holds %v; want %v", folder, got, want)
+		}
+	}
+	if read, err := c.mac.Read(context.Background(), "Inbox/note", 1<<10); err != nil || string(read.Bytes) != "note\n" {
+		t.Errorf("Inbox/note = %q, %v; want the file that replaced the folder", read.Bytes, err)
+	}
+	holds(t, filepath.Join(c.homes["build"], "box", "report.pdf"), []byte("the report\n"))
+	holds(t, filepath.Join(c.homes["build"], "box2", "site", "index.html"), []byte("<p>site</p>\n"))
+	if names, _ := os.ReadDir(filepath.Join(c.homes["build"], "box2")); len(names) != 1 {
+		t.Errorf("the guest's box2 holds %v; want site alone", names)
+	}
+	c.mac.Lay("Archive/site/other.txt", []byte("other\n"), 0o600)
+	c.copier.Home = func(context.Context) (application.Home, error) {
+		return application.Home{Path: macHome, Files: stuck{c.mac}}, nil
+	}
+	if _, err := c.copy("build:~/site", macHome+"/Archive", true); err == nil {
+		t.Fatal("a copy cut short at the trade answered no error")
+	}
+	if got := c.mac.Names("Archive"); !slices.Equal(got, []string{"site"}) {
+		t.Errorf("Archive holds %v after a copy cut short; want site alone", got)
+	}
+	if got := c.mac.Names("Archive/site"); !slices.Equal(got, []string{"other.txt"}) {
+		t.Errorf("Archive/site holds %v after a copy cut short; want the folder there whole", got)
 	}
 }
 

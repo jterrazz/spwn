@@ -202,6 +202,13 @@ func (s shell) Run(ctx context.Context, words []string, input []byte) (machine.S
 	return machine.Said{Output: ran.Output, Errors: ran.Errors, Exit: ran.Exit}, err
 }
 
+// value: a shell whose input reaches the guest cut to half, as a copy whose link dropped halfway.
+type cut struct{ shell }
+
+func (c cut) Run(ctx context.Context, words []string, input []byte) (machine.Said, error) {
+	return c.shell.Run(ctx, words, input[:len(input)/2])
+}
+
 // invariant: the program of this build is kept in the guest: written beside its place, summed by the guest, put in
 // place with the one before kept as `.prev`, left as it is once there, and the one before put back when the new one
 // does not answer its version.
@@ -283,8 +290,9 @@ func answer(fleet machine.Fleet, name string, in any) (any, error) {
 
 // invariant: `machines cp` carries a file and a folder to a guest of Linux and back byte for byte through the dial
 // under the pin its record holds, the zero byte and a line's end among them, past one read of 512 KiB; it says where
-// they landed by `~/` in the guest; it never writes over what is there unasked; and a folder of the guest that holds
-// a link writes nothing on this side.
+// they landed by `~/` in the guest; it never touches what is there unasked, and asked it replaces what is there whole,
+// a file or a folder, never merging, on both sides, leaving it whole when the copy is cut short; and a folder of the
+// guest that holds a link writes nothing on this side.
 func (r *run) copied() {
 	home, err := os.MkdirTemp("", "spwn-sshd-story-home-")
 	if err != nil {
@@ -312,10 +320,14 @@ func (r *run) copied() {
 		return
 	}
 	hypervisor := held(r.given.host)
+	cutting := false
 	dial := func(ctx context.Context, _, fingerprint string) (machine.Shell, error) {
 		sh, err := r.dial.ReachGuest(ctx, r.given.address, r.given.user, fingerprint)
 		if err != nil {
 			return nil, err
+		}
+		if cutting {
+			return cut{shell{sh}}, nil
 		}
 		return shell{sh}, nil
 	}
@@ -330,11 +342,13 @@ func (r *run) copied() {
 			return
 		}
 	}
-	copy := func(source, destination string) (contract.Copied, error) {
-		got, err := answer(fleet, "machines.cp", contract.CopyInput{Source: source, Destination: destination})
+	cp := func(source, destination, overwrite string) (contract.Copied, error) {
+		got, err := answer(fleet, "machines.cp", contract.CopyInput{Source: source, Destination: destination, Overwrite: overwrite})
 		copied, _ := got.(contract.Copied)
 		return copied, err
 	}
+	copy := func(source, destination string) (contract.Copied, error) { return cp(source, destination, "") }
+	over := func(source, destination string) (contract.Copied, error) { return cp(source, destination, "true") }
 	sum := func(data []byte) string { return fmt.Sprintf("%x", sha256.Sum256(data)) }
 	copied, err := copy(filepath.Join(home, "Documents/blob.bin"), "cp:~/")
 	r.check("a file goes to the guest, said by ~/", err == nil && copied.Destination == "cp:~/blob.bin" && copied.Bytes == len(blob), "%+v, %v", copied, err)
@@ -351,6 +365,38 @@ func (r *run) copied() {
 	_, err = copy("cp:~/site", filepath.Join(home, "Downloads"))
 	logo, _ := os.ReadFile(filepath.Join(home, "Downloads/site/assets/logo.bin"))
 	r.check("a folder comes back whole", err == nil && sum(logo) == sum(blob[:3000]), "%d bytes, %v", len(logo), err)
+	_, _ = r.in("sh", "-c", "printf mine > site/kept.txt && printf changed > site/index.html")
+	_, err = copy(filepath.Join(home, "Projects/site"), "cp:~/")
+	kept, _ := r.in("sh", "-c", "cat site/kept.txt site/index.html")
+	r.check("a folder there is kept unasked, untouched", code(err) == string(contract.Exists.Code) && kept == "minechanged", "%q, %v", kept, err)
+	cutting = true
+	_, err = over(filepath.Join(home, "Projects/site"), "cp:~/")
+	cutting = false
+	kept, _ = r.in("sh", "-c", "cat site/kept.txt site/index.html; ls -A | grep -c spwn-copy || true")
+	r.check("a replace cut short leaves the folder there whole, and nothing beside it", err != nil && kept == "minechanged0\n", "%q, %v", kept, err)
+	_, err = over(filepath.Join(home, "Projects/site"), "cp:~/")
+	listed, _ = r.in("sh", "-c", "cd site && find . | sort && cat index.html && ls -A .. | grep -c spwn-copy || true")
+	r.check("a folder asked to overwrite is replaced whole, never merged", err == nil && listed == ".\n./assets\n./assets/logo.bin\n./index.html\n<p>site</p>\n0\n", "%q, %v", listed, err)
+	_, _ = r.in("sh", "-c", "mkdir -p box/blob.bin/inner box2 && printf mine > box2/site")
+	_, err = over(filepath.Join(home, "Documents/blob.bin"), "cp:~/box/")
+	there, _ = r.in("sha256sum", "box/blob.bin")
+	r.check("a file asked to overwrite replaces a folder", err == nil && strings.HasPrefix(there, sum(blob)+" "), "%q, %v", there, err)
+	_, err = copy(filepath.Join(home, "Projects/site"), "cp:~/box2/")
+	kept, _ = r.in("cat", "box2/site")
+	r.check("a file there is kept unasked from a folder", code(err) == string(contract.Exists.Code) && kept == "mine", "%q, %v", kept, err)
+	_, err = over(filepath.Join(home, "Projects/site"), "cp:~/box2/")
+	listed, _ = r.in("sh", "-c", "cd box2/site && find . | sort")
+	r.check("a folder asked to overwrite replaces a file", err == nil && listed == ".\n./assets\n./assets/logo.bin\n./index.html\n", "%q, %v", listed, err)
+	if err := os.WriteFile(filepath.Join(home, "Downloads/site/extra.txt"), []byte("extra\n"), 0o600); err != nil {
+		r.check("a file of the home to replace", false, "%v", err)
+		return
+	}
+	_, err = over("cp:~/site", filepath.Join(home, "Downloads"))
+	_, extra := os.Stat(filepath.Join(home, "Downloads/site/extra.txt"))
+	index, _ := os.ReadFile(filepath.Join(home, "Downloads/site/index.html"))
+	beside, _ := filepath.Glob(filepath.Join(home, "Downloads/.site.spwn-copy-*"))
+	r.check("a folder of the home asked to overwrite is replaced whole", err == nil && os.IsNotExist(extra) && string(index) == "<p>site</p>\n" && len(beside) == 0, "%v, %v, %q, %v", err, extra, index, beside)
+	_, _ = r.in("rm", "-rf", "box", "box2")
 	_, _ = r.in("ln", "-s", "/etc", "site/etc")
 	_, err = copy("cp:~/site", filepath.Join(home, "Backups"))
 	_, gone := os.Stat(filepath.Join(home, "Backups/site"))
