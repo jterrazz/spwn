@@ -94,6 +94,18 @@ func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf re
 	return fleet
 }
 
+// value: the paired Macs as the link reaches them, and a paired Mac as it knows it, which `machines unlock` and
+// `machines wake` reach: a Mac, not a guest of this one.
+type (
+	Macs   = application.Macs
+	Paired = domain.Paired
+)
+
+// value: the calls that reach a paired Mac, on any fleet: a Mac is the link's, whatever runs the machines.
+func MacCalls(macs Macs) []call.Handler {
+	return []call.Handler{call.Bind(contract.Unlock, macs.Unlock), call.Bind(contract.Wake, macs.Wake)}
+}
+
 // value: the files Spwn keeps for the owner's own ssh, in the folder of the program's state, and the name of the
 // agent's socket there.
 type SSH = own.SSH

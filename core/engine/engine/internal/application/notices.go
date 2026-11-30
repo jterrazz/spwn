@@ -99,6 +99,15 @@ func (n *Notices) Ended(name string, took time.Duration, err error) {
 	n.again()
 }
 
+// value: what a part of the engine tells the owner, to every watch, as it is handed. It never waits on a watch.
+func (n *Notices) Tell(notice contract.Notice) {
+	n.mutex.Lock()
+	defer n.mutex.Unlock()
+	for watch := range n.watching {
+		tell(watch, notice)
+	}
+}
+
 func tell(watch *watch, notice contract.Notice) {
 	select {
 	case watch.told <- notice:

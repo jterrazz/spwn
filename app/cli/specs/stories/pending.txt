@@ -118,9 +118,6 @@ refusal machines logs not-open
 command machines unlock
 refusal machines unlock not-open
 command machines wake
-option machines wake --tell
-option machines wake --no-packet
-refusal machines wake not-open
 command machinefile list
 refusal machinefile list not-open
 refusal machinefile plan not-open
@@ -426,10 +423,12 @@ failure machine.bad-lines
 failure machine.bad-mount
 failure machine.bad-name
 failure machine.bad-size
+failure machine.bad-wake
 failure machine.elsewhere
 failure machine.host-failed
 failure machine.kept
 failure machine.no-image
+failure machine.no-mac
 failure machine.not-made
 failure machine.not-running
 failure machine.released
@@ -439,6 +438,7 @@ failure machine.running
 failure machine.small-disk
 failure machine.taken
 failure machine.two-macs
+failure machine.unaddressed
 failure machine.unlocked
 failure machine.unpinned
 failure machine.unreached

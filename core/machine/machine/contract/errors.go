@@ -141,6 +141,24 @@ var (
 		When:   "the machine is one of another Mac, whose machines trust that Mac's key alone, and no session crosses the link yet",
 		Repair: "reach it from that Mac: run the same command there, with the machine's own name",
 	}
+	NoMac = failure.Mode{
+		Code:   "machine.no-mac",
+		Type:   failure.Refused,
+		When:   "no Mac is paired under that name, so Spwn knows nowhere to reach",
+		Repair: "list the paired Macs with `devices list`, then run it again with one of their names",
+	}
+	Unaddressed = failure.Mode{
+		Code:   "machine.unaddressed",
+		Type:   failure.Refused,
+		When:   "the link does not know where that Mac is on the local network, or its hardware address, so nothing is sent to it",
+		Repair: "reach it once over the link from this Mac while it is awake, then run it again",
+	}
+	BadWake = failure.Mode{
+		Code:   "machine.bad-wake",
+		Type:   failure.Refused,
+		When:   "--no-packet sends nothing, so without --tell the command would do nothing at all",
+		Repair: "add --tell to be told when the Mac answers again, or drop --no-packet to wake it",
+	}
 	HostFailed = failure.Mode{
 		Code:   "machine.host-failed",
 		Type:   failure.Failed,

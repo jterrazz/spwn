@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"net"
+	"path/filepath"
 	"slices"
 	"sync"
+	"time"
 
 	"spwn.sh/core/agent/agent"
 	agentcontract "spwn.sh/core/agent/agent/contract"
@@ -101,7 +103,7 @@ func spaced() engine.Spaces {
 				images = image.Own(open, reach.Shelf, reach.Now, image.Builds{Mark: fleet.Mark, Unmark: fleet.Unmark, Bake: builds.bake, Seal: fleet.Seal}, builds.recipes)
 			}
 			return engine.Fleet{
-				Calls: slices.Concat(fleet.Calls, images),
+				Calls: slices.Concat(fleet.Calls, images, machine.MacCalls(paired(reach))),
 				Names: fleet.Names,
 				Find: func(ctx context.Context, name string) error {
 					return said(name, fleet.Find(ctx, name))
@@ -193,6 +195,24 @@ func dialed(own func(ctx context.Context) (string, error), sign func(ctx context
 			return nil, err
 		}
 		return shell{reached}, nil
+	}
+}
+
+// invariant: a paired Mac is the one this Mac's book holds under the name; the link names no address of a paired Mac
+// yet, nor its hardware address, nor whether its engine answers, so an unlock and a wake are refused as unaddressed,
+// and a told wake tells nothing, until the link's door opens on the network. A told wake tells through the engine's
+// notices; its pre-boot known hosts lie in the folder of the program's state.
+func paired(reach engine.Reach) machine.Macs {
+	return machine.Macs{
+		Mac: func(ctx context.Context, name string) (machine.Paired, bool, error) {
+			found, err := reach.Paired(ctx, name)
+			return machine.Paired{}, found, err
+		},
+		Answers: func(context.Context, string) bool { return false },
+		Tell:    reach.Tell,
+		Known:   filepath.Join(reach.State, "ssh"),
+		Every:   10 * time.Second,
+		Within:  time.Hour,
 	}
 }
 

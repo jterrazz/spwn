@@ -16,9 +16,17 @@ import (
 // value: the two calls the command line answers by running the owner's own ssh, by the names the engine declares them
 // under; their declarations are the engine's, handed in `Run.Reaches`.
 const (
-	sshCall  = "machines.ssh"
-	execCall = "machines.exec"
+	sshCall    = "machines.ssh"
+	execCall   = "machines.exec"
+	unlockCall = "machines.unlock"
 )
+
+// value: what the engine answers of a paired Mac the owner's ssh reaches before its disk is unlocked: its address,
+// and the known hosts its pre-boot host key is kept in, as `machines.unlock` declares it.
+type unlocking struct {
+	Address string `json:"address"`
+	Known   string `json:"known"`
+}
 
 // value: what the engine answers of a machine the owner's ssh reaches: its name, its address now, and Spwn's own ssh
 // configuration, as `machines.ssh` declares it.
@@ -28,10 +36,11 @@ type reached struct {
 	Config  string `json:"config"`
 }
 
-// value: the input of `machines.ssh` and `machines.exec`, as the engine declares them.
+// value: the input of `machines.ssh`, `machines.exec` and `machines.unlock`, as the engine declares them.
 type reachInput struct {
 	Machine string   `json:"machine"`
 	Command []string `json:"command"`
+	Mac     string   `json:"mac"`
 }
 
 // value: a call declared by the engine and answered in this process.
@@ -54,8 +63,9 @@ func (a answeredHere) Invoke(ctx context.Context, raw json.RawMessage, _ func(do
 
 // invariant: `machines ssh` and `machines exec` ask the engine the same call, which refuses what it declares, then run
 // the owner's own ssh at this terminal on Spwn's own configuration alone (`-F`), so his own file never adds a
-// forwarding to them; the exit is ssh's, which is the command's, and 255 when ssh itself failed. `machines ssh` opens
-// a session only with a person at this terminal, and is refused otherwise before the engine is asked. `machines exec`
+// forwarding to them; the exit is ssh's, which is the command's, and 255 when ssh itself failed. `machines ssh`, and
+// `machines unlock`, whose password is typed by a person, open a session only with a person at this terminal, and are
+// refused otherwise before the engine is asked. `machines exec`
 // hands the command as its words, each quoted whole for the machine's shell, so no word is read as more than one, nor
 // as a command of this Mac. A refusal of the engine, Spwn closed included, is said before ssh runs.
 func (r Run) reached(ctx context.Context, out gateway.Output, args []string) (int, bool) {
@@ -85,6 +95,16 @@ func (r Run) reached(ctx context.Context, out gateway.Output, args []string) (in
 				exit, err = r.Seat.Session(ctx, r.SSH, []string{"-F", got.Config, "-T", got.Machine, "--", line})
 				return err
 			}})
+		case unlockCall:
+			handlers = append(handlers, answeredHere{meta, func(ctx context.Context, in reachInput) error {
+				var got unlocking
+				if err := r.read(ctx, []string{"machines", "unlock", in.Mac}, &got); err != nil {
+					return err
+				}
+				var err error
+				exit, err = r.Seat.Session(ctx, r.SSH, preboot(got))
+				return err
+			}})
 		}
 	}
 	program := kernel.Program{Name: r.Name, Calls: handlers}
@@ -92,7 +112,7 @@ func (r Run) reached(ctx context.Context, out gateway.Output, args []string) (in
 	if !found || r.SSH == "" {
 		return 0, false
 	}
-	if named == sshCall && !slices.ContainsFunc(args, helps) && (r.Seat == nil || !r.Seat.Here()) {
+	if (named == sshCall || named == unlockCall) && !slices.ContainsFunc(args, helps) && (r.Seat == nil || !r.Seat.Here()) {
 		out.Refuse(gateway.Refusal{Code: r.NeedsTerminal.ID, Type: string(failure.Refused), When: r.NeedsTerminal.Says, Exit: r.NeedsTerminal.Exit})
 		return r.NeedsTerminal.Exit, true
 	}
@@ -133,18 +153,36 @@ func (r Run) Pipe(ctx context.Context, out gateway.Output, machine string) int {
 	return int(failure.ExitOK)
 }
 
+// invariant: `machines unlock` runs the owner's own ssh on no configuration file, so nothing of his reaches the
+// session, at the Mac's address, by password alone and no key nor agent, since the pre-boot sshd asks the password
+// that unlocks the disk; its host key, another than the Mac's, is kept at its first use in a file of known hosts of
+// its own and must be the same at every later unlock.
+func preboot(got unlocking) []string {
+	return []string{
+		"-F", "none",
+		"-o", "PreferredAuthentications=password", "-o", "PubkeyAuthentication=no", "-o", "IdentityAgent=none",
+		"-o", "StrictHostKeyChecking=accept-new", "-o", "UserKnownHostsFile=" + got.Known, "-o", "GlobalKnownHostsFile=none", "-o", "UpdateHostKeys=no",
+		"--", got.Address,
+	}
+}
+
 func (r Run) reach(ctx context.Context, words []string) (reached, error) {
 	var got reached
+	err := r.read(ctx, words, &got)
+	return got, err
+}
+
+func (r Run) read(ctx context.Context, words []string, got any) error {
 	var read error
 	err := r.Engine.Ask(ctx, words, func(a gateway.Answer) {
 		raw, err := json.Marshal(a.Document)
 		if err == nil {
-			err = json.Unmarshal(raw, &got)
+			err = json.Unmarshal(raw, got)
 		}
 		read = err
 	})
 	if err == nil {
 		err = read
 	}
-	return got, err
+	return err
 }

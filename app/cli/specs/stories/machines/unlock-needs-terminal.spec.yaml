@@ -1,0 +1,8 @@
+description: with no person at the terminal to type the disk's password, an unlock is refused before Spwn is asked, exit 2
+
+runs:
+    - command: machines unlock mini
+      exit: 2
+      stdout: ''
+      stderr: |
+          this needs a person at a terminal, and none is here: run it in a terminal of your own

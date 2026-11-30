@@ -32,6 +32,10 @@ func (r reaching) Ask(_ context.Context, words []string, each func(gateway.Answe
 	case words[2] == "loose":
 		return machines.Unpinned.Of("loose")
 	}
+	if words[1] == "unlock" {
+		each(gateway.Answer{Call: "machines.unlock", Document: machines.Unlocking{Mac: "mini", Address: "192.168.1.20", Known: "/state/ssh/mini.preboot"}})
+		return nil
+	}
 	each(gateway.Answer{Call: "machines." + words[1], Document: machines.Reached{Machine: "build", Address: "192.168.64.9", Config: "/state/ssh/config"}})
 	return nil
 }
@@ -43,6 +47,7 @@ func reachedRun(t *testing.T, person seat, engine gateway.Engine, args ...string
 	asData := data.JSON{Out: &out}
 	answer := func(context.Context, machines.MachineInput) (machines.Reached, error) { return machines.Reached{}, nil }
 	execute := func(context.Context, machines.ExecInput) (machines.Reached, error) { return machines.Reached{}, nil }
+	unlock := func(context.Context, machines.MacInput) (machines.Unlocking, error) { return machines.Unlocking{}, nil }
 	run := command.Run{
 		Name:          "spwn-next",
 		Engine:        engine,
@@ -53,7 +58,7 @@ func reachedRun(t *testing.T, person seat, engine gateway.Engine, args ...string
 		Seat:          person,
 		NeedsTerminal: said["needs-terminal"],
 		SSH:           "/usr/bin/ssh",
-		Reaches:       []call.Meta{call.Bind(machines.SSH, answer).Meta(), call.Bind(machines.Exec, execute).Meta()},
+		Reaches:       []call.Meta{call.Bind(machines.SSH, answer).Meta(), call.Bind(machines.Exec, execute).Meta(), call.Bind(machines.Unlock, unlock).Meta()},
 	}
 	exit := run.Do(context.Background(), args)
 	return exit, out.String(), errs.String()
@@ -75,6 +80,7 @@ func TestMachinesSSHAndExecExitWithWhatSshExitedWith(t *testing.T) {
 	}{
 		{[]string{"machines", "ssh", "build"}, true, "/usr/bin/ssh -F|/state/ssh/config|-t|build"},
 		{append([]string{"machines", "exec", "build", "--"}, words...), false, "/usr/bin/ssh -F|/state/ssh/config|-T|build|--|" + line},
+		{[]string{"machines", "unlock", "mini"}, true, "/usr/bin/ssh -F|none|-o|PreferredAuthentications=password|-o|PubkeyAuthentication=no|-o|IdentityAgent=none|-o|StrictHostKeyChecking=accept-new|-o|UserKnownHostsFile=/state/ssh/mini.preboot|-o|GlobalKnownHostsFile=none|-o|UpdateHostKeys=no|--|192.168.1.20"},
 	} {
 		asked, ran := [][]string{}, []string{}
 		person := seat{here: c.person, exits: 7, asked: &[]string{}, edited: &ran}
@@ -100,6 +106,7 @@ func TestMachinesSSHAndExecSayARefusalBeforeSshRuns(t *testing.T) {
 		says   string
 	}{
 		{[]string{"machines", "ssh", "build"}, false, false, 2, 0, "needs a person"},
+		{[]string{"machines", "unlock", "mini"}, false, false, 2, 0, "needs a person"},
 		{[]string{"machines", "ssh", "build"}, true, true, 3, 1, "Spwn is not open"},
 		{[]string{"machines", "exec", "build", "--", "true"}, false, true, 3, 1, "Spwn is not open"},
 		{[]string{"machines", "exec", "loose", "--", "true"}, false, false, 2, 1, "loose"},

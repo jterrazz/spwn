@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"spwn.sh/core/engine/device"
+	devicecontract "spwn.sh/core/engine/device/contract"
 	"spwn.sh/core/engine/engine/contract"
 	"spwn.sh/core/engine/engine/internal/application"
 	"spwn.sh/core/engine/engine/internal/application/gateway"
@@ -35,6 +36,7 @@ import (
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/channel"
 	"spwn.sh/core/kernel/configuration"
+	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/kernel/page"
 	"spwn.sh/core/kernel/record"
 	"spwn.sh/core/kernel/schema"
@@ -361,6 +363,10 @@ type Reach struct {
 	// value: the folder of the program's state, which the engine's socket lies in, empty when the home gives none, and
 	// the path of the program that runs, as the world handed it.
 	State, Self string
+	// value: whether this Mac's book holds a paired Mac under the name, and the owner told of something, in the words a
+	// notification of the Mac shows: its title and one line, to every watch of `engine.notices`.
+	Paired func(ctx context.Context, name string) (bool, error)
+	Tell   func(title, body string)
 }
 
 // value: the home of This Mac as the engine opened it, the one time it is opened: its whole path, the door of its
@@ -716,12 +722,25 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	}
 	maps.Copy(resolved, read)
 	state, data, socket := configuration.State(source.Variable), configuration.Data(source.Variable), ""
+	var told *application.Notices
 	if spaces.Fleet != nil {
 		valued := map[string]configuration.Values{}
 		for _, section := range spaces.Sections {
 			valued[section.Name] = resolved[section.Name]
 		}
-		fleet.given = spaces.Fleet(Reach{Computer: world.Computer, Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign, Guests: world.Guests, State: state, Self: world.Self})
+		pairedMac := func(ctx context.Context, name string) (bool, error) {
+			_, err := devices.Named(ctx, name)
+			if err != nil && failure.From(err).Mode.Code == devicecontract.Unknown.Code {
+				return false, nil
+			}
+			return err == nil, err
+		}
+		tell := func(title, body string) {
+			if told != nil {
+				told.Tell(contract.Notice{Kind: contract.MacAnswers, Title: title, Body: body})
+			}
+		}
+		fleet.given = spaces.Fleet(Reach{Computer: world.Computer, Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign, Guests: world.Guests, State: state, Self: world.Self, Paired: pairedMac, Tell: tell})
 	}
 	if state != "" {
 		socket = filepath.Join(state, configuration.Socket)
@@ -766,6 +785,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		listed, err := call.Ask(ctx, peers, needing.List, needing.ListInput{})
 		return listed.Needs, err
 	}}
+	told = notices
 	calls := slices.Concat(fleet.given.Calls, []call.Handler{
 		call.Bind(contract.StatusOf, engine.Status),
 		call.Bind(contract.JudgeOf, engine.Judge),
