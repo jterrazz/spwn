@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	enginesystem "spwn.sh/core/engine/system"
+	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/kernel/record"
 	guests "spwn.sh/core/machine/hypervisor/contract"
@@ -30,9 +30,34 @@ func owned(technology *hypervisorfake.Technology, shelf *record.Process) *own.Ho
 		Clock: func() time.Time { return made },
 		Grace: 50 * time.Millisecond,
 		Look:  time.Millisecond,
-		Root:  enginesystem.Guest,
+		Root:  sudoer,
 	}
 }
+
+// value: the port of root in a guest as a proof stands it: each admin step is its program and words behind the word
+// `as-root`, over the guest's own run; a guest Spwn did not make is refused.
+func sudoer(name string, made bool, run func(context.Context, []string) (system.Ran, error)) system.RootPort {
+	return rooted{name, made, run}
+}
+
+type rooted struct {
+	name string
+	made bool
+	run  func(context.Context, []string) (system.Ran, error)
+}
+
+func (r rooted) Authorize(context.Context, []system.Admin) (system.Authorized, error) {
+	if !r.made {
+		return nil, system.NotMade.Of(r.name)
+	}
+	return r, nil
+}
+
+func (r rooted) Run(ctx context.Context, command system.Command) (system.Ran, error) {
+	return r.run(ctx, append([]string{"as-root", command.Program}, command.Args...))
+}
+
+func (rooted) End(context.Context) error { return nil }
 
 // value: the hypervisor as this brick sees it, through its contract alone: a start boots the guest behind the Mac,
 // the only network the engine's own machines take.

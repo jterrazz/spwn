@@ -4,7 +4,6 @@ import (
 	"context"
 	"time"
 
-	enginesystem "spwn.sh/core/engine/system"
 	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/configuration"
@@ -57,8 +56,9 @@ var Store = own.Store
 
 // value: the machines the engine makes itself, on the hypervisor open answers, each known by its record kept on
 // shelf, the memory of the engine: what a program composes only where its configuration says so.
-func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf record.Shelf, clock func() time.Time, pages []contract.Page) Fleet {
-	host := &own.Host{Open: open, Book: record.Open(own.Store, own.Document, shelf), Clock: clock, Root: enginesystem.Guest}
+// The port of root in a guest, root, is the one a stop sends the guest's own poweroff through.
+func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf record.Shelf, clock func() time.Time, pages []contract.Page, root func(name string, made bool, run func(ctx context.Context, argv []string) (system.Ran, error)) system.RootPort) Fleet {
+	host := &own.Host{Open: open, Book: record.Open(own.Store, own.Document, shelf), Clock: clock, Root: root}
 	fleet := Over(host, pages)
 	fleet.made = host.Made
 	return fleet

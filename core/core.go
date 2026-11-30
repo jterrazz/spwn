@@ -55,7 +55,7 @@ var spaces = engine.Spaces{
 		}
 		fleet := machine.Replaced(system.Programs(), reach.Variable, shown)
 		if machine.Composes(reach.Values[machine.Section.Name]) {
-			fleet = machine.Own(opener(reach.Data), reach.Shelf, reach.Now, shown)
+			fleet = machine.Own(opener(reach.Data), reach.Shelf, reach.Now, shown, system.Guest)
 		}
 		return engine.Fleet{
 			Calls: fleet.Calls,
