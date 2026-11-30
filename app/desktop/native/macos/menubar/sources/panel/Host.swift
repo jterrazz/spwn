@@ -59,7 +59,9 @@ final class Host: NSObject {
             MainActor.assumeIsolated { Host.shared?.refresh() }
         }
         if open {
-            host.show()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                MainActor.assumeIsolated { Host.shared?.show() }
+            }
         }
     }
 
@@ -204,8 +206,8 @@ final class Host: NSObject {
     func show() {
         guard let button = item.button, let window = button.window else { return }
         refresh()
-        let under = window.convertToScreen(button.convert(button.bounds, to: nil))
         let screen = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? .zero
+        let under = placed(window.convertToScreen(button.convert(button.bounds, to: nil)), on: screen)
         let height = panel.frame.height
         var x = under.maxX - panelWidth
         x = max(screen.minX + inset, min(x, screen.maxX - inset - panelWidth))
@@ -221,6 +223,15 @@ final class Host: NSObject {
             MainActor.assumeIsolated { Host.shared?.hide() }
             return nil
         }
+    }
+
+    // invariant: the panel hangs under the menu bar whatever the item's frame says: an item the system has not placed
+    // invariant: yet, or one it hides past the notch, gives the bar's right end instead, never a place off the screen.
+    func placed(_ item: NSRect, on screen: NSRect) -> NSRect {
+        if abs(item.minY - screen.maxY) <= hanging, item.maxX > screen.minX, item.minX < screen.maxX {
+            return item
+        }
+        return NSRect(x: screen.maxX - inset, y: screen.maxY, width: 0, height: 0)
     }
 
     func hide() {
