@@ -12,7 +12,7 @@ import (
 
 // value: the format of the hello, the first word a build reads of another's; a hello of another format is refused
 // before anything else of it is read.
-const Format = 2
+const Format = 3
 
 // value: what two builds say first when they meet: the frozen prefix, `spwn` and `link`, read by a reader that knows
 // them alone; the build, for the sentence alone; and the mark of each channel, with the guards and what each needs.
@@ -31,13 +31,14 @@ type Build struct {
 	Commit  string `json:"commit"`
 }
 
-// invariant: the mark of the link is taken from the shape of the hello, of the frame and of the description
-// `link.describe` answers: a hello, a frame or a description that changes is another link, and two builds that differ
-// there are refused whole.
+// invariant: the mark of the link is taken from the shape of the challenge, the greeting, the hello, the frame and the
+// description `link.describe` answers: one of them that changes is another link, and two builds that differ there are
+// refused whole.
 func LinkMark() string {
 	shape := func(t reflect.Type) schema.Shape { return (&describer{}).shape(t, nil) }
 	return sum(Canonical(Description{Channel: "link", Guard: true, Calls: []Call{
-		{Name: "link.hello", Answers: shape(reflect.TypeFor[Hello]())},
+		{Name: "link.challenge", Answers: shape(reflect.TypeFor[Challenge]())},
+		{Name: "link.hello", Reads: shape(reflect.TypeFor[Greeting]()), Answers: shape(reflect.TypeFor[Hello]())},
 		{Name: "link.frame", Reads: shape(reflect.TypeFor[Frame]()), Answers: shape(reflect.TypeFor[Answer]())},
 		{Name: Describing, Reads: shape(reflect.TypeFor[Describe]()), Answers: shape(reflect.TypeFor[Description]())},
 	}}))
