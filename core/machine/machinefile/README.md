@@ -49,6 +49,7 @@ It is the example of a core concept whose every word comes from outside: the fil
 ## Still false
 
 - The record holds a key's whole document once its steps all ran: an item of it already on the machine before the apply, by another program, is in it too.
+- A step that fails stops the steps of its own key alone: a step of another key that waits on it still runs, since no key yet says what it waits on (S4-08c).
 - `diff --files` names the files each step would write, not their lines against what is there.
-- The night runs the plan of the file, not `machinefile update`: no plugin is moved within its range, since no update exists yet.
-- No key lists plugins or settings yet: a key is given by an extension, and the bricks `plugin` and `setting` give none.
+- The night runs the plan of the file, not `machinefile update`: no plugin is moved within its range, since no update exists yet (S4-08c).
+- No key lists plugins or settings yet: a key is given by an extension, and the bricks `plugin` and `setting` give none (S4-08d).
