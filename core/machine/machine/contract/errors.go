@@ -9,6 +9,18 @@ var (
 		When:   "the machine is stopped, and only a running machine runs a command",
 		Repair: "start it with `machines start <machine>`, then run it again",
 	}
+	BadPath = failure.Mode{
+		Code:   "machine.bad-path",
+		Type:   failure.Refused,
+		When:   "a path of this Mac is outside your home, the home whole, a link, or under a folder whose name starts with a dot or Library at its top, where keys and the files of each Spwn live; or a path names no machine, nothing there, or a folder that holds a link, a device, or more than a copy carries",
+		Repair: "copy a file or a folder of your home, like ~/Documents/report.pdf, to or from <machine>:<path>",
+	}
+	Exists = failure.Mode{
+		Code:   "machine.exists",
+		Type:   failure.Refused,
+		When:   "a file or a folder is already at the destination, and a copy never writes over one unless it is asked",
+		Repair: "name another destination, or copy again with --overwrite to replace it",
+	}
 	BadName = failure.Mode{
 		Code:   "machine.bad-name",
 		Type:   failure.Refused,

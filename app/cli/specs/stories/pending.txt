@@ -114,6 +114,7 @@ command machines exec
 refusal machines exec not-open
 command machines cp
 option machines cp --plan
+option machines cp --overwrite
 refusal machines cp not-open
 command machines logs
 option machines logs --follow
@@ -252,7 +253,6 @@ refusal agents logs not-open
 option skills create --plan
 option skills delete --plan
 refusal skills delete needs-confirmation
-refusal sandboxes list not-open
 command sandboxes show
 refusal sandboxes show not-open
 command sandboxes create
@@ -330,6 +330,7 @@ message declined
 message one-machine-or-all
 message working-on
 message working-on-plain
+message use-renamed
 exit 130
 option --quiet
 failure agent.fleet-failed
@@ -429,7 +430,9 @@ failure machine.already-running
 failure machine.bad-lines
 failure machine.bad-mount
 failure machine.bad-name
+failure machine.bad-path
 failure machine.bad-size
+failure machine.exists
 failure machine.host-failed
 failure machine.kept
 failure machine.no-image

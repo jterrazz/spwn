@@ -193,6 +193,27 @@ var Logs = call.Declaration[LogsInput, Console]{
 	Far:     true,
 }
 
+type CopyInput struct {
+	Source      string `json:"source" call:"argument" help:"what is copied: a file or a folder of this Mac, by its path, or of a machine, as <machine>:<path>"`
+	Destination string `json:"destination" call:"argument" help:"where it goes: a path of this Mac or <machine>:<path>; a folder there takes it under its own name"`
+	Overwrite   string `json:"overwrite" call:"switch" help:"replace what is already at the destination; a folder is merged into the one there"`
+}
+
+// value: what a copy did: the file read, where it landed, and how many bytes it holds.
+type Copied struct {
+	Source      string `json:"source"`
+	Destination string `json:"destination"`
+	Bytes       int    `json:"bytes"`
+}
+
+var Copy = call.Declaration[CopyInput, Copied]{
+	Name:    "machines.cp",
+	Summary: "Copy a file or a folder between this Mac and a machine, or between two machines; never over a file unless it is asked.",
+	Example: "machines cp ./report.pdf build:~/Documents/",
+	Errors:  []failure.Mode{BadPath, BadName, NoMachine, NotRunning, Exists, Unpinned, Unreached, Released, HostFailed},
+	Far:     true,
+}
+
 var Watch = call.Declaration[FleetInput, Fleet]{
 	Name:    "machines.watch",
 	Summary: "Answer the fleet, then again each time a machine changes.",

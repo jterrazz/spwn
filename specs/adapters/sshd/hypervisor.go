@@ -103,8 +103,10 @@ func (h *holder) Exec(_ context.Context, _ string, command []string) (guests.Ran
 	return guests.Ran{}, errors.New("no other command runs through the hypervisor in this run: the guest is reached by its sshd")
 }
 
+// value: the guest of this run is the throwaway container, which the dial of the run reaches at the address it was
+// given, whatever address this says.
 func (*holder) Located(context.Context, string) (string, error) {
-	return "", errors.New("the guest of this run is the throwaway container, dialed at the address the run was given")
+	return "127.0.0.1", nil
 }
 
 func (*holder) Opened(context.Context, []string, guests.Lockdown) ([]guests.Stopped, error) {

@@ -26,10 +26,10 @@ publishes:
         - machines.cleanup
         - machines.watch
         - machines.logs
+        - machines.cp
     owed:
         - machines.ssh
         - machines.exec
-        - machines.cp
         - machines.unlock
         - machines.wake
     far:
@@ -119,6 +119,7 @@ publishes:
         machines.cp:
             - { name: source, as: argument, takes: path, required: true }
             - { name: destination, as: argument, takes: path, required: true }
+            - { name: overwrite, as: switch }
         machines.logs:
             - { name: machine, as: argument, of: machines, required: true, subject: true }
             - { name: follow, as: switch, owed: true }
@@ -166,7 +167,18 @@ publishes:
         machines.cleanup: [machine.bad-name, machine.no-machine, machine.kept, machine.host-failed]
         machines.ssh: []
         machines.exec: []
-        machines.cp: []
+        machines.cp:
+            [
+                machine.bad-path,
+                machine.bad-name,
+                machine.no-machine,
+                machine.not-running,
+                machine.exists,
+                machine.unpinned,
+                machine.unreached,
+                machine.released,
+                machine.host-failed,
+            ]
         machines.logs:
             [
                 machine.bad-name,

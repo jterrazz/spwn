@@ -15,11 +15,13 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
 
 	"spwn.sh/core/engine/link"
+	"spwn.sh/core/engine/system"
 	"spwn.sh/core/kernel/channel"
 	"spwn.sh/core/kernel/confirmation"
 	"spwn.sh/core/kernel/failure"
@@ -70,6 +72,7 @@ func attest(args []string) error {
 	r := &run{ctx: context.Background(), given: g, dial: dial, key: key}
 	r.reached()
 	r.kept()
+	r.copied()
 	if r.failed > 0 {
 		return fmt.Errorf("%d of the checks failed", r.failed)
 	}
@@ -261,17 +264,98 @@ func (r *run) in(words ...string) (string, error) {
 }
 
 func ask(fleet machine.Fleet, name string, in any) error {
+	_, err := answer(fleet, name, in)
+	return err
+}
+
+func answer(fleet machine.Fleet, name string, in any) (any, error) {
 	raw, err := json.Marshal(in)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for _, handler := range fleet.Calls {
 		if handler.Meta().Name == name {
-			_, err := handler.Invoke(confirmation.Given(context.Background()), raw, nil)
-			return err
+			return handler.Invoke(confirmation.Given(context.Background()), raw, nil)
 		}
 	}
-	return fmt.Errorf("no call %s", name)
+	return nil, fmt.Errorf("no call %s", name)
+}
+
+// invariant: `machines cp` carries a file and a folder to a guest of Linux and back byte for byte through the dial
+// under the pin its record holds, the zero byte and a line's end among them, past one read of 512 KiB; it says where
+// they landed by `~/` in the guest; it never writes over what is there unasked; and a folder of the guest that holds
+// a link writes nothing on this side.
+func (r *run) copied() {
+	home, err := os.MkdirTemp("", "spwn-sshd-story-home-")
+	if err != nil {
+		r.check("a home for the copy", false, "%v", err)
+		return
+	}
+	defer func() { _ = os.RemoveAll(home) }()
+	blob := make([]byte, 1<<20+333)
+	for i := range blob {
+		blob[i] = byte(i * 7)
+	}
+	for file, data := range map[string][]byte{"Documents/blob.bin": blob, "Projects/site/index.html": []byte("<p>site</p>\n"), "Projects/site/assets/logo.bin": blob[:3000], "Downloads/.keep": nil, "Backups/.keep": nil} {
+		if err := os.MkdirAll(filepath.Join(home, filepath.Dir(file)), 0o700); err != nil {
+			r.check("a home for the copy", false, "%v", err)
+			return
+		}
+		if err := os.WriteFile(filepath.Join(home, file), data, 0o600); err != nil {
+			r.check("a home for the copy", false, "%v", err)
+			return
+		}
+	}
+	door, err := system.Folder(home)
+	if err != nil {
+		r.check("the door of the home", false, "%v", err)
+		return
+	}
+	hypervisor := held(r.given.host)
+	dial := func(ctx context.Context, _, fingerprint string) (machine.Shell, error) {
+		sh, err := r.dial.ReachGuest(ctx, r.given.address, r.given.user, fingerprint)
+		if err != nil {
+			return nil, err
+		}
+		return shell{sh}, nil
+	}
+	homed := func(context.Context) (machine.Home, error) { return machine.Home{Path: home, Files: door}, nil }
+	fleet := machine.Own(func(context.Context) (guests.Hypervisor, error) { return hypervisor, nil }, record.InProcess(), time.Now, nil, nil, homed, nil, r.key.own, dial, nil)
+	for _, asked := range []struct {
+		name string
+		in   any
+	}{{"machines.create", contract.CreateInput{Name: "cp", Image: "base"}}, {"machines.start", contract.NameInput{Name: "cp"}}} {
+		if err := ask(fleet, asked.name, asked.in); err != nil {
+			r.check("the machine to copy with is made and started", false, "%s: %v", asked.name, err)
+			return
+		}
+	}
+	copy := func(source, destination string) (contract.Copied, error) {
+		got, err := answer(fleet, "machines.cp", contract.CopyInput{Source: source, Destination: destination})
+		copied, _ := got.(contract.Copied)
+		return copied, err
+	}
+	sum := func(data []byte) string { return fmt.Sprintf("%x", sha256.Sum256(data)) }
+	copied, err := copy(filepath.Join(home, "Documents/blob.bin"), "cp:~/")
+	r.check("a file goes to the guest, said by ~/", err == nil && copied.Destination == "cp:~/blob.bin" && copied.Bytes == len(blob), "%+v, %v", copied, err)
+	there, err := r.in("sha256sum", "blob.bin")
+	r.check("the guest holds it byte for byte", err == nil && strings.HasPrefix(there, sum(blob)+" "), "%q, %v", there, err)
+	_, err = copy(filepath.Join(home, "Documents/blob.bin"), "cp:~/")
+	r.check("a file there is kept unasked", code(err) == string(contract.Exists.Code), "%v", err)
+	_, err = copy("cp:blob.bin", filepath.Join(home, "Downloads"))
+	back, _ := os.ReadFile(filepath.Join(home, "Downloads/blob.bin"))
+	r.check("a file comes back byte for byte past one read", err == nil && sum(back) == sum(blob), "%d bytes, %v", len(back), err)
+	_, err = copy(filepath.Join(home, "Projects/site"), "cp:~/")
+	listed, _ := r.in("sh", "-c", "cd site && find . | sort && sha256sum assets/logo.bin")
+	r.check("a folder goes to the guest whole", err == nil && strings.Contains(listed, "./assets/logo.bin\n./index.html\n") && strings.Contains(listed, sum(blob[:3000])), "%q, %v", listed, err)
+	_, err = copy("cp:~/site", filepath.Join(home, "Downloads"))
+	logo, _ := os.ReadFile(filepath.Join(home, "Downloads/site/assets/logo.bin"))
+	r.check("a folder comes back whole", err == nil && sum(logo) == sum(blob[:3000]), "%d bytes, %v", len(logo), err)
+	_, _ = r.in("ln", "-s", "/etc", "site/etc")
+	_, err = copy("cp:~/site", filepath.Join(home, "Backups"))
+	_, gone := os.Stat(filepath.Join(home, "Backups/site"))
+	r.check("a folder of the guest that holds a link writes nothing here", code(err) == string(contract.BadPath.Code) && os.IsNotExist(gone), "%v, %v", err, gone)
+	_, _ = r.in("rm", "-rf", "blob.bin", "site")
 }
 
 func code(err error) string {

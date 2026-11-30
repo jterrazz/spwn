@@ -74,6 +74,7 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 	unkept.Fails = map[string]failure.Mode{"pinless": contract.Unpinned, "keyless": contract.Unreached}
 	onUnkept := machine.Over(unkept, pages).Calls
 	host.Consoles = map[string][]string{"dev": {"boot 1", "boot 2", "login: ready"}}
+	onCopy := []call.Handler{call.Bind(contract.Copy, copier(t).copier.Copy)}
 	outcomes := []outcome{
 		{"machines.logs", "done", onHost, []string{"machines", "logs", "dev"}, 0, `{"name":"dev","lines":["boot 1","boot 2","login: ready"]}` + "\n", ""},
 		{"machines.logs", "done, its last lines", onHost, []string{"machines", "logs", "dev", "--lines", "1"}, 0, `{"name":"dev","lines":["login: ready"]}` + "\n", ""},
@@ -142,6 +143,16 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 
 		{"machines.edit", "done", onHost, []string{"machines", "edit", "dev", "--disk", "60G"}, 0, `{"name":"dev","state":"stopped","disk":60}` + "\n", ""},
 		{"machines.edit", "machine.small-disk", onHost, []string{"machines", "edit", "dev", "--disk", "55G"}, 2, "", "machine.small-disk: dev: 55G asked, 60G at least"},
+		{"machines.cp", "done", onCopy, []string{"machines", "cp", report, "build:."}, 0, `{"source":"` + report + `","destination":"build:~/report.pdf","bytes":11}` + "\n", ""},
+		{"machines.cp", "machine.exists", onCopy, []string{"machines", "cp", report, "build:."}, 2, "", "machine.exists: build:~/report.pdf"},
+		{"machines.cp", "machine.bad-path", onCopy, []string{"machines", "cp", macHome + "/.ssh/config", "build:."}, 2, "", "machine.bad-path: " + macHome + "/.ssh/config"},
+		{"machines.cp", "machine.bad-name", onCopy, []string{"machines", "cp", report, "Dev:."}, 2, "", badName},
+		{"machines.cp", "machine.no-machine", onCopy, []string{"machines", "cp", report, "ghost:."}, 2, "", noMachine},
+		{"machines.cp", "machine.not-running", onCopy, []string{"machines", "cp", report, "off:."}, 2, "", "machine.not-running: off"},
+		{"machines.cp", "machine.unpinned", onCopy, []string{"machines", "cp", report, "raw:."}, 2, "", "machine.unpinned: raw"},
+		{"machines.cp", "machine.unreached", onCopy, []string{"machines", "cp", report, "far:."}, 1, "", "machine.unreached: far: no route to it"},
+		{"machines.cp", "machine.released", onReleased, []string{"machines", "cp", "dev:report.pdf", macHome + "/Downloads"}, 2, "", "machine.released: dev"},
+		{"machines.cp", "machine.host-failed", offHost, []string{"machines", "cp", "dev:report.pdf", macHome + "/Downloads"}, 1, "", "machine.host-failed: dev: the host is unplugged"},
 		{"machines.edit", "machine.taken", onHost, []string{"machines", "edit", "dev", "--name", "new"}, 2, "", "machine.taken: new"},
 		{"machines.edit", "machine.bad-size", onHost, []string{"machines", "edit", "dev", "--cpus", "zero"}, 2, "", "machine.bad-size: zero"},
 		{"machines.edit", "machine.no-machine", onHost, []string{"machines", "edit", "ghost", "--memory", "8G"}, 2, "", noMachine},
