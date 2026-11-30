@@ -1,0 +1,28 @@
+import Foundation
+
+// invariant: the two doors of the panel to the process it lives in, and the only ones. The process starts it once, on
+// invariant: its main thread, with the name of the app, the machines a story unfolds, whether it opens at once, and
+// invariant: the two functions it asks through; the process hands each call's end back through `spwn_menubar_heard`,
+// invariant: from any thread, and the panel draws it on the main one.
+@_cdecl("spwn_menubar_start")
+public func spwnMenubarStart(
+    _ name: UnsafePointer<CChar>,
+    _ unfolded: UnsafePointer<CChar>,
+    _ open: Bool,
+    _ asking: Asking,
+    _ doing: Doing
+) {
+    let named = String(cString: name)
+    let machines = String(cString: unfolded).split(separator: "\n").map(String.init)
+    MainActor.assumeIsolated {
+        Host.start(name: named, unfolded: machines, open: open, asking: asking, doing: doing)
+    }
+}
+
+@_cdecl("spwn_menubar_heard")
+public func spwnMenubarHeard(_ token: UInt64, _ kind: UInt32, _ text: UnsafePointer<CChar>) {
+    let heard = Heard.of(kind: kind, text: String(cString: text))
+    DispatchQueue.main.async {
+        MainActor.assumeIsolated { Host.shared?.heard(token, heard) }
+    }
+}
