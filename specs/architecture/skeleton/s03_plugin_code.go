@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-var ruleS03 = Rule{ID: "S-03", Name: "the code of a plugin imports the plugin API alone", Protects: "a plugin of the store is read, proved and deleted alone: its code is one effect beside its manifest, listed by one line of the store, that knows the plugin API and the standard library, and no extension, no API of extensions, no kernel and no brick; its proof may use the kits of the plugin API, under its `specs/`", Check: Tree.packages}
+var ruleS03 = Rule{ID: "S-03", Name: "the code of a plugin imports the plugin API alone", Protects: "a plugin of the store is read, proved and deleted alone: its code is one effect beside its manifest, listed by one line of the store, that knows the plugin API and the standard library, and no extension, no API of extensions, no kernel and no brick; its proof may use the kits of the plugin API, under its `specs/`", Check: Tree.pluginCode}
 
 // value: the zones that are a source: the ones that list kinds.
 func (t Tree) sources() []string {
@@ -16,7 +16,7 @@ func (t Tree) sources() []string {
 
 // invariant: the code of a source is its list and the effects it lists. An effect is one file beside the manifest of
 // its plugin, imports the plugin API and the standard library, and is listed.
-func (t Tree) packages() []string {
+func (t Tree) pluginCode() []string {
 	var v []string
 	for _, zonePath := range t.sources() {
 		list := zonePath + "/" + storesList

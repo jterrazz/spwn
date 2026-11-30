@@ -1,0 +1,10 @@
+-- a proof that waits for a state to come --
+primitives/board/internal/domain/eventually_test.go:4: calls Eventually in a proof: a proof does not wait for a state to come; the state is handed, or the event is
+-- a proof that loops around an assertion --
+primitives/board/internal/domain/retry_test.go:4: loops around an assertion in a proof: a retry hides a failure; a table is a range over its cases, and the answer is read once
+-- a proof that reads a stream for a word --
+primitives/board/internal/domain/said_test.go:6: reads `stdout` with strings.Contains in a proof: a stream is a golden, held whole and exact
+-- a proof that tolerates a difference --
+primitives/board/internal/domain/delta_test.go:4: calls InDelta in a proof: a tolerance is an answer that was not stated; state the exact one
+-- a proof that retries a count of times --
+primitives/board/internal/domain/count_test.go:4: loops around an assertion in a proof: a retry hides a failure; a table is a range over its cases, and the answer is read once
