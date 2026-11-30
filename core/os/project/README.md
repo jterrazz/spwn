@@ -39,6 +39,7 @@ The project an agent works in, its declaration at the root of a repository, read
 - A file of a run folder edited by hand lost without the word: an apply asks first, and its plan says which one changed by hand.
 - An agent's tools, skills, hooks or settings: the harness renders its prompt alone until the Agent space declares the rest.
 - A sandbox declared in the project's file: settled when the sandbox brick is drawn.
+- A prompt's `@` imports followed: a prompt is one `SOUL.md` copied as written, so a relative import names a path from the run folder and reaches nothing there. The legacy import walk is dropped by the S4-19 ledger's `resolve` rows; `specs/projects_test.go` pins it.
 
 It is a brick of the OS space, shown under Studio: a project puts machines, agents and primitives together, so the Agent space no longer holds it.
 

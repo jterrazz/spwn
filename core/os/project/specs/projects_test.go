@@ -3,6 +3,7 @@ package specs_test
 import (
 	"bytes"
 	"context"
+	"path"
 	"strings"
 	"testing"
 
@@ -323,5 +324,21 @@ func TestANewProjectIsItsFolderAndNothingElse(t *testing.T) {
 	}
 	if said := told(t, files, "projects", "show", "web"); !strings.Contains(said, `"harness":"codex"`) {
 		t.Errorf("show of the new project: %s", said)
+	}
+}
+
+// invariant: a prompt is copied as written and its imports are never followed, so a relative `@` import, beside it
+// or above it, names no file from the run folder; the README's Never says so.
+func TestARelativeImportOfAPromptIsNotCarriedIntoTheRunFolder(t *testing.T) {
+	imports := with(with(with(site, "agents/neo/SOUL.md", "# neo\n@style.md\n@../shared.md\n"), "agents/neo/style.md", "terse\n"), "agents/shared.md", "shared\n")
+	files := ground(imports)
+	told(t, files, "projects", "apply", "--yes")
+	if copied := holds(t, files, ".spwn/agents/neo/CLAUDE.md"); copied != imports["agents/neo/SOUL.md"] {
+		t.Fatalf("the run folder holds %q, not the prompt", copied)
+	}
+	for _, imported := range []string{"style.md", "../shared.md"} {
+		if _, _, isFile, _ := files.Holds(path.Join(".spwn/agents/neo", imported)); isFile {
+			t.Errorf("@%s was carried into the run folder", imported)
+		}
 	}
 }
