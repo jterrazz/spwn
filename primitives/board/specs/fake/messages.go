@@ -4,7 +4,6 @@ import (
 	"context"
 	"slices"
 	"sync"
-	"time"
 
 	"spwn.sh/primitives/board/internal/application/gateway"
 	"spwn.sh/primitives/board/internal/domain"
@@ -15,6 +14,7 @@ type Messages struct {
 	mu       sync.Mutex
 	channels map[string]map[domain.Channel][]string
 	posted   chan struct{}
+	unread   bool
 }
 
 func NewMessages(projects ...string) *Messages {
@@ -34,7 +34,7 @@ func (m *Messages) Append(_ context.Context, project string, channel domain.Chan
 	}
 	channels[channel] = append(channels[channel], text)
 	close(m.posted)
-	m.posted = make(chan struct{})
+	m.posted, m.unread = make(chan struct{}), true
 	return nil
 }
 
@@ -46,22 +46,34 @@ func (m *Messages) Texts(_ context.Context, project string, channel domain.Chann
 		return nil, false, gateway.ErrNoProject
 	}
 	texts, found := channels[channel]
+	m.unread = false
 	return slices.Clone(texts), found, nil
 }
 
-// invariant: it returns at the next post to any channel, or after a beat, as a folder read again would: a post made
-// between a read and this wait is never missed.
+// invariant: it returns at once when a post landed since the last read, and otherwise at the next post to any
+// channel: a post made between a read and this wait is never missed.
 func (m *Messages) Changed(ctx context.Context, _ string, _ domain.Channel) error {
-	m.mu.Lock()
-	posted := m.posted
-	m.mu.Unlock()
-	beat := time.NewTimer(10 * time.Millisecond)
-	defer beat.Stop()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	posted := m.next()
+	if posted == nil {
+		return nil
+	}
 	select {
 	case <-ctx.Done():
 		return ctx.Err()
 	case <-posted:
-	case <-beat.C:
+		return nil
 	}
-	return nil
+}
+
+// value: nil when a post landed since the last read, or else what the next post closes.
+func (m *Messages) next() chan struct{} {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.unread {
+		return nil
+	}
+	return m.posted
 }
