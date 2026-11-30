@@ -229,7 +229,7 @@ func Hazards(t *testing.T, open func(t *testing.T, root string) contract.Files) 
 		if err := files.Write(ctx, "made", []byte("ours"), 0o644, contract.Seen{}); err != nil {
 			t.Errorf("write: got %v", err)
 		}
-		if err := files.Remove(ctx, "target", contract.Seen{There: true}); !is(err, contract.NoFile) {
+		if err := files.Remove(ctx, "target", contract.Seen{}); !is(err, contract.NoFile) {
 			t.Errorf("remove: got %v", err)
 		}
 		if err := files.Unpack(ctx, Zip(Entry{Name: "a", Body: "x"}), "skill", contract.Bounds{Most: 1 << 10, MostEach: 1 << 10, Entries: 4}); err != nil {
