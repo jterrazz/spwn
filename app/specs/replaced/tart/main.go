@@ -1,0 +1,72 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+func main() {
+	home, args := os.Getenv("TART_HOME"), os.Args[1:]
+	if home == "" || len(args) == 0 {
+		os.Exit(9)
+	}
+	at := func(name string) string { return filepath.Join(home, name) }
+	there := func(name string) bool { _, err := os.Stat(at(name)); return err == nil }
+	running := func(name string) bool { _, err := os.Stat(filepath.Join(at(name), "running")); return err == nil }
+	refuse := func(said string) { fmt.Fprintln(os.Stderr, said); os.Exit(1) }
+	switch args[0] {
+	case "list":
+		entries, _ := os.ReadDir(home)
+		listed := []string{}
+		for _, entry := range entries {
+			listed = append(listed, fmt.Sprintf("{\"Name\":%q,\"Source\":\"local\",\"Running\":%v,\"Disk\":50}", entry.Name(), running(entry.Name())))
+		}
+		fmt.Printf("[%s]\n", strings.Join(listed, ","))
+	case "clone":
+		from, to := args[1], args[2]
+		if !there(from) {
+			refuse(fmt.Sprintf("VM %q does not exist", from))
+		}
+		if there(to) {
+			refuse(fmt.Sprintf("VM %q already exists", to))
+		}
+		config, _ := os.ReadFile(filepath.Join(at(from), "config.json"))
+		_ = os.MkdirAll(at(to), 0o700)
+		_ = os.WriteFile(filepath.Join(at(to), "config.json"), config, 0o600)
+	case "run":
+		name := args[len(args)-1]
+		if !there(name) {
+			refuse(fmt.Sprintf("VM %q does not exist", name))
+		}
+		_ = os.WriteFile(filepath.Join(at(name), "running"), nil, 0o600)
+		for running(name) {
+			time.Sleep(20 * time.Millisecond)
+		}
+	case "stop":
+		_ = os.Remove(filepath.Join(at(args[len(args)-1]), "running"))
+	case "delete":
+		if running(args[1]) {
+			refuse(fmt.Sprintf("VM %q is running", args[1]))
+		}
+		_ = os.RemoveAll(at(args[1]))
+	case "exec":
+		name := args[1]
+		switch {
+		case !there(name):
+			refuse(fmt.Sprintf("VM %q does not exist", name))
+		case !running(name):
+			refuse(fmt.Sprintf("VM %q is not running", name))
+		}
+		if said := strings.Join(args[2:], " "); strings.Contains(said, "poweroff") || strings.Contains(said, "shutdown") {
+			_ = os.Remove(filepath.Join(at(name), "running"))
+		}
+	case "set":
+	case "ip":
+		fmt.Println("192.0.2.1")
+	default:
+		os.Exit(9)
+	}
+}
