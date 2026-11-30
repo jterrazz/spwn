@@ -1,6 +1,7 @@
-const SOURCES: [(&str, &str); 7] = [
+const SOURCES: [(&str, &str); 8] = [
     ("main.rs", include_str!("main.rs")),
     ("menubar.rs", include_str!("menubar.rs")),
+    ("notices.rs", include_str!("notices.rs")),
     ("relay.rs", include_str!("relay.rs")),
     ("engine.rs", include_str!("engine.rs")),
     ("link_log.rs", include_str!("link_log.rs")),
@@ -64,7 +65,11 @@ fn the_process_writes_its_own_log_and_nothing_else() {
     assert!(include_str!("engine.rs").contains("LinkLog::in_folder(app.path().app_log_dir().ok())"));
 }
 
-const PANEL: [(&str, &str); 6] = [
+const PANEL: [(&str, &str); 7] = [
+    (
+        "Notices.swift",
+        include_str!("../macos/menubar/sources/panel/Notices.swift"),
+    ),
     (
         "Bridge.swift",
         include_str!("../macos/menubar/sources/panel/Bridge.swift"),
@@ -91,7 +96,8 @@ const PANEL: [(&str, &str); 6] = [
     ),
 ];
 
-const PANEL_DOES: [&str; 8] = [
+const PANEL_DOES: [&str; 9] = [
+    "requestAuthorization",
     "Process(",
     "posix_spawn",
     "NSWorkspace",
