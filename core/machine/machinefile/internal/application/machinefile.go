@@ -240,7 +240,7 @@ func command(step extension.Step) system.Command {
 	return system.Command{Program: run[0], Args: run[1:]}
 }
 
-// invariant: what a machine declares under a key is read from the file it follows, the last one applied to it; a
+// invariant: what a machine declares under a key is read from the file it follows, the last one it was made to follow; a
 // machine that follows none declares nothing, and a file it follows that is not there or is no document of keys is
 // refused, as a plan of it is.
 func (f Machinefiles) Declared(ctx context.Context, machine extension.Machine, key string) (string, json.RawMessage, bool, error) {
