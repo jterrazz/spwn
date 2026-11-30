@@ -21,22 +21,21 @@ const memoryDoor = "core/engine/memory"
 // value: the adapters that still reach a real system outside its one door, each to come behind it, by its folder or
 // by its one file; a line leaves when its adapter does.
 var stillOutside = map[string]string{
-	"app/engine/engine.go":                               "write",
-	"core/machine/machine/internal/infrastructure/tart":  "os/exec",
-	"core/machine/setting/internal/infrastructure/files": "write",
-	"core/engine/engine/internal/infrastructure/files":   "write",
+	"app/engine/engine.go":                              "write",
+	"core/machine/machine/internal/infrastructure/tart": "os/exec",
 }
 
 // value: the adapters that still read a file outside the door, by their folder or by their one file, each with why it
 // is not behind the door yet; a line leaves when its adapter comes behind it.
 var readsOutside = map[string]string{
-	"core/engine/engine/internal/infrastructure/process/configuration.go": "the file of the configuration says how the program runs, the door included, so it is read before any door is composed",
-	"core/engine/engine/internal/infrastructure/files":                    "the histories are read where they are written, by an adapter listed for its writes, and come behind the door with them",
-	"core/machine/setting/internal/infrastructure/files":                  "the applied settings are read where they are written, by an adapter listed for its writes, and come behind the door with them",
+	"app/engine/engine.go":                                       "the engine face looks at the folder of the program's state, outside every project, before it makes it",
+	"extensions/storage/internal/infrastructure/local":           "the storage extension sizes a folder of the host its grant host-files names, which the door has no act for",
+	"primitives/board/internal/infrastructure/files/messages.go": "the board stands alone on the kernel and keeps its project inside an os.Root until the OS space composes it over the door",
 }
 
-// value: what reads a file of the computer, said in a file of Go.
-var reads = regexp.MustCompile(`\bos\.(ReadFile|Open|ReadDir)\(`)
+// value: what reads a file or a folder of the computer by its path, said in a file of Go: a read, a look, a listing,
+// a walk, and a folder opened as a whole.
+var reads = regexp.MustCompile(`\b(os\.(ReadFile|Open|ReadDir|Stat|Lstat|Readlink|DirFS|OpenRoot)|filepath\.(Glob|Walk|WalkDir|EvalSymlinks))\(`)
 
 // invariant: product code reaches a real system through one door each. A proof is no product code.
 func (t Tree) doors() []string {

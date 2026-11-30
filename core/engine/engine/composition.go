@@ -103,7 +103,6 @@ type Fleet struct {
 
 // value: what every part gave, collected once, for the bricks of a space that own each concept.
 type Given struct {
-	Project string
 	// value: the files of the project, read and written through the door below its folder alone, which the engine
 	// opened once as it composed: the folder it opened, known by its identity, whatever is at its path later.
 	Files   systemfiles.Files
@@ -142,7 +141,11 @@ func Compose(world World, spaces Spaces, extensions ...extension.Extension) (Cor
 		}
 		world.Project = current
 	}
-	return Over(process.Configuration{Root: world.Project}, process.Clock{}, world, spaces, extensions...)
+	folder, err := system.Folder(world.Project)
+	if err != nil {
+		return Core{}, err
+	}
+	return over(process.Configuration{Files: folder}, process.Clock{}, world, folder, spaces, extensions...)
 }
 
 // value: the folder of the project that keeps the histories of the parts of the program.
@@ -162,9 +165,14 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	if err != nil {
 		return Core{}, err
 	}
+	return over(source, clock, world, folder, spaces, extensions...)
+}
+
+// invariant: every file of the project is read and written through the one door opened on its folder.
+func over(source Configuration, clock Clock, world World, folder systemfiles.Files, spaces Spaces, extensions ...extension.Extension) (Core, error) {
 	fleet := &reached{}
 	resolved := map[string]configuration.Values{}
-	kept := files.Histories{Root: filepath.Join(project, filepath.FromSlash(histories))}
+	kept := files.Histories{Files: folder, Folder: histories}
 	if err := migrations.Check(stores); err != nil {
 		return Core{}, err
 	}
@@ -178,7 +186,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 			if err := fleet.Find(ctx, name); err != nil {
 				return nil, err
 			}
-			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: os.DirFS(project), Values: resolved[part.Name], Kept: kept, Switches: *switches}
+			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: folder, Values: resolved[part.Name], Kept: kept, Switches: *switches}
 			return host.Scoped(part, handle), nil
 		}
 	}
@@ -257,7 +265,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 			}})
 		}
 	}
-	handed := Given{Project: project, Files: folder, Effects: world.Effects, Keys: keys, Checks: checks, Briefs: briefs, Open: open}
+	handed := Given{Files: folder, Effects: world.Effects, Keys: keys, Checks: checks, Briefs: briefs, Open: open}
 	var above []extension.Extension
 	if spaces.Parts != nil {
 		above = spaces.Parts(handed)
