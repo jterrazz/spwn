@@ -128,6 +128,11 @@ type Core struct {
 	// value: the home of the account the process runs as, which a program the engine runs for a primitive is handed
 	// as its own, so git signs in with the owner's keys and reads nothing else of his.
 	Home string
+	// value: the editor the owner's environment names, as the configuration's adapter read its EDITOR, empty when it
+	// names none; and the variables of his environment a program run at his terminal is handed, each that is set, as
+	// `NAME=value`.
+	Editor   string
+	Attended []string
 	// value: the values of each section the faces of the program declare, resolved with the rest: each face reads
 	// its own.
 	Faces map[string]configuration.Values
@@ -161,6 +166,10 @@ type Core struct {
 	Open func(ctx context.Context) error
 	End  func(ctx context.Context)
 }
+
+// value: the variables of the owner's environment an editor run at his terminal needs: where programs are, his home,
+// what his terminal is, his language, and where a program writes what it keeps for a moment.
+var atTheTerminal = []string{"PATH", "HOME", "USER", "LOGNAME", "SHELL", "TERM", "COLORTERM", "LANG", "LC_ALL", "LC_CTYPE", "TMPDIR"}
 
 // invariant: a channel of security is a guard: when the identity of a device, what a part was granted, the
 // permissions or the vault differ between two engines, the whole link is refused, never the channel alone. The hello
@@ -565,6 +574,13 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	}
 	path, _ := source.Variable("PATH")
 	home, _ = source.Variable("HOME")
+	editor, _ := source.Variable("EDITOR")
+	var attended []string
+	for _, name := range atTheTerminal {
+		if value, set := source.Variable(name); set {
+			attended = append(attended, name+"="+value)
+		}
+	}
 	given := world.Install
 	install := application.Install{
 		Version: given.Version, Releases: given.Releases, Ask: configuration.Read[Upgrades](resolved[upgrades.Name]).Ask,
@@ -657,7 +673,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			}
 		}
 	}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join, Open: opens, End: ends}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: project, Path: path, Home: home, Editor: editor, Attended: attended, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join, Open: opens, End: ends}, nil
 }
 
 // invariant: what another Mac needs is read through its link, from each Mac this one dialed whose channel of needs

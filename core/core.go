@@ -27,6 +27,7 @@ import (
 	"spwn.sh/core/machine/plugin"
 	"spwn.sh/core/machine/setting"
 	"spwn.sh/core/machine/setup"
+	setups "spwn.sh/core/machine/setup/contract"
 	"spwn.sh/core/os/project"
 	projects "spwn.sh/core/os/project/contract"
 )
@@ -142,6 +143,18 @@ func rooted(made func(ctx context.Context, name string) (bool, error)) func(ctx 
 func Compose(world World, extensions ...extension.Extension) (Core, error) {
 	return engine.Compose(world, spaces, extensions...)
 }
+
+// value: a refusal a face answers by asking the person at its terminal one input of the call that refused, then
+// asking the call again with it: the call, the mode it refused with, and the input, by its name.
+type Question struct {
+	Call    string
+	Refused failure.Mode
+	Input   string
+}
+
+// value: the questions a face may ask a person, named here since this file alone names the bricks of the spaces:
+// `init` on a Mac that has no name asks its name, as `core/machine/setup` says.
+var Questions = []Question{{Call: setups.InitOf.Name, Refused: setups.Unnamed, Input: "name"}}
 
 // invariant: the same core, with the configuration and the time read from where a proof says.
 func Over(source engine.Configuration, clock engine.Clock, world World, extensions ...extension.Extension) (Core, error) {

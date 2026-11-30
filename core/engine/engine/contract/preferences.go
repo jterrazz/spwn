@@ -40,3 +40,20 @@ var PreferencesOf = call.Declaration[NoInput, Preferences]{
 	Example: "preferences show",
 	Errors:  []failure.Mode{BadPreferences, UnreadablePreferences},
 }
+
+// value: the declaration of `preferences edit`, which no engine answers: the command line binds it to the owner's
+// editor, run at his terminal on his preferences file, which Spwn never writes, and reads its words and its help by
+// it, as it reads every command.
+var EditOf = call.Declaration[NoInput, NoInput]{
+	Name:    "preferences.edit",
+	Summary: "Open your preferences file in your editor, at your terminal; Spwn never writes it for you.",
+	Example: "preferences edit",
+	Errors:  []failure.Mode{Homeless},
+}
+
+var Homeless = failure.Mode{
+	Code:   "engine.no-home",
+	Type:   failure.Refused,
+	When:   "the home of this account is not an absolute path written clean, so it holds no preferences file to open",
+	Repair: "run it from an account whose HOME is an absolute path",
+}
