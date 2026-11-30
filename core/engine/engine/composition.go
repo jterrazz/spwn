@@ -20,6 +20,8 @@ import (
 	"spwn.sh/core/engine/migrations"
 	"spwn.sh/core/engine/navigation"
 	"spwn.sh/core/engine/permissions"
+	"spwn.sh/core/engine/system"
+	systemfiles "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/channel"
@@ -102,6 +104,9 @@ type Fleet struct {
 // value: what every part gave, collected once, for the bricks of a space that own each concept.
 type Given struct {
 	Project string
+	// value: the files of the project, read and written through the door below its folder alone, which the engine
+	// opened once as it composed: the folder it opened, known by its identity, whatever is at its path later.
+	Files   systemfiles.Files
 	Effects []effect.Effect
 	Keys    []extension.Key
 	Checks  []extension.Check
@@ -152,6 +157,10 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	project := world.Project
 	if project == "" {
 		project = "."
+	}
+	folder, err := system.Folder(project)
+	if err != nil {
+		return Core{}, err
 	}
 	fleet := &reached{}
 	resolved := map[string]configuration.Values{}
@@ -248,7 +257,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 			}})
 		}
 	}
-	handed := Given{Project: project, Effects: world.Effects, Keys: keys, Checks: checks, Briefs: briefs, Open: open}
+	handed := Given{Project: project, Files: folder, Effects: world.Effects, Keys: keys, Checks: checks, Briefs: briefs, Open: open}
 	var above []extension.Extension
 	if spaces.Parts != nil {
 		above = spaces.Parts(handed)

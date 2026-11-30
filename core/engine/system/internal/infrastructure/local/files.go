@@ -51,7 +51,7 @@ func Open(root string) (Files, error) {
 func (f Files) opened(name string) (int, error) {
 	fd, err := unix.Open(f.root, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
 	if err != nil {
-		return -1, contract.Moved.Because(name, err)
+		return -1, contract.Moved.Of(name)
 	}
 	var stat unix.Stat_t
 	if err := unix.Fstat(fd, &stat); err != nil || uint64(stat.Dev) != f.dev || uint64(stat.Ino) != f.ino {

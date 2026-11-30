@@ -54,14 +54,14 @@ var PlanOf = call.Declaration[FileInput, Plan]{
 	Name:    "machinefile.plan",
 	Summary: "Say what would bring a machine to what its file declares, and change nothing.",
 	Example: "machinefile plan dev",
-	Errors:  []failure.Mode{NoFile, BadFile, UnknownKey, KeyRefused},
+	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused},
 }
 
 var Apply = call.Declaration[FileInput, Applied]{
 	Name:    "machinefile.apply",
 	Summary: "Run the plan of a file on a machine, step by step, and stop at the first that fails.",
 	Example: "machinefile apply dev --yes",
-	Errors:  []failure.Mode{NoFile, BadFile, UnknownKey, KeyRefused, StepFailed, FollowsAnother},
+	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, StepFailed, FollowsAnother},
 	Confirm: func(in FileInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the machine is changed as the plan of " + in.Named() + " lists"}
 	},
@@ -79,6 +79,12 @@ var (
 		Type:   failure.Refused,
 		When:   "the file is not a document of keys",
 		Repair: "write it as YAML, one top-level key per thing the machine should have",
+	}
+	Unreadable = failure.Mode{
+		Code:   "machinefile.unreadable",
+		Type:   failure.Refused,
+		When:   "the folder of the project does not give the file",
+		Repair: "name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`",
 	}
 	UnknownKey = failure.Mode{
 		Code:   "machinefile.unknown-key",

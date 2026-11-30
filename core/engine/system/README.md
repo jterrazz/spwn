@@ -31,5 +31,5 @@ A program is run, and a file read or written, through the two interfaces of this
 
 - The door of this computer is the only adapter; a machine is reached by its host, whose commands run through this door.
 - Three adapters still reach a real system outside the door, named one by one in the rule that holds it: the one that drives the hypervisor, the one that keeps the applied settings, the one that keeps the histories. Each comes behind it as its brick is rewritten.
-- Two more still read a file outside it, each named in the same rule with its reason: the configuration, read before any door is composed, and the Machinefile of a project, named by whoever runs the command.
+- One more still reads a file outside it, named in the same rule with its reason: the configuration, read before any door is composed. The Machinefile of a project is read through the door, below the project's folder, which the engine opens once as it composes.
 - No record of what a write changed is kept yet: the proof that the files a setting changes are the ones it declared is owed.

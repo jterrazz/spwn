@@ -16,13 +16,14 @@ It is the example of a core concept whose every word comes from outside: the fil
 1. `contract/machinefile.go`: two calls, their documents, the five ways they fail. `Apply` asks first.
 2. `internal/domain/machinefile.go`: the rule: planned whole or not at all, in the order of the names.
 3. `internal/application/machinefile.go`: `plan` asks each key's owner for its steps, as documents; `Apply` runs them through the handle, and stops at the first that fails.
-4. `internal/application/gateway/files.go`, `internal/infrastructure/files/`: where a file is read from.
-5. `composition.go`: the brick gives its calls as an `extension.Extension`, and is handed the keys.
+4. `internal/application/gateway/files.go`, `internal/infrastructure/files/`: where a file is read from: through the door of `core/engine/system`, below the project's folder alone.
+5. `composition.go`: the brick gives its calls as an `extension.Extension`, and is handed the keys and the files of the project.
 6. `specs/machinefile_test.go`: every declared outcome, a key of the proofs, and the conformance suite of the API.
 
 ## Owns
 
 - The file: where it is read, that it is a document of keys, and the refusal of a key nothing owns.
+- The refusal of a file the project's folder does not give, `machinefile.unreadable`: a name that leaves it, a link or a second name, as `core/specs/project_test.go` proves on a real folder.
 - The calls `machinefile.plan` and `machinefile.apply`, and every error code that starts with `machinefile.`.
 - The order of the keys in a plan, and the rule that an apply runs exactly what the plan says.
 
@@ -36,4 +37,4 @@ It is the example of a core concept whose every word comes from outside: the fil
 ## What is a seed here
 
 - A plan is asked and applied in one call each; `provisioning` opens when a drift is kept or steps need an order of their own.
-- The file is read by this brick's own adapter, and holds keys only: it names no machine and inherits from no other file yet.
+- The file holds keys only: it names no machine and inherits from no other file yet.

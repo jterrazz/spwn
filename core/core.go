@@ -32,11 +32,11 @@ var spaces = engine.Spaces{
 		return []extension.Extension{
 			overview.Compose(given.Checks, given.Briefs),
 			setting.Compose(given.Project, given.Effects),
-			machinefile.Compose(given.Project, given.Keys),
+			machinefile.Compose(given.Files, given.Keys),
 		}
 	},
 	Declared: func(given engine.Given) engine.Declared {
-		return machinefile.Declared(given.Project, given.Open(machinefile.Compose(given.Project, nil)))
+		return machinefile.Declared(given.Files, given.Open(machinefile.Compose(given.Files, nil)))
 	},
 	Fleet: func(variable func(string) (string, bool), pages []engine.Page) engine.Fleet {
 		shown := make([]machines.Page, len(pages))

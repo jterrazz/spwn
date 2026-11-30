@@ -2,12 +2,11 @@ package specs_test
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"spwn.sh/core/engine/specs/extensiontest"
+	systemfake "spwn.sh/core/engine/system/specs/fake"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/machine/machinefile"
 	"spwn.sh/core/machine/machinefile/contract"
@@ -36,16 +35,15 @@ const (
 	unknownKey = "machinefile.unknown-key: moat"
 	refused    = "machinefile.key-refused: greeting: json: cannot unmarshal array into Go value of type string"
 	badFile    = "machinefile.bad-file: broken.yaml: "
+	unreadable = "machinefile.unreadable: system.outside: ../Machinefile"
 )
 
 // invariant: every declared outcome of the two calls, once, through the command derived from their declaration, on
-// machines held in memory, over real files: `dev` follows no file, `lab` follows `Machinefile`. What it answers is exact, but for the words of the YAML reader.
+// machines held in memory, over the files of a project held behind the door: `dev` follows no file, `lab` follows `Machinefile`. What it answers is exact, but for the words of the YAML reader.
 func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
-	project := t.TempDir()
+	project := systemfake.NewFiles()
 	for name, content := range files {
-		if err := os.WriteFile(filepath.Join(project, name), []byte(content), 0o644); err != nil {
-			t.Fatal(err)
-		}
+		project.Lay(name, []byte(content), 0o644)
 	}
 	part := machinefile.Compose(project, []extension.Key{greeting})
 	system := systems.Ubuntu().With(say())
@@ -64,6 +62,7 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 			`{"machine":"dev","file":"quiet.yaml","steps":[]}` + "\n", ""},
 		{"machinefile.plan", "machinefile.no-file", []string{"machinefile", "plan", "dev", "--file", "absent.yaml"}, 2, "", noFile},
 		{"machinefile.plan", "machinefile.bad-file", []string{"machinefile", "plan", "dev", "--file", "broken.yaml"}, 2, "", badFile},
+		{"machinefile.plan", "machinefile.unreadable", []string{"machinefile", "plan", "dev", "--file", "../Machinefile"}, 2, "", unreadable},
 		{"machinefile.plan", "machinefile.unknown-key", []string{"machinefile", "plan", "dev", "--file", "stranger.yaml"}, 2, "", unknownKey},
 		{"machinefile.plan", "machinefile.key-refused", []string{"machinefile", "plan", "dev", "--file", "wrong.yaml"}, 2, "", refused},
 
@@ -73,6 +72,7 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 			`{"machine":"dev","file":"Machinefile","steps":[{"key":"greeting","does":"say hello to dev","output":"hello"}]}` + "\n", ""},
 		{"machinefile.apply", "machinefile.no-file", []string{"machinefile", "apply", "dev", "--file", "absent.yaml", "--yes"}, 2, "", noFile},
 		{"machinefile.apply", "machinefile.bad-file", []string{"machinefile", "apply", "dev", "--file", "broken.yaml", "--yes"}, 2, "", badFile},
+		{"machinefile.apply", "machinefile.unreadable", []string{"machinefile", "apply", "dev", "--file", "../Machinefile", "--yes"}, 2, "", unreadable},
 		{"machinefile.apply", "machinefile.unknown-key", []string{"machinefile", "apply", "dev", "--file", "stranger.yaml", "--yes"}, 2, "", unknownKey},
 		{"machinefile.apply", "machinefile.key-refused", []string{"machinefile", "apply", "dev", "--file", "wrong.yaml", "--yes"}, 2, "", refused},
 		{"machinefile.apply", "machinefile.step-failed", []string{"machinefile", "apply", "dev", "--file", "loud.yaml", "--yes"}, 1, "",
@@ -119,5 +119,5 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 }
 
 func TestTheBrickConformsToTheAPI(t *testing.T) {
-	extensiontest.Conforms(t, machinefile.Compose(t.TempDir(), nil))
+	extensiontest.Conforms(t, machinefile.Compose(systemfake.NewFiles(), nil))
 }
