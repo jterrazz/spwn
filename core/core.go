@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 
 	"spwn.sh/core/agent/agent"
@@ -17,6 +18,7 @@ import (
 	"spwn.sh/core/kernel/record"
 	"spwn.sh/core/machine/hypervisor"
 	guests "spwn.sh/core/machine/hypervisor/contract"
+	"spwn.sh/core/machine/image"
 	"spwn.sh/core/machine/machine"
 	machines "spwn.sh/core/machine/machine/contract"
 	"spwn.sh/core/machine/machinefile"
@@ -37,7 +39,7 @@ type (
 // reaches into a space. The machines are the released Spwn's, read through the door and never started, except where
 // the configuration says `machines.hypervisor: tart`: there the machines are the engine's own, run by its own `tart`.
 var spaces = engine.Spaces{
-	Stores:   []record.Store{machine.Store},
+	Stores:   []record.Store{machine.Store, image.Store},
 	Sections: []configuration.Section{machine.Section},
 	Parts: func(given engine.Given) []extension.Extension {
 		return []extension.Extension{
@@ -57,12 +59,14 @@ var spaces = engine.Spaces{
 		for i, given := range reach.Pages {
 			shown[i] = machines.Page{ID: given.ID, Title: given.Title, Icon: given.Icon, Order: given.Order, Pattern: given.Pattern, Call: given.Call, Code: given.Code}
 		}
-		fleet := machine.Replaced(system.Programs(), reach.Variable, shown)
+		fleet, images := machine.Replaced(system.Programs(), reach.Variable, shown), image.Released()
 		if machine.Composes(reach.Values[machine.Section.Name]) {
-			fleet = machine.Own(opener(reach.Data), reach.Shelf, reach.Now, shown, system.Guest)
+			open := opener(reach.Data)
+			fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest)
+			images = image.Own(open, reach.Shelf, reach.Now)
 		}
 		return engine.Fleet{
-			Calls: fleet.Calls,
+			Calls: slices.Concat(fleet.Calls, images),
 			Names: fleet.Names,
 			Find: func(ctx context.Context, name string) error {
 				return said(name, fleet.Find(ctx, name))

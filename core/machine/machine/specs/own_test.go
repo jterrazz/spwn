@@ -10,7 +10,6 @@ import (
 	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/kernel/record"
-	"spwn.sh/core/machine/hypervisor"
 	guests "spwn.sh/core/machine/hypervisor/contract"
 	hypervisorfake "spwn.sh/core/machine/hypervisor/specs/fake"
 	"spwn.sh/core/machine/machine/contract"
@@ -26,7 +25,9 @@ var made = time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC)
 // machine, and a memory that keeps a record of each: the machines Spwn made.
 func owned(technology *hypervisorfake.Technology, shelf *record.Process) *own.Host {
 	return &own.Host{
-		Open:  func(context.Context) (guests.Hypervisor, error) { return hypervisor.Over(technology), nil },
+		Open: func(context.Context) (guests.Hypervisor, error) {
+			return hypervisorfake.Hypervisor{Technology: technology}, nil
+		},
 		Book:  record.Open(own.Store, own.Document, shelf),
 		Clock: func() time.Time { return made },
 		Grace: 50 * time.Millisecond,

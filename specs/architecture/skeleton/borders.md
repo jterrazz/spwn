@@ -1477,6 +1477,7 @@ flowchart BT
 
     subgraph core_machine["core/machine"]
         core_machine_hypervisor["hypervisor"]
+        core_machine_image["image"]
         core_machine_machine["machine"]
         core_machine_machinefile["machinefile"]
         core_machine_overview["overview"]

@@ -222,11 +222,11 @@ func TestARunWritesItsConsoleInTheEnginesFolderAndSharesEachFolderUnderItsTag(t 
 		t.Fatal(err)
 	}
 	technology.Reads(files)
-	shares := []contract.Share{{Folder: "/Users/me/src", Tag: "spwn-1"}, {Folder: "/Users/me/refs", Tag: "spwn-2", ReadOnly: true}}
+	shares := []contract.Share{{Folder: "/srv/src", Tag: "spwn-1"}, {Folder: "/srv/refs", Tag: "spwn-2", ReadOnly: true}}
 	if err := technology.Boot(context.Background(), "dev", shares); err == nil {
 		t.Fatal("a run that ended as it began booted")
 	}
-	want := []string{"run", "--no-graphics", "--serial-path", data + "/consoles/dev", "--dir=/Users/me/src:tag=spwn-1", "--dir=/Users/me/refs:ro,tag=spwn-2", "dev"}
+	want := []string{"run", "--no-graphics", "--serial-path", data + "/consoles/dev", "--dir=/srv/src:tag=spwn-1", "--dir=/srv/refs:ro,tag=spwn-2", "dev"}
 	if !slices.Equal(ran, want) {
 		t.Fatalf("tart was run as %q;\nwant %q", ran, want)
 	}

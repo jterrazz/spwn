@@ -228,7 +228,7 @@ option images build --plan
 refusal images build not-open
 command images delete
 option images delete --plan
-option images delete --yes
+option images delete --confirm
 refusal images delete not-open
 refusal images delete needs-confirmation
 option vault add --plan
@@ -436,7 +436,13 @@ failure hypervisor.unbooted
 failure hypervisor.unbridged
 failure hypervisor.unguarded
 failure hypervisor.unlocked
+failure hypervisor.unpinned
+failure hypervisor.unshared
 failure hypervisor.unstopped
+failure image.host-failed
+failure image.no-image
+failure image.released
+failure image.running
 failure journal.unread
 failure library.bad-kind
 failure library.bad-name

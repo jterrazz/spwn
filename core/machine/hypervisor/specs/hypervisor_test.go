@@ -218,22 +218,22 @@ func TestAProofOfLockdownHasNoFieldABookCouldHold(t *testing.T) {
 // invariant: a machine's start shares each folder under its own tag, the ones it may only read marked so.
 func TestAStartSharesEachFolderUnderItsOwnTag(t *testing.T) {
 	technology := fake.New(contract.Guest{Name: "dev"})
-	shares := []contract.Share{{Folder: "/Users/me/src", Tag: "spwn-1"}, {Folder: "/Users/me/refs", Tag: "spwn-2", ReadOnly: true}}
+	shares := []contract.Share{{Folder: "/srv/src", Tag: "spwn-1"}, {Folder: "/srv/refs", Tag: "spwn-2", ReadOnly: true}}
 	if err := hypervisor.Over(technology).Start(context.Background(), "dev", contract.Behind, nil, shares); err != nil {
 		t.Fatal(err)
 	}
-	asked(t, technology, "boot dev share /Users/me/src spwn-1 share /Users/me/refs spwn-2 ro")
+	asked(t, technology, "boot dev share /srv/src spwn-1 share /srv/refs spwn-2 ro")
 }
 
 // invariant: the run behind the Mac that reads a guest's lockdown is handed no folder of the Mac: the shares go to
 // the run onto the network alone, once the guest was read locked down.
 func TestAGuestNotYetReadLockedDownIsHandedNoFolder(t *testing.T) {
 	technology := macOS()
-	shares := []contract.Share{{Folder: "/Users/me/src", Tag: "spwn-1"}}
+	shares := []contract.Share{{Folder: "/srv/src", Tag: "spwn-1"}}
 	if err := hypervisor.Over(technology).Start(context.Background(), "dev", contract.Bridged, &fake.Lockdown{}, shares); err != nil {
 		t.Fatal(err)
 	}
-	asked(t, technology, "boot dev", "address dev behind", "stop dev", "onto dev en0 share /Users/me/src spwn-1")
+	asked(t, technology, "boot dev", "address dev behind", "stop dev", "onto dev en0 share /srv/src spwn-1")
 }
 
 // invariant: a share that is no absolute clean folder, the root, or a path holding a word `tart` splits a share by is
@@ -242,12 +242,12 @@ func TestAShareTheHypervisorCouldMisreadIsRefusedBeforeAnyBoot(t *testing.T) {
 	for _, share := range []contract.Share{
 		{Folder: "src", Tag: "spwn-1"},
 		{Folder: "/", Tag: "spwn-1"},
-		{Folder: "/Users/me/../me/src", Tag: "spwn-1"},
-		{Folder: "/Users/me/src/", Tag: "spwn-1"},
-		{Folder: "/Users/me/a:ro", Tag: "spwn-1"},
-		{Folder: "/Users/me/a,tag=x", Tag: "spwn-1"},
-		{Folder: "/Users/me/src", Tag: "spwn 1"},
-		{Folder: "/Users/me/src", Tag: ""},
+		{Folder: "/srv/../srv/src", Tag: "spwn-1"},
+		{Folder: "/srv/src/", Tag: "spwn-1"},
+		{Folder: "/srv/a:ro", Tag: "spwn-1"},
+		{Folder: "/srv/a,tag=x", Tag: "spwn-1"},
+		{Folder: "/srv/src", Tag: "spwn 1"},
+		{Folder: "/srv/src", Tag: ""},
 	} {
 		technology := fake.New(contract.Guest{Name: "dev"})
 		err := hypervisor.Over(technology).Start(context.Background(), "dev", contract.Behind, nil, []contract.Share{share})

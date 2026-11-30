@@ -1,0 +1,30 @@
+package contract
+
+import "spwn.sh/core/kernel/failure"
+
+var (
+	NoImage = failure.Mode{
+		Code:   "image.no-image",
+		Type:   failure.NotFound,
+		When:   "this build knows no image of that name, or this Mac does not hold it",
+		Repair: "name an image as `spwn images list` names it",
+	}
+	Running = failure.Mode{
+		Code:   "image.running",
+		Type:   failure.Refused,
+		When:   "the image's own guest runs, so it is neither deleted nor fetched again",
+		Repair: "stop what runs it, then ask again",
+	}
+	Released = failure.Mode{
+		Code:   "image.released",
+		Type:   failure.Refused,
+		When:   "the images of this Mac are still the released Spwn's, so none is fetched or deleted here",
+		Repair: "do it from the released Spwn, which keeps the images of this Mac",
+	}
+	HostFailed = failure.Mode{
+		Code:   "image.host-failed",
+		Type:   failure.Failed,
+		When:   "the hypervisor or the memory of the engine could not be read or did not do what was asked",
+		Repair: "read the cause, then ask again",
+	}
+)

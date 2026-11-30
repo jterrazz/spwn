@@ -188,10 +188,28 @@ func (t *Tart) ran(ctx context.Context, name string, shares []contract.Share) ([
 		}
 		args = append(args, "--dir="+share.Folder+":"+options)
 	}
-	t.mu.Lock()
-	delete(t.said, name)
-	t.mu.Unlock()
+	t.remember(name, "")
 	return args, nil
+}
+
+// value: what the last run of a guest said as it ended, kept until its next run; empty forgets it.
+func (t *Tart) remember(name, said string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.said == nil {
+		t.said = map[string]string{}
+	}
+	if said == "" {
+		delete(t.said, name)
+		return
+	}
+	t.said[name] = said
+}
+
+func (t *Tart) told(name string) string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.said[name]
 }
 
 // invariant: `tart run` lives as long as its guest, so it is left running on a context no caller ends, and a boot
@@ -202,12 +220,7 @@ func (t *Tart) start(ctx context.Context, name string, run system.Command) error
 	ended := make(chan error, 1)
 	go func() {
 		ran, err := t.run(context.WithoutCancel(ctx), run)
-		t.mu.Lock()
-		if t.said == nil {
-			t.said = map[string]string{}
-		}
-		t.said[name] = ran.Output + ran.Errors
-		t.mu.Unlock()
+		t.remember(name, ran.Output+ran.Errors)
 		switch {
 		case err != nil:
 			ended <- err
@@ -296,9 +309,7 @@ func (t *Tart) Fetch(ctx context.Context, name, source string) (contract.Made, e
 // invariant: the console is the file the last run of the guest wrote, read through the door of the engine's folder
 // of data, then what that run said; a guest that never ran here has neither.
 func (t *Tart) Console(ctx context.Context, name string) (string, string, error) {
-	t.mu.Lock()
-	said := t.said[name]
-	t.mu.Unlock()
+	said := t.told(name)
 	if t.files == nil {
 		return "", said, nil
 	}
@@ -361,9 +372,7 @@ func (t *Tart) Delete(ctx context.Context, name string) error {
 	if _, err := t.ask(ctx, name, "delete", name); err != nil {
 		return err
 	}
-	t.mu.Lock()
-	delete(t.said, name)
-	t.mu.Unlock()
+	t.remember(name, "")
 	if t.files == nil {
 		return nil
 	}

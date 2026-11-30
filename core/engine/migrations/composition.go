@@ -54,6 +54,12 @@ var steps = []memory.Step{
 		Shapes: map[string]string{"machine.machines": "5dab04f162318214"},
 		Change: func(context.Context, memory.Rows) error { return nil },
 	},
+	{
+		Number: 8,
+		Says:   "the images the engine fetched are kept, one record each, with the digest each was fetched by",
+		Shapes: map[string]string{"machine.images": "00f09651182067bf"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
 }
 
 // value: the steps the memory runs when the engine opens it.
