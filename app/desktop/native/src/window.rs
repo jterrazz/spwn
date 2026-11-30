@@ -80,8 +80,12 @@ pub fn measure(words: &[String], flag: &str) -> Option<f64> {
 
 // invariant: a launch that asks for `--width`, with or without `--height`, opens its window at that size; one that
 // invariant: asks for neither opens it at the size the configuration gives.
+pub fn launched() -> Vec<String> {
+    worded(DEV, std::env::args())
+}
+
 pub fn sized(app: &AppHandle) {
-    let words = worded(DEV, std::env::args());
+    let words = launched();
     if let (Some(window), Some(width)) = (app.get_webview_window(MAIN), measure(&words, "--width"))
     {
         let height = measure(&words, "--height").unwrap_or(TALL);
@@ -101,6 +105,16 @@ pub fn backstop(app: AppHandle) {
             },
         );
     });
+}
+
+// invariant: closing the window hides it and ends nothing: the process, its menu bar and its link live until Quit, and
+// invariant: the Dock's click or the panel's Open Spwn shows the same window again.
+#[cfg(target_os = "macos")]
+pub fn closing(window: &tauri::Window, api: &tauri::CloseRequestApi) {
+    if window.label() == MAIN {
+        api.prevent_close();
+        let _ = window.hide();
+    }
 }
 
 // value: the Dock's click on an app with no window on screen, the window still hidden or minimized among them.
