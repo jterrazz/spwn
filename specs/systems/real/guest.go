@@ -1,0 +1,238 @@
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"maps"
+	"os"
+	"os/exec"
+	"path"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"syscall"
+
+	"spwn.sh/specs/systems"
+	"spwn.sh/specs/systems/program"
+)
+
+// value: what a guest says of the cases it ran: each run's exit and its two streams as the real program printed them,
+// a keyed claim's output read in order; the release of its system and of each program it ran; and each case it could
+// not run, with why.
+type Report struct {
+	System   string            `json:"system"`
+	Release  string            `json:"release"`
+	Versions map[string]string `json:"versions"`
+	Cases    map[string][]Said `json:"cases"`
+	Refused  map[string]string `json:"refused"`
+}
+
+// value: what one run of a case said on the real system.
+type Said struct {
+	Exit   int    `json:"exit"`
+	Stdout string `json:"stdout"`
+	Stderr string `json:"stderr"`
+}
+
+// invariant: inside the guest, each case of a program the system has runs from a folder of its own the runner made,
+// empty but for the case's fixture, which is its home and the only place it writes; what it serves is started first;
+// each run is the real program with the words of its command and the environment the case names, `$WORKDIR` that
+// folder. Nothing is compared here: the guest says, and the run that made it judges.
+func guest(name, only, folder string, out io.Writer) error {
+	at := slices.IndexFunc(systems.All(), func(s systems.System) bool { return s.Name == name })
+	if at < 0 {
+		return fmt.Errorf("no system is called %q", name)
+	}
+	system := systems.All()[at]
+	cases, err := systems.Read(os.DirFS(folder))
+	if err != nil {
+		return err
+	}
+	report := Report{System: name, Release: release(), Versions: map[string]string{}, Cases: map[string][]Said{}, Refused: map[string]string{}}
+	for _, file := range slices.Sorted(maps.Keys(cases)) {
+		program := programOf(file)
+		if !system.Has([]string{program}) || (only != "" && program != only) {
+			continue
+		}
+		if _, err := exec.LookPath(program); err != nil {
+			report.Refused[file] = fmt.Sprintf("this guest has no %s on its PATH", program)
+			continue
+		}
+		if _, seen := report.Versions[program]; !seen {
+			report.Versions[program] = versionOf(program)
+		}
+		said, err := runCase(folder, file, program, cases[file])
+		if err != nil {
+			report.Refused[file] = err.Error()
+			continue
+		}
+		report.Cases[file] = said
+	}
+	encoder := json.NewEncoder(out)
+	encoder.SetIndent("", "  ")
+	return encoder.Encode(report)
+}
+
+func runCase(folder, file, name string, c systems.Case) ([]Said, error) {
+	workdir, err := os.MkdirTemp("", "case-")
+	if err != nil {
+		return nil, err
+	}
+	defer os.RemoveAll(workdir)
+	if workdir, err = filepath.EvalSymlinks(workdir); err != nil {
+		return nil, err
+	}
+	if c.Fixture != "" {
+		if err := os.CopyFS(workdir, os.DirFS(filepath.Join(folder, path.Dir(file), c.Fixture))); err != nil {
+			return nil, err
+		}
+	}
+	env := []string{"PATH=" + os.Getenv("PATH")}
+	for _, variable := range c.Env {
+		env = append(env, strings.ReplaceAll(variable, "$WORKDIR", workdir))
+	}
+	holders, err := serve(c.Serve, workdir)
+	defer releaseAll(holders)
+	if err != nil {
+		return nil, err
+	}
+	var said []Said
+	for i, r := range c.Runs {
+		words := strings.Fields(r.Command)
+		cmd := exec.Command(name, words...)
+		cmd.Dir, cmd.Env, cmd.Stdin = workdir, env, strings.NewReader(r.Stdin)
+		var stdout, stderr bytes.Buffer
+		cmd.Stdout, cmd.Stderr = &stdout, &stderr
+		exit := 0
+		if err := cmd.Run(); err != nil {
+			var failed *exec.ExitError
+			if !errors.As(err, &failed) {
+				return nil, fmt.Errorf("run %d `%s %s`: %w", i+1, name, r.Command, err)
+			}
+			exit = failed.ExitCode()
+		}
+		printed := stdout.String()
+		if keyed(name, words) {
+			printed = program.Keyed(printed)
+		}
+		said = append(said, Said{Exit: exit, Stdout: printed, Stderr: stderr.String()})
+	}
+	return said, nil
+}
+
+func keyed(name string, words []string) bool {
+	for _, model := range systems.Models() {
+		if model.Program != name {
+			continue
+		}
+		return slices.ContainsFunc(model.Claims, func(claim program.Claim) bool {
+			_, ok := claim.Match(words)
+			return ok && claim.Keyed
+		})
+	}
+	return false
+}
+
+func programOf(file string) string {
+	return path.Base(path.Dir(path.Dir(file)))
+}
+
+// value: the release of the system the guest is, as it names itself.
+func release() string {
+	if runtime.GOOS == "darwin" {
+		out, _ := exec.Command("sw_vers", "-productVersion").Output()
+		return "macOS " + strings.TrimSpace(string(out))
+	}
+	raw, _ := os.ReadFile("/etc/os-release")
+	for _, line := range strings.Split(string(raw), "\n") {
+		if value, ok := strings.CutPrefix(line, "PRETTY_NAME="); ok {
+			return strings.Trim(value, `"`)
+		}
+	}
+	return runtime.GOOS
+}
+
+// value: the first line a program prints of its own release, none for one that has no `--version`, as the BSD
+// `mkdir` and `rm` of macOS.
+func versionOf(name string) string {
+	out, err := exec.Command(name, "--version").Output()
+	if err != nil {
+		return ""
+	}
+	line, _, _ := strings.Cut(strings.TrimSpace(string(out)), "\n")
+	return line
+}
+
+// value: what a case may start before its first run: `held`, the lock of a machine's configuration, as `tart run`
+// holds it, by a process of the runner's own so that `tart stop` ends that process and not the runner.
+func serve(entries []map[string]map[string]string, workdir string) ([]*exec.Cmd, error) {
+	var holders []*exec.Cmd
+	for _, entry := range entries {
+		for word, env := range entry {
+			if word != "held" || len(env) != 1 || env["MACHINE"] == "" {
+				return holders, fmt.Errorf("serve %v: the runner starts `- held: { MACHINE: <name> }` alone", entry)
+			}
+			holder, err := hold(filepath.Join(workdir, ".tart", "vms", env["MACHINE"], "config.json"))
+			if holder != nil {
+				holders = append(holders, holder)
+			}
+			if err != nil {
+				return holders, err
+			}
+		}
+	}
+	return holders, nil
+}
+
+// value: a process of the runner's own program that holds the lock of one configuration, returned once it holds it.
+func hold(config string) (*exec.Cmd, error) {
+	self, err := os.Executable()
+	if err != nil {
+		return nil, err
+	}
+	cmd := exec.Command(self, "hold", config)
+	if _, err := cmd.StdinPipe(); err != nil {
+		return nil, err
+	}
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return nil, err
+	}
+	cmd.Stderr = os.Stderr
+	if err := cmd.Start(); err != nil {
+		return nil, err
+	}
+	if line, err := bufio.NewReader(out).ReadString('\n'); err != nil || line != "held\n" {
+		return cmd, fmt.Errorf("the lock of %s was not held: %q %v", config, line, err)
+	}
+	return cmd, nil
+}
+
+// invariant: the holder takes a write lock on the whole configuration, says `held`, and keeps it until its stdin
+// closes or it is ended, as `tart stop` ends the process of a running machine.
+func holdUntilClosed(config string, stdin io.Reader) error {
+	file, err := os.OpenFile(config, os.O_RDWR, 0)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	lock := syscall.Flock_t{Type: syscall.F_WRLCK, Whence: io.SeekStart}
+	if err := syscall.FcntlFlock(file.Fd(), syscall.F_SETLK, &lock); err != nil {
+		return fmt.Errorf("lock %s: %w", config, err)
+	}
+	fmt.Println("held")
+	_, err = io.Copy(io.Discard, stdin)
+	return err
+}
+
+func releaseAll(holders []*exec.Cmd) {
+	for _, holder := range holders {
+		_ = holder.Process.Kill()
+		_ = holder.Wait()
+	}
+}
