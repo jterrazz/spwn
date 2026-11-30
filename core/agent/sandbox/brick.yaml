@@ -77,8 +77,15 @@ publishes:
                 sandbox.files-failed,
             ]
         sandboxes.edit:
-            [sandbox.bad-name, sandbox.not-found, sandbox.exists, sandbox.unsafe, sandbox.files-failed]
-        sandboxes.delete: [sandbox.bad-name, sandbox.not-found, sandbox.unsafe, sandbox.files-failed]
+            [
+                sandbox.bad-name,
+                sandbox.not-found,
+                sandbox.exists,
+                sandbox.unsafe,
+                sandbox.files-failed,
+            ]
+        sandboxes.delete:
+            [sandbox.bad-name, sandbox.not-found, sandbox.unsafe, sandbox.files-failed]
     questions:
         sandboxes.delete:
             title: 'Delete this sandbox?'
