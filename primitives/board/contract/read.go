@@ -25,4 +25,5 @@ var Read = call.Declaration[ReadInput, Thread]{
 	Summary: "Read the messages of a channel, oldest first.",
 	Example: "board read general",
 	Errors:  []failure.Mode{BadChannel, NoChannel, NoProject, StoreFailed},
+	Far:     true,
 }

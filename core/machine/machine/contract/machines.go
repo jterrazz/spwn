@@ -55,6 +55,7 @@ var Read = call.Declaration[NameInput, Detail]{
 	Summary: "Read one machine: its state, and every page this build shows for it.",
 	Example: "machines show dev",
 	Errors:  []failure.Mode{BadName, NoMachine, HostFailed},
+	Far:     true,
 }
 
 var List = call.Declaration[FleetInput, Fleet]{
@@ -62,6 +63,7 @@ var List = call.Declaration[FleetInput, Fleet]{
 	Summary: "List the machines of this host, and the state of each.",
 	Example: "machines list",
 	Errors:  []failure.Mode{HostFailed},
+	Far:     true,
 }
 
 var Start = call.Declaration[NameInput, Machine]{
@@ -69,6 +71,7 @@ var Start = call.Declaration[NameInput, Machine]{
 	Summary: "Start a machine that is stopped.",
 	Example: "machines start dev",
 	Errors:  []failure.Mode{BadName, NoMachine, AlreadyRunning, Released, HostFailed},
+	Far:     true,
 }
 
 var Delete = call.Declaration[NameInput, Deleted]{
@@ -76,6 +79,7 @@ var Delete = call.Declaration[NameInput, Deleted]{
 	Summary: "Delete a machine and its disk, for good.",
 	Example: "machines delete dev --yes",
 	Errors:  []failure.Mode{BadName, NoMachine, Released, HostFailed},
+	Far:     true,
 	Confirm: func(in NameInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the machine " + in.Name + ", its disk and everything on it"}
 	},
@@ -86,4 +90,5 @@ var Watch = call.Declaration[FleetInput, Fleet]{
 	Summary: "Answer the fleet, then again each time a machine changes.",
 	Example: "machines watch",
 	Errors:  []failure.Mode{HostFailed},
+	Far:     true,
 }

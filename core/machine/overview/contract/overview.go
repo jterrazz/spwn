@@ -47,4 +47,5 @@ var Read = call.Declaration[NoInput, Overview]{
 	Name:    "overview.read",
 	Summary: "Read everything a machine needs from its owner, ranked, each need with its repair, and the line each page says of it.",
 	Example: "overview read dev",
+	Far:     true,
 }

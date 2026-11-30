@@ -99,11 +99,11 @@ var Guards = []string{"device", "grants", "permissions", "vault"}
 
 // value: the channels of every call a program answers, each with its mark, as its hello announces them; the closed
 // lists of the page are the core's, the others are handed by the program for the primitives it lists, and a named
-// text or an interface no list declares refuses the program. A call answered at this Mac alone is of no channel.
+// text or an interface no list declares refuses the program. A call not marked far is answered at this Mac alone, and is of no channel.
 func Channels(calls []call.Handler, closed ...schema.Closed) ([]channel.Description, error) {
 	metas := make([]call.Meta, 0, len(calls))
 	for _, handler := range calls {
-		if meta := handler.Meta(); !meta.Here {
+		if meta := handler.Meta(); meta.Far {
 			metas = append(metas, meta)
 		}
 	}
@@ -422,7 +422,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	calls = append(calls, remembered.Calls...)
 	calls = append(calls, devices.Calls...)
 	for _, handler := range calls {
-		if family := handler.Meta().Brick(); !handler.Meta().Here && !slices.Contains(families, family) {
+		if family := handler.Meta().Brick(); handler.Meta().Far && !slices.Contains(families, family) {
 			families = append(families, family)
 		}
 	}

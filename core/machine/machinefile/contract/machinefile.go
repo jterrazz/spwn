@@ -55,6 +55,7 @@ var PlanOf = call.Declaration[FileInput, Plan]{
 	Summary: "Say what would bring a machine to what its file declares, and change nothing.",
 	Example: "machinefile plan dev",
 	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused},
+	Far:     true,
 }
 
 var Apply = call.Declaration[FileInput, Applied]{
@@ -62,6 +63,7 @@ var Apply = call.Declaration[FileInput, Applied]{
 	Summary: "Run the plan of a file on a machine, step by step, and stop at the first that fails.",
 	Example: "machinefile apply dev --yes",
 	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, StepFailed, FollowsAnother},
+	Far:     true,
 	Confirm: func(in FileInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the machine is changed as the plan of " + in.Named() + " lists"}
 	},
