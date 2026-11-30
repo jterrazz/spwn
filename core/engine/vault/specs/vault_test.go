@@ -268,14 +268,14 @@ func TestARemovalEndsEveryGrantAndLeavesTheVaultWhenTheKeychainRefuses(t *testin
 	m.must(t, "vault.add", contract.AddInput{Name: "deploy-token"})
 	m.must(t, "vault.grant", contract.GrantInput{Secret: "deploy-token", To: "build"})
 	m.must(t, "vault.grant", contract.GrantInput{Secret: "deploy-token", To: "web"})
-	m.keychain.Locked = true
+	m.keychain.Refusing = true
 	if _, err := m.ask(t, "vault.remove", contract.RemoveInput{Secret: "deploy-token"}); code(err) != contract.NoKeychain.Code {
-		t.Errorf("a removal past a locked keychain: %v", err)
+		t.Errorf("a removal past a keychain out of reach: %v", err)
 	}
 	if len(m.list(t).Secrets) != 1 {
 		t.Fatal("a refused removal changed the book")
 	}
-	m.keychain.Locked = false
+	m.keychain.Refusing = false
 	removed := m.must(t, "vault.remove", contract.RemoveInput{Secret: "deploy-token"}).(contract.Removed)
 	if !slices.Equal(removed.Ended, []string{"build", "web"}) || len(m.keychain.Items()) != 0 || len(m.list(t).Secrets) != 0 {
 		t.Errorf("the removal reads %+v, the keychain holds %v", removed, m.keychain.Items())

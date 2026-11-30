@@ -4,3 +4,4 @@ status: living
 language: go
 needs:
     - core/kernel/failure
+    - core/kernel/secret

@@ -32,7 +32,7 @@ func TestGitReachesAnAddressOverHttpsOrSshAlone(t *testing.T) {
 		}
 	}
 	if asked := runner.Asked(); len(asked) > 0 {
-		t.Errorf("git was run for a refused address: %v", asked)
+		t.Errorf("git was run for a refused address: %v", fake.Words(asked))
 	}
 }
 
@@ -45,7 +45,7 @@ func TestGitRunsAsOneFixedCommandWithNoneOfTheOwnersConfiguration(t *testing.T) 
 	_ = system.Git(runner, found, home, "/copies").Clone(context.Background(), "https://github.com/acme/tools.git", "/copies/tools")
 	asked := runner.Asked()
 	if len(asked) != 1 {
-		t.Fatalf("asked %v, want one clone", asked)
+		t.Fatalf("asked %v, want one clone", fake.Words(asked))
 	}
 	want := []string{"-c", "core.hooksPath=/dev/null", "-c", "protocol.allow=never", "-c", "protocol.https.allow=always", "-c", "protocol.ssh.allow=always", "clone", "--quiet", "--no-checkout", "--no-tags", "--", "https://github.com/acme/tools.git", "/copies/tools"}
 	if asked[0].Program != "git" || !slices.Equal(asked[0].Args, want) {
