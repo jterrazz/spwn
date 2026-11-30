@@ -95,7 +95,7 @@ describe('blocks', () => {
             '<button class="ui-btn" data-weight="plain" disabled="" title="Waits for the sheet that picks a folder." type="button">Move a folder</button>',
         );
         expect(switchWaits).toContain(
-            'disabled="" title="Waits for the engine to turn an extension." role="switch" type="button"',
+            'disabled="" role="switch" title="Waits for the engine to turn an extension." type="button"',
         );
         expect(segment.match(/aria-pressed="true"/gu)).toHaveLength(1);
         expect(segment).toContain('<button aria-pressed="true" type="button">1 h</button>');
