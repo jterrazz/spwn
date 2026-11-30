@@ -101,6 +101,7 @@ func main() {
 		Preferences:   composed.Preferences,
 		Prepare:       composed.Prepare,
 		NeedsTerminal: said["needs-terminal"],
+		OneOrAll:      said["one-machine-or-all"],
 		Questions:     asks,
 		Inputs: func(name string) []call.Input {
 			at := slices.IndexFunc(composed.Calls, func(h call.Handler) bool { return h.Meta().Name == name })

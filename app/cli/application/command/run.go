@@ -52,6 +52,7 @@ type Run struct {
 	Preferences   string
 	Prepare       func(ctx context.Context) error
 	NeedsTerminal gateway.Message
+	OneOrAll      gateway.Message
 	Questions     []gateway.Question
 	Inputs        func(call string) []call.Input
 }
@@ -79,6 +80,9 @@ func (r Run) Do(ctx context.Context, args []string) int {
 		return exit
 	}
 	if exit, asked := r.local(ctx, out, args); asked {
+		return exit
+	}
+	if exit, refused := r.oneOrAll(out, args); refused {
 		return exit
 	}
 	args, machine, err := r.used(ctx, r.judged(args))
@@ -183,6 +187,19 @@ func (r Run) used(ctx context.Context, args []string) ([]string, string, error) 
 		r.Header.Working(choice.Machine, choice.Since)
 	}
 	return append(slices.Clone(args), "--"+kernel.On, choice.Machine), choice.Machine, nil
+}
+
+// invariant: a command that acts on a machine runs on one machine or on every machine, never both: `--on` with
+// `--all-machines` is refused before any engine is asked.
+func (r Run) oneOrAll(out gateway.Output, args []string) (int, bool) {
+	if r.On == nil || !slices.Contains(args, "--all-machines") {
+		return 0, false
+	}
+	if acts, given := r.On(args); !acts || !given {
+		return 0, false
+	}
+	out.Refuse(gateway.Refusal{Code: r.OneOrAll.ID, Type: string(failure.Refused), When: r.OneOrAll.Says, Exit: r.OneOrAll.Exit})
+	return r.OneOrAll.Exit, true
 }
 
 // value: the machine `--on` names in the words, given as two words or as one.

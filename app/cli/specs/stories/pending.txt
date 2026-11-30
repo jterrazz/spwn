@@ -378,6 +378,7 @@ failure extension.claimed
 failure extension.machine-unreachable
 failure extension.no-home
 failure extension.not-granted
+failure extension.one-machine-or-all
 failure extension.refused
 failure failure.unexpected
 failure findings.by-hand

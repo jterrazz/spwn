@@ -1,0 +1,35 @@
+description: a machine is a server once its name is typed again, and ordinary again after a yes
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/]
+
+runs:
+    - command: servers list --on dev --json
+      exit: 0
+      stdout: |
+          {"data":{"servers":[]},"citation":null,"machine":"dev"}
+    - command: servers enable --on dev --check web:80
+      exit: 2
+      stderr: |
+          the call destroys what is named above, and its name was not typed again to confirm it: the machine becomes a server, which widens what it exposes: Spwn starts it with its Mac, watches its health, and asks before anything stops it
+            repair: read what is lost, then run it again with --confirm and that name
+    - command: servers enable --on dev --check web:80 --confirm dev --json
+      exit: 0
+      stdout: |
+          {"data":{"machine":"dev","server":true,"check":"web:80","up":false,"health":"unreached","restarts":0,"looping":false,"since":"","availability":"","incidents":0},"citation":null,"machine":"dev"}
+    - command: servers list --on dev
+      exit: 0
+      stdout: |
+          {"data":{"servers":[{"machine":"dev","server":true,"check":"web:80","up":false,"health":"unreached","restarts":0,"looping":false,"since":"","availability":"","incidents":0}]},"citation":null,"machine":"dev"}
+    - command: servers disable --on dev
+      exit: 2
+      stderr: |
+          the call destroys what is named above, and nothing confirmed it: the machine stops being a server: Spwn no longer starts it with its Mac nor watches its health; it keeps running, and its check and its data are kept
+            repair: read what is lost, then run it again with --yes
+    - command: servers disable --on dev --yes --json
+      exit: 0
+      stdout: |
+          {"data":{"machine":"dev","server":false,"check":"web:80","up":false,"health":"unreached","restarts":0,"looping":false,"since":"","availability":"","incidents":0},"citation":null,"machine":"dev"}
+    - command: servers --on dev --json
+      exit: 0
+      stdout: |
+          {"data":{"servers":[]},"citation":null,"machine":"dev"}

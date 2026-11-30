@@ -1,0 +1,15 @@
+description: with Spwn Next closed, every command of servers says so and changes nothing
+
+runs:
+    - command: servers list --on dev
+      exit: 3
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: servers enable --on dev --confirm dev
+      exit: 3
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: servers disable --on dev --yes
+      exit: 3
+      stderr: |
+          Spwn is not open. Open it: spwn-next open

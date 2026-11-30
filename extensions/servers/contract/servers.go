@@ -11,6 +11,14 @@ type Server struct {
 	Up      bool   `json:"up"`
 	// invariant: one of `Answers`, `Silent`, `Unset`, `Unreached`.
 	Health string `json:"health"`
+	// value: the tries to bring it back in the ten minutes before the last beat, and whether they make a loop.
+	Restarts int  `json:"restarts"`
+	Looping  bool `json:"looping"`
+	// value: since when its uptime is recorded, RFC 3339, and the share of the thirty days before the last beat it was
+	// up, with two decimals, with how many times it went down; empty before a beat read it.
+	Since        string `json:"since"`
+	Availability string `json:"availability"`
+	Incidents    int    `json:"incidents"`
 }
 
 // value: what the check of a server answered, one of four.
@@ -75,8 +83,8 @@ var (
 	Declared = extension.Mode{
 		Code:   "servers.declared",
 		Type:   extension.Refused,
-		When:   "the Machinefile the machine follows says under `extensions:` whether it is a server, and the file wins, which Spwn never rewrites, so nothing changed",
-		Repair: "write `servers: on` or `servers: off` under `extensions:` in the file the machine follows, then apply it with `spwn machinefile apply`",
+		When:   "the Machinefile the machine follows says it, whether it is a server under `extensions:` or its check as `server-check:`, and the file wins, which Spwn never rewrites, so nothing changed",
+		Repair: "write `servers: on` or `servers: off` under `extensions:`, or the check as `server-check:`, in the file the machine follows, then apply it with `spwn machinefile apply`",
 	}
 	NotAServer = extension.Mode{
 		Code:   "servers.not-a-server",

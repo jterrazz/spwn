@@ -19,6 +19,9 @@ func web() *extensiontest.Machine {
 	return extensiontest.NewMachine("web", servers.Extension()).On(system)
 }
 
+// value: what a server no beat read yet tells of its keeping: no try to bring it back, and no uptime.
+const unread = `,"restarts":0,"looping":false,"since":"","availability":"","incidents":0`
+
 func TestTheExtensionConformsToTheAPI(t *testing.T) {
 	extensiontest.Conforms(t, servers.Extension())
 }
@@ -61,7 +64,7 @@ func TestAnEnableAsksTheMachinesNameTyped(t *testing.T) {
 func TestAnEnabledServerIsListedWithItsHealth(t *testing.T) {
 	machine := web()
 	exit, answered, refused := machine.Command("servers", "enable", "--on", "web", "--check", "http://127.0.0.1:50080/health", "--confirm", "web")
-	want := `{"machine":"web","server":true,"check":"http://127.0.0.1:50080/health","up":true,"health":"answers"}` + "\n"
+	want := `{"machine":"web","server":true,"check":"http://127.0.0.1:50080/health","up":true,"health":"answers"` + unread + `}` + "\n"
 	if exit != 0 || answered != want || refused != "" {
 		t.Fatalf("exit %d\n answered %q\n     want %q\n refused %q", exit, answered, want, refused)
 	}
@@ -76,7 +79,7 @@ func TestACheckGivenAgainReplacesTheOneKept(t *testing.T) {
 	machine := web()
 	machine.Command("servers", "enable", "--on", "web", "--check", "http://127.0.0.1:50080/health", "--confirm", "web")
 	_, answered, _ := machine.Command("servers", "enable", "--on", "web", "--check", "db.invalid:5432", "--confirm", "web")
-	if want := `{"machine":"web","server":true,"check":"db.invalid:5432","up":true,"health":"silent"}` + "\n"; answered != want {
+	if want := `{"machine":"web","server":true,"check":"db.invalid:5432","up":true,"health":"silent"` + unread + `}` + "\n"; answered != want {
 		t.Errorf("answered %q\n    want %q", answered, want)
 	}
 	if _, answered, _ := machine.Command("servers", "enable", "--on", "web", "--confirm", "web"); !strings.Contains(answered, `"check":"db.invalid:5432"`) {
@@ -107,7 +110,7 @@ func TestAServerThatDoesNotAnswerIsUnreached(t *testing.T) {
 	machine.Command("servers", "enable", "--on", "web", "--check", "http://127.0.0.1:50080/health", "--confirm", "web")
 	machine.Unplug()
 	_, answered, _ := machine.Command("servers", "list", "--on", "web")
-	if want := `{"servers":[{"machine":"web","server":true,"check":"http://127.0.0.1:50080/health","up":false,"health":"unreached"}]}` + "\n"; answered != want {
+	if want := `{"servers":[{"machine":"web","server":true,"check":"http://127.0.0.1:50080/health","up":false,"health":"unreached"` + unread + `}]}` + "\n"; answered != want {
 		t.Errorf("answered %q\n    want %q", answered, want)
 	}
 }
@@ -122,7 +125,7 @@ func TestADisableStopsServingAndKeepsTheCheck(t *testing.T) {
 	}
 	ran := len(machine.Ran)
 	exit, answered, refused := machine.Command("servers", "disable", "--on", "web", "--yes")
-	if want := `{"machine":"web","server":false,"check":"http://127.0.0.1:50080/health","up":true,"health":"answers"}` + "\n"; exit != 0 || answered != want || refused != "" {
+	if want := `{"machine":"web","server":false,"check":"http://127.0.0.1:50080/health","up":true,"health":"answers"` + unread + `}` + "\n"; exit != 0 || answered != want || refused != "" {
 		t.Errorf("exit %d\n answered %q\n     want %q\n refused %q", exit, answered, want, refused)
 	}
 	if reads := []string{"true", "curl -fsS -o /dev/null --max-time 5 -- http://127.0.0.1:50080/health"}; !slices.Equal(machine.Ran[ran:], reads) {

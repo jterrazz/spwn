@@ -13,21 +13,22 @@ Every concept of the API is a field of `extension.Extension`, and each one is us
 | Grant `host-files`     |            |            |         |               |         |           | yes       | 1       |
 | Grant `run-as-root`    |            |            | yes     |               |         |           |           | 1       |
 | Grant `home-files`     |            |            |         | yes           |         |           |           | 1       |
+| Grant `start-machine`  |            |            |         |               |         | yes       |           | 1       |
 | `AdminPlan`            |            |            | yes     |               |         |           |           | 1       |
 | `Home`                 |            |            |         | yes           |         |           |           | 1       |
 | `Kind`                 | yes        |            |         |               |         |           |           | 1       |
 | `Call`                 | yes        | yes        | yes     | yes           | yes     | yes       | yes       | 7       |
 | `Command`              | yes        | yes        | yes     | yes           | yes     | yes       | yes       | 7       |
-| `Key`                  | yes        |            |         |               |         |           | yes       | 2       |
-| `Page`                 | yes        | yes        | yes     | yes           | yes     |           | yes       | 6       |
-| `Check`                | yes        | yes        |         |               |         |           | yes       | 3       |
-| `Job`                  |            | yes        | yes     |               | yes     |           |           | 3       |
+| `Key`                  | yes        |            |         |               |         | yes       | yes       | 3       |
+| `Page`                 | yes        | yes        | yes     | yes           | yes     | yes       | yes       | 7       |
+| `Check`                | yes        | yes        |         |               |         | yes       | yes       | 4       |
+| `Job`                  |            | yes        | yes     |               | yes     | yes       |           | 4       |
 | `History`              |            | yes        | yes     |               | yes     | yes       |           | 4       |
 | `Opens`                |            |            | yes     |               |         |           |           | 1       |
 | `Ends`                 |            |            | yes     |               |         |           |           | 1       |
 | `Configuration`        |            | yes        |         |               |         |           | yes       | 2       |
 
-18 concepts, 7 living extensions, 0 concepts no living extension uses.
+19 concepts, 7 living extensions, 0 concepts no living extension uses.
 
 ## The manifest of a plugin
 

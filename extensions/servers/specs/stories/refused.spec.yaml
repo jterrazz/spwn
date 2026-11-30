@@ -1,0 +1,23 @@
+description: a check that is none, a disable of no server, and one machine with all are refused
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/]
+
+runs:
+    - command: servers enable --on dev --check web:99999 --confirm dev
+      exit: 2
+      stderr: |
+          the check is neither an http or https URL with a host, nor a host and a port from 1 to 65535, so nothing changed: web:99999
+            repair: give `--check` a URL such as `https://web.example/health`, or a host and a port such as `web:5432`
+    - command: servers disable --on dev --yes
+      exit: 2
+      stderr: |
+          the machine is no server, so there is nothing to disable: dev
+            repair: nothing to do: `spwn servers list` names the servers
+    - command: servers list --on dev --all-machines
+      exit: 2
+      stderr: |
+          a command runs on one machine or on every machine, never both: give --on or --all-machines, not the two
+    - command: servers list --on dev --json
+      exit: 0
+      stdout: |
+          {"data":{"servers":[]},"citation":null,"machine":"dev"}

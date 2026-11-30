@@ -17,14 +17,16 @@ List the machines marked as servers: whether each answers, and whether its healt
 spwn-next servers list --on mini-web
 ```
 
-Usage: `spwn-next servers list [--on <machine>] [--json]`
+Usage: `spwn-next servers list [--on <machine>] [--all-machines] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
+- `--all-machines`: answer for every machine of this Mac at once
 
 When it fails:
 
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.one-machine-or-all` (refused, exit 2): the command was given a machine and every machine at once, so nothing was asked. Repair: give `--on` with one machine, or `--all-machines` alone.
 
 ## servers enable
 
@@ -43,7 +45,7 @@ Usage: `spwn-next servers enable [--on <machine>] [--check <check>] [--confirm <
 When it fails:
 
 - `servers.bad-check` (refused, exit 2): the check is neither an http or https URL with a host, nor a host and a port from 1 to 65535, so nothing changed. Repair: give `--check` a URL such as `https://web.example/health`, or a host and a port such as `web:5432`.
-- `servers.declared` (refused, exit 2): the Machinefile the machine follows says under `extensions:` whether it is a server, and the file wins, which Spwn never rewrites, so nothing changed. Repair: write `servers: on` or `servers: off` under `extensions:` in the file the machine follows, then apply it with `spwn machinefile apply`.
+- `servers.declared` (refused, exit 2): the Machinefile the machine follows says it, whether it is a server under `extensions:` or its check as `server-check:`, and the file wins, which Spwn never rewrites, so nothing changed. Repair: write `servers: on` or `servers: off` under `extensions:`, or the check as `server-check:`, in the file the machine follows, then apply it with `spwn machinefile apply`.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -63,6 +65,6 @@ Usage: `spwn-next servers disable [--on <machine>] [--yes] [--json]`
 When it fails:
 
 - `servers.not-a-server` (refused, exit 2): the machine is no server, so there is nothing to disable. Repair: nothing to do: `spwn servers list` names the servers.
-- `servers.declared` (refused, exit 2): the Machinefile the machine follows says under `extensions:` whether it is a server, and the file wins, which Spwn never rewrites, so nothing changed. Repair: write `servers: on` or `servers: off` under `extensions:` in the file the machine follows, then apply it with `spwn machinefile apply`.
+- `servers.declared` (refused, exit 2): the Machinefile the machine follows says it, whether it is a server under `extensions:` or its check as `server-check:`, and the file wins, which Spwn never rewrites, so nothing changed. Repair: write `servers: on` or `servers: off` under `extensions:`, or the check as `server-check:`, in the file the machine follows, then apply it with `spwn machinefile apply`.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.

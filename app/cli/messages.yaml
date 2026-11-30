@@ -26,7 +26,7 @@ messages:
     - {
           id: one-machine-or-all,
           exit: 2,
-          owed: 'that a command runs on one machine or on all of them, never both',
+          says: 'a command runs on one machine or on every machine, never both: give --on or --all-machines, not the two',
       }
     - {
           id: working-on,

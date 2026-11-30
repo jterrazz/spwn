@@ -43,7 +43,7 @@ esac
 }
 
 // value: what one beat of the clock answers, on a call no presenter draws yet: its document, as data.
-const beat = `{"data":{"machine":"dev","jobs":["activity.sample","awake.guard","ports.tailnet"]},"citation":null,"machine":null}` + "\n"
+const beat = `{"data":{"machine":"dev","jobs":["activity.sample","awake.guard","ports.tailnet","servers.keep"]},"citation":null,"machine":null}` + "\n"
 
 // invariant: one story crosses the core and every extension the program lists, through the built binary and nothing
 // else: the program is opened as Spwn Next opens it, its engine in the project and its stdin held by the proof, and
@@ -86,6 +86,7 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 				`{"id":"awake","title":"Awake","icon":"sun","order":5,"pattern":"dashboard","call":"awake.show"},` +
 				`{"id":"automations","title":"Automations","icon":"layers","order":6,"pattern":"table","call":"automations.list"},` +
 				`{"id":"ports","title":"Ports","icon":"arrows","order":3,"pattern":"table","call":"ports.list"},` +
+				`{"id":"servers","title":"Servers","icon":"server","order":8,"pattern":"table","call":"servers.list"},` +
 				`{"id":"storage","title":"Storage","icon":"database","order":2,"pattern":"dashboard","call":"storage.show"}]},"citation":null,"machine":null}` + "\n", ""},
 		{"the machine is signed in, and the code its provider asks for is answered", []string{"accounts", "sign-in", "--on", "dev", "npm"}, 0,
 			`{"data":{"machine":"dev","provider":"npm","code":"1A2B-3C4D"},"citation":null,"machine":"dev"}` + "\n", ""},

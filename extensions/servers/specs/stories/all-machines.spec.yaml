@@ -1,0 +1,17 @@
+description: every machine of this Mac is asked at once, and the servers among them are one list
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/]
+
+runs:
+    - command: servers list --all-machines --json
+      exit: 0
+      stdout: |
+          {"data":{"servers":[]},"citation":null,"machine":null}
+    - command: servers enable --on dev --confirm dev --json
+      exit: 0
+      stdout: |
+          {"data":{"machine":"dev","server":true,"check":"","up":false,"health":"unreached","restarts":0,"looping":false,"since":"","availability":"","incidents":0},"citation":null,"machine":"dev"}
+    - command: servers list --all-machines --json
+      exit: 0
+      stdout: |
+          {"data":{"servers":[{"machine":"dev","server":true,"check":"","up":false,"health":"unreached","restarts":0,"looping":false,"since":"","availability":"","incidents":0}]},"citation":null,"machine":null}
