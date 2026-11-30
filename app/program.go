@@ -2,15 +2,20 @@ package app
 
 import (
 	"context"
+	"errors"
 	"slices"
 
 	"spwn.sh/core"
 	"spwn.sh/core/engine/engine"
+	"spwn.sh/core/engine/system"
+	files "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/channel"
 	"spwn.sh/core/kernel/configuration"
+	"spwn.sh/core/kernel/failure"
 	"spwn.sh/primitives/board"
+	boarded "spwn.sh/primitives/board/contract"
 	"spwn.sh/store"
 )
 
@@ -79,4 +84,45 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 	}
 	cli := configuration.Read[CLI](composed.Faces[faces[0].Name])
 	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels}, nil
+}
+
+// value: the folder of a project as the board reaches it, opened through the one door to the files of this computer
+// for one call: held by what it is, never through a link and never to a file of a second name.
+func boardFolder(project string) (boarded.Folder, bool, error) {
+	opened, err := system.Folder(project)
+	switch {
+	case is(err, files.NoFolder):
+		return nil, false, nil
+	case err != nil:
+		return nil, false, err
+	}
+	return doored{files: opened}, true, nil
+}
+
+type doored struct {
+	files files.Files
+}
+
+func (d doored) Read(ctx context.Context, name string, most int) (boarded.Held, error) {
+	read, err := d.files.Read(ctx, name, most)
+	switch {
+	case is(err, files.NoFile):
+		return boarded.Held{}, nil
+	case err != nil:
+		return boarded.Held{}, err
+	}
+	return boarded.Held{Bytes: read.Bytes, There: read.Seen.There, Sum: read.Seen.Sum}, nil
+}
+
+func (d doored) Write(ctx context.Context, name string, data []byte, mode uint32, held boarded.Held) error {
+	return d.files.Write(ctx, name, data, files.Permissions(mode), files.Seen{There: held.There, Sum: held.Sum})
+}
+
+func (d doored) Make(ctx context.Context, folder string) error {
+	return d.files.Make(ctx, folder)
+}
+
+func is(err error, mode failure.Mode) bool {
+	var failed *failure.Error
+	return errors.As(err, &failed) && failed.Mode.Code == mode.Code
 }
