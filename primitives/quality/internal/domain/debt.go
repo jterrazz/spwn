@@ -66,3 +66,10 @@ func (d Debts) Settle(id string, said []string) []string {
 	slices.Sort(stale)
 	return append(kept, stale...)
 }
+
+// value: whether the baseline owes a rule the crossings a file makes of it: a file that crosses it more than its
+// line says owes nothing.
+func (d Debts) Holds(id, file string, said int) bool {
+	owed, has := d[id+" "+file]
+	return has && said <= owed
+}

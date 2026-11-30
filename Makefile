@@ -4,7 +4,7 @@
 FOLDERS := core primitives extensions store app specs
 GO      := $(FOLDERS:%=./%/...)
 
-.PHONY: help install build fix lint test stories check skeleton skeleton-borders skeleton-generate skeleton-build systems-real
+.PHONY: help install build fix lint test stories check rules skeleton skeleton-borders skeleton-generate skeleton-build systems-real
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -48,3 +48,8 @@ skeleton-build: ## Build the specimen binary into .artifacts/go/spwn
 
 systems-real: ## Attest the fake systems on a real one, in a throwaway guest deleted pass or fail: SYSTEM=ubuntu-24.04|macos [ONLY=<program>] MACHINES=<today's engine> [NAME=<guest>]
 	go run ./specs/systems/real run -system "$(SYSTEM)" -only "$(ONLY)" -machines "$(MACHINES)" -name "$(NAME)"
+
+rules: ## The rules of the tree as tests, then the code rules in golangci-lint, built with them as a module plugin
+	go test -count=1 ./specs/architecture/skeleton
+	golangci-lint custom
+	.artifacts/go/spwn-lint run ./...

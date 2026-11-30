@@ -55,3 +55,22 @@ func TestADebtThatGrowsIsNoDebtAndOneThatShrinksIsStale(t *testing.T) {
 		t.Errorf("a debt that was paid answered %q", got)
 	}
 }
+
+func TestADebtHoldsAFileOnlyWhileItSaysNoMoreThanItOwes(t *testing.T) {
+	debts, _ := domain.Owed("T-02 a_test.go 2\n")
+	for _, held := range []struct {
+		id, file string
+		said     int
+		holds    bool
+	}{
+		{"T-02", "a_test.go", 1, true},
+		{"T-02", "a_test.go", 2, true},
+		{"T-02", "a_test.go", 3, false},
+		{"T-02", "b_test.go", 1, false},
+		{"T-05", "a_test.go", 1, false},
+	} {
+		if got := debts.Holds(held.id, held.file, held.said); got != held.holds {
+			t.Errorf("%v: got %v", held, got)
+		}
+	}
+}

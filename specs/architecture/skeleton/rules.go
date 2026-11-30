@@ -33,6 +33,7 @@ var Families = []quality.Family{
 	{Letter: "P", Name: "A page, in both languages"},
 	{Letter: "L", Name: "The command line"},
 	{Letter: "M", Name: "The migration"},
+	{Letter: "W", Name: "What the program never does"},
 }
 
 // value: every border of the skeleton, family by family, in the order of the catalogue.
@@ -56,6 +57,7 @@ var Rules = []Rule{
 	ruleV02,
 	ruleV03,
 	ruleV04,
+	ruleV05,
 	ruleA03,
 	ruleA04,
 	ruleA07,
@@ -65,8 +67,19 @@ var Rules = []Rule{
 	ruleF02,
 	ruleF05,
 	ruleF08,
+	ruleT01,
+	ruleT02,
 	ruleT03,
+	ruleT04,
+	ruleT05,
+	ruleT06,
+	ruleE01,
+	ruleE02,
+	ruleE03,
+	ruleE04,
+	ruleE05,
 	ruleE06,
+	ruleE07,
 	ruleG04,
 	ruleC03,
 	ruleS01,
@@ -120,6 +133,9 @@ var Rules = []Rule{
 	ruleM03,
 	ruleM04,
 	ruleM05,
+	ruleW01,
+	ruleW02,
+	ruleW03,
 }
 
 var (

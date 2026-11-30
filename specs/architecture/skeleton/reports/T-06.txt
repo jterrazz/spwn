@@ -1,0 +1,4 @@
+-- a test that writes a variable of its package --
+primitives/board/internal/domain/shared_test.go:6: writes the variable `count` of the package in TestFirst: a test that leaves a state behind orders the tests; the state is built in the test
+-- a TestMain that prepares a state --
+primitives/board/internal/domain/main_test.go:3: TestMain holds more than os.Exit(m.Run()): a state set before the tests is an order between them

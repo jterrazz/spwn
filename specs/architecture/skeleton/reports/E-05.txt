@@ -1,0 +1,4 @@
+-- a secret formatted into a sentence --
+core/machine/machine/internal/application/sign.go:10: hands a secret to fmt.Sprint: a secret is shown as what it stands for and opens through its one door, never formatted
+-- a secret handed to a log --
+core/machine/machine/internal/application/log.go:10: hands a secret to log.Println: a secret is shown as what it stands for and opens through its one door, never formatted

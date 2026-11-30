@@ -16,9 +16,9 @@ A repository writes its own rules over its own tree; the engine knows no tree. T
 - The shape of a rule and of a catalogue: an id is the letter of a family and a number, and the rules come family by family.
 - The exact report: what a rule says of a fixture is kept whole, line for line, in `<id>.txt`, and rewritten only by the update flag.
 - The page of a catalogue: one heading per family, one line per rule.
+- The baseline: a debt a rule is still owed is one line, `<rule> <file> <count>`, in one file that only shrinks; a line that says more than the file crosses is refused.
 
 ## Never
 
 - A rule of its own, or a tree: what a tree holds and what crosses it are the repository's.
-- A rule in the editor: the rules about Go code as analyzers come with their own lot.
 - A suppression written beside the code.

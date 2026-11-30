@@ -1,0 +1,8 @@
+-- a proof that reads the clock --
+primitives/board/internal/domain/now_test.go:5: uses time.Now in a proof: the real clock is never read or waited on; time is handed, as the fake clock of the unit gives it
+-- a proof that sleeps --
+primitives/board/internal/domain/wait_test.go:5: uses time.Sleep in a proof: the real clock is never read or waited on; time is handed, as the fake clock of the unit gives it
+-- a kit that starts a timer --
+primitives/board/specs/gatewaytest/timer.go:5: uses time.NewTimer in a proof: the real clock is never read or waited on; time is handed, as the fake clock of the unit gives it
+-- a proof that waits on a channel of time --
+primitives/board/internal/domain/after_test.go:5: uses time.After in a proof: the real clock is never read or waited on; time is handed, as the fake clock of the unit gives it

@@ -1087,6 +1087,21 @@ var fixtures = slices.Concat(
 	fixturesM03,
 	fixturesM04,
 	fixturesM05,
+	fixturesV05,
+	fixturesT01,
+	fixturesT02,
+	fixturesT04,
+	fixturesT05,
+	fixturesT06,
+	fixturesE01,
+	fixturesE02,
+	fixturesE03,
+	fixturesE04,
+	fixturesE05,
+	fixturesE07,
+	fixturesW01,
+	fixturesW02,
+	fixturesW03,
 )
 
 // value: the sound tree where the one page of the extension is blocks: a presenter in Go, and no TypeScript.
