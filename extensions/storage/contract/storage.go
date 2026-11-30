@@ -3,15 +3,28 @@ package contract
 import "spwn.sh/core/extension"
 
 // value: what a machine keeps, in megabytes: its own disk, the images the host keeps for it, what of its home its
-// tools rebuild, each folder by the plugin it is the cache of, and the folders of those that could not be read.
+// tools rebuild, each folder by the plugin it is the cache of, and the folders of those that were not sized, and why.
 type Usage struct {
 	Machine string        `json:"machine"`
 	Used    int           `json:"used"`
 	Free    int           `json:"free"`
 	Images  int           `json:"images"`
 	Rebuilt []Rebuildable `json:"rebuilt"`
-	Unread  []string      `json:"unread"`
+	Unread  []Unread      `json:"unread"`
 }
+
+// value: one folder of a machine's home its tool rebuilds that was not sized, by its path from the home, and why.
+type Unread struct {
+	Folder string `json:"folder"`
+	Why    string `json:"why"`
+}
+
+// value: why a folder was not sized, one of two words: the machine could not read it, or sizing it took longer than
+// the bound.
+const (
+	CouldNotRead = "unreadable"
+	TooSlow      = "too-slow"
+)
 
 // value: one folder of a machine's home its tool rebuilds: the plugin it is the cache of, what goes when it is freed,
 // and the megabytes it holds. A folder that is not there is no row.

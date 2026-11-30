@@ -18,12 +18,12 @@ It is the second extension, in the same form as `accounts` with a different shap
 4. `internal/application/disk.go`: the machine's disk asked through the handle; the host's images asked through its contract.
 5. `internal/application/gateway/images.go`: where the host keeps images, whatever the place; `specs/gatewaytest/` is the suite every adapter passes.
 6. `internal/infrastructure/local/` and `specs/fake/`: a folder of this host, and the adapter of proofs.
-7. `page/storage.go`, `specs/storage_test.go`: the presenter of the page, and every declared outcome.
+7. `page/storage.go`, `specs/storage_test.go`, `specs/outcomes_test.go`: the presenter of the page, the reads on each fake system, and every declared outcome.
 
 ## Owns
 
 - What a machine's disk holds and has free, and the rule of when it is nearly full.
-- What of a machine's home its tools rebuild, a folder per plugin, sized by `du` on its own file system with no link followed: a folder not there is no row, one that could not be read is named, never sized.
+- What of a machine's home its tools rebuild, a folder per plugin, named by its whole path from the home the machine names once, and sized by `du` on its own file system with no link followed, within 30 seconds a folder: a folder not there is no row, one that could not be read or was too slow to size is named with why, never sized.
 - The calls `storage.show` and `storage.free`, and every error code that starts with `storage.`.
 - The key `storage` of a Machinefile, the page `storage`, the check `nearly-full`.
 - The contract `Images` and its adapters: where the host keeps the images of its machines.

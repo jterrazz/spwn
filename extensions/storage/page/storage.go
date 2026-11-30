@@ -13,7 +13,7 @@ import (
 // invariant: the presenter is pure: it folds what `storage.show` answered into the document of the Storage page as
 // the accepted target draws it, in gigabytes: the machine's own disk cut in what was read of it, then what can be
 // rebuilt, by plugin. The images the host keeps are on the host's disk, not this one, so they are no share of it. It says nothing the answer did not give: what no read sorted is said so, never named as anyone's, and a
-// folder that could not be read is named under the table, never sized. Whether a disk is nearly full is the check's
+// folder that could not be read or was too slow to size is named under the table, by why, never sized. Whether a disk is nearly full is the check's
 // to say, never a share's.
 func Storage(answer json.RawMessage) (extension.Document, error) {
 	var usage contract.Usage
@@ -32,8 +32,16 @@ func Storage(answer json.RawMessage) (extension.Document, error) {
 		}
 	}
 	aside := "by plugin · nothing of yours is lost"
-	if len(usage.Unread) > 0 {
-		aside += " · not read: " + strings.Join(usage.Unread, ", ")
+	for _, why := range []string{contract.CouldNotRead, contract.TooSlow} {
+		var folders []string
+		for _, unread := range usage.Unread {
+			if unread.Why == why {
+				folders = append(folders, unread.Folder)
+			}
+		}
+		if len(folders) > 0 {
+			aside += " · " + said[why] + ": " + strings.Join(folders, ", ")
+		}
 	}
 	return extension.Document{
 		Says: fmt.Sprintf("%s · %s GB used of %s GB", usage.Machine, figure(usage.Used), figure(usage.Used+usage.Free)),
@@ -59,6 +67,9 @@ func Storage(answer json.RawMessage) (extension.Document, error) {
 		},
 	}, nil
 }
+
+// value: what the page says before the folders that were not sized, by why.
+var said = map[string]string{contract.CouldNotRead: "not read", contract.TooSlow: "too slow to size"}
 
 // value: megabytes as the page says them, in gigabytes to a tenth.
 func gigabytes(megabytes int) extension.Quantity {

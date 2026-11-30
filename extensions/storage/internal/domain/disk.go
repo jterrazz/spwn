@@ -2,6 +2,8 @@ package domain
 
 import (
 	"errors"
+	"path"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -47,20 +49,22 @@ var Caches = []Cache{
 	{Plugin: "npm", Goes: "npm cache", Folder: ".npm/_cacache"},
 }
 
-// value: what one read of a folder's size said: its megabytes, that it is not there, or that it could not be read.
+// value: what one read of a folder's size said: its megabytes, that it is not there, that it could not be read, or
+// that it was not said within the bound.
 type Sized int
 
 const (
 	Absent Sized = -1
 	Unread Sized = -2
+	Slow   Sized = -3
 )
 
 // invariant: a folder is sized from what `du -skP` printed and how it ended: the kilobytes its first line opens
-// with, counted in whole megabytes; a folder it says is not there is absent, and every other answer is unread,
-// never a size.
+// with, counted in whole megabytes. A folder it says is not there, with no size beside, is absent; every other
+// answer is unread, never a size, and so is one that sized the folder and lost a path under it.
 func Size(exit int, printed string) Sized {
 	if exit != 0 {
-		if strings.Contains(printed, "No such file or directory") {
+		if strings.Contains(printed, "No such file or directory") && !sized.MatchString(printed) {
 			return Absent
 		}
 		return Unread
@@ -76,6 +80,17 @@ func Size(exit int, printed string) Sized {
 	}
 	return Sized(Megabytes(kilobytes * 1024))
 }
+
+// invariant: a home is the one line a machine printed for it, a whole path already clean; anything else names none.
+func Home(printed string) (string, bool) {
+	home := strings.TrimSuffix(printed, "\n")
+	if home == "" || strings.Contains(home, "\n") || !path.IsAbs(home) || path.Clean(home) != home {
+		return "", false
+	}
+	return home, true
+}
+
+var sized = regexp.MustCompile(`(?m)^[0-9]+\t`)
 
 // invariant: megabytes are whole, and a file that takes any space counts for one.
 func Megabytes(bytes int64) int {
