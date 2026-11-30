@@ -21,7 +21,7 @@ import (
 
 func released(world *mac.Released) (*replaced.Host, func() []system.Command) {
 	runner := world.Runner()
-	return &replaced.Host{Runner: runner, Env: mac.Owner}, runner.Asked
+	return &replaced.Host{Runner: runner, Installs: world.Installs(), Home: mac.Home, Env: mac.Owner}, runner.Asked
 }
 
 func notRead(t *testing.T, err error, reason string) {
@@ -69,7 +69,7 @@ func TestTheReleasedHostReadsByFixedLines(t *testing.T) {
 		t.Errorf("run: got %q, %d, %v", output, exit, err)
 	}
 	want := []system.Command{
-		{Program: "station", Args: []string{"machines", "--this-mac", "--json"}, Env: mac.Owner, Most: 4 << 20},
+		{Program: mac.Station, Args: []string{"machines", "--this-mac", "--json"}, Env: mac.Owner, Most: 4 << 20},
 		{Program: "ssh", Args: []string{"-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ControlMaster=no", "-o", "ConnectTimeout=5", "zeta", "--", "'uname'"}, Env: mac.Owner},
 	}
 	if got := asked(); !slices.EqualFunc(got, want, same) {
@@ -80,7 +80,7 @@ func TestTheReleasedHostReadsByFixedLines(t *testing.T) {
 		var mu sync.Mutex
 		var waits []time.Duration
 		ticks := make(chan time.Time)
-		host := &replaced.Host{Runner: world.Runner(), Env: mac.Owner, Every: time.Millisecond, After: func(d time.Duration) <-chan time.Time {
+		host := &replaced.Host{Runner: world.Runner(), Installs: world.Installs(), Home: mac.Home, Env: mac.Owner, Every: time.Millisecond, After: func(d time.Duration) <-chan time.Time {
 			mu.Lock()
 			waits = append(waits, d)
 			mu.Unlock()
@@ -110,9 +110,9 @@ func TestTheReleasedHostListsOnceWhileItsListIsFresh(t *testing.T) {
 	world := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "dev", State: "running"}}}
 	runner := world.Runner()
 	at := time.Unix(0, 0)
-	host := &replaced.Host{Runner: runner, Env: mac.Owner, Fresh: replaced.Fresh, Now: func() time.Time { return at }}
+	host := &replaced.Host{Runner: runner, Installs: world.Installs(), Home: mac.Home, Env: mac.Owner, Fresh: replaced.Fresh, Now: func() time.Time { return at }}
 	lists := func() int {
-		return len(slices.DeleteFunc(runner.Asked(), func(c system.Command) bool { return c.Program != "station" }))
+		return len(slices.DeleteFunc(runner.Asked(), func(c system.Command) bool { return c.Program != mac.Station }))
 	}
 	want := []domain.Machine{{Name: "dev", State: domain.Running}}
 	answered := 0
@@ -137,6 +137,95 @@ func TestTheReleasedHostListsOnceWhileItsListIsFresh(t *testing.T) {
 	if n := lists(); n != 3 {
 		t.Errorf("ran %d lists, want 3: the first, the one that failed, and the one after it", n)
 	}
+}
+
+// invariant: the released command line is run at its one place in the home the engine opened, `.local/bin/station`,
+// by the absolute path of the file it leads to, whatever the PATH holds; only when that file and its folder are the
+// owner's and no one else can change them, and while it is the file the first list read. Nothing at its place is a
+// computer the released Spwn is not installed on, which runs none of its machines. Anything else is refused in one
+// sentence, and nothing runs.
+func TestTheReleasedCommandLineIsRunAtItsPlaceAlone(t *testing.T) {
+	ctx := context.Background()
+	place := mac.Station
+	with := func(change func(*system.Installed)) systems.Installs {
+		installed := mac.Installed
+		change(&installed)
+		return systems.Installs{place: installed}
+	}
+	for _, c := range []struct {
+		name     string
+		installs systems.Installs
+		home     func(context.Context) (string, error)
+		said     string
+	}{
+		{"another account's", with(func(i *system.Installed) { i.Owner = system.Other }), mac.Home, "the released command line at " + place + " is not run: " + place + " is not owned by the engine's account"},
+		{"root's", with(func(i *system.Installed) { i.Owner = system.Root }), mac.Home, "the released command line at " + place + " is not run: " + place + " is not owned by the engine's account"},
+		{"its group can change it", with(func(i *system.Installed) { i.Permissions = 0o775 }), mac.Home, "the released command line at " + place + " is not run: " + place + " can be changed by others than its owner"},
+		{"it cannot run", with(func(i *system.Installed) { i.Permissions = 0o644 }), mac.Home, "the released command line at " + place + " is not run: " + place + " cannot be run"},
+		{"anyone can change its folder", with(func(i *system.Installed) { i.FolderPermissions = 0o757 }), mac.Home, "the released command line at " + place + " is not run: " + mac.Owned + "/.local/bin can be changed by others than its owner"},
+		{"its folder is another account's", with(func(i *system.Installed) { i.FolderOwner = system.Other }), mac.Home, "the released command line at " + place + " is not run: " + mac.Owned + "/.local/bin is not owned by the engine's account"},
+		{"no home opened", (&mac.Released{}).Installs(), func(context.Context) (string, error) { return "", errors.New("the home is no whole path") }, "the released command line is not run: the home is no whole path"},
+		{"a home not whole", (&mac.Released{}).Installs(), func(context.Context) (string, error) { return "home/owner", nil }, "the released command line is not run: the home home/owner is no whole path"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			world := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "dev", State: "running"}}}
+			runner := world.Runner()
+			host := &replaced.Host{Runner: runner, Installs: c.installs, Home: c.home, Env: mac.Owner}
+			if _, err := host.Machines(ctx); err == nil || err.Error() != c.said {
+				t.Errorf("got %v, want %q", err, c.said)
+			}
+			if asked := runner.Asked(); len(asked) != 0 {
+				t.Errorf("ran %v", systems.Words(asked))
+			}
+		})
+	}
+
+	t.Run("nothing at its place lists no machine, and runs nothing", func(t *testing.T) {
+		world := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "dev", State: "running"}}}
+		runner := world.Runner()
+		host := &replaced.Host{Runner: runner, Installs: systems.Installs{}, Home: mac.Home, Env: mac.Owner}
+		if fleet, err := host.Machines(ctx); err != nil || len(fleet) != 0 {
+			t.Errorf("got %+v, %v, want no machine", fleet, err)
+		}
+		if asked := runner.Asked(); len(asked) != 0 {
+			t.Errorf("ran %v", systems.Words(asked))
+		}
+	})
+
+	t.Run("a link to the program of the released app is run by the path it leads to", func(t *testing.T) {
+		world := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "dev", State: "running"}}}
+		runner := world.Runner()
+		bundled := mac.Owned + "/Applications/Spwn.app/Contents/MacOS/Spwn Engine"
+		runner.Programs[bundled] = runner.Programs[place]
+		delete(runner.Programs, place)
+		host := &replaced.Host{Runner: runner, Installs: with(func(i *system.Installed) { i.Path = bundled }), Home: mac.Home, Env: mac.Owner}
+		if fleet, err := host.Machines(ctx); err != nil || len(fleet) != 1 {
+			t.Fatalf("got %+v, %v", fleet, err)
+		}
+		if asked := runner.Asked(); len(asked) != 1 || asked[0].Program != bundled {
+			t.Errorf("ran %v, want the program the link leads to", systems.Words(asked))
+		}
+	})
+
+	t.Run("a file swapped since the first list is refused", func(t *testing.T) {
+		world := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "dev", State: "running"}}}
+		runner := world.Runner()
+		installs := (&mac.Released{}).Installs()
+		host := &replaced.Host{Runner: runner, Installs: installs, Home: mac.Home, Env: mac.Owner}
+		if _, err := host.Machines(ctx); err != nil {
+			t.Fatal(err)
+		}
+		swapped := mac.Installed
+		swapped.File.Inode++
+		installs[place] = swapped
+		want := "the released command line at " + place + " is not run: " + place + " is not the file it was when the engine first read it"
+		if _, err := host.Machines(ctx); err == nil || err.Error() != want {
+			t.Errorf("got %v, want %q", err, want)
+		}
+		if asked := runner.Asked(); len(asked) != 1 {
+			t.Errorf("ran %d lists, want the first alone", len(asked))
+		}
+	})
 }
 
 func same(a, b system.Command) bool {
@@ -235,7 +324,7 @@ func (k *kept) Run(ctx context.Context, command system.Command) (system.Ran, err
 // three names of the owner's environment it needs, PATH, HOME and SSH_AUTH_SOCK, and nothing else of it.
 func TestEachProgramIsBoundAndHandedThreeNames(t *testing.T) {
 	computer := &kept{}
-	host := &replaced.Host{Runner: computer, Env: []string{
+	host := &replaced.Host{Runner: computer, Installs: (&mac.Released{}).Installs(), Home: mac.Home, Env: []string{
 		"HOME=/home/owner", "AWS_SECRET_ACCESS_KEY=secret", "PATH=/released/bin:/usr/bin", "STATION_ENGINE_SOCKET=/tmp/s", "SSH_AUTH_SOCK=/tmp/agent", "PATHS=/x",
 	}}
 	if _, err := host.Machines(context.Background()); err != nil {

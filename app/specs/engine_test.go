@@ -806,10 +806,10 @@ func toldBack(t *testing.T, socket, line string) string {
 }
 
 // invariant: the footprint of the engine on the released Spwn is one list. Opened as Spwn Next opens it, with the
-// released command line first on the PATH writing down every run of it word by word, and asked the Overview of every
-// machine once, then closed by the end of its stdin, the engine ran that command line exactly once, with exactly the
-// words `machines --this-mac --json`, and ran none of the other programs of the released Spwn: neither `ssh`, since
-// no machine runs, nor `tart`.
+// released command line at its place in the home writing down every run of it word by word, its other programs first
+// on the PATH, and asked the Overview of every machine once, then closed by the end of its stdin, the engine ran that
+// command line exactly once, with exactly the words `machines --this-mac --json`, and ran none of the other programs
+// of the released Spwn: neither `ssh`, since no machine runs, nor `tart`.
 func TestTheEngineAsksTheReleasedSpwnOneListAndNothingElse(t *testing.T) {
 	binary := build(t, root)
 	p := placed(t)
@@ -817,12 +817,12 @@ func TestTheEngineAsksTheReleasedSpwnOneListAndNothingElse(t *testing.T) {
 	runs := filepath.Join(folder, "runs")
 	writes := `{ printf '%s' "$(basename "$0")"; for word in "$@"; do printf ' [%s]' "$word"; done; printf '\n'; } >> '` + runs + "'\n"
 	programs := map[string]string{
-		released.Program: "#!/bin/sh\n" + writes + `printf '{"macs":[{"name":"this","this_mac":true,"vms":[{"name":"lab","state":"stopped"}]}]}\n'` + "\n",
-		"ssh":            "#!/bin/sh\n" + writes + "exit 255\n",
-		"tart":           "#!/bin/sh\n" + writes + "exit 1\n",
+		filepath.Join(stationed(t, p.home), released.Program): "#!/bin/sh\n" + writes + listsLab,
+		filepath.Join(folder, "ssh"):                          "#!/bin/sh\n" + writes + "exit 255\n",
+		filepath.Join(folder, "tart"):                         "#!/bin/sh\n" + writes + "exit 1\n",
 	}
-	for name, script := range programs {
-		if err := os.WriteFile(filepath.Join(folder, name), []byte(script), 0o755); err != nil {
+	for at, script := range programs {
+		if err := os.WriteFile(at, []byte(script), 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -844,5 +844,48 @@ func TestTheEngineAsksTheReleasedSpwnOneListAndNothingElse(t *testing.T) {
 	}
 	if want := released.Program + " [machines] [--this-mac] [--json]\n"; string(ran) != want {
 		t.Errorf("the engine ran, of the released Spwn's programs:\n%s\nwant exactly one list:\n%s", ran, want)
+	}
+}
+
+// value: the released command line's answer when this Mac runs one machine, `lab`, stopped.
+const listsLab = `printf '{"macs":[{"name":"this","this_mac":true,"vms":[{"name":"lab","state":"stopped"}]}]}\n'` + "\n"
+
+// value: the folder of the home the released Spwn installs its command line in, made as it makes it: the owner's
+// alone, which no one else can change.
+func stationed(t *testing.T, home string) string {
+	t.Helper()
+	bin := filepath.Join(home, ".local", "bin")
+	if err := os.MkdirAll(bin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return bin
+}
+
+// value: the PATH launchd hands an app opened from the Finder or by `open`, which holds no folder of the home.
+const launched = "/usr/bin:/bin:/usr/sbin:/sbin"
+
+// invariant: an app opened from the Finder still reads its pages. Opened with launchd's PATH alone, which holds no
+// `~/.local/bin`, the engine finds the released command line at its place in the home: the Overview of every machine
+// and the list of the machines both show the machine it lists.
+func TestThePagesReadWithThePathOfAnAppOpenedFromTheFinder(t *testing.T) {
+	binary := build(t, root)
+	p := placed(t)
+	if err := os.WriteFile(filepath.Join(stationed(t, p.home), released.Program), []byte("#!/bin/sh\n"+listsLab), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	adds := append(defaults(p.home), "PATH="+launched)
+	closed := held(t, func(stdin io.Reader) (int, string) {
+		exit, _, stderr := told(t, binary, t.TempDir(), p.home, stdin, engine, adds...)
+		return exit, stderr
+	})
+	p.opened(t)
+	if told := toldBack(t, p.socket, overviewOfEvery); !strings.Contains(told, `lab`) || strings.Contains(told, `"error"`) {
+		t.Errorf("the Overview of every machine, with launchd's PATH:\n%s", told)
+	}
+	if exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, nil, []string{"machines", "list"}, adds...); exit != 0 || stdout != "lab\tstopped\n" {
+		t.Errorf("machines list, with launchd's PATH: exit %d\n%s%s", exit, stdout, stderr)
+	}
+	if exit, stderr := ended(t, p.pid(t), closed); exit != 0 {
+		t.Fatalf("the engine did not end at the end of its stdin: exit %d\n%s", exit, stderr)
 	}
 }

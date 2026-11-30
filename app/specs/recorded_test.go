@@ -74,7 +74,8 @@ func TestTheRecordingTheDesktopReplaysIsWhatTheEngineAnswers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	released, home := mac.Programs(t, map[string]string{"dev": "running", "lab": "stopped"}, inside), t.TempDir()
+	home := t.TempDir()
+	released := mac.Programs(t, home, map[string]string{"dev": "running", "lab": "stopped"}, inside)
 	source := fake.Configuration{Variables: map[string]string{"PATH": released + ":/usr/bin:/bin", "HOME": home, "SPWN_ACTIVITY_EVERY": "0"}}
 	composed, err := core.Over(source, &fake.Clock{At: time.Unix(0, 0), Step: time.Minute}, core.World{Project: t.TempDir(), Computer: core.NoMac}, app.Extensions...)
 	if err != nil {

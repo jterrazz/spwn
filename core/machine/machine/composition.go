@@ -28,10 +28,11 @@ type Fleet struct {
 
 // value: where mac says this computer is a Mac, this Mac, then the fleet of the machines the released Spwn runs on
 // it, read only, through the door runner with the owner's environment, read by name from variable: this Mac read by
-// the door itself, the machines listed by the released command line and read inside by `ssh`, never started, stopped
-// or deleted; pages are what every part of the program shows on a machine.
-func Replaced(runner system.Runner, variable func(name string) (string, bool), pages []contract.Page, mac bool) Fleet {
-	host := &replaced.Host{Runner: runner, Env: replaced.Owner(variable), Fresh: replaced.Fresh}
+// the door itself, the machines listed by the released command line, read through installs at its place in home, the
+// home the engine opened, and read inside by `ssh`, never started, stopped or deleted; pages are what every part of
+// the program shows on a machine.
+func Replaced(runner system.Runner, installs system.Installs, home func(ctx context.Context) (string, error), variable func(name string) (string, bool), pages []contract.Page, mac bool) Fleet {
+	host := &replaced.Host{Runner: runner, Installs: installs, Home: home, Env: replaced.Owner(variable), Fresh: replaced.Fresh}
 	if mac {
 		return Over(replaced.Local{Host: host}, pages)
 	}

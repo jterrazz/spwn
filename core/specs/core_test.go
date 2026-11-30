@@ -55,9 +55,10 @@ func run(t *testing.T, on bench, extensions []extension.Extension, args ...strin
 }
 
 func world(t *testing.T) bench {
-	released := mac.Programs(t, map[string]string{"dev": "running", "lab": "stopped"}, map[string]string{"motd": "echo welcome\n"})
+	home := t.TempDir()
+	released := mac.Programs(t, home, map[string]string{"dev": "running", "lab": "stopped"}, map[string]string{"motd": "echo welcome\n"})
 	return bench{
-		source: fake.Configuration{Variables: map[string]string{"PATH": released + ":/usr/bin:/bin", "HOME": t.TempDir()}},
+		source: fake.Configuration{Variables: map[string]string{"PATH": released + ":/usr/bin:/bin", "HOME": home}},
 		clock:  &fake.Clock{At: time.Unix(0, 0), Step: time.Minute},
 		world:  core.World{Project: t.TempDir(), Effects: []plugin.Effect{mode}, Computer: core.NoMac},
 		memory: t.TempDir(),

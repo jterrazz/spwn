@@ -33,7 +33,7 @@ func state(t *testing.T, released, machine string) string {
 func TestQuitLeavesTheMachinesUp(t *testing.T) {
 	binary := build(t, root)
 	p := placed(t)
-	released, asked := mac.Witnessed(t, map[string]string{"dev": "running", "lab": "stopped"}, 0)
+	released, asked := mac.Witnessed(t, p.home, map[string]string{"dev": "running", "lab": "stopped"}, 0)
 	hypervisor := filepath.Join(t.TempDir(), "tart-runs")
 	recording := []byte("#!/bin/sh\necho \"$*\" >> '" + hypervisor + "'\n")
 	if err := os.WriteFile(filepath.Join(released, "tart"), recording, 0o755); err != nil {
@@ -118,7 +118,7 @@ func TestRestartLosesNoCallItTook(t *testing.T) {
 	binary := build(t, root)
 	p := placed(t)
 	takes := 1500 * time.Millisecond
-	released, asked := mac.Witnessed(t, map[string]string{"dev": "running"}, takes)
+	released, asked := mac.Witnessed(t, p.home, map[string]string{"dev": "running"}, takes)
 	adds := []string{"PATH=" + released + ":" + os.Getenv("PATH")}
 	closed := held(t, func(stdin io.Reader) (int, string) {
 		exit, _, stderr := told(t, binary, t.TempDir(), p.home, stdin, engine, adds...)
