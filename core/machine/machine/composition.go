@@ -64,6 +64,9 @@ func Composes(values configuration.Values) bool {
 // engine may run machines of its own; nothing in the program ever writes it.
 const Marker = ".config/" + configuration.Leaf + "/own-machines"
 
+// value: the marker as a refusal names it, from the home.
+const MarkerSaid = "~/" + Marker
+
 // value: the released Spwn's engine as the machines of this engine ask after it: whether something answers at a place
 // of its socket, the place that answered named, and nothing when none does.
 type Released func() (place string, answers bool)
@@ -88,14 +91,14 @@ func ReleasedEngine(variable func(name string) (string, bool), answers func(path
 // that names what to do, before anything of the hypervisor is composed.
 func Allowed(ctx context.Context, home func(ctx context.Context) (Home, error), released Released) error {
 	if home == nil {
-		return contract.Unmarked.Of("~/" + Marker)
+		return contract.Unmarked.Of(MarkerSaid)
 	}
 	opened, err := home(ctx)
 	if err != nil {
-		return contract.Unmarked.Because("~/"+Marker, err)
+		return contract.Unmarked.Because(MarkerSaid, err)
 	}
 	if _, err := opened.Files.Read(ctx, Marker, markerMost); err != nil {
-		return contract.Unmarked.Because("~/"+Marker, err)
+		return contract.Unmarked.Because(MarkerSaid, err)
 	}
 	if place, answers := released(); answers {
 		return contract.ReleasedAnswers.Of(place)

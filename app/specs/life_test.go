@@ -325,19 +325,19 @@ func TestTheEnginesOwnHypervisorIsRefusedWithoutTheMarkerOrBesideTheReleasedEngi
 	unmarked := placed(t)
 	answered := placed(t)
 	marked(t, answered.home)
-	replaced.Answering(t, filepath.Join(answered.home, "state"))
+	listening(t, replaced.Socket(answered.home))
 	for _, c := range []struct {
-		does    string
-		at      place
-		code    string
-		subject string
+		does   string
+		at     place
+		exit   int
+		stderr string
 	}{
-		{"no marker", unmarked, "machine.unmarked", "~/.config/spwn-next/own-machines"},
-		{"the released engine answers", answered, "machine.released-answers", filepath.Join(answered.home, "state")},
+		{"no marker", unmarked, 1, "error: machine.unmarked: ~/.config/spwn-next/own-machines: system.no-folder: .config/spwn-next/own-machines\n"},
+		{"the released engine answers", answered, 1, "error: machine.released-answers: " + replaced.Socket(answered.home) + "\n"},
 	} {
-		exit, _, stderr := told(t, binary, t.TempDir(), c.at.home, nil, engine, adds...)
-		if exit == 0 || !strings.Contains(stderr, c.code) || !strings.Contains(stderr, c.subject) {
-			t.Errorf("%s: exit %d, stderr %q; want a refusal saying %s and %s", c.does, exit, stderr, c.code, c.subject)
+		exit, stdout, stderr := told(t, binary, t.TempDir(), c.at.home, nil, engine, adds...)
+		if exit != c.exit || stdout != "" || stderr != c.stderr {
+			t.Errorf("%s:\n exit %d, want %d\n stdout %q\n stderr %q\n   want %q", c.does, exit, c.exit, stdout, stderr, c.stderr)
 		}
 		for _, left := range []string{filepath.Join(c.at.data, "tart"), c.at.machines, filepath.Join(c.at.home, ".ssh")} {
 			if _, err := os.Lstat(left); err == nil {

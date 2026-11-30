@@ -479,11 +479,16 @@ func (h onMachine) Invoke(ctx context.Context, raw json.RawMessage, each func(an
 		}
 		ctx = matched
 	}
+	meta := h.bound(nil).Meta()
+	refused := h.released && !call.IsPlanning(ctx) && h.acts(meta)
+	if refused && machine == extension.ThisMac {
+		return nil, Released.Of(meta.Name)
+	}
 	opened, err := h.open(ctx, machine)
 	if err != nil {
 		return nil, err
 	}
-	if meta := h.bound(nil).Meta(); h.released && !opened.Guest() && !call.IsPlanning(ctx) && h.acts(meta) {
+	if refused && !opened.Guest() {
 		return nil, Released.Of(meta.Name)
 	}
 	out, err := h.bound(Scoped(h.of, opened)).Invoke(ctx, rest, each)

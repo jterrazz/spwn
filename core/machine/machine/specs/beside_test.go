@@ -29,9 +29,12 @@ func releasedAt(place string, answering *bool) machine.Released {
 
 func homeHolding(files *systemfake.Files) func(context.Context) (machine.Home, error) {
 	return func(context.Context) (machine.Home, error) {
-		return machine.Home{Path: "/Users/owner", Files: files, Account: "/Users/owner"}, nil
+		return machine.Home{Path: "/proof/owner", Files: files, Account: "/proof/owner"}, nil
 	}
 }
+
+// value: the place the released engine of the proofs answers at.
+const releasedSocket = "/proof/released/engine.sock"
 
 func codeOf(err error) string {
 	var known *failure.Error
@@ -46,12 +49,12 @@ func codeOf(err error) string {
 func TestTheEnginesOwnMachinesComposeOnlyBehindTheMarkerAndWhileTheReleasedEngineIsSilent(t *testing.T) {
 	ctx := context.Background()
 	answering := false
-	released := releasedAt("/Users/owner/.local/state/released/engine.sock", &answering)
+	released := releasedAt(releasedSocket, &answering)
 	files := systemfake.NewFiles()
 
 	err := machine.Allowed(ctx, homeHolding(files), released)
-	if codeOf(err) != string(contract.Unmarked.Code) || !failureNames(err, "~/.config/spwn-next/own-machines") {
-		t.Errorf("a home with no marker: %v, want %s naming ~/.config/spwn-next/own-machines", err, contract.Unmarked.Code)
+	if codeOf(err) != string(contract.Unmarked.Code) || !failureNames(err, machine.MarkerSaid) {
+		t.Errorf("a home with no marker: %v, want %s naming %s", err, contract.Unmarked.Code, machine.MarkerSaid)
 	}
 	if machine.Marker != ".config/spwn-next/own-machines" {
 		t.Errorf("the marker is %q", machine.Marker)
@@ -68,7 +71,7 @@ func TestTheEnginesOwnMachinesComposeOnlyBehindTheMarkerAndWhileTheReleasedEngin
 	}
 	answering = true
 	err = machine.Allowed(ctx, homeHolding(marked), released)
-	if codeOf(err) != string(contract.ReleasedAnswers.Code) || !failureNames(err, "/Users/owner/.local/state/released/engine.sock") {
+	if codeOf(err) != string(contract.ReleasedAnswers.Code) || !failureNames(err, releasedSocket) {
 		t.Errorf("a marked home while the released engine answers: %v, want %s naming its socket", err, contract.ReleasedAnswers.Code)
 	}
 	failing := func(context.Context) (machine.Home, error) { return machine.Home{}, errors.New("no home") }
@@ -93,7 +96,7 @@ func TestNothingOfTheHypervisorOpensWhileTheReleasedEngineAnswers(t *testing.T) 
 		return hypervisorfake.Hypervisor{Technology: technology}, nil
 	}
 	answering := false
-	fleet := machine.Own(machine.Beside(open, releasedAt("/Users/owner/.local/state/released/engine.sock", &answering)), record.InProcess(), func() time.Time { return made }, nil, sudoer, nil, nil, nil, nil, nil, nil)
+	fleet := machine.Own(machine.Beside(open, releasedAt(releasedSocket, &answering)), record.InProcess(), func() time.Time { return made }, nil, sudoer, nil, nil, nil, nil, nil, nil)
 	router := &call.Router{}
 	router.List(fleet.Calls...)
 	if _, err := call.Ask(ctx, router, contract.Create, contract.CreateInput{Name: "dev", Image: "base"}); err != nil {

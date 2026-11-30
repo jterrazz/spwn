@@ -1,0 +1,10 @@
+description: a configuration that asks for the engine's own tart, in a home with no marker of its owner, is refused and names the marker
+
+fixture: ./__fixtures__/own-unmarked/
+
+runs:
+    - command: machines list
+      exit: 1
+      stdout: ''
+      stderr: |
+          error: machine.unmarked: ~/.config/spwn-next/own-machines: system.no-folder: .config/spwn-next/own-machines

@@ -30,6 +30,11 @@ func Tree(t *testing.T, home string) []string {
 	return names
 }
 
+// value: the place the released Spwn's engine answers at in a home: its socket in the folder of its state.
+func Socket(home string) string {
+	return filepath.Join(home, ".local", "state", "station", "engine.sock")
+}
+
 // value: whether a path of a home is of the released Spwn's tree: its folder of machines or the folder of its programs.
 func Of(name string) bool {
 	return name == ".local/bin" || name == ".local/share/station" || strings.HasPrefix(name, ".local/share/station/")

@@ -1,0 +1,10 @@
+description: the engine's own tart, asked in a marked home while the released Spwn's engine answers, is refused and names where it answers
+
+fixture: ../__fixtures__/replaced/own-beside/
+
+runs:
+    - command: machines list
+      exit: 1
+      stdout: ''
+      stderr: |
+          error: machine.released-answers: {{workdir}}/.home/.local/state/station/engine.sock

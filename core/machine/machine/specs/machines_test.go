@@ -37,7 +37,7 @@ func (unplugged) Console(context.Context, string, int) ([]string, error) { retur
 // makes and starts nothing.
 type besideReleased struct{ unplugged }
 
-var errBeside = contract.ReleasedAnswers.Of("/Users/owner/.local/state/released/engine.sock")
+var errBeside = contract.ReleasedAnswers.Of(releasedSocket)
 
 func (besideReleased) Machines(context.Context) ([]domain.Machine, error) { return nil, errBeside }
 func (besideReleased) Create(context.Context, domain.Order) error         { return errBeside }
@@ -155,7 +155,7 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 		{"machines.start", "machine.bad-name", onHost, []string{"machines", "start", "Dev"}, 2, "", badName},
 		{"machines.start", "machine.host-failed", offHost, []string{"machines", "start", "dev"}, 1, "", hostFailedDev},
 		{"machines.start", "machine.released", onReleased, []string{"machines", "start", "dev"}, 2, "", "machine.released: dev"},
-		{"machines.start", "machine.released-answers", onBeside, []string{"machines", "start", "dev"}, 2, "", "machine.released-answers: /Users/owner/.local/state/released/engine.sock"},
+		{"machines.start", "machine.released-answers", onBeside, []string{"machines", "start", "dev"}, 2, "", "machine.released-answers: " + releasedSocket},
 
 		{"machines.watch", "done", onHost, []string{"machines", "watch"}, 0,
 			`{"machines":[{"name":"dev","state":"running"},{"name":"lab","state":"running"}]}` + "\n" + `{"machines":[{"name":"dev","state":"stopped"},{"name":"lab","state":"running"}]}` + "\n", ""},
@@ -189,7 +189,7 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 		{"machines.create", "machine.bad-name", onHost, []string{"machines", "create", "Dev", "--image", "base"}, 2, "", badName},
 		{"machines.create", "machine.host-failed", offHost, []string{"machines", "create", "box", "--image", "base"}, 1, "", "machine.host-failed: box: the host is unplugged"},
 		{"machines.create", "machine.released", onReleased, []string{"machines", "create", "box", "--image", "base"}, 2, "", "machine.released: box"},
-		{"machines.create", "machine.released-answers", onBeside, []string{"machines", "create", "box", "--image", "base"}, 2, "", "machine.released-answers: /Users/owner/.local/state/released/engine.sock"},
+		{"machines.create", "machine.released-answers", onBeside, []string{"machines", "create", "box", "--image", "base"}, 2, "", "machine.released-answers: " + releasedSocket},
 		{"machines.list", "the fleet after the makes", onHost, []string{"machines", "list"}, 0, `{"machines":[{"name":"dev","state":"stopped"},{"name":"new","state":"stopped","disk":50}]}` + "\n", ""},
 
 		{"machines.create", "machine.bad-size", onHost, []string{"machines", "create", "box", "--image", "base", "--memory", "8X"}, 2, "", "machine.bad-size: 8X"},

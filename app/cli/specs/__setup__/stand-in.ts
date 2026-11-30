@@ -107,6 +107,31 @@ fi
 `;
 }
 
+// invariant: in a ground that holds `released-socket`, a listener stands at the path that file names below the run's
+// home for the command alone, as the released Spwn's engine answers there; the ground names the place, since only an
+// adapter `replaced` may.
+function released(node: string, engine: string): string {
+    return `if [ -e released-socket ]; then
+    socket="$HOME/$(cat released-socket)"
+    mkdir -p "$(dirname "$socket")"
+    '${node}' '${engine}' "$socket" "$socket.ready" &
+    answering=$!
+    tries=0
+    until [ -e "$socket.ready" ]; do
+        tries=$((tries + 1))
+        [ "$tries" -gt 200 ] && break
+        sleep 0.05
+    done
+    told "$@"
+    said=$?
+    kill "$answering"
+    { wait "$answering"; } 2> /dev/null
+    rm -f "$socket" "$socket.ready"
+    exit "$said"
+fi
+`;
+}
+
 // invariant: in a ground that holds `spwn-next-open` the stand-in opens the engine in the run's own home, holds its
 // stdin, runs the command once the engine answers, then closes that stdin and waits for the engine to end. In any
 // other ground the command runs with Spwn Next closed.
@@ -135,5 +160,5 @@ exit "$said"
 
 // value: the stand-in of Spwn Next a story runs through, for the program, the node and the lost engine it is handed.
 export function standIn(program: string, node: string, engine: string): string {
-    return homed(program, node) + LOGGED + HOMED + lost(node, engine) + OPENED;
+    return homed(program, node) + LOGGED + HOMED + lost(node, engine) + released(node, engine) + OPENED;
 }
