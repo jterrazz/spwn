@@ -13,7 +13,7 @@ app/ ── extensions.go ── the only file that names an extension
     ├── core/extension    THE API: Extension{Grants, Kinds, Calls, Keys, Pages, Checks, Jobs, Histories, Configuration}
     │        ▲  the core's own bricks give through it too
 
-    ├── core/os           THE OS SPACE: composes primitives, machines and agents: project, an outline
+    ├── core/os           THE OS SPACE: composes primitives, machines and agents: project · studio · workflow · wiki, outlines
     ├── core/agent        THE AGENT SPACE: agent
     ├── core/machine      THE MACHINE SPACE: machine · setting · machinefile · overview
     ├── core/engine       THE ENGINE, under the spaces: engine · permissions, and eight outlines; it names no brick of a space
@@ -30,7 +30,7 @@ The core is four parts: the kernel, the two APIs, the engine, and the three spac
 
 ## The three spaces
 
-The product is three spaces, and each is a zone of the core: Machine in `core/machine`, Agent in `core/agent`, OS in `core/os`. They lean one way: Agent may lean on Machine, OS on both, never the reverse. The OS space composes primitives, machines and agents; its first brick is `project`, an outline.
+The product is three spaces, and each is a zone of the core: Machine in `core/machine`, Agent in `core/agent`, OS in `core/os`. They lean one way: Agent may lean on Machine, OS on both, never the reverse. The OS space composes primitives, machines and agents; its bricks are outlines for now: `project`, `studio`, `workflow` and `wiki`.
 
 An extension says which space it adds a capability to, by `Space` in its value, and [the map](../reference/map.md) shows it as a column.
 

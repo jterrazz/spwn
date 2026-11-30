@@ -7,6 +7,7 @@ The OS space: what composes primitives, machines and agents into one way of work
 | `project`  | outline | the project a studio works on, declared at the root of a repository |
 | `workflow` | outline | what runs with no person asking, listed, read, run and stopped      |
 | `studio`   | outline | one read of a studio; a proposal of the command line, to confirm    |
+| `wiki`     | outline | the knowledge of a studio, written as pages; it gives no call       |
 
 ## Owns
 

@@ -1,0 +1,5 @@
+brick: wiki
+purpose: 'The knowledge of a studio, written as pages, and shown under Knowledge in the OS space.'
+status: outline
+language: go
+needs: []

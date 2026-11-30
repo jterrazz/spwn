@@ -10,6 +10,7 @@ import (
 	"spwn.sh/extensions/design"
 	"spwn.sh/extensions/ports"
 	"spwn.sh/extensions/servers"
+	"spwn.sh/extensions/specbook"
 	"spwn.sh/extensions/storage"
 )
 
@@ -25,5 +26,6 @@ var Extensions = []extension.Extension{
 	design.Extension(),
 	ports.Extension(),
 	servers.Extension(),
+	specbook.Extension(),
 	storage.Extension(),
 }
