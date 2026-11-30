@@ -160,6 +160,14 @@ type Core struct {
 	// a call, and what every part lets go as it ends, which the engine waits for before it exits.
 	Open func(ctx context.Context) error
 	End  func(ctx context.Context)
+	// value: what the process that holds the engine hands it of every act that ended: the name of its call, how long
+	// it ran, and what it ended on; the engine judges which one to tell the owner of, through `engine.notices`.
+	Ended func(name string, took time.Duration, err error)
+}
+
+// value: the notice the engine tells of an act that ended, and whether it tells one: what `engine.notices` sends.
+func Told(name string, took time.Duration, err error) (contract.Notice, bool) {
+	return application.Told(name, took, err)
 }
 
 // invariant: a channel of security is a guard: when the identity of a device, what a part was granted, the
@@ -574,6 +582,10 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		Extensions: extensions, Sections: sections, Resolved: resolved, Fleet: fleet, Clock: clock, Jobs: jobs,
 		PID: world.PID, Since: world.Since, Socket: socket, Process: process, Log: log, Install: install,
 	}
+	notices := &application.Notices{Every: application.Every, Needs: func(ctx context.Context) ([]needing.Need, error) {
+		listed, err := call.Ask(ctx, peers, needing.List, needing.ListInput{})
+		return listed.Needs, err
+	}}
 	calls := slices.Concat(fleet.given.Calls, []call.Handler{
 		call.Bind(contract.StatusOf, engine.Status),
 		call.Bind(contract.Extensions, engine.List),
@@ -588,6 +600,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		call.BindPlan(contract.UninstallOf, engine.Uninstall, engine.UninstallPlan),
 		call.Bind(contract.On, switches.Turn(true)),
 		call.Bind(contract.Off, switches.Turn(false)),
+		call.BindWatch(contract.NoticesOf, notices.Watch),
 	})
 	if spaces.Calls != nil {
 		calls = append(calls, spaces.Calls(handed)...)
@@ -648,7 +661,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			}
 		}
 	}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join, Open: opens, End: ends}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join, Open: opens, End: ends, Ended: notices.Ended}, nil
 }
 
 // invariant: what another Mac needs is read through its link, from each Mac this one dialed whose channel of needs

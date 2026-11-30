@@ -65,6 +65,11 @@ type Process struct {
 	Remember func(ctx context.Context, folder int) (closed func() error, err error)
 	// value: what keeps a line of the journal for an act that ended, by the name of its call; none keeps nothing.
 	Keep func(ctx context.Context, name string, err error) error
+	// value: what is handed every act that ended: the name of its call, how long it ran once it ran alone, and what it
+	// ended on; none is handed nothing.
+	Ended func(name string, took time.Duration, err error)
+	// value: the clock an act is timed on; none reads the Mac's.
+	Clock func() time.Time
 	// value: what gives back the rights of an administrator a child of a plan may have left when it was killed before
 	// its end; none gives back nothing.
 	Forget func(ctx context.Context) error
@@ -670,7 +675,14 @@ func (p Process) serve(ctx, watching context.Context, listener net.Listener, log
 func (p Process) guarded(one *sync.Mutex, watching context.Context, log io.Writer) []call.Handler {
 	guarded := make([]call.Handler, len(p.Calls))
 	for i, handler := range p.Calls {
-		guarded[i] = logging{Handler: alone{Handler: handler, one: one}, log: log}
+		acting := handler
+		if handler.Meta().Confirms && p.Ended != nil {
+			acting = timed{Handler: handler, ended: p.Ended, now: p.Clock}
+			if p.Clock == nil {
+				acting = timed{Handler: handler, ended: p.Ended, now: time.Now}
+			}
+		}
+		guarded[i] = logging{Handler: alone{Handler: acting, one: one}, log: log}
 		if meta := handler.Meta(); meta.Watch || meta.Follows {
 			guarded[i] = logging{Handler: watched{Handler: handler, watching: watching}, log: log}
 		}
@@ -691,6 +703,21 @@ type journaled struct {
 func (j journaled) Invoke(ctx context.Context, in json.RawMessage, each func(any)) (any, error) {
 	out, err := j.Handler.Invoke(ctx, in, each)
 	_ = j.keep(context.WithoutCancel(ctx), j.Meta().Name, err)
+	return out, err
+}
+
+// invariant: an act is timed from the moment it runs alone to its end, never while it waits for the call before it,
+// and what it ended on is handed by its declared name, whatever it answered.
+type timed struct {
+	call.Handler
+	ended func(name string, took time.Duration, err error)
+	now   func() time.Time
+}
+
+func (t timed) Invoke(ctx context.Context, in json.RawMessage, each func(any)) (any, error) {
+	began := t.now()
+	out, err := t.Handler.Invoke(ctx, in, each)
+	t.ended(t.Meta().Name, t.now().Sub(began), err)
 	return out, err
 }
 

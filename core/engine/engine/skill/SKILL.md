@@ -230,3 +230,15 @@ When it fails:
 - `engine.bad-switches` (refused, exit 2): what the key `extensions` holds is not each extension of this build by its name, `on` or `off`. Repair: write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+
+## engine notices
+
+Watch what Spwn tells you: each long act as it ends, and each need as it appears, in the words a notification shows.
+
+```sh
+spwn-next call engine.notices
+```
+
+Usage: `spwn-next engine notices [--json]`
+
+It keeps answering, the whole document again each time it changes, until it is interrupted.

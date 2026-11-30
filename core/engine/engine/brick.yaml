@@ -39,6 +39,7 @@ publishes:
         - engine.uninstall
         - extensions.on
         - extensions.off
+        - engine.notices
     owed:
         - preferences.show
     plans:
@@ -49,9 +50,13 @@ publishes:
     confirms:
         - engine.quit
         - engine.uninstall
+    watches:
+        - engine.notices
     uncommanded:
         engine.beat: 'the face that holds the engine, on its timer, to tell every job the time'
+        engine.notices: 'the one app, which posts each notice as a notification of macOS while it runs'
     inputs:
+        engine.notices: []
         extensions.list: []
         configuration.show: []
         engine.beat:
@@ -107,6 +112,7 @@ publishes:
                 engine.rollback-failed,
             ]
         engine.doctor: []
+        engine.notices: []
         engine.logs: [engine.bad-lines, engine.bad-since, engine.logs-unread]
         engine.uninstall: [engine.still-open, engine.unremoved]
         extensions.show: [engine.no-extension]

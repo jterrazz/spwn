@@ -77,7 +77,7 @@ func main() {
 	}
 	args := os.Args[1:]
 	if slices.Equal(args, []string{"internal", "engine"}) {
-		process := held.Process{Calls: composed.Calls, State: composed.State, Data: composed.Data, Held: os.Stdin, Life: life, Remember: composed.Remember, Keep: composed.Keep, Forget: app.ForgetRoot, Open: composed.Open, End: composed.End}
+		process := held.Process{Calls: composed.Calls, State: composed.State, Data: composed.Data, Held: os.Stdin, Life: life, Remember: composed.Remember, Keep: composed.Keep, Ended: composed.Ended, Forget: app.ForgetRoot, Open: composed.Open, End: composed.End}
 		ended := process.Run(context.Background())
 		if errors.Is(ended, held.Again) {
 			exit, err := process.Again(context.Background())
