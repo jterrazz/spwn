@@ -14,7 +14,7 @@ A channel of security is the exception: when a guard differs (the hello itself, 
 
 ## Read it in five minutes
 
-1. `describe.go`: `Of`, one channel per family of the calls a program composed, each described by what its JSON carries, and what it needs.
+1. `describe.go`: `Of`, one channel per family of the calls a program composed, each described by what its JSON carries, its closed lists whole, and what it needs.
 2. `mark.go`: `Canonical`, the bytes two builds exchange, `Mark`, their hash, and `Verify`, which refuses a description that does not hash to the mark it was announced with.
 3. `hello.go`: `Hello`, the first document two builds exchange, `Greet`, and `ReadHello`, which reads its format first.
 4. `compare.go`: `Compare`, the verdict of two hellos, the same from either side, and `Trip`, for a mark that lied.
@@ -45,5 +45,5 @@ A channel of security is the exception: when a guard differs (the hello itself, 
 
 ## What is a seed here
 
-- A document is described by reflection on its Go type until the wire's calls are on `schema`: the variants of a closed list a document holds (a page's blocks) are its interface's name alone, so a variant that changes moves no mark yet.
-- The mark of the link is the hello's own shape; the frame of a call joins it when `link` is written.
+- A document is described by reflection on its Go type until the wire's calls are on `schema`. What reflection cannot read, the words of a named text and the variants of an interface, comes from the closed lists the composer hands `Of` (`schema.Closed`), and a named text or an interface that no list declares refuses the description.
+- The mark of the link is the hello's own shape. The frame of a call joins it, with the format raised, when `link` is written: S4-11's brief carries it as a must.

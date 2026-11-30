@@ -32,7 +32,7 @@ type Build struct {
 // invariant: the mark of the link is taken from the shape of the hello itself: a hello that changes is another link,
 // and two builds that differ there are refused whole.
 func LinkMark() string {
-	return sum(Canonical(Description{Channel: "link", Guard: true, Calls: []Call{{Name: "link.hello", Answers: shapeOf(reflect.TypeFor[Hello](), nil)}}}))
+	return sum(Canonical(Description{Channel: "link", Guard: true, Calls: []Call{{Name: "link.hello", Answers: (&describer{}).shape(reflect.TypeFor[Hello](), nil)}}}))
 }
 
 // value: the hello of a build: its marks, taken from its channels and from nothing else.

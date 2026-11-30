@@ -2,6 +2,7 @@ package channel_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"math/rand/v2"
 	"reflect"
@@ -73,7 +74,109 @@ func buildA() []call.Meta {
 }
 
 func described(metas []call.Meta) []channel.Description {
-	return channel.Of(metas, []string{"vault"})
+	return describedWith(metas, lists)
+}
+
+func describedWith(metas []call.Meta, closed []schema.Closed) []channel.Description {
+	descriptions, err := channel.Of(metas, []string{"vault"}, closed)
+	if err != nil {
+		panic(err)
+	}
+	return descriptions
+}
+
+// value: a closed list of words and one of variants, as a brick declares the lists its documents put on the wire.
+type mood string
+
+const (
+	calm  mood = "calm"
+	glad  mood = "glad"
+	cross mood = "cross"
+)
+
+type shown interface {
+	shown()
+}
+
+type (
+	said struct {
+		Words string `json:"words"`
+	}
+	sung struct {
+		Notes int `json:"notes"`
+	}
+	drawn struct {
+		Lines int `json:"lines"`
+	}
+)
+
+func (said) shown()  {}
+func (sung) shown()  {}
+func (drawn) shown() {}
+
+func (v said) MarshalJSON() ([]byte, error) { return variant("said", map[string]any{"words": v.Words}) }
+func (v sung) MarshalJSON() ([]byte, error) { return variant("sung", map[string]any{"notes": v.Notes}) }
+func (v drawn) MarshalJSON() ([]byte, error) {
+	return variant("drawn", map[string]any{"lines": v.Lines})
+}
+
+func variant(kind string, fields map[string]any) ([]byte, error) {
+	fields["kind"] = kind
+	return json.Marshal(fields)
+}
+
+type told struct {
+	Mood  mood  `json:"mood"`
+	Shown shown `json:"shown"`
+}
+
+var lists = []schema.Closed{schema.WordsOf(calm, glad), schema.VariantsOf[shown]("kind", said{}, sung{})}
+
+// invariant: a closed list is part of the mark: a word or a variant added to it moves the mark of every channel that
+// carries it, Compare switches that channel off, and the sentence names the list and the word; a named text or an
+// interface no list declares refuses the description.
+func TestAWordOrAVariantAddedToAClosedListMovesTheMark(t *testing.T) {
+	metas := append(buildA(), meta[told]("moods.read", "Read the mood."))
+	here := described(metas)
+	for does, c := range map[string]struct {
+		closed []schema.Closed
+		says   string
+	}{
+		"a word added":       {[]schema.Closed{schema.WordsOf(calm, glad, cross), lists[1]}, "`moods.read` answers `mood` with the word `cross` there, not here"},
+		"a variant added":    {[]schema.Closed{lists[0], schema.VariantsOf[shown]("kind", said{}, sung{}, drawn{})}, "`moods.read` answers `shown` as the variant `drawn` there, not here"},
+		"a variant replaced": {[]schema.Closed{lists[0], schema.VariantsOf[shown]("kind", said{}, drawn{})}, "`moods.read` answers `shown` as the variant `drawn` there, not here"},
+	} {
+		there := describedWith(metas, c.closed)
+		mine, theirs := map[string]channel.Description{}, map[string]channel.Description{}
+		for i := range here {
+			mine[here[i].Channel], theirs[there[i].Channel] = here[i], there[i]
+		}
+		if channel.Mark(mine["moods"]) == channel.Mark(theirs["moods"]) {
+			t.Errorf("%s: the mark did not move", does)
+			continue
+		}
+		helloHere := channel.Greet(channel.Build{Version: "0.42.0"}, here)
+		helloThere := channel.Greet(channel.Build{Version: "0.43.0"}, there)
+		v := channel.Compare(helloHere, helloThere)
+		if v.Of("moods").State != channel.Differs || !v.On("example") {
+			t.Errorf("%s: got %+v", does, v.Channels)
+		}
+		if sentence := channel.Sentence("Mac mini", helloHere, helloThere, v, mine, theirs); !strings.Contains(sentence, c.says) {
+			t.Errorf("%s: the sentence says %q, want it to say %q", does, sentence, c.says)
+		}
+	}
+	plain := marks([]call.Meta{meta[struct {
+		Words string `json:"words"`
+	}]("moods.say", "Say.")})["moods"]
+	if kinded := marks([]call.Meta{meta[said]("moods.say", "Say.")})["moods"]; kinded == plain {
+		t.Error("a document that writes its own kind is marked as one that does not")
+	}
+	if _, err := channel.Of(metas, nil, lists[1:]); err == nil || !strings.Contains(err.Error(), "the named text `channel_test.mood`") {
+		t.Errorf("a named text no list declares is described: %v", err)
+	}
+	if _, err := channel.Of(metas, nil, lists[:1]); err == nil || !strings.Contains(err.Error(), "the interface `channel_test.shown`") {
+		t.Errorf("an interface no list declares is described: %v", err)
+	}
 }
 
 func marks(metas []call.Meta) map[string]string {
@@ -172,7 +275,8 @@ func TestAMarkIsTheSameBytesWhateverTheOrder(t *testing.T) {
 // own documents make no need.
 func TestAChannelNeedsTheChannelWhoseDocumentItHolds(t *testing.T) {
 	needs := map[string][]string{}
-	for _, d := range described(append(buildA(), meta[schema.Shape]("shapes.read", "Read a shape."), meta[struct{ S schema.Shape }]("forms.read", "Read a form."))) {
+	presence := schema.WordsOf(schema.Always, schema.Sometimes, schema.Fallback, schema.OneOf)
+	for _, d := range describedWith(append(buildA(), meta[schema.Shape]("shapes.read", "Read a shape."), meta[struct{ S schema.Shape }]("forms.read", "Read a form.")), append(slices.Clone(lists), presence)) {
 		needs[d.Channel] = d.Needs
 	}
 	want := map[string][]string{"example": {}, "notes": {"example"}, "shelves": {"example", "notes"}, "vault": {}, "shapes": {}, "forms": {}}
@@ -222,7 +326,8 @@ func TestAGuardThatDiffersRefusesTheWholeLink(t *testing.T) {
 		Kind string `json:"kind"`
 	}]("vault.list", "List.")))
 	lacking := hello("0.43.0", buildA()[:3])
-	unguarded := channel.Greet(channel.Build{Version: "0.43.0"}, channel.Of(buildA(), nil))
+	unguardedDescriptions, _ := channel.Of(buildA(), nil, nil)
+	unguarded := channel.Greet(channel.Build{Version: "0.43.0"}, unguardedDescriptions)
 	relinked := hello("0.43.0", buildA())
 	relinked.Link = "sha256:another"
 	reformatted := hello("0.43.0", buildA())
@@ -356,7 +461,7 @@ func TestTheHelloIsTheBytesItsGoldenHolds(t *testing.T) {
 // invariant: the page of channels says each channel's class, needs and mark, and a page committed with the same
 // format and another link mark is refused until the format is raised.
 func TestThePageHoldsEveryMarkAndTheFormatRisesWithTheHello(t *testing.T) {
-	descriptions := channel.Of(buildA(), []string{"vault"})
+	descriptions := described(buildA())
 	page := channel.Page("demo", descriptions)
 	for _, line := range []string{
 		"The hello is format 1, and its link mark is `" + channel.LinkMark() + "`.",

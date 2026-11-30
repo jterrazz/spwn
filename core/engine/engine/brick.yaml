@@ -10,6 +10,7 @@ needs:
     - core/kernel/configuration
     - core/kernel/effect
     - core/kernel/failure
+    - core/kernel/page
     - core/engine/permissions
     - core/engine/navigation
     - core/engine/findings

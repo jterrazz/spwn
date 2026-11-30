@@ -23,6 +23,7 @@ import (
 	"spwn.sh/core/kernel/channel"
 	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/core/kernel/effect"
+	"spwn.sh/core/kernel/page"
 )
 
 // value: where the program runs: its project folder, the current one when empty. Everything else about how it runs
@@ -51,17 +52,19 @@ type Core struct {
 	State    string
 }
 
-// invariant: a channel of security is a guard: when the identity of a device, the permissions or the vault differ
-// between two engines, the whole link is refused, never the channel alone. The hello itself is the link's own guard.
-var Guards = []string{"device", "permissions", "vault"}
+// invariant: a channel of security is a guard: when the identity of a device, what a part was granted, the
+// permissions or the vault differ between two engines, the whole link is refused, never the channel alone. The hello
+// itself is the link's own guard.
+var Guards = []string{"device", "grants", "permissions", "vault"}
 
-// value: the channels of every call a program answers, each with its mark, as its hello announces them.
-func Channels(calls []call.Handler) []channel.Description {
+// value: the channels of every call a program answers, each with its mark, as its hello announces them; the closed
+// lists of the page are the core's, and a named text or an interface no list declares refuses the program.
+func Channels(calls []call.Handler) ([]channel.Description, error) {
 	metas := make([]call.Meta, len(calls))
 	for i, handler := range calls {
 		metas[i] = handler.Meta()
 	}
-	return channel.Of(metas, Guards)
+	return channel.Of(metas, Guards, page.Closed)
 }
 
 // value: where the configuration and the time are read from, as whoever composes the engine hands them.

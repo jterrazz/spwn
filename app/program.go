@@ -55,5 +55,9 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 		return Composed{}, err
 	}
 	calls := slices.Concat(board.Compose(), composed.Calls, core.Agents(composed))
-	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Channels: engine.Channels(calls)}, nil
+	channels, err := engine.Channels(calls)
+	if err != nil {
+		return Composed{}, err
+	}
+	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Channels: channels}, nil
 }

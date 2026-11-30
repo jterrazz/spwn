@@ -185,6 +185,10 @@ func phrased(name, verb string, c schema.Change) string {
 		return fmt.Sprintf("`%s` %s %s with the word `%s` there, not here", name, verb, at, c.Is)
 	case schema.WordRemoved:
 		return fmt.Sprintf("`%s` %s %s with the word `%s` here, not there", name, verb, at, c.Was)
+	case schema.VariantAdded:
+		return fmt.Sprintf("`%s` %s %s as the variant `%s` there, not here", name, verb, at, c.Is)
+	case schema.VariantRemoved:
+		return fmt.Sprintf("`%s` %s %s as the variant `%s` here, not there", name, verb, at, c.Was)
 	case schema.MadeRequired:
 		return fmt.Sprintf("`%s` %s %s always there, and sometimes here", name, verb, at)
 	case schema.MadeOptional:
