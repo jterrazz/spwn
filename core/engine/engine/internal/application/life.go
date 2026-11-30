@@ -20,7 +20,7 @@ import (
 // invariant: a plain quit lists no machine and asks nothing of the program that runs them, so it closes even when
 // that program does not answer. Asked to stop the machines, the quit lists them, and each one that runs is stopped
 // first, its disk kept: machines that cannot be listed, or one that cannot be stopped, refuse the quit, so Spwn stays
-// open; one whose stop is refused, since another program keeps it, is said as kept. The process is asked to end once
+// open; one whose stop is refused, since the released Spwn still runs it, is said as kept. The process is asked to end once
 // the call has answered.
 func (e Engine) Quit(ctx context.Context, in contract.QuitInput) (contract.Quit, error) {
 	quit := contract.Quit{Stopped: []string{}}

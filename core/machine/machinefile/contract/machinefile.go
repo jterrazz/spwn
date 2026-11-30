@@ -6,11 +6,13 @@ import (
 	"spwn.sh/core/kernel/failure"
 )
 
-// value: one thing a plan would do: the key that asked for it, the words a person approves, the command.
+// value: one thing a plan would do: the key that asked for it, the words a person approves, the command, and whether
+// it is an admin step, which runs as root.
 type Step struct {
 	Key  string `json:"key"`
 	Does string `json:"does"`
 	Run  string `json:"run"`
+	Root bool   `json:"root,omitempty"`
 }
 
 type Plan struct {
@@ -61,7 +63,7 @@ var Apply = call.Declaration[FileInput, Applied]{
 	Name:    "machinefile.apply",
 	Summary: "Run the plan of a file on a machine, step by step, and stop at the first that fails.",
 	Example: "machinefile apply dev --yes",
-	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, StepFailed, FollowsAnother},
+	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, StepFailed, FollowsAnother, RootRefused, RootKept},
 	Confirm: func(in FileInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the machine is changed as the plan of " + in.Named() + " lists"}
 	},
@@ -103,6 +105,18 @@ var (
 		Type:   failure.Failed,
 		When:   "a step did not succeed on the machine; the steps after it were not run",
 		Repair: "read what the step answered, repair it on the machine, then plan again",
+	}
+	RootRefused = failure.Mode{
+		Code:   "machinefile.root-refused",
+		Type:   failure.Refused,
+		When:   "the plan has admin steps and the rights of an administrator were not given for it, so none of its steps ran",
+		Repair: "read the reason, then apply again and give the rights when the plan asks for them, or remove the admin steps from the file",
+	}
+	RootKept = failure.Mode{
+		Code:   "machinefile.root-kept",
+		Type:   failure.Failed,
+		When:   "every step ran, but the rights of an administrator given for the plan could not be given back at its end",
+		Repair: "give them back yourself with `sudo -k` in a terminal on the machine",
 	}
 	FollowsAnother = failure.Mode{
 		Code:   "machinefile.follows-another",

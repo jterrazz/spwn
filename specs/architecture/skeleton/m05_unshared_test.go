@@ -31,4 +31,10 @@ var fixturesM05 = []fixture{
 	{unshared, "the hypervisor's folder in a home", func(f map[string]string) {
 		f["core/machine/machine/internal/infrastructure/tart/home.go"] = "package tart\n\nconst home = \"~/.tart\"\n"
 	}, ""},
+	{unshared, "the hypervisor's home named by a second file of its adapter", func(f map[string]string) {
+		f["core/machine/hypervisor/internal/infrastructure/tart/run.go"] = "package tart\n\nconst inherited = \"TART_HOME\"\n"
+	}, ""},
+	{unshared, "the one file that sets the hypervisor's home, pointing it at the folder in a home", func(f map[string]string) {
+		f["core/machine/hypervisor/internal/infrastructure/tart/home.go"] += "\nconst released = \"TART_HOME=~/.tart\"\n"
+	}, ""},
 }
