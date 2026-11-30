@@ -31,7 +31,7 @@ var givenUp = regexp.MustCompile(`\b(room|world)\b`)
 // record holds what the reference said, words given up since included, and a difference names each word it replaces.
 var Recorded = []string{
 	"app/desktop/specs/website/measure/reference",
-	"app/desktop/specs/website/measure/__setup__/states.ts",
+	"app/desktop/specs/website/__setup__/states.ts",
 }
 
 func recorded(p string) bool {
