@@ -19,7 +19,7 @@ The owner ruled (b), narrowed, on 2026-11-30 ("tout ok" to the four questions of
 
 ## Decision
 
-- The engine serves an ssh agent on `agent.sock`, in its own state folder beside `engine.sock`, made 0600 in that 0700 folder, while it runs. A peer of another user is refused.
+- The engine serves an ssh agent on `agent.sock`, in its own state folder beside `engine.sock`, made 0600 in that 0700 folder, while it runs. Beside that mode, each connection's peer is read from the kernel (`LOCAL_PEERCRED` on macOS, `SO_PEERCRED` on Linux, through the system door), and a peer of another user, or one whose user cannot be read, is closed unanswered.
 - The agent holds the device key alone. It never reads `SSH_AUTH_SOCK` and relays no other agent. Adding, removing, locking and listing signers are refused.
 - It signs only the RFC 4252 publickey login of that key, for a session the connection was bound to. The binding must verify under its host key, that key must be an ed25519 key pinned in the record of a machine of this Mac, and the binding must not be forwarded. A binding refused leaves the connection signing nothing more.
 - Spwn writes its own `ssh/config` and `ssh/known_hosts` in that state folder, one `Host` block per pinned machine of this Mac, by its bare name. The block reaches the machine through `spwn internal pipe`, offers the device key through the agent alone, and holds the host key to the pin with `StrictHostKeyChecking yes`. A name the owner's own file already declares, or one ssh would read as an option, gets no block.

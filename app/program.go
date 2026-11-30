@@ -227,6 +227,9 @@ func ForgetRoot(ctx context.Context) error {
 	return system.ForgetRoot(ctx)
 }
 
+// value: what the engine reads of each peer of its agent's socket: the user it runs as, as the kernel says it.
+var Peer = system.Peer
+
 // value: the folder of a project as the board reaches it, opened through the one door to the files of this computer
 // for one call: held by what it is, never through a link and never to a file of a second name.
 func boardFolder(project string) (boarded.Folder, bool, error) {
