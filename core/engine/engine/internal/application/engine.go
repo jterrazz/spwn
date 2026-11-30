@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"spwn.sh/core/engine/engine/contract"
@@ -171,6 +172,8 @@ type Handle struct {
 	Homed    func() (host.Held, error)
 	Port     func(ctx context.Context, machine extension.Machine) (system.RootPort, error)
 	Installs system.Installs
+	// value: whether a command run here does what the released Spwn owns; nil refuses none.
+	Refuses func(command []string) bool
 }
 
 func (h Handle) held() (host.Held, error) {
@@ -277,7 +280,12 @@ func (h Handle) Configuration() extension.Values { return h.Values }
 
 func (h Handle) Name() string { return h.Machine }
 
+// invariant: a command the released Spwn owns the effect of is refused on This Mac before it runs, whatever part asks
+// it, in the one sentence of a call refused there.
 func (h Handle) Run(ctx context.Context, command ...string) (extension.Ran, error) {
+	if h.Machine == extension.ThisMac && h.Refuses != nil && h.Refuses(command) {
+		return extension.Ran{}, host.Released.Of(strings.Join(command, " "))
+	}
 	output, exit, err := h.Fleet.Run(ctx, h.Machine, command)
 	if err != nil {
 		return extension.Ran{}, err

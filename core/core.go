@@ -153,6 +153,7 @@ func spaced() engine.Spaces {
 				Spell:    fleet.Spell,
 				Unled:    fleet.Unled,
 				Released: !machine.Composes(reach.Values[machine.Section.Name]),
+				Refuses:  machine.ReleasedOwns,
 			}, nil
 		},
 		Mac:  system.Programs(),

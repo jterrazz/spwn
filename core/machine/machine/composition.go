@@ -106,6 +106,12 @@ func Allowed(ctx context.Context, home func(ctx context.Context) (Home, error), 
 	return nil
 }
 
+// value: whether the released Spwn owns the effect of a command run on This Mac: a serve of its tailnet, or a job of
+// its own stopped or removed; the labels and the programs are `replaced`'s alone.
+func ReleasedOwns(command []string) bool {
+	return replaced.Owns(command)
+}
+
 // value: the most the marker may hold; what it holds is never read.
 const markerMost = 1 << 10
 

@@ -27,6 +27,7 @@ When it fails:
 - `plugins.record-unreadable` (failed, exit 1): what an earlier install added could not be read, so nothing is installed or removed over it. Repair: run `spwn memory dump` to read the record, then remove the plugin again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.released` (refused, exit 2): This Mac is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.
 
 ## plugins show
 
@@ -50,6 +51,7 @@ When it fails:
 - `plugins.record-unreadable` (failed, exit 1): what an earlier install added could not be read, so nothing is installed or removed over it. Repair: run `spwn memory dump` to read the record, then remove the plugin again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.released` (refused, exit 2): This Mac is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.
 
 ## plugins install
 
@@ -84,6 +86,7 @@ When it fails:
 - `plugins.script-too-large` (refused, exit 2): the body the plugin's script fetched is past the 131072 bytes (128 KiB) a machine takes in one word, so nothing of the plan ran. Repair: install what the script installs by another method of the plugin, or run the script yourself on the machine.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.released` (refused, exit 2): This Mac is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.
 
 ## plugins update
 
@@ -118,6 +121,7 @@ When it fails:
 - `plugins.script-too-large` (refused, exit 2): the body the plugin's script fetched is past the 131072 bytes (128 KiB) a machine takes in one word, so nothing of the plan ran. Repair: install what the script installs by another method of the plugin, or run the script yourself on the machine.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.released` (refused, exit 2): This Mac is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.
 
 ## plugins remove
 
@@ -152,6 +156,7 @@ When it fails:
 - `plugins.script-too-large` (refused, exit 2): the body the plugin's script fetched is past the 131072 bytes (128 KiB) a machine takes in one word, so nothing of the plan ran. Repair: install what the script installs by another method of the plugin, or run the script yourself on the machine.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.released` (refused, exit 2): This Mac is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.
 
 ## plugins move
 
@@ -187,3 +192,4 @@ When it fails:
 - `plugins.script-too-large` (refused, exit 2): the body the plugin's script fetched is past the 131072 bytes (128 KiB) a machine takes in one word, so nothing of the plan ran. Repair: install what the script installs by another method of the plugin, or run the script yourself on the machine.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `extension.released` (refused, exit 2): This Mac is still run by the released Spwn, so nothing acts on it before the swap. Repair: do it from the released Spwn; --plan still says what it would do.

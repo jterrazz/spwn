@@ -436,7 +436,7 @@ func (h onMachine) acts(meta call.Meta) bool {
 func (h onMachine) Meta() call.Meta {
 	meta := h.bound(nil).Meta()
 	meta.Inputs = append([]call.Input{{Name: "machine", On: true, Help: "the machine it acts on; This Mac, or the one spwn use chose, when it is left out"}}, meta.Inputs...)
-	meta.Errors = append(slices.Clone(meta.Errors), NoMachine, Unreachable)
+	meta.Errors = append(slices.Clone(meta.Errors), NoMachine, Unreachable, Released)
 	meta.Far = meta.Far || slices.ContainsFunc(h.of.Commands, func(c extension.Command) bool { return c.Call == meta.Name && c.Far })
 	if h.namesMachine(meta) {
 		meta.Names = Machine

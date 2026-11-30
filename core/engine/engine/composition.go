@@ -318,6 +318,9 @@ type Fleet struct {
 	// value: the machines are the released Spwn's, read only, and This Mac with them: no call of a part acts on This
 	// Mac before the swap. False where the engine runs machines of its own, and where no space gives machines.
 	Released bool
+	// value: whether a command run on This Mac does what the released Spwn owns, refused whatever part asks it; nil
+	// refuses none.
+	Refuses func(command []string) bool
 }
 
 // value: what every part gave, collected once, for the bricks of a space that own each concept.
@@ -570,6 +573,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			if name == extension.ThisMac {
 				handle.Process, handle.Homed = world.PID, homed
 				handle.Installs = system.Installs()
+				handle.Refuses = fleet.given.Refuses
 			}
 			return host.Scoped(part, handle), nil
 		}
