@@ -9,7 +9,7 @@ Two Macs on different builds keep talking where they still agree: each says hell
 1. `contract/link.go`: how a link refuses: `link.refused`, `link.unopened`, `link.local`, `link.off`, `link.bad-frame`, `link.undescribed`, and `link.answered` for a refusal the far Mac said.
 2. `internal/application/link.go`: `Greet` and `Serve`, the door a far Mac knocks at; `Dial` and `Ask`, the way to one.
 3. `internal/application/gateway/transport.go`: the transport, which proves the key that answers and says nothing else.
-4. `composition.go`: what the engine hands it, its build, its channels, its calls behind the book, and the book's answer to a key.
+4. `composition.go`: what the engine hands it, its build, its channels, its calls behind the book, the book's answer to a key, and who is told a device tried a call answered here alone.
 5. `specs/linktest/`: two fake builds in one process, joined by an in-memory wire; `specs/link_test.go` holds the matrix on them.
 
 ## Contract
@@ -25,6 +25,7 @@ Two Macs on different builds keep talking where they still agree: each says hell
 - What a far Mac reaches: a call marked far, on a channel that is on, of a family the device was paired for; every other is refused before its handler runs, a local call as `link.local` and one on a channel off as `link.off`, with the sentence that says what differs.
 - `link.describe`, the one call of the link itself: where a mark differs, the dialer asks the other build's description of that channel at the hello, and the sentence names the first place the two part; the door answers it on a link a guard refused too, and refuses a channel its build does not describe as `link.undescribed`.
 - What comes back: read strictly as the document the channel's mark promised; one that does not read so trips that channel off, with every channel that needs it, until the next hello.
+- Who tried what is not its own: a frame read whole that names a call this Mac answers to itself alone is refused and told to the engine, as the device the proved key is; the engine hands it to `findings`. No build asks such a call through the link, so no honest Mac is told; a frame that reaches nothing this Mac holds (a call it does not have, a far call on a channel off or not paired for, a frame refused whole) accuses nobody.
 - Forgetting: a device the book no longer recognizes keeps nothing here, its hello and its peer dropped at its first frame; a device paired again says hello again before any call passes.
 
 ## Never
