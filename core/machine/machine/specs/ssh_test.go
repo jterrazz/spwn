@@ -26,7 +26,8 @@ func TestMachinesSSHDialsPinnedAMachineTheOwnersFileDeclares(t *testing.T) {
 	host := owned(technology, record.InProcess())
 	state, home := systemfake.NewFiles(), systemfake.NewFiles()
 	home.Lay(".ssh/config", []byte(hisBuild), 0o600)
-	host.Home = func(context.Context) (own.Home, error) { return own.Home{Path: "/Users/him", Files: home}, nil }
+	at := t.TempDir()
+	host.Home = func(context.Context) (own.Home, error) { return own.Home{Path: at, Files: home}, nil }
 	host.SSH = &own.SSH{
 		State:   func() (systemcontract.Files, error) { return state, nil },
 		Path:    "/state",

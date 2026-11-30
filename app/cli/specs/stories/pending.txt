@@ -107,11 +107,7 @@ option machines cleanup --plan
 option machines cleanup --yes
 refusal machines cleanup not-open
 refusal machines cleanup needs-confirmation
-command machines ssh
 refusal machines ssh not-open
-refusal machines ssh needs-terminal
-command machines exec
-refusal machines exec not-open
 command machines cp
 option machines cp --plan
 refusal machines cp not-open
