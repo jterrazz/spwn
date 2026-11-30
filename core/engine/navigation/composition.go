@@ -9,11 +9,13 @@ import (
 	"spwn.sh/core/kernel/page"
 )
 
-// value: a page a part of the program gave, as the engine hands it: its id, its title, the space of its part, and
-// what reads it for a machine, nil for a page whose body is code.
+// value: a page a part of the program gave, as the engine hands it: its id, its title, the icon and the place the tree
+// lists it under, the space of its part, and what reads it for a machine, nil for a page whose body is code.
 type Page struct {
 	ID    string
 	Title string
+	Icon  string
+	Order int
 	Space string
 	Read  func(ctx context.Context, machine string) (page.Document, error)
 }
@@ -31,7 +33,7 @@ type Given struct {
 func Compose(given Given) []call.Handler {
 	shown := make([]application.Shown, len(given.Pages))
 	for i, handed := range given.Pages {
-		shown[i] = application.Shown{ID: handed.ID, Title: handed.Title, Space: handed.Space, Read: handed.Read}
+		shown[i] = application.Shown{ID: handed.ID, Title: handed.Title, Icon: handed.Icon, Order: handed.Order, Space: handed.Space, Read: handed.Read}
 	}
 	navigation := application.Navigation{Pages: shown, Machines: given.Machines, Needs: given.Needs}
 	return []call.Handler{

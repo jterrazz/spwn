@@ -175,8 +175,8 @@ func TestAPageOfBlocksIsReadThroughItsCallAndTheTreeNamesIt(t *testing.T) {
 	}{
 		{"the tree, a place per machine, the core's page before the specimen's, and the stopped machine counted in the inbox", []string{"navigation", "read", "--json"},
 			`{"data":{"agent":[],"inbox":{"needs":[` + lab + `],"waits":[]},"machine":[{"entries":[` + dev + `,` + lab + `],"title":"Machines"}],"os":[],"places":[` +
-				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + dev + `,"groups":[{"entries":[{"label":"Overview","mark":"page","nested":false,"page":"machine/dev/overview"},{"label":"Example","mark":"page","nested":false,"page":"machine/dev/example"}]}]},` +
-				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + lab + `,"groups":[{"entries":[{"label":"Overview","mark":"page","nested":false,"page":"machine/lab/overview"},{"label":"Example","mark":"page","nested":false,"page":"machine/lab/example"}]}]}],` +
+				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + dev + `,"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/dev/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/dev/example"}]}]},` +
+				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + lab + `,"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/lab/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/lab/example"}]}]}],` +
 				`"waiting":{"inbox":2,"settings":0}},"citation":null}` + "\n"},
 		{"what needs the owner, every check on every machine, ranked and counted", []string{"needs", "list", "--json"},
 			`{"data":{"needs":[` +

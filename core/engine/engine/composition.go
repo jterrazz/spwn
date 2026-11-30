@@ -233,7 +233,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	for _, part := range parts {
 		calls = append(calls, host.Calls(part, open(part))...)
 		for _, given := range part.Pages {
-			shown = append(shown, navigation.Page{ID: given.ID, Title: given.Title, Space: string(part.Space), Read: host.Reads(part, given, open(part))})
+			shown = append(shown, navigation.Page{ID: given.ID, Title: given.Title, Icon: string(given.Icon), Order: given.Order, Space: string(part.Space), Read: host.Reads(part, given, open(part))})
 		}
 	}
 	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names})
