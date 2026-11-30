@@ -1,6 +1,7 @@
 E-01 app/engine/engine.go 3 S5-01 the engine face of the program declares engine.* codes under the unit name spwn; S5-01 moves the engine.* calls to their own unit
 E-01 core/machine/setting/contract/errors.go 5 S4-07a the setting brick words its failures settings.* under the unit setting; the codes are renamed with the brick's calls
 E-03 core/engine/engine/contract/beat.go 2 S5-01 two failures of the beat that no spec raises yet
+E-03 core/engine/engine/contract/life.go 6 S5-01 the refusals of quit and logs are ended in by the stories of the command line, which the rule does not read, and by no Go proof yet
 E-03 core/engine/navigation/contract/navigation.go 1 S3-10 navigation.unlisted has no spec that ends in it
 E-03 core/engine/engine/contract/switches.go 2 S5-01 two calls of the switches declare extension.machine-unreachable and no spec ends in it
 E-04 extensions/accounts/internal/application/signins.go 1 S3-09 an unknown sign-in is refused with fmt.Errorf instead of a declared mode
@@ -9,10 +10,13 @@ T-01 specs/systems/systems_test.go 3 S4-09 paths of the modelled macOS machine, 
 T-02 app/specs/engine_test.go 1 S5-01 a proof of the engine's socket waits on the clock
 T-02 app/specs/held_test.go 3 S5-01 a proof of the engine held by a child reads the clock
 T-02 app/specs/home_test.go 2 S4-24 a proof of the built program reads the clock
+T-02 app/specs/life_test.go 1 S5-01 a proof of a restart bounds its wait for the list taken before it on the clock
+T-02 core/engine/engine/specs/gatewaytest/log.go 4 S5-01 the suite of the log follows a file written after it is read, by the clock
 T-02 core/engine/memory/internal/infrastructure/sqlite/crash_test.go 2 S3-03 the crash proof sleeps in the writer it kills
 T-02 core/engine/system/specs/contracttest/hazards.go 3 S3-04 the hazard suite waits on the clock
 T-02 core/machine/machine/specs/replaced/released.go 1 S3-04 the stand-in of the released engine sleeps
 T-02 core/machine/machine/specs/replaced/replaced_test.go 3 S3-04 the proof of replaced feeds ticks from the real clock
+T-04 app/specs/life_test.go 1 S5-01 the log of the built program, whose lines carry their time, is read with strings.Contains
 T-04 app/specs/memory_test.go 2 S3-03 a stream of the built program is read with strings.Contains
 T-04 core/engine/memory/internal/infrastructure/sqlite/crash_test.go 1 S3-03 a loop of a fixed count writes rows and fails on an error; it retries nothing, and becomes a range over the rows
 T-04 core/kernel/channel/channel_test.go 2 S3-06 a sentence of a channel is read with strings.Contains
@@ -26,6 +30,7 @@ V-05 specs/architecture/skeleton/surface.go 1 S3-12 Package names the Go package
 W-01 specs/systems/program/program.go 1 S4-09 the model of a run as root spells the program a modelled machine runs
 W-01 specs/systems/real/guest.go 3 S3-11 the real guest is made to run as root behind its own marked words
 W-01 specs/systems/systems.go 3 S4-09 the model of ubuntu has the program as a capability and runs a step behind it
+W-02 core/engine/engine/specs/gatewaytest/log.go 1 S5-01 the suite of the log unlocks by hand
 W-02 core/engine/memory/specs/fake/shelf.go 1 S3-03 the fake shelf unlocks by hand
 W-02 core/engine/system/specs/fake/system.go 1 S3-04 the fake system unlocks by hand
 W-02 core/machine/machine/specs/replaced/released.go 1 S3-04 the stand-in of the released engine unlocks by hand

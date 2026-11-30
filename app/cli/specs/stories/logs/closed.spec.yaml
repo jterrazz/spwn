@@ -1,0 +1,25 @@
+description: with Spwn Next closed, logs reads its folder, not made yet, and refuses a bad count or span
+
+runs:
+    - command: logs
+      exit: 0
+      stdout: |
+          {"data":{"lines":[]},"citation":null}
+      stderr: ''
+    - command: logs --lines 0 --since 2h --extension example
+      exit: 0
+      stdout: |
+          {"data":{"lines":[]},"citation":null}
+      stderr: ''
+    - command: logs --lines many
+      exit: 2
+      stdout: ''
+      stderr: |
+          the number of lines is not a whole number from 0: many
+            repair: give --lines a whole number, 0 for every line
+    - command: logs --since 3
+      exit: 2
+      stdout: ''
+      stderr: |
+          how far back is not a number followed by m, h or d: 3
+            repair: give --since a duration such as 30m, 2h or 7d

@@ -12,5 +12,9 @@ app/desktop/native/tauri.conf.json: names "com.jterrazz.station", which the rele
 app/desktop/native/tauri.conf.json: names "com.jterrazz.spwn.engine", which the released engine owns: the engine of this tree shares nothing with it
 -- the hypervisor's home of the released engine --
 core/machine/machine/internal/infrastructure/tart/home.go: names "TART_HOME", which the released engine owns: the engine of this tree shares nothing with it
+-- the hypervisor's adapter that reads the home the process holds --
+core/machine/machine/internal/infrastructure/tart/home.go: names "TART_HOME", which the released engine owns: the engine of this tree shares nothing with it
+-- an engine that sets the hypervisor's home outside its adapter --
+app/engine/hypervisor.go: names "TART_HOME", which the released engine owns: the engine of this tree shares nothing with it
 -- the hypervisor's folder in a home --
 core/machine/machine/internal/infrastructure/tart/home.go: names ".tart", which the released engine owns: the engine of this tree shares nothing with it
