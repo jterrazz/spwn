@@ -8,6 +8,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	system "spwn.sh/core/engine/system/contract"
@@ -40,6 +41,8 @@ type keyed struct {
 	held    bool
 	steps   []extension.Step
 	removes []extension.Step
+	// value: for a key whose owner carries out its own steps, the act that carries out these steps and no other.
+	carry func(ctx context.Context, root extension.AsRoot) ([]extension.Carried, error)
 }
 
 func (f Machinefiles) Plan(ctx context.Context, machine extension.Machine, in contract.FileInput) (contract.Plan, error) {
@@ -56,7 +59,8 @@ func (f Machinefiles) Plan(ctx context.Context, machine extension.Machine, in co
 }
 
 // invariant: what is applied is the plan a person was shown, in its order; a step that does not succeed stops the
-// steps of its key after it, and every other key's steps still run, so an apply run again plans only what is left.
+// steps of its key after it and the steps of every key that waits on it, and every other key's steps still run, so an
+// apply run again plans only what is left.
 // Asked to remove, the plan also holds the steps each key's owner answers to take back the items its record lists and
 // the file no longer does, and the call is confirmed by the machine's name alone. A machine that follows a file is given that file alone, and nothing is read of another. The plan is read
 // first: an apply handed no digest runs nothing and shows that plan with its digest, and one handed a digest runs the
@@ -89,6 +93,48 @@ func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in c
 	case *in.Seen != digest:
 		return contract.Applied{}, contract.PlanChanged.Of(*in.Seen)
 	}
+	return f.carry(ctx, machine, file, digest, keys, true)
+}
+
+// invariant: an update moves what the file lists as far as the file allows, and never writes the file: each key whose
+// owner moves its items (`Key.Update`) is asked for the steps that move them, for the document the file gives it now,
+// and a key that moves nothing is left out. The steps are shown, confirmed by their digest and run exactly as an
+// apply's: a step that fails stops its key and what waits on it, and admin steps run through the one port of root,
+// asked once. What moved is said, step by step; the record of what was applied is an apply's alone, so an update
+// leaves it as it was.
+func (f Machinefiles) Update(ctx context.Context, machine extension.Machine, in contract.UpdateInput) (contract.Applied, error) {
+	follows, err := f.followed(ctx, machine)
+	if err != nil {
+		return contract.Applied{}, err
+	}
+	if follows != "" && in.Machinefile != "" && in.Machinefile != follows {
+		return contract.Applied{}, contract.FollowsAnother.Of(follows)
+	}
+	file, err := f.resolve(ctx, machine, in.Machinefile)
+	if err != nil {
+		return contract.Applied{}, err
+	}
+	keys, err := f.moves(ctx, machine, file)
+	if err != nil {
+		return contract.Applied{}, err
+	}
+	said := shown(flat(keys))
+	digest := domain.Digest(machine.Name(), file, said)
+	switch {
+	case in.Seen == nil:
+		return contract.Applied{}, contract.Unseen.Of(digest + ", the update of " + file + " on " + machine.Name() + ": " + domain.Told(said))
+	case *in.Seen != digest:
+		return contract.Applied{}, contract.PlanChanged.Of(*in.Seen)
+	}
+	return f.carry(ctx, machine, file, digest, keys, false)
+}
+
+// invariant: the steps of the keys run in their order, each through the handle or, an admin step, through the one
+// authorization asked before the first; a step that does not succeed stops the steps of its key after it and of every
+// key that waits on it, and the rest run. Asked to keep, the record of what was applied is written for the keys whose
+// steps all ran.
+func (f Machinefiles) carry(ctx context.Context, machine extension.Machine, file, digest string, keys []keyed, keeps bool) (applied contract.Applied, err error) {
+	steps := flat(keys)
 	authorized, err := f.authorize(ctx, machine, steps)
 	if err != nil {
 		return contract.Applied{}, err
@@ -104,31 +150,70 @@ func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in c
 	var failed []string
 	stopped := map[string]bool{}
 	waited := map[string]int{}
-	for _, p := range steps {
-		if stopped[p.key] {
-			waited[p.key]++
+	on := map[string]string{}
+	for _, k := range keys {
+		if k.carry != nil {
+			if len(k.steps)+len(k.removes) == 0 {
+				continue
+			}
+			if at := slices.IndexFunc(f.waits(k.key), func(key string) bool { return stopped[key] }); at >= 0 {
+				stopped[k.key], on[k.key], waited[k.key] = true, f.waits(k.key)[at], len(k.steps)+len(k.removes)
+				continue
+			}
+			did, err := k.carry(ctx, rights(authorized, k))
+			for _, one := range did {
+				applied.Steps = append(applied.Steps, contract.Done{Key: k.key, Does: one.Does, Output: strings.TrimSpace(one.Output)})
+			}
+			if err != nil {
+				failed, stopped[k.key] = append(failed, k.key+": "+err.Error()), true
+				if left := len(k.steps) + len(k.removes) - len(did) - 1; left > 0 {
+					waited[k.key] = left
+				}
+			}
 			continue
 		}
-		ran, err := f.run(ctx, machine, authorized, p.step)
-		switch {
-		case err != nil:
-			failed, stopped[p.key] = append(failed, p.key+": "+p.step.Does()+": "+err.Error()), true
-			continue
-		case ran.Exit != 0:
-			failed, stopped[p.key] = append(failed, fmt.Sprintf("%s: %s (exit %d)", p.key, p.step.Does(), ran.Exit)), true
-			continue
+		for _, p := range flat([]keyed{k}) {
+			if !stopped[p.key] {
+				if at := slices.IndexFunc(f.waits(p.key), func(key string) bool { return stopped[key] }); at >= 0 {
+					stopped[p.key], on[p.key] = true, f.waits(p.key)[at]
+				}
+			}
+			if stopped[p.key] {
+				waited[p.key]++
+				continue
+			}
+			ran, err := f.run(ctx, machine, authorized, p.step)
+			switch {
+			case err != nil:
+				failed, stopped[p.key] = append(failed, p.key+": "+p.step.Does()+": "+err.Error()), true
+				continue
+			case ran.Exit != 0:
+				failed, stopped[p.key] = append(failed, fmt.Sprintf("%s: %s (exit %d)", p.key, p.step.Does(), ran.Exit)), true
+				continue
+			}
+			applied.Steps = append(applied.Steps, contract.Done{Key: p.key, Does: p.step.Does(), Output: strings.TrimSpace(ran.Output)})
 		}
-		applied.Steps = append(applied.Steps, contract.Done{Key: p.key, Does: p.step.Does(), Output: strings.TrimSpace(ran.Output)})
 	}
-	if err := f.keep(ctx, machine, file, keys, stopped); err != nil {
-		return contract.Applied{}, contract.StepFailed.Because("the record of what was applied", err)
+	if keeps {
+		if err := f.keep(ctx, machine, file, keys, stopped); err != nil {
+			return contract.Applied{}, contract.StepFailed.Because("the record of what was applied", err)
+		}
 	}
 	if len(failed) == 0 {
 		return applied, nil
 	}
 	told := strings.Join(failed, "; ")
-	for _, key := range slices.Sorted(maps.Keys(waited)) {
-		told += fmt.Sprintf("; %s: %d step(s) after it not run", key, waited[key])
+	for _, p := range steps {
+		key := p.key
+		switch {
+		case waited[key] == 0:
+			continue
+		case on[key] != "":
+			told += fmt.Sprintf("; %s: %d step(s) not run, waiting on %s", key, waited[key], on[key])
+		default:
+			told += fmt.Sprintf("; %s: %d step(s) after it not run", key, waited[key])
+		}
+		delete(waited, key)
 	}
 	if len(applied.Steps) > 0 {
 		told += fmt.Sprintf("; %d other step(s) ran", len(applied.Steps))
@@ -277,6 +362,63 @@ func (f Machinefiles) Validate(ctx context.Context, _ extension.Machine, in cont
 	return validation, nil
 }
 
+// invariant: a listing runs nothing and asks for no right: it reads the file the machine follows, and plans it to say
+// whether the machine matches it; a plan refused is said, never a refusal of the listing.
+func (f Machinefiles) List(ctx context.Context, machine extension.Machine, _ contract.ListInput) (contract.Listing, error) {
+	follows, err := f.last(ctx, machine)
+	if err != nil {
+		return contract.Listing{}, err
+	}
+	listing := contract.Listing{Machine: machine.Name(), Files: []contract.Listed{}}
+	if follows.File == "" {
+		return listing, nil
+	}
+	listed := contract.Listed{File: follows.File, Source: contract.Project, Nightly: follows.Nightly}
+	keys, err := f.plan(ctx, machine, follows.File, "", false)
+	switch {
+	case err != nil:
+		listed.Refused = err.Error()
+	default:
+		listed.Matches = len(flat(keys)) == 0
+	}
+	listing.Files = append(listing.Files, listed)
+	return listing, nil
+}
+
+// invariant: an explanation reads the file's chain and nothing else: no owner is asked and nothing runs. Each key is
+// said with its document and the file that gives it, in the order of the names; a key named that the chain does not
+// declare is `machinefile.no-key`. A key named with a path below it (`plugins.git`) is said at that path alone, with
+// everything under it and the file that gives the key; a path its document does not hold is `machinefile.no-key` too.
+func (f Machinefiles) Explain(ctx context.Context, machine extension.Machine, in contract.ExplainInput) (contract.Explained, error) {
+	file, err := f.resolve(ctx, machine, in.File)
+	if err != nil {
+		return contract.Explained{}, err
+	}
+	resolved, err := f.chain(ctx, file)
+	if err != nil {
+		return contract.Explained{}, err
+	}
+	explained := contract.Explained{Machine: machine.Name(), File: file, Values: []contract.Value{}}
+	named, below, _ := strings.Cut(in.Key, ".")
+	for _, key := range slices.Sorted(maps.Keys(resolved)) {
+		switch {
+		case in.Key == "":
+			explained.Values = append(explained.Values, contract.Value{Key: key, Value: resolved[key].Document, From: resolved[key].File})
+		case key != named:
+		case below == "":
+			explained.Values = append(explained.Values, contract.Value{Key: key, Value: resolved[key].Document, From: resolved[key].File})
+		default:
+			if value, held := domain.Under(resolved[key].Document, below); held {
+				explained.Values = append(explained.Values, contract.Value{Key: in.Key, Value: value, From: resolved[key].File})
+			}
+		}
+	}
+	if in.Key != "" && len(explained.Values) == 0 {
+		return contract.Explained{}, contract.NoKey.Of(in.Key)
+	}
+	return explained, nil
+}
+
 // invariant: a machine that stops following its file keeps everything it holds: nothing runs on it, nothing is
 // removed, and the file is not read.
 func (f Machinefiles) Unfollow(ctx context.Context, machine extension.Machine, _ contract.UnfollowInput) (contract.Following, error) {
@@ -361,6 +503,42 @@ func (f Machinefiles) run(ctx context.Context, machine extension.Machine, author
 	return extension.Ran{Output: ran.Output, Exit: ran.Exit}, err
 }
 
+// invariant: a key that carries out its own steps runs an admin step only through the authorization the plan holds,
+// and only one of its own key's admin steps that plan named, with its exact command, once each: the authorization
+// covers the steps shown, as many times as they were shown. Any other is refused, a step already run is refused, and
+// so is every one when the plan named none.
+func rights(authorized system.Authorized, k keyed) extension.AsRoot {
+	var named, spent [][]string
+	for _, step := range slices.Concat(k.steps, k.removes) {
+		if step.Root() {
+			named = append(named, step.Run())
+		}
+	}
+	var guard sync.Mutex
+	use := func(admin extension.Step) error {
+		guard.Lock()
+		defer guard.Unlock()
+		run := admin.Run()
+		same := func(named []string) bool { return slices.Equal(named, run) }
+		at := slices.IndexFunc(named, same)
+		switch {
+		case authorized == nil || !admin.Root() || at < 0 && !slices.ContainsFunc(spent, same):
+			return contract.RootRefused.Of(k.key + ": " + admin.Does() + ": no admin step of the plan that was read")
+		case at < 0:
+			return contract.RootRefused.Of(k.key + ": " + admin.Does() + ": it ran once already, as the plan named it")
+		}
+		spent, named = append(spent, named[at]), slices.Delete(named, at, at+1)
+		return nil
+	}
+	return func(ctx context.Context, admin extension.Step) (extension.Ran, error) {
+		if err := use(admin); err != nil {
+			return extension.Ran{}, err
+		}
+		ran, err := authorized.Run(ctx, command(admin))
+		return extension.Ran{Output: ran.Output, Exit: ran.Exit}, err
+	}
+}
+
 func command(step extension.Step) system.Command {
 	run := step.Run()
 	return system.Command{Program: run[0], Args: run[1:]}
@@ -381,9 +559,37 @@ func (f Machinefiles) Declared(ctx context.Context, machine extension.Machine, k
 	return file, declared[key], true, nil
 }
 
+// invariant: what a file declares is what its chain resolves to: each key from the file itself, or else from the files
+// it extends, as `domain.Resolve` rules. `extends` is the brick's own word, never a key handed to an owner.
+func (f Machinefiles) read(ctx context.Context, file string) (map[string]json.RawMessage, error) {
+	resolved, err := f.chain(ctx, file)
+	if err != nil {
+		return nil, err
+	}
+	declared := make(map[string]json.RawMessage, len(resolved))
+	for key, given := range resolved {
+		declared[key] = given.Document
+	}
+	return declared, nil
+}
+
+// invariant: a chain is read once per file, however many files of it extend that one, and each file below the
+// project's folder alone.
+func (f Machinefiles) chain(ctx context.Context, file string) (map[string]domain.Given, error) {
+	read := map[string]map[string]json.RawMessage{}
+	return domain.Resolve(file, func(name string) (map[string]json.RawMessage, error) {
+		if kept, done := read[name]; done {
+			return kept, nil
+		}
+		own, err := f.one(ctx, name)
+		read[name] = own
+		return own, err
+	})
+}
+
 // invariant: a file is read below the project's folder alone: one the folder does not give is refused with the
 // door's reason, never read some other way.
-func (f Machinefiles) read(ctx context.Context, file string) (map[string]json.RawMessage, error) {
+func (f Machinefiles) one(ctx context.Context, file string) (map[string]json.RawMessage, error) {
 	declared, found, err := f.Files.Read(ctx, file)
 	var refused *failure.Error
 	switch {
@@ -395,6 +601,15 @@ func (f Machinefiles) read(ctx context.Context, file string) (map[string]json.Ra
 		return nil, contract.BadFile.Because(file, err)
 	}
 	return declared, nil
+}
+
+func (f Machinefiles) waits(name string) []string {
+	for _, key := range f.Keys {
+		if key.Name == name {
+			return key.Waits
+		}
+	}
+	return nil
 }
 
 func (f Machinefiles) owned() []string {
@@ -427,11 +642,17 @@ func (f Machinefiles) plan(ctx context.Context, machine extension.Machine, file,
 	}
 	if remove {
 		for _, key := range f.Keys {
-			if key.Remove != nil && !slices.Contains(names, key.Name) {
+			if (key.Remove != nil || key.Prepare != nil) && !slices.Contains(names, key.Name) {
 				names = append(names, key.Name)
 			}
 		}
-		slices.Sort(names)
+	}
+	waits := map[string][]string{}
+	for _, key := range f.Keys {
+		waits[key.Name] = key.Waits
+	}
+	if names, err = domain.Waiting(names, waits); err != nil {
+		return nil, err
 	}
 	var record contract.Record
 	if remove {
@@ -447,6 +668,15 @@ func (f Machinefiles) plan(ctx context.Context, machine extension.Machine, file,
 		}
 		wanted, held := declared[key]
 		k := keyed{key: key, wanted: wanted, held: held}
+		if owner.Prepare != nil {
+			if k, err = prepared(ctx, machine, owner, k, record.Keys[key], remove); err != nil {
+				return nil, err
+			}
+			if held || len(k.removes) > 0 {
+				keys = append(keys, k)
+			}
+			continue
+		}
 		if held {
 			k.steps, err = owner.Plan(ctx, machine, wanted)
 			if err != nil {
@@ -466,19 +696,51 @@ func (f Machinefiles) plan(ctx context.Context, machine extension.Machine, file,
 	return keys, nil
 }
 
+// invariant: an update reads the file as a plan does, whole and in the same order, and asks only the owners of the
+// apply part that move their items, for the document the file gives them; a key whose owner moves nothing, or moves
+// nothing now, is left out.
+func (f Machinefiles) moves(ctx context.Context, machine extension.Machine, file string) ([]keyed, error) {
+	declared, err := f.read(ctx, file)
+	if err != nil {
+		return nil, err
+	}
+	names, err := domain.Ordered(slices.Collect(maps.Keys(declared)), f.owned())
+	if err != nil {
+		return nil, err
+	}
+	owners := map[string]extension.Key{}
+	waits := map[string][]string{}
+	for _, key := range f.Keys {
+		owners[key.Name], waits[key.Name] = key, key.Waits
+	}
+	if names, err = domain.Waiting(names, waits); err != nil {
+		return nil, err
+	}
+	var keys []keyed
+	for _, key := range names {
+		owner := owners[key]
+		if owner.Update == nil || !domain.In(string(owner.Phase), string(extension.PhaseApply)) {
+			continue
+		}
+		steps, err := owner.Update(ctx, machine, declared[key])
+		if err != nil {
+			return nil, contract.KeyRefused.Because(key, err)
+		}
+		if len(steps) > 0 {
+			keys = append(keys, keyed{key: key, wanted: declared[key], held: true, steps: steps})
+		}
+	}
+	return keys, nil
+}
+
 // invariant: a key is handed for removal only the items of the document its record keeps that the wanted one no longer
 // lists, and is never asked with none; of what it answers, only the removals of those items are kept, so nothing the
 // record does not list is ever taken back, whatever the key answers.
 func removes(ctx context.Context, machine extension.Machine, owner extension.Key, applied, wanted json.RawMessage) ([]extension.Step, error) {
-	recorded, err := listed(owner, applied)
+	gone, err := goneOf(owner, applied, wanted)
 	if err != nil {
 		return nil, err
 	}
-	kept, err := listed(owner, wanted)
-	if err != nil {
-		return nil, err
-	}
-	gone := domain.Gone(recorded, kept)
 	if len(gone) == 0 {
 		return nil, nil
 	}
@@ -493,6 +755,52 @@ func removes(ctx context.Context, machine extension.Machine, owner extension.Key
 		}
 	}
 	return steps, nil
+}
+
+// value: the items of the document the record keeps for a key that the wanted one no longer lists.
+func goneOf(owner extension.Key, applied, wanted json.RawMessage) ([]string, error) {
+	recorded, err := listed(owner, applied)
+	if err != nil {
+		return nil, err
+	}
+	kept, err := listed(owner, wanted)
+	if err != nil {
+		return nil, err
+	}
+	return domain.Gone(recorded, kept), nil
+}
+
+// invariant: a key that carries out its own steps is handed, asked to remove, only the items its record lists and the
+// wanted document no longer does, as any key is; a removal it answers of any other item refuses its whole plan, since
+// the core cannot take one removal out of an act the key carries out itself. The steps kept are the core's own copy,
+// taken here, so what the key still holds of them never changes what was shown, digested and authorized.
+func prepared(ctx context.Context, machine extension.Machine, owner extension.Key, k keyed, applied json.RawMessage, remove bool) (keyed, error) {
+	var gone []string
+	if remove {
+		var err error
+		if gone, err = goneOf(owner, applied, k.wanted); err != nil {
+			return k, contract.KeyRefused.Because(k.key, err)
+		}
+	}
+	var wanted json.RawMessage
+	if k.held {
+		wanted = k.wanted
+	}
+	plan, err := owner.Prepare(ctx, machine, wanted, gone)
+	if err != nil {
+		return k, contract.KeyRefused.Because(k.key, err)
+	}
+	k.steps, k.carry = slices.Clone(plan.Steps), plan.Carry
+	for _, removal := range plan.Removes {
+		if !slices.Contains(gone, removal.Item) {
+			return k, contract.KeyRefused.Of(k.key + ": it would take back " + removal.Item + ", which the record of the file does not list")
+		}
+		k.removes = append(k.removes, removal.Steps...)
+	}
+	if len(k.steps)+len(k.removes) > 0 && k.carry == nil {
+		return k, contract.KeyRefused.Of(k.key + ": it answered steps and nothing that carries them out")
+	}
+	return k, nil
 }
 
 func listed(owner extension.Key, document json.RawMessage) ([]string, error) {

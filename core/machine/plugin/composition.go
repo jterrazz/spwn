@@ -52,5 +52,6 @@ func Compose(given Given) extension.Extension {
 			extension.Bind(contract.Remove, plugins.Remove),
 			extension.Bind(contract.Move, plugins.Move),
 		},
+		Keys: []extension.Key{extension.PreparedOf("plugins", application.Listed, plugins.Prepare)},
 	}
 }

@@ -11,25 +11,28 @@ publishes:
     calls:
         - machinefile.plan
         - machinefile.apply
+        - machinefile.update
         - machinefile.diff
         - machinefile.follow
         - machinefile.unfollow
         - machinefile.validate
-    owed:
-        - machinefile.list
         - machinefile.explain
+        - machinefile.list
     far:
         - machinefile.plan
         - machinefile.apply
+        - machinefile.update
         - machinefile.diff
         - machinefile.follow
         - machinefile.unfollow
         - machinefile.list
     plans:
         - machinefile.apply
+        - machinefile.update
         - machinefile.unfollow
     confirms:
         - machinefile.apply
+        - machinefile.update
         - machinefile.unfollow
     inputs:
         machinefile.plan:
@@ -39,6 +42,9 @@ publishes:
             - { name: machinefile, as: argument, of: machinefile }
             - { name: phase, as: option, takes: text, grammar: name }
             - { name: remove, as: switch }
+            - { name: seen, as: option, takes: text, grammar: name }
+        machinefile.update:
+            - { name: machinefile, as: argument, of: machinefile }
             - { name: seen, as: option, takes: text, grammar: name }
         machinefile.diff:
             - { name: machinefile, as: argument, of: machinefile }
@@ -50,13 +56,21 @@ publishes:
         machinefile.unfollow: []
         machinefile.list: []
         machinefile.explain:
-            - { name: key, as: argument, takes: text, grammar: name }
+            - { name: key, as: argument, takes: text, grammar: free }
             - { name: file, as: option, of: machinefile }
         machinefile.validate:
             - { name: machinefile, as: argument, of: machinefile, required: true, many: true }
     refuses:
         machinefile.list: []
-        machinefile.explain: []
+        machinefile.explain:
+            [
+                machinefile.no-file,
+                machinefile.bad-file,
+                machinefile.unreadable,
+                machinefile.follows-none,
+                machinefile.bad-extends,
+                machinefile.no-key,
+            ]
         machinefile.validate: []
         machinefile.apply:
             [
@@ -73,6 +87,27 @@ publishes:
                 machinefile.root-refused,
                 machinefile.root-kept,
                 machinefile.bad-phase,
+                machinefile.waits-on-itself,
+                machinefile.bad-extends,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        machinefile.update:
+            [
+                machinefile.no-file,
+                machinefile.bad-file,
+                machinefile.unreadable,
+                machinefile.unknown-key,
+                machinefile.key-refused,
+                machinefile.step-failed,
+                machinefile.follows-another,
+                machinefile.follows-none,
+                machinefile.unseen,
+                machinefile.plan-changed,
+                machinefile.root-refused,
+                machinefile.root-kept,
+                machinefile.waits-on-itself,
+                machinefile.bad-extends,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -85,6 +120,8 @@ publishes:
                 machinefile.key-refused,
                 machinefile.follows-none,
                 machinefile.bad-phase,
+                machinefile.waits-on-itself,
+                machinefile.bad-extends,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -96,6 +133,8 @@ publishes:
                 machinefile.unknown-key,
                 machinefile.key-refused,
                 machinefile.follows-none,
+                machinefile.waits-on-itself,
+                machinefile.bad-extends,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -106,6 +145,7 @@ publishes:
                 machinefile.unreadable,
                 machinefile.unknown-key,
                 machinefile.bad-nightly,
+                machinefile.bad-extends,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -115,6 +155,10 @@ publishes:
             title: 'Apply this Machinefile?'
             detail: 'The steps of the plan shown are run on the machine, and no others.'
             loses: 'What the steps replace on the machine.'
+        machinefile.update:
+            title: 'Update from this Machinefile?'
+            detail: 'Each item the file lists moves as far as the file allows; the file itself is not written.'
+            loses: 'The versions the items had before.'
         machinefile.unfollow:
             title: 'Stop following this Machinefile?'
             detail: 'The machine is no longer brought to what the file says.'

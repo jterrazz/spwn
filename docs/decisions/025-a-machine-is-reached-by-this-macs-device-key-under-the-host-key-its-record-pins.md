@@ -1,4 +1,4 @@
-# ADR-023: A machine is reached by this Mac's device key, under the host key its record pins
+# ADR-025: A machine is reached by this Mac's device key, under the host key its record pins
 
 **Status:** Proposed
 **Date:** 2026-11-30

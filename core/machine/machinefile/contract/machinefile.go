@@ -28,6 +28,12 @@ type Plan struct {
 	Digest  string `json:"digest"`
 }
 
+// value: what a chain of files gives one key, and the file that gives it: the one named, or one it extends.
+type Given struct {
+	Document json.RawMessage `json:"document"`
+	File     string          `json:"file"`
+}
+
 type Done struct {
 	Key    string `json:"key"`
 	Does   string `json:"does"`
@@ -58,6 +64,13 @@ type ApplyInput struct {
 	Seen *string `json:"seen" call:"flag" help:"the digest of the plan you read; only that plan runs, and the apply is refused when the plan is no longer that one"`
 }
 
+type UpdateInput struct {
+	Machinefile string `json:"machinefile" call:"argument,optional" help:"a file of the project; the one the machine follows when left out"`
+	// value: the digest of the update a person read, which an update with none shows; nil when none was read, and then
+	// nothing runs.
+	Seen *string `json:"seen" call:"flag" help:"the digest of the update you read; only those steps run, and the update is refused when they are no longer those"`
+}
+
 type DiffInput struct {
 	Machinefile string `json:"machinefile" call:"argument,optional" help:"a file of the project; the one the machine follows when left out"`
 	Files       string `json:"files" call:"switch" help:"show each file an apply would write"`
@@ -71,6 +84,44 @@ type FollowInput struct {
 }
 
 type UnfollowInput struct{}
+
+type ListInput struct{}
+
+// value: where a Machinefile is read from: the folder of the project, the one source this brick reads a file from.
+const Project = "project"
+
+// value: a Machinefile a machine reads: its path, its source, the hour of its nightly update, and whether the machine
+// matches it, its plan holding no step; a file whose plan is refused does not match, and says why.
+type Listed struct {
+	File    string `json:"file"`
+	Source  string `json:"source"`
+	Nightly string `json:"nightly,omitempty"`
+	Matches bool   `json:"matches"`
+	Refused string `json:"refused,omitempty"`
+}
+
+type Listing struct {
+	Machine string   `json:"machine"`
+	Files   []Listed `json:"files"`
+}
+
+type ExplainInput struct {
+	Key  string `json:"key" call:"argument,optional" help:"one key of the file, or a path below it (plugins.git); every key when left out"`
+	File string `json:"file" call:"flag" help:"a file of the project to explain; the one the machine follows when left out"`
+}
+
+// value: one value a file ends up with, and the file it comes from: the one named, or one it extends.
+type Value struct {
+	Key   string          `json:"key"`
+	Value json.RawMessage `json:"value"`
+	From  string          `json:"from"`
+}
+
+type Explained struct {
+	Machine string  `json:"machine"`
+	File    string  `json:"file"`
+	Values  []Value `json:"values"`
+}
 
 type ValidateInput struct {
 	Machinefiles string `json:"machinefile" call:"words" help:"the files of the project to read, by their paths, separated by spaces"`
@@ -163,7 +214,7 @@ var PlanOf = call.Declaration[FileInput, Plan]{
 	Name:    "machinefile.plan",
 	Summary: "Say what would bring a machine to what its file declares, and change nothing.",
 	Example: "machinefile plan --on dev",
-	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, FollowsNone, BadPhase},
+	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, FollowsNone, BadPhase, WaitsOnItself, BadExtends},
 	Far:     true,
 }
 
@@ -171,7 +222,7 @@ var Apply = call.Declaration[ApplyInput, Applied]{
 	Name:    "machinefile.apply",
 	Summary: "Run the plan of a file on a machine, step by step: a step that fails stops the steps of its key, and the other keys go on.",
 	Example: "machinefile apply --on dev --seen 6f5fd6b874e3a3ad --yes",
-	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, StepFailed, FollowsAnother, FollowsNone, Unseen, PlanChanged, RootRefused, RootKept, BadPhase},
+	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, StepFailed, FollowsAnother, FollowsNone, Unseen, PlanChanged, RootRefused, RootKept, BadPhase, WaitsOnItself, BadExtends},
 	Far:     true,
 	Confirm: func(in ApplyInput) confirmation.Action {
 		removes := ""
@@ -189,11 +240,25 @@ var Apply = call.Declaration[ApplyInput, Applied]{
 	Erases: "remove",
 }
 
+var Update = call.Declaration[UpdateInput, Applied]{
+	Name:    "machinefile.update",
+	Summary: "Move every item a file lists as far as the file allows, and say what moved; the file itself is never written.",
+	Example: "machinefile update --on dev --seen 6f5fd6b874e3a3ad --yes",
+	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, StepFailed, FollowsAnother, FollowsNone, Unseen, PlanChanged, RootRefused, RootKept, WaitsOnItself, BadExtends},
+	Far:     true,
+	Confirm: func(in UpdateInput) confirmation.Action {
+		if in.Seen == nil {
+			return confirmation.Action{Consequence: "nothing yet: the update of " + named(in.Machinefile) + " is shown first, with its digest, and only those steps run, given back with --seen"}
+		}
+		return confirmation.Action{Consequence: "the machine is changed by the update " + *in.Seen + " of " + named(in.Machinefile) + ", and by nothing else; the file is not written"}
+	},
+}
+
 var DiffOf = call.Declaration[DiffInput, Diff]{
 	Name:    "machinefile.diff",
 	Summary: "Say where a machine differs from its file, one row per key, and never act.",
 	Example: "machinefile diff --on dev --files",
-	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, FollowsNone},
+	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, FollowsNone, WaitsOnItself, BadExtends},
 	Far:     true,
 }
 
@@ -201,7 +266,7 @@ var Follow = call.Declaration[FollowInput, Following]{
 	Name:    "machinefile.follow",
 	Summary: "Make a machine follow a file from now on, and apply nothing.",
 	Example: "machinefile follow --on dev machines/dev.yaml --nightly 03:00",
-	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, BadNightly},
+	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, BadNightly, BadExtends},
 	Far:     true,
 }
 
@@ -213,6 +278,20 @@ var Unfollow = call.Declaration[UnfollowInput, Following]{
 	Confirm: func(UnfollowInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the machine is no longer brought to what its file says; nothing installed is removed"}
 	},
+}
+
+var List = call.Declaration[ListInput, Listing]{
+	Name:    "machinefile.list",
+	Summary: "List the Machinefile a machine follows, by its source, and whether the machine matches it; change nothing.",
+	Example: "machinefile list --on dev",
+	Far:     true,
+}
+
+var Explain = call.Declaration[ExplainInput, Explained]{
+	Name:    "machinefile.explain",
+	Summary: "Say each value a Machinefile ends up with, and the file it comes from, and change nothing.",
+	Example: "machinefile explain greeting --on dev",
+	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, FollowsNone, BadExtends, NoKey},
 }
 
 var Validate = call.Declaration[ValidateInput, Validation]{
@@ -262,8 +341,26 @@ var (
 	StepFailed = failure.Mode{
 		Code:   "machinefile.step-failed",
 		Type:   failure.Failed,
-		When:   "a step did not succeed on the machine; the steps of its key after it were not run, and every other key's steps were",
+		When:   "a step did not succeed on the machine; the steps of its key after it, and of every key that waits on it, were not run, and every other key's steps were",
 		Repair: "read what the step answered, repair it on the machine, then plan again: the plan holds only what is left",
+	}
+	BadExtends = failure.Mode{
+		Code:   "machinefile.bad-extends",
+		Type:   failure.Refused,
+		When:   "the files the Machinefile extends do not make one chain: a loop, a line deeper than 8 files or a chain of more than 32, or two files neither of which extends the other giving one key differently",
+		Repair: "read the files named, then break the loop, shorten the chain, or say the key in the file that extends both",
+	}
+	NoKey = failure.Mode{
+		Code:   "machinefile.no-key",
+		Type:   failure.NotFound,
+		When:   "the file, and the files it extends, declare nothing under that key",
+		Repair: "run `spwn machinefile explain` with no key to read every key the file declares",
+	}
+	WaitsOnItself = failure.Mode{
+		Code:   "machinefile.waits-on-itself",
+		Type:   failure.Failed,
+		When:   "keys of the file wait on each other in a loop, so none of them can be planned first, and nothing was planned",
+		Repair: "this build gives keys that wait on each other: report it, and leave one of the keys of the loop out of the file meanwhile",
 	}
 	BadPhase = failure.Mode{
 		Code:   "machinefile.bad-phase",

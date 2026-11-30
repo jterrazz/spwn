@@ -90,7 +90,8 @@ func TestDamageIsSaidByItsLines(t *testing.T) {
 }
 
 // invariant: a block the owner edited, or one Spwn has no record of, is his: it is left and said, both when a value is
-// set and when it is taken back; one he deleted is said not there.
+// set and when it is taken back. One he deleted since Spwn wrote it is his choice too: a value set is not written back,
+// and taken back it is said not there.
 func TestABlockTheOwnerHoldsIsLeftAndSaid(t *testing.T) {
 	edited := strings.Replace(written, "bin", "mine", 1)
 	for _, c := range []struct {
@@ -103,6 +104,8 @@ func TestABlockTheOwnerHoldsIsLeftAndSaid(t *testing.T) {
 		{"edited since Spwn wrote it", edited, "export PATH=$HOME/bin:$PATH", true, domain.Owners, true},
 		{"already as Spwn writes it, with no record", strings.Replace(written, "bin", "new", 1), "", false, domain.Already, true},
 		{"there with no record", written, "", false, domain.Owners, true},
+		{"deleted since Spwn wrote it", before + after, "export PATH=$HOME/bin:$PATH", true, domain.Deleted, true},
+		{"deleted with its whole file", "", "export PATH=$HOME/bin:$PATH", true, domain.Deleted, true},
 	} {
 		put, outcome, err := domain.Put(c.file, path, "export PATH=$HOME/new:$PATH", c.wrote, c.held)
 		if err != nil || outcome != c.outcome || put != c.file {

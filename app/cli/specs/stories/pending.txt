@@ -138,9 +138,10 @@ option machinefile diff --files
 refusal machinefile diff not-open
 command machinefile update
 option machinefile update --plan
+option machinefile update --seen
+option machinefile update --yes
 refusal machinefile update not-open
-command machinefile explain
-option machinefile explain --file
+refusal machinefile update needs-confirmation
 refusal machinefile explain not-open
 command machinefile follow
 option machinefile follow --nightly
@@ -442,18 +443,21 @@ failure machine.unlocked
 failure machine.unpinned
 failure machine.unreached
 failure machine.unverified
+failure machinefile.bad-extends
 failure machinefile.bad-file
 failure machinefile.bad-nightly
 failure machinefile.follows-another
 failure machinefile.follows-none
 failure machinefile.key-refused
 failure machinefile.night-refused
+failure machinefile.no-key
 failure machinefile.plan-changed
 failure machinefile.root-kept
 failure machinefile.root-refused
 failure machinefile.step-failed
 failure machinefile.unknown-key
 failure machinefile.unseen
+failure machinefile.waits-on-itself
 failure memory.closed
 failure memory.foreign
 failure memory.newer
@@ -499,6 +503,7 @@ failure sandbox.not-running
 failure sandbox.unsafe
 failure settings.bad-value
 failure settings.damaged-block
+failure settings.deleted-block
 failure settings.no-home
 failure settings.not-applied
 failure settings.not-here-yet

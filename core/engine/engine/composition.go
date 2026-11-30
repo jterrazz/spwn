@@ -68,6 +68,9 @@ type World struct {
 	// value: where the program is installed and the page of its releases, as its face found them; none for a program
 	// composed for its declarations alone.
 	Install Installed
+	// value: whether this computer is a Mac, listed first among its machines as This Mac: as the program was built,
+	// for the program itself, or as a proof says, whatever system the proof runs on. The configuration never says it.
+	Computer Computer
 	// value: the guest's own program the build ships, one per system and architecture of a guest; none for a build
 	// of the sources, whose machines keep whatever program they hold.
 	Guests []GuestProgram
@@ -79,6 +82,16 @@ type GuestProgram struct {
 	OS, Arch string
 	Bytes    []byte
 }
+
+// value: what this computer is said to be: `Built`, the zero value, a Mac exactly where the program was built for
+// macOS; `AMac` and `NoMac`, what a proof says, whatever system it runs on.
+type Computer int
+
+const (
+	Built Computer = iota
+	AMac
+	NoMac
+)
 
 // value: what `upgrade` replaces and asks: the version the program was built as, `dev` for a build of the sources;
 // the page of its releases; the folder that holds its app, by its door and its path, none when it runs from no app;
@@ -311,8 +324,10 @@ type Given struct {
 // name, what every part shows on a machine, the values of the sections the spaces declare, by section, the shelf of
 // the memory, which refuses every read and write until the engine opened it, the clock, the folder of the
 // program's data, empty when the home gives none, the home, opened once by the engine and handed by it alone, and
-// this Mac's device key, the one key that identifies this Mac.
+// what this computer is, as the world of the engine says, and this Mac's device key, the one key that identifies
+// this Mac.
 type Reach struct {
+	Computer Computer
 	Variable func(name string) (string, bool)
 	Pages    []Page
 	Values   map[string]configuration.Values
@@ -514,6 +529,9 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	keys = append(keys, switches.Key())
 	for _, given := range extensions {
 		for _, key := range given.Keys {
+			if key.Prepare != nil {
+				return Core{}, host.Refused.Of("the key " + key.Name + " of " + given.Name + " carries out its own steps, which only a brick of the core does")
+			}
 			owned := func(plan func(own extension.Machine) ([]extension.Step, error), ctx context.Context, m extension.Machine) ([]extension.Step, error) {
 				own, err := open(given)(ctx, m.Name())
 				if err != nil {
@@ -528,9 +546,14 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 				}
 				return steps, nil
 			}
-			held := extension.Key{Name: key.Name, Phase: key.Phase, Accepts: key.Accepts, Items: key.Items, Plan: func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
+			held := extension.Key{Name: key.Name, Phase: key.Phase, Waits: key.Waits, Accepts: key.Accepts, Items: key.Items, Plan: func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
 				return owned(func(own extension.Machine) ([]extension.Step, error) { return key.Plan(ctx, own, wanted) }, ctx, m)
 			}}
+			if key.Update != nil {
+				held.Update = func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
+					return owned(func(own extension.Machine) ([]extension.Step, error) { return key.Update(ctx, own, wanted) }, ctx, m)
+				}
+			}
 			if key.Remove != nil {
 				held.Remove = func(ctx context.Context, m extension.Machine, items []string) ([]extension.Removal, error) {
 					own, err := open(given)(ctx, m.Name())
@@ -678,7 +701,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		for _, section := range spaces.Sections {
 			valued[section.Name] = resolved[section.Name]
 		}
-		fleet.given = spaces.Fleet(Reach{Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign, Guests: world.Guests})
+		fleet.given = spaces.Fleet(Reach{Computer: world.Computer, Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign, Guests: world.Guests})
 	}
 	if state != "" {
 		socket = filepath.Join(state, configuration.Socket)

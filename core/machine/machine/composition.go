@@ -28,13 +28,13 @@ type Fleet struct {
 	guests   Guests
 }
 
-// value: on a Mac, this Mac, then the fleet of the machines the released Spwn runs on it, read only, through the door
-// runner with the owner's environment, read by name from variable: this Mac read by the door itself, the machines
-// listed by the released command line and read inside by `ssh`, never started, stopped or deleted; pages are what
-// every part of the program shows on a machine.
-func Replaced(runner system.Runner, variable func(name string) (string, bool), pages []contract.Page) Fleet {
+// value: where mac says this computer is a Mac, this Mac, then the fleet of the machines the released Spwn runs on
+// it, read only, through the door runner with the owner's environment, read by name from variable: this Mac read by
+// the door itself, the machines listed by the released command line and read inside by `ssh`, never started, stopped
+// or deleted; pages are what every part of the program shows on a machine.
+func Replaced(runner system.Runner, variable func(name string) (string, bool), pages []contract.Page, mac bool) Fleet {
 	host := &replaced.Host{Runner: runner, Env: replaced.Owner(variable)}
-	if replaced.OnAMac {
+	if mac {
 		return Over(replaced.Local{Host: host}, pages)
 	}
 	return Over(host, pages)
@@ -47,6 +47,9 @@ type Configured struct {
 }
 
 var Section = configuration.Declare[Configured]("machines", "What runs the machines of this Mac.")
+
+// value: whether the program was built for macOS, where this computer is a Mac unless a proof says otherwise.
+const BuiltForAMac = replaced.OnAMac
 
 // invariant: the engine makes and acts on machines of its own only where its configuration says `tart`; any other
 // value, the default included, composes the released Spwn's machines, read only.

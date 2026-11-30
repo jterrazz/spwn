@@ -53,6 +53,7 @@ publishes:
                 settings.not-here-yet,
                 settings.no-home,
                 settings.owners-block,
+                settings.deleted-block,
                 settings.damaged-block,
                 settings.store-failed,
                 extension.no-machine,

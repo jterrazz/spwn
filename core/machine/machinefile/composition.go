@@ -29,10 +29,13 @@ func Compose(project system.Files, keys []extension.Key, root func(ctx context.C
 		Calls: []extension.Call{
 			extension.Bind(contract.PlanOf, machinefiles.Plan),
 			extension.Bind(contract.Apply, machinefiles.Apply),
+			extension.Bind(contract.Update, machinefiles.Update),
 			extension.Bind(contract.DiffOf, machinefiles.Diff),
 			extension.Bind(contract.Follow, machinefiles.Follow),
 			extension.Bind(contract.Unfollow, machinefiles.Unfollow),
 			extension.Bind(contract.Validate, machinefiles.Validate),
+			extension.Bind(contract.Explain, machinefiles.Explain),
+			extension.Bind(contract.List, machinefiles.List),
 		},
 	}
 }

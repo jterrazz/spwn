@@ -101,6 +101,8 @@ func homeless(env []string) error {
 
 const root = "../.."
 
+// invariant: the program a proof builds is told this computer is no Mac, whatever system the proof runs on, so what
+// it lists is the same on Linux and on macOS.
 func build(t *testing.T, tree string, program ...string) string {
 	t.Helper()
 	binary := filepath.Join(t.TempDir(), "spwn")
@@ -108,7 +110,7 @@ func build(t *testing.T, tree string, program ...string) string {
 	if len(program) > 0 {
 		target = program[0]
 	}
-	command := exec.Command("go", "build", "-o", binary, target)
+	command := exec.Command("go", "build", "-ldflags=-X spwn.sh/app.computer=no-mac", "-o", binary, target)
 	command.Dir, command.Env = tree, append(os.Environ(), "GOWORK=off")
 	if out, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("the program does not build: %v\n%s", err, out)

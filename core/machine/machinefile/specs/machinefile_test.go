@@ -19,27 +19,47 @@ import (
 )
 
 // value: a key of the proofs, under a name the brick has never heard of: it wants one word said on the machine.
-var greeting = extension.KeyOf("greeting", func(_ context.Context, machine extension.Machine, wanted string) ([]extension.Step, error) {
-	if wanted == "" {
-		return nil, nil
-	}
-	return []extension.Step{extension.Writes("say "+wanted+" to "+machine.Name(), []string{"say", wanted})}, nil
-})
+// Asked to update, it moves the word as far as it goes: it says it again.
+var greeting = func() extension.Key {
+	key := extension.KeyOf("greeting", func(_ context.Context, machine extension.Machine, wanted string) ([]extension.Step, error) {
+		if wanted == "" {
+			return nil, nil
+		}
+		return []extension.Step{extension.Writes("say "+wanted+" to "+machine.Name(), []string{"say", wanted})}, nil
+	})
+	key.Update = extension.KeyOf("greeting", func(_ context.Context, machine extension.Machine, wanted string) ([]extension.Step, error) {
+		if wanted == "" {
+			return nil, nil
+		}
+		return []extension.Step{extension.Writes("move "+wanted+" on "+machine.Name(), []string{"say", wanted})}, nil
+	}).Plan
+	return key
+}()
 
 // value: a key of the proofs whose two steps are admin steps: it wants one program installed and held, as root.
-var admin = extension.KeyOf("admin", func(_ context.Context, _ extension.Machine, wanted string) ([]extension.Step, error) {
-	return []extension.Step{
-		extension.Writes("install "+wanted+" as root", []string{"apt-get", "install", wanted}, "/usr/bin/"+wanted).AsRoot(),
-		extension.WritesUnknown("hold "+wanted+" as root", []string{"apt-mark", "hold", wanted}, "apt says no file").AsRoot(),
-	}, nil
-})
+// Asked to update, it moves the program by the same two steps.
+var admin = func() extension.Key {
+	key := extension.KeyOf("admin", func(_ context.Context, _ extension.Machine, wanted string) ([]extension.Step, error) {
+		return []extension.Step{
+			extension.Writes("install "+wanted+" as root", []string{"apt-get", "install", wanted}, "/usr/bin/"+wanted).AsRoot(),
+			extension.WritesUnknown("hold "+wanted+" as root", []string{"apt-mark", "hold", wanted}, "apt says no file").AsRoot(),
+		}, nil
+	})
+	key.Update = key.Plan
+	return key
+}()
+
+// value: a key of the proofs whose document is a list of names, a name alone or a name with what it wants: it plans
+// nothing.
+var tools = extension.KeyOf("tools", func(context.Context, extension.Machine, []any) ([]extension.Step, error) { return nil, nil })
 
 // value: the port of root of the proofs: it keeps what it was asked, refuses a plan that installs `refuse`, and
-// cannot give back the rights of one that installed `keep`.
+// cannot give back the rights of one that installed `keep`. Told to, it acts the moment it authorizes.
 type held struct {
-	asked [][]string
-	ran   []string
-	ended int
+	asked      [][]string
+	ran        []string
+	ended      int
+	authorized func()
 }
 
 func (h *held) port(context.Context, extension.Machine) (system.RootPort, error) { return h, nil }
@@ -52,6 +72,9 @@ func (h *held) Authorize(_ context.Context, admin []system.Admin) (system.Author
 	h.asked = append(h.asked, steps)
 	if slices.Contains(steps, "admin: install refuse as root (apt-get install refuse)") {
 		return nil, system.RootRefused.Of("the owner")
+	}
+	if h.authorized != nil {
+		h.authorized()
 	}
 	return h, nil
 }
@@ -79,7 +102,20 @@ var files = map[string]string{
 	"broken.yaml":   "greeting: [\n",
 	"stranger.yaml": "greeting: hello\nmoat: deep\n",
 	"wrong.yaml":    "greeting: [hello]\n",
+	"loops.yaml":    "loop: [a]\nring: [b]\n",
+	"left.yaml":     "greeting: left\n",
+	"right.yaml":    "greeting: right\n",
+	"split.yaml":    "extends: [left.yaml, right.yaml]\n",
+	"child.yaml":    "extends: Machinefile\nadmin: git\n",
+	"tools.yaml":    "extends: Machinefile\ntools:\n  - git\n  - node: {version: '^22', global: [pnpm]}\n",
 }
+
+const split = "machinefile.bad-extends: left.yaml and right.yaml give greeting differently, and neither extends the other"
+
+// value: two keys of the proofs that wait on each other.
+var looping = []extension.Key{extension.KeyOf("loop", saying).After("ring"), extension.KeyOf("ring", saying).After("loop")}
+
+const loop = "machinefile.waits-on-itself: loop -> ring -> loop"
 
 const (
 	noFile     = "machinefile.no-file: absent.yaml"
@@ -121,7 +157,7 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		project.Lay(name, []byte(content), 0o644)
 	}
 	root := &held{}
-	part := machinefile.Compose(project, []extension.Key{greeting, admin}, root.port)
+	part := machinefile.Compose(project, append([]extension.Key{greeting, admin, tools}, looping...), root.port)
 	system := systems.Ubuntu().With(say())
 	dev := extensiontest.NewMachine("dev", part).On(system)
 	hello := func(machine string) contract.Step {
@@ -130,6 +166,8 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 	git := append(rooted("git"), hello("dev"))
 	seen := digest("dev", "Machinefile", hello("dev"))
 	loud := digest("dev", "loud.yaml", contract.Step{Key: "greeting", Does: "say shout to dev", Run: "say shout"})
+	moved := digest("dev", "Machinefile", contract.Step{Key: "greeting", Does: "move hello on dev", Run: "say hello"})
+	louder := digest("dev", "loud.yaml", contract.Step{Key: "greeting", Does: "move shout on dev", Run: "say shout"})
 	outcomes := []struct {
 		call     string
 		outcome  string
@@ -150,6 +188,32 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		{"machinefile.plan", "machinefile.key-refused", []string{"machinefile", "plan", "--on", "dev", "wrong.yaml"}, 2, "", refused},
 		{"machinefile.plan", "machinefile.bad-phase", []string{"machinefile", "plan", "--on", "dev", "Machinefile", "--phase", "dusk"}, 2, "", "machinefile.bad-phase: dusk"},
 		{"machinefile.apply", "machinefile.bad-phase", []string{"machinefile", "apply", "--on", "dev", "Machinefile", "--phase", "dusk", "--yes"}, 2, "", "machinefile.bad-phase: dusk"},
+		{"machinefile.plan", "machinefile.waits-on-itself", []string{"machinefile", "plan", "--on", "dev", "loops.yaml"}, 1, "", loop},
+		{"machinefile.apply", "machinefile.waits-on-itself", []string{"machinefile", "apply", "--on", "dev", "loops.yaml", "--yes"}, 1, "", loop},
+		{"machinefile.diff", "machinefile.waits-on-itself", []string{"machinefile", "diff", "--on", "dev", "loops.yaml"}, 1, "", loop},
+		{"machinefile.plan", "machinefile.bad-extends", []string{"machinefile", "plan", "--on", "dev", "split.yaml"}, 2, "", split},
+		{"machinefile.apply", "machinefile.bad-extends", []string{"machinefile", "apply", "--on", "dev", "split.yaml", "--yes"}, 2, "", split},
+		{"machinefile.diff", "machinefile.bad-extends", []string{"machinefile", "diff", "--on", "dev", "split.yaml"}, 2, "", split},
+		{"machinefile.follow", "machinefile.bad-extends", []string{"machinefile", "follow", "--on", "fen", "split.yaml"}, 2, "", split},
+
+		{"machinefile.explain", "done", []string{"machinefile", "explain", "--on", "dev", "--file", "child.yaml"}, 0,
+			`{"machine":"dev","file":"child.yaml","values":[{"key":"admin","value":"git","from":"child.yaml"},{"key":"greeting","value":"hello","from":"Machinefile"}]}` + "\n", ""},
+		{"machinefile.explain", "done, one key of the file followed", []string{"machinefile", "explain", "--on", "lab", "greeting"}, 0,
+			`{"machine":"lab","file":"Machinefile","values":[{"key":"greeting","value":"hello","from":"Machinefile"}]}` + "\n", ""},
+		{"machinefile.explain", "machinefile.no-key", []string{"machinefile", "explain", "--on", "lab", "moat"}, 2, "", "machinefile.no-key: moat"},
+		{"machinefile.explain", "done, a name of a list below a key", []string{"machinefile", "explain", "--on", "dev", "tools.git", "--file", "tools.yaml"}, 0,
+			`{"machine":"dev","file":"tools.yaml","values":[{"key":"tools.git","value":"git","from":"tools.yaml"}]}` + "\n", ""},
+		{"machinefile.explain", "done, a name and everything under it", []string{"machinefile", "explain", "--on", "dev", "tools.node", "--file", "tools.yaml"}, 0,
+			`{"machine":"dev","file":"tools.yaml","values":[{"key":"tools.node","value":{"global":["pnpm"],"version":"^22"},"from":"tools.yaml"}]}` + "\n", ""},
+		{"machinefile.explain", "done, a path through a mapping", []string{"machinefile", "explain", "--on", "dev", "tools.node.version", "--file", "tools.yaml"}, 0,
+			`{"machine":"dev","file":"tools.yaml","values":[{"key":"tools.node.version","value":"^22","from":"tools.yaml"}]}` + "\n", ""},
+		{"machinefile.explain", "machinefile.no-key, a path the key does not hold", []string{"machinefile", "explain", "--on", "dev", "tools.rust", "--file", "tools.yaml"}, 2, "", "machinefile.no-key: tools.rust"},
+		{"machinefile.explain", "machinefile.no-key, a path below a text", []string{"machinefile", "explain", "--on", "dev", "greeting.hello", "--file", "tools.yaml"}, 2, "", "machinefile.no-key: greeting.hello"},
+		{"machinefile.explain", "machinefile.follows-none", []string{"machinefile", "explain", "--on", "dev"}, 2, "", "machinefile.follows-none: dev"},
+		{"machinefile.explain", "machinefile.no-file", []string{"machinefile", "explain", "--on", "dev", "--file", "absent.yaml"}, 2, "", noFile},
+		{"machinefile.explain", "machinefile.bad-file", []string{"machinefile", "explain", "--on", "dev", "--file", "broken.yaml"}, 2, "", badFile},
+		{"machinefile.explain", "machinefile.unreadable", []string{"machinefile", "explain", "--on", "dev", "--file", "../Machinefile"}, 2, "", unreadable},
+		{"machinefile.explain", "machinefile.bad-extends", []string{"machinefile", "explain", "--on", "dev", "--file", "split.yaml"}, 2, "", split},
 
 		{"machinefile.apply", "confirmation.needed", []string{"machinefile", "apply", "--on", "dev", "Machinefile", "--seen", seen}, 2, "",
 			"confirmation.needed: the machine is changed by the plan " + seen + " of Machinefile, and by nothing else"},
@@ -202,6 +266,11 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		{"machinefile.follow", "machinefile.unknown-key", []string{"machinefile", "follow", "--on", "fen", "stranger.yaml"}, 2, "", unknownKey},
 		{"machinefile.plan", "machinefile.follows-none, after every refused follow", []string{"machinefile", "plan", "--on", "fen"}, 2, "", "machinefile.follows-none: fen"},
 		{"machinefile.follow", "done", []string{"machinefile", "follow", "--on", "fen", "quiet.yaml"}, 0, `{"machine":"fen","file":"quiet.yaml","was":""}` + "\n", ""},
+		{"machinefile.list", "done", []string{"machinefile", "list", "--on", "fen"}, 0,
+			`{"machine":"fen","files":[{"file":"quiet.yaml","source":"project","matches":true}]}` + "\n", ""},
+		{"machinefile.list", "done, a file the machine does not match", []string{"machinefile", "list", "--on", "lab"}, 0,
+			`{"machine":"lab","files":[{"file":"Machinefile","source":"project","matches":false}]}` + "\n", ""},
+		{"machinefile.list", "done, following none", []string{"machinefile", "list", "--on", "dev"}, 0, `{"machine":"dev","files":[]}` + "\n", ""},
 		{"machinefile.follow", "done, from another file", []string{"machinefile", "follow", "--on", "fen", "Machinefile"}, 0, `{"machine":"fen","file":"Machinefile","was":"quiet.yaml"}` + "\n", ""},
 		{"machinefile.follow", "machinefile.bad-nightly", []string{"machinefile", "follow", "--on", "fen", "Machinefile", "--nightly", "25:00"}, 2, "", "machinefile.bad-nightly: 25:00"},
 		{"machinefile.follow", "machinefile.bad-nightly, both", []string{"machinefile", "follow", "--on", "fen", "Machinefile", "--nightly", "03:00", "--no-nightly"}, 2, "", "machinefile.bad-nightly: --nightly 03:00 --no-nightly"},
@@ -223,6 +292,33 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 				`{"file":"absent.yaml","refused":[{"place":"","says":"machinefile.no-file: absent.yaml","write":"write the file, or name another"}]}]}` + "\n", ""},
 		{"machinefile.validate", "done, every file valid", []string{"machinefile", "validate", "--on", "fen", "Machinefile", "admin.yaml"}, 0,
 			`{"valid":true,"files":[{"file":"Machinefile","refused":[]},{"file":"admin.yaml","refused":[]}]}` + "\n", ""},
+
+		{"machinefile.update", "confirmation.needed", []string{"machinefile", "update", "--on", "dev", "Machinefile", "--seen", moved}, 2, "",
+			"confirmation.needed: the machine is changed by the update " + moved + " of Machinefile, and by nothing else; the file is not written"},
+		{"machinefile.update", "machinefile.unseen", []string{"machinefile", "update", "--on", "dev", "Machinefile", "--yes"}, 2, "",
+			"machinefile.unseen: " + moved + ", the update of Machinefile on dev: greeting: move hello on dev (say hello)"},
+		{"machinefile.update", "done", []string{"machinefile", "update", "--on", "dev", "Machinefile", "--seen", moved, "--yes"}, 0,
+			`{"machine":"dev","file":"Machinefile","steps":[{"key":"greeting","does":"move hello on dev","output":"hello"}],"digest":"` + moved + `"}` + "\n", ""},
+		{"machinefile.update", "done, with nothing that moves", []string{"machinefile", "update", "--on", "dev", "quiet.yaml", "--seen", digest("dev", "quiet.yaml"), "--yes"}, 0,
+			`{"machine":"dev","file":"quiet.yaml","steps":[],"digest":"` + digest("dev", "quiet.yaml") + `"}` + "\n", ""},
+		{"machinefile.update", "machinefile.plan-changed", []string{"machinefile", "update", "--on", "dev", "loud.yaml", "--seen", moved, "--yes"}, 2, "",
+			"machinefile.plan-changed: " + moved},
+		{"machinefile.update", "machinefile.step-failed", []string{"machinefile", "update", "--on", "dev", "loud.yaml", "--seen", louder, "--yes"}, 1, "",
+			"machinefile.step-failed: greeting: move shout on dev (exit 1)"},
+		{"machinefile.update", "machinefile.follows-none", []string{"machinefile", "update", "--on", "dev", "--yes"}, 2, "", "machinefile.follows-none: dev"},
+		{"machinefile.update", "machinefile.follows-another", []string{"machinefile", "update", "--on", "lab", "quiet.yaml", "--yes"}, 2, "",
+			"machinefile.follows-another: Machinefile"},
+		{"machinefile.update", "machinefile.no-file", []string{"machinefile", "update", "--on", "dev", "absent.yaml", "--yes"}, 2, "", noFile},
+		{"machinefile.update", "machinefile.bad-file", []string{"machinefile", "update", "--on", "dev", "broken.yaml", "--yes"}, 2, "", badFile},
+		{"machinefile.update", "machinefile.unreadable", []string{"machinefile", "update", "--on", "dev", "../Machinefile", "--yes"}, 2, "", unreadable},
+		{"machinefile.update", "machinefile.unknown-key", []string{"machinefile", "update", "--on", "dev", "stranger.yaml", "--yes"}, 2, "", unknownKey},
+		{"machinefile.update", "machinefile.key-refused", []string{"machinefile", "update", "--on", "dev", "wrong.yaml", "--yes"}, 2, "", refused},
+		{"machinefile.update", "machinefile.waits-on-itself", []string{"machinefile", "update", "--on", "dev", "loops.yaml", "--yes"}, 1, "", loop},
+		{"machinefile.update", "machinefile.bad-extends", []string{"machinefile", "update", "--on", "dev", "split.yaml", "--yes"}, 2, "", split},
+		{"machinefile.update", "machinefile.root-refused", []string{"machinefile", "update", "--on", "dev", "refused.yaml", "--seen", digest("dev", "refused.yaml", append(rooted("refuse"), contract.Step{Key: "greeting", Does: "move hello on dev", Run: "say hello"})...), "--yes"}, 2, "",
+			"machinefile.root-refused: dev: system.root-refused: the owner"},
+		{"machinefile.update", "machinefile.root-kept", []string{"machinefile", "update", "--on", "dev", "kept.yaml", "--seen", digest("dev", "kept.yaml", rooted("keep")...), "--yes"}, 1, "",
+			"machinefile.root-kept: dev: system.root-kept: /usr/bin/sudo"},
 	}
 	lab := extensiontest.NewMachine("lab", part).On(system)
 	fen := extensiontest.NewMachine("fen", part).On(system)
@@ -239,8 +335,8 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		}
 		proven[o.call+" "+o.outcome] = true
 	}
-	if !slices.Equal(dev.Ran, []string{"say hello", "say shout", "say hello"}) {
-		t.Errorf("a plan or a diff ran a command, an apply ran more than its steps, or one refused or not read ran any: %q", dev.Ran)
+	if !slices.Equal(dev.Ran, []string{"say hello", "say shout", "say hello", "say hello", "say shout"}) {
+		t.Errorf("a plan or a diff ran a command, an apply or an update ran more than its steps, or one refused or not read ran any: %q", dev.Ran)
 	}
 	if len(fen.Ran) > 0 {
 		t.Errorf("following or unfollowing a file ran %q", fen.Ran)
@@ -249,12 +345,14 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		{"admin: install git as root (apt-get install git)", "admin: hold git as root (apt-mark hold git)"},
 		{"admin: install refuse as root (apt-get install refuse)", "admin: hold refuse as root (apt-mark hold refuse)"},
 		{"admin: install keep as root (apt-get install keep)", "admin: hold keep as root (apt-mark hold keep)"},
+		{"admin: install refuse as root (apt-get install refuse)", "admin: hold refuse as root (apt-mark hold refuse)"},
+		{"admin: install keep as root (apt-get install keep)", "admin: hold keep as root (apt-mark hold keep)"},
 	}
 	if !slices.EqualFunc(root.asked, asked, slices.Equal) {
-		t.Errorf("the rights were asked for %q, want once per apply with admin steps, naming them all: %q", root.asked, asked)
+		t.Errorf("the rights were asked for %q, want once per apply or update with admin steps, naming them all: %q", root.asked, asked)
 	}
-	if want := []string{"apt-get install git", "apt-mark hold git", "apt-get install keep", "apt-mark hold keep"}; !slices.Equal(root.ran, want) || root.ended != 2 {
-		t.Errorf("ran as root %q and ended %d times, want %q and 2", root.ran, root.ended, want)
+	if want := []string{"apt-get install git", "apt-mark hold git", "apt-get install keep", "apt-mark hold keep", "apt-get install keep", "apt-mark hold keep"}; !slices.Equal(root.ran, want) || root.ended != 3 {
+		t.Errorf("ran as root %q and ended %d times, want %q and 3", root.ran, root.ended, want)
 	}
 	for _, bound := range part.Calls {
 		meta := bound(nil).Meta()

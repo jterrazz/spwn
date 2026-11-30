@@ -44,6 +44,13 @@ type (
 	Core         = engine.Core
 	Process      = engine.Process
 	Log          = engine.Log
+	Computer     = engine.Computer
+)
+
+const (
+	Built = engine.Built
+	AMac  = engine.AMac
+	NoMac = engine.NoMac
 )
 
 // invariant: this file is the only place of the repository, outside the spaces and their proofs, that names a brick
@@ -55,11 +62,13 @@ var spaces = engine.Spaces{
 	Sections: []configuration.Section{machine.Section},
 	Parts: func(given engine.Given) []extension.Extension {
 		root := rooted(given.Made)
+		settings := setting.Compose(given.Files, given.Effects)
+		plugins := plugin.Compose(plugin.Given{Plugin: given.Plugin, Plugins: given.Plugins, Shelf: given.Shelf, Root: root, Escalates: system.Escalates, Confine: system.Confined})
 		return []extension.Extension{
 			overview.Compose(given.Needs, given.Briefs),
-			setting.Compose(given.Files, given.Effects),
-			machinefile.Compose(given.Files, given.Keys, root),
-			plugin.Compose(plugin.Given{Plugin: given.Plugin, Plugins: given.Plugins, Shelf: given.Shelf, Root: root, Escalates: system.Escalates, Confine: system.Confined}),
+			settings,
+			machinefile.Compose(given.Files, slices.Concat(given.Keys, plugins.Keys, settings.Keys), root),
+			plugins,
 		}
 	},
 	Declared: func(given engine.Given) engine.Declared {
@@ -73,7 +82,7 @@ var spaces = engine.Spaces{
 		for i, given := range reach.Pages {
 			shown[i] = machines.Page{ID: given.ID, Title: given.Title, Icon: given.Icon, Order: given.Order, Pattern: given.Pattern, Call: given.Call, Code: given.Code}
 		}
-		fleet, images := machine.Replaced(system.Programs(), reach.Variable, shown), image.Released()
+		fleet, images := machine.Replaced(system.Programs(), reach.Variable, shown, onAMac(reach.Computer)), image.Released()
 		if machine.Composes(reach.Values[machine.Section.Name]) {
 			open := opener(reach.Data)
 			fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Lockdown, reach.Own, dialed(reach.Own, reach.Sign), shipped(reach.Guests))
@@ -99,6 +108,19 @@ var spaces = engine.Spaces{
 	Mac:  system.Programs(),
 	Root: rooted,
 	Here: func(shelf record.Shelf) host.Here { return setup.Here(shelf) },
+}
+
+// invariant: this computer is a Mac where the world of the engine says so, whatever system it runs on, and where it
+// says nothing, exactly where the program was built for macOS.
+func onAMac(computer Computer) bool {
+	switch computer {
+	case AMac:
+		return true
+	case NoMac:
+		return false
+	default:
+		return machine.BuiltForAMac
+	}
 }
 
 // invariant: the engine's own hypervisor is opened once, at the first call that needs it, on the engine's own folder
