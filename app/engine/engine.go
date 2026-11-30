@@ -15,6 +15,8 @@ import (
 	"syscall"
 	"time"
 
+	"golang.org/x/sys/unix"
+
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/configuration"
@@ -52,59 +54,55 @@ type Process struct {
 
 func (p Process) socket() string { return filepath.Join(p.State, configuration.Socket) }
 
+// value: what a file is, whatever its name: the device it is on and its number there.
+type identity struct {
+	dev uint64
+	ino uint64
+}
+
+func of(st unix.Stat_t) identity { return identity{dev: uint64(st.Dev), ino: st.Ino} }
+
 // invariant: the engine lives as long as the stream it is handed stays open, which is the stdin Spwn Next holds:
-// whatever way the parent ends, the pipe closes and the engine ends with it; SIGTERM ends it the same way. Its
-// socket lies in a folder of spwn-next's own or it is refused before any effect, so the released Spwn's state is
-// never its own: `apart` says what own is. It takes the lock beside its socket before it binds, never through a
-// link, and a second engine is refused that lock with the pid that holds it. A socket that still answers at its
-// place is another's and refuses it too, and so does anything there that is no socket: it removes only a socket that
-// answers nobody. It writes its pid in the lock once nothing refused it, binds the socket 0600 in a folder 0700,
-// answers one connection per call, and removes its socket when it ends. What refused it is returned, for its face to
-// tell.
+// whatever way the parent ends, the pipe closes and the engine ends with it; SIGTERM ends it the same way. It works
+// in one folder it holds by a descriptor, `trusted`, and in no other: its lock, its socket and their removal are
+// reached through that descriptor, never through a name. It takes the lock before it binds, and a second engine is
+// refused that lock with the pid that holds it. A socket that still answers at its place is another's and refuses
+// it, and so does anything there that is no socket: it removes only a socket that answers nobody. It writes its pid
+// in the lock once nothing refused it, binds the socket 0600, answers one connection per call, and removes its socket
+// when it ends. What refused it is returned, for its face to tell.
 func (p Process) Run(ctx context.Context) error {
 	if p.State == "" {
 		return Unplaced.Of("")
 	}
-	folder := filepath.Dir(p.socket())
-	if filepath.Base(folder) != configuration.Leaf {
-		return Foreign.Of(p.socket())
-	}
-	if refused := p.apart(folder); refused != nil {
+	folder, refused := p.trusted()
+	if refused != nil {
 		return refused
 	}
-	if err := os.MkdirAll(folder, 0o700); err != nil {
-		return Unplaced.Because(folder, err)
-	}
-	place := filepath.Join(folder, configuration.Lock)
-	lock, err := os.OpenFile(place, os.O_RDWR|os.O_CREATE|syscall.O_NOFOLLOW, 0o600)
-	if errors.Is(err, syscall.ELOOP) {
-		return Foreign.Of(p.socket() + ": " + place + " is a link")
-	}
-	if err != nil {
-		return Unplaced.Because(folder, err)
+	defer unix.Close(folder)
+	lock, refused := p.locked(folder)
+	if refused != nil {
+		return refused
 	}
 	defer lock.Close()
-	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+	if err := unix.Flock(int(lock.Fd()), unix.LOCK_EX|unix.LOCK_NB); err != nil {
 		holder, _ := io.ReadAll(lock)
 		return Held.Of(p.socket() + ": pid " + strings.TrimSpace(string(holder)))
 	}
-	defer syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
-	if refused := p.stale(); refused != nil {
+	defer unix.Flock(int(lock.Fd()), unix.LOCK_UN)
+	if refused := p.stale(folder); refused != nil {
 		return refused
 	}
 	if err := lock.Truncate(0); err != nil {
-		return Unplaced.Because(folder, err)
+		return Unplaced.Because(p.State, err)
 	}
 	if _, err := lock.WriteAt([]byte(strconv.Itoa(os.Getpid())+"\n"), 0); err != nil {
-		return Unplaced.Because(folder, err)
+		return Unplaced.Because(p.State, err)
 	}
-	before := syscall.Umask(0o177)
-	listener, err := net.Listen("unix", p.socket())
-	syscall.Umask(before)
-	if err != nil {
-		return Unplaced.Because(p.socket(), err)
+	listener, made, refused := p.bound(folder)
+	if refused != nil {
+		return refused
 	}
-	defer listener.Close()
+	defer p.unbound(folder, listener, made)
 	ctx, stop := signal.NotifyContext(ctx, syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
 	ctx, end := context.WithCancel(ctx)
@@ -118,81 +116,213 @@ func (p Process) Run(ctx context.Context) error {
 	return nil
 }
 
-// invariant: the folder of the socket is spwn-next's own by what it is, never by its name alone: neither it nor a
-// folder above it inside the root of state is a link, and once every link on its path is followed it lies in the
-// folder of the program's state or outside that root. A folder of another program's state is refused whatever its
-// name, the released Spwn's first.
-func (p Process) apart(folder string) *failure.Error {
-	root := ""
-	if p.State != "" {
-		root = filepath.Dir(p.State)
-	}
-	for at := folder; ; at = filepath.Dir(at) {
+// invariant: the folder of the program's state is trusted by what it is, never by its name. It is made with `Mkdir`
+// where the home puts it, the parents it lacks made first, then opened with no link followed, and its descriptor
+// says the rest: a folder, its owner's alone at 0700; its parents, walked up by `..` from it, are the folders of the
+// home's `.local/state` and `.local` themselves, then the home; and none of its parents up to the root is a folder
+// of another program's state, the released Spwn's first, each known by its device and its number. Anything else
+// refuses the engine, and the descriptor is closed.
+func (p Process) trusted() (int, *failure.Error) {
+	state := filepath.Dir(p.State)
+	local := filepath.Dir(state)
+	for _, at := range []string{local, state} {
 		info, err := os.Lstat(at)
-		if err == nil && info.Mode()&os.ModeSymlink != 0 {
-			return Foreign.Of(p.socket() + ": " + at + " is a link")
+		if err == nil && !info.IsDir() {
+			return -1, Foreign.Of(p.State + ": " + at + " is not a folder")
 		}
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return -1, Unplaced.Because(at, err)
+		}
+	}
+	if err := os.MkdirAll(state, 0o700); err != nil {
+		return -1, Unplaced.Because(state, err)
+	}
+	if err := os.Mkdir(p.State, 0o700); err != nil && !errors.Is(err, os.ErrExist) {
+		return -1, Unplaced.Because(p.State, err)
+	}
+	folder, err := unix.Open(p.State, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
+	if errors.Is(err, unix.ELOOP) || errors.Is(err, unix.ENOTDIR) {
+		return -1, Foreign.Of(p.State + ": a link, or no folder")
+	}
+	if err != nil {
+		return -1, Unplaced.Because(p.State, err)
+	}
+	if refused := p.known(folder, []string{state, local}, filepath.Dir(local)); refused != nil {
+		_ = unix.Close(folder)
+		return -1, refused
+	}
+	return folder, nil
+}
+
+func (p Process) known(folder int, parents []string, home string) *failure.Error {
+	var own unix.Stat_t
+	if err := unix.Fstat(folder, &own); err != nil {
+		return Unplaced.Because(p.State, err)
+	}
+	if own.Mode&unix.S_IFMT != unix.S_IFDIR || own.Uid != uint32(os.Getuid()) || own.Mode&0o7777 != 0o700 {
+		return Foreign.Of(p.State + ": not yours alone with mode 0700")
+	}
+	var want []identity
+	for _, at := range parents {
+		var st unix.Stat_t
+		if err := unix.Lstat(at, &st); err != nil {
 			return Unplaced.Because(at, err)
 		}
-		if root == "" || !inside(filepath.Dir(at), root) {
-			break
+		want = append(want, of(st))
+	}
+	var st unix.Stat_t
+	if err := unix.Stat(home, &st); err != nil {
+		return Unplaced.Because(home, err)
+	}
+	want = append(want, of(st))
+	others, err := neighbours(folder)
+	if err != nil {
+		return Unplaced.Because(p.State, err)
+	}
+	at, err := unix.Dup(folder)
+	if err != nil {
+		return Unplaced.Because(p.State, err)
+	}
+	defer func() { _ = unix.Close(at) }()
+	was := of(own)
+	for depth := 0; ; depth++ {
+		up, err := unix.Openat(at, "..", unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC, 0)
+		if err != nil {
+			return Unplaced.Because(p.State, err)
+		}
+		_ = unix.Close(at)
+		at = up
+		var parent unix.Stat_t
+		if err := unix.Fstat(at, &parent); err != nil {
+			return Unplaced.Because(p.State, err)
+		}
+		is := of(parent)
+		if is == was {
+			return nil
+		}
+		if depth < len(want) && is != want[depth] {
+			return Foreign.Of(p.State + ": not where the home puts it")
+		}
+		if others[is] {
+			return Foreign.Of(p.State + ": inside the state of another program")
+		}
+		was = is
+	}
+}
+
+// value: every folder beside the program's own in the root of state, the released Spwn's among them, by what each is
+// and by what it leads to when it is a link.
+func neighbours(folder int) (map[identity]bool, error) {
+	root, err := unix.Openat(folder, "..", unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC, 0)
+	if err != nil {
+		return nil, err
+	}
+	listing := os.NewFile(uintptr(root), "..")
+	defer listing.Close()
+	names, err := listing.Readdirnames(-1)
+	if err != nil {
+		return nil, err
+	}
+	others := map[identity]bool{}
+	for _, name := range names {
+		if name == configuration.Leaf {
+			continue
+		}
+		for _, flags := range []int{unix.AT_SYMLINK_NOFOLLOW, 0} {
+			var st unix.Stat_t
+			if unix.Fstatat(root, name, &st, flags) == nil && st.Mode&unix.S_IFMT == unix.S_IFDIR {
+				others[of(st)] = true
+			}
 		}
 	}
-	if root == "" {
-		return nil
-	}
-	resolved, err := resolve(folder)
-	if err != nil {
-		return Unplaced.Because(folder, err)
-	}
-	state, err := resolve(root)
-	if err != nil {
-		return Unplaced.Because(root, err)
-	}
-	if inside(resolved, state) && resolved != filepath.Join(state, configuration.Leaf) {
-		return Foreign.Of(p.socket() + ": in the state of another program")
-	}
-	return nil
+	return others, nil
 }
 
-// value: the path with every link on it followed, the part that does not exist yet kept as it is written.
-func resolve(place string) (string, error) {
-	at, err := filepath.EvalSymlinks(place)
-	if errors.Is(err, os.ErrNotExist) && filepath.Dir(place) != place {
-		parent, err := resolve(filepath.Dir(place))
-		return filepath.Join(parent, filepath.Base(place)), err
-	}
-	return at, err
-}
-
-// value: whether the place lies strictly under the folder.
-func inside(place, folder string) bool {
-	relative, err := filepath.Rel(folder, place)
-	return err == nil && relative != "." && relative != ".." && !strings.HasPrefix(relative, "../")
-}
-
-// invariant: nil once nothing is left at the socket's place: a socket that answers nobody is removed; a socket that
-// answers, or anything that is not a socket, is refused and left as it is.
-func (p Process) stale() *failure.Error {
-	info, err := os.Lstat(p.socket())
-	if errors.Is(err, os.ErrNotExist) {
-		return nil
+// invariant: the lock is opened in the trusted folder through its descriptor, with no link followed, and its own
+// descriptor says the rest: a regular file, its owner's, with one name, so never a hard link to another's lock.
+func (p Process) locked(folder int) (*os.File, *failure.Error) {
+	fd, err := unix.Openat(folder, configuration.Lock, unix.O_RDWR|unix.O_CREAT|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0o600)
+	if errors.Is(err, unix.ELOOP) {
+		return nil, Foreign.Of(p.State + ": " + configuration.Lock + " is a link")
 	}
 	if err != nil {
-		return Unplaced.Because(p.socket(), err)
+		return nil, Unplaced.Because(p.State, err)
 	}
-	if info.Mode().Type() != os.ModeSocket {
-		return Unplaced.Of(p.socket() + ": not a socket")
+	var st unix.Stat_t
+	if err := unix.Fstat(fd, &st); err != nil {
+		_ = unix.Close(fd)
+		return nil, Unplaced.Because(p.State, err)
 	}
+	if st.Mode&unix.S_IFMT != unix.S_IFREG || st.Uid != uint32(os.Getuid()) || st.Nlink != 1 {
+		_ = unix.Close(fd)
+		return nil, Foreign.Of(p.State + ": " + configuration.Lock + " is not a lock of its own")
+	}
+	return os.NewFile(uintptr(fd), filepath.Join(p.State, configuration.Lock)), nil
+}
+
+// invariant: nil once nothing is left at the socket's place, asked under the lock: a socket that answers is
+// another's; on no answer, what is there is read through the trusted folder with no link followed, a socket removed
+// through it, and anything else refused and left as it is.
+func (p Process) stale(folder int) *failure.Error {
 	if conn, err := net.DialTimeout("unix", p.socket(), time.Second); err == nil {
 		_ = conn.Close()
 		return Held.Of(p.socket())
 	}
-	if err := os.Remove(p.socket()); err != nil && !errors.Is(err, os.ErrNotExist) {
+	var st unix.Stat_t
+	err := unix.Fstatat(folder, configuration.Socket, &st, unix.AT_SYMLINK_NOFOLLOW)
+	if errors.Is(err, unix.ENOENT) {
+		return nil
+	}
+	if err != nil {
+		return Unplaced.Because(p.socket(), err)
+	}
+	if st.Mode&unix.S_IFMT != unix.S_IFSOCK {
+		return Unplaced.Of(p.socket() + ": not a socket")
+	}
+	if err := unix.Unlinkat(folder, configuration.Socket, 0); err != nil && !errors.Is(err, unix.ENOENT) {
 		return Unplaced.Because(p.socket(), err)
 	}
 	return nil
+}
+
+// invariant: the socket is bound through the trusted folder's descriptor, `/dev/fd/N`, where the system allows it,
+// else on its path; either way the socket at its place, read through the descriptor, is the one bound, and on the
+// path the two are the same file, or the engine is refused and removes what it bound.
+func (p Process) bound(folder int) (net.Listener, identity, *failure.Error) {
+	before := unix.Umask(0o177)
+	via := "/dev/fd/" + strconv.Itoa(folder) + "/" + configuration.Socket
+	listener, err := net.Listen("unix", via)
+	if err != nil {
+		via = p.socket()
+		listener, err = net.Listen("unix", via)
+	}
+	unix.Umask(before)
+	if err != nil {
+		return nil, identity{}, Unplaced.Because(p.socket(), err)
+	}
+	listener.(*net.UnixListener).SetUnlinkOnClose(false)
+	var made unix.Stat_t
+	if err := unix.Fstatat(folder, configuration.Socket, &made, unix.AT_SYMLINK_NOFOLLOW); err != nil || made.Mode&unix.S_IFMT != unix.S_IFSOCK {
+		_ = listener.Close()
+		return nil, identity{}, Foreign.Of(p.State + ": the socket was bound elsewhere")
+	}
+	if via == p.socket() {
+		var there unix.Stat_t
+		if err := unix.Lstat(via, &there); err != nil || of(there) != of(made) {
+			_ = listener.Close()
+			_ = unix.Unlink(via)
+			return nil, identity{}, Foreign.Of(p.State + ": the socket was bound elsewhere")
+		}
+	}
+	return listener, of(made), nil
+}
+
+func (p Process) unbound(folder int, listener net.Listener, made identity) {
+	_ = listener.Close()
+	var st unix.Stat_t
+	if unix.Fstatat(folder, configuration.Socket, &st, unix.AT_SYMLINK_NOFOLLOW) == nil && of(st) == made {
+		_ = unix.Unlinkat(folder, configuration.Socket, 0)
+	}
 }
 
 // invariant: one call runs at a time, a watch excepted, which answers beside the others until it ends.

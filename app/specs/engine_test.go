@@ -269,21 +269,7 @@ const (
 // it under the root the system gives it.
 func (p place) theirs(t *testing.T) string {
 	t.Helper()
-	theirs := filepath.Join(p.root, released.Leaf)
-	for name, content := range released.Tree {
-		rest, in := strings.CutPrefix(name, filepath.Join(".local/state", released.Leaf)+"/")
-		if !in {
-			continue
-		}
-		at := filepath.Join(theirs, rest)
-		if err := os.MkdirAll(filepath.Dir(at), 0o700); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(at, []byte(content), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	return theirs
+	return laid(t, filepath.Join(p.root, released.Leaf))
 }
 
 func same(was, now entry) bool {
@@ -373,36 +359,119 @@ func TestWhatIsNoSocketIsLeft(t *testing.T) {
 	}
 }
 
-// invariant: the engine's socket is in a folder of its own by what that folder is, never by its name alone: a link
-// on the way from the root of state to its socket, a lock that is a link, or a folder that resolves into the state
-// of another program refuses it before any effect, wherever it leads, and every path of the home stays as it was.
+// value: the released Spwn's folder of state laid at the place given, and the place.
+func laid(t *testing.T, theirs string) string {
+	t.Helper()
+	for name, content := range released.Tree {
+		rest, in := strings.CutPrefix(name, filepath.Join(".local/state", released.Leaf)+"/")
+		if !in {
+			continue
+		}
+		at := filepath.Join(theirs, rest)
+		if err := os.MkdirAll(filepath.Dir(at), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(at, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return theirs
+}
+
+// value: the root of state of the place made a link to a folder elsewhere in the home, the released Spwn's state laid
+// in that folder or as that folder.
+func (p place) rootLinked(t *testing.T, toTheirs bool) {
+	t.Helper()
+	elsewhere := filepath.Join(p.home, "elsewhere")
+	theirs := laid(t, filepath.Join(elsewhere, released.Leaf))
+	if err := os.Mkdir(filepath.Join(theirs, "spwn-next"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(p.root), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	to := elsewhere
+	if toTheirs {
+		to = theirs
+	}
+	if err := os.Symlink(to, p.root); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (p place) folder(t *testing.T, mode os.FileMode) {
+	t.Helper()
+	if err := os.MkdirAll(p.state, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(p.state, mode); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// invariant: the engine's folder is its own by what it is, never by its name: the folder of its state that is a
+// link, a file, or a folder not its owner's alone at 0700, a root of state that is a link, into the released Spwn's
+// state or beside it with a `spwn-next` made inside it, and a lock that is a link or a hard link to the released
+// Spwn's lock each refuse it before any effect, and every path of the home stays as it was to the byte.
 func TestAFolderOfAnothers(t *testing.T) {
 	binary := build(t, root)
 	for _, c := range []struct {
 		name, does string
-		lay        func(t *testing.T, p place, theirs string) (adds []string, subject string)
+		lay        func(t *testing.T, p place) (subject string)
 	}{
-		{"state", "the folder of its state, a link into the released Spwn's", func(t *testing.T, p place, theirs string) ([]string, string) {
-			if err := os.Symlink(theirs, p.state); err != nil {
+		{"state", "the folder of its state, a link to the released Spwn's", func(t *testing.T, p place) string {
+			if err := os.Symlink(p.theirs(t), p.state); err != nil {
 				t.Fatal(err)
 			}
-			return nil, p.socket + ": " + p.state + " is a link"
+			return p.state + ": a link, or no folder"
 		}},
-		{"lock", "its lock, a link to the released Spwn's", func(t *testing.T, p place, theirs string) ([]string, string) {
-			if err := os.MkdirAll(p.state, 0o700); err != nil {
+		{"file", "the folder of its state, a file", func(t *testing.T, p place) string {
+			p.theirs(t)
+			if err := os.WriteFile(p.state, []byte("mine\n"), 0o600); err != nil {
 				t.Fatal(err)
 			}
+			return p.state + ": a link, or no folder"
+		}},
+		{"beside", "the root of state, a link to the folder the released Spwn's state is in, a spwn-next inside that state", func(t *testing.T, p place) string {
+			p.rootLinked(t, false)
+			return p.state + ": " + p.root + " is not a folder"
+		}},
+		{"into", "the root of state, a link to the released Spwn's state, a spwn-next inside it", func(t *testing.T, p place) string {
+			p.rootLinked(t, true)
+			return p.state + ": " + p.root + " is not a folder"
+		}},
+		{"lock", "its lock, a link to the released Spwn's", func(t *testing.T, p place) string {
+			theirs := p.theirs(t)
+			p.folder(t, 0o700)
 			if err := os.Symlink(filepath.Join(theirs, "engine.lock"), p.lock); err != nil {
 				t.Fatal(err)
 			}
-			return nil, p.socket + ": " + p.lock + " is a link"
+			return p.state + ": engine.lock is a link"
+		}},
+		{"hard", "its lock, a hard link to the released Spwn's", func(t *testing.T, p place) string {
+			theirs := p.theirs(t)
+			p.folder(t, 0o700)
+			if err := os.Link(filepath.Join(theirs, "engine.lock"), p.lock); err != nil {
+				t.Fatal(err)
+			}
+			return p.state + ": engine.lock is not a lock of its own"
+		}},
+		{"open", "the folder of its state, open to others at 0755", func(t *testing.T, p place) string {
+			p.theirs(t)
+			p.folder(t, 0o755)
+			return p.state + ": not yours alone with mode 0700"
+		}},
+		{"group", "the folder of its state, open to its group at 0710", func(t *testing.T, p place) string {
+			p.theirs(t)
+			p.folder(t, 0o710)
+			return p.state + ": not yours alone with mode 0700"
 		}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			p := placed(t)
-			adds, subject := c.lay(t, p, p.theirs(t))
+			subject := c.lay(t, p)
 			before := inventory(t, p.home)
-			exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, strings.NewReader(""), engine, adds...)
+			exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, strings.NewReader(""), engine)
 			if want := fmt.Sprintf(foreign, subject); exit != 2 || stdout != "" || stderr != want {
 				t.Fatalf("the engine with %s:\n exit %d, want 2\n stdout %q\n stderr %q\n   want %q", c.does, exit, stdout, stderr, want)
 			}

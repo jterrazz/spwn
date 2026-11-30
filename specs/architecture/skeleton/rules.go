@@ -135,7 +135,8 @@ var (
 	// value: the clause that names the Go code of a folder, its tests excepted: a suite is a name that ends in `test`.
 	clause = regexp.MustCompile(`(?m)^package (\w+)$`)
 	// value: the libraries the module may require, and the places that import each. The validator of JSON Schema,
-	// and what it is built on, are held by these rules alone: they judge the generated schemas with it.
+	// and what it is built on, are held by these rules alone: they judge the generated schemas with it. The calls of
+	// the system on a descriptor are the engine's alone, which holds its folder by one.
 	// invariant: the folder of these rules may import each of them too.
 	libraries = map[string][]string{
 		"go.yaml.in/yaml/v3": {
@@ -145,6 +146,8 @@ var (
 		},
 		"github.com/santhosh-tekuri/jsonschema/v6": {},
 		"golang.org/x/text":                        {},
+		"golang.org/x/sys":                         {},
+		"golang.org/x/sys/unix":                    {"app/engine/engine.go"},
 	}
 	// value: what the standard library reaches the world through, closed to a contract and a domain.
 	impure = []string{"os", "os/exec", "os/signal", "net", "net/http", "io/fs", "time", "math/rand", "math/rand/v2", "syscall"}
