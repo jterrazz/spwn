@@ -341,6 +341,28 @@ describe('nextEngine', () => {
         ]);
     });
 
+    test('a sign-in the engine started says the link and the code its provider printed, for the owner to finish it', async () => {
+        // Given - a sign-in asked of the engine of this tree
+        const on = bench();
+        const engine = nextEngine(on.transport, on.timer, () => undefined);
+        const signed = engine.act({
+            arguments: { service: 'gh' },
+            call: 'accounts.sign-in',
+            confirmed: { kind: 'none' },
+            target: 'dev',
+        });
+
+        // When - the engine answers the code and the link the provider printed
+        const printed = 'Open https://github.com/login/device and paste 7F3A-91C2';
+        on.asked[0]?.tell(line({ answer: { code: printed, machine: 'dev', provider: 'gh' } }));
+
+        // Then - the act is done, and says them whole
+        await expect(signed).resolves.toStrictEqual({
+            says: `The engine made accounts.sign-in on dev, and said: ${printed}`,
+            state: 'done',
+        });
+    });
+
     test('allow for the notifications reaches the ask of the process and never the engine; another permission is the engine asked', async () => {
         // Given - the engine of this tree, and the ask of the process counted
         const on = bench();

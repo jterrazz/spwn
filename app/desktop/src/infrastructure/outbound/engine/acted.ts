@@ -8,6 +8,16 @@ import type { Heard, Transport } from './watched.ts';
 // value: that posts them, so the process asks it, and never the engine.
 const ALLOWED = { call: 'permissions.ask', target: 'Notifications' } as const;
 
+// value: the words an act answers for the owner to finish it elsewhere, the link or the code a sign-in prints: the
+// value: `code` of its answer, as the engine wrote it; nothing for an answer that carries none.
+function codeOf(answer: unknown): string | undefined {
+    if (typeof answer !== 'object' || answer === null || !('code' in answer)) {
+        return undefined;
+    }
+    const { code } = answer;
+    return typeof code === 'string' && code.trim() !== '' ? code.trim() : undefined;
+}
+
 // value: what one line told of an act became, said of the call `on` its thing: nothing yet for a document of a watch.
 function outcomeOf(heard: Heard, on: string): Outcome | undefined {
     if (heard.kind === 'ended') {
@@ -22,7 +32,14 @@ function outcomeOf(heard: Heard, on: string): Outcome | undefined {
     const line = parsed(heard.line);
     switch (line?.kind) {
         case 'answer': {
-            return { says: `The engine made ${on}`, state: 'done' };
+            const code = codeOf(line.answer);
+            return {
+                says:
+                    code === undefined
+                        ? `The engine made ${on}`
+                        : `The engine made ${on}, and said: ${code}`,
+                state: 'done',
+            };
         }
         case 'failure': {
             const { repair, when } = line.failure;
