@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -37,14 +38,16 @@ func (h held) Lock(*testing.T)   { h.keys.Locked = true }
 func (h held) Unlock(*testing.T) { h.keys.Locked = false }
 
 func TestTheFakeKeychainKeepsAsTheContractSays(t *testing.T) {
-	contracttest.Keychain(t, func(*testing.T) (vault.Keychain, contracttest.Ground) {
+	contracttest.Keychain(t, []string{"com.other", "sh.spwn", "sh.spwn.next.other"}, func(*testing.T) (vault.Keychain, contracttest.Ground) {
 		keys := &fake.Keychain{}
 		return keys, held{keys: keys}
 	})
 }
 
-// value: the path of the keychain the proofs of the adapter hand it.
-const keychainFile = "/Users/owner/Library/Keychains/login.keychain-db"
+// value: the path of the keychain the proofs of the adapter hand it, in a folder of the proof.
+func keychainFile(t *testing.T) string {
+	return filepath.Join(t.TempDir(), "login.keychain-db")
+}
 
 // value: a `security` of the fake that keeps items by their account, reading the line it is told in its interactive
 // mode as the real one reads it, and saying what it is told back on its errors when said is set.
@@ -114,7 +117,8 @@ func security(tool *securityTool) *systems.Runner {
 // the program's own service and never another, and ends on the keychain's own file.
 func TestAValueReachesSecurityOnItsInputAndNeverInItsArguments(t *testing.T) {
 	programs := security(&securityTool{})
-	keys := vault.KeychainFile(programs, keychainFile)
+	file := keychainFile(t)
+	keys := vault.KeychainFile(programs, file)
 	ctx := context.Background()
 	plain := []byte("a value of the owner, with words")
 	if err := keys.Keep(ctx, "vault.deploy-token", secret.Hold("deploy-token", plain)); err != nil {
@@ -143,10 +147,20 @@ func TestAValueReachesSecurityOnItsInputAndNeverInItsArguments(t *testing.T) {
 			t.Errorf("ran %q with %v", command.Program, command.Env)
 		}
 		said := argv + " " + string(command.Input.Reveal())
-		if !strings.Contains(said, "-s sh.spwn.next ") || strings.Contains(said, "station") {
-			t.Errorf("a command names another service: %q", argv)
+		words := strings.Fields(said)
+		services := 0
+		for i, word := range words[:len(words)-1] {
+			if word == "-s" {
+				services++
+				if words[i+1] != "sh.spwn.next" {
+					t.Errorf("a command names another service: %q", argv)
+				}
+			}
 		}
-		if !strings.HasSuffix(strings.TrimSpace(said), keychainFile) && !strings.HasSuffix(strings.TrimSpace(said), `"`+keychainFile+`"`) {
+		if services != 1 {
+			t.Errorf("a command names %d services: %q", services, argv)
+		}
+		if !strings.HasSuffix(strings.TrimSpace(said), file) && !strings.HasSuffix(strings.TrimSpace(said), `"`+file+`"`) {
 			t.Errorf("a command does not end on the keychain's file: %q", argv)
 		}
 	}
@@ -172,7 +186,7 @@ func TestWhatSecuritySaysOfARefusalNeverCarriesTheValue(t *testing.T) {
 			return system.Ran{Errors: "add-generic-password: " + string(plain) + "\n", Exit: 0}
 		},
 	} {
-		keys := vault.KeychainFile(security(&securityTool{says: says}), keychainFile)
+		keys := vault.KeychainFile(security(&securityTool{says: says}), keychainFile(t))
 		err := keys.Keep(ctx, "vault.deploy-token", secret.Hold("deploy-token", plain))
 		if err == nil {
 			t.Fatalf("%s: kept", name)
@@ -190,7 +204,7 @@ func TestWhatSecuritySaysOfARefusalNeverCarriesTheValue(t *testing.T) {
 func TestAnItemNotKeptByTheVaultIsRefusedByItsNameAlone(t *testing.T) {
 	keys := vault.KeychainFile(security(&securityTool{says: func(system.Command) system.Ran {
 		return system.Ran{Output: "plain words of another tool\n"}
-	}}), keychainFile)
+	}}), keychainFile(t))
 	_, err := keys.Open(context.Background(), "vault.deploy-token")
 	if err == nil || strings.Contains(err.Error(), "plain words") {
 		t.Errorf("got %v", err)
@@ -203,10 +217,10 @@ func TestWhatOneLineOfSecurityCannotHoldIsRefusedBeforeAnythingRuns(t *testing.T
 	programs := security(&securityTool{})
 	ctx := context.Background()
 	long := secret.Hold("long", []byte(strings.Repeat("k", 3200)))
-	if err := vault.KeychainFile(programs, keychainFile).Keep(ctx, "vault.long", long); err == nil {
+	if err := vault.KeychainFile(programs, keychainFile(t)).Keep(ctx, "vault.long", long); err == nil {
 		t.Error("a value past one line was kept")
 	}
-	if err := vault.KeychainFile(programs, keychainFile).Keep(ctx, "vault.a -w b", secret.Hold("x", []byte("v"))); err == nil {
+	if err := vault.KeychainFile(programs, keychainFile(t)).Keep(ctx, "vault.a -w b", secret.Hold("x", []byte("v"))); err == nil {
 		t.Error("an item of two words was kept")
 	}
 	if err := vault.KeychainFile(programs, "Library/login.keychain-db").Keep(ctx, "vault.a", secret.Hold("x", []byte("v"))); err == nil {
@@ -215,8 +229,8 @@ func TestWhatOneLineOfSecurityCannotHoldIsRefusedBeforeAnythingRuns(t *testing.T
 	if asked := programs.Asked(); len(asked) != 0 {
 		t.Errorf("ran %d commands", len(asked))
 	}
-	fits := secret.Hold("fits", []byte(strings.Repeat("k", 2900)))
-	if err := vault.KeychainFile(programs, keychainFile).Keep(ctx, "vault.fits", fits); err != nil {
+	fits := secret.Hold("fits", []byte(strings.Repeat("k", 2800)))
+	if err := vault.KeychainFile(programs, keychainFile(t)).Keep(ctx, "vault.fits", fits); err != nil {
 		t.Errorf("a value that fits one line: %v", err)
 	}
 }

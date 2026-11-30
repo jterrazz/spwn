@@ -10,10 +10,6 @@ import (
 	"spwn.sh/core/kernel/secret"
 )
 
-// value: the services of the items the program never reaches, the released Spwn's among them: what another program
-// of this Mac keeps in the same keychain.
-func Others() []string { return []string{"station", "sh.spwn", "Spwn", "sh.spwn.next.other"} }
-
 // value: the keychain as a proof reaches it beside the vault: the items it lays for other programs, read back, and the
 // lock it closes.
 type Ground interface {
@@ -36,18 +32,19 @@ func values() [][]byte {
 
 // invariant: every adapter of the vault's keychain passes this suite, the fake included: a value of any byte is kept and
 // opened whole, kept again replaced, dropped, and forgotten with every item of the program's service; an item of
-// another service, the released Spwn's included, is never read, written nor taken; and a locked keychain refuses to
-// keep or open, never answering an empty item, yet lets the program's own items go, as macOS does.
-func Keychain(t *testing.T, open func(t *testing.T) (vault.Keychain, Ground)) {
+// another service, those of others the opener names, the released Spwn's among them, is never read, written nor
+// taken; and a locked keychain refuses to keep or open, never answering an empty item, yet lets the program's own
+// items go, as macOS does.
+func Keychain(t *testing.T, others []string, open func(t *testing.T) (vault.Keychain, Ground)) {
 	ctx := context.Background()
 	laid := func(t *testing.T, ground Ground) {
-		for _, service := range Others() {
+		for _, service := range others {
 			ground.Lay(t, service, "vault.deploy-token", []byte("kept by "+service))
 		}
 	}
 	untouched := func(t *testing.T, ground Ground) {
 		t.Helper()
-		for _, service := range Others() {
+		for _, service := range others {
 			if held, found := ground.Holds(t, service, "vault.deploy-token"); !found || string(held) != "kept by "+service {
 				t.Errorf("the item of %s was reached: %q, %v", service, held, found)
 			}
@@ -89,10 +86,11 @@ func Keychain(t *testing.T, open func(t *testing.T) (vault.Keychain, Ground)) {
 		if err := keys.Keep(ctx, "vault.deploy-token", secret.Hold("x", []byte("mine"))); err != nil {
 			t.Fatal(err)
 		}
-		for range 2 {
-			if err := keys.Drop(ctx, "vault.deploy-token"); err != nil {
-				t.Fatal(err)
-			}
+		if err := keys.Drop(ctx, "vault.deploy-token"); err != nil {
+			t.Fatal(err)
+		}
+		if err := keys.Drop(ctx, "vault.deploy-token"); err != nil {
+			t.Errorf("dropped again: %v", err)
 		}
 		if opened, err := keys.Open(ctx, "vault.deploy-token"); err == nil {
 			t.Errorf("a dropped item opened as %d bytes", len(opened.Reveal()))

@@ -2,7 +2,6 @@ package vault
 
 import (
 	"context"
-	"path/filepath"
 
 	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/engine/vault/contract"
@@ -34,17 +33,9 @@ const (
 )
 
 // value: the keychain of this Mac in the file at path, a whole path, reached through the programs it is handed by
-// `security` alone: the door of a proof, on a keychain it made for itself.
+// `security` alone: the login keychain the engine opens, or a keychain a proof made for itself.
 func KeychainFile(programs system.Runner, path string) Keychain {
 	return keychain.File{Runner: programs, Path: path}
-}
-
-// value: the login keychain of the home the configuration names, as the engine opens it: the file macOS keeps it in,
-// under that home.
-func Login(programs system.Runner) func(home string) Keychain {
-	return func(home string) Keychain {
-		return keychain.File{Runner: programs, Path: filepath.Join(home, "Library", "Keychains", "login.keychain-db")}
-	}
 }
 
 // value: the sheet of this Mac that asks its owner, Touch ID or the account's password, run through the programs it

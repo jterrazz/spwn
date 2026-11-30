@@ -9,6 +9,7 @@ import (
 	"time"
 
 	system "spwn.sh/core/engine/system/contract"
+	systems "spwn.sh/core/engine/system/specs/fake"
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/machine/machine/contract"
 	"spwn.sh/core/machine/machine/internal/application/gateway"
@@ -72,7 +73,7 @@ func TestTheReleasedHostReadsByFixedLines(t *testing.T) {
 		{Program: "ssh", Args: []string{"-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ControlMaster=no", "-o", "ConnectTimeout=5", "zeta", "--", "'uname'"}, Env: mac.Owner},
 	}
 	if got := asked(); !slices.EqualFunc(got, want, same) {
-		t.Errorf("asked:\n got %+v\nwant %+v", got, want)
+		t.Errorf("asked:\n got %v\nwant %v", systems.Words(got), systems.Words(want))
 	}
 
 	t.Run("a watch never lists faster than thirty seconds, whatever it is told", func(t *testing.T) {

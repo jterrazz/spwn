@@ -41,6 +41,16 @@ func (r *Runner) Asked() []contract.Command {
 	return slices.Clone(r.asked)
 }
 
+// value: the words of each command, its program first, for a proof to say what ran: a command holds its input as a
+// secret, which is never formatted, so a proof formats these and never the commands.
+func Words(commands []contract.Command) [][]string {
+	words := make([][]string, len(commands))
+	for i, command := range commands {
+		words[i] = append([]string{command.Program}, command.Args...)
+	}
+	return words
+}
+
 func (r *Runner) Run(ctx context.Context, command contract.Command) (contract.Ran, error) {
 	r.mu.Lock()
 	r.asked = append(r.asked, command)

@@ -188,11 +188,12 @@ func TestAnUninstallKeepsWhatAnotherPutAtItsCommand(t *testing.T) {
 // configuration names, through `security` alone, naming the program's service and that file; a home that is no whole
 // path opens no keychain, and the items are said left.
 func TestAnUninstallForgetsInTheLoginKeychainOfTheHomeNamed(t *testing.T) {
+	home := t.TempDir()
 	for _, c := range []struct {
 		home, reached string
 	}{
-		{"/Users/owner", "/Users/owner/Library/Keychains/login.keychain-db"},
-		{"Users/owner", ""},
+		{home, filepath.Join(home, "Library", "Keychains", "login.keychain-db")},
+		{"a/home/in/part", ""},
 	} {
 		apps, local := uninstallable(t)
 		deleted := 0
@@ -215,7 +216,7 @@ func TestAnUninstallForgetsInTheLoginKeychainOfTheHomeNamed(t *testing.T) {
 		asked := mac.Asked()
 		if c.reached == "" {
 			if len(asked) != 0 || !strings.Contains(answered, `"path":"keychain: sh.spwn.next"`) {
-				t.Errorf("%s: ran %v, exit %d, answered %q, refused %q", c.home, asked, exit, answered, refused)
+				t.Errorf("%s: ran %v, exit %d, answered %q, refused %q", c.home, systems.Words(asked), exit, answered, refused)
 			}
 			continue
 		}
@@ -256,7 +257,7 @@ func TestAnUninstallForgetsSpwnsItemsThroughTheVaultAlone(t *testing.T) {
 		t.Errorf("the items of other services are %v", keys.Others)
 	}
 	if asked := mac.Asked(); len(asked) != 0 {
-		t.Errorf("a program of this Mac was run: %v", asked)
+		t.Errorf("a program of this Mac was run: %v", systems.Words(asked))
 	}
 }
 

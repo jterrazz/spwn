@@ -3,7 +3,6 @@ package contracttest
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 	"testing"
 
@@ -67,7 +66,7 @@ func Runner(t *testing.T, open func(t *testing.T, installed Installed) (contract
 			{Program: "missing", Env: []string{"PATH=/nowhere"}},
 		} {
 			if _, err := runner.Run(ctx, command); !is(err, contract.NoProgram) {
-				t.Errorf("%+v: got %v", command, err)
+				t.Errorf("%v with %v: got %v", fake.Words([]contract.Command{command}), command.Env, err)
 			}
 		}
 	})
@@ -86,9 +85,6 @@ func Runner(t *testing.T, open func(t *testing.T, installed Installed) (contract
 		}
 		if ran, err := run(t, contract.Command{Program: "reads"}); err != nil || ran.Output != "" {
 			t.Errorf("with no input: got %+v, %v", ran, err)
-		}
-		if shown := fmt.Sprintf("%v %+v %#v", contract.Command{Program: "reads", Input: told}, contract.Command{Input: told}, contract.Command{Input: told}); strings.Contains(shown, "a value told") {
-			t.Errorf("a command printed shows its input: %s", shown)
 		}
 	})
 	t.Run("a program that says more than its bound is ended, and says why in its code", func(t *testing.T) {

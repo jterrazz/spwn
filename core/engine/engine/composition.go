@@ -87,9 +87,9 @@ type Installed struct {
 	// value: the vault's door to the keychain of this Mac, which keeps every secret and which `uninstall` empties of
 	// the program's items through the vault alone; none is the door of a Mac that reaches no keychain.
 	Keychain Keychain
-	// value: the login keychain of a home, which the engine opens on the home the configuration names when no
-	// keychain is handed; none for a Mac that has no keychain.
-	Login func(home string) Keychain
+	// value: the keychain in a file, which the engine opens on the login keychain of the home the configuration names
+	// when no keychain is handed; none for a Mac that has no keychain.
+	Login func(file string) Keychain
 	// value: the sheet of this Mac that asks its owner before a machine is given the use of a secret; none for a Mac
 	// that shows none, where nothing is granted.
 	Presence Presence
@@ -107,9 +107,10 @@ func ReleasesOf(mac systemfiles.Runner) Releases {
 	return releases.GitHub{Mac: mac}
 }
 
-// value: the login keychain of a home, reached by `security` through the door to the programs of this Mac.
-func LoginOf(mac systemfiles.Runner) func(home string) Keychain {
-	return vault.Login(mac)
+// value: the keychain in a file, the login keychain the engine opens, reached by `security` through the door to the
+// programs of this Mac.
+func LoginOf(mac systemfiles.Runner) func(file string) Keychain {
+	return func(file string) Keychain { return vault.KeychainFile(mac, file) }
 }
 
 // value: the sheet of this Mac that asks its owner, Touch ID or the account's password, through the door to its
@@ -377,11 +378,11 @@ func keychainOf(given Installed, source Configuration) Keychain {
 	if given.Keychain != nil || given.Login == nil {
 		return given.Keychain
 	}
-	home, set := source.Variable("HOME")
-	if !set || !filepath.IsAbs(home) || filepath.Clean(home) != home {
+	file := configuration.LoginKeychain(source.Variable)
+	if file == "" {
 		return nil
 	}
-	return given.Login(home)
+	return given.Login(file)
 }
 
 // invariant: every file of the project is read and written through the one door opened on its folder.
