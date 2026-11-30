@@ -212,9 +212,7 @@ describe('nextEngine', () => {
         const stop = nextEngine(on.transport, on.timer).list((pages) => {
             lists.push(pages);
         });
-        on.asked[0]?.tell(
-            line({ answer: { pages: [{ page: 'machine/load', title: 'Load' }] } }),
-        );
+        on.asked[0]?.tell(line({ answer: { pages: [{ page: 'machine/load', title: 'Load' }] } }));
         on.move(2000);
 
         // When - it is stopped
