@@ -134,6 +134,7 @@ refusal machinefile plan not-open
 option machinefile apply --plan
 option machinefile apply --phase
 option machinefile apply --remove
+option machinefile apply --seen
 refusal machinefile apply not-open
 refusal machinefile apply needs-confirmation
 command machinefile diff
@@ -146,7 +147,6 @@ command machinefile explain
 option machinefile explain --file
 refusal machinefile explain not-open
 command machinefile follow
-option machinefile follow --plan
 option machinefile follow --nightly
 option machinefile follow --no-nightly
 refusal machinefile follow not-open
@@ -427,19 +427,28 @@ failure machine.host-failed
 failure machine.kept
 failure machine.no-image
 failure machine.no-machine
+failure machine.not-made
 failure machine.not-running
 failure machine.released
+failure machine.rollback-failed
+failure machine.rolled-back
 failure machine.running
 failure machine.small-disk
 failure machine.taken
 failure machine.two-macs
+failure machine.unpinned
+failure machine.unreached
+failure machine.unverified
 failure machinefile.bad-file
 failure machinefile.follows-another
+failure machinefile.follows-none
 failure machinefile.key-refused
+failure machinefile.plan-changed
 failure machinefile.root-kept
 failure machinefile.root-refused
 failure machinefile.step-failed
 failure machinefile.unknown-key
+failure machinefile.unseen
 failure memory.closed
 failure memory.foreign
 failure memory.newer

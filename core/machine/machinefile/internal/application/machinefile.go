@@ -30,35 +30,56 @@ type planned struct {
 	step extension.Step
 }
 
+// value: one key of the file, in the order of the plan, with the steps its owner answered for it.
+type keyed struct {
+	key   string
+	steps []extension.Step
+}
+
 func (f Machinefiles) Plan(ctx context.Context, machine extension.Machine, in contract.FileInput) (contract.Plan, error) {
-	steps, err := f.plan(ctx, machine, in.Named())
+	file, err := f.resolve(ctx, machine, in.Machinefile)
 	if err != nil {
 		return contract.Plan{}, err
 	}
-	plan := contract.Plan{Machine: machine.Name(), File: in.Named(), Steps: make([]contract.Step, len(steps))}
-	for i, p := range steps {
-		plan.Steps[i] = contract.Step{Key: p.key, Does: p.step.Does(), Run: strings.Join(p.step.Run(), " "), Root: p.step.Root()}
+	keys, err := f.plan(ctx, machine, file)
+	if err != nil {
+		return contract.Plan{}, err
 	}
-	return plan, nil
+	steps := shown(flat(keys))
+	return contract.Plan{Machine: machine.Name(), File: file, Steps: steps, Digest: domain.Digest(machine.Name(), file, steps)}, nil
 }
 
-// invariant: what is applied is what the plan says now, in its order; the first step that does not succeed stops
-// the rest. A machine that follows a file is given that file alone, and nothing is read of another. A plan with admin
-// steps names them all and asks for the rights once, before its first step: refused, no step runs. Its admin steps
-// run through the one port of root, and the rights are given back when it ends, however it ends.
-func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in contract.FileInput) (applied contract.Applied, err error) {
-	followed, err := extension.HistoryOf[contract.Followed](ctx, machine, contract.Follows)
+// invariant: what is applied is the plan a person was shown, in its order; the first step that does not succeed stops
+// the rest. A machine that follows a file is given that file alone, and nothing is read of another. The plan is read
+// first: an apply handed no digest runs nothing and shows that plan with its digest, and one handed a digest runs the
+// plan of that digest or nothing: a plan that changed since is refused before any step and before the rights are
+// asked, so the digest an apply answers is the digest it was shown. A plan with admin steps names them all and asks for the rights once, before its
+// first step: refused, no step runs. Its admin steps run through the one port of root, and the rights are given back
+// when it ends, however it ends.
+func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in contract.ApplyInput) (applied contract.Applied, err error) {
+	follows, err := f.followed(ctx, machine)
 	if err != nil {
 		return contract.Applied{}, err
 	}
-	for _, last := range followed {
-		if last.File != in.Named() {
-			return contract.Applied{}, contract.FollowsAnother.Of(last.File)
-		}
+	if follows != "" && in.Machinefile != "" && in.Machinefile != follows {
+		return contract.Applied{}, contract.FollowsAnother.Of(follows)
 	}
-	steps, err := f.plan(ctx, machine, in.Named())
+	file, err := f.resolve(ctx, machine, in.Machinefile)
 	if err != nil {
 		return contract.Applied{}, err
+	}
+	keys, err := f.plan(ctx, machine, file)
+	if err != nil {
+		return contract.Applied{}, err
+	}
+	steps := flat(keys)
+	said := shown(steps)
+	digest := domain.Digest(machine.Name(), file, said)
+	switch {
+	case in.Seen == nil:
+		return contract.Applied{}, contract.Unseen.Of(digest + ", the plan of " + file + " on " + machine.Name() + ": " + domain.Told(said))
+	case *in.Seen != digest:
+		return contract.Applied{}, contract.PlanChanged.Of(*in.Seen)
 	}
 	authorized, err := f.authorize(ctx, machine, steps)
 	if err != nil {
@@ -71,7 +92,7 @@ func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in c
 			}
 		}()
 	}
-	applied = contract.Applied{Machine: machine.Name(), File: in.Named(), Steps: make([]contract.Done, 0, len(steps))}
+	applied = contract.Applied{Machine: machine.Name(), File: file, Steps: make([]contract.Done, 0, len(steps)), Digest: digest}
 	for _, p := range steps {
 		ran, err := f.run(ctx, machine, authorized, p.step)
 		switch {
@@ -83,6 +104,97 @@ func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in c
 		applied.Steps = append(applied.Steps, contract.Done{Key: p.key, Does: p.step.Does(), Output: strings.TrimSpace(ran.Output)})
 	}
 	return applied, nil
+}
+
+// invariant: a diff is the plan read key by key, and it never acts: no step runs and no right is asked. A key whose
+// owner plans nothing is present; one it plans a step for is changed, with its steps, and asked with --files, each
+// file those steps would write, or why a step cannot say them.
+func (f Machinefiles) Diff(ctx context.Context, machine extension.Machine, in contract.DiffInput) (contract.Diff, error) {
+	file, err := f.resolve(ctx, machine, in.Machinefile)
+	if err != nil {
+		return contract.Diff{}, err
+	}
+	keys, err := f.plan(ctx, machine, file)
+	if err != nil {
+		return contract.Diff{}, err
+	}
+	diff := contract.Diff{Machine: machine.Name(), File: file, Rows: make([]contract.Row, len(keys))}
+	for i, k := range keys {
+		row := contract.Row{Key: k.key, State: contract.Present}
+		if len(k.steps) > 0 {
+			row.State = contract.Changed
+			for _, step := range k.steps {
+				row.Steps = append(row.Steps, shown([]planned{{key: k.key, step: step}})...)
+				if in.Files == "true" {
+					why, _ := step.Unknown()
+					row.Writes = append(row.Writes, contract.Writes{Does: step.Does(), Files: step.Files(), Unknown: why})
+				}
+			}
+		}
+		diff.Rows[i] = row
+	}
+	return diff, nil
+}
+
+// invariant: a machine follows a file once the file reads as a document of keys this build owns; following it applies
+// nothing, runs nothing, and never writes the file: what is kept is its path, in the history of the machine.
+func (f Machinefiles) Follow(ctx context.Context, machine extension.Machine, in contract.FollowInput) (contract.Following, error) {
+	was, err := f.followed(ctx, machine)
+	if err != nil {
+		return contract.Following{}, err
+	}
+	declared, err := f.read(ctx, in.Machinefile)
+	if err != nil {
+		return contract.Following{}, err
+	}
+	if _, err := domain.Ordered(slices.Collect(maps.Keys(declared)), f.owned()); err != nil {
+		return contract.Following{}, err
+	}
+	if err := extension.Remember(ctx, machine, contract.Follows, contract.Followed{File: in.Machinefile}); err != nil {
+		return contract.Following{}, err
+	}
+	return contract.Following{Machine: machine.Name(), File: in.Machinefile, Was: was}, nil
+}
+
+// invariant: a machine that stops following its file keeps everything it holds: nothing runs on it, nothing is
+// removed, and the file is not read.
+func (f Machinefiles) Unfollow(ctx context.Context, machine extension.Machine, _ contract.UnfollowInput) (contract.Following, error) {
+	was, err := f.followed(ctx, machine)
+	if err != nil {
+		return contract.Following{}, err
+	}
+	if was != "" {
+		if err := extension.Remember(ctx, machine, contract.Follows, contract.Followed{}); err != nil {
+			return contract.Following{}, err
+		}
+	}
+	return contract.Following{Machine: machine.Name(), Was: was}, nil
+}
+
+// invariant: the file a machine follows is the last one remembered for it; none remembered, or the last one empty, is
+// none.
+func (f Machinefiles) followed(ctx context.Context, machine extension.Machine) (string, error) {
+	followed, err := extension.HistoryOf[contract.Followed](ctx, machine, contract.Follows)
+	if err != nil || len(followed) == 0 {
+		return "", err
+	}
+	return followed[len(followed)-1].File, nil
+}
+
+// invariant: a file named is the file read; none named is the file the machine follows, and a machine that follows
+// none is refused, never handed a file by a default name.
+func (f Machinefiles) resolve(ctx context.Context, machine extension.Machine, named string) (string, error) {
+	if named != "" {
+		return named, nil
+	}
+	follows, err := f.followed(ctx, machine)
+	if err != nil {
+		return "", err
+	}
+	if follows == "" {
+		return "", contract.FollowsNone.Of(machine.Name())
+	}
+	return follows, nil
 }
 
 // invariant: a plan with no admin step asks nothing; one with some names each, in its order, with its exact command,
@@ -128,15 +240,14 @@ func command(step extension.Step) system.Command {
 	return system.Command{Program: run[0], Args: run[1:]}
 }
 
-// invariant: what a machine declares under a key is read from the file it follows, the last one applied to it; a
+// invariant: what a machine declares under a key is read from the file it follows, the last one it was made to follow; a
 // machine that follows none declares nothing, and a file it follows that is not there or is no document of keys is
 // refused, as a plan of it is.
 func (f Machinefiles) Declared(ctx context.Context, machine extension.Machine, key string) (string, json.RawMessage, bool, error) {
-	followed, err := extension.HistoryOf[contract.Followed](ctx, machine, contract.Follows)
-	if err != nil || len(followed) == 0 {
+	file, err := f.followed(ctx, machine)
+	if err != nil || file == "" {
 		return "", nil, false, err
 	}
-	file := followed[len(followed)-1].File
 	declared, err := f.read(ctx, file)
 	if err != nil {
 		return file, nil, true, err
@@ -160,7 +271,15 @@ func (f Machinefiles) read(ctx context.Context, file string) (map[string]json.Ra
 	return declared, nil
 }
 
-func (f Machinefiles) plan(ctx context.Context, machine extension.Machine, file string) ([]planned, error) {
+func (f Machinefiles) owned() []string {
+	names := make([]string, len(f.Keys))
+	for i, key := range f.Keys {
+		names[i] = key.Name
+	}
+	return names
+}
+
+func (f Machinefiles) plan(ctx context.Context, machine extension.Machine, file string) ([]keyed, error) {
 	declared, err := f.read(ctx, file)
 	if err != nil {
 		return nil, err
@@ -169,19 +288,35 @@ func (f Machinefiles) plan(ctx context.Context, machine extension.Machine, file 
 	for _, key := range f.Keys {
 		owners[key.Name] = key
 	}
-	keys, err := domain.Ordered(slices.Collect(maps.Keys(declared)), slices.Collect(maps.Keys(owners)))
+	names, err := domain.Ordered(slices.Collect(maps.Keys(declared)), f.owned())
 	if err != nil {
 		return nil, err
 	}
-	var steps []planned
-	for _, key := range keys {
+	keys := make([]keyed, len(names))
+	for i, key := range names {
 		asked, err := owners[key].Plan(ctx, machine, declared[key])
 		if err != nil {
 			return nil, contract.KeyRefused.Because(key, err)
 		}
-		for _, step := range asked {
-			steps = append(steps, planned{key: key, step: step})
+		keys[i] = keyed{key: key, steps: asked}
+	}
+	return keys, nil
+}
+
+func flat(keys []keyed) []planned {
+	var steps []planned
+	for _, k := range keys {
+		for _, step := range k.steps {
+			steps = append(steps, planned{key: k.key, step: step})
 		}
 	}
-	return steps, nil
+	return steps
+}
+
+func shown(steps []planned) []contract.Step {
+	said := make([]contract.Step, len(steps))
+	for i, p := range steps {
+		said[i] = contract.Step{Key: p.key, Does: p.step.Does(), Run: strings.Join(p.step.Run(), " "), Root: p.step.Root()}
+	}
+	return said
 }
