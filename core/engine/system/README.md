@@ -15,7 +15,8 @@ A program is run, and a file read or written, through the two interfaces of this
 ## Owns
 
 - How a program is run: found on the path its command is given and never on the engine's, with its environment alone and nothing to read, its answer bounded, and ended with everything it started however it ends.
-- How a file is read: below its root, by a clean name, through no link, never waiting on a pipe, refused past its bound without being read whole.
+- How a file is read: below its root, by a clean name, through no link, never a file of a second name, never waiting on a pipe, refused past its bound without being read whole.
+- What the root is: the folder that was opened, known by its device and inode and never by its path, so a root moved, replaced or swapped for a link since is refused, and nothing read or written leaves it.
 - How a file is written: replaced whole or left as it was, under a lock on its folder that leaves no file, refused when it changed since it was seen, has a second name, is not the owner's, or sits in a folder others can write; its mode kept, and never more than its nine bits of permission, so no write and no archive makes a file setuid.
 - How an archive lands: a zip or a tar, read whole and judged before anything is made, then landed in one rename that never replaces anything, or not at all.
 - How a folder is listed and discarded: reached with no link followed and only by the name it has, never by a name of another case; discarded whole once everything under it is judged the owner's and on its file system, renamed away, then emptied through the descriptor that was judged, a link under it removed and never followed.
@@ -31,5 +32,5 @@ A program is run, and a file read or written, through the two interfaces of this
 
 - The door of this computer is the only adapter; a machine is reached by its host, whose commands run through this door.
 - Three adapters still reach a real system outside the door, named one by one in the rule that holds it: the one that drives the hypervisor, the one that keeps the applied settings, the one that keeps the histories. Each comes behind it as its brick is rewritten.
-- Two more still read a file outside it, each named in the same rule with its reason: the configuration, read before any door is composed, and the Machinefile of a project, named by whoever runs the command.
+- One more still reads a file outside it, named in the same rule with its reason: the configuration, read before any door is composed. The Machinefile of a project is read through the door, below the project's folder, which the engine opens once as it composes.
 - No record of what a write changed is kept yet: the proof that the files a setting changes are the ones it declared is owed.

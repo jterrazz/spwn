@@ -29,6 +29,6 @@ var fixturesI16 = []fixture{
 		f["primitives/board/internal/infrastructure/files/files.go"] = "package files\n\nimport \"os\"\n\nvar _, _ = os.Open(\"board\")\n"
 	}, ""},
 	{doors, "an adapter that reads behind its door and kept its line of reads", func(f map[string]string) {
-		f["core/machine/machinefile/internal/infrastructure/files/files.go"] = "package files\n"
+		f["core/engine/engine/internal/infrastructure/process/configuration.go"] = "package process\n"
 	}, ""},
 }

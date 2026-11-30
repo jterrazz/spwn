@@ -26,6 +26,7 @@ It is where the API is honoured: `Over` takes a list of `extension.Extension` it
 - The clock: its one reading, by `internal/infrastructure/process`, and the call `engine.beat`, which tells every `Job` the time on a machine. A part of the program never reads the time itself.
 - The channels of the program: the calls composed, described and marked by `core/kernel/channel`, with `Guards`, the channels of security whose difference refuses a whole link: `device`, `grants`, `permissions` and `vault`; the closed lists of `core/kernel/page` describe the words and variants a page puts on the wire, and a program whose wire holds a named text or an interface no list declares is refused. Every mark is on [the channels](../../../docs/reference/channels.md), generated.
 - The histories: where the documents a part asked to remember are kept, by `internal/infrastructure/files`, under `.spwn/histories` of the project, each bounded as its `History` declares.
+- The folder of the project, opened once through the door of `core/engine/system` as the engine composes, and handed to the spaces as `Given.Files`: a brick reads the project below that folder alone, known by its identity whatever is at its path later, and a project that is no folder refuses the program.
 
 ## Never
 

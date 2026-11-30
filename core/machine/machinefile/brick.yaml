@@ -3,6 +3,7 @@ purpose: 'The file that declares a machine, read key by key, planned and applied
 status: living
 language: go
 needs:
+    - core/engine/system
     - core/kernel/call
     - core/kernel/confirmation
     - core/kernel/failure
@@ -44,6 +45,7 @@ publishes:
             [
                 machinefile.no-file,
                 machinefile.bad-file,
+                machinefile.unreadable,
                 machinefile.unknown-key,
                 machinefile.key-refused,
                 machinefile.step-failed,
@@ -55,6 +57,7 @@ publishes:
             [
                 machinefile.no-file,
                 machinefile.bad-file,
+                machinefile.unreadable,
                 machinefile.unknown-key,
                 machinefile.key-refused,
                 extension.no-machine,

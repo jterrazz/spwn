@@ -18,6 +18,7 @@ needs:
     - core/engine/findings
     - core/engine/memory
     - core/engine/migrations
+    - core/engine/system
 publishes:
     calls:
         - engine.status

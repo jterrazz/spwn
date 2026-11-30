@@ -18,4 +18,4 @@ extensions/accounts/internal/infrastructure/local/local.go: says os.ReadFile: a 
 -- an adapter of a primitive that opens a file --
 primitives/board/internal/infrastructure/files/files.go: says os.Open: a file is read behind core/engine/system alone
 -- an adapter that reads behind its door and kept its line of reads --
-core/machine/machinefile/internal/infrastructure/files: listed as still reading outside its door, and reads no file: its line leaves the list
+core/engine/engine/internal/infrastructure/process/configuration.go: listed as still reading outside its door, and reads no file: its line leaves the list
