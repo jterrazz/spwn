@@ -42,7 +42,7 @@ func state(peer *link.Peer, family string) channel.State {
 	return peer.Verdict().Of(family).State
 }
 
-// invariant (row 1): two equal builds open the link with every channel on, both ways.
+// invariant: two equal builds open the link with every channel on, both ways.
 func TestTwoEqualBuildsTalkOnEveryChannel(t *testing.T) {
 	a, b := pairedBuilds(t)
 	ab, ba, errA, errB := linktest.Join(t, a, b)
@@ -59,7 +59,7 @@ func TestTwoEqualBuildsTalkOnEveryChannel(t *testing.T) {
 	}
 }
 
-// invariant (rows 2 and 3, attack 4): a plain channel that differs is off both ways, and so is every channel that needs
+// invariant: a plain channel that differs is off both ways, and so is every channel that needs
 // it; a call on one is refused before a frame leaves, no handler runs on either side, and every other channel
 // answers.
 func TestAChannelThatDiffersIsOffBothWaysWithWhatNeedsIt(t *testing.T) {
@@ -89,7 +89,7 @@ func TestAChannelThatDiffersIsOffBothWaysWithWhatNeedsIt(t *testing.T) {
 	}
 }
 
-// invariant (row 2, the door's side): a frame sent past a dialer's own check, on a channel the door holds off, is
+// invariant: on the door's side, a frame sent past a dialer's own check, on a channel the door holds off, is
 // refused at the door before its handler runs, with the sentence that names what differs.
 func TestTheDoorRefusesACallOnAChannelItHoldsOff(t *testing.T) {
 	a, b := pairedBuilds(t, linktest.Option{Alters: "notes"})
@@ -105,7 +105,7 @@ func TestTheDoorRefusesACallOnAChannelItHoldsOff(t *testing.T) {
 	}
 }
 
-// invariant (row 4): a guard that differs refuses the whole link on both sides, and no call passes, whatever its
+// invariant: a guard that differs refuses the whole link on both sides, and no call passes, whatever its
 // channel.
 func TestAGuardThatDiffersRefusesTheWholeLink(t *testing.T) {
 	a, b := pairedBuilds(t, linktest.Option{Alters: "vault"})
@@ -133,9 +133,9 @@ func TestAGuardThatDiffersRefusesTheWholeLink(t *testing.T) {
 	}
 }
 
-// invariant (`link.describe`): where a mark differs, each side asks the other build's description of that channel at
-// the hello, and its sentence names the first place the two part, from its own side, a guard's too; the door answers
-// a description on a link a guard refused, and refuses a channel its build does not describe.
+// invariant: where a mark differs, each side asks the other build's description of that channel, `link.describe`,
+// at the hello, and its sentence names the first place the two part, from its own side, a guard's too; the door
+// answers a description on a link a guard refused, and refuses a channel its build does not describe.
 func TestEachSideSaysWhereAChannelDiffersFromTheOthersDescription(t *testing.T) {
 	a, b := pairedBuilds(t, linktest.Option{Alters: "notes"})
 	ab, ba, _, _ := linktest.Join(t, a, b)
@@ -171,7 +171,7 @@ func TestEachSideSaysWhereAChannelDiffersFromTheOthersDescription(t *testing.T) 
 	}
 }
 
-// invariant (row 5): a channel one build lacks is off, "not in that build", and the rest stays on.
+// invariant: a channel one build lacks is off, "not in that build", and the rest stays on.
 func TestAChannelOnOneSideAloneIsOffAndTheRestOn(t *testing.T) {
 	a, b := pairedBuilds(t, linktest.Option{Lacks: "weather"})
 	ab, ba, errA, errB := linktest.Join(t, a, b)
@@ -186,7 +186,7 @@ func TestAChannelOnOneSideAloneIsOffAndTheRestOn(t *testing.T) {
 	}
 }
 
-// invariant (row 6): a build that announces A's mark and answers another shape is caught by the strict reading of
+// invariant: a build that announces A's mark and answers another shape is caught by the strict reading of
 // its first answer: that channel trips off, with every channel that needs it, and the rest stays on.
 func TestAMarkThatLiesTripsItsChannelAtTheFirstAnswer(t *testing.T) {
 	a, b := pairedBuilds(t, linktest.Option{Lies: "notes"})
@@ -209,7 +209,7 @@ func TestAMarkThatLiesTripsItsChannelAtTheFirstAnswer(t *testing.T) {
 	}
 }
 
-// invariant (row 11): an updated build is on again at the next hello, with nothing restarted.
+// invariant: an updated build is on again at the next hello, with nothing restarted.
 func TestAnUpdatedBuildIsOnAtTheNextHello(t *testing.T) {
 	a, b := pairedBuilds(t, linktest.Option{Alters: "notes"})
 	ab, _, _, _ := linktest.Join(t, a, b)
@@ -229,7 +229,7 @@ func TestAnUpdatedBuildIsOnAtTheNextHello(t *testing.T) {
 	}
 }
 
-// invariant (row 13): three builds, A and B differing and A and C equal: C's channel stays on, and nothing of B
+// invariant: three builds, A and B differing and A and C equal: C's channel stays on, and nothing of B
 // reaches C through A.
 func TestThreeBuildsAndNothingRelayed(t *testing.T) {
 	a, b := pairedBuilds(t, linktest.Option{Alters: "notes"})
@@ -247,7 +247,7 @@ func TestThreeBuildsAndNothingRelayed(t *testing.T) {
 	}
 }
 
-// invariant (attack 1): a frame that says it is local, or which device it comes from, is refused whole at the door.
+// invariant: a frame that says it is local, or which device it comes from, is refused whole at the door.
 func TestAFrameThatSaysWhereItComesFromIsRefused(t *testing.T) {
 	a, b := pairedBuilds(t)
 	if _, _, err, _ := linktest.Join(t, a, b); err != nil {
@@ -268,7 +268,7 @@ func TestAFrameThatSaysWhereItComesFromIsRefused(t *testing.T) {
 	}
 }
 
-// invariant (attack 2): who asks is the key the transport proved, known by the name this Mac's book gave it: a far
+// invariant: who asks is the key the transport proved, known by the name this Mac's book gave it: a far
 // Mac cannot ask under another device's name, and a key no book holds is refused before anything is read.
 func TestAFarMacAsksUnderItsOwnNameAlone(t *testing.T) {
 	a, b := pairedBuilds(t)
@@ -292,7 +292,7 @@ func TestAFarMacAsksUnderItsOwnNameAlone(t *testing.T) {
 	}
 }
 
-// invariant (attack 3): a call not marked far is refused at the door before its handler runs, whatever the device was
+// invariant: a call not marked far is refused at the door before its handler runs, whatever the device was
 // paired for, and so is a call of the book.
 func TestALocalCallIsNeverReachedThroughTheLink(t *testing.T) {
 	a, b := pairedBuilds(t)
@@ -313,7 +313,7 @@ func TestALocalCallIsNeverReachedThroughTheLink(t *testing.T) {
 	}
 }
 
-// invariant (attack 5 and row 12): a frame that comes after its device was forgotten is refused, the link holds
+// invariant: a frame that comes after its device was forgotten is refused, the link holds
 // nothing of it from then on, and a peer whose channel goes off answers nothing of it in the same tick.
 func TestALateFrameAfterAForgetIsRefused(t *testing.T) {
 	a, b := pairedBuilds(t)

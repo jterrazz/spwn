@@ -352,7 +352,7 @@ func said(needs contract.Needs) []string {
 	return out
 }
 
-// invariant (PR #37's first story): a name two or three Macs report is each reporter's own, whatever the order they
+// invariant: a name two or three Macs report is each reporter's own, whatever the order they
 // are heard in: every claimant keeps its need under its own name, none is dropped, none is counted on this Mac's
 // machine of the same name, and the list is the same set either way.
 func TestANameSeveralMacsReportIsEachOnesWhicheverIsHeardFirst(t *testing.T) {
@@ -389,7 +389,7 @@ func TestANameSeveralMacsReportIsEachOnesWhicheverIsHeardFirst(t *testing.T) {
 	}
 }
 
-// invariant (PR #37's second and third stories): a far Mac names three things it may not: this Mac, a machine of
+// invariant: a far Mac names three things it may not: this Mac, a machine of
 // this Mac, another Mac. "This Mac" itself is the reporter; written in another case, with other spaces or letters
 // that only look alike, it is no machine's name, and is dropped. A machine of this Mac's name is the reporter's own
 // machine of that name, never counted on this Mac's, and its capitals or look-alike letters are dropped. Another
@@ -436,7 +436,7 @@ func TestTheThreeForgedNamesAreDroppedAndCounted(t *testing.T) {
 	}
 }
 
-// invariant (PR #37's fourth story): a machine held by another Mac is refused to the one that names it, and counted:
+// invariant: a machine held by another Mac is refused to the one that names it, and counted:
 // one need, the count of what was dropped, and the holder keeps its own.
 func TestAMachineHeldByAnotherMacIsRefusedAndCounted(t *testing.T) {
 	given := findings.Given{Machines: fleet(), Reporters: reporting(

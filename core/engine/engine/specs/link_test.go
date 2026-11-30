@@ -58,7 +58,7 @@ func (e *engineOf) list(t *testing.T) []string {
 	return nil
 }
 
-// invariant (row 13, from S4-11's read): two engines that dial each other each list the other's own needs, read once
+// invariant: two engines that dial each other each list the other's own needs, read once
 // with no loop, and a third Mac one of them dialed is never relayed to the other: a Mac asked over the link answers
 // its own needs alone.
 func TestTwoEnginesThatDialEachOtherRelayNothing(t *testing.T) {
