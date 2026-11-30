@@ -1,6 +1,7 @@
 package specs_test
 
 import (
+	"bufio"
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -717,11 +718,16 @@ func seeded(t *testing.T, home string) {
 	}
 }
 
+// value: the looking calls of the pages the desktop draws from the engine: its status, what needs the owner, the
+// permissions of this Mac, and the Overview, Storage and Sign-ins of a machine.
+var looking = [][]string{{"status"}, {"needs", "list"}, {"permissions", "list"}, {"overview", "read", "dev"}, {"storage", "show", "dev"}, {"accounts", "list", "dev"}}
+
 // invariant: the engine of this tree, open beside the released Spwn's whole tree, writes in its own four folders and
-// nowhere else. A home seeded with the released tree, its socket answering, sees the engine opened, asked, killed
-// with no word, opened again over the socket it left, asked, and closed by the end of its stdin; then every seeded
-// path is the same bytes with the same time of change, the released socket is the same file and still answers, and
-// every new path lies under one of the four `spwn-next` folders.
+// nowhere else, and runs no hypervisor. A home seeded with the released tree, its socket answering and a recording
+// `tart` first on the PATH, sees the engine opened, asked every looking call, killed with no word, opened again over
+// the socket it left, asked, and closed by the end of its stdin; then every seeded path, the released programs of
+// `~/.local/bin` among them, is the same bytes with the same time of change, the released socket is the same file
+// and still answers, every new path lies under one of the four `spwn-next` folders, and `tart` never ran.
 func TestTheEngineWritesNothingOutsideItsFolder(t *testing.T) {
 	binary := build(t, root)
 	home := homed(t)
@@ -730,7 +736,12 @@ func TestTheEngineWritesNothingOutsideItsFolder(t *testing.T) {
 	socketBefore := listening(t, theirs)
 	before := inventory(t, home)
 	p := place{home: home, socket: filepath.Join(home, ".local/state/spwn-next/engine.sock"), lock: filepath.Join(home, ".local/state/spwn-next/engine.lock")}
-	adds := defaults(home)
+	hypervisor := t.TempDir()
+	ran := filepath.Join(hypervisor, "tart-ran")
+	if err := os.WriteFile(filepath.Join(hypervisor, "tart"), []byte("#!/bin/sh\necho \"$@\" >> '"+ran+"'\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	adds := append(defaults(home), "PATH="+hypervisor+":"+os.Getenv("PATH"))
 
 	first := held(t, func(stdin io.Reader) (int, string) {
 		exit, _, stderr := told(t, binary, t.TempDir(), home, stdin, engine, adds...)
@@ -739,6 +750,9 @@ func TestTheEngineWritesNothingOutsideItsFolder(t *testing.T) {
 	p.opened(t)
 	if exit, _, stderr := told(t, binary, t.TempDir(), home, nil, []string{"status"}, adds...); exit != 0 {
 		t.Fatalf("spwn-next status: exit %d\n%s", exit, stderr)
+	}
+	for _, call := range looking {
+		told(t, binary, t.TempDir(), home, nil, call, adds...)
 	}
 	if err := syscall.Kill(p.pid(t), syscall.SIGKILL); err != nil {
 		t.Fatal(err)
@@ -759,8 +773,119 @@ func TestTheEngineWritesNothingOutsideItsFolder(t *testing.T) {
 	for _, finding := range moved(before, inventory(t, home)) {
 		t.Error(finding)
 	}
+	if asked, err := os.ReadFile(ran); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the engine ran tart: %q", asked)
+	}
 	untouched(t, theirs, socketBefore)
 	if _, err := os.Stat(p.socket); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("the engine left its socket behind: %v", err)
+	}
+}
+
+// value: the one line the desktop asks to draw the Overview of every machine, on a connection of its own.
+const overviewOfEvery = `{"call":"pages.read","input":{"page":"machine/overview"}}`
+
+// value: the last line the engine writes back to one call asked on a connection of its own.
+func toldBack(t *testing.T, socket, line string) string {
+	t.Helper()
+	conn, err := net.DialTimeout("unix", socket, time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if _, err := io.WriteString(conn, line+"\n"); err != nil {
+		t.Fatal(err)
+	}
+	last := ""
+	lines := bufio.NewScanner(conn)
+	lines.Buffer(make([]byte, 1<<20), 4<<20)
+	for lines.Scan() {
+		last = lines.Text()
+	}
+	return last
+}
+
+// invariant: the footprint of the engine on the released Spwn is one list. Opened as Spwn Next opens it, with the
+// released command line at its place in the home writing down every run of it word by word, its other programs first
+// on the PATH, and asked the Overview of every machine once, then closed by the end of its stdin, the engine ran that
+// command line exactly once, with exactly the words `machines --this-mac --json`, and ran none of the other programs
+// of the released Spwn: neither `ssh`, since no machine runs, nor `tart`.
+func TestTheEngineAsksTheReleasedSpwnOneListAndNothingElse(t *testing.T) {
+	binary := build(t, root)
+	p := placed(t)
+	folder := t.TempDir()
+	runs := filepath.Join(folder, "runs")
+	writes := `{ printf '%s' "$(basename "$0")"; for word in "$@"; do printf ' [%s]' "$word"; done; printf '\n'; } >> '` + runs + "'\n"
+	programs := map[string]string{
+		filepath.Join(stationed(t, p.home), released.Program): "#!/bin/sh\n" + writes + listsLab,
+		filepath.Join(folder, "ssh"):                          "#!/bin/sh\n" + writes + "exit 255\n",
+		filepath.Join(folder, "tart"):                         "#!/bin/sh\n" + writes + "exit 1\n",
+	}
+	for at, script := range programs {
+		if err := os.WriteFile(at, []byte(script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	adds := append(defaults(p.home), "PATH="+folder+":"+os.Getenv("PATH"))
+	closed := held(t, func(stdin io.Reader) (int, string) {
+		exit, _, stderr := told(t, binary, t.TempDir(), p.home, stdin, engine, adds...)
+		return exit, stderr
+	})
+	p.opened(t)
+	if told := toldBack(t, p.socket, overviewOfEvery); !strings.Contains(told, `lab`) {
+		t.Errorf("the Overview of every machine does not show the machine the released Spwn lists:\n%s", told)
+	}
+	if exit, stderr := ended(t, p.pid(t), closed); exit != 0 {
+		t.Fatalf("the engine did not end at the end of its stdin: exit %d\n%s", exit, stderr)
+	}
+	ran, err := os.ReadFile(runs)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		t.Fatal(err)
+	}
+	if want := released.Program + " [machines] [--this-mac] [--json]\n"; string(ran) != want {
+		t.Errorf("the engine ran, of the released Spwn's programs:\n%s\nwant exactly one list:\n%s", ran, want)
+	}
+}
+
+// value: the released command line's answer when this Mac runs one machine, `lab`, stopped.
+const listsLab = `printf '{"macs":[{"name":"this","this_mac":true,"vms":[{"name":"lab","state":"stopped"}]}]}\n'` + "\n"
+
+// value: the folder of the home the released Spwn installs its command line in, made as it makes it: the owner's
+// alone, which no one else can change.
+func stationed(t *testing.T, home string) string {
+	t.Helper()
+	bin := filepath.Join(home, ".local", "bin")
+	if err := os.MkdirAll(bin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return bin
+}
+
+// value: the PATH launchd hands an app opened from the Finder or by `open`, which holds no folder of the home.
+const launched = "/usr/bin:/bin:/usr/sbin:/sbin"
+
+// invariant: an app opened from the Finder still reads its pages. Opened with launchd's PATH alone, which holds no
+// `~/.local/bin`, the engine finds the released command line at its place in the home: the Overview of every machine
+// and the list of the machines both show the machine it lists.
+func TestThePagesReadWithThePathOfAnAppOpenedFromTheFinder(t *testing.T) {
+	binary := build(t, root)
+	p := placed(t)
+	if err := os.WriteFile(filepath.Join(stationed(t, p.home), released.Program), []byte("#!/bin/sh\n"+listsLab), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	adds := append(defaults(p.home), "PATH="+launched)
+	closed := held(t, func(stdin io.Reader) (int, string) {
+		exit, _, stderr := told(t, binary, t.TempDir(), p.home, stdin, engine, adds...)
+		return exit, stderr
+	})
+	p.opened(t)
+	if told := toldBack(t, p.socket, overviewOfEvery); !strings.Contains(told, `lab`) || strings.Contains(told, `"error"`) {
+		t.Errorf("the Overview of every machine, with launchd's PATH:\n%s", told)
+	}
+	if exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, nil, []string{"machines", "list"}, adds...); exit != 0 || stdout != "lab\tstopped\n" {
+		t.Errorf("machines list, with launchd's PATH: exit %d\n%s%s", exit, stdout, stderr)
+	}
+	if exit, stderr := ended(t, p.pid(t), closed); exit != 0 {
+		t.Fatalf("the engine did not end at the end of its stdin: exit %d\n%s", exit, stderr)
 	}
 }

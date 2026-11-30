@@ -68,6 +68,20 @@ const LOGGED = `if [ -e spwn-next-log ] && [ ! -e "$HOME/.local/state/spwn-next/
 fi
 `;
 
+// invariant: in a ground that holds `home/`, each file under it is laid at the same path in the run's home, once, before
+// invariant: the first run of the story, every folder it makes and the file closed to writes by others: the released
+// invariant: Spwn's command line among them, which the engine runs from its place in the home alone, never the PATH.
+const HOMED = `if [ -d home ]; then
+    (cd home && find . -type f) | while IFS= read -r laid; do
+        [ -e "$HOME/$laid" ] && continue
+        mkdir -p "$HOME/$(dirname "$laid")"
+        chmod go-w "$HOME/$(dirname "$laid")"
+        cp -p "home/$laid" "$HOME/$laid"
+        chmod go-w "$HOME/$laid"
+    done
+fi
+`;
+
 // invariant: in a ground that holds `spwn-next-lost` the socket at the engine's place is held by an engine that stops
 // answering once a call is asked.
 function lost(node: string, engine: string): string {
@@ -121,5 +135,5 @@ exit "$said"
 
 // value: the stand-in of Spwn Next a story runs through, for the program, the node and the lost engine it is handed.
 export function standIn(program: string, node: string, engine: string): string {
-    return homed(program, node) + LOGGED + lost(node, engine) + OPENED;
+    return homed(program, node) + LOGGED + HOMED + lost(node, engine) + OPENED;
 }

@@ -6,10 +6,14 @@ root="$(cd ../.. && pwd)"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/.artifacts/desktop/target}"
 trap 'rm -rf native/gen' EXIT
 
+engine="$root/.artifacts/desktop/engine/spwn-next"
+(cd "$root" && go build -o "$engine" ./app/cli)
+
 pnpm install --frozen-lockfile
 pnpm run build:next
-pnpm run tauri build --features dev
+pnpm run tauri build --features dev --config "{\"bundle\":{\"resources\":{\"$engine\":\"bin/spwn-next\"}}}"
 
 app="$CARGO_TARGET_DIR/release/bundle/macos/Spwn Next.app"
+test -x "$app/Contents/Resources/bin/spwn-next"
 codesign --verify --deep --strict "$app"
 echo "built: $app"

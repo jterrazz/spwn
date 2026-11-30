@@ -4,7 +4,9 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -18,9 +20,16 @@ import (
 // value: the fastest the fleet is listed again while it is watched.
 const fastest = 30 * time.Second
 
+// value: how long the engine answers a list again before it asks the released command line anew: the pause the
+// desktop keeps between two asks of a page, so one read of a page, whatever its parts ask, runs one list.
+const Fresh = 2 * time.Second
+
 // value: the line that reads the machines of this Mac, as the released Spwn's own command line answers them, in its
 // own process, writing nothing.
 var roster = []string{"machines", "--this-mac", "--json"}
+
+// value: where the released Spwn installs its command line in the owner's home, the one place it is ever run from.
+const place = ".local/bin/station"
 
 // value: the options of every login: nothing is ever asked, a host key not pinned is refused and never pinned, no
 // connection is shared, and a machine that does not answer is given up in five seconds. The rest is the block the
@@ -32,6 +41,10 @@ var login = []string{"-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "
 // address; it starts, stops and deletes nothing, since the machines are the released Spwn's.
 type Host struct {
 	Runner system.Runner
+	// value: the door the command line is read through before each run, never running it.
+	Installs system.Installs
+	// value: the whole path of the owner's home, as the engine opened it.
+	Home func(ctx context.Context) (string, error)
 	// invariant: the owner's environment as the engine was given it; `station` and `ssh` are handed its PATH, HOME
 	// and SSH_AUTH_SOCK, and nothing else of it.
 	Env []string
@@ -39,9 +52,18 @@ type Host struct {
 	Every time.Duration
 	// value: the clock a watch waits on; nil is the computer's.
 	After func(time.Duration) <-chan time.Time
+	// value: how long a list is answered again before the command line is run again; zero runs it at every ask.
+	Fresh time.Duration
+	// value: the time a list is kept from; nil is the computer's.
+	Now func() time.Time
 
 	mu      sync.Mutex
 	running map[string]*sync.Mutex
+
+	listing sync.Mutex
+	kept    []domain.Machine
+	keptAt  time.Time
+	read    *system.Installed
 }
 
 // value: the names of the owner's environment the two programs need: where they are found, the home whose ssh
@@ -75,10 +97,88 @@ func (h *Host) env() []string {
 	return env
 }
 
+// invariant: the command line runs one list at a time, and an ask that comes while the last list is fresh is answered
+// that list without a run; a list that failed is never kept.
 func (h *Host) Machines(ctx context.Context) ([]domain.Machine, error) {
+	now := h.Now
+	if now == nil {
+		now = time.Now
+	}
+	h.listing.Lock()
+	defer h.listing.Unlock()
+	if h.kept != nil && now().Sub(h.keptAt) < h.Fresh {
+		return slices.Clone(h.kept), nil
+	}
+	fleet, err := h.list(ctx)
+	if err != nil {
+		return nil, err
+	}
+	h.kept, h.keptAt = append([]domain.Machine{}, fleet...), now()
+	return fleet, nil
+}
+
+// invariant: the command line is never looked for by its name on a PATH, which an app opened from the Finder is
+// handed without the home's folders and which another program may put a folder first on. It is the file at its place
+// in the home the engine opened, its link followed when the released Spwn made it one, read through the door before
+// every run and run by the absolute path of that file, with the fixed line and no shell: only when that file is the
+// engine's account's own and no one else can change it or the folder it lies in, and while it is the file and the
+// folder the first list read, by device and inode. Nothing at its place is a computer the released Spwn is not
+// installed on, answered as no program and listing no machine. Anything else is refused in a sentence, and nothing runs.
+func (h *Host) station(ctx context.Context) (string, error) {
+	if h.Home == nil || h.Installs == nil {
+		return "", errors.New("the released command line is not run: the engine opened no home")
+	}
+	home, err := h.Home(ctx)
+	if err != nil {
+		return "", fmt.Errorf("the released command line is not run: %w", err)
+	}
+	if !filepath.IsAbs(home) || filepath.Clean(home) != home {
+		return "", fmt.Errorf("the released command line is not run: the home %s is no whole path", home)
+	}
+	at := filepath.Join(home, place)
+	refused := func(why string) error { return fmt.Errorf("the released command line at %s is not run: %s", at, why) }
+	found, there, err := h.Installs.Installed(ctx, at)
+	switch {
+	case err != nil:
+		return "", refused(err.Error())
+	case !there:
+		return "", nil
+	}
+	if why := untrusted(found); why != "" {
+		return "", refused(why)
+	}
+	if h.read == nil {
+		h.read = &found
+	} else if found.File != h.read.File || found.Folder != h.read.Folder {
+		return "", refused(at + " is not the file it was when the engine first read it")
+	}
+	return found.Path, nil
+}
+
+func untrusted(found system.Installed) string {
+	switch {
+	case found.Owner != system.Self:
+		return found.Path + " is not owned by the engine's account"
+	case found.Permissions&0o022 != 0:
+		return found.Path + " can be changed by others than its owner"
+	case found.Permissions&0o111 == 0:
+		return found.Path + " cannot be run"
+	case found.FolderOwner != system.Self:
+		return filepath.Dir(found.Path) + " is not owned by the engine's account"
+	case found.FolderPermissions&0o022 != 0:
+		return filepath.Dir(found.Path) + " can be changed by others than its owner"
+	}
+	return ""
+}
+
+func (h *Host) list(ctx context.Context) ([]domain.Machine, error) {
+	program, err := h.station(ctx)
+	if err != nil || program == "" {
+		return nil, err
+	}
 	ctx, cancel := context.WithTimeout(ctx, listing)
 	defer cancel()
-	ran, err := h.Runner.Run(ctx, system.Command{Program: "station", Args: roster, Env: h.env(), Most: 4 << 20})
+	ran, err := h.Runner.Run(ctx, system.Command{Program: program, Args: roster, Env: h.env(), Most: 4 << 20})
 	if err != nil {
 		return nil, err
 	}

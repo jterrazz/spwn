@@ -181,7 +181,7 @@ func (e Engine) Doctor(ctx context.Context, in contract.DoctorInput) (contract.D
 			doctor.Findings = append(doctor.Findings, contract.Finding{
 				Check:  "hypervisor",
 				Says:   "the program that runs the machines does not answer: " + sentence(err),
-				Repair: "check that the program that runs the machines is installed on the PATH Spwn was opened with, and answers, then run doctor again",
+				Repair: "check that the program that runs the machines is installed where it installs itself, and answers, then run doctor again",
 			})
 		}
 		return doctor, nil

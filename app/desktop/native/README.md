@@ -1,16 +1,21 @@
 # native
 
-The process the system runs for the desktop app: it holds the window, the menu bar and their links to the engine, and starts nothing.
+The process the system runs for the desktop app: it holds the window, the menu bar and their links to the engine, and starts one program, its own engine.
 
-It is the build named Spwn Next, `com.jterrazz.spwn.next`: a window, the menu bar of macOS, and a relay between its page and the socket of the engine the Mac already runs. It starts no engine, installs and updates nothing, and the one file its own code writes is its log, under the folder the system gives this application. Closing the window hides it: the process, its menu bar item and its links live until Quit.
+It is the build named Spwn Next, `com.jterrazz.spwn.next`: a window, the menu bar of macOS, a relay between its page and the socket of the engine the Mac already runs, and the engine of this tree, started as its child. It installs and updates nothing, and the one file its own code writes is its log, under the folder the system gives this application. Closing the window hides it: the process, its menu bar item, its links and its engine live until Quit.
+
+## The engine, a child of the app
+
+At setup the app starts `Contents/Resources/bin/spwn-next internal engine`, the program its bundle carries as a resource, by that absolute path and never one found on the PATH (`src/engine_child.rs`). `../specs/bench/build-next.sh` and `build-release.sh` build the program from `app/cli` and lay it there. The engine runs on a pipe for its stdin, whose write end the app alone holds, so it ends whatever way the app ends: a `kill -9` of the app closes the pipe, and the engine is gone within 2 s. At the exit of the app it is sent SIGTERM, and killed if it still runs 5 s later. Quit Spwn, in the menu bar, first asks the engine `engine.quit`, confirmed and with no `--stop-machines`, so every machine keeps running, then exits. A build run outside its bundle, as `cargo run` runs it, finds no program and starts none.
 
 WebKit, which draws the page, writes too, under the same identifier: `~/Library/WebKit/com.jterrazz.spwn.next/` and `~/Library/Caches/com.jterrazz.spwn.next/`.
 
-`src/footprint_test.rs` reads the sources of the process, the panel's Swift among them, for the words that start a program or write, move or remove a file. It proves no more: not a socket bound, not what a dependency or a plugin of Tauri does, not what the built application leaves on a Mac.
+`src/footprint_test.rs` reads the sources of the process, the panel's Swift among them, for the words that start a program or write, move or remove a file: one module, `src/engine_child.rs`, starts one program, once. It proves no more: not a socket bound, not what a dependency or a plugin of Tauri does, not what the built application leaves on a Mac.
 
 | File                     | Is                                                                                                                   |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `src/main.rs`            | the entry: the window, the commands of the relay, the supervisor of the link, and the menu bar started               |
+| `src/main.rs`            | the entry: the window, the commands of the relay, the supervisor of the link, the engine and the menu bar started    |
+| `src/engine_child.rs`    | the engine of the bundle, started as a child on a stdin pipe, ended by SIGTERM then a kill, and asked to quit        |
 | `src/relay.rs`           | one exchange per request of the page, checked as the engine checks it, its secrets never logged                      |
 | `src/engine.rs`          | the link: a hello to the engine, said again when its socket changes, and never an engine started                     |
 | `src/socket_watch.rs`    | the folder of the socket watched, so an engine that replaces another is heard at once                                |
@@ -35,4 +40,4 @@ Its suite is its stories and the panel's placements under its item, run on a Mac
 
 The app posts what the engine tells the owner of, and judges none of it: `src/notices.rs` asks the watch `engine.notices` of the engine's socket, and hands each notice of a known kind, a long act that ended or a new need, to `Notices.swift`, which posts it through `UNUserNotificationCenter` in the engine's words. It posts only while macOS says the app may (allowed, or delivered quietly). The app asks that permission in one place, `Notices.ask`, so macOS shows its prompt and lists Spwn Next under Notifications: the command `notices_allow`, which the window invokes through its shell when the owner presses Allow for Notifications, reaches it, and nothing else does, at launch or on its own (`src/footprint_test.rs`). The answer is the owner's. The watch lives while the app runs and is asked again 5 seconds after it ends; once the app quits, nothing is told, since no part of Spwn runs in the background. A build of development posts one notice of its own with `--notice <words>`, through the same path.
 
-Still false: Quit Spwn ends the app by itself, since the app starts no engine yet; once it starts the engine as its child, S3-14b routes Quit through `engine.quit`. Until then a notice arrives only from an engine already running at the socket. Only the demo's window reaches the ask: the window over the engine still sends `permissions.ask` for Notifications, which opens System Settings, until S4-22b hands its Allow to the shell. Still an outline, this page alone: the engine started and ended with the application, the update, and what signs the application. The Linux side is an outline of an outline: nothing ships a Linux desktop, and the menu bar is of macOS alone.
+Since the app starts its engine, the notices come from that engine. Still false: only the demo's window reaches the ask: the window over the engine still sends `permissions.ask` for Notifications, which opens System Settings, until S4-22b hands its Allow to the shell. Still an outline, this page alone: the update, and what signs the application. The Linux side is an outline of an outline: nothing ships a Linux desktop, and the menu bar is of macOS alone.

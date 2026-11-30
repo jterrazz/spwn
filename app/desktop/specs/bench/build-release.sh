@@ -9,10 +9,14 @@ trap 'rm -rf native/gen' EXIT
 name="Spwn Next Release"
 identifier="com.jterrazz.spwn.next.release"
 
+engine="$root/.artifacts/desktop/engine/spwn-next"
+(cd "$root" && go build -o "$engine" ./app/cli)
+
 pnpm install --frozen-lockfile
 pnpm run build
-pnpm run tauri build --config "{\"productName\":\"$name\",\"identifier\":\"$identifier\"}"
+pnpm run tauri build --config "{\"productName\":\"$name\",\"identifier\":\"$identifier\",\"bundle\":{\"resources\":{\"$engine\":\"bin/spwn-next\"}}}"
 
 app="$CARGO_TARGET_DIR/release/bundle/macos/$name.app"
+test -x "$app/Contents/Resources/bin/spwn-next"
 codesign --verify --deep --strict "$app"
 echo "built: $app"
