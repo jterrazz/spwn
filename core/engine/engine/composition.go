@@ -15,6 +15,7 @@ import (
 	"spwn.sh/core/engine/engine/internal/infrastructure/books"
 	"spwn.sh/core/engine/engine/internal/infrastructure/process"
 	"spwn.sh/core/engine/findings"
+	needing "spwn.sh/core/engine/findings/contract"
 	"spwn.sh/core/engine/host"
 	"spwn.sh/core/engine/memory"
 	"spwn.sh/core/engine/migrations"
@@ -161,6 +162,8 @@ type Given struct {
 	Checks  []extension.Check
 	// value: the pages that say a line of a machine, each with its line read through the handle of who gave it.
 	Briefs []extension.Page
+	// value: what needs the owner on one machine, as this Mac read it, ranked: the needs brick's, for the overview.
+	Needs func(ctx context.Context, machine string) []needing.Need
 	// value: the handle of a part on a machine, scoped by what the part declared, as the engine opens it.
 	Open func(part extension.Extension) host.Open
 }
@@ -313,7 +316,9 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			}})
 		}
 	}
-	handed := Given{Files: folder, Effects: world.Effects, Keys: keys, Checks: checks, Briefs: briefs, Open: open}
+	peers := &call.Router{}
+	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers})
+	handed := Given{Files: folder, Effects: world.Effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open}
 	var above []extension.Extension
 	if spaces.Parts != nil {
 		above = spaces.Parts(handed)
@@ -407,11 +412,9 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			shown = append(shown, navigation.Page{ID: given.ID, Title: given.Title, Icon: string(given.Icon), Order: given.Order, Space: string(part.Space), Read: host.Reads(part, given, open(part)), On: on})
 		}
 	}
-	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names})
 	calls = append(calls, needs.Calls...)
 	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count})...)
 	calls = append(calls, remembered.Calls...)
-	peers := &call.Router{}
 	peers.List(calls...)
 	faced := map[string]configuration.Values{}
 	for _, face := range world.Faces {

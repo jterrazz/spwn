@@ -147,6 +147,21 @@ func TestASwitchAndTheWordsAreDerivedAndHeldAtComposition(t *testing.T) {
 	}]{"an argument after the words"}.bound(t)
 }
 
+// invariant: a plan that reads what is asks a call that has no plan and is answered; asked while planning, the
+// same call is refused, since it has no plan to say.
+func TestAPlanReadsWhatIsThroughACallWithNoPlan(t *testing.T) {
+	router := &call.Router{}
+	router.List(greeter(nil))
+	planning := call.Planning(context.Background())
+	if _, err := call.Ask(planning, router, greet, greetInput{Name: "ada"}); err == nil {
+		t.Error("a call with no plan answered while planning")
+	}
+	read, err := call.Ask(call.Reading(planning), router, greet, greetInput{Name: "ada"})
+	if err != nil || read.Text != "hello ada" || call.IsPlanning(call.Reading(planning)) {
+		t.Errorf("read while planning: %+v, %v", read, err)
+	}
+}
+
 func TestADeclarationNothingCanBeDerivedFromIsRefusedAtComposition(t *testing.T) {
 	type counted struct {
 		Times int `json:"times" call:"flag"`

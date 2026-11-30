@@ -78,9 +78,9 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 		{"a machine the released Spwn runs is never started here", []string{"machines", "start", "lab"}, 2, "",
 			"this machine is still run by the released Spwn: lab\n  repair: start or delete it from the released Spwn, which runs it\n"},
 		{"the agent is placed", []string{"agents", "start", "ada", "dev"}, 0, `{"data":{"agent":"ada","machine":"dev"},"citation":null}` + "\n", ""},
-		{"the machine says its pages, the core's own first, each one blocks or the code it names", []string{"machines", "show", "dev", "--json"}, 0,
+		{"the machine says its pages, the core's own first, each one blocks", []string{"machines", "show", "dev", "--json"}, 0,
 			`{"data":{"name":"dev","state":"running","pages":[` +
-				`{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"},` +
+				`{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},` +
 				`{"id":"sign-ins","title":"Sign-ins","icon":"key","order":4,"pattern":"table","call":"accounts.list"},` +
 				`{"id":"activity","title":"Activity","icon":"pulse","order":1,"pattern":"dashboard","call":"activity.show"},` +
 				`{"id":"awake","title":"Awake","icon":"sun","order":5,"pattern":"dashboard","call":"awake.show"},` +
@@ -94,11 +94,12 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 		{"and a third time: the core has kept three samples for the extension", []string{"engine", "beat", "dev"}, 0, beat, ""},
 		{"the menu bar reads the line of every page that says one", []string{"overview", "brief", "dev"}, 0,
 			`{"data":{"machine":"dev","lines":[{"page":"activity","title":"Activity","says":"200% busy"},{"page":"awake","title":"Awake","says":"Follows its Mac"}]},"citation":null}` + "\n", ""},
-		{"the overview reads the checks of every extension", []string{"overview", "read", "dev", "--json"}, 0,
-			`{"data":{"machine":"dev","findings":[` +
-				`{"check":"expired","says":"the sign-in to GitHub has expired","repair":"run ` + "`accounts sign-in dev gh`" + `"},` +
-				`{"check":"overloaded","says":"dev is overloaded: its last 3 samples keep more than 90% of its processors busy","repair":"run ` + "`activity show dev`" + `, then stop what works too hard on it"},` +
-				`{"check":"nearly-full","says":"dev is nearly full: 740 MB free of 10240","repair":"run ` + "`storage free dev`" + `"}]},"citation":null}` + "\n", ""},
+		{"the overview says what the checks of every extension found, as the needs brick read and ranked them", []string{"overview", "read", "dev", "--json"}, 0,
+			`{"data":{"machine":"dev","needs":[` +
+				`{"id":"3ce91560","check":"expired","tone":"warn","says":"the sign-in to GitHub has expired","repair":"run ` + "`accounts sign-in dev gh`" + `","fixes":false,"unread":false},` +
+				`{"id":"f0ce25c3","check":"overloaded","tone":"warn","says":"dev is overloaded: its last 3 samples keep more than 90% of its processors busy","repair":"run ` + "`activity show dev`" + `, then stop what works too hard on it","fixes":false,"unread":false},` +
+				`{"id":"2a5ca54f","check":"nearly-full","tone":"warn","says":"dev is nearly full: 740 MB free of 10240","repair":"run ` + "`storage free dev`" + `","fixes":false,"unread":false}],` +
+				`"lines":[{"page":"activity","title":"Activity","says":"200% busy"},{"page":"awake","title":"Awake","says":"Follows its Mac"}]},"citation":null}` + "\n", ""},
 		{"the effect of a plugin of the store is run by the core", []string{"settings", "set", "dev", "git-signing", "on"}, 0,
 			`{"data":{"machine":"dev","name":"git-signing","value":"on","effect":"make the folder the signing is written in, then sign with the machine's own key, then sign every commit, then read the signing after the user's own keys"},"citation":null}` + "\n", ""},
 		{"a call of an extension on no machine is refused in the words of the API", []string{"storage", "show", "ghost"}, 2, "",
