@@ -150,7 +150,7 @@ func TestTheDoctorSaysNoSecretTheFleetSaid(t *testing.T) {
 		errors.New("tart: the registry refused " + token),
 		&failure.Error{Mode: failure.Unexpected, Subject: "the registry refused " + token},
 	} {
-		spaces := engine.Spaces{Fleet: func(func(string) (string, bool), []engine.Page) engine.Fleet {
+		spaces := engine.Spaces{Fleet: func(engine.Reach) engine.Fleet {
 			return engine.Fleet{Names: func(context.Context) ([]string, error) { return nil, said }}
 		}}
 		ended := false
