@@ -11,7 +11,7 @@ Every unit of the product is a folder. A `living` unit holds code that builds an
 | `core/kernel`    | 12     | 0       |
 | `core/extension` | 1      | 0       |
 | `core/plugin`    | 1      | 0       |
-| `core/engine`    | 9      | 1       |
+| `core/engine`    | 10     | 0       |
 | `core/machine`   | 5      | 4       |
 | `core/agent`     | 1      | 3       |
 | `core/os`        | 1      | 3       |
@@ -23,7 +23,7 @@ Every unit of the product is a folder. A `living` unit holds code that builds an
 | `specs`          | 3      | 1       |
 | `scripts`        | 0      | 1       |
 | `docs`           | 3      | 1       |
-| all              | 52     | 29      |
+| all              | 54     | 27      |
 
 ## Extension or plugin
 
