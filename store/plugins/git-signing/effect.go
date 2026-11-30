@@ -34,8 +34,13 @@ func Effect() plugin.Effect {
 			{Does: "stop reading the signing spwn wrote", Run: []string{"git", "config", "--global", "--fixed-value", "--unset-all", reads, named}},
 			{Does: "remove the file of the signing spwn wrote", Run: []string{"rm", "-f", own}},
 		},
+		Files: []string{own, global},
 	}
 }
+
+// value: the global configuration of git, from the home, which the section that reads the file of its own is added
+// to and taken from.
+const global = ".gitconfig"
 
 func signing(value string) ([]plugin.Step, error) {
 	var sign, does string

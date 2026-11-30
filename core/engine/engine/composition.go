@@ -179,6 +179,9 @@ type Spaces struct {
 	Fleet    func(variable func(name string) (string, bool), pages []Page) Fleet
 	Declared func(Given) Declared
 	Calls    func(Given) []call.Handler
+	// value: the door to the programs of the Mac the engine runs on, which the engine's own bricks run through; with
+	// none, they run nothing.
+	Mac systemfiles.Runner
 }
 
 // invariant: the one place the configuration of the program is read from the process: its file and its environment.
@@ -252,9 +255,8 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		}
 		held[given.Name] = true
 	}
-	consents := permissions.Compose()
 	keys = append(keys, switches.Key())
-	for _, given := range append([]extension.Extension{consents}, extensions...) {
+	for _, given := range extensions {
 		for _, key := range given.Keys {
 			keys = append(keys, extension.Key{Name: key.Name, Plan: func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
 				own, err := open(given)(ctx, m.Name())
@@ -318,7 +320,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	if spaces.Declared != nil {
 		switches.Declared = spaces.Declared(handed)
 	}
-	parts := slices.Concat(above, []extension.Extension{consents}, extensions)
+	parts := slices.Concat(above, extensions)
 	if err := host.Validate(parts...); err != nil {
 		return Core{}, err
 	}
@@ -398,6 +400,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	if spaces.Calls != nil {
 		calls = append(calls, spaces.Calls(handed)...)
 	}
+	calls = append(calls, permissions.Compose(spaces.Mac)...)
 	var shown []navigation.Page
 	for _, part := range parts {
 		calls = append(calls, host.Calls(part, open(part))...)
