@@ -323,3 +323,64 @@ func (f *Files) Unpack(_ context.Context, archive []byte, into string, bounds co
 	}
 	return nil
 }
+
+func (f *Files) Exchange(_ context.Context, one, other string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	from, err := f.reach(one)
+	if err != nil {
+		return err
+	}
+	to, err := f.reach(other)
+	if err != nil {
+		return err
+	}
+	if path.Dir(from) != path.Dir(to) {
+		return contract.Apart.Of(one + " and " + other)
+	}
+	for _, name := range []string{from, to} {
+		if _, there := f.files[name]; !there && !f.folders[name] {
+			return contract.NoFile.Of(name)
+		}
+	}
+	files, folders := map[string]file{}, map[string]bool{}
+	moved := func(name string) string {
+		for _, pair := range [][2]string{{from, to}, {to, from}} {
+			if name == pair[0] || strings.HasPrefix(name, pair[0]+"/") {
+				return pair[1] + strings.TrimPrefix(name, pair[0])
+			}
+		}
+		return name
+	}
+	for name, held := range f.files {
+		files[moved(name)] = held
+	}
+	for name := range f.folders {
+		folders[moved(name)] = true
+	}
+	f.files, f.folders = files, folders
+	return nil
+}
+
+func (f *Files) Discard(_ context.Context, folder string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	clean, err := f.reach(folder)
+	if err != nil {
+		return err
+	}
+	if !f.folders[clean] {
+		return contract.NoFolder.Of(folder)
+	}
+	for name := range f.files {
+		if strings.HasPrefix(name, clean+"/") {
+			delete(f.files, name)
+		}
+	}
+	for name := range f.folders {
+		if name == clean || strings.HasPrefix(name, clean+"/") {
+			delete(f.folders, name)
+		}
+	}
+	return nil
+}

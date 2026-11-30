@@ -87,6 +87,12 @@ var (
 		When:   "the archive is past its bound, in all, in one entry or in entries, and nothing of it landed",
 		Repair: "take a smaller archive",
 	}
+	Apart = failure.Mode{
+		Code:   "system.apart",
+		Type:   failure.Refused,
+		When:   "the two names are not in one folder, and only the names of one folder trade places",
+		Repair: "name two things of the same folder",
+	}
 	ReadOnly = failure.Mode{
 		Code:   "system.read-only",
 		Type:   failure.Refused,

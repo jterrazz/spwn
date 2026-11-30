@@ -6,11 +6,11 @@ A program is run, and a file read or written, through the two interfaces of this
 
 ## Read it in five minutes
 
-1. `contract/system.go`: the two interfaces. `Runner.Run` runs one `Command`; `Files` reads, writes, removes, lists, makes folders and unpacks below one folder, its root, holding each write to what was `Seen`.
+1. `contract/system.go`: the two interfaces. `Runner.Run` runs one `Command`; `Files` reads, writes, removes, lists, makes folders, unpacks, exchanges two names of one folder and discards a folder below one folder, its root, holding each write to what was `Seen`.
 2. `contract/errors.go`: every way the door refuses or fails, each with its code.
 3. `internal/domain/`: what is judged before anything is opened: a name by its letters, what was seen against what is there, the mode a write leaves, and an archive read whole and held to its bounds.
 4. `internal/infrastructure/local/`: the door of this computer: a program in a process group of its own, a file opened one folder at a time with no link followed.
-5. `specs/contracttest/`: the suites, `Runner`, `Files` with `Unpack`, and `Hazards` for what only a real folder holds; the real door passes them on `t.TempDir()`, and the fake of `specs/fake` passes the first two.
+5. `specs/contracttest/`: the suites, `Runner`, `Files` with `Unpack` and `Exchange`, and `Hazards` for what only a real folder holds; the real door passes them on `t.TempDir()`, and the fake of `specs/fake` passes the first two.
 
 ## Owns
 
@@ -19,6 +19,8 @@ A program is run, and a file read or written, through the two interfaces of this
 - What the root is: the folder that was opened, held by its descriptor and never reached by its path again, so a root moved, replaced or swapped for a link since is still that folder, and nothing read or written leaves it.
 - How a file is written: replaced whole or left as it was, under a lock on its folder that leaves no file, refused when it changed since it was seen, has a second name, is not the owner's, or sits in a folder others can write; its mode kept, and never more than its nine bits of permission, so no write and no archive makes a file setuid.
 - How an archive lands: a zip or a tar, read whole and judged before anything is made, then landed in one rename that never replaces anything, or not at all.
+- How a program is replaced: two names of one folder trade places in one rename, so either name holds what was there or what came, and trading them again puts each back.
+- How a folder is taken away: everything under it, name by name, a link removed as a name and never walked into; a file is never discarded.
 - The files of a machine that is only read: `ReadOnly`, which refuses every write.
 
 ## Never

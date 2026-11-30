@@ -76,4 +76,10 @@ type Files interface {
 	// invariant: the archive lands whole at into, a name nothing holds, or nothing lands: every entry is a plain file
 	// or a folder under a clean name, and what is read of it, in all and in each entry, is held to its bounds.
 	Unpack(ctx context.Context, archive []byte, into string, bounds Bounds) error
+	// invariant: two names of one folder, each a file or a folder and neither a link, trade places in one step, so
+	// whoever reads either name sees what was there or what came, never nothing; exchanging them again puts each back.
+	Exchange(ctx context.Context, one, other string) error
+	// invariant: a folder is taken away with everything under it, name by name, and no link is followed: a link under
+	// it is removed as a name, never walked into, and a name that is no folder is refused, so a file is never discarded.
+	Discard(ctx context.Context, folder string) error
 }

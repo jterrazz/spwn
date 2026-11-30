@@ -233,6 +233,85 @@ func Files(t *testing.T, open func(t *testing.T) (contract.Files, Ground)) {
 		}
 	})
 	Unpack(t, open)
+	Exchange(t, open)
+}
+
+// invariant: two names of one folder trade places and trade back, a folder discarded leaves nothing under its name,
+// and a file is never discarded.
+func Exchange(t *testing.T, open func(t *testing.T) (contract.Files, Ground)) {
+	ctx := context.Background()
+	t.Run("two folders of one folder trade places, and trade back", func(t *testing.T) {
+		files, ground := open(t)
+		ground.Lay("apps/Spwn.app/version", []byte("1"), 0o644)
+		ground.Lay("apps/.Spwn.app.next/version", []byte("2"), 0o644)
+		if err := files.Exchange(ctx, "apps/Spwn.app", "apps/.Spwn.app.next"); err != nil {
+			t.Fatal(err)
+		}
+		if data, _, _, _ := ground.Holds("apps/Spwn.app/version"); string(data) != "2" {
+			t.Errorf("the place holds %q", data)
+		}
+		if data, _, _, _ := ground.Holds("apps/.Spwn.app.next/version"); string(data) != "1" {
+			t.Errorf("the other holds %q", data)
+		}
+		if err := files.Exchange(ctx, "apps/Spwn.app", "apps/.Spwn.app.next"); err != nil {
+			t.Fatal(err)
+		}
+		if data, _, _, _ := ground.Holds("apps/Spwn.app/version"); string(data) != "1" {
+			t.Errorf("traded back, the place holds %q", data)
+		}
+	})
+	t.Run("a name that is not there trades with nothing, and nothing moves", func(t *testing.T) {
+		files, ground := open(t)
+		ground.Lay("apps/Spwn.app/version", []byte("1"), 0o644)
+		if err := files.Exchange(ctx, "apps/Spwn.app", "apps/absent"); !is(err, contract.NoFile) {
+			t.Errorf("got %v", err)
+		}
+		if names := ground.Names("apps"); !slices.Equal(names, []string{"Spwn.app"}) {
+			t.Errorf("the folder holds %v", names)
+		}
+	})
+	t.Run("two names of two folders do not trade", func(t *testing.T) {
+		files, ground := open(t)
+		ground.Lay("apps/Spwn.app/version", []byte("1"), 0o644)
+		ground.Lay("other/Spwn.app/version", []byte("2"), 0o644)
+		if err := files.Exchange(ctx, "apps/Spwn.app", "other/Spwn.app"); !is(err, contract.Apart) {
+			t.Errorf("got %v", err)
+		}
+	})
+	t.Run("a name that leaves its folder by its letters trades with nothing", func(t *testing.T) {
+		files, ground := open(t)
+		ground.Lay("apps/Spwn.app/version", []byte("1"), 0o644)
+		if err := files.Exchange(ctx, "apps/Spwn.app", "apps/../kept"); !is(err, contract.Outside) {
+			t.Errorf("got %v", err)
+		}
+	})
+	t.Run("a folder discarded leaves nothing under its name, and its neighbours stay", func(t *testing.T) {
+		files, ground := open(t)
+		ground.Lay("state/spwn/logs/engine.log", []byte("line"), 0o600)
+		ground.Lay("state/spwn/memory", []byte("rows"), 0o600)
+		ground.Lay("state/other/kept", []byte("kept"), 0o600)
+		if err := files.Discard(ctx, "state/spwn"); err != nil {
+			t.Fatal(err)
+		}
+		if names := ground.Names("state"); !slices.Equal(names, []string{"other"}) {
+			t.Errorf("the folder holds %v", names)
+		}
+		if data, _, _, _ := ground.Holds("state/other/kept"); string(data) != "kept" {
+			t.Errorf("the neighbour holds %q", data)
+		}
+	})
+	t.Run("a file is never discarded, nor a name that is not there", func(t *testing.T) {
+		files, ground := open(t)
+		ground.Lay("state/notes", []byte("mine"), 0o600)
+		for _, name := range []string{"state/notes", "state/absent"} {
+			if err := files.Discard(ctx, name); !is(err, contract.NoFolder) {
+				t.Errorf("%s: got %v", name, err)
+			}
+		}
+		if data, _, _, _ := ground.Holds("state/notes"); string(data) != "mine" {
+			t.Errorf("the file holds %q", data)
+		}
+	})
 }
 
 // invariant: an archive lands whole or not at all, in either form: a zip, a gzipped tar.

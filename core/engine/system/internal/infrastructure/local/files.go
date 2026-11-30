@@ -409,6 +409,82 @@ func (f Files) Unpack(_ context.Context, archive []byte, into string, bounds con
 	return nil
 }
 
+// invariant: the two names are judged by their letters, then reached from one folder opened with no link followed;
+// each must be there, a file or a folder of the owner's and no link, in a folder of the owner's closed to others, and
+// the system trades them in one rename.
+func (f Files) Exchange(_ context.Context, one, other string) error {
+	dir, base, err := f.folder(one)
+	if err != nil {
+		return err
+	}
+	defer unix.Close(dir)
+	parts, err := domain.Clean(other)
+	if err != nil {
+		return err
+	}
+	ones, _ := domain.Clean(one)
+	if len(parts) != len(ones) || !slices.Equal(parts[:len(parts)-1], ones[:len(ones)-1]) {
+		return contract.Apart.Of(one + " and " + other)
+	}
+	var folder unix.Stat_t
+	if err := unix.Fstat(dir, &folder); err != nil {
+		return contract.Failed.Because(one, err)
+	}
+	switch {
+	case int(folder.Uid) != os.Geteuid():
+		return contract.NotOwner.Of(one)
+	case folder.Mode&0o002 != 0:
+		return contract.OpenFolder.Of(one)
+	}
+	for _, name := range []struct{ base, said string }{{base, one}, {parts[len(parts)-1], other}} {
+		var stat unix.Stat_t
+		err := unix.Fstatat(dir, name.base, &stat, unix.AT_SYMLINK_NOFOLLOW)
+		switch {
+		case errors.Is(err, unix.ENOENT):
+			return contract.NoFile.Of(name.said)
+		case err != nil:
+			return contract.Failed.Because(name.said, err)
+		case stat.Mode&unix.S_IFMT == unix.S_IFLNK:
+			return contract.Link.Of(name.said)
+		case stat.Mode&unix.S_IFMT != unix.S_IFREG && stat.Mode&unix.S_IFMT != unix.S_IFDIR:
+			return contract.NotAFile.Of(name.said)
+		case int(stat.Uid) != os.Geteuid():
+			return contract.NotOwner.Of(name.said)
+		}
+	}
+	if err := swapped(dir, base, parts[len(parts)-1]); err != nil {
+		return contract.Failed.Because(one, err)
+	}
+	_ = unix.Fsync(dir)
+	return nil
+}
+
+func (f Files) Discard(_ context.Context, folder string) error {
+	dir, base, err := f.folder(folder)
+	if err != nil {
+		return err
+	}
+	defer unix.Close(dir)
+	var stat unix.Stat_t
+	err = unix.Fstatat(dir, base, &stat, unix.AT_SYMLINK_NOFOLLOW)
+	switch {
+	case errors.Is(err, unix.ENOENT):
+		return contract.NoFolder.Of(folder)
+	case err != nil:
+		return contract.Failed.Because(folder, err)
+	case stat.Mode&unix.S_IFMT == unix.S_IFLNK:
+		return contract.Link.Of(folder)
+	case stat.Mode&unix.S_IFMT != unix.S_IFDIR:
+		return contract.NoFolder.Of(folder)
+	case int(stat.Uid) != os.Geteuid():
+		return contract.NotOwner.Of(folder)
+	}
+	if err := removeAt(dir, base); err != nil {
+		return contract.Failed.Because(folder, err)
+	}
+	return nil
+}
+
 // invariant: a folder the engine made is taken away from the folder held open, name by name, and no link is followed:
 // a name that is not a folder is unlinked, never walked into.
 func removeAt(dir int, name string) error {
