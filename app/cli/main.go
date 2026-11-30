@@ -62,6 +62,7 @@ func main() {
 		os.Exit(1)
 	}
 	asData := data.JSON{Out: os.Stdout}
+	sessions := system.Sessions()
 	run := command.Run{
 		Name:      app.Program,
 		Engine:    engine.Socket{Program: kernel.Program{Name: app.Program, Calls: composed.Calls, Excepted: excepted}, Path: composed.Socket},
@@ -77,8 +78,8 @@ func main() {
 		Closed:   closed,
 		Named:    kernel.Program{Name: app.Program, Calls: composed.Calls, Excepted: excepted}.Named,
 		Path:     composed.Path,
-		Terminal: composed.CLI.Terminal,
-		Uses:     uses.Folder{Home: composed.Home, State: composed.State, Open: system.Folder, Placed: held.Placed},
+		Terminal: terminal.Named(composed.CLI.Terminal, sessions),
+		Uses:     uses.Folder{Home: composed.Home, State: composed.State, Open: system.Folder, Placed: held.Placed, Gone: terminal.Gone(sessions)},
 		On:       kernel.Program{Name: app.Program, Calls: composed.Calls, Excepted: excepted}.On,
 		Header:   terminal.Header{Err: os.Stderr, Reader: terminal.Detect(os.Stderr), Said: said},
 		Now:      time.Now,

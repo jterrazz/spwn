@@ -20,7 +20,100 @@ import (
 	held "spwn.sh/app/engine"
 	life "spwn.sh/core/engine/engine/contract"
 	"spwn.sh/core/engine/system"
+	sessions "spwn.sh/core/engine/system/contract"
 )
+
+// value: the sessions of a computer whose terminals the proof opens and closes: the one the command line runs in,
+// none outside a terminal, and the ones still running.
+type opened struct {
+	here    *sessions.Session
+	running map[int]bool
+}
+
+func (o opened) Here() (sessions.Session, bool) {
+	if o.here == nil {
+		return sessions.Session{}, false
+	}
+	return *o.here, true
+}
+
+func (o opened) Alive(id int) bool { return o.running[id] }
+
+// invariant: two terminals are two names, and each keeps its own machine; a subshell of the first, in its session and
+// on its terminal, is the first; a command that runs in no terminal has no `use`, runs on This Mac, says so only when
+// asked, and is refused a machine, never told to set a variable.
+func TestEachTerminalKeepsItsOwnMachineBySession(t *testing.T) {
+	home := t.TempDir()
+	first, second := sessions.Session{ID: 4101, Device: 34816}, sessions.Session{ID: 4202, Device: 34817}
+	running := map[int]bool{first.ID: true, second.ID: true}
+	folder := uses.Folder{Home: home, State: filepath.Join(home, ".local/state/spwn-next"), Open: system.Folder, Placed: held.Placed, Gone: terminal.Gone(opened{running: running})}
+	in := func(session *sessions.Session, args ...string) (string, string, string) {
+		var asked [][]string
+		run, out, errs := choosing(t, echo{asked: &asked}, folder, terminal.Named("", opened{here: session, running: running}), terminal.Pipe)
+		exit := run.Do(context.Background(), args)
+		if exit != 0 && !slices.Contains(args, "build") {
+			t.Errorf("%v %v: exit %d, %s", session, args, exit, errs.String())
+		}
+		return strings.Join(slices.Concat(asked...), " "), out.String(), errs.String()
+	}
+	in(&first, "use", "build")
+	in(&second, "use", "lab")
+	subshell := first
+	for _, c := range []struct {
+		session *sessions.Session
+		asked   string
+		header  string
+	}{
+		{&first, "plugins list --on build", "on build (spwn-next use)\n"},
+		{&subshell, "plugins list --on build", "on build (spwn-next use)\n"},
+		{&second, "plugins list --on lab", "on lab (spwn-next use)\n"},
+		{nil, "plugins list", ""},
+	} {
+		if asked, _, header := in(c.session, "plugins", "list"); asked != c.asked || header != c.header {
+			t.Errorf("%v: asked %q, header %q; want %q, %q", c.session, asked, header, c.asked, c.header)
+		}
+	}
+	if _, out, _ := in(nil, "use", "--json"); out != `{"data":{"terminal":"","machine":"This Mac","before":"","since":""},"citation":null,"machine":null}`+"\n" {
+		t.Errorf("bare use outside a terminal says %q", out)
+	}
+	_, out, _ := in(nil, "use", "build", "--json")
+	if !strings.Contains(out, `"code":"engine.no-terminal"`) || !strings.Contains(out, `"repair":"give the command its machine with --on <machine>"`) || strings.Contains(out, "SPWN_CLI_TERMINAL") {
+		t.Errorf("use outside a terminal says %q", out)
+	}
+	if kept, _ := os.ReadDir(filepath.Join(home, ".local/state/spwn-next/use")); len(kept) != 2 || kept[0].Name() != "s4101-t34816" || kept[1].Name() != "s4202-t34817" {
+		t.Errorf("the two terminals are kept as %v", kept)
+	}
+}
+
+// invariant: the next `use` takes away the choice of every terminal whose session is gone, and keeps the others: the
+// terminal that chooses, one still open, and one named by the configuration, which nothing says is gone.
+func TestTheNextUseTakesAwayTheTerminalsThatAreGone(t *testing.T) {
+	home := t.TempDir()
+	first, second, third := sessions.Session{ID: 4101, Device: 34816}, sessions.Session{ID: 4202, Device: 34817}, sessions.Session{ID: 4303, Device: 34818}
+	running := map[int]bool{first.ID: true, second.ID: true, third.ID: true}
+	folder := uses.Folder{Home: home, State: filepath.Join(home, ".local/state/spwn-next"), Open: system.Folder, Placed: held.Placed, Gone: terminal.Gone(opened{running: running})}
+	use := func(named string, session *sessions.Session, machine string) {
+		run, _, errs := choosing(t, refusing{gateway.Closed}, folder, terminal.Named(named, opened{here: session, running: running}), terminal.Pipe)
+		if exit := run.Do(context.Background(), []string{"use", machine}); exit != 0 {
+			t.Fatalf("use %s: exit %d, %s", machine, exit, errs.String())
+		}
+	}
+	use("", &first, "build")
+	use("", &second, "lab")
+	use("", &third, "dev")
+	use("work", nil, "lab")
+	delete(running, second.ID)
+	delete(running, third.ID)
+	use("", &first, "dev")
+	kept, err := os.ReadDir(filepath.Join(home, ".local/state/spwn-next/use"))
+	var names []string
+	for _, file := range kept {
+		names = append(names, file.Name())
+	}
+	if want := []string{"s4101-t34816", "work"}; err != nil || !slices.Equal(names, want) {
+		t.Errorf("kept %v %v, want %v", names, err, want)
+	}
+}
 
 // value: the choices of terminals, kept in memory: `t1` uses `build`, `t3` came back to This Mac from `build`.
 type chosen map[string]gateway.Choice
@@ -174,7 +267,8 @@ func TestUseKeepsTheMachineOfThisTerminalWithSpwnClosed(t *testing.T) {
 		{"t1", []string{"use", "-"}, 0, `{"data":{"terminal":"t1","machine":"This Mac","before":"mini/build",` + at + `},"citation":null,"machine":null}`},
 		{"t1", []string{"use", "-"}, 0, `{"data":{"terminal":"t1","machine":"mini/build","before":"This Mac",` + at + `},"citation":null,"machine":null}`},
 		{"t1", []string{"use", "This Mac"}, 0, `{"data":{"terminal":"t1","machine":"This Mac","before":"mini/build",` + at + `},"citation":null,"machine":null}`},
-		{"", []string{"use"}, 2, `"code":"engine.no-terminal"`},
+		{"", []string{"use"}, 0, `{"data":{"terminal":"","machine":"This Mac","before":"","since":""},"citation":null,"machine":null}`},
+		{"", []string{"use", "build"}, 2, `"code":"engine.no-terminal"`},
 		{"../t1", []string{"use", "build"}, 2, `"code":"engine.no-terminal"`},
 	} {
 		exit, out, errs := ask(c.terminal, c.args...)

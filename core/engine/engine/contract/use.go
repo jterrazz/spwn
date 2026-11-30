@@ -14,7 +14,7 @@ type UseInput struct {
 
 // value: the machine a terminal works on, as `use` answers it: the terminal, the machine, the one it used before,
 // and when it was chosen, written in RFC 3339; the machine is This Mac, and the rest empty, when the terminal chose
-// none.
+// none or the command runs in no terminal.
 type Used struct {
 	Terminal string `json:"terminal"`
 	Machine  string `json:"machine"`
@@ -30,8 +30,8 @@ var (
 	NoTerminal = failure.Mode{
 		Code:   "engine.no-terminal",
 		Type:   failure.Refused,
-		When:   "this terminal has no name, so Spwn cannot keep its machine apart from another terminal's",
-		Repair: "name this terminal with a word in SPWN_CLI_TERMINAL, export SPWN_CLI_TERMINAL=work, or give each command its machine with --on",
+		When:   "this command runs in no terminal, so there is no terminal for Spwn to keep a machine for",
+		Repair: "give the command its machine with --on <machine>",
 	}
 	NoneBefore = failure.Mode{
 		Code:   "engine.none-before",

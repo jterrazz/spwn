@@ -34,7 +34,7 @@ const Program = configuration.Program
 // runs for, set for one invocation by the shell block or by an agent's session, which its terminal adapter reads by
 // name.
 type CLI struct {
-	Terminal string `json:"terminal" help:"this terminal's id, under which spwn use keeps its machine"`
+	Terminal string `json:"terminal" help:"a name for this terminal, under which spwn use keeps its machine; empty, the name is read from the terminal's own session"`
 	Session  string `json:"session" help:"the session of an agent a command is run for; while it is set, every stream is read as a pipe"`
 	Desktop  string `json:"desktop" default:"/usr/bin/open" help:"the program open asks to start the desktop app, handed the words of macOS's open"`
 	App      string `json:"app" default:"Spwn Next" help:"the name macOS knows the desktop app by"`

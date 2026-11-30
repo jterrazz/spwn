@@ -18,6 +18,6 @@ type Choice struct {
 type Uses interface {
 	Read(ctx context.Context, terminal string) (choice Choice, found bool, err error)
 	// invariant: the choice is kept whole, or left as it was; a choice of This Mac with none before is no choice,
-	// and is taken away.
+	// and is taken away. The choices of terminals whose session is gone are taken away with it.
 	Write(ctx context.Context, terminal string, choice Choice) error
 }

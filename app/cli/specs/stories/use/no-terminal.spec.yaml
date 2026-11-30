@@ -1,14 +1,18 @@
-description: use in a terminal that has no name is refused, in words and as data, and keeps nothing
+description: a command run in no terminal has no use, says This Mac when asked, and is refused a machine, in words and as data
 
 fixture: ../__fixtures__/open/
 
 runs:
-    - command: use
+    - command: use --json
+      exit: 0
+      stdout: |
+          {"data":{"terminal":"","machine":"This Mac","before":"","since":""},"citation":null,"machine":null}
+    - command: use build
       exit: 2
       stderr: |
-          this terminal has no name, so Spwn cannot keep its machine apart from another terminal's
-            repair: name this terminal with a word in SPWN_CLI_TERMINAL, export SPWN_CLI_TERMINAL=work, or give each command its machine with --on
+          this command runs in no terminal, so there is no terminal for Spwn to keep a machine for
+            repair: give the command its machine with --on <machine>
     - command: use build --json
       exit: 2
       stdout: |
-          {"error":{"code":"engine.no-terminal","type":"refused","subject":"","when":"this terminal has no name, so Spwn cannot keep its machine apart from another terminal's","repair":"name this terminal with a word in SPWN_CLI_TERMINAL, export SPWN_CLI_TERMINAL=work, or give each command its machine with --on"}}
+          {"error":{"code":"engine.no-terminal","type":"refused","subject":"","when":"this command runs in no terminal, so there is no terminal for Spwn to keep a machine for","repair":"give the command its machine with --on <machine>"}}

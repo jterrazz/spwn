@@ -30,6 +30,22 @@ type Runner interface {
 	Run(ctx context.Context, command Command) (Ran, error)
 }
 
+// value: the session of a terminal a process runs in: the id of its session, which every process of that terminal
+// shares, a subshell included, and the device of the terminal that controls it.
+type Session struct {
+	ID     int
+	Device uint64
+}
+
+// value: the sessions of the terminals of this computer, read through the one door.
+type Sessions interface {
+	// invariant: the session this process runs in, found when its standard input or its stream of errors is a
+	// terminal, read in that order; a process with neither, run from a pipe or by a service, is in none.
+	Here() (Session, bool)
+	// invariant: a session runs while the process that leads it does; one whose leader ended is gone.
+	Alive(id int) bool
+}
+
 // value: the one door a run as root goes through: one authorization for the admin steps of one plan, asked once
 // before the first of them runs, and ended with the plan.
 type RootPort interface {
