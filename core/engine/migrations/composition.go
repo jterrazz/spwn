@@ -72,6 +72,12 @@ var steps = []memory.Step{
 		Shapes: map[string]string{"setup.name": "a745579dd5ffe8f3"},
 		Change: func(context.Context, memory.Rows) error { return nil },
 	},
+	{
+		Number: 11,
+		Says:   "an install record may be a script's, which keeps the digest of the body it fetched; every record kept before reads as it was",
+		Shapes: map[string]string{"plugins.installs": "8f31412d52640ae8"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
 }
 
 // value: the steps the memory runs when the engine opens it.
