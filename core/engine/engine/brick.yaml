@@ -9,9 +9,12 @@ needs:
     - core/kernel/configuration
     - core/kernel/effect
     - core/kernel/failure
+    - core/kernel/record
     - core/engine/permissions
     - core/engine/navigation
     - core/engine/findings
+    - core/engine/memory
+    - core/engine/migrations
 publishes:
     calls:
         - engine.status

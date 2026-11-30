@@ -1919,6 +1919,12 @@ var fixtures = []fixture{
 	{apart, "a listed library in a place that may not import it", func(f map[string]string) {
 		f["core/kernel/call/call.go"] = "package call\n\nimport _ \"go.yaml.in/yaml/v3\"\n"
 	}, "core/kernel/call/call.go: imports go.yaml.in/yaml/v3, a library the skeleton does not list for it", ""},
+	{apart, "a brick that opens the database through the driver itself", func(f map[string]string) {
+		f["core/kernel/call/call.go"] = "package call\n\nimport _ \"modernc.org/sqlite\"\n"
+	}, "core/kernel/call/call.go: imports modernc.org/sqlite, a library the skeleton does not list for it", ""},
+	{apart, "a brick that imports what the driver of the database is built on", func(f map[string]string) {
+		f["core/kernel/call/call.go"] = "package call\n\nimport _ \"modernc.org/libc\"\n"
+	}, "core/kernel/call/call.go: imports modernc.org/libc, a library the skeleton does not list for it", ""},
 	{apart, "a part of the command line beside the adapter that reads its messages, that imports the reader", func(f map[string]string) {
 		f["app/cli/presentation/ui/table.go"] = "package ui\n\nimport _ \"go.yaml.in/yaml/v3\"\n"
 	}, "app/cli/presentation/ui/table.go: imports go.yaml.in/yaml/v3, a library the skeleton does not list for it", ""},

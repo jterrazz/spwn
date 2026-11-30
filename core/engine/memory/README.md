@@ -2,19 +2,31 @@
 
 What the engine remembers, in one embedded database file: each row a document read by its one description.
 
-## Contract
+## Owns
 
-- Owns: the one SQLite file of the engine and its one table, `(store, key, document)`; the reading and the writing of a row, each document judged by its description of the kernel's `schema`, with no column written by hand; `memory.dump`, which prints the whole memory as text, since it is no longer read by eye.
-- Imports: `core/kernel`, for `call` and `schema`.
-- Imported by: `engine`, which hands each brick the store it declared; `migrations`, which changes the documents between two shapes.
-- For an extension: nothing new; a history an extension declares is kept here, behind the same handle.
+- The one database file of the engine, `memory.db`, and its one table, `(store, key, document)`. The file lies in the folder the engine holds by a descriptor, `~/.local/state/spwn-next`, beside its socket.
+- The shelf of `core/kernel/record` the books of the bricks are opened on. It passes the contract every shelf passes, `specs/gatewaytest`, as the shelf held in the process for the proofs of a brick that keeps a store does, `specs/fake`. Each write lands whole or not at all, an amend is one step, and a reader beside a writer sees the memory as it was before the write. A writer killed with no warning leaves every write it finished and none of the step it was inside.
+- Its opening, by the engine alone, once it holds its folder and its lock, so one process writes it. It opens in the folder the engine works in, by its bare name. Before the open, the file and the names the database keeps beside it (`-wal`, `-shm`, `-journal`) are read through the descriptor with no link followed. Each must be a regular file of its owner alone with one name. Every connection is opened before the file is read again through the descriptor, so the file the database opened is the one checked.
+- The chain of `migrations`, run at the opening in one step, after a copy of the file is made beside it, `memory.db.before-<n>`. A memory of a newer shape is refused before anything is written to it.
+- `memory.dump`: every row, sorted by store then key, each document as it was judged when it was written, and nothing else of the program.
+- `memory.reset`, the command `reset`: it empties every store declared as filled again by the program, in one step, and reaches no kept store and no row of a store the program does not declare.
 
-What the owner writes by hand stays a file: his preferences, his Machinefiles. What only the engine writes moves here: the machines it knows, the pairings, the grants, the ledger of what was installed, the journal.
+## Never
 
-A store that holds what only the owner can redo is a record, and the brick that keeps it names it under `records` in its declaration: one name, one owner, so each document of the memory the program had before has one place to go the day it is read.
+- A file outside the engine's folder, or a file of the released program.
+- An opening by the command line: it asks the engine, and says that Spwn is not open when no engine answers.
+- A column written by hand: a store is declared once with its description, and its documents are judged by it.
+- A secret's value, or anything only the keychain holds.
 
-```text
-spwn memory dump
-```
+## The driver
 
-Nothing of this is written yet, and the module requires no driver: one is chosen after a measured build, and the first store to live on it is the ledger.
+Pure Go, `CGO_ENABLED=0`. Both candidates were built once each on 2026-11-30, with Go 1.27.3 and `-trimpath`, as a probe that opens a file and writes rows, then killed with SIGKILL between two writes and inside a transaction of 5,000 rows, three times per journal mode (rollback and WAL).
+
+| Driver                       | linux-arm64  | darwin-arm64 | Killed on linux-arm64             |
+| ---------------------------- | ------------ | ------------ | --------------------------------- |
+| `modernc.org/sqlite` v1.63.0 | 9,964,262 B  | 9,958,082 B  | 12 of 12 whole, nothing half-kept |
+| `ncruces/go-sqlite3` v0.38.1 | 14,145,615 B | 13,944,482 B | 12 of 12 whole, nothing half-kept |
+
+Both passed the crash test, so the smaller binary is taken: `modernc.org/sqlite`. The kill was not run on darwin-arm64: no Mac was used as a bench, and `crash_test.go` runs it on every system the suite runs on.
+
+No brick declares a store yet, so the memory holds nothing: the first stores come with the bricks that keep them.

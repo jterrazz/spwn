@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"slices"
 
 	"spwn.sh/core"
@@ -35,6 +36,8 @@ type Composed struct {
 	// value: the socket its engine answers on, where the command line asks it, and the folder of the program's state,
 	// which the engine knows its own folder by.
 	Socket, State string
+	// value: the opening of the memory, which the engine alone does, in the folder it holds by a descriptor.
+	Remember func(ctx context.Context, folder int) (closed func() error, err error)
 }
 
 // invariant: the program is the core, the primitives it lists, and the extensions of `extensions.go`; nothing else is
@@ -51,5 +54,5 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 		return Composed{}, err
 	}
 	calls := slices.Concat(board.Compose(), composed.Calls, core.Agents(composed))
-	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Remember: composed.Remember}, nil
 }

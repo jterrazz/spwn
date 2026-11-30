@@ -16,12 +16,15 @@ import (
 	"spwn.sh/core/engine/engine/internal/infrastructure/process"
 	"spwn.sh/core/engine/findings"
 	"spwn.sh/core/engine/host"
+	"spwn.sh/core/engine/memory"
+	"spwn.sh/core/engine/migrations"
 	"spwn.sh/core/engine/navigation"
 	"spwn.sh/core/engine/permissions"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/core/kernel/effect"
+	"spwn.sh/core/kernel/record"
 )
 
 // value: where the program runs: its project folder, the current one when empty. Everything else about how it runs
@@ -48,6 +51,8 @@ type Core struct {
 	Sections []configuration.Section
 	Socket   string
 	State    string
+	// value: the opening of the memory, in the folder the engine holds by a descriptor, which the engine alone does.
+	Remember func(ctx context.Context, folder int) (closed func() error, err error)
 }
 
 // value: where the configuration and the time are read from, as whoever composes the engine hands them.
@@ -268,10 +273,18 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names})
 	calls = append(calls, needs.Calls...)
 	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count})...)
+	if err := migrations.Check(stores); err != nil {
+		return Core{}, err
+	}
+	remembered := memory.Compose(memory.Given{Stores: stores, Chain: migrations.Chain()})
+	calls = append(calls, remembered.Calls...)
 	peers := &call.Router{}
 	peers.List(calls...)
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Remember: remembered.Open}, nil
 }
+
+// value: the stores of the memory, each declared by the brick that keeps it; none keeps one yet.
+var stores []record.Store
 
 // value: the machines as a part of the program meets them: the ones a space gave, or none.
 type reached struct {

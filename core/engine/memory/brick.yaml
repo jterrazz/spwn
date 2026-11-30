@@ -1,10 +1,13 @@
 brick: memory
 purpose: 'What the engine remembers, in one embedded database file: each row a document read by its one description.'
-status: outline
+status: living
 language: go
 decided-by: chair, to confirm
 needs:
     - core/kernel/call
+    - core/kernel/confirmation
+    - core/kernel/failure
+    - core/kernel/record
     - core/kernel/schema
 publishes:
     calls:
@@ -19,10 +22,10 @@ publishes:
             - { name: store, as: option, takes: text, grammar: name }
         memory.reset: []
     refuses:
-        memory.dump: []
-        memory.reset: []
+        memory.dump: [memory.no-store, memory.closed]
+        memory.reset: [memory.closed]
     questions:
         memory.reset:
             title: 'Reset the memory?'
-            detail: 'What the program remembers is emptied.'
-            loses: 'Every record only you can redo.'
+            detail: 'What the program fills again by itself is emptied.'
+            loses: 'What it mirrors and what it saw, until it reads them again; nothing only you can redo.'

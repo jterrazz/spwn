@@ -50,6 +50,8 @@ type Process struct {
 	Calls []call.Handler
 	State string
 	Held  io.Reader
+	// value: the opening of the memory in the folder the engine holds, by its descriptor; none opens nothing.
+	Remember func(ctx context.Context, folder int) (closed func() error, err error)
 }
 
 func (p Process) socket() string { return filepath.Join(p.State, configuration.Socket) }
@@ -95,6 +97,13 @@ func (p Process) Run(ctx context.Context) error {
 	defer unix.Flock(int(lock.Fd()), unix.LOCK_UN)
 	if refused := p.stale(folder); refused != nil {
 		return refused
+	}
+	if p.Remember != nil {
+		closed, err := p.Remember(ctx, folder)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = closed() }()
 	}
 	listener, made, refused := p.opened(folder, lock)
 	if refused != nil {

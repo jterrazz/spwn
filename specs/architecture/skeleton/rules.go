@@ -136,9 +136,20 @@ var (
 	clause = regexp.MustCompile(`(?m)^package (\w+)$`)
 	// value: the libraries the module may require, and the places that import each. The validator of JSON Schema,
 	// and what it is built on, are held by these rules alone: they judge the generated schemas with it. The calls of
-	// the system on a descriptor are the engine's alone, which holds its folder by one.
+	// the system on a descriptor are the engine's, which holds its folder by one, and its memory's, which is opened
+	// in that folder. The driver of the database is imported by the adapter of the memory alone, and what the driver
+	// is built on by nothing of the tree.
 	// invariant: the folder of these rules may import each of them too.
 	libraries = map[string][]string{
+		"modernc.org/sqlite":               {memoryAdapter},
+		"modernc.org/libc":                 {},
+		"modernc.org/mathutil":             {},
+		"modernc.org/memory":               {},
+		"github.com/dustin/go-humanize":    {},
+		"github.com/google/uuid":           {},
+		"github.com/mattn/go-isatty":       {},
+		"github.com/ncruces/go-strftime":   {},
+		"github.com/remyoudompheng/bigfft": {},
 		"go.yaml.in/yaml/v3": {
 			"core/kernel/schema", "primitives/library", "core/engine/host", configurationAdapter,
 			"core/machine/setting/internal/infrastructure/files", "core/machine/machinefile/internal/infrastructure/files",
@@ -147,7 +158,7 @@ var (
 		"github.com/santhosh-tekuri/jsonschema/v6": {},
 		"golang.org/x/text":                        {},
 		"golang.org/x/sys":                         {},
-		"golang.org/x/sys/unix":                    {"app/engine/engine.go"},
+		"golang.org/x/sys/unix":                    {"app/engine/engine.go", memoryAdapter},
 	}
 	// value: what the standard library reaches the world through, closed to a contract and a domain.
 	impure = []string{"os", "os/exec", "os/signal", "net", "net/http", "io/fs", "time", "math/rand", "math/rand/v2", "syscall"}
@@ -173,6 +184,8 @@ const (
 	systemDoor = "core/engine/system"
 	linkDoor   = "core/engine/link"
 	memoryDoor = "core/engine/memory"
+	// value: the one folder that imports the driver of the database.
+	memoryAdapter = "core/engine/memory/internal/infrastructure/sqlite"
 	// value: the one file outside the spaces that names their bricks.
 	coreFile = "core/core.go"
 	// value: the one folder name that marks test-only code in Go, in a unit and at the root.
@@ -906,6 +919,7 @@ var runsTheProgram = map[string]string{
 	"app/specs/deletion_test.go":                  "it builds the program with each extension deleted",
 	"app/specs/engine_test.go":                    "it asks the engine's socket, and stands one that answers beside it",
 	"specs/architecture/skeleton/borders/main.go": "it runs the proof of each border, as the gate does",
+	memoryAdapter + "/crash_test.go":              "it kills a writer of the memory with no warning, which only a second process of its own can be",
 }
 
 // value: what reaches a real machine or the network from a proof.
