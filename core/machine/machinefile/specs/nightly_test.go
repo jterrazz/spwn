@@ -64,6 +64,35 @@ func TestTheNightlyUpdateTakesEachNightOnceAtABeat(t *testing.T) {
 	}
 }
 
+// invariant: a night is written before it runs, so a night whose step fails is not run again at the beats after it,
+// and the next night runs as any other.
+func TestANightThatFailsIsNotRunAgain(t *testing.T) {
+	project := systemfake.NewFiles()
+	project.Lay("Machinefile", []byte("chores: shout\n"), 0o644)
+	part := machinefile.Compose(project, []extension.Key{chores}, nil)
+	dev := extensiontest.NewMachine("dev", part).On(systems.Ubuntu().With(say()))
+	if _, _, refused := dev.Command("machinefile", "follow", "--on", "dev", "Machinefile", "--nightly", "03:00"); refused != "" {
+		t.Fatal(refused)
+	}
+	nightly := part.Jobs[0]
+	for _, c := range []struct {
+		at  time.Time
+		ran []string
+	}{
+		{time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC), nil},
+		{time.Date(2026, 12, 2, 3, 0, 0, 0, time.UTC), []string{"say shout"}},
+		{time.Date(2026, 12, 2, 3, 30, 0, 0, time.UTC), nil},
+		{time.Date(2026, 12, 2, 9, 0, 0, 0, time.UTC), nil},
+		{time.Date(2026, 12, 3, 3, 0, 0, 0, time.UTC), []string{"say shout"}},
+	} {
+		before := len(dev.Ran)
+		_ = nightly.Run(context.Background(), dev, c.at)
+		if ran := dev.Ran[before:]; !slices.Equal(ran, c.ran) {
+			t.Errorf("the beat at %s ran %q, want %q", c.at, ran, c.ran)
+		}
+	}
+}
+
 // invariant: a night whose plan holds an admin step runs none of its steps: nobody is there to give the rights.
 func TestANightWithAnAdminStepRunsNothing(t *testing.T) {
 	project := systemfake.NewFiles()
