@@ -67,6 +67,9 @@ export function plugins(house: House, asked: Asked): PageDocument {
 
 const PLAN = 'Apply would remove ghostty and reset git-signing. Or take both lines into the file.';
 
+// value: the digest of the plan the page shows, which its Apply hands back, so the yes holds for that plan alone.
+const PLANNED = '6f5fd6b874e3a3ad';
+
 // value: what differs on the machines of the reference from the file each follows, and what an apply would do.
 const DRIFT: readonly Block[] = [
     {
@@ -99,6 +102,7 @@ export function machinefile(house: House): PageDocument {
     return {
         actions: [
             call('Apply', 'machinefile.apply', {
+                arguments: { seen: PLANNED },
                 asks: { kind: 'yes' },
                 target: house.name,
                 weight: 'primary',
