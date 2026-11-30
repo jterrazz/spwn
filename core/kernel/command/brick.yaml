@@ -7,3 +7,4 @@ needs:
     - core/kernel/call
     - core/kernel/confirmation
     - core/kernel/failure
+    - core/kernel/secret

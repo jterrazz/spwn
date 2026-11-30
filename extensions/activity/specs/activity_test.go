@@ -3,6 +3,7 @@ package specs_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -288,5 +289,31 @@ func TestTheSamplerTheCheckAndTheBriefReadTheSameHistory(t *testing.T) {
 	}
 	if line, err := work.Brief(ctx, flat); err != nil || line != "40% busy" {
 		t.Errorf("a flat line names no peak: got %q, %v", line, err)
+	}
+}
+
+// value: a meter whose machine answers with words a tool wrote.
+type refusing struct{ says string }
+
+func (r refusing) Read(context.Context, extension.Machine) (domain.Reading, error) {
+	return domain.Reading{}, errors.New(r.says)
+}
+
+// invariant: the gap a machine leaves keeps why it was not read screened, so its words and the line that reads them
+// hold no secret a tool wrote.
+func TestAGapKeepsNoSecretOfWhy(t *testing.T) {
+	ctx := context.Background()
+	token := "g" + "hp_" + strings.Repeat("A1b2C3d4E5", 4)
+	work := application.Work{Meter: refusing{says: "the registry refused " + token}}
+	dev := extensiontest.NewMachine("dev", configured)
+	if err := work.Sample(ctx, dev, noon); err == nil {
+		t.Fatal("a machine that refused was sampled")
+	}
+	read, err := work.Read(ctx, dev, contract.Shown{})
+	if err != nil || len(read.Samples) != 1 || read.Samples[0].Unread != "the registry refused withheld" {
+		t.Errorf("the gap: got %+v, %v", read.Samples, err)
+	}
+	if line, err := work.Brief(ctx, dev); err != nil || strings.Contains(line, token) {
+		t.Errorf("the line: got %q, %v", line, err)
 	}
 }
