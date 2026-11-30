@@ -1,5 +1,6 @@
 programs/git/cases/add-into-its-section.spec.yaml
 programs/git/cases/file-without-folder.spec.yaml
+programs/git/cases/include-from-home.spec.yaml
 programs/git/cases/include-if.spec.yaml
 programs/git/cases/include.spec.yaml
 programs/git/cases/set-replaces.spec.yaml
