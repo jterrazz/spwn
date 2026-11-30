@@ -36,6 +36,12 @@ func Swap() []string {
 	return []string{"sh", "-c", `{ [ ! -e "$1" ] || ln -f "$1" "$2"; } && mv -f "$3" "$1"`, "sh", ProgramPath, Before, Staged}
 }
 
+// value: the words that put the staged copy in the program's place in one rename, the copy before left as it is: for a
+// program in place that answered no version, which never becomes the way back.
+func Replace() []string {
+	return []string{"mv", "-f", Staged, ProgramPath}
+}
+
 // value: the words that put the copy before back in the program's place in one rename, or take the program away when
 // there was none before.
 func Back() []string {

@@ -21,17 +21,20 @@ func Built(version string) []byte { return []byte("spwn-next " + version + "\n")
 // value: a guest held in memory: the files of the home the engine logs in as, the host key print it answers with,
 // and what it was asked. Cut keeps only the first half of what a write is handed, as a connection dropped midway;
 // Lies answers a sum of other bytes; Breaks names the steps that exit 1 by their program's first word, `swap` or
-// `back`; Mute answers no hello at all, as a program that hangs.
+// `back`; Mute answers no hello from a program put in place, as one that hangs; Leave is called when a program put in place is asked
+// its version, as the caller giving up then, and a command asked under a context that ended is refused.
 type Guest struct {
-	Print  string
-	Cut    bool
-	Lies   bool
-	Breaks map[string]bool
-	Mute   bool
-	mu     sync.Mutex
-	files  map[string][]byte
-	asked  [][]string
-	ran    []string
+	Print   string
+	Cut     bool
+	Lies    bool
+	Breaks  map[string]bool
+	Mute    bool
+	Leave   context.CancelFunc
+	mu      sync.Mutex
+	files   map[string][]byte
+	asked   [][]string
+	ran     []string
+	swapped bool
 }
 
 func NewGuest(print string) *Guest {
@@ -69,9 +72,12 @@ func (g *Guest) Ran() []string {
 
 // invariant: the model answers the words of the program's steps alone, as `domain` writes them; any other command
 // exits 127, as a shell does for a program it does not have.
-func (g *Guest) Run(_ context.Context, words []string, input []byte) (gateway.Said, error) {
+func (g *Guest) Run(ctx context.Context, words []string, input []byte) (gateway.Said, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return gateway.Said{}, err
+	}
 	g.asked = append(g.asked, slices.Clone(words))
 	switch {
 	case slices.Equal(words, domain.Hello()):
@@ -101,6 +107,12 @@ func (g *Guest) Run(_ context.Context, words []string, input []byte) (gateway.Sa
 		}
 		g.files[domain.ProgramPath] = g.files[domain.Staged]
 		delete(g.files, domain.Staged)
+		g.swapped = true
+		return gateway.Said{}, nil
+	case slices.Equal(words, domain.Replace()):
+		g.files[domain.ProgramPath] = g.files[domain.Staged]
+		delete(g.files, domain.Staged)
+		g.swapped = true
 		return gateway.Said{}, nil
 	case slices.Equal(words, domain.Back()):
 		if g.Breaks["back"] {
@@ -126,8 +138,11 @@ func (g *Guest) hello() (gateway.Said, error) {
 	switch {
 	case !there:
 		return gateway.Said{Errors: "sh: " + domain.ProgramPath + ": not found\n", Exit: 127}, nil
-	case g.Mute:
+	case g.swapped && g.Mute:
 		return gateway.Said{}, errors.New("the hello was cut by its time")
+	case g.swapped && g.Leave != nil:
+		g.Leave()
+		return gateway.Said{}, context.Canceled
 	}
 	version, runs := strings.CutPrefix(string(program), "spwn-next ")
 	if !runs {

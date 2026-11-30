@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"strconv"
 	"strings"
 	"time"
@@ -41,8 +42,9 @@ type Keeper struct {
 // and only over a dial its pinned host key answered; a machine that answers this build's version is left as it is.
 // The program is written beside its place, summed there and held to this build's sum before it replaces anything: a
 // copy that differs is taken away. It then takes the program's place in one rename, the program before kept beside it
-// as the copy before, and must answer this build's version in its place, or the copy before is put back. The copy
-// before is kept once the new program answered, as the one way back.
+// as the copy before only when that program answered a version, and must answer this build's version in its place, or
+// the copy before is put back, even when the caller gave up. The copy before is kept once the new program answered, as
+// the one way back.
 func (k Keeper) Keep(ctx context.Context, name string) (contract.Program, error) {
 	machine, err := k.Machines.find(ctx, name)
 	if err != nil {
@@ -74,17 +76,18 @@ func (k Keeper) Keep(ctx context.Context, name string) (contract.Program, error)
 	}
 	defer func() { _ = shell.Close() }()
 	kept := contract.Program{Machine: machine.Name, Version: k.Program.Version}
-	if said, err := k.hello(ctx, shell); err == nil && said == "" {
+	said, err := k.hello(ctx, shell)
+	if err == nil && said == "" {
 		return kept, nil
 	}
-	if err := k.write(ctx, shell, machine); err != nil {
+	if err := k.write(ctx, shell, machine, err == nil); err != nil {
 		return contract.Program{}, err
 	}
 	kept.Written = true
 	return kept, nil
 }
 
-func (k Keeper) write(ctx context.Context, shell gateway.Shell, machine domain.Machine) error {
+func (k Keeper) write(ctx context.Context, shell gateway.Shell, machine domain.Machine, answered bool) error {
 	name := machine.Name
 	if _, err := run(ctx, shell, domain.Write(), k.Program.Bytes); err != nil {
 		k.discard(ctx, shell)
@@ -99,7 +102,11 @@ func (k Keeper) write(ctx context.Context, shell gateway.Shell, machine domain.M
 		}
 		return contract.Unverified.Of(name)
 	}
-	if _, err := run(ctx, shell, domain.Swap(), nil); err != nil {
+	swap := domain.Replace()
+	if answered {
+		swap = domain.Swap()
+	}
+	if _, err := run(ctx, shell, swap, nil); err != nil {
 		k.discard(ctx, shell)
 		return contract.Unreached.Because(name, err)
 	}
@@ -110,13 +117,14 @@ func (k Keeper) write(ctx context.Context, shell gateway.Shell, machine domain.M
 	if err != nil {
 		said = err.Error()
 	}
-	if _, err := run(ctx, shell, domain.Back(), nil); err != nil {
+	if _, err := run(context.WithoutCancel(ctx), shell, domain.Back(), nil); err != nil {
 		return contract.RollbackFailed.Because(name+": "+domain.Before, err)
 	}
 	return contract.RolledBack.Of(name + ": " + said)
 }
 
-// value: what the program in its place says of its version: nothing when it answers this build's, else what it said.
+// value: what the program in its place says of its version: nothing when it answers this build's, else what it said;
+// an error when it answered no version at all, by its status, its words never reached, or its silence.
 func (k Keeper) hello(ctx context.Context, shell gateway.Shell) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, cmp.Or(k.Hello, hello))
 	defer cancel()
@@ -125,7 +133,7 @@ func (k Keeper) hello(ctx context.Context, shell gateway.Shell) (string, error) 
 	case err != nil:
 		return "", err
 	case said.Exit != 0:
-		return "the program in its place exited " + strconv.Itoa(said.Exit), nil
+		return "", errors.New("the program in its place exited " + strconv.Itoa(said.Exit))
 	case !domain.Answers(said.Output, k.Program.Version):
 		return "the program in its place says it is " + strings.TrimSpace(said.Output), nil
 	}

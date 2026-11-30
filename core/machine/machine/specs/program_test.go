@@ -153,6 +153,51 @@ func TestAProgramBeforeThatCannotBePutBackSaysWhereItLies(t *testing.T) {
 	files(t, guest, map[string][]byte{domain.ProgramPath: []byte("garbage"), domain.Before: fake.Built("0.1.0")})
 }
 
+// invariant: the copy before is refreshed only from a program in place that answered its version: after a put back
+// that failed, the broken program left in place is replaced, never kept as the way back, so the good copy before is
+// still the one a later failure puts back.
+func TestAProgramThatAnsweredNoVersionNeverBecomesTheCopyBefore(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		bytes []byte
+		code  string
+		want  map[string][]byte
+	}{
+		{"this build's put in", fake.Built(built), "", map[string][]byte{domain.ProgramPath: fake.Built(built), domain.Before: fake.Built("0.1.0")}},
+		{"a broken one again, put back", []byte("garbage"), string(contract.RolledBack.Code), map[string][]byte{domain.ProgramPath: fake.Built("0.1.0")}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			guest := fake.NewGuest(pin).Lay(domain.ProgramPath, fake.Built("0.1.0"))
+			guest.Breaks = map[string]bool{"back": true}
+			keeper, _ := kept("linux", true, guest)
+			keeper.Program.Bytes = []byte("garbage")
+			if _, err := keeper.Keep(context.Background(), "dev"); code(err) != string(contract.RollbackFailed.Code) {
+				t.Fatalf("the first Keep = %v; want %s", err, contract.RollbackFailed.Code)
+			}
+			guest.Breaks = nil
+			keeper.Program.Bytes = c.bytes
+			if _, err := keeper.Keep(context.Background(), "dev"); code(err) != c.code {
+				t.Fatalf("the second Keep = %v; want %q", err, c.code)
+			}
+			files(t, guest, c.want)
+		})
+	}
+}
+
+// invariant: a caller that gives up while the new program is asked its version does not stop the put back: the program
+// before is in its place again.
+func TestTheProgramBeforeIsPutBackEvenWhenTheCallerGivesUp(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	guest := fake.NewGuest(pin).Lay(domain.ProgramPath, fake.Built("0.1.0"))
+	guest.Leave = cancel
+	keeper, _ := kept("linux", true, guest)
+	if _, err := keeper.Keep(ctx, "dev"); code(err) != string(contract.RolledBack.Code) {
+		t.Fatalf("Keep = %v; want %s", err, contract.RolledBack.Code)
+	}
+	files(t, guest, map[string][]byte{domain.ProgramPath: fake.Built("0.1.0")})
+}
+
 // invariant: the program is written only into a running machine this Mac's engine made and only over a dial its pinned
 // host key answered: a machine with no record of Spwn's making is refused before its pin is read, one with no pin
 // before it is dialed, a stopped one before either, and a guest that answers with another host key, as another
