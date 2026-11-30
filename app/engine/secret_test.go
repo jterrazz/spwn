@@ -3,6 +3,7 @@ package engine
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -16,6 +17,9 @@ import (
 	"time"
 
 	core "spwn.sh/core/engine/engine"
+	system "spwn.sh/core/engine/system/contract"
+	systems "spwn.sh/core/engine/system/specs/fake"
+	"spwn.sh/core/engine/vault"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/confirmation"
@@ -123,6 +127,31 @@ func holding(key secret.Value) []call.Handler {
 		call.Bind(call.Declaration[asking, struct{}]{Name: "specimen.spills", Summary: "Panic with the key's clear bytes.", Example: "specimen spills", Confirm: confirmed("spills")}, func(context.Context, asking) (struct{}, error) {
 			panic("signed with " + string(key.Reveal()))
 		}),
+		call.Bind(call.Declaration[asking, struct{}]{Name: "specimen.keychain", Summary: "Keep the key where security says it back.", Example: "specimen keychain", Errors: []failure.Mode{leaked}, Confirm: confirmed("keychain")}, func(ctx context.Context, _ asking) (struct{}, error) {
+			var refused []error
+			for _, says := range tellers(key) {
+				keys := vault.KeychainFile(&systems.Runner{Programs: map[string]systems.Program{"/usr/bin/security": {Answers: says}}}, "/Users/owner/Library/Keychains/login.keychain-db")
+				refused = append(refused, keys.Keep(ctx, "vault.deploy-token", key))
+			}
+			return struct{}{}, leaked.Because("the keychain", errors.Join(refused...))
+		}),
+	}
+}
+
+// value: a `security` that says back on its errors what it was told, as the real one does with a line it splits:
+// the whole line, the value as it was told in two pieces, and the value in clear, each with an exit that refuses.
+func tellers(key secret.Value) []func(system.Command) system.Ran {
+	told := base64.StdEncoding.EncodeToString(key.Reveal())
+	return []func(system.Command) system.Ran{
+		func(c system.Command) system.Ran {
+			return system.Ran{Errors: "security: unknown command \"" + string(c.Input.Reveal()) + "\": returned 1\n", Exit: 1}
+		},
+		func(system.Command) system.Ran {
+			return system.Ran{Errors: "security: unknown command \"" + told[:len(told)/2] + "\"\nsecurity: unknown command \"" + told[len(told)/2:] + "\"\n", Exit: 1}
+		},
+		func(system.Command) system.Ran {
+			return system.Ran{Errors: "add-generic-password: " + string(key.Reveal()) + "\n", Exit: 2}
+		},
 	}
 }
 
@@ -236,7 +265,8 @@ func said(err error) string {
 }
 
 // invariant: the one property of a secret the engine holds: a call that holds it as a `secret.Value` and puts it in
-// its failure, the cause of it, a failure that cause holds, its answer, a watch's documents, or a panic, leaves no byte
+// its failure, the cause of it, a failure that cause holds, its answer, a watch's documents, a panic, or the refusal of
+// the vault's keychain whose `security` says the value back on its errors, whole or in pieces, leaves no byte
 // of it on the wire, in what is read back on the other side, in what a face is handed, in the engine's log, in the
 // journal, or in the notice told of an act that ended, every act told as one that ran long. The secrets are of no shape the screen knows, drawn anew each round from a seed the run prints, so what
 // keeps them is the value they are held in and the catch of a panic, never a match of the screen.
