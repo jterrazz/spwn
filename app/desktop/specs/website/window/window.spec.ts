@@ -76,7 +76,7 @@ describe('window', () => {
         });
 
         // Then - the page of the sign-ins is open, and nothing was acknowledged
-        expect(result.content.text).toContain('Accounts is not built yet');
+        expect(result.content.text).toContain('linux-dev is signed out of GitHub');
         expect(result.content.text).not.toContain('Acknowledged');
         expect(result.errors.text).toBe('');
     });
@@ -86,8 +86,8 @@ describe('window', () => {
         const trees: readonly (readonly [key: string, drawn: string[], unbuilt: string[]])[] = [
             [
                 'Meta+1',
-                ['Overview', 'Library', 'Activity'],
-                ['Accounts', 'Awake', 'Automations', 'Ports', 'Storage'],
+                ['Overview', 'Library', 'Activity', 'Accounts', 'Awake', 'Automations'],
+                ['Ports', 'Storage'],
             ],
             ['Meta+2', ['Overview', 'Library'], ['Agents', 'Teams', 'Sandboxes', 'Bridge']],
             [

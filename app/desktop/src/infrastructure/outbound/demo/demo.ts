@@ -67,8 +67,9 @@ function needed(contributions: readonly Contribution[]): Need | undefined {
 }
 
 // invariant: the pages of the demo are the three that open a space and the Library of each, declared by
-// invariant: name; the pages of its Macs and machines; and the ones it writes for the extensions the program lists:
-// invariant: the name of such a page is its contribution's, never one written here.
+// invariant: name; the pages of its Macs and machines; and the ones of the extensions the program lists, written
+// invariant: by the demo for a history it draws or read of what stands in for the page: the name of such a page is
+// invariant: its contribution's, never one written here.
 function written(
     page: string,
     contributions: readonly Contribution[],
@@ -95,7 +96,9 @@ function written(
     const extension = contributions.find((contribution) => contributed(contribution) === page);
     return (
         opening[page] ??
-        (extension === undefined ? undefined : recorded(extension)) ??
+        (extension === undefined
+            ? undefined
+            : (recorded(extension) ?? standIns[extension.name]?.page)) ??
         lodged(page, contributions, standIns)
     );
 }
