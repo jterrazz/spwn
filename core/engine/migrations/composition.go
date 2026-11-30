@@ -27,7 +27,7 @@ var steps = []memory.Step{
 	{
 		Number: 3,
 		Says:   "the shared sources this Mac follows are kept, one row per source, and start empty",
-		Shapes: map[string]string{"sources.followed": "0000000000000000"},
+		Shapes: map[string]string{"sources.followed": "121dd8e067edb0e9"},
 		Change: func(context.Context, memory.Rows) error { return nil },
 	},
 }
