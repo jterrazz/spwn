@@ -2,7 +2,7 @@
     {
         "call": "engine.judge",
         "input": {
-            "api": "22"
+            "api": "23"
         },
         "told": {
             "answer": {
@@ -13,12 +13,12 @@
     {
         "call": "engine.judge",
         "input": {
-            "api": "23"
+            "api": "24"
         },
         "told": {
             "answer": {
                 "compatible": false,
-                "says": "The engine speaks extension API 22, older than the 23 this app speaks. Nothing is read until they match: update Spwn."
+                "says": "The engine speaks extension API 23, older than the 24 this app speaks. Nothing is read until they match: update Spwn."
             }
         }
     },
