@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 24
+const API = 25
 
 // value: the name of the computer the program runs on, listed first among the machines it runs. No machine can take
 // it: a machine's name has no capital and no space.
@@ -350,13 +350,22 @@ type Key struct {
 	// value: the part of a machine's life the key is planned in; empty is PhaseApply.
 	Phase Phase
 	Plan  func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)
-	// value: what takes back, once asked, what Spwn installed under the key that the wanted document no longer lists.
-	// Applied is the document under the key whose steps last all ran on the machine, as the Machinefile's record keeps
-	// it, null when none did: what another program installed is never in it, and nothing outside it is taken back.
-	// Wanted is null when the file no longer holds the key. Nil for a key that takes nothing back.
-	Remove func(ctx context.Context, machine Machine, wanted, applied json.RawMessage) ([]Step, error)
+	// value: what takes back, once asked, the items Spwn installed under the key that the wanted document no longer
+	// lists. The core hands it only the items of the document the Machinefile's record keeps for the key, the one whose
+	// steps last all ran, less those the wanted document lists, and runs only the removals it answers for those items:
+	// what another program installed is never in the record, so it is never taken back. Nil for a key that takes nothing
+	// back.
+	Remove func(ctx context.Context, machine Machine, items []string) ([]Removal, error)
+	// value: the items a document of the key lists, by name: what bounds a removal. Set with Remove.
+	Items func(document json.RawMessage) ([]string, error)
 	// value: whether a document is one the key reads, said with no machine in mind; nil reads every document.
 	Accepts func(wanted json.RawMessage) error
+}
+
+// value: the steps that take back one item a key installed, named as its documents list it.
+type Removal struct {
+	Item  string
+	Steps []Step
 }
 
 // value: the part of a machine's life a key of its Machinefile is planned in, one of three.

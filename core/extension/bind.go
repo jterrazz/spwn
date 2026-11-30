@@ -43,24 +43,17 @@ func KeyOf[Wanted any](name string, plan func(context.Context, Machine, Wanted) 
 	}}
 }
 
-// value: the same key, which also takes back what the document it last applied listed and the wanted one no longer
-// does; each document is the zero one when there is none.
-func RemovingOf[Wanted any](k Key, remove func(ctx context.Context, machine Machine, wanted, applied Wanted) ([]Step, error)) Key {
-	k.Remove = func(ctx context.Context, machine Machine, rawWanted, rawApplied json.RawMessage) ([]Step, error) {
-		var wanted, applied Wanted
-		for _, read := range []struct {
-			raw  json.RawMessage
-			into *Wanted
-		}{{rawWanted, &wanted}, {rawApplied, &applied}} {
-			if len(read.raw) == 0 || string(read.raw) == "null" {
-				continue
-			}
-			if err := strict(read.raw, read.into); err != nil {
-				return nil, err
-			}
+// value: the same key, which also takes back, by name, the items the document it last applied listed and the wanted
+// one no longer does: items names what a document lists, remove answers the steps for the items it is handed.
+func RemovingOf[Wanted any](k Key, items func(Wanted) []string, remove func(ctx context.Context, machine Machine, items []string) ([]Removal, error)) Key {
+	k.Items = func(raw json.RawMessage) ([]string, error) {
+		var document Wanted
+		if err := strict(raw, &document); err != nil {
+			return nil, err
 		}
-		return remove(ctx, machine, wanted, applied)
+		return items(document), nil
 	}
+	k.Remove = remove
 	return k
 }
 

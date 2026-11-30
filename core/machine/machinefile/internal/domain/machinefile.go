@@ -45,6 +45,19 @@ func In(phase, part string) bool {
 	return phase == part
 }
 
+// invariant: what a removal may take back is what the record lists and the wanted document does not, each item once,
+// in the order of their names.
+func Gone(recorded, wanted []string) []string {
+	var gone []string
+	for _, item := range recorded {
+		if !slices.Contains(wanted, item) && !slices.Contains(gone, item) {
+			gone = append(gone, item)
+		}
+	}
+	slices.Sort(gone)
+	return gone
+}
+
 // invariant: the digest names one plan: the machine, the file and every step in its order, each by its key, its
 // words, its command and whether it runs as root. Two plans that differ in any of them never share it, and the same
 // plan read twice gives it twice.

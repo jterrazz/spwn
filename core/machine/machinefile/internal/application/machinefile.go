@@ -57,8 +57,8 @@ func (f Machinefiles) Plan(ctx context.Context, machine extension.Machine, in co
 
 // invariant: what is applied is the plan a person was shown, in its order; a step that does not succeed stops the
 // steps of its key after it, and every other key's steps still run, so an apply run again plans only what is left.
-// Asked to remove, the plan also holds the steps each key's owner answers to take back what it installed that the
-// file no longer lists, and the call is confirmed by the machine's name alone. A machine that follows a file is given that file alone, and nothing is read of another. The plan is read
+// Asked to remove, the plan also holds the steps each key's owner answers to take back the items its record lists and
+// the file no longer does, and the call is confirmed by the machine's name alone. A machine that follows a file is given that file alone, and nothing is read of another. The plan is read
 // first: an apply handed no digest runs nothing and shows that plan with its digest, and one handed a digest runs the
 // plan of that digest or nothing: a plan that changed since is refused before any step and before the rights are
 // asked, so the digest an apply answers is the digest it was shown. A plan with admin steps names them all and asks for the rights once, before its
@@ -407,7 +407,7 @@ func (f Machinefiles) owned() []string {
 
 // invariant: a plan reads the keys of one part of a machine's life, apply when none is named: a key planned in
 // another is left out of it. Asked to remove, every key of that part whose owner takes back what it installed is
-// asked, the ones the file no longer holds included, handed null for them.
+// read, the ones the file no longer holds included.
 func (f Machinefiles) plan(ctx context.Context, machine extension.Machine, file, phase string, remove bool) ([]keyed, error) {
 	part, err := domain.PhaseOf(phase)
 	if err != nil {
@@ -454,14 +454,7 @@ func (f Machinefiles) plan(ctx context.Context, machine extension.Machine, file,
 			}
 		}
 		if remove && owner.Remove != nil {
-			applied, was := record.Keys[key]
-			if !was {
-				applied = json.RawMessage("null")
-			}
-			if !held {
-				wanted = json.RawMessage("null")
-			}
-			k.removes, err = owner.Remove(ctx, machine, wanted, applied)
+			k.removes, err = removes(ctx, machine, owner, record.Keys[key], wanted)
 			if err != nil {
 				return nil, contract.KeyRefused.Because(key, err)
 			}
@@ -471,6 +464,42 @@ func (f Machinefiles) plan(ctx context.Context, machine extension.Machine, file,
 		}
 	}
 	return keys, nil
+}
+
+// invariant: a key is handed for removal only the items of the document its record keeps that the wanted one no longer
+// lists, and is never asked with none; of what it answers, only the removals of those items are kept, so nothing the
+// record does not list is ever taken back, whatever the key answers.
+func removes(ctx context.Context, machine extension.Machine, owner extension.Key, applied, wanted json.RawMessage) ([]extension.Step, error) {
+	recorded, err := listed(owner, applied)
+	if err != nil {
+		return nil, err
+	}
+	kept, err := listed(owner, wanted)
+	if err != nil {
+		return nil, err
+	}
+	gone := domain.Gone(recorded, kept)
+	if len(gone) == 0 {
+		return nil, nil
+	}
+	removals, err := owner.Remove(ctx, machine, gone)
+	if err != nil {
+		return nil, err
+	}
+	var steps []extension.Step
+	for _, removal := range removals {
+		if slices.Contains(gone, removal.Item) {
+			steps = append(steps, removal.Steps...)
+		}
+	}
+	return steps, nil
+}
+
+func listed(owner extension.Key, document json.RawMessage) ([]string, error) {
+	if len(document) == 0 || string(document) == "null" || owner.Items == nil {
+		return nil, nil
+	}
+	return owner.Items(document)
 }
 
 // invariant: the record read for a file is the last one written for that file; another file's, or none, is empty.

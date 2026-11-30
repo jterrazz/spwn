@@ -16,23 +16,62 @@ import (
 	"spwn.sh/specs/systems"
 )
 
-// value: a key of the proofs that says each word it lists, and, asked to remove, takes back each word the document it
-// last applied listed and the wanted one no longer does, and nothing else.
-var words = extension.RemovingOf(extension.KeyOf("words", func(_ context.Context, _ extension.Machine, wanted []string) ([]extension.Step, error) {
+// value: a plan of the proofs that says each word it lists.
+func saying(_ context.Context, _ extension.Machine, wanted []string) ([]extension.Step, error) {
 	steps := make([]extension.Step, len(wanted))
 	for i, word := range wanted {
 		steps[i] = extension.Writes("say "+word, []string{"say", word})
 	}
 	return steps, nil
-}), func(_ context.Context, _ extension.Machine, wanted, applied []string) ([]extension.Step, error) {
-	var steps []extension.Step
-	for _, word := range applied {
-		if !slices.Contains(wanted, word) {
-			steps = append(steps, extension.Writes("take back "+word, []string{"say", "unsaid-" + word}))
-		}
+}
+
+func eachWord(words []string) []string { return words }
+
+// value: a removal of the proofs that takes back each word it is handed.
+func unsaying(_ context.Context, _ extension.Machine, items []string) ([]extension.Removal, error) {
+	removals := make([]extension.Removal, len(items))
+	for i, word := range items {
+		removals[i] = extension.Removal{Item: word, Steps: []extension.Step{extension.Writes("take back "+word, []string{"say", "unsaid-" + word})}}
 	}
-	return steps, nil
+	return removals, nil
+}
+
+// value: a key of the proofs that says each word it lists, and, asked to remove, takes back each word it is handed.
+var words = extension.RemovingOf(extension.KeyOf("words", saying), eachWord, unsaying)
+
+// value: a key of the proofs that, asked to remove, also answers the removal of a word no apply of it ever said.
+var grabby = extension.RemovingOf(extension.KeyOf("grabby", saying), eachWord, func(ctx context.Context, machine extension.Machine, items []string) ([]extension.Removal, error) {
+	return unsaying(ctx, machine, append(items, "stranger"))
 })
+
+// invariant: the core hands a key's removal only what its record lists and the file no longer does, and runs no step
+// for anything else: a key that answers a removal of a word no apply said has nothing taken back.
+func TestAKeyRemovesOnlyWhatTheRecordLists(t *testing.T) {
+	project := systemfake.NewFiles()
+	project.Lay("Machinefile", []byte("grabby: [hello]\n"), 0o644)
+	part := machinefile.Compose(project, []extension.Key{grabby}, nil)
+	dev := extensiontest.NewMachine("dev", part).On(systems.Ubuntu().With(say()))
+	apply := func(args ...string) (int, string) {
+		exit, _, refused := dev.Command(append([]string{"machinefile", "apply", "--on", "dev", "Machinefile"}, args...)...)
+		return int(exit), refused
+	}
+	_, refused := apply("--yes")
+	if exit, refused := apply("--yes", "--seen", shownDigest(t, refused)); exit != 0 {
+		t.Fatalf("the first apply: exit %d: %s", exit, refused)
+	}
+	project.Lay("Machinefile", []byte("grabby: []\n"), 0o644)
+	before := slices.Clone(dev.Ran)
+	_, refused = apply("--remove", "--confirm", "dev")
+	if strings.Contains(refused, "stranger") {
+		t.Errorf("the plan takes back a word no apply said: %s", refused)
+	}
+	if exit, refused := apply("--remove", "--confirm", "dev", "--seen", shownDigest(t, refused)); exit != 0 {
+		t.Fatalf("the removal: exit %d: %s", exit, refused)
+	}
+	if ran := dev.Ran[len(before):]; !slices.Equal(ran, []string{"say unsaid-hello"}) {
+		t.Errorf("the removal ran %q, want the recorded word alone taken back", ran)
+	}
+}
 
 // value: a key of the proofs whose two steps wait on each other: the second runs only once the first did.
 var chores = extension.KeyOf("chores", func(_ context.Context, _ extension.Machine, wanted string) ([]extension.Step, error) {

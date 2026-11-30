@@ -458,12 +458,25 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 				}
 				return steps, nil
 			}
-			held := extension.Key{Name: key.Name, Phase: key.Phase, Accepts: key.Accepts, Plan: func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
+			held := extension.Key{Name: key.Name, Phase: key.Phase, Accepts: key.Accepts, Items: key.Items, Plan: func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
 				return owned(func(own extension.Machine) ([]extension.Step, error) { return key.Plan(ctx, own, wanted) }, ctx, m)
 			}}
 			if key.Remove != nil {
-				held.Remove = func(ctx context.Context, m extension.Machine, wanted, applied json.RawMessage) ([]extension.Step, error) {
-					return owned(func(own extension.Machine) ([]extension.Step, error) { return key.Remove(ctx, own, wanted, applied) }, ctx, m)
+				held.Remove = func(ctx context.Context, m extension.Machine, items []string) ([]extension.Removal, error) {
+					own, err := open(given)(ctx, m.Name())
+					if err != nil {
+						return nil, err
+					}
+					removals, err := key.Remove(ctx, own, items)
+					if err != nil {
+						return nil, err
+					}
+					for _, removal := range removals {
+						if err := asUser(removal.Steps); err != nil {
+							return nil, err
+						}
+					}
+					return removals, nil
 				}
 			}
 			keys = append(keys, held)

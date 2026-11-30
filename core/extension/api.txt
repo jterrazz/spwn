@@ -1,4 +1,4 @@
-api: 24
+api: 25
 
 const (
 	AsArgument	Place	= "argument"
@@ -119,7 +119,7 @@ const (
 	TakesSecret	Value	= "secret"
 )
 
-const API = 24
+const API = 25
 
 const ThisMac = "This Mac"
 
@@ -141,7 +141,7 @@ func MachinePlace(machine string) string
 
 func Remember[Document any](ctx context.Context, machine Machine, history string, document Document) error
 
-func RemovingOf[Wanted any](k Key, remove func(ctx context.Context, machine Machine, wanted, applied Wanted) ([]Step, error)) Key
+func RemovingOf[Wanted any](k Key, items func(Wanted) []string, remove func(ctx context.Context, machine Machine, items []string) ([]Removal, error)) Key
 
 func Writes(does string, run []string, files ...string) Step
 
@@ -378,7 +378,9 @@ type Key struct {
 	Phase	Phase
 	Plan	func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)
 
-	Remove	func(ctx context.Context, machine Machine, wanted, applied json.RawMessage) ([]Step, error)
+	Remove	func(ctx context.Context, machine Machine, items []string) ([]Removal, error)
+
+	Items	func(document json.RawMessage) ([]string, error)
 
 	Accepts	func(wanted json.RawMessage) error
 }
@@ -466,6 +468,11 @@ type Question struct {
 type Ran struct {
 	Output	string	`json:"output"`
 	Exit	int	`json:"exit"`
+}
+
+type Removal struct {
+	Item	string
+	Steps	[]Step
 }
 
 type Rooted interface {
