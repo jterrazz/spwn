@@ -38,9 +38,10 @@ type asking struct {
 	Told  json.RawMessage `json:"told"`
 }
 
-// value: what the desktop asks of the engine to draw its line and be judged by it, its tree and the page of
-// value: Activity: over every machine, then over the one its scope names. The engine judges the extension API this
-// value: tree speaks, and the next one, which a desktop newer than the engine would speak.
+// value: what the desktop asks of the engine to draw its line and be judged by it, its tree and its pages: Activity
+// value: over every machine, then over the one its scope names; the Overview over every machine, with their needs;
+// value: Storage and Sign-ins of the running machine. The engine judges the extension API this tree speaks, and the
+// value: next one, which a desktop newer than the engine would speak.
 var askings = []struct{ call, input string }{
 	{"engine.judge", fmt.Sprintf(`{"api":"%d"}`, extension.API)},
 	{"engine.judge", fmt.Sprintf(`{"api":"%d"}`, extension.API+1)},
@@ -49,6 +50,9 @@ var askings = []struct{ call, input string }{
 	{"pages.list", `{}`},
 	{"pages.read", `{"page":"machine/activity"}`},
 	{"pages.read", `{"page":"machine/activity","scope":"dev"}`},
+	{"pages.read", `{"page":"machine/overview"}`},
+	{"pages.read", `{"page":"machine/dev/storage"}`},
+	{"pages.read", `{"page":"machine/dev/sign-ins"}`},
 }
 
 // value: one connection as the engine serves it: the line asked, and every line written back.

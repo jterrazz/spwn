@@ -118,6 +118,12 @@
                     {
                         "entries": [
                             {
+                                "label": "Overview",
+                                "mark": "grid",
+                                "nested": false,
+                                "page": "machine/overview"
+                            },
+                            {
                                 "label": "Activity",
                                 "mark": "pulse",
                                 "nested": false,
@@ -296,6 +302,10 @@
             "answer": {
                 "pages": [
                     {
+                        "page": "machine/overview",
+                        "title": "Overview"
+                    },
+                    {
                         "page": "machine/activity",
                         "title": "Activity"
                     },
@@ -383,7 +393,11 @@
                                     "series": {
                                         "ceiling": 100,
                                         "measure": 1,
-                                        "points": [200, 200, 200]
+                                        "points": [
+                                            200,
+                                            200,
+                                            200
+                                        ]
                                     },
                                     "title": "CPU"
                                 },
@@ -400,7 +414,11 @@
                                     "series": {
                                         "ceiling": 0,
                                         "measure": 2,
-                                        "points": [0, 0, 0]
+                                        "points": [
+                                            0,
+                                            0,
+                                            0
+                                        ]
                                     },
                                     "title": "Memory"
                                 },
@@ -417,7 +435,10 @@
                                     "series": {
                                         "ceiling": 1,
                                         "measure": 3,
-                                        "points": [0, 0]
+                                        "points": [
+                                            0,
+                                            0
+                                        ]
                                     },
                                     "title": "Disk"
                                 },
@@ -434,7 +455,10 @@
                                     "series": {
                                         "ceiling": 1,
                                         "measure": 4,
-                                        "points": [0, 0]
+                                        "points": [
+                                            0,
+                                            0
+                                        ]
                                     },
                                     "title": "Network"
                                 }
@@ -442,7 +466,13 @@
                         },
                         {
                             "kind": "table",
-                            "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
+                            "columns": [
+                                "Machine",
+                                "Kind",
+                                "CPU",
+                                "Memory",
+                                "State"
+                            ],
                             "none": "No Mac is listed.",
                             "rows": [
                                 [
@@ -467,7 +497,11 @@
                                         "series": {
                                             "ceiling": 100,
                                             "measure": 1,
-                                            "points": [200, 200, 200]
+                                            "points": [
+                                                200,
+                                                200,
+                                                200
+                                            ]
                                         }
                                     },
                                     {
@@ -519,7 +553,12 @@
                         },
                         {
                             "kind": "table",
-                            "columns": ["Process", "Machine", "CPU", "Memory"],
+                            "columns": [
+                                "Process",
+                                "Machine",
+                                "CPU",
+                                "Memory"
+                            ],
                             "none": "No process is listed.",
                             "rows": [],
                             "title": "Busiest"
@@ -592,7 +631,11 @@
                                     "series": {
                                         "ceiling": 100,
                                         "measure": 1,
-                                        "points": [200, 200, 200]
+                                        "points": [
+                                            200,
+                                            200,
+                                            200
+                                        ]
                                     },
                                     "title": "CPU"
                                 },
@@ -609,7 +652,11 @@
                                     "series": {
                                         "ceiling": 0,
                                         "measure": 2,
-                                        "points": [0, 0, 0]
+                                        "points": [
+                                            0,
+                                            0,
+                                            0
+                                        ]
                                     },
                                     "title": "Memory"
                                 },
@@ -626,7 +673,10 @@
                                     "series": {
                                         "ceiling": 1,
                                         "measure": 3,
-                                        "points": [0, 0]
+                                        "points": [
+                                            0,
+                                            0
+                                        ]
                                     },
                                     "title": "Disk"
                                 },
@@ -643,7 +693,10 @@
                                     "series": {
                                         "ceiling": 1,
                                         "measure": 4,
-                                        "points": [0, 0]
+                                        "points": [
+                                            0,
+                                            0
+                                        ]
                                     },
                                     "title": "Network"
                                 }
@@ -651,7 +704,13 @@
                         },
                         {
                             "kind": "table",
-                            "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
+                            "columns": [
+                                "Machine",
+                                "Kind",
+                                "CPU",
+                                "Memory",
+                                "State"
+                            ],
                             "none": "No Mac is listed.",
                             "rows": [
                                 [
@@ -676,7 +735,11 @@
                                         "series": {
                                             "ceiling": 100,
                                             "measure": 1,
-                                            "points": [200, 200, 200]
+                                            "points": [
+                                                200,
+                                                200,
+                                                200
+                                            ]
                                         }
                                     },
                                     {
@@ -699,7 +762,12 @@
                         },
                         {
                             "kind": "table",
-                            "columns": ["Process", "Machine", "CPU", "Memory"],
+                            "columns": [
+                                "Process",
+                                "Machine",
+                                "CPU",
+                                "Memory"
+                            ],
                             "none": "No process is listed.",
                             "rows": [],
                             "title": "Busiest"
@@ -737,6 +805,331 @@
                         ],
                         "picked": "6m"
                     }
+                },
+                "kept": false,
+                "state": "read"
+            }
+        }
+    },
+    {
+        "call": "pages.read",
+        "input": {
+            "page": "machine/overview"
+        },
+        "told": {
+            "answer": {
+                "document": {
+                    "blocks": [
+                        {
+                            "kind": "notice",
+                            "detail": "run `accounts sign-in dev gh`",
+                            "title": "dev · the sign-in to GitHub has expired",
+                            "tone": "warn"
+                        },
+                        {
+                            "kind": "notice",
+                            "detail": "run `activity show dev`, then stop what works too hard on it",
+                            "title": "dev · dev is overloaded: its last 3 samples keep more than 90% of its processors busy",
+                            "tone": "warn"
+                        },
+                        {
+                            "kind": "notice",
+                            "detail": "run `storage free dev`",
+                            "title": "dev · dev is nearly full: 740 MB free of 10240",
+                            "tone": "warn"
+                        },
+                        {
+                            "kind": "notice",
+                            "detail": "check that the machine is running",
+                            "title": "lab · the disk of lab could not be read",
+                            "tone": "warn"
+                        },
+                        {
+                            "kind": "notice",
+                            "detail": "list what needs you again, and report the check if it stays unread",
+                            "title": "lab · this check could not be read: the provider's program did not answer on the machine as its entry says it does",
+                            "tone": "warn"
+                        },
+                        {
+                            "kind": "table",
+                            "columns": [
+                                "Machine",
+                                "Needs",
+                                "State"
+                            ],
+                            "none": "No machine is listed.",
+                            "rows": [
+                                [
+                                    {
+                                        "kind": "named",
+                                        "label": "dev",
+                                        "mark": "blue",
+                                        "nested": false,
+                                        "opens": "machine/dev"
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": false,
+                                        "text": "3 things need you"
+                                    },
+                                    {
+                                        "kind": "badge",
+                                        "text": "Needs you",
+                                        "tone": "warn"
+                                    }
+                                ],
+                                [
+                                    {
+                                        "kind": "named",
+                                        "label": "lab",
+                                        "mark": "blue",
+                                        "nested": false,
+                                        "opens": "machine/lab"
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": false,
+                                        "text": "2 things need you"
+                                    },
+                                    {
+                                        "kind": "badge",
+                                        "text": "Needs you",
+                                        "tone": "warn"
+                                    }
+                                ]
+                            ],
+                            "title": "Machines"
+                        }
+                    ],
+                    "says": "All machines · 5 things need you"
+                },
+                "kept": false,
+                "state": "read"
+            }
+        }
+    },
+    {
+        "call": "pages.read",
+        "input": {
+            "page": "machine/dev/storage"
+        },
+        "told": {
+            "answer": {
+                "document": {
+                    "actions": [
+                        {
+                            "kind": "call",
+                            "asks": {
+                                "kind": "yes"
+                            },
+                            "call": "storage.free",
+                            "label": "Free 0 GB",
+                            "target": "dev",
+                            "weight": "primary"
+                        },
+                        {
+                            "kind": "call",
+                            "asks": {
+                                "kind": "none"
+                            },
+                            "call": "storage.move",
+                            "label": "Move a folder",
+                            "waits": "Waits for the sheet that picks the folder to move.",
+                            "weight": "plain"
+                        }
+                    ],
+                    "blocks": [
+                        {
+                            "kind": "shares",
+                            "parts": [
+                                {
+                                    "amount": {
+                                        "unit": "GB",
+                                        "value": 0
+                                    },
+                                    "label": "Caches"
+                                },
+                                {
+                                    "amount": {
+                                        "unit": "GB",
+                                        "value": 9.3
+                                    },
+                                    "label": "Not sorted yet"
+                                }
+                            ],
+                            "rest": {
+                                "amount": {
+                                    "unit": "GB",
+                                    "value": 0.7
+                                },
+                                "label": "Free"
+                            }
+                        },
+                        {
+                            "kind": "table",
+                            "aside": {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "by plugin · nothing of yours is lost"
+                            },
+                            "columns": [
+                                "Plugin",
+                                "What goes",
+                                "Size",
+                                ""
+                            ],
+                            "none": "Nothing can be rebuilt.",
+                            "rows": [],
+                            "title": "Can be rebuilt"
+                        }
+                    ],
+                    "says": "dev · 9.3 GB used of 10 GB"
+                },
+                "kept": false,
+                "state": "read"
+            }
+        }
+    },
+    {
+        "call": "pages.read",
+        "input": {
+            "page": "machine/dev/sign-ins"
+        },
+        "told": {
+            "answer": {
+                "document": {
+                    "blocks": [
+                        {
+                            "kind": "notice",
+                            "action": {
+                                "kind": "call",
+                                "arguments": {
+                                    "service": "gh"
+                                },
+                                "asks": {
+                                    "kind": "none"
+                                },
+                                "call": "accounts.sign-in",
+                                "label": "Sign in again",
+                                "target": "dev",
+                                "weight": "primary"
+                            },
+                            "detail": "Its sign-in no longer works. Sign in again from here: the link and the code come to this window.",
+                            "title": "dev is signed out of GitHub",
+                            "tone": "warn"
+                        },
+                        {
+                            "kind": "table",
+                            "aside": {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "2 on 1 machine"
+                            },
+                            "columns": [
+                                "Service",
+                                "Machine",
+                                "Scopes",
+                                "Signed in",
+                                "State",
+                                ""
+                            ],
+                            "none": "Nothing on this machine is signed in to a service.",
+                            "rows": [
+                                [
+                                    {
+                                        "kind": "named",
+                                        "label": "GitHub",
+                                        "mark": "key",
+                                        "nested": false
+                                    },
+                                    {
+                                        "kind": "named",
+                                        "label": "dev",
+                                        "mark": "machine",
+                                        "nested": false
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "not read"
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "not read"
+                                    },
+                                    {
+                                        "kind": "badge",
+                                        "text": "Needs you",
+                                        "tone": "warn"
+                                    },
+                                    {
+                                        "kind": "action",
+                                        "action": {
+                                            "kind": "call",
+                                            "arguments": {
+                                                "service": "gh"
+                                            },
+                                            "asks": {
+                                                "kind": "none"
+                                            },
+                                            "call": "accounts.sign-in",
+                                            "label": "Sign in again",
+                                            "target": "dev",
+                                            "weight": "primary"
+                                        }
+                                    }
+                                ],
+                                [
+                                    {
+                                        "kind": "named",
+                                        "label": "npm",
+                                        "mark": "key",
+                                        "nested": false
+                                    },
+                                    {
+                                        "kind": "named",
+                                        "label": "dev",
+                                        "mark": "machine",
+                                        "nested": false
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "not read"
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "not read"
+                                    },
+                                    {
+                                        "kind": "badge",
+                                        "text": "Signed out",
+                                        "tone": "plain"
+                                    },
+                                    {
+                                        "kind": "action",
+                                        "action": {
+                                            "kind": "call",
+                                            "arguments": {
+                                                "service": "npm"
+                                            },
+                                            "asks": {
+                                                "kind": "none"
+                                            },
+                                            "call": "accounts.sign-in",
+                                            "label": "Sign in",
+                                            "target": "dev",
+                                            "weight": "plain"
+                                        }
+                                    }
+                                ]
+                            ],
+                            "title": "Sign-ins"
+                        }
+                    ],
+                    "says": "Who is signed in on each machine"
                 },
                 "kept": false,
                 "state": "read"
