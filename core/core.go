@@ -5,14 +5,21 @@ import (
 	"encoding/json"
 	"errors"
 	"net"
+	"path/filepath"
 	"slices"
 	"sync"
+	"time"
 
 	"spwn.sh/core/agent/agent"
 	agentcontract "spwn.sh/core/agent/agent/contract"
+	agentpage "spwn.sh/core/agent/agent/page"
 	"spwn.sh/core/agent/sandbox"
+	sandboxes "spwn.sh/core/agent/sandbox/contract"
+	sandboxpage "spwn.sh/core/agent/sandbox/page"
 	"spwn.sh/core/agent/skill"
 	"spwn.sh/core/agent/team"
+	teams "spwn.sh/core/agent/team/contract"
+	teampage "spwn.sh/core/agent/team/page"
 	"spwn.sh/core/engine/engine"
 	"spwn.sh/core/engine/host"
 	"spwn.sh/core/engine/link"
@@ -38,7 +45,10 @@ import (
 	setups "spwn.sh/core/machine/setup/contract"
 	"spwn.sh/core/os/project"
 	projects "spwn.sh/core/os/project/contract"
+	projectpage "spwn.sh/core/os/project/page"
 	"spwn.sh/core/os/workflow"
+	workflows "spwn.sh/core/os/workflow/contract"
+	workflowpage "spwn.sh/core/os/workflow/page"
 )
 
 type (
@@ -99,13 +109,13 @@ func spaced() engine.Spaces {
 			fleet, images := machine.Replaced(system.Programs(), system.Installs(), opened(reach.Home), reach.Variable, shown, onAMac(reach.Computer)), image.Released()
 			if machine.Composes(reach.Values[machine.Section.Name]) {
 				open := opener(reach.Data)
-				fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Locks(reach.Shelf), reach.Own, dialed(reach.Own, reach.Sign), shipped(reach.Guests))
+				fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Locks(reach.Shelf), reach.Own, dialed(reach.Own, reach.Sign), shipped(reach.Guests), spelled(reach))
 				images = image.Own(open, reach.Shelf, reach.Now, image.Builds{Mark: fleet.Mark, Unmark: fleet.Unmark, Bake: builds.bake, Seal: fleet.Seal}, builds.recipes)
 			}
 			shows := &call.Router{}
 			shows.List(fleet.Calls...)
 			return engine.Fleet{
-				Calls: slices.Concat(fleet.Calls, images),
+				Calls: slices.Concat(fleet.Calls, images, machine.MacCalls(paired(reach))),
 				Names: fleet.Names,
 				Place: func(ctx context.Context, name string) (kernelpage.Document, error) {
 					detail, err := call.Ask(ctx, shows, machines.Read, machines.NameInput{Name: name})
@@ -125,12 +135,31 @@ func spaced() engine.Spaces {
 					stopped, err := fleet.Stop(ctx, name)
 					return stopped, said(name, err)
 				},
-				Made: fleet.Made,
+				Made:   fleet.Made,
+				Pinned: fleet.Pinned,
+				Spell:  fleet.Spell,
+				Unled:  fleet.Unled,
 			}
 		},
 		Mac:  system.Programs(),
 		Root: rooted,
 		Here: func(shelf record.Shelf) host.Here { return setup.Here(shelf) },
+		Lists: []engine.List{
+			{ID: "agents", Title: "Agents", Mark: "agent", Group: "Workforce", Order: 1, Space: extension.AgentSpace, Pattern: extension.Listing, Answer: asked(agentcontract.List, agentcontract.ListInput{}), Blocks: agentpage.Agents},
+			{ID: "teams", Title: "Teams", Mark: "team", Group: "Workforce", Order: 2, Space: extension.AgentSpace, Pattern: extension.Listing, Answer: asked(teams.List, teams.ListInput{}), Blocks: teampage.Teams},
+			{ID: "sandboxes", Title: "Sandboxes", Mark: "globe", Group: "Workforce", Order: 3, Space: extension.AgentSpace, Pattern: extension.Listing, Answer: asked(sandboxes.List, sandboxes.ListInput{}), Blocks: sandboxpage.Sandboxes},
+			{ID: "projects", Title: "Projects", Mark: "folder", Group: "Work", Order: 2, Space: extension.OSSpace, Pattern: extension.Listing, Answer: asked(projects.List, projects.None{}), Blocks: projectpage.Projects},
+			{ID: "workflows", Title: "Workflows", Mark: "flow", Group: "Work", Order: 3, Space: extension.OSSpace, Pattern: extension.Listing, Answer: asked(workflows.List, workflows.ListInput{}), Blocks: workflowpage.Workflows},
+		},
+	}
+}
+
+// invariant: a list of a space is answered by the call of its brick, asked as any brick asks another, with the input
+// that names nothing: the project of the folder the engine runs in, on This Mac. The lists and their groups are the
+// trees of `app/specs/trees/`.
+func asked[In, Out any](declared call.Declaration[In, Out], in In) func(ctx context.Context, peers *call.Router) (any, error) {
+	return func(ctx context.Context, peers *call.Router) (any, error) {
+		return call.Ask(ctx, peers, declared, in)
 	}
 }
 
@@ -213,6 +242,44 @@ func dialed(own func(ctx context.Context) (string, error), sign func(ctx context
 		}
 		return shell{reached}, nil
 	}
+}
+
+// invariant: a paired Mac is the one this Mac's book holds under the name; the link names no address of a paired Mac
+// yet, nor its hardware address, nor whether its engine answers, so an unlock and a wake are refused as unaddressed,
+// and a told wake tells nothing, until the link's door opens on the network. A told wake tells through the engine's
+// notices; its pre-boot known hosts lie in the folder of the program's state.
+func paired(reach engine.Reach) machine.Macs {
+	return machine.Macs{
+		Mac: func(ctx context.Context, name string) (machine.Paired, bool, error) {
+			found, err := reach.Paired(ctx, name)
+			return machine.Paired{}, found, err
+		},
+		Answers: func(context.Context, string) bool { return false },
+		Tell:    reach.Tell,
+		Known:   filepath.Join(reach.State, "ssh"),
+		Look: func(ctx context.Context) bool {
+			select {
+			case <-ctx.Done():
+				return false
+			case <-time.After(10 * time.Second):
+				return true
+			}
+		},
+		Within: time.Hour,
+	}
+}
+
+// invariant: the owner's ssh reaches the machines of this Mac through files Spwn keeps in the folder of the program's
+// state, opened by its path each time they are written, since the engine makes that folder as it opens, and through
+// one block led in his ssh configuration, written as a setting writes its block, so every byte of his stays; with no
+// state folder or no program to carry a session, it reaches none.
+func spelled(reach engine.Reach) *machine.SSH {
+	if reach.State == "" || reach.Self == "" {
+		return nil
+	}
+	lead, unlead := setting.Lead("ssh", "include", "#")
+	state := func() (systemcontract.Files, error) { return system.Folder(reach.State) }
+	return &machine.SSH{State: state, Path: reach.State, Program: reach.Self, Own: reach.Own, Lead: lead, Unlead: unlead}
 }
 
 // value: the systems of a machine, by the name Go gives the system of a guest, and the one architecture a guest of
@@ -336,9 +403,10 @@ func (h handed) Starting(folder, name string) []string {
 // composed keeps the owner's own files in; an agent made from another is read through that Library. Whose they are,
 // and where a project named keeps its own, is asked of the project brick: the project's, when the folder is one, and
 // the owner's own Library's when it is none. The project brick never asks the agents' calls: what it knows of the
-// agents it is handed as it is composed, above. The agents' calls join the peers, since the teams ask them who
-// belongs to each, the sandboxes and the workflows whether an agent they name is one, and a workflow's run places its
-// agent through `agents.start`. The sandboxes ask the fleet whether the machine `--on` names is one.
+// agents it is handed as it is composed, above. Every call of the space joins the peers: the teams ask the agents'
+// who belongs to each, the sandboxes and the workflows whether an agent they name is one, a workflow's run places its
+// agent through `agents.start`, and the engine reads the lists of the space through them. The sandboxes ask the fleet
+// whether the machine `--on` names is one.
 func Agents(composed Core, library agent.Library, yours string) []call.Handler {
 	where := func(ctx context.Context, project string) (string, string, bool, error) {
 		shown, err := call.Ask(ctx, composed.Peers, projects.Show, projects.Named{Project: project})
@@ -373,7 +441,9 @@ func Agents(composed Core, library agent.Library, yours string) []call.Handler {
 		}
 		return slices.ContainsFunc(fleet.Machines, func(m machines.Machine) bool { return m.Name == machine }), nil
 	}
-	return slices.Concat(agents, skill.Compose(yours, system.Folder, whose), team.Compose(composed.Peers, yours, system.Folder, whose), sandbox.Compose(yours, system.Folder, whose, known, there), workflow.Compose(yours, system.Folder, known, place))
+	rest := slices.Concat(skill.Compose(yours, system.Folder, whose), team.Compose(composed.Peers, yours, system.Folder, whose), sandbox.Compose(yours, system.Folder, whose, known, there), workflow.Compose(yours, system.Folder, whose, known, place))
+	composed.Peers.List(rest...)
+	return slices.Concat(agents, rest)
 }
 
 // invariant: a machine that is not there, or cannot be reached, is said in the words of the API, whichever brick

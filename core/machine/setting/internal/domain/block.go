@@ -109,6 +109,23 @@ func Put(text string, m Mark, body, wrote string, held bool) (string, Outcome, e
 	return text + m.start() + "\n" + body + m.end() + "\n", Written, nil
 }
 
+// invariant: a block led lands first in the file, before every line of the owner's, so what it holds is read before
+// them, and only where the file holds no block of its marks: a block there, as Spwn writes it or as the owner edited
+// it, is left. Taken back by Take, the file is the owner's bytes again, whole.
+func Lead(text string, m Mark, body string) (string, Outcome, error) {
+	body = ended(body)
+	found, err := Find(text, m)
+	switch {
+	case err != nil:
+		return text, "", err
+	case found.There && found.Body == body:
+		return text, Already, nil
+	case found.There:
+		return text, Owners, nil
+	}
+	return m.start() + "\n" + body + m.end() + "\n" + text, Written, nil
+}
+
 // invariant: a block is taken back only when it holds what Spwn wrote, and then its bytes alone go; a block the owner
 // edited is left and said, and so is one he deleted.
 func Take(text string, m Mark, wrote string) (string, Outcome, error) {

@@ -2,12 +2,14 @@ package contract
 
 import "spwn.sh/core/kernel/call"
 
-// value: what the engine tells the owner of: an act that ran long and ended, or a need that was not there before.
+// value: what the engine tells the owner of: an act that ran long and ended, a need that was not there before, or a
+// paired Mac he asked to be told of that answers again.
 type Kind string
 
 const (
-	ActEnded Kind = "act-ended"
-	NewNeed  Kind = "need"
+	ActEnded   Kind = "act-ended"
+	NewNeed    Kind = "need"
+	MacAnswers Kind = "mac-answers"
 )
 
 // value: one thing the engine tells the owner, in the words a notification of the Mac shows: its kind, a title and

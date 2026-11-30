@@ -192,6 +192,34 @@ var Logs = call.Declaration[LogsInput, Console]{
 	Far:     true,
 }
 
+// value: how the owner's ssh reaches a machine of this Mac: its name, the host it is written as in Spwn's own ssh
+// configuration, that file, and the address of the machine now, which `internal pipe` carries a session to.
+type Reached struct {
+	Machine string `json:"machine"`
+	Address string `json:"address"`
+	Config  string `json:"config"`
+}
+
+// value: a command run in a machine: its words, each kept one word, never read by a shell of this Mac.
+type ExecInput struct {
+	Machine string   `json:"machine" call:"argument" help:"the machine"`
+	Command []string `json:"command" call:"words" help:"the command and its arguments, after --, each one word in the machine"`
+}
+
+var SSH = call.Declaration[MachineInput, Reached]{
+	Name:    "machines.ssh",
+	Summary: "Open a terminal session in a machine of this Mac, as its user, through your own ssh and the host key pinned for it.",
+	Example: "machines ssh dev",
+	Errors:  []failure.Mode{BadName, NoMachine, Elsewhere, NotRunning, Unpinned, Released, HostFailed},
+}
+
+var Exec = call.Declaration[ExecInput, Reached]{
+	Name:    "machines.exec",
+	Summary: "Run one command in a machine of this Mac and print its output; the exit code is the command's.",
+	Example: "machines exec dev -- uname -a",
+	Errors:  []failure.Mode{BadName, BadCommand, NoMachine, Elsewhere, NotRunning, Unpinned, Released, HostFailed},
+}
+
 var Watch = call.Declaration[FleetInput, Fleet]{
 	Name:    "machines.watch",
 	Summary: "Answer the fleet, then again each time a machine changes.",

@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"path"
+	"slices"
+	"strings"
 
 	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/kernel/call"
@@ -27,6 +29,9 @@ type Workflows struct {
 	Known func(ctx context.Context, agent string) (bool, error)
 	// value: the placing of an agent on a machine, asked of the brick that owns the agents: `agents.start`.
 	Place func(ctx context.Context, agent, machine string) error
+	// value: the name of the project the folder is, or empty outside one, where the workflows are the owner's own
+	// Library's.
+	Whose func(ctx context.Context) (string, error)
 }
 
 // invariant: what the door refuses is said in the words of the workflows: a link, a second name, another owner or an
@@ -94,6 +99,62 @@ func (w Workflows) Run(ctx context.Context, in contract.RunInput) (contract.Ran,
 		return contract.Ran{}, contract.NotPlaced.Because(ran.Machine, err)
 	}
 	return ran, nil
+}
+
+// invariant: the list reads each file of the project's workflows once, in the order of their names, and asks nothing
+// of another brick: a workflow is its file's agent, machine and trigger, and a file no run would reach, a link, a name
+// no workflow takes, a file the door refuses, another kind or no one trigger, is a row that says why. A project with
+// no `workflows` folder lists none.
+func (w Workflows) List(ctx context.Context, _ contract.ListInput) (contract.Workflows, error) {
+	files, err := w.Open(w.Project)
+	if err != nil {
+		return contract.Workflows{}, said(w.Project, err)
+	}
+	project, err := w.Whose(ctx)
+	if err != nil {
+		return contract.Workflows{}, contract.FilesFailed.Because(w.Project, err)
+	}
+	listed, err := files.List(ctx, domain.Folder)
+	switch {
+	case is(err, system.NoFolder):
+		return contract.Workflows{Workflows: []contract.Workflow{}, Project: project}, nil
+	case err != nil:
+		return contract.Workflows{}, said(domain.Folder, err)
+	}
+	workflows := []contract.Workflow{}
+	for _, each := range listed {
+		name, found := domain.Of(each)
+		if !found {
+			continue
+		}
+		read, err := files.Read(ctx, domain.Folder+"/"+each, mostFile)
+		switch {
+		case is(err, system.NotAFile), is(err, system.NoFile):
+			continue
+		case is(err, system.Link):
+			workflows = append(workflows, contract.Workflow{Name: name, Unreached: "a link, which is never followed"})
+			continue
+		case !domain.Named(name):
+			workflows = append(workflows, contract.Workflow{Name: name, Unreached: "a name no workflow takes, which no command reaches"})
+			continue
+		case err != nil:
+			workflows = append(workflows, contract.Workflow{Name: name, Unreached: "a file the door does not read: a second name, another owner's, or past its bound"})
+			continue
+		}
+		workflow, err := w.Read(read.Bytes)
+		if err != nil || !workflow.Is() {
+			workflows = append(workflows, contract.Workflow{Name: name, Unreached: "a file that is no workflow's"})
+			continue
+		}
+		trigger, ok := workflow.Trigger()
+		if !ok {
+			workflows = append(workflows, contract.Workflow{Name: name, Agent: workflow.Agent, Machine: workflow.Machine, Unreached: "no one trigger: a clock or a folder of the project it watches"})
+			continue
+		}
+		workflows = append(workflows, contract.Workflow{Name: name, Agent: workflow.Agent, Machine: workflow.Machine, Trigger: trigger})
+	}
+	slices.SortFunc(workflows, func(a, b contract.Workflow) int { return strings.Compare(a.Name, b.Name) })
+	return contract.Workflows{Workflows: workflows, Project: project}, nil
 }
 
 func (w Workflows) Plan(ctx context.Context, in contract.RunInput) (call.Plan, error) {

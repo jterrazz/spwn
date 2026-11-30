@@ -1,0 +1,13 @@
+description: with Spwn Next closed, a wake is refused in one sentence, its packet and its notice alike, exit 3
+
+runs:
+    - command: machines wake mini --tell
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: machines wake mini --tell --no-packet
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open

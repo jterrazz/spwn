@@ -44,3 +44,9 @@ func (s Seat) Ask(in call.Input) (string, error) {
 func (s Seat) Edit(ctx context.Context, editor, file string) (int, error) {
 	return s.Door.Attend(ctx, system.Command{Program: "/bin/sh", Args: []string{"-c", editor + ` "$1"`, "sh", file}, Env: s.Env})
 }
+
+// invariant: a session is the program run by its path, its words handed as they are, never through a shell, at this
+// terminal through the door, its standard streams the command line's; its exit is the program's.
+func (s Seat) Session(ctx context.Context, program string, args []string) (int, error) {
+	return s.Door.Attend(ctx, system.Command{Program: program, Args: args, Env: s.Env})
+}

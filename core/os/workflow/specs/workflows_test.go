@@ -42,6 +42,9 @@ func (p *project) lay(name, body string) {
 // value: the one agent the project has.
 func known(_ context.Context, agent string) (bool, error) { return agent == "neo", nil }
 
+// value: the project the folder is.
+func whose(context.Context) (string, error) { return "site", nil }
+
 // value: a machine refuses a placing as the agent brick does when it is not running.
 var stopped = failure.Mode{Code: "agent.machine-stopped", Type: failure.Refused, When: "the machine is not running", Repair: "start it"}
 
@@ -53,7 +56,7 @@ func (p *project) told(args ...string) (failure.Exit, string, string) {
 		p.placed = append(p.placed, agent+"@"+machine)
 		return nil
 	}
-	program := command.Program{Name: "spwn", Calls: workflow.Compose(p.root, p.open, known, place)}
+	program := command.Program{Name: "spwn", Calls: workflow.Compose(p.root, p.open, whose, known, place)}
 	exit, answered, refused := program.Told(context.Background(), args)
 	return exit, strings.ReplaceAll(answered, p.root, "<project>"), strings.ReplaceAll(refused, p.root, "<project>")
 }
@@ -105,6 +108,49 @@ func TestEveryDeclaredOutcomeOfARun(t *testing.T) {
 		exit, answered, refused := p.told(each.args...)
 		if exit != each.exit || answered != each.answered || refused != each.refused || strings.Join(p.placed, ",") != each.placed {
 			t.Errorf("%s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q\n placed %q, want %q", each.outcome, exit, each.exit, answered, each.answered, refused, each.refused, p.placed, each.placed)
+		}
+	}
+}
+
+// invariant: every declared outcome of `workflows list`, once, over the folder of a project and the real door: each
+// workflow by its name, with its agent, its machine and its trigger; a file no run reaches is a row that says why; a
+// file of another suffix, or hidden, is no row; a project with no workflows lists none.
+func TestEveryDeclaredOutcomeOfTheList(t *testing.T) {
+	for _, each := range []struct {
+		outcome           string
+		lay               func(*project)
+		exit              failure.Exit
+		answered, refused string
+	}{
+		{"no workflows folder", func(*project) {}, 0, `{"workflows":[],"project":"site"}` + "\n", ""},
+		{"each workflow, in the order of the names", func(p *project) {
+			p.lay("workflows/nightly.yaml", nightly)
+			p.lay("workflows/inbox.yaml", "kind: workflow\nagent: neo\nmachine: dev\non: {watch: inbox/new}\n")
+			p.lay("workflows/notes.md", "not a workflow")
+			p.lay("workflows/.hidden.yaml", nightly)
+		}, 0, `{"workflows":[` +
+			`{"name":"inbox","agent":"neo","machine":"dev","trigger":"watch inbox/new"},` +
+			`{"name":"nightly","agent":"neo","machine":"dev","trigger":"clock 0 6 * * *"}],"project":"site"}` + "\n", ""},
+		{"a file no run reaches says why", func(p *project) {
+			p.lay("workflows/other.yaml", "kind: sandbox\n")
+			p.lay("workflows/Bad.yaml", nightly)
+			p.lay("workflows/twice.yaml", "kind: workflow\nagent: neo\nmachine: dev\non: {clock: '@daily', watch: inbox}\n")
+		}, 0, `{"workflows":[` +
+			`{"name":"Bad","unreached":"a name no workflow takes, which no command reaches"},` +
+			`{"name":"other","unreached":"a file that is no workflow's"},` +
+			`{"name":"twice","agent":"neo","machine":"dev","unreached":"no one trigger: a clock or a folder of the project it watches"}],"project":"site"}` + "\n", ""},
+		{"workflow.unsafe", func(p *project) {
+			p.open = func(root string) (system.Files, error) { return nil, system.Link.Of(root) }
+		}, 2, "", "workflow.unsafe: <project>: system.link: <project>"},
+		{"workflow.files-failed", func(p *project) {
+			p.open = func(string) (system.Files, error) { return nil, errors.New("the disk is gone") }
+		}, 1, "", "workflow.files-failed: <project>: the disk is gone"},
+	} {
+		p := newProject(t)
+		each.lay(p)
+		exit, answered, refused := p.told("workflows", "list")
+		if exit != each.exit || answered != each.answered || refused != each.refused || len(p.placed) != 0 {
+			t.Errorf("%s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q\n placed %q", each.outcome, exit, each.exit, answered, each.answered, refused, each.refused, p.placed)
 		}
 	}
 }
