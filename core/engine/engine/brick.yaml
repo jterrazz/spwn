@@ -12,6 +12,7 @@ needs:
     - core/kernel/failure
     - core/kernel/page
     - core/kernel/record
+    - core/kernel/schema
     - core/engine/permissions
     - core/engine/navigation
     - core/engine/findings

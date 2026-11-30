@@ -1,0 +1,248 @@
+- does: 'an act that was done'
+  proves:
+      - 'at accepted'
+      - 'call accepted'
+      - 'outcome accepted'
+      - 'outcome word.done'
+      - 'failure absent'
+  given: |
+      kind: journal-line
+      at: '2026-11-30T12:00:00Z'
+      call: machine.start
+      outcome: done
+  says: []
+
+- does: 'an act refused, with the code of what refused it'
+  proves:
+      - 'outcome word.refused'
+      - 'failure accepted'
+  given: |
+      kind: journal-line
+      at: '2026-11-30T12:00:00.5Z'
+      call: machine.delete
+      outcome: refused
+      failure: machine.no-machine
+  says: []
+
+- does: 'an act that failed, to the nanosecond'
+  proves:
+      - 'outcome word.failed'
+  given: |
+      kind: journal-line
+      at: '2026-11-30T12:00:00.123456789Z'
+      call: machine.start
+      outcome: failed
+      failure: machine.start-failed
+  says: []
+
+- does: 'a reset of the memory'
+  proves:
+      - 'call accepted'
+  given: |
+      kind: journal-line
+      at: '2026-01-01T00:00:00Z'
+      call: memory.reset
+      outcome: done
+  says: []
+
+- does: 'an apply of a Machinefile refused'
+  proves:
+      - 'failure accepted'
+  given: |
+      kind: journal-line
+      at: '2026-11-29T23:59:59Z'
+      call: machinefile.apply
+      outcome: refused
+      failure: machinefile.follows-another
+  says: []
+
+- does: 'an act of a call with digits and dashes in its name'
+  proves:
+      - 'call accepted'
+  given: |
+      kind: journal-line
+      at: '2026-06-15T08:30:00Z'
+      call: sun-path.set-2
+      outcome: done
+  says: []
+
+- does: 'an act failed in a way its call did not declare'
+  proves:
+      - 'failure accepted'
+  given: |
+      kind: journal-line
+      at: '2026-11-30T03:00:00Z'
+      call: machine.stop
+      outcome: failed
+      failure: call.undeclared-failure
+  says: []
+
+- does: 'a line written in the order a person would not write it'
+  proves:
+      - 'at accepted'
+  given: |
+      kind: journal-line
+      outcome: done
+      call: machine.create
+      at: '2026-11-30T04:00:00.1Z'
+  says: []
+
+- does: 'an act on the last second of a year'
+  proves:
+      - 'at accepted'
+  given: |
+      kind: journal-line
+      at: '2025-12-31T23:59:59Z'
+      call: machine.delete
+      outcome: done
+  says: []
+
+- does: 'an act refused by the program before its call ran'
+  proves:
+      - 'outcome word.refused'
+  given: |
+      kind: journal-line
+      at: '2026-11-30T05:00:00Z'
+      call: machine.start
+      outcome: refused
+      failure: call.bad-input
+  says: []
+
+- does: 'no kind'
+  proves:
+      - '. no-kind'
+  given: |
+      at: '2026-11-30T12:00:00Z'
+      call: machine.start
+      outcome: done
+  says: ['1:1: it has no `kind`: a line of the journal opens with `kind: journal-line`']
+
+- does: 'the kind of another document'
+  proves:
+      - '. other-kind'
+  given: |
+      kind: plugin
+      at: '2026-11-30T12:00:00Z'
+      call: machine.start
+      outcome: done
+  says: ['1:1: its kind is not `journal-line`']
+
+- does: 'the argument a call was handed'
+  proves:
+      - '. unknown-key'
+  given: |
+      kind: journal-line
+      at: '2026-11-30T12:00:00Z'
+      call: machine.start
+      outcome: done
+      input: '--password hunter2'
+  says: ['5:1: `input` is no key of a line of the journal']
+
+- does: 'no time'
+  proves:
+      - 'at missing'
+  given: |
+      kind: journal-line
+      call: machine.start
+      outcome: done
+  says: ['1:1: it has no `at`']
+
+- does: 'a time as a list'
+  proves:
+      - 'at wrong-type'
+  given: |
+      kind: journal-line
+      at: ['2026-11-30T12:00:00Z']
+      call: machine.start
+      outcome: done
+  says: ['2:5: `at` is a list, where text is expected']
+
+- does: 'a time on another clock than UTC'
+  proves:
+      - 'at does-not-fit'
+  given: |
+      kind: journal-line
+      at: '2026-11-30T13:00:00+01:00'
+      call: machine.start
+      outcome: done
+  says: ['2:5: `at` is not a time in UTC']
+
+- does: 'no call'
+  proves:
+      - 'call missing'
+  given: |
+      kind: journal-line
+      at: '2026-11-30T12:00:00Z'
+      outcome: done
+  says: ['1:1: it has no `call`']
+
+- does: 'a call as a list'
+  proves:
+      - 'call wrong-type'
+  given: |
+      kind: journal-line
+      at: '2026-11-30T12:00:00Z'
+      call: [machine.start]
+      outcome: done
+  says: ['3:7: `call` is a list, where text is expected']
+
+- does: 'a command line where the name of a call is read'
+  proves:
+      - 'call does-not-fit'
+  given: |
+      kind: journal-line
+      at: '2026-11-30T12:00:00Z'
+      call: 'machines start dev --token s3cr3t'
+      outcome: done
+  says: ['3:7: `call` is not the name of a call']
+
+- does: 'no outcome'
+  proves:
+      - 'outcome missing'
+  given: |
+      kind: journal-line
+      at: '2026-11-30T12:00:00Z'
+      call: machine.start
+  says: ['1:1: it has no `outcome`']
+
+- does: 'an outcome as a list'
+  proves:
+      - 'outcome wrong-type'
+  given: |
+      kind: journal-line
+      at: '2026-11-30T12:00:00Z'
+      call: machine.start
+      outcome: [done]
+  says: ['4:10: `outcome` is a list, where a word is expected']
+
+- does: 'an outcome no act has'
+  proves:
+      - 'outcome no-word'
+  given: |
+      kind: journal-line
+      at: '2026-11-30T12:00:00Z'
+      call: machine.start
+      outcome: held
+  says: ['4:10: `outcome` is `held`, and it is one of `done`, `refused`, `failed`']
+
+- does: 'a failure as a list'
+  proves:
+      - 'failure wrong-type'
+  given: |
+      kind: journal-line
+      at: '2026-11-30T12:00:00Z'
+      call: machine.start
+      outcome: failed
+      failure: [machine.start-failed]
+  says: ['5:10: `failure` is a list, where text is expected']
+
+- does: 'the sentence of a failure, where its code is read'
+  proves:
+      - 'failure does-not-fit'
+  given: |
+      kind: journal-line
+      at: '2026-11-30T12:00:00Z'
+      call: machine.start
+      outcome: failed
+      failure: 'tart said no to /Users/someone'
+  says: ['5:10: `failure` is not the code of a failure']

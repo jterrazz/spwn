@@ -1,0 +1,37 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "One act the program did, and how it ended.",
+    "properties": {
+        "at": {
+            "description": "when the act ended",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+            "type": "string",
+            "x-spwn-role": "label"
+        },
+        "call": {
+            "description": "the call it was",
+            "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*$",
+            "type": "string",
+            "x-spwn-role": "label"
+        },
+        "failure": {
+            "description": "the code of the failure it ended on",
+            "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*$",
+            "type": "string",
+            "x-spwn-role": "label"
+        },
+        "kind": {
+            "const": "journal-line"
+        },
+        "outcome": {
+            "description": "how it ended",
+            "enum": ["done", "refused", "failed"],
+            "type": "string",
+            "x-spwn-role": "label"
+        }
+    },
+    "required": ["kind", "at", "call", "outcome"],
+    "title": "journal-line",
+    "type": "object"
+}

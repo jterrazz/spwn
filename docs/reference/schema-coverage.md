@@ -53,3 +53,17 @@ Described in `core/plugin`; its cases are `core/plugin/specs/schema/manifest.cas
 | `service.cookies.names`   | list of text      | optional       | effect | `accepted` `one`                                                                                       | `wrong-type` `absent` `empty` `empty-text` `effect`                                   |
 
 41 properties, 254 proofs owed, 98 proved, 156 pending.
+
+## journal-line
+
+Described in `primitives/journal/contract`; its cases are `primitives/journal/contract/specs/schema/line.cases.yaml`, its pending list `primitives/journal/contract/specs/schema/pending.txt`.
+
+| Property     | Holds                 | Presence | Role  | Proved                                                                               | Pending |
+| ------------ | --------------------- | -------- | ----- | ------------------------------------------------------------------------------------ | ------- |
+| the document | a line of the journal | required |       | `no-kind` `other-kind` `unknown-key`                                                 |         |
+| `at`         | text                  | required | label | `accepted` `wrong-type` `missing` `does-not-fit`                                     |         |
+| `call`       | text                  | required | label | `accepted` `wrong-type` `missing` `does-not-fit`                                     |         |
+| `outcome`    | word                  | required | label | `accepted` `wrong-type` `missing` `word.done` `word.refused` `word.failed` `no-word` |         |
+| `failure`    | text                  | optional | label | `accepted` `wrong-type` `absent` `does-not-fit`                                      |         |
+
+5 properties, 22 proofs owed, 22 proved, 0 pending.

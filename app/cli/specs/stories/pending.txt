@@ -62,9 +62,6 @@ command permissions list
 refusal permissions list not-open
 command permissions ask
 refusal permissions ask not-open
-command journal show
-option journal show --since
-refusal journal show not-open
 command devices list
 refusal devices list not-open
 command devices show
@@ -448,7 +445,6 @@ message needs-confirmation
 message declined
 message one-machine-or-all
 message working-on
-exit 0
 exit 130
 option --quiet
 option --on
@@ -476,6 +472,7 @@ failure extension.not-granted
 failure extension.refused
 failure failure.unexpected
 failure findings.fleet-unread
+failure journal.unread
 failure machine.already-running
 failure machine.bad-name
 failure machine.host-failed

@@ -13,6 +13,7 @@ import (
 	"spwn.sh/core/kernel/schema"
 	"spwn.sh/core/plugin"
 	"spwn.sh/core/plugin/specs/effecttest"
+	journal "spwn.sh/primitives/journal/contract"
 	"spwn.sh/store"
 )
 
@@ -38,9 +39,12 @@ func (t Tree) run(d Described) func(document []byte) error {
 	return d.Effects
 }
 
-// value: every document of the tree that is described on the schema of the kernel; the next ones are the
-// Machinefile, then the state the engine keeps.
-var Documents = []Described{{Document: plugin.Document, Folder: pluginAPI, Name: "manifest", Effects: effecttest.Run(store.Effects)}}
+// value: every document of the tree that is described on the schema of the kernel: the manifest of a plugin, and a
+// line of the journal, the first of the state the engine keeps; the next one is the Machinefile.
+var Documents = []Described{
+	{Document: plugin.Document, Folder: pluginAPI, Name: "manifest", Effects: effecttest.Run(store.Effects)},
+	{Document: journal.Document, Folder: "primitives/journal/contract", Name: "line"},
+}
 
 // value: the committed JSON Schema of the document, generated.
 func (d Described) Schema() string { return d.Folder + "/" + d.Name + ".schema.json" }

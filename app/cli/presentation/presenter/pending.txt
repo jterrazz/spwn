@@ -35,7 +35,6 @@ images.list
 images.show
 images.update
 journal.kept
-journal.show
 library.copy
 library.edit
 library.list

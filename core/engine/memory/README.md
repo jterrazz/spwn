@@ -29,4 +29,4 @@ Pure Go, `CGO_ENABLED=0`. Both candidates were built once each on 2026-11-30, wi
 
 Both passed the crash test, so the smaller binary is taken: `modernc.org/sqlite`. On darwin-arm64 the brick's own kill, `crash_test.go`, ran on 2026-11-30 in a macOS 26.6.2 VM, the test binary built for it with `GOOS=darwin GOARCH=arm64 CGO_ENABLED=0`: three runs, each killing the writer between two writes and inside the step, and each found every finished write kept and none of the step. The probe of the two drivers was not killed there.
 
-No brick declares a store yet, so the memory holds nothing: the first stores come with the bricks that keep them.
+The first store is the journal's, `journal.lines`, kept, which a program lists with the primitive and hands to the engine; its step is the first of `migrations`.

@@ -11,6 +11,7 @@ import (
 	"spwn.sh/core/kernel/channel"
 	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/primitives/board"
+	"spwn.sh/primitives/journal"
 	"spwn.sh/store"
 )
 
@@ -46,6 +47,8 @@ type Composed struct {
 	Recalled []string
 	// value: the channels of its calls, each with its mark, as its hello announces them.
 	Channels []channel.Description
+	// value: what the engine hands the journal for every act that ended: the name of the call and what it ended on.
+	Keep func(ctx context.Context, name string, err error) error
 }
 
 // invariant: the program is the core, the primitives it lists, and the extensions of `extensions.go`; nothing else is
@@ -57,14 +60,16 @@ func Compose() (Composed, error) {
 // invariant: the program composes with any list of extensions, the empty one included: the proofs hand it none, or
 // the specimen, and the core does not change. It names no brick of a space: the core is composed by `core/core.go`.
 func Over(world core.World, extensions ...extension.Extension) (Composed, error) {
+	world.Stores = append(slices.Clone(world.Stores), journal.Store)
 	composed, err := core.Compose(world, extensions...)
 	if err != nil {
 		return Composed{}, err
 	}
-	calls := slices.Concat(board.Compose(), composed.Calls, core.Agents(composed))
-	channels, err := engine.Channels(calls)
+	kept := journal.Compose(composed.Shelf, composed.Now)
+	calls := slices.Concat(board.Compose(), kept.Calls, composed.Calls, core.Agents(composed))
+	channels, err := engine.Channels(calls, journal.Closed...)
 	if err != nil {
 		return Composed{}, err
 	}
-	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Channels: channels}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Channels: channels, Keep: kept.Keep}, nil
 }

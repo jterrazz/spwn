@@ -675,7 +675,7 @@ core/machine/machine/composition.go: writes the leaf `spwn`: one constant of cor
 core/machine/machine/contract/list.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
 ```
 
-And 16 lines more, the whole report in `reports/K-05.txt`.
+And 17 lines more, the whole report in `reports/K-05.txt`.
 
 ### A brick writes outside the leaf
 
@@ -1452,6 +1452,7 @@ flowchart BT
 
     subgraph primitives["primitives"]
         primitives_board["board"]
+        primitives_journal["journal"]
         primitives_quality["quality"]
         primitives_spec["spec"]
     end

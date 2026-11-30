@@ -1,6 +1,7 @@
 package specs_test
 
 import (
+	"encoding/json"
 	"io"
 	"os"
 	"path/filepath"
@@ -13,9 +14,9 @@ import (
 // tree, `memory dump` with Spwn closed answers an empty memory and adds no path, and `reset` says that Spwn is not
 // open; the engine opened makes its memory at 0600 in its own folder alone; `memory dump` answers, `reset` and
 // `memory reset` both reach `memory.reset`, which empties what the program fills again; every seeded path is the same
-// bytes with the same time of change, and every path the engine made lies in the folder of its state. Once the engine
-// is closed, `memory dump` reads the memory and moves nothing in the home: no path changed, and no new one, not even a
-// companion of the database.
+// bytes with the same time of change, and every path the engine made lies in the folder of its state. Each reset is
+// an act the journal keeps, and no reset reaches the journal. Once the engine is closed, `memory dump` reads the two
+// lines and moves nothing in the home: no path changed, and no new one, not even a companion of the database.
 func TestTheMemoryIsTheEnginesAlone(t *testing.T) {
 	binary := build(t, root)
 	home := homed(t)
@@ -52,6 +53,15 @@ func TestTheMemoryIsTheEnginesAlone(t *testing.T) {
 			t.Fatalf("spwn-next %s: exit %d\n%s%s", strings.Join(asked, " "), exit, stdout, stderr)
 		}
 	}
+	exit, stdout, stderr = told(t, binary, t.TempDir(), home, nil, []string{"journal", "show", "--json"}, adds...)
+	var shown struct {
+		Data struct {
+			Lines []struct{ Call, Outcome string }
+		}
+	}
+	if err := json.Unmarshal([]byte(stdout), &shown); exit != 0 || err != nil || len(shown.Data.Lines) != 2 || shown.Data.Lines[0].Call != "memory.reset" || shown.Data.Lines[1].Outcome != "done" {
+		t.Fatalf("journal show after `reset` and `memory reset`, each an act:\n exit %d\n stdout %q\n stderr %q", exit, stdout, stderr)
+	}
 	if exit, stderr := ended(t, p.pid(t), closed); exit != 0 {
 		t.Fatalf("the engine did not end at the end of its stdin: exit %d\n%s", exit, stderr)
 	}
@@ -69,8 +79,18 @@ func TestTheMemoryIsTheEnginesAlone(t *testing.T) {
 	}
 
 	exit, stdout, stderr = told(t, binary, t.TempDir(), home, nil, []string{"memory", "dump", "--json"}, adds...)
-	if exit != 0 || !strings.Contains(stdout, `"rows":[]`) || stderr != "" {
-		t.Fatalf("memory dump with Spwn closed after the engine:\n exit %d, want 0\n stdout %q\n stderr %q", exit, stdout, stderr)
+	var dump struct {
+		Data struct {
+			Rows []struct{ Store, Document string }
+		}
+	}
+	if err := json.Unmarshal([]byte(stdout), &dump); exit != 0 || err != nil || stderr != "" || len(dump.Data.Rows) != 2 {
+		t.Fatalf("memory dump with Spwn closed after the engine, the two acts kept:\n exit %d, want 0\n stdout %q\n stderr %q", exit, stdout, stderr)
+	}
+	for _, row := range dump.Data.Rows {
+		if row.Store != "journal.lines" || !strings.Contains(row.Document, `"call":"memory.reset","outcome":"done"`) {
+			t.Errorf("a row the two resets left: %+v", row)
+		}
 	}
 	dumped := inventory(t, home)
 	for name, was := range engined {
