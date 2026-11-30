@@ -291,6 +291,13 @@ func (s scoped) Run(ctx context.Context, command ...string) (extension.Ran, erro
 	return s.Machine.Run(ctx, command...)
 }
 
+func (s scoped) Home(ctx context.Context) (extension.Home, error) {
+	if !slices.Contains(s.of.Grants, extension.HostFiles) {
+		return nil, NotGranted.Of(s.of.Name + ": " + string(extension.HostFiles))
+	}
+	return s.Machine.Home(ctx)
+}
+
 func (s scoped) Entries(ctx context.Context, kind string) ([]extension.Entry, error) {
 	if !slices.ContainsFunc(s.of.Kinds, func(declared extension.Kind) bool { return declared.Name == kind }) {
 		return nil, NotGranted.Of(s.of.Name + ": the kind " + kind)

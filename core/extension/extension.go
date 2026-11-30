@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 19
+const API = 20
 
 // value: the name of the computer the program runs on, listed first among the machines it runs. No machine can take
 // it: a machine's name has no capital and no space.
@@ -86,7 +86,7 @@ type Grant string
 const (
 	// value: run a command on the machine, through the handle; a key needs it, since its steps run there.
 	RunOnMachine Grant = "run-on-machine"
-	// value: read and write files of the host, in its adapters alone.
+	// value: read and write files of the host: in its adapters, and through the home of This Mac.
 	HostFiles Grant = "host-files"
 )
 
@@ -111,6 +111,27 @@ type Machine interface {
 	// invariant: the process the engine runs as when it runs on this machine, which a program run here may watch so
 	// that it ends with the engine however the engine ends; 0 on a machine the engine does not run on.
 	Engine() int
+	// invariant: the files of the machine's home, through the one door of the files of a computer, to an extension
+	// that declares the grant `host-files`. Only This Mac's home is reached so; every other machine answers an error,
+	// and its files are reached by its commands.
+	Home(ctx context.Context) (Home, error)
+}
+
+// value: the files of a home, each named by a clean path below it, never absolute and never climbing: what is outside
+// the home is never reached, and no link is followed on the way.
+type Home interface {
+	// invariant: whether a folder is there; a link at it or on its way is an error, never a folder, and a file there is
+	// none.
+	Holds(ctx context.Context, folder string) (bool, error)
+	// invariant: a folder is made with every folder on its way that is not there; one there is kept as it is.
+	Make(ctx context.Context, folder string) error
+	// invariant: the folder goes with everything under it, or nothing goes; a link under it goes as a name and what it
+	// names is never reached, and a folder on another disk refuses it before anything goes.
+	Erase(ctx context.Context, folder string) error
+	// invariant: no file is lost: each is copied, held to the sum of its source, and landed at to where nothing is, in
+	// one rename; only then the source goes, a file changed since kept. Until it lands, an interruption included, the
+	// source is whole. A link or a file of a second name under from refuses it before anything is copied.
+	Move(ctx context.Context, from, to string) error
 }
 
 type Ran struct {

@@ -3,6 +3,7 @@ package extensiontest
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -26,6 +27,11 @@ func (p *probe) Run(context.Context, ...string) (extension.Ran, error) {
 }
 
 func (p *probe) Entries(context.Context, string) ([]extension.Entry, error) { return nil, nil }
+
+func (p *probe) Home(context.Context) (extension.Home, error) {
+	p.reached = append(p.reached, extension.HostFiles)
+	return nil, errors.New("the probe has no home")
+}
 
 func (p *probe) Configuration() extension.Values { return extension.Values{} }
 

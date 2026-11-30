@@ -134,7 +134,8 @@ func (e Engine) Configuration(context.Context, contract.NoInput) (contract.Confi
 
 // value: the machine a part of the program is handed: its name, a way to run a command on it, the entries of the
 // project's store, the one section of the configuration that part declared, the histories it declared, whether it
-// is on there, and the process the engine runs as when it runs on that machine.
+// is on there, the process the engine runs as when it runs on that machine, and the files of its home, on This Mac
+// alone.
 type Handle struct {
 	Machine  string
 	Fleet    gateway.Fleet
@@ -144,9 +145,21 @@ type Handle struct {
 	Kept     gateway.Histories
 	Switches Switches
 	Process  int
+	Homed    func() (system.Files, error)
 }
 
 func (h Handle) Engine() int { return h.Process }
+
+func (h Handle) Home(context.Context) (extension.Home, error) {
+	if h.Machine != extension.ThisMac || h.Homed == nil {
+		return nil, host.Homeless.Of(h.Machine)
+	}
+	files, err := h.Homed()
+	if err != nil {
+		return nil, host.Homeless.Because(h.Machine, err)
+	}
+	return host.Home(files), nil
+}
 
 func (h Handle) TurnedOn(ctx context.Context) (bool, error) {
 	return h.Switches.TurnedOn(ctx, h.Machine, h.Of.Name)

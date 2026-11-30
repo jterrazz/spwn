@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"spwn.sh/core/engine/host"
+	door "spwn.sh/core/engine/system"
+	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/configuration"
@@ -25,6 +27,8 @@ type Machine struct {
 
 	unplugged  bool
 	engine     int
+	home       string
+	fails      error
 	configured map[string]string
 	remembered map[string][]json.RawMessage
 }
@@ -60,6 +64,42 @@ func (m *Machine) Hosting(engine int) *Machine {
 }
 
 func (m *Machine) Engine() int { return m.engine }
+
+// value: the home of the machine, a real folder of the proof held by the door of This Mac, so a link and a file of
+// two names are what they are on a disk; a machine of the kit has none until told.
+func (m *Machine) Homed(root string) *Machine {
+	m.home = root
+	return m
+}
+
+// value: a home that reads as Homed does and fails every change with why, as a disk gone midway does.
+func (m *Machine) HomedFailing(root string, why error) *Machine {
+	m.home, m.fails = root, why
+	return m
+}
+
+func (m *Machine) Home(context.Context) (extension.Home, error) {
+	if m.home == "" {
+		return nil, host.Homeless.Of(m.name)
+	}
+	files, err := door.Folder(m.home)
+	if err != nil {
+		return nil, err
+	}
+	if m.fails != nil {
+		files = failing{Files: files, why: m.fails}
+	}
+	return host.Home(files), nil
+}
+
+type failing struct {
+	system.Files
+	why error
+}
+
+func (f failing) Make(context.Context, string) error         { return f.why }
+func (f failing) Erase(context.Context, string) error        { return f.why }
+func (f failing) Move(context.Context, string, string) error { return f.why }
 
 // invariant: the extension is on for a machine of the kit: what turns it off is the engine's, proved by its own specs.
 func (m *Machine) TurnedOn(context.Context) (bool, error) { return true, nil }
