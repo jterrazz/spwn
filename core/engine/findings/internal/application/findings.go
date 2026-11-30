@@ -41,12 +41,14 @@ type Findings struct {
 	// value: the other Macs that report what they need, in the order the link lists them, read again at each listing:
 	// a Mac whose link closed, or whose channel of needs is off, reports nothing from then on.
 	Reporters func() []Reporter
-	// value: the name of every device of this Mac's book, dialed or not; none with no book.
-	Paired func(ctx context.Context) []string
 	// value: the ids the owner cleared at this Mac.
 	Cleared *Cleared
 	// value: this Mac, whose permissions raise a need; none for a program that reads none.
 	Mac gateway.Mac
+	// value: the shelf of the memory, read at each use since the engine opens it once the parts are composed, which
+	// keeps what each device tried; and the book that names each device. None for a program that keeps none.
+	Shelf func() record.Shelf
+	Book  gateway.Book
 }
 
 func (f Findings) machines(ctx context.Context) ([]string, error) {
@@ -70,6 +72,7 @@ func (f Findings) of(ctx context.Context, machine string) []contract.Need {
 	}
 	if machine == extension.ThisMac {
 		needs = append(needs, f.given(ctx)...)
+		needs = append(needs, f.intruded(ctx)...)
 	}
 	return needs
 }
@@ -117,7 +120,8 @@ func names(reporters []Reporter) []string {
 
 // invariant: a Mac that asks over the link is answered this Mac's own needs alone, never what another Mac reported
 // here: no Mac relays a third Mac's needs, and two Macs that list each other's needs ask each other once. Every other
-// Mac this one knows, dialed or only paired, is outside a reporter's scope.
+// Mac this one knows, dialed or only paired in its book, is outside a reporter's scope; a book that cannot be read is
+// a need of this Mac, never a silence.
 func (f Findings) reported(ctx context.Context) []contract.Need {
 	var needs []contract.Need
 	if _, far := devices.AdmittedFor(ctx); far || f.Reporters == nil {
@@ -125,8 +129,14 @@ func (f Findings) reported(ctx context.Context) []contract.Need {
 	}
 	reporters := f.Reporters()
 	var paired []string
-	if f.Paired != nil {
-		paired = f.Paired(ctx)
+	if f.Book != nil && len(reporters) > 0 {
+		listed, err := f.Book.Devices(ctx)
+		if err != nil {
+			needs = append(needs, domain.Unread(extension.ThisMac, "devices", err))
+		}
+		for _, device := range listed {
+			paired = append(paired, device.Name)
+		}
 	}
 	for _, reporter := range reporters {
 		said, err := reporter.Read(ctx)
@@ -252,7 +262,7 @@ func (f Findings) Of(ctx context.Context, machine string) []contract.Need {
 
 // value: the store of the clears, one row per need the owner cleared at this Mac, under its id. Only the owner can
 // clear one again, so a reset never reaches it.
-var Store = record.Declare("findings.cleared", record.Kept, contract.ClearanceDocument)
+var ClearedStore = record.Declare("findings.cleared", record.Kept, contract.ClearanceDocument)
 
 // value: the ids the owner cleared at this Mac, kept in the memory, so a clear outlives the engine.
 type Cleared struct {
@@ -260,7 +270,7 @@ type Cleared struct {
 }
 
 func OpenCleared(shelf record.Shelf) *Cleared {
-	return &Cleared{Book: record.Open(Store, contract.ClearanceDocument, shelf)}
+	return &Cleared{Book: record.Open(ClearedStore, contract.ClearanceDocument, shelf)}
 }
 
 func (c *Cleared) add(ctx context.Context, need contract.Need) error {

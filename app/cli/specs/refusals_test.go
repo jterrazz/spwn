@@ -3,7 +3,9 @@ package specs_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
+	"strings"
 	"testing"
 
 	"spwn.sh/app/cli/application/command"
@@ -11,6 +13,7 @@ import (
 	"spwn.sh/app/cli/infrastructure/outbound/data"
 	"spwn.sh/app/cli/infrastructure/outbound/terminal"
 	"spwn.sh/app/cli/presentation/presenter"
+	"spwn.sh/core/kernel/failure"
 	machinefile "spwn.sh/core/machine/machinefile/contract"
 )
 
@@ -80,6 +83,30 @@ func TestARefusalIsSaidThreeWays(t *testing.T) {
 		if exit != c.exit || stdout != c.stdout || stderr != c.stderr {
 			t.Errorf("%s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", c.does, exit, c.exit, stdout, c.stdout, stderr, c.stderr)
 		}
+	}
+}
+
+// value: a desktop app that cannot be started, for the words its tool wrote.
+type unstarted struct{ says string }
+
+func (u unstarted) Open(context.Context, bool) error { return errors.New(u.says) }
+
+// invariant: the words the command line prints of a refusal are screened wherever they came from: a failure whose
+// subject was written whole, and what refused to start the desktop app.
+func TestARefusalPrintsNoSecretItWasHanded(t *testing.T) {
+	token := "g" + "hp_" + strings.Repeat("A1b2C3d4E5", 4)
+	whole := refusing{&failure.Error{Mode: machinefile.NoFile, Subject: "absent.yaml " + token}}
+	for _, args := range [][]string{{"machinefile", "apply", "dev", "--yes"}, {"machinefile", "apply", "dev", "--yes", "--json"}} {
+		_, stdout, stderr := ran(t, whole, terminal.Pipe, args...)
+		if strings.Contains(stdout+stderr, token) || !strings.Contains(stdout+stderr, "absent.yaml withheld") {
+			t.Errorf("%v: stdout %q, stderr %q", args, stdout, stderr)
+		}
+	}
+	var out bytes.Buffer
+	asData := data.JSON{Out: &out}
+	run := command.Run{Name: "spwn-next", Desktop: unstarted{says: "the registry refused " + token}, Drawn: asData, Data: asData, NotOpened: gateway.Message{ID: "not-opened", Says: "Spwn could not be opened", Exit: 1}}
+	if exit := run.Do(context.Background(), []string{"open", "--json"}); exit != 1 || strings.Contains(out.String(), token) || !strings.Contains(out.String(), `"cause":"the registry refused withheld"`) {
+		t.Errorf("open: exit %d, %s", exit, out.String())
 	}
 }
 

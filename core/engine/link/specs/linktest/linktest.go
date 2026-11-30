@@ -57,12 +57,13 @@ var Guards = []string{"vault"}
 
 // value: how build B departs from build A: a family described otherwise, a family it does not have, or a family whose
 // mark it announces as A's while it answers otherwise: the mark that lies. A build may also answer calls of a brick
-// composed beside it, as an engine answers its own.
+// composed beside it, as an engine answers its own, and tell that brick what a device tried, as an engine does.
 type Option struct {
 	Alters string
 	Lacks  string
 	Lies   string
 	Adds   []call.Handler
+	Tells  func(ctx context.Context, device devices.Row)
 }
 
 // value: what ran: the name of each call whose handler a far Mac reached.
@@ -75,6 +76,25 @@ func (r *Ran) Names() []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return slices.Clone(r.calls)
+}
+
+// value: what the link of a Mac was told: each device, by the book's name and fingerprint, that tried a call answered
+// at that Mac alone, in order.
+type Tried struct {
+	mu      sync.Mutex
+	devices []devices.Row
+}
+
+func (t *Tried) Devices() []devices.Row {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return slices.Clone(t.devices)
+}
+
+func (t *Tried) add(_ context.Context, device devices.Row) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.devices = append(t.devices, device)
 }
 
 func (r *Ran) add(name string) {
@@ -146,6 +166,7 @@ type Mac struct {
 	Key     *fake.Key
 	Hello   []byte
 	Ran     *Ran
+	Tried   *Tried
 	Devices []call.Handler
 	Link    link.Link
 	// value: the wire this Mac last dialed each other Mac on, by that Mac's name, and the frames it wrote by hand.
@@ -181,8 +202,16 @@ func New(t *testing.T, name, version string, options ...Option) *Mac {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := &Mac{Name: name, Line: line, Key: key, Hello: channel.Greet(channel.Build{Version: version}, channels).Written(), Ran: ran, Devices: brick.Calls, Wires: map[string]*Wire{}}
-	m.Link = link.Compose(link.Given{Build: channel.Build{Version: version}, Channels: channels, Calls: brick.Door(slices.Concat(calls, brick.Calls)), Recognize: brick.Recognize, Named: brick.Named, Own: brick.Own, Sign: brick.Sign, Proves: brick.Proves})
+	m := &Mac{Name: name, Line: line, Key: key, Hello: channel.Greet(channel.Build{Version: version}, channels).Written(), Ran: ran, Tried: &Tried{}, Devices: brick.Calls, Wires: map[string]*Wire{}}
+	tried := func(ctx context.Context, device devices.Row) {
+		m.Tried.add(ctx, device)
+		for _, o := range options {
+			if o.Tells != nil {
+				o.Tells(ctx, device)
+			}
+		}
+	}
+	m.Link = link.Compose(link.Given{Build: channel.Build{Version: version}, Channels: channels, Calls: brick.Door(slices.Concat(calls, brick.Calls)), Recognize: brick.Recognize, Named: brick.Named, Own: brick.Own, Sign: brick.Sign, Proves: brick.Proves, Tried: tried})
 	return m
 }
 
@@ -310,18 +339,21 @@ func (m *Mac) Dial(other *Mac) (*link.Peer, error) {
 // Mac this one last dialed, under the line given, on the challenge of that hello and counted far above any frame the
 // link sent, so it is read for what it says alone.
 func (m *Mac) Forge(to *Mac, line, name, input string) channel.Answer {
-	wire := m.Wires[to.Name]
-	challenge := make([]byte, channel.ChallengeSize)
-	if wire != nil {
-		challenge = wire.drawn()
-	}
-	m.forged++
-	frame := channel.Frame{Challenge: challenge, Count: 1<<32 + m.forged, Call: name, Input: json.RawMessage(input)}
-	answer, err := channel.ReadAnswer(to.Link.Serve(context.Background(), line, frame.Written()))
+	answer, err := channel.ReadAnswer(to.Link.Serve(context.Background(), line, m.Counted(to, name, input)))
 	if err != nil {
 		return channel.Answer{Failure: &channel.Failure{Code: "unread", Says: err.Error()}}
 	}
 	return answer
+}
+
+// value: the written frame `Forge` sends, for a test that bends its words before it serves them.
+func (m *Mac) Counted(to *Mac, name, input string) []byte {
+	challenge := make([]byte, channel.ChallengeSize)
+	if wire := m.Wires[to.Name]; wire != nil {
+		challenge = wire.drawn()
+	}
+	m.forged++
+	return channel.Frame{Challenge: challenge, Count: 1<<32 + m.forged, Call: name, Input: json.RawMessage(input)}.Written()
 }
 
 // value: one connection in this process, as two ends: what one end writes the other reads, held until it does, so

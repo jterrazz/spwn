@@ -311,6 +311,53 @@ func TestALocalCallIsNeverReachedThroughTheLink(t *testing.T) {
 	}
 }
 
+// invariant: a frame that reaches nothing this Mac holds accuses nobody: a call this Mac does not have, a far call of
+// a channel the device was not paired for, a frame refused whole, a far call asked as a build asks it, and a key no book
+// holds. A frame that names a call answered at this Mac alone is told once per frame, as the device the proved key
+// is, under the book's name and fingerprint, whatever name its key line gives itself.
+func TestOnlyACallAnsweredHereAloneSaysADeviceTried(t *testing.T) {
+	a, b := linktest.New(t, "studio", "0.42.0"), linktest.New(t, "mini", "0.42.0")
+	a.Pair(t, b, "")
+	b.Pair(t, a, "weather")
+	ab, _, err, _ := linktest.Join(t, a, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ask(a, ab, "weather.read"); err != nil {
+		t.Fatal(err)
+	}
+	serve := func(line, name, input, extra string) {
+		frame := a.Counted(b, name, input)
+		if extra != "" {
+			frame = append([]byte(`{`+extra+`,`), frame[1:]...)
+		}
+		b.Link.Serve(context.Background(), line, frame)
+	}
+	serve(a.Line, "notes.erase", `{}`, "")
+	serve(a.Line, "notes.read", `{}`, "")
+	serve(a.Line, "notes.reset", `{}`, `"local":true`)
+	serve(a.Line, "devices.forget", `{"device":"studio"}`, `"from":"`+b.Line+`"`)
+	serve(linktest.New(t, "stranger", "0.42.0").Line, "notes.reset", `{}`, "")
+	if tried := b.Tried.Devices(); len(tried) != 0 {
+		t.Fatalf("a frame that reaches nothing here accused %+v", tried)
+	}
+	renamed := strings.Fields(a.Line)[0] + " " + strings.Fields(a.Line)[1] + " laptop"
+	serve(a.Line, "notes.reset", `{}`, "")
+	serve(renamed, "devices.forget", `{"device":"studio"}`, "")
+	shown, err := linktest.Ask(b.Devices, "devices.show", devices.ShowInput{Device: "studio"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fingerprint := shown.(devices.Shown).Fingerprint
+	tried := b.Tried.Devices()
+	if len(tried) != 2 || tried[0].Name != "studio" || tried[1].Name != "studio" || tried[0].Fingerprint != fingerprint || tried[1].Fingerprint != fingerprint {
+		t.Errorf("two frames of calls answered here alone told %+v, want studio %s twice", tried, fingerprint)
+	}
+	if ran := b.Ran.Names(); !slices.Equal(ran, []string{"weather.read"}) {
+		t.Errorf("handlers ran: %v", ran)
+	}
+}
+
 // invariant: a frame that comes after its device was forgotten is refused, the link holds
 // nothing of it from then on, and a peer whose channel goes off answers nothing of it in the same tick.
 func TestALateFrameAfterAForgetIsRefused(t *testing.T) {

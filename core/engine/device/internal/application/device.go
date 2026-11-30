@@ -357,17 +357,3 @@ func (d Devices) Named(ctx context.Context, name string) (contract.Row, error) {
 	}
 	return rowOf(trusted[at]), nil
 }
-
-// invariant: the names of every device the book holds, trusted or broken: a name this Mac gave a device is never a
-// name another device may use for something of its own. A book that cannot be read names none.
-func (d Devices) Names(ctx context.Context) []string {
-	s, err := d.stand(ctx)
-	if err != nil {
-		return nil
-	}
-	names := make([]string, 0, len(s.book.Devices))
-	for _, entry := range s.book.Devices {
-		names = append(names, entry.Name)
-	}
-	return names
-}

@@ -51,12 +51,11 @@ type Device struct {
 	Recognize func(ctx context.Context, line string) (contract.Row, error)
 	Door      func(handlers []call.Handler) []call.Handler
 	// value: what the link asks of the key: this Mac's public line, this Mac's signature of a message, whether a
-	// device's key signed one, a device by the name this Mac gave it, and the name of every device of the book.
+	// device's key signed one, and a device by the name this Mac gave it.
 	Own    func(ctx context.Context) (string, error)
 	Sign   func(ctx context.Context, message []byte) (string, []byte, error)
 	Proves func(line string, message, signature []byte) bool
 	Named  func(ctx context.Context, name string) (contract.Row, error)
-	Names  func(ctx context.Context) []string
 }
 
 // invariant: the brick is composed whole with no door to this Mac: it then holds no key, keeps no head, asks
@@ -89,6 +88,5 @@ func Compose(given Given) Device {
 		Sign:      devices.Sign,
 		Proves:    domain.Proves,
 		Named:     devices.Named,
-		Names:     devices.Names,
 	}
 }

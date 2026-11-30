@@ -223,7 +223,7 @@ func TestAMacWithNoDeviceKeyPairsNothing(t *testing.T) {
 
 // invariant: what the link asks of the key: this Mac signs with its device key alone, and a signature proves a
 // message only for the key that made it, of that message; a device is found by the name this Mac gave it among the
-// trusted, and every name of the book is named, a broken entry's too. A Mac with no device key signs nothing.
+// trusted. A Mac with no device key signs nothing.
 func TestTheLinkIsAnsweredByTheKeyAndTheBookAlone(t *testing.T) {
 	m := newMac()
 	ctx := context.Background()
@@ -251,9 +251,6 @@ func TestTheLinkIsAnsweredByTheKeyAndTheBookAlone(t *testing.T) {
 	}
 	if _, err := m.brick.Named(ctx, "laptop"); code(err) != contract.Unknown.Code {
 		t.Errorf("a name never paired: %v", err)
-	}
-	if names := m.brick.Names(ctx); !reflect.DeepEqual(names, []string{"mini"}) {
-		t.Errorf("the book names %v", names)
 	}
 	bare := device.Compose(device.Given{Shelf: record.InProcess(), Clock: clock{}, Families: func() []string { return families }})
 	if _, _, err := bare.Sign(ctx, []byte("a hello")); code(err) != contract.NoKey.Code {

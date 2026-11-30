@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	devices "spwn.sh/core/engine/device/contract"
 	"spwn.sh/core/engine/findings"
 	"spwn.sh/core/engine/findings/contract"
 	permissions "spwn.sh/core/engine/permissions/contract"
@@ -34,17 +35,21 @@ func fleet(names ...string) func(context.Context) ([]string, error) {
 	return func(context.Context) ([]string, error) { return names, nil }
 }
 
-// value: this Mac as the permissions brick answers it in a proof: the permissions in their states, and every ask it
-// was made, in order.
+// value: this Mac as the permissions brick answers it in a proof: the permissions in their states, every ask it was
+// made, in order, and the devices its book lets in, none unless named.
 type mac struct {
 	listed []permissions.Permission
 	fails  error
 	asked  *[]string
+	paired []devices.Row
 }
 
 func (m mac) router() *call.Router {
 	router := &call.Router{}
 	router.List(
+		call.Bind(devices.List, func(context.Context, devices.ListInput) (devices.Listing, error) {
+			return devices.Listing{Devices: m.paired, Broken: []devices.Row{}}, nil
+		}),
 		call.Bind(permissions.List, func(context.Context, permissions.NoInput) (permissions.Permissions, error) {
 			return permissions.Permissions{Permissions: m.listed}, m.fails
 		}),
@@ -454,9 +459,10 @@ func TestAMachineHeldByAnotherMacIsRefusedAndCounted(t *testing.T) {
 }
 
 // invariant: a Mac this one paired is another Mac's name whether or not it was ever dialed: a reporter that names it
-// as its own machine is dropped and counted, as one that names a Mac the link holds.
+// as its own machine is dropped and counted, as one that names a Mac the link holds. A book that cannot be read is a
+// need of this Mac, never a silence.
 func TestAPairedMacNeverDialedIsNotAReportersMachine(t *testing.T) {
-	given := findings.Given{Machines: fleet(), Paired: func(context.Context) []string { return []string{"mini", "laptop"} }, Reporters: reporting(
+	given := findings.Given{Machines: fleet(), Peers: book(devices.Row{Name: "mini"}, devices.Row{Name: "laptop"}), Reporters: reporting(
 		reporter("mini", contract.Need{Machine: "laptop", Says: "laptop is mine"}, contract.Need{Machine: "build", Says: "build is full"}),
 	)}
 	if got, want := said(listed(t, given)), []string{
@@ -464,6 +470,10 @@ func TestAPairedMacNeverDialedIsNotAReportersMachine(t *testing.T) {
 		"mini mini: mini reported 1 need about a machine that is not its own, and they are not listed",
 	}; !slices.Equal(got, want) {
 		t.Errorf("the needs are\n%q\nwant\n%q", got, want)
+	}
+	given.Peers = &call.Router{}
+	if needs := listed(t, given).Needs; !slices.ContainsFunc(needs, func(n contract.Need) bool { return n.Check == "devices" && n.Unread }) {
+		t.Errorf("a book that cannot be read is silent: %+v", needs)
 	}
 }
 
@@ -493,6 +503,115 @@ type unreadable struct{ record.Shelf }
 
 func (unreadable) List(context.Context, string) ([]record.Row, error) {
 	return nil, errors.New("the memory cannot be read")
+}
+
+// value: a book of the proofs: the devices it lets in, by name and fingerprint, as `devices.list` answers them, on a
+// Mac whose permissions are all given.
+func book(rows ...devices.Row) *call.Router {
+	return mac{listed: states("granted", "granted"), paired: rows}.router()
+}
+
+const (
+	keyOfStudio = "SHA256:studio"
+	keyOfOther  = "SHA256:other"
+)
+
+// value: what a list says of each need this Mac read of what a device tried, as "tone: says".
+func intrusions(needs contract.Needs) []string {
+	var out []string
+	for _, need := range needs.Needs {
+		if need.Check == "link" {
+			out = append(out, need.Tone+": "+need.Says)
+		}
+	}
+	return out
+}
+
+// invariant: a device that tried a call answered here alone is one `bad` need of this Mac, counted on it, said by the
+// book's name of its key with the count of its frames; the count is kept in the memory, so the engine composed again
+// on the same memory still says it, and a frame after a clear says it again.
+func TestWhatADeviceTriedIsANeedOfThisMacThatOutlivesARestart(t *testing.T) {
+	shelf := record.InProcess()
+	given := findings.Given{Machines: fleet(extension.ThisMac), Peers: book(devices.Row{Name: "studio", Fingerprint: keyOfStudio}), Shelf: func() record.Shelf { return shelf }}
+	if got := intrusions(listed(t, given)); len(got) != 0 {
+		t.Fatalf("a device that tried nothing: %q", got)
+	}
+	composed := findings.Compose(given)
+	composed.Tried(context.Background(), devices.Row{Name: "studio", Fingerprint: keyOfStudio})
+	composed.Tried(context.Background(), devices.Row{Name: "studio", Fingerprint: keyOfStudio})
+	restarted := listed(t, given)
+	if got, want := intrusions(restarted), []string{"bad: studio tried 2 times to reach what this Mac answers to itself alone, and nothing it sent ran"}; !slices.Equal(got, want) {
+		t.Fatalf("after a restart the needs are %q, want %q", got, want)
+	}
+	if restarted.Counts[0] != (contract.Count{Machine: extension.ThisMac, Needs: 1}) || restarted.Needs[0].Machine != extension.ThisMac || restarted.Needs[0].From != extension.ThisMac {
+		t.Errorf("the need is this Mac's, counted on it: %+v", restarted)
+	}
+	held := findings.Compose(given)
+	run := func(name, input string) contract.Needs {
+		for _, handler := range held.Calls {
+			if handler.Meta().Name == name {
+				out, err := handler.Invoke(context.Background(), json.RawMessage(input), nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				needs, _ := out.(contract.Needs)
+				return needs
+			}
+		}
+		t.Fatalf("no call %s", name)
+		return contract.Needs{}
+	}
+	run("needs.clear", `{"id":"`+restarted.Needs[0].ID+`"}`)
+	if got := intrusions(run("needs.list", `{}`)); len(got) != 0 {
+		t.Errorf("a cleared need is listed: %q", got)
+	}
+	held.Tried(context.Background(), devices.Row{Name: "studio", Fingerprint: keyOfStudio})
+	if got := intrusions(run("needs.list", `{}`)); len(got) != 1 || !strings.Contains(got[0], "studio tried 3 times") {
+		t.Errorf("a frame after a clear: %q", got)
+	}
+}
+
+// invariant: what a device tried is kept by its key, never by a name: a name the book gives another key later is
+// never accused, an honest Mac that renames its machines or is paired under a new name is said by what its own key
+// sent alone, and a key the book no longer holds is not said. The words name no call, command or path of what the
+// device sent and carry no call, so `needs fix` runs nothing of it; and a Mac that asks over the link is never told.
+func TestWhatADeviceTriedIsSaidOfItsKeyAloneAndRunsNothing(t *testing.T) {
+	shelf := record.InProcess()
+	at := func(rows ...devices.Row) findings.Given {
+		return findings.Given{Machines: fleet(extension.ThisMac), Peers: book(rows...), Shelf: func() record.Shelf { return shelf }}
+	}
+	findings.Compose(at()).Tried(context.Background(), devices.Row{Name: "mini", Fingerprint: keyOfOther})
+	for _, c := range []struct {
+		rows []devices.Row
+		want []string
+	}{
+		{[]devices.Row{{Name: "mini", Fingerprint: keyOfStudio}}, nil},
+		{[]devices.Row{{Name: "studio", Fingerprint: keyOfStudio}}, nil},
+		{nil, nil},
+		{[]devices.Row{{Name: "studio", Fingerprint: keyOfStudio}, {Name: "old-mini", Fingerprint: keyOfOther}}, []string{"bad: old-mini tried once to reach what this Mac answers to itself alone, and nothing it sent ran"}},
+	} {
+		if got := intrusions(listed(t, at(c.rows...))); !slices.Equal(got, c.want) {
+			t.Errorf("the book %+v: %q, want %q", c.rows, got, c.want)
+		}
+	}
+	given := at(devices.Row{Name: "old-mini", Fingerprint: keyOfOther})
+	need := listed(t, given).Needs[0]
+	shown, err := invoke(t, given, "needs.show", `{"id":"`+need.ID+`"}`)
+	if err != nil || strings.Contains(shown, `"fix"`) || need.Repair != "if old-mini is not a Mac of yours, forget it at this Mac: it reaches nothing from then on" {
+		t.Errorf("the need carries a call: %s, %+v (%v)", shown, need, err)
+	}
+	if _, err := invoke(t, given, "needs.fix", `{"id":"`+need.ID+`"}`); code(err) != "findings.by-hand" {
+		t.Errorf("needs fix of what a device tried: %v", err)
+	}
+	for _, handler := range findings.Compose(given).Calls {
+		if handler.Meta().Name != contract.List.Name {
+			continue
+		}
+		far, err := handler.Invoke(devices.Admitting(context.Background(), devices.Row{Name: "laptop"}), json.RawMessage(`{}`), nil)
+		if err != nil || len(intrusions(far.(contract.Needs))) != 0 {
+			t.Errorf("a Mac that asks over the link is told who this Mac lets in: %+v (%v)", far, err)
+		}
+	}
 }
 
 // invariant: a Mac that cannot be asked what it needs is one unread need of that Mac, ranked after what was found,

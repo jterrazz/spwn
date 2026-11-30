@@ -78,6 +78,20 @@ type Fixed struct {
 	Says string `json:"says"`
 }
 
+// value: what a device tried at this Mac as the memory keeps it, one record per key by its fingerprint: how many
+// frames it sent that named a call answered here alone.
+type Tried struct {
+	Frames string
+}
+
+var TriedDocument = schema.Document[Tried]{
+	Kind:    "tried",
+	Address: "core/engine/findings/README.md",
+	Root: schema.Object("what a device tried", "How many frames one device sent this Mac that named a call answered here alone.", func(t *Tried, f *schema.Fields) {
+		schema.Required(f, "frames", &t.Frames, schema.String(schema.Pattern(`^[1-9][0-9]{0,17}$`, "a whole number, one or more")), "the frames it sent that named a call answered here alone", schema.Label)
+	}),
+}
+
 var (
 	Unread = failure.Mode{
 		Code:   "findings.fleet-unread",

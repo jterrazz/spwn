@@ -231,28 +231,11 @@ option images delete --plan
 option images delete --yes
 refusal images delete not-open
 refusal images delete needs-confirmation
-command vault list
-refusal vault list not-open
-command vault add
 option vault add --plan
-option vault add --kind
-option vault add --from-sign-in
-refusal vault add not-open
-refusal vault add needs-terminal
-command vault remove
 option vault remove --plan
-option vault remove --yes
-refusal vault remove not-open
 refusal vault remove needs-confirmation
-command vault grant
 option vault grant --plan
-option vault grant --to
-refusal vault grant not-open
-command vault revoke
 option vault revoke --plan
-option vault revoke --yes
-option vault revoke --from
-refusal vault revoke not-open
 refusal vault revoke needs-confirmation
 command agents list
 refusal agents list not-open
@@ -530,6 +513,15 @@ failure system.taken
 failure system.too-large
 failure system.too-much-output
 failure system.two-names
+failure vault.already-granted
+failure vault.blank
+failure vault.duplicate
+failure vault.far
+failure vault.no-keychain
+failure vault.no-presence
+failure vault.not-granted
+failure vault.presence-refused
+failure vault.unknown-machine
 finding a socket is left at the place of the engine, and no engine answers on it: …
 failure library.bad-address
 failure library.not-followed

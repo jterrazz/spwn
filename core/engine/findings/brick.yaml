@@ -30,6 +30,8 @@ publishes:
             - { name: id, as: argument, of: needs, required: true, subject: true }
         needs.clear:
             - { name: id, as: argument, of: needs, required: true, subject: true }
+    records:
+        - findings.tried
     refuses:
         needs.list: [findings.fleet-unread]
         needs.show: [findings.fleet-unread, findings.no-need]

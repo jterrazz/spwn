@@ -3,6 +3,7 @@ package findings
 import (
 	"context"
 
+	devices "spwn.sh/core/engine/device/contract"
 	"spwn.sh/core/engine/findings/contract"
 	"spwn.sh/core/engine/findings/internal/application"
 	"spwn.sh/core/engine/findings/internal/infrastructure/peers"
@@ -57,28 +58,33 @@ type Reporter struct {
 	Read func(ctx context.Context) ([]contract.Need, error)
 }
 
+// value: the store of what each device tried, which the engine hands the memory with every store a brick declares.
+var Store = application.Store
+
 // value: what the engine collected: every check a part gave, the names of the machines that are there, the program's
-// own list of calls, on which this Mac's permissions are asked, none for a program that reads none, the other Macs
-// that report, as the link lists them at each reading, none with no link, the name of every device of this Mac's
-// book, and the memory the clears are kept in, read when a clear is asked: with none, they last the process alone.
+// own list of calls, on which this Mac's permissions are asked and its book of devices is read, none for a program
+// that reads none, the other Macs that report, as the link lists them at each reading: none with no link, and the
+// shelf of the memory, read at each use, which keeps what each device tried and what the owner cleared: with none,
+// nothing is kept of what was tried, and a clear lasts the process alone.
 type Given struct {
 	Checks    []Check
 	Machines  func(ctx context.Context) ([]string, error)
 	Peers     *call.Router
 	Reporters func() []Reporter
-	Paired    func(ctx context.Context) []string
 	Shelf     func() record.Shelf
 }
 
 // value: the store the clears are kept in, which the engine opens with the memory.
-var Store = application.Store
+var ClearedStore = application.ClearedStore
 
 // value: the brick as the engine holds it: its calls, the count of what one machine needs, which the engine hands to
-// the tree, and the needs this Mac read of one machine, ranked, which it hands to the overview.
+// the tree, the needs this Mac read of one machine, ranked, which it hands to the overview, and what the link tells
+// it a device tried.
 type Findings struct {
 	Calls []call.Handler
 	Count func(ctx context.Context, machine string) int
 	Of    func(ctx context.Context, machine string) []contract.Need
+	Tried func(ctx context.Context, device devices.Row)
 }
 
 // invariant: the brick is handed every check the program was given and names none of them: the one list of what
@@ -114,9 +120,10 @@ func Compose(given Given) Findings {
 	if given.Shelf != nil {
 		shelf = lazy{given.Shelf}
 	}
-	findings := application.Findings{Checks: checks, Machines: given.Machines, Reporters: reporters, Paired: given.Paired, Cleared: application.OpenCleared(shelf)}
+	findings := application.Findings{Checks: checks, Machines: given.Machines, Reporters: reporters, Cleared: application.OpenCleared(shelf), Shelf: given.Shelf}
 	if given.Peers != nil {
 		findings.Mac = peers.Mac{Peers: given.Peers}
+		findings.Book = peers.Book{Peers: given.Peers}
 	}
 	return Findings{
 		Calls: []call.Handler{
@@ -127,5 +134,6 @@ func Compose(given Given) Findings {
 		},
 		Count: findings.Count,
 		Of:    findings.Of,
+		Tried: findings.Tried,
 	}
 }
