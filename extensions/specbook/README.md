@@ -8,7 +8,7 @@ Read the specifications of a project: what each one says, and where each line is
 - Imports: `core/extension`, the standard library, itself.
 - Imported by: nothing; one line of `app/extensions.go` lists it.
 
-Its name is `specbook`, the book of a project's specs, and the owner may rename it. The name had to be a word used nowhere else: `specs` is a test root of the toolchain, and the name of an extension is its folder, which no other file of the tree may say. The owner's word "Specs" is the label of its page, declared when the page is wired.
+Its name is `specbook`, the book of a project's specs, and the owner may rename it. The name had to be a word used nowhere else: `specs` is a test root of the toolchain, and the name of an extension is its folder, which no other file of the tree may say. The owner's word "Specs" is the label of its page, which the target tree of the OS space, `app/specs/trees/os.json`, already says as `os/specbook`; the page itself is declared when it is wired.
 
 It declares no call, so the command line has no word for it yet: its noun appears in the group of the OS space the day it declares one.
 
