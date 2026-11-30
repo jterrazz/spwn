@@ -10,10 +10,12 @@ make skeleton-generate   # the skills, the generated types and borders.md, rewri
 
 | File               | Holds                                                                                       |
 | ------------------ | ------------------------------------------------------------------------------------------- |
-| `rules.go`         | `Rules`: the list, in the order a reader meets the borders, each with what it protects      |
+| `<id>_<check>.go`  | one rule: its row (id, name, what it protects) and its check, as `i01_zone_order.go`        |
+| `<id>_<check>_test.go` | the fixtures of that rule, each one way to cross it                                     |
+| `rules.go`         | `Rules`: the list, family by family, and what several rules share                            |
 | `tree.go`          | how the tree is read: `product.yaml`, each `zone.yaml` and `brick.yaml`, `app/program.yaml` |
 | `picture.go`       | who may see whom, as a diagram drawn from the declarations                                  |
-| `skeleton_test.go` | the smallest tree that keeps every rule, and one fixture per way to cross each              |
+| `skeleton_test.go` | the smallest tree that keeps every rule, and the tests that judge it                        |
 | `borders/`         | the command behind `make skeleton-borders`                                                  |
 | `borders.md`       | generated: the rules, what five tempting crossings print, the diagram of the living bricks  |
 

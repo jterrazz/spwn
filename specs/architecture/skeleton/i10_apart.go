@@ -1,0 +1,56 @@
+package skeleton
+
+import (
+	"fmt"
+	"io/fs"
+	"path"
+	"slices"
+	"strings"
+)
+
+var I10 = Rule{ID: "I-10", Name: "the skeleton imports nothing it replaces", Protects: "the new tree builds and is read with the old one deleted", Check: Tree.apart}
+
+var // value: the libraries the module may require, and the places that import each. The validator of JSON Schema,
+// and what it is built on, are held by these rules alone: they judge the generated schemas with it.
+// invariant: the folder of these rules may import each of them too.
+libraries = map[string][]string{
+	"go.yaml.in/yaml/v3": {
+		"core/kernel/schema", "primitives/library", "core/engine/host", configurationAdapter,
+		"core/machine/setting/internal/infrastructure/files", "core/machine/machinefile/internal/infrastructure/files",
+		"app/cli/infrastructure/outbound/terminal", "app/specs",
+	},
+	"github.com/santhosh-tekuri/jsonschema/v6": {},
+	"golang.org/x/text":                        {},
+}
+
+func (t Tree) apart() []string {
+	var v []string
+	for _, file := range t.goFiles() {
+		for _, imported := range t.imports(file) {
+			inside, isLocal := local(imported)
+			first, _, _ := strings.Cut(imported, "/")
+			_, listed := libraries[imported]
+			allowed := listed && strings.HasPrefix(file, t.Product.Laws+"/") ||
+				slices.ContainsFunc(libraries[imported], func(place string) bool { return strings.HasPrefix(file, place+"/") })
+			switch {
+			case strings.HasPrefix(imported, "unreadable: "):
+				v = append(v, file+": "+imported)
+			case isLocal && t.zoneOf(inside) == "" && inside != path.Dir(coreFile) && !(t.proof(file) && strings.HasPrefix(inside, marker+"/")):
+				v = append(v, fmt.Sprintf("%s: imports %s, which is not the skeleton", file, imported))
+			case !isLocal && strings.Contains(first, ".") && !allowed:
+				v = append(v, fmt.Sprintf("%s: imports %s, a library the skeleton does not list for it", file, imported))
+			}
+		}
+	}
+	module, _ := fs.ReadFile(t.FS, "go.mod")
+	for _, line := range strings.Split(string(module), "\n") {
+		for i, word := range strings.Fields(line) {
+			_, listed := libraries[word]
+			if i == 0 && word == "replace" || strings.Contains(word, "/") && !strings.HasPrefix(word, "//") && !listed {
+				v = append(v, "go.mod: "+strings.TrimSpace(line)+": the module requires the listed libraries alone, and replaces none")
+				break
+			}
+		}
+	}
+	return v
+}
