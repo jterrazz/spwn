@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-var ruleC03 = Rule{ID: "C-03", Name: "the skeleton never points back", Protects: "the new tree is read as if nothing came before it: nothing outside the folder of what it replaces names that folder, the one line that sets it aside for the toolchain and the bridges of one table excepted; and no page, declaration or folder says a word the product gave up", Check: Tree.silent}
+var ruleC03 = Rule{ID: "C-03", Name: "the skeleton never points back", Protects: "the new tree is read as if nothing came before it: nothing outside the folder of what it replaces names that folder, the one line that sets it aside for the toolchain and the bridges of one table excepted; and no page, declaration or folder says a word the product gave up, but an adapter `replaced`, which says the name of the released program it runs", Check: Tree.silent}
 
 const // value: the one file outside the folder of what is replaced that names it: the toolchain is told to leave it.
 toolchain = "studio.config.ts"
@@ -38,15 +38,22 @@ func recorded(p string) bool {
 	return slices.ContainsFunc(Recorded, func(r string) bool { return p == r || strings.HasPrefix(p, r+"/") })
 }
 
+// invariant: the adapter `replaced` runs the released engine's program by its name, so there, and there only, that
+// one name is not a word pointing back; every other word of the list still is.
 func (t Tree) silent() []string {
 	var v []string
 	for _, file := range append(t.zoneFiles(func(string) bool { return true }), "product.yaml") {
-		raw, _ := fs.ReadFile(t.FS, file)
-		if recorded(file) {
+		if recorded(file) || bridgeOf(file) != "" {
 			continue
 		}
-		if said := unspoken.FindString(string(raw)); said != "" && bridgeOf(file) == "" {
+		raw, _ := fs.ReadFile(t.FS, file)
+		runsIt := slices.Contains(strings.Split(file, "/"), "replaced")
+		for _, said := range unspoken.FindAllString(string(raw), -1) {
+			if runsIt && strings.EqualFold(said, "station") {
+				continue
+			}
 			v = append(v, fmt.Sprintf("%s: says %q, and the skeleton never points back", file, said))
+			break
 		}
 	}
 	for _, file := range append(t.zoneFiles(func(string) bool { return true }), "product.yaml") {

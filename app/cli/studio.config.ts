@@ -8,7 +8,8 @@ export default defineConfig({
     test: {
         projects: {
             cli: {
-                reason: 'the stories live under specs/stories/, where the rule that counts them reads every face and extension',
+                reason: 'the stories live under specs/stories/, where the rule that counts them reads every face and extension; the program they run is built once a run, by a global setup, so no two story files build it at once',
+                setup: ['./specs/__setup__/stories.global-setup.ts'],
                 literate: {
                     include: ['specs/stories/**/*.spec.yaml'],
                     runner: './specs/stories/cli.specification.ts',
@@ -21,6 +22,8 @@ export default defineConfig({
             entry: {
                 'specs/stories/cli.specification.ts':
                     'the runner the literate project binds every story to, loaded by the plugin and imported by no module',
+                'specs/__setup__/stories.global-setup.ts':
+                    'the global setup the cli project declares, which builds the program once a run; vitest loads it and no module imports it',
             },
             ignoreBinaries: {
                 go: 'the specification builds the Go binary it drives; the toolchain is a machine requirement, never an npm dependency',

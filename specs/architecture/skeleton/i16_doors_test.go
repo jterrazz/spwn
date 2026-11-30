@@ -22,4 +22,13 @@ var fixturesI16 = []fixture{
 	{doors, "an adapter that came behind its door and kept its line", func(f map[string]string) {
 		f["core/machine/setting/internal/infrastructure/files/store.go"] = "package files\n"
 	}, ""},
+	{doors, "an adapter of an extension that reads a file", func(f map[string]string) {
+		f["extensions/accounts/internal/infrastructure/local/local.go"] = "package local\n\nimport \"os\"\n\nvar _, _ = os.ReadFile(\"kept\")\n"
+	}, "An adapter reads a file itself"},
+	{doors, "an adapter of a primitive that opens a file", func(f map[string]string) {
+		f["primitives/board/internal/infrastructure/files/files.go"] = "package files\n\nimport \"os\"\n\nvar _, _ = os.Open(\"board\")\n"
+	}, ""},
+	{doors, "an adapter that reads behind its door and kept its line of reads", func(f map[string]string) {
+		f["core/machine/machinefile/internal/infrastructure/files/files.go"] = "package files\n"
+	}, ""},
 }

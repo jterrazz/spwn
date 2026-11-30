@@ -29,3 +29,5 @@ core/agent/README.md: says "room", a noun the Agent space gave up: a page says a
 core/agent/README.md: says `spwn help`, a command the command line gave up: the help and the version are options
 -- a page that says the old name of the program, in the plural --
 core/agent/README.md: says "stations", and the skeleton never points back
+-- the adapter `replaced`, which says the old name it runs, and an old word after it --
+core/machine/machine/internal/infrastructure/replaced/host.go: says "legacy", and the skeleton never points back

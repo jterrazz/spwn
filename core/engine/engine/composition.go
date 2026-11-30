@@ -16,6 +16,8 @@ import (
 	"spwn.sh/core/engine/engine/internal/infrastructure/process"
 	"spwn.sh/core/engine/findings"
 	"spwn.sh/core/engine/host"
+	"spwn.sh/core/engine/memory"
+	"spwn.sh/core/engine/migrations"
 	"spwn.sh/core/engine/navigation"
 	"spwn.sh/core/engine/permissions"
 	"spwn.sh/core/extension"
@@ -24,6 +26,7 @@ import (
 	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/core/kernel/effect"
 	"spwn.sh/core/kernel/page"
+	"spwn.sh/core/kernel/record"
 )
 
 // value: where the program runs: its project folder, the current one when empty. Everything else about how it runs
@@ -50,6 +53,12 @@ type Core struct {
 	Sections []configuration.Section
 	Socket   string
 	State    string
+	// value: the opening of the memory, in the folder the engine holds by a descriptor, which the engine alone does.
+	Remember func(ctx context.Context, folder int) (closed func() error, err error)
+	// value: the calls that answer with no engine, on the memory read in the folder a reader holds by a descriptor.
+	Recall func(ctx context.Context, folder int) (calls []call.Handler, closed func() error, err error)
+	// value: the names of the calls `Recall` answers.
+	Recalled []string
 }
 
 // invariant: a channel of security is a guard: when the identity of a device, what a part was granted, the
@@ -101,16 +110,14 @@ type Given struct {
 }
 
 // value: what stands on the engine, as the one file that names the bricks of the spaces hands it: the parts they
-// give through the API, built from what every part gave, and the machines.
+// give through the API, built from what every part gave, and the machines, handed the owner's environment as the
+// engine was given it, read by name, and what every part shows on a machine.
 // invariant: the engine names no brick of a space. With nothing handed, it composes whole: no part of a space, and
 // no machine.
 type Spaces struct {
 	Parts func(Given) []extension.Extension
-	Fleet func(hypervisor string, pages []Page) Fleet
+	Fleet func(variable func(name string) (string, bool), pages []Page) Fleet
 }
-
-// value: the section the engine declares for itself, like any unit.
-var section = configuration.Declare[contract.Settled]("engine", "How the Machine core runs.")
 
 // invariant: the one place the configuration of the program is read from the process: its file and its environment.
 // An empty project is the folder the process runs in as it is composed, read once and held whole, so a process that
@@ -240,7 +247,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 			pages = append(pages, Page{ID: shown.ID, Title: shown.Title, Icon: string(shown.Icon), Order: shown.Order, Pattern: string(shown.Pattern), Call: shown.Answers, Code: shown.Code})
 		}
 	}
-	sections := []configuration.Section{section}
+	var sections []configuration.Section
 	for _, part := range parts {
 		if len(part.Configuration.Keys) > 0 {
 			sections = append(sections, host.Section(part))
@@ -256,9 +263,8 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		return Core{}, err
 	}
 	maps.Copy(resolved, read)
-	settled := configuration.Read[contract.Settled](resolved[section.Name])
 	if spaces.Fleet != nil {
-		fleet.given = spaces.Fleet(settled.Hypervisor, pages)
+		fleet.given = spaces.Fleet(source.Variable, pages)
 	}
 	state, socket := configuration.State(source.Variable), ""
 	if state != "" {
@@ -285,10 +291,18 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names})
 	calls = append(calls, needs.Calls...)
 	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count})...)
+	if err := migrations.Check(stores); err != nil {
+		return Core{}, err
+	}
+	remembered := memory.Compose(memory.Given{Stores: stores, Chain: migrations.Chain()})
+	calls = append(calls, remembered.Calls...)
 	peers := &call.Router{}
 	peers.List(calls...)
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled}, nil
 }
+
+// value: the stores of the memory, each declared by the brick that keeps it; none keeps one yet.
+var stores []record.Store
 
 // value: the machines as a part of the program meets them: the ones a space gave, or none.
 type reached struct {

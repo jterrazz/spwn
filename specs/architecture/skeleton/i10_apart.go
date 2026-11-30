@@ -12,9 +12,20 @@ var ruleI10 = Rule{ID: "I-10", Name: "the skeleton imports nothing it replaces",
 
 // value: the libraries the module may require, and the places that import each. The validator of JSON Schema,
 // and what it is built on, are held by these rules alone: they judge the generated schemas with it. The calls of
-// the system on a descriptor are the engine's alone, which holds its folder by one.
+// the system on a descriptor are the engine's, which holds its folder by one, and its memory's, which is opened
+// in that folder. The driver of the database is imported by the adapter of the memory alone, and what the driver
+// is built on by nothing of the tree.
 // invariant: the folder of these rules may import each of them too.
 var libraries = map[string][]string{
+	"modernc.org/sqlite":               {memoryAdapter},
+	"modernc.org/libc":                 {},
+	"modernc.org/mathutil":             {},
+	"modernc.org/memory":               {},
+	"github.com/dustin/go-humanize":    {},
+	"github.com/google/uuid":           {},
+	"github.com/mattn/go-isatty":       {},
+	"github.com/ncruces/go-strftime":   {},
+	"github.com/remyoudompheng/bigfft": {},
 	"go.yaml.in/yaml/v3": {
 		"core/kernel/schema", "primitives/library", "core/engine/host", configurationAdapter,
 		"core/machine/setting/internal/infrastructure/files", "core/machine/machinefile/internal/infrastructure/files",
@@ -23,8 +34,11 @@ var libraries = map[string][]string{
 	"github.com/santhosh-tekuri/jsonschema/v6": {},
 	"golang.org/x/text":                        {},
 	"golang.org/x/sys":                         {},
-	"golang.org/x/sys/unix":                    {"app/engine/engine.go"},
+	"golang.org/x/sys/unix":                    {"app/engine/engine.go", "core/engine/system/internal/infrastructure/local", memoryAdapter},
 }
+
+// value: the one folder that imports the driver of the database.
+const memoryAdapter = "core/engine/memory/internal/infrastructure/sqlite"
 
 func (t Tree) apart() []string {
 	var v []string

@@ -38,6 +38,6 @@ It is where the API is honoured: `Over` takes a list of `extension.Extension` it
 
 - The section it declares still holds the key that says what runs the machines, which is a word of the Machine space.
 - The store's entries are read by `core/engine/host` from the project folder, until `primitives/library` opens.
-- The histories are files it writes itself, until `memory` and `system` are written.
+- The histories are files it writes itself, though `memory` is written: a book of the memory is read by its one description, and a `History` of `core/extension` declares none yet, so they move onto books once it does.
 - Nothing beats by itself: the face that holds the engine while the program is open will call `engine.beat` on its timer; until then a person or a proof does.
 - The first run of the program on a Mac, and what removes every trace of it, are not written yet.

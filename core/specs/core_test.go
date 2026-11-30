@@ -14,7 +14,7 @@ import (
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/effect"
-	"spwn.sh/core/machine/machine/specs/standin"
+	mac "spwn.sh/core/machine/machine/specs/replaced"
 	"spwn.sh/extensions/example"
 )
 
@@ -38,9 +38,9 @@ func run(t *testing.T, on bench, extensions []extension.Extension, args ...strin
 }
 
 func world(t *testing.T) bench {
-	hypervisor := standin.Hypervisor(t, map[string]string{"dev": "running", "lab": "stopped"}, map[string]string{"motd": "echo welcome\n"})
+	released := mac.Programs(t, map[string]string{"dev": "running", "lab": "stopped"}, map[string]string{"motd": "echo welcome\n"})
 	return bench{
-		source: fake.Configuration{Variables: map[string]string{"SPWN_ENGINE_HYPERVISOR": hypervisor}},
+		source: fake.Configuration{Variables: map[string]string{"PATH": released + ":/usr/bin:/bin", "HOME": t.TempDir()}},
 		clock:  &fake.Clock{At: time.Unix(0, 0), Step: time.Minute},
 		world:  core.World{Project: t.TempDir(), Effects: []effect.Effect{mode}},
 	}
@@ -64,9 +64,14 @@ var mode = effect.Effect{
 func TestAWrongConfigurationRefusesTheProgram(t *testing.T) {
 	on := world(t)
 	on.source.Sections = map[string]map[string]string{"engine": {"colour": "red"}}
-	if _, err := core.Over(on.source, on.clock, on.world); err == nil || err.Error() != "configuration.refused: the file sets `engine.colour`, a key its section does not declare" {
+	if _, err := core.Over(on.source, on.clock, on.world); err == nil || err.Error() != "configuration.refused: the file has a section `engine`, which no unit of this build declares" {
+		t.Errorf("a section nothing declares: got %v", err)
+	}
+	on.source.Sections = map[string]map[string]string{"example": {"colour": "red"}}
+	if _, err := core.Over(on.source, on.clock, on.world, example.Extension()); err == nil || err.Error() != "configuration.refused: the file sets `example.colour`, a key its section does not declare" {
 		t.Errorf("a key nothing declares: got %v", err)
 	}
+	on.source.Sections = nil
 	clash := example.Extension()
 	clash.Configuration.Keys[0].Name = "example"
 	want := "extension.refused: example: the configuration key example has the name of the key example given by example: how the program runs is not what a machine should be"
@@ -81,10 +86,8 @@ func TestTheConfigurationCrossesThroughTheContractAndASecretNeverDoes(t *testing
 	on := world(t)
 	on.source.Variables["SPWN_EXAMPLE_WORD"] = "bonjour"
 	on.source.Variables["SPWN_EXAMPLE_TOKEN"] = "s3cret-value"
-	hypervisor := on.source.Variables["SPWN_ENGINE_HYPERVISOR"]
 	exit, stdout, stderr := run(t, on, []extension.Extension{example.Extension()}, "configuration", "show")
 	want := `{"sections":[` +
-		`{"name":"engine","summary":"How the Machine core runs.","keys":[{"name":"hypervisor","kind":"text","value":"` + hypervisor + `","variable":"SPWN_ENGINE_HYPERVISOR","secret":false,"summary":"the program that runs the machines, a name of the PATH or a path"}]},` +
 		`{"name":"example","summary":"How the specimen runs.","keys":[` +
 		`{"name":"word","kind":"text","value":"bonjour","variable":"SPWN_EXAMPLE_WORD","secret":false,"summary":"the word the specimen says beside the machine's own"},` +
 		`{"name":"token","kind":"text","value":"(set)","variable":"SPWN_EXAMPLE_TOKEN","secret":true,"summary":"a secret the specimen holds and never shows"}]}]}` + "\n"
@@ -107,7 +110,7 @@ func TestTheCoreComposesWithNoExtension(t *testing.T) {
 		stdout string
 	}{
 		{[]string{"machines", "show", "dev"}, 0, `{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"}]}` + "\n"},
-		{[]string{"extensions", "list"}, 0, `{"api":15,"extensions":[]}` + "\n"},
+		{[]string{"extensions", "list"}, 0, `{"api":16,"extensions":[]}` + "\n"},
 		{[]string{"overview", "read", "dev"}, 0, `{"machine":"dev","findings":[]}` + "\n"},
 		{[]string{"overview", "brief", "dev"}, 0, `{"machine":"dev","lines":[]}` + "\n"},
 		{[]string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":[]}` + "\n"},
@@ -133,7 +136,7 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 		{"a page of blocks, after the core's own, which is code", []string{"machines", "show", "dev"}, 0,
 			`{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"},{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}]}` + "\n", ""},
 		{"what the build holds", []string{"extensions", "list"}, 0,
-			`{"api":15,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}` + "\n", ""},
+			`{"api":16,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}` + "\n", ""},
 		{"the line of its page, before any beat of the clock", []string{"overview", "brief", "dev"}, 0, `{"machine":"dev","lines":[{"page":"example","title":"Example","says":"never greeted"}]}` + "\n", ""},
 		{"a job, told the time by the core", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["example.greet"]}` + "\n", ""},
 		{"the clock beats again", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["example.greet"]}` + "\n", ""},
@@ -269,8 +272,12 @@ func TestWhatTheCoreCannotHoldIsRefusedAtComposition(t *testing.T) {
 			"extension.refused: untitled: the page untitled says no title: the tree lists a page by its title"},
 		{"two pages of one space at one place", []extension.Extension{example.Extension(), rival},
 			"extension.refused: rival: the page rival is placed at 7, as the page example of example: two pages of one space never tie"},
-		{"a history that keeps nothing", []extension.Extension{{Name: "hollow", Summary: "It remembers nothing.", Histories: []extension.History{{Name: "notes"}}}},
+		{"a history that keeps nothing", []extension.Extension{{Name: "hollow", Summary: "It remembers nothing.", Histories: []extension.History{{Name: "notes", Description: "The notes it took."}}}},
 			"extension.refused: hollow: the history \"notes\" has no name, or keeps nothing"},
+		{"a history that says nothing of what it keeps", []extension.Extension{{Name: "mute", Summary: "It remembers.", Histories: []extension.History{{Name: "notes", Keeps: 1}}}},
+			"extension.refused: mute: the history notes has no description of one line"},
+		{"a history described on two lines", []extension.Extension{{Name: "verbose", Summary: "It remembers.", Histories: []extension.History{{Name: "notes", Description: "The notes.\nAll of them.", Keeps: 1}}}},
+			"extension.refused: verbose: the history notes has no description of one line"},
 	} {
 		if _, err := core.Over(fake.Configuration{}, &fake.Clock{}, core.World{}, refused.extensions...); err == nil || err.Error() != refused.says {
 			t.Errorf("%s: got %v, want %s", refused.breaks, err, refused.says)

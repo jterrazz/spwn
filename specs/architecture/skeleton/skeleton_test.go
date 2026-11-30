@@ -1191,6 +1191,9 @@ var kept = []struct {
 	{unshared, "the adapter `replaced`, which runs the released engine's list", func(f map[string]string) {
 		f["core/machine/machine/internal/infrastructure/replaced/host.go"] = "package replaced\n\nvar list = []string{\"station\", \"machines\", \"--this-mac\", \"--json\"}\n"
 	}},
+	{silent, "the adapter `replaced`, which says the name of the program it runs", func(f map[string]string) {
+		f["core/machine/machine/internal/infrastructure/replaced/host.go"] = "package replaced\n\nvar list = []string{\"station\", \"machines\", \"--this-mac\", \"--json\"}\n"
+	}},
 	{unshared, "the bridge to the released engine, on its socket", func(f map[string]string) {
 		f["app/desktop/src/infrastructure/outbound/replaced-engine/native.json"] = "{\"socket\": \"station/engine.sock\", \"override\": \"STATION_ENGINE_SOCKET\"}\n"
 	}},
