@@ -7,7 +7,7 @@ It is the fourth part of the core, beside the kernel, the two APIs and the three
 | Brick         | Status  | Is                                                                                           |
 | ------------- | ------- | -------------------------------------------------------------------------------------------- |
 | `engine`      | living  | holds the parts: refusals at composition, the scoped handle, the configuration, the beat     |
-| `permissions` | living  | the consents the system of a machine gives the program: listed, asked for, a finding if owed |
+| `permissions` | living  | the consents macOS gives the program on its Mac: each read truthfully, asked for             |
 | `navigation`  | living  | the tree of each space and machine, the read of one page, the pages Find lists               |
 | `findings`    | living  | what needs the owner: ranked, counted per scope, cleared only from this Mac                  |
 | `device`      | living  | who holds a key this Mac paired with: the book, its seal, pairing, forgetting, the door      |

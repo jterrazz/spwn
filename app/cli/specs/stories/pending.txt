@@ -475,8 +475,8 @@ failure navigation.fleet-unread
 failure navigation.unlisted
 failure navigation.unsound
 failure permissions.already-granted
-failure permissions.machine-failed
 failure permissions.no-permission
+failure permissions.not-opened
 failure record.damaged
 failure record.unfit
 failure settings.bad-value
@@ -504,5 +504,4 @@ failure system.too-large
 failure system.too-much-output
 failure system.two-names
 finding a socket is left at the place of the engine, and no engine answers on it: …
-finding the permission … is not given: the program asks for it …
 finding this check could not be read: …

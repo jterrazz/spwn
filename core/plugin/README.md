@@ -12,7 +12,7 @@ A plugin is a document, described once, by `plugin.Document`, with the schema of
 | `skills`           | files an agent reads to use what the plugin installs                       | the brick that owns skills        |
 | `service`          | one service of the host shown to an agent as a command: what starts it     | the extension that relays it      |
 | `service.cookies`  | the cookies of a browser session the host keeps for it: domains and names  | the extension that keeps secrets  |
-| `permissions`      | what it needs granted in the machine, asked for when it is installed       | the brick that owns permissions   |
+| `permissions`      | what it needs granted in the machine, asked for when it is installed       | the brick that installs a plugin  |
 | `requires`         | the plugins put on the machine before it                                   | the brick that owns apps          |
 | `provides`         | the commands a machine has once it is there                                | the rule of the names, the checks |
 | `internal`         | that it is plumbing, which nobody picks                                    | the store                         |
@@ -25,7 +25,7 @@ Every key, with what it holds, is [the manifest of a plugin](../../docs/referenc
 2. `retired.go`: the keys a manifest no longer has, each the words of a refusal; the only file here that names an old shape.
 3. `manifest.schema.json`: the JSON Schema an editor completes a manifest with, generated from the description.
 4. `specs/schema/`: the cases, each a small document with the exact refusals it is read with and the proofs it claims, and `pending.txt`, the proofs still owed, which only shrinks.
-5. `plugin.go`: the number `API`, and the two types an effect is written with, `Effect` and `Step`.
+5. `plugin.go`: the number `API`, and the two types an effect is written with, `Effect` and `Step`. An effect declares the files its steps may change, and `specs/effecttest` refuses one that changes any other.
 6. `api.txt`: the exported surface, generated and committed. A diff of it without `API` raised fails the gate.
 
 ## Its own surface, not a part of the API of extensions
@@ -48,5 +48,5 @@ A plugin has an API of its own, this folder, instead of a named part of `core/ex
 - A cookie or a secret: a service declares which cookies sign it in, and their values stay on the host, with the extension that keeps them.
 - A key no plugin of the store uses: one is added when a plugin needs it.
 - A number in a manifest, a conversion or a rewrite of a file: a manifest that no longer fits is told what to change.
-- A grant given: a manifest says the permissions a plugin needs, and the brick that owns permissions asks for them.
+- A grant given: a manifest says the permissions a plugin needs, and the brick that installs it asks for them in that machine; they are never what the program asks of its own Mac, `core/engine/permissions`.
 - A second way to say what a plugin holds: a kit and a template name plugins, and say nothing of their contents.
