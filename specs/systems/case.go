@@ -121,10 +121,10 @@ func Verify(fsys fs.FS) (findings []string, ran []string) {
 				if answer.Exit != r.Exit {
 					findings = append(findings, fmt.Sprintf("%s: exits %d, the case says %d", where, answer.Exit, r.Exit))
 				}
-				if !Same(r.Stdout, answer.Stdout) {
+				if !Same(homed(r.Stdout, system), answer.Stdout) {
 					findings = append(findings, fmt.Sprintf("%s: prints %q on stdout, the case says %q", where, answer.Stdout, r.Stdout))
 				}
-				if !Same(r.Stderr, answer.Stderr) {
+				if !Same(homed(r.Stderr, system), answer.Stderr) {
 					findings = append(findings, fmt.Sprintf("%s: prints %q on stderr, the case says %q", where, answer.Stderr, r.Stderr))
 				}
 			}
@@ -149,6 +149,14 @@ func serve(machine *Machine, program string, entries []map[string]map[string]str
 		}
 	}
 	return nil
+}
+
+// value: the word a stream of a case says the home by, as its environment does: the folder the run made its home,
+// which the guest writes back as this word and a fake system reads as the home of its user.
+const Workdir = "$WORKDIR"
+
+func homed(said string, system System) string {
+	return strings.ReplaceAll(said, Workdir, system.Ground.Home)
 }
 
 // value: the one token of the shared framework a case of a fake system may hold: a moment, as the program prints the

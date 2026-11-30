@@ -160,7 +160,8 @@ func (h *Host) Watch(ctx context.Context, changed func()) error {
 // invariant: a command is run in a machine by one fixed line, the machine's name and then the command after `--`,
 // each of its words quoted whole for the shell of the machine, which reads the line `ssh` joins, so a word is never
 // split or read as a command; and at most one login per machine runs at a time. A login that fails is `ssh`'s own 255: the command never ran,
-// and the machine is not read, for the reason `ssh` gave.
+// and the machine is not read, for the reason `ssh` gave. What the command printed is its output then its errors, as
+// the system port hands them to an extension.
 func (h *Host) Run(ctx context.Context, name string, command []string) (string, int, error) {
 	one := h.one(name)
 	one.Lock()
@@ -179,7 +180,7 @@ func (h *Host) Run(ctx context.Context, name string, command []string) (string, 
 	case ran.Exit == 255:
 		return "", 0, NotRead{Machine: name, Reason: reason(ran.Errors)}
 	}
-	return ran.Output, ran.Exit, nil
+	return ran.Output + ran.Errors, ran.Exit, nil
 }
 
 func (h *Host) one(name string) *sync.Mutex {
