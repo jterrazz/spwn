@@ -75,6 +75,18 @@ var (
 		When:   "the engine's own tart could not be placed in its folder of data: its release was not fetched, or its bytes are not the ones this build pins",
 		Repair: "check that this Mac reaches github.com, then open Spwn again; nothing was placed",
 	}
+	Unpinned = failure.Mode{
+		Code:   "hypervisor.unpinned",
+		Type:   failure.Refused,
+		When:   "an image of a registry was not named by its digest, so a tag that moves could change what is fetched; nothing was fetched",
+		Repair: "name the image as <repository>@sha256:<digest>",
+	}
+	Unshared = failure.Mode{
+		Code:   "hypervisor.unshared",
+		Type:   failure.Refused,
+		When:   "a folder handed to a guest is not an absolute clean path, or holds a colon or a comma the hypervisor reads as its own, so nothing was booted",
+		Repair: "share a folder whose path is absolute, clean, and has no colon nor comma",
+	}
 	Unbooted = failure.Mode{
 		Code:   "hypervisor.unbooted",
 		Type:   failure.Failed,

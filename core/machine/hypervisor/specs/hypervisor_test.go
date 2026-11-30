@@ -53,7 +53,7 @@ func asked(t *testing.T, technology *fake.Technology, want ...string) {
 
 func TestAStartOntoTheNetworkBootsBehindTheMacLocksStopsThenBootsBridged(t *testing.T) {
 	technology, lockdown := macOS(), &fake.Lockdown{}
-	if err := hypervisor.Over(technology).Start(context.Background(), "dev", contract.Bridged, lockdown); err != nil {
+	if err := hypervisor.Over(technology).Start(context.Background(), "dev", contract.Bridged, lockdown, nil); err != nil {
 		t.Fatal(err)
 	}
 	asked(t, technology, "boot dev", "address dev behind", "stop dev", "onto dev en0")
@@ -69,7 +69,7 @@ func TestALockdownCutBeforeItLockedNeverBootsBridgedAndIsStopped(t *testing.T) {
 	for name, ends := range map[string]fake.Outcome{"cut": fake.Cut, "no marker read": fake.Unmarked} {
 		t.Run(name, func(t *testing.T) {
 			technology := macOS()
-			err := hypervisor.Over(technology).Start(context.Background(), "dev", contract.Bridged, &fake.Lockdown{Ends: ends})
+			err := hypervisor.Over(technology).Start(context.Background(), "dev", contract.Bridged, &fake.Lockdown{Ends: ends}, nil)
 			code(t, err, contract.Unlocked)
 			asked(t, technology, "boot dev", "address dev behind", "stop dev")
 			if where := technology.Where("dev"); where != "" {
@@ -81,7 +81,7 @@ func TestALockdownCutBeforeItLockedNeverBootsBridgedAndIsStopped(t *testing.T) {
 
 func TestAnUnlockedGuestWithNoAddressIsStoppedAndSaysWhy(t *testing.T) {
 	technology, lockdown := fake.New(contract.Guest{Name: "dev"}), &fake.Lockdown{}
-	err := hypervisor.Over(technology).Start(context.Background(), "dev", contract.Bridged, lockdown)
+	err := hypervisor.Over(technology).Start(context.Background(), "dev", contract.Bridged, lockdown, nil)
 	code(t, err, contract.Unaddressed)
 	asked(t, technology, "boot dev", "address dev behind", "stop dev")
 	if len(lockdown.Asked()) != 0 || technology.Where("dev") != "" {
@@ -93,13 +93,13 @@ func TestEveryStartOntoTheNetworkRunsBehindTheMacFirst(t *testing.T) {
 	technology, lockdown := macOS(), &fake.Lockdown{}
 	machines := hypervisor.Over(technology)
 	ctx := context.Background()
-	if err := machines.Start(ctx, "dev", contract.Bridged, lockdown); err != nil {
+	if err := machines.Start(ctx, "dev", contract.Bridged, lockdown, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := machines.Stop(ctx, "dev"); err != nil {
 		t.Fatal(err)
 	}
-	if err := machines.Start(ctx, "dev", contract.Bridged, lockdown); err != nil {
+	if err := machines.Start(ctx, "dev", contract.Bridged, lockdown, nil); err != nil {
 		t.Fatalf("the second start onto the network: %v", err)
 	}
 	if err := machines.Stop(ctx, "dev"); err != nil {
@@ -111,21 +111,21 @@ func TestEveryStartOntoTheNetworkRunsBehindTheMacFirst(t *testing.T) {
 
 func TestABridgedStartWithNoDefaultInterfaceIsRefusedAndBootsNothing(t *testing.T) {
 	technology := macOS().Onto("")
-	err := hypervisor.Over(technology).Start(context.Background(), "dev", contract.Bridged, &fake.Lockdown{})
+	err := hypervisor.Over(technology).Start(context.Background(), "dev", contract.Bridged, &fake.Lockdown{}, nil)
 	code(t, err, contract.Unbridged)
 	asked(t, technology)
 }
 
 func TestAStartOntoTheNetworkWithNoLockdownIsRefusedAndBootsNothing(t *testing.T) {
 	technology := macOS()
-	err := hypervisor.Over(technology).Start(context.Background(), "dev", contract.Bridged, nil)
+	err := hypervisor.Over(technology).Start(context.Background(), "dev", contract.Bridged, nil, nil)
 	code(t, err, contract.Unguarded)
 	asked(t, technology)
 }
 
 func TestAStartBehindTheMacBootsAtOnceAndRunsNoLockdown(t *testing.T) {
 	technology, lockdown := macOS(), &fake.Lockdown{}
-	if err := hypervisor.Over(technology).Start(context.Background(), "dev", contract.Behind, lockdown); err != nil {
+	if err := hypervisor.Over(technology).Start(context.Background(), "dev", contract.Behind, lockdown, nil); err != nil {
 		t.Fatal(err)
 	}
 	asked(t, technology, "boot dev")
@@ -146,7 +146,7 @@ func TestAStopTheHypervisorRefusesIsNeverSaidDone(t *testing.T) {
 
 func TestAGuestThatCannotBeStoppedAfterItsLockdownIsNeverBootedBridged(t *testing.T) {
 	technology := macOS().Unstoppable("dev")
-	err := hypervisor.Over(technology).Start(context.Background(), "dev", contract.Bridged, &fake.Lockdown{})
+	err := hypervisor.Over(technology).Start(context.Background(), "dev", contract.Bridged, &fake.Lockdown{}, nil)
 	code(t, err, contract.Unstopped)
 	asked(t, technology, "boot dev", "address dev behind", "stop dev", "stop dev", "stop dev")
 }
@@ -158,7 +158,7 @@ func TestAnEngineKilledBetweenTheTwoBootsLeavesNoBridgedRun(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			technology := macOS()
 			ctx := context.Background()
-			if err := technology.Boot(ctx, "dev"); err != nil {
+			if err := technology.Boot(ctx, "dev", nil); err != nil {
 				t.Fatal(err)
 			}
 			stopped, err := hypervisor.Over(technology).Opened(ctx, []string{"dev"}, &fake.Lockdown{Ends: ends})
@@ -183,7 +183,7 @@ func TestAnEngineKilledBetweenTheTwoBootsLeavesNoBridgedRun(t *testing.T) {
 
 func TestAnEngineThatOpensLeavesAGuestBehindTheMacAsItFindsIt(t *testing.T) {
 	technology := macOS()
-	if err := technology.Boot(context.Background(), "dev"); err != nil {
+	if err := technology.Boot(context.Background(), "dev", nil); err != nil {
 		t.Fatal(err)
 	}
 	stopped, err := hypervisor.Over(technology).Opened(context.Background(), nil, &fake.Lockdown{Ends: fake.Cut})
@@ -212,5 +212,82 @@ func TestAProofOfLockdownHasNoFieldABookCouldHold(t *testing.T) {
 	}
 	if _, proved := domain.Proved("dev", 1, contract.Marker{}); proved {
 		t.Fatal("a marker that was not read gives a proof")
+	}
+}
+
+// invariant: a machine's start shares each folder under its own tag, the ones it may only read marked so.
+func TestAStartSharesEachFolderUnderItsOwnTag(t *testing.T) {
+	technology := fake.New(contract.Guest{Name: "dev"})
+	shares := []contract.Share{{Folder: "/Users/me/src", Tag: "spwn-1"}, {Folder: "/Users/me/refs", Tag: "spwn-2", ReadOnly: true}}
+	if err := hypervisor.Over(technology).Start(context.Background(), "dev", contract.Behind, nil, shares); err != nil {
+		t.Fatal(err)
+	}
+	asked(t, technology, "boot dev share /Users/me/src spwn-1 share /Users/me/refs spwn-2 ro")
+}
+
+// invariant: the run behind the Mac that reads a guest's lockdown is handed no folder of the Mac: the shares go to
+// the run onto the network alone, once the guest was read locked down.
+func TestAGuestNotYetReadLockedDownIsHandedNoFolder(t *testing.T) {
+	technology := macOS()
+	shares := []contract.Share{{Folder: "/Users/me/src", Tag: "spwn-1"}}
+	if err := hypervisor.Over(technology).Start(context.Background(), "dev", contract.Bridged, &fake.Lockdown{}, shares); err != nil {
+		t.Fatal(err)
+	}
+	asked(t, technology, "boot dev", "address dev behind", "stop dev", "onto dev en0 share /Users/me/src spwn-1")
+}
+
+// invariant: a share that is no absolute clean folder, the root, or a path holding a word `tart` splits a share by is
+// refused before anything boots.
+func TestAShareTheHypervisorCouldMisreadIsRefusedBeforeAnyBoot(t *testing.T) {
+	for _, share := range []contract.Share{
+		{Folder: "src", Tag: "spwn-1"},
+		{Folder: "/", Tag: "spwn-1"},
+		{Folder: "/Users/me/../me/src", Tag: "spwn-1"},
+		{Folder: "/Users/me/src/", Tag: "spwn-1"},
+		{Folder: "/Users/me/a:ro", Tag: "spwn-1"},
+		{Folder: "/Users/me/a,tag=x", Tag: "spwn-1"},
+		{Folder: "/Users/me/src", Tag: "spwn 1"},
+		{Folder: "/Users/me/src", Tag: ""},
+	} {
+		technology := fake.New(contract.Guest{Name: "dev"})
+		err := hypervisor.Over(technology).Start(context.Background(), "dev", contract.Behind, nil, []contract.Share{share})
+		code(t, err, contract.Unshared)
+		asked(t, technology)
+	}
+}
+
+// invariant: an image of a registry is fetched by its digest alone; a tag is refused before the technology is asked.
+func TestAnImageIsFetchedByItsDigestAlone(t *testing.T) {
+	const source = "ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd"
+	technology := fake.New().Registry(source, contract.MacOS).Registry("ghcr.io/cirruslabs/macos-tahoe-base:latest", contract.MacOS)
+	machines := hypervisor.Over(technology)
+	_, err := machines.Fetch(context.Background(), "macos", "ghcr.io/cirruslabs/macos-tahoe-base:latest")
+	code(t, err, contract.Unpinned)
+	asked(t, technology)
+	made, err := machines.Fetch(context.Background(), "macos", source)
+	if err != nil || made.System != contract.MacOS {
+		t.Fatalf("Fetch = %v, %v; want a guest running macOS", made, err)
+	}
+	asked(t, technology, "fetch macos "+source)
+}
+
+// invariant: a console is the last meaningful lines of what the guest wrote, then the last of what its hypervisor
+// said; the escapes of a terminal and blank lines are left out, and zero lines is all of them.
+func TestTheConsoleIsItsLastMeaningfulLinesThenTheHypervisorsOwn(t *testing.T) {
+	esc := "\x1b"
+	written := "[    0.000000] Booting Linux\r\n\n" + esc + "[0;32m  OK  " + esc + "[0m Started k3s.service.\r\n" + esc + "[?25h\n[ 4127.6] k3s.service: Main process exited\n[ 4131.0] Reached target Power-Off.\n"
+	technology := fake.New(contract.Guest{Name: "dev"}).Wrote("dev", written, "\nError: The virtual machine stopped unexpectedly.\n")
+	machines := hypervisor.Over(technology)
+	if lines, err := machines.Console(context.Background(), "lab", 40); err != nil || len(lines) != 0 {
+		t.Fatalf("a guest that never ran has %q, %v; want none", lines, err)
+	}
+	lines, err := machines.Console(context.Background(), "dev", 2)
+	want := []string{"[ 4127.6] k3s.service: Main process exited", "[ 4131.0] Reached target Power-Off.", "Error: The virtual machine stopped unexpectedly."}
+	if err != nil || !slices.Equal(lines, want) {
+		t.Fatalf("the last 2 of each = %q, %v;\nwant %q", lines, err, want)
+	}
+	all, err := machines.Console(context.Background(), "dev", 0)
+	if err != nil || len(all) != 5 || all[1] != "  OK   Started k3s.service." {
+		t.Fatalf("the whole console = %q, %v; want five lines, the words alone", all, err)
 	}
 }

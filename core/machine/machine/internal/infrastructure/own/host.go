@@ -78,7 +78,7 @@ func (h *Host) Start(ctx context.Context, name string) error {
 	if err != nil {
 		return err
 	}
-	return opened.Start(ctx, name, hypervisor.Behind, nil)
+	return opened.Start(ctx, name, hypervisor.Behind, nil, nil)
 }
 
 // invariant: a machine is stopped by its own shutdown first: its poweroff line is sent through its dial, and a guest

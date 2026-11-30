@@ -10,6 +10,7 @@ import (
 	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/kernel/record"
+	"spwn.sh/core/machine/hypervisor"
 	guests "spwn.sh/core/machine/hypervisor/contract"
 	hypervisorfake "spwn.sh/core/machine/hypervisor/specs/fake"
 	"spwn.sh/core/machine/machine/contract"
@@ -25,7 +26,7 @@ var made = time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC)
 // machine, and a memory that keeps a record of each: the machines Spwn made.
 func owned(technology *hypervisorfake.Technology, shelf *record.Process) *own.Host {
 	return &own.Host{
-		Open:  func(context.Context) (guests.Hypervisor, error) { return behind{technology}, nil },
+		Open:  func(context.Context) (guests.Hypervisor, error) { return hypervisor.Over(technology), nil },
 		Book:  record.Open(own.Store, own.Document, shelf),
 		Clock: func() time.Time { return made },
 		Grace: 50 * time.Millisecond,
@@ -58,18 +59,6 @@ func (r rooted) Run(ctx context.Context, command system.Command) (system.Ran, er
 }
 
 func (rooted) End(context.Context) error { return nil }
-
-// value: the hypervisor as this brick sees it, through its contract alone: a start boots the guest behind the Mac,
-// the only network the engine's own machines take.
-type behind struct{ *hypervisorfake.Technology }
-
-func (b behind) Start(ctx context.Context, name string, _ guests.Network, _ guests.Lockdown) error {
-	return b.Boot(ctx, name)
-}
-
-func (behind) Opened(context.Context, []string, guests.Lockdown) ([]guests.Stopped, error) {
-	return nil, nil
-}
 
 func keep(t *testing.T, shelf *record.Process, name, system string) {
 	t.Helper()
