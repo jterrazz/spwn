@@ -152,7 +152,15 @@ type Given struct {
 // no machine.
 type Spaces struct {
 	Parts func(Given) []extension.Extension
-	Fleet func(hypervisor string, pages []Page) Fleet
+	Fleet func(hypervisor Hypervisor, pages []Page) Fleet
+}
+
+// value: the program that runs the machines, as the engine hands it to the space: its name or path, the folder of
+// the program's state that holds this engine's own machines, empty when the system gives no place for its state, and
+// the one environment it runs in, the home and the search of the process, read where the configuration is read.
+type Hypervisor struct {
+	Program, Machines string
+	Environment       []string
 }
 
 // value: the section the engine declares for itself, like any unit.
@@ -303,12 +311,18 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	}
 	maps.Copy(resolved, read)
 	settled := configuration.Read[contract.Settled](resolved[section.Name])
-	if spaces.Fleet != nil {
-		fleet.given = spaces.Fleet(settled.Hypervisor, pages)
-	}
 	state, socket := configuration.State(source.Variable), ""
+	hypervisor := Hypervisor{Program: settled.Hypervisor}
 	if state != "" {
-		socket = filepath.Join(state, configuration.Socket)
+		socket, hypervisor.Machines = filepath.Join(state, configuration.Socket), filepath.Join(state, configuration.Machines)
+	}
+	for _, name := range []string{"HOME", "PATH"} {
+		if value, set := source.Variable(name); set {
+			hypervisor.Environment = append(hypervisor.Environment, name+"="+value)
+		}
+	}
+	if spaces.Fleet != nil {
+		fleet.given = spaces.Fleet(hypervisor, pages)
 	}
 	process := world.Process
 	if process == nil {

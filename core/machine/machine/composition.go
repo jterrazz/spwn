@@ -17,10 +17,17 @@ type Fleet struct {
 	machines application.Machines
 }
 
-// value: hypervisor is the program that runs the machines, the `tart` of the PATH when empty; pages are what every
-// part of the program shows on a machine.
-func Compose(hypervisor string, pages []contract.Page) Fleet {
-	return Over(tart.Host{Binary: hypervisor}, pages)
+// value: the program that runs the machines, the `tart` of the PATH when empty; the folder that holds this engine's
+// own machines, the only one the program is handed, with none of which no program is run; and the one environment it
+// runs in.
+type Hypervisor struct {
+	Program, Home string
+	Environment   []string
+}
+
+// value: pages are what every part of the program shows on a machine.
+func Compose(hypervisor Hypervisor, pages []contract.Page) Fleet {
+	return Over(tart.Host{Binary: hypervisor.Program, Home: hypervisor.Home, Environment: hypervisor.Environment}, pages)
 }
 
 func Over(host gateway.Host, pages []contract.Page) Fleet {

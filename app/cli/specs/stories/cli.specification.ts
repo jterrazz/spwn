@@ -10,6 +10,7 @@ export const { cleanup, cli } = await specification.cli(OPENED, {
         SPWN_CLI_DESKTOP: '$WORKDIR/desktop/open',
         SPWN_ENGINE_HYPERVISOR: '$WORKDIR/hypervisor/tart',
         SPWN_HOME: null,
+        TART_HOME: '$WORKDIR/inherited',
         SSH_AGENT_PID: null,
         SSH_AUTH_SOCK: null,
         XDG_CACHE_HOME: '$WORKDIR/.home/cache',

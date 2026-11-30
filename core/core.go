@@ -35,12 +35,12 @@ var spaces = engine.Spaces{
 			machinefile.Compose(given.Project, given.Keys),
 		}
 	},
-	Fleet: func(hypervisor string, pages []engine.Page) engine.Fleet {
+	Fleet: func(hypervisor engine.Hypervisor, pages []engine.Page) engine.Fleet {
 		shown := make([]machines.Page, len(pages))
 		for i, given := range pages {
 			shown[i] = machines.Page{ID: given.ID, Title: given.Title, Icon: given.Icon, Order: given.Order, Pattern: given.Pattern, Call: given.Call, Code: given.Code}
 		}
-		fleet := machine.Compose(hypervisor, shown)
+		fleet := machine.Compose(machine.Hypervisor{Program: hypervisor.Program, Home: hypervisor.Machines, Environment: hypervisor.Environment}, shown)
 		return engine.Fleet{
 			Calls: fleet.Calls,
 			Names: fleet.Names,
