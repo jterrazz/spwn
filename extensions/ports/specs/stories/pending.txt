@@ -1,0 +1,36 @@
+command ports list
+option ports list --all
+refusal ports list not-open
+command ports share
+option ports share --plan
+option ports share --confirm
+option ports share --to
+refusal ports share not-open
+refusal ports share needs-confirmation
+command ports unshare
+option ports unshare --plan
+refusal ports unshare not-open
+command ports declare
+option ports declare --plan
+option ports declare --via
+option ports declare --url
+refusal ports declare not-open
+command ports undeclare
+option ports undeclare --plan
+refusal ports undeclare not-open
+command ports https
+option ports https --plan
+refusal ports https not-open
+failure ports.no-funnel-port
+failure ports.no-tailscale
+failure ports.not-a-port
+failure ports.not-declared
+failure ports.not-shared
+failure ports.refused
+failure ports.reserved
+failure ports.signed-out
+failure ports.still-shared
+failure ports.taken
+failure ports.unknown-audience
+failure ports.unknown-route
+failure ports.unreadable

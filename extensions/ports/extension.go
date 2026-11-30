@@ -1,40 +1,51 @@
 package ports
 
-import "spwn.sh/core/extension"
+import (
+	"spwn.sh/core/extension"
+	"spwn.sh/extensions/ports/contract"
+	"spwn.sh/extensions/ports/internal/application"
+	"spwn.sh/extensions/ports/page"
+)
 
 func Extension() extension.Extension {
+	ports := application.New()
 	port := extension.Input{Name: "port", As: extension.AsArgument, Takes: extension.TakesNumber, Required: true}
 	return extension.Extension{
 		Name:    "ports",
 		Summary: "See what listens on a machine, and share a port beyond it.",
 		Space:   extension.MachineSpace,
 		Grants:  []extension.Grant{extension.RunOnMachine},
+		Calls: []extension.Call{
+			extension.Bind(contract.List, ports.List),
+			extension.Bind(contract.Share, ports.Share),
+			extension.Bind(contract.Unshare, ports.Unshare),
+			extension.Bind(contract.Declare, ports.Declare),
+			extension.Bind(contract.Undeclare, ports.Undeclare),
+		},
 		Commands: []extension.Command{
-			{Call: "ports.list", On: extension.OnMachine, Refuses: []string{}, Bare: true, Far: true, Inputs: []extension.Input{
-				{Name: "all", As: extension.AsSwitch},
+			{Call: contract.List.Name, On: extension.OnMachine, Bare: true, Far: true, Refuses: []string{"ports.unreadable"}, Inputs: []extension.Input{
+				{Name: "all", As: extension.AsSwitch, Owed: true},
 			}},
-			{Call: "ports.share", On: extension.OnMachine, Refuses: []string{}, Far: true, Plans: true, Inputs: []extension.Input{
+			{Call: contract.Share.Name, On: extension.OnMachine, Far: true, Plans: true, Names: true,
+				Question: extension.Question{Title: "Share this port?", Detail: "The port is reached by the audience named, the machine alone when none is.", Loses: "Who could not reach the port can reach it once shared."},
+				Refuses:  []string{"ports.not-a-port", "ports.reserved", "ports.unknown-audience", "ports.no-tailscale", "ports.signed-out", "ports.taken", "ports.no-funnel-port", "ports.still-shared", "ports.refused", "ports.unreadable"},
+				Inputs: []extension.Input{
+					port,
+					{Name: "to", As: extension.AsOption, Among: contract.Audiences, Default: contract.Local},
+				}},
+			{Call: contract.Unshare.Name, On: extension.OnMachine, Far: true, Plans: true, Refuses: []string{"ports.not-a-port", "ports.not-shared", "ports.still-shared", "ports.unreadable"}, Inputs: []extension.Input{port}},
+			{Call: contract.Declare.Name, On: extension.OnMachine, Far: true, Plans: true, Refuses: []string{"ports.not-a-port", "ports.unknown-route", "ports.unreadable"}, Inputs: []extension.Input{
 				port,
-				{Name: "to", As: extension.AsOption, Takes: extension.TakesText, Grammar: extension.AddressGrammar},
-			}},
-			{Call: "ports.unshare", On: extension.OnMachine, Refuses: []string{}, Far: true, Plans: true, Inputs: []extension.Input{port}},
-			{Call: "ports.declare", On: extension.OnMachine, Refuses: []string{}, Far: true, Plans: true, Inputs: []extension.Input{
-				port,
-				{Name: "via", As: extension.AsOption, Takes: extension.TakesText, Grammar: extension.FreeGrammar, Required: true},
+				{Name: "via", As: extension.AsOption, Among: contract.Routes, Required: true},
 				{Name: "url", As: extension.AsOption, Takes: extension.TakesURL},
 			}},
-			{Call: "ports.undeclare", On: extension.OnMachine, Refuses: []string{}, Far: true, Plans: true, Inputs: []extension.Input{port}},
-			{Call: "ports.https", On: extension.OnMachine, Refuses: []string{}, Far: true, Plans: true, Inputs: []extension.Input{
+			{Call: contract.Undeclare.Name, On: extension.OnMachine, Far: true, Plans: true, Refuses: []string{"ports.not-a-port", "ports.not-declared", "ports.unreadable"}, Inputs: []extension.Input{port}},
+			{Call: "ports.https", On: extension.OnMachine, Far: true, Plans: true, Owed: true, Refuses: []string{}, Inputs: []extension.Input{
 				{Name: "state", As: extension.AsArgument, Among: []string{"on", "off"}, Required: true},
 			}},
 		},
-		Outline: &extension.Outline{
-			Calls: []string{"ports.list", "ports.share", "ports.unshare", "ports.declare", "ports.undeclare", "ports.https"},
-			Pages: []extension.Outlined{{ID: "ports", Title: "Ports", Icon: extension.ArrowsIcon, Order: 3}},
-			Awaits: []string{
-				"a way to reach a port from outside the machine, given by a technology: the local network, a private network, a tunnel",
-				"the ports declared for a machine, which are a key of its Machinefile and no record of this extension; what it reserved is a history of it, and a history that outlives a change of its shape is no concept yet",
-			},
-		},
+		Pages:     []extension.Page{{ID: "ports", Title: "Ports", Icon: extension.ArrowsIcon, Order: 3, Pattern: extension.Listing, Answers: contract.List.Name, Blocks: page.Ports, Brief: ports.Brief}},
+		Jobs:      []extension.Job{{Name: "tailnet", Run: ports.Tick}},
+		Histories: []extension.History{{Name: application.Kept, Description: "The ports of the machine Spwn shares and was told of, and the entries of the private network it owes a removal, its last word alone.", Keeps: 1}},
 	}
 }

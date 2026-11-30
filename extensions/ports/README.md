@@ -2,10 +2,45 @@
 
 See what listens on a machine, and share a port beyond it.
 
-## Contract
+A share names who reaches a port: the machine alone (`local`), the private network its owner's machines share (`private`), or anyone on the internet (`public`). One that names none reaches the machine alone, so a default never widens an audience, and every share is asked by its number typed again, `--confirm <port>`: `--yes` shares nothing. Beyond the machine a share goes through Tailscale on that machine: `tailscale serve` for the private network, `tailscale funnel` for the internet, on the first of 443, 8443 and 10000 that serves nothing.
 
-- Owns: the ports a machine listens on, the ones it declares, and the rule of how far each may be shared.
-- Imports: `core/extension`, the standard library, itself.
-- Imported by: nothing; one line of `app/extensions.go` lists it.
+```sh
+.artifacts/go/spwn ports share build 3000 --confirm 3000                # the machine alone
+.artifacts/go/spwn ports share build 3000 --to private --confirm 3000
+.artifacts/go/spwn ports unshare build 3000
+.artifacts/go/spwn ports declare mini 8080 --via lan
+.artifacts/go/spwn ports list build
+```
 
-What it will give is `extension.go`, by name. Its name is also the name of a layer of the anatomy, which the rule that reads names cannot tell apart.
+## Read it in five minutes
+
+1. `extension.go`: the declaration: five calls, the page, the job `tailnet` and the history `ports`.
+2. `contract/ports.go`: the calls, their documents, each way they fail and its repair, and the question a share asks.
+3. `internal/domain/ports.go`: the rules, pure: a port Spwn shares, the table it keeps, what `tailscale serve status --json` reads as, which entry is Spwn's, and which port a share may take.
+4. `internal/application/ports.go`: one use case per call, the beat that takes back what is owed, the line of the overview.
+5. `page/ports.go`: the presenter, which folds what `ports.list` answered into the Ports page of one machine; it asks for nothing.
+6. `specs/ports_test.go`: the conformance suite of the API, the confirmation, then the table of K11, every path that drops a share by the mode it was served in, on the fake Mac of `specs/systems` and its `tailscale` model.
+
+`extension.yaml` and `skill/SKILL.md` are generated from the value by `make skeleton-generate`.
+
+## Owns
+
+- The ports of a machine Spwn shares and was told of, with each share's audience and link, and the entries of the private network it owes a removal: one table per machine, the history `ports`, its last word alone.
+- The rule of K11: every path that drops what a share serves (unshared, narrowed, moved to another audience, gone outside Spwn) takes its entry back in the mode it was served in; a removal the network fails is owed and asked again at every beat; an entry, stale or someone else's, gives its port to no share, and only an entry as Spwn set it, same port, mode and target, is ever taken back.
+- The calls `ports.list`, `ports.share`, `ports.unshare`, `ports.declare`, `ports.undeclare`, and every error code that starts with `ports.`.
+- The page `ports`, the job `tailnet`, the history `ports`.
+
+## Never
+
+- Running a command by itself: the handle is its only way to a machine. It declares no plan of root: on Linux, Tailscale lets the machine's user serve only as its operator, which the owner sets once (`sudo tailscale set --operator=<user>`); until then a share is refused as `ports.refused`, in Tailscale's words.
+- Sharing the machine's ssh, 22, or a port of the system, below 1024.
+- Serving a share again by itself: a share whose entry the network no longer serves is forgotten at the next beat, so a share never outlives the machine that served it.
+- Reading or writing the port records of the released product: its leases and declarations are its own, and stay where they are (`specs/ports_test.go` proves the released tree untouched).
+
+## What is a seed here
+
+- `ports list` lists what Spwn shares and was told of, not every port that listens: no model reads a machine's listeners yet, so `--all` is owed, and so is a declared port checked at each list.
+- `ports https` is owed: a share is served over https, the one scheme Funnel takes.
+- A share is served by the Tailscale of the machine it names, and a port of a machine is reached on that machine's own loopback: a guest's port carried to its Mac's tailnet is no concept of the API yet.
+- The ports declared public are a record of this extension until the Machinefile holds them as a key (S4-08).
+- What a signed-in Tailscale answers is the model's HYPOTHESIS of 2026-11-30 (`specs/systems/programs/tailscale`), attested by no real run: no proof signs in to a tailnet.
