@@ -50,6 +50,7 @@ type Run struct {
 	Seat          gateway.Seat
 	Editor        string
 	Preferences   string
+	Prepare       func(ctx context.Context) error
 	NeedsTerminal gateway.Message
 	Questions     []gateway.Question
 	Inputs        func(call string) []call.Input

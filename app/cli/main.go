@@ -99,6 +99,7 @@ func main() {
 			Door: system.Terminal(), Env: composed.Attended},
 		Editor:        composed.Editor,
 		Preferences:   composed.Preferences,
+		Prepare:       composed.Prepare,
 		NeedsTerminal: said["needs-terminal"],
 		Questions:     asks,
 		Inputs: func(name string) []call.Input {

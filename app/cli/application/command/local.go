@@ -15,7 +15,8 @@ import (
 // invariant: `completion` and `preferences edit` are read by the words, flags and help of every command and ask no
 // engine, so both work with Spwn closed. `completion` prints its script on the standard output and writes no file;
 // a shell with no script is refused. `preferences edit` opens the owner's file in his editor, only with a person at
-// this terminal, and is refused otherwise before anything runs; Spwn writes nothing of the file, and an editor that
+// this terminal, and is refused otherwise before anything runs; Spwn makes the folder of the file, closed to others,
+// when it is missing, so the editor can save, and never the file, and an editor that
 // ended in a failure has said why itself. Words that name neither are not asked here.
 func (r Run) local(ctx context.Context, out gateway.Output, args []string) (int, bool) {
 	var script string
@@ -32,6 +33,11 @@ func (r Run) local(ctx context.Context, out gateway.Output, args []string) (int,
 		call.Bind(life.EditOf, func(ctx context.Context, in life.NoInput) (life.NoInput, error) {
 			if r.Preferences == "" {
 				return life.NoInput{}, life.Homeless.Of("")
+			}
+			if r.Prepare != nil {
+				if err := r.Prepare(ctx); err != nil {
+					return life.NoInput{}, err
+				}
 			}
 			exit, err := r.Seat.Edit(ctx, r.Editor, r.Preferences)
 			if exit != 0 {

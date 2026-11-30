@@ -133,6 +133,9 @@ type Core struct {
 	// `NAME=value`.
 	Editor   string
 	Attended []string
+	// value: what makes the folder of the preferences file, through the home's one owner, when it is missing, and
+	// never the file; it fails when the home is no whole path.
+	Prepare func(ctx context.Context) error
 	// value: the values of each section the faces of the program declare, resolved with the rest: each face reads
 	// its own.
 	Faces map[string]configuration.Values
@@ -673,7 +676,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			}
 		}
 	}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: project, Path: path, Home: home, Editor: editor, Attended: attended, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join, Open: opens, End: ends}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: project, Path: path, Home: home, Editor: editor, Attended: attended, Prepare: prepared(homed), Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join, Open: opens, End: ends}, nil
 }
 
 // invariant: what another Mac needs is read through its link, from each Mac this one dialed whose channel of needs
@@ -708,6 +711,18 @@ type opened struct {
 // value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the
 // histories of the parts add theirs.
 var stores = []record.Store{application.Store, device.Store, application.Followed, vault.Store, findings.Store, findings.ClearedStore}
+
+// invariant: the folder of the preferences file is made by the home's one owner, closed to others, with every folder
+// on its way that is not there, and a folder there already is kept as it is; the file is never made.
+func prepared(homed func() (host.Held, error)) func(ctx context.Context) error {
+	return func(ctx context.Context) error {
+		held, err := homed()
+		if err != nil {
+			return err
+		}
+		return held.Make(ctx, filepath.Dir(configuration.Preferences()))
+	}
+}
 
 // invariant: the preferences file is read through the one door on the home the engine holds, by its name at each
 // read, so a file written after the engine opened is read as it is now; with no home there is no file to read.

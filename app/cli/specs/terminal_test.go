@@ -3,6 +3,7 @@ package specs_test
 import (
 	"bytes"
 	"context"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -14,6 +15,8 @@ import (
 	"spwn.sh/app/cli/infrastructure/outbound/terminal"
 	"spwn.sh/app/cli/presentation/presenter"
 	life "spwn.sh/core/engine/engine/contract"
+	"spwn.sh/core/engine/host"
+	"spwn.sh/core/engine/system"
 	"spwn.sh/core/kernel/call"
 	kernel "spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/failure"
@@ -71,6 +74,11 @@ var typedCommands = []gateway.Typed{
 
 func seated(t *testing.T, person seat, engine gateway.Engine, preferences string, args ...string) (int, string, string) {
 	t.Helper()
+	return seatedMaking(t, person, engine, preferences, nil, args...)
+}
+
+func seatedMaking(t *testing.T, person seat, engine gateway.Engine, preferences string, prepare func(context.Context) error, args ...string) (int, string, string) {
+	t.Helper()
 	said := sayings(t)
 	var out, errs bytes.Buffer
 	asData := data.JSON{Out: &out}
@@ -85,6 +93,7 @@ func seated(t *testing.T, person seat, engine gateway.Engine, preferences string
 		Seat:          person,
 		Editor:        "nano -w",
 		Preferences:   preferences,
+		Prepare:       prepare,
 		NeedsTerminal: said["needs-terminal"],
 		Questions:     []gateway.Question{question},
 		Inputs: func(name string) []call.Input {
@@ -186,6 +195,39 @@ func TestPreferencesEditOpensHisFileOnlyAtATerminal(t *testing.T) {
 	}
 	if len(asked) != 0 {
 		t.Errorf("preferences edit asked the engine %v", asked)
+	}
+}
+
+// invariant: `preferences edit` with the folder of the file missing makes that folder, and only it, closed to others
+// (mode 0700), through the home's one owner before the editor is opened, and never the file: none is there unless
+// the editor wrote one; a folder already there is kept as it is.
+func TestPreferencesEditMakesOnlyItsFolderClosedToOthers(t *testing.T) {
+	home := t.TempDir()
+	files, err := system.Folder(home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	folder := filepath.Join(home, ".config/spwn-next")
+	file := filepath.Join(folder, "preferences.yaml")
+	prepare := func(ctx context.Context) error { return host.Home(home, files).Make(ctx, ".config/spwn-next") }
+	var asked [][]string
+	var edited []string
+	person := seat{here: true, asked: &[]string{}, edited: &edited}
+	for range 2 {
+		exit, _, errs := seatedMaking(t, person, unnamedMac{asked: &asked}, file, prepare, "preferences", "edit")
+		if exit != 0 || errs != "" {
+			t.Fatalf("exit %d, err %q", exit, errs)
+		}
+		info, err := os.Stat(folder)
+		if err != nil || !info.IsDir() || info.Mode().Perm() != 0o700 {
+			t.Fatalf("folder: %v, %v", info, err)
+		}
+		if _, err := os.Stat(file); !os.IsNotExist(err) {
+			t.Errorf("a preferences file is there: %v", err)
+		}
+	}
+	if len(edited) != 2 {
+		t.Errorf("opened %v", edited)
 	}
 }
 

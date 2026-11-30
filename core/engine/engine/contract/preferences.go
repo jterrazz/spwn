@@ -46,7 +46,7 @@ var PreferencesOf = call.Declaration[NoInput, Preferences]{
 // it, as it reads every command.
 var EditOf = call.Declaration[NoInput, NoInput]{
 	Name:    "preferences.edit",
-	Summary: "Open your preferences file in your editor, at your terminal; Spwn never writes it for you.",
+	Summary: "Open your preferences file in your editor; Spwn never writes it for you (it only makes its folder, 0700, when it is missing, so the editor can save).",
 	Example: "preferences edit",
 	Errors:  []failure.Mode{Homeless},
 }

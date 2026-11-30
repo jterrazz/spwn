@@ -70,6 +70,8 @@ type Composed struct {
 	// edit` opens and Spwn never writes, empty with no home; and the variables of his environment the editor is handed.
 	Editor, Preferences string
 	Attended            []string
+	// value: what makes the folder of the preferences file when it is missing, never the file, through the home's one owner.
+	Prepare func(ctx context.Context) error
 	// value: the refusals a face answers by asking the person at its terminal one input of the call.
 	Questions []core.Question
 	// value: the opening of the memory, which the engine alone does, in the folder it holds by a descriptor.
@@ -142,7 +144,7 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 	if composed.Home != "" {
 		preferences = filepath.Join(composed.Home, configuration.Preferences())
 	}
-	return Composed{Calls: calls, Parts: composed.Parts, Bare: bared(extensions), Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Home: composed.Home, Path: composed.Path, CLI: cli, Editor: cmp.Or(composed.Editor, plainEditor), Preferences: preferences, Attended: composed.Attended, Questions: core.Questions, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep, Link: linked, Open: composed.Open, End: composed.End}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Bare: bared(extensions), Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Home: composed.Home, Path: composed.Path, CLI: cli, Editor: cmp.Or(composed.Editor, plainEditor), Preferences: preferences, Prepare: composed.Prepare, Attended: composed.Attended, Questions: core.Questions, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep, Link: linked, Open: composed.Open, End: composed.End}, nil
 }
 
 // value: the call each extension names as its bare noun, by the name of the extension.
