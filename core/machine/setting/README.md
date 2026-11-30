@@ -47,7 +47,7 @@ Adding either leaves this brick untouched.
 ## What is a seed here
 
 - The entries are read by this brick's own adapter, until `primitives/library` opens.
-- A Machinefile cannot declare settings yet: the key opens with `provisioning`.
+- A Machinefile cannot declare settings yet: this brick gives no key (S4-08d).
 
 ## Still false
 

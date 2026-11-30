@@ -15,7 +15,7 @@ It is the example of a core concept whose every word comes from outside: the fil
 
 ## Read it in five minutes
 
-1. `contract/machinefile.go`: six calls, their documents, the ways they fail. `apply` and `unfollow` ask first.
+1. `contract/machinefile.go`: nine calls, their documents, the ways they fail. `apply`, `update` and `unfollow` ask first.
 2. `internal/domain/machinefile.go`: the rules: planned whole or not at all, in the order of the names; the digest that names one plan.
 3. `internal/application/machinefile.go`: `plan` asks each key's owner for its steps, as documents, for one phase; `Apply` runs them through the handle, an admin step through the port of root, a step that fails stopping its own key alone, and records what each key applied; `Diff` reads the same plan key by key; `Follow` and `Unfollow` write the history of the machine alone.
 4. `internal/application/gateway/files.go`, `internal/infrastructure/files/`: where a file is read from: through the door of `core/engine/system`, below the project's folder alone.
@@ -27,7 +27,8 @@ It is the example of a core concept whose every word comes from outside: the fil
 - The file: where it is read, that it is a document of keys, and the refusal of a key nothing owns.
 - The refusal of a file the project's folder does not give, `machinefile.unreadable`: a name that leaves it, a link or a second name, as `core/specs/project_test.go` proves on a real folder.
 - The chain of files: `extends:` names one file of the project or a list of them, by their paths, and a key the file does not hold comes from them, a file that extends another giving it over that other; two files neither of which extends the other give it alike, or the chain is refused by both their names, `machinefile.bad-extends`, as is a loop, said around itself, a line deeper than 8 files, and a chain of more than 32. Each file is read once, below the project's folder; `extends` is never a key.
-- The calls `machinefile.plan`, `apply`, `diff`, `follow`, `unfollow`, `validate`, `explain` and `list`, and every error code that starts with `machinefile.`.
+- The calls `machinefile.plan`, `apply`, `update`, `diff`, `follow`, `unfollow`, `validate`, `explain` and `list`, and every error code that starts with `machinefile.`.
+- An update, `machinefile update`: each key whose owner moves its items (`Key.Update`) is asked for the steps that move them as far as the document allows, and a key that moves nothing is left out; the steps are shown with their digest and run only given it back (`--seen`), exactly as an apply's, a failure stopping its key and what waits on it, admin steps through the one port of root. It says what moved, writes neither the owner's file nor the record of what was applied, and a machine that follows a file is refused another, `machinefile.follows-another`. Why is [ADR-023](../../../docs/decisions/023-an-update-is-asked-of-each-key-and-never-writes-the-file.md).
 - A listing, `machinefile list`: the file a machine follows, its source (the project's folder), its nightly hour, and whether the machine matches it, its plan holding no step; a plan refused is said in the row, and nothing runs.
 - An explanation, `machinefile explain [<key>] [--file <file>]`: each key the chain resolves to, its document, and the file that gives it; it asks no owner and runs nothing, and a key the chain does not declare is `machinefile.no-key`. A key named with a path below it, `plugins.git`, says what that path reaches and everything under it: in a mapping the value of the name, in a list the entry that is the name or a mapping of that one name; a path the document does not hold is `machinefile.no-key` too.
 - The file a machine follows, by its path, in the history `follows`: a call with no file named reads that one, a machine that follows none is refused, `machinefile.follows-none`, and an apply of another file is refused, `machinefile.follows-another`, with `machinefile follow` as the way.
@@ -53,6 +54,7 @@ It is the example of a core concept whose every word comes from outside: the fil
 
 - The record holds a key's whole document once its steps all ran: an item of it already on the machine before the apply, by another program, is in it too.
 - `diff --files` names the files each step would write, not their lines against what is there.
-- The night runs the plan of the file, not `machinefile update`: no plugin is moved within its range, since no update exists yet (S4-08e).
+- No key moves anything yet: no owner gives `Key.Update`, so `machinefile update` moves nothing on a real machine until the plugins key reads a version range; the shared source it should update first does not exist either, since the chain reads the project's folder alone.
+- The night runs the plan of the file, not `machinefile update`.
 - `extends` reads the project's folder alone: a Library name or a shared source is not read, and `explain` tells no value given by Spwn or by the machine itself apart from the files; its key input still declares the grammar `name`, though a path below a key holds dots (no grammar of a path exists).
 - No key lists plugins or settings yet: a key is given by an extension, and the bricks `plugin` and `setting` give none (S4-08d).

@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 26
+const API = 27
 
 // value: the name of the computer the program runs on, listed first among the machines it runs. No machine can take
 // it: a machine's name has no capital and no space.
@@ -376,6 +376,10 @@ type Key struct {
 	Items func(document json.RawMessage) ([]string, error)
 	// value: whether a document is one the key reads, said with no machine in mind; nil reads every document.
 	Accepts func(wanted json.RawMessage) error
+	// value: the steps that move each item the wanted document lists as far as the document allows, the newest its
+	// range takes and nothing past it, as `machinefile update` asks; the core shows, confirms and runs them as it runs
+	// a plan's, and never writes the file. Nil for a key with nothing that moves.
+	Update func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)
 }
 
 // value: the steps that take back one item a key installed, named as its documents list it.
