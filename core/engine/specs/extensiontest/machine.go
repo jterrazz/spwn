@@ -98,10 +98,10 @@ func (m *Machine) Run(_ context.Context, command ...string) (extension.Ran, erro
 	return extension.Ran{Exit: 127}, nil
 }
 
-func (m *Machine) Entries(_ context.Context, kind string) ([]extension.Entry, error) {
+func (m *Machine) Entries(ctx context.Context, kind string) ([]extension.Entry, error) {
 	for _, declared := range m.of.Kinds {
 		if declared.Name == kind {
-			return host.Entries(declared, nil)
+			return host.Entries(ctx, declared, nil)
 		}
 	}
 	return nil, nil

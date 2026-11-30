@@ -241,50 +241,13 @@ func (f *Files) Remove(_ context.Context, name string, seen contract.Seen) error
 	return nil
 }
 
-// value: a folder reached as the real door reaches one: a file is no folder, and nothing is no file.
-func (f *Files) reachFolder(name string) (string, error) {
-	clean, err := f.reach(name)
-	switch {
-	case err != nil:
-		return "", err
-	case f.folders[clean]:
-		return clean, nil
-	}
-	if _, there := f.files[clean]; there {
-		return "", contract.NotAFile.Of(name)
-	}
-	return "", contract.NoFile.Of(name)
-}
-
-func (f *Files) List(_ context.Context, folder string) ([]contract.Listed, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	clean, err := f.reachFolder(folder)
-	if err != nil {
-		return nil, err
-	}
-	listed := []contract.Listed{}
-	for name := range f.folders {
-		if path.Dir(name) == clean {
-			listed = append(listed, contract.Listed{Name: path.Base(name), Kind: contract.KindFolder})
-		}
-	}
-	for name := range f.files {
-		if path.Dir(name) == clean {
-			listed = append(listed, contract.Listed{Name: path.Base(name), Kind: contract.KindFile})
-		}
-	}
-	slices.SortFunc(listed, func(a, b contract.Listed) int { return strings.Compare(a.Name, b.Name) })
-	return listed, nil
-}
-
 func (f *Files) Discard(_ context.Context, folder string) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	clean, err := f.reachFolder(folder)
+	clean, err := f.folder(folder)
 	if err != nil {
 		return err
 	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	for name := range f.folders {
 		if name == clean || strings.HasPrefix(name, clean+"/") {
 			delete(f.folders, name)
@@ -295,6 +258,43 @@ func (f *Files) Discard(_ context.Context, folder string) error {
 			delete(f.files, name)
 		}
 	}
+	return nil
+}
+
+func (f *Files) List(_ context.Context, folder string) ([]string, error) {
+	if folder != "." {
+		clean, err := f.folder(folder)
+		if err != nil {
+			return nil, err
+		}
+		folder = clean
+	}
+	return f.Names(folder), nil
+}
+
+func (f *Files) folder(name string) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	clean, err := f.reach(name)
+	if err == nil && !f.folders[clean] {
+		err = contract.NoFolder.Of(name)
+	}
+	return clean, err
+}
+
+func (f *Files) Make(_ context.Context, folder string) error {
+	parts, err := domain.Clean(folder)
+	if err != nil {
+		return err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for i := 1; i <= len(parts); i++ {
+		if _, isFile := f.files[strings.Join(parts[:i], "/")]; isFile {
+			return contract.NotAFile.Of(folder)
+		}
+	}
+	f.within(strings.Join(parts, "/"))
 	return nil
 }
 

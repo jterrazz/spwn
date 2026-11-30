@@ -67,25 +67,26 @@ func (m Minds) List(ctx context.Context, _ contract.ListInput) (contract.Agents,
 	}
 	listed, err := files.List(ctx, domain.Folder)
 	switch {
-	case is(err, system.NoFile):
+	case is(err, system.NoFolder):
 		return contract.Agents{Agents: []contract.Agent{}}, nil
 	case err != nil:
 		return contract.Agents{}, said(domain.Folder, err)
 	}
 	agents := []contract.Agent{}
-	for _, each := range listed {
+	for _, name := range listed {
+		_, err := files.List(ctx, domain.At(name))
 		switch {
-		case each.Kind != system.KindFolder && each.Kind != system.KindLink:
+		case is(err, system.Link):
+			agents = append(agents, contract.Agent{Name: name, Unreached: "a link, which is never followed"})
 			continue
-		case each.Kind == system.KindLink:
-			agents = append(agents, contract.Agent{Name: each.Name, Unreached: "a link, which is never followed"})
+		case err != nil:
 			continue
-		case !domain.Named(each.Name):
-			agents = append(agents, contract.Agent{Name: each.Name, Unreached: "a name no agent takes, which no command reaches"})
+		case !domain.Named(name):
+			agents = append(agents, contract.Agent{Name: name, Unreached: "a name no agent takes, which no command reaches"})
 			continue
 		}
-		agent := contract.Agent{Name: each.Name}
-		if read, err := files.Read(ctx, domain.At(each.Name)+"/"+domain.Manifest, mostFile); err == nil {
+		agent := contract.Agent{Name: name}
+		if read, err := files.Read(ctx, domain.At(name)+"/"+domain.Manifest, mostFile); err == nil {
 			if said, err := m.Manifests.Read(read.Bytes); err == nil {
 				agent.Description, agent.Team, agent.Harness = said.Description, said.Team, said.Harness
 			}
@@ -131,22 +132,28 @@ func (m Minds) walk(ctx context.Context, files system.Files, name string) ([]str
 			return said(name, err)
 		}
 		for _, each := range listed {
-			below := path.Join(inside, each.Name)
-			switch each.Kind {
-			case system.KindFolder:
+			below := path.Join(inside, each)
+			_, err := files.List(ctx, domain.At(name)+"/"+below)
+			switch {
+			case err == nil:
 				folders = append(folders, below)
 				if err := down(below); err != nil {
 					return err
 				}
-			case system.KindFile:
-				file, err := files.Read(ctx, domain.At(name)+"/"+below, mostFile)
-				if err != nil {
-					return said(name, err)
-				}
-				read = append(read, domain.File{Name: below, Bytes: file.Bytes})
-			default:
+				continue
+			case is(err, system.Link):
 				return contract.Unsafe.Of(name + "/" + below)
+			case !is(err, system.NoFolder):
+				return said(name, err)
 			}
+			file, err := files.Read(ctx, domain.At(name)+"/"+below, mostFile)
+			switch {
+			case is(err, system.Link), is(err, system.NotAFile):
+				return contract.Unsafe.Of(name + "/" + below)
+			case err != nil:
+				return said(name, err)
+			}
+			read = append(read, domain.File{Name: below, Bytes: file.Bytes})
 		}
 		return nil
 	}
@@ -257,7 +264,7 @@ func (m Minds) Delete(ctx context.Context, in contract.AgentInput) (contract.Del
 		return contract.Deleted{}, err
 	}
 	if err := files.Discard(ctx, domain.At(in.Agent)); err != nil {
-		if is(err, system.NoFile) {
+		if is(err, system.NoFolder) {
 			return contract.Deleted{}, contract.NotFound.Of(in.Agent)
 		}
 		return contract.Deleted{}, said(in.Agent, err)

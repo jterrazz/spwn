@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-var ruleI16 = Rule{ID: "I-16", Name: "one door per real system", Protects: "a program is run and a file is read and written behind `core/engine/system`, the network is opened by `core/engine/link` and the face that listens, the database by `core/engine/memory`: the adapters still outside are a short list that only shrinks", Check: Tree.doors}
+var ruleI16 = Rule{ID: "I-16", Name: "one door per real system", Protects: "a program is run and a file is read and written behind `core/engine/system`, the network is opened by `core/engine/link` and the face that listens, the database by `core/engine/memory`, and the system itself is called by those doors alone: the adapters still outside are a short list that only shrinks", Check: Tree.doors}
 
 const systemDoor = "core/engine/system"
 
@@ -21,22 +21,29 @@ const memoryDoor = "core/engine/memory"
 // value: the adapters that still reach a real system outside its one door, each to come behind it, by its folder or
 // by its one file; a line leaves when its adapter does.
 var stillOutside = map[string]string{
-	"app/engine/engine.go":                               "write",
-	"core/machine/machine/internal/infrastructure/tart":  "os/exec",
-	"core/machine/setting/internal/infrastructure/files": "write",
-	"core/engine/engine/internal/infrastructure/files":   "write",
+	"app/cli/infrastructure/outbound/desktop":           "os/exec",
+	"app/engine/engine.go":                              "write",
+	"core/machine/machine/internal/infrastructure/tart": "os/exec",
 }
 
 // value: the adapters that still read a file outside the door, by their folder or by their one file, each with why it
 // is not behind the door yet; a line leaves when its adapter comes behind it.
 var readsOutside = map[string]string{
-	"core/engine/engine/internal/infrastructure/process/configuration.go": "the file of the configuration says how the program runs, the door included, so it is read before any door is composed",
-	"core/engine/engine/internal/infrastructure/files":                    "the histories are read where they are written, by an adapter listed for its writes, and come behind the door with them",
-	"core/machine/setting/internal/infrastructure/files":                  "the applied settings are read where they are written, by an adapter listed for its writes, and come behind the door with them",
+	"app/engine/engine.go": "the engine face looks at the folder of the program's state, outside every project, before it makes it",
+	"extensions/storage/internal/infrastructure/local/folder.go": "the storage extension sizes a folder of the host its grant host-files names, which the door has no act for",
 }
 
-// value: what reads a file of the computer, said in a file of Go.
-var reads = regexp.MustCompile(`\bos\.(ReadFile|Open|ReadDir)\(`)
+// value: what reads a file or a folder of the computer by its path, said in a file of Go: a read, a look, a listing,
+// a walk, and a folder opened as a whole.
+var reads = regexp.MustCompile(`\b(os\.(ReadFile|Open|ReadDir|Stat|Lstat|Readlink|DirFS|OpenRoot|OpenInRoot)|filepath\.(Glob|Walk|WalkDir|EvalSymlinks))\(`)
+
+// value: the calls of the system itself, on a path or on a descriptor, said in a file of Go, and the two imports
+// that make them. The door adapters make them: the door of the files and programs, and the memory, as I-10 lists them
+// for `golang.org/x/sys/unix`; so does an adapter still outside listed for its writes, which it makes by them.
+var (
+	systemCalls   = regexp.MustCompile(`\b(unix|syscall)\.[A-Z]\w*`)
+	systemImports = []string{"golang.org/x/sys/unix", "syscall"}
+)
 
 // invariant: product code reaches a real system through one door each. A proof is no product code.
 func (t Tree) doors() []string {
@@ -57,8 +64,11 @@ func (t Tree) doors() []string {
 			}
 			return false
 		}
+		calls := func() bool { return within(systemDoor) || within(memoryDoor) || open("write") }
 		for _, imported := range t.imports(file) {
 			switch {
+			case slices.Contains(systemImports, imported) && !calls():
+				v = append(v, fmt.Sprintf("%s: imports %s: the system is called behind %s and %s alone", file, imported, systemDoor, memoryDoor))
 			case imported == "os/exec" && !within(systemDoor) && !open("os/exec"):
 				v = append(v, fmt.Sprintf("%s: imports os/exec: a program is run behind %s alone", file, systemDoor))
 			case (imported == "net" || imported == "net/http") && !within(linkDoor) && !t.listens(file):
@@ -68,6 +78,9 @@ func (t Tree) doors() []string {
 			}
 		}
 		raw, _ := fs.ReadFile(t.FS, file)
+		if said := systemCalls.Find(raw); said != nil && !calls() {
+			v = append(v, fmt.Sprintf("%s: says %s: the system is called behind %s and %s alone", file, said, systemDoor, memoryDoor))
+		}
 		if said := writes.Find(raw); said != nil && !within(systemDoor) && !open("write") {
 			v = append(v, fmt.Sprintf("%s: says %s a file is written behind %s alone", file, strings.TrimSuffix(string(said), "(")+":", systemDoor))
 		}

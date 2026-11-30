@@ -1,4 +1,4 @@
-api: 17
+api: 18
 
 const (
 	AsArgument	Place	= "argument"
@@ -107,7 +107,9 @@ const (
 	TakesSecret	Value	= "secret"
 )
 
-const API = 17
+const API = 18
+
+const ThisMac = "This Mac"
 
 func Bind[In, Out any](declared Declaration[In, Out], run func(context.Context, Machine, In) (Out, error)) Call
 
@@ -122,6 +124,8 @@ func HistoryOf[Document any](ctx context.Context, machine Machine, history strin
 func KeyOf[Wanted any](name string, plan func(context.Context, Machine, Wanted) ([]Step, error)) Key
 
 func KindOf[Document any](name string, shipped fs.FS) Kind
+
+func MachinePlace(machine string) string
 
 func Remember[Document any](ctx context.Context, machine Machine, history string, document Document) error
 

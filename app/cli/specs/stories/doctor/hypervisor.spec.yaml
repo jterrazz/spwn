@@ -1,0 +1,10 @@
+description: with Spwn Next open and its machines not listed, doctor says it with its repair
+
+fixture: ../__fixtures__/open-unanswered/
+
+runs:
+    - command: doctor
+      exit: 0
+      stdout: |
+          {"data":{"findings":[{"check":"hypervisor","says":"the program that runs the machines does not answer: what runs the machines on this host did not answer as expected: {{any}}: exit 1: the released Spwn does not answer","repair":"check that the program that runs the machines is installed on the PATH Spwn was opened with, and answers, then run doctor again"}]},"citation":null}
+      stderr: ''

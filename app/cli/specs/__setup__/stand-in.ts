@@ -1,19 +1,32 @@
 // invariant: the opening of every run: the run reaches the home the runner hands through a short link under `/tmp`,
 // made for the run and removed after it, since a socket under the run's folder would pass the 104 bytes a socket path
 // may hold on macOS; what the run writes in its home still lands in the runner's, and what the command prints names
-// the runner's home, never the link, so a story reads its own home exactly. A short home it did not make, one
+// the runner's home, never the link, so a story reads its own home exactly, each whole line passed on as it is
+// printed, so a command that keeps answering is read before it is stopped. A short home it did not make, one
 // `mktemp` failed or answered outside `/tmp/s.`, or one that is no folder of its own, refuses the run before anything
-// is removed.
+// is removed. The command runs as a terminal runs it, installed: a link `spwn-next` to the program is last on its PATH,
+// unless the ground holds `spwn-next-uninstalled`. A ground's `bin/` is first on the PATH of the command and of the
+// engine alike, as the defaults of the stories say; one that holds `called/` puts its programs first on the PATH of
+// the command alone, never on the engine's, and one that holds `desktop/open` holds the program `open` asks to start
+// Spwn Next.
 function homed(program: string, node: string): string {
     return `#!/bin/sh
 program='${program}'
+called="$PATH"
+if [ -d called ]; then
+    called="$(pwd -P)/called:$called"
+fi
 runner="$HOME"
-named='process.stdout.write(require("fs").readFileSync(0, "utf8").replaceAll(process.argv[1], process.argv[2]))'
+named='let kept = ""; const [, from, to] = process.argv; process.stdin.setEncoding("utf8"); process.stdin.on("data", (chunk) => { kept += chunk; const whole = kept.lastIndexOf("\\n") + 1; process.stdout.write(kept.slice(0, whole).replaceAll(from, to)); kept = kept.slice(whole); }); process.stdin.on("end", () => process.stdout.write(kept.replaceAll(from, to)))'
 told() {
-    "$program" "$@" > "$short/stdout" 2> "$short/stderr"
+    mkfifo "$short/stdout" "$short/stderr"
+    '${node}' -e "$named" "$HOME" "$runner" < "$short/stdout" &
+    out=$!
+    '${node}' -e "$named" "$HOME" "$runner" < "$short/stderr" >&2 &
+    err=$!
+    PATH="$called" "$program" "$@" > "$short/stdout" 2> "$short/stderr"
     said=$?
-    '${node}' -e "$named" "$HOME" "$runner" < "$short/stdout"
-    '${node}' -e "$named" "$HOME" "$runner" < "$short/stderr" >&2
+    wait "$out" "$err"
     return "$said"
 }
 refused() {
@@ -37,8 +50,23 @@ ln -s "$HOME" "$short/h"
 HOME="$short/h"
 export HOME
 trap 'rm -rf "$short"' EXIT
+if [ ! -e spwn-next-uninstalled ]; then
+    mkdir "$short/b"
+    ln -s "$program" "$short/b/spwn-next"
+    called="$called:$short/b"
+fi
 `;
 }
+
+// invariant: in a ground that holds `spwn-next-log` that file is laid as the engine's log in its folder of state, each
+// folder at 0700 and the file at 0600, once, before the first run of the story; a log already laid is left as it is.
+const LOGGED = `if [ -e spwn-next-log ] && [ ! -e "$HOME/.local/state/spwn-next/logs/engine.log" ]; then
+    mkdir -p "$HOME/.local/state/spwn-next/logs"
+    chmod 700 "$HOME/.local/state/spwn-next" "$HOME/.local/state/spwn-next/logs"
+    cp spwn-next-log "$HOME/.local/state/spwn-next/logs/engine.log"
+    chmod 600 "$HOME/.local/state/spwn-next/logs/engine.log"
+fi
+`;
 
 // invariant: in a ground that holds `spwn-next-lost` the socket at the engine's place is held by an engine that stops
 // answering once a call is asked.
@@ -93,5 +121,5 @@ exit "$said"
 
 // value: the stand-in of Spwn Next a story runs through, for the program, the node and the lost engine it is handed.
 export function standIn(program: string, node: string, engine: string): string {
-    return homed(program, node) + lost(node, engine) + OPENED;
+    return homed(program, node) + LOGGED + lost(node, engine) + OPENED;
 }

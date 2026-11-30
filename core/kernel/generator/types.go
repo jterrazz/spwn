@@ -10,7 +10,8 @@ import (
 )
 
 // value: the documents a brick's calls answer, as the TypeScript a display is typed with: one interface per
-// document, each field under the name its JSON carries, in the order of the names.
+// document, each field under the name its JSON carries, in the order of the names, and optional when the JSON may
+// leave it out.
 func Types(calls []call.Meta) string {
 	var interfaces []string
 	written := map[reflect.Type]bool{}
@@ -21,7 +22,7 @@ func Types(calls []call.Meta) string {
 }
 
 func document(interfaces []string, t reflect.Type, written map[reflect.Type]bool) []string {
-	if t.Kind() == reflect.Slice {
+	if t.Kind() == reflect.Slice || t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
 	if t.Kind() != reflect.Struct || written[t] {
@@ -31,7 +32,10 @@ func document(interfaces []string, t reflect.Type, written map[reflect.Type]bool
 	fields := make([]string, t.NumField())
 	for i := range fields {
 		interfaces = document(interfaces, t.Field(i).Type, written)
-		name, _, _ := strings.Cut(t.Field(i).Tag.Get("json"), ",")
+		name, options, _ := strings.Cut(t.Field(i).Tag.Get("json"), ",")
+		if t.Field(i).Type.Kind() == reflect.Pointer || slices.Contains(strings.Split(options, ","), "omitempty") {
+			name += "?"
+		}
 		fields[i] = fmt.Sprintf("    %s: %s;\n", name, script(t.Field(i).Type))
 	}
 	slices.Sort(fields)
@@ -46,6 +50,8 @@ func script(t reflect.Type) string {
 		return "boolean"
 	case reflect.Slice:
 		return script(t.Elem()) + "[]"
+	case reflect.Pointer:
+		return script(t.Elem())
 	case reflect.Struct:
 		return t.Name()
 	default:

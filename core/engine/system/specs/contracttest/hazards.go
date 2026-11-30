@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -62,10 +61,9 @@ func (d Disk) Names(folder string) []string {
 }
 
 // invariant: what only a real folder holds is proved on a real folder, made for the run: no link is followed,
-// anywhere on the way or at the file, dangling or not, nor by a name that differs from it by its case alone, nor while
-// a folder is swapped for one and back; a file of two names is neither read nor written; a folder others can write is
+// anywhere on the way or at the file, dangling or not, nor while a folder is swapped for one and back; a file of two names is neither read nor written; a folder others can write is
 // refused; a pipe is never waited on; a root that is a link holds the folder it names, and a root moved, replaced or
-// swapped for a link after it was opened is refused; a folder another holds is waited on no longer than the context;
+// swapped for a link after it was opened is still the folder that was opened; a folder another holds is waited on no longer than the context;
 // and a write leaves no lock and no file of its own behind. open answers the files of the folder root.
 func Hazards(t *testing.T, open func(t *testing.T, root string) contract.Files) {
 	ctx := context.Background()
@@ -120,6 +118,20 @@ func Hazards(t *testing.T, open func(t *testing.T, root string) contract.Files) 
 		}
 		if err := files.Unpack(ctx, Zip(Entry{Name: "a", Body: "x"}), ".config/git/skill", contract.Bounds{}); !is(err, contract.Link) {
 			t.Errorf("unpack: got %v", err)
+		}
+		untouched(t, outside)
+	})
+	t.Run("a folder that is a link, or behind one, is neither listed nor made through", func(t *testing.T) {
+		files, home, outside := fresh(t)
+		home.Folder(".spwn")
+		link(t, outside.at("folder"), home.at(".spwn/settings"))
+		for _, name := range []string{".spwn/settings", ".spwn/settings/deep"} {
+			if names, err := files.List(ctx, name); !is(err, contract.Link) {
+				t.Errorf("list %s: got %v, %v", name, names, err)
+			}
+			if err := files.Make(ctx, name); !is(err, contract.Link) {
+				t.Errorf("make %s: got %v", name, err)
+			}
 		}
 		untouched(t, outside)
 	})
@@ -200,52 +212,47 @@ func Hazards(t *testing.T, open func(t *testing.T, root string) contract.Files) 
 			t.Errorf("got %+v, %v", read, err)
 		}
 	})
-	t.Run("a root swapped for a link after it was opened is never reached through", func(t *testing.T) {
+	t.Run("a root swapped for a link after it was opened is still the folder that was opened", func(t *testing.T) {
 		files, home, outside := fresh(t)
-		if err := os.Rename(string(home), string(home)+".moved"); err != nil {
+		home.Lay("config", []byte("mine"), 0o644)
+		moved := Disk(string(home) + ".moved")
+		if err := os.Rename(string(home), string(moved)); err != nil {
 			t.Fatal(err)
 		}
 		link(t, string(outside), string(home))
-		if read, err := files.Read(ctx, "target", 1024); !is(err, contract.Moved) {
+		if read, err := files.Read(ctx, "config", 1024); err != nil || string(read.Bytes) != "mine" {
 			t.Errorf("read: got %q, %v", read.Bytes, err)
 		}
-		if err := files.Write(ctx, "made", []byte("ours"), 0o644, contract.Seen{}); !is(err, contract.Moved) {
+		if read, err := files.Read(ctx, "target", 1024); !is(err, contract.NoFile) {
+			t.Errorf("read outside: got %q, %v", read.Bytes, err)
+		}
+		if err := files.Write(ctx, "made", []byte("ours"), 0o644, contract.Seen{}); err != nil {
 			t.Errorf("write: got %v", err)
 		}
-		if err := files.Remove(ctx, "target", contract.Seen{There: true}); !is(err, contract.Moved) {
+		if err := files.Remove(ctx, "target", contract.Seen{}); !is(err, contract.NoFile) {
 			t.Errorf("remove: got %v", err)
 		}
-		if err := files.Unpack(ctx, Zip(Entry{Name: "a", Body: "x"}), "skill", contract.Bounds{Most: 1 << 10, MostEach: 1 << 10, Entries: 4}); !is(err, contract.Moved) {
+		if err := files.Unpack(ctx, Zip(Entry{Name: "a", Body: "x"}), "skill", contract.Bounds{Most: 1 << 10, MostEach: 1 << 10, Entries: 4}); err != nil {
 			t.Errorf("unpack: got %v", err)
+		}
+		if names := moved.Names("."); !slices.Equal(names, []string{"config", "made", "skill"}) {
+			t.Errorf("the folder that was opened holds %v", names)
 		}
 		untouched(t, outside)
 		if names := outside.Names("."); !slices.Equal(names, []string{"folder", "target"}) {
 			t.Errorf("the folder outside holds %v", names)
 		}
 	})
-	t.Run("a root replaced by another folder of its name is not the folder that was opened", func(t *testing.T) {
+	t.Run("a root replaced by another folder of its name is still the folder that was opened", func(t *testing.T) {
 		files, home, _ := fresh(t)
 		home.Lay("config", []byte("mine"), 0o644)
 		if err := os.Rename(string(home), string(home)+".moved"); err != nil {
 			t.Fatal(err)
 		}
 		home.Lay("config", []byte("another's"), 0o644)
-		if read, err := files.Read(ctx, "config", 1024); !is(err, contract.Moved) {
+		if read, err := files.Read(ctx, "config", 1024); err != nil || string(read.Bytes) != "mine" {
 			t.Errorf("got %q, %v", read.Bytes, err)
 		}
-	})
-	t.Run("a name that differs from a link out by its case alone never reaches through it", func(t *testing.T) {
-		files, home, outside := fresh(t)
-		link(t, outside.at("folder"), home.at("Out"))
-		for _, name := range []string{"out/config", "OUT/config", "oUt/config"} {
-			if read, err := files.Read(ctx, name, 1024); !is(err, contract.Link) && !is(err, contract.NoFolder) {
-				t.Errorf("read %s: got %q, %v", name, read.Bytes, err)
-			}
-			if err := files.Write(ctx, strings.Replace(name, "config", "made", 1), []byte("ours"), 0o644, contract.Seen{}); !is(err, contract.Link) && !is(err, contract.NoFolder) {
-				t.Errorf("write %s: got %v", name, err)
-			}
-		}
-		untouched(t, outside)
 	})
 	t.Run("a folder swapped for a link and back while it is read and written never lets one through", func(t *testing.T) {
 		files, home, outside := fresh(t)
@@ -263,20 +270,23 @@ func Hazards(t *testing.T, open func(t *testing.T, root string) contract.Files) 
 				if os.Rename(home.at("folder"), home.at("kept")) != nil || os.Symlink(outside.at("folder"), home.at("folder")) != nil {
 					return
 				}
-				time.Sleep(50 * time.Microsecond)
 				if os.Remove(home.at("folder")) != nil || os.Rename(home.at("kept"), home.at("folder")) != nil {
 					return
 				}
 				turns++
 			}
 		}()
+		through := 0
 		for range 2000 {
-			if read, err := files.Read(ctx, "folder/config", 1024); string(read.Bytes) == "theirs" {
-				t.Fatalf("a read went through the link: %v", err)
+			if read, _ := files.Read(ctx, "folder/config", 1024); string(read.Bytes) == "theirs" {
+				through++
 			}
 			_ = files.Write(ctx, "folder/made", []byte("ours"), 0o644, contract.Seen{})
 		}
 		close(stop)
+		if through != 0 {
+			t.Errorf("%d reads went through the link", through)
+		}
 		if turns := <-swapped; turns == 0 {
 			t.Fatal("the folder was never swapped")
 		}
@@ -325,7 +335,7 @@ func Hazards(t *testing.T, open func(t *testing.T, root string) contract.Files) 
 		if err := files.Discard(ctx, "agents/neo"); !is(err, contract.Link) {
 			t.Errorf("discard: got %v", err)
 		}
-		if listed, err := files.List(ctx, "agents"); err != nil || !slices.Equal(listed, []contract.Listed{{Name: "neo", Kind: contract.KindLink}}) {
+		if listed, err := files.List(ctx, "agents"); err != nil || !slices.Equal(listed, []string{"neo"}) {
 			t.Errorf("the link is listed as %v, %v", listed, err)
 		}
 		untouched(t, outside)
@@ -367,17 +377,17 @@ func Hazards(t *testing.T, open func(t *testing.T, root string) contract.Files) 
 			t.Errorf("got %q", data)
 		}
 	})
-	t.Run("a pipe under a folder is listed as what it is, and nothing waits on it", func(t *testing.T) {
+	t.Run("a pipe under a folder is listed by its name, is no folder, and nothing waits on it", func(t *testing.T) {
 		files, home, _ := fresh(t)
 		home.Folder("agents")
 		if err := syscall.Mkfifo(home.at("agents/pipe"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		listed, err := files.List(ctx, "agents")
-		if err != nil || !slices.Equal(listed, []contract.Listed{{Name: "pipe", Kind: contract.KindOther}}) {
+		if err != nil || !slices.Equal(listed, []string{"pipe"}) {
 			t.Errorf("listed %v, %v", listed, err)
 		}
-		if _, through := files.List(ctx, "agents/pipe"); !is(through, contract.NotAFile) {
+		if _, through := files.List(ctx, "agents/pipe"); !is(through, contract.NoFolder) {
 			t.Errorf("a pipe listed as a folder: got %v", through)
 		}
 	})

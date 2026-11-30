@@ -24,8 +24,8 @@ var (
 	Moved = failure.Mode{
 		Code:   "system.moved",
 		Type:   failure.Refused,
-		When:   "the folder the files are held below is no longer the one that was opened: it was moved, replaced, or swapped for a link",
-		Repair: "put the folder back where it was, or run it again from the folder where it is now",
+		When:   "the folder the files are held below, held open since it was opened, can no longer be opened from itself: it was removed",
+		Repair: "make the folder again, then run it again",
 	}
 	Changed = failure.Mode{
 		Code:   "system.changed",

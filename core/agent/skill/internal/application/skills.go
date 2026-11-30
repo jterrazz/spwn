@@ -59,26 +59,25 @@ func (s Skills) List(ctx context.Context, _ contract.ListInput) (contract.Skills
 	}
 	listed, err := files.List(ctx, domain.Folder)
 	switch {
-	case is(err, system.NoFile):
+	case is(err, system.NoFolder):
 		return contract.Skills{Skills: []contract.Skill{}}, nil
 	case err != nil:
 		return contract.Skills{}, said(domain.Folder, err)
 	}
 	skills := []contract.Skill{}
 	for _, each := range listed {
-		name, found := domain.Of(each.Name)
-		switch {
-		case !found, each.Kind != system.KindFile && each.Kind != system.KindLink:
-			continue
-		case each.Kind == system.KindLink:
-			skills = append(skills, contract.Skill{Name: name, Unreached: "a link, which is never followed"})
-			continue
-		case !domain.Named(name):
-			skills = append(skills, contract.Skill{Name: name, Unreached: "a name no skill takes, which no command reaches"})
+		name, found := domain.Of(each)
+		if !found {
 			continue
 		}
-		read, err := files.Read(ctx, domain.At(name), mostFile)
+		read, err := files.Read(ctx, domain.Folder+"/"+each, mostFile)
 		switch {
+		case is(err, system.NotAFile), is(err, system.NoFile):
+			continue
+		case is(err, system.Link):
+			skills = append(skills, contract.Skill{Name: name, Unreached: "a link, which is never followed"})
+		case !domain.Named(name):
+			skills = append(skills, contract.Skill{Name: name, Unreached: "a name no skill takes, which no command reaches"})
 		case err != nil:
 			skills = append(skills, contract.Skill{Name: name, Unreached: "a file the door does not read: a second name, another owner's, or past its bound"})
 		case domain.Is(string(read.Bytes)):

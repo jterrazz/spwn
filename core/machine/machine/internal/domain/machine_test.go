@@ -19,7 +19,7 @@ func TestARunningMachineCannotBeStarted(t *testing.T) {
 }
 
 func TestAMachineIsNamedInLowercaseLettersDigitsAndDashes(t *testing.T) {
-	for raw, valid := range map[string]bool{"dev": true, "build-2": true, "": false, "-dev": false, "Dev": false, "a b": false, "../etc": false} {
+	for raw, valid := range map[string]bool{"dev": true, "build-2": true, "": false, "-dev": false, "Dev": false, "a b": false, "../etc": false, "This Mac": true, "this mac": false, "This Mac ": false} {
 		if _, err := domain.Named(raw); (err == nil) != valid {
 			t.Errorf("%q: %v, want valid=%v", raw, err, valid)
 		}

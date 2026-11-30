@@ -1,6 +1,7 @@
 package setting
 
 import (
+	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/effect"
 	"spwn.sh/core/machine/setting/contract"
@@ -10,9 +11,10 @@ import (
 )
 
 // invariant: the brick gives its calls through the same API an extension does, and is handed the effect of every
-// plugin of the store that has one; it reaches for neither, and names none.
-func Compose(project string, given []effect.Effect) extension.Extension {
-	store := files.Store{Root: project}
+// plugin of the store that has one; it reaches for neither, and names none. The files of the project are read and
+// written through the door it is handed, below the project's folder alone.
+func Compose(project system.Files, given []effect.Effect) extension.Extension {
+	store := files.Store{Files: project}
 	return Over(store, store, given)
 }
 

@@ -46,23 +46,6 @@ type Read struct {
 // value: a mode of a file, its nine bits of permission.
 type Permissions uint32
 
-// value: what a name right under a folder holds, as it is there: a link is a link, never what it names.
-type Kind string
-
-const (
-	KindFile   Kind = "file"
-	KindFolder Kind = "folder"
-	KindLink   Kind = "link"
-	// value: a pipe, a socket or a device.
-	KindOther Kind = "other"
-)
-
-// value: one name right under a folder, and what it holds.
-type Listed struct {
-	Name string
-	Kind Kind
-}
-
 // value: how much an archive may hold: in all, in one entry, and in entries.
 type Bounds struct {
 	Most     int64
@@ -71,8 +54,8 @@ type Bounds struct {
 }
 
 // invariant: the one door the files of a computer are read and written through, below one folder, its root. The root
-// is the folder that was opened, known by its identity and never by its path: a root moved, replaced or swapped for a
-// link since is refused, so nothing read or written ever leaves it.
+// is the folder that was opened, held open and never reached by its path again: a root moved, replaced or swapped for
+// a link since is still that folder, so nothing read or written ever leaves it.
 type Files interface {
 	// invariant: a name is a clean path below the root, never absolute and never climbing; no link is followed on its
 	// way, a file of a second name is refused, which may be outside the root, and a file past most bytes is refused
@@ -84,12 +67,16 @@ type Files interface {
 	Write(ctx context.Context, name string, data []byte, mode Permissions, seen Seen) error
 	// invariant: a plain file is removed when what is there is what was seen, and nothing else is ever removed.
 	Remove(ctx context.Context, name string, seen Seen) error
+	// invariant: the names right under a folder, sorted, with `.` the root; every folder on its way and the folder
+	// itself are opened with no link followed, and only by the name it has: a name that differs from it in case
+	// reaches nothing, and a folder not there, a file or a pipe is said to be no folder.
+	List(ctx context.Context, folder string) ([]string, error)
+	// invariant: the folder is made with every folder on its way that is not there, each made or opened with no link
+	// followed and closed to others; a folder there already is kept as it is, and a file on the way is refused.
+	Make(ctx context.Context, folder string) error
 	// invariant: the archive lands whole at into, a name nothing holds, or nothing lands: every entry is a plain file
 	// or a folder under a clean name, and what is read of it, in all and in each entry, is held to its bounds.
 	Unpack(ctx context.Context, archive []byte, into string, bounds Bounds) error
-	// invariant: the names right under a folder, sorted, each with what it holds; the folder is reached as a file is,
-	// with no link followed, and only by the name it has: a name that differs from it in case reaches nothing.
-	List(ctx context.Context, folder string) ([]Listed, error)
 	// invariant: a folder is removed whole, or nothing of it is: it is reached as List reaches it, the owner's in a
 	// folder closed to others, and everything under it is the owner's and on its file system, judged before anything
 	// goes. A link under it is removed and never followed; nothing outside it is ever removed.

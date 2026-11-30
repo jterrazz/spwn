@@ -85,7 +85,7 @@ func (t Teams) List(ctx context.Context, _ contract.ListInput) (contract.Teams, 
 	}
 	listed, err := files.List(ctx, domain.Folder)
 	switch {
-	case is(err, system.NoFile):
+	case is(err, system.NoFolder):
 		return contract.Teams{Teams: []contract.Team{}}, nil
 	case err != nil:
 		return contract.Teams{}, said(domain.Folder, err)
@@ -96,18 +96,21 @@ func (t Teams) List(ctx context.Context, _ contract.ListInput) (contract.Teams, 
 	}
 	teams := []contract.Team{}
 	for _, each := range listed {
-		name, found := domain.Of(each.Name)
-		switch {
-		case !found, each.Kind != system.KindFile && each.Kind != system.KindLink:
+		name, found := domain.Of(each)
+		if !found {
 			continue
-		case each.Kind == system.KindLink:
+		}
+		read, err := files.Read(ctx, domain.Folder+"/"+each, mostFile)
+		switch {
+		case is(err, system.NotAFile), is(err, system.NoFile):
+			continue
+		case is(err, system.Link):
 			teams = append(teams, contract.Team{Name: name, Agents: []string{}, Unreached: "a link, which is never followed"})
 			continue
 		case !domain.Named(name):
 			teams = append(teams, contract.Team{Name: name, Agents: []string{}, Unreached: "a name no team takes, which no command reaches"})
 			continue
 		}
-		read, err := files.Read(ctx, domain.At(name), mostFile)
 		if err != nil {
 			teams = append(teams, contract.Team{Name: name, Agents: []string{}, Unreached: "a file the door does not read: a second name, another owner's, or past its bound"})
 			continue

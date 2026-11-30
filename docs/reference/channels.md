@@ -7,12 +7,13 @@ A channel is one family of calls. Its mark is the hash of what its documents car
 The hello is format 1, and its link mark is `sha256:2cfc95d2d5d4974670a6204d7a9c3003fec182359ff6249114ff2de6e73b3d45`.
 
 - `accounts`: a channel of 3 calls, marked `sha256:7754899d1db4cdbf8fb1061ab990492e15f9e1127007fcdec88616a547f3ab2b`
-- `activity`: a channel of 1 call, marked `sha256:b6168093963cfeb551f3722a1d0a090510686fedf1a8397cc1f0e429d7754bf5`
+- `activity`: a channel of 1 call, marked `sha256:f6b24232cf6dd21fc4bd120818c22d58db5221da89355f0e74ac7f09ef2268a4`
 - `agents`: a channel of 9 calls, marked `sha256:c017a5fd84477444ae28a07eebeada9fabb715eae0b766427dbd13bf92e27af9`
 - `board`: a channel of 2 calls, marked `sha256:9923d545d8da317aa83a0476871d5acb4e8035d5d007125984c15bffe1c9a3d8`
 - `configuration`: a channel of 1 call, marked `sha256:ebfe4c189d757fbd5011f10421ebe92f7eeb361407f61b0ca6e6ccc39e0468ad`
-- `engine`: a channel of 2 calls, marked `sha256:6784bba120ed642b056cc2a32429600e7c9f51b1f56aff7d777febe6a8e3756e`
+- `engine`: a channel of 6 calls, marked `sha256:e580fa1c63f4213f57f47108557938f27d0179825521b90eb2a62cd030ff855f`
 - `extensions`: a channel of 4 calls, marked `sha256:1db0f64f99e641875060ee7ed44fb3a115bcd78f79a1963d3a618f6dd7ea5761`
+- `journal`: a channel of 2 calls, marked `sha256:4ef4615e2dde5cc290151e67758b4c04dfd9721a52f408ffdcc92a76204df6a6`
 - `machinefile`: a channel of 2 calls, marked `sha256:061a172171ba331b63c610a48f4199bf61abb6fde498db43945e5e9ca4dd9393`
 - `machines`: a channel of 5 calls, marked `sha256:91e4b351d498723c9660a698149a8f8fe5e3ba8705c12bedc1cd7e19d22c8112`
 - `memory`: a channel of 2 calls, marked `sha256:8af19cde771969999c1c7b6679b144b2798f4bf87fd2930471144f293490421a`
@@ -22,4 +23,6 @@ The hello is format 1, and its link mark is `sha256:2cfc95d2d5d4974670a6204d7a9c
 - `pages`: a channel of 2 calls, marked `sha256:918616312a5be7fa1577b862d7efd3624d0a96d191092846b6ac2ecb3080979f`
 - `permissions`: a guard of 2 calls, marked `sha256:5515ab92a4b940842b5ea7484ee36af4b65dbc38ff50e307f06942016b589ba6`
 - `settings`: a channel of 3 calls, marked `sha256:87e7037092865633a55c81f9bd678d7ac0aa0b131f5080617f5b573ffe09c007`
-- `storage`: a channel of 2 calls, marked `sha256:4764acee502c4d63f94d17dba4fc79db60d25e0b1bb9ece7a1e021f853edf32b`
+- `skills`: a channel of 4 calls, marked `sha256:79cff32ae0e601c6c95d735efa0bc10e38344dbbea8607b17190aa08dbcd0e02`
+- `storage`: a channel of 2 calls, marked `sha256:62834a8a67485758bd6463d73fb5067451dbe756a3eb8b51a6ad282cf201e3f8`
+- `teams`: a channel of 2 calls, marked `sha256:a27cddeb13616c4be5f81a05fb065f62debaa899f907d5bbce596895155b2a83`

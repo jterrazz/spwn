@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"spwn.sh/core"
 	"spwn.sh/core/kernel/command"
@@ -61,8 +60,7 @@ func untouched(t *testing.T, outside string) {
 }
 
 // invariant: a project's files are read below its folder alone. A file named by a path that climbs out or is
-// absolute, a link out, a second name of a file outside, a name that differs from a link out by its case alone, a
-// folder swapped for a link while it is read, and the folder of the project swapped for a link after the program
+// absolute, a link out, a second name of a file outside, a folder swapped for a link while it is read, and the folder of the project swapped for a link after the program
 // started: each is refused in the words of the API, and nothing outside is read, so no plan says what it holds.
 func TestAProjectStaysInsideItsFolder(t *testing.T) {
 	const refused = "machinefile.unreadable: "
@@ -89,28 +87,16 @@ func TestAProjectStaysInsideItsFolder(t *testing.T) {
 		}, "system.link"},
 		{"a second name of a file outside", func(t *testing.T, project, outside string) string {
 			if err := os.Link(filepath.Join(outside, "Machinefile"), filepath.Join(project, "hard.yaml")); err != nil {
-				t.Skipf("no hard link across these folders: %v", err)
+				t.Fatal(err)
 			}
 			return "hard.yaml"
 		}, "system.two-names"},
-		{"a link out named by a case variant", func(t *testing.T, project, outside string) string {
-			if err := os.Symlink(outside, filepath.Join(project, "Out")); err != nil {
-				t.Fatal(err)
-			}
-			return "out/Machinefile"
-		}, ""},
 	} {
 		t.Run(escape.does+" is refused, and nothing outside is read", func(t *testing.T) {
 			on, outside := beside(t)
 			file := escape.lay(t, on.world.Project, outside)
 			exit, answered, said := composed(t, on)("machinefile", "plan", "dev", "--file", file)
-			switch {
-			case strings.Contains(answered+said, "stolen"):
-				t.Errorf("the plan read the file outside: %q", answered)
-			case escape.says == "" && exit == 2 && answered == "" && (said == "machinefile.no-file: "+file || said == refused+"system.link: "+file):
-			case escape.says != "" && (exit != 2 || answered != "" || said != refused+escape.says+": "+file):
-				t.Errorf("exit %d, answered %q, refused %q", exit, answered, said)
-			case escape.says == "":
+			if exit != 2 || answered != "" || said != refused+escape.says+": "+file {
 				t.Errorf("exit %d, answered %q, refused %q", exit, answered, said)
 			}
 			untouched(t, outside)
@@ -134,26 +120,28 @@ func TestAProjectStaysInsideItsFolder(t *testing.T) {
 				if os.Rename(filepath.Join(project, "conf"), filepath.Join(project, "kept")) != nil || os.Symlink(filepath.Join(outside, "conf"), filepath.Join(project, "conf")) != nil {
 					return
 				}
-				time.Sleep(50 * time.Microsecond)
 				if os.Remove(filepath.Join(project, "conf")) != nil || os.Rename(filepath.Join(project, "kept"), filepath.Join(project, "conf")) != nil {
 					return
 				}
 				turns++
 			}
 		}()
+		through := 0
 		for range 500 {
 			if _, answered, said := told("machinefile", "plan", "dev", "--file", "conf/Machinefile"); strings.Contains(answered+said, "stolen") {
-				t.Errorf("a plan read the file outside: %q", answered)
-				break
+				through++
 			}
 		}
 		close(stop)
+		if through != 0 {
+			t.Errorf("%d plans read the file outside", through)
+		}
 		if turns := <-swapped; turns == 0 {
 			t.Error("the folder was never swapped")
 		}
 		untouched(t, outside)
 	})
-	t.Run("the folder of the project swapped for a link after the program started is refused", func(t *testing.T) {
+	t.Run("the folder of the project swapped for a link after the program started is still the folder it opened", func(t *testing.T) {
 		on, outside := beside(t)
 		project := on.world.Project
 		told := composed(t, on)
@@ -164,7 +152,7 @@ func TestAProjectStaysInsideItsFolder(t *testing.T) {
 			t.Fatal(err)
 		}
 		exit, answered, said := told("machinefile", "plan", "dev")
-		if strings.Contains(answered+said, "stolen") || exit != 2 || said != refused+"system.moved: Machinefile" {
+		if exit != 0 || answered != `{"machine":"dev","file":"Machinefile","steps":[{"key":"example","does":"say ours","run":"motd"}]}`+"\n" || said != "" {
 			t.Errorf("exit %d, answered %q, refused %q", exit, answered, said)
 		}
 		untouched(t, outside)

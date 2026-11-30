@@ -1,28 +1,12 @@
 command overview
 option overview --all
 refusal overview not-open
-command open
-option open --background
-command quit
-option quit --plan
-option quit --yes
-option quit --stop-machines
-refusal quit not-open
 refusal quit needs-confirmation
-command restart
-option restart --plan
-refusal restart not-open
 command upgrade
 option upgrade --plan
 option upgrade --check
 option upgrade --channel
 refusal upgrade not-open
-command doctor
-command logs
-option logs --follow
-option logs --lines
-option logs --since
-option logs --extension
 command reset
 option reset --plan
 option reset --confirm
@@ -62,9 +46,6 @@ command permissions list
 refusal permissions list not-open
 command permissions ask
 refusal permissions ask not-open
-command journal show
-option journal show --since
-refusal journal show not-open
 command devices list
 refusal devices list not-open
 command devices show
@@ -414,7 +395,6 @@ message working-on
 exit 130
 option --quiet
 option --on
-option --help
 option --version
 failure agent.fleet-failed
 failure agent.machine-stopped
@@ -428,9 +408,11 @@ failure board.store-failed
 failure call.bad-input
 failure call.undeclared-failure
 failure call.unknown
-failure command.bad-usage
+failure command.call-broke
 failure command.unknown
 failure configuration.refused
+failure engine.bad-switches
+failure engine.declared
 failure engine.job-failed
 failure extension.machine-unreachable
 failure extension.no-machine
@@ -438,6 +420,7 @@ failure extension.not-granted
 failure extension.refused
 failure failure.unexpected
 failure findings.fleet-unread
+failure journal.unread
 failure machine.already-running
 failure machine.bad-name
 failure machine.host-failed
@@ -445,6 +428,7 @@ failure machine.no-machine
 failure machine.not-running
 failure machine.released
 failure machinefile.bad-file
+failure machinefile.follows-another
 failure machinefile.key-refused
 failure machinefile.step-failed
 failure machinefile.unknown-key
@@ -489,5 +473,6 @@ failure system.too-large
 failure system.too-much-output
 failure system.two-names
 failure team.unsafe
+finding a socket is left at the place of the engine, and no engine answers on it: …
 finding the permission … is not given: the program asks for it …
 finding this check could not be read: …

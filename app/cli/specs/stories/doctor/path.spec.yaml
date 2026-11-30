@@ -1,0 +1,8 @@
+description: doctor --path judges the folders it is given in place of the terminal's PATH
+
+runs:
+    - command: doctor --path /nowhere
+      exit: 0
+      stdout: |
+          {"data":{"findings":[{"check":"install","says":"no program named spwn-next is on PATH, so a terminal cannot run Spwn","repair":"put the folder of Spwn's command on PATH, then run doctor again"},{"check":"open","says":"Spwn is not open, so the program that runs its machines, its permissions, its needs and the link to each paired Mac are not checked","repair":"open Spwn, then run doctor again"}]},"citation":null}
+      stderr: ''

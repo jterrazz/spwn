@@ -26,12 +26,16 @@ func (r ReadOnly) Remove(context.Context, string, contract.Seen) error {
 	return contract.ReadOnly.Of(r.Of)
 }
 
-func (r ReadOnly) Unpack(context.Context, []byte, string, contract.Bounds) error {
+func (r ReadOnly) List(ctx context.Context, folder string) ([]string, error) {
+	return r.Files.List(ctx, folder)
+}
+
+func (r ReadOnly) Make(context.Context, string) error {
 	return contract.ReadOnly.Of(r.Of)
 }
 
-func (r ReadOnly) List(ctx context.Context, folder string) ([]contract.Listed, error) {
-	return r.Files.List(ctx, folder)
+func (r ReadOnly) Unpack(context.Context, []byte, string, contract.Bounds) error {
+	return contract.ReadOnly.Of(r.Of)
 }
 
 func (r ReadOnly) Discard(context.Context, string) error {
