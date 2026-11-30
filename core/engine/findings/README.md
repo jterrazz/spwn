@@ -38,8 +38,8 @@ The engine hands it every check the program was given, the names of the machines
 
 ## What is a seed here
 
-- `needs.clear` is owed, and so is `--all`: nothing is cleared yet, so every need is listed.
-- No other Mac reports yet: the link that hands the reporters comes with `core/engine/link`, and until then the engine hands none.
+- `needs.clear` is owed to S4-11, and so is `--all`: nothing is cleared yet, so every need is listed.
+- No other Mac reports yet: the link that hands the reporters comes with `core/engine/link` (S4-11), and until then the engine hands none.
 - A check of a part says no tone and no call, so every need it finds is `warn` and fixed by hand.
 - The count is per machine only: the counts per space and for the whole come with the needs of the Agent and OS spaces.
 - Every reading reads every check again: nothing is kept between two readings, so the tree waits on the checks of each machine.
