@@ -49,7 +49,10 @@ skeleton-build: ## Build the specimen binary into .artifacts/go/spwn
 systems-real: ## Attest the fake systems on a real one, in a throwaway guest deleted pass or fail: SYSTEM=ubuntu-24.04|macos [ONLY=<program>] MACHINES=<today's engine> [NAME=<guest>]
 	go run ./specs/systems/real run -system "$(SYSTEM)" -only "$(ONLY)" -machines "$(MACHINES)" -name "$(NAME)"
 
-rules: ## The rules of the tree as tests, then the code rules in golangci-lint, built with them as a module plugin
+SINCE ?= origin/rework/skeleton..HEAD
+
+rules: ## The rules of the tree as tests, the history of SINCE for the goldens it rewrote, then the code rules in golangci-lint built with them as a module plugin
 	go test -count=1 ./specs/architecture/skeleton
+	go run ./specs/architecture/skeleton/rewrites $(SINCE)
 	golangci-lint custom
 	.artifacts/go/spwn-lint run ./...

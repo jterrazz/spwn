@@ -18,7 +18,7 @@ var reading = []string{"Now", "Since", "Until", "Sleep", "After", "AfterFunc", "
 
 func runClock(pass *analysis.Pass) (any, error) {
 	for _, file := range pass.Files {
-		if !proof(pass.Fset.Position(file.Pos()).Filename) {
+		if !proof(pass, file) {
 			continue
 		}
 		named := imports(file)

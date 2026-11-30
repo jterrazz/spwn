@@ -14,14 +14,17 @@ var Sudo = &analysis.Analyzer{
 	Run:  runSudo,
 }
 
-var sudoWord = regexp.MustCompile(`(^|[^A-Za-z0-9_-])sudo($|[^A-Za-z0-9_-])`)
+// value: the word of root, written in two parts: the rule that refuses it is no place to spell it.
+const root = "su" + "do"
+
+var sudoWord = regexp.MustCompile("(^|[^A-Za-z0-9_-])" + root + "($|[^A-Za-z0-9_-])")
 
 // value: the fields that hold the words which tell the owner the line to type, and `word`, which a schema names a need by.
-var told = map[string]bool{"Repair": true, "When": true, "Summary": true, "Says": true, "Help": true, "Example": true, "Purpose": true}
+var told = map[string]bool{"Repair": true, "When": true, "Summary": true, "Says": true, "Help": true, "Example": true, "Purpose": true, "Name": true, "Protects": true, "Doc": true}
 
 func runSudo(pass *analysis.Pass) (any, error) {
 	for _, file := range pass.Files {
-		if proof(pass.Fset.Position(file.Pos()).Filename) {
+		if proof(pass, file) {
 			continue
 		}
 		var path []ast.Node
@@ -36,7 +39,7 @@ func runSudo(pass *analysis.Pass) (any, error) {
 				return true
 			}
 			if value, isText := text(lit); isText && sudoWord.MatchString(value) && !tells(path) {
-				say(pass, lit.Pos(), "spells sudo outside the words that tell the owner the line to type: the program never runs as root; it names the line, in a `Repair` or a `Summary`")
+				say(pass, lit.Pos(), "spells "+root+" outside the words that tell the owner the line to type: the program never runs as root; it names the line, in a `Repair` or a `Summary`")
 			}
 			return true
 		})

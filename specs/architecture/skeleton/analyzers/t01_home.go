@@ -23,7 +23,7 @@ const homeRepair = "a proof runs in `t.TempDir()` and is handed that home"
 
 func runHome(pass *analysis.Pass) (any, error) {
 	for _, file := range pass.Files {
-		if !proof(pass.Fset.Position(file.Pos()).Filename) {
+		if !proof(pass, file) {
 			continue
 		}
 		named := imports(file)

@@ -27,7 +27,7 @@ const baseline = "baseline.txt"
 // the standard library from its source, and what else is imported answers as an empty package.
 func (t Tree) analyzed(a *analysis.Analyzer, typed bool) []string {
 	fset := token.NewFileSet()
-	packages := map[string][]*ast.File{}
+	groups := map[string][]*ast.File{}
 	for _, file := range t.codeFiles() {
 		raw, err := fs.ReadFile(t.FS, file)
 		if err != nil {
@@ -38,17 +38,17 @@ func (t Tree) analyzed(a *analysis.Analyzer, typed bool) []string {
 			continue
 		}
 		key := path.Dir(file) + " " + parsed.Name.Name
-		packages[key] = append(packages[key], parsed)
+		groups[key] = append(groups[key], parsed)
 	}
 	imports := &treeImporter{tree: t, fset: fset, std: importer.ForCompiler(fset, "source", nil), made: map[string]*types.Package{}}
 	var v []string
-	for _, key := range slices.Sorted(maps.Keys(packages)) {
+	for _, key := range slices.Sorted(maps.Keys(groups)) {
 		dir, name, _ := strings.Cut(key, " ")
-		pass := &analysis.Pass{Analyzer: a, Fset: fset, Files: packages[key], Pkg: types.NewPackage(dir, name), ResultOf: map[*analysis.Analyzer]any{}}
+		pass := &analysis.Pass{Analyzer: a, Fset: fset, Files: groups[key], Pkg: types.NewPackage(dir, name), ResultOf: map[*analysis.Analyzer]any{}}
 		if typed {
 			pass.TypesInfo = &types.Info{Types: map[ast.Expr]types.TypeAndValue{}, Defs: map[*ast.Ident]types.Object{}, Uses: map[*ast.Ident]types.Object{}}
 			config := types.Config{Importer: imports, Error: func(error) {}}
-			pass.Pkg, _ = config.Check(dir, fset, packages[key], pass.TypesInfo)
+			pass.Pkg, _ = config.Check(dir, fset, groups[key], pass.TypesInfo)
 		}
 		pass.Report = func(d analysis.Diagnostic) {
 			at := fset.Position(d.Pos)

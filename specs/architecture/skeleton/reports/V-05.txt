@@ -4,3 +4,5 @@ primitives/board/internal/domain/daemon.go:1: is named with `daemon`, a word the
 primitives/board/internal/domain/start.go:3: names `startDaemon` with `daemon`, a word the product gave up: the name says what the thing is now
 -- a name that says a retired word in its plural --
 primitives/board/internal/domain/lists.go:3: names `catalogs` with `catalogs`, a word the product gave up: the name says what the thing is now
+-- a name that says package --
+primitives/board/internal/domain/manager.go:3: names `packageManager` with `package`, a word the product gave up: the name says what the thing is now

@@ -14,13 +14,14 @@ var Bare = &analysis.Analyzer{
 	Run:  runBare,
 }
 
-func crossing(filename string) bool {
-	return !proof(filename) && (strings.Contains(filename, "/application/") || strings.Contains(filename, "/contract/") || strings.HasPrefix(filename, "application/") || strings.HasPrefix(filename, "contract/"))
+func crossing(pass *analysis.Pass, file *ast.File) bool {
+	filename := pass.Fset.Position(file.Pos()).Filename
+	return !proof(pass, file) && (strings.Contains(filename, "/application/") || strings.Contains(filename, "/contract/") || strings.HasPrefix(filename, "application/") || strings.HasPrefix(filename, "contract/"))
 }
 
 func runBare(pass *analysis.Pass) (any, error) {
 	for _, file := range pass.Files {
-		if !crossing(pass.Fset.Position(file.Pos()).Filename) {
+		if !crossing(pass, file) {
 			continue
 		}
 		named := imports(file)

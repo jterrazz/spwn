@@ -73,6 +73,7 @@ var Rules = []Rule{
 	ruleT04,
 	ruleT05,
 	ruleT06,
+	ruleT07,
 	ruleE01,
 	ruleE02,
 	ruleE03,
@@ -359,8 +360,8 @@ var (
 )
 
 // value: whether an import is one of a list of packages, or a path inside one.
-func of(packages []string, spec string) bool {
-	return slices.ContainsFunc(packages, func(name string) bool { return spec == name || strings.HasPrefix(spec, name+"/") })
+func of(names []string, spec string) bool {
+	return slices.ContainsFunc(names, func(name string) bool { return spec == name || strings.HasPrefix(spec, name+"/") })
 }
 
 // invariant: a test file of any zone imports the libraries of a test, said once for every rule that reads imports.

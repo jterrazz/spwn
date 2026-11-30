@@ -12,7 +12,7 @@ func TestTheBaselineHoldsADebtAndRefusesOneThatIsPaid(t *testing.T) {
 	proof := "primitives/board/internal/domain/now_test.go"
 	files := sound()
 	files[proof] = "package domain_test\n\nimport \"time\"\n\nvar started = time.Now()\n"
-	files["laws/baseline.txt"] = "T-02 " + proof + " 1\n"
+	files["laws/baseline.txt"] = "T-02 " + proof + " 1 S3-04 a timing proof\n"
 	if said := judgeOn(t, files, "")["no proof reads the real clock"]; len(said) != 0 {
 		t.Errorf("a debt the baseline names was said again: %q", said)
 	}

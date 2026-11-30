@@ -1,0 +1,6 @@
+-- a report edited by hand in a commit that says nothing of it --
+specs/architecture/skeleton/reports/I-01.txt: a golden changed in the commit `fix(rules): a word`, whose message does not say it was rewritten with its flag: add the line `Goldens: rewritten with <the flag>`, or restore the golden
+-- a golden file changed under a message that names another flag --
+app/specs/stories/open.golden: a golden changed in the commit `test: a case`, whose message does not say it was rewritten with its flag: add the line `Goldens: rewritten with <the flag>`, or restore the golden
+-- two commits, the second of which rewrites a golden unsaid --
+core/specs/__expected__/answer.json: a golden changed in the commit `feat: two`, whose message does not say it was rewritten with its flag: add the line `Goldens: rewritten with <the flag>`, or restore the golden

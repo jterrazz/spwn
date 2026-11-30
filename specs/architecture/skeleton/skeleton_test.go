@@ -1150,6 +1150,14 @@ func TestEveryRuleBites(t *testing.T) {
 			return loaded(t, files, fixture.breaks)
 		}})
 	}
+	for _, history := range historyFixtures {
+		log := history.log
+		held = append(held, qualitytest.Fixture[skeleton.Tree]{Rule: idOf(history.rule), Breaks: history.breaks, Tree: func(t *testing.T) skeleton.Tree {
+			tree := loaded(t, sound(), "")
+			tree.History = skeleton.ParseHistory(log)
+			return tree
+		}})
+	}
 	qualitytest.Bites(t, skeleton.Families, skeleton.Rules, loaded(t, sound(), ""), held, "reports", *update)
 }
 

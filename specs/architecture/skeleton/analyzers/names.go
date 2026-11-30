@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/token"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -14,13 +15,21 @@ import (
 // judged by through the driver of the skeleton.
 var All = []*analysis.Analyzer{Home, Clock, Skipped, Tolerance, Ordered, Bare, Printed, Sudo, Locked}
 
-// value: a file of a proof: a test, or what sits in a folder named `specs`, a kit or a fake.
-func proof(filename string) bool {
-	if strings.HasSuffix(filename, "_test.go") {
+// value: the folders of the code a unit lives in, under which a folder `specs` is the marked one of a unit.
+var zones = []string{"core", "primitives", "extensions", "store", "app"}
+
+// invariant: a file is a proof only where it really is one: a `_test.go`, a kit (its package is named `…test`), or
+// a file of the marked `specs` folder of a unit. The `specs` folder at the root holds programs that run and models
+// that ship to the tests, and none of it is a test.
+func proof(pass *analysis.Pass, file *ast.File) bool {
+	filename := pass.Fset.Position(file.Pos()).Filename
+	if strings.HasSuffix(filename, "_test.go") || strings.HasSuffix(file.Name.Name, "test") {
 		return true
 	}
+	zoned := false
 	for _, part := range strings.Split(path.Dir(filename), "/") {
-		if part == "specs" {
+		zoned = zoned || slices.Contains(zones, part)
+		if part == "specs" && zoned {
 			return true
 		}
 	}

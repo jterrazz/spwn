@@ -13,4 +13,7 @@ var fixturesT04 = []fixture{
 	{"no proof retries and none tolerates", "a proof that tolerates a difference", func(f map[string]string) {
 		f["primitives/board/internal/domain/delta_test.go"] = "package domain_test\n\nfunc TestNear(t *testing.T) {\n\tassert.InDelta(t, 1.0, got, 0.1)\n}\n"
 	}, ""},
+	{"no proof retries and none tolerates", "a proof that retries a count of times", func(f map[string]string) {
+		f["primitives/board/internal/domain/count_test.go"] = "package domain_test\n\nfunc TestCount(t *testing.T) {\n\tfor range 3 {\n\t\tt.Fatalf(\"not yet\")\n\t}\n}\n"
+	}, ""},
 }

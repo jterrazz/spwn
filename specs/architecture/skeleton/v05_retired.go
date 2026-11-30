@@ -3,6 +3,7 @@ package skeleton
 import (
 	"fmt"
 	"go/ast"
+	"go/token"
 	"path"
 	"regexp"
 	"slices"
@@ -16,6 +17,7 @@ var retiredNames = map[string][]string{
 	"daemon":      {"daemons"},
 	"abstraction": {"abstractions"},
 	"catalog":     {"catalogs"},
+	"package":     {"packages"},
 }
 
 var camel = regexp.MustCompile(`[A-Z]+[a-z0-9]*|[a-z0-9]+`)
@@ -52,14 +54,39 @@ func (t Tree) revived() []string {
 		}
 	}
 	for _, file := range t.parsed(func(string) bool { return true }) {
-		ast.Inspect(file.File, func(n ast.Node) bool {
-			if ident, isIdent := n.(*ast.Ident); isIdent {
-				if word, found := retiredIn(ident.Name); found {
-					v = append(v, fmt.Sprintf("%s:%d: names `%s` with `%s`, a word the product gave up: the name says what the thing is now", file.Path, file.Set.Position(ident.Pos()).Line, ident.Name, word))
-				}
+		for _, ident := range givenNames(file.File) {
+			if word, found := retiredIn(ident.Name); found {
+				v = append(v, fmt.Sprintf("%s:%d: names `%s` with `%s`, a word the product gave up: the name says what the thing is now", file.Path, file.Set.Position(ident.Pos()).Line, ident.Name, word))
 			}
-			return true
-		})
+		}
 	}
 	return t.owed("V-05", v)
+}
+
+// value: the names a file gives: its package, its functions, types, variables, fields, parameters and what a short
+// declaration defines. What it only uses, a name another package gave, is never read: `ast.Package` is `go/ast`'s.
+func givenNames(file *ast.File) []*ast.Ident {
+	names := []*ast.Ident{file.Name}
+	ast.Inspect(file, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.FuncDecl:
+			names = append(names, n.Name)
+		case *ast.TypeSpec:
+			names = append(names, n.Name)
+		case *ast.ValueSpec:
+			names = append(names, n.Names...)
+		case *ast.Field:
+			names = append(names, n.Names...)
+		case *ast.AssignStmt:
+			if n.Tok == token.DEFINE {
+				for _, left := range n.Lhs {
+					if ident, isIdent := left.(*ast.Ident); isIdent {
+						names = append(names, ident)
+					}
+				}
+			}
+		}
+		return true
+	})
+	return names
 }

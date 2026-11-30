@@ -19,7 +19,7 @@ var skips = []string{"Skip", "Skipf", "SkipNow"}
 
 func runSkipped(pass *analysis.Pass) (any, error) {
 	for _, file := range pass.Files {
-		if !proof(pass.Fset.Position(file.Pos()).Filename) {
+		if !proof(pass, file) {
 			continue
 		}
 		for _, group := range file.Comments {

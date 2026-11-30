@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-var ruleE07 = Rule{ID: "E-07", Name: "no fixture carries a secret", Protects: "a fixture, a golden or a recorded journal is committed and read by everyone: none holds a key, a token or a password, so a secret pasted into a prompt or printed by a tool never lands in the tree", Check: Tree.unsecret}
+var ruleE07 = Rule{ID: "E-07", Name: "no fixture carries a secret", Protects: "a fixture, a golden, a recorded journal or a line of Go is committed and read by everyone: none holds a key, a token or a password, so a secret pasted into a prompt or printed by a tool never lands in the tree", Check: Tree.unsecret}
 
 // value: what an issued secret looks like, by the kind it is named by in a finding; the value itself is never printed.
 var secretShapes = map[string]*regexp.Regexp{
@@ -31,10 +31,13 @@ var fixtureKinds = []string{".json", ".jsonl", ".yaml", ".yml", ".txt", ".golden
 
 func (t Tree) unsecret() []string {
 	var v []string
-	for _, file := range t.zoneFiles(func(string) bool { return true }) {
-		if !slices.Contains(fixtureKinds, path.Ext(file)) || !slices.ContainsFunc(strings.Split(path.Dir(file), "/"), func(part string) bool { return slices.Contains(fixtureFolders, part) }) {
+	seen := map[string]bool{}
+	for _, file := range slices.Concat(t.zoneFiles(func(string) bool { return true }), t.codeFiles()) {
+		fixture := slices.Contains(fixtureKinds, path.Ext(file)) && slices.ContainsFunc(strings.Split(path.Dir(file), "/"), func(part string) bool { return slices.Contains(fixtureFolders, part) })
+		if !fixture && path.Ext(file) != ".go" || seen[file] {
 			continue
 		}
+		seen[file] = true
 		raw, err := fs.ReadFile(t.FS, file)
 		if err != nil {
 			continue

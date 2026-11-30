@@ -2,3 +2,9 @@
 core/machine/machine/internal/application/sign.go:10: hands a secret to fmt.Sprint: a secret is shown as what it stands for and opens through its one door, never formatted
 -- a secret handed to a log --
 core/machine/machine/internal/application/log.go:10: hands a secret to log.Println: a secret is shown as what it stands for and opens through its one door, never formatted
+-- a struct that holds a secret formatted whole --
+core/machine/machine/internal/application/holds.go:15: hands a secret to fmt.Sprintf: a secret is shown as what it stands for and opens through its one door, never formatted
+-- a secret handed to the method of a logger --
+core/machine/machine/internal/application/logged.go:10: hands a secret to logger.Info: a secret is shown as what it stands for and opens through its one door, never formatted
+-- a secret handed to the method of a test --
+core/machine/machine/internal/application/tested_test.go:10: hands a secret to t.Logf: a secret is shown as what it stands for and opens through its one door, never formatted
