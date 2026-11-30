@@ -14,6 +14,7 @@ The hello is format 1, and its link mark is `sha256:2cfc95d2d5d4974670a6204d7a9c
 - `engine`: a channel of 6 calls, marked `sha256:e580fa1c63f4213f57f47108557938f27d0179825521b90eb2a62cd030ff855f`
 - `extensions`: a channel of 4 calls, marked `sha256:1db0f64f99e641875060ee7ed44fb3a115bcd78f79a1963d3a618f6dd7ea5761`
 - `journal`: a channel of 2 calls, marked `sha256:4ef4615e2dde5cc290151e67758b4c04dfd9721a52f408ffdcc92a76204df6a6`
+- `library`: a channel of 6 calls, marked `sha256:5bd0c557ed8a14a92f331a5332e9bfb4f076cd5fc6bf8018ac92fee43f4675c0`
 - `machinefile`: a channel of 2 calls, marked `sha256:061a172171ba331b63c610a48f4199bf61abb6fde498db43945e5e9ca4dd9393`
 - `machines`: a channel of 5 calls, marked `sha256:91e4b351d498723c9660a698149a8f8fe5e3ba8705c12bedc1cd7e19d22c8112`
 - `memory`: a channel of 2 calls, marked `sha256:8af19cde771969999c1c7b6679b144b2798f4bf87fd2930471144f293490421a`
@@ -23,4 +24,5 @@ The hello is format 1, and its link mark is `sha256:2cfc95d2d5d4974670a6204d7a9c
 - `pages`: a channel of 2 calls, marked `sha256:918616312a5be7fa1577b862d7efd3624d0a96d191092846b6ac2ecb3080979f`
 - `permissions`: a guard of 2 calls, marked `sha256:3aa859e30a3dd6a13f24d4ccab5dae283ed41490a698c145f3ae0c7e261bc4a5`
 - `settings`: a channel of 3 calls, marked `sha256:87e7037092865633a55c81f9bd678d7ac0aa0b131f5080617f5b573ffe09c007`
+- `sources`: a channel of 4 calls, marked `sha256:052f75230a57f03893d6a00e518b979d3d485cb5342417d6cbfcfb90c5ed40df`
 - `storage`: a channel of 2 calls, marked `sha256:62834a8a67485758bd6463d73fb5067451dbe756a3eb8b51a6ad282cf201e3f8`
