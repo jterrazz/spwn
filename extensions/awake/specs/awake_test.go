@@ -351,11 +351,11 @@ func TestARefusedSecondLidSaysTheFirstWasLetGo(t *testing.T) {
 	if want := "awake.lid-refused: mac: the keep-awake that held the lid was let go first: the owner did not give the rights"; err == nil || err.Error() != want {
 		t.Errorf("got %v\nwant %s", err, want)
 	}
-	if shown, _ := a.Show(ctx, mac, contract.NoInput{}); shown.Kept != nil {
-		t.Errorf("a refused lid left a keep-awake held: %+v", shown.Kept)
-	}
 	if n := len(mac.Ran); n < 3 || !slices.Equal(mac.Ran[n-3:], []string{"asked: pmset -a disablesleep 0", "root: pmset -a disablesleep 0", "ended"}) {
 		t.Errorf("the first lid was not let sleep again: %q", mac.Ran)
+	}
+	if shown, _ := a.Show(ctx, mac, contract.NoInput{}); shown.Kept != nil {
+		t.Errorf("a refused lid left a keep-awake held: %+v", shown.Kept)
 	}
 	if said, _ := mac.History(ctx, application.Lid); len(said) == 0 || string(said[len(said)-1]) != `{"held":false}` {
 		t.Errorf("the record after the refusal: %q", said)
