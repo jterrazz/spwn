@@ -95,10 +95,11 @@ func Over(source engine.Configuration, clock engine.Clock, world World, extensio
 }
 
 // value: the calls of the Agent space, which asks the Machine space through the calls the core answers, and keeps
-// the agents, the skills and the teams of the project as files, through the door. The agents' calls join the peers,
-// since the teams ask them who belongs to each.
-func Agents(composed Core) []call.Handler {
-	agents := agent.Compose(composed.Peers, composed.Project, system.Folder)
+// the agents, the skills and the teams of the project as files, through the door; an agent made from another is read
+// through the Library the program composed. The agents' calls join the peers, since the teams ask them who belongs to
+// each.
+func Agents(composed Core, library agent.Library) []call.Handler {
+	agents := agent.Compose(composed.Peers, composed.Project, system.Folder, library)
 	composed.Peers.List(agents...)
 	return slices.Concat(agents, skill.Compose(composed.Project, system.Folder), team.Compose(composed.Peers, composed.Project, system.Folder))
 }

@@ -52,16 +52,33 @@ func (p project) link(target, name string) {
 	}
 }
 
-// value: an agent as `agents create` lays one.
+// value: an agent as `agents create` lays one: its file, and the folder beside it.
 func (p project) agent(name string) {
-	p.lay("agents/"+name+"/agent.yaml", "description: "+name+" reviews\nharness: claude-code\n")
+	p.lay("agents/"+name+".yaml", "kind: agent\nsummary: "+name+" reviews\nharness: claude-code\n")
 	p.lay("agents/"+name+"/SOUL.md", "# "+name+"\n")
 	p.lay("agents/"+name+"/playbooks/deploy.md", "when: deploying\n")
 	p.lay("agents/"+name+"/journal/day.md", "a day\n")
 }
 
 func (p project) calls() []call.Handler {
-	return agent.Compose(&call.Router{}, p.root, contracttest.Door)
+	return agent.Compose(&call.Router{}, p.root, contracttest.Door, shelf)
+}
+
+// value: the Library as the brick is handed it, the fake of its one read of an entry: `@spwn/scout` an agent with
+// its folder, `@spwn/agent-ready` an entry of another kind, and no other name.
+func shelf(_ context.Context, name string) (map[string][]byte, error) {
+	switch name {
+	case "@spwn/scout":
+		return map[string][]byte{
+			"agents/scout.yaml":              []byte("kind: agent\nsummary: scout looks around\nharness: codex\n"),
+			"agents/scout/SOUL.md":           []byte("# scout\n"),
+			"agents/scout/playbooks/look.md": []byte("when: looking\n"),
+			"agents/scout/journal/day.md":    []byte("a day\n"),
+		}, nil
+	case "@spwn/agent-ready":
+		return map[string][]byte{"packs/agent-ready.yaml": []byte("kind: pack\n")}, nil
+	}
+	return nil, failure.Mode{Code: "library.no-file"}.Of(name)
 }
 
 // value: what a name holds, as the test reads it from outside the door: nothing when absent.
@@ -112,7 +129,12 @@ func TestEveryDeclaredOutcomeOfTheAgentsAsFiles(t *testing.T) {
 		answered      string
 		refused       string
 	}{
-		{"agents.list", "done", func(p project) { p.agent("neo"); p.folder("agents/Bad.Name"); p.link(outside, "agents/away") },
+		{"agents.list", "done", func(p project) {
+			p.agent("neo")
+			p.lay("agents/Bad.Name.yaml", "kind: agent\n")
+			p.folder("agents/loose")
+			p.link(filepath.Join(outside, "theirs"), "agents/away.yaml")
+		},
 			func(project) []string { return []string{"agents", "list"} }, 0,
 			`{"agents":[{"name":"Bad.Name","unreached":"a name no agent takes, which no command reaches"},{"name":"away","unreached":"a link, which is never followed"},{"name":"neo","description":"neo reviews","harness":"claude-code"}]}` + "\n", ""},
 		{"agents.list", "none", func(project) {}, func(project) []string { return []string{"agents", "list"} }, 0, `{"agents":[]}` + "\n", ""},
@@ -125,26 +147,27 @@ func TestEveryDeclaredOutcomeOfTheAgentsAsFiles(t *testing.T) {
 		{"agents.show", "agent.not-found", func(p project) { p.agent("neo") }, func(project) []string { return []string{"agents", "show", "ghost"} }, 2, "", "agent.not-found: ghost"},
 		{"agents.show", "agent.unsafe", func(p project) { p.agent("neo"); p.link(outside, "agents/neo/playbooks/away") },
 			func(project) []string { return []string{"agents", "show", "neo"} }, 2, "", "agent.unsafe: neo/playbooks/away"},
-		{"agents.show", "agent.files-failed", func(p project) { p.lay("agents/neo/agent.yaml", "description: [unclosed\n") },
+		{"agents.show", "agent.files-failed", func(p project) { p.lay("agents/neo.yaml", "summary: [unclosed\n") },
 			func(project) []string { return []string{"agents", "show", "neo"} }, 1, "", "agent.files-failed: neo: yaml: line 1: did not find expected ',' or ']'"},
 		{"agents.create", "done", func(project) {}, func(project) []string { return []string{"agents", "create", "ada"} }, 0, blank, ""},
 		{"agents.create", "from", func(p project) {
-			p.lay("store/agents/scout/agent.yaml", "description: scout looks around\nharness: codex\n")
-			p.lay("store/agents/scout/SOUL.md", "# scout\n")
-			p.lay("store/agents/scout/playbooks/look.md", "when: looking\n")
-			p.lay("store/agents/scout/journal/day.md", "a day\n")
+			p.lay("store/agents/scout.yaml", "kind: agent\nsummary: a store of the project is no Library\n")
 		}, func(project) []string {
-			return []string{"agents", "create", "ada", "--from", "scout", "--team", "core"}
+			return []string{"agents", "create", "ada", "--from", "@spwn/scout", "--team", "core"}
 		}, 0,
 			`{"name":"ada","description":"scout looks around","team":"core","harness":"codex","folder":"<project>/agents/ada","layers":[{"name":"playbooks","files":["look.md"]}]}` + "\n", ""},
-		{"agents.create", "agent.not-offered", func(p project) { p.agent("ghost") },
-			func(project) []string { return []string{"agents", "create", "ada", "--from", "ghost"} }, 2, "", "agent.not-offered: ghost"},
+		{"agents.create", "agent.not-offered", func(p project) { p.lay("store/agents/ghost.yaml", "kind: agent\n") },
+			func(project) []string { return []string{"agents", "create", "ada", "--from", "@spwn/ghost"} }, 2, "", "agent.not-offered: @spwn/ghost"},
+		{"agents.create", "agent.not-offered by an entry of another kind", func(project) {},
+			func(project) []string { return []string{"agents", "create", "ada", "--from", "@spwn/agent-ready"} }, 2, "", "agent.not-offered: @spwn/agent-ready"},
+		{"agents.create", "agent.bad-name of the Library", func(project) {},
+			func(project) []string { return []string{"agents", "create", "ada", "--from", "@spwn/../scout"} }, 2, "", "agent.bad-name: @spwn/../scout"},
 		{"agents.create", "agent.bad-name", func(project) {}, func(project) []string { return []string{"agents", "create", "Ada"} }, 2, "", "agent.bad-name: Ada"},
 		{"agents.create", "agent.exists", func(p project) { p.lay("agents/ada/notes", "mine") },
 			func(project) []string { return []string{"agents", "create", "ada"} }, 2, "", "agent.exists: ada"},
 		{"agents.create", "agent.unknown-harness", func(project) {}, func(project) []string { return []string{"agents", "create", "ada", "--harness", "gpt"} }, 2, "", "agent.unknown-harness: gpt"},
 		{"agents.create", "agent.unsafe", func(p project) { p.link(outside, "agents") },
-			func(project) []string { return []string{"agents", "create", "ada"} }, 2, "", "agent.unsafe: ada: system.link: agents/ada"},
+			func(project) []string { return []string{"agents", "create", "ada"} }, 2, "", "agent.unsafe: agents: system.link: agents"},
 		{"agents.create", "agent.files-failed", func(p project) { _ = os.RemoveAll(p.root) },
 			func(project) []string { return []string{"agents", "create", "ada"} }, 1, "", "agent.files-failed: <project>: system.no-folder: <project>: lstat <project>: no such file or directory"},
 		{"agents.edit", "done", func(p project) { p.agent("neo") }, func(project) []string {
@@ -152,7 +175,7 @@ func TestEveryDeclaredOutcomeOfTheAgentsAsFiles(t *testing.T) {
 		}, 0,
 			`{"name":"neo","description":"neo reviews","team":"core","harness":"codex"}` + "\n", ""},
 		{"agents.edit", "cleared", func(p project) {
-			p.lay("agents/neo/agent.yaml", "description: neo reviews\nteam: core\nharness: codex\n")
+			p.lay("agents/neo.yaml", "kind: agent\nsummary: neo reviews\nteam: core\nharness: codex\n")
 		},
 			func(project) []string { return []string{"agents", "edit", "neo", "--team", "", "--harness="} }, 0,
 			`{"name":"neo","description":"neo reviews"}` + "\n", ""},
@@ -161,18 +184,18 @@ func TestEveryDeclaredOutcomeOfTheAgentsAsFiles(t *testing.T) {
 		{"agents.edit", "agent.nothing-asked", func(p project) { p.agent("neo") }, func(project) []string { return []string{"agents", "edit", "neo"} }, 2, "", "agent.nothing-asked"},
 		{"agents.edit", "agent.unknown-harness", func(p project) { p.agent("neo") }, func(project) []string { return []string{"agents", "edit", "neo", "--harness", "gpt"} }, 2, "", "agent.unknown-harness: gpt"},
 		{"agents.edit", "agent.unsafe", func(p project) {
-			p.folder("agents/neo")
-			p.link(filepath.Join(outside, "theirs"), "agents/neo/agent.yaml")
+			p.folder("agents")
+			p.link(filepath.Join(outside, "theirs"), "agents/neo.yaml")
 		},
-			func(project) []string { return []string{"agents", "edit", "neo", "--team", "core"} }, 2, "", "agent.unsafe: neo: system.link: agents/neo/agent.yaml"},
-		{"agents.edit", "agent.files-failed", func(p project) { p.lay("agents/neo/agent.yaml", "- a list\n") },
+			func(project) []string { return []string{"agents", "edit", "neo", "--team", "core"} }, 2, "", "agent.unsafe: neo: system.link: agents/neo.yaml"},
+		{"agents.edit", "agent.files-failed", func(p project) { p.lay("agents/neo.yaml", "- a list\n") },
 			func(project) []string { return []string{"agents", "edit", "neo", "--team", "core"} }, 1, "", "agent.files-failed: neo: yaml: unmarshal errors:\n  line 1: cannot unmarshal !!seq into domain.Said"},
 		{"agents.delete", "done", func(p project) { p.agent("neo") }, func(project) []string { return []string{"agents", "delete", "neo", "--yes"} }, 0, `{"name":"neo"}` + "\n", ""},
 		{"agents.delete", "agent.bad-name", func(project) {}, func(project) []string { return []string{"agents", "delete", "..", "--yes"} }, 2, "", "agent.bad-name: .."},
 		{"agents.delete", "agent.not-found", func(p project) { p.folder("agents/neo") }, func(project) []string { return []string{"agents", "delete", "neo", "--yes"} }, 2, "", "agent.not-found: neo"},
 		{"agents.delete", "agent.unsafe", func(p project) { p.agent("neo"); os.Chmod(p.at("agents"), 0o777) },
 			func(project) []string { return []string{"agents", "delete", "neo", "--yes"} }, 2, "", "agent.unsafe: neo: system.open-folder: agents/neo"},
-		{"agents.delete", "agent.files-failed", func(p project) { p.lay("agents/neo/agent.yaml", "description: [unclosed\n") },
+		{"agents.delete", "agent.files-failed", func(p project) { p.lay("agents/neo.yaml", "summary: [unclosed\n") },
 			func(project) []string { return []string{"agents", "delete", "neo", "--yes"} }, 1, "", "agent.files-failed: neo: yaml: line 1: did not find expected ',' or ']'"},
 		{"agents.fork", "done", func(p project) { p.agent("neo") }, func(project) []string { return []string{"agents", "fork", "neo", "--as", "neo-2"} }, 0,
 			`{"from":"neo","to":"neo-2","layers":["playbooks"]}` + "\n", ""},
@@ -181,7 +204,7 @@ func TestEveryDeclaredOutcomeOfTheAgentsAsFiles(t *testing.T) {
 		{"agents.fork", "agent.exists", func(p project) { p.agent("neo"); p.agent("neo-2") }, func(project) []string { return []string{"agents", "fork", "neo", "--as", "neo-2"} }, 2, "", "agent.exists: neo-2"},
 		{"agents.fork", "agent.unsafe", func(p project) { p.agent("neo"); p.link(outside, "agents/neo/knowledge") },
 			func(project) []string { return []string{"agents", "fork", "neo", "--as", "neo-2"} }, 2, "", "agent.unsafe: neo/knowledge"},
-		{"agents.fork", "agent.files-failed", func(p project) { p.lay("agents/neo/agent.yaml", "description: [unclosed\n") },
+		{"agents.fork", "agent.files-failed", func(p project) { p.lay("agents/neo.yaml", "summary: [unclosed\n") },
 			func(project) []string { return []string{"agents", "fork", "neo", "--as", "neo-2"} }, 1, "", "agent.files-failed: neo: yaml: line 1: did not find expected ',' or ']'"},
 		{"agents.export", "done", func(p project) { p.agent("neo") }, func(project) []string { return []string{"agents", "export", "neo"} }, 0,
 			`{"agent":"neo","archive":"<project>/neo.tar.gz"}` + "\n", ""},
@@ -236,7 +259,7 @@ func TestEveryDeclaredOutcomeOfTheAgentsAsFiles(t *testing.T) {
 func agentEntries(name string) []contracttest.Entry {
 	return []contracttest.Entry{
 		{Name: "playbooks/"},
-		{Name: "agent.yaml", Body: "description: " + name + " reviews\nharness: claude-code\n"},
+		{Name: "agent.yaml", Body: "kind: agent\nsummary: " + name + " reviews\nharness: claude-code\n"},
 		{Name: "SOUL.md", Body: "# " + name + "\n"},
 		{Name: "playbooks/deploy.md", Body: "when: deploying\n"},
 	}

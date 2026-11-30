@@ -27,8 +27,11 @@ type Minds struct {
 	Project string
 	// value: the door's files below a folder; the project's, the folder an archive is written in or read from.
 	Open func(root string) (system.Files, error)
-	// value: how an agent's `agent.yaml` is read and written.
+	// value: how an agent's file is read and written.
 	Manifests gateway.Manifests
+	// value: the Library's one read of an entry as a tree, by a Library name: its file and every file of the folder
+	// beside it, by their paths in its source, which an agent made from another is read through.
+	Library func(ctx context.Context, name string) (map[string][]byte, error)
 }
 
 func (m Minds) project() (system.Files, error) {
@@ -73,8 +76,12 @@ func (m Minds) List(ctx context.Context, _ contract.ListInput) (contract.Agents,
 		return contract.Agents{}, said(domain.Folder, err)
 	}
 	agents := []contract.Agent{}
-	for _, name := range listed {
-		_, err := files.List(ctx, domain.At(name))
+	for _, file := range listed {
+		name, isEntry := strings.CutSuffix(file, ".yaml")
+		if !isEntry || strings.HasPrefix(file, ".") {
+			continue
+		}
+		read, err := files.Read(ctx, domain.Entry(name), mostFile)
 		switch {
 		case is(err, system.Link):
 			agents = append(agents, contract.Agent{Name: name, Unreached: "a link, which is never followed"})
@@ -86,23 +93,21 @@ func (m Minds) List(ctx context.Context, _ contract.ListInput) (contract.Agents,
 			continue
 		}
 		agent := contract.Agent{Name: name}
-		if read, err := files.Read(ctx, domain.At(name)+"/"+domain.Manifest, mostFile); err == nil {
-			if said, err := m.Manifests.Read(read.Bytes); err == nil {
-				agent.Description, agent.Team, agent.Harness = said.Description, said.Team, said.Harness
-			}
+		if said, err := m.Manifests.Read(read.Bytes); err == nil {
+			agent.Description, agent.Team, agent.Harness = said.Description, said.Team, said.Harness
 		}
 		agents = append(agents, agent)
 	}
+	slices.SortFunc(agents, func(a, b contract.Agent) int { return strings.Compare(a.Name, b.Name) })
 	return contract.Agents{Agents: agents}, nil
 }
 
-// invariant: an agent is reached by a name the domain takes, and only once it is a folder of the project's agents
-// holding its `agent.yaml`.
+// invariant: an agent is reached by a name the domain takes, and only once its file is one of the project's agents.
 func (m Minds) reach(ctx context.Context, files system.Files, name string) (domain.Said, system.Read, error) {
 	if !domain.Named(name) {
 		return domain.Said{}, system.Read{}, contract.BadName.Of(name)
 	}
-	read, err := files.Read(ctx, domain.At(name)+"/"+domain.Manifest, mostFile)
+	read, err := files.Read(ctx, domain.Entry(name), mostFile)
 	switch {
 	case is(err, system.NoFile), is(err, system.NoFolder):
 		return domain.Said{}, system.Read{}, contract.NotFound.Of(name)
@@ -117,13 +122,12 @@ func (m Minds) reach(ctx context.Context, files system.Files, name string) (doma
 }
 
 // value: every folder and plain file of an agent's folder, by its path inside it, walked through the door; a link,
-// a pipe or a device under it is refused, never followed.
+// a pipe or a device under it is refused, never followed, and an agent whose file has no folder beside it has none.
 func (m Minds) walk(ctx context.Context, files system.Files, name string) ([]string, []domain.File, error) {
-	return m.walked(ctx, files, domain.At(name), name)
-}
-
-// value: every folder and plain file below a folder of the project, named in what is refused by its subject.
-func (m Minds) walked(ctx context.Context, files system.Files, folder, name string) ([]string, []domain.File, error) {
+	folder := domain.At(name)
+	if _, err := files.List(ctx, folder); is(err, system.NoFolder) {
+		return nil, nil, nil
+	}
 	var folders []string
 	var read []domain.File
 	var down func(inside string) error
@@ -199,14 +203,17 @@ func (m Minds) mind(name string, agent domain.Said, folders []string, read []dom
 	return contract.Mind{Name: name, Description: agent.Description, Team: agent.Team, Harness: agent.Harness, Folder: path.Join(m.Project, domain.At(name)), Layers: domain.Layers(top, all)}
 }
 
-// invariant: an agent lands whole at its folder or not at all, through one archive the door unpacks where nothing
-// is; a project with no agents folder yet has an empty one land first, by the same door.
-func (m Minds) land(ctx context.Context, files system.Files, name string, archive []byte) error {
-	bounds := system.Bounds{Most: mostArchive, MostEach: mostFile, Entries: mostEntries}
-	if err := files.Unpack(ctx, domain.Archive(nil, nil), domain.Folder, bounds); err != nil && !is(err, system.Taken) {
+// invariant: an agent lands whole or not at all: its folder through one archive the door unpacks where nothing is,
+// then its file where nothing is, and a file that cannot land takes its folder back; a project with no agents folder
+// yet has one made first, by the same door.
+func (m Minds) land(ctx context.Context, files system.Files, name string, archive, manifest []byte) error {
+	if err := files.Make(ctx, domain.Folder); err != nil {
 		return said(domain.Folder, err)
 	}
-	err := files.Unpack(ctx, archive, domain.At(name), bounds)
+	if _, err := files.Read(ctx, domain.Entry(name), mostFile); !is(err, system.NoFile) {
+		return contract.Exists.Of(name)
+	}
+	err := files.Unpack(ctx, archive, domain.At(name), system.Bounds{Most: mostArchive, MostEach: mostFile, Entries: mostEntries})
 	switch {
 	case is(err, system.Taken):
 		return contract.Exists.Of(name)
@@ -215,7 +222,23 @@ func (m Minds) land(ctx context.Context, files system.Files, name string, archiv
 	case err != nil:
 		return said(name, err)
 	}
-	return nil
+	if manifest == nil {
+		return nil
+	}
+	return m.declare(ctx, files, name, manifest)
+}
+
+// invariant: an agent's file is written where nothing is; when it cannot be, the folder that landed for it goes.
+func (m Minds) declare(ctx context.Context, files system.Files, name string, manifest []byte) error {
+	err := files.Write(ctx, domain.Entry(name), manifest, 0o644, system.Seen{})
+	if err == nil {
+		return nil
+	}
+	_ = files.Discard(ctx, domain.At(name))
+	if is(err, system.Changed) || is(err, system.NotAFile) {
+		return contract.Exists.Of(name)
+	}
+	return said(name, err)
 }
 
 func (m Minds) Create(ctx context.Context, in contract.CreateInput) (contract.Mind, error) {
@@ -227,9 +250,9 @@ func (m Minds) Create(ctx context.Context, in contract.CreateInput) (contract.Mi
 		return contract.Mind{}, err
 	}
 	agent := domain.Blank(in.Name)
-	made, folders := domain.Scaffold(in.Name, nil)
+	made, folders := domain.Scaffold(in.Name)
 	if in.From != "" {
-		agent, made, folders, err = m.offered(ctx, files, in.From)
+		agent, made, folders, err = m.offered(ctx, in.From)
 		if err != nil {
 			return contract.Mind{}, err
 		}
@@ -241,8 +264,7 @@ func (m Minds) Create(ctx context.Context, in contract.CreateInput) (contract.Mi
 		}
 		agent = edited
 	}
-	made = domain.Declared(made, m.Manifests.Bytes(agent))
-	if err := m.land(ctx, files, in.Name, domain.Archive(made, folders)); err != nil {
+	if err := m.land(ctx, files, in.Name, domain.Archive(made, folders), m.Manifests.Bytes(agent)); err != nil {
 		return contract.Mind{}, err
 	}
 	return m.mind(in.Name, agent, folders, made), nil
@@ -256,41 +278,35 @@ func given(value string) *string {
 	return &value
 }
 
-// invariant: an agent the Library offers is a folder of its agents holding its `agent.yaml`, read through the door as
-// an agent of the project is; what a new agent takes of it is what a fork takes, its journal left behind.
-func (m Minds) offered(ctx context.Context, files system.Files, from string) (domain.Said, []domain.File, []string, error) {
-	if !domain.Named(from) {
+// invariant: an agent the Library offers is read through its one read of an entry, in the source its name says and
+// no other: yours, `@spwn` or a shared source's; an entry of another kind is offered by no agent. What a new agent
+// takes of it is what a fork takes, its journal left behind.
+func (m Minds) offered(ctx context.Context, from string) (domain.Said, []domain.File, []string, error) {
+	base, named := domain.Sourced(from)
+	if !named {
 		return domain.Said{}, nil, nil, contract.BadName.Of(from)
 	}
-	at := domain.Offered(from)
-	read, err := files.Read(ctx, at+"/"+domain.Manifest, mostFile)
+	entry, err := m.Library(ctx, from)
 	switch {
-	case is(err, system.NoFile), is(err, system.NoFolder):
+	case code(err, "library.no-file"), code(err, "library.no-source"):
 		return domain.Said{}, nil, nil, contract.NotOffered.Of(from)
 	case err != nil:
 		return domain.Said{}, nil, nil, said(from, err)
 	}
-	agent, err := m.Manifests.Read(read.Bytes)
+	raw, copied, kept, isAgent := domain.Offered(entry, base)
+	if !isAgent {
+		return domain.Said{}, nil, nil, contract.NotOffered.Of(from)
+	}
+	agent, err := m.Manifests.Read(raw)
 	if err != nil {
 		return domain.Said{}, nil, nil, contract.FilesFailed.Because(from, err)
 	}
-	folders, all, err := m.walked(ctx, files, at, from)
-	if err != nil {
-		return domain.Said{}, nil, nil, err
-	}
-	var copied []domain.File
-	var kept []string
-	for _, file := range all {
-		if domain.Forked(file.Name) {
-			copied = append(copied, file)
-		}
-	}
-	for _, folder := range folders {
-		if domain.Forked(folder) {
-			kept = append(kept, folder)
-		}
-	}
 	return agent, copied, kept, nil
+}
+
+func code(err error, code string) bool {
+	var known *failure.Error
+	return errors.As(err, &known) && string(known.Mode.Code) == code
 }
 
 func (m Minds) Edit(ctx context.Context, in contract.EditInput) (contract.Agent, error) {
@@ -306,7 +322,7 @@ func (m Minds) Edit(ctx context.Context, in contract.EditInput) (contract.Agent,
 	if err != nil {
 		return contract.Agent{}, err
 	}
-	if err := files.Write(ctx, domain.At(in.Agent)+"/"+domain.Manifest, m.Manifests.Bytes(edited), 0o644, read.Seen); err != nil {
+	if err := files.Write(ctx, domain.Entry(in.Agent), m.Manifests.Bytes(edited), 0o644, read.Seen); err != nil {
 		return contract.Agent{}, said(in.Agent, err)
 	}
 	return contract.Agent{Name: in.Agent, Description: edited.Description, Team: edited.Team, Harness: edited.Harness}, nil
@@ -317,11 +333,15 @@ func (m Minds) Delete(ctx context.Context, in contract.AgentInput) (contract.Del
 	if err != nil {
 		return contract.Deleted{}, err
 	}
-	if _, _, err := m.reach(ctx, files, in.Agent); err != nil {
+	_, read, err := m.reach(ctx, files, in.Agent)
+	if err != nil {
 		return contract.Deleted{}, err
 	}
-	if err := files.Discard(ctx, domain.At(in.Agent)); err != nil {
-		if is(err, system.NoFolder) {
+	if err := files.Discard(ctx, domain.At(in.Agent)); err != nil && !is(err, system.NoFolder) {
+		return contract.Deleted{}, said(in.Agent, err)
+	}
+	if err := files.Remove(ctx, domain.Entry(in.Agent), read.Seen); err != nil {
+		if is(err, system.NoFile) {
 			return contract.Deleted{}, contract.NotFound.Of(in.Agent)
 		}
 		return contract.Deleted{}, said(in.Agent, err)
@@ -337,7 +357,8 @@ func (m Minds) Fork(ctx context.Context, in contract.ForkInput) (contract.Forked
 	if err != nil {
 		return contract.Forked{}, err
 	}
-	if _, _, err := m.reach(ctx, files, in.Agent); err != nil {
+	agent, _, err := m.reach(ctx, files, in.Agent)
+	if err != nil {
 		return contract.Forked{}, err
 	}
 	folders, read, err := m.walk(ctx, files, in.Agent)
@@ -359,7 +380,7 @@ func (m Minds) Fork(ctx context.Context, in contract.ForkInput) (contract.Forked
 			}
 		}
 	}
-	if err := m.land(ctx, files, in.As, domain.Archive(copied, kept)); err != nil {
+	if err := m.land(ctx, files, in.As, domain.Archive(copied, kept), m.Manifests.Bytes(agent)); err != nil {
 		return contract.Forked{}, err
 	}
 	if layers == nil {
@@ -373,7 +394,8 @@ func (m Minds) Export(ctx context.Context, in contract.ExportInput) (contract.Ex
 	if err != nil {
 		return contract.Exported{}, err
 	}
-	if _, _, err := m.reach(ctx, files, in.Agent); err != nil {
+	_, entry, err := m.reach(ctx, files, in.Agent)
+	if err != nil {
 		return contract.Exported{}, err
 	}
 	folders, read, err := m.walk(ctx, files, in.Agent)
@@ -392,13 +414,31 @@ func (m Minds) Export(ctx context.Context, in contract.ExportInput) (contract.Ex
 		return contract.Exported{}, said(to, err)
 	}
 	name := in.Agent + domain.Suffix
-	if err := into.Write(ctx, name, domain.Archive(read, folders), 0o600, system.Seen{}); err != nil {
+	if err := into.Write(ctx, name, domain.Archive(domain.Declared(read, entry.Bytes), folders), 0o600, system.Seen{}); err != nil {
 		if is(err, system.Changed) || is(err, system.NotAFile) {
 			return contract.Exported{}, contract.ArchiveExists.Of(path.Join(to, name))
 		}
 		return contract.Exported{}, said(path.Join(to, name), err)
 	}
 	return contract.Exported{Agent: in.Agent, Archive: path.Join(to, name)}, nil
+}
+
+// invariant: an archive carries its agent's file as `agent.yaml` at its root, so it lands under any name; once landed,
+// that file leaves the folder and becomes the agent's own file beside it.
+func (m Minds) declared(ctx context.Context, files system.Files, name string) (domain.Said, error) {
+	inside := domain.At(name) + "/" + domain.Manifest
+	read, err := files.Read(ctx, inside, mostFile)
+	if is(err, system.NoFile) {
+		return domain.Said{}, contract.NotFound.Of(name)
+	}
+	if err != nil {
+		return domain.Said{}, err
+	}
+	agent, err := m.Manifests.Read(read.Bytes)
+	if err != nil {
+		return domain.Said{}, err
+	}
+	return agent, files.Remove(ctx, inside, read.Seen)
 }
 
 func (m Minds) Import(ctx context.Context, in contract.ImportInput) (contract.Mind, error) {
@@ -428,13 +468,16 @@ func (m Minds) Import(ctx context.Context, in contract.ImportInput) (contract.Mi
 	if err != nil {
 		return contract.Mind{}, err
 	}
-	if err := m.land(ctx, files, name, read.Bytes); err != nil {
+	if err := m.land(ctx, files, name, read.Bytes, nil); err != nil {
 		return contract.Mind{}, err
 	}
-	agent, _, err := m.reach(ctx, files, name)
+	agent, err := m.declared(ctx, files, name)
 	if err != nil {
 		_ = files.Discard(ctx, domain.At(name))
 		return contract.Mind{}, contract.BadArchive.Because(archive, err)
+	}
+	if err := m.declare(ctx, files, name, m.Manifests.Bytes(agent)); err != nil {
+		return contract.Mind{}, err
 	}
 	folders, landed, err := m.walk(ctx, files, name)
 	if err != nil {

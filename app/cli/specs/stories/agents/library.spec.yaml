@@ -1,4 +1,4 @@
-description: an agent is made from one the Library offers, all of it but its journal
+description: an agent is made from one the Library offers, by its Library name, all of it but its journal
 
 fixture: [../__fixtures__/open/, ./__fixtures__/library/]
 
@@ -12,6 +12,16 @@ runs:
       stderr: |
           the Library offers no agent of that name: ghost
             repair: name an agent of the Library's `agents`, or create a blank one with no --from
+    - command: agents create rex --from @spwn/scout
+      exit: 2
+      stderr: |
+          the Library offers no agent of that name: @spwn/scout
+            repair: name an agent of the Library's `agents`, or create a blank one with no --from
+    - command: agents create rex --from @nowhere/scout
+      exit: 2
+      stderr: |
+          the Library offers no agent of that name: @nowhere/scout
+            repair: name an agent of the Library's `agents`, or create a blank one with no --from
     - command: agents create rex --from ../scout
       exit: 2
       stderr: |
@@ -20,4 +30,4 @@ runs:
     - command: agents list
       exit: 0
       stdout: |
-          {"data":{"agents":[{"name":"ada","description":"scout looks around","team":"core","harness":"codex"}]},"citation":null}
+          {"data":{"agents":[{"name":"ada","description":"scout looks around","team":"core","harness":"codex"},{"name":"scout","description":"scout looks around","harness":"codex"}]},"citation":null}

@@ -6,7 +6,7 @@ import (
 	"spwn.sh/core/agent/agent/internal/domain"
 )
 
-// value: an agent's `agent.yaml`, read and written as YAML.
+// value: an agent's file, read and written as YAML, which always says its kind.
 type YAML struct{}
 
 func (YAML) Read(data []byte) (domain.Said, error) {
@@ -18,6 +18,7 @@ func (YAML) Read(data []byte) (domain.Said, error) {
 }
 
 func (YAML) Bytes(said domain.Said) []byte {
+	said.Kind = domain.Word
 	data, _ := yaml.Marshal(said)
 	return data
 }

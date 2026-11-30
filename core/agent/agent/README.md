@@ -2,7 +2,7 @@
 
 The agents of a project, with their identity, their mind and their runs.
 
-An agent is a folder of the project's `agents/`, holding its `agent.yaml`, its `SOUL.md` and its layers. Every read and write of it goes through the door, `core/engine/system`; `agents.start` puts an agent on a machine, and learns what it must of the machine from `machines.list`.
+An agent is laid as the Library lays a kind: its file `agents/<name>.yaml`, which opens with `kind: agent` and says its `summary`, and the folder beside it, `agents/<name>/`, holding its `SOUL.md` and its layers. Every read and write of it goes through the door, `core/engine/system`; `agents.start` puts an agent on a machine, and learns what it must of the machine from `machines.list`.
 
 ```sh
 .artifacts/go/spwn agents create neo --team core
@@ -12,8 +12,8 @@ An agent is a folder of the project's `agents/`, holding its `agent.yaml`, its `
 ## Read it in five minutes
 
 1. `contract/agents.go`: the eight file calls and every way they fail; `contract/place.go`: the call that places one.
-2. `internal/domain/agent.go`: the rules with nothing running: what a name is, what `agent.yaml` holds, what an edit may change or clear, what a fork and an agent of the Library leave behind, and the archive an agent travels in.
-3. `internal/application/minds.go`: the agents kept as files through the door: an agent lands whole by one archive the door unpacks where nothing is, and is deleted by the door's discard; `agent.yaml` is read and written through its gateway, filled by `internal/infrastructure/manifest`, the one place of the brick that speaks YAML.
+2. `internal/domain/agent.go`: the rules with nothing running: what a name is, what an agent's file holds, what an edit may change or clear, what a fork and an agent of the Library leave behind, and the archive an agent travels in.
+3. `internal/application/minds.go`: the agents kept as files through the door: an agent lands whole by one archive the door unpacks where nothing is, and is deleted by the door's discard; its file is read and written through its gateway, filled by `internal/infrastructure/manifest`, the one place of the brick that speaks YAML.
 4. `internal/application/agents.go`: the fleet asked through `call.Ask`, translated, then the rule of where an agent works.
 5. `composition.go`: `Compose` receives the calls the brick may ask, the project's folder and the door.
 6. `specs/`: every declared outcome on a project of its own through the real door, and the attacks: a name that is not one name, a link at or under an agent, a hostile archive, two imports at once.
@@ -25,7 +25,7 @@ An agent is a folder of the project's `agents/`, holding its `agent.yaml`, its `
 - What a name is: lowercase ASCII letters, digits and dashes, starting with a letter, at most 63, and no verb of `agents`. It is read by its letters before any file is opened, so a separator, a dot, a letter of another case or another script never reaches a folder.
 - Where an agent lives: in a project folder, the one the engine was composed in, which is the folder the command is typed in; a folder that holds no agents yet is that project all the same, so no agent is ever of no project.
 - An edit: a field given changes, a field given empty is cleared, a field not given is kept, by a flag the call holds as a pointer.
-- `--from`: an agent the Library offers is a folder of `store/agents/`, read below the project as the rest of the store is, shaped as an agent's; the new agent takes all of it but its journal.
+- `--from`: an agent the Library offers, named as the Library names a file (bare for yours, `@spwn/<name>`, `@<source>/<name>`), read through the Library's one read of an entry, `library.Files`, which the program hands; the new agent takes all of it but its journal.
 
 ## Never
 
@@ -38,5 +38,5 @@ An agent is a folder of the project's `agents/`, holding its `agent.yaml`, its `
 
 ## What is a seed here
 
-- The Library's agents are read from the store below the project alone; another source of the Library is not reached yet.
+- No agent ships with Spwn yet: `store/agents/` holds none, so `@spwn/<name>` offers nothing.
 - The run half, `dream`, `sleep`, `stop`, `talk` and `logs`, is owed; a placement is answered and not kept.

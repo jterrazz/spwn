@@ -77,7 +77,7 @@ func TestANameThatIsNotOneNameReachesNoFolder(t *testing.T) {
 // invariant: a folder of the agents whose name no agent takes is listed by its name alone, and no call reaches it.
 func TestAFolderWhoseNameIsRefusedIsListedAndReachedByNoName(t *testing.T) {
 	p := newProject(t)
-	p.lay("agents/Neo/agent.yaml", "description: theirs\nharness: codex\n")
+	p.lay("agents/Neo.yaml", "kind: agent\nsummary: theirs\n")
 	exit, answered, _ := p.told("agents", "list")
 	if exit != 0 || answered != `{"agents":[{"name":"Neo","unreached":"a name no agent takes, which no command reaches"}]}`+"\n" {
 		t.Errorf("listed %q", answered)
@@ -88,8 +88,8 @@ func TestAFolderWhoseNameIsRefusedIsListedAndReachedByNoName(t *testing.T) {
 	if exit, _, refused := p.told("agents", "delete", "neo", "--yes"); exit != 2 || refused != "agent.not-found: neo" {
 		t.Errorf("reached by its other case: %d %q", exit, refused)
 	}
-	if p.holds("agents/Neo/agent.yaml") != "description: theirs\nharness: codex\n" {
-		t.Error("the folder changed")
+	if p.holds("agents/Neo.yaml") != "kind: agent\nsummary: theirs\n" {
+		t.Error("the file changed")
 	}
 }
 
@@ -97,12 +97,12 @@ func TestAFolderWhoseNameIsRefusedIsListedAndReachedByNoName(t *testing.T) {
 func TestDeletingAnAgentWhoseFolderIsALinkLeavesWhatItLinksTo(t *testing.T) {
 	outside := theirs(t)
 	p := newProject(t)
-	p.folder("agents")
+	p.lay("agents/neo.yaml", "kind: agent\nsummary: neo reviews\n")
 	p.link(filepath.Join(outside, "folder"), "agents/neo")
 	if exit, _, refused := p.told("agents", "delete", "neo", "--yes"); exit != 2 || !strings.HasPrefix(refused, "agent.unsafe") {
 		t.Errorf("got %d %q", exit, refused)
 	}
-	if !slices.Equal(p.tree(), []string{"agents", "agents/neo@"}) {
+	if !slices.Equal(p.tree(), []string{"agents", "agents/neo.yaml", "agents/neo@"}) {
 		t.Errorf("the project holds %v", p.tree())
 	}
 	untouched(t, outside)
@@ -120,7 +120,7 @@ func TestDeletingAnAgentTakesItsFolderAndNothingThroughIt(t *testing.T) {
 	if exit, answered, refused := p.told("agents", "delete", "neo", "--yes"); exit != 0 || answered != `{"name":"neo"}`+"\n" {
 		t.Fatalf("got %d %q %q", exit, answered, refused)
 	}
-	if want := []string{"agents", "agents/neon", "agents/neon/SOUL.md", "agents/neon/agent.yaml", "agents/neon/journal", "agents/neon/journal/day.md", "agents/neon/playbooks", "agents/neon/playbooks/deploy.md"}; !slices.Equal(p.tree(), want) {
+	if want := []string{"agents", "agents/neon", "agents/neon.yaml", "agents/neon/SOUL.md", "agents/neon/journal", "agents/neon/journal/day.md", "agents/neon/playbooks", "agents/neon/playbooks/deploy.md"}; !slices.Equal(p.tree(), want) {
 		t.Errorf("the project holds %v", p.tree())
 	}
 	untouched(t, outside)
@@ -151,11 +151,11 @@ func TestAnAgentsFolderBehindALinkIsNeitherWrittenNorRemovedThrough(t *testing.T
 func TestAnEditNeverWritesAFileOfTwoNames(t *testing.T) {
 	outside := theirs(t)
 	p := newProject(t)
-	p.folder("agents/neo")
+	p.folder("agents")
 	if err := os.WriteFile(filepath.Join(outside, "theirs"), []byte("description: theirs\nharness: codex\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Link(filepath.Join(outside, "theirs"), p.at("agents/neo/agent.yaml")); err != nil {
+	if err := os.Link(filepath.Join(outside, "theirs"), p.at("agents/neo.yaml")); err != nil {
 		t.Fatal(err)
 	}
 	if exit, _, refused := p.told("agents", "edit", "neo", "--team", "core"); exit != 2 || !strings.HasPrefix(refused, "agent.unsafe") {
@@ -244,10 +244,13 @@ func TestAnExportedAgentImportsBackByteForByte(t *testing.T) {
 	if exit, _, refused := p.told("agents", "import", "neo.tar.gz", "--as", "neo-2"); exit != 0 {
 		t.Fatalf("import: %d %q", exit, refused)
 	}
-	for _, name := range []string{"agent.yaml", "SOUL.md", "playbooks/deploy.md", "journal/day.md"} {
-		if p.holds("agents/neo-2/"+name) != p.holds("agents/neo/"+name) {
-			t.Errorf("%s: %q, want %q", name, p.holds("agents/neo-2/"+name), p.holds("agents/neo/"+name))
+	for _, name := range []string{".yaml", "/SOUL.md", "/playbooks/deploy.md", "/journal/day.md"} {
+		if p.holds("agents/neo-2"+name) != p.holds("agents/neo"+name) {
+			t.Errorf("%s: %q, want %q", name, p.holds("agents/neo-2"+name), p.holds("agents/neo"+name))
 		}
+	}
+	if p.holds("agents/neo-2/agent.yaml") != "<absent>" {
+		t.Error("the archive's agent.yaml stayed in the folder")
 	}
 }
 
@@ -263,7 +266,7 @@ func TestTwoImportsOfOneNameAtOnceLeaveOneWholeAgent(t *testing.T) {
 		wait.Add(1)
 		go func() {
 			defer wait.Done()
-			exit, _, _ := command.Program{Name: "spwn", Calls: agent.Compose(&call.Router{}, p.root, contracttest.Door)}.Told(context.Background(), []string{"agents", "import", from, "--as", "neo"})
+			exit, _, _ := command.Program{Name: "spwn", Calls: agent.Compose(&call.Router{}, p.root, contracttest.Door, shelf)}.Told(context.Background(), []string{"agents", "import", from, "--as", "neo"})
 			exits[i] = int(exit)
 		}()
 	}
@@ -271,11 +274,11 @@ func TestTwoImportsOfOneNameAtOnceLeaveOneWholeAgent(t *testing.T) {
 	if slices.Sort(exits); !slices.Equal(exits, []int{0, 2}) {
 		t.Fatalf("the two imports ended %v", exits)
 	}
-	said := p.holds("agents/neo/agent.yaml")
-	if said != "description: one reviews\nharness: claude-code\n" && said != "description: two reviews\nharness: claude-code\n" {
+	said := p.holds("agents/neo.yaml")
+	if said != "kind: agent\nsummary: one reviews\nharness: claude-code\n" && said != "kind: agent\nsummary: two reviews\nharness: claude-code\n" {
 		t.Fatalf("the agent says %q", said)
 	}
-	if want := []string{"agents", "agents/neo", "agents/neo/SOUL.md", "agents/neo/agent.yaml", "agents/neo/playbooks", "agents/neo/playbooks/deploy.md", "one.tar.gz", "two.tar.gz"}; !slices.Equal(p.tree(), want) {
+	if want := []string{"agents", "agents/neo", "agents/neo.yaml", "agents/neo/SOUL.md", "agents/neo/playbooks", "agents/neo/playbooks/deploy.md", "one.tar.gz", "two.tar.gz"}; !slices.Equal(p.tree(), want) {
 		t.Fatalf("the project holds %v", p.tree())
 	}
 }
