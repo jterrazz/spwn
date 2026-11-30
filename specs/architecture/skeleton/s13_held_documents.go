@@ -82,7 +82,7 @@ func (t Tree) memoryRecords() []string {
 		if t.proof(file) || read == nil {
 			continue
 		}
-		records, packages := imported(read, "record"), folders(read)
+		records, folderOf := imported(read, "record"), folders(read)
 		ast.Inspect(read, func(n ast.Node) bool {
 			declared, isCall := n.(*ast.CallExpr)
 			if !isCall || len(declared.Args) != 3 {
@@ -95,8 +95,8 @@ func (t Tree) memoryRecords() []string {
 			case *ast.Ident:
 				kept = append(kept, path.Dir(file)+"."+described.Name)
 			case *ast.SelectorExpr:
-				if brick, isIdent := described.X.(*ast.Ident); isIdent && packages[brick.Name] != "" {
-					kept = append(kept, packages[brick.Name]+"."+described.Sel.Name)
+				if brick, isIdent := described.X.(*ast.Ident); isIdent && folderOf[brick.Name] != "" {
+					kept = append(kept, folderOf[brick.Name]+"."+described.Sel.Name)
 				}
 			}
 			return true

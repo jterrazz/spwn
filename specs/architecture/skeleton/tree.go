@@ -362,6 +362,9 @@ type Tree struct {
 	// is judged on a tree written for the proof: it points at no run when the fixture hands none, and is nil for the
 	// repository, whose documents are judged by their own.
 	Effects *func(document []byte) error
+	// value: the commits a rule of the history judges, oldest last; none for the repository read as it stands, and the
+	// ones the gate hands from its range.
+	History []Commit
 }
 
 var row = regexp.MustCompile("(?m)^\\| `([^`]+)` +\\| `([^`]+)` +\\| ([^|\n]*)\\|$")
