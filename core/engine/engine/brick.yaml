@@ -24,6 +24,7 @@ needs:
     - core/engine/system
     - core/engine/device
     - core/engine/vault
+    - core/engine/link
 publishes:
     calls:
         - engine.status

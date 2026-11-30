@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode"
@@ -51,11 +53,14 @@ func far(need contract.Need) int {
 	return 1
 }
 
-// invariant: every machine that is there is counted, in the order it was listed, a machine that needs nothing too.
+// invariant: every machine that is there is counted, in the order it was listed, a machine that needs nothing too,
+// with what this Mac read of it alone: a machine another Mac reported under the same name is that Mac's.
 func Counted(machines []string, needs []contract.Need) []contract.Count {
 	counts := make([]contract.Count, len(machines))
 	for i, machine := range machines {
-		counts[i] = contract.Count{Machine: machine, Needs: len(slices.DeleteFunc(slices.Clone(needs), func(need contract.Need) bool { return need.Machine != machine }))}
+		counts[i] = contract.Count{Machine: machine, Needs: len(slices.DeleteFunc(slices.Clone(needs), func(need contract.Need) bool {
+			return need.From != extension.ThisMac || need.Machine != machine
+		}))}
 	}
 	return counts
 }
@@ -103,13 +108,20 @@ func Unasked(mac string, cause error) contract.Need {
 }
 
 // invariant: a need another Mac reported is that Mac's, whatever it claims: it is read from that Mac, a need it says
-// is about "This Mac" or about no machine is about the reporter itself, its tone is `bad` or else `warn`, its words
-// keep no control character and no line of their own, and it never carries a call, so nothing of it can run on this
-// Mac whatever the reporter put in its place.
-func Reported(mac string, need contract.Need) contract.Need {
-	machine := plain(need.Machine)
-	if machine == "" || machine == extension.ThisMac {
+// is about "This Mac", about the reporter by this Mac's name of it, or about no machine is about the reporter itself,
+// its tone is `bad` or else `warn`, its words keep no control character and no line of their own, and it never
+// carries a call, so nothing of it can run on this Mac whatever the reporter put in its place. Its machine is
+// addressed by the reporter and its name, so a name another Mac has too, this one's included, is the reporter's own;
+// a machine that is no machine's name (a "This Mac" in another case or other letters, a name in capitals or in
+// letters that only look alike) or that is another Mac's name is outside the reporter's scope, and the need is
+// dropped: false.
+func Reported(mac string, others []string, need contract.Need) (contract.Need, bool) {
+	machine := need.Machine
+	switch {
+	case machine == "" || machine == extension.ThisMac || machine == mac:
 		machine = mac
+	case !machined.MatchString(machine) || slices.Contains(others, machine):
+		return contract.Need{}, false
 	}
 	tone := Warn
 	if need.Tone == Bad {
@@ -123,6 +135,26 @@ func Reported(mac string, need contract.Need) contract.Need {
 		Says:    plain(need.Says),
 		Repair:  plain(need.Repair),
 		Unread:  need.Unread,
+	}), true
+}
+
+// value: the name of a machine, as a machine is named.
+var machined = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
+
+// invariant: what another Mac said of a machine outside its scope is dropped and counted, in one need of that Mac
+// that names none of what it said and carries no call, so the count is seen and nothing it named reaches this Mac.
+func Dropped(mac string, count int) contract.Need {
+	needs := "needs"
+	if count == 1 {
+		needs = "need"
+	}
+	return Identified(contract.Need{
+		From:    mac,
+		Machine: mac,
+		Check:   "reported",
+		Tone:    Warn,
+		Says:    fmt.Sprintf("%s reported %d %s about a machine that is not its own, and they are not listed", mac, count, needs),
+		Repair:  "look at what runs on " + mac + ": Spwn reports the needs of its own machines alone",
 	})
 }
 

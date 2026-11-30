@@ -184,7 +184,6 @@ var List = call.Declaration[ListInput, Listing]{
 	Summary: "List the devices this Mac lets in, each by the name this Mac gave it and its key's fingerprint.",
 	Example: "devices list",
 	Errors:  []failure.Mode{RolledBack},
-	Here:    true,
 }
 
 var Show = call.Declaration[ShowInput, Shown]{
@@ -192,7 +191,6 @@ var Show = call.Declaration[ShowInput, Shown]{
 	Summary: "Show one device, or this Mac when none is named: its name, its key's fingerprint and never its key, its channels.",
 	Example: "devices show phone",
 	Errors:  []failure.Mode{Unknown, RolledBack},
-	Here:    true,
 }
 
 var Pair = call.Declaration[PairInput, Row]{
@@ -200,7 +198,6 @@ var Pair = call.Declaration[PairInput, Row]{
 	Summary: "Let a device in by its public key, asking you at this Mac each time; nothing reaches this Mac before you accept.",
 	Example: "devices pair phone --key 'ssh-ed25519 AAAA...'",
 	Errors:  []failure.Mode{BadName, BadKey, BadChannels, Duplicate, OwnKey, NoKey, PresenceRefused, NoPresence, Unchecked, RolledBack},
-	Here:    true,
 }
 
 var Forget = call.Declaration[ForgetInput, Forgot]{
@@ -209,7 +206,6 @@ var Forget = call.Declaration[ForgetInput, Forgot]{
 	Example: "devices forget phone --confirm phone",
 	Errors:  []failure.Mode{Unknown, Unchecked, RolledBack},
 	Names:   "device",
-	Here:    true,
 	Confirm: func(in ForgetInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the pairing of " + in.Device + ", which reaches nothing of this Mac until it is paired again"}
 	},

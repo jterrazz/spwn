@@ -29,7 +29,7 @@ var libraries = map[string][]string{
 	"go.yaml.in/yaml/v3": {
 		"core/kernel/schema", "primitives/library", "core/engine/host", configurationAdapter,
 		"core/machine/setting/internal/infrastructure/files", "core/machine/machinefile/internal/infrastructure/files",
-		"app/cli/infrastructure/outbound/terminal", "app/specs",
+		"core/os/project/internal/infrastructure/files", "app/cli/infrastructure/outbound/terminal", "app/specs",
 	},
 	"github.com/santhosh-tekuri/jsonschema/v6":            {},
 	"golang.org/x/text":                                   {},

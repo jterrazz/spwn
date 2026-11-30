@@ -1,0 +1,13 @@
+description: the bare noun `projects` is `projects list`, and answers what it answers
+
+fixture: [../__fixtures__/open/, ./__fixtures__/site/]
+
+runs:
+    - command: projects list --json
+      exit: 0
+      stdout: |
+          {"data":{"projects":[{"name":"site","folder":".","agents":2,"applied":false}]},"citation":null}
+    - command: projects --json
+      exit: 0
+      stdout: |
+          {"data":{"projects":[{"name":"site","folder":".","agents":2,"applied":false}]},"citation":null}

@@ -18,6 +18,7 @@ import (
 	"spwn.sh/core/engine/findings"
 	needing "spwn.sh/core/engine/findings/contract"
 	"spwn.sh/core/engine/host"
+	"spwn.sh/core/engine/link"
 	"spwn.sh/core/engine/memory"
 	"spwn.sh/core/engine/migrations"
 	"spwn.sh/core/engine/navigation"
@@ -102,6 +103,9 @@ type Core struct {
 	// value: the delivery of a secret of the vault to a machine of this Mac it is granted to, which the part that starts
 	// a machine asks; refused when the link asks it.
 	Deliver func(ctx context.Context, machine, name string) (secret.Value, error)
+	// value: the link of this Mac, composed once the program knows every call it answers and their channels: its door
+	// answers those calls behind the book, and what each Mac it dials needs is listed beside this Mac's.
+	Link func(build channel.Build, channels []channel.Description, program []call.Handler) link.Link
 }
 
 // invariant: a channel of security is a guard: when the identity of a device, what a part was granted, the
@@ -111,11 +115,11 @@ var Guards = []string{"device", "grants", "permissions", "vault"}
 
 // value: the channels of every call a program answers, each with its mark, as its hello announces them; the closed
 // lists of the page are the core's, the others are handed by the program for the primitives it lists, and a named
-// text or an interface no list declares refuses the program. A call answered at this Mac alone is of no channel.
+// text or an interface no list declares refuses the program. A call not marked far is answered at this Mac alone, and is of no channel.
 func Channels(calls []call.Handler, closed ...schema.Closed) ([]channel.Description, error) {
 	metas := make([]call.Meta, 0, len(calls))
 	for _, handler := range calls {
-		if meta := handler.Meta(); !meta.Here {
+		if meta := handler.Meta(); meta.Far {
 			metas = append(metas, meta)
 		}
 	}
@@ -191,13 +195,15 @@ type Declared = application.Declared
 
 // value: what stands on the engine, as the one file that names the bricks of the spaces hands it: the parts they
 // give through the API, built from what every part gave, the machines, handed the owner's environment as the engine
-// was given it, read by name, and what every part shows on a machine, and what the file a machine follows declares.
+// was given it, read by name, what every part shows on a machine, what the file a machine follows declares, and the
+// calls of a space that answer on no machine, over the files of the project.
 // invariant: the engine names no brick of a space. With nothing handed, it composes whole: no part of a space, no
-// machine, and no machine that follows a file.
+// machine, no machine that follows a file, and no call of a space.
 type Spaces struct {
 	Parts    func(Given) []extension.Extension
 	Fleet    func(variable func(name string) (string, bool), pages []Page) Fleet
 	Declared func(Given) Declared
+	Calls    func(Given) []call.Handler
 	// value: the door to the programs of the Mac the engine runs on, which the engine's own bricks run through; with
 	// none, they run nothing.
 	Mac systemfiles.Runner
@@ -358,7 +364,8 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		}
 	}
 	peers := &call.Router{}
-	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers})
+	linked := &link.Link{}
+	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers, Reporters: func() []findings.Reporter { return Reporting(*linked) }})
 	handed := Given{Files: folder, Effects: effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open}
 	var above []extension.Extension
 	if spaces.Parts != nil {
@@ -448,6 +455,9 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		call.Bind(contract.On, switches.Turn(true)),
 		call.Bind(contract.Off, switches.Turn(false)),
 	})
+	if spaces.Calls != nil {
+		calls = append(calls, spaces.Calls(handed)...)
+	}
 	calls = append(calls, permissions.Compose(spaces.Mac)...)
 	var shown []navigation.Page
 	for _, part := range parts {
@@ -463,7 +473,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	calls = append(calls, devices.Calls...)
 	calls = append(calls, secrets.Calls...)
 	for _, handler := range calls {
-		if family := handler.Meta().Brick(); !handler.Meta().Here && !slices.Contains(families, family) {
+		if family := handler.Meta().Brick(); handler.Meta().Far && !slices.Contains(families, family) {
 			families = append(families, family)
 		}
 	}
@@ -473,7 +483,34 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		faced[face.Name] = resolved[face.Name]
 	}
 	unheld := []string{contract.DoctorOf.Name, contract.LogsOf.Name}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: world.Project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver}, nil
+	join := func(build channel.Build, channels []channel.Description, program []call.Handler) link.Link {
+		*linked = link.Compose(link.Given{Build: build, Channels: channels, Calls: devices.Door(program), Recognize: devices.Recognize})
+		return *linked
+	}
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: world.Project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join}, nil
+}
+
+// invariant: what another Mac needs is read through its link, from each Mac this one dialed whose channel of needs
+// is on, at each reading, and attributed to the name this Mac's book gave it: a Mac whose link closed, or whose
+// channel of needs went off, reports nothing from that reading on.
+func Reporting(linked link.Link) []findings.Reporter {
+	if linked.Peers == nil {
+		return nil
+	}
+	var reporters []findings.Reporter
+	for _, peer := range linked.Peers() {
+		if !peer.Verdict().On("needs") {
+			continue
+		}
+		reporters = append(reporters, findings.Reporter{Mac: peer.Device.Name, Read: func(ctx context.Context) ([]needing.Need, error) {
+			var listed needing.Needs
+			if err := linked.Ask(ctx, peer, needing.List.Name, needing.ListInput{}, &listed); err != nil {
+				return nil, err
+			}
+			return listed.Needs, nil
+		}})
+	}
+	return reporters
 }
 
 // value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the
