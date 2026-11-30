@@ -24,14 +24,12 @@ var stillOutside = map[string]string{
 	"app/cli/infrastructure/outbound/desktop":            "os/exec",
 	"app/engine/engine.go":                               "write",
 	"core/machine/setting/internal/infrastructure/files": "write",
-	"core/engine/engine/internal/infrastructure/files":   "write",
 }
 
 // value: the adapters that still read a file outside the door, by their folder or by their one file, each with why it
 // is not behind the door yet; a line leaves when its adapter comes behind it.
 var readsOutside = map[string]string{
 	"core/engine/engine/internal/infrastructure/process/configuration.go": "the file of the configuration says how the program runs, the door included, so it is read before any door is composed",
-	"core/engine/engine/internal/infrastructure/files":                    "the histories are read where they are written, by an adapter listed for its writes, and come behind the door with them",
 	"core/machine/setting/internal/infrastructure/files":                  "the applied settings are read where they are written, by an adapter listed for its writes, and come behind the door with them",
 	"core/machine/machinefile/internal/infrastructure/files":              "a Machinefile is named by the person who runs the command, as a path of their own; it comes behind the door with the brick that holds a project to its folder",
 }

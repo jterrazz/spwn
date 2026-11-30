@@ -18,11 +18,16 @@ type Fleet struct {
 	machines application.Machines
 }
 
-// value: the fleet of the machines the released Spwn runs on this Mac, read only, through the door runner with the
-// owner's environment, read by name from variable: listed by the released command line, read inside by `ssh`, never
-// started or deleted; pages are what every part of the program shows on a machine.
+// value: on a Mac, this Mac, then the fleet of the machines the released Spwn runs on it, read only, through the door
+// runner with the owner's environment, read by name from variable: this Mac read by the door itself, the machines
+// listed by the released command line and read inside by `ssh`, never started or deleted, and offered no stop; pages
+// are what every part of the program shows on a machine.
 func Replaced(runner system.Runner, variable func(name string) (string, bool), pages []contract.Page) Fleet {
-	return Over(&replaced.Host{Runner: runner, Env: replaced.Owner(variable)}, pages)
+	host := &replaced.Host{Runner: runner, Env: replaced.Owner(variable)}
+	if replaced.OnAMac {
+		return Over(replaced.Local{Host: host}, pages)
+	}
+	return Over(host, pages)
 }
 
 func Over(host gateway.Host, pages []contract.Page) Fleet {

@@ -13,6 +13,15 @@ type Note struct {
 	Urgent bool     `json:"urgent"`
 }
 
+// value: the space every machine is listed in.
+const Machines = "machine"
+
+// invariant: a machine is named as a place of the tree once, here: `machine/<machine>`, the page its entry opens. The
+// tree writes it, a row of a page that names a machine opens it, and a face holds it as it was given.
+func MachinePlace(machine string) string {
+	return Machines + "/" + machine
+}
+
 // value: one entry of a tree: the page it opens, by name and never by route, the label it is read by, and its mark,
 // the name of an icon or, for an entry nested under the one above it, the name of a data colour.
 type Entry struct {
