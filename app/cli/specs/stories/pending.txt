@@ -453,6 +453,14 @@ failure hypervisor.unguarded
 failure hypervisor.unlocked
 failure hypervisor.unstopped
 failure journal.unread
+failure library.bad-kind
+failure library.bad-name
+failure library.exists
+failure library.invalid
+failure library.no-file
+failure library.no-source
+failure library.not-yours
+failure library.unreadable
 failure machine.already-running
 failure machine.bad-name
 failure machine.host-failed
@@ -514,3 +522,10 @@ failure system.too-large
 failure system.too-much-output
 failure system.two-names
 finding a socket is left at the place of the engine, and no engine answers on it: …
+failure library.bad-address
+failure library.not-followed
+failure library.reserved
+failure library.signed-address
+failure library.taken
+failure library.unkept
+failure library.unreachable
