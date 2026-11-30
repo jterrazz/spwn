@@ -92,18 +92,18 @@ func TestAMachineSharesTheFoldersOfTheHomeItWasMadeWith(t *testing.T) {
 	}
 }
 
-// invariant: the state the released Spwn keeps in the home, `.local/state/station`, is never shared, nor a folder
-// inside it or above it, in any case, though the door of the home reaches each of them as a folder: a create asking
-// for one leaves no record and asks the hypervisor nothing.
-func TestTheReleasedSpwnsStateIsNeverSharedNorAFolderAboveIt(t *testing.T) {
+// invariant: the state a program keeps in the home, under `.local/state`, the released Spwn's included, is never
+// shared, nor a folder inside it or above it, in any case, though the door of the home reaches each of them as a
+// folder: a create asking for one leaves no record and asks the hypervisor nothing.
+func TestTheStateAProgramKeepsInTheHomeIsNeverSharedNorAFolderAboveIt(t *testing.T) {
 	ctx := context.Background()
 	files := &linked{Files: systemfake.NewFiles()}
-	files.Folder(".local/state/station/known_hosts")
+	files.Folder(".local/state/program/known_hosts")
 	files.Folder("code/app")
 	technology := hypervisorfake.New(guests.Guest{Name: "base"})
 	host := owned(technology, record.InProcess())
 	host.Home, host.Unshared = housed(t.TempDir(), files), machine.Unshared
-	for _, folder := range []string{".local/state/station", ".local/state/station/known_hosts", ".local/state", ".local", ".LOCAL/State/Station", "code/app,.local/state/station"} {
+	for _, folder := range []string{".local/state/program", ".local/state/program/known_hosts", ".local/state", ".local", ".LOCAL/State/Program", "code/app,.local/state/program"} {
 		mounts, err := domain.Mounts(folder, machine.Unshared)
 		if err == nil {
 			err = host.Create(ctx, domain.Order{Name: "dev", Image: "base", Mounts: mounts})
