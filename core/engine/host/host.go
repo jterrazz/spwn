@@ -195,6 +195,11 @@ func refusal(e extension.Extension) string {
 			return fmt.Sprintf("the grant %q is unknown, or declared twice", grant)
 		}
 	}
+	for _, command := range e.Commands {
+		if noun, verb, named := strings.Cut(command.Call, "."); !named || noun != e.Name || verb == "" {
+			return fmt.Sprintf("the command %q is no call named %s.<verb>: an extension commands its own noun alone", command.Call, e.Name)
+		}
+	}
 	if wrong := admin(e); wrong != "" {
 		return wrong
 	}
@@ -215,8 +220,8 @@ func refusal(e extension.Extension) string {
 		if meta.Brick() != e.Name {
 			return fmt.Sprintf("the call %s is not named %s.<verb>", meta.Name, e.Name)
 		}
-		if slices.ContainsFunc(meta.Inputs, func(in call.Input) bool { return in.Name == "machine" }) {
-			return fmt.Sprintf("the call %s reads an input named machine, which the core reads first", meta.Name)
+		if slices.ContainsFunc(meta.Inputs, func(in call.Input) bool { return in.Name == "machine" || in.On }) {
+			return fmt.Sprintf("the call %s reads an input named machine, or the machine it acts on, which the core reads first", meta.Name)
 		}
 	}
 	for _, kind := range e.Kinds {
