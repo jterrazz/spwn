@@ -1,20 +1,20 @@
 description: with Spwn Next closed, a command no call answers is unknown, never not open
 
 runs:
-    - command: servers enable web
+    - command: design show web
       exit: 2
       stdout: ''
       stderr: |
-          no call of this program has that name: servers enable web
+          no call of this program has that name: design show web
             repair: run the program with no argument to list every command
-    - command: servers
+    - command: design
       exit: 2
       stdout: ''
       stderr: |
-          no call of this program has that name: servers
+          no call of this program has that name: design
             repair: run the program with no argument to list every command
-    - command: servers --json
+    - command: design --json
       exit: 2
       stdout: |
-          {"error":{"code":"command.unknown","type":"not-found","subject":"servers","when":"no call of this program has that name","repair":"run the program with no argument to list every command"}}
+          {"error":{"code":"command.unknown","type":"not-found","subject":"design","when":"no call of this program has that name","repair":"run the program with no argument to list every command"}}
       stderr: ''
