@@ -21,7 +21,13 @@ createServer((connection) => connection.once('data', () => connection.destroy())
 export default function setup(): void {
     execFileSync(
         'go',
-        ['build', '-ldflags=-X spwn.sh/app.computer=no-mac -X spwn.sh/app.ssh=home', '-o', `${BINARY}.${process.pid}`, '.'],
+        [
+            'build',
+            '-ldflags=-X spwn.sh/app.computer=no-mac -X spwn.sh/app.ssh=home',
+            '-o',
+            `${BINARY}.${process.pid}`,
+            '.',
+        ],
         {
             cwd: MEMBER,
             stdio: 'inherit',
