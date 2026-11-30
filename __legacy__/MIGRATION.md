@@ -18,12 +18,6 @@ A destination is a unit of the skeleton (a brick, a zone, a face of the program,
 | `__legacy__/apps/gate/sdk` | `core/plugin` | what the code of a service is written with belongs to the API a plugin is written against |
 | `__legacy__/catalog` | `store/plugins` | |
 | `__legacy__/docker` | `deleted` | the image the old tests ran in: an agent now works on a machine, not in a container |
-| `__legacy__/docs/_assets` | `deleted` | the pictures of the old README |
-| `__legacy__/docs/concepts` | `docs/concepts` | |
-| `__legacy__/docs/decisions` | `docs/decisions` | |
-| `__legacy__/docs/guides` | `docs/guides` | |
-| `__legacy__/docs/reference` | `docs/reference` | what is reference is generated from the declarations |
-| `__legacy__/docs/start` | `docs/guides` | |
 | `__legacy__/machines/apps/desktop` | `app/desktop` | |
 | `__legacy__/machines/apps/desktop/src/presentation/ui` | `ui/components` | |
 | `__legacy__/machines/apps/menubar` | `app/desktop` | |
