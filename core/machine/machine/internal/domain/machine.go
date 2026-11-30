@@ -3,6 +3,7 @@ package domain
 import (
 	"regexp"
 
+	"spwn.sh/core/extension"
 	"spwn.sh/core/machine/machine/contract"
 )
 
@@ -20,8 +21,10 @@ type Machine struct {
 
 var name = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
 
+// invariant: a name is a machine's, lowercase letters, digits and dashes, or the name of the computer itself, which
+// no machine can take.
 func Named(raw string) (string, error) {
-	if !name.MatchString(raw) {
+	if raw != extension.ThisMac && !name.MatchString(raw) {
 		return "", contract.BadName.Of(raw)
 	}
 	return raw, nil

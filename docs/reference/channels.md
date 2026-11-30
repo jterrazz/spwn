@@ -7,7 +7,7 @@ A channel is one family of calls. Its mark is the hash of what its documents car
 The hello is format 1, and its link mark is `sha256:2cfc95d2d5d4974670a6204d7a9c3003fec182359ff6249114ff2de6e73b3d45`.
 
 - `accounts`: a channel of 3 calls, marked `sha256:7754899d1db4cdbf8fb1061ab990492e15f9e1127007fcdec88616a547f3ab2b`
-- `activity`: a channel of 1 call, marked `sha256:301b7ad2e98315d32e3d241a0eebba35e622b2152d17f6a69dc33a20abee6d6b`
+- `activity`: a channel of 1 call, marked `sha256:f6b24232cf6dd21fc4bd120818c22d58db5221da89355f0e74ac7f09ef2268a4`
 - `agents`: a channel of 1 call, marked `sha256:22119addff5246b1a5218ab8b1b77022ebfbb1a42e60d6663075c231040136cb`
 - `board`: a channel of 2 calls, marked `sha256:9923d545d8da317aa83a0476871d5acb4e8035d5d007125984c15bffe1c9a3d8`
 - `configuration`: a channel of 1 call, marked `sha256:ebfe4c189d757fbd5011f10421ebe92f7eeb361407f61b0ca6e6ccc39e0468ad`
