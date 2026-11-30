@@ -3,6 +3,7 @@ package specs_test
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -107,9 +108,9 @@ func TestWhatNeedsTheOwnerIsOneListRankedAndCounted(t *testing.T) {
 	given := findings.Given{Checks: checks(), Machines: fleet("lab", "dev", "idle")}
 	got, err := invoke(t, given, "needs.list", "")
 	want := `{"needs":[` +
-		`{"id":"7442bed6","from":"This Mac","machine":"dev","check":"disk","tone":"warn","says":"dev is full","repair":"free some space","unread":false},` +
-		`{"id":"018e2d47","from":"This Mac","machine":"idle","check":"disk","tone":"warn","says":"idle is full","repair":"free some space","unread":false},` +
-		`{"id":"5e30f8c6","from":"This Mac","machine":"lab","check":"disk","tone":"warn","says":"this check could not be read: the machine is stopped","repair":"list what needs you again, and report the check if it stays unread","unread":true}],` +
+		`{"id":"7442bed6","from":"This Mac","machine":"dev","check":"disk","tone":"warn","says":"dev is full","repair":"free some space","unread":false,"cleared":false},` +
+		`{"id":"018e2d47","from":"This Mac","machine":"idle","check":"disk","tone":"warn","says":"idle is full","repair":"free some space","unread":false,"cleared":false},` +
+		`{"id":"5e30f8c6","from":"This Mac","machine":"lab","check":"disk","tone":"warn","says":"this check could not be read: the machine is stopped","repair":"list what needs you again, and report the check if it stays unread","unread":true,"cleared":false}],` +
 		`"counts":[{"machine":"lab","needs":1},{"machine":"dev","needs":1},{"machine":"idle","needs":1}]}`
 	if err != nil || got != want {
 		t.Errorf("the needs are\n%s\nwant\n%s\n(%v)", got, want, err)
@@ -207,7 +208,7 @@ func TestNothingAnotherMacReportedRunsOnThisMac(t *testing.T) {
 	}
 	named := contract.Need{Machine: "mini-dev", Check: "disk", Tone: "loud", Says: "mini-dev is full", Repair: "free some space",
 		Fix: &contract.Fix{Call: "machines.delete", Arguments: map[string]string{"machine": "mini-dev"}}}
-	given := findings.Given{Machines: fleet(extension.ThisMac), Peers: m.router(), Reporters: []findings.Reporter{reporter("Mac mini", lying, named)}}
+	given := findings.Given{Machines: fleet(extension.ThisMac), Peers: m.router(), Reporters: reporting(reporter("Mac mini", lying, named))}
 	needs := listed(t, given).Needs
 	if len(needs) != 3 {
 		t.Fatalf("the needs: %+v", needs)
@@ -256,7 +257,7 @@ func TestNothingAnotherMacReportedRunsOnThisMac(t *testing.T) {
 func TestEveryDeclaredOutcomeOfShowAndFix(t *testing.T) {
 	var asked []string
 	m := mac{listed: states("missing", "granted"), asked: &asked}
-	given := findings.Given{Checks: checks(), Machines: fleet(extension.ThisMac), Peers: m.router(), Reporters: []findings.Reporter{reporter("Mac mini", contract.Need{Says: "full"})}}
+	given := findings.Given{Checks: checks(), Machines: fleet(extension.ThisMac), Peers: m.router(), Reporters: reporting(reporter("Mac mini", contract.Need{Says: "full"}))}
 	needs := listed(t, given).Needs
 	own, byHand, far := needs[0], needs[1], needs[2]
 	shown, err := invoke(t, given, "needs.show", `{"id":"`+byHand.ID+`"}`)
@@ -290,11 +291,63 @@ func TestEveryDeclaredOutcomeOfShowAndFix(t *testing.T) {
 	}
 }
 
+func reporting(reporters ...findings.Reporter) func() []findings.Reporter {
+	return func() []findings.Reporter { return reporters }
+}
+
+// invariant: a need cleared at this Mac leaves the list and the count of its machine, is listed again marked with
+// --all, and stays cleared across readings while it says the same thing; an id nothing holds is refused, and a clear
+// is a call of this Mac alone, never one a paired Mac reaches.
+func TestANeedClearedAtThisMacLeavesTheListUntilAll(t *testing.T) {
+	composed := findings.Compose(findings.Given{Checks: checks(), Machines: fleet("dev", "lab"), Reporters: reporting(reporter("Mac mini", contract.Need{Says: "full"}))})
+	run := func(name, input string) (any, error) {
+		for _, handler := range composed.Calls {
+			if handler.Meta().Name == name {
+				return handler.Invoke(context.Background(), json.RawMessage(input), nil)
+			}
+		}
+		t.Fatalf("no call %s", name)
+		return nil, nil
+	}
+	before, err := run("needs.list", `{}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	full := before.(contract.Needs).Needs[0]
+	if full.Machine != "dev" || full.Says != "dev is full" || composed.Count(context.Background(), "dev") != 1 {
+		t.Fatalf("the first need: %+v", full)
+	}
+	if out, err := run("needs.clear", `{"id":"`+full.ID+`"}`); err != nil || out.(contract.Cleared).Need != full.ID {
+		t.Fatalf("a clear: %+v, %v", out, err)
+	}
+	after, _ := run("needs.list", `{}`)
+	for _, need := range after.(contract.Needs).Needs {
+		if need.ID == full.ID {
+			t.Errorf("a cleared need is listed: %+v", need)
+		}
+	}
+	if counts := after.(contract.Needs).Counts; counts[0] != (contract.Count{Machine: "dev", Needs: 0}) || composed.Count(context.Background(), "dev") != 0 || len(composed.Of(context.Background(), "dev")) != 0 {
+		t.Errorf("a cleared need is counted: %+v", counts)
+	}
+	all, _ := run("needs.list", `{"all":"true"}`)
+	if needs := all.(contract.Needs).Needs; len(needs) != len(before.(contract.Needs).Needs) || !slices.ContainsFunc(needs, func(n contract.Need) bool { return n.ID == full.ID && n.Cleared }) {
+		t.Errorf("--all: %+v", needs)
+	}
+	if _, err := run("needs.clear", `{"id":"00000000"}`); failure.From(err).Mode.Code != contract.NoNeed.Code {
+		t.Errorf("an id nothing holds: %v", err)
+	}
+	for _, handler := range composed.Calls {
+		if handler.Meta().Name == contract.Clear.Name && (handler.Meta().Far || !handler.Meta().Plans) {
+			t.Errorf("needs.clear is reached from afar, or has no plan: %+v", handler.Meta())
+		}
+	}
+}
+
 // invariant: a Mac that cannot be asked what it needs is one unread need of that Mac, ranked after what was found,
 // never a silence and never a failure of the list.
 func TestAMacThatCannotBeAskedIsANeedNeverASilence(t *testing.T) {
 	silent := findings.Reporter{Mac: "Mac mini", Read: func(context.Context) ([]contract.Need, error) { return nil, stopped.Of("Mac mini") }}
-	needs := listed(t, findings.Given{Checks: checks(), Machines: fleet("dev"), Reporters: []findings.Reporter{silent}}).Needs
+	needs := listed(t, findings.Given{Checks: checks(), Machines: fleet("dev"), Reporters: reporting(silent)}).Needs
 	last := needs[len(needs)-1]
 	if len(needs) != 2 || last.From != "Mac mini" || last.Machine != "Mac mini" || !last.Unread || last.Fix != nil ||
 		last.Says != "what Mac mini needs could not be read: the machine is stopped" {

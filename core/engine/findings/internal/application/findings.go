@@ -2,6 +2,8 @@ package application
 
 import (
 	"context"
+	"slices"
+	"sync"
 
 	"spwn.sh/core/engine/findings/contract"
 	"spwn.sh/core/engine/findings/internal/application/gateway"
@@ -34,8 +36,11 @@ type Findings struct {
 	Checks []Check
 	// value: the names of the machines that are there; nil when no space gave any.
 	Machines func(ctx context.Context) ([]string, error)
-	// value: the other Macs that report what they need, in the order the link lists them; none until there is a link.
-	Reporters []Reporter
+	// value: the other Macs that report what they need, in the order the link lists them, read again at each listing:
+	// a Mac whose link closed, or whose channel of needs is off, reports nothing from then on.
+	Reporters func() []Reporter
+	// value: the ids the owner cleared at this Mac.
+	Cleared *Cleared
 	// value: this Mac, whose permissions raise a need; none for a program that reads none.
 	Mac gateway.Mac
 }
@@ -100,7 +105,10 @@ func (f Findings) given(ctx context.Context) []contract.Need {
 
 func (f Findings) reported(ctx context.Context) []contract.Need {
 	var needs []contract.Need
-	for _, reporter := range f.Reporters {
+	if f.Reporters == nil {
+		return nil
+	}
+	for _, reporter := range f.Reporters() {
 		said, err := reporter.Read(ctx)
 		if err != nil {
 			needs = append(needs, domain.Unasked(reporter.Mac, err))
@@ -113,7 +121,9 @@ func (f Findings) reported(ctx context.Context) []contract.Need {
 	return needs
 }
 
-func (f Findings) List(ctx context.Context, _ contract.NoInput) (contract.Needs, error) {
+// invariant: a need cleared at this Mac leaves the list and every count, and is listed again, marked, only when every
+// need is asked for.
+func (f Findings) List(ctx context.Context, in contract.ListInput) (contract.Needs, error) {
 	machines, err := f.machines(ctx)
 	if err != nil {
 		return contract.Needs{}, contract.Unread.Because("the machines", err)
@@ -122,12 +132,16 @@ func (f Findings) List(ctx context.Context, _ contract.NoInput) (contract.Needs,
 	for _, machine := range machines {
 		needs = append(needs, f.of(ctx, machine)...)
 	}
-	needs = append(needs, f.reported(ctx)...)
-	return contract.Needs{Needs: domain.Ranked(needs), Counts: domain.Counted(machines, needs)}, nil
+	needs = f.Cleared.mark(append(needs, f.reported(ctx)...))
+	counted := f.Cleared.left(needs)
+	if in.All == "" {
+		needs = counted
+	}
+	return contract.Needs{Needs: domain.Ranked(needs), Counts: domain.Counted(machines, counted)}, nil
 }
 
 func (f Findings) Show(ctx context.Context, in contract.NeedInput) (contract.Need, error) {
-	listed, err := f.List(ctx, contract.NoInput{})
+	listed, err := f.List(ctx, contract.ListInput{All: "true"})
 	if err != nil {
 		return contract.Need{}, err
 	}
@@ -169,12 +183,66 @@ func (f Findings) Fix(ctx context.Context, in contract.NeedInput) (contract.Fixe
 	return contract.Fixed{Need: need.ID, Call: need.Fix.Call, Says: says}, nil
 }
 
-// value: how many needs one machine has, for the tree that shows it beside the machine.
-func (f Findings) Count(ctx context.Context, machine string) int {
-	return len(f.of(ctx, machine))
+// invariant: a need is cleared only at this Mac, by its id, and stays cleared while it says the same thing: a need
+// that changes has another id, and is listed again. A clear changes nothing on the machine or the Mac it is about.
+func (f Findings) Clear(ctx context.Context, in contract.NeedInput) (contract.Cleared, error) {
+	need, err := f.Show(ctx, in)
+	if err != nil {
+		return contract.Cleared{}, err
+	}
+	f.Cleared.add(need.ID)
+	return contract.Cleared{Need: need.ID}, nil
 }
 
-// value: the needs of one machine, ranked, for the overview of that machine: the ones this Mac read of it.
+func (f Findings) ClearPlan(ctx context.Context, in contract.NeedInput) (call.Plan, error) {
+	need, err := f.Show(call.Reading(ctx), in)
+	if err != nil {
+		return call.Plan{}, err
+	}
+	return call.Plan{Steps: []string{"clear " + need.ID + " from the list of this Mac, until it says something else: " + need.Says}, Writes: []string{}}, nil
+}
+
+// value: how many needs one machine has, for the tree that shows it beside the machine: the ones not cleared.
+func (f Findings) Count(ctx context.Context, machine string) int {
+	return len(f.Cleared.left(f.of(ctx, machine)))
+}
+
+// value: the needs of one machine, ranked, for the overview of that machine: the ones this Mac read of it and the
+// owner did not clear.
 func (f Findings) Of(ctx context.Context, machine string) []contract.Need {
-	return domain.Ranked(f.of(ctx, machine))
+	return domain.Ranked(f.Cleared.left(f.of(ctx, machine)))
+}
+
+// value: the ids the owner cleared at this Mac, for the life of the engine.
+type Cleared struct {
+	mu  sync.Mutex
+	ids []string
+}
+
+func (c *Cleared) add(id string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !slices.Contains(c.ids, id) {
+		c.ids = append(c.ids, id)
+	}
+}
+
+func (c *Cleared) holds(id string) bool {
+	if c == nil {
+		return false
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return slices.Contains(c.ids, id)
+}
+
+func (c *Cleared) mark(needs []contract.Need) []contract.Need {
+	for i := range needs {
+		needs[i].Cleared = c.holds(needs[i].ID)
+	}
+	return needs
+}
+
+func (c *Cleared) left(needs []contract.Need) []contract.Need {
+	return slices.DeleteFunc(slices.Clone(needs), func(need contract.Need) bool { return c.holds(need.ID) })
 }
