@@ -330,6 +330,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 
 // invariant: every file of the project is read and written through the one door opened on its folder.
 func over(source Configuration, clock Clock, world World, folder systemfiles.Files, spaces Spaces, extensions ...extension.Extension) (Core, error) {
+	extensions = host.Hold(extensions...)
 	fleet := &reached{}
 	resolved := map[string]configuration.Values{}
 	kept := books.Histories{}
@@ -476,7 +477,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	if spaces.Declared != nil {
 		switches.Declared = spaces.Declared(handed)
 	}
-	parts := slices.Concat(above, extensions)
+	parts := slices.Concat(host.Hold(above...), extensions)
 	if err := host.Validate(parts...); err != nil {
 		return Core{}, err
 	}
