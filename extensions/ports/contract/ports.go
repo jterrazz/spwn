@@ -90,14 +90,14 @@ type DeclareInput struct {
 var List = extension.Declaration[ListInput, Ports]{
 	Name:    "ports.list",
 	Summary: "List every listening port by who can reach it: needs you, public, private, this machine only.",
-	Example: "ports list build",
+	Example: "ports list --on build",
 	Errors:  []extension.Mode{Unreadable},
 }
 
 var Share = extension.Declaration[ShareInput, Ports]{
 	Name:    "ports.share",
 	Summary: "Reserve a machine's port and share it, with the private network unless another audience is named; the link is printed before anything listens.",
-	Example: "ports share build 3000 --to private --confirm 3000",
+	Example: "ports share 3000 --on build --to private --confirm 3000",
 	Errors:  []extension.Mode{NotAPort, Reserved, UnknownAudience, NoTailscale, SignedOut, Taken, NoFunnelPort, StillShared, Refused, Unreadable},
 	Names:   "port",
 	Confirm: func(in ShareInput) extension.Action {
@@ -126,28 +126,28 @@ var Schemes = []string{"on", "off"}
 var HTTPS = extension.Declaration[HTTPSInput, Ports]{
 	Name:    "ports.https",
 	Summary: "Make a machine's private links https:// with a certificate, or plain http://; a public link stays https://, the one scheme Funnel takes.",
-	Example: "ports https mini off",
+	Example: "ports https off --on mini",
 	Errors:  []extension.Mode{UnknownScheme, NoTailscale, StillShared, Refused, Unreadable},
 }
 
 var Unshare = extension.Declaration[PortInput, Ports]{
 	Name:    "ports.unshare",
 	Summary: "Stop sharing a port, and do not share it again until asked.",
-	Example: "ports unshare build 3000",
+	Example: "ports unshare 3000 --on build",
 	Errors:  []extension.Mode{NotAPort, NotShared, StillShared, Unreadable},
 }
 
 var Declare = extension.Declaration[DeclareInput, Ports]{
 	Name:    "ports.declare",
 	Summary: "Say that a port is made public by something outside Spwn, so it is listed as such.",
-	Example: "ports declare mini 8080 --via lan",
+	Example: "ports declare 8080 --on mini --via lan",
 	Errors:  []extension.Mode{NotAPort, UnknownRoute, Unreadable},
 }
 
 var Undeclare = extension.Declaration[PortInput, Ports]{
 	Name:    "ports.undeclare",
 	Summary: "Take a declaration back.",
-	Example: "ports undeclare mini 8080",
+	Example: "ports undeclare 8080 --on mini",
 	Errors:  []extension.Mode{NotAPort, NotDeclared, Unreadable},
 }
 
@@ -210,19 +210,19 @@ var (
 		Code:   "ports.not-shared",
 		Type:   extension.Refused,
 		When:   "Spwn does not share that port of the machine",
-		Repair: "nothing to do: `ports list <machine>` says what is shared",
+		Repair: "nothing to do: `ports list --on <machine>` says what is shared",
 	}
 	NotDeclared = extension.Mode{
 		Code:   "ports.not-declared",
 		Type:   extension.Refused,
 		When:   "no declaration names that port of the machine",
-		Repair: "nothing to do: `ports list <machine>` says what is declared",
+		Repair: "nothing to do: `ports list --on <machine>` says what is declared",
 	}
 	StillShared = extension.Mode{
 		Code:   "ports.still-shared",
 		Type:   extension.Failed,
 		When:   "the private network did not take back the entry that serves the port, so it is still reached as it was: Spwn asks it again at every beat, and gives the port to no other share until it goes",
-		Repair: "check that Tailscale runs on the machine; `ports list <machine>` says when the entry is gone",
+		Repair: "check that Tailscale runs on the machine; `ports list --on <machine>` says when the entry is gone",
 	}
 	Refused = extension.Mode{
 		Code:   "ports.refused",

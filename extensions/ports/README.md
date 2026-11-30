@@ -5,12 +5,12 @@ See what listens on a machine, and share a port beyond it.
 A share names who reaches a port: the machine alone (`local`), the private network its owner's machines share (`private`), or anyone on the internet (`public`). One that names none reaches the private network, as the words of `ports share` say, never the internet, and every share is asked by its number typed again, `--confirm <port>`: `--yes` shares nothing. Beyond the machine a share goes through Tailscale on that machine: `tailscale serve` for the private network, `tailscale funnel` for the internet, on the first of 443, 8443 and 10000 that serves nothing.
 
 ```sh
-.artifacts/go/spwn ports share build 3000 --confirm 3000                # the private network
-.artifacts/go/spwn ports share build 3000 --to local --confirm 3000
-.artifacts/go/spwn ports unshare build 3000
-.artifacts/go/spwn ports declare mini 8080 --via lan
-.artifacts/go/spwn ports list build --all
-.artifacts/go/spwn ports https mini off
+.artifacts/go/spwn ports share 3000 --on build --confirm 3000                # the private network
+.artifacts/go/spwn ports share 3000 --on build --to local --confirm 3000
+.artifacts/go/spwn ports unshare 3000 --on build
+.artifacts/go/spwn ports declare 8080 --on mini --via lan
+.artifacts/go/spwn ports list --on build --all
+.artifacts/go/spwn ports https off --on mini
 ```
 
 ## Read it in five minutes
