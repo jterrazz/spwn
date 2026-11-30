@@ -1,6 +1,7 @@
 package channel_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -436,9 +437,10 @@ func TestTheHelloIsReadFormatFirst(t *testing.T) {
 		t.Fatalf("a hello does not read back: %v", err)
 	}
 	for written, says := range map[string]string{
-		`{"spwn":1,"link":"sha256:x","whatever":[1]}`: "its hello is format 1, and this build reads format 2",
+		`{"spwn":1,"link":"sha256:x","whatever":[1]}`: "its hello is format 1, and this build reads format 3",
+		`{"spwn":2,"link":"sha256:x","channels":{}}`:  "its hello is format 2, and this build reads format 3",
 		`{"link":"sha256:x"}`:                         "it is no hello of spwn: its first word is not `spwn`",
-		`{"spwn":2,"link":"sha256:x","extra":true}`:   `its hello is format 2 and does not read as one: json: unknown field "extra"`,
+		`{"spwn":3,"link":"sha256:x","extra":true}`:   `its hello is format 3 and does not read as one: json: unknown field "extra"`,
 	} {
 		if _, err := channel.ReadHello([]byte(written)); err == nil || err.Error() != says {
 			t.Errorf("%s: got %v, want %q", written, err, says)
@@ -449,7 +451,7 @@ func TestTheHelloIsReadFormatFirst(t *testing.T) {
 // invariant: the hello's bytes are pinned: a change to its shape moves the mark of the link, which this golden holds.
 func TestTheHelloIsTheBytesItsGoldenHolds(t *testing.T) {
 	h := channel.Greet(channel.Build{Version: "0.42.0", Commit: "52bcdb61d"}, described(buildA()[:1]))
-	want := `{"spwn":2,"link":"` + channel.LinkMark() + `","build":{"version":"0.42.0","commit":"52bcdb61d"},"channels":{"example":"` + channel.Mark(described(buildA()[:1])[0]) + `"},"guards":[],"needs":{}}`
+	want := `{"spwn":3,"link":"` + channel.LinkMark() + `","build":{"version":"0.42.0","commit":"52bcdb61d"},"channels":{"example":"` + channel.Mark(described(buildA()[:1])[0]) + `"},"guards":[],"needs":{}}`
 	if string(h.Written()) != want {
 		t.Errorf("got:\n%s\nwant:\n%s", h.Written(), want)
 	}
@@ -464,7 +466,7 @@ func TestThePageHoldsEveryMarkAndTheFormatRisesWithTheHello(t *testing.T) {
 	descriptions := described(buildA())
 	page := channel.Page("demo", descriptions)
 	for _, line := range []string{
-		"The hello is format 2, and its link mark is `" + channel.LinkMark() + "`.",
+		"The hello is format 3, and its link mark is `" + channel.LinkMark() + "`.",
 		"- `example`: a channel of 1 call, marked `" + channel.Mark(descriptions[0]) + "`\n",
 		"- `shelves`: a channel of 1 call, needs `example`, `notes`, marked `" + channel.Mark(descriptions[2]) + "`\n",
 		"- `vault`: a guard of 1 call, marked `" + channel.Mark(descriptions[3]) + "`\n",
@@ -480,31 +482,35 @@ func TestThePageHoldsEveryMarkAndTheFormatRisesWithTheHello(t *testing.T) {
 	if err := channel.Raised(moved); err == nil || !strings.Contains(err.Error(), "raise `channel.Format`") {
 		t.Errorf("a hello changed in place is not refused: %v", err)
 	}
-	older := strings.Replace(moved, "format 2,", "format 1,", 1)
+	older := strings.Replace(moved, "format 3,", "format 2,", 1)
 	if err := channel.Raised(older); err != nil {
 		t.Errorf("a page of an older format is refused: %v", err)
 	}
-	newer := strings.Replace(page, "format 2,", "format 3,", 1)
+	newer := strings.Replace(page, "format 3,", "format 4,", 1)
 	if err := channel.Raised(newer); err == nil {
 		t.Error("a format lowered is not refused")
 	}
 }
 
-const linkPin = "12b01fdb26d805ec11a905a218875f0e4d6671c837405aec2e44980ce1b31305"
+const linkPin = "f3f4df35262a05b879631284bf021085acbb735c9c39071ef28a97da97fd5de2"
 
 // invariant: a frame is a call and its input and nothing else: one that says which device or which place it comes
 // from is refused whole, so the transport alone says who asks; an answer holds a document or a failure.
 func TestAFrameIsACallAndItsInputAlone(t *testing.T) {
-	f := channel.Frame{Call: "example.read", Input: json.RawMessage(`{"machine":"dev"}`)}
-	if read, err := channel.ReadFrame(f.Written()); err != nil || read.Call != f.Call || string(read.Input) != string(f.Input) {
+	f := channel.Frame{Challenge: make([]byte, channel.ChallengeSize), Count: 1, Call: "example.read", Input: json.RawMessage(`{"machine":"dev"}`)}
+	if read, err := channel.ReadFrame(f.Written()); err != nil || read.Call != f.Call || string(read.Input) != string(f.Input) || read.Count != 1 {
 		t.Fatalf("a frame does not read back: %+v, %v", read, err)
 	}
+	counted := `"challenge":"` + strings.Repeat("A", 43) + `=","count":1,`
 	for _, written := range []string{
-		`{"call":"example.read","input":{},"far":false}`,
-		`{"call":"example.read","input":{},"from":"SHA256:x"}`,
-		`{"call":"example.read","input":{},"device":"mini"}`,
-		`{"input":{}}`,
-		`{"call":"example.read","input":{}}{"call":"devices.forget"}`,
+		`{` + counted + `"call":"example.read","input":{},"far":false}`,
+		`{` + counted + `"call":"example.read","input":{},"from":"SHA256:x"}`,
+		`{` + counted + `"call":"example.read","input":{},"device":"mini"}`,
+		`{` + counted + `"input":{}}`,
+		`{` + counted + `"call":"example.read","input":{}}{"call":"devices.forget"}`,
+		`{"call":"example.read","input":{}}`,
+		`{"challenge":"` + strings.Repeat("A", 43) + `=","count":0,"call":"example.read","input":{}}`,
+		`{"challenge":"AAAA","count":1,"call":"example.read","input":{}}`,
 	} {
 		if _, err := channel.ReadFrame([]byte(written)); err == nil {
 			t.Errorf("a frame is read: %s", written)
@@ -520,6 +526,36 @@ func TestAFrameIsACallAndItsInputAlone(t *testing.T) {
 		if _, err := channel.ReadAnswer([]byte(written)); (err == nil) != reads {
 			t.Errorf("%s: read %v, %v", written, err == nil, err)
 		}
+	}
+}
+
+// invariant: a challenge holds one challenge's bytes exactly, a greeting a hello, a key and a proof, each read
+// strictly; what a key signs for a hello is the challenge and the hello behind the link's own prefix, so a challenge
+// or a hello that differs is another message.
+func TestAChallengeAndAGreetingAreReadStrictly(t *testing.T) {
+	drawn := make([]byte, channel.ChallengeSize)
+	drawn[0] = 7
+	if read, err := channel.ReadChallenge(channel.Challenge{Challenge: drawn}.Written()); err != nil || !bytes.Equal(read.Challenge, drawn) {
+		t.Fatalf("a challenge does not read back: %+v, %v", read, err)
+	}
+	for _, written := range []string{`{"challenge":"AAAA"}`, `{}`, `{"challenge":"` + strings.Repeat("A", 43) + `=","for":"mini"}`} {
+		if _, err := channel.ReadChallenge([]byte(written)); err == nil {
+			t.Errorf("a challenge is read: %s", written)
+		}
+	}
+	g := channel.Greeting{Hello: json.RawMessage(`{"spwn":3}`), Key: "ecdsa-sha2-nistp256 AAAA", Proof: []byte{1}}
+	if read, err := channel.ReadGreeting(g.Written()); err != nil || read.Key != g.Key || string(read.Hello) != string(g.Hello) {
+		t.Fatalf("a greeting does not read back: %+v, %v", read, err)
+	}
+	for _, written := range []string{`{"hello":{"spwn":3},"key":"k","proof":""}`, `{"hello":{"spwn":3},"key":"","proof":"AQ=="}`, `{"hello":{"spwn":3},"key":"k","proof":"AQ==","device":"mini"}`, `{"spwn":3}`} {
+		if _, err := channel.ReadGreeting([]byte(written)); err == nil {
+			t.Errorf("a greeting is read: %s", written)
+		}
+	}
+	other := slices.Clone(drawn)
+	other[1] = 1
+	if bytes.Equal(channel.Proved(drawn, []byte("hello")), channel.Proved(other, []byte("hello"))) || bytes.Equal(channel.Proved(drawn, []byte("hello")), channel.Proved(drawn, []byte("hellO"))) {
+		t.Error("two hellos or two challenges prove one message")
 	}
 }
 

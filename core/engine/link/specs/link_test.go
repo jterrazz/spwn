@@ -96,9 +96,9 @@ func TestTheDoorRefusesACallOnAChannelItHoldsOff(t *testing.T) {
 	if _, _, errA, _ := linktest.Join(t, a, b); errA != nil {
 		t.Fatal(errA)
 	}
-	answer, err := channel.ReadAnswer(b.Link.Serve(context.Background(), a.Line, channel.Frame{Call: "notes.read", Input: json.RawMessage(`{}`)}.Written()))
-	if err != nil || answer.Failure == nil || answer.Failure.Code != string(contract.Off.Code) || !strings.Contains(answer.Failure.Says, "Notes") {
-		t.Errorf("the door answered %+v, %v", answer, err)
+	answer := a.Forge(b, a.Line, "notes.read", `{}`)
+	if answer.Failure == nil || answer.Failure.Code != string(contract.Off.Code) || !strings.Contains(answer.Failure.Says, "Notes") {
+		t.Errorf("the door answered %+v", answer)
 	}
 	if ran := b.Ran.Names(); len(ran) != 0 {
 		t.Errorf("handlers ran: %v", ran)
@@ -123,7 +123,7 @@ func TestAGuardThatDiffersRefusesTheWholeLink(t *testing.T) {
 		if _, err := ask(b, ba, name); code(err) != contract.Off.Code {
 			t.Errorf("%s passed a refused link from b: %v", name, err)
 		}
-		answer, _ := channel.ReadAnswer(b.Link.Serve(context.Background(), a.Line, channel.Frame{Call: name, Input: json.RawMessage(`{}`)}.Written()))
+		answer := a.Forge(b, a.Line, name, `{}`)
 		if answer.Failure == nil || answer.Failure.Code != string(contract.Refused.Code) {
 			t.Errorf("%s passed b's door on a refused link: %+v", name, answer)
 		}
@@ -153,11 +153,9 @@ func TestEachSideSaysWhereAChannelDiffersFromTheOthersDescription(t *testing.T) 
 		}
 	}
 	for channelAsked, want := range map[string]string{"vault": "", "weather": "", "ghost": string(contract.Undescribed.Code)} {
-		answer, err := channel.ReadAnswer(h.Link.Serve(context.Background(), g.Line, channel.Frame{Call: channel.Describing, Input: json.RawMessage(`{"channel":"` + channelAsked + `"}`)}.Written()))
+		answer := g.Forge(h, g.Line, channel.Describing, `{"channel":"`+channelAsked+`"}`)
 		var description channel.Description
 		switch {
-		case err != nil:
-			t.Errorf("%s: %v", channelAsked, err)
 		case want != "":
 			if answer.Failure == nil || answer.Failure.Code != want {
 				t.Errorf("%s: %+v", channelAsked, answer)
@@ -241,7 +239,7 @@ func TestThreeBuildsAndNothingRelayed(t *testing.T) {
 	if errC != nil || state(ac, "notes") != channel.On || state(ab, "notes") != channel.Differs {
 		t.Fatalf("a to c: %v, notes %s; a to b: %s", errC, state(ac, "notes"), state(ab, "notes"))
 	}
-	answer, _ := channel.ReadAnswer(c.Link.Serve(context.Background(), b.Line, channel.Frame{Call: "notes.read", Input: json.RawMessage(`{}`)}.Written()))
+	answer := b.Forge(c, b.Line, "notes.read", `{}`)
 	if answer.Failure == nil || answer.Failure.Code != string(devices.Unpaired.Code) {
 		t.Errorf("b reached c with no pairing: %+v", answer)
 	}
@@ -286,7 +284,7 @@ func TestAFarMacAsksUnderItsOwnNameAlone(t *testing.T) {
 		t.Errorf("a key b never paired said hello: %v", err)
 	}
 	renamed := strings.Fields(a.Line)[0] + " " + strings.Fields(a.Line)[1] + " laptop"
-	answer, _ := channel.ReadAnswer(b.Link.Serve(context.Background(), renamed, channel.Frame{Call: "whoami.read", Input: json.RawMessage(`{}`)}.Written()))
+	answer := a.Forge(b, renamed, "whoami.read", `{}`)
 	if string(answer.Document) != `{"device":"studio"}` {
 		t.Errorf("a key that names itself laptop is read as %+v", answer)
 	}
@@ -300,7 +298,7 @@ func TestALocalCallIsNeverReachedThroughTheLink(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, refused := range map[string]failure.Code{"notes.reset": contract.Local.Code, "devices.forget": contract.Local.Code, "devices.list": contract.Local.Code} {
-		answer, _ := channel.ReadAnswer(b.Link.Serve(context.Background(), a.Line, channel.Frame{Call: name, Input: json.RawMessage(`{"device":"studio"}`)}.Written()))
+		answer := a.Forge(b, a.Line, name, `{"device":"studio"}`)
 		if answer.Failure == nil || answer.Failure.Code != string(refused) {
 			t.Errorf("%s: %+v", name, answer)
 		}
@@ -326,7 +324,7 @@ func TestALateFrameAfterAForgetIsRefused(t *testing.T) {
 		t.Errorf("a late frame: %v", err)
 	}
 	b.Pair(t, a, "")
-	answer, _ := channel.ReadAnswer(b.Link.Serve(context.Background(), a.Line, channel.Frame{Call: "whoami.read", Input: json.RawMessage(`{}`)}.Written()))
+	answer := a.Forge(b, a.Line, "whoami.read", `{}`)
 	if answer.Failure == nil || answer.Failure.Code != string(contract.Unopened.Code) {
 		t.Errorf("a device paired again is answered on the hello of before: %+v", answer)
 	}
@@ -336,6 +334,141 @@ func TestALateFrameAfterAForgetIsRefused(t *testing.T) {
 	}
 	if len(a.Link.Peers()) != 0 {
 		t.Errorf("a forgotten device is still a peer: %d", len(a.Link.Peers()))
+	}
+}
+
+// invariant: a frame is answered once: the same bytes sent again are refused as `link.replayed` before the call is
+// looked at, and its handler ran once; a frame counted at or below the last one received is refused the same way.
+func TestAFrameReplayedIsRefused(t *testing.T) {
+	a, b := pairedBuilds(t)
+	ab, _, err, _ := linktest.Join(t, a, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ask(a, ab, "whoami.read"); err != nil {
+		t.Fatal(err)
+	}
+	sent := a.Wires["mini"].Sent()
+	replayed, _ := channel.ReadAnswer(b.Link.Serve(context.Background(), a.Line, sent[len(sent)-1]))
+	if replayed.Failure == nil || replayed.Failure.Code != string(contract.Replayed.Code) {
+		t.Errorf("a frame sent again: %+v", replayed)
+	}
+	uncounted, _ := channel.ReadAnswer(b.Link.Serve(context.Background(), a.Line, []byte(`{"call":"whoami.read","input":{}}`)))
+	if uncounted.Failure == nil || uncounted.Failure.Code != string(contract.BadFrame.Code) {
+		t.Errorf("a frame of the format before, uncounted: %+v", uncounted)
+	}
+	if ran := b.Ran.Names(); len(ran) != 1 {
+		t.Errorf("handlers ran: %v", ran)
+	}
+	if _, err := ask(a, ab, "whoami.read"); err != nil {
+		t.Errorf("the next frame of the link: %v", err)
+	}
+}
+
+// invariant: a frame belongs to the hello it follows: once the dialer says hello again, a frame of the earlier hello
+// is refused as `link.replayed`, whatever its count.
+func TestAFrameOfAnEarlierHelloIsRefused(t *testing.T) {
+	a, b := pairedBuilds(t)
+	ab, _, err, _ := linktest.Join(t, a, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ask(a, ab, "whoami.read"); err != nil {
+		t.Fatal(err)
+	}
+	earlier := a.Wires["mini"].Sent()
+	if _, err := a.Dial(b); err != nil {
+		t.Fatal(err)
+	}
+	replayed, _ := channel.ReadAnswer(b.Link.Serve(context.Background(), a.Line, earlier[len(earlier)-1]))
+	if replayed.Failure == nil || replayed.Failure.Code != string(contract.Replayed.Code) || !strings.Contains(replayed.Failure.Says, "earlier hello") {
+		t.Errorf("a frame of the hello before: %+v", replayed)
+	}
+}
+
+// invariant: the first word of a key is a hello signed for a challenge its door drew: a key the book never paired is
+// drawn none; a hello with no challenge, one answering a challenge already answered, one that names another key than
+// the one the transport proved, and one signed by another key are refused as `link.unproved`, unread, and leave no
+// session.
+func TestAHelloIsProvedByTheKeyTheTransportProved(t *testing.T) {
+	a, b := pairedBuilds(t)
+	c := linktest.New(t, "laptop", "0.42.0")
+	b.Pair(t, c, "")
+	ctx := context.Background()
+	hello := a.Hello
+	stranger := linktest.New(t, "stranger", "0.42.0")
+	if _, err := b.Link.Challenge(ctx, stranger.Line); code(err) != devices.Unpaired.Code {
+		t.Errorf("a key b never paired was drawn a challenge: %v", err)
+	}
+	if _, err := b.Link.Greet(ctx, a.Line, linktest.Greeting(hello, a.Line, a.Key, nil)); code(err) != contract.Unproved.Code {
+		t.Errorf("a hello with no challenge drawn: %v", err)
+	}
+	drawn := func() []byte {
+		raw, err := b.Link.Challenge(ctx, a.Line)
+		if err != nil {
+			t.Fatal(err)
+		}
+		read, _ := channel.ReadChallenge(raw)
+		return read.Challenge
+	}
+	for name, greeting := range map[string]func(challenge []byte) []byte{
+		"a hello that names laptop's key": func(challenge []byte) []byte { return linktest.Greeting(hello, c.Line, a.Key, challenge) },
+		"a hello signed by laptop's key":  func(challenge []byte) []byte { return linktest.Greeting(hello, a.Line, c.Key, challenge) },
+		"a hello signed for another challenge": func(challenge []byte) []byte {
+			return linktest.Greeting(hello, a.Line, a.Key, make([]byte, channel.ChallengeSize))
+		},
+	} {
+		if answered, err := b.Link.Greet(ctx, a.Line, greeting(drawn())); code(err) != contract.Unproved.Code || answered != nil {
+			t.Errorf("%s: %s, %v", name, answered, err)
+		}
+	}
+	challenge := drawn()
+	if _, err := b.Link.Greet(ctx, a.Line, linktest.Greeting(hello, a.Line, a.Key, challenge)); err != nil {
+		t.Fatalf("a hello proved: %v", err)
+	}
+	if _, err := b.Link.Greet(ctx, a.Line, linktest.Greeting(hello, a.Line, a.Key, challenge)); code(err) != contract.Unproved.Code {
+		t.Errorf("a challenge answered twice: %v", err)
+	}
+	if answer := a.Forge(b, a.Line, "whoami.read", `{}`); answer.Failure == nil || answer.Failure.Code != string(contract.Unopened.Code) {
+		t.Errorf("an unproved hello left a session: %+v", answer)
+	}
+	if ran := b.Ran.Names(); len(ran) != 0 {
+		t.Errorf("handlers ran: %v", ran)
+	}
+}
+
+// invariant: a dialer that rewrites its signed greeting in flight, to another key or to a hello of the format
+// before, which counted no frame, is refused: the rewrite breaks the signature, and a hello of the format before,
+// signed whole, is refused by its format.
+func TestADowngradedHelloIsRefused(t *testing.T) {
+	a, b := pairedBuilds(t)
+	ctx := context.Background()
+	older := []byte(`{"spwn":2,"link":"sha256:x"}`)
+	wire := &linktest.Wire{From: a.Line, To: b, Reword: func(greeting []byte) []byte {
+		read, _ := channel.ReadGreeting(greeting)
+		read.Hello = older
+		return read.Written()
+	}}
+	if _, err := a.Link.Dial(ctx, b.Line, wire); code(err) != contract.Refused.Code || !strings.Contains(err.Error(), "link.unproved") {
+		t.Errorf("a hello downgraded in flight: %v", err)
+	}
+	raw, err := b.Link.Challenge(ctx, a.Line)
+	if err != nil {
+		t.Fatal(err)
+	}
+	drawn, _ := channel.ReadChallenge(raw)
+	if _, err := b.Link.Greet(ctx, a.Line, linktest.Greeting(older, a.Line, a.Key, drawn.Challenge)); code(err) != contract.Refused.Code || !strings.Contains(err.Error(), "its hello is format 2, and this build reads format 3") {
+		t.Errorf("a hello of the format before, signed: %v", err)
+	}
+	if answer := a.Forge(b, a.Line, "whoami.read", `{}`); answer.Failure == nil || answer.Failure.Code != string(contract.Refused.Code) {
+		t.Errorf("a frame after a hello of the format before: %+v", answer)
+	}
+	uncounted, _ := channel.ReadAnswer(b.Link.Serve(ctx, a.Line, []byte(`{"call":"whoami.read","input":{}}`)))
+	if uncounted.Failure == nil || uncounted.Failure.Code != string(contract.Refused.Code) {
+		t.Errorf("a frame of the format before: %+v", uncounted)
+	}
+	if ran := b.Ran.Names(); len(ran) != 0 {
+		t.Errorf("handlers ran: %v", ran)
 	}
 }
 

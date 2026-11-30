@@ -16,7 +16,7 @@ A channel of security is the exception: when a guard differs (the hello itself, 
 
 1. `describe.go`: `Of`, one channel per family of the calls a program composed, each described by what its JSON carries, its closed lists whole, and what it needs.
 2. `mark.go`: `Canonical`, the bytes two builds exchange, `Mark`, their hash, and `Verify`, which refuses a description that does not hash to the mark it was announced with.
-3. `hello.go`: `Hello`, the first document two builds exchange, `Greet`, and `ReadHello`, which reads its format first; `frame.go`: `Frame` and `Answer`, each read strictly.
+3. `hello.go`: `Hello`, the first document two builds exchange, `Greet`, and `ReadHello`, which reads its format first; `frame.go`: `Challenge`, which a door draws for one hello, `Greeting`, the hello with the key it is said with and that key's signature of both, `Frame`, counted on the challenge it follows, and `Answer`, each read strictly.
 4. `compare.go`: `Compare`, the verdict of two hellos, the same from either side, and `Trip`, for a mark that lied.
 5. `sentence.go`: `Sentence`, what the owner reads of a link.
 6. `page.go`: `Page`, every channel of a program with its mark, and `Raised`, which refuses a hello whose shape changed under the same format.
@@ -33,7 +33,7 @@ A channel of security is the exception: when a guard differs (the hello itself, 
 - The description of a channel: each call's name, the shape of what it reads and answers (each key by its JSON name, absent when it may be), the codes it may fail with, whether it asks before it runs and whether it answers again. Never a summary, an example or the words of a failure: a reworded sentence switches nothing off.
 - What a channel needs: a channel needs another when one of its documents holds a document that one other family alone reads or answers. The kernel's documents are words every channel shares.
 - The mark: the hash of the canonical description, under the format of marks; the same channel is the same bytes on any build.
-- The hello: its frozen prefix, `spwn` (its format) and `link` (the mark of the hello's own shape), read first; a hello of another format or another link mark refuses the link.
+- The hello: its frozen prefix, `spwn` (its format) and `link` (the mark of the hello's own shape), read first; a hello of another format or another link mark refuses the link. The link mark covers the challenge, the greeting, the frame, the answer and the description too, so none of them changes under one format.
 - The verdict: on, differs, off with a channel it needs, absent on one side, tripped; the link refused by its format, its link mark or a guard.
 
 ## Never

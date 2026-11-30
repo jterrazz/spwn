@@ -28,7 +28,12 @@ func Composed(families func() []string) (device.Device, string) {
 	if err != nil {
 		panic(err)
 	}
-	return device.Compose(device.Given{Shelf: record.InProcess(), Clock: clock{}, Families: families, Key: key, Presence: &Presence{Answer: device.Accepted}, Anchor: &Anchor{}}), line
+	return ComposedWith(key, families), line
+}
+
+// value: the device brick of one Mac composed whole on fakes, holding the key it is handed.
+func ComposedWith(key *Key, families func() []string) device.Device {
+	return device.Compose(device.Given{Shelf: record.InProcess(), Clock: clock{}, Families: families, Key: key, Presence: &Presence{Answer: device.Accepted}, Anchor: &Anchor{}})
 }
 
 // value: a device key held in the memory of the process, in place of a Secure Enclave: its public line, and a

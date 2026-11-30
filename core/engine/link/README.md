@@ -6,8 +6,8 @@ Two Macs on different builds keep talking where they still agree: each says hell
 
 ## Read it in five minutes
 
-1. `contract/link.go`: how a link refuses: `link.refused`, `link.unopened`, `link.local`, `link.off`, `link.bad-frame`, `link.undescribed`, and `link.answered` for a refusal the far Mac said.
-2. `internal/application/link.go`: `Greet` and `Serve`, the door a far Mac knocks at; `Dial` and `Ask`, the way to one.
+1. `contract/link.go`: how a link refuses: `link.refused`, `link.unopened`, `link.unproved`, `link.replayed`, `link.local`, `link.off`, `link.bad-frame`, `link.undescribed`, and `link.answered` for a refusal the far Mac said.
+2. `internal/application/link.go`: `Challenge`, `Greet` and `Serve`, the door a far Mac knocks at; `Dial` and `Ask`, the way to one.
 3. `internal/application/gateway/transport.go`: the transport, which proves the key that answers and says nothing else.
 4. `composition.go`: what the engine hands it, its build, its channels, its calls behind the book, and the book's answer to a key.
 5. `specs/linktest/`: two fake builds in one process, joined by an in-memory wire; `specs/link_test.go` holds the matrix on them.
@@ -22,6 +22,8 @@ Two Macs on different builds keep talking where they still agree: each says hell
 ## Owns
 
 - Who asks: the key the transport proved, recognized by the book at every hello and every frame, and known by the name this Mac's book gave it. No word of a frame names a device, an owner or a place: a frame that says one is refused whole.
+- The proof of a hello: the door draws a challenge for a key its book trusts, and the dialer's device key signs it with the hello. A hello with no challenge, one answering a challenge already answered, one naming another key than the one the transport proved, or one signed by any other key is `link.unproved`, read no further, and drops what that key held. A Mac with no device key dials none.
+- Replay: each frame carries the challenge of the hello it follows and a count one above the last; the door answers a frame once, so one received before, or one of an earlier hello, is `link.replayed`. A frame of the format before, uncounted, is `link.bad-frame`, and a hello of the format before is refused by its format.
 - What a far Mac reaches: a call marked far, on a channel that is on, of a family the device was paired for; every other is refused before its handler runs, a local call as `link.local` and one on a channel off as `link.off`, with the sentence that says what differs.
 - `link.describe`, the one call of the link itself: where a mark differs, the dialer asks the other build's description of that channel at the hello, and the sentence names the first place the two part; the door answers it on a link a guard refused too, and refuses a channel its build does not describe as `link.undescribed`.
 - What comes back: read strictly as the document the channel's mark promised; one that does not read so trips that channel off, with every channel that needs it, until the next hello.

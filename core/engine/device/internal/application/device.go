@@ -325,3 +325,49 @@ func (d Devices) Recognize(ctx context.Context, line string) (contract.Row, erro
 	}
 	return rowOf(entry), nil
 }
+
+// value: the public line of this Mac's device key; `device.no-key` on a Mac that holds none.
+func (d Devices) Own(ctx context.Context) (string, error) {
+	return d.own(ctx)
+}
+
+// invariant: this Mac signs with its device key alone, and answers the public line it signed with beside the
+// signature; a Mac with no device key signs nothing.
+func (d Devices) Sign(ctx context.Context, message []byte) (string, []byte, error) {
+	line, err := d.own(ctx)
+	if err != nil {
+		return "", nil, err
+	}
+	signature, err := d.Key.Sign(ctx, message)
+	if err != nil {
+		return "", nil, contract.NoKey.Because("this Mac", err)
+	}
+	return line, signature, nil
+}
+
+// value: a device this Mac trusts, by the name it gave it.
+func (d Devices) Named(ctx context.Context, name string) (contract.Row, error) {
+	_, trusted, _, _, err := d.trusted(ctx)
+	if err != nil {
+		return contract.Row{}, err
+	}
+	at := slices.IndexFunc(trusted, func(entry contract.Entry) bool { return entry.Name == name })
+	if at < 0 {
+		return contract.Row{}, contract.Unknown.Of(name)
+	}
+	return rowOf(trusted[at]), nil
+}
+
+// invariant: the names of every device the book holds, trusted or broken: a name this Mac gave a device is never a
+// name another device may use for something of its own. A book that cannot be read names none.
+func (d Devices) Names(ctx context.Context) []string {
+	s, err := d.stand(ctx)
+	if err != nil {
+		return nil
+	}
+	names := make([]string, 0, len(s.book.Devices))
+	for _, entry := range s.book.Devices {
+		names = append(names, entry.Name)
+	}
+	return names
+}

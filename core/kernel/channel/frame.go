@@ -4,13 +4,40 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"slices"
 )
 
-// value: one call asked over a link: the call by its name and its input, and nothing else. Who asks is the
-// transport's to say, from the key it proved, so no word of a frame names a device, an owner or a place.
+// value: one call asked over a link: the challenge of the hello it follows, its count on that hello, the call by its
+// name and its input, and nothing else. Who asks is the transport's to say, from the key it proved, so no word of a
+// frame names a device, an owner or a place.
 type Frame struct {
-	Call  string          `json:"call"`
-	Input json.RawMessage `json:"input"`
+	Challenge []byte          `json:"challenge"`
+	Count     uint64          `json:"count"`
+	Call      string          `json:"call"`
+	Input     json.RawMessage `json:"input"`
+}
+
+// value: what a door hands a dialer before its hello: bytes drawn for that one hello, which the dialer's device key
+// signs with it.
+type Challenge struct {
+	Challenge []byte `json:"challenge"`
+}
+
+// value: the hello a dialer says, the public line of the key it says it with, and that key's signature of the
+// challenge and the hello together.
+type Greeting struct {
+	Hello json.RawMessage `json:"hello"`
+	Key   string          `json:"key"`
+	Proof []byte          `json:"proof"`
+}
+
+// value: the size of a challenge, in bytes drawn from the system's randomness.
+const ChallengeSize = 32
+
+// invariant: what a dialer's key signs is the challenge and the hello behind a prefix of their own, so a signature
+// made for a hello is never one of anything else the key signs.
+func Proved(challenge, hello []byte) []byte {
+	return slices.Concat([]byte("spwn link hello\n"), challenge, hello)
 }
 
 // value: what a call asked over a link answers: its document, or the code and the words of the failure that refused
@@ -58,10 +85,48 @@ func ReadFrame(raw []byte) (Frame, error) {
 	if err := strict(raw, &f); err != nil {
 		return Frame{}, fmt.Errorf("its frame does not read as one of format %d: %v", Format, err)
 	}
-	if f.Call == "" {
+	switch {
+	case f.Call == "":
 		return Frame{}, fmt.Errorf("its frame names no call")
+	case len(f.Challenge) != ChallengeSize:
+		return Frame{}, fmt.Errorf("its frame follows no challenge of %d bytes", ChallengeSize)
+	case f.Count == 0:
+		return Frame{}, fmt.Errorf("its frame is counted from 1, and says 0")
 	}
 	return f, nil
+}
+
+func (c Challenge) Written() []byte {
+	return onWire(c)
+}
+
+func (g Greeting) Written() []byte {
+	return onWire(g)
+}
+
+// invariant: a challenge is read strictly, and holds the bytes of one challenge exactly.
+func ReadChallenge(raw []byte) (Challenge, error) {
+	var c Challenge
+	if err := strict(raw, &c); err != nil {
+		return Challenge{}, fmt.Errorf("its challenge does not read as one of format %d: %v", Format, err)
+	}
+	if len(c.Challenge) != ChallengeSize {
+		return Challenge{}, fmt.Errorf("its challenge holds %d bytes, not %d", len(c.Challenge), ChallengeSize)
+	}
+	return c, nil
+}
+
+// invariant: a greeting is read strictly, and holds a hello, a key and a proof, none empty; the hello itself is read
+// by `ReadHello`, its format first.
+func ReadGreeting(raw []byte) (Greeting, error) {
+	var g Greeting
+	if err := strict(raw, &g); err != nil {
+		return Greeting{}, fmt.Errorf("its greeting does not read as one of format %d: %v", Format, err)
+	}
+	if len(g.Hello) == 0 || g.Key == "" || len(g.Proof) == 0 {
+		return Greeting{}, fmt.Errorf("its greeting holds a hello, a key and a proof, and one is empty")
+	}
+	return g, nil
 }
 
 // invariant: an answer is read as strictly as a frame, and holds a document or a failure, never both or neither.
