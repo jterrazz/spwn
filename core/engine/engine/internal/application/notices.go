@@ -61,8 +61,8 @@ func lasted(took time.Duration) string {
 }
 
 // invariant: a need is told by its id at the first reading that lists it after one that did not; the needs there when
-// the watch opened are the owner's already, and are not told, and one that left and came back is told again. Its words pass the screen of secrets and are cut to `said`
-// bytes, on a whole character.
+// the watch opened are the owner's already, and are not told, and one that left and came back is told again. Its
+// words pass the screen of secrets and are cut to `said` bytes, on a whole character.
 func toldNeed(need needing.Need) contract.Notice {
 	body := secret.Kept(need.Machine + ": " + need.Says)
 	if len(body) > said {
