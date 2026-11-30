@@ -2,11 +2,13 @@ package contract
 
 import "spwn.sh/core/kernel/call"
 
-// value: a page an extension gives: its layout, the call that answers it, and the code that draws its body, absent
-// for a page whose body is blocks.
+// value: a page an extension gives: the icon and the place the tree lists it under, its layout, the call that
+// answers it, and the code that draws its body, absent for a page whose body is blocks.
 type Page struct {
 	ID      string `json:"id"`
 	Title   string `json:"title"`
+	Icon    string `json:"icon"`
+	Order   int    `json:"order"`
 	Pattern string `json:"pattern"`
 	Call    string `json:"call"`
 	Code    string `json:"code,omitempty"`

@@ -14,8 +14,9 @@ import (
 
 const list = "app/extensions.go"
 
-// value: what a copy of the tree is made of: the module, and the folders that hold its code and its laws.
-var copied = []string{"go.mod", "go.sum", "product.yaml", "core", "extensions", "primitives", "ui", "store", "app", "specs/architecture"}
+// value: what a copy of the tree is made of: the module, the folders that hold its code and its laws, and the fake
+// systems its proofs run on.
+var copied = []string{"go.mod", "go.sum", "product.yaml", "core", "extensions", "primitives", "ui", "store", "app", "specs/architecture", "specs/systems"}
 
 func listed(t *testing.T) []string {
 	t.Helper()

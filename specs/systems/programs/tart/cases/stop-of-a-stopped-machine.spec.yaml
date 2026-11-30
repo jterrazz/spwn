@@ -1,0 +1,14 @@
+description: a stop of a machine that is not running is refused, whatever the timeout
+fixture: ./__fixtures__/one/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+runs:
+    - command: stop zeta
+      exit: 2
+      stderr: |
+          VM "zeta" is not running
+    - command: stop --timeout 1 zeta
+      exit: 2
+      stderr: |
+          VM "zeta" is not running

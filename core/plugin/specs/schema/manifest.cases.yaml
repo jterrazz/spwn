@@ -188,7 +188,7 @@
       summary: 'The clock.'
       settings:
           - {name: zone, summary: 'The zone.'}
-  says: ['2:7: `name` is not lowercase letters, digits and dashes']
+  says: ['2:7: its name is not lowercase letters, digits and dashes']
 - does: 'an empty summary'
   proves: ['summary empty-text']
   given: |
@@ -197,7 +197,7 @@
       summary: ''
       settings:
           - {name: zone, summary: 'The zone.'}
-  says: ['3:10: `summary` is empty']
+  says: ['3:10: it has no summary']
 - does: 'a plugin that holds nothing'
   proves: ['. rule.holds-something']
   given: |
@@ -222,7 +222,7 @@
       summary: 'A tool.'
       app:
           methods: []
-  says: ['5:14: `app.methods` holds 0, and it holds at least 1']
+  says: ['5:14: its app has no method']
 - does: 'a method with two ways'
   proves: ['app.methods two.way']
   given: |
@@ -232,7 +232,10 @@
       app:
           methods:
               - {os: macos, cask: tool, bun: tool}
-  says: ['6:35: `app.methods[0]` has exactly one way, and it has `cask` and `bun`']
+  says:
+      [
+          '6:35: the method 1 of its app has the ways [cask bun], and a method has exactly one of [apt cask bun script path]',
+      ]
 - does: 'a method with no way'
   proves: ['app.methods none.way']
   given: |
@@ -242,7 +245,10 @@
       app:
           methods:
               - {os: macos}
-  says: ['6:11: `app.methods[0]` has exactly one way, and it has none']
+  says:
+      [
+          '6:11: the method 1 of its app has the ways [], and a method has exactly one of [apt cask bun script path]',
+      ]
 - does: 'a method for two systems'
   proves: ['app.methods two.system']
   given: |
@@ -252,10 +258,7 @@
       app:
           methods:
               - {os: macos, family: linux, cask: tool}
-  says:
-      [
-          '6:23: `app.methods[0]` names one system, by `os` or by `family`, and it has `os` and `family`',
-      ]
+  says: ['6:23: the method 1 of its app names one system, by `os` or by `family`']
 - does: 'a method for no system'
   proves: ['app.methods none.system']
   given: |
@@ -265,7 +268,7 @@
       app:
           methods:
               - {cask: tool}
-  says: ['6:11: `app.methods[0]` names one system, by `os` or by `family`, and it has none']
+  says: ['6:11: the method 1 of its app names one system, by `os` or by `family`']
 - does: 'an app that installs a way no method has'
   proves: ['app.installs no-word']
   given: |
@@ -276,8 +279,7 @@
           installs: [snap]
           methods:
               - {os: macos, cask: tool}
-  says:
-      ['5:16: `app.installs[0]` is `snap`, and it is one of `apt`, `cask`, `bun`, `script`, `path`']
+  says: ['5:16: its app installs "snap", which is no way of a method: [apt cask bun script path]']
 - does: 'a permission the machine does not have'
   proves: ['permissions no-word']
   given: |
@@ -345,3 +347,15 @@
       [
           '7:57: `app.methods[0].script` is fetched from a `url` or written as a `run`, and it has `url` and `run`',
       ]
+- does: 'a setting whose effect, set to each of its values then undone, leaves every fake system as it was, fresh or holding keys of its own'
+  proves: ['settings.effect effect']
+  given: |
+      kind: plugin
+      name: git-signing
+      summary: 'Sign every commit, with the own key of the machine.'
+      requires: [git]
+      settings:
+          - name: git-signing
+            summary: 'Whether the machine signs its commits.'
+            values: ['on', 'off']
+            effect: true

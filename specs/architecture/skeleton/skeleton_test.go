@@ -1,6 +1,8 @@
 package skeleton_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"flag"
 	"fmt"
 	"os"
@@ -260,6 +262,15 @@ func TestTheIndependentJudgeSeesADerivationThatLies(t *testing.T) {
 		}
 		if apart, _, _ := disagreements(t, described, strings.ReplaceAll(generated, lie[0], lie[1]), documents); len(apart) == 0 {
 			t.Errorf("a schema where %s became %s agrees with the reading on every document", lie[0], lie[1])
+		}
+	}
+	for _, broken := range [][2]string{
+		{`"type": "string"`, `"type": "text"`},
+		{`"minItems": 1`, `"minItems": -1`},
+		{`"pattern": "^`, `"pattern": "(^`},
+	} {
+		if _, err := skeleton.Judged(strings.Replace(generated, broken[0], broken[1], 1), []byte("kind: plugin\n")); err == nil {
+			t.Errorf("a schema where %s became %s is no JSON Schema, and it is judged with", broken[0], broken[1])
 		}
 	}
 }
@@ -549,7 +560,7 @@ func page(t *testing.T, tree skeleton.Tree) string {
 		}
 		files := sound()
 		fixture.do(files)
-		said := slices.DeleteFunc(judge(t, files)[fixture.rule], func(violation string) bool { return !strings.Contains(violation, fixture.says) })
+		said := slices.DeleteFunc(judgeOn(t, files, fixture.breaks)[fixture.rule], func(violation string) bool { return !strings.Contains(violation, fixture.says) })
 		fmt.Fprintf(&b, "\n### %s\n\nRule: %s.\n\n```text\n%s\n```\n", fixture.shown, fixture.rule, strings.Join(said, "\n"))
 	}
 	b.WriteString("\n## Who may see whom\n\nA band is a zone, with its living units; an arrow is a zone it may import. An arrow that is not drawn is an import that is refused.\n\n```mermaid\n")
@@ -585,7 +596,7 @@ func manifest(name string, more ...string) string {
 }
 
 const (
-	accountsManifest = "grants: [run-on-machine, host-files]\nkinds: [sign-in]\ncalls: [accounts.list]\nkeys: [signins]\npages:\n    - {id: sign-ins, title: Sign-ins, pattern: table, call: accounts.list, code: signins}\ncommands:\n    - {call: accounts.list, on: machine, bare: true, refuses: []}\n"
+	accountsManifest = "grants: [run-on-machine, host-files]\nkinds: [sign-in]\ncalls: [accounts.list]\nkeys: [signins]\npages:\n    - {id: sign-ins, title: Sign-ins, icon: key, order: 1, pattern: table, call: accounts.list, code: signins}\ncommands:\n    - {call: accounts.list, on: machine, bare: true, refuses: []}\n"
 	accountsValue    = "package accounts\n\nimport (\n\t_ \"spwn.sh/core/extension\"\n\t_ \"spwn.sh/extensions/accounts/internal/application\"\n\t_ \"spwn.sh/extensions/accounts/internal/infrastructure/local\"\n)\n\nfunc Extension() {}\n"
 	osZone           = "imports: [core/kernel, core/extension, core/engine, core/machine, core/agent, primitives]\nspace: os\n"
 	engineBrick      = "composes: true\nneeds: [core/kernel/call]\n"
@@ -620,6 +631,9 @@ func sound() map[string]string {
 		"core/kernel/command/README.md":  readme("command", "It is command."),
 		"core/kernel/command/brick.yaml": brick("command", "living", "ring: machinery\n", "needs: [core/kernel/call]\n"),
 		"core/kernel/command/command.go": soundEnvelope,
+		"core/kernel/page/README.md":     readme("page", "It is page."),
+		"core/kernel/page/brick.yaml":    brick("page", "living", "ring: vocabulary\n"),
+		"core/kernel/page/icon.go":       soundIcons,
 
 		"core/extension/README.md":                           bordered("core/extension", "It is core/extension."),
 		"core/extension/zone.yaml":                           zone("core/extension", "imports: [core/kernel]\n", "api: true\n", "holds:\n    - package\n"),
@@ -627,7 +641,7 @@ func sound() map[string]string {
 		"core/extension/api.txt":                             "api: 0\n",
 		"core/engine/host/host.go":                           "package host\n\nimport (\n\t_ \"go.yaml.in/yaml/v3\"\n\t_ \"spwn.sh/core/extension\"\n)\n",
 		"core/engine/specs/extensiontest/suite.go":           "package extensiontest\n\nimport _ \"spwn.sh/core/extension\"\n",
-		"core/extension/package/src/index.ts":                "export const api = 0;\n",
+		"core/extension/package/src/index.ts":                "export const api = 0;\n\nexport type Icon = 'key' | 'layers';\n\nexport type Page = {\n    readonly id: string;\n};\n",
 		"core/extension/package/src/__tests__/index.test.ts": "import { api } from '../index';\n",
 
 		"core/plugin/README.md": bordered("core/plugin", "It is core/plugin."),
@@ -647,7 +661,7 @@ func sound() map[string]string {
 		"core/machine/zone.yaml":                                        zone("core/machine", "imports: [core/kernel, core/extension, core/engine]\n", "space: machine\n"),
 		"core/machine/machine/README.md":                                bordered("machine", "It is machine."),
 		"core/machine/machine/brick.yaml":                               brick("machine", "living", "needs: [core/kernel/call]\n", "publishes:\n    calls: [machines.list]\n    inputs: {machines.list: []}\n    refuses: {machines.list: []}\n"),
-		"core/machine/machine/contract/list.go":                         "package contract\n\nimport _ \"spwn.sh/core/kernel/call\"\n",
+		"core/machine/machine/contract/list.go":                         "package contract\n\nimport _ \"spwn.sh/core/kernel/call\"\n\n" + soundPage,
 		"core/machine/machine/composition.go":                           "package machine\n\nimport _ \"spwn.sh/core/machine/machine/contract\"\n",
 		"core/machine/machine/specs/standin/standin.go":                 "package standin\n\nimport _ \"os\"\n",
 		"core/machine/image/README.md":                                  outlined("image", "It is image."),
@@ -659,6 +673,7 @@ func sound() map[string]string {
 		"core/machine/setting/composition.go":                           "package setting\n\nimport _ \"spwn.sh/core/machine/setting/internal/application\"\n",
 		"core/engine/engine/README.md":                                  bordered("engine", "It is engine."),
 		"core/engine/engine/brick.yaml":                                 brick("engine", "living", engineBrick),
+		"core/engine/engine/contract/extensions.go":                     "package contract\n\n" + soundPage,
 		"core/engine/engine/composition.go":                             "package engine\n\nimport (\n\t_ \"spwn.sh/core/engine/host\"\n\t_ \"spwn.sh/core/kernel/call\"\n)\n",
 		"core/engine/engine/internal/infrastructure/process/process.go": "package process\n\nimport (\n\t\"os\"\n\n\t_ \"go.yaml.in/yaml/v3\"\n)\n\nvar _, _ = os.LookupEnv(\"SPWN_ENGINE_HYPERVISOR\")\n",
 		"core/engine/engine/specs/engine_test.go":                       "package specs_test\n\nimport (\n\t_ \"spwn.sh/core/engine/engine\"\n\t_ \"spwn.sh/extensions/example\"\n)\n",
@@ -719,7 +734,7 @@ func sound() map[string]string {
 		"extensions/accounts/display/signins.ts":                     "import { definePage } from '@spwn/extension';\nimport type { SignIns } from './contract';\n",
 		"extensions/accounts/store/sign-in/gh/entry.yaml":            "kind: sign-in\nname: gh\n",
 		"extensions/awake/README.md":                                 outlined("awake", "It is awake."),
-		"extensions/awake/extension.yaml":                            strings.Replace(manifest("awake", "keys: [awake]\n"), "living", "outline", 1),
+		"extensions/awake/extension.yaml":                            strings.Replace(manifest("awake", "keys: [awake]\npages:\n    - {id: awake, icon: layers, order: 2}\n"), "living", "outline", 1),
 		"extensions/awake/extension.go":                              "package awake\n\nimport _ \"spwn.sh/core/extension\"\n\nfunc Extension() {}\n",
 		"extensions/storage/README.md":                               bordered("storage", "It is storage."),
 		"extensions/storage/extension.yaml":                          manifest("storage"),
@@ -742,7 +757,7 @@ func sound() map[string]string {
 		"app/extensions.go":                             "package app\n\nimport (\n\t_ \"spwn.sh/core/extension\"\n\t_ \"spwn.sh/extensions/accounts\"\n\t_ \"spwn.sh/extensions/storage\"\n)\n",
 		"app/program.go":                                "package app\n\nimport (\n\t_ \"spwn.sh/core\"\n\t_ \"spwn.sh/primitives/board\"\n)\n",
 		"app/cli/main.go":                               "package main\n\nimport (\n\t_ \"spwn.sh/app\"\n\t_ \"spwn.sh/core/kernel/command\"\n)\n",
-		"app/specs/story_test.go":                       "package specs_test\n\nimport _ \"spwn.sh/core/machine/machine/specs/standin\"\n\nconst story = \"accounts list dev\"\n",
+		"app/specs/story_test.go":                       "package specs_test\n\nimport (\n\t_ \"os/exec\"\n\t_ \"spwn.sh/core/machine/machine/specs/standin\"\n)\n\nconst story = \"accounts list dev\"\n",
 		"app/cli/README.md":                             bordered("cli", "It is cli."),
 		"app/cli/face.yaml":                             hostOf("cli", "living"),
 		"app/cli/commands.yaml":                         soundCommands,
@@ -778,6 +793,13 @@ func TestTheSoundFixtureKeepsEveryRule(t *testing.T) {
 
 func judge(t *testing.T, files map[string]string) map[string][]string {
 	t.Helper()
+	return judgeOn(t, files, "")
+}
+
+// value: what every rule says of a tree whose cases are judged by the run on fake systems the fixture that breaks
+// this hands, else by each document's own.
+func judgeOn(t *testing.T, files map[string]string, breaks string) map[string][]string {
+	t.Helper()
 	fsys := fstest.MapFS{}
 	for name, content := range files {
 		fsys[name] = &fstest.MapFile{Data: []byte(content)}
@@ -785,6 +807,9 @@ func judge(t *testing.T, files map[string]string) map[string][]string {
 	tree, err := skeleton.Load(fsys)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if run, handed := effects[breaks]; handed {
+		tree.Effects = &run
 	}
 	verdict := map[string][]string{}
 	for _, rule := range skeleton.Rules {
@@ -817,6 +842,8 @@ const (
 	adapters     = "only the composition root names an adapter"
 	unproved     = "product code never imports test code"
 	marked       = "test-only code lives in the marked places"
+	attested     = "a case of a fake system is attested or pending"
+	fenced       = "a proof reaches no real machine and no network"
 	imports      = "an extension imports the API, the standard library and itself"
 	oneValue     = "an extension exports one value"
 	world        = "an extension reaches the world through its grants"
@@ -829,6 +856,8 @@ const (
 	enveloped    = "`--json` answers one envelope"
 	blocked      = "the blocks of a page are one list"
 	treed        = "the tree is one shape in both languages"
+	iconed       = "a page says an icon of the list and a place of its own"
+	twinShapes   = "a block and a page are one shape in both languages"
 	faces        = "a face holds no rule"
 	scriptLayers = "TypeScript keeps the same layers"
 	twins        = "a generated type has no twin written by hand"
@@ -839,6 +868,7 @@ const (
 	shrinking    = "the pending list only shrinks"
 	truthful     = "a case proves what it claims"
 	retiredApart = "what is retired is kept apart"
+	held         = "every described document is held to its proofs"
 	// value: one true case of the manifest, as a fixture writes it: a document with no kind, and the refusal it is
 	// read with.
 	noKind     = "- does: 'no kind'\n  proves: ['. no-kind']\n  given: \"name: clock\\nsummary: 'The clock.'\\nsettings:\\n    - {name: zone, summary: 'The zone.'}\\n\"\n  says: ['1:1: it has no `kind`: a plugin opens with `kind: plugin`']\n"
@@ -876,6 +906,9 @@ const (
 	soundCommands = "commands:\n    - {name: machines list, group: machine}\n    - {name: board post, group: os}\n    - {name: open, group: spwn, closed: true, because: 'It starts the app.'}\n"
 	soundMessages = "messages:\n    - {id: not-open, exit: 3, says: 'Spwn is not open.'}\nexits:\n    - {code: 0, means: 'Done.'}\n    - {code: 3, means: 'Spwn is not open.'}\ntones:\n    - {name: quiet, means: 'It matters less.'}\n" + soundSlots
 	soundSlots    = "envelope:\n    - {key: data, holds: 'The document.'}\n    - {key: citation, holds: 'Where it is read.', empty: true}\n"
+	soundNotice   = "package page\n\nfunc (Notice) block() string { return \"notice\" }\n\ntype (\n\tNotice struct {\n\t\tAction Button `json:\"action,omitempty\"`\n\t\tDetail string `json:\"detail\"`\n\t}\n)\n"
+	soundPage     = "type Page struct {\n\tID string `json:\"id\"`\n}\n"
+	soundIcons    = "package page\n\ntype Icon string\n\nconst (\n\tKeyIcon    Icon = \"key\"\n\tLayersIcon Icon = \"layers\"\n)\n"
 	soundEnvelope = "package command\n\nimport _ \"spwn.sh/core/kernel/call\"\n\ntype envelope struct {\n\tData     any  `json:\"data\"`\n\tCitation *int `json:\"citation\"`\n}\n"
 	soundStory    = "description: 'A message is posted to a channel.'\nruns:\n    - command: 'board post dev hello'\n      exit: 0\n      stdout: |\n          posted\n"
 	soundPending  = "command machines list\nrefusal machines list not-open\nrefusal board post not-open\ncommand open\nmessage not-open\nexit 3\noption --json\noption --quiet\noption --on\noption --help\noption --version\n"
@@ -890,6 +923,34 @@ type fixture struct {
 	// value: the title the crossing carries on the page of the borders; empty for a fixture the page leaves out.
 	shown string
 }
+
+// value: the run on fake systems a fixture's cases are judged by, named by what the fixture breaks, nil for none; a
+// fixture not named here is judged by the run each document is handed.
+var effects = map[string]func(document []byte) error{
+	"a proof on a system claimed with no run on one":          nil,
+	"a run on a system that stays green without the property": func([]byte) error { return nil },
+	"a run on a system that sees a word written, never which": installs(""),
+	"a pending line a run on a system already proves":         installs("cask"),
+}
+
+// value: a fake system that installs the ways an app gives, and answers whether it was handed this one; any way, for
+// nothing.
+func installs(way string) func(document []byte) error {
+	return func(document []byte) error {
+		read, _, refusals := plugin.Document.Parse("entry.yaml", document)
+		switch {
+		case len(refusals) > 0:
+			return refusals
+		case read.App == nil || len(read.App.Installs) == 0:
+			return fmt.Errorf("no way was installed")
+		case way != "" && !slices.Contains(read.App.Installs, way):
+			return fmt.Errorf("the ways installed are %v, and `%s` is not one", read.App.Installs, way)
+		}
+		return nil
+	}
+}
+
+const installsCask = "- does: 'a tool that gives casks'\n  proves: ['app.installs effect']\n  given: \"kind: plugin\\nname: tool\\nsummary: 'A tool.'\\napp:\\n    installs: [cask]\\n    methods:\\n        - {os: macos, cask: tool}\\n\"\n  says: []\n"
 
 var fixtures = []fixture{
 	{described, "a purpose of two sentences", func(f map[string]string) {
@@ -1193,6 +1254,40 @@ var fixtures = []fixture{
 		f["primitives/board/internal/domain/checks/checks.go"] = "package boardtest\n"
 		f["primitives/board/internal/domain/board_test.go"] = "package domain_test\n\nimport _ \"spwn.sh/primitives/board/internal/domain/checks\"\n"
 	}, "primitives/board/internal/domain/checks: a folder of test-only code outside a `specs` folder", ""},
+	{attested, "a case no real run attested and no line lists", func(f map[string]string) {
+		f[fakeCase] = fakeCaseSays
+	}, fakeCase + ": a case no real run attested on ubuntu-24.04 nor on macos, and no line of " + fakePending + " lists it", "A case claims what no real system answered"},
+	{attested, "a case edited by hand after its attestation", func(f map[string]string) {
+		attestedOnEach(f)
+		f[fakeRows] = attestation(strings.Replace(fakeCaseSays, "gpgsign true", "gpgsign false", 1), ubuntuImage)
+	}, fakeCase + ": a case no real run attested on ubuntu-24.04, and no line of " + fakePending + " lists it", ""},
+	{attested, "a case attested on one of the two systems that have its program", func(f map[string]string) {
+		attestedOnEach(f)
+		delete(f, fakeRowsMac)
+	}, fakeCase + ": a case no real run attested on macos, and no line of " + fakePending + " lists it", "A case is attested on one system of two"},
+	{attested, "a line a real run attested", func(f map[string]string) {
+		attestedOnEach(f)
+		f[fakePending] = "programs/git/cases/get.spec.yaml\n"
+	}, fakePending + ": programs/git/cases/get.spec.yaml: attested by a real run on each system that has git, so its line leaves the list", ""},
+	{attested, "a line with no case", func(f map[string]string) {
+		f[fakePending] = "programs/git/cases/gone.spec.yaml\n"
+	}, fakePending + ": programs/git/cases/gone.spec.yaml: no case has that path, so its line leaves the list", ""},
+	{attested, "a line written twice", func(f map[string]string) {
+		f[fakeCase] = fakeCaseSays
+		f[fakePending] = "programs/git/cases/get.spec.yaml\nprograms/git/cases/get.spec.yaml\n"
+	}, fakePending + ": programs/git/cases/get.spec.yaml: written twice", ""},
+	{fenced, "the proof of an extension that runs a program", func(f map[string]string) {
+		f["extensions/accounts/specs/accounts_test.go"] = "package specs_test\n\nimport (\n\t_ \"os/exec\"\n\t_ \"spwn.sh/extensions/accounts\"\n)\n"
+	}, "extensions/accounts/specs/accounts_test.go: imports os/exec: a proof reaches no real machine and no network; it runs on the fakes it is handed", "A proof runs a real program"},
+	{fenced, "the test of an adapter that opens the network", func(f map[string]string) {
+		f["primitives/board/internal/infrastructure/files/files_test.go"] = "package files_test\n\nimport (\n\t_ \"net/http\"\n\t_ \"spwn.sh/primitives/board/specs/gatewaytest\"\n)\n"
+	}, "primitives/board/internal/infrastructure/files/files_test.go: imports net/http: a proof reaches no real machine and no network; it runs on the fakes it is handed", ""},
+	{fenced, "a kit of a marked folder that dials", func(f map[string]string) {
+		f["primitives/board/specs/gatewaytest/messages.go"] = "package gatewaytest\n\nimport _ \"net\"\n"
+	}, "primitives/board/specs/gatewaytest/messages.go: imports net: a proof reaches no real machine and no network; it runs on the fakes it is handed", ""},
+	{fenced, "a listed proof that no longer runs the program", func(f map[string]string) {
+		f["app/specs/story_test.go"] = "package specs_test\n\nconst story = \"accounts list dev\"\n"
+	}, "app/specs/story_test.go: listed as a proof that runs the built program, and imports none of os/exec, net, net/http: its line leaves the list", ""},
 
 	{imports, "an extension that imports a brick of the core", func(f map[string]string) {
 		f["extensions/accounts/internal/application/signins.go"] = "package application\n\nimport _ \"spwn.sh/core/machine/machine/contract\"\n"
@@ -1657,7 +1752,7 @@ var fixtures = []fixture{
 	}, "store/plugins/timezone/entry.yaml:1:1: it has no `kind`: a plugin opens with `kind: plugin`", ""},
 	{manifests, "a method that installs an app two ways", func(f map[string]string) {
 		f["store/plugins/timezone/entry.yaml"] += "app:\n    methods:\n        - {os: macos, cask: clock, bun: clock}\n"
-	}, "store/plugins/timezone/entry.yaml:8:36: `app.methods[0]` has exactly one way, and it has `cask` and `bun`", "A method installs an app two ways"},
+	}, "store/plugins/timezone/entry.yaml:8:36: the method 1 of its app has the ways [cask bun], and a method has exactly one of [apt cask bun script path]", "A method installs an app two ways"},
 	{supported, "a proof that is owed, with no case and no pending line", func(f map[string]string) {
 		f["core/plugin/specs/schema/pending.txt"] = strings.Replace(f["core/plugin/specs/schema/pending.txt"], "plugin permissions effect\n", "", 1)
 	}, "core/plugin/specs/schema/pending.txt: `plugin permissions effect` is owed: no case proves it, and no line says it is pending", "A property is neither proved nor pending"},
@@ -1679,15 +1774,30 @@ var fixtures = []fixture{
 	{truthful, "a case whose sentence is no longer the one read", func(f map[string]string) {
 		f["core/plugin/specs/schema/manifest.cases.yaml"] = strings.Replace(noKind, "opens with", "starts with", 1)
 	}, "core/plugin/specs/schema/manifest.cases.yaml: the case \"no kind\" says [\"1:1: it has no `kind`: a plugin starts with `kind: plugin`\"], and its document is read with [\"1:1: it has no `kind`: a plugin opens with `kind: plugin`\"]", ""},
-	{truthful, "a proof on a system claimed by a document alone", func(f map[string]string) {
-		f["core/plugin/specs/schema/manifest.cases.yaml"] = "- does: 'a clock'\n  proves: ['settings effect']\n  given: \"kind: plugin\\nname: clock\\nsummary: 'The clock.'\\nsettings:\\n    - {name: zone, summary: 'The zone.'}\\n\"\n"
-	}, "the case \"a clock\" does not prove `settings effect`: `effect` is proved on a system, never by a document alone", "A document alone claims a proof on a system"},
+	{truthful, "a proof on a system claimed with no run on one", func(f map[string]string) {
+		f["core/plugin/specs/schema/manifest.cases.yaml"] = installsCask
+	}, "the case \"a tool that gives casks\" does not prove `app.installs effect`: `effect` is proved by a run on the fake systems, and no run is handed the documents of `plugin` yet", "A case claims a proof on a system no run makes"},
+	{truthful, "a run on a system that stays green without the property", func(f map[string]string) {
+		f["core/plugin/specs/schema/manifest.cases.yaml"] = installsCask
+	}, "the case \"a tool that gives casks\" does not prove `app.installs effect`: its run stays green without `app.installs`: claimed, not exercised", "A run on a system stays green without its property"},
+	{truthful, "a run on a system that sees a word written, never which", func(f map[string]string) {
+		f["core/plugin/specs/schema/manifest.cases.yaml"] = installsCask
+	}, "the case \"a tool that gives casks\" does not prove `app.installs effect`: its run stays green with each value at `app.installs` swapped for the next word of `apt`, `cask`, `bun`, `script`, `path`: claimed, not exercised", "A run on a system stays green with another word"},
+	{shrinking, "a pending line a run on a system already proves", func(f map[string]string) {
+		f["core/plugin/specs/schema/manifest.cases.yaml"] = installsCask
+	}, "core/plugin/specs/schema/pending.txt: `plugin app.installs effect` is pending, and the case \"a tool that gives casks\" proves it: remove the line", ""},
 	{retiredApart, "a retired key written among the live ones", func(f map[string]string) {
 		f["core/plugin/plugin.go"] += "\nvar gone = schema.Retired(\"colour\", \"it is gone\")\n"
 	}, "core/plugin/plugin.go: names a retired key: the keys a document no longer has are one list, in the `retired.go` beside its description", "A retired key sits among the live ones"},
 	{retiredApart, "a list of retired keys that imports more than the schema", func(f map[string]string) {
 		f["core/plugin/retired.go"] = "package plugin\n\nimport (\n\t_ \"os\"\n\n\t\"spwn.sh/core/kernel/schema\"\n)\n\nvar retired = []schema.Hint{}\n"
 	}, "core/plugin/retired.go: imports [os spwn.sh/core/kernel/schema]: the list of retired keys imports the schema alone, and reads nothing", ""},
+	{held, "a document described and held by no gate", func(f map[string]string) {
+		f["core/machine/machinefile/contract/document.go"] = "package contract\n\nimport \"spwn.sh/core/kernel/schema\"\n\nvar Document = schema.Document[struct{}]{Kind: \"machinefile\"}\n"
+	}, "core/machine/machinefile/contract/document.go: describes a document `Documents` does not list: its properties are on no page of what is supported, and none is proved or pending", "A document is described and held by no gate"},
+	{held, "a document described under another name of the schema", func(f map[string]string) {
+		f["core/machine/machinefile/contract/document.go"] = "package contract\n\nimport described \"spwn.sh/core/kernel/schema\"\n\ntype file = described.Document[struct{}]\n\nvar Document = file{Kind: \"machinefile\"}\n"
+	}, "core/machine/machinefile/contract/document.go: describes a document `Documents` does not list", ""},
 	{manifests, "a setting that says it has an effect, with none in the folder", func(f map[string]string) {
 		delete(f, "store/plugins/timezone/effect.go")
 	}, "store/plugins/timezone/entry.yaml: a setting says `effect: true`, and the folder holds no `effect.go`", ""},
@@ -1707,6 +1817,9 @@ var fixtures = []fixture{
 	{packages, "a plugin that imports a library", func(f map[string]string) {
 		f["store/plugins/timezone/effect.go"] = "package timezone\n\nimport _ \"go.yaml.in/yaml/v3\"\n"
 	}, "store/plugins/timezone/effect.go: imports go.yaml.in/yaml/v3: the code of a plugin imports the plugin API", ""},
+	{packages, "a plugin whose effect, not its proof, imports a kit of the plugin API", func(f map[string]string) {
+		f["store/plugins/timezone/effect.go"] = "package timezone\n\nimport _ \"spwn.sh/core/plugin/specs/effecttest\"\n"
+	}, "store/plugins/timezone/effect.go: imports spwn.sh/core/plugin/specs/effecttest: the code of a plugin imports the plugin API", ""},
 	{packages, "the list of the store that imports a brick", func(f map[string]string) {
 		f["store/store.go"] = "package store\n\nimport (\n\t_ \"spwn.sh/core/machine/setting/contract\"\n\t_ \"spwn.sh/core/plugin\"\n\t_ \"spwn.sh/store/plugins/timezone\"\n)\n"
 	}, "store/store.go: imports spwn.sh/core/machine/setting/contract: the code of a plugin imports the plugin API", ""},
@@ -2170,6 +2283,56 @@ var fixtures = []fixture{
 		f["core/extension/package/src/index.ts"] += "\nexport type PageLine = {\n    readonly says: string;\n    readonly state: Stamp;\n};\n"
 	}, "core/extension/package/src/index.ts: `PageLine` reads `state` as required Stamp, and `Line` of core/kernel/page writes it as optional Stamp", ""},
 
+	{twinShapes, "a key of a block the kernel writes and the package does not read", func(f map[string]string) {
+		f["core/kernel/page/page.go"] = soundNotice
+		f["core/extension/package/src/index.ts"] += "\nexport type Block =\n    | { readonly detail: string; readonly kind: 'notice' };\n\nexport type Other = 1;\n"
+	}, "core/extension/package/src/index.ts: the block `notice` reads the keys [detail], and `Notice` of core/kernel/page writes [action detail]", "The desktop leaves out a key of a block"},
+	{twinShapes, "a key of a block the kernel always writes and the package reads as optional", func(f map[string]string) {
+		f["core/kernel/page/page.go"] = soundNotice
+		f["core/extension/package/src/index.ts"] += "\nexport type Block =\n    | {\n          readonly action?: Action;\n          readonly detail?: string;\n          readonly kind: 'notice';\n      };\n\nexport type Other = 1;\n"
+	}, "core/extension/package/src/index.ts: the block `notice` reads `detail` as optional, and `Notice` of core/kernel/page writes it as required", ""},
+	{twinShapes, "a key of a page of a machine the contract writes and the package does not read", func(f map[string]string) {
+		f["core/machine/machine/contract/list.go"] = "package contract\n\ntype Page struct {\n\tIcon string `json:\"icon\"`\n\tID   string `json:\"id\"`\n}\n"
+	}, "core/extension/package/src/index.ts: `Page` reads the keys [id], and `Page` of core/machine/machine/contract writes [icon id]", "The desktop lists a page without its icon"},
+	{twinShapes, "a key of a page of an extension the contract writes and the package does not read", func(f map[string]string) {
+		f["core/engine/engine/contract/extensions.go"] = "package contract\n\ntype Page struct {\n\tID    string `json:\"id\"`\n\tOrder int    `json:\"order\"`\n}\n"
+	}, "core/extension/package/src/index.ts: `Page` reads the keys [id], and `Page` of core/engine/engine/contract writes [id order]", "The desktop lists an outlined page without its place"},
+	{twinShapes, "a block the kernel writes and the package does not read", func(f map[string]string) {
+		f["core/kernel/page/page.go"] = soundNotice
+	}, "core/extension/package/src/index.ts: reads no block `notice`, which core/kernel/page writes", ""},
+	{twinShapes, "a block whose keys no struct of its own says", func(f map[string]string) {
+		f["core/kernel/page/page.go"] = "package page\n\nfunc (Notice) block() string { return \"notice\" }\n\ntype Notice = struct{ Detail string }\n"
+		f["core/extension/package/src/index.ts"] += "\nexport type Block =\n    | { readonly detail: string; readonly kind: 'notice' };\n\nexport type Other = 1;\n"
+	}, "core/kernel/page: writes the block `notice` as `Notice`, whose keys no struct of its own says", ""},
+	{twinShapes, "a page the package does not read", func(f map[string]string) {
+		f["core/extension/package/src/index.ts"] = strings.Replace(f["core/extension/package/src/index.ts"], "\nexport type Page = {\n    readonly id: string;\n};\n", "", 1)
+	}, "core/extension/package/src/index.ts: reads no `Page`, which [core/machine/machine/contract core/engine/engine/contract] write", ""},
+	{twinShapes, "a page the package reads and a contract does not write", func(f map[string]string) {
+		delete(f, "core/engine/engine/contract/extensions.go")
+	}, "core/engine/engine/contract: writes no `Page`, which core/extension/package/src/index.ts reads", ""},
+
+	{iconed, "an icon the kernel draws and the package does not read", func(f map[string]string) {
+		f["core/kernel/page/icon.go"] = strings.Replace(soundIcons, "\tLayersIcon Icon = \"layers\"\n", "\tLayersIcon Icon = \"layers\"\n\tPlugIcon   Icon = \"plug\"\n", 1)
+	}, "core/extension/package/src/index.ts: reads no icon `plug`, which core/kernel/page draws", "The desktop is offered an icon it cannot name"},
+	{iconed, "an icon the package reads and the kernel does not draw", func(f map[string]string) {
+		f["core/extension/package/src/index.ts"] = strings.Replace(f["core/extension/package/src/index.ts"], "'layers';", "'layers' | 'sun';", 1)
+	}, "core/extension/package/src/index.ts: reads the icon `sun`, which core/kernel/page does not draw", ""},
+	{iconed, "a page that says an icon no face draws", func(f map[string]string) {
+		f["extensions/accounts/extension.yaml"] = strings.Replace(f["extensions/accounts/extension.yaml"], "icon: key", "icon: rocket", 1)
+	}, `extensions/accounts/extension.yaml: the page sign-ins says the icon "rocket", which is none of [key layers]`, "A page says an icon no face draws"},
+	{iconed, "a page that says no icon", func(f map[string]string) {
+		f["extensions/accounts/extension.yaml"] = strings.Replace(f["extensions/accounts/extension.yaml"], " icon: key,", "", 1)
+	}, `extensions/accounts/extension.yaml: the page sign-ins says the icon "", which is none of [key layers]`, ""},
+	{iconed, "an outline whose page says an icon no face draws", func(f map[string]string) {
+		f["extensions/awake/extension.yaml"] = strings.Replace(f["extensions/awake/extension.yaml"], "icon: layers", "icon: moon", 1)
+	}, `extensions/awake/extension.yaml: the page awake says the icon "moon", which is none of [key layers]`, ""},
+	{iconed, "a page that says no place in the tree", func(f map[string]string) {
+		f["extensions/accounts/extension.yaml"] = strings.Replace(f["extensions/accounts/extension.yaml"], " order: 1,", "", 1)
+	}, "extensions/accounts/extension.yaml: the page sign-ins says no order", ""},
+	{iconed, "two pages of one space at one place", func(f map[string]string) {
+		f["extensions/awake/extension.yaml"] = strings.Replace(f["extensions/awake/extension.yaml"], "order: 2", "order: 1", 1)
+	}, "extensions/awake/extension.yaml: the page awake is placed at 1, as the page sign-ins of extensions/accounts/extension.yaml: two pages of the space machine never tie", "Two extensions tie in the tree"},
+
 	{shaped, "a text held to no grammar", taking("{name: label, as: option, takes: text}"),
 		"core/machine/machine/brick.yaml: machines.list says `label` takes text and not what the text is held to", "A text is free"},
 	{shaped, "a grammar nothing knows", taking("{name: label, as: option, takes: text, grammar: poem}"),
@@ -2212,7 +2375,7 @@ func TestEveryRuleBites(t *testing.T) {
 	for _, fixture := range fixtures {
 		files := sound()
 		fixture.do(files)
-		verdict := judge(t, files)
+		verdict := judgeOn(t, files, fixture.breaks)
 		if !slices.ContainsFunc(verdict[fixture.rule], func(violation string) bool { return strings.Contains(violation, fixture.says) }) {
 			t.Errorf("%q does not refuse %s: it says %q, want %q", fixture.rule, fixture.breaks, verdict[fixture.rule], fixture.says)
 		}
@@ -2266,6 +2429,14 @@ var kept = []struct {
 	}},
 	{marked, "a folder whose name only holds the word fake", func(f map[string]string) {
 		f["primitives/board/internal/infrastructure/fakery/fakery.go"] = "package fakery\n"
+	}},
+	{attested, "a case a real run attested on each system that has its program, whose line has left the list", attestedOnEach},
+	{attested, "a case that waits for a real run on its line", func(f map[string]string) {
+		f[fakeCase] = fakeCaseSays
+		f[fakePending] = "programs/git/cases/get.spec.yaml\n"
+	}},
+	{apart, "a proof that runs on the fake systems the root shares", func(f map[string]string) {
+		f["extensions/accounts/specs/accounts_test.go"] = "package specs_test\n\nimport (\n\t_ \"spwn.sh/extensions/accounts\"\n\t_ \"spwn.sh/specs/systems\"\n)\n"
 	}},
 	{marked, "the folder TypeScript marks its tests with", func(f map[string]string) {
 		f["primitives/spec/package/src/__tests__/check.test.ts"] = "import { check } from '../index';\n"
@@ -2393,6 +2564,31 @@ var kept = []struct {
 		f["app/desktop/specs/website/measure/reference/04-agent-overview.cr.json"] = "{ \"text\": \"2 worlds running, on world-1\" }\n"
 		f["app/desktop/specs/website/measure/__setup__/states.ts"] = "export const words = [['worlds', 'sandboxes']];\n"
 	}},
+}
+
+// value: one case of a fake system, as a fixture writes it, the list of what waits for a real run, and the rows a
+// real run writes.
+const (
+	fakeCase     = "specs/systems/programs/git/cases/get.spec.yaml"
+	fakeCaseSays = "description: set\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: config --global commit.gpgsign true\n      exit: 0\n"
+	fakePending  = "specs/systems/pending.txt"
+	fakeRows     = "specs/systems/attested/ubuntu-24.04.yaml"
+	fakeRowsMac  = "specs/systems/attested/macos.yaml"
+	ubuntuImage  = "ghcr.io/cirruslabs/ubuntu:24.04"
+	macosImage   = "ghcr.io/cirruslabs/macos-tahoe-base:latest"
+)
+
+// value: the row a real run on an image writes for the one case of the fixtures, as it was when the run read it.
+func attestation(read, image string) string {
+	sum := sha256.Sum256([]byte(read))
+	return "- case: programs/git/cases/get.spec.yaml\n  hash: sha256:" + hex.EncodeToString(sum[:]) + "\n  image: " + image + "\n  program: git 2.43.0\n"
+}
+
+// value: the one case of the fixtures, attested by a real run on each of the two systems that have git.
+func attestedOnEach(f map[string]string) {
+	f[fakeCase] = fakeCaseSays
+	f[fakeRows] = attestation(fakeCaseSays, ubuntuImage)
+	f[fakeRowsMac] = attestation(fakeCaseSays, macosImage)
 }
 
 // value: the one bridge of the table, sound: it fills a gateway with what is replaced, and the composition names it.

@@ -24,7 +24,7 @@ A face draws a tree and opens a page; it never knows which part of the program g
 
 ## Owns
 
-- The tree: the machines that are there under the Machine space, and for each machine a place whose groups are the pages every part gave, the ones of the core and of the Machine space first.
+- The tree: the machines that are there under the Machine space, and for each machine a place whose groups are the pages every part gave, the ones of the core and of the Machine space first; each entry of a page is marked by the icon its page says, and the pages of one space are listed by their order.
 - The count beside a machine that needs its owner, the inbox that lists it, and the sum of what waits: the count is `findings`', handed by the engine as a number per machine.
 - The name of a page, written and taken apart in one file.
 - The read of one page of blocks: `read` with its document, `unread` with the code and the sentence of the part that refused, `absent` for a name this build did not write and for a page whose body is code.
@@ -39,7 +39,7 @@ A face draws a tree and opens a page; it never knows which part of the program g
 
 ## What is a seed here
 
-- Every page says the mark `page` and every machine the mark `machine`: a page declares no mark yet.
+- Every machine says the mark `machine`, which is no icon a page may say: a machine declares no icon yet.
 - The trees of the Agent and OS spaces are empty: every page of the API is a page of a machine.
 - A page is read once: `pages.read` does not answer again when what it holds changes, and it takes none of `scope`, `span`, `tabs`, `sought` and `unfolded` yet, which are declared as owed.
 - The tree waits on the checks of every machine, since `findings` keeps nothing between two readings, and it is said once: `navigation.read` does not answer again when a machine comes or goes.

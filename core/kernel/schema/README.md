@@ -14,7 +14,7 @@ var Document = schema.Document[Manifest]{Kind: "plugin", Address: "docs/referenc
 
 ```text
 zed/entry.yaml:4:1: `sumary` is no key of a plugin; the nearest is `summary`
-zed/entry.yaml:9:11: `app.methods[0]` has exactly one way, and it has `cask` and `bun`
+zed/entry.yaml:9:11: the method 1 of its app has the ways [cask bun], and a method has exactly one of [apt cask bun script path]
 every key it reads: docs/reference/plugin-manifest.md
 ```
 
@@ -23,6 +23,7 @@ every key it reads: docs/reference/plugin-manifest.md
 1. `schema.go`: the combinators, and `Document`, which judges the kind first and then every key.
 2. `node.go`: the strict reading of the bytes into a tree that knows each line and column, and `Refusal`.
 3. `shape.go`: the description as data, `Property`, what each property owes, and `Exercises`, which holds a case to its claim.
+4. `proof.go`: `Bites`, which holds a run on a system to the `effect` a case claims: green on the case's document, red once the property is taken out, red again once each word or yes-or-no written there is swapped.
 
 ## Owns
 
@@ -30,7 +31,9 @@ every key it reads: docs/reference/plugin-manifest.md
 - The strict reading: one document a file, no anchor, no alias, no merge key, no key written twice, and a key that is not described is refused with the nearest one.
 - A refusal: its file, its line, its column, its path, its sentence, the nearest name and the page of the document; and every refusal of a file answered at once.
 - The list of properties of a document, each with the proofs it owes.
+- The bite of a proof on a system: a run that stays green once the property is taken out, or once its word is swapped, proves nothing.
 - `Retired`: the words a key that is gone is refused with.
+- `Sentences`: a document's own words for a refusal, asked of a `Fault`, where it keeps the sentences it had before it was described.
 
 ## Never
 

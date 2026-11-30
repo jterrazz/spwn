@@ -1,4 +1,4 @@
-api: 13
+api: 14
 
 const (
 	AsArgument	Place	= "argument"
@@ -15,6 +15,16 @@ const (
 	Gallery		= page.Gallery
 	Prose		= page.Prose
 	Settings	= page.Settings
+
+	ArrowsIcon	= page.ArrowsIcon
+	DatabaseIcon	= page.DatabaseIcon
+	GridIcon	= page.GridIcon
+	KeyIcon		= page.KeyIcon
+	LayersIcon	= page.LayersIcon
+	PlugIcon	= page.PlugIcon
+	PulseIcon	= page.PulseIcon
+	ServerIcon	= page.ServerIcon
+	SunIcon		= page.SunIcon
 
 	Bad	= page.Bad
 	Busy	= page.Busy
@@ -94,7 +104,7 @@ const (
 	TakesSecret	Value	= "secret"
 )
 
-const API = 13
+const API = 14
 
 func Bind[In, Out any](declared Declaration[In, Out], run func(context.Context, Machine, In) (Out, error)) Call
 
@@ -126,6 +136,7 @@ type (
 type (
 	Document	= page.Document
 	Pattern		= page.Pattern
+	Icon		= page.Icon
 	Block		= page.Block
 	Notice		= page.Notice
 	Tiles		= page.Tiles
@@ -327,15 +338,25 @@ type Outline struct {
 	Kinds		[]string
 	Calls		[]string
 	Keys		[]string
-	Pages		[]string
+	Pages		[]Outlined
 	Checks		[]string
 	Configuration	[]string
 	Awaits		[]string
 }
 
+type Outlined struct {
+	ID	string
+	Icon	Icon
+	Order	int
+}
+
 type Page struct {
 	ID	string
 	Title	string
+
+	Icon	Icon
+
+	Order	int
 
 	Pattern	Pattern
 
@@ -366,3 +387,5 @@ type Space string
 type Target string
 
 type Value string
+
+var Icons = page.Icons

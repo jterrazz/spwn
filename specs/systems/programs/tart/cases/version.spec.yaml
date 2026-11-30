@@ -1,0 +1,9 @@
+description: tart says its release, the one these cases were answered by
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+runs:
+    - command: --version
+      exit: 0
+      stdout: |
+          2.42.0

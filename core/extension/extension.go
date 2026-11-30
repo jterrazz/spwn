@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 13
+const API = 14
 
 // value: everything one extension adds to the program, as one value: each field is a concept of the core, always in
 // this order, and an absent field is an absent contribution.
@@ -61,10 +61,18 @@ type Outline struct {
 	Kinds         []string
 	Calls         []string
 	Keys          []string
-	Pages         []string
+	Pages         []Outlined
 	Checks        []string
 	Configuration []string
 	Awaits        []string
+}
+
+// value: a page an outline will give: its id, and the icon and the place the tree lists it under, as a written page
+// says them.
+type Outlined struct {
+	ID    string
+	Icon  Icon
+	Order int
 }
 
 // value: what an extension reaches beyond the documents it is handed. What it does not declare is refused.
@@ -254,6 +262,12 @@ type Page struct {
 	// invariant: lowercase, and unique in the program.
 	ID    string
 	Title string
+	// value: what a face draws beside the page in its tree, one of the icons of the closed list the program draws: the
+	// program names no extension, so it draws the icon it is given.
+	Icon Icon
+	// value: the place of the page in the tree of its space, from 1.
+	// invariant: no other page of that space says it.
+	Order int
 	// value: the layout of the page, one of the six the program draws.
 	Pattern Pattern
 	// invariant: the name of a call of this extension that changes nothing.

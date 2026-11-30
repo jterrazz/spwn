@@ -7,6 +7,7 @@ import "spwn.sh/core/kernel/page"
 type (
 	Document = page.Document
 	Pattern  = page.Pattern
+	Icon     = page.Icon
 	Block    = page.Block
 	Notice   = page.Notice
 	Tiles    = page.Tiles
@@ -81,6 +82,16 @@ const (
 	Prose     = page.Prose
 	Settings  = page.Settings
 
+	ArrowsIcon   = page.ArrowsIcon
+	DatabaseIcon = page.DatabaseIcon
+	GridIcon     = page.GridIcon
+	KeyIcon      = page.KeyIcon
+	LayersIcon   = page.LayersIcon
+	PlugIcon     = page.PlugIcon
+	PulseIcon    = page.PulseIcon
+	ServerIcon   = page.ServerIcon
+	SunIcon      = page.SunIcon
+
 	Bad   = page.Bad
 	Busy  = page.Busy
 	New   = page.New
@@ -103,3 +114,6 @@ const (
 	Minutes       = page.Minutes
 	Percent       = page.Percent
 )
+
+// value: every icon a page may say, sorted.
+var Icons = page.Icons

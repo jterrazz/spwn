@@ -1,4 +1,4 @@
-api: 13
+api: 14
 
 Action type
 Aside type
@@ -14,6 +14,7 @@ Choosing type
 Client type
 CodedPage type
 Control type
+Icon type
 ListedPage type
 Navigation type
 NavigationBack type

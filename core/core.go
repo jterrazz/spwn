@@ -36,7 +36,7 @@ var spaces = engine.Spaces{
 	Fleet: func(hypervisor string, pages []engine.Page) engine.Fleet {
 		shown := make([]machines.Page, len(pages))
 		for i, given := range pages {
-			shown[i] = machines.Page{ID: given.ID, Title: given.Title, Pattern: given.Pattern, Call: given.Call, Code: given.Code}
+			shown[i] = machines.Page{ID: given.ID, Title: given.Title, Icon: given.Icon, Order: given.Order, Pattern: given.Pattern, Call: given.Call, Code: given.Code}
 		}
 		fleet := machine.Compose(hypervisor, shown)
 		return engine.Fleet{

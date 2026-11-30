@@ -1,13 +1,13 @@
 import type { Block } from './block.ts';
 import type { Asked } from './tree.ts';
-import type { Action, Outcome, Pattern, Pick } from './value.ts';
+import type { Action, Icon, Outcome, Pattern, Pick } from './value.ts';
 
 export type * from './block.ts';
 export type * from './tree.ts';
 export type * from './value.ts';
 
 /** The number of the API this surface is written for: the one every manifest carries. */
-export const api = 13;
+export const api = 14;
 
 /**
  * What a call that asks says before it runs, as its declaration writes it: its question, what the call does in one
@@ -59,11 +59,16 @@ export type Call = {
     readonly target?: string;
 };
 
-/** A page of a machine, as `machines.show` lists it: a page that says no code has a body of blocks. */
+/**
+ * A page of a machine, as `machines.show` lists it: a page that says no code has a body of blocks. A face draws its
+ * `icon` beside it in the tree and lists it at its `order`, and names no extension.
+ */
 export type Page = {
     readonly call: string;
     readonly code?: string;
+    readonly icon: Icon;
     readonly id: string;
+    readonly order: number;
     readonly pattern: Pattern;
     readonly title: string;
 };

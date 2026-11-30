@@ -1,0 +1,10 @@
+description: a command sent to a machine that is not running is refused before it runs
+fixture: ./__fixtures__/one/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+runs:
+    - command: exec zeta true
+      exit: 2
+      stderr: |
+          VM "zeta" is not running

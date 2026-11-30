@@ -1,0 +1,14 @@
+description: a stop of a machine that is not there is refused, whatever the timeout
+fixture: ./__fixtures__/one/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+runs:
+    - command: stop nope
+      exit: 2
+      stderr: |
+          the specified VM "nope" does not exist
+    - command: stop --timeout 1 nope
+      exit: 2
+      stderr: |
+          the specified VM "nope" does not exist

@@ -1,6 +1,6 @@
 extension: ports
 summary: 'See what listens on a machine, and share a port beyond it.'
-api: 13
+api: 14
 status: outline
 space: machine
 grants:
@@ -87,6 +87,8 @@ commands:
       refuses: []
 pages:
     - id: ports
+      icon: arrows
+      order: 3
 awaits:
     - 'a way to reach a port from outside the machine, given by a technology: the local network, a private network, a tunnel'
     - 'the ports declared for a machine, which are a key of its Machinefile and no record of this extension; what it reserved is a history of it, and a history that outlives a change of its shape is no concept yet'

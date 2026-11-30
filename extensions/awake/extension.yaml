@@ -1,6 +1,6 @@
 extension: awake
 summary: 'Keep a machine from sleeping while work runs on it, and say when it is kept.'
-api: 13
+api: 14
 status: outline
 space: machine
 grants:
@@ -33,3 +33,5 @@ commands:
       refuses: []
 pages:
     - id: awake
+      icon: sun
+      order: 5

@@ -15,6 +15,10 @@ import (
 type Shown struct {
 	ID    string
 	Title string
+	// value: the mark of its entry, the icon its part said.
+	Icon string
+	// value: its place among the pages of its space, from 1.
+	Order int
 	// value: the space of the part that gave it; empty for a part of the core, which is listed first.
 	Space string
 	// value: what reads the page for a machine: the call of its part asked, then its presenter. Nil for a page whose
@@ -38,11 +42,9 @@ func (n Navigation) needs(ctx context.Context, machine string) int {
 	return n.Needs(ctx, machine)
 }
 
-// value: the marks of the two kinds of entry the tree writes, and the words of its groups. A page declares no mark
-// yet, so every page says the same one.
+// value: the mark of the entry of a machine, and the words of its groups. The entry of a page says the icon of its page.
 const (
 	machineMark = "machine"
-	pageMark    = "page"
 	fleetTitle  = "Machines"
 )
 
@@ -57,13 +59,15 @@ func (n Navigation) machines(ctx context.Context) ([]string, error) {
 	return n.Machines(ctx)
 }
 
+// invariant: the pages of one space are listed by their order, and the ones of the core before the ones of the
+// Machine space, whatever order the parts were given in.
 func (n Navigation) groups(machine string) []page.Group {
 	var groups []page.Group
 	for _, group := range grouped {
 		var entries []page.Entry
-		for _, shown := range n.Pages {
+		for _, shown := range slices.SortedStableFunc(slices.Values(n.Pages), func(a, b Shown) int { return a.Order - b.Order }) {
 			if shown.Space == group.space {
-				entries = append(entries, page.Entry{Label: shown.Title, Mark: pageMark, Page: domain.Named(machine, shown.ID)})
+				entries = append(entries, page.Entry{Label: shown.Title, Mark: shown.Icon, Page: domain.Named(machine, shown.ID)})
 			}
 		}
 		switch {

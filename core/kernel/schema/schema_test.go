@@ -1,6 +1,7 @@
 package schema_test
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -173,6 +174,74 @@ func TestARetiredKeyIsWordsAndABindingIsWhole(t *testing.T) {
 			schema.Optional(f, "tells", &n.Says, schema.String(), "The word.", schema.Label)
 		})
 	})
+}
+
+// value: a fake kitchen: it lights the fire a recipe asks for, and answers what it saw.
+func lit(want string) func([]byte) error {
+	return func(document []byte) error {
+		read, _, refusals := recipes.Parse("soup.yaml", document)
+		switch {
+		case len(refusals) > 0:
+			return refusals
+		case read.Heat != want:
+			return errors.New("the fire is `" + read.Heat + "`, where `" + want + "` was asked")
+		}
+		return nil
+	}
+}
+
+// value: a fake kitchen that lights any fire, and sees only that one is lit.
+func anyFire(document []byte) error {
+	if read, _, _ := recipes.Parse("soup.yaml", document); read.Heat == "" {
+		return errors.New("no fire is lit")
+	}
+	return nil
+}
+
+// value: a fake table that serves only a recipe that says it is served.
+func served(document []byte) error {
+	if read, _, _ := recipes.Parse("soup.yaml", document); !read.Serves {
+		return errors.New("nothing is served")
+	}
+	return nil
+}
+
+func property(path string) schema.Property {
+	listed := recipes.Properties()
+	return listed[slices.IndexFunc(listed, func(p schema.Property) bool { return p.Path == path })]
+}
+
+// invariant: a run on a system proves an effect only when it bites: green on its document, red once the property is
+// taken out, red again once each word or yes-or-no written there is swapped; a run that stays green under either
+// mutation proves nothing.
+func TestAnEffectProofBites(t *testing.T) {
+	hot := "kind: recipe\nname: soup\nsteps:\n    - boil: water\nheat: high\ntags: [winter]\n"
+	for _, c := range []struct {
+		does     string
+		path     string
+		document string
+		run      func([]byte) error
+		says     []string
+	}{
+		{"a fire that is lit as asked", "heat", hot, lit("high"), nil},
+		{"a run that sees nothing", "heat", hot, func([]byte) error { return nil }, []string{
+			"its run stays green without `heat`: claimed, not exercised",
+			"its run stays green with each value at `heat` swapped for the next word of `low`, `high`: claimed, not exercised",
+		}},
+		{"a run that sees a fire, never which", "heat", hot, anyFire, []string{
+			"its run stays green with each value at `heat` swapped for the next word of `low`, `high`: claimed, not exercised",
+		}},
+		{"a default the run cannot tell from its absence", "serves", "kind: recipe\nname: soup\nsteps:\n    - boil: water\nserves: true\n", served, []string{
+			"its run stays green without `serves`: claimed, not exercised",
+		}},
+		{"a run red on its own document", "heat", hot, lit("low"), []string{"its run is red on its own document: the fire is `high`, where `low` was asked"}},
+		{"a property its document does not write", "note.says", hot, lit("high"), []string{"its document does not write `note.says`"}},
+		{"a property below a list, taken out of every item", "steps.fry", "kind: recipe\nname: soup\nsteps:\n    - fry: onions\n    - fry: leeks\nheat: low\n", lit("low"), nil},
+	} {
+		if got := schema.Bites(property(c.path), []byte(c.document), c.run); !slices.Equal(got, c.says) {
+			t.Errorf("%s:\n got %q\nwant %q", c.does, got, c.says)
+		}
+	}
 }
 
 // invariant: the properties are the description, flattened: one row a path, with every proof its shape owes, and a

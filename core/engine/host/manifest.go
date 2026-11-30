@@ -118,7 +118,7 @@ func Manifest(e extension.Extension) string {
 			b.WriteString("pages:\n")
 		}
 		for _, shown := range o.Pages {
-			b.WriteString("    - id: " + shown + "\n")
+			fmt.Fprintf(&b, "    - id: %s\n      icon: %s\n      order: %d\n", shown.ID, shown.Icon, shown.Order)
 		}
 		list("checks", o.Checks)
 		list("configuration", o.Configuration)
@@ -151,7 +151,7 @@ func Manifest(e extension.Extension) string {
 		b.WriteString("pages:\n")
 	}
 	for _, shown := range e.Pages {
-		fmt.Fprintf(&b, "    - id: %s\n      title: '%s'\n      pattern: %s\n      call: %s\n", shown.ID, strings.ReplaceAll(shown.Title, "'", "''"), shown.Pattern, shown.Answers)
+		fmt.Fprintf(&b, "    - id: %s\n      title: '%s'\n      icon: %s\n      order: %d\n      pattern: %s\n      call: %s\n", shown.ID, strings.ReplaceAll(shown.Title, "'", "''"), shown.Icon, shown.Order, shown.Pattern, shown.Answers)
 		if shown.Code != "" {
 			b.WriteString("      code: " + shown.Code + "\n")
 		} else {

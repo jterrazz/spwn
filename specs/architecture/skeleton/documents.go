@@ -1,33 +1,52 @@
 package skeleton
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"io/fs"
-	"regexp"
+	"path"
 	"slices"
+	"strconv"
 	"strings"
 
+	"github.com/santhosh-tekuri/jsonschema/v6"
 	"go.yaml.in/yaml/v3"
 
 	"spwn.sh/core/kernel/schema"
 	"spwn.sh/core/plugin"
+	"spwn.sh/core/plugin/specs/effecttest"
+	"spwn.sh/store"
 )
 
 // value: the page that lists every property of every described document, with the proofs each owes: which a case
 // proves, and which wait.
 const SupportPage = "docs/reference/schema-coverage.md"
 
-// value: one document described once: its description, the folder that owns it, and the name its files carry.
+// value: one document described once: its description, the folder that owns it, the name its files carry, and the
+// run of one of its documents on the fake systems, which answers nil when what the document asks is seen there. A
+// case that claims the `effect` of a property is judged by that run; a document with no run refuses that claim.
 type Described struct {
 	Document schema.Described
 	Folder   string
 	Name     string
+	Effects  func(document []byte) error
+}
+
+// value: the run the cases of a document are judged by: the one a fixture hands the tree, else the document's own.
+func (t Tree) run(d Described) func(document []byte) error {
+	if t.Effects != nil {
+		return *t.Effects
+	}
+	return d.Effects
 }
 
 // value: every document of the tree that is described on the schema of the kernel; the next ones are the
 // Machinefile, then the state the engine keeps.
-var Documents = []Described{{plugin.Document, pluginAPI, "manifest"}}
+var Documents = []Described{{Document: plugin.Document, Folder: pluginAPI, Name: "manifest", Effects: effecttest.Run(store.Effects)}}
 
 // value: the committed JSON Schema of the document, generated.
 func (d Described) Schema() string { return d.Folder + "/" + d.Name + ".schema.json" }
@@ -121,12 +140,22 @@ func (t Tree) ledger(d Described) ledger {
 		for _, claimed := range c.Proves {
 			path, obligation, _ := strings.Cut(claimed, " ")
 			property, known := properties[strings.TrimPrefix(path, ".")]
+			var faults []string
 			switch {
 			case !slices.Contains(l.owed, claimed) || !known:
 				l.unowed = append(l.unowed, fmt.Sprintf("%s: the case %q proves `%s`, which the document does not owe", d.Cases(), c.Does, claimed))
+				continue
+			case obligation == schema.OnASystem && t.run(d) == nil:
+				faults = []string{"`" + schema.OnASystem + "` is proved by a run on the fake systems, and no run is handed the documents of `" + d.Document.Named() + "` yet"}
+			case obligation == schema.OnASystem:
+				faults = schema.Bites(property, []byte(c.Given), t.run(d))
 			case schema.Exercises(property, obligation, root, refusals) != nil:
-				l.untrue = append(l.untrue, fmt.Sprintf("%s: the case %q does not prove `%s`: %s", d.Cases(), c.Does, claimed, schema.Exercises(property, obligation, root, refusals)))
-			default:
+				faults = []string{schema.Exercises(property, obligation, root, refusals).Error()}
+			}
+			for _, fault := range faults {
+				l.untrue = append(l.untrue, fmt.Sprintf("%s: the case %q does not prove `%s`: %s", d.Cases(), c.Does, claimed, fault))
+			}
+			if len(faults) == 0 {
 				l.proved[claimed] = c.Does
 			}
 		}
@@ -180,7 +209,7 @@ func (t Tree) shrinking() []string {
 }
 
 // invariant: a case is true: its document is read with exactly the refusals it says, and it exercises each proof it
-// claims.
+// claims; an effect proof is true when it bites.
 func (t Tree) truthful() []string {
 	return t.accounted(func(l ledger) []string { return l.untrue })
 }
@@ -291,6 +320,57 @@ func Keys(d schema.Described) string {
 	return b.String()
 }
 
+// invariant: a document described on the schema is held by the gate: the folder that describes one is the folder of
+// a document `Documents` lists, so no description has properties that nothing proves and no line says wait.
+func (t Tree) heldDocuments() []string {
+	var v []string
+	for _, file := range t.zoneFiles(isGo) {
+		switch {
+		case t.proof(file), strings.HasPrefix(file, kernel+"/schema/"), !t.describes(file):
+		case !slices.ContainsFunc(Documents, func(d Described) bool { return d.Folder == path.Dir(file) }):
+			v = append(v, file+": describes a document `Documents` does not list: its properties are on no page of what is supported, and none is proved or pending")
+		}
+	}
+	return v
+}
+
+// value: whether a Go file writes the type of a described document, `Document[…]` of the schema brick, under
+// whatever name the file imports the brick by.
+func (t Tree) describes(file string) bool {
+	raw, _ := fs.ReadFile(t.FS, file)
+	parsed, err := parser.ParseFile(token.NewFileSet(), file, raw, parser.SkipObjectResolution)
+	if err != nil {
+		return false
+	}
+	var names []string
+	for _, spec := range parsed.Imports {
+		if imported, _ := strconv.Unquote(spec.Path.Value); imported == Module+"/"+kernel+"/schema" {
+			name := "schema"
+			if spec.Name != nil {
+				name = spec.Name.Name
+			}
+			names = append(names, name)
+		}
+	}
+	found := false
+	ast.Inspect(parsed, func(n ast.Node) bool {
+		var generic ast.Expr
+		switch indexed := n.(type) {
+		case *ast.IndexExpr:
+			generic = indexed.X
+		case *ast.IndexListExpr:
+			generic = indexed.X
+		}
+		if selector, isSelector := generic.(*ast.SelectorExpr); isSelector && selector.Sel.Name == "Document" {
+			if brick, isName := selector.X.(*ast.Ident); isName && slices.Contains(names, brick.Name) {
+				found = true
+			}
+		}
+		return !found
+	})
+	return found
+}
+
 // value: the one file of a folder that names an old shape: the list of the keys its document no longer has.
 const retiredFile = "retired.go"
 
@@ -312,98 +392,34 @@ func (t Tree) retiredApart() []string {
 	return v
 }
 
-// invariant: a judge that knows nothing of the reading: it holds a document against the generated JSON Schema, by
-// the keywords of JSON Schema alone. Where it and the reading disagree on the structure of a document, the
-// derivation is wrong.
+// invariant: a judge that knows nothing of the reading and was not written here: a validator of JSON Schema 2020-12
+// compiles the generated schema, which it refuses when it is no valid JSON Schema, and holds a document against it.
+// Where it and the reading disagree on the structure of a document, the derivation is wrong.
 func Judged(generated string, document []byte) (bool, error) {
-	var root map[string]any
-	if err := json.Unmarshal([]byte(generated), &root); err != nil {
+	compiled, err := jsonschema.UnmarshalJSON(strings.NewReader(generated))
+	if err != nil {
+		return false, err
+	}
+	compiler := jsonschema.NewCompiler()
+	compiler.DefaultDraft(jsonschema.Draft2020)
+	if err := compiler.AddResource("generated.schema.json", compiled); err != nil {
+		return false, err
+	}
+	judge, err := compiler.Compile("generated.schema.json")
+	if err != nil {
 		return false, err
 	}
 	var held any
-	if err := yaml.Unmarshal(document, &held); err != nil {
+	if yaml.Unmarshal(document, &held) != nil {
 		return false, nil
 	}
-	return valid(root, held), nil
-}
-
-func valid(s map[string]any, held any) bool {
-	if constant, owed := s["const"]; owed && constant != held {
-		return false
+	written, err := json.Marshal(held)
+	if err != nil {
+		return false, nil
 	}
-	switch s["type"] {
-	case "string":
-		text, isText := held.(string)
-		if !isText {
-			return false
-		}
-		if least, owed := s["minLength"].(float64); owed && len(text) < int(least) {
-			return false
-		}
-		if pattern, owed := s["pattern"].(string); owed && !regexp.MustCompile(pattern).MatchString(text) {
-			return false
-		}
-		if words, owed := s["enum"].([]any); owed && !slices.Contains(words, held) {
-			return false
-		}
-	case "boolean":
-		if _, isYesNo := held.(bool); !isYesNo {
-			return false
-		}
-	case "array":
-		list, isList := held.([]any)
-		if !isList {
-			return false
-		}
-		if least, owed := s["minItems"].(float64); owed && len(list) < int(least) {
-			return false
-		}
-		seen := map[string]bool{}
-		for _, item := range list {
-			if once, _ := s["uniqueItems"].(bool); once && seen[fmt.Sprint(item)] {
-				return false
-			}
-			seen[fmt.Sprint(item)] = true
-			if !valid(s["items"].(map[string]any), item) {
-				return false
-			}
-		}
-	case "object":
-		keys, isMap := held.(map[string]any)
-		if !isMap {
-			return false
-		}
-		properties, _ := s["properties"].(map[string]any)
-		for key, under := range keys {
-			property, known := properties[key].(map[string]any)
-			if !known && s["additionalProperties"] == false || known && !valid(property, under) {
-				return false
-			}
-		}
+	instance, err := jsonschema.UnmarshalJSON(bytes.NewReader(written))
+	if err != nil {
+		return false, err
 	}
-	if required, owed := s["required"].([]any); owed {
-		keys, _ := held.(map[string]any)
-		for _, key := range required {
-			if _, written := keys[key.(string)]; !written {
-				return false
-			}
-		}
-	}
-	if all, owed := s["allOf"].([]any); owed {
-		for _, each := range all {
-			if !valid(each.(map[string]any), held) {
-				return false
-			}
-		}
-	}
-	if one, owed := s["oneOf"].([]any); owed {
-		count := 0
-		for _, each := range one {
-			if valid(each.(map[string]any), held) {
-				count++
-			}
-		}
-		return count == 1
-	}
-	return true
+	return judge.Validate(instance) == nil, nil
 }

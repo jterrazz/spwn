@@ -1,0 +1,8 @@
+description: a key set in a file whose folder is not there is refused, and nothing is written
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: config --file .config/git/spwn-signing commit.gpgsign true
+      exit: 255
+      stderr: |
+          error: could not lock config file .config/git/spwn-signing: No such file or directory

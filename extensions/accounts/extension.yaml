@@ -1,6 +1,6 @@
 extension: accounts
 summary: 'Sign a machine in to the services its tools need.'
-api: 13
+api: 14
 status: living
 space: machine
 grants:
@@ -50,6 +50,8 @@ keys:
 pages:
     - id: sign-ins
       title: 'Sign-ins'
+      icon: key
+      order: 4
       pattern: table
       call: accounts.list
       blocks: true

@@ -1,0 +1,14 @@
+description: a clone is a machine of its own, listed beside its source
+fixture: ./__fixtures__/two/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+runs:
+    - command: clone alpha beta
+      exit: 0
+    - command: list --quiet
+      exit: 0
+      stdout: |
+          alpha
+          beta
+          zeta

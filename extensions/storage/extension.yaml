@@ -1,6 +1,6 @@
 extension: storage
 summary: 'See what a machine keeps, and free what it can rebuild.'
-api: 13
+api: 14
 status: living
 space: machine
 grants:
@@ -68,6 +68,8 @@ keys:
 pages:
     - id: storage
       title: 'Storage'
+      icon: database
+      order: 2
       pattern: dashboard
       call: storage.show
       blocks: true

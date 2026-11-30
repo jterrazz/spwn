@@ -1,6 +1,6 @@
 extension: automations
 summary: 'See what a machine runs with no window, and remove what should not.'
-api: 13
+api: 14
 status: outline
 space: machine
 grants:
@@ -35,3 +35,5 @@ commands:
           loses: 'Its schedule and its history.'
 pages:
     - id: automations
+      icon: layers
+      order: 6

@@ -1,6 +1,8 @@
 package skeleton
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"go/ast"
@@ -15,6 +17,7 @@ import (
 
 	"spwn.sh/core/kernel/schema"
 	"spwn.sh/core/plugin"
+	"spwn.sh/specs/systems"
 )
 
 // value: one border of the skeleton: its name in plain words, what it protects, and the check that refuses a tree
@@ -48,6 +51,8 @@ var Rules = []Rule{
 	{"only the composition root names an adapter", "a technology is swapped in one file", Tree.adapters},
 	{"product code never imports test code", "what ships links nothing written for a proof: a path that holds a `specs` folder is imported by a `_test.go` file or from under a `specs` folder, and by nothing else; the mark is a place, so the folder of a unit named so is the unit and no mark", Tree.unproved},
 	{"test-only code lives in the marked places", "nothing that exists only for tests sits unmarked in the middle of product code: a fake, a stand-in and a suite are under the `specs` folder of their owner, or under the one of the root when several units share them", Tree.marked},
+	{"a case of a fake system is attested or pending", "a fake claims only what a real system answered: a case whose bytes are not hashed by a row a real run wrote on each system that has its program, in that system's own file, is a line of `specs/systems/pending.txt`, and a line a real run attested, a line with no case and a line written twice fail, so the list only shrinks", Tree.attested},
+	{"a proof reaches no real machine and no network", "a test runs on the fakes it is handed: `os/exec`, `net` and `net/http` are imported by the proofs that run the built program alone, each a line of one list that only shrinks", Tree.fenced},
 	{"an extension imports the API, the standard library and itself", "an extension can be read, proved and deleted alone: it knows no brick of the core and no other extension", Tree.extensionImports},
 	{"an extension exports one value", "everything an extension adds to a program is the value its `extension.go` answers, so one file says what it is", Tree.extensionValue},
 	{"an extension reaches the world through its grants", "the handle is the only way to a machine, and a file of the host is touched by an adapter of an extension that declared it", Tree.extensionWorld},
@@ -58,6 +63,8 @@ var Rules = []Rule{
 	{"the API has one number in both languages", "what an extension imports in Go and in TypeScript is one API: the entry of `@spwn/extension` says the number `core/extension` is committed under, and its surface is read from that one file", Tree.twinned},
 	{"the blocks of a page are one list", "the desktop app draws what the kernel writes and nothing else: each kind of block is written by `core/kernel/page`, read by `@spwn/extension` under the same word, and declared by no face, which declares no document, no read of a page and no tree of its own either", Tree.blocked},
 	{"the tree is one shape in both languages", "a face draws the tree the engine answered: each shape of the tree is written by `core/kernel/page` and read by `@spwn/extension` under the same keys, each optional on both sides or on neither and of one type, so a key one side changes is changed on the other in the same change", Tree.treed},
+	{"a block and a page are one shape in both languages", "a face draws the blocks and lists the pages the engine wrote: each block `core/kernel/page` writes, and a page as `machines.show` and `extensions.list` list it, is read by `@spwn/extension` under the same keys, each optional on both sides or on neither, so a key one side changes is changed on the other in the same change; a block or a page one side writes and the other does not read differs too", Tree.twinShapes},
+	{"a page says an icon of the list and a place of its own", "a face draws every extension apart and names none: the icons are one closed list, drawn by `core/kernel/page` and read by `@spwn/extension` word for word, and every page an extension gives or will give says one of them and its place in the tree, a number from 1 no other page of its space says", Tree.iconed},
 	{"a display never fetches", "a display draws the document it is given, so every face shows the same thing: it imports its own files, the generated types of its contract, the API and ui", Tree.displays},
 	{"a face holds no rule", "the program has three faces, and each is thin: the desktop app holds a display, ui and the asking, and no `domain/`, since every rule is the core's; its application knows neither its shell nor what draws, which `infrastructure/` and the composition import", Tree.faces},
 	{"TypeScript keeps the same layers", "a brick reads the same in both languages: the same folder names, the same direction", Tree.scriptLayers},
@@ -67,9 +74,10 @@ var Rules = []Rule{
 	{"every property of a document is proved or pending", "what is supported is exactly the properties a description lists, and each owes its proofs: a proof with no case and no pending line blocks", Tree.supported},
 	{"a proof names what its document owes", "a key that leaves a description takes its cases and its pending lines with it, in the same change", Tree.owedAlone},
 	{"the pending list only shrinks", "a proof that waits is a line someone removes: a line a case already proves, or a line written twice, fails", Tree.shrinking},
-	{"a case proves what it claims", "a case is a small document, the exact refusals it is read with, and the proofs it claims: a sentence that changed, or a claim its document does not exercise, fails", Tree.truthful},
+	{"a case proves what it claims", "a case is a small document, the exact refusals it is read with, and the proofs it claims: a sentence that changed, or a claim its document does not exercise, fails; and an `effect` it claims is proved by the one run on fake systems, which bites: red without the property, red again with its word swapped", Tree.truthful},
+	{"every described document is held to its proofs", "a document described on the schema is listed in `Documents`, so its properties are on the page of what is supported and each is proved or pending: a description the gate does not hold is a set of properties nothing proves", Tree.heldDocuments},
 	{"what is retired is kept apart", "a key a document no longer has is the words of a refusal, said out of kindness: every one is in the `retired.go` beside its description, which imports the schema alone, and no live description names an old shape", Tree.retiredApart},
-	{"the code of a plugin imports the plugin API alone", "a plugin of the store is read, proved and deleted alone: its code is one effect beside its manifest, listed by one line of the store, that knows the plugin API and the standard library, and no extension, no API of extensions, no kernel and no brick", Tree.packages},
+	{"the code of a plugin imports the plugin API alone", "a plugin of the store is read, proved and deleted alone: its code is one effect beside its manifest, listed by one line of the store, that knows the plugin API and the standard library, and no extension, no API of extensions, no kernel and no brick; its proof may use the kits of the plugin API, under its `specs/`", Tree.packages},
 	{"an extension is a feature, never a thing a machine can have", "the list of extensions stays the short list of what spwn can do: an app, a setting or a skill is held by a plugin of the store", Tree.features},
 	{"the store nests one way", "the four sizes of the store are read alone and compose upward: an image, a plugin, a kit of plugins, a template of an image and kits; nothing names what is above it, or beside it but a plugin it requires", Tree.nested},
 	{"the tree says plugin", "one word for the one installable thing, in every zone, in the manual and at the root: the word it replaced stays only where a tool or the anatomy fixes it, each on a short list", Tree.worded},
@@ -121,12 +129,17 @@ var (
 	testOnly = []string{"fake", "standin"}
 	// value: the clause that names the Go code of a folder, its tests excepted: a suite is a name that ends in `test`.
 	clause = regexp.MustCompile(`(?m)^package (\w+)$`)
-	// value: the libraries the module may require, and the places that import each.
+	// value: the libraries the module may require, and the places that import each. The validator of JSON Schema,
+	// and what it is built on, are held by these rules alone: they judge the generated schemas with it.
 	// invariant: the folder of these rules may import each of them too.
-	libraries = map[string][]string{"go.yaml.in/yaml/v3": {
-		"core/kernel/schema", "primitives/library", "core/engine/host", configurationAdapter,
-		"core/machine/setting/internal/infrastructure/files", "core/machine/machinefile/internal/infrastructure/files",
-	}}
+	libraries = map[string][]string{
+		"go.yaml.in/yaml/v3": {
+			"core/kernel/schema", "primitives/library", "core/engine/host", configurationAdapter,
+			"core/machine/setting/internal/infrastructure/files", "core/machine/machinefile/internal/infrastructure/files",
+		},
+		"github.com/santhosh-tekuri/jsonschema/v6": {},
+		"golang.org/x/text":                        {},
+	}
 	// value: what the standard library reaches the world through, closed to a contract and a domain.
 	impure = []string{"os", "os/exec", "os/signal", "net", "net/http", "io/fs", "time", "math/rand", "math/rand/v2", "syscall"}
 	// value: what reaches a machine or the host without the handle, closed to an extension; `os` opens to its adapters
@@ -807,6 +820,107 @@ func (t Tree) marked() []string {
 	return v
 }
 
+// value: the folder of the fake systems the root shares: the cases of its programs, the rows a real run wrote, and
+// the cases that wait for one.
+const (
+	fakeSystems = marker + "/systems"
+	fakeCases   = fakeSystems + "/programs/*/cases/*.spec.yaml"
+	fakeRows    = fakeSystems + "/attested/*.yaml"
+	fakePending = fakeSystems + "/pending.txt"
+)
+
+// invariant: a case is attested when, on each system that has the program its folder names, a row a real run wrote in
+// the file of that system names its path and the hash of its bytes. A row attests its own system alone, and a case
+// edited by hand is attested no more. No clock is read: what is stale is a hash.
+func (t Tree) attested() []string {
+	var v []string
+	rows := map[string]bool{}
+	written, _ := fs.Glob(t.FS, fakeRows)
+	for _, file := range written {
+		system := strings.TrimSuffix(path.Base(file), ".yaml")
+		raw, _ := fs.ReadFile(t.FS, file)
+		var said []struct {
+			Case string `yaml:"case"`
+			Hash string `yaml:"hash"`
+		}
+		if err := decodeLoose(raw, &said); err != nil {
+			v = append(v, file+": unreadable: "+err.Error())
+		}
+		for _, row := range said {
+			rows[system+" "+row.Case+" "+row.Hash] = true
+		}
+	}
+	raw, _ := fs.ReadFile(t.FS, fakePending)
+	waiting := map[string]int{}
+	var lines []string
+	for _, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
+		if line = strings.TrimSpace(line); line != "" {
+			if waiting[line]++; waiting[line] == 1 {
+				lines = append(lines, line)
+			}
+		}
+	}
+	cases, _ := fs.Glob(t.FS, fakeCases)
+	for _, file := range cases {
+		read, _ := fs.ReadFile(t.FS, file)
+		sum := sha256.Sum256(read)
+		name := strings.TrimPrefix(file, fakeSystems+"/")
+		program := strings.Split(name, "/")[1]
+		var missing []string
+		for _, system := range systems.All() {
+			if system.Has([]string{program}) && !rows[system.Name+" "+name+" sha256:"+hex.EncodeToString(sum[:])] {
+				missing = append(missing, system.Name)
+			}
+		}
+		switch attested := len(missing) == 0; {
+		case attested && waiting[name] > 0:
+			v = append(v, fmt.Sprintf("%s: %s: attested by a real run on each system that has %s, so its line leaves the list", fakePending, name, program))
+		case !attested && waiting[name] == 0:
+			v = append(v, fmt.Sprintf("%s: a case no real run attested on %s, and no line of %s lists it: a real run on each system that has %s attests it, or it waits on its line", file, strings.Join(missing, " nor on "), fakePending, program))
+		}
+	}
+	for _, line := range lines {
+		switch {
+		case !slices.Contains(cases, fakeSystems+"/"+line):
+			v = append(v, fmt.Sprintf("%s: %s: no case has that path, so its line leaves the list", fakePending, line))
+		case waiting[line] > 1:
+			v = append(v, fmt.Sprintf("%s: %s: written twice", fakePending, line))
+		}
+	}
+	return v
+}
+
+// value: the proofs that run the built program, or the toolchain that builds it, and why each must; a line leaves
+// when its proof no longer does.
+var runsTheProgram = map[string]string{
+	"app/specs/story_test.go":                     "it builds the program and runs it, as a person does",
+	"app/specs/deletion_test.go":                  "it builds the program with each extension deleted",
+	"specs/architecture/skeleton/borders/main.go": "it runs the proof of each border, as the gate does",
+}
+
+// value: what reaches a real machine or the network from a proof.
+var dialling = []string{"os/exec", "net", "net/http"}
+
+func (t Tree) fenced() []string {
+	var v []string
+	for _, file := range t.goFiles() {
+		if !t.proof(file) {
+			continue
+		}
+		reached := slices.DeleteFunc(t.imports(file), func(imported string) bool { return !slices.Contains(dialling, imported) })
+		_, listed := runsTheProgram[file]
+		switch {
+		case listed && len(reached) == 0:
+			v = append(v, fmt.Sprintf("%s: listed as a proof that runs the built program, and imports none of %s: its line leaves the list", file, strings.Join(dialling, ", ")))
+		case !listed:
+			for _, imported := range reached {
+				v = append(v, fmt.Sprintf("%s: imports %s: a proof reaches no real machine and no network; it runs on the fakes it is handed", file, imported))
+			}
+		}
+	}
+	return v
+}
+
 func (t Tree) extensionImports() []string {
 	var v []string
 	for _, brickPath := range t.extensions() {
@@ -1196,7 +1310,7 @@ func (t Tree) packages() []string {
 				inside, isLocal := local(imported)
 				first, _, _ := strings.Cut(imported, "/")
 				switch {
-				case !isLocal && !strings.Contains(first, "."), inside == pluginAPI, inside == dir && t.proof(file):
+				case !isLocal && !strings.Contains(first, "."), inside == pluginAPI, inside == dir && t.proof(file), strings.HasPrefix(inside, pluginAPI+"/specs/") && t.proof(file):
 				case file == list && slices.Contains(t.entryPaths(), inside):
 				default:
 					v = append(v, fmt.Sprintf("%s: imports %s: the code of a plugin imports the plugin API (%s) and the standard library, never the kernel, the API of extensions, an extension or a brick", file, imported, pluginAPI))
@@ -1681,7 +1795,7 @@ func (t Tree) apart() []string {
 			switch {
 			case strings.HasPrefix(imported, "unreadable: "):
 				v = append(v, file+": "+imported)
-			case isLocal && t.zoneOf(inside) == "" && inside != path.Dir(coreFile):
+			case isLocal && t.zoneOf(inside) == "" && inside != path.Dir(coreFile) && !(t.proof(file) && strings.HasPrefix(inside, marker+"/")):
 				v = append(v, fmt.Sprintf("%s: imports %s, which is not the skeleton", file, imported))
 			case !isLocal && strings.Contains(first, ".") && !allowed:
 				v = append(v, fmt.Sprintf("%s: imports %s, a library the skeleton does not list for it", file, imported))

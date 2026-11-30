@@ -1,0 +1,298 @@
+package systems_test
+
+import (
+	"os"
+	"slices"
+	"strings"
+	"testing"
+	"testing/fstest"
+
+	"spwn.sh/specs/systems"
+	"spwn.sh/specs/systems/program"
+)
+
+func TestEveryCaseIsAnsweredByItsModelOnEverySystem(t *testing.T) {
+	findings, _ := systems.Verify(os.DirFS("."))
+	for _, finding := range findings {
+		t.Error(finding)
+	}
+}
+
+func TestEveryClaimOfAModelIsRunByACase(t *testing.T) {
+	_, ran := systems.Verify(os.DirFS("."))
+	for _, finding := range systems.Unexercised(ran) {
+		t.Error(finding)
+	}
+}
+
+func TestAModelImportsNoOtherModel(t *testing.T) {
+	for _, finding := range systems.Apart(os.DirFS(".")) {
+		t.Error(finding)
+	}
+}
+
+func TestARunNoClaimCoversIsAnErrorThatNamesIt(t *testing.T) {
+	machine := systems.Ubuntu().Boot(nil)
+	for argv, want := range map[string]string{
+		"git frobnicate":                             "nobody has proven what `git frobnicate` answers on ubuntu-24.04: add a case",
+		"git config --list":                          "nobody has proven what `git config --list` answers on ubuntu-24.04: add a case",
+		"git config --global --list":                 "nobody has proven what `git config --global --list` answers on ubuntu-24.04: add a case",
+		"git config --global --get commit.gpgsign":   "nobody has proven what `git config --global --get commit.gpgsign` answers on ubuntu-24.04: add a case",
+		"git config --global --unset-all user.email": "nobody has proven what `git config --global --unset-all user.email` answers on ubuntu-24.04: add a case",
+		"git config --global --add sectionless true": "nobody has proven what `git config --global --add sectionless true` answers on ubuntu-24.04: add a case",
+		"apt-get install -y git":                     "nobody has proven what `apt-get install -y git` answers on ubuntu-24.04: add a case",
+	} {
+		if _, err := machine.Run(words(argv), ""); err == nil || err.Error() != want {
+			t.Errorf("%s: got %v, want %q", argv, err, want)
+		}
+	}
+}
+
+func TestTartAnswersNothingThatNeedsARunningMachine(t *testing.T) {
+	grounds, err := systems.Grounds()
+	if err != nil {
+		t.Fatal(err)
+	}
+	machine := systems.MacOS().Boot(grounds["tart/one"])
+	for _, argv := range []string{
+		"tart run --no-graphics zeta",
+		"tart run --no-graphics --net-bridged=en0 zeta",
+		"tart clone ghcr.io/cirruslabs/ubuntu:24.04 dev",
+		"tart delete ghcr.io/cirruslabs/ubuntu:24.04",
+		"tart clone zeta zeta",
+		"tart rename nope zeta",
+		"tart exec zeta uname -a",
+	} {
+		want := "nobody has proven what `" + argv + "` answers on macos: add a case"
+		if _, err := machine.Run(words(argv), ""); err == nil || err.Error() != want {
+			t.Errorf("%s: got %v, want %q", argv, err, want)
+		}
+	}
+}
+
+func TestAHeldMachineAnswersNoBootNoUntimedStopAndIsHeldOnce(t *testing.T) {
+	grounds, err := systems.Grounds()
+	if err != nil {
+		t.Fatal(err)
+	}
+	machine := systems.MacOS().Boot(grounds["tart/one"])
+	if err := machine.Serve("tart", "held", map[string]string{"MACHINE": "zeta"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, argv := range []string{"tart run --no-graphics zeta", "tart stop zeta"} {
+		want := "nobody has proven what `" + argv + "` answers on macos: add a case"
+		if _, err := machine.Run(words(argv), ""); err == nil || err.Error() != want {
+			t.Errorf("%s: got %v, want %q", argv, err, want)
+		}
+	}
+	for env, want := range map[string]string{
+		"zeta": "nobody has proven what tart held map[MACHINE:zeta] leaves on macos: add a case",
+		"nope": "nobody has proven what tart held map[MACHINE:nope] leaves on macos: add a case",
+	} {
+		if err := machine.Serve("tart", "held", map[string]string{"MACHINE": env}); err == nil || err.Error() != want {
+			t.Errorf("held %s: got %v, want %q", env, err, want)
+		}
+	}
+	if err := machine.Serve("tart", "booted", nil); err == nil || err.Error() != "no model of tart starts a process called booted" {
+		t.Errorf("booted: got %v", err)
+	}
+}
+
+// value: what the real `tart list --format json` printed on the new Mac mini for a held `zeta` beside a stopped
+// `alpha`, byte for byte: its members in the order that run drew.
+const printed = "[\n  {\n    \"Running\" : false,\n    \"Accessed\" : \"2026-11-30T00:12:28Z\",\n    \"Disk\" : 0,\n    \"State\" : \"stopped\",\n    \"Size\" : 0,\n    \"Source\" : \"local\",\n    \"Name\" : \"alpha\"\n  },\n  {\n    \"Size\" : 0,\n    \"Disk\" : 0,\n    \"State\" : \"running\",\n    \"Name\" : \"zeta\",\n    \"Running\" : true,\n    \"Source\" : \"local\",\n    \"Accessed\" : \"2026-11-30T00:12:28Z\"\n  }\n]\n"
+
+func TestTheRealJSONListReadInOrderIsTheCaseAndAnotherOrderIsNot(t *testing.T) {
+	cases, err := systems.Read(os.DirFS("."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	said := cases["programs/tart/cases/held-list.spec.yaml"].Runs[1].Stdout
+	if !systems.Same(said, program.Keyed(printed)) {
+		t.Errorf("the real list read in order is not the case:\n%s", program.Keyed(printed))
+	}
+	if systems.Same(said, printed) {
+		t.Error("the real list as printed, its members in the order that run drew, reads as the case")
+	}
+	if program.Keyed(program.Keyed(printed)) != program.Keyed(printed) {
+		t.Error("a list read in order reads otherwise a second time")
+	}
+	findings, _ := systems.Verify(tree(map[string]string{
+		"programs/tart/cases/list.spec.yaml": "description: list\nenv:\n    - HOME=$WORKDIR\n    - TART_HOME=$WORKDIR/.tart\nruns:\n    - command: list --format json\n      exit: 0\n      stdout: |\n          [\n            {\n              \"Name\" : \"zeta\",\n              \"Accessed\" : \"{{iso8601}}\"\n            }\n          ]\n",
+	}))
+	if len(findings) != 1 || !strings.Contains(findings[0], "list.spec.yaml on macos, run 1 `list --format json`: prints") {
+		t.Errorf("a case whose members are out of order: got %q", findings)
+	}
+}
+
+func TestAMomentStandsForOneTimeToTheSecond(t *testing.T) {
+	for printed, want := range map[string]bool{
+		`"at" : "2026-11-30T00:12:28Z"` + "\n": true,
+		`"at" : "2026-11-30 00:12:28"` + "\n":  false,
+		`"at" : "2026-11-30T00:12:28Z"`:        false,
+		`"at" : "yesterday"` + "\n":            false,
+	} {
+		if got := systems.Same(`"at" : "{{iso8601}}"`+"\n", printed); got != want {
+			t.Errorf("%q: got %t, want %t", printed, got, want)
+		}
+	}
+}
+
+func TestTartIsAProgramOfTheMacAlone(t *testing.T) {
+	_, err := systems.Ubuntu().Boot(nil).Run(words("tart --version"), "")
+	if want := "ubuntu-24.04 has no tart: a step runs a program the system has"; err == nil || err.Error() != want {
+		t.Errorf("got %v, want %q", err, want)
+	}
+}
+
+func TestAFolderOfMachinesNoCaseLaidIsUnknown(t *testing.T) {
+	machine := systems.MacOS().Boot(map[string]string{".tart/vms/zeta/disk.img": ""})
+	want := "nobody has proven what `tart list --quiet` answers on macos: add a case"
+	if _, err := machine.Run(words("tart list --quiet"), ""); err == nil || err.Error() != want {
+		t.Errorf("got %v, want %q", err, want)
+	}
+}
+
+func TestACloneDrawsItsOwnAddressAndIdentifier(t *testing.T) {
+	grounds, err := systems.Grounds()
+	if err != nil {
+		t.Fatal(err)
+	}
+	machine := systems.MacOS().Boot(grounds["tart/two"])
+	for _, argv := range []string{"tart clone alpha beta", "tart clone alpha gamma"} {
+		if _, err := machine.Run(words(argv), ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	held := map[string]string{}
+	for _, name := range []string{"alpha", "beta", "gamma"} {
+		config := machine.State.Files["/Users/admin/.tart/vms/"+name+"/config.json"]
+		for _, key := range []string{`"macAddress"`, `"machineIdentifier"`} {
+			at := strings.Index(config, key)
+			if at < 0 {
+				t.Fatalf("%s: no %s in %q", name, key, config)
+			}
+			line, _, _ := strings.Cut(config[at:], "\n")
+			if other, seen := held[line]; seen {
+				t.Errorf("%s and %s share %s", other, name, line)
+			}
+			held[line] = name
+		}
+		if rest := strings.Count(config, "\n"); rest != strings.Count(machine.State.Files["/Users/admin/.tart/vms/alpha/config.json"], "\n") {
+			t.Errorf("%s: %d lines, its source has another count", name, rest)
+		}
+	}
+}
+
+func TestATartCaseRunsWithItsOwnHomeForMachines(t *testing.T) {
+	findings, _ := systems.Verify(tree(map[string]string{
+		"programs/tart/cases/version.spec.yaml": "description: version\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: --version\n      exit: 0\n      stdout: |\n          2.42.0\n",
+	}))
+	want := []string{"programs/tart/cases/version.spec.yaml: env [HOME=$WORKDIR]: a case runs with its working directory as the home, `env: [HOME=$WORKDIR, TART_HOME=$WORKDIR/.tart]`, and nothing else"}
+	if !slices.Equal(findings, want) {
+		t.Errorf("got %q\nwant %q", findings, want)
+	}
+}
+
+func TestAProgramTheSystemDoesNotHaveIsAnError(t *testing.T) {
+	bare := systems.Ubuntu()
+	bare.Capabilities = nil
+	_, err := bare.Boot(nil).Run(words("git config --global --get commit.gpgsign"), "")
+	if want := "ubuntu-24.04 has no git: a step runs a program the system has"; err == nil || err.Error() != want {
+		t.Errorf("got %v, want %q", err, want)
+	}
+}
+
+// value: a tree of the fake systems with one case, as each fixture below breaks it.
+func tree(files map[string]string) fstest.MapFS {
+	fsys := fstest.MapFS{}
+	for name, content := range files {
+		fsys[name] = &fstest.MapFile{Data: []byte(content)}
+	}
+	return fsys
+}
+
+const setting = "description: set\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: config --global commit.gpgsign true\n      exit: 0\n"
+
+func TestACaseItsModelAnswersOtherwiseIsRefusedOnEachSystem(t *testing.T) {
+	findings, _ := systems.Verify(tree(map[string]string{
+		"programs/git/cases/signed.spec.yaml":               "description: signed\nfixture: ./__fixtures__/signed/\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: config --global --get commit.gpgsign\n      exit: 0\n      stdout: |\n          false\n",
+		"programs/git/cases/__fixtures__/signed/.gitconfig": "[commit]\n\tgpgsign = true\n",
+		"programs/git/cases/refused.spec.yaml":              strings.Replace(setting, "exit: 0\n", "exit: 1\n", 1),
+		"programs/git/cases/absent.spec.yaml":               strings.Replace(setting, "commit.gpgsign true", "--get commit.gpgsign", 1),
+	}))
+	want := []string{
+		"programs/git/cases/absent.spec.yaml on macos, run 1 `config --global --get commit.gpgsign`: nobody has proven what `git config --global --get commit.gpgsign` answers on macos: add a case",
+		"programs/git/cases/absent.spec.yaml on ubuntu-24.04, run 1 `config --global --get commit.gpgsign`: nobody has proven what `git config --global --get commit.gpgsign` answers on ubuntu-24.04: add a case",
+		"programs/git/cases/refused.spec.yaml on macos, run 1 `config --global commit.gpgsign true`: exits 0, the case says 1",
+		"programs/git/cases/refused.spec.yaml on ubuntu-24.04, run 1 `config --global commit.gpgsign true`: exits 0, the case says 1",
+		"programs/git/cases/signed.spec.yaml on macos, run 1 `config --global --get commit.gpgsign`: prints \"true\\n\" on stdout, the case says \"false\\n\"",
+		"programs/git/cases/signed.spec.yaml on ubuntu-24.04, run 1 `config --global --get commit.gpgsign`: prints \"true\\n\" on stdout, the case says \"false\\n\"",
+	}
+	if !slices.Equal(findings, want) {
+		t.Errorf("got %q\nwant %q", findings, want)
+	}
+}
+
+func TestACaseNoSystemCanRunOrOutsideItsHomeIsRefused(t *testing.T) {
+	findings, _ := systems.Verify(tree(map[string]string{
+		"programs/brew/cases/list.spec.yaml":     "description: brew\nenv:\n    - HOME=$WORKDIR\nruns:\n    - command: list\n      exit: 0\n",
+		"programs/git/cases/homeless.spec.yaml":  strings.Replace(setting, "env:\n    - HOME=$WORKDIR\n", "", 1),
+		"programs/git/cases/elsewhere.spec.yaml": strings.Replace(setting, "env:\n", "fixture: ../signed/\nenv:\n", 1),
+	}))
+	want := []string{
+		"programs/brew/cases/list.spec.yaml: runs brew, which no system has: a case runs on a system that has its program",
+		"programs/git/cases/elsewhere.spec.yaml: fixture \"../signed/\": a ground is a folder under the `__fixtures__/` beside the case, written `./__fixtures__/<name>/`",
+		"programs/git/cases/homeless.spec.yaml: env []: a case runs with its working directory as the home, `env: [HOME=$WORKDIR]`, and nothing else",
+	}
+	if !slices.Equal(findings, want) {
+		t.Errorf("got %q\nwant %q", findings, want)
+	}
+}
+
+func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
+	_, ran := systems.Verify(tree(map[string]string{"programs/git/cases/set.spec.yaml": setting}))
+	want := []string{
+		"a claim nobody proved: `git config --file <path> <key> <value>`: add a case that runs it",
+		"a claim nobody proved: `git config --global --add <key> <value>`: add a case that runs it",
+		"a claim nobody proved: `git config --global --fixed-value --unset-all <key> <value>`: add a case that runs it",
+		"a claim nobody proved: `git config --global --get <key>`: add a case that runs it",
+		"a claim nobody proved: `git config --global --includes --list`: add a case that runs it",
+		"a claim nobody proved: `git config --global --list`: add a case that runs it",
+		"a claim nobody proved: `git config --global --unset-all <key>`: add a case that runs it",
+		"a claim nobody proved: `mkdir -p <path>`: add a case that runs it",
+		"a claim nobody proved: `rm -f <path>`: add a case that runs it",
+		"a claim nobody proved: `tart --version`: add a case that runs it",
+		"a claim nobody proved: `tart clone <from> <to>`: add a case that runs it",
+		"a claim nobody proved: `tart delete <name>`: add a case that runs it",
+		"a claim nobody proved: `tart exec <name> <command>`: add a case that runs it",
+		"a claim nobody proved: `tart ip <name> --resolver arp`: add a case that runs it",
+		"a claim nobody proved: `tart ip <name> --wait <seconds> --resolver arp`: add a case that runs it",
+		"a claim nobody proved: `tart ip <name> --wait <seconds>`: add a case that runs it",
+		"a claim nobody proved: `tart ip <name>`: add a case that runs it",
+		"a claim nobody proved: `tart list --format json`: add a case that runs it",
+		"a claim nobody proved: `tart list --quiet`: add a case that runs it",
+		"a claim nobody proved: `tart rename <from> <to>`: add a case that runs it",
+		"a claim nobody proved: `tart run --no-graphics <name>`: add a case that runs it",
+		"a claim nobody proved: `tart stop --timeout <seconds> <name>`: add a case that runs it",
+		"a claim nobody proved: `tart stop <name>`: add a case that runs it",
+	}
+	if got := systems.Unexercised(ran); !slices.Equal(got, want) {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+}
+
+func TestAModelThatImportsAnotherIsRefused(t *testing.T) {
+	got := systems.Apart(tree(map[string]string{
+		"programs/git/model.go": "package git\n\nimport _ \"spwn.sh/specs/systems/programs/ssh\"\n",
+		"programs/ssh/model.go": "package ssh\n\nimport _ \"spwn.sh/specs/systems/program\"\n",
+	}))
+	want := []string{"programs/git/model.go: imports specs/systems/programs/ssh: a model imports no other model; two programs meet in the state"}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+}
+
+func words(run string) []string {
+	return strings.Fields(run)
+}

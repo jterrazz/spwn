@@ -1,0 +1,10 @@
+description: a delete of a machine that is not there is refused
+fixture: ./__fixtures__/two/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+runs:
+    - command: delete nope
+      exit: 2
+      stderr: |
+          the specified VM "nope" does not exist

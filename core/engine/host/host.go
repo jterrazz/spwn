@@ -55,6 +55,7 @@ var Grants = []extension.Grant{extension.RunOnMachine, extension.HostFiles}
 // any call runs, and names the extension and the declaration at fault.
 func Validate(extensions ...extension.Extension) error {
 	owners := map[string]string{}
+	places := map[string]string{}
 	for _, e := range extensions {
 		if wrong := refusal(e); wrong != "" {
 			return Refused.Of(e.Name + ": " + wrong)
@@ -64,6 +65,13 @@ func Validate(extensions ...extension.Extension) error {
 				return Refused.Of(fmt.Sprintf("%s: %s is already given by %s", e.Name, claimed, other))
 			}
 			owners[claimed] = e.Name
+		}
+		for _, shown := range Listed(e) {
+			at := fmt.Sprintf("%s/%d", e.Space, shown.Order)
+			if other, taken := places[at]; taken {
+				return Refused.Of(fmt.Sprintf("%s: the page %s is placed at %d, as the page %s: two pages of one space never tie", e.Name, shown.ID, shown.Order, other))
+			}
+			places[at] = shown.ID + " of " + e.Name
 		}
 	}
 	for _, e := range extensions {
@@ -99,9 +107,42 @@ func outlined(e extension.Extension) string {
 		}
 	}
 	o := e.Outline
-	for _, named := range slices.Concat(o.Kinds, o.Keys, o.Pages, o.Checks, o.Configuration) {
+	for _, named := range slices.Concat(o.Kinds, o.Keys, ids(o.Pages), o.Checks, o.Configuration) {
 		if !noun.MatchString(named) {
 			return fmt.Sprintf("the name %q is not lowercase letters, digits and dashes", named)
+		}
+	}
+	return misplaced(o.Pages)
+}
+
+// value: the pages an extension gives or will give, each with the icon and the place the tree lists it under.
+func Listed(e extension.Extension) []extension.Outlined {
+	if e.Outline != nil {
+		return e.Outline.Pages
+	}
+	listed := make([]extension.Outlined, len(e.Pages))
+	for i, shown := range e.Pages {
+		listed[i] = extension.Outlined{ID: shown.ID, Icon: shown.Icon, Order: shown.Order}
+	}
+	return listed
+}
+
+func ids(pages []extension.Outlined) []string {
+	named := make([]string, len(pages))
+	for i, shown := range pages {
+		named[i] = shown.ID
+	}
+	return named
+}
+
+// value: what is wrong with where a page is listed: an icon a face does not draw, or no place in the tree.
+func misplaced(pages []extension.Outlined) string {
+	for _, shown := range pages {
+		switch {
+		case !slices.Contains(extension.Icons, shown.Icon):
+			return fmt.Sprintf("the page %s says the icon %q, which is none of %v", shown.ID, shown.Icon, extension.Icons)
+		case shown.Order < 1:
+			return fmt.Sprintf("the page %s says no place in the tree: its order counts from 1", shown.ID)
 		}
 	}
 	return ""
@@ -118,7 +159,7 @@ func Section(e extension.Extension) extension.Section {
 func Nouns(e extension.Extension) []string {
 	nouns := []string{"the name " + e.Name}
 	if o := e.Outline; o != nil {
-		for concept, names := range map[string][]string{"the kind ": o.Kinds, "the key ": o.Keys, "the page ": o.Pages} {
+		for concept, names := range map[string][]string{"the kind ": o.Kinds, "the key ": o.Keys, "the page ": ids(o.Pages)} {
 			for _, named := range names {
 				nouns = append(nouns, concept+named)
 			}
@@ -196,6 +237,9 @@ func refusal(e extension.Extension) string {
 		case shown.Code != "" && !display.MatchString(shown.Code):
 			return fmt.Sprintf("the page %s is drawn by the code %q, which is no name of a file of `display/`", shown.ID, shown.Code)
 		}
+	}
+	if wrong := misplaced(Listed(e)); wrong != "" {
+		return wrong
 	}
 	for _, check := range e.Checks {
 		if !noun.MatchString(check.Name) || check.Read == nil {

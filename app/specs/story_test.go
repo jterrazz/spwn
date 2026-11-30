@@ -64,10 +64,10 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 		{"the agent is placed", []string{"agents", "start", "ada", "dev"}, 0, "agent: ada\nmachine: dev\n", ""},
 		{"the machine says its pages, the core's own first, each one blocks or the code it names", []string{"machines", "show", "dev", "--json"}, 0,
 			`{"data":{"name":"dev","state":"running","pages":[` +
-				`{"id":"overview","title":"Overview","pattern":"dashboard","call":"overview.read","code":"overview"},` +
-				`{"id":"sign-ins","title":"Sign-ins","pattern":"table","call":"accounts.list"},` +
-				`{"id":"activity","title":"Activity","pattern":"dashboard","call":"activity.show","code":"activity"},` +
-				`{"id":"storage","title":"Storage","pattern":"dashboard","call":"storage.show"}]},"citation":null}` + "\n", ""},
+				`{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"},` +
+				`{"id":"sign-ins","title":"Sign-ins","icon":"key","order":4,"pattern":"table","call":"accounts.list"},` +
+				`{"id":"activity","title":"Activity","icon":"pulse","order":1,"pattern":"dashboard","call":"activity.show","code":"activity"},` +
+				`{"id":"storage","title":"Storage","icon":"database","order":2,"pattern":"dashboard","call":"storage.show"}]},"citation":null}` + "\n", ""},
 		{"the machine is signed in, and the code its provider asks for is answered", []string{"accounts", "sign-in", "dev", "npm"}, 0,
 			"machine: dev\nprovider: npm\ncode: 1A2B-3C4D\n", ""},
 		{"the answer its page is drawn from says so", []string{"accounts", "list", "dev", "--json"}, 0,
@@ -82,7 +82,7 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 				`{"check":"overloaded","says":"dev is overloaded: its last 3 samples keep more than 90% of its processors busy","repair":"run ` + "`activity show dev`" + `, then stop what works too hard on it"},` +
 				`{"check":"nearly-full","says":"dev is nearly full: 740 MB free of 10240","repair":"run ` + "`storage free dev`" + `"}]},"citation":null}` + "\n", ""},
 		{"the effect of a plugin of the store is run by the core", []string{"settings", "set", "dev", "git-signing", "on"}, 0,
-			"machine: dev\nname: git-signing\nvalue: on\neffect: sign with the machine's own key, then sign every commit\n", ""},
+			"machine: dev\nname: git-signing\nvalue: on\neffect: make the folder the signing is written in, then sign with the machine's own key, then sign every commit, then read the signing after the user's own keys\n", ""},
 		{"a call of an extension on no machine is refused in the words of the API", []string{"storage", "show", "ghost"}, 2, "",
 			"this host has no machine of that name: ghost\n  repair: run `machines list` to read the names\n"},
 		{"deleting the machine lists the loss and stops", []string{"machines", "delete", "dev"}, 2, "",
