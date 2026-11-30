@@ -52,43 +52,43 @@ var (
 		Repair: "check the rights of the folder named above, then run it again",
 	}
 	Reserved = failure.Mode{
-		Code:   "sources.reserved",
+		Code:   "library.reserved",
 		Type:   failure.Refused,
 		When:   "`spwn` and `yours` are the names of the two sources the program has, and no shared source takes one",
 		Repair: "give the shared source another name",
 	}
 	BadAddress = failure.Mode{
-		Code:   "sources.bad-address",
+		Code:   "library.bad-address",
 		Type:   failure.Refused,
 		When:   "the address is no git repository over https or ssh: a path, `file://`, `http://` and a transport git runs as a program are refused",
 		Repair: "give the https or the ssh address of the repository",
 	}
 	SignedAddress = failure.Mode{
-		Code:   "sources.signed-address",
+		Code:   "library.signed-address",
 		Type:   failure.Refused,
 		When:   "the address carries a sign-in, which would be kept in the memory and printed; it is not repeated here",
 		Repair: "give the address without the sign-in: git signs in with your own credentials",
 	}
 	Taken = failure.Mode{
-		Code:   "sources.taken",
+		Code:   "library.taken",
 		Type:   failure.Refused,
 		When:   "a source of that name is already followed at another address, and a source is never written over",
 		Repair: "give another name, or remove the one you follow first",
 	}
 	Unreachable = failure.Mode{
-		Code:   "sources.unreachable",
+		Code:   "library.unreachable",
 		Type:   failure.Failed,
 		When:   "git could not reach the repository or sign in to it, and never asks for a password: what this Mac held of the source is kept as it was",
 		Repair: "check the address and that git signs in to it alone, `git ls-remote <address>`, then run it again",
 	}
 	NotFollowed = failure.Mode{
-		Code:   "sources.not-followed",
+		Code:   "library.not-followed",
 		Type:   failure.NotFound,
 		When:   "this Mac follows no shared source of that name",
 		Repair: "run `sources list` to read the names",
 	}
 	Unkept = failure.Mode{
-		Code:   "sources.unkept",
+		Code:   "library.unkept",
 		Type:   failure.Failed,
 		When:   "the memory could not keep or read the sources this Mac follows",
 		Repair: "open Spwn, then run it again",

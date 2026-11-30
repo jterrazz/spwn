@@ -40,16 +40,9 @@ func reachable() *fake.Copies {
 	return copies
 }
 
-// value: every call of the Library over the sources it is handed, the four it owes included, bound here as the
-// brick that keeps the sources will bind them.
+// value: every call of the Library over the sources it is handed.
 func over(shipped fs.FS, yours gateway.Yours, followed gateway.Followed, copies gateway.Copies) []call.Handler {
-	uses := application.Library{Shipped: shipped, Yours: yours, Followed: followed, Copies: copies}
-	return append(library.Over(uses),
-		call.Bind(contract.SourcesOf, uses.Sources),
-		call.Bind(contract.Add, uses.Add),
-		call.Bind(contract.Remove, uses.Remove),
-		call.Bind(contract.Update, uses.Update),
-	)
+	return library.Over(application.Library{Shipped: shipped, Yours: yours, Followed: followed, Copies: copies})
 }
 
 type outcome struct {

@@ -3,10 +3,12 @@ package app
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"slices"
 
 	"spwn.sh/core"
 	"spwn.sh/core/engine/engine"
+	engined "spwn.sh/core/engine/engine/contract"
 	"spwn.sh/core/engine/system"
 	files "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
@@ -18,6 +20,7 @@ import (
 	boarded "spwn.sh/primitives/board/contract"
 	"spwn.sh/primitives/journal"
 	"spwn.sh/primitives/library"
+	shelved "spwn.sh/primitives/library/contract"
 	"spwn.sh/store"
 )
 
@@ -84,8 +87,11 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 		return Composed{}, err
 	}
 	kept := journal.Compose(composed.Shelf, composed.Now)
-	shelved := library.Compose(store.Files, composed.Project)
-	calls := slices.Concat(board.Compose(boardFolder), kept.Calls, shelved, composed.Calls, core.Agents(composed))
+	read, err := shelf(composed)
+	if err != nil {
+		return Composed{}, err
+	}
+	calls := slices.Concat(board.Compose(boardFolder), kept.Calls, read, composed.Calls, core.Agents(composed))
 	channels, err := engine.Channels(calls, journal.Closed...)
 	if err != nil {
 		return Composed{}, err
@@ -128,6 +134,111 @@ func (d doored) Write(ctx context.Context, name string, data []byte, mode uint32
 
 func (d doored) Make(ctx context.Context, folder string) error {
 	return d.files.Make(ctx, folder)
+}
+
+// invariant: the Library is handed every folder through the one door: his project, a folder he names and each copy
+// of a shared source, under the folder of the program's data; git as the door's typed program; and the record of the
+// sources the engine keeps, since the Library keeps none.
+func shelf(composed core.Core) ([]call.Handler, error) {
+	root := composed.Project
+	if root == "" {
+		root = "."
+	}
+	project, err := system.Folder(root)
+	if err != nil {
+		return nil, err
+	}
+	copies := ""
+	if composed.Data != "" {
+		copies = filepath.Join(composed.Data, "sources")
+	}
+	return library.Compose(library.Given{
+		Shipped: store.Files,
+		Root:    root,
+		Project: held{files: project},
+		Open:    open,
+		Sources: kept{sources: composed.Sources},
+		Git:     system.Git(system.Programs(), composed.Path, composed.Home),
+		Copies:  shelved.Copies{At: copies, Open: open},
+	}), nil
+}
+
+func open(path string) (shelved.Folder, error) {
+	opened, err := system.Folder(path)
+	if is(err, files.NoFolder) {
+		return nil, shelved.ErrNoFolder
+	}
+	if err != nil {
+		return nil, err
+	}
+	return held{files: opened}, nil
+}
+
+// value: a folder as the Library reaches it, through the door: a file read whole below it, never through a link.
+type held struct {
+	files files.Files
+}
+
+func (h held) List(ctx context.Context, folder string) ([]string, error) {
+	names, err := h.files.List(ctx, folder)
+	if is(err, files.NoFolder) {
+		return nil, shelved.ErrNoFolder
+	}
+	return names, err
+}
+
+func (h held) Read(ctx context.Context, name string, most int) ([]byte, error) {
+	read, err := h.files.Read(ctx, name, most)
+	if is(err, files.NoFile) {
+		return nil, shelved.ErrNoFile
+	}
+	return read.Bytes, err
+}
+
+// invariant: a file is created against having seen nothing there, so a path that holds anything is refused by the
+// door and left as it was.
+func (h held) Create(ctx context.Context, name string, data []byte) error {
+	if folder := filepath.Dir(name); folder != "." {
+		if err := h.files.Make(ctx, folder); err != nil {
+			return err
+		}
+	}
+	err := h.files.Write(ctx, name, data, 0o644, files.Seen{There: false})
+	if is(err, files.Changed) || is(err, files.Link) || is(err, files.NotAFile) || is(err, files.TwoNames) {
+		return shelved.ErrExists
+	}
+	return err
+}
+
+// value: the sources the engine keeps, as the Library reads them.
+type kept struct {
+	sources engined.Sources
+}
+
+func (k kept) List(ctx context.Context) ([]shelved.Source, error) {
+	held, err := k.sources.List(ctx)
+	listed := make([]shelved.Source, len(held))
+	for i, one := range held {
+		listed[i] = shelved.Source{Name: one.Name, Address: one.Address, Folder: one.Folder, Commit: one.Commit}
+	}
+	return listed, err
+}
+
+func (k kept) Get(ctx context.Context, name string) (shelved.Source, bool, error) {
+	one, found, err := k.sources.Get(ctx, name)
+	return shelved.Source{Name: one.Name, Address: one.Address, Folder: one.Folder, Commit: one.Commit}, found, err
+}
+
+func (k kept) Follow(ctx context.Context, source shelved.Source) error {
+	err := k.sources.Follow(ctx, engined.Source{Name: source.Name, Address: source.Address, Folder: source.Folder, Commit: source.Commit})
+	if errors.Is(err, engined.ErrTaken) {
+		return shelved.ErrTaken
+	}
+	return err
+}
+
+func (k kept) Forget(ctx context.Context, name string) error {
+	return k.sources.Forget(ctx, name)
 }
 
 func is(err error, mode failure.Mode) bool {

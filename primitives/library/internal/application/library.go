@@ -338,16 +338,3 @@ func (l Library) reaches(ctx context.Context, reference, from string, own fs.FS)
 	}
 	return ""
 }
-
-// value: the shared sources of a Mac that follows none: the one the program composes until the sources are kept.
-type NoSource struct{}
-
-func (NoSource) List(context.Context) ([]gateway.Source, error) { return nil, nil }
-
-func (NoSource) Get(context.Context, string) (gateway.Source, bool, error) {
-	return gateway.Source{}, false, nil
-}
-
-func (NoSource) Follow(context.Context, gateway.Source) error { return gateway.ErrUnkept }
-
-func (NoSource) Forget(context.Context, string) error { return gateway.ErrUnkept }

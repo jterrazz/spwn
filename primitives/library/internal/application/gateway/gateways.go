@@ -12,7 +12,6 @@ var (
 	ErrExists      = errors.New("the path already holds something")
 	ErrTaken       = errors.New("a source of that name is followed at another address")
 	ErrUnreachable = errors.New("the repository could not be reached or signed in to")
-	ErrUnkept      = errors.New("this Mac keeps no shared source yet")
 )
 
 // value: the owner's own files, the source `yours`: read as a tree, and written only where nothing stands.
@@ -47,10 +46,9 @@ type Followed interface {
 
 // value: the copies of the shared sources this Mac holds, each by the name it is followed under.
 type Copies interface {
-	// invariant: git never asks anything at a terminal, and reaches the address over https or ssh alone: run with
-	// `protocol.allow=never` and https and ssh allowed, `GIT_TERMINAL_PROMPT=0` and ssh in batch mode. A fetch that
-	// fails is ErrUnreachable, and the copy is kept exactly as it was; a copy of another repository under that name is
-	// replaced only once the new one is whole.
+	// invariant: git never asks anything at a terminal, reaches the address over https or ssh alone, and reads none
+	// of the owner's configuration or hooks: the typed program of the door. A fetch that fails is ErrUnreachable,
+	// and the copy is kept at the commit it stood at; its files are laid only once the new commit is whole in it.
 	Fetch(ctx context.Context, name string, address domain.Address) (commit string, err error)
 	Changed(ctx context.Context, name, from, to string) ([]string, error)
 	Tree(name, folder string) (fs.FS, error)

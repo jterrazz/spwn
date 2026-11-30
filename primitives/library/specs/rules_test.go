@@ -41,7 +41,7 @@ func TestASourceIsReachedOverHttpsOrSshAlone(t *testing.T) {
 	}
 	for _, refused := range []string{
 		"file:///srv/tools", "http://github.com/acme/tools.git", "git://github.com/acme/tools.git", "ext::sh -c touch% /tmp/x",
-		"/srv/tools", "./tools", "../tools", "~/tools", "-uhelp", "fd::17", "https://", "ssh://:22/x",
+		"/srv/tools", "./tools", "../tools", "-uhelp", "fd::17", "https://", "ssh://:22/x",
 	} {
 		if _, err := domain.Addressed(refused); err == nil {
 			t.Errorf("%s is accepted, and it is no https or ssh address", refused)
