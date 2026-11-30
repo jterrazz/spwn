@@ -7,14 +7,16 @@ import (
 
 	"spwn.sh/core/engine/specs/extensiontest"
 	"spwn.sh/extensions/servers"
+	"spwn.sh/specs/systems"
+	"spwn.sh/specs/systems/program"
 )
 
-// value: a machine that answers, whose web check answers healthy and whose database port accepts no connection.
+// value: an Ubuntu machine that answers, on whose loopback a process answers 200 at port 50080, so a check of that URL
+// answers healthy; a check of a host of `.invalid` resolves to nothing, so it is silent.
 func web() *extensiontest.Machine {
-	return extensiontest.NewMachine("web", servers.Extension()).
-		Answer("", 0, "true").
-		Answer("", 0, "curl -fsS -o /dev/null --max-time 5 -- https://web.example/health").
-		Answer("", 1, "nc -z -w 5 web 5432")
+	system := systems.Ubuntu()
+	system.Ground.Listens = map[program.Port]int{50080: 200}
+	return extensiontest.NewMachine("web", servers.Extension()).On(system)
 }
 
 func TestTheExtensionConformsToTheAPI(t *testing.T) {
@@ -58,8 +60,8 @@ func TestAnEnableAsksTheMachinesNameTyped(t *testing.T) {
 // machine and its check answer; the list then says it.
 func TestAnEnabledServerIsListedWithItsHealth(t *testing.T) {
 	machine := web()
-	exit, answered, refused := machine.Command("servers", "enable", "--on", "web", "--check", "https://web.example/health", "--confirm", "web")
-	want := `{"machine":"web","server":true,"check":"https://web.example/health","up":true,"health":"answers"}` + "\n"
+	exit, answered, refused := machine.Command("servers", "enable", "--on", "web", "--check", "http://127.0.0.1:50080/health", "--confirm", "web")
+	want := `{"machine":"web","server":true,"check":"http://127.0.0.1:50080/health","up":true,"health":"answers"}` + "\n"
 	if exit != 0 || answered != want || refused != "" {
 		t.Fatalf("exit %d\n answered %q\n     want %q\n refused %q", exit, answered, want, refused)
 	}
@@ -72,12 +74,12 @@ func TestAnEnabledServerIsListedWithItsHealth(t *testing.T) {
 // an enable with no check keeps the one there.
 func TestACheckGivenAgainReplacesTheOneKept(t *testing.T) {
 	machine := web()
-	machine.Command("servers", "enable", "--on", "web", "--check", "https://web.example/health", "--confirm", "web")
-	_, answered, _ := machine.Command("servers", "enable", "--on", "web", "--check", "web:5432", "--confirm", "web")
-	if want := `{"machine":"web","server":true,"check":"web:5432","up":true,"health":"silent"}` + "\n"; answered != want {
+	machine.Command("servers", "enable", "--on", "web", "--check", "http://127.0.0.1:50080/health", "--confirm", "web")
+	_, answered, _ := machine.Command("servers", "enable", "--on", "web", "--check", "db.invalid:5432", "--confirm", "web")
+	if want := `{"machine":"web","server":true,"check":"db.invalid:5432","up":true,"health":"silent"}` + "\n"; answered != want {
 		t.Errorf("answered %q\n    want %q", answered, want)
 	}
-	if _, answered, _ := machine.Command("servers", "enable", "--on", "web", "--confirm", "web"); !strings.Contains(answered, `"check":"web:5432"`) {
+	if _, answered, _ := machine.Command("servers", "enable", "--on", "web", "--confirm", "web"); !strings.Contains(answered, `"check":"db.invalid:5432"`) {
 		t.Errorf("an enable with no check lost the one kept: %s", answered)
 	}
 	if slices.ContainsFunc(machine.Ran, func(ran string) bool {
@@ -102,10 +104,10 @@ func TestACheckThatIsNoneChangesNothing(t *testing.T) {
 // invariant: a server whose machine does not answer is listed, unreached, and its check is not asked.
 func TestAServerThatDoesNotAnswerIsUnreached(t *testing.T) {
 	machine := web()
-	machine.Command("servers", "enable", "--on", "web", "--check", "https://web.example/health", "--confirm", "web")
+	machine.Command("servers", "enable", "--on", "web", "--check", "http://127.0.0.1:50080/health", "--confirm", "web")
 	machine.Unplug()
 	_, answered, _ := machine.Command("servers", "list", "--on", "web")
-	if want := `{"servers":[{"machine":"web","server":true,"check":"https://web.example/health","up":false,"health":"unreached"}]}` + "\n"; answered != want {
+	if want := `{"servers":[{"machine":"web","server":true,"check":"http://127.0.0.1:50080/health","up":false,"health":"unreached"}]}` + "\n"; answered != want {
 		t.Errorf("answered %q\n    want %q", answered, want)
 	}
 }
@@ -114,16 +116,16 @@ func TestAServerThatDoesNotAnswerIsUnreached(t *testing.T) {
 // check is kept for the next enable, and a machine that is no server is refused.
 func TestADisableStopsServingAndKeepsTheCheck(t *testing.T) {
 	machine := web()
-	machine.Command("servers", "enable", "--on", "web", "--check", "https://web.example/health", "--confirm", "web")
+	machine.Command("servers", "enable", "--on", "web", "--check", "http://127.0.0.1:50080/health", "--confirm", "web")
 	if exit, _, refused := machine.Command("servers", "disable", "--on", "web"); exit == 0 || !strings.HasPrefix(refused, "confirmation.needed: ") {
 		t.Errorf("a disable with no word: exit %d, refused %q", exit, refused)
 	}
 	ran := len(machine.Ran)
 	exit, answered, refused := machine.Command("servers", "disable", "--on", "web", "--yes")
-	if want := `{"machine":"web","server":false,"check":"https://web.example/health","up":true,"health":"answers"}` + "\n"; exit != 0 || answered != want || refused != "" {
+	if want := `{"machine":"web","server":false,"check":"http://127.0.0.1:50080/health","up":true,"health":"answers"}` + "\n"; exit != 0 || answered != want || refused != "" {
 		t.Errorf("exit %d\n answered %q\n     want %q\n refused %q", exit, answered, want, refused)
 	}
-	if reads := []string{"true", "curl -fsS -o /dev/null --max-time 5 -- https://web.example/health"}; !slices.Equal(machine.Ran[ran:], reads) {
+	if reads := []string{"true", "curl -fsS -o /dev/null --max-time 5 -- http://127.0.0.1:50080/health"}; !slices.Equal(machine.Ran[ran:], reads) {
 		t.Errorf("a disable ran %q on the machine, want its reads %q", machine.Ran[ran:], reads)
 	}
 	if _, answered, _ := machine.Command("servers", "list", "--on", "web"); answered != `{"servers":[]}`+"\n" {
@@ -132,7 +134,7 @@ func TestADisableStopsServingAndKeepsTheCheck(t *testing.T) {
 	if exit, _, refused := machine.Command("servers", "disable", "--on", "web", "--yes"); exit != 2 || refused != "servers.not-a-server: web" {
 		t.Errorf("a disable of no server: exit %d, refused %q", exit, refused)
 	}
-	if _, answered, _ := machine.Command("servers", "enable", "--on", "web", "--confirm", "web"); !strings.Contains(answered, `"check":"https://web.example/health"`) {
+	if _, answered, _ := machine.Command("servers", "enable", "--on", "web", "--confirm", "web"); !strings.Contains(answered, `"check":"http://127.0.0.1:50080/health"`) {
 		t.Errorf("enabled again, the server lost its check: %s", answered)
 	}
 }
@@ -141,7 +143,7 @@ func TestADisableStopsServingAndKeepsTheCheck(t *testing.T) {
 // refuses a disable, each changing nothing; a file that says on lets an enable keep its check.
 func TestTheFileTheMachineFollowsDecides(t *testing.T) {
 	off := web().Follows("Machinefile", false)
-	if exit, _, refused := off.Command("servers", "enable", "--on", "web", "--check", "web:5432", "--confirm", "web"); exit != 2 || refused != "servers.declared: Machinefile: servers: off" {
+	if exit, _, refused := off.Command("servers", "enable", "--on", "web", "--check", "db.invalid:5432", "--confirm", "web"); exit != 2 || refused != "servers.declared: Machinefile: servers: off" {
 		t.Errorf("an enable the file says off: exit %d, refused %q", exit, refused)
 	}
 	if _, answered, _ := off.Command("servers", "list", "--on", "web"); answered != `{"servers":[]}`+"\n" {
@@ -151,7 +153,7 @@ func TestTheFileTheMachineFollowsDecides(t *testing.T) {
 	if exit, _, refused := on.Command("servers", "disable", "--on", "web", "--yes"); exit != 2 || refused != "servers.declared: Machinefile: servers: on" {
 		t.Errorf("a disable the file says on: exit %d, refused %q", exit, refused)
 	}
-	if _, answered, _ := on.Command("servers", "enable", "--on", "web", "--check", "web:5432", "--confirm", "web"); !strings.Contains(answered, `"server":true,"check":"web:5432"`) {
+	if _, answered, _ := on.Command("servers", "enable", "--on", "web", "--check", "db.invalid:5432", "--confirm", "web"); !strings.Contains(answered, `"server":true,"check":"db.invalid:5432"`) {
 		t.Errorf("an enable the file says on kept no check: %s", answered)
 	}
 }

@@ -10,6 +10,8 @@ import (
 	"spwn.sh/core/engine/specs/extensiontest"
 	"spwn.sh/core/extension"
 	"spwn.sh/extensions/servers"
+	"spwn.sh/specs/systems"
+	"spwn.sh/specs/systems/program"
 	"spwn.sh/specs/systems/released"
 )
 
@@ -28,13 +30,13 @@ func TestTheReleasedTreeIsTheSameBytesAfterEveryCall(t *testing.T) {
 		}
 	}
 	seen := tree(t, home)
-	mac := extensiontest.NewMachine(extension.ThisMac, servers.Extension()).Homed(home).
-		Answer("", 0, "true").
-		Answer("", 0, "curl -fsS -o /dev/null --max-time 5 -- https://web.example/health")
+	system := systems.MacOS()
+	system.Ground.Listens = map[program.Port]int{50080: 200}
+	mac := extensiontest.NewMachine(extension.ThisMac, servers.Extension()).On(system).Homed(home)
 	for _, args := range [][]string{
-		{"enable", "--on", extension.ThisMac, "--check", "https://web.example/health", "--confirm", extension.ThisMac},
+		{"enable", "--on", extension.ThisMac, "--check", "http://127.0.0.1:50080/health", "--confirm", extension.ThisMac},
 		{"list", "--on", extension.ThisMac},
-		{"enable", "--on", extension.ThisMac, "--check", "web:5432", "--confirm", extension.ThisMac},
+		{"enable", "--on", extension.ThisMac, "--check", "https://web.invalid/health", "--confirm", extension.ThisMac},
 		{"disable", "--on", extension.ThisMac, "--yes"},
 	} {
 		if exit, _, refused := mac.Command(append([]string{"servers"}, args...)...); exit != 0 {

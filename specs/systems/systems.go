@@ -14,6 +14,7 @@ import (
 	"spwn.sh/specs/systems/programs/brew"
 	"spwn.sh/specs/systems/programs/caffeinate"
 	"spwn.sh/specs/systems/programs/cat"
+	"spwn.sh/specs/systems/programs/curl"
 	"spwn.sh/specs/systems/programs/date"
 	"spwn.sh/specs/systems/programs/defaults"
 	"spwn.sh/specs/systems/programs/df"
@@ -26,6 +27,7 @@ import (
 	"spwn.sh/specs/systems/programs/ioreg"
 	"spwn.sh/specs/systems/programs/launchctl"
 	"spwn.sh/specs/systems/programs/mkdir"
+	"spwn.sh/specs/systems/programs/nc"
 	"spwn.sh/specs/systems/programs/netstat"
 	"spwn.sh/specs/systems/programs/npm"
 	"spwn.sh/specs/systems/programs/nproc"
@@ -37,6 +39,7 @@ import (
 	"spwn.sh/specs/systems/programs/systemctl"
 	"spwn.sh/specs/systems/programs/tailscale"
 	"spwn.sh/specs/systems/programs/tart"
+	truth "spwn.sh/specs/systems/programs/true"
 	"spwn.sh/specs/systems/programs/uname"
 )
 
@@ -47,6 +50,7 @@ var models = []program.Model{
 	brew.Model(),
 	caffeinate.Model(),
 	cat.Model(),
+	curl.Model(),
 	date.Model(),
 	defaults.Model(),
 	df.Model(),
@@ -59,6 +63,7 @@ var models = []program.Model{
 	ioreg.Model(),
 	launchctl.Model(),
 	mkdir.Model(),
+	nc.Model(),
 	netstat.Model(),
 	npm.Model(),
 	nproc.Model(),
@@ -70,6 +75,7 @@ var models = []program.Model{
 	systemctl.Model(),
 	tailscale.Model(),
 	tart.Model(),
+	truth.Model(),
 	uname.Model(),
 }
 
@@ -123,7 +129,7 @@ const user = "admin"
 // which 3 are free, its root on the disk of every ground; since it started it wrote 2 GiB to its disks, and its
 // network received 700 MiB. Its clock is at the moment of every ground.
 func Ubuntu() System {
-	return System{Name: "ubuntu-24.04", Capabilities: []string{"apt-get", "cat", "date", "df", "dpkg-query", "du", "getent", "gh", "git", "mkdir", "npm", "nproc", "printenv", "rm", "stat", "sudo", "systemctl", "tailscale", "uname"}, Ground: program.State{
+	return System{Name: "ubuntu-24.04", Capabilities: []string{"apt-get", "cat", "curl", "date", "df", "dpkg-query", "du", "getent", "gh", "git", "mkdir", "nc", "npm", "nproc", "printenv", "rm", "stat", "sudo", "systemctl", "tailscale", "true", "uname"}, Ground: program.State{
 		Moment:     now,
 		Home:       "/home/" + user,
 		Workdir:    "/home/" + user,
@@ -151,7 +157,7 @@ func Ubuntu() System {
 // and its network received 1 GiB. It is a Mac with no battery, on its power adapter, whose first user is number 501
 // and whose job manager holds no job of that user's.
 func MacOS() System {
-	return System{Name: "macos", Capabilities: []string{"brew", "caffeinate", "date", "defaults", "df", "du", "gh", "git", "id", "ioreg", "launchctl", "mkdir", "netstat", "npm", "pmset", "printenv", "rm", "sysctl", "tailscale", "tart", "uname"}, Ground: program.State{
+	return System{Name: "macos", Capabilities: []string{"brew", "caffeinate", "curl", "date", "defaults", "df", "du", "gh", "git", "id", "ioreg", "launchctl", "mkdir", "netstat", "npm", "pmset", "printenv", "rm", "sysctl", "tailscale", "tart", "true", "uname"}, Ground: program.State{
 		UID: 501, Moment: now, Jobs: map[string]program.Job{},
 		LoginUser: user, Home: "/Users/" + user, Workdir: "/Users/" + user, Files: map[string]string{},
 		Hardware: program.Hardware{

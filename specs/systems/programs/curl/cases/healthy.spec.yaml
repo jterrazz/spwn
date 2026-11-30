@@ -1,0 +1,8 @@
+description: a URL of the loopback whose process answers 200 is asked silently, exit 0
+env:
+    - HOME=$WORKDIR
+serve:
+    - listening: { PORT: "50080", STATUS: "200" }
+runs:
+    - command: -fsS -o /dev/null --max-time 5 -- http://127.0.0.1:50080/health
+      exit: 0

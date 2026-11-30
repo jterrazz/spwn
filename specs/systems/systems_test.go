@@ -294,6 +294,27 @@ func TestATailnetThatServesAPortIsUnprovenAndReadByItsPortAndTarget(t *testing.T
 	}
 }
 
+// invariant: a check no case can say is unproven: a port nobody listens on, a port Ubuntu's table of services names,
+// a process that speaks no HTTP asked by curl, and a host the state holds no network for.
+func TestACheckNoCaseCanSayIsUnproven(t *testing.T) {
+	ubuntu := systems.Ubuntu()
+	ubuntu.Ground.Listens = map[program.Port]int{50080: 200, 50432: 0, 57000: 0}
+	for _, argv := range []string{
+		"curl -fsS -o /dev/null --max-time 5 -- http://127.0.0.1:50081/health",
+		"curl -fsS -o /dev/null --max-time 5 -- http://127.0.0.1:50432/health",
+		"curl -fsS -o /dev/null --max-time 5 -- https://127.0.0.1:50080/health",
+		"curl -fsS -o /dev/null --max-time 5 -- http://web.example:50080/health",
+		"nc -z -w 5 127.0.0.1 50081",
+		"nc -z -w 5 127.0.0.1 57000",
+		"nc -z -w 5 web.example 50432",
+	} {
+		want := "nobody has proven what `" + argv + "` answers on ubuntu-24.04: add a case"
+		if _, err := ubuntu.Boot(nil).Run(words(argv), ""); err == nil || err.Error() != want {
+			t.Errorf("got %v, want %q", err, want)
+		}
+	}
+}
+
 func TestARunAsRootIsAnsweredOnlyByAClaimAsRootAndNamedBehindSudo(t *testing.T) {
 	machine := systems.Ubuntu().Boot(nil)
 	if answer, err := machine.Run(words("sudo -n apt-get install -y -qq tailscale"), ""); err != nil || answer != (program.Answer{}) {
@@ -407,6 +428,7 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `cat /proc/loadavg`: add a case that runs it",
 		"a claim nobody proved: `cat /proc/meminfo`: add a case that runs it",
 		"a claim nobody proved: `cat /proc/net/dev`: add a case that runs it",
+		"a claim nobody proved: `curl -fsS -o /dev/null --max-time 5 -- <url>`: add a case that runs it",
 		"a claim nobody proved: `date +%z`: add a case that runs it",
 		"a claim nobody proved: `date -u +%Y-%m-%dT%H:%M:%SZ`: add a case that runs it",
 		"a claim nobody proved: `defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser`: add a case that runs it",
@@ -431,6 +453,7 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `launchctl bootout <target>`: add a case that runs it",
 		"a claim nobody proved: `launchctl list`: add a case that runs it",
 		"a claim nobody proved: `mkdir -p <path>`: add a case that runs it",
+		"a claim nobody proved: `nc -z -w 5 <host> <port>`: add a case that runs it",
 		"a claim nobody proved: `netstat -ib`: add a case that runs it",
 		"a claim nobody proved: `npm config get cache`: add a case that runs it",
 		"a claim nobody proved: `npm whoami --logs-max=0`: add a case that runs it",
@@ -464,6 +487,7 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `tart run --no-graphics <name>`: add a case that runs it",
 		"a claim nobody proved: `tart stop --timeout <seconds> <name>`: add a case that runs it",
 		"a claim nobody proved: `tart stop <name>`: add a case that runs it",
+		"a claim nobody proved: `true`: add a case that runs it",
 		"a claim nobody proved: `uname -s`: add a case that runs it",
 	}
 	if got := systems.Unexercised(ran); !slices.Equal(got, want) {

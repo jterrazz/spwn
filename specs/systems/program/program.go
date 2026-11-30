@@ -20,7 +20,8 @@ import (
 // on; and the hardware its kernel reports at work; and, of the services a program signs in to over the network, the
 // account each token is taken as, a token they do not name being one they refuse; and the number of the machine's
 // user, the moment its clock says, how it is powered, and the jobs its job manager holds for that user, each by its
-// label. Two programs meet here and nowhere else.
+// label; and the ports of its own loopback a process listens on, each with the HTTP status it answers every request
+// with, none for a process that speaks no HTTP. Two programs meet here and nowhere else.
 type State struct {
 	UID        int
 	Moment     time.Time
@@ -42,6 +43,7 @@ type State struct {
 	Shares     map[Port]Target
 	Hardware   Hardware
 	Signed     map[string]string
+	Listens    map[Port]int
 }
 
 // value: the machine at work as its kernel reports it: the name of its kernel, its processors, its load over one, five
@@ -105,7 +107,8 @@ const (
 	Disabled Startup = "disabled"
 )
 
-// value: a TCP port of a machine, as a share serves it on the tailnet or reaches it on the machine.
+// value: a TCP port of a machine, as a share serves it on the tailnet or reaches it on the machine, or as a process
+// listens on it.
 type Port uint16
 
 // value: what a port the tailnet is served on reaches: a port of the machine's own loopback, over HTTP.
@@ -161,7 +164,7 @@ func (s State) Clone() State {
 		LoginUser: s.LoginUser, Home: s.Home, Workdir: s.Workdir, Files: maps.Clone(s.Files), Folders: maps.Clone(s.Folders), Held: slices.Clone(s.Held),
 		Users: slices.Clone(s.Users), Owners: maps.Clone(s.Owners), Modes: maps.Clone(s.Modes), Packages: maps.Clone(s.Packages),
 		Upgradable: slices.Clone(s.Upgradable), Services: maps.Clone(s.Services), Casks: slices.Clone(s.Casks), Shares: maps.Clone(s.Shares),
-		Hardware: s.Hardware, Signed: maps.Clone(s.Signed),
+		Hardware: s.Hardware, Signed: maps.Clone(s.Signed), Listens: maps.Clone(s.Listens),
 	}
 }
 

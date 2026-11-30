@@ -1,5 +1,3 @@
 extensions/accounts/specs/accounts_test.go: S4-17: gh auth logout, npm login, and a sign-in planned
 extensions/storage/specs/outcomes_test.go: S4-17: sh of storage free, and the df read after it
 core/machine/plugin/specs/install_test.go: S4-09: apt-get install as root of a package the system does not hold, which dpkg-query then reads, apt-get -s remove, and the sh of an install script
-extensions/servers/specs/servers_test.go: S4-16: true, and the curl of a URL and the nc of a port a server's check asks, which no model answers yet
-extensions/servers/specs/untouched_test.go: S4-16: true, and the curl of a URL a server's check asks, on This Mac's home seeded with the released tree
