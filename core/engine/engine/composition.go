@@ -39,14 +39,15 @@ type World struct {
 }
 
 // value: the engine, composed: its calls, the calls a brick above may ask, every part that gives through the API,
-// the ones of the spaces first, every section of the configuration, the engine's own first, and the socket it
-// answers on, empty when the system gives the program no place for its state.
+// the ones of the spaces first, every section of the configuration, the engine's own first, the socket it answers
+// on and the folder of the program's state, each empty when the system gives the program no place for its state.
 type Core struct {
 	Calls    []call.Handler
 	Peers    *call.Router
 	Parts    []extension.Extension
 	Sections []configuration.Section
 	Socket   string
+	State    string
 }
 
 // value: where the configuration and the time are read from, as whoever composes the engine hands them.
@@ -233,8 +234,9 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	if spaces.Fleet != nil {
 		fleet.given = spaces.Fleet(settled.Hypervisor, pages)
 	}
+	state := configuration.State(source.Variable)
 	socket := settled.Socket
-	if state := configuration.State(source.Variable); socket == "" && state != "" {
+	if socket == "" && state != "" {
 		socket = filepath.Join(state, configuration.Socket)
 	}
 	engine := application.Engine{
@@ -260,7 +262,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count})...)
 	peers := &call.Router{}
 	peers.List(calls...)
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state}, nil
 }
 
 // value: the machines as a part of the program meets them: the ones a space gave, or none.

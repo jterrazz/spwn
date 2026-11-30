@@ -32,8 +32,9 @@ type Composed struct {
 	// value: every section of the configuration a unit of the program declares, which its reference page is written
 	// from.
 	Sections []configuration.Section
-	// value: the socket its engine answers on, where the command line asks it.
-	Socket string
+	// value: the socket its engine answers on, where the command line asks it, and the folder of the program's state,
+	// which the engine knows its own folder by.
+	Socket, State string
 }
 
 // invariant: the program is the core, the primitives it lists, and the extensions of `extensions.go`; nothing else is
@@ -50,5 +51,5 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 		return Composed{}, err
 	}
 	calls := slices.Concat(board.Compose(), composed.Calls, core.Agents(composed))
-	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State}, nil
 }

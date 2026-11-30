@@ -32,7 +32,7 @@ var (
 		Code:   "engine.foreign",
 		Type:   failure.Refused,
 		When:   "the socket is not in a folder of spwn-next's own",
-		Repair: "set SPWN_ENGINE_SOCKET to a socket in a folder named spwn-next, or unset it, then open Spwn again",
+		Repair: "set SPWN_ENGINE_SOCKET to a socket in a folder named spwn-next, reached through no link and apart from the state of any other program, or unset it, then open Spwn again",
 	}
 	Unplaced = failure.Mode{
 		Code:   "engine.unplaced",
@@ -43,20 +43,23 @@ var (
 )
 
 // value: the engine as the program runs it while it is open: the calls it answers, the socket it answers them on,
-// and the stream whose end closes it.
+// the folder of the program's state, empty when the system gives none, and the stream whose end closes it.
 type Process struct {
 	Calls  []call.Handler
 	Socket string
+	State  string
 	Held   io.Reader
 }
 
 // invariant: the engine lives as long as the stream it is handed stays open, which is the stdin Spwn Next holds:
 // whatever way the parent ends, the pipe closes and the engine ends with it; SIGTERM ends it the same way. Its
-// socket lies in a folder named spwn-next or it is refused before any effect, so the released Spwn's socket is never
-// its own. It takes the lock beside its socket before it binds, and a second engine is refused that lock with
-// the pid that holds it. A socket that still answers at its place is another's and refuses it too: it removes only a
-// socket that answers nobody. It binds the socket 0600 in a folder 0700, answers one connection per call, and
-// removes its socket when it ends. What refused it is returned, for its face to tell.
+// socket lies in a folder of spwn-next's own or it is refused before any effect, so the released Spwn's state is
+// never its own: `apart` says what own is. It takes the lock beside its socket before it binds, never through a
+// link, and a second engine is refused that lock with the pid that holds it. A socket that still answers at its
+// place is another's and refuses it too, and so does anything there that is no socket: it removes only a socket that
+// answers nobody. It writes its pid in the lock once nothing refused it, binds the socket 0600 in a folder 0700,
+// answers one connection per call, and removes its socket when it ends. What refused it is returned, for its face to
+// tell.
 func (p Process) Run(ctx context.Context) error {
 	if p.Socket == "" {
 		return Unplaced.Of("")
@@ -65,10 +68,17 @@ func (p Process) Run(ctx context.Context) error {
 	if filepath.Base(folder) != configuration.Leaf {
 		return Foreign.Of(p.Socket)
 	}
+	if refused := p.apart(folder); refused != nil {
+		return refused
+	}
 	if err := os.MkdirAll(folder, 0o700); err != nil {
 		return Unplaced.Because(folder, err)
 	}
-	lock, err := os.OpenFile(filepath.Join(folder, configuration.Lock), os.O_RDWR|os.O_CREATE, 0o600)
+	place := filepath.Join(folder, configuration.Lock)
+	lock, err := os.OpenFile(place, os.O_RDWR|os.O_CREATE|syscall.O_NOFOLLOW, 0o600)
+	if errors.Is(err, syscall.ELOOP) {
+		return Foreign.Of(p.Socket + ": " + place + " is a link")
+	}
 	if err != nil {
 		return Unplaced.Because(folder, err)
 	}
@@ -78,14 +88,14 @@ func (p Process) Run(ctx context.Context) error {
 		return Held.Of(p.Socket + ": pid " + strings.TrimSpace(string(holder)))
 	}
 	defer syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
+	if refused := p.stale(); refused != nil {
+		return refused
+	}
 	if err := lock.Truncate(0); err != nil {
 		return Unplaced.Because(folder, err)
 	}
 	if _, err := lock.WriteAt([]byte(strconv.Itoa(os.Getpid())+"\n"), 0); err != nil {
 		return Unplaced.Because(folder, err)
-	}
-	if refused := p.stale(); refused != nil {
-		return refused
 	}
 	before := syscall.Umask(0o177)
 	listener, err := net.Listen("unix", p.Socket)
@@ -107,6 +117,60 @@ func (p Process) Run(ctx context.Context) error {
 	return nil
 }
 
+// invariant: the folder of the socket is spwn-next's own by what it is, never by its name alone: neither it nor a
+// folder above it inside the root of state is a link, and once every link on its path is followed it lies in the
+// folder of the program's state or outside that root. A folder of another program's state is refused whatever its
+// name, the released Spwn's first.
+func (p Process) apart(folder string) *failure.Error {
+	root := ""
+	if p.State != "" {
+		root = filepath.Dir(p.State)
+	}
+	for at := folder; ; at = filepath.Dir(at) {
+		info, err := os.Lstat(at)
+		if err == nil && info.Mode()&os.ModeSymlink != 0 {
+			return Foreign.Of(p.Socket + ": " + at + " is a link")
+		}
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return Unplaced.Because(at, err)
+		}
+		if root == "" || !inside(filepath.Dir(at), root) {
+			break
+		}
+	}
+	if root == "" {
+		return nil
+	}
+	resolved, err := resolve(folder)
+	if err != nil {
+		return Unplaced.Because(folder, err)
+	}
+	state, err := resolve(root)
+	if err != nil {
+		return Unplaced.Because(root, err)
+	}
+	if inside(resolved, state) && resolved != filepath.Join(state, configuration.Leaf) {
+		return Foreign.Of(p.Socket + ": in the state of another program")
+	}
+	return nil
+}
+
+// value: the path with every link on it followed, the part that does not exist yet kept as it is written.
+func resolve(place string) (string, error) {
+	at, err := filepath.EvalSymlinks(place)
+	if errors.Is(err, os.ErrNotExist) && filepath.Dir(place) != place {
+		parent, err := resolve(filepath.Dir(place))
+		return filepath.Join(parent, filepath.Base(place)), err
+	}
+	return at, err
+}
+
+// value: whether the place lies strictly under the folder.
+func inside(place, folder string) bool {
+	relative, err := filepath.Rel(folder, place)
+	return err == nil && relative != "." && relative != ".." && !strings.HasPrefix(relative, "../")
+}
+
 // invariant: nil once nothing is left at the socket's place: a socket that answers nobody is removed; a socket that
 // answers, or anything that is not a socket, is refused and left as it is.
 func (p Process) stale() *failure.Error {
@@ -118,7 +182,7 @@ func (p Process) stale() *failure.Error {
 		return Unplaced.Because(p.Socket, err)
 	}
 	if info.Mode().Type() != os.ModeSocket {
-		return Unplaced.Of(p.Socket)
+		return Unplaced.Of(p.Socket + ": not a socket")
 	}
 	if conn, err := net.DialTimeout("unix", p.Socket, time.Second); err == nil {
 		_ = conn.Close()
