@@ -277,9 +277,9 @@ type Spaces struct {
 	// value: the door to the programs of the Mac the engine runs on, which the engine's own bricks run through; with
 	// none, they run nothing.
 	Mac systemfiles.Runner
-	// value: the one port of root of a machine, which the admin steps a part declares run through; with none, every
-	// plan of admin steps is refused before anything runs.
-	Root func(ctx context.Context, machine extension.Machine) (systemfiles.RootPort, error)
+	// value: the one port of root of a machine, which the admin steps a part declares run through, given what tells
+	// whether Spwn made a machine; with none, every plan of admin steps is refused before anything runs.
+	Root func(made func(ctx context.Context, machine string) (bool, error)) func(ctx context.Context, machine extension.Machine) (systemfiles.RootPort, error)
 }
 
 // invariant: the one place the configuration of the program is read from the process: its file and its environment.
@@ -328,12 +328,16 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		switches.Names = append(switches.Names, given.Name)
 	}
 	var home string
+	var port func(ctx context.Context, machine extension.Machine) (systemfiles.RootPort, error)
+	if spaces.Root != nil {
+		port = spaces.Root(fleet.Made)
+	}
 	open := func(part extension.Extension) host.Open {
 		return func(ctx context.Context, name string) (extension.Machine, error) {
 			if err := fleet.Find(ctx, name); err != nil {
 				return nil, err
 			}
-			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: folder, Values: resolved[part.Name], Kept: kept, Switches: *switches, Port: spaces.Root}
+			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: folder, Values: resolved[part.Name], Kept: kept, Switches: *switches, Port: port}
 			if name == extension.ThisMac {
 				handle.Process = world.PID
 				handle.Installs = system.Installs()

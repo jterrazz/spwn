@@ -83,7 +83,7 @@ var spaces = engine.Spaces{
 		}
 	},
 	Mac:  system.Programs(),
-	Root: root,
+	Root: rooted,
 }
 
 // invariant: the engine's own hypervisor is opened once, at the first call that needs it, on the engine's own folder
