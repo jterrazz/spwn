@@ -1,0 +1,3 @@
+kind: agent
+summary: neo reviews
+harness: claude-code

@@ -1,0 +1,4 @@
+kind: agent
+summary: neo reviews
+team: core
+harness: claude-code

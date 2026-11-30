@@ -11,6 +11,7 @@ import (
 	"spwn.sh/core/engine/findings/internal/domain"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/record"
 )
 
 // value: what one check found on a machine: what it says, and the repair.
@@ -44,6 +45,10 @@ type Findings struct {
 	Cleared *Cleared
 	// value: this Mac, whose permissions raise a need; none for a program that reads none.
 	Mac gateway.Mac
+	// value: the shelf of the memory, read at each use since the engine opens it once the parts are composed, which
+	// keeps what each device tried; and the book that names each device. None for a program that keeps none.
+	Shelf func() record.Shelf
+	Book  gateway.Book
 }
 
 func (f Findings) machines(ctx context.Context) ([]string, error) {
@@ -67,6 +72,7 @@ func (f Findings) of(ctx context.Context, machine string) []contract.Need {
 	}
 	if machine == extension.ThisMac {
 		needs = append(needs, f.given(ctx)...)
+		needs = append(needs, f.intruded(ctx)...)
 	}
 	return needs
 }

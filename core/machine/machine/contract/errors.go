@@ -31,7 +31,49 @@ var (
 		Code:   "machine.released",
 		Type:   failure.Refused,
 		When:   "this machine is still run by the released Spwn",
-		Repair: "start or delete it from the released Spwn, which runs it",
+		Repair: "do it from the released Spwn, which runs the machines of this Mac",
+	}
+	TwoMacs = failure.Mode{
+		Code:   "machine.two-macs",
+		Type:   failure.Refused,
+		When:   "two machines running macOS already run on this Mac, and macOS runs two at most",
+		Repair: "stop one of the two named, then start it again",
+	}
+	Running = failure.Mode{
+		Code:   "machine.running",
+		Type:   failure.Refused,
+		When:   "the machine runs, and a running machine is not deleted: what it holds would be lost",
+		Repair: "stop it with `machines stop <machine>`, then delete it",
+	}
+	Taken = failure.Mode{
+		Code:   "machine.taken",
+		Type:   failure.Refused,
+		When:   "a machine of that name is there already, so none is made over it",
+		Repair: "name the new machine another way, or delete the one there first",
+	}
+	NoImage = failure.Mode{
+		Code:   "machine.no-image",
+		Type:   failure.NotFound,
+		When:   "this Mac has no image of that name to make the machine from",
+		Repair: "name an image of this Mac",
+	}
+	BadSize = failure.Mode{
+		Code:   "machine.bad-size",
+		Type:   failure.Refused,
+		When:   "a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes",
+		Repair: "write it like `8G` or `256G`",
+	}
+	SmallDisk = failure.Mode{
+		Code:   "machine.small-disk",
+		Type:   failure.Refused,
+		When:   "the disk asked is under the one the machine or its image has, or under 256G for a machine running macOS: a disk only grows",
+		Repair: "ask for a disk at least as large as the one named",
+	}
+	Kept = failure.Mode{
+		Code:   "machine.kept",
+		Type:   failure.Refused,
+		When:   "the machine named is kept, not a throwaway, and a cleanup deletes throwaways alone",
+		Repair: "delete it by its name with `machines delete <machine> --confirm <machine>`, or name only throwaways",
 	}
 	HostFailed = failure.Mode{
 		Code:   "machine.host-failed",

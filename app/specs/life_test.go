@@ -1,6 +1,8 @@
 package specs_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"io"
 	"os"
 	"path/filepath"
@@ -9,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"spwn.sh/app/specs/replaced"
 	mac "spwn.sh/core/machine/machine/specs/replaced"
 )
 
@@ -30,9 +33,17 @@ func state(t *testing.T, released, machine string) string {
 func TestQuitLeavesTheMachinesUp(t *testing.T) {
 	binary := build(t, root)
 	p := placed(t)
-	released, asked := mac.Witnessed(t, map[string]string{"dev": "running"}, 0)
+	released, asked := mac.Witnessed(t, map[string]string{"dev": "running", "lab": "stopped"}, 0)
 	hypervisor := filepath.Join(t.TempDir(), "tart-runs")
-	if err := os.WriteFile(filepath.Join(released, "tart"), []byte("#!/bin/sh\necho \"$*\" >> '"+hypervisor+"'\n"), 0o755); err != nil {
+	recording := []byte("#!/bin/sh\necho \"$*\" >> '" + hypervisor + "'\n")
+	if err := os.WriteFile(filepath.Join(released, "tart"), recording, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	own := filepath.Join(p.home, ".local", "share", "spwn-next", "tart", "tart.app", "Contents", "MacOS")
+	if err := os.MkdirAll(own, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(own, "tart"), recording, 0o700); err != nil {
 		t.Fatal(err)
 	}
 	adds := []string{"PATH=" + released + ":" + os.Getenv("PATH")}
@@ -48,10 +59,13 @@ func TestQuitLeavesTheMachinesUp(t *testing.T) {
 	for _, s := range []step{
 		{"quit without the word is refused", []string{"quit"}, 2, "",
 			"the call destroys what is named above, and nothing confirmed it: Spwn closes, and what it shares from this Mac ends with it, while its machines keep running\n  repair: read what is lost, then run it again with --yes\n"},
-		{"the engine still answers", []string{"machines", "list"}, 0, "dev\trunning\n", ""},
+		{"the engine still answers", []string{"machines", "list"}, 0, "dev\trunning\nlab\tstopped\n", ""},
+		{"a machine of the released Spwn is not started here", []string{"machines", "start", "lab"}, 2, "", released1("lab")},
+		{"nor stopped", []string{"machines", "stop", "dev", "--yes"}, 2, "", released1("dev")},
+		{"nor deleted", []string{"machines", "delete", "dev", "--confirm", "dev"}, 2, "", released1("dev")},
 		{"a machine the released Spwn runs is never stopped here, and the quit is refused", []string{"quit", "--stop-machines", "--yes"}, 2, "",
 			"this machine is still run by the released Spwn, so it was not stopped and Spwn stays open: dev\n  repair: stop it from the released Spwn, which runs it, or quit without --stop-machines\n"},
-		{"the engine still answers after the refused stop", []string{"machines", "list"}, 0, "dev\trunning\n", ""},
+		{"the engine still answers after the refused stop", []string{"machines", "list"}, 0, "dev\trunning\nlab\tstopped\n", ""},
 		{"quit with the word stops no machine", []string{"quit", "--yes"}, 0, `{"data":{"stopped":[]},"citation":null}` + "\n", ""},
 	} {
 		exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, nil, s.args, adds...)
@@ -87,8 +101,13 @@ func TestQuitLeavesTheMachinesUp(t *testing.T) {
 		}
 	}
 	if runs, err := os.ReadFile(hypervisor); err == nil {
-		t.Errorf("the program ran the `tart` of its PATH, and no program of this tree runs a hypervisor before the swap:\n%s", runs)
+		t.Errorf("the program ran a `tart`, of its PATH or its own, and no program of this tree runs a hypervisor before the swap:\n%s", runs)
 	}
+}
+
+// value: the sentence a machine of the released Spwn is refused with, before the swap.
+func released1(machine string) string {
+	return "this machine is still run by the released Spwn: " + machine + "\n  repair: do it from the released Spwn, which runs the machines of this Mac\n"
 }
 
 // invariant: restart loses no call it took. A fleet whose list takes a while is shown, restart is asked while it is
@@ -202,4 +221,70 @@ func TestDoctorNamesALeftoverSocket(t *testing.T) {
 		t.Fatalf("doctor beside a leftover socket:\n exit %d, want 0\n stdout %q\n   want %q\n stderr %q", exit, stdout, want, stderr)
 	}
 	unchanged(t, before, inventory(t, p.home))
+}
+
+// invariant: a machine's whole life, made, started, listed, stopped by its own shutdown and deleted, runs on the
+// engine's own `tart` in the engine's own folder of machines, with a record of Spwn's making, and leaves the tree of
+// the released Spwn in the home byte for byte as it was: its machines, their disks and its `tart` unchanged.
+func TestAMachinesWholeLifeLeavesTheReleasedTreeAsItWas(t *testing.T) {
+	binary := build(t, root)
+	p := placed(t)
+	program, err := os.ReadFile(build(t, root, "./app/specs/replaced/tart"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	place := filepath.Join(p.data, "tart", "tart.app", "Contents", "MacOS")
+	if err := os.MkdirAll(place, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(place, "tart"), program, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	summed := sha256.Sum256(program)
+	if err := os.WriteFile(filepath.Join(p.data, "tart", "tart.sum"), []byte(hex.EncodeToString(summed[:])), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(p.machines, "base"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(p.machines, "base", "config.json"), []byte(`{"os":"linux"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	seeded := replaced.Tree(t, p.home)
+	before := inventory(t, p.home)
+	adds := []string{"SPWN_MACHINES_HYPERVISOR=tart"}
+	closed := held(t, func(stdin io.Reader) (int, string) {
+		exit, _, stderr := told(t, binary, t.TempDir(), p.home, stdin, engine, adds...)
+		return exit, stderr
+	})
+	p.opened(t)
+	pid := p.pid(t)
+	for _, s := range []step{
+		{"a machine is made from an image of this Mac", []string{"machines", "create", "dev", "--image", "base"}, 0, `{"data":{"name":"dev","state":"stopped","disk":50},"citation":null}` + "\n", ""},
+		{"it is started", []string{"machines", "start", "dev"}, 0, "name\tdev\nstate\trunning\n", ""},
+		{"it is listed running", []string{"machines", "list"}, 0, "dev\trunning\n", ""},
+		{"it is stopped", []string{"machines", "stop", "dev", "--yes"}, 0, `{"data":{"name":"dev","state":"stopped"},"citation":null}` + "\n", ""},
+		{"it is listed stopped", []string{"machines", "list"}, 0, "dev\tstopped\n", ""},
+		{"it is deleted by its name", []string{"machines", "delete", "dev", "--confirm", "dev"}, 0, `{"data":{"name":"dev"},"citation":null}` + "\n", ""},
+		{"the fleet holds no machine of the engine's making", []string{"machines", "list"}, 0, "", ""},
+	} {
+		exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, nil, s.args, adds...)
+		if exit != s.exit || stdout != s.stdout || stderr != s.stderr {
+			t.Errorf("%s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", s.does, exit, s.exit, stdout, s.stdout, stderr, s.stderr)
+		}
+	}
+	if exit, stderr := ended(t, pid, closed); exit != 0 {
+		t.Fatalf("the engine did not end cleanly: exit %d\n%s", exit, stderr)
+	}
+	after := inventory(t, p.home)
+	for _, name := range seeded {
+		if !same(before[name], after[name]) {
+			t.Errorf("%s of the released Spwn changed during the life of a machine", name)
+		}
+	}
+	for name := range after {
+		if _, seen := before[name]; !seen && replaced.Of(name) {
+			t.Errorf("%s: written in the tree of the released Spwn", name)
+		}
+	}
 }

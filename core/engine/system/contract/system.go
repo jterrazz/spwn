@@ -56,14 +56,16 @@ type Authorized interface {
 
 // value: a program installed on this computer as the door reads it, never running it: the file its links lead to,
 // who owns that file, its nine bits of permission, its first bytes, at most four, and which file and which folder it
-// is, so a later read says whether either was replaced.
+// is, so a later read says whether either was replaced, and who owns that folder and its nine bits of permission.
 type Installed struct {
-	Path        string
-	Owner       Owner
-	Permissions Permissions
-	Head        []byte
-	File        Identity
-	Folder      Identity
+	Path              string
+	Owner             Owner
+	Permissions       Permissions
+	Head              []byte
+	File              Identity
+	Folder            Identity
+	FolderOwner       Owner
+	FolderPermissions Permissions
 }
 
 // value: which file or folder of the computer a path led to when it was read: its device and its inode.
@@ -127,7 +129,8 @@ type Files interface {
 	// invariant: a plain file is removed when what is there is what was seen, and nothing else is ever removed.
 	Remove(ctx context.Context, name string, seen Seen) error
 	// invariant: the names right under a folder, sorted, with `.` the root; every folder on its way and the folder
-	// itself are opened with no link followed, and a folder not there is said so.
+	// itself are opened with no link followed, and only by the name it has: a name that differs from it in case
+	// reaches nothing, and a folder not there, a file or a pipe is said to be no folder.
 	List(ctx context.Context, folder string) ([]string, error)
 	// invariant: the folder is made with every folder on its way that is not there, each made or opened with no link
 	// followed and closed to others; a folder there already is kept as it is, and a file on the way is refused.
@@ -145,4 +148,15 @@ type Files interface {
 	// what landed: one changed since is kept, and named. A link, a file of a second name, anything that is no plain file
 	// or folder, or a folder on another disk under from refuses the move before anything is copied.
 	Move(ctx context.Context, from, to string) error
+	// invariant: two names of one folder, each a file or a folder and neither a link, trade places in one step, so
+	// whoever reads either name sees what was there or what came, never nothing; exchanging them again puts each back.
+	Exchange(ctx context.Context, one, other string) error
+	// invariant: a name is taken away as a link only when it is a link that holds the target, written as it is said:
+	// a file, a folder, or a link to anything else at the name is refused and kept, so what another program put
+	// there is never removed, and what a link points to is never touched.
+	Unlink(ctx context.Context, name, target string) error
+	// invariant: a folder is removed whole, or nothing of it is: it is reached as List reaches it, the owner's in a
+	// folder closed to others, and everything under it is the owner's and on its file system, judged before anything
+	// goes. A link under it is removed and never followed; nothing outside it is ever removed.
+	Discard(ctx context.Context, folder string) error
 }

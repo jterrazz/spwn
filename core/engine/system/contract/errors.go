@@ -93,6 +93,18 @@ var (
 		When:   "a folder under the one named is on another disk, which an erase or a move never crosses, so nothing changed",
 		Repair: "unmount or move what is mounted there yourself, then run it again",
 	}
+	Elsewhere = failure.Mode{
+		Code:   "system.elsewhere",
+		Type:   failure.Refused,
+		When:   "what stands at the name is no link to what was said, so it was kept",
+		Repair: "look at what stands there: it was put by another program or by hand, and stays until it is moved by hand",
+	}
+	Apart = failure.Mode{
+		Code:   "system.apart",
+		Type:   failure.Refused,
+		When:   "the two names are not in one folder, and only the names of one folder trade places",
+		Repair: "name two things of the same folder",
+	}
 	ReadOnly = failure.Mode{
 		Code:   "system.read-only",
 		Type:   failure.Refused,
@@ -152,5 +164,11 @@ var (
 		Type:   failure.Failed,
 		When:   "the computer did not answer as expected",
 		Repair: "run it again, and report the message above if it fails the same way",
+	}
+	Unsigned = failure.Mode{
+		Code:   "system.unsigned",
+		Type:   failure.Refused,
+		When:   "the code is not signed, its signature does not hold under a strict check, or it names no team",
+		Repair: "use a copy signed by its maker, as its release gives it",
 	}
 )

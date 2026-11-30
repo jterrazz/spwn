@@ -38,6 +38,9 @@ func TestAProgramInstalledIsReadThroughItsLinksAndNeverRun(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(cellar), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.Chmod(filepath.Dir(cellar), 0o750); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(cellar, []byte("#!/bin/sh\n: > '"+ran+"'\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -55,6 +58,9 @@ func TestAProgramInstalledIsReadThroughItsLinksAndNeverRun(t *testing.T) {
 	}
 	if installed.Path != cellar || installed.Owner != contract.Self || installed.Permissions != 0o775 || !bytes.Equal(installed.Head, []byte("#!/b")) {
 		t.Errorf("Installed(%s) = %+v; want %s, self, 0775, its first four bytes", place, installed, cellar)
+	}
+	if installed.FolderOwner != contract.Self || installed.FolderPermissions != 0o750 {
+		t.Errorf("Installed(%s) says its folder is %s with %o; want self, 0750", place, installed.FolderOwner, installed.FolderPermissions)
 	}
 	if file, folder := identified(t, cellar), identified(t, filepath.Dir(cellar)); installed.File != file || installed.Folder != folder || file == folder {
 		t.Errorf("Installed(%s) is file %+v in folder %+v; want file %+v in folder %+v", place, installed.File, installed.Folder, file, folder)

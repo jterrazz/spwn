@@ -17,12 +17,14 @@ type Transport = gateway.Transport
 type Peer = application.Peer
 
 // value: what the engine hands the brick: the build it runs, the channels of the program, every call of the program
-// behind the door of the book, and the book's answer to a key that says hello.
+// behind the door of the book, the book's answer to a key that says hello, and who is told a device tried a call this
+// Mac answers to itself alone: none for a link that tells no one.
 type Given struct {
 	Build     channel.Build
 	Channels  []channel.Description
 	Calls     []call.Handler
 	Recognize func(ctx context.Context, line string) (devices.Row, error)
+	Tried     func(ctx context.Context, device devices.Row)
 }
 
 // value: the brick as the engine holds it: the door a far Mac knocks at, its hello then each of its frames, and
@@ -42,6 +44,6 @@ func Compose(given Given) Link {
 	for _, d := range given.Channels {
 		descriptions[d.Channel] = d
 	}
-	link := &application.Link{Hello: channel.Greet(given.Build, given.Channels), Descriptions: descriptions, Calls: given.Calls, Recognize: given.Recognize}
+	link := &application.Link{Hello: channel.Greet(given.Build, given.Channels), Descriptions: descriptions, Calls: given.Calls, Recognize: given.Recognize, Tried: given.Tried}
 	return Link{Greet: link.Greet, Serve: link.Serve, Dial: link.Dial, Peers: link.Peers, Ask: link.Ask}
 }

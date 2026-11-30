@@ -9,6 +9,15 @@ import (
 type Machine struct {
 	Name  string `json:"name"`
 	State string `json:"state"`
+	// value: the size of its disk in gigabytes; left out when the host said none.
+	Disk      int  `json:"disk,omitempty"`
+	Ephemeral bool `json:"ephemeral,omitempty"`
+}
+
+// value: what a cleanup did: the throwaways it deleted, and the ones it left because they run.
+type Cleaned struct {
+	Deleted []string `json:"deleted"`
+	Running []string `json:"running"`
 }
 
 type Fleet struct {
@@ -70,19 +79,88 @@ var Start = call.Declaration[NameInput, Machine]{
 	Name:    "machines.start",
 	Summary: "Start a machine that is stopped.",
 	Example: "machines start dev",
-	Errors:  []failure.Mode{BadName, NoMachine, AlreadyRunning, Released, HostFailed},
+	Errors:  []failure.Mode{BadName, NoMachine, AlreadyRunning, TwoMacs, Released, HostFailed},
 	Far:     true,
+}
+
+type CreateInput struct {
+	Name      string `json:"name" call:"argument" help:"the new machine"`
+	Image     string `json:"image" call:"flag" help:"the image it is made from, an image of this Mac"`
+	Ephemeral string `json:"ephemeral" call:"switch" help:"a throwaway machine: machines cleanup deletes it once stopped"`
+	CPUs      string `json:"cpus" call:"flag" help:"processors; the image's when left out"`
+	Memory    string `json:"memory" call:"flag" help:"memory, like 8G; the image's when left out"`
+	Disk      string `json:"disk" call:"flag" help:"disk, like 256G, never under the image's; the image's when left out"`
+}
+
+var Create = call.Declaration[CreateInput, Machine]{
+	Name:    "machines.create",
+	Summary: "Make a machine from an image of this Mac, stopped, kept unless it is a throwaway.",
+	Example: "machines create dev --image base-ubuntu --disk 100G",
+	Errors:  []failure.Mode{BadName, BadSize, SmallDisk, Taken, NoImage, Released, HostFailed},
+}
+
+type EditInput struct {
+	Machine string `json:"machine" call:"argument" help:"the machine"`
+	CPUs    string `json:"cpus" call:"flag" help:"processors; unchanged when left out"`
+	Memory  string `json:"memory" call:"flag" help:"memory, like 16G; unchanged when left out"`
+	Disk    string `json:"disk" call:"flag" help:"disk, like 300G; it only grows"`
+}
+
+var Edit = call.Declaration[EditInput, Machine]{
+	Name:    "machines.edit",
+	Summary: "Resize a stopped machine: its processors, its memory, its disk, which only grows.",
+	Example: "machines edit dev --memory 16G",
+	Errors:  []failure.Mode{BadName, NoMachine, BadSize, SmallDisk, Running, Released, HostFailed},
+}
+
+var Restart = call.Declaration[MachineInput, Machine]{
+	Name:    "machines.restart",
+	Summary: "Stop a machine by its own shutdown, then start it again.",
+	Example: "machines restart dev --yes",
+	Errors:  []failure.Mode{BadName, NoMachine, TwoMacs, Released, HostFailed},
+	Confirm: func(in MachineInput) confirmation.Action {
+		return confirmation.Action{Consequence: "what runs on the machine " + in.Machine + " and was not saved"}
+	},
+}
+
+type CleanupInput struct {
+	Machine string `json:"machine" call:"argument,optional" help:"only this throwaway"`
+}
+
+var Cleanup = call.Declaration[CleanupInput, Cleaned]{
+	Name:    "machines.cleanup",
+	Summary: "Delete every throwaway machine that is stopped, or only those named, and name the ones that run, which stay.",
+	Example: "machines cleanup --yes",
+	Errors:  []failure.Mode{BadName, NoMachine, Kept, HostFailed},
+	Confirm: func(CleanupInput) confirmation.Action {
+		return confirmation.Action{Consequence: "every throwaway machine that is stopped, its disk and everything on it"}
+	},
+}
+
+type MachineInput struct {
+	Machine string `json:"machine" call:"argument" help:"the machine"`
+}
+
+var Stop = call.Declaration[MachineInput, Machine]{
+	Name:    "machines.stop",
+	Summary: "Stop a machine that runs, its disk kept.",
+	Example: "machines stop dev --yes",
+	Errors:  []failure.Mode{BadName, NoMachine, Released, HostFailed},
+	Confirm: func(in MachineInput) confirmation.Action {
+		return confirmation.Action{Consequence: "what runs on the machine " + in.Machine + " and was not saved"}
+	},
 }
 
 var Delete = call.Declaration[NameInput, Deleted]{
 	Name:    "machines.delete",
 	Summary: "Delete a machine and its disk, for good.",
-	Example: "machines delete dev --yes",
-	Errors:  []failure.Mode{BadName, NoMachine, Released, HostFailed},
+	Example: "machines delete dev --confirm dev",
+	Errors:  []failure.Mode{BadName, NoMachine, Running, Released, HostFailed},
 	Far:     true,
 	Confirm: func(in NameInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the machine " + in.Name + ", its disk and everything on it"}
 	},
+	Names: "name",
 }
 
 var Watch = call.Declaration[FleetInput, Fleet]{

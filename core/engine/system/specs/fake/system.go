@@ -100,6 +100,36 @@ func echoed(env []string, name string) string {
 	return "unset"
 }
 
+// value: where macOS keeps codesign, as the fake computer holds its model.
+const Codesign = "/usr/bin/codesign"
+
+// value: a model of codesign over the code at each path: signed by a team, signed with no team when the team is
+// empty, and not signed when the path is not there. `--verify --strict` says nothing and ends 0 on signed code, and
+// ends 1 with the sentence of codesign on code not signed; `--display --verbose=2` writes its lines on the stream of
+// errors, `TeamIdentifier=not set` when no team signed it.
+func Signed(teams map[string]string) Program {
+	return Program{Answers: func(command contract.Command) contract.Ran {
+		if len(command.Args) == 0 {
+			return contract.Ran{Errors: "Usage: codesign -s identity [-fv*] [-o flags] [-r reqs] [-i ident] path ...\n", Exit: 2}
+		}
+		at := command.Args[len(command.Args)-1]
+		team, signed := teams[at]
+		if !signed {
+			return contract.Ran{Errors: at + ": code object is not signed at all\n", Exit: 1}
+		}
+		switch {
+		case slices.Equal(command.Args[:len(command.Args)-1], []string{"--verify", "--strict"}):
+			return contract.Ran{}
+		case slices.Equal(command.Args[:len(command.Args)-1], []string{"--display", "--verbose=2"}):
+			if team == "" {
+				team = "not set"
+			}
+			return contract.Ran{Errors: "Executable=" + at + "/Contents/MacOS/Spwn Next\nIdentifier=com.jterrazz.spwn.next\nFormat=app bundle with Mach-O thin (arm64)\nAuthority=Developer ID Application\nTeamIdentifier=" + team + "\n"}
+		}
+		return contract.Ran{Errors: "codesign: unrecognized option\n", Exit: 2}
+	}}
+}
+
 // value: the programs installed on a computer, each as the door would read it at its path, links already followed.
 type Installs map[string]contract.Installed
 
@@ -113,16 +143,33 @@ type file struct {
 	mode contract.Permissions
 }
 
-// value: the files of a computer held in memory, below a root: plain files and folders, with no link, owner or
-// device, which only a real folder has.
+// value: the files of a computer held in memory, below a root: plain files, folders, and links that only say what they
+// hold, never followed; with no owner or device, which only a real folder has.
 type Files struct {
 	mu      sync.Mutex
 	files   map[string]file
 	folders map[string]bool
+	links   map[string]string
 }
 
 func NewFiles() *Files {
-	return &Files{files: map[string]file{}, folders: map[string]bool{}}
+	return &Files{files: map[string]file{}, folders: map[string]bool{}, links: map[string]string{}}
+}
+
+// value: lays a link that holds the target, and every folder on its way.
+func (f *Files) Link(name, target string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.within(path.Dir(name))
+	f.links[name] = target
+}
+
+// value: what the link at a name holds, and whether a link is there.
+func (f *Files) Linked(name string) (string, bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	target, there := f.links[name]
+	return target, there
 }
 
 // value: lays a file, and every folder on its way.
@@ -158,7 +205,11 @@ func (f *Files) Names(folder string) []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	var names []string
-	for _, all := range []map[string]bool{f.folders, keys(f.files)} {
+	linked := map[string]bool{}
+	for name := range f.links {
+		linked[name] = true
+	}
+	for _, all := range []map[string]bool{f.folders, keys(f.files), linked} {
 		for name := range all {
 			if path.Dir(name) == folder {
 				names = append(names, path.Base(name))
@@ -389,5 +440,94 @@ func (f *Files) Unpack(_ context.Context, archive []byte, into string, bounds co
 	for name := range folders {
 		f.folders[name] = true
 	}
+	return nil
+}
+
+func (f *Files) Exchange(_ context.Context, one, other string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	from, err := f.reach(one)
+	if err != nil {
+		return err
+	}
+	to, err := f.reach(other)
+	if err != nil {
+		return err
+	}
+	if path.Dir(from) != path.Dir(to) {
+		return contract.Apart.Of(one + " and " + other)
+	}
+	for _, name := range []string{from, to} {
+		if _, there := f.files[name]; !there && !f.folders[name] {
+			return contract.NoFile.Of(name)
+		}
+	}
+	files, folders := map[string]file{}, map[string]bool{}
+	moved := func(name string) string {
+		for _, pair := range [][2]string{{from, to}, {to, from}} {
+			if name == pair[0] || strings.HasPrefix(name, pair[0]+"/") {
+				return pair[1] + strings.TrimPrefix(name, pair[0])
+			}
+		}
+		return name
+	}
+	for name, held := range f.files {
+		files[moved(name)] = held
+	}
+	for name := range f.folders {
+		folders[moved(name)] = true
+	}
+	links := map[string]string{}
+	for name, target := range f.links {
+		links[moved(name)] = target
+	}
+	f.files, f.folders, f.links = files, folders, links
+	return nil
+}
+
+func (f *Files) Discard(_ context.Context, folder string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	clean, err := f.reach(folder)
+	if err != nil {
+		return err
+	}
+	if !f.folders[clean] {
+		return contract.NoFolder.Of(folder)
+	}
+	for name := range f.files {
+		if strings.HasPrefix(name, clean+"/") {
+			delete(f.files, name)
+		}
+	}
+	for name := range f.folders {
+		if name == clean || strings.HasPrefix(name, clean+"/") {
+			delete(f.folders, name)
+		}
+	}
+	for name := range f.links {
+		if strings.HasPrefix(name, clean+"/") {
+			delete(f.links, name)
+		}
+	}
+	return nil
+}
+
+func (f *Files) Unlink(_ context.Context, name, target string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	clean, err := f.reach(name)
+	if err != nil {
+		return err
+	}
+	held, linked := f.links[clean]
+	_, isFile := f.files[clean]
+	switch {
+	case !linked && !isFile && !f.folders[clean]:
+		return contract.NoFile.Of(name)
+	case !linked || held != target:
+		return contract.Elsewhere.Of(name)
+	}
+	delete(f.links, clean)
 	return nil
 }

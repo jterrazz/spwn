@@ -16,6 +16,9 @@ const (
 	Keychain = "sh.spwn.next"
 )
 
+// value: the version the program was built as, which a release sets as it links it; `dev` is a build of the sources.
+var Version = "dev"
+
 // invariant: the folder of the program's state is the leaf under `.local/state` in the home, and the home alone
 // places it: no other variable moves it. A home that is not absolute, or not written clean, gives none.
 func State(variable func(name string) (string, bool)) string {
