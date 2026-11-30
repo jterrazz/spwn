@@ -46,21 +46,47 @@ func Over(store gateway.Store, recipes gateway.Recipes) []call.Handler {
 	}
 }
 
-// value: the key `vm` of a Machinefile, which this brick gives: the word of it a build reads, `vm.image.from`, the
-// base an image starts from. It is planned in the image phase and plans no step on a machine: an image is built by
-// `images build`, never by an apply; a document of it this brick does not read is refused, by the plan and by a
-// validation alike.
-var Key = extension.Key{
-	Name:  domain.Key,
-	Phase: extension.PhaseImage,
-	Plan: func(_ context.Context, _ extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
-		_, err := domain.Read(wanted)
-		return nil, err
-	},
-	Accepts: func(wanted json.RawMessage) error {
-		_, err := domain.Read(wanted)
-		return err
-	},
+// value: the key `vm` of a Machinefile, which this brick gives: the words of it a build reads, `vm.image.from`, the
+// base an image starts from, and `vm.image.bake`, the plugins baked into it. It is planned in the image phase alone,
+// which `images build` carries out on its build guest: an apply never reaches it. The plugins it bakes are installed
+// by the key that installs plugins, handed here as installs, through that key's own path, its record and its
+// refusals; a document of `vm` this brick does not read is refused, by the plan and by a validation alike.
+func KeyOf(installs extension.Key) extension.Key {
+	return extension.Key{
+		Name:  domain.Key,
+		Phase: extension.PhaseImage,
+		Accepts: func(wanted json.RawMessage) error {
+			_, err := domain.Read(wanted)
+			return err
+		},
+		Prepare: func(ctx context.Context, machine extension.Machine, wanted json.RawMessage, _ []string) (extension.Prepared, error) {
+			return baked(ctx, machine, wanted, installs)
+		},
+		Plan: func(ctx context.Context, machine extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
+			prepared, err := baked(ctx, machine, wanted, installs)
+			return prepared.Steps, err
+		},
+	}
+}
+
+// invariant: what an image bakes is installed by the plugins key alone, handed exactly the list `vm.image.bake` says:
+// nothing else is taken back, and a list with no key to install it is refused, never skipped.
+func baked(ctx context.Context, machine extension.Machine, wanted json.RawMessage, installs extension.Key) (extension.Prepared, error) {
+	if len(wanted) == 0 || string(wanted) == "null" {
+		return extension.Prepared{}, nil
+	}
+	vm, err := domain.Read(wanted)
+	if err != nil || len(vm.Image.Bake) == 0 {
+		return extension.Prepared{}, err
+	}
+	if installs.Prepare == nil {
+		return extension.Prepared{}, contract.NoRecipe.Of("vm.image.bake: no key installs a plugin here")
+	}
+	listed, err := json.Marshal(vm.Image.Bake)
+	if err != nil {
+		return extension.Prepared{}, err
+	}
+	return installs.Prepare(ctx, machine, listed, nil)
 }
 
 // value: whether a machine made from the image of that name is locked down before it reaches the network, as this

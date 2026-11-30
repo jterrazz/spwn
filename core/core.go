@@ -70,7 +70,7 @@ func spaced() engine.Spaces {
 			root := rooted(given.Made)
 			settings := setting.Compose(given.Files, given.Effects)
 			plugins := plugin.Compose(plugin.Given{Plugin: given.Plugin, Plugins: given.Plugins, Shelf: given.Shelf, Root: root, Escalates: system.Escalates, Confine: system.Confined})
-			keys := slices.Concat(given.Keys, plugins.Keys, settings.Keys, []extension.Key{image.Key})
+			keys := slices.Concat(given.Keys, plugins.Keys, settings.Keys, []extension.Key{image.KeyOf(installer(plugins.Keys))})
 			files := machinefile.Compose(given.Files, keys, root)
 			builds.bake, builds.recipes = machinefile.Baked(given.Files, keys, root, given.Open(files)), machinefile.Resolved(given.Files)
 			return []extension.Extension{
@@ -118,6 +118,16 @@ func spaced() engine.Spaces {
 		Root: rooted,
 		Here: func(shelf record.Shelf) host.Here { return setup.Here(shelf) },
 	}
+}
+
+// invariant: what an image bakes is installed by the key the plugin brick gives, `plugins`, through its own path and
+// record; a brick that gives none leaves a bake with no key, which the key `vm` refuses.
+func installer(keys []extension.Key) extension.Key {
+	at := slices.IndexFunc(keys, func(key extension.Key) bool { return key.Name == "plugins" })
+	if at < 0 {
+		return extension.Key{}
+	}
+	return keys[at]
 }
 
 // invariant: this computer is a Mac where the world of the engine says so, whatever system it runs on, and where it

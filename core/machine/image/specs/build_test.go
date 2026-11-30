@@ -6,9 +6,11 @@ import (
 	"errors"
 	"maps"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
+	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/kernel/record"
 	guests "spwn.sh/core/machine/hypervisor/contract"
@@ -159,7 +161,7 @@ func TestAMachinefileThatMakesNoImageIsRefusedBeforeAnything(t *testing.T) {
 	files := project{
 		devFile:               from(base),
 		"machines/bare.yaml":  {"plugins": json.RawMessage(`["git"]`)},
-		"machines/extra.yaml": {"vm": json.RawMessage(`{"image":{"from":"` + base + `","bake":["node"]}}`)},
+		"machines/extra.yaml": {"vm": json.RawMessage(`{"image":{"from":"` + base + `"},"lifetime":"ephemeral"}`)},
 		"machines/macos.yaml": from(base),
 		"machines/Upper.yaml": from(base),
 	}
@@ -223,16 +225,82 @@ func TestABuildIsRefusedWhileTheImagesAreTheReleasedSpwns(t *testing.T) {
 	failed(t, err, contract.Released.Code)
 }
 
-// invariant: the key `vm` of a Machinefile reads `image.from` alone, and plans no step on a machine.
-func TestTheKeyVMReadsTheBaseAloneAndPlansNoStep(t *testing.T) {
-	if err := image.Key.Accepts(from(base)["vm"]); err != nil {
-		t.Fatalf("Accepts(vm.image.from) = %v", err)
+// value: the key that installs plugins, as the key `vm` is handed it: each list it is asked to install is kept, and
+// it answers one step per plugin, carried out by an act it counts.
+type installs struct {
+	asked   []string
+	gone    [][]string
+	carried int
+}
+
+func (i *installs) key() extension.Key {
+	return extension.Key{Name: "plugins", Prepare: func(_ context.Context, _ extension.Machine, wanted json.RawMessage, gone []string) (extension.Prepared, error) {
+		i.asked, i.gone = append(i.asked, string(wanted)), append(i.gone, gone)
+		var names []string
+		if err := json.Unmarshal(wanted, &names); err != nil {
+			return extension.Prepared{}, err
+		}
+		prepared := extension.Prepared{Carry: func(context.Context, extension.AsRoot) ([]extension.Carried, error) {
+			i.carried++
+			return nil, nil
+		}}
+		for _, name := range names {
+			prepared.Steps = append(prepared.Steps, extension.Writes("install "+name, []string{"apt-get", "install", "-y", name}).AsRoot())
+		}
+		return prepared, nil
+	}}
+}
+
+// invariant: the key `vm` of a Machinefile is planned in the image phase, and what `vm.image.bake` lists is handed,
+// exactly, to the key that installs plugins, which carries it out through its own path; nothing is handed to take
+// back. A file that bakes nothing plans no step, and asks that key nothing.
+func TestTheKeyVMBakesThroughTheKeyThatInstallsPlugins(t *testing.T) {
+	installer := &installs{}
+	vm := image.KeyOf(installer.key())
+	if vm.Phase != extension.PhaseImage || vm.Prepare == nil {
+		t.Fatalf("the key vm is planned in phase %q, carrying out its own steps %v; want the image phase, carried by its owner", vm.Phase, vm.Prepare != nil)
 	}
-	if err := image.Key.Accepts(json.RawMessage(`{"image":{"from":"` + base + `"},"lifetime":"ephemeral"}`)); err == nil {
-		t.Fatal("a word of vm a build does not read was accepted")
+	baking := json.RawMessage(`{"image":{"from":"` + base + `","bake":["git","mise"]}}`)
+	if err := vm.Accepts(baking); err != nil {
+		t.Fatalf("Accepts(vm.image.bake) = %v", err)
 	}
-	steps, err := image.Key.Plan(context.Background(), nil, from(base)["vm"])
-	if err != nil || len(steps) != 0 || image.Key.Phase != "image" {
-		t.Fatalf("Plan = %v, %v in phase %s; want no step, in the image phase", steps, err, image.Key.Phase)
+	prepared, err := vm.Prepare(context.Background(), nil, baking, []string{"node"})
+	if err != nil || len(prepared.Steps) != 2 || prepared.Carry == nil {
+		t.Fatalf("Prepare = %+v, %v; want the two installs of the plugins key, and its act", prepared, err)
+	}
+	if !slices.Equal(installer.asked, []string{`["git","mise"]`}) || len(installer.gone[0]) != 0 {
+		t.Fatalf("the plugins key was asked %q, to take back %q; want git and mise, and nothing", installer.asked, installer.gone)
+	}
+	if _, err := prepared.Carry(context.Background(), nil); err != nil || installer.carried != 1 {
+		t.Fatalf("the act carried %d times, %v; want the plugins key's own act, once", installer.carried, err)
+	}
+	none, err := vm.Prepare(context.Background(), nil, from(base)["vm"], nil)
+	if err != nil || len(none.Steps) != 0 || len(installer.asked) != 1 {
+		t.Fatalf("a file that bakes nothing: %+v, %v, the plugins key asked %q", none, err, installer.asked)
+	}
+	if _, err := image.KeyOf(extension.Key{Name: "plugins"}).Prepare(context.Background(), nil, baking, nil); err == nil {
+		t.Fatal("a bake with no key to install it was planned")
+	}
+}
+
+// invariant: a word of `vm` the released Spwn read and a Machinefile no longer says is refused by its name, with what
+// says it now; any other word a build does not read is refused too.
+func TestTheRetiredWordsOfVMAreRefusedWithWhatToWriteInstead(t *testing.T) {
+	vm := image.KeyOf(extension.Key{})
+	for word, instead := range map[string]string{
+		`"resources":{"cpus":4}`:      "machines create --cpus",
+		`"lifetime":"ephemeral"`:      "machines create --ephemeral",
+		`"network":"nat"`:             "machines create --network",
+		`"disk":"20G"`:                "unknown field",
+		`"image":{"run":["x"]},"z":1`: "unknown field",
+	} {
+		document := json.RawMessage(`{"image":{"from":"` + base + `"},` + word + `}`)
+		if strings.HasPrefix(word, `"image"`) {
+			document = json.RawMessage(`{` + word + `}`)
+		}
+		err := vm.Accepts(document)
+		if err == nil || !strings.Contains(err.Error(), instead) {
+			t.Errorf("Accepts(%s) = %v; want a refusal that says %q", word, err, instead)
+		}
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"maps"
 	"path"
 	"regexp"
@@ -42,20 +43,39 @@ type Held struct {
 	System      string
 }
 
-// value: the key of a Machinefile an image is built from, and the one word of it a build reads: `vm.image.from`, the
-// base its disk starts from, as the Machinefile of the released Spwn says it.
+// value: the key of a Machinefile an image is built from, and the two words of it a build reads, as the Machinefile
+// of the released Spwn says them: `vm.image.from`, the base its disk starts from, and `vm.image.bake`, the plugins
+// installed in it, by their Library names.
 const Key = "vm"
 
 // value: the document under `vm`, as far as this build reads it.
 type Machine struct {
 	Image struct {
-		From string `json:"from"`
+		From string   `json:"from"`
+		Bake []string `json:"bake,omitempty"`
 	} `json:"image"`
 }
 
+// value: the words of `vm` the released Spwn read and a Machinefile no longer says, each with what says it now: a
+// machine's size, its lifetime and its network are given when it is made, never baked into its image.
+var Retired = map[string]string{
+	"resources": "vm.resources is no word of a Machinefile: a machine's processors, memory and disk are its template's, or `machines create --cpus <n> --memory <size> --disk <size>`",
+	"lifetime":  "vm.lifetime is no word of a Machinefile: a throwaway machine is made with `machines create --ephemeral`, and one made without it is kept",
+	"network":   "vm.network is no word of a Machinefile: a machine's network is `machines create --network nat|bridged`",
+}
+
 // invariant: a document under `vm` is read whole: a word of it this build does not read is refused, never skipped,
-// since a machine built without what its file names is the product lying.
+// since a machine built without what its file names is the product lying; a word the released Spwn read is refused
+// with what says it now, the first of them by its name.
 func Read(document json.RawMessage) (Machine, error) {
+	var words map[string]json.RawMessage
+	if err := json.Unmarshal(document, &words); err == nil {
+		for _, word := range slices.Sorted(maps.Keys(words)) {
+			if said, retired := Retired[word]; retired {
+				return Machine{}, errors.New(said)
+			}
+		}
+	}
 	var vm Machine
 	decoder := json.NewDecoder(bytes.NewReader(document))
 	decoder.DisallowUnknownFields()
