@@ -31,7 +31,7 @@ type TeamInput struct {
 
 var List = call.Declaration[ListInput, Teams]{
 	Name:    "teams.list",
-	Summary: "List the teams of this project, with the agents of the project that belong to each.",
+	Summary: "List your teams, with the agents of this project that belong to each.",
 	Example: "teams list",
 	Errors:  []failure.Mode{Unsafe, FilesFailed},
 }

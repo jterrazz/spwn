@@ -46,7 +46,7 @@ type CreateInput struct {
 
 var List = call.Declaration[ListInput, Skills]{
 	Name:    "skills.list",
-	Summary: "List the skill files of this project, each with its description.",
+	Summary: "List the skill files of this project (or your own outside one), each with its description.",
 	Example: "skills list",
 	Errors:  []failure.Mode{Unsafe, FilesFailed},
 }
@@ -60,7 +60,7 @@ var Show = call.Declaration[SkillInput, Shown]{
 
 var Create = call.Declaration[CreateInput, Shown]{
 	Name:    "skills.create",
-	Summary: "Create a skill file from the starting text, and print its path.",
+	Summary: "Create a skill file from the starting text, and print its path. You change it by opening it.",
 	Example: "skills create paper-reading",
 	Errors:  []failure.Mode{BadName, Exists, Unsafe, FilesFailed},
 }

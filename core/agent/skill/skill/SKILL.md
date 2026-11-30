@@ -11,7 +11,7 @@ Every command takes `--json` to answer a document; a failure carries its code, i
 
 ## skills list
 
-List the skill files of this project, each with its description.
+List the skill files of this project (or your own outside one), each with its description.
 
 ```sh
 spwn-next skills list
@@ -45,7 +45,7 @@ When it fails:
 
 ## skills create
 
-Create a skill file from the starting text, and print its path.
+Create a skill file from the starting text, and print its path. You change it by opening it.
 
 ```sh
 spwn-next skills create paper-reading

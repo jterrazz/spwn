@@ -91,14 +91,14 @@ type ImportInput struct {
 
 var List = call.Declaration[ListInput, Agents]{
 	Name:    "agents.list",
-	Summary: "List the agents of this project: each by its name, its team and the tool that runs it.",
+	Summary: "List the agents of this folder's project: name, team, the tool that runs each.",
 	Example: "agents list",
 	Errors:  []failure.Mode{Unsafe, FilesFailed},
 }
 
 var Show = call.Declaration[AgentInput, Mind]{
 	Name:    "agents.show",
-	Summary: "Show one agent: its folder, what it says of itself, and its layers.",
+	Summary: "Show one agent: its folder, what it is made of, its memory's layers.",
 	Example: "agents show neo",
 	Errors:  []failure.Mode{BadName, NotFound, Unsafe, FilesFailed},
 }
@@ -136,14 +136,14 @@ var Fork = call.Declaration[ForkInput, Forked]{
 
 var Export = call.Declaration[ExportInput, Exported]{
 	Name:    "agents.export",
-	Summary: "Write an agent's memory as one archive file, never over a file that is there.",
+	Summary: "Write an agent's memory as one archive file; never over an existing file.",
 	Example: "agents export neo --to /Users/me/Backups",
 	Errors:  []failure.Mode{BadName, NotFound, ArchiveExists, Unsafe, FilesFailed},
 }
 
 var Import = call.Declaration[ImportInput, Mind]{
 	Name:    "agents.import",
-	Summary: "Make an agent from an archive written by export.",
+	Summary: "Make an agent from an archive written by `export`.",
 	Example: "agents import /Users/me/Backups/neo.tar.gz --as neo",
 	Errors:  []failure.Mode{BadName, Exists, BadArchive, Unsafe, FilesFailed},
 }

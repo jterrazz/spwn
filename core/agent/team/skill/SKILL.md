@@ -11,7 +11,7 @@ Every command takes `--json` to answer a document; a failure carries its code, i
 
 ## teams list
 
-List the teams of this project, with the agents of the project that belong to each.
+List your teams, with the agents of this project that belong to each.
 
 ```sh
 spwn-next teams list

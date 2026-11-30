@@ -30,7 +30,7 @@ When it fails:
 
 ## agents list
 
-List the agents of this project: each by its name, its team and the tool that runs it.
+List the agents of this folder's project: name, team, the tool that runs each.
 
 ```sh
 spwn-next agents list
@@ -45,7 +45,7 @@ When it fails:
 
 ## agents show
 
-Show one agent: its folder, what it says of itself, and its layers.
+Show one agent: its folder, what it is made of, its memory's layers.
 
 ```sh
 spwn-next agents show neo
@@ -152,7 +152,7 @@ When it fails:
 
 ## agents export
 
-Write an agent's memory as one archive file, never over a file that is there.
+Write an agent's memory as one archive file; never over an existing file.
 
 ```sh
 spwn-next agents export neo --to /Users/me/Backups
@@ -173,7 +173,7 @@ When it fails:
 
 ## agents import
 
-Make an agent from an archive written by export.
+Make an agent from an archive written by `export`.
 
 ```sh
 spwn-next agents import /Users/me/Backups/neo.tar.gz --as neo
