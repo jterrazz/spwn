@@ -1,0 +1,9 @@
+description: an install run as the machine's user is refused on the lock of dpkg, which is root's, and exits 100
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: install -y -qq git
+      exit: 100
+      stderr: |
+          E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)
+          E: Unable to acquire the dpkg frontend lock (/var/lib/dpkg/lock-frontend), are you root?

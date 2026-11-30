@@ -1,6 +1,8 @@
 package program
 
 import (
+	"fmt"
+	"io/fs"
 	"maps"
 	"path"
 	"slices"
@@ -9,18 +11,136 @@ import (
 
 // value: what a system holds that a program reads and writes: its files, each by its absolute path, the folders made
 // that hold no file, the home of the one user a machine has, and the files whose lock a process that lives holds, each
-// by its path. Two programs meet here and nowhere else.
+// by its path; the accounts it knows besides that user, and the owner and the mode of each path that is not that
+// user's or not laid as that user lays it; the packages its package manager holds, each by its name and version, and
+// those of them its archive holds a newer version of; and
+// the services its service manager knows, each by its unit's name; and the account a Mac logs in at its start, none
+// for one that asks; the casks Homebrew holds; and what the tailnet is served, each target by the port it is served
+// on. Two programs meet here and nowhere else.
 type State struct {
-	Home    string
-	Files   map[string]string
-	Folders map[string]bool
-	Held    []string
+	LoginUser  string
+	Home       string
+	Files      map[string]string
+	Folders    map[string]bool
+	Held       []string
+	Users      []User
+	Owners     map[string]string
+	Modes      map[string]fs.FileMode
+	Packages   map[string]string
+	Upgradable []string
+	Services   map[string]Service
+	Casks      []string
+	Shares     map[Port]Target
 }
 
-// value: the state, with files, folders and locks of its own, so that what one run writes is never seen by the state
-// it started from.
+// value: one service a system's service manager knows: whether it runs now, and whether it starts with the system.
+type Service struct {
+	Activity Activity
+	Startup  Startup
+}
+
+// value: whether a service runs now, in the word `systemctl is-active` prints.
+type Activity string
+
+const (
+	Active   Activity = "active"
+	Inactive Activity = "inactive"
+)
+
+// value: whether a service starts with the system, in the word `systemctl is-enabled` prints.
+type Startup string
+
+const (
+	Enabled  Startup = "enabled"
+	Disabled Startup = "disabled"
+)
+
+// value: a TCP port of a machine, as a share serves it on the tailnet or reaches it on the machine.
+type Port uint16
+
+// value: what a port the tailnet is served on reaches: a port of the machine's own loopback, over HTTP.
+type Target struct {
+	Port Port
+}
+
+// value: the target as `tailscale serve` names it.
+func (t Target) String() string {
+	return fmt.Sprintf("http://127.0.0.1:%d", t.Port)
+}
+
+// value: who owns a path: the machine's user, whose name no case says, or an account the state names.
+type Owner struct {
+	account string
+	user    bool
+}
+
+// value: the owner of every path the state names no owner of.
+var MachineUser = Owner{user: true}
+
+// value: the owner that is the account of that name.
+func Account(name string) Owner {
+	return Owner{account: name}
+}
+
+// value: the name of the account that owns, and false for the machine's user, whose name no case says.
+func (o Owner) Account() (string, bool) {
+	return o.account, !o.user
+}
+
+// value: the owner as a person reads it.
+func (o Owner) String() string {
+	if o.user {
+		return "the machine's user"
+	}
+	return o.account
+}
+
+// value: one account of a system: its name, its number, its login shell and its home.
+type User struct {
+	Name  string
+	UID   int
+	Shell string
+	Home  string
+}
+
+// value: the state, with its login account and files, folders, locks, accounts, owners, modes, packages and services of
+// its own, so that what one run writes is never seen by the state it started from.
 func (s State) Clone() State {
-	return State{Home: s.Home, Files: maps.Clone(s.Files), Folders: maps.Clone(s.Folders), Held: slices.Clone(s.Held)}
+	return State{
+		LoginUser: s.LoginUser, Home: s.Home, Files: maps.Clone(s.Files), Folders: maps.Clone(s.Folders), Held: slices.Clone(s.Held),
+		Users: slices.Clone(s.Users), Owners: maps.Clone(s.Owners), Modes: maps.Clone(s.Modes), Packages: maps.Clone(s.Packages),
+		Upgradable: slices.Clone(s.Upgradable), Services: maps.Clone(s.Services), Casks: slices.Clone(s.Casks), Shares: maps.Clone(s.Shares),
+	}
+}
+
+// invariant: a path the state names no owner of is the machine's user's, whose name no case says, since a real run's
+// guest names its user after the account that made it: the owner is then MachineUser.
+func (s State) Owner(at string) Owner {
+	if name, named := s.Owners[path.Clean(at)]; named {
+		return Account(name)
+	}
+	return MachineUser
+}
+
+// invariant: a path the state names no mode of has the mode the machine's user lays it with, the umask 0002 a guest's
+// account runs with: 0664 for a file, 0775 for a folder.
+func (s State) Mode(at string) fs.FileMode {
+	at = path.Clean(at)
+	if mode, named := s.Modes[at]; named {
+		return mode
+	}
+	if _, file := s.Files[at]; file {
+		return 0o664
+	}
+	return fs.ModeDir | 0o775
+}
+
+// invariant: a path is there when it is a file, a folder the state holds, or a path whose owner the state names.
+func (s State) Exists(at string) bool {
+	at = path.Clean(at)
+	_, file := s.Files[at]
+	_, owned := s.Owners[at]
+	return file || owned || s.Holds(at)
 }
 
 // invariant: a folder is there when it is the home or holds it, when it was made, or when a file is under it.
@@ -51,12 +171,22 @@ type Answer struct {
 	Unproven bool
 }
 
+// value: who a run runs as: the machine's user, as every run does, or root, behind `sudo -n`, which a real run
+// reaches inside a guest the runner marked and nowhere else.
+type Caller int
+
+const (
+	AsUser Caller = iota
+	AsRoot
+)
+
 // value: one shape of a run a model answers, written as a person types it, a word in angle brackets standing for any
-// word that is no option; and what the program answers to it, from the words it was given. Keyed is a run whose
-// output is JSON with the members of each object in an order the program draws each time: it is read in the order
-// Keyed gives, on the model and from the real program alike.
+// word that is no option; who it runs as; and what the program answers to it, from the words it was given. Keyed is a
+// run whose output is JSON with the members of each object in an order the program draws each time: it is read in
+// the order Keyed gives, on the model and from the real program alike.
 type Claim struct {
 	Shape  string
+	As     Caller
 	Answer func(state State, words map[string]string, stdin string) (Answer, State)
 	Keyed  bool
 }
@@ -102,8 +232,12 @@ type Model struct {
 	Serves  map[string]Process
 }
 
-// value: the shape a run takes, said with the program first, as a case and a failure name it.
+// value: the shape a run takes, said with the program first, as a case and a failure name it, and behind `sudo -n`
+// for a run as root.
 func (c Claim) Name(program string) string {
+	if c.As == AsRoot {
+		return "sudo -n " + program + " " + c.Shape
+	}
 	return program + " " + c.Shape
 }
 
