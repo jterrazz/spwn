@@ -11,6 +11,7 @@ import (
 	"spwn.sh/core/kernel/channel"
 	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/primitives/board"
+	"spwn.sh/primitives/library"
 	"spwn.sh/store"
 )
 
@@ -56,12 +57,14 @@ func Compose() (Composed, error) {
 
 // invariant: the program composes with any list of extensions, the empty one included: the proofs hand it none, or
 // the specimen, and the core does not change. It names no brick of a space: the core is composed by `core/core.go`.
+// The primitives it lists stand beside the core, the Library over what ships and the project.
 func Over(world core.World, extensions ...extension.Extension) (Composed, error) {
 	composed, err := core.Compose(world, extensions...)
 	if err != nil {
 		return Composed{}, err
 	}
-	calls := slices.Concat(board.Compose(), composed.Calls, core.Agents(composed))
+	shelved := library.Compose(store.Files, composed.Project)
+	calls := slices.Concat(board.Compose(), shelved, composed.Calls, core.Agents(composed))
 	channels, err := engine.Channels(calls)
 	if err != nil {
 		return Composed{}, err

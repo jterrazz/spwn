@@ -1,0 +1,127 @@
+---
+name: library
+description: Reads the three sources of the Library as one tree: the owner's files, what ships, and the shared sources this Mac follows.
+---
+
+# library
+
+Reads the three sources of the Library as one tree: the owner's files, what ships, and the shared sources this Mac follows.
+
+Every command takes `--json` to answer a document; a failure carries its code, its exit status and its repair.
+
+## library list
+
+List the Library as a tree: each source, each kind, each file, with what it is.
+
+```sh
+spwn-next library list --source spwn --kind pack
+```
+
+Usage: `spwn-next library list [--source <source>] [--kind <kind>] [--json]`
+
+- `--source`: one source only: yours, spwn or a shared source's name
+- `--kind`: one kind only: image, plugin, pack, template, machinefile, agent, team, skill, workflow, project
+
+When it fails:
+
+- `library.bad-kind` (refused, exit 2): the kind is none of the Library's: image, plugin, pack, template, machinefile, agent, team, skill, workflow, project. Repair: give one of the kinds; a kit is a plugin pack now, `pack`.
+- `library.no-source` (not-found, exit 2): this Mac follows no shared source of that name. Repair: run `sources list` to read the names, or follow it with `sources add`.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check the rights of the folder named above, then run it again.
+
+## library show
+
+Show one file: what it names, which files name it, where it lives, and its text.
+
+```sh
+spwn-next library show @spwn/agent-ready
+```
+
+Usage: `spwn-next library show <name> [--json]`
+
+- `<name>`: a Library name: bare for yours, @spwn/<name>, @<source>/<name>
+
+When it fails:
+
+- `library.bad-name` (refused, exit 2): the name is neither a bare name of yours nor `@<source>/<name>`, each part lowercase letters, digits, dots and dashes. Repair: name a file of yours bare, `agent-ready`, and one that ships `@spwn/agent-ready`.
+- `library.no-file` (not-found, exit 2): the source the name says holds no file of that name; no other source is looked in. Repair: run `library list` to read the names, each with its source.
+- `library.no-source` (not-found, exit 2): this Mac follows no shared source of that name. Repair: run `sources list` to read the names, or follow it with `sources add`.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check the rights of the folder named above, then run it again.
+
+## library new
+
+Create a file of yours from the kind's starting text, and print its path; it never replaces a file.
+
+```sh
+spwn-next library new pack web-tools
+```
+
+Usage: `spwn-next library new <kind> <name> [--json]`
+
+- `<kind>`: the kind of the file
+- `<name>`: a bare name: the file is yours
+
+When it fails:
+
+- `library.bad-kind` (refused, exit 2): the kind is none of the Library's: image, plugin, pack, template, machinefile, agent, team, skill, workflow, project. Repair: give one of the kinds; a kit is a plugin pack now, `pack`.
+- `library.bad-name` (refused, exit 2): the name is neither a bare name of yours nor `@<source>/<name>`, each part lowercase letters, digits, dots and dashes. Repair: name a file of yours bare, `agent-ready`, and one that ships `@spwn/agent-ready`.
+- `library.exists` (refused, exit 2): a file of yours already holds that name, and the Library never writes over a file of yours. Repair: give another name, or change the file you have by hand.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check the rights of the folder named above, then run it again.
+
+## library copy
+
+Copy a file that ships or that a shared source gives to yours, so you can change it.
+
+```sh
+spwn-next library copy @spwn/agent-ready my-agent-ready
+```
+
+Usage: `spwn-next library copy <name> [<new-name>] [--json]`
+
+- `<name>`: the file to copy: @spwn/<name> or @<source>/<name>
+- `<new-name>`: the bare name of your copy; the same name when absent
+
+When it fails:
+
+- `library.bad-name` (refused, exit 2): the name is neither a bare name of yours nor `@<source>/<name>`, each part lowercase letters, digits, dots and dashes. Repair: name a file of yours bare, `agent-ready`, and one that ships `@spwn/agent-ready`.
+- `library.no-file` (not-found, exit 2): the source the name says holds no file of that name; no other source is looked in. Repair: run `library list` to read the names, each with its source.
+- `library.no-source` (not-found, exit 2): this Mac follows no shared source of that name. Repair: run `sources list` to read the names, or follow it with `sources add`.
+- `library.exists` (refused, exit 2): a file of yours already holds that name, and the Library never writes over a file of yours. Repair: give another name, or change the file you have by hand.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check the rights of the folder named above, then run it again.
+
+## library edit
+
+Answer the path of a file of yours, which your editor opens; one that is not yours is refused.
+
+```sh
+spwn-next library edit web-tools
+```
+
+Usage: `spwn-next library edit <name> [--json]`
+
+- `<name>`: a bare name of yours
+
+When it fails:
+
+- `library.bad-name` (refused, exit 2): the name is neither a bare name of yours nor `@<source>/<name>`, each part lowercase letters, digits, dots and dashes. Repair: name a file of yours bare, `agent-ready`, and one that ships `@spwn/agent-ready`.
+- `library.not-yours` (refused, exit 2): the file ships with Spwn or comes from a shared source, so it is not yours to change. Repair: copy it to yours with `library copy`, then change the reference to it.
+- `library.no-file` (not-found, exit 2): the source the name says holds no file of that name; no other source is looked in. Repair: run `library list` to read the names, each with its source.
+
+## library validate
+
+Check files or a source's folder: the layout, every key the Library reads, every name they give.
+
+```sh
+spwn-next library validate ./my-source
+```
+
+Usage: `spwn-next library validate [<name>] [--json]`
+
+- `<name>`: a Library name or a source's folder; every file of yours when absent
+
+When it fails:
+
+- `library.bad-name` (refused, exit 2): the name is neither a bare name of yours nor `@<source>/<name>`, each part lowercase letters, digits, dots and dashes. Repair: name a file of yours bare, `agent-ready`, and one that ships `@spwn/agent-ready`.
+- `library.no-file` (not-found, exit 2): the source the name says holds no file of that name; no other source is looked in. Repair: run `library list` to read the names, each with its source.
+- `library.no-source` (not-found, exit 2): this Mac follows no shared source of that name. Repair: run `sources list` to read the names, or follow it with `sources add`.
+- `library.invalid` (refused, exit 2): a file breaks the layout of the Library or names a file no source holds, as each line above says. Repair: change each file by hand as its line says: the Library never rewrites a file of yours.
+- `library.unreadable` (failed, exit 1): the files of a source could not be read or written. Repair: check the rights of the folder named above, then run it again.

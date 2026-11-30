@@ -1452,6 +1452,7 @@ flowchart BT
 
     subgraph primitives["primitives"]
         primitives_board["board"]
+        primitives_library["library"]
         primitives_quality["quality"]
         primitives_spec["spec"]
     end

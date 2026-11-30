@@ -476,6 +476,14 @@ failure extension.not-granted
 failure extension.refused
 failure failure.unexpected
 failure findings.fleet-unread
+failure library.bad-kind
+failure library.bad-name
+failure library.exists
+failure library.invalid
+failure library.no-file
+failure library.no-source
+failure library.not-yours
+failure library.unreadable
 failure machine.already-running
 failure machine.bad-name
 failure machine.host-failed
@@ -507,3 +515,10 @@ failure settings.store-failed
 failure settings.unknown-setting
 finding the permission … is not given: the program asks for it …
 finding this check could not be read: …
+failure sources.bad-address
+failure sources.not-followed
+failure sources.reserved
+failure sources.signed-address
+failure sources.taken
+failure sources.unkept
+failure sources.unreachable

@@ -1,11 +1,40 @@
 # library
 
-Reads a source of documents as a tree: its one layout check, which source wins a name, and the report of what is shadowed.
+Reads the three sources of the Library as one tree: the owner's files, what ships, and the shared sources this Mac follows.
 
 ## Contract
 
-- Owns: how a document is found by its kind and its name, the repository of the owner first, read strictly and locked to a version; never a document, which is data of the zone `store/`, nor what one means, which is its kind's owner's.
+- Owns: how a file of the Library is found by its name and its kind, in the one source its name says, read strictly; never what a file means, which is its kind's owner's, nor the files that ship, which are data of the zone `store/`.
 - Imports: `core/kernel`.
-- Imported by: a program, which hands it to the units that own a kind; no brick.
+- Imported by: a program, which hands it what ships, the project folder, the shelf of the memory and the folder of its state; no brick.
 
-The Library is everything that sets the program up, as files; `store/` is the source that ships with it.
+The Library is everything that sets the program up, as files; `store/` is the source that ships with it, `@spwn`.
+
+## Read it in five minutes
+
+1. `contract/library.go`, `sources.go`, `errors.go`: the ten calls, their documents, each way they fail and its repair.
+2. `internal/domain/`: the rules, with nothing running: a name and its source (`name.go`), the closed list of kinds (`kind.go`), the one layout of a source (`layout.go`), the address of a shared one (`address.go`).
+3. `internal/application/`: one use case per call, and the three things it needs from outside, `gateway/gateways.go`.
+4. `internal/infrastructure/files/`: the owner's files, the one adapter; `specs/fake/` is the fake of proofs, the shared sources included.
+5. `composition.go`: where the adapters meet the contract, and all a program knows of the brick.
+6. `specs/library_test.go`: every declared outcome, once, through the derived command, `sources.*` over the fakes; `rules_test.go` holds the rules, `adapters_test.go` the adapter.
+
+## Owns
+
+- The name of a file of the Library: bare is the owner's, `@spwn/<name>` ships, `@<source>/<name>` is a shared source's; nothing picks a source a name does not say, so nothing shadows another.
+- The layout of every source: one folder per kind, one file per thing, `<kind>/<name>.yaml`, which says its kind and no name.
+- The calls `library.*` and `sources.*`, and every error code that starts with `library.` or `sources.`.
+
+## Never
+
+- A file of the owner written over, rewritten or deleted: `library new` and `library copy` create where nothing stands, and `library validate` says what to change.
+- A shared source reached but over https or ssh, an address that carries a sign-in kept, or git asking at a terminal.
+- A machine touched: `sources update` changes the files, and a machine takes them when it is applied.
+- What a kind means: a plugin is `core/plugin`'s, an image the machine's; the Library reads every kind as a file.
+
+## What is a seed here
+
+- The owner's files are the folder of the project, the current one; a folder of his own for the Library comes with the setting that names it.
+- The calls `sources.*` are owed: their use cases are written and proved on the fakes, and no program answers them until two units are: the brick of a space that keeps the sources followed in the memory, since a primitive keeps no record, and `core/engine/system`, the door that runs git. Until then the program follows no shared source.
+- A shared source will be followed at the tip of its default branch; a version or a branch named is owed.
+- `library show --text` is owed: the answer always carries the text.
