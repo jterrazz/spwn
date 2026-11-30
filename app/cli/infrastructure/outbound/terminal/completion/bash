@@ -1,0 +1,15 @@
+{{.Function}}() {
+  local word offered=
+  local -a typed=()
+  for word in "${COMP_WORDS[@]:1:COMP_CWORD-1}"; do [[ $word == -* ]] || typed+=("$word"); done
+  case "${typed[*]}" in
+{{- range .Commands}}
+    '{{.Typed}}'|'{{.Typed}} '*) offered='{{.Offered}}' ;;
+{{- end}}
+{{- range .Nouns}}
+    '{{.Typed}}') offered='{{.Offered}}' ;;
+{{- end}}
+  esac
+  COMPREPLY=($(compgen -W "$offered" -- "${COMP_WORDS[COMP_CWORD]}"))
+}
+complete -o default -F {{.Function}} {{.Program}}

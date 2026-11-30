@@ -86,6 +86,35 @@ func TestTheDoorHoldsWhatOnlyARealFolderHolds(t *testing.T) {
 	})
 }
 
+// invariant: a private folder is made at mode 0700 with each folder on its way that was not there, and one there
+// already keeps the mode it had; Make still makes 0755.
+func TestTheDoorMakesAPrivateFolderForTheOwnerAlone(t *testing.T) {
+	root := t.TempDir()
+	files, err := local.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(root, "kept"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	for _, c := range []struct {
+		name string
+		make func(context.Context, string) error
+		want os.FileMode
+	}{{"kept/own", files.Private, 0o700}, {"a/b/own", files.Private, 0o700}, {"plain", files.Make, 0o755}, {"kept", files.Private, 0o755}} {
+		if err := c.make(ctx, c.name); err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if info, err := os.Stat(filepath.Join(root, c.name)); err != nil || info.Mode().Perm() != c.want {
+			t.Errorf("%s: %v, %v, want %v", c.name, info, err, c.want)
+		}
+	}
+	if info, err := os.Stat(filepath.Join(root, "a")); err != nil || info.Mode().Perm() != 0o700 {
+		t.Errorf("a way folder: %v, %v", info, err)
+	}
+}
+
 func TestTheDoorErasesAndMovesAFolderAsOnlyARealFolderHoldsIt(t *testing.T) {
 	contracttest.TreeHazards(t, func(t *testing.T, root string) contract.Files {
 		files, err := local.Open(root)

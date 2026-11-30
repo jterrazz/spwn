@@ -38,6 +38,10 @@ func (r ReadOnly) Make(context.Context, string) error {
 	return contract.ReadOnly.Of(r.Of)
 }
 
+func (r ReadOnly) Private(context.Context, string) error {
+	return contract.ReadOnly.Of(r.Of)
+}
+
 func (r ReadOnly) Unpack(context.Context, []byte, string, contract.Bounds) error {
 	return contract.ReadOnly.Of(r.Of)
 }

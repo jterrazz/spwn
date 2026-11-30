@@ -42,6 +42,18 @@ type Run struct {
 	On       func(words []string) (acts, given bool)
 	Header   gateway.Header
 	Now      func() time.Time
+	// value: the scripts `completion` prints; the person at this terminal, when one is there; the editor the owner's
+	// environment names and his preferences file, empty with no home, which `preferences edit` opens; what is said
+	// when a command needs a person and none is here; the refusals a question answers; and the inputs each call
+	// declares, by its name, which a question is asked by.
+	Shells        gateway.Shells
+	Seat          gateway.Seat
+	Editor        string
+	Preferences   string
+	Prepare       func(ctx context.Context) error
+	NeedsTerminal gateway.Message
+	Questions     []gateway.Question
+	Inputs        func(call string) []call.Input
 }
 
 // value: the option every command takes that picks the output, and no call reads.
@@ -66,6 +78,9 @@ func (r Run) Do(ctx context.Context, args []string) int {
 	if exit, asked := r.use(ctx, out, args); asked {
 		return exit
 	}
+	if exit, asked := r.local(ctx, out, args); asked {
+		return exit
+	}
 	args, machine, err := r.used(ctx, r.judged(args))
 	answer := func(a gateway.Answer) {
 		if a.Call != "" {
@@ -75,6 +90,9 @@ func (r Run) Do(ctx context.Context, args []string) int {
 	}
 	if err == nil {
 		err = r.Engine.Ask(ctx, args, answer)
+	}
+	if answered, asked := r.asked(err, args); asked {
+		err = r.Engine.Ask(ctx, answered, answer)
 	}
 	if errors.Is(err, gateway.Closed) && r.Alone != nil && r.closed(args) {
 		err = r.Alone.Ask(ctx, args, answer)

@@ -15,7 +15,7 @@ messages:
     - {
           id: needs-terminal,
           exit: 2,
-          owed: 'that the question cannot be asked here, and the option that answers it',
+          says: 'this needs a person at a terminal, and none is here: run it in a terminal of your own',
       }
     - {
           id: needs-confirmation,
