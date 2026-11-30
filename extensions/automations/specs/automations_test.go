@@ -10,6 +10,7 @@ import (
 	"spwn.sh/core/engine/specs/extensiontest"
 	"spwn.sh/core/extension"
 	"spwn.sh/extensions/automations"
+	"spwn.sh/extensions/automations/contract"
 	"spwn.sh/specs/systems"
 	"spwn.sh/specs/systems/program"
 )
@@ -23,7 +24,7 @@ func mac() systems.System {
 		"sh.spwn.next":       {PID: 812},
 		"com.example.backup": {},
 	}
-	system.Ground.Files["/Users/admin/Library/LaunchAgents/com.example.backup.plist"] = "<plist/>"
+	system.Ground.Files[system.Ground.Home+"/Library/LaunchAgents/com.example.backup.plist"] = "<plist/>"
 	return system
 }
 
@@ -108,8 +109,11 @@ func TestARemovalWithNoConfirmationRunsNothing(t *testing.T) {
 func TestAnAutomationNeverReachesRoot(t *testing.T) {
 	machine := on(mac())
 	exit, _, refused := machine.Command("automations", "remove", "mac", "com.apple.system-wide", "--yes")
-	if exit != 2 || refused != "automations.not-yours: mac: com.apple.system-wide: a job of the whole system is removed by its administrator, who types `sudo launchctl bootout system/com.apple.system-wide`" {
+	if exit != 2 || refused != "automations.not-yours: mac: com.apple.system-wide" {
 		t.Errorf("exit %d, refused %q", exit, refused)
+	}
+	if !strings.Contains(contract.NotYours.Repair, "run it yourself in a terminal: `sudo launchctl bootout system/<label>`") {
+		t.Errorf("the refusal does not name the command to type: %q", contract.NotYours.Repair)
 	}
 	if !slices.Equal(machine.Ran, []string{"launchctl list"}) {
 		t.Errorf("ran %q", machine.Ran)

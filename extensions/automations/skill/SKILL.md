@@ -17,10 +17,9 @@ List the jobs that run by themselves on a machine: failing first, then Spwn's ow
 spwn-next automations list this-mac
 ```
 
-Usage: `spwn-next automations list <machine> [--all] [--json]`
+Usage: `spwn-next automations list <machine> [--json]`
 
 - `<machine>`: the machine
-- `--all`: unfold every group
 
 When it fails:
 

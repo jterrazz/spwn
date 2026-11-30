@@ -44,7 +44,7 @@ func Remove(ctx context.Context, machine extension.Machine, in contract.RemoveIn
 		return contract.Removed{}, err
 	}
 	if !slices.ContainsFunc(jobs, func(job domain.Job) bool { return job.Label == in.Label }) {
-		return contract.Removed{}, contract.NotYours.Of(fmt.Sprintf("%s: %s: a job of the whole system is removed by its administrator, who types `%s`", machine.Name(), in.Label, domain.SystemRemoval(in.Label)))
+		return contract.Removed{}, contract.NotYours.Of(machine.Name() + ": " + in.Label)
 	}
 	file, err := domain.File(in.Label)
 	if err != nil {

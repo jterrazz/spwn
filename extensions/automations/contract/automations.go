@@ -25,9 +25,8 @@ type Removed struct {
 	Label   string `json:"label"`
 }
 
-type ListInput struct {
-	All string `json:"all" call:"switch" help:"unfold every group"`
-}
+// value: what the list takes: nothing it reads yet, its `--all` owed.
+type ListInput struct{}
 
 type RemoveInput struct {
 	Label string `json:"label" call:"argument" help:"the label of the job, as automations list names it"`

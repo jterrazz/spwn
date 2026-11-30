@@ -46,11 +46,6 @@ func File(label string) (string, error) {
 	return "Library/LaunchAgents/" + label + ".plist", nil
 }
 
-// value: the line an administrator types to take a job of the whole system out, which Spwn never runs.
-func SystemRemoval(label string) string {
-	return "sudo launchctl bootout system/" + label
-}
-
 // invariant: `launchctl list` is a line of titles, then one line a job: its process or a dash, the status its last run
 // exited with, its label, separated by tabs. Anything else is no list of a job manager, and nothing of it is read.
 func Read(listed string) ([]Job, error) {
