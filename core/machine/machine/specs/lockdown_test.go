@@ -20,7 +20,7 @@ import (
 const (
 	printed = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z root@mac-1"
 	pinned  = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z"
-	other   = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMYRnPRb0woo5J/IbiUEUkSJ8kxETUFsKOWJfNno6nc5"
+	another = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMYRnPRb0woo5J/IbiUEUkSJ8kxETUFsKOWJfNno6nc5"
 )
 
 // value: the lockdown as it runs in the guest, every step as root, and the login by this Mac's key between the key
@@ -231,7 +231,7 @@ func TestAMachineAnsweringAnotherHostKeyIsStoppedAndThePinKept(t *testing.T) {
 		t.Fatal(err)
 	}
 	err := l.host.Book.Amend(ctx, "mac-1", func(kept own.Record, _ bool) ([]byte, error) {
-		kept.HostKey = other
+		kept.HostKey = another
 		return own.Written(kept)
 	})
 	if err != nil {
@@ -243,8 +243,8 @@ func TestAMachineAnsweringAnotherHostKeyIsStoppedAndThePinKept(t *testing.T) {
 	if ran := l.said(); !slices.Equal(ran, lockedDown[:1]) {
 		t.Errorf("the guest ran %q; want the print alone", ran)
 	}
-	if key := l.pin(t); key != other {
-		t.Errorf("the record pins %q; want the first pin kept, %q", key, other)
+	if key := l.pin(t); key != another {
+		t.Errorf("the record pins %q; want the first pin kept, %q", key, another)
 	}
 	unbridged(t, l)
 }

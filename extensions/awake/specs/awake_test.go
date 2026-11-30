@@ -143,7 +143,7 @@ func TestAMachineWithNoPowerManagerFollowsItsMac(t *testing.T) {
 // before anything runs, even in a guest running macOS that answers `pmset` as a Mac does, and the refusal names what
 // to do instead, keeping This Mac awake.
 func TestAwakeIsRefusedInAGuestOfAMac(t *testing.T) {
-	for _, args := range [][]string{{"awake", "keep", "mac-1", "4h"}, {"awake", "off", "mac-1"}, {"awake", "show", "mac-1"}} {
+	for _, args := range [][]string{{"awake", "keep", "--on", "mac-1", "4h"}, {"awake", "off", "--on", "mac-1"}, {"awake", "show", "--on", "mac-1"}} {
 		guest := extensiontest.NewMachine("mac-1", awake.Extension()).On(laptop(85, false, 0)).Hosted()
 		exit, answered, refused := guest.Command(args...)
 		if exit != 2 || answered != "" || refused != "awake.follows-its-mac: mac-1" {

@@ -29,7 +29,7 @@ func (h *holder) Guests(context.Context) ([]guests.Guest, error) {
 	return out, nil
 }
 
-func (h *holder) Start(_ context.Context, name string, _ guests.Network, _ guests.Lockdown) error {
+func (h *holder) Start(_ context.Context, name string, _ guests.Network, _ guests.Lockdown, _ []guests.Share) error {
 	return h.set(name, true)
 }
 
@@ -69,6 +69,12 @@ func (h *holder) Delete(_ context.Context, name string) error {
 	delete(h.running, name)
 	return nil
 }
+
+func (*holder) Fetch(_ context.Context, _, source string) (guests.Made, error) {
+	return guests.Made{}, guests.Unpinned.Of(source)
+}
+
+func (*holder) Console(context.Context, string, int) ([]string, error) { return nil, nil }
 
 func (*holder) Resize(context.Context, string, guests.Size) error { return nil }
 
