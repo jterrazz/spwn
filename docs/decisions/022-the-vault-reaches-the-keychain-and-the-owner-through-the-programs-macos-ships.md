@@ -1,4 +1,4 @@
-# ADR-021: The vault reaches the keychain and the owner through the programs macOS ships
+# ADR-022: The vault reaches the keychain and the owner through the programs macOS ships
 
 **Status:** Proposed
 **Date:** 2026-11-30
