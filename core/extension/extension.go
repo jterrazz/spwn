@@ -447,8 +447,9 @@ type Page struct {
 	// invariant: the name of a call of this extension that changes nothing.
 	Answers string
 	// value: the calls the buttons of the page make, by name: the acts a face lets through for it, and no other.
-	// invariant: each is a call of this extension, and a document of the page whose button makes any other is refused
-	// before it reaches a face.
+	// invariant: an extension's page declares calls of this extension alone; a part of the core's may declare the call
+	// of another brick of the core, never an extension's. A document of the page whose button makes a call it did not
+	// declare is refused before it reaches a face.
 	Acts []string
 	// value: the presenter: what the call answered, in; the document of the page, out. It is pure: it asks nothing,
 	// reads no clock, and says nothing the answer did not give.

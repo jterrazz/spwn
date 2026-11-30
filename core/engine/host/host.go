@@ -79,6 +79,9 @@ func Validate(extensions ...extension.Extension) error {
 			places[at] = shown.ID + " of " + e.Name
 		}
 	}
+	if wrong := coreActs(extensions); wrong != "" {
+		return Refused.Of(wrong)
+	}
 	for _, e := range extensions {
 		for _, key := range configured(e) {
 			if other, taken := owners["the key "+key]; taken {
@@ -87,6 +90,34 @@ func Validate(extensions ...extension.Extension) error {
 		}
 	}
 	return nil
+}
+
+// invariant: a part of the core declares as an act a call named `<brick>.<verb>`, its own or another brick's of the
+// core, never an extension's: an extension's call is offered by the extension's pages alone.
+func coreActs(parts []extension.Extension) string {
+	spaced := map[string]bool{}
+	for _, e := range parts {
+		if e.Space != "" {
+			spaced[e.Name] = true
+		}
+	}
+	for _, e := range parts {
+		if e.Space != "" {
+			continue
+		}
+		for _, shown := range e.Pages {
+			for _, act := range shown.Acts {
+				brick, verb, named := strings.Cut(act, ".")
+				switch {
+				case !named || !noun.MatchString(brick) || verb == "":
+					return fmt.Sprintf("%s: the page %s offers the act %q, which is no call named <brick>.<verb>", e.Name, shown.ID, act)
+				case spaced[brick]:
+					return fmt.Sprintf("%s: the page %s offers the act %q, the call of the extension %s: a part of the core declares the calls of the core alone", e.Name, shown.ID, act, brick)
+				}
+			}
+		}
+	}
+	return ""
 }
 
 // value: the keys of the configuration an extension declares, or will.

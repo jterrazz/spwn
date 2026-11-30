@@ -62,3 +62,26 @@ func TestAPageOffersOnlyTheActsItDeclares(t *testing.T) {
 		t.Errorf("a document whose button makes a call its page does not declare: %v", err)
 	}
 }
+
+// value: a part of the core of one page whose head offers the call `pressed`, which it declares as its one act.
+func core(pressed string) extension.Extension {
+	part := offering(pressed, pressed)
+	part.Name, part.Space, part.Commands = "tally", "", nil
+	part.Calls = []extension.Call{extension.Bind(extension.Declaration[unasked, shelf]{Name: "tally.read", Summary: "Read the tally.", Example: "tally read"}, func(context.Context, extension.Machine, unasked) (shelf, error) { return shelf{}, nil })}
+	part.Pages[0].ID, part.Pages[0].Answers = "tally", "tally.read"
+	return part
+}
+
+// invariant: a part of the core may declare the call of another brick of the core, as Overview declares `needs.fix`,
+// the needs brick's; never the call of an extension, which is the extension's alone, nor a name that is no call.
+func TestAPartOfTheCoreDeclaresTheCallsOfTheCoreAlone(t *testing.T) {
+	if err := host.Validate(core("needs.fix"), offering(emptied.Name, emptied.Name)); err != nil {
+		t.Errorf("a part of the core that declares a call of another brick of the core: %v", err)
+	}
+	if err := host.Validate(core(emptied.Name), offering(emptied.Name, emptied.Name)); err == nil || !strings.Contains(err.Error(), `tally: the page tally offers the act "shelf.empty", the call of the extension shelf: a part of the core declares the calls of the core alone`) {
+		t.Errorf("a part of the core that declares the call of an extension: %v", err)
+	}
+	if err := host.Validate(core("burn")); err == nil || !strings.Contains(err.Error(), `tally: the page tally offers the act "burn", which is no call named <brick>.<verb>`) {
+		t.Errorf("a part of the core that declares a name that is no call: %v", err)
+	}
+}
