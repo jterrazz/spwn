@@ -1,4 +1,4 @@
-api: 22
+api: 23
 
 const (
 	AsArgument	Place	= "argument"
@@ -111,7 +111,7 @@ const (
 	TakesSecret	Value	= "secret"
 )
 
-const API = 22
+const API = 23
 
 const ThisMac = "This Mac"
 
@@ -375,6 +375,8 @@ type Machine interface {
 	TurnedOn(ctx context.Context) (bool, error)
 
 	Engine() int
+
+	Guest() bool
 
 	Root(ctx context.Context, plan string) (Rooted, error)
 
