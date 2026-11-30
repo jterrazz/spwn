@@ -61,13 +61,13 @@ var (
 var On = call.Declaration[Turned, Switched]{
 	Name:    "extensions.on",
 	Summary: "Turn an extension on for one machine: its pages come back in that machine's navigation.",
-	Example: "extensions on example --machine dev",
+	Example: "extensions on example --machine linux-dev",
 	Errors:  []failure.Mode{NoExtension, Unnamed, Declared, BadSwitches, host.NoMachine, host.Unreachable},
 }
 
 var Off = call.Declaration[Turned, Switched]{
 	Name:    "extensions.off",
 	Summary: "Turn an extension off for one machine: it leaves that machine's navigation, and nothing it holds is deleted.",
-	Example: "extensions off example --machine dev",
+	Example: "extensions off example --machine linux-dev",
 	Errors:  []failure.Mode{NoExtension, Unnamed, Declared, BadSwitches, host.NoMachine, host.Unreachable},
 }

@@ -78,7 +78,7 @@ When it fails:
 Turn an extension on for one machine: its pages come back in that machine's navigation.
 
 ```sh
-spwn-next extensions on example --machine dev
+spwn-next extensions on example --machine linux-dev
 ```
 
 Usage: `spwn-next extensions on <extension> [--machine|-m <machine>] [--json]`
@@ -100,7 +100,7 @@ When it fails:
 Turn an extension off for one machine: it leaves that machine's navigation, and nothing it holds is deleted.
 
 ```sh
-spwn-next extensions off example --machine dev
+spwn-next extensions off example --machine linux-dev
 ```
 
 Usage: `spwn-next extensions off <extension> [--machine|-m <machine>] [--json]`
