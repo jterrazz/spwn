@@ -1,6 +1,6 @@
 extension: awake
 summary: 'Keep a machine from sleeping while work runs on it, and say when it is kept.'
-api: 23
+api: 24
 status: living
 space: machine
 grants:
