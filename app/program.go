@@ -151,8 +151,8 @@ type Shelved struct {
 }
 
 // invariant: the Library is handed every folder through the one door: his project, a folder he names and each copy
-// of a shared source, under the folder of the program's data; git as the door's typed program; and the record of the
-// sources the engine keeps, since the Library keeps none.
+// of a shared source, under the folder of the program's data; git as the door's typed program, which never climbs
+// into the folder of the copies; and the record of the sources the engine keeps, since the Library keeps none.
 func Shelve(at Shelf) (Shelved, error) {
 	root := at.Project
 	if root == "" {
@@ -172,7 +172,7 @@ func Shelve(at Shelf) (Shelved, error) {
 		Project: held{files: project},
 		Open:    open,
 		Sources: kept{sources: at.Sources},
-		Git:     system.Git(system.Programs(), at.Path, at.Home),
+		Git:     system.Git(system.Programs(), at.Path, at.Home, copies),
 		Copies:  shelved.Copies{At: copies, Open: open},
 	}
 	return Shelved{Calls: library.Compose(given), Files: library.Files(given)}, nil

@@ -23,8 +23,8 @@ func ReadOnly(files contract.Files, machine string) contract.Files {
 	return application.ReadOnly{Files: files, Of: machine}
 }
 
-// value: git, run by the runner it is handed as a typed program: found on path, with home as its home, and none of
-// the owner's configuration, hooks or prompts.
-func Git(runner contract.Runner, path, home string) contract.Git {
-	return application.Git{Runner: runner, Path: path, Home: home}
+// value: git, run by the runner it is handed as a typed program: found on path, with home as its home, never looking
+// for a repository above ceiling, the folder of its copies, and none of the owner's configuration, hooks or prompts.
+func Git(runner contract.Runner, path, home, ceiling string) contract.Git {
+	return application.Git{Runner: runner, Path: path, Home: home, Ceiling: ceiling}
 }

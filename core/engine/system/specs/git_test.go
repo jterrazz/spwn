@@ -21,7 +21,7 @@ const found = "/usr/local/bin:/usr/bin:/bin"
 // a program, a local file, a path, an option.
 func TestGitReachesAnAddressOverHttpsOrSshAlone(t *testing.T) {
 	runner := &fake.Runner{Programs: map[string]fake.Program{}}
-	git := system.Git(runner, found, t.TempDir())
+	git := system.Git(runner, found, t.TempDir(), "/copies")
 	copy := filepath.Join(t.TempDir(), "copy")
 	for _, address := range []string{"ext::sh -c touch% /tmp/owned", "file:///srv/tools.git", "/srv/tools.git", "./tools", "--upload-pack=touch /tmp/owned", "fd::17", "git://github.com/acme/tools.git", "http://github.com/acme/tools.git"} {
 		if err := git.Clone(context.Background(), address, copy); err == nil {
@@ -42,7 +42,7 @@ func TestGitReachesAnAddressOverHttpsOrSshAlone(t *testing.T) {
 func TestGitRunsAsOneFixedCommandWithNoneOfTheOwnersConfiguration(t *testing.T) {
 	runner := &fake.Runner{Programs: map[string]fake.Program{}}
 	home := t.TempDir()
-	_ = system.Git(runner, found, home).Clone(context.Background(), "https://github.com/acme/tools.git", "/copies/tools")
+	_ = system.Git(runner, found, home, "/copies").Clone(context.Background(), "https://github.com/acme/tools.git", "/copies/tools")
 	asked := runner.Asked()
 	if len(asked) != 1 {
 		t.Fatalf("asked %v, want one clone", asked)
@@ -51,7 +51,7 @@ func TestGitRunsAsOneFixedCommandWithNoneOfTheOwnersConfiguration(t *testing.T) 
 	if asked[0].Program != "git" || !slices.Equal(asked[0].Args, want) {
 		t.Errorf("ran %s %q, want git %q", asked[0].Program, asked[0].Args, want)
 	}
-	env := []string{"GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_ALLOW_PROTOCOL=https:ssh", "GIT_TERMINAL_PROMPT=0", "GIT_ASKPASS=/usr/bin/false", "SSH_ASKPASS=/usr/bin/false", "GIT_SSH_COMMAND=ssh -o BatchMode=yes", "PATH=" + found, "HOME=" + home}
+	env := []string{"GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_ALLOW_PROTOCOL=https:ssh", "GIT_TERMINAL_PROMPT=0", "GIT_ASKPASS=/usr/bin/false", "SSH_ASKPASS=/usr/bin/false", "GIT_SSH_COMMAND=ssh -o BatchMode=yes", "PATH=" + found, "HOME=" + home, "GIT_CEILING_DIRECTORIES=/copies"}
 	if !slices.Equal(asked[0].Env, env) {
 		t.Errorf("its environment is %q, want %q", asked[0].Env, env)
 	}
@@ -84,10 +84,35 @@ func TestAHookOfAHostileCopyNeverRuns(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(home, ".gitconfig"), []byte("[core]\n\thooksPath = "+filepath.Join(copy, ".git", "hooks")+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := system.Git(programs, found, home).Checkout(context.Background(), copy, commit); err != nil {
+	if err := system.Git(programs, found, home, filepath.Dir(copy)).Checkout(context.Background(), copy, commit); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(marker); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("the hook of the copy ran: %v", err)
+	}
+}
+
+// invariant: git never climbs into the folder of the copies to find a repository: a copy that holds none, under a
+// folder that is one, is a failure, and never answers the repository above it.
+func TestGitNeverClimbsOutOfACopy(t *testing.T) {
+	programs := system.Programs()
+	home, above := t.TempDir(), t.TempDir()
+	plain := func(args ...string) {
+		t.Helper()
+		ran, err := programs.Run(context.Background(), contract.Command{Program: "git", Args: append([]string{"-C", above}, args...), Env: []string{"PATH=" + found, "HOME=" + home, "GIT_CONFIG_NOSYSTEM=1", "GIT_AUTHOR_NAME=a", "GIT_AUTHOR_EMAIL=a@a", "GIT_COMMITTER_NAME=a", "GIT_COMMITTER_EMAIL=a@a"}})
+		if err != nil || ran.Exit != 0 {
+			t.Fatalf("git %v: %v %s %s", args, err, ran.Output, ran.Errors)
+		}
+	}
+	plain("init", "--quiet")
+	plain("commit", "--quiet", "--allow-empty", "--no-verify", "-m", "above")
+	copies := filepath.Join(above, "sources")
+	copy := filepath.Join(copies, "acme")
+	if err := os.MkdirAll(copy, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	git := system.Git(programs, found, home, copies)
+	if head, err := git.Head(context.Background(), copy); err == nil {
+		t.Errorf("a copy that holds no repository answered the one above it: %s", head)
 	}
 }

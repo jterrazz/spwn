@@ -11,11 +11,13 @@ import (
 	"spwn.sh/core/engine/system/contract"
 )
 
-// value: git run through the door, found on Path alone, with Home as its home and nothing else of the process.
+// value: git run through the door, found on Path alone, with Home as its home and nothing else of the process, and
+// Ceiling, the folder of the copies, which it never climbs into to find a repository.
 type Git struct {
-	Runner contract.Runner
-	Path   string
-	Home   string
+	Runner  contract.Runner
+	Path    string
+	Home    string
+	Ceiling string
 }
 
 // invariant: every run of git carries these words first and this environment whole: no system or global file of
@@ -113,14 +115,15 @@ func (g Git) hash(ctx context.Context, copy, of string) (string, error) {
 	return hash, nil
 }
 
-// invariant: git runs in the copy by `-C`, never by the folder of the engine, and a run that ended on a failure is an
-// error carrying what git said.
+// invariant: git runs in the copy by `-C`, never by the folder of the engine, and never climbs into the folder of the
+// copies to find a repository: a copy that holds none is a failure, never the repository of a folder above it. A run
+// that ended on a failure is an error carrying what git said.
 func (g Git) run(ctx context.Context, copy string, words ...string) (string, error) {
 	args := slices.Clone(guarded)
 	if copy != "" {
 		args = append(args, "-C", copy)
 	}
-	env := append(slices.Clone(sealed), "PATH="+g.Path, "HOME="+g.Home)
+	env := append(slices.Clone(sealed), "PATH="+g.Path, "HOME="+g.Home, "GIT_CEILING_DIRECTORIES="+g.Ceiling)
 	ran, err := g.Runner.Run(ctx, contract.Command{Program: "git", Args: append(args, words...), Env: env})
 	switch {
 	case err != nil:
