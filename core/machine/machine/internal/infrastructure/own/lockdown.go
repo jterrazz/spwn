@@ -15,9 +15,9 @@ import (
 )
 
 // value: the lockdown of a guest running macOS, every step run as root inside it: its host key printed, so the
-// first lockdown pins it; this Mac's key put in for its user `admin`, by the steps Keys names; the password of `admin`
-// taken away, so it is reached by a key alone; the folder of its marker made, then the marker left; and the marker
-// read back.
+// first lockdown pins it; this Mac's key put in for its user `admin`, by the steps Keys names for macOS; the password
+// of `admin` taken away, so it is reached by a key alone; the folder of its marker made, then the marker left; and the
+// marker read back.
 var (
 	printed = systemcontract.Admin{Does: "print the host key of the machine", Command: systemcontract.Command{Program: "/bin/cat", Args: []string{"/etc/ssh/ssh_host_ed25519_key.pub"}}}
 	closed  = systemcontract.Admin{Does: "take the password of its user admin away, so it is reached by a key alone", Command: systemcontract.Command{Program: "/usr/bin/dscl", Args: []string{".", "-delete", "/Users/admin", "ShadowHashData"}}}
@@ -26,23 +26,32 @@ var (
 	looked  = systemcontract.Admin{Does: "read the marker of the lockdown back", Command: systemcontract.Command{Program: "/bin/test", Args: []string{"-f", "/var/db/spwn/locked"}}}
 )
 
-// value: this Mac's key for the user `admin` of a guest: the steps run as root in the guest that put it in, and the
-// login by that key, as `admin`, at the guest's address over the channel pinned to its host key, which proves it took.
+// value: the one step that locks the login a Linux base of a registry gives its user `admin`, run as root in a guest an
+// image is made from, before the image is saved: its password locked, so no machine made from the image is reached by
+// the base's own password.
+var sealed = systemcontract.Admin{Does: "lock the password of its user admin, which its base gave it", Command: systemcontract.Command{Program: "/usr/bin/passwd", Args: []string{"-l", "admin"}}}
+
+// value: this Mac's key for the user `admin` of a guest: the steps run as root in a guest of that system that put it
+// in, and the login by that key, as `admin`, at the guest's address over the channel pinned to its host key, which
+// proves it took.
 type Keys interface {
-	Install(ctx context.Context) ([]systemcontract.Admin, error)
+	Install(ctx context.Context, system string) ([]systemcontract.Admin, error)
 	Prove(ctx context.Context, address, hostKey string) error
 }
 
 // value: why a lockdown with no key of this Mac refuses, in the words its start fails with.
 var Keyless = errors.New("no key of this Mac can be put in it for its user admin, so its password is kept and it stays off the network")
 
+// value: why no step puts a key in: this Mac holds no device key, or none was handed.
+var Unkeyed = errors.New("this Mac holds no device key")
+
 // value: the public line of a key `authorized_keys` trusts, of the one type a device key is, a Secure Enclave's
 // P-256 key.
 var keyLine = regexp.MustCompile(`^ecdsa-sha2-nistp256 [A-Za-z0-9+/]+=*$`)
 
-// value: this Mac's device key put in for the user `admin` of a guest running macOS, the one line its
-// `authorized_keys` holds, and proved by a login at the guest's address over the dial pinned to its host key. Own
-// answers the device key's public line.
+// value: this Mac's device key put in for the user `admin` of a guest, the one line its `authorized_keys` holds, and
+// proved by a login at the guest's address over the dial pinned to its host key. Own answers the device key's public
+// line.
 type Keyed struct {
 	Own   func(ctx context.Context) (string, error)
 	Reach func(ctx context.Context, address, fingerprint string) (Shell, error)
@@ -51,16 +60,26 @@ type Keyed struct {
 // value: a guest's own sshd as a dial reached it, as the machine brick's gateway names it.
 type Shell = gateway.Shell
 
+// value: where the user `admin` of a guest of that system lives, the owner it gives its files, and the program that
+// gives them: macOS's, and every other system's, a Linux's.
+func admin(system string) (home, owner, chown string) {
+	if system == string(hypervisor.MacOS) {
+		return "/Users/admin", "admin:staff", "/usr/sbin/chown"
+	}
+	return "/home/admin", "admin:admin", "/bin/chown"
+}
+
 // invariant: the key's line reaches the guest as one word, never read by a shell as more: the step that writes it
 // hands it as the shell's first parameter. The line is the device key's type and key alone, its comment dropped; a
-// line that is not one P-256 key is refused before any step is named.
-func (k Keyed) Install(ctx context.Context) ([]systemcontract.Admin, error) {
+// line that is not one P-256 key is refused before any step is named, and a Mac with no device key answers
+// `Unkeyed`.
+func (k Keyed) Install(ctx context.Context, system string) ([]systemcontract.Admin, error) {
 	if k.Own == nil {
-		return nil, errors.New("this Mac holds no device key")
+		return nil, Unkeyed
 	}
 	line, err := k.Own(ctx)
 	if err != nil {
-		return nil, err
+		return nil, errors.Join(Unkeyed, err)
 	}
 	fields := strings.Fields(line)
 	if len(fields) < 2 {
@@ -70,11 +89,12 @@ func (k Keyed) Install(ctx context.Context) ([]systemcontract.Admin, error) {
 	if !keyLine.MatchString(own) {
 		return nil, errors.New("this Mac's device key is not one line of a P-256 key")
 	}
+	home, owner, chown := admin(system)
 	return []systemcontract.Admin{
-		{Does: "make the folder of the keys its user admin trusts", Command: systemcontract.Command{Program: "/bin/mkdir", Args: []string{"-p", "/Users/admin/.ssh"}}},
-		{Does: "trust this Mac's key alone for its user admin", Command: systemcontract.Command{Program: "/bin/sh", Args: []string{"-c", `umask 077 && printf '%s\n' "$1" > /Users/admin/.ssh/authorized_keys`, "sh", own}}},
-		{Does: "give that folder to its user admin", Command: systemcontract.Command{Program: "/usr/sbin/chown", Args: []string{"-R", "admin:staff", "/Users/admin/.ssh"}}},
-		{Does: "close that folder to everyone but its user admin", Command: systemcontract.Command{Program: "/bin/chmod", Args: []string{"700", "/Users/admin/.ssh"}}},
+		{Does: "make the folder of the keys its user admin trusts", Command: systemcontract.Command{Program: "/bin/mkdir", Args: []string{"-p", home + "/.ssh"}}},
+		{Does: "trust this Mac's key alone for its user admin", Command: systemcontract.Command{Program: "/bin/sh", Args: []string{"-c", `umask 077 && printf '%s\n' "$1" > ` + home + `/.ssh/authorized_keys`, "sh", own}}},
+		{Does: "give that folder to its user admin", Command: systemcontract.Command{Program: chown, Args: []string{"-R", owner, home + "/.ssh"}}},
+		{Does: "close that folder to everyone but its user admin", Command: systemcontract.Command{Program: "/bin/chmod", Args: []string{"700", home + "/.ssh"}}},
 	}, nil
 }
 
@@ -152,7 +172,7 @@ func (l lockdown) Lock(ctx context.Context, guest, address string) (hypervisor.M
 	var install []systemcontract.Admin
 	keyed, keyless := l.host.Keys, Keyless
 	if keyed != nil {
-		if install, err = keyed.Install(ctx); err != nil {
+		if install, err = keyed.Install(ctx, string(hypervisor.MacOS)); err != nil {
 			keyed, keyless = nil, errors.Join(Keyless, err)
 		} else {
 			steps = append(append(steps, install...), closed, folder, marked, looked)
@@ -204,6 +224,9 @@ func answered(ctx context.Context, authorized systemcontract.Authorized, steps [
 	return nil
 }
 
+// value: a guest that printed no host key, as its sshd has made none yet, or its agent ran no command.
+var unprinted = errors.New("it printed no host key")
+
 // invariant: the print is the guest's host key, written as the record keeps it; the first print is pinned, and a
 // print that is not the key pinned is refused and leaves the pin as it was. The key pinned is answered. A first pin
 // leads Spwn's block in the owner's ssh configuration and writes Spwn's own files again; a file of his or of Spwn's
@@ -211,7 +234,7 @@ func answered(ctx context.Context, authorized systemcontract.Authorized, steps [
 func (h *Host) pin(ctx context.Context, guest string, said systemcontract.Ran) (string, error) {
 	fields := strings.Fields(said.Output)
 	if said.Exit != 0 || len(fields) < 2 || !hostKey.MatchString(fields[0]+" "+fields[1]) {
-		return "", errors.New("it printed no host key")
+		return "", unprinted
 	}
 	key, first := fields[0]+" "+fields[1], false
 	err := h.Book.Amend(ctx, guest, func(kept Record, found bool) ([]byte, error) {

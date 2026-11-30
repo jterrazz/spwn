@@ -26,7 +26,7 @@ type Fleet struct {
 	machines application.Machines
 	made     func(ctx context.Context, name string) (bool, error)
 	guests   Guests
-	own      *own.Host
+	host     *own.Host
 }
 
 // value: where mac says this computer is a Mac, this Mac, then the fleet of the machines the released Spwn runs on
@@ -71,14 +71,15 @@ type Home = own.Home
 // The port of root in a guest, root, is the one a stop sends the guest's own poweroff through, and the one a lockdown
 // runs through; home is the owner's home, the only place a machine shares a folder of; locks says whether a machine
 // made from an image of that name is locked down before it reaches the network.
-// value: with key, the public line of this Mac's device key, the one key that identifies this Mac, which a lockdown
-// puts in for `admin`, and reach, the dial of a guest's sshd at an address under a print, signing with that same
-// device key; with either none, a lockdown refuses and nothing is dialed.
+// value: with key, the public line of this Mac's device key, the one key that identifies this Mac, which a lockdown,
+// and every start of a machine never locked down, puts in for `admin`, and reach, the dial of a guest's sshd at an
+// address under a print, signing with that same device key; with either none, a lockdown refuses and nothing is
+// dialed.
 // value: with programs, the guest's own program this build ships for each system a machine runs, kept in a machine
 // at each of its starts; a system it ships none for keeps whatever program its machines hold.
 // value: with ssh, the files Spwn keeps for the owner's own ssh, from which `machines ssh` and `machines exec` reach
 // a machine; with none, they reach none.
-func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf record.Shelf, clock func() time.Time, pages []contract.Page, root func(name string, made bool, run func(ctx context.Context, argv []string) (system.Ran, error)) system.RootPort, home func(ctx context.Context) (Home, error), locks func(image string) bool, key func(ctx context.Context) (string, error), reach func(ctx context.Context, address, fingerprint string) (Shell, error), programs map[string]Program, ssh *SSH) Fleet {
+func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf record.Shelf, clock func() time.Time, pages []contract.Page, root func(name string, made bool, run func(ctx context.Context, argv []string) (system.Ran, error)) system.RootPort, home func(ctx context.Context) (Home, error), locks func(ctx context.Context, image string) (bool, error), key func(ctx context.Context) (string, error), reach func(ctx context.Context, address, fingerprint string) (Shell, error), programs map[string]Program, ssh *SSH) Fleet {
 	host := &own.Host{Open: open, Book: record.Open(own.Store, own.Document, shelf), Clock: clock, Root: root, Home: home, Unshared: Unshared, Locks: locks, SSH: ssh}
 	if key != nil && reach != nil {
 		host.Keys, host.Reach = own.Keyed{Own: key, Reach: reach}, reach
@@ -89,9 +90,7 @@ func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf re
 	}
 	guests := Guests{Pinned: host.Pinned, Dial: host.Dial}
 	fleet := over(host, pages, kept(application.Machines{Host: host, Pages: pages, Unshared: Unshared}, host.Made, guests, programs), reaching)
-	fleet.made = host.Made
-	fleet.guests = guests
-	fleet.own = host
+	fleet.made, fleet.host, fleet.guests = host.Made, host, guests
 	return fleet
 }
 
@@ -104,25 +103,25 @@ const AgentFile = own.AgentFile
 // value: whether a host key, its line `ssh-ed25519` then its key, is the one pinned for a machine of this Mac: what
 // the agent of the owner's ssh asks before it signs a login; none on a fleet the engine did not make.
 func (f Fleet) Pinned(ctx context.Context, line string) bool {
-	return f.own != nil && f.own.PinnedKey(ctx, line)
+	return f.host != nil && f.host.PinnedKey(ctx, line)
 }
 
 // value: Spwn's own ssh files written again from the records, as the engine opens; nothing on a fleet the engine did
 // not make.
 func (f Fleet) Spell(ctx context.Context) error {
-	if f.own == nil {
+	if f.host == nil {
 		return nil
 	}
-	return f.own.Spell(ctx)
+	return f.host.Spell(ctx)
 }
 
 // value: Spwn's block taken back from the owner's ssh configuration, as Spwn is uninstalled; nothing on a fleet the
 // engine did not make.
 func (f Fleet) Unled(ctx context.Context) error {
-	if f.own == nil {
+	if f.host == nil {
 		return nil
 	}
-	return f.own.Unled(ctx)
+	return f.host.Unled(ctx)
 }
 
 // invariant: a machine that just started is brought to the program this build ships for its system, through the
@@ -149,6 +148,35 @@ func unpinned(context.Context, string) (string, error) { return "", nil }
 
 func undialed(context.Context, string, string) (Shell, error) {
 	return nil, errors.New("this engine dials no machine it did not make")
+}
+
+// invariant: a guest another brick makes is Spwn's by the same record a machine made here is, written before its guest
+// is made, under a name no guest and no record holds: so a build guest is a machine of the engine's making while it
+// lives, its admin steps reaching root through the port any guest Spwn made uses. Only the engine's own machines are
+// marked: the released Spwn's fleet refuses it.
+func (f Fleet) Mark(ctx context.Context, name, image string) error {
+	if f.host == nil {
+		return contract.Released.Of(name)
+	}
+	return f.host.Mark(ctx, name, image)
+}
+
+// value: the login a guest's base gave its user `admin`, locked before an image is made from the guest, as the system
+// it runs asks: on Linux its password locked as root, on macOS left to the lockdown each machine made from the image
+// runs at its start.
+func (f Fleet) Seal(ctx context.Context, name string, system hypervisor.System) error {
+	if f.host == nil {
+		return contract.Released.Of(name)
+	}
+	return f.host.Seal(ctx, name, system)
+}
+
+// value: the record of a guest another brick made, taken back by that brick once its guest is gone.
+func (f Fleet) Unmark(ctx context.Context, name string) error {
+	if f.host == nil {
+		return contract.Released.Of(name)
+	}
+	return f.host.Unmark(ctx, name)
 }
 
 // value: the folders of the owner's home no machine shares, nor one above them: keys, the Mac's own data, and the

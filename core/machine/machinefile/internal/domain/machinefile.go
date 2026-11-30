@@ -7,11 +7,21 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 
 	"spwn.sh/core/machine/machinefile/contract"
 )
+
+var bare = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
+
+// invariant: a word names a file of the Library when it says its source, `@<source>/<name>`, or is a bare name, small
+// letters, digits and dashes with no dot and no slash, the owner's own; any other word is a path of the project, so
+// `./dev` names the project's file where `dev` names his Library's.
+func Library(word string) bool {
+	return strings.HasPrefix(word, "@") || bare.MatchString(word)
+}
 
 // invariant: a file is planned whole or not at all: one key nothing owns refuses it, by the name of that key, before
 // any owner is asked. The keys are planned in the order of their names, so a plan reads the same twice.

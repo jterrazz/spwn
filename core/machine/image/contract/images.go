@@ -43,6 +43,15 @@ type Updated struct {
 	Current []string `json:"current"`
 }
 
+type BuildInput struct {
+	Machinefiles string `json:"machinefile" call:"words" help:"the Machinefiles to build the images of, by their Library names or their paths in the project, separated by spaces; every image built before whose guest is gone or whose Machinefile changed when left out"`
+}
+
+type Built struct {
+	Built   []string `json:"built"`
+	Current []string `json:"current"`
+}
+
 type Deleted struct {
 	Name string `json:"name"`
 }
@@ -68,6 +77,14 @@ var Update = call.Declaration[UpdateInput, Updated]{
 	Summary: "Fetch the image named, or each one this Mac holds, by the digest this build pins, unless held at it already.",
 	Example: "images update macos",
 	Errors:  []failure.Mode{NoImage, Running, Released, HostFailed},
+	Far:     true,
+}
+
+var Build = call.Declaration[BuildInput, Built]{
+	Name:    "images.build",
+	Summary: "Build the image a Machinefile declares, from the base its `vm.image.from` pins by digest; bare, every image built before whose guest is gone or whose Machinefile changed. Asks nothing.",
+	Example: "images build machines/development-linux.yaml",
+	Errors:  []failure.Mode{NoRecipe, Unpinned, BuildFailed, Running, Released, HostFailed},
 	Far:     true,
 }
 

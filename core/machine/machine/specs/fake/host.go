@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/machine/machine/contract"
 	"spwn.sh/core/machine/machine/internal/domain"
 )
@@ -28,6 +29,8 @@ type Host struct {
 	Consoles map[string][]string
 	// value: the machines whose start is not read locked down, which stay stopped.
 	Unlocked []string
+	// value: the machines whose start fails in a mode of the brick, by name, and stay stopped.
+	Fails map[string]failure.Mode
 }
 
 func New(fleet ...domain.Machine) *Host {
@@ -56,6 +59,9 @@ func (h *Host) Machines(context.Context) ([]domain.Machine, error) {
 func (h *Host) Start(_ context.Context, name string) error {
 	if slices.Contains(h.Unlocked, name) {
 		return contract.Unlocked.Of(name)
+	}
+	if mode, fails := h.Fails[name]; fails {
+		return mode.Of(name)
 	}
 	h.set(domain.Machine{Name: name, State: domain.Running})
 	return nil

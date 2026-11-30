@@ -96,6 +96,12 @@ var steps = []memory.Step{
 		Shapes: map[string]string{"machine.machines": "e42391cc7208944b"},
 		Change: func(context.Context, memory.Rows) error { return nil },
 	},
+	{
+		Number: 15,
+		Says:   "an image may be built here, from a Machinefile named by its Library name or its path, whose digest and system its record keeps; every record of an image fetched reads as it was",
+		Shapes: map[string]string{"machine.images": "ec72e05e0c26121e"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
 }
 
 // value: the steps the memory runs when the engine opens it.
