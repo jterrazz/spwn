@@ -67,3 +67,14 @@ Described in `primitives/journal/contract`; its cases are `primitives/journal/co
 | `failure`    | text                  | optional | label | `accepted` `wrong-type` `absent` `does-not-fit`                                      |         |
 
 5 properties, 22 proofs owed, 22 proved, 0 pending.
+
+## history
+
+Described in `core/engine/engine/contract`; its cases are `core/engine/engine/contract/specs/schema/history.cases.yaml`, its pending list `core/engine/engine/contract/specs/schema/pending.txt`.
+
+| Property     | Holds                  | Presence | Role  | Proved                                          | Pending |
+| ------------ | ---------------------- | -------- | ----- | ----------------------------------------------- | ------- |
+| the document | a history of a machine | required |       | `no-kind` `other-kind` `unknown-key`            |         |
+| `documents`  | list of text           | required | label | `accepted` `wrong-type` `missing` `one` `empty` |         |
+
+2 properties, 8 proofs owed, 8 proved, 0 pending.

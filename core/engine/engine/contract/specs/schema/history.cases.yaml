@@ -1,0 +1,135 @@
+- does: 'a history of one document'
+  proves:
+      - 'documents accepted'
+      - 'documents one'
+  given: |
+      kind: history
+      documents: ['{"at":"2026-11-30T12:00:00Z"}']
+  says: []
+
+- does: 'a history nothing was added to yet'
+  proves:
+      - 'documents empty'
+  given: |
+      kind: history
+      documents: []
+  says: []
+
+- does: 'a history of several documents, the oldest first'
+  proves:
+      - 'documents accepted'
+  given: |
+      kind: history
+      documents: ['{"n":1}', '{"n":2}', '{"n":3}']
+  says: []
+
+- does: 'a document that is a number'
+  proves:
+      - 'documents accepted'
+  given: |
+      kind: history
+      documents: ['42']
+  says: []
+
+- does: 'a document that is a text'
+  proves:
+      - 'documents accepted'
+  given: |
+      kind: history
+      documents: ['"Machinefile"']
+  says: []
+
+- does: 'a document that is a list'
+  proves:
+      - 'documents accepted'
+  given: |
+      kind: history
+      documents: ['[1,2,3]']
+  says: []
+
+- does: 'a document that is true'
+  proves:
+      - 'documents accepted'
+  given: |
+      kind: history
+      documents: ['true']
+  says: []
+
+- does: 'a document that is null'
+  proves:
+      - 'documents accepted'
+  given: |
+      kind: history
+      documents: ['null']
+  says: []
+
+- does: 'a document nested deep'
+  proves:
+      - 'documents accepted'
+  given: |
+      kind: history
+      documents: ['{"a":{"b":{"c":[{"d":1}]}}}']
+  says: []
+
+- does: 'what a machine follows'
+  proves:
+      - 'documents accepted'
+  given: |
+      kind: history
+      documents: ['{"file":"Machinefile"}']
+  says: []
+
+- does: 'a document in another script'
+  proves:
+      - 'documents accepted'
+  given: |
+      kind: history
+      documents: ['{"says":"bonjour, ça va"}']
+  says: []
+
+- does: 'the samples of a machine'
+  proves:
+      - 'documents accepted'
+  given: |
+      kind: history
+      documents: ['{"at":"2026-11-30T12:00:00Z","busy":0.5}', '{"at":"2026-11-30T12:01:00Z","busy":0.25}']
+  says: []
+
+- does: 'a history with no documents key'
+  proves:
+      - 'documents missing'
+  given: |
+      kind: history
+  says: ['1:1: it has no `documents`']
+
+- does: 'documents that are no list'
+  proves:
+      - 'documents wrong-type'
+  given: |
+      kind: history
+      documents: '{"n":1}'
+  says: ['2:12: `documents` is text, where a list is expected']
+
+- does: 'a key a history has not'
+  proves:
+      - '. unknown-key'
+  given: |
+      kind: history
+      documents: []
+      keeps: 3
+  says: ['3:1: `keeps` is no key of a history of a machine']
+
+- does: 'a document of another kind'
+  proves:
+      - '. other-kind'
+  given: |
+      kind: journal-line
+      documents: []
+  says: ['1:1: its kind is not `history`']
+
+- does: 'a document with no kind'
+  proves:
+      - '. no-kind'
+  given: |
+      documents: []
+  says: ['1:1: it has no `kind`: a history of a machine opens with `kind: history`']

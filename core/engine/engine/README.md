@@ -24,7 +24,7 @@ It is where the API is honoured: `Over` takes a list of `extension.Extension` it
 - The place the engine answers on: the key `socket` of its section, or `engine.sock` in the folder of the program's state, which `core/kernel/configuration` names from the environment the adapter reads.
 - The clock: its one reading, by `internal/infrastructure/process`, and the call `engine.beat`, which tells every `Job` the time on a machine. A part of the program never reads the time itself.
 - The channels of the program: the calls composed, described and marked by `core/kernel/channel`, with `Guards`, the channels of security whose difference refuses a whole link: `device`, `grants`, `permissions` and `vault`; the closed lists of `core/kernel/page` describe the words and variants a page puts on the wire, and a program whose wire holds a named text or an interface no list declares is refused. Every mark is on [the channels](../../../docs/reference/channels.md), generated.
-- The histories: where the documents a part asked to remember are kept, by `internal/infrastructure/files`, under `.spwn/histories` of the project, each bounded as its `History` declares.
+- The histories: each `History` a part declares is a book of the memory, by `internal/infrastructure/books`: the store `<part>.<history>`, refillable, one row a machine, read by the description of a history under the one line its `History` says, and bounded as it declares. A part whose book would take the name of a store the memory already keeps is refused at composition.
 
 ## Never
 
@@ -38,6 +38,6 @@ It is where the API is honoured: `Over` takes a list of `extension.Extension` it
 
 - The section it declares still holds the key that says what runs the machines, which is a word of the Machine space.
 - The store's entries are read by `core/engine/host` from the project folder, until `primitives/library` opens.
-- The histories are files it writes itself, though `memory` is written: a book of the memory is read by its one description, and a `History` of `core/extension` declares none yet, so they move onto books once it does.
+- A history keeps each document as the JSON text it was handed, so its description, `contract/history.go`, judges a list of texts, never what a document holds: the part reads it back. A history is refillable, so a change of what a part remembers owes no step of the memory.
 - Nothing beats by itself: the face that holds the engine while the program is open will call `engine.beat` on its timer; until then a person or a proof does.
 - The first run of the program on a Mac, and what removes every trace of it, are not written yet.

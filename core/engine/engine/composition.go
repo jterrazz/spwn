@@ -12,7 +12,7 @@ import (
 	"spwn.sh/core/engine/engine/contract"
 	"spwn.sh/core/engine/engine/internal/application"
 	"spwn.sh/core/engine/engine/internal/application/gateway"
-	"spwn.sh/core/engine/engine/internal/infrastructure/files"
+	"spwn.sh/core/engine/engine/internal/infrastructure/books"
 	"spwn.sh/core/engine/engine/internal/infrastructure/process"
 	"spwn.sh/core/engine/findings"
 	"spwn.sh/core/engine/host"
@@ -145,9 +145,6 @@ func Compose(world World, spaces Spaces, extensions ...extension.Extension) (Cor
 	return Over(process.Configuration{Root: world.Project}, process.Clock{}, world, spaces, extensions...)
 }
 
-// value: the folder of the project that keeps the histories of the parts of the program.
-const histories = ".spwn/histories"
-
 // invariant: the engine holds whatever parts it is handed, none by name: the ones of the spaces and the extensions
 // alike. Each concept is collected once and handed to the space, whose bricks give through the same API and are
 // refused by the same rules. The configuration is resolved once, here: each part is handed its own section and no
@@ -160,7 +157,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	}
 	fleet := &reached{}
 	resolved := map[string]configuration.Values{}
-	kept := files.Histories{Root: filepath.Join(project, filepath.FromSlash(histories))}
+	kept := books.Histories{}
 	open := func(part extension.Extension) host.Open {
 		return func(ctx context.Context, name string) (extension.Machine, error) {
 			if err := fleet.Find(ctx, name); err != nil {
@@ -304,10 +301,22 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	calls = append(calls, needs.Calls...)
 	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count})...)
 	stores := slices.Clone(world.Stores)
+	var shelved []record.Store
+	for _, part := range parts {
+		for _, history := range part.Histories {
+			name := part.Name + "." + history.Name
+			if slices.ContainsFunc(stores, func(store record.Store) bool { return store.Name == name }) {
+				return Core{}, host.Refused.Of("the history " + history.Name + " of " + part.Name + ": the memory already keeps a store " + name)
+			}
+			shelved = append(shelved, books.Store(name, history.Description))
+			stores = append(stores, shelved[len(shelved)-1])
+		}
+	}
 	if err := migrations.Check(stores); err != nil {
 		return Core{}, err
 	}
 	remembered := memory.Compose(memory.Given{Stores: stores, Chain: migrations.Chain()})
+	maps.Copy(kept, books.Open(shelved, remembered.Shelf))
 	calls = append(calls, remembered.Calls...)
 	peers := &call.Router{}
 	peers.List(calls...)

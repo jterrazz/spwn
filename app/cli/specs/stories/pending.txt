@@ -479,6 +479,7 @@ failure machine.host-failed
 failure machine.no-machine
 failure machine.not-running
 failure machinefile.bad-file
+failure machinefile.follows-another
 failure machinefile.key-refused
 failure machinefile.step-failed
 failure machinefile.unknown-key

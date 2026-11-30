@@ -23,7 +23,6 @@ var stillOutside = map[string]string{
 	"app/engine/engine.go":                               "write",
 	"core/machine/machine/internal/infrastructure/tart":  "os/exec",
 	"core/machine/setting/internal/infrastructure/files": "write",
-	"core/engine/engine/internal/infrastructure/files":   "write",
 }
 
 // invariant: product code reaches a real system through one door each. A proof is no product code.

@@ -738,6 +738,7 @@ func sound() map[string]string {
 		"primitives/journal/brick.yaml":                                brick("journal", "living", "needs: [core/kernel/call]\n"),
 		"primitives/journal/contract/journal.go":                       "package contract\n\nimport _ \"spwn.sh/core/kernel/call\"\n",
 		"primitives/journal/contract/specs/schema/pending.txt":         skeleton.Documents[1].AllPending(),
+		"core/engine/engine/contract/specs/schema/pending.txt":         skeleton.Documents[2].AllPending(),
 		"primitives/board/README.md":                                   bordered("board", "It is board."),
 		"primitives/board/brick.yaml":                                  brick("board", "living", "needs: [core/kernel/call]\n", "publishes:\n    calls: [board.post]\n    inputs: {board.post: []}\n    refuses: {board.post: []}\n    pages: [thread]\n"),
 		"primitives/board/contract/post.go":                            "package contract\n\nimport _ \"spwn.sh/core/kernel/call\"\n",
