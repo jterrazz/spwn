@@ -72,3 +72,47 @@ When it fails:
 - `engine.job-failed` (failed, exit 1): a job did not do its work on the machine; every other job was run. Repair: read what the job says, check that the machine is running, then wait for the next beat.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+
+## extensions on
+
+Turn an extension on for one machine: its pages come back in that machine's navigation.
+
+```sh
+spwn-next extensions on example --machine dev
+```
+
+Usage: `spwn-next extensions on <extension> [--machine <machine>] [--json]`
+
+- `<extension>`: the name of an extension of this build, as extensions list says it
+- `--machine`: the machine to turn it for
+
+When it fails:
+
+- `engine.no-extension` (not-found, exit 2): this build holds no extension of that name. Repair: run `extensions list` to read the names.
+- `engine.no-machine-named` (refused, exit 2): no machine was named, and this terminal works on none. Repair: name the machine with --machine.
+- `engine.declared` (refused, exit 2): the machine follows a Machinefile, which says what is on there, and Spwn never rewrites it: add this line under `extensions:` in it. Repair: write the line in the file it follows, then apply it with `spwn machinefile apply`.
+- `engine.bad-switches` (refused, exit 2): what the key `extensions` holds is not each extension of this build by its name, `on` or `off`. Repair: write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+
+## extensions off
+
+Turn an extension off for one machine: it leaves that machine's navigation, and nothing it holds is deleted.
+
+```sh
+spwn-next extensions off example --machine dev
+```
+
+Usage: `spwn-next extensions off <extension> [--machine <machine>] [--json]`
+
+- `<extension>`: the name of an extension of this build, as extensions list says it
+- `--machine`: the machine to turn it for
+
+When it fails:
+
+- `engine.no-extension` (not-found, exit 2): this build holds no extension of that name. Repair: run `extensions list` to read the names.
+- `engine.no-machine-named` (refused, exit 2): no machine was named, and this terminal works on none. Repair: name the machine with --machine.
+- `engine.declared` (refused, exit 2): the machine follows a Machinefile, which says what is on there, and Spwn never rewrites it: add this line under `extensions:` in it. Repair: write the line in the file it follows, then apply it with `spwn machinefile apply`.
+- `engine.bad-switches` (refused, exit 2): what the key `extensions` holds is not each extension of this build by its name, `on` or `off`. Repair: write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.

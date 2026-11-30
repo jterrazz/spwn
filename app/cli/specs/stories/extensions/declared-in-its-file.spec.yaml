@@ -1,0 +1,16 @@
+description: a machine that follows a file is not switched by hand, and is told the line to write in that file
+
+fixture:
+    [
+        ../__fixtures__/open/,
+        ../__fixtures__/dev-running/,
+        ../__fixtures__/follows-its-machinefile/,
+        ./__fixtures__/turns-activity-off/,
+    ]
+
+runs:
+    - command: extensions on activity --machine dev
+      exit: 2
+      stderr: |
+          the machine follows a Machinefile, which says what is on there, and Spwn never rewrites it: add this line under `extensions:` in it: Machinefile: activity: on
+            repair: write the line in the file it follows, then apply it with `spwn machinefile apply`

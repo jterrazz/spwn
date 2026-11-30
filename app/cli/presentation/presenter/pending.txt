@@ -28,6 +28,8 @@ engine.status
 engine.uninstall
 engine.upgrade
 extensions.list
+extensions.off
+extensions.on
 extensions.show
 images.build
 images.delete

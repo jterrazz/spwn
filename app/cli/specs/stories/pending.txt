@@ -448,7 +448,6 @@ message needs-confirmation
 message declined
 message one-machine-or-all
 message working-on
-exit 0
 exit 130
 option --quiet
 option --on
