@@ -22,11 +22,10 @@ import (
 	"spwn.sh/extensions/example"
 )
 
-// value: where a proof runs the core: a project folder of its own, a configuration held in memory whose variables
-// name the stand-in of the program that runs the machines and say this computer is no Mac, whatever system the proof
-// runs on, and a clock that starts at the first second and
-// moves on a minute each time it is read; and the folder of the program's memory, opened for each command as the
-// engine opens it.
+// value: where a proof runs the core: a project folder of its own on a computer that is no Mac, whatever system the
+// proof runs on, a configuration held in memory whose one variable names the stand-in of the program that runs the
+// machines, and a clock that starts at the first second and moves on a minute each time it is read; and the folder of
+// the program's memory, opened for each command as the engine opens it.
 type bench struct {
 	source fake.Configuration
 	clock  *fake.Clock
@@ -58,9 +57,9 @@ func run(t *testing.T, on bench, extensions []extension.Extension, args ...strin
 func world(t *testing.T) bench {
 	released := mac.Programs(t, map[string]string{"dev": "running", "lab": "stopped"}, map[string]string{"motd": "echo welcome\n"})
 	return bench{
-		source: fake.Configuration{Variables: map[string]string{"PATH": released + ":/usr/bin:/bin", "HOME": t.TempDir(), "SPWN_MACHINES_THIS_MAC": "false"}},
+		source: fake.Configuration{Variables: map[string]string{"PATH": released + ":/usr/bin:/bin", "HOME": t.TempDir()}},
 		clock:  &fake.Clock{At: time.Unix(0, 0), Step: time.Minute},
-		world:  core.World{Project: t.TempDir(), Effects: []plugin.Effect{mode}},
+		world:  core.World{Project: t.TempDir(), Effects: []plugin.Effect{mode}, Computer: core.NoMac},
 		memory: t.TempDir(),
 	}
 }
@@ -116,8 +115,7 @@ func TestTheConfigurationCrossesThroughTheContractAndASecretNeverDoes(t *testing
 		`{"name":"upgrade","summary":"How Spwn learns of a newer version of itself.","keys":[` +
 		`{"name":"ask","kind":"yes-or-no","value":"true","variable":"SPWN_UPGRADE_ASK","secret":false,"summary":"whether Spwn may ask the page of its releases for a newer version of itself; false keeps it from ever asking"}]},` +
 		`{"name":"machines","summary":"What runs the machines of this Mac.","keys":[` +
-		`{"name":"hypervisor","kind":"text","value":"released","variable":"SPWN_MACHINES_HYPERVISOR","secret":false,"summary":"what runs the machines: released, the released Spwn's, read only; tart, the engine's own, only in the account its configuration names"},` +
-		`{"name":"this-mac","kind":"yes-or-no","value":"false","variable":"SPWN_MACHINES_THIS_MAC","secret":false,"summary":"whether this computer is a Mac, listed first among its machines as This Mac; empty, it is one where the program runs on macOS"}]}]}` + "\n"
+		`{"name":"hypervisor","kind":"text","value":"released","variable":"SPWN_MACHINES_HYPERVISOR","secret":false,"summary":"what runs the machines: released, the released Spwn's, read only; tart, the engine's own, only in the account its configuration names"}]}]}` + "\n"
 	if exit != 0 || stdout != want || stderr != "" {
 		t.Errorf("exit %d\n stdout %s\n   want %s\n stderr %q", exit, stdout, want, stderr)
 	}
@@ -201,29 +199,49 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 	}
 }
 
+// invariant: whether this computer is a Mac, listed first among its machines as This Mac, is what the world the core
+// is handed says, whatever system the proof runs on.
+func TestThisMacIsListedWhereTheWorldSaysThisComputerIsOne(t *testing.T) {
+	for _, step := range []struct {
+		computer core.Computer
+		stdout   string
+	}{
+		{core.AMac, `{"machines":[{"name":"This Mac","state":"running"},{"name":"dev","state":"running"},{"name":"lab","state":"stopped"}]}` + "\n"},
+		{core.NoMac, `{"machines":[{"name":"dev","state":"running"},{"name":"lab","state":"stopped"}]}` + "\n"},
+	} {
+		on := world(t)
+		on.world.Computer = step.computer
+		if exit, stdout, stderr := run(t, on, nil, "machines", "list"); exit != 0 || stdout != step.stdout || stderr != "" {
+			t.Errorf("computer %d:\n exit %d\n stdout %s\n   want %s\n stderr %q", step.computer, exit, stdout, step.stdout, stderr)
+		}
+	}
+}
+
+// invariant: no configuration says whether this computer is a Mac: `SPWN_MACHINES_THIS_MAC` is read as no word at
+// all, so it neither invents a This Mac nor hides one.
+func TestTheVariableNeverSaysWhetherThisComputerIsAMac(t *testing.T) {
+	for _, step := range []struct {
+		computer core.Computer
+		variable string
+		stdout   string
+	}{
+		{core.NoMac, "true", `{"machines":[{"name":"dev","state":"running"},{"name":"lab","state":"stopped"}]}` + "\n"},
+		{core.AMac, "false", `{"machines":[{"name":"This Mac","state":"running"},{"name":"dev","state":"running"},{"name":"lab","state":"stopped"}]}` + "\n"},
+	} {
+		on := world(t)
+		on.world.Computer = step.computer
+		on.source.Variables["SPWN_MACHINES_THIS_MAC"] = step.variable
+		if exit, stdout, stderr := run(t, on, nil, "machines", "list"); exit != 0 || stdout != step.stdout || stderr != "" {
+			t.Errorf("SPWN_MACHINES_THIS_MAC=%s:\n exit %d\n stdout %s\n   want %s\n stderr %q", step.variable, exit, stdout, step.stdout, stderr)
+		}
+	}
+}
+
 // invariant: a page of blocks is read through the call its part declared, and the tree is built from what the parts
 // gave: the specimen's page is an entry of the place of each machine, named once, and reading that name asks the
 // machine, hands the answer to the presenter and answers the document; a machine that does not answer is the state
 // `unread`, with the code and the sentence of the part. What needs the owner is every check read on every machine,
 // the tree counts it beside the machine and in the inbox, and the core's own page of that machine says it.
-// invariant: whether this computer is a Mac, listed first among its machines as This Mac, is what its configuration
-// says, whatever system the program runs on.
-func TestThisMacIsListedWhereTheConfigurationSaysThisComputerIsOne(t *testing.T) {
-	for _, step := range []struct {
-		mac    string
-		stdout string
-	}{
-		{"true", `{"machines":[{"name":"This Mac","state":"running"},{"name":"dev","state":"running"},{"name":"lab","state":"stopped"}]}` + "\n"},
-		{"false", `{"machines":[{"name":"dev","state":"running"},{"name":"lab","state":"stopped"}]}` + "\n"},
-	} {
-		on := world(t)
-		on.source.Variables["SPWN_MACHINES_THIS_MAC"] = step.mac
-		if exit, stdout, stderr := run(t, on, nil, "machines", "list"); exit != 0 || stdout != step.stdout || stderr != "" {
-			t.Errorf("this-mac %s:\n exit %d\n stdout %s\n   want %s\n stderr %q", step.mac, exit, stdout, step.stdout, stderr)
-		}
-	}
-}
-
 func TestAPageOfBlocksIsReadThroughItsCallAndTheTreeNamesIt(t *testing.T) {
 	with := world(t)
 	specimen := []extension.Extension{example.Extension()}
