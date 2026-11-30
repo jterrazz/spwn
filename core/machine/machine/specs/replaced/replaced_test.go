@@ -103,6 +103,41 @@ func TestTheReleasedHostReadsByFixedLines(t *testing.T) {
 	})
 }
 
+// invariant: the released command line runs once for every ask that comes while its last list is fresh, which they
+// are all answered; once the list is no longer fresh it runs again, and a list that failed is never kept.
+func TestTheReleasedHostListsOnceWhileItsListIsFresh(t *testing.T) {
+	ctx := context.Background()
+	world := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "dev", State: "running"}}}
+	runner := world.Runner()
+	at := time.Unix(0, 0)
+	host := &replaced.Host{Runner: runner, Env: mac.Owner, Fresh: replaced.Fresh, Now: func() time.Time { return at }}
+	lists := func() int {
+		return len(slices.DeleteFunc(runner.Asked(), func(c system.Command) bool { return c.Program != "station" }))
+	}
+	want := []domain.Machine{{Name: "dev", State: domain.Running}}
+	for range 12 {
+		if fleet, err := host.Machines(ctx); err != nil || !slices.Equal(fleet, want) {
+			t.Fatalf("got %+v, %v", fleet, err)
+		}
+	}
+	if n := lists(); n != 1 {
+		t.Errorf("twelve asks while the list is fresh ran %d lists, want 1", n)
+	}
+	world.Listed = []mac.Listed{{Name: "Not A Name", State: "running"}}
+	at = at.Add(replaced.Fresh)
+	if _, err := host.Machines(ctx); err == nil {
+		t.Fatal("a list the engine cannot read was answered")
+	}
+	world.Listed = []mac.Listed{{Name: "lab", State: "stopped"}}
+	fleet, err := host.Machines(ctx)
+	if err != nil || !slices.Equal(fleet, []domain.Machine{{Name: "lab", State: domain.Stopped}}) {
+		t.Errorf("after a list that failed: got %+v, %v", fleet, err)
+	}
+	if n := lists(); n != 3 {
+		t.Errorf("ran %d lists, want 3: the first, the one that failed, and the one after it", n)
+	}
+}
+
 func same(a, b system.Command) bool {
 	return a.Program == b.Program && slices.Equal(a.Args, b.Args) && slices.Equal(a.Env, b.Env) && a.Most == b.Most && a.Dir == b.Dir
 }

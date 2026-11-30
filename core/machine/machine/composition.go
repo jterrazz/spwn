@@ -29,7 +29,7 @@ type Fleet struct {
 // listed by the released command line and read inside by `ssh`, never started, stopped or deleted; pages are what
 // every part of the program shows on a machine.
 func Replaced(runner system.Runner, variable func(name string) (string, bool), pages []contract.Page) Fleet {
-	host := &replaced.Host{Runner: runner, Env: replaced.Owner(variable)}
+	host := &replaced.Host{Runner: runner, Env: replaced.Owner(variable), Fresh: replaced.Fresh}
 	if replaced.OnAMac {
 		return Over(replaced.Local{Host: host}, pages)
 	}

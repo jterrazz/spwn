@@ -18,6 +18,10 @@ import (
 // value: the fastest the fleet is listed again while it is watched.
 const fastest = 30 * time.Second
 
+// value: how long the engine answers a list again before it asks the released command line anew: the pause the
+// desktop keeps between two asks of a page, so one read of a page, whatever its parts ask, runs one list.
+const Fresh = 2 * time.Second
+
 // value: the line that reads the machines of this Mac, as the released Spwn's own command line answers them, in its
 // own process, writing nothing.
 var roster = []string{"machines", "--this-mac", "--json"}
@@ -39,9 +43,17 @@ type Host struct {
 	Every time.Duration
 	// value: the clock a watch waits on; nil is the computer's.
 	After func(time.Duration) <-chan time.Time
+	// value: how long a list is answered again before the command line is run again; zero runs it at every ask.
+	Fresh time.Duration
+	// value: the time a list is kept from; nil is the computer's.
+	Now func() time.Time
 
 	mu      sync.Mutex
 	running map[string]*sync.Mutex
+
+	listing sync.Mutex
+	kept    []domain.Machine
+	keptAt  time.Time
 }
 
 // value: the names of the owner's environment the two programs need: where they are found, the home whose ssh
@@ -75,7 +87,27 @@ func (h *Host) env() []string {
 	return env
 }
 
+// invariant: the command line runs one list at a time, and an ask that comes while the last list is fresh is answered
+// that list without a run; a list that failed is never kept.
 func (h *Host) Machines(ctx context.Context) ([]domain.Machine, error) {
+	now := h.Now
+	if now == nil {
+		now = time.Now
+	}
+	h.listing.Lock()
+	defer h.listing.Unlock()
+	if h.kept != nil && now().Sub(h.keptAt) < h.Fresh {
+		return slices.Clone(h.kept), nil
+	}
+	fleet, err := h.list(ctx)
+	if err != nil {
+		return nil, err
+	}
+	h.kept, h.keptAt = append([]domain.Machine{}, fleet...), now()
+	return fleet, nil
+}
+
+func (h *Host) list(ctx context.Context) ([]domain.Machine, error) {
 	ctx, cancel := context.WithTimeout(ctx, listing)
 	defer cancel()
 	ran, err := h.Runner.Run(ctx, system.Command{Program: "station", Args: roster, Env: h.env(), Most: 4 << 20})
