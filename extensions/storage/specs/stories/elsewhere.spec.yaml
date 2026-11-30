@@ -1,11 +1,6 @@
-description: an erase and a move of a machine that is not This Mac say what they would take, ask for the plugin's name, and once it is typed are refused with every file of the home as it was
+description: an erase or a move of another machine asks the plugin's name, then is refused
 
-fixture:
-    [
-        ../../../../app/cli/specs/stories/__fixtures__/open/,
-        ../../../../app/cli/specs/stories/__fixtures__/dev-running/,
-        ./__fixtures__/npm-home/,
-    ]
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/npm-home/]
 
 runs:
     - command: storage erase dev npm
