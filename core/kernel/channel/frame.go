@@ -25,6 +25,15 @@ type Failure struct {
 	Says string `json:"says"`
 }
 
+// value: the one call of the link itself: it answers this build's description of one channel, so the side whose
+// mark differs says where the two descriptions part.
+const Describing = "link.describe"
+
+// value: what `link.describe` reads: the channel whose description is asked.
+type Describe struct {
+	Channel string `json:"channel"`
+}
+
 // value: the frame as the bytes on the wire.
 func (f Frame) Written() []byte {
 	return onWire(f)

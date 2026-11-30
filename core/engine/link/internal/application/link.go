@@ -54,7 +54,7 @@ func (l *Link) Greet(ctx context.Context, line string, raw []byte) ([]byte, erro
 	verdict := channel.Compare(l.Hello, there)
 	l.hold(line, Session{Device: device, There: there, Verdict: verdict})
 	if !verdict.Open() {
-		return l.Hello.Written(), contract.Refused.Of(l.sentence(device.Name, there, verdict))
+		return l.Hello.Written(), contract.Refused.Of(l.sentence(device.Name, there, verdict, l.theirs(line)))
 	}
 	return l.Hello.Written(), nil
 }
@@ -62,7 +62,8 @@ func (l *Link) Greet(ctx context.Context, line string, raw []byte) ([]byte, erro
 // invariant: a frame is answered only after the book recognizes the key that sent it, at every frame, and on a link
 // whose hello was open. It is read strictly, so a frame that says where it comes from is refused; a call not marked
 // far is refused before its handler runs, and so is a call on a channel that is off. Who asks is the key the
-// transport proved, handed to the door of the book, and never a word of the frame.
+// transport proved, handed to the door of the book, and never a word of the frame. `link.describe` alone is answered
+// on a link a guard refused too, since the sentence of that refusal names where the guard differs.
 func (l *Link) Serve(ctx context.Context, line string, raw []byte) []byte {
 	device, err := l.Recognize(ctx, line)
 	if err != nil {
@@ -73,12 +74,18 @@ func (l *Link) Serve(ctx context.Context, line string, raw []byte) []byte {
 	switch {
 	case !heard:
 		return refused(contract.Unopened.Of(device.Name))
-	case !session.Verdict.Open():
-		return refused(contract.Refused.Of(l.sentence(device.Name, session.There, session.Verdict)))
+	case !readable(session.Verdict):
+		return refused(contract.Refused.Of(l.sentence(device.Name, session.There, session.Verdict, l.theirs(line))))
 	}
 	frame, err := channel.ReadFrame(raw)
 	if err != nil {
 		return refused(contract.BadFrame.Because(device.Name, err))
+	}
+	switch {
+	case frame.Call == channel.Describing:
+		return l.describe(device.Name, frame.Input)
+	case !session.Verdict.Open():
+		return refused(contract.Refused.Of(l.sentence(device.Name, session.There, session.Verdict, l.theirs(line))))
 	}
 	at := slices.IndexFunc(l.Calls, func(h call.Handler) bool { return h.Meta().Name == frame.Call })
 	if at < 0 {
@@ -90,7 +97,7 @@ func (l *Link) Serve(ctx context.Context, line string, raw []byte) []byte {
 	case !meta.Far:
 		return refused(contract.Local.Of(meta.Name))
 	case !session.Verdict.On(meta.Brick()):
-		return refused(contract.Off.Of(l.sentence(device.Name, session.There, session.Verdict)))
+		return refused(contract.Off.Of(l.sentence(device.Name, session.There, session.Verdict, l.theirs(line))))
 	}
 	out, err := handler.Invoke(devices.Presenting(ctx, line), frame.Input, nil)
 	if err != nil {
@@ -106,6 +113,74 @@ func (l *Link) Serve(ctx context.Context, line string, raw []byte) []byte {
 func refused(err error) []byte {
 	e := failure.From(err)
 	return channel.Answer{Failure: &channel.Failure{Code: string(e.Mode.Code), Says: e.Error()}}.Written()
+}
+
+// value: whether a frame of the other build can be read at all: not when the two hellos differ in their format or in
+// the link's own mark.
+func readable(verdict channel.Verdict) bool {
+	return verdict.Refused != "spwn" && verdict.Refused != "link"
+}
+
+// invariant: this build's description of a channel is given as its hello marked it, and a channel it does not
+// describe is refused: the description is the program's own, the same every device reads in its channels page.
+func (l *Link) describe(device string, input json.RawMessage) []byte {
+	var asked channel.Describe
+	if err := channel.Strict(input, &asked); err != nil {
+		return refused(contract.BadFrame.Because(device, err))
+	}
+	described, held := l.Descriptions[asked.Channel]
+	if !held {
+		return refused(contract.Undescribed.Of(asked.Channel))
+	}
+	document, err := json.Marshal(described)
+	if err != nil {
+		return refused(failure.Unexpected.Because(channel.Describing, err))
+	}
+	return channel.Answer{Document: document}.Written()
+}
+
+// invariant: where two marks differ, the dialer asks the other build's description of that channel once, at the
+// hello, so its sentence names the first place the two part; a description that cannot be read leaves that place
+// unsaid and changes no verdict, since the marks alone decide.
+func described(ctx context.Context, transport gateway.Transport, verdict channel.Verdict) map[string]channel.Description {
+	theirs := map[string]channel.Description{}
+	if !readable(verdict) {
+		return theirs
+	}
+	for _, status := range verdict.Channels {
+		if status.State != channel.Differs {
+			continue
+		}
+		input, err := json.Marshal(channel.Describe{Channel: status.Channel})
+		if err != nil {
+			continue
+		}
+		raw, err := transport.Send(ctx, channel.Frame{Call: channel.Describing, Input: input}.Written())
+		if err != nil {
+			continue
+		}
+		answer, err := channel.ReadAnswer(raw)
+		if err != nil || answer.Failure != nil {
+			continue
+		}
+		var description channel.Description
+		if channel.Strict(answer.Document, &description) != nil || description.Channel != status.Channel {
+			continue
+		}
+		theirs[status.Channel] = description
+	}
+	return theirs
+}
+
+// value: the descriptions the other build gave, when this Mac dialed the device that holds this key.
+func (l *Link) theirs(line string) map[string]channel.Description {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	at := slices.IndexFunc(l.peers, func(p *Peer) bool { return keyOf(p.line) == keyOf(line) })
+	if at < 0 {
+		return nil
+	}
+	return l.peers[at].theirs
 }
 
 func (l *Link) hold(line string, session Session) {
@@ -143,12 +218,12 @@ func keyOf(line string) string {
 	return fields[0] + " " + fields[1]
 }
 
-func (l *Link) sentence(peer string, there channel.Hello, verdict channel.Verdict) string {
-	return channel.Sentence(peer, l.Hello, there, verdict, l.Descriptions, nil)
+func (l *Link) sentence(peer string, there channel.Hello, verdict channel.Verdict, theirs map[string]channel.Description) string {
+	return channel.Sentence(peer, l.Hello, there, verdict, l.Descriptions, theirs)
 }
 
-// value: a far Mac this Mac dialed: the device by the name this Mac's book gave it, the way to it, and the verdict
-// of the two hellos, tripped when a channel's mark lied.
+// value: a far Mac this Mac dialed: the device by the name this Mac's book gave it, the way to it, the verdict of the
+// two hellos, tripped when a channel's mark lied, and its build's description of each channel whose mark differs.
 type Peer struct {
 	Device    devices.Row
 	line      string
@@ -156,6 +231,7 @@ type Peer struct {
 	mu        sync.Mutex
 	there     channel.Hello
 	verdict   channel.Verdict
+	theirs    map[string]channel.Description
 }
 
 // invariant: a Mac is dialed only by a key this Mac's book trusts, which is never this Mac's own: so no peer, and
@@ -178,9 +254,10 @@ func (l *Link) Dial(ctx context.Context, line string, transport gateway.Transpor
 		return peer, contract.Refused.Because(device.Name, err)
 	}
 	peer.there, peer.verdict = there, channel.Compare(l.Hello, there)
+	peer.theirs = described(ctx, transport, peer.verdict)
 	l.add(peer)
 	if !peer.verdict.Open() {
-		return peer, contract.Refused.Of(l.sentence(device.Name, there, peer.verdict))
+		return peer, contract.Refused.Of(l.sentence(device.Name, there, peer.verdict, peer.theirs))
 	}
 	return peer, nil
 }
@@ -228,7 +305,7 @@ func (l *Link) Ask(ctx context.Context, peer *Peer, name string, in any, out any
 	family, _, _ := strings.Cut(name, ".")
 	verdict := peer.Verdict()
 	if !verdict.On(family) {
-		return contract.Off.Of(l.sentence(peer.Device.Name, peer.there, verdict))
+		return contract.Off.Of(l.sentence(peer.Device.Name, peer.there, verdict, peer.theirs))
 	}
 	input, err := json.Marshal(in)
 	if err != nil {

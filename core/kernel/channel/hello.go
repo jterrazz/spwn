@@ -31,13 +31,15 @@ type Build struct {
 	Commit  string `json:"commit"`
 }
 
-// invariant: the mark of the link is taken from the shape of the hello and of the frame: a hello or a frame that
-// changes is another link, and two builds that differ there are refused whole.
+// invariant: the mark of the link is taken from the shape of the hello, of the frame and of the description
+// `link.describe` answers: a hello, a frame or a description that changes is another link, and two builds that differ
+// there are refused whole.
 func LinkMark() string {
 	shape := func(t reflect.Type) schema.Shape { return (&describer{}).shape(t, nil) }
 	return sum(Canonical(Description{Channel: "link", Guard: true, Calls: []Call{
 		{Name: "link.hello", Answers: shape(reflect.TypeFor[Hello]())},
 		{Name: "link.frame", Reads: shape(reflect.TypeFor[Frame]()), Answers: shape(reflect.TypeFor[Answer]())},
+		{Name: Describing, Reads: shape(reflect.TypeFor[Describe]()), Answers: shape(reflect.TypeFor[Description]())},
 	}}))
 }
 

@@ -490,7 +490,7 @@ func TestThePageHoldsEveryMarkAndTheFormatRisesWithTheHello(t *testing.T) {
 	}
 }
 
-const linkPin = "6ddb9e701cc2135d021d2930305bebb51cdcfef8d4a15ddb857a5fd008de1315"
+const linkPin = "12b01fdb26d805ec11a905a218875f0e4d6671c837405aec2e44980ce1b31305"
 
 // invariant: a frame is a call and its input and nothing else: one that says which device or which place it comes
 // from is refused whole, so the transport alone says who asks; an answer holds a document or a failure.

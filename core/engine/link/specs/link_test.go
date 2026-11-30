@@ -3,6 +3,7 @@ package specs
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -129,6 +130,44 @@ func TestAGuardThatDiffersRefusesTheWholeLink(t *testing.T) {
 	}
 	if len(a.Link.Peers()) != 0 || len(a.Ran.Names())+len(b.Ran.Names()) != 0 {
 		t.Errorf("a refused link is a peer, or ran a handler")
+	}
+}
+
+// invariant (`link.describe`): where a mark differs, each side asks the other build's description of that channel at
+// the hello, and its sentence names the first place the two part, from its own side, a guard's too; the door answers
+// a description on a link a guard refused, and refuses a channel its build does not describe.
+func TestEachSideSaysWhereAChannelDiffersFromTheOthersDescription(t *testing.T) {
+	a, b := pairedBuilds(t, linktest.Option{Alters: "notes"})
+	ab, ba, _, _ := linktest.Join(t, a, b)
+	if _, err := ask(a, ab, "notes.read"); !strings.Contains(fmt.Sprint(err), "`notes.read` answers `pinned` there, not here") {
+		t.Errorf("a says: %v", err)
+	}
+	if _, err := ask(b, ba, "notes.read"); !strings.Contains(fmt.Sprint(err), "`notes.read` answers `pinned` here, not there") {
+		t.Errorf("b says: %v", err)
+	}
+	g, h := pairedBuilds(t, linktest.Option{Alters: "vault"})
+	_, _, errG, errH := linktest.Join(t, g, h)
+	for _, err := range []error{errG, errH} {
+		if code(err) != contract.Refused.Code || !strings.Contains(err.Error(), "`vault.read` answers `granted` as") {
+			t.Errorf("a guard refused says: %v", err)
+		}
+	}
+	for channelAsked, want := range map[string]string{"vault": "", "weather": "", "ghost": string(contract.Undescribed.Code)} {
+		answer, err := channel.ReadAnswer(h.Link.Serve(context.Background(), g.Line, channel.Frame{Call: channel.Describing, Input: json.RawMessage(`{"channel":"` + channelAsked + `"}`)}.Written()))
+		var description channel.Description
+		switch {
+		case err != nil:
+			t.Errorf("%s: %v", channelAsked, err)
+		case want != "":
+			if answer.Failure == nil || answer.Failure.Code != want {
+				t.Errorf("%s: %+v", channelAsked, answer)
+			}
+		case channel.Strict(answer.Document, &description) != nil || description.Channel != channelAsked:
+			t.Errorf("%s is described as %+v", channelAsked, answer)
+		}
+	}
+	if ran := slices.Concat(a.Ran.Names(), b.Ran.Names(), g.Ran.Names(), h.Ran.Names()); len(ran) != 0 {
+		t.Errorf("a description ran a handler: %v", ran)
 	}
 }
 

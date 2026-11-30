@@ -6,7 +6,7 @@ Two Macs on different builds keep talking where they still agree: each says hell
 
 ## Read it in five minutes
 
-1. `contract/link.go`: how a link refuses: `link.refused`, `link.unopened`, `link.local`, `link.off`, `link.bad-frame`, and `link.answered` for a refusal the far Mac said.
+1. `contract/link.go`: how a link refuses: `link.refused`, `link.unopened`, `link.local`, `link.off`, `link.bad-frame`, `link.undescribed`, and `link.answered` for a refusal the far Mac said.
 2. `internal/application/link.go`: `Greet` and `Serve`, the door a far Mac knocks at; `Dial` and `Ask`, the way to one.
 3. `internal/application/gateway/transport.go`: the transport, which proves the key that answers and says nothing else.
 4. `composition.go`: what the engine hands it, its build, its channels, its calls behind the book, and the book's answer to a key.
@@ -23,6 +23,7 @@ Two Macs on different builds keep talking where they still agree: each says hell
 
 - Who asks: the key the transport proved, recognized by the book at every hello and every frame, and known by the name this Mac's book gave it. No word of a frame names a device, an owner or a place: a frame that says one is refused whole.
 - What a far Mac reaches: a call marked far, on a channel that is on, of a family the device was paired for; every other is refused before its handler runs, a local call as `link.local` and one on a channel off as `link.off`, with the sentence that says what differs.
+- `link.describe`, the one call of the link itself: where a mark differs, the dialer asks the other build's description of that channel at the hello, and the sentence names the first place the two part; the door answers it on a link a guard refused too, and refuses a channel its build does not describe as `link.undescribed`.
 - What comes back: read strictly as the document the channel's mark promised; one that does not read so trips that channel off, with every channel that needs it, until the next hello.
 - Forgetting: a device the book no longer recognizes keeps nothing here, its hello and its peer dropped at its first frame; a device paired again says hello again before any call passes.
 
@@ -35,8 +36,7 @@ Two Macs on different builds keep talking where they still agree: each says hell
 
 ## What is a seed here
 
-- No transport is real yet: the door and the dial are proved on the in-memory wire of `specs/linktest`, and nothing listens or dials on a real network, so no Mac is linked before the swap (S5).
+- No transport is real yet: the door and the dial are proved on the in-memory wire of `specs/linktest`, and nothing listens or dials on a real network, so no Mac is linked before the swap (S5). Lot S4-11b owes the real transport: the dial between paired Macs, a frame replayed refused by a nonce or a counter per peer, and `far` set by that transport, proved on two throwaway guests.
 - What a far Mac reports is read again at each listing, never kept: a mirror kept between readings comes with the window's need of it.
-- `link.describe` is owed: the sentence names a channel that differs from this side's description alone.
-- The lock's revision does not cross the wire: each Mac resolves a name with its own lock, and the Library channel's mark says when the two differ.
+- The lock's revision does not cross the wire: a reference crosses as the name the owner wrote, and the Mac that holds the machine resolves it with its own sources and its own lock. The Library channel's mark does not differ for it, since a mark is derived from descriptions and two Macs on one build at two commits of a source have the same mark; a line computed from the two Macs' source rows says where one name stands at two commits.
 - The bound on a far Mac's answer in a fan-out is unknown until it is measured on two real Macs.

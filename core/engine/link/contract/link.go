@@ -33,6 +33,12 @@ var (
 		When:   "what came over the link is not a frame of this format, or not the document its channel's mark promised",
 		Repair: "update Spwn on both Macs to one build; the channel whose mark lied stays off until the next hello",
 	}
+	Undescribed = failure.Mode{
+		Code:   "link.undescribed",
+		Type:   failure.Refused,
+		When:   "the channel asked is not one this build describes, so there is no description of it to give",
+		Repair: "ask the description of a channel this build's hello marks",
+	}
 	Answered = failure.Mode{
 		Code:   "link.answered",
 		Type:   failure.Refused,
