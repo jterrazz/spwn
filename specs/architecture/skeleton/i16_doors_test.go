@@ -49,6 +49,9 @@ var fixturesI16 = []fixture{
 	{doors, "an adapter of a primitive that opens a file below a folder of its own", func(f map[string]string) {
 		f["primitives/spec/internal/infrastructure/files/files.go"] = "package files\n\nimport \"os\"\n\nvar _, _ = os.OpenInRoot(\".\", \"spec\")\n"
 	}, ""},
+	{doors, "a file of the storage extension beside the one listed as still reading outside its door, that reads a file", func(f map[string]string) {
+		f["extensions/storage/internal/infrastructure/local/size.go"] = "package local\n\nimport \"os\"\n\nvar _, _ = os.Stat(\".\")\n"
+	}, ""},
 	{doors, "an adapter of a brick that looks at a file by its path", func(f map[string]string) {
 		f["core/engine/engine/internal/infrastructure/files/stat.go"] = "package files\n\nimport \"os\"\n\nvar _, _ = os.Lstat(\".spwn\")\n"
 	}, ""},
