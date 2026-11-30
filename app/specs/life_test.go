@@ -260,13 +260,13 @@ func TestAMachinesWholeLifeLeavesTheReleasedTreeAsItWas(t *testing.T) {
 	p.opened(t)
 	pid := p.pid(t)
 	for _, s := range []step{
-		{"a machine is made from an image of this Mac", []string{"machines", "create", "dev", "--image", "base"}, 0, "?", ""},
-		{"it is started", []string{"machines", "start", "dev"}, 0, "?", ""},
-		{"it is listed running", []string{"machines", "list"}, 0, "?", ""},
-		{"it is stopped", []string{"machines", "stop", "dev", "--yes"}, 0, "?", ""},
-		{"it is listed stopped", []string{"machines", "list"}, 0, "?", ""},
-		{"it is deleted by its name", []string{"machines", "delete", "dev", "--confirm", "dev"}, 0, "?", ""},
-		{"the fleet holds no machine of the engine's but the image", []string{"machines", "list"}, 0, "?", ""},
+		{"a machine is made from an image of this Mac", []string{"machines", "create", "dev", "--image", "base"}, 0, `{"data":{"name":"dev","state":"stopped","disk":50},"citation":null}` + "\n", ""},
+		{"it is started", []string{"machines", "start", "dev"}, 0, "name\tdev\nstate\trunning\n", ""},
+		{"it is listed running", []string{"machines", "list"}, 0, "dev\trunning\n", ""},
+		{"it is stopped", []string{"machines", "stop", "dev", "--yes"}, 0, `{"data":{"name":"dev","state":"stopped"},"citation":null}` + "\n", ""},
+		{"it is listed stopped", []string{"machines", "list"}, 0, "dev\tstopped\n", ""},
+		{"it is deleted by its name", []string{"machines", "delete", "dev", "--confirm", "dev"}, 0, `{"data":{"name":"dev"},"citation":null}` + "\n", ""},
+		{"the fleet holds no machine of the engine's making", []string{"machines", "list"}, 0, "", ""},
 	} {
 		exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, nil, s.args, adds...)
 		if exit != s.exit || stdout != s.stdout || stderr != s.stderr {

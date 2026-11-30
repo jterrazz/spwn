@@ -14,7 +14,7 @@ func Tree(t *testing.T, home string) []string {
 	files := map[string]string{
 		".local/share/station/vms/legacy/config.json": `{"os":"darwin"}`,
 		".local/share/station/vms/legacy/disk.img":    "the disk of a machine the released Spwn runs",
-		".local/bin/tart":                             "#!/bin/sh\nexec /released/tart \"$@\"\n",
+		".local/bin/tart": "#!/bin/sh\nexec /released/tart \"$@\"\n",
 	}
 	var names []string
 	for name, content := range files {
