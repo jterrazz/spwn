@@ -3870,7 +3870,8 @@
                     "call": "ports.share",
                     "kind": "call",
                     "label": "Share a port",
-                    "weight": "primary"
+                    "weight": "primary",
+                    "waits": "Waits for the sheet that picks the port to share."
                 }
             ],
             "blocks": [
@@ -4116,7 +4117,8 @@
                     "call": "ports.share",
                     "kind": "call",
                     "label": "Share a port",
-                    "weight": "primary"
+                    "weight": "primary",
+                    "waits": "Waits for the sheet that picks the port to share."
                 }
             ],
             "blocks": [
@@ -4362,7 +4364,8 @@
                     "call": "ports.share",
                     "kind": "call",
                     "label": "Share a port",
-                    "weight": "primary"
+                    "weight": "primary",
+                    "waits": "Waits for the sheet that picks the port to share."
                 }
             ],
             "blocks": [
@@ -4461,7 +4464,8 @@
                     "call": "ports.share",
                     "kind": "call",
                     "label": "Share a port",
-                    "weight": "primary"
+                    "weight": "primary",
+                    "waits": "Waits for the sheet that picks the port to share."
                 }
             ],
             "blocks": [
@@ -4620,7 +4624,8 @@
                     "call": "ports.share",
                     "kind": "call",
                     "label": "Share a port",
-                    "weight": "primary"
+                    "weight": "primary",
+                    "waits": "Waits for the sheet that picks the port to share."
                 }
             ],
             "blocks": [
@@ -4730,7 +4735,8 @@
                     "call": "ports.share",
                     "kind": "call",
                     "label": "Share a port",
-                    "weight": "primary"
+                    "weight": "primary",
+                    "waits": "Waits for the sheet that picks the port to share."
                 }
             ],
             "blocks": [
@@ -4790,7 +4796,8 @@
                     "call": "ports.share",
                     "kind": "call",
                     "label": "Share a port",
-                    "weight": "primary"
+                    "weight": "primary",
+                    "waits": "Waits for the sheet that picks the port to share."
                 }
             ],
             "blocks": [
@@ -4861,7 +4868,8 @@
                     "call": "storage.move",
                     "kind": "call",
                     "label": "Move a folder",
-                    "weight": "plain"
+                    "weight": "plain",
+                    "waits": "Waits for the sheet that picks the folder to move."
                 }
             ],
             "blocks": [
@@ -5293,7 +5301,8 @@
                     "call": "storage.move",
                     "kind": "call",
                     "label": "Move a folder",
-                    "weight": "plain"
+                    "weight": "plain",
+                    "waits": "Waits for the sheet that picks the folder to move."
                 }
             ],
             "blocks": [
@@ -5725,7 +5734,8 @@
                     "call": "storage.move",
                     "kind": "call",
                     "label": "Move a folder",
-                    "weight": "plain"
+                    "weight": "plain",
+                    "waits": "Waits for the sheet that picks the folder to move."
                 }
             ],
             "blocks": [
@@ -6085,7 +6095,8 @@
                     "call": "storage.move",
                     "kind": "call",
                     "label": "Move a folder",
-                    "weight": "plain"
+                    "weight": "plain",
+                    "waits": "Waits for the sheet that picks the folder to move."
                 }
             ],
             "blocks": [
@@ -6470,7 +6481,8 @@
                     "call": "storage.move",
                     "kind": "call",
                     "label": "Move a folder",
-                    "weight": "plain"
+                    "weight": "plain",
+                    "waits": "Waits for the sheet that picks the folder to move."
                 }
             ],
             "blocks": [
@@ -6855,7 +6867,8 @@
                     "call": "storage.move",
                     "kind": "call",
                     "label": "Move a folder",
-                    "weight": "plain"
+                    "weight": "plain",
+                    "waits": "Waits for the sheet that picks the folder to move."
                 }
             ],
             "blocks": [
@@ -7215,7 +7228,8 @@
                     "call": "storage.move",
                     "kind": "call",
                     "label": "Move a folder",
-                    "weight": "plain"
+                    "weight": "plain",
+                    "waits": "Waits for the sheet that picks the folder to move."
                 }
             ],
             "blocks": [

@@ -73,6 +73,30 @@ describe('blocks', () => {
         expect(button).toBe(
             '<button class="ui-btn" data-weight="primary" type="button">New</button>',
         );
+        const waiting = await rendered(
+            createElement(Button, {
+                label: 'Move a folder',
+                press: still,
+                small: false,
+                waits: 'Waits for the sheet that picks a folder.',
+                weight: 'plain',
+            }),
+        );
+        const switchWaits = await rendered(
+            createElement(Switch, {
+                busy: false,
+                label: 'Ports',
+                on: true,
+                press: still,
+                waits: 'Waits for the engine to turn an extension.',
+            }),
+        );
+        expect(waiting).toBe(
+            '<button class="ui-btn" data-weight="plain" disabled="" title="Waits for the sheet that picks a folder." type="button">Move a folder</button>',
+        );
+        expect(switchWaits).toContain(
+            'disabled="" title="Waits for the engine to turn an extension." role="switch" type="button"',
+        );
         expect(segment.match(/aria-pressed="true"/gu)).toHaveLength(1);
         expect(segment).toContain('<button aria-pressed="true" type="button">1 h</button>');
     });

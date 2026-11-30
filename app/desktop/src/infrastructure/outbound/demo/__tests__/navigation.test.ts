@@ -56,6 +56,7 @@ describe('navigation', () => {
                     card.switch.press.call,
                     card.switch.press.target,
                     card.switch.press.arguments,
+                    card.switch.press.waits,
                 ],
             ]),
         ).toStrictEqual([
@@ -63,13 +64,23 @@ describe('navigation', () => {
                 'Measures',
                 '1 sign-in needs you',
                 true,
-                ['extensions.off', 'measures', { machine: 'linux-dev' }],
+                [
+                    'extensions.off',
+                    'measures',
+                    { machine: 'linux-dev' },
+                    'Waits for the engine to turn an extension on or off.',
+                ],
             ],
             [
                 'Resting',
                 'off · starts with its Mac',
                 false,
-                ['extensions.on', 'resting', { machine: 'linux-dev' }],
+                [
+                    'extensions.on',
+                    'resting',
+                    { machine: 'linux-dev' },
+                    'Waits for the engine to turn an extension on or off.',
+                ],
             ],
         ]);
         expect(home?.title).toBe('Extensions');

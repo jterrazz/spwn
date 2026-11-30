@@ -90,6 +90,10 @@ func TestWhatABlockDoesNotHoldIsRefused(t *testing.T) {
 	if want := `{"kind":"call","asks":{"kind":"name","input":"machine"},"call":"example.free","label":"Free","weight":"danger"}`; string(asked) != want {
 		t.Errorf("an action is written %s, want %s", asked, want)
 	}
+	waiting, _ := json.Marshal(page.Ask{Call: "example.move", Label: "Move", Weight: "plain", Waits: "the sheet that picks a folder"})
+	if want := `{"kind":"call","asks":{"kind":"none"},"call":"example.move","label":"Move","waits":"the sheet that picks a folder","weight":"plain"}`; string(waiting) != want {
+		t.Errorf("an action that waits is written %s, want %s", waiting, want)
+	}
 	silent, _ := json.Marshal(page.Ask{Call: "example.read", Label: "Read", Weight: "plain"})
 	if want := `{"kind":"call","asks":{"kind":"none"},"call":"example.read","label":"Read","weight":"plain"}`; string(silent) != want {
 		t.Errorf("an action that asks nothing is written %s, want %s", silent, want)

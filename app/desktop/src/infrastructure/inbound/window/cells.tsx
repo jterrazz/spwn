@@ -42,6 +42,9 @@ export function Pressed({
                 hands.act(action);
             }}
             small={small}
+            {...(action.kind === 'call' && action.waits !== undefined
+                ? { waits: action.waits }
+                : {})}
             weight={action.weight}
         />
     );

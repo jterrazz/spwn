@@ -670,6 +670,7 @@ type Ask = page.Ask
 | `call`      | `string`            |                                                                                                                                                                |
 | `label`     | `string`            |                                                                                                                                                                |
 | `target`    | `string`            |                                                                                                                                                                |
+| `waits`     | `string`            |                                                                                                                                                                |
 | `weight`    | `string`            |                                                                                                                                                                |
 
 ### Open

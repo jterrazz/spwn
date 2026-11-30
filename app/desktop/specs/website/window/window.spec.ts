@@ -51,6 +51,28 @@ describe('window', () => {
         expect(result.errors.text).toBe('');
     });
 
+    test('a button whose call waits for what is not built is drawn, and takes no press', async () => {
+        // Given - Storage and Ports, whose sheets are not built
+        const waiting = [
+            ['storage', 'Move a folder'],
+            ['ports', 'Share a port'],
+        ] as const;
+        const errors: string[] = [];
+        for (const [page, label] of waiting) {
+            const result = await website.visit(
+                `/proof.html?page=machine/${page}`,
+                async (visitor) => {
+                    // When - the button is looked for
+                    await visitor.see(disabled(button(label)));
+                },
+            );
+            errors.push(result.errors.text);
+        }
+
+        // Then - each is drawn closed to a press, and nothing went wrong
+        expect(errors).toStrictEqual(['', '']);
+    });
+
     test('a call the engine refuses says the sentence of its refusal', async () => {
         // Given - the Overview of Machine, in an engine that refuses every call
         const result = await website.visit(`${OPENING}&variant=refusing`, async (visitor) => {

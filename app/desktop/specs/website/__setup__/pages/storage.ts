@@ -131,7 +131,9 @@ export function storage(asked: Asked): PageDocument {
     return {
         actions: [
             call(`Free ${String(38)} GB`, 'storage.free', { weight: 'primary' }),
-            call('Move a folder', 'storage.move'),
+            call('Move a folder', 'storage.move', {
+                waits: 'Waits for the sheet that picks the folder to move.',
+            }),
         ],
         blocks,
         says: `This Mac · ${String(used)} GB used of ${String(DISK)} GB`,

@@ -158,6 +158,9 @@ export function switched(label: string, drawn: SwitchOf, hands: Hands): ReactEle
             press={() => {
                 hands.act(drawn.press);
             }}
+            {...(drawn.press.kind === 'call' && drawn.press.waits !== undefined
+                ? { waits: drawn.press.waits }
+                : {})}
         />
     );
 }

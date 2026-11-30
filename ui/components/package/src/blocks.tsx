@@ -6,7 +6,8 @@ export type Tone = 'bad' | 'busy' | 'new' | 'ok' | 'plain' | 'warn';
 /**
  * A button: its label, how much it weighs, small in a row or a notice, `filled` when it is the one that answers a
  * sheet, and what a press does. While `busy`, what it asked is being done: it says so and takes no press; `off`, it
- * takes none until what it waits for is given.
+ * takes none until what it waits for is given; and when it `waits` for something not built, it takes none and says
+ * what it waits for.
  */
 export function Button({
     busy,
@@ -15,6 +16,7 @@ export function Button({
     off,
     press,
     small,
+    waits,
     weight,
 }: {
     readonly busy?: boolean;
@@ -23,6 +25,7 @@ export function Button({
     readonly off?: boolean;
     readonly press: () => void;
     readonly small: boolean;
+    readonly waits?: string;
     readonly weight: 'danger' | 'plain' | 'primary';
 }): ReactElement {
     return (
@@ -31,11 +34,12 @@ export function Button({
             className={small ? 'ui-btn ui-sm' : 'ui-btn'}
             data-filled={filled === true ? true : undefined}
             data-weight={weight}
-            disabled={busy === true || off === true}
+            disabled={busy === true || off === true || waits !== undefined}
             onClick={(event) => {
                 event.stopPropagation();
                 press();
             }}
+            title={waits}
             type="button"
         >
             {label}
@@ -75,18 +79,21 @@ export function Segment({
 
 /**
  * A switch, on or off, read by its label: a press hands back the wish to turn it the other way. While `busy`, what it
- * asked is being done, and it takes no press.
+ * asked is being done, and it takes no press; when it `waits` for something not built, it takes none and says what
+ * it waits for.
  */
 export function Switch({
     busy,
     label,
     on,
     press,
+    waits,
 }: {
     readonly busy: boolean;
     readonly label: string;
     readonly on: boolean;
     readonly press: () => void;
+    readonly waits?: string;
 }): ReactElement {
     return (
         <button
@@ -94,12 +101,13 @@ export function Switch({
             aria-checked={on}
             aria-label={label}
             className="ui-switch"
-            disabled={busy}
+            disabled={busy || waits !== undefined}
             onClick={(event) => {
                 event.stopPropagation();
                 press();
             }}
             role="switch"
+            title={waits}
             type="button"
         />
     );

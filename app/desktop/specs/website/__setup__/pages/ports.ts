@@ -78,7 +78,12 @@ const PORTS: readonly Row[] = [
 export function ports(asked: Asked): PageDocument {
     const picked = scoped(asked);
     return {
-        actions: [call('Share a port', 'ports.share', { weight: 'primary' })],
+        actions: [
+            call('Share a port', 'ports.share', {
+                waits: 'Waits for the sheet that picks the port to share.',
+                weight: 'primary',
+            }),
+        ],
         blocks: [
             {
                 columns: [

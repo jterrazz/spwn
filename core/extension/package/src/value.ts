@@ -72,6 +72,7 @@ export type Action =
           readonly kind: 'call';
           readonly label: string;
           readonly target?: string;
+          readonly waits?: string;
           readonly weight: 'danger' | 'plain' | 'primary';
       }
     | {
