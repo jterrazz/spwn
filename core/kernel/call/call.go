@@ -30,7 +30,8 @@ type Declaration[In, Out any] struct {
 
 // value: one field of a call's In, named by its `json` tag; `call:"argument"` makes it a positional word of the
 // command, `call:"flag"` a `--name value`, `call:"switch"` a `--name` that holds no value, `true` when it is given.
-// A flag or a switch may also be written by one letter, its `short:"m"`, as `-m value`, or `-f` for a switch.
+// A flag or a switch may also be written by one letter, its `short:"m"`, as `-m value`, or `-f` for a switch. A flag
+// held by a pointer to a string is nil when it is not given, so the call tells it from a flag given empty.
 type Input struct {
 	Name     string
 	Argument bool
@@ -166,9 +167,13 @@ func inputsOf(in reflect.Type) ([]Input, error) {
 		field := in.Field(i)
 		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
 		how, short := field.Tag.Get("call"), field.Tag.Get("short")
+		held := field.Type
+		if held.Kind() == reflect.Pointer && how == "flag" {
+			held = held.Elem()
+		}
 		switch {
-		case field.Type.Kind() != reflect.String:
-			return nil, fmt.Errorf("input %s is not a string, the one kind this core derives", field.Name)
+		case held.Kind() != reflect.String:
+			return nil, fmt.Errorf("input %s is not a string, the one kind this core derives, nor a flag held by a pointer to one", field.Name)
 		case name == "":
 			return nil, fmt.Errorf("input %s has no json name", field.Name)
 		case how != "argument" && how != "flag" && how != "switch":

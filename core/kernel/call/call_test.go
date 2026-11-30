@@ -123,6 +123,38 @@ func TestALetterOfAFlagIsDerivedAndHeldAtComposition(t *testing.T) {
 	}]{"two flags written by one letter"}.bound(t)
 }
 
+type edited struct {
+	Name string  `json:"name" call:"argument"`
+	Team *string `json:"team" call:"flag"`
+}
+
+// invariant: a flag held by a pointer tells one given empty from one not given: nil when it is not there, and the
+// empty text when it is given empty. An argument and a switch are always strings.
+func TestAFlagHeldByAPointerTellsGivenEmptyFromNotGiven(t *testing.T) {
+	var got []*string
+	edit := call.Bind(call.Declaration[edited, greeting]{Name: "specimen.edit"}, func(_ context.Context, in edited) (greeting, error) {
+		got = append(got, in.Team)
+		return greeting{}, nil
+	})
+	if want := []call.Input{{Name: "name", Argument: true}, {Name: "team"}}; !reflect.DeepEqual(edit.Meta().Inputs, want) {
+		t.Errorf("got %+v, want %+v", edit.Meta().Inputs, want)
+	}
+	for _, in := range []string{`{"name":"neo"}`, `{"name":"neo","team":""}`, `{"name":"neo","team":"core"}`} {
+		if _, err := edit.Invoke(context.Background(), json.RawMessage(in), nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(got) != 3 || got[0] != nil || got[1] == nil || *got[1] != "" || got[2] == nil || *got[2] != "core" {
+		t.Errorf("got %v", got)
+	}
+	byLetter[struct {
+		Name *string `json:"name" call:"argument"`
+	}]{"an argument held by a pointer"}.bound(t)
+	byLetter[struct {
+		All *string `json:"all" call:"switch"`
+	}]{"a switch held by a pointer"}.bound(t)
+}
+
 func TestADeclarationNothingCanBeDerivedFromIsRefusedAtComposition(t *testing.T) {
 	type counted struct {
 		Times int `json:"times" call:"flag"`
