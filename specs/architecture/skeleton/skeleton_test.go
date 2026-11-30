@@ -872,7 +872,7 @@ const (
 	// value: the command line of the sound tree: a command per call a brick declares, one that is no call, the one
 	// sentence it says by itself, the one story it tells, and the list of what waits for its story.
 	soundCommands = "commands:\n    - {name: machines list, group: machine}\n    - {name: board post, group: os}\n    - {name: open, group: spwn, closed: true, because: 'It starts the app.'}\n"
-	soundMessages = "messages:\n    - {id: not-open, exit: 3, says: 'Spwn is not open.'}\nexits:\n    - {code: 0, means: 'Done.'}\n    - {code: 3, means: 'Spwn is not open.'}\ntones:\n    - {name: quiet, means: 'It matters less.'}\n" + soundSlots
+	soundMessages = "messages:\n    - {id: not-open, exit: 3, says: 'Spwn is not open.'}\nexits:\n    - {code: 0, means: 'Done.'}\n    - {code: 3, means: 'Spwn is not open.'}\ntones:\n    - {name: quiet, means: 'It matters less.'}\nwords:\n    - {id: aside, says: 'meanwhile', leads: 'An aside.'}\n" + soundSlots
 	soundSlots    = "envelope:\n    - {key: data, holds: 'The document.'}\n    - {key: citation, holds: 'Where it is read.', empty: true}\n"
 	soundNotice   = "package page\n\nfunc (Notice) block() string { return \"notice\" }\n\ntype (\n\tNotice struct {\n\t\tAction Button `json:\"action,omitempty\"`\n\t\tDetail string `json:\"detail\"`\n\t}\n)\n"
 	soundPage     = "type Page struct {\n\tID string `json:\"id\"`\n}\n"
@@ -883,7 +883,7 @@ const (
 	soundPresenters   = "package presenter\n\nvar presenters = map[string]func(any) bool{\n\t\"machines.list\": fleet,\n}\n"
 	soundDrawnPending = "board.post\n"
 	soundStory        = "description: 'A message is posted to a channel.'\nruns:\n    - command: 'board post dev hello'\n      exit: 0\n      stdout: |\n          posted\n"
-	soundPending      = "command machines list\nrefusal machines list not-open\nrefusal board post not-open\ncommand open\nmessage not-open\nexit 3\noption --json\noption --quiet\noption --on\noption --help\noption --version\n"
+	soundPending      = "command machines list\nrefusal machines list not-open\nrefusal board post not-open\ncommand open\nmessage not-open\nword aside\nexit 3\noption --json\noption --quiet\noption --on\noption --help\noption --version\n"
 	owners            = "the migration map gives every path one owner"
 )
 
@@ -1511,6 +1511,12 @@ var fixtures = []fixture{
 	{storied, "a message that exits with a status nothing declares", func(f map[string]string) {
 		f["app/cli/messages.yaml"] = strings.Replace(soundMessages, "exit: 3", "exit: 4", 1)
 	}, "app/cli/messages.yaml: the message not-open exits with 4, which is no status the command line declares", ""},
+	{storied, "a word with no story and no pending line", func(f map[string]string) {
+		f["app/cli/specs/stories/pending.txt"] = strings.Replace(soundPending, "word aside\n", "", 1)
+	}, "app/cli/specs/stories/pending.txt: `word aside` has no story and no line here", ""},
+	{storied, "a word that is a message too", func(f map[string]string) {
+		f["app/cli/messages.yaml"] = strings.Replace(soundMessages, "id: aside", "id: not-open", 1)
+	}, "app/cli/messages.yaml: declares the word not-open twice, or as a message too: a word has one owner", ""},
 
 	{sentences, "a message that holds a description in the place of its sentence", func(f map[string]string) {
 		f["app/cli/messages.yaml"] = strings.Replace(soundMessages, "exits:", "    - {id: declined, exit: 3}\nexits:", 1)
@@ -1518,6 +1524,9 @@ var fixtures = []fixture{
 	{sentences, "a message that both says and owes", func(f map[string]string) {
 		f["app/cli/messages.yaml"] = strings.Replace(soundMessages, "says: 'Spwn is not open.'", "says: 'Spwn is not open.', owed: 'That it is closed.'", 1)
 	}, "app/cli/messages.yaml: the message not-open holds its sentence and says it is owed", ""},
+	{sentences, "a word that does not say what it leads", func(f map[string]string) {
+		f["app/cli/messages.yaml"] = strings.Replace(soundMessages, "leads: 'An aside.'", "leads: ''", 1)
+	}, "app/cli/messages.yaml: the word aside does not hold the word it draws and what it leads", ""},
 	{sentences, "a presenter that words an empty list", func(f map[string]string) {
 		f["app/cli/presentation/presenter/machines.go"] = "package presenter\n\nconst empty = `No machine yet`\n"
 	}, "app/cli/presentation/presenter/machines.go: says `No machine yet`: no code of the command line forms a sentence", ""},
@@ -2521,7 +2530,7 @@ var kept = []struct {
 	}},
 	{storied, "a refusal told by the run that says its sentence and exits with its status", func(f map[string]string) {
 		f["app/cli/specs/stories/board/closed.spec.yaml"] = "description: 'Nothing is posted while Spwn is closed.'\nruns:\n    - command: 'board post dev hello'\n      exit: 3\n      stderr: |\n          Spwn is not open.\n"
-		f["app/cli/specs/stories/pending.txt"] = "command machines list\nrefusal machines list not-open\ncommand open\noption --json\noption --quiet\noption --on\noption --help\noption --version\n"
+		f["app/cli/specs/stories/pending.txt"] = "command machines list\nrefusal machines list not-open\ncommand open\nword aside\noption --json\noption --quiet\noption --on\noption --help\noption --version\n"
 	}},
 	{storied, "a failure told by the run that says its sentence and exits with its status", func(f map[string]string) {
 		f[goneFile] = gone

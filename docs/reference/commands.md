@@ -248,7 +248,6 @@ What the command line says by itself, from `app/cli/messages.yaml`: the sentence
 | Message              | Exit | Says                                                                                                     | Story   |
 | -------------------- | ---- | -------------------------------------------------------------------------------------------------------- | ------- |
 | `not-open`           | 3    | Spwn is not open. Open it: spwn open                                                                     | pending |
-| `repair`             | 0    | repair                                                                                                   | pending |
 | `unknown-command`    | 2    | (owed) that no command has this name, and the one it meant when one is near                              | pending |
 | `bad-input`          | 2    | (owed) which input is missing, unknown or said twice, and the usage of the command                       | pending |
 | `needs-terminal`     | 2    | (owed) that the question cannot be asked here, and the option that answers it                            | pending |
@@ -256,6 +255,14 @@ What the command line says by itself, from `app/cli/messages.yaml`: the sentence
 | `declined`           | 1    | (owed) that nothing was changed, since the answer was no                                                 | pending |
 | `one-machine-or-all` | 2    | (owed) that a command runs on one machine or on all of them, never both                                  | pending |
 | `working-on`         | 0    | (owed) the header of a command that runs where `spwn use` pointed this terminal: the machine it works on | pending |
+
+## The words of the command line
+
+What the command line draws inside what it says, at whatever status it exits with: the word, and what it leads.
+
+| Word     | Says   | Leads                                                  | Story |
+| -------- | ------ | ------------------------------------------------------ | ----- |
+| `repair` | repair | The repair of a refusal, in both forms a person reads. | told  |
 
 ## The exit statuses
 
