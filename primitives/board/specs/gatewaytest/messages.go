@@ -1,6 +1,7 @@
 package gatewaytest
 
 import (
+	"context"
 	"errors"
 	"path/filepath"
 	"slices"
@@ -13,9 +14,10 @@ import (
 // included: it is what licenses the fake to stand for the real one. A new
 // world gives an adapter and a project folder that exists in it.
 func Messages(t *testing.T, world func(t *testing.T) (messages gateway.Messages, project string)) {
+	ctx := context.Background()
 	t.Run("a channel nothing was posted to is not found", func(t *testing.T) {
 		messages, project := world(t)
-		texts, found, err := messages.Texts(project, "general")
+		texts, found, err := messages.Texts(ctx, project, "general")
 		if err != nil || found || len(texts) != 0 {
 			t.Errorf("got %q, found %v, %v", texts, found, err)
 		}
@@ -24,21 +26,21 @@ func Messages(t *testing.T, world func(t *testing.T) (messages gateway.Messages,
 		messages, project := world(t)
 		posted := []string{"first", "two\nlines and a \"quote\"", "héllo → 3"}
 		for _, text := range posted {
-			if err := messages.Append(project, "general", text); err != nil {
+			if err := messages.Append(ctx, project, "general", text); err != nil {
 				t.Fatal(err)
 			}
 		}
-		texts, found, err := messages.Texts(project, "general")
+		texts, found, err := messages.Texts(ctx, project, "general")
 		if err != nil || !found || !slices.Equal(texts, posted) {
 			t.Errorf("got %q, found %v, %v", texts, found, err)
 		}
 	})
 	t.Run("two channels never mix", func(t *testing.T) {
 		messages, project := world(t)
-		if err := errors.Join(messages.Append(project, "general", "here"), messages.Append(project, "release-notes", "there")); err != nil {
+		if err := errors.Join(messages.Append(ctx, project, "general", "here"), messages.Append(ctx, project, "release-notes", "there")); err != nil {
 			t.Fatal(err)
 		}
-		texts, _, err := messages.Texts(project, "release-notes")
+		texts, _, err := messages.Texts(ctx, project, "release-notes")
 		if err != nil || !slices.Equal(texts, []string{"there"}) {
 			t.Errorf("got %q, %v", texts, err)
 		}
@@ -46,10 +48,10 @@ func Messages(t *testing.T, world func(t *testing.T) (messages gateway.Messages,
 	t.Run("a project folder that does not exist is said, and nothing is created", func(t *testing.T) {
 		messages, project := world(t)
 		absent := filepath.Join(project, "absent")
-		if err := messages.Append(absent, "general", "lost"); !errors.Is(err, gateway.ErrNoProject) {
+		if err := messages.Append(ctx, absent, "general", "lost"); !errors.Is(err, gateway.ErrNoProject) {
 			t.Errorf("append: got %v", err)
 		}
-		if _, _, err := messages.Texts(absent, "general"); !errors.Is(err, gateway.ErrNoProject) {
+		if _, _, err := messages.Texts(ctx, absent, "general"); !errors.Is(err, gateway.ErrNoProject) {
 			t.Errorf("texts: got %v", err)
 		}
 	})

@@ -1,26 +1,36 @@
 package files
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
-	"io/fs"
-	"os"
-	"path/filepath"
 
 	"go.yaml.in/yaml/v3"
 
+	system "spwn.sh/core/engine/system/contract"
+	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/machine/setting/internal/domain"
 )
 
-// value: the settings of a project folder: the ones the plugins of its store hold, each declared in the
-// `store/plugins/<plugin>/entry.yaml` of the plugin that holds it, and the values kept in
-// `.spwn/settings/<machine>.json`. The zero value is the current folder.
+// value: the most bytes a declaration or a file of values is read at.
+const most = 1 << 20
+
+// value: the settings of a project folder, read and written through the door of its files: the ones the plugins of
+// its store hold, each declared in the `store/plugins/<plugin>/entry.yaml` of the plugin that holds it, and the values
+// kept in `.spwn/settings/<machine>.json`.
 type Store struct {
-	Root string
+	Files system.Files
 }
 
+// value: the folder the values of each machine are kept in.
+const values = ".spwn/settings"
+
 func (s Store) Setting(name string) (domain.Declared, bool, error) {
-	plugins, err := filepath.Glob(filepath.Join(s.Root, "store", "plugins", "*", "entry.yaml"))
+	ctx := context.Background()
+	plugins, err := s.Files.List(ctx, "store/plugins")
+	if absent(err) {
+		return domain.Declared{}, false, nil
+	}
 	if err != nil {
 		return domain.Declared{}, false, err
 	}
@@ -31,9 +41,12 @@ func (s Store) Setting(name string) (domain.Declared, bool, error) {
 				Values []string `yaml:"values"`
 			} `yaml:"settings"`
 		}
-		raw, err := os.ReadFile(plugin)
+		read, err := s.Files.Read(ctx, "store/plugins/"+plugin+"/entry.yaml", most)
+		if absent(err) {
+			continue
+		}
 		if err == nil {
-			err = yaml.Unmarshal(raw, &entry)
+			err = yaml.Unmarshal(read.Bytes, &entry)
 		}
 		if err != nil {
 			return domain.Declared{}, false, err
@@ -48,52 +61,60 @@ func (s Store) Setting(name string) (domain.Declared, bool, error) {
 }
 
 func (s Store) Set(machine, name, value string) error {
-	values, err := s.values(machine)
+	kept, seen, err := s.values(machine)
 	if err != nil {
 		return err
 	}
-	values[name] = value
-	return s.write(machine, values)
+	kept[name] = value
+	return s.write(machine, kept, seen)
 }
 
 func (s Store) Get(machine, name string) (string, bool, error) {
-	values, err := s.values(machine)
-	value, set := values[name]
+	kept, _, err := s.values(machine)
+	value, set := kept[name]
 	return value, set, err
 }
 
 func (s Store) Unset(machine, name string) error {
-	values, err := s.values(machine)
+	kept, seen, err := s.values(machine)
 	if err != nil {
 		return err
 	}
-	delete(values, name)
-	return s.write(machine, values)
+	delete(kept, name)
+	return s.write(machine, kept, seen)
 }
 
 func (s Store) file(machine string) string {
-	return filepath.Join(s.Root, ".spwn", "settings", machine+".json")
+	return values + "/" + machine + ".json"
 }
 
-func (s Store) values(machine string) (map[string]string, error) {
-	values := map[string]string{}
-	raw, err := os.ReadFile(s.file(machine))
-	if errors.Is(err, fs.ErrNotExist) {
-		return values, nil
+func (s Store) values(machine string) (map[string]string, system.Seen, error) {
+	kept := map[string]string{}
+	read, err := s.Files.Read(context.Background(), s.file(machine), most)
+	if absent(err) {
+		return kept, system.Seen{}, nil
 	}
 	if err == nil {
-		err = json.Unmarshal(raw, &values)
+		err = json.Unmarshal(read.Bytes, &kept)
 	}
-	return values, err
+	return kept, read.Seen, err
 }
 
-func (s Store) write(machine string, values map[string]string) error {
-	raw, err := json.MarshalIndent(values, "", "  ")
+// invariant: the values of a machine are replaced whole, held against what was read of them.
+func (s Store) write(machine string, kept map[string]string, seen system.Seen) error {
+	raw, err := json.MarshalIndent(kept, "", "  ")
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(s.file(machine)), 0o755); err != nil {
+	ctx := context.Background()
+	if err := s.Files.Make(ctx, values); err != nil {
 		return err
 	}
-	return os.WriteFile(s.file(machine), append(raw, '\n'), 0o644)
+	return s.Files.Write(ctx, s.file(machine), append(raw, '\n'), 0o644, seen)
+}
+
+// value: whether the door said the name is not there, the file or a folder on its way.
+func absent(err error) bool {
+	var refused *failure.Error
+	return errors.As(err, &refused) && (refused.Mode.Code == system.NoFile.Code || refused.Mode.Code == system.NoFolder.Code)
 }

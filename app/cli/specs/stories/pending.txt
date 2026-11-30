@@ -160,8 +160,6 @@ option machines wake --no-packet
 refusal machines wake not-open
 command machinefile list
 refusal machinefile list not-open
-command machinefile plan
-option machinefile plan --file
 option machinefile plan --phase
 refusal machinefile plan not-open
 option machinefile apply --plan
@@ -494,6 +492,7 @@ failure system.failed
 failure system.hostile-archive
 failure system.interrupted
 failure system.link
+failure system.moved
 failure system.no-file
 failure system.no-folder
 failure system.no-program

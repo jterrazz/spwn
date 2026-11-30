@@ -1,11 +1,10 @@
 package files_test
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
+	systemfake "spwn.sh/core/engine/system/specs/fake"
 	"spwn.sh/core/machine/setting/internal/application/gateway"
 	"spwn.sh/core/machine/setting/internal/domain"
 	"spwn.sh/core/machine/setting/internal/infrastructure/files"
@@ -14,18 +13,12 @@ import (
 
 func TestTheFilesAreAShelfAndItsValues(t *testing.T) {
 	gatewaytest.Contract(t, func(t *testing.T, declared ...domain.Declared) (gateway.Shelf, gateway.Values) {
-		root := t.TempDir()
+		project := systemfake.NewFiles()
 		for _, setting := range declared {
-			folder := filepath.Join(root, "store", "plugins", setting.Name)
-			if err := os.MkdirAll(folder, 0o755); err != nil {
-				t.Fatal(err)
-			}
 			entry := "kind: plugin\nname: " + setting.Name + "\nsettings:\n    - name: " + setting.Name + "\n      values: [" + strings.Join(setting.Values, ", ") + "]\n"
-			if err := os.WriteFile(filepath.Join(folder, "entry.yaml"), []byte(entry), 0o644); err != nil {
-				t.Fatal(err)
-			}
+			project.Lay("store/plugins/"+setting.Name+"/entry.yaml", []byte(entry), 0o644)
 		}
-		store := files.Store{Root: root}
+		store := files.Store{Files: project}
 		return store, store
 	})
 }

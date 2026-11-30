@@ -2,30 +2,29 @@ package specs_test
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"spwn.sh/core/engine/specs/extensiontest"
+	systemfake "spwn.sh/core/engine/system/specs/fake"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/machine/machinefile"
 	"spwn.sh/core/machine/machinefile/contract"
 )
 
 // invariant: what a machine declares under a key is read from the real file it follows, under a key the brick has
-// never heard of; a machine that follows none declares nothing, and a file it follows that is gone is refused.
+// never heard of; a machine that follows none declares nothing, and a file it follows that is gone, or that the
+// folder of the project does not give, is refused.
 func TestWhatTheFileAMachineFollowsDeclaresUnderAKey(t *testing.T) {
-	project := t.TempDir()
-	if err := os.WriteFile(filepath.Join(project, "Machinefile"), []byte("greeting: hello\nswitches:\n    example: off\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	project := systemfake.NewFiles()
+	project.Lay("Machinefile", []byte("greeting: hello\nswitches:\n    example: off\n"), 0o644)
 	part := machinefile.Compose(project, nil)
 	machines := map[string]*extensiontest.Machine{
 		"dev":  extensiontest.NewMachine("dev", part),
 		"lab":  extensiontest.NewMachine("lab", part),
 		"moor": extensiontest.NewMachine("moor", part),
+		"fen":  extensiontest.NewMachine("fen", part),
 	}
-	for name, file := range map[string]string{"lab": "Machinefile", "moor": "gone.yaml"} {
+	for name, file := range map[string]string{"lab": "Machinefile", "moor": "gone.yaml", "fen": "../Machinefile"} {
 		if err := extension.Remember(context.Background(), machines[name], contract.Follows, contract.Followed{File: file}); err != nil {
 			t.Fatal(err)
 		}
@@ -40,6 +39,7 @@ func TestWhatTheFileAMachineFollowsDeclaresUnderAKey(t *testing.T) {
 		{"lab", "switches", "Machinefile", `{"example":"off"}`, true, ""},
 		{"lab", "absent", "Machinefile", "", true, ""},
 		{"moor", "switches", "gone.yaml", "", true, "machinefile.no-file: gone.yaml"},
+		{"fen", "switches", "../Machinefile", "", true, "machinefile.unreadable: system.outside: ../Machinefile"},
 	} {
 		file, wanted, follows, err := read(context.Background(), c.machine, c.key)
 		said := ""
