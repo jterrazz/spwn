@@ -209,13 +209,15 @@ func TestAPageOfBlocksIsReadThroughItsCallAndTheTreeNamesIt(t *testing.T) {
 	specimen := []extension.Extension{example.Extension()}
 	dev := `{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}`
 	lab := `{"label":"lab","mark":"machine","nested":false,"note":{"amount":{"unit":"count","value":1},"urgent":true},"page":"machine/lab"}`
+	every := `{"entries":[{"label":"Example","mark":"plug","nested":false,"page":"machine/example"}],"title":"Extensions"}`
+	welcomed := `[{"kind":"named","label":"dev","mark":"blue","nested":false,"opens":"machine/dev"},{"kind":"text","quiet":false,"text":"welcome"}]`
 	for _, step := range []struct {
 		does   string
 		args   []string
 		stdout string
 	}{
 		{"the tree, a place per machine, the core's page before the specimen's, and the stopped machine counted in the inbox", []string{"navigation", "read"},
-			`{"agent":[],"inbox":{"needs":[` + lab + `],"waits":[]},"machine":[{"entries":[` + dev + `,` + lab + `],"title":"Machines"}],"os":[],"places":[` +
+			`{"agent":[],"inbox":{"needs":[` + lab + `],"waits":[]},"machine":[{"entries":[` + dev + `,` + lab + `],"title":"Machines"},` + every + `],"os":[],"places":[` +
 				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + dev + `,"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/dev/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/dev/example"}]}]},` +
 				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + lab + `,"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/lab/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/lab/example"}]}]}],` +
 				`"waiting":{"inbox":1,"settings":0}}` + "\n"},
@@ -224,7 +226,14 @@ func TestAPageOfBlocksIsReadThroughItsCallAndTheTreeNamesIt(t *testing.T) {
 				`{"id":"bb2316e6","from":"This Mac","machine":"lab","check":"welcomed","tone":"warn","says":"this check could not be read: the machine could not be reached, so nothing was asked of it","repair":"list what needs you again, and report the check if it stays unread","unread":true,"cleared":false}],` +
 				`"counts":[{"machine":"dev","needs":0},{"machine":"lab","needs":1}]}` + "\n"},
 		{"the pages that can be read", []string{"pages", "list"},
-			`{"pages":[{"page":"machine/dev/overview","title":"Overview"},{"page":"machine/dev/example","title":"Example"},{"page":"machine/lab/overview","title":"Overview"},{"page":"machine/lab/example","title":"Example"}]}` + "\n"},
+			`{"pages":[{"page":"machine/example","title":"Example"},{"page":"machine/dev/overview","title":"Overview"},{"page":"machine/dev/example","title":"Example"},{"page":"machine/lab/overview","title":"Overview"},{"page":"machine/lab/example","title":"Example"}]}` + "\n"},
+		{"the page of the specimen over every machine: one row each, the stopped one saying why", []string{"pages", "read", "machine/example"},
+			`{"document":{"blocks":[{"kind":"table","columns":["Machine","Word"],"none":"No machine is listed.","rows":[` + welcomed + `,` +
+				`[{"kind":"named","label":"lab","mark":"blue","nested":false,"opens":"machine/lab"},{"kind":"text","quiet":true,"text":"the machine did not answer the specimen"}]],` +
+				`"title":"Welcome"}],"says":"The word of welcome of every machine."},"kept":false,"state":"read"}` + "\n"},
+		{"the same page over the one machine its scope names", []string{"pages", "read", "machine/example", "--scope", "dev"},
+			`{"document":{"blocks":[{"kind":"table","columns":["Machine","Word"],"none":"No machine is listed.","rows":[` + welcomed + `],` +
+				`"title":"Welcome"}],"says":"The word of welcome of every machine."},"kept":false,"state":"read"}` + "\n"},
 		{"the core's own page of the stopped machine, which says the need its check could not be read", []string{"pages", "read", "machine/lab/overview"},
 			`{"document":{"blocks":[` +
 				`{"kind":"notice","detail":"list what needs you again, and report the check if it stays unread","title":"this check could not be read: the machine could not be reached, so nothing was asked of it","tone":"warn"},` +

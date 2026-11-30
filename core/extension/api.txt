@@ -113,6 +113,8 @@ const (
 
 const API = 24
 
+const Everywhere = page.Everywhere
+
 const ThisMac = "This Mac"
 
 func Bind[In, Out any](declared Declaration[In, Out], run func(context.Context, Machine, In) (Out, error)) Call
@@ -405,6 +407,11 @@ type Machine interface {
 	Installed(ctx context.Context, path string) (bool, error)
 }
 
+type Missed struct {
+	Code	string	`json:"code,omitempty"`
+	Why	string	`json:"why"`
+}
+
 type Outline struct {
 	Kinds		[]string
 	Calls		[]string
@@ -436,6 +443,8 @@ type Page struct {
 
 	Blocks	func(answer json.RawMessage) (Document, error)
 
+	Every	func(scoped json.RawMessage) (Document, error)
+
 	Code	string
 
 	Brief	func(ctx context.Context, machine Machine) (string, error)
@@ -458,6 +467,17 @@ type Rooted interface {
 	Run(ctx context.Context) error
 
 	End(ctx context.Context) error
+}
+
+type Row[Out any] struct {
+	Target	string	`json:"target"`
+	Answer	*Out	`json:"answer,omitempty"`
+	Missed	*Missed	`json:"missed,omitempty"`
+}
+
+type Scoped[Out any] struct {
+	Scope	string		`json:"scope"`
+	Rows	[]Row[Out]	`json:"rows"`
 }
 
 type Space string

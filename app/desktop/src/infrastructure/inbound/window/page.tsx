@@ -43,11 +43,13 @@ export function dated(at: string | undefined, zone?: string): string {
     return `on ${clock.format(instant)}`;
 }
 
-// invariant: a refusal is said for what it is: the engine's own words when it gave some, the mark it left when that
-// invariant: is all it sent, and never a cause the engine did not say.
+// invariant: a refusal is said for what it is: "The engine said" only before the words of a refusal the engine sent,
+// invariant: which carries its mark; a reason with no mark, the desktop's own when the engine was lost or answered
+// invariant: what it cannot read, is said as a reason and given to nobody; the mark alone when that is all it sent;
+// invariant: and never a cause the engine did not say.
 function refused(why: string | undefined, marked: string | undefined): string {
     if (why !== undefined) {
-        return `The engine said: ${why}`;
+        return marked === undefined ? `Not read: ${why}` : `The engine said: ${why}`;
     }
     return marked === undefined
         ? 'The engine refused it, and said no more.'

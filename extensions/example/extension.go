@@ -61,7 +61,7 @@ func Extension() extension.Extension {
 		Calls:    []extension.Call{extension.Bind(read, answer)},
 		Commands: []extension.Command{{Call: read.Name, On: extension.OnMachine, Refuses: []string{"example.unanswered"}}},
 		Keys:     []extension.Key{extension.KeyOf("example", plan)},
-		Pages:    []extension.Page{{ID: "example", Title: "Example", Icon: extension.PlugIcon, Order: 7, Pattern: extension.Listing, Answers: read.Name, Blocks: drawn, Brief: greeted}},
+		Pages:    []extension.Page{{ID: "example", Title: "Example", Icon: extension.PlugIcon, Order: 7, Pattern: extension.Listing, Answers: read.Name, Blocks: drawn, Every: everywhere, Brief: greeted}},
 		Checks:   []extension.Check{{Name: "welcomed", Read: welcomed}},
 		Jobs:     []extension.Job{{Name: "greet", Run: greet}},
 
@@ -79,6 +79,30 @@ func drawn(answer json.RawMessage) (extension.Document, error) {
 	return extension.Document{
 		Says:   "The word of welcome of a machine.",
 		Blocks: []extension.Block{extension.Notice{Title: "Welcome", Detail: answered.Answer, Tone: extension.Plain}},
+	}, nil
+}
+
+// value: the presenter of the specimen over every machine: one row per machine, its word of welcome or why it has
+// none.
+func everywhere(scoped json.RawMessage) (extension.Document, error) {
+	var answered extension.Scoped[note]
+	if err := json.Unmarshal(scoped, &answered); err != nil {
+		return extension.Document{}, err
+	}
+	rows := [][]extension.Cell{}
+	for _, row := range answered.Rows {
+		said := extension.Text{Text: "not read"}
+		switch {
+		case row.Answer != nil:
+			said = extension.Text{Text: row.Answer.Answer}
+		case row.Missed != nil:
+			said = extension.Text{Quiet: true, Text: row.Missed.Why}
+		}
+		rows = append(rows, []extension.Cell{extension.Named{Label: row.Target, Mark: "blue", Opens: extension.MachinePlace(row.Target)}, said})
+	}
+	return extension.Document{
+		Says:   "The word of welcome of every machine.",
+		Blocks: []extension.Block{extension.Table{Title: "Welcome", Columns: []string{"Machine", "Word"}, None: "No machine is listed.", Rows: rows}},
 	}, nil
 }
 

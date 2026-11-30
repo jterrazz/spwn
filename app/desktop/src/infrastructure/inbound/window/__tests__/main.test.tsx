@@ -257,6 +257,20 @@ describe('main', () => {
         expect(bare).toContain('<span>The engine refused it, and said no more.</span>');
     });
 
+    test('a page the desktop could not read says its reason as a reason, never as words of the engine', async () => {
+        // Given - the first page, unread for a reason of the desktop's own, with no mark of the engine
+        const lost = await page(START, RUNNING, {
+            state: 'unread',
+            why: 'the engine ended the call before it answered',
+        });
+
+        // Then - it says it could not be read, and why, given to nobody
+        expect(lost).toContain(
+            '<b>Overview could not be read</b><span>Not read: the engine ended the call before it answered</span>',
+        );
+        expect(lost).not.toContain('The engine said');
+    });
+
     test('a page read as holding nothing says so, in its own words when it has some, with the way to what explains', async () => {
         // Given - the first page, read, its document without a row, with and without its own sentence
         const bare = await page(START, RUNNING, {

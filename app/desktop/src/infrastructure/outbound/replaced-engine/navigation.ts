@@ -1,56 +1,12 @@
 import type { Navigation, NavigationEntry, NavigationGroup, Space } from '@spwn/extension';
 
-type Listed = readonly (readonly [label: string, mark: string])[];
+import { recorded } from './tree.generated.ts';
 
-type Titled = readonly (readonly [title: string, entries: Listed])[];
+// value: a group of the tree the replaced engine cannot give, as the recording of this adapter holds it.
+type Recorded = (typeof recorded)[Space][number];
 
-// value: the entries the replaced engine cannot give, written here until the engine of this tree answers its
-// value: navigation. What this file answers for a recorded world is `specs/navigation/navigation.read.json`: the
-// value: document the engine of this tree will have to give, so the swap removes this file and keeps the menu.
-const OPENING: Listed = [
-    ['Overview', 'grid'],
-    ['Library', 'library'],
-];
-
-const MACHINE: Listed = [
-    ['Activity', 'pulse'],
-    ['Storage', 'disk'],
-    ['Ports', 'arrows'],
-    ['Accounts', 'key'],
-    ['Awake', 'sun'],
-    ['Automations', 'layers'],
-];
-
-const AGENT: Titled = [
-    [
-        'Workforce',
-        [
-            ['Agents', 'agent'],
-            ['Teams', 'team'],
-            ['Sandboxes', 'box'],
-        ],
-    ],
-    ['Extensions', [['Bridge', 'link']]],
-];
-
-const OS: Titled = [
-    [
-        'Work',
-        [
-            ['Studios', 'globe'],
-            ['Projects', 'folder'],
-            ['Workflows', 'flow'],
-        ],
-    ],
-    ['Knowledge', [['Wiki', 'book']]],
-    [
-        'Extensions',
-        [
-            ['Specs', 'specs'],
-            ['Design', 'shapes'],
-        ],
-    ],
-];
+// value: the title of the one group the engine fills, with its Macs and their machines.
+const MACHINES = 'Machines';
 
 // value: the data colours a machine's dot takes, in the order machines are listed.
 export const COLOURS = [
@@ -64,15 +20,15 @@ export const COLOURS = [
     'slate',
 ] as const;
 
-function group(space: Space, title: string | undefined, listed: Listed): NavigationGroup {
+function group(space: Space, given: Recorded): NavigationGroup {
     return {
-        entries: listed.map(([label, mark]) => ({
+        entries: given.entries.map(({ label, mark }) => ({
             label,
             mark,
             nested: false,
             page: `${space}/${label.toLowerCase()}`,
         })),
-        ...(title === undefined ? {} : { title }),
+        ...(given.title === undefined ? {} : { title: given.title }),
     };
 }
 
@@ -102,30 +58,21 @@ function machines(macs: readonly Listing[], unread: NavigationGroup['unread']): 
             listed += 1;
         }
     }
-    return { entries, title: 'Machines', ...(unread === undefined ? {} : { unread }) };
+    return { entries, title: MACHINES, ...(unread === undefined ? {} : { unread }) };
 }
 
 /**
- * The navigation of the three spaces, the Macs and machines of the engine in their group of Machine; `unread`
- * when the engine has not read them, so the group says so and lists none.
+ * The navigation of the three spaces, each group as the recording of this adapter holds it, and the Macs and machines
+ * of the engine in the group of the machines; `unread` when the engine has not read them, so the group says so and
+ * lists none.
  */
 export function navigationOf(
     macs: readonly Listing[],
     unread: NavigationGroup['unread'],
 ): Navigation {
-    return {
-        agent: [
-            group('agent', undefined, OPENING),
-            ...AGENT.map(([title, listed]) => group('agent', title, listed)),
-        ],
-        machine: [
-            group('machine', undefined, OPENING),
-            machines(macs, unread),
-            group('machine', 'Extensions', MACHINE),
-        ],
-        os: [
-            group('os', undefined, OPENING),
-            ...OS.map(([title, listed]) => group('os', title, listed)),
-        ],
-    };
+    const tree = (space: Space): NavigationGroup[] =>
+        recorded[space].map((given) =>
+            given.title === MACHINES ? machines(macs, unread) : group(space, given),
+        );
+    return { agent: tree('agent'), machine: tree('machine'), os: tree('os') };
 }

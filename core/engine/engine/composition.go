@@ -617,6 +617,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	}}
 	calls := slices.Concat(fleet.given.Calls, []call.Handler{
 		call.Bind(contract.StatusOf, engine.Status),
+		call.Bind(contract.JudgeOf, engine.Judge),
 		call.Bind(contract.Extensions, engine.List),
 		call.Bind(contract.ExtensionOf, engine.Show),
 		call.Bind(contract.ConfigurationOf, engine.Configuration),
@@ -642,7 +643,12 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		calls = append(calls, host.Calls(part, open(part))...)
 		on := switched(*switches, part)
 		for _, given := range part.Pages {
-			shown = append(shown, navigation.Page{ID: given.ID, Title: given.Title, Icon: string(given.Icon), Order: given.Order, Space: string(part.Space), Read: host.Reads(part, given, open(part)), On: on})
+			shown = append(shown, navigation.Page{ID: given.ID, Title: given.Title, Icon: string(given.Icon), Order: given.Order, Space: string(part.Space), Read: host.Reads(part, given, open(part)), Every: host.Every(part, given, open(part)), On: on})
+		}
+		if part.Outline != nil {
+			for _, given := range part.Outline.Pages {
+				shown = append(shown, navigation.Page{ID: given.ID, Title: given.Title, Icon: string(given.Icon), Order: given.Order, Space: string(part.Space), Outline: true})
+			}
 		}
 	}
 	calls = append(calls, needs.Calls...)
