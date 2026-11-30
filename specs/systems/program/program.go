@@ -7,6 +7,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"time"
 )
 
 // value: what a system holds that a program reads and writes: its files, each by its absolute path, the folders made
@@ -17,9 +18,14 @@ import (
 // the services its service manager knows, each by its unit's name; and the account a Mac logs in at its start, none
 // for one that asks; the casks Homebrew holds; and what the tailnet is served, each target by the port it is served
 // on; and the hardware its kernel reports at work; and, of the services a program signs in to over the network, the
-// account each token is taken as, a token they do not name being one they refuse. Two programs meet here and nowhere
-// else.
+// account each token is taken as, a token they do not name being one they refuse; and the number of the machine's
+// user, the moment its clock says, how it is powered, and the jobs its job manager holds for that user, each by its
+// label. Two programs meet here and nowhere else.
 type State struct {
+	UID        int
+	Moment     time.Time
+	Power      Power
+	Jobs       map[string]Job
 	LoginUser  string
 	Home       string
 	Workdir    string
@@ -46,6 +52,20 @@ type Hardware struct {
 	Load       [3]float64
 	Memory     Memory
 	Root       Disk
+}
+
+// value: how a machine is powered: whether it has a battery, its charge in percent, and whether it draws from it now.
+type Power struct {
+	Battery   bool
+	Percent   int
+	OnBattery bool
+}
+
+// value: one job a job manager holds for the machine's user: the process it runs now, none when it waits, and the
+// status its last run exited with.
+type Job struct {
+	PID  int
+	Exit int
 }
 
 // value: the memory of a machine: all of it, and what the system could hand a program now.
@@ -132,6 +152,7 @@ type User struct {
 // its own, so that what one run writes is never seen by the state it started from.
 func (s State) Clone() State {
 	return State{
+		UID: s.UID, Moment: s.Moment, Power: s.Power, Jobs: maps.Clone(s.Jobs),
 		LoginUser: s.LoginUser, Home: s.Home, Workdir: s.Workdir, Files: maps.Clone(s.Files), Folders: maps.Clone(s.Folders), Held: slices.Clone(s.Held),
 		Users: slices.Clone(s.Users), Owners: maps.Clone(s.Owners), Modes: maps.Clone(s.Modes), Packages: maps.Clone(s.Packages),
 		Upgradable: slices.Clone(s.Upgradable), Services: maps.Clone(s.Services), Casks: slices.Clone(s.Casks), Shares: maps.Clone(s.Shares),

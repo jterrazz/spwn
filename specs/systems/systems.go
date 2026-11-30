@@ -7,11 +7,14 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"time"
 
 	"spwn.sh/specs/systems/program"
 	aptget "spwn.sh/specs/systems/programs/apt-get"
 	"spwn.sh/specs/systems/programs/brew"
+	"spwn.sh/specs/systems/programs/caffeinate"
 	"spwn.sh/specs/systems/programs/cat"
+	"spwn.sh/specs/systems/programs/date"
 	"spwn.sh/specs/systems/programs/defaults"
 	"spwn.sh/specs/systems/programs/df"
 	dpkgquery "spwn.sh/specs/systems/programs/dpkg-query"
@@ -19,9 +22,12 @@ import (
 	"spwn.sh/specs/systems/programs/getent"
 	"spwn.sh/specs/systems/programs/gh"
 	"spwn.sh/specs/systems/programs/git"
+	"spwn.sh/specs/systems/programs/id"
+	"spwn.sh/specs/systems/programs/launchctl"
 	"spwn.sh/specs/systems/programs/mkdir"
 	"spwn.sh/specs/systems/programs/npm"
 	"spwn.sh/specs/systems/programs/nproc"
+	"spwn.sh/specs/systems/programs/pmset"
 	"spwn.sh/specs/systems/programs/printenv"
 	"spwn.sh/specs/systems/programs/rm"
 	"spwn.sh/specs/systems/programs/stat"
@@ -36,7 +42,9 @@ import (
 var models = []program.Model{
 	aptget.Model(),
 	brew.Model(),
+	caffeinate.Model(),
 	cat.Model(),
+	date.Model(),
 	defaults.Model(),
 	df.Model(),
 	dpkgquery.Model(),
@@ -44,9 +52,12 @@ var models = []program.Model{
 	getent.Model(),
 	gh.Model(),
 	git.Model(),
+	id.Model(),
+	launchctl.Model(),
 	mkdir.Model(),
 	npm.Model(),
 	nproc.Model(),
+	pmset.Model(),
 	printenv.Model(),
 	rm.Model(),
 	stat.Model(),
@@ -103,9 +114,10 @@ const user = "admin"
 // file is root's; of the packages its image holds, git is the one the store installs, and its archive, read again
 // before Tailscale was installed, holds a newer git; its ssh server runs, started by its socket, and the Tailscale daemon
 // runs and starts with the system. Its kernel is Linux, on two processors, lightly loaded, with 4 GB of memory of
-// which 3 are free, its root on the disk of every ground.
+// which 3 are free, its root on the disk of every ground, its clock at the moment of every ground.
 func Ubuntu() System {
-	return System{Name: "ubuntu-24.04", Capabilities: []string{"apt-get", "cat", "df", "dpkg-query", "du", "getent", "gh", "git", "mkdir", "npm", "nproc", "printenv", "rm", "stat", "sudo", "systemctl", "tailscale"}, Ground: program.State{
+	return System{Name: "ubuntu-24.04", Capabilities: []string{"apt-get", "cat", "date", "df", "dpkg-query", "du", "getent", "gh", "git", "mkdir", "npm", "nproc", "printenv", "rm", "stat", "sudo", "systemctl", "tailscale"}, Ground: program.State{
+		Moment:     now,
 		Home:       "/home/" + user,
 		Workdir:    "/home/" + user,
 		Files:      map[string]string{},
@@ -128,9 +140,11 @@ func Ubuntu() System {
 
 // value: macOS, which logs its user in at its start, with Homebrew and Tailscale, which serves its tailnet nothing. Its
 // kernel is a Mac's, on eight processors, with 16 GB of memory of which 2 are free, its root on the disk of every
-// ground.
+// ground. It is a Mac with no battery, on its power adapter, whose first user is number 501 and whose job manager
+// holds no job of that user's.
 func MacOS() System {
-	return System{Name: "macos", Capabilities: []string{"brew", "defaults", "df", "du", "gh", "git", "mkdir", "npm", "printenv", "rm", "sysctl", "tailscale", "tart"}, Ground: program.State{
+	return System{Name: "macos", Capabilities: []string{"brew", "caffeinate", "date", "defaults", "df", "du", "gh", "git", "id", "launchctl", "mkdir", "npm", "pmset", "printenv", "rm", "sysctl", "tailscale", "tart"}, Ground: program.State{
+		UID: 501, Moment: now, Jobs: map[string]program.Job{},
 		LoginUser: user, Home: "/Users/" + user, Workdir: "/Users/" + user, Files: map[string]string{},
 		Hardware: program.Hardware{
 			Kernel: "Darwin", Processors: 8, Load: [3]float64{1.62, 1.83, 1.98},
@@ -143,6 +157,9 @@ func MacOS() System {
 // value: the disk the root of a fresh machine is on, of either system: 31 GB, of which 5 are used. It is one disk so
 // that a case of `df`, which runs on every system that has it, reads one line.
 var root = program.Disk{Size: 31025332224, Used: 4978831360}
+
+// value: the moment the clock of a fresh machine says, of either system.
+var now = time.Date(2026, time.November, 30, 14, 2, 0, 0, time.UTC)
 
 // value: every system there is a fake of, in the order a proof runs them.
 func All() []System {
