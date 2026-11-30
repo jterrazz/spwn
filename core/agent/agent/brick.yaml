@@ -5,12 +5,13 @@ language: go
 needs:
     - core/kernel/call
     - core/kernel/command
+    - core/kernel/confirmation
     - core/kernel/failure
+    - core/engine/system
     - core/machine/machine
 publishes:
     calls:
         - agents.start
-    owed:
         - agents.list
         - agents.show
         - agents.create
@@ -19,6 +20,7 @@ publishes:
         - agents.fork
         - agents.export
         - agents.import
+    owed:
         - agents.dream
         - agents.sleep
         - agents.stop
@@ -51,7 +53,8 @@ publishes:
             - { name: machine, as: argument, of: machines, required: true }
             - { name: sandbox, as: option, of: sandboxes, owed: true }
             - { name: task, as: option, takes: text, grammar: words, owed: true }
-        agents.list: []
+        agents.list:
+            - { name: project, as: option, of: projects }
         agents.show:
             - { name: agent, as: argument, of: agents, required: true, subject: true }
         agents.create:
@@ -90,14 +93,39 @@ publishes:
             - { name: type, as: option, takes: text, grammar: name }
             - { name: follow, as: switch }
     refuses:
-        agents.list: []
-        agents.show: []
-        agents.create: []
-        agents.edit: []
-        agents.delete: []
-        agents.fork: []
-        agents.export: []
-        agents.import: []
+        agents.list: [agent.unknown-project, agent.unsafe, agent.files-failed]
+        agents.show: [agent.bad-name, agent.not-found, agent.unsafe, agent.files-failed]
+        agents.create:
+            [
+                agent.bad-name,
+                agent.exists,
+                agent.not-offered,
+                agent.unknown-harness,
+                agent.unsafe,
+                agent.files-failed,
+            ]
+        agents.edit:
+            [
+                agent.bad-name,
+                agent.not-found,
+                agent.nothing-asked,
+                agent.unknown-harness,
+                agent.unsafe,
+                agent.files-failed,
+            ]
+        agents.delete: [agent.bad-name, agent.not-found, agent.unsafe, agent.files-failed]
+        agents.fork:
+            [agent.bad-name, agent.not-found, agent.exists, agent.unsafe, agent.files-failed]
+        agents.export:
+            [
+                agent.bad-name,
+                agent.not-found,
+                agent.archive-exists,
+                agent.unsafe,
+                agent.files-failed,
+            ]
+        agents.import:
+            [agent.bad-name, agent.exists, agent.bad-archive, agent.unsafe, agent.files-failed]
         agents.dream: []
         agents.sleep: []
         agents.stop: []

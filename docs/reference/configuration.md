@@ -18,6 +18,12 @@ How storage runs on this host.
 - `storage.images` (text, default `.spwn/images`), set by `SPWN_STORAGE_IMAGES`: the folder of this host that keeps the images of its machines.
 - `storage.nearly-full` (number, default `10`), set by `SPWN_STORAGE_NEARLY_FULL`: the percentage of a disk that must stay free before it is said nearly full.
 
+## machines
+
+What runs the machines of this Mac.
+
+- `machines.hypervisor` (text, default `released`), set by `SPWN_MACHINES_HYPERVISOR`: what runs the machines: released, the released Spwn's, read only; tart, the engine's own, only in the account its configuration names.
+
 ## cli
 
 How the command line knows who it runs for.
@@ -35,6 +41,7 @@ This list is every variable the program reads, and it reads no other.
 - `SPWN_ACTIVITY_OVERLOADED`
 - `SPWN_STORAGE_IMAGES`
 - `SPWN_STORAGE_NEARLY_FULL`
+- `SPWN_MACHINES_HYPERVISOR`
 - `SPWN_CLI_TERMINAL`
 - `SPWN_CLI_SESSION`
 - `SPWN_CLI_DESKTOP`

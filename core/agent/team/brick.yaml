@@ -1,8 +1,13 @@
 brick: team
-purpose: 'The teams of a project, a chief, its workers and who answers to whom.'
-status: outline
+purpose: 'The teams of a project, each a file, and the agents that belong to each.'
+status: living
 language: go
-needs: []
+needs:
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/failure
+    - core/engine/system
+    - core/agent/agent
 publishes:
     calls:
         - teams.list
@@ -15,5 +20,5 @@ publishes:
         teams.show:
             - { name: team, as: argument, of: teams, required: true, subject: true }
     refuses:
-        teams.list: []
-        teams.show: []
+        teams.list: [team.unsafe, team.files-failed]
+        teams.show: [team.bad-name, team.not-found, team.unsafe, team.files-failed]

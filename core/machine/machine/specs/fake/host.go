@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"spwn.sh/core/machine/machine/contract"
 	"spwn.sh/core/machine/machine/internal/domain"
 )
 
@@ -19,6 +20,10 @@ type Host struct {
 	fleet   []domain.Machine
 	says    map[string]ran
 	Changes []domain.Machine
+	// value: the images a machine is made from; none is any image at all.
+	Images []string
+	// value: the disk of every image, in gigabytes.
+	Disk int
 }
 
 func New(fleet ...domain.Machine) *Host {
@@ -55,8 +60,41 @@ func (h *Host) Stop(_ context.Context, name string) error {
 }
 
 func (h *Host) Delete(_ context.Context, name string) error {
+	if slices.ContainsFunc(h.fleet, func(machine domain.Machine) bool { return machine.Name == name && machine.State == domain.Running }) {
+		return contract.Running.Of(name)
+	}
 	h.fleet = slices.DeleteFunc(h.fleet, func(machine domain.Machine) bool { return machine.Name == name })
 	return nil
+}
+
+// invariant: a machine is made with the disk its order gives, else the one of the image, Disk.
+func (h *Host) Create(_ context.Context, order domain.Order) error {
+	if slices.ContainsFunc(h.fleet, func(machine domain.Machine) bool { return machine.Name == order.Name }) {
+		return contract.Taken.Of(order.Name)
+	}
+	if h.Images != nil && !slices.Contains(h.Images, order.Image) {
+		return contract.NoImage.Of(order.Image)
+	}
+	disk, err := domain.Disk(order.Name, "", h.Disk, order.Size.Disk)
+	if err != nil {
+		return err
+	}
+	h.fleet = append(h.fleet, domain.Machine{Name: order.Name, State: domain.Stopped, Disk: cmp.Or(disk, h.Disk), Ephemeral: order.Ephemeral})
+	return nil
+}
+
+func (h *Host) Resize(_ context.Context, name string, size domain.Size) error {
+	for i, machine := range h.fleet {
+		switch {
+		case machine.Name != name:
+		case machine.State == domain.Running:
+			return contract.Running.Of(name)
+		default:
+			h.fleet[i].Disk = cmp.Or(size.Disk, machine.Disk)
+			return nil
+		}
+	}
+	return contract.NoMachine.Of(name)
 }
 
 func (h *Host) Watch(ctx context.Context, changed func()) error {
@@ -73,7 +111,7 @@ func (h *Host) Watch(ctx context.Context, changed func()) error {
 func (h *Host) set(change domain.Machine) {
 	for i, machine := range h.fleet {
 		if machine.Name == change.Name {
-			h.fleet[i] = change
+			h.fleet[i].State = change.State
 			return
 		}
 	}

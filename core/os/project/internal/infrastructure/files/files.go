@@ -24,12 +24,7 @@ type Folder struct {
 }
 
 type declaration struct {
-	Name    string           `yaml:"name"`
-	Harness string           `yaml:"harness"`
-	Agents  map[string]agent `yaml:"agents"`
-}
-
-type agent struct {
+	Name    string `yaml:"name"`
 	Harness string `yaml:"harness"`
 }
 
@@ -56,11 +51,7 @@ func (f Folder) Declared(ctx context.Context, folder string) (domain.Declared, b
 	if err := decoder.Decode(&declared); err != nil {
 		return domain.Declared{}, true, contract.BadFile.Because(name, err)
 	}
-	agents := make(map[string]string, len(declared.Agents))
-	for named, given := range declared.Agents {
-		agents[named] = given.Harness
-	}
-	return domain.Declared{Name: declared.Name, Harness: declared.Harness, Agents: agents}, true, nil
+	return domain.Declared{Name: declared.Name, Harness: declared.Harness}, true, nil
 }
 
 func (f Folder) List(ctx context.Context, folder string) ([]string, bool, error) {

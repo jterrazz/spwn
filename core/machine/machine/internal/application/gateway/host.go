@@ -14,6 +14,14 @@ type Host interface {
 	Start(ctx context.Context, name string) error
 	// invariant: it returns once the machine is stopped, its disk kept.
 	Stop(ctx context.Context, name string) error
+	// invariant: it returns once the machine is made from the image, stopped, of the size ordered and kept or a
+	// throwaway as ordered; a name taken is `contract.Taken`, an image that is not there `contract.NoImage`, a disk
+	// under the image's `contract.SmallDisk`.
+	Create(ctx context.Context, order domain.Order) error
+	// invariant: a stopped machine is given the size it is told, what is zero left as it is; a running one is refused,
+	// `contract.Running`, and never stopped for it.
+	Resize(ctx context.Context, name string, size domain.Size) error
+	// invariant: a running machine is refused, `contract.Running`, and never stopped for it.
 	Delete(ctx context.Context, name string) error
 	// invariant: changed is called each time the fleet may have changed; Watch returns nil when the context is done
 	// or the host has nothing more to say.
