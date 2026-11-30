@@ -192,10 +192,10 @@ describe('nextEngine', () => {
         const engine = nextEngine(on.transport, on.timer);
         const lost: PageRead[] = [];
         const unreadable: PageRead[] = [];
-        engine.read('machine/activity', {}, (read) => {
+        engine.read('machine/load', {}, (read) => {
             lost.push(read);
         });
-        engine.read('machine/ports', {}, (read) => {
+        engine.read('machine/files', {}, (read) => {
             unreadable.push(read);
         });
 
