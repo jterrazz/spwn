@@ -1,4 +1,4 @@
-# ADR-011: The engine is the one updater of Spwn, and a swap answers or rolls back
+# ADR-013: The engine is the one updater of Spwn, and a swap answers or rolls back
 
 **Status:** Proposed
 **Date:** 2026-11-30

@@ -22,7 +22,7 @@ The command line owes `quit`, `restart`, `logs` and `doctor`. The engine is a ch
 
 ## Consequences
 
-- A restart reloads the program from its file. A program replaced on disk comes back as the new build under the same pid, which is the path `engine.upgrade` takes (ADR-011).
+- A restart reloads the program from its file. A program replaced on disk comes back as the new build under the same pid, which is the path `engine.upgrade` takes (ADR-013).
 - The desktop app still has to quit itself when its engine ends on a quit. Until it does, Spwn Next stays open with no engine.
 - A caller that sends no PATH, such as the desktop app today, is told that no program named like Spwn is on it.
 - The links to paired Macs still wait for a door that may read them.
