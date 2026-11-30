@@ -12,7 +12,7 @@ A plugin is a document, described once, by `plugin.Document`, with the schema of
 | `skills`           | files an agent reads to use what the plugin installs                       | the brick that owns skills        |
 | `service`          | one service of the host shown to an agent as a command: what starts it     | the extension that relays it      |
 | `service.cookies`  | the cookies of a browser session the host keeps for it: domains and names  | the extension that keeps secrets  |
-| `permissions`      | what it needs granted in the machine, asked for when it is installed       | the brick that owns permissions   |
+| `permissions`      | what it needs granted in the machine, asked for when it is installed       | the brick that installs a plugin  |
 | `requires`         | the plugins put on the machine before it                                   | the brick that owns apps          |
 | `provides`         | the commands a machine has once it is there                                | the rule of the names, the checks |
 | `internal`         | that it is plumbing, which nobody picks                                    | the store                         |
@@ -48,5 +48,5 @@ A plugin has an API of its own, this folder, instead of a named part of `core/ex
 - A cookie or a secret: a service declares which cookies sign it in, and their values stay on the host, with the extension that keeps them.
 - A key no plugin of the store uses: one is added when a plugin needs it.
 - A number in a manifest, a conversion or a rewrite of a file: a manifest that no longer fits is told what to change.
-- A grant given: a manifest says the permissions a plugin needs, and the brick that owns permissions asks for them.
+- A grant given: a manifest says the permissions a plugin needs, and the brick that installs it asks for them in that machine; they are never what the program asks of its own Mac, `core/engine/permissions`.
 - A second way to say what a plugin holds: a kit and a template name plugins, and say nothing of their contents.

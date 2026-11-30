@@ -5,25 +5,26 @@ import (
 	"spwn.sh/core/kernel/failure"
 )
 
-// value: one consent the system of a machine gives the program: its name, why the program asks for it, whether the
-// program cannot do without it, and whether it is given.
+// value: one consent the program asks of the Mac it runs on: its name, why it is asked, whether a part of the work
+// stops without it, how it stands, and, while it is not read, why.
 type Permission struct {
 	Name     string `json:"name"`
 	Reason   string `json:"reason"`
 	Required bool   `json:"required"`
-	Granted  bool   `json:"granted"`
+	// value: the place of System Settings where it is given, in the words the settings show.
+	Place string `json:"place"`
+	// value: `granted`, `missing` or `not-read`, and never another word.
+	State  string `json:"state"`
+	Unread string `json:"unread,omitempty"`
 }
 
-// value: the permissions of one machine, in the order the program asks for them; none on a system that asks for no
-// consent.
+// value: the permissions of this Mac, in the order the program asks for them.
 type Permissions struct {
-	Machine     string       `json:"machine"`
 	Permissions []Permission `json:"permissions"`
 }
 
-// value: a permission that was asked for: the place of the machine that is now open, where its owner gives it.
+// value: a permission that was asked for: the place of the settings that is now open, where its owner gives it.
 type Asked struct {
-	Machine    string `json:"machine"`
 	Permission string `json:"permission"`
 	Says       string `json:"says"`
 }
@@ -36,35 +37,34 @@ type PermissionInput struct {
 
 var List = call.Declaration[NoInput, Permissions]{
 	Name:    "permissions.list",
-	Summary: "List the permissions the program asks of a machine: why each, whether it is required, whether it is given.",
-	Example: "permissions list dev",
-	Errors:  []failure.Mode{MachineFailed},
+	Summary: "List the permissions the program asks of this Mac: why each, whether it is required, how it stands.",
+	Example: "permissions list",
 }
 
 var Ask = call.Declaration[PermissionInput, Asked]{
 	Name:    "permissions.ask",
-	Summary: "Ask a machine for a permission: open the place where its owner gives it.",
-	Example: "permissions ask dev accessibility",
-	Errors:  []failure.Mode{NoPermission, AlreadyGranted, MachineFailed},
+	Summary: "Ask this Mac for a permission: open the place of System Settings where its owner gives it.",
+	Example: "permissions ask local-network",
+	Errors:  []failure.Mode{NoPermission, AlreadyGranted, NotOpened},
 }
 
 var (
 	NoPermission = failure.Mode{
 		Code:   "permissions.no-permission",
 		Type:   failure.NotFound,
-		When:   "the program asks this machine for no permission of that name",
-		Repair: "run `permissions list <machine>` to read the names",
+		When:   "the program asks this Mac for no permission of that name",
+		Repair: "run `permissions list` to read the names",
 	}
 	AlreadyGranted = failure.Mode{
 		Code:   "permissions.already-granted",
 		Type:   failure.Refused,
-		When:   "the machine gives this permission already",
-		Repair: "nothing to do: `permissions list <machine>` shows it given",
+		When:   "this Mac gives the permission already",
+		Repair: "nothing to do: `permissions list` shows it granted",
 	}
-	MachineFailed = failure.Mode{
-		Code:   "permissions.machine-failed",
+	NotOpened = failure.Mode{
+		Code:   "permissions.not-opened",
 		Type:   failure.Failed,
-		When:   "the machine did not answer whether a permission is given, or did not open the place to give it",
-		Repair: "check that the machine is running, then run it again",
+		When:   "System Settings did not open on the place where the permission is given",
+		Repair: "open System Settings yourself, on the place `permissions list` names, and give it there",
 	}
 )

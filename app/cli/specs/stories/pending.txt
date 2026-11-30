@@ -496,8 +496,8 @@ failure navigation.fleet-unread
 failure navigation.unlisted
 failure navigation.unsound
 failure permissions.already-granted
-failure permissions.machine-failed
 failure permissions.no-permission
+failure permissions.not-opened
 failure record.damaged
 failure record.unfit
 failure settings.bad-value
@@ -523,5 +523,4 @@ failure system.taken
 failure system.too-large
 failure system.too-much-output
 failure system.two-names
-finding the permission … is not given: the program asks for it …
 finding this check could not be read: …

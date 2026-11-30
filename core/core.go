@@ -56,6 +56,7 @@ var spaces = engine.Spaces{
 			},
 		}
 	},
+	Mac: system.Programs(),
 }
 
 // invariant: the core is the engine with the bricks of the spaces standing on it; it holds whatever extensions it

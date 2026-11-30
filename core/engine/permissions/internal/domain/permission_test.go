@@ -6,31 +6,36 @@ import (
 	"spwn.sh/core/engine/permissions/internal/domain"
 )
 
-func TestOnlyMacOSAsksForConsents(t *testing.T) {
-	if asked := domain.Asked("Darwin\n"); len(asked) != 3 || asked[0].Name != "accessibility" || !asked[0].Required || asked[1].Required {
-		t.Errorf("macOS: %+v", asked)
-	}
-	for _, system := range []string{"Linux\n", "", "sh: uname: not found"} {
-		if asked := domain.Asked(system); asked != nil {
-			t.Errorf("%q asks for %+v", system, asked)
+// invariant: the program asks the reference's three of its Mac, Local Network alone required.
+func TestTheProgramAsksTheReferencesThree(t *testing.T) {
+	var names []string
+	for _, p := range domain.Program {
+		names = append(names, p.Name)
+		if p.Required != (p.Name == "local-network") {
+			t.Errorf("%s: required %v", p.Name, p.Required)
 		}
+	}
+	if len(names) != 3 || names[0] != "local-network" || names[1] != "open-at-login" || names[2] != "notifications" {
+		t.Errorf("the program asks %q", names)
 	}
 }
 
-func TestAPermissionNeedsItsOwnerOnlyWhenRequiredAndNotGiven(t *testing.T) {
+// invariant: a state is what a read returned, and every other word is not read: none becomes granted.
+func TestAnUnknownStateIsNotReadAndNeverGranted(t *testing.T) {
 	for _, c := range []struct {
-		required bool
-		answer   string
-		needs    bool
+		state domain.State
+		said  domain.State
 	}{
-		{true, "true\n", false},
-		{true, "false\n", true},
-		{true, "", true},
-		{true, "execution error: not allowed", true},
-		{false, "false\n", false},
+		{domain.Granted, domain.Granted},
+		{domain.Missing, domain.Missing},
+		{domain.NotRead, domain.NotRead},
+		{"", domain.NotRead},
+		{"approved", domain.NotRead},
+		{"true", domain.NotRead},
+		{"Granted", domain.NotRead},
 	} {
-		if got := domain.NeedsYou(domain.Permission{Required: c.required}, domain.Granted(c.answer)); got != c.needs {
-			t.Errorf("required %v, answered %q: needs its owner %v, want %v", c.required, c.answer, got, c.needs)
+		if got := domain.Said(c.state); got != c.said {
+			t.Errorf("%q reads %q, want %q", c.state, got, c.said)
 		}
 	}
 }
