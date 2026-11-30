@@ -15,7 +15,6 @@ T-02 app/specs/engine_test.go 1
 T-02 app/specs/held_test.go 3
 T-02 app/specs/home_test.go 2
 T-02 core/engine/memory/internal/infrastructure/sqlite/crash_test.go 2
-T-02 core/engine/system/internal/infrastructure/local/local_test.go 8
 T-02 core/engine/system/specs/contracttest/hazards.go 3
 T-02 core/machine/machine/specs/replaced/released.go 1
 T-02 core/machine/machine/specs/replaced/replaced_test.go 3
