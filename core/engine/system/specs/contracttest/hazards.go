@@ -121,6 +121,20 @@ func Hazards(t *testing.T, open func(t *testing.T, root string) contract.Files) 
 		}
 		untouched(t, outside)
 	})
+	t.Run("a folder that is a link, or behind one, is neither listed nor made through", func(t *testing.T) {
+		files, home, outside := fresh(t)
+		home.Folder(".spwn")
+		link(t, outside.at("folder"), home.at(".spwn/settings"))
+		for _, name := range []string{".spwn/settings", ".spwn/settings/deep"} {
+			if names, err := files.List(ctx, name); !is(err, contract.Link) {
+				t.Errorf("list %s: got %v, %v", name, names, err)
+			}
+			if err := files.Make(ctx, name); !is(err, contract.Link) {
+				t.Errorf("make %s: got %v", name, err)
+			}
+		}
+		untouched(t, outside)
+	})
 	t.Run("a dangling link is refused, and nothing is made through it", func(t *testing.T) {
 		files, home, outside := fresh(t)
 		link(t, outside.at("made"), home.at("config"))

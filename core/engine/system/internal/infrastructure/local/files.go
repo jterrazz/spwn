@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"golang.org/x/sys/unix"
@@ -264,6 +265,69 @@ func (f Files) Remove(ctx context.Context, name string, seen contract.Seen) erro
 		}
 		return nil
 	}, seen)
+}
+
+// invariant: a folder is listed from the descriptor it was opened at, one name at a time from the root with no link
+// followed, so what is listed is the folder that was reached.
+func (f Files) List(_ context.Context, folder string) ([]string, error) {
+	fd, err := f.opened(folder)
+	if folder != "." && err == nil {
+		_ = unix.Close(fd)
+		fd, err = f.under(folder, contract.NoFolder)
+	}
+	if err != nil {
+		return nil, err
+	}
+	opened := os.NewFile(uintptr(fd), folder)
+	defer opened.Close()
+	names, err := opened.Readdirnames(-1)
+	if err != nil {
+		return nil, contract.Failed.Because(folder, err)
+	}
+	slices.Sort(names)
+	return names, nil
+}
+
+// invariant: each folder on the way is made, or opened when it is there, from the folder before it, with no link
+// followed; a name there that is no folder is refused, and a folder made is the owner's and closed to others.
+func (f Files) Make(_ context.Context, folder string) error {
+	parts, err := domain.Clean(folder)
+	if err != nil {
+		return err
+	}
+	fd, err := f.opened(folder)
+	if err != nil {
+		return err
+	}
+	for _, part := range parts {
+		next, err := -1, unix.Mkdirat(fd, part, 0o755)
+		if err == nil || errors.Is(err, unix.EEXIST) {
+			next, err = unix.Openat(fd, part, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
+		}
+		if err != nil {
+			refused := refusal(fd, part, folder, err, contract.NotAFile)
+			_ = unix.Close(fd)
+			return refused
+		}
+		_ = unix.Close(fd)
+		fd = next
+	}
+	return unix.Close(fd)
+}
+
+// value: the folder of a name itself, opened below its own folder with no link followed; absent is how a name not
+// there, or no folder, is said.
+func (f Files) under(name string, absent failure.Mode) (int, error) {
+	dir, base, err := f.folder(name)
+	if err != nil {
+		return -1, err
+	}
+	defer unix.Close(dir)
+	fd, err := unix.Openat(dir, base, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
+	if err != nil {
+		return -1, refusal(dir, base, name, err, absent)
+	}
+	return fd, nil
 }
 
 // invariant: what is at the name when the write lands is the file that was held: the same file, or still nothing.

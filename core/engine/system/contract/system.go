@@ -67,6 +67,12 @@ type Files interface {
 	Write(ctx context.Context, name string, data []byte, mode Permissions, seen Seen) error
 	// invariant: a plain file is removed when what is there is what was seen, and nothing else is ever removed.
 	Remove(ctx context.Context, name string, seen Seen) error
+	// invariant: the names right under a folder, sorted, with `.` the root; every folder on its way and the folder
+	// itself are opened with no link followed, and a folder not there is said so.
+	List(ctx context.Context, folder string) ([]string, error)
+	// invariant: the folder is made with every folder on its way that is not there, each made or opened with no link
+	// followed and closed to others; a folder there already is kept as it is, and a file on the way is refused.
+	Make(ctx context.Context, folder string) error
 	// invariant: the archive lands whole at into, a name nothing holds, or nothing lands: every entry is a plain file
 	// or a folder under a clean name, and what is read of it, in all and in each entry, is held to its bounds.
 	Unpack(ctx context.Context, archive []byte, into string, bounds Bounds) error

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"spwn.sh/core/engine/system/contract"
+	"spwn.sh/core/kernel/failure"
 )
 
 // value: what a suite lays below the root of the files it proves, and reads back from it, by the same names.
@@ -177,6 +178,58 @@ func Files(t *testing.T, open func(t *testing.T) (contract.Files, Ground)) {
 		}
 		if _, _, _, isFolder := ground.Holds("held"); !isFolder {
 			t.Error("its folder went with it")
+		}
+	})
+	t.Run("a folder is listed by the names right under it, sorted, the root as .", func(t *testing.T) {
+		files, ground := open(t)
+		ground.Lay("store/plugins/zsh/entry.yaml", []byte("x"), 0o644)
+		ground.Folder("store/plugins/git")
+		ground.Lay("store/notes", []byte("x"), 0o644)
+		if names, err := files.List(ctx, "store/plugins"); err != nil || !slices.Equal(names, []string{"git", "zsh"}) {
+			t.Errorf("got %v, %v", names, err)
+		}
+		if names, err := files.List(ctx, "."); err != nil || !slices.Equal(names, []string{"store"}) {
+			t.Errorf("the root: got %v, %v", names, err)
+		}
+	})
+	t.Run("a folder not there, or a file, is no folder to list, and a name that leaves is refused", func(t *testing.T) {
+		files, ground := open(t)
+		ground.Lay("plain", []byte("x"), 0o644)
+		for name, mode := range map[string]failure.Mode{"absent": contract.NoFolder, "plain": contract.NoFolder, "../up": contract.Outside, "/etc": contract.Outside} {
+			if names, err := files.List(ctx, name); !is(err, mode) {
+				t.Errorf("%s: got %v, %v", name, names, err)
+			}
+		}
+	})
+	t.Run("a folder is made with every folder on its way, and one there is kept with what it holds", func(t *testing.T) {
+		files, ground := open(t)
+		ground.Lay(".spwn/kept", []byte("kept"), 0o644)
+		if err := files.Make(ctx, ".spwn/histories/engine"); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, _, isFolder := ground.Holds(".spwn/histories/engine"); !isFolder {
+			t.Error("the folder was not made")
+		}
+		if err := files.Make(ctx, ".spwn/histories/engine"); err != nil {
+			t.Errorf("made again: got %v", err)
+		}
+		if names := ground.Names(".spwn"); !slices.Equal(names, []string{"histories", "kept"}) {
+			t.Errorf("the folder holds %v", names)
+		}
+	})
+	t.Run("a folder is never made over a file nor through one, and a name that leaves is refused", func(t *testing.T) {
+		files, ground := open(t)
+		ground.Lay("plain", []byte("plain"), 0o644)
+		for name, mode := range map[string]failure.Mode{"plain": contract.NotAFile, "plain/inside": contract.NotAFile, "../up": contract.Outside, "a/./b": contract.Outside} {
+			if err := files.Make(ctx, name); !is(err, mode) {
+				t.Errorf("%s: got %v", name, err)
+			}
+		}
+		if data, _, isFile, _ := ground.Holds("plain"); !isFile || string(data) != "plain" {
+			t.Errorf("plain is now %q", data)
+		}
+		if names := ground.Names("."); !slices.Equal(names, []string{"plain"}) {
+			t.Errorf("the root holds %v", names)
 		}
 	})
 	Unpack(t, open)

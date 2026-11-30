@@ -6,7 +6,7 @@ A program is run, and a file read or written, through the two interfaces of this
 
 ## Read it in five minutes
 
-1. `contract/system.go`: the two interfaces. `Runner.Run` runs one `Command`; `Files` reads, writes, removes and unpacks below one folder, its root, holding each write to what was `Seen`.
+1. `contract/system.go`: the two interfaces. `Runner.Run` runs one `Command`; `Files` reads, writes, removes, lists, makes folders and unpacks below one folder, its root, holding each write to what was `Seen`.
 2. `contract/errors.go`: every way the door refuses or fails, each with its code.
 3. `internal/domain/`: what is judged before anything is opened: a name by its letters, what was seen against what is there, the mode a write leaves, and an archive read whole and held to its bounds.
 4. `internal/infrastructure/local/`: the door of this computer: a program in a process group of its own, a file opened one folder at a time with no link followed.
