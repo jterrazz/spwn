@@ -6,6 +6,7 @@ import (
 	"errors"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -217,14 +218,26 @@ func TestWhatOneLineOfSecurityCannotHoldIsRefusedBeforeAnythingRuns(t *testing.T
 	programs := security(&securityTool{})
 	ctx := context.Background()
 	long := secret.Hold("long", []byte(strings.Repeat("k", 3200)))
-	if err := vault.KeychainFile(programs, keychainFile(t)).Keep(ctx, "vault.long", long); err == nil {
-		t.Error("a value past one line was kept")
+	file := keychainFile(t)
+	err := vault.KeychainFile(programs, file).Keep(ctx, "vault.long", long)
+	if err == nil {
+		t.Fatal("a value past one line was kept")
+	}
+	line := "add-generic-password -U -s sh.spwn.next -a vault.long -l vault.long -w  \"" + file + "\"\n"
+	room := (4096 - len(line)) / 4 * 3
+	if !strings.Contains(err.Error(), "3200 bytes") || !strings.Contains(err.Error(), "the "+strconv.Itoa(room)+" that") {
+		t.Errorf("the refusal does not say the limit %d: %v", room, err)
 	}
 	if err := vault.KeychainFile(programs, keychainFile(t)).Keep(ctx, "vault.a -w b", secret.Hold("x", []byte("v"))); err == nil {
 		t.Error("an item of two words was kept")
 	}
 	if err := vault.KeychainFile(programs, "Library/login.keychain-db").Keep(ctx, "vault.a", secret.Hold("x", []byte("v"))); err == nil {
 		t.Error("a keychain by a relative path was reached")
+	}
+	for _, path := range []string{`"`, `\`} {
+		if err := vault.KeychainFile(programs, filepath.Join(t.TempDir(), "a"+path+"b")).Keep(ctx, "vault.a", secret.Hold("x", []byte("v"))); err == nil {
+			t.Errorf("a keychain whose path holds %s was reached", path)
+		}
 	}
 	if asked := programs.Asked(); len(asked) != 0 {
 		t.Errorf("ran %d commands", len(asked))

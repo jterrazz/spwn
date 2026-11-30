@@ -56,7 +56,8 @@ func (f File) Keep(ctx context.Context, item string, value secret.Value) error {
 	told := base64.StdEncoding.EncodeToString(plain)
 	line := "add-generic-password -U -s " + Service + " -a " + item + " -l " + item + " -w " + told + " " + quoted(f.Path) + "\n"
 	if len(line) > longest {
-		return errors.New("the value of " + item + " is too long for the keychain: " + strconv.Itoa(len(plain)) + " bytes, past what one line of security holds")
+		room := (longest - (len(line) - len(told))) / 4 * 3
+		return errors.New("the value of " + item + " is too long for the keychain: " + strconv.Itoa(len(plain)) + " bytes, past the " + strconv.Itoa(room) + " that one line of security holds here")
 	}
 	ran, err := f.Runner.Run(ctx, contract.Command{Program: security, Args: []string{"-i"}, Env: []string{}, Most: 64 << 10, Input: secret.Hold(item, []byte(line))})
 	if err != nil {
@@ -134,10 +135,11 @@ func (f File) Forget(ctx context.Context) (int, error) {
 	return most, errors.New("the keychain still holds items of " + Service + " after " + strconv.Itoa(most))
 }
 
-// invariant: the keychain is one file named by its whole path, and an item is one word, so no line and no argument
-// reaches another keychain of this Mac or reads as an option.
+// invariant: the keychain is one file named by its whole path, which holds no quote and no backslash, since the line
+// told to `security -i` wraps it in quotes and how that tool reads an escape inside them is not proved; and an item is
+// one word, so no line and no argument reaches another keychain of this Mac or reads as an option.
 func (f File) sound(item string) error {
-	if !strings.HasPrefix(f.Path, "/") || strings.ContainsAny(f.Path, "\n\r\x00") {
+	if !strings.HasPrefix(f.Path, "/") || strings.ContainsAny(f.Path, "\n\r\x00\"\\") {
 		return errors.New("the keychain is no whole path")
 	}
 	if !itemName.MatchString(item) {
@@ -147,7 +149,7 @@ func (f File) sound(item string) error {
 }
 
 func quoted(path string) string {
-	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(path) + `"`
+	return `"` + path + `"`
 }
 
 // invariant: what `security` said of a refusal is said only once the value, in clear and as it was told, is taken out
