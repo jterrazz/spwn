@@ -11,7 +11,9 @@ Every concept of the API is a field of `extension.Extension`, and each one is us
 | Grant `run-on-machine` | yes        | yes        | yes     | yes           | yes       | 5       |
 | Grant `host-files`     |            |            |         |               | yes       | 1       |
 | Grant `run-as-root`    |            |            | yes     |               |           | 1       |
+| Grant `home-files`     |            |            |         | yes           |           | 1       |
 | `Admin`                |            |            | yes     |               |           | 1       |
+| `Home`                 |            |            |         | yes           |           | 1       |
 | `Kind`                 | yes        |            |         |               |           | 1       |
 | `Call`                 | yes        | yes        | yes     | yes           | yes       | 5       |
 | `Command`              | yes        | yes        | yes     | yes           | yes       | 5       |
@@ -20,9 +22,11 @@ Every concept of the API is a field of `extension.Extension`, and each one is us
 | `Check`                | yes        | yes        |         |               | yes       | 3       |
 | `Job`                  |            | yes        | yes     |               |           | 2       |
 | `History`              |            | yes        | yes     |               |           | 2       |
+| `Opens`                |            |            | yes     |               |           | 1       |
+| `Ends`                 |            |            | yes     |               |           | 1       |
 | `Configuration`        |            | yes        |         |               | yes       | 2       |
 
-13 concepts, 5 living extensions, 0 concepts no living extension uses.
+17 concepts, 5 living extensions, 0 concepts no living extension uses.
 
 ## The manifest of a plugin
 

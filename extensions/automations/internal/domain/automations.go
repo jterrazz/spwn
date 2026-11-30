@@ -53,7 +53,7 @@ func Own(label string) bool {
 }
 
 // value: an app whose jobs Spwn knows, by the opening of their labels, as the owner's Macs were seen to carry them
-// (2026-11-03, the legacy catalog's launch owners).
+// (2026-11-03, the launch owners Machines knew).
 type app struct {
 	prefix string
 	name   string

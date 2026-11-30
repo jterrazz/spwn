@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -193,15 +195,15 @@ func (a *Awake) Opens(ctx context.Context, machine extension.Machine) error {
 // invariant: as the engine ends, every keep-awake ends whole before it returns: each hold is let go and, when it held
 // the lid, the lid sleeps again through the port of root, which the engine waits for before it exits.
 func (a *Awake) Ends(context.Context) {
-	a.mu.Lock()
-	machines := make([]string, 0, len(a.held))
-	for machine := range a.held {
-		machines = append(machines, machine)
-	}
-	a.mu.Unlock()
-	for _, machine := range machines {
+	for _, machine := range a.machines() {
 		a.end(machine)
 	}
+}
+
+func (a *Awake) machines() []string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return slices.Collect(maps.Keys(a.held))
 }
 
 // invariant: on the Mac the engine runs on, `caffeinate` watches the engine's process, so the Mac lets the hold go

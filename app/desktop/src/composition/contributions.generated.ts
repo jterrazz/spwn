@@ -22,7 +22,7 @@ export const contributions: readonly Contribution[] = [
     },
     {
         checks: [],
-        histories: ['ends'],
+        histories: ['ends', 'lid'],
         listed: { icon: 'sun', order: 5 },
         name: 'awake',
         outline: false,

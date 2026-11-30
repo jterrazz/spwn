@@ -1,4 +1,4 @@
-api: 20
+api: 21
 
 const (
 	AsArgument	Place	= "argument"
@@ -94,6 +94,8 @@ const (
 	HostFiles	Grant	= "host-files"
 
 	RunAsRoot	Grant	= "run-as-root"
+
+	HomeFiles	Grant	= "home-files"
 )
 
 const (
@@ -109,7 +111,7 @@ const (
 	TakesSecret	Value	= "secret"
 )
 
-const API = 20
+const API = 21
 
 const ThisMac = "This Mac"
 
@@ -269,7 +271,9 @@ type Extension struct {
 	Space	Space
 	Grants	[]Grant
 
-	Admin		[]string
+	Admin	[]string
+
+	Home		[]string
 	Kinds		[]Kind
 	Calls		[]Call
 	Commands	[]Command
@@ -278,6 +282,10 @@ type Extension struct {
 	Checks		[]Check
 	Jobs		[]Job
 	Histories	[]History
+
+	Opens	func(ctx context.Context, machine Machine) error
+
+	Ends	func(ctx context.Context)
 
 	Configuration	Section
 
@@ -357,6 +365,12 @@ type Machine interface {
 	Engine() int
 
 	Root(ctx context.Context, steps []Step) (Rooted, error)
+
+	Read(ctx context.Context, folder, name string) ([]byte, error)
+
+	Remove(ctx context.Context, folder, name string) error
+
+	Installed(ctx context.Context, path string) (bool, error)
 }
 
 type Outline struct {
