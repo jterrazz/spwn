@@ -32,45 +32,45 @@ Every concept of the API is a field of `extension.Extension`, and each one is us
 
 Every contribution point is a key `plugin.Document` describes, and each one is written by at least one plugin of the store: a key nothing writes is a key nothing proves, and a test fails on it. The keys that say which plugin it is, `kind`, `name` and `summary`, are no contribution point.
 
-| Point                     | `agent-browser` | `bun` | `git` | `git-signing` | `homebrew` | `system` | `x` | `zed` | Used by |
-| ------------------------- | --------------- | ----- | ----- | ------------- | ---------- | -------- | --- | ----- | ------- |
-| `internal`                |                 | yes   |       |               | yes        |          |     |       | 2       |
-| `provides`                | yes             | yes   | yes   |               | yes        |          | yes |       | 5       |
-| `requires`                | yes             |       |       | yes           |            |          |     | yes   | 3       |
-| `permissions`             | yes             |       |       |               |            |          |     |       | 1       |
-| `app`                     | yes             | yes   | yes   |               | yes        |          |     | yes   | 5       |
-| `app.bundle`              |                 |       |       |               |            |          |     | yes   | 1       |
-| `app.updates`             |                 |       |       |               |            |          |     | yes   | 1       |
-| `app.installs`            |                 | yes   |       |               | yes        |          |     |       | 2       |
-| `app.needs`               |                 |       |       |               | yes        |          |     |       | 1       |
-| `app.methods`             | yes             | yes   | yes   |               | yes        |          |     | yes   | 5       |
-| `app.methods.os`          | yes             | yes   | yes   |               | yes        |          |     | yes   | 5       |
-| `app.methods.family`      | yes             |       | yes   |               |            |          |     |       | 2       |
-| `app.methods.needs`       |                 |       | yes   |               |            |          |     |       | 1       |
-| `app.methods.apt`         |                 |       | yes   |               |            |          |     |       | 1       |
-| `app.methods.cask`        |                 |       |       |               |            |          |     | yes   | 1       |
-| `app.methods.bun`         | yes             |       |       |               |            |          |     |       | 1       |
-| `app.methods.script`      |                 | yes   | yes   |               |            |          |     |       | 2       |
-| `app.methods.script.url`  |                 | yes   |       |               |            |          |     |       | 1       |
-| `app.methods.script.run`  |                 |       | yes   |               |            |          |     |       | 1       |
-| `app.methods.path`        |                 |       |       |               | yes        |          |     |       | 1       |
-| `settings`                |                 |       |       | yes           |            | yes      |     | yes   | 3       |
-| `settings.name`           |                 |       |       | yes           |            | yes      |     | yes   | 3       |
-| `settings.summary`        |                 |       |       | yes           |            | yes      |     | yes   | 3       |
-| `settings.values`         |                 |       |       | yes           |            | yes      |     |       | 2       |
-| `settings.files`          |                 |       |       |               |            |          |     | yes   | 1       |
-| `settings.files.from`     |                 |       |       |               |            |          |     | yes   | 1       |
-| `settings.files.to`       |                 |       |       |               |            |          |     | yes   | 1       |
-| `settings.effect`         |                 |       |       | yes           |            |          |     |       | 1       |
-| `skills`                  | yes             |       |       |               |            |          |     |       | 1       |
-| `skills.name`             | yes             |       |       |               |            |          |     |       | 1       |
-| `skills.summary`          | yes             |       |       |               |            |          |     |       | 1       |
-| `skills.from`             | yes             |       |       |               |            |          |     |       | 1       |
-| `skills.from.repo`        | yes             |       |       |               |            |          |     |       | 1       |
-| `service`                 |                 |       |       |               |            |          | yes |       | 1       |
-| `service.entry`           |                 |       |       |               |            |          | yes |       | 1       |
-| `service.cookies`         |                 |       |       |               |            |          | yes |       | 1       |
-| `service.cookies.domains` |                 |       |       |               |            |          | yes |       | 1       |
-| `service.cookies.names`   |                 |       |       |               |            |          | yes |       | 1       |
+| Point                     | `agent-browser` | `authorized-key` | `bun` | `git` | `git-identity` | `git-signing` | `homebrew` | `system` | `x` | `zed` | Used by |
+| ------------------------- | --------------- | ---------------- | ----- | ----- | -------------- | ------------- | ---------- | -------- | --- | ----- | ------- |
+| `internal`                |                 |                  | yes   |       |                |               | yes        |          |     |       | 2       |
+| `provides`                | yes             |                  | yes   | yes   |                |               | yes        |          | yes |       | 5       |
+| `requires`                | yes             |                  |       |       | yes            | yes           |            |          |     | yes   | 4       |
+| `permissions`             | yes             |                  |       |       |                |               |            |          |     |       | 1       |
+| `app`                     | yes             |                  | yes   | yes   |                |               | yes        |          |     | yes   | 5       |
+| `app.bundle`              |                 |                  |       |       |                |               |            |          |     | yes   | 1       |
+| `app.updates`             |                 |                  |       |       |                |               |            |          |     | yes   | 1       |
+| `app.installs`            |                 |                  | yes   |       |                |               | yes        |          |     |       | 2       |
+| `app.needs`               |                 |                  |       |       |                |               | yes        |          |     |       | 1       |
+| `app.methods`             | yes             |                  | yes   | yes   |                |               | yes        |          |     | yes   | 5       |
+| `app.methods.os`          | yes             |                  | yes   | yes   |                |               | yes        |          |     | yes   | 5       |
+| `app.methods.family`      | yes             |                  |       | yes   |                |               |            |          |     |       | 2       |
+| `app.methods.needs`       |                 |                  |       | yes   |                |               |            |          |     |       | 1       |
+| `app.methods.apt`         |                 |                  |       | yes   |                |               |            |          |     |       | 1       |
+| `app.methods.cask`        |                 |                  |       |       |                |               |            |          |     | yes   | 1       |
+| `app.methods.bun`         | yes             |                  |       |       |                |               |            |          |     |       | 1       |
+| `app.methods.script`      |                 |                  | yes   | yes   |                |               |            |          |     |       | 2       |
+| `app.methods.script.url`  |                 |                  | yes   |       |                |               |            |          |     |       | 1       |
+| `app.methods.script.run`  |                 |                  |       | yes   |                |               |            |          |     |       | 1       |
+| `app.methods.path`        |                 |                  |       |       |                |               | yes        |          |     |       | 1       |
+| `settings`                |                 | yes              |       |       | yes            | yes           |            | yes      |     | yes   | 5       |
+| `settings.name`           |                 | yes              |       |       | yes            | yes           |            | yes      |     | yes   | 5       |
+| `settings.summary`        |                 | yes              |       |       | yes            | yes           |            | yes      |     | yes   | 5       |
+| `settings.values`         |                 |                  |       |       |                | yes           |            | yes      |     |       | 2       |
+| `settings.files`          |                 |                  |       |       |                |               |            |          |     | yes   | 1       |
+| `settings.files.from`     |                 |                  |       |       |                |               |            |          |     | yes   | 1       |
+| `settings.files.to`       |                 |                  |       |       |                |               |            |          |     | yes   | 1       |
+| `settings.effect`         |                 | yes              |       |       | yes            | yes           |            |          |     |       | 3       |
+| `skills`                  | yes             |                  |       |       |                |               |            |          |     |       | 1       |
+| `skills.name`             | yes             |                  |       |       |                |               |            |          |     |       | 1       |
+| `skills.summary`          | yes             |                  |       |       |                |               |            |          |     |       | 1       |
+| `skills.from`             | yes             |                  |       |       |                |               |            |          |     |       | 1       |
+| `skills.from.repo`        | yes             |                  |       |       |                |               |            |          |     |       | 1       |
+| `service`                 |                 |                  |       |       |                |               |            |          | yes |       | 1       |
+| `service.entry`           |                 |                  |       |       |                |               |            |          | yes |       | 1       |
+| `service.cookies`         |                 |                  |       |       |                |               |            |          | yes |       | 1       |
+| `service.cookies.domains` |                 |                  |       |       |                |               |            |          | yes |       | 1       |
+| `service.cookies.names`   |                 |                  |       |       |                |               |            |          | yes |       | 1       |
 
-38 contribution points, 8 plugins, 0 contribution points no plugin uses.
+38 contribution points, 10 plugins, 0 contribution points no plugin uses.
