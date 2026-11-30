@@ -8,6 +8,8 @@ extensions/accounts/extension.yaml: the page sign-ins says the icon "rocket", wh
 extensions/accounts/extension.yaml: the page sign-ins says the icon "", which is none of [key layers]
 -- an outline whose page says an icon no face draws --
 extensions/awake/extension.yaml: the page awake says the icon "moon", which is none of [key layers]
+-- an outline whose page says no title --
+extensions/awake/extension.yaml: the page awake says no title: the tree lists a page by its title
 -- a page that says no place in the tree --
 extensions/accounts/extension.yaml: the page sign-ins says no order: a page says its place in the tree, from 1
 -- two pages of one space at one place --

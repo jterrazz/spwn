@@ -9,6 +9,12 @@ var fixturesM02 = []fixture{
 		bridge(f)
 		f["app/desktop/src/application/page/state.ts"] = "import { engine } from '../../infrastructure/outbound/replaced-engine/engine';\n"
 	}, ""},
+	{composed, "what the owner touches that imports what stands in for the engine", func(f map[string]string) {
+		f["app/desktop/src/infrastructure/inbound/window/tree.ts"] = "import { demoEngine } from '../../outbound/demo/demo';\n"
+	}, "A part of the desktop names what stands in for the engine"},
+	{composed, "the application that imports what stands in for the engine", func(f map[string]string) {
+		f["app/desktop/src/application/page/state.ts"] = "import { demoEngine } from '../../infrastructure/outbound/demo/demo';\n"
+	}, ""},
 	{composed, "a bridge that exports a type of the wire", func(f map[string]string) {
 		bridge(f)
 		f[bridgePath+"/engine.ts"] += "export interface Frame { id: string }\n"

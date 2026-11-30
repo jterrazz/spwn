@@ -118,7 +118,7 @@ func Manifest(e extension.Extension) string {
 			b.WriteString("pages:\n")
 		}
 		for _, shown := range o.Pages {
-			fmt.Fprintf(&b, "    - id: %s\n      icon: %s\n      order: %d\n", shown.ID, shown.Icon, shown.Order)
+			fmt.Fprintf(&b, "    - id: %s\n      title: '%s'\n      icon: %s\n      order: %d\n", shown.ID, strings.ReplaceAll(shown.Title, "'", "''"), shown.Icon, shown.Order)
 		}
 		list("checks", o.Checks)
 		list("configuration", o.Configuration)

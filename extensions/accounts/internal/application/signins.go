@@ -30,8 +30,8 @@ func (s SignIns) List(ctx context.Context, machine extension.Machine, _ contract
 	return listed, nil
 }
 
-func (s SignIns) SignIn(ctx context.Context, machine extension.Machine, in contract.ProviderInput) (contract.Started, error) {
-	r, err := s.one(ctx, machine, in.Provider)
+func (s SignIns) SignIn(ctx context.Context, machine extension.Machine, in contract.ServiceInput) (contract.Started, error) {
+	r, err := s.one(ctx, machine, in.Service)
 	if err != nil {
 		return contract.Started{}, err
 	}
@@ -45,8 +45,8 @@ func (s SignIns) SignIn(ctx context.Context, machine extension.Machine, in contr
 	return contract.Started{Machine: machine.Name(), Provider: r.provider.Name, Code: printed}, nil
 }
 
-func (s SignIns) SignOut(ctx context.Context, machine extension.Machine, in contract.ProviderInput) (contract.SignedOut, error) {
-	r, err := s.one(ctx, machine, in.Provider)
+func (s SignIns) SignOut(ctx context.Context, machine extension.Machine, in contract.ServiceInput) (contract.SignedOut, error) {
+	r, err := s.one(ctx, machine, in.Service)
 	if err != nil {
 		return contract.SignedOut{}, err
 	}

@@ -47,8 +47,8 @@ func TestADocumentIsWrittenAsItIsRead(t *testing.T) {
 				{Title: "Images", Line: "", Reads: page.Said{Words: "not read"}},
 			}},
 			page.Briefs{None: "Nothing else."},
-			page.Table{Title: "Machines", None: "No machine.", Columns: []string{"Name", "Free"}, Rows: [][]page.Cell{
-				{page.Named{Label: "dev", Mark: "machine"}, page.Text{Text: "2 GB", Quiet: true}},
+			page.Table{Title: "Machines", None: "No machine.", Columns: []string{"Name", "Free", "Disk"}, Rows: [][]page.Cell{
+				{page.Named{Label: "dev", Mark: "machine"}, page.Text{Text: "2 GB", Quiet: true}, page.Meter{Amount: page.Quantity{Value: 21.4, Unit: page.Gigabytes, Of: &of}, Measure: 1, Whole: true}},
 			}},
 		},
 	}
@@ -64,7 +64,7 @@ func TestADocumentIsWrittenAsItIsRead(t *testing.T) {
 		`{"kind":"notice","action":{"kind":"open","label":"See it","page":"machine/disk","weight":"plain"},"detail":"dev has 2 GB left.","title":"Nearly full","tone":"warn"},` +
 		`{"kind":"tiles","tiles":[{"line":"normal","reads":{"kind":"amount","amount":{"of":32,"unit":"GB","value":21.4}},"title":"Used"},{"line":"","reads":{"kind":"said","words":"not read"},"title":"Images"}]},` +
 		`{"kind":"briefs","briefs":[],"none":"Nothing else."},` +
-		`{"kind":"table","columns":["Name","Free"],"none":"No machine.","rows":[[{"kind":"named","label":"dev","mark":"machine","nested":false},{"kind":"text","quiet":true,"text":"2 GB"}]],"title":"Machines"}],` +
+		`{"kind":"table","columns":["Name","Free","Disk"],"none":"No machine.","rows":[[{"kind":"named","label":"dev","mark":"machine","nested":false},{"kind":"text","quiet":true,"text":"2 GB"},{"kind":"meter","amount":{"of":32,"unit":"GB","value":21.4},"measure":1,"whole":true}]],"title":"Machines"}],` +
 		`"says":"What the disk of each machine holds.","span":{"options":[{"id":"day","label":"Day"}],"picked":"day"}}`
 	if string(written) != want {
 		t.Errorf("the document is written\n%s\nwant\n%s", written, want)
@@ -85,7 +85,8 @@ func TestADocumentThatIsNotSoundIsRefused(t *testing.T) {
 		"briefs that say none":  {page.Document{Says: "It.", Blocks: []page.Block{page.Briefs{}}}, "block 1: a line of briefs does not say what it says when it holds none"},
 		"an action of no call":  {page.Document{Says: "It.", Actions: []page.Button{page.Ask{Label: "Go", Weight: "plain"}}}, "an action names no call, has no label or has a weight that is none of [danger plain primary]"},
 		"a weight of no list":   {page.Document{Says: "It.", Actions: []page.Button{page.Open{Label: "Go", Page: "machine/disk", Weight: "loud"}}}, "an action opens no page, has no label or has a weight that is none of [danger plain primary]"},
-		"an empty table silent": {page.Document{Says: "It.", Blocks: []page.Block{page.Table{Title: "Machines", Columns: []string{"Name"}}}}, "block 1: a table has no title, no column, or does not say what it says when it holds no row"},
+		"an empty table silent": {page.Document{Says: "It.", Blocks: []page.Block{page.Table{Title: "Machines", Columns: []string{"Name"}}}}, "block 1: a table has no column, or does not say what it says when it holds no row"},
+		"a table of no column":  {page.Document{Says: "It.", Blocks: []page.Block{page.Table{None: "No machine."}}}, "block 1: a table has no column, or does not say what it says when it holds no row"},
 		"three next steps": {page.Document{Says: "It.", Actions: []page.Button{
 			page.Open{Label: "Disk", Page: "machine/disk", Weight: "plain"},
 			page.Open{Label: "Memory", Page: "machine/memory", Weight: "plain"},
@@ -95,5 +96,13 @@ func TestADocumentThatIsNotSoundIsRefused(t *testing.T) {
 		if err := c.document.Sound(); err == nil || err.Error() != c.want {
 			t.Errorf("%s: it says %v, want %q", name, err, c.want)
 		}
+	}
+}
+
+// invariant: a table may go untitled, its columns its only head; it still says what it says when it holds no row.
+func TestATableWithNoTitleIsSound(t *testing.T) {
+	untitled := page.Document{Says: "It.", Blocks: []page.Block{page.Table{None: "No job.", Columns: []string{"Job"}, Rows: [][]page.Cell{{page.Text{Text: "backup-sync"}}}}}}
+	if err := untitled.Sound(); err != nil {
+		t.Fatal(err)
 	}
 }

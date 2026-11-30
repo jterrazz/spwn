@@ -8,14 +8,8 @@ import (
 
 type NoInput struct{}
 
-// value: one page a face can read: the name an entry of the tree opens, and its title.
-type Listed struct {
-	Page  string `json:"page"`
-	Title string `json:"title"`
-}
-
 type Pages struct {
-	Pages []Listed `json:"pages"`
+	Pages []page.Listed `json:"pages"`
 }
 
 // value: the page that is read, by the name its entry opens, and never by a route.

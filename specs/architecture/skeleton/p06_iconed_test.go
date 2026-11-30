@@ -20,6 +20,9 @@ var fixturesP06 = []fixture{
 	{iconed, "an outline whose page says an icon no face draws", func(f map[string]string) {
 		f["extensions/awake/extension.yaml"] = strings.Replace(f["extensions/awake/extension.yaml"], "icon: layers", "icon: moon", 1)
 	}, ""},
+	{iconed, "an outline whose page says no title", func(f map[string]string) {
+		f["extensions/awake/extension.yaml"] = strings.Replace(f["extensions/awake/extension.yaml"], "title: Awake, ", "", 1)
+	}, ""},
 	{iconed, "a page that says no place in the tree", func(f map[string]string) {
 		f["extensions/accounts/extension.yaml"] = strings.Replace(f["extensions/accounts/extension.yaml"], " order: 1,", "", 1)
 	}, ""},

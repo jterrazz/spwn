@@ -19,6 +19,7 @@ func Extension() extension.Extension {
 		},
 		Outline: &extension.Outline{
 			Calls: []string{"bridge.list", "bridge.start", "bridge.stop"},
+			Pages: []extension.Outlined{{ID: "bridge", Title: "Bridge", Icon: extension.LinkIcon, Order: 1}},
 			Awaits: []string{
 				"the sign-ins `accounts` knows and the cookies the vault of the core keeps, reached through a concept of the core, since an extension never imports another",
 				"a service started on the host, watched and started again, which no grant opens to an extension",

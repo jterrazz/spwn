@@ -41,11 +41,16 @@ type (
 	Stamp    = page.Stamp
 	Cards    = page.Cards
 	Card     = page.Card
+	Shares   = page.Shares
+	Share    = page.Share
 	Figure   = page.Figure
 	Preview  = page.Preview
 	Rest     = page.Rest
 	Screen   = page.Screen
 	Trend    = page.Trend
+	Swatches = page.Swatches
+	Glyphs   = page.Glyphs
+	Sketch   = page.Sketch
 	Code     = page.Code
 	Written  = page.Written
 	Holds    = page.Holds
@@ -62,6 +67,18 @@ type (
 	Facts    = page.Facts
 	Fact     = page.Fact
 	Split    = page.Split
+	Steps    = page.Steps
+	Stage    = page.Stage
+	Stepped  = page.Stepped
+	Field    = page.Field
+	Form     = page.Form
+	Setting  = page.Setting
+	Control  = page.Control
+	Choice   = page.Choice
+	Choosing = page.Choosing
+	Switch   = page.Switch
+	List     = page.List
+	Item     = page.Item
 )
 
 const (
@@ -72,15 +89,18 @@ const (
 	Prose     = page.Prose
 	Settings  = page.Settings
 
-	ArrowsIcon   = page.ArrowsIcon
-	DatabaseIcon = page.DatabaseIcon
-	GridIcon     = page.GridIcon
-	KeyIcon      = page.KeyIcon
-	LayersIcon   = page.LayersIcon
-	PlugIcon     = page.PlugIcon
-	PulseIcon    = page.PulseIcon
-	ServerIcon   = page.ServerIcon
-	SunIcon      = page.SunIcon
+	ArrowsIcon    = page.ArrowsIcon
+	ChecklistIcon = page.ChecklistIcon
+	DatabaseIcon  = page.DatabaseIcon
+	GridIcon      = page.GridIcon
+	KeyIcon       = page.KeyIcon
+	LayersIcon    = page.LayersIcon
+	LinkIcon      = page.LinkIcon
+	PlugIcon      = page.PlugIcon
+	PulseIcon     = page.PulseIcon
+	ServerIcon    = page.ServerIcon
+	ShapesIcon    = page.ShapesIcon
+	SunIcon       = page.SunIcon
 
 	Bad   = page.Bad
 	Busy  = page.Busy
