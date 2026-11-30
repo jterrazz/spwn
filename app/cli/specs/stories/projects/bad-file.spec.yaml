@@ -1,0 +1,15 @@
+description: a spwn.yaml with a key no project has is refused whole, before anything is planned
+
+fixture: [../__fixtures__/open/, ./__fixtures__/broken/]
+
+runs:
+    - command: projects show
+      exit: 2
+      stderr: |
+          spwn.yaml is not the declaration of a project: spwn.yaml: yaml: unmarshal errors:
+            line 2: field sandboxes not found in type files.declaration
+            repair: write it as YAML with `name`, an optional `harness`, and `agents`, each agent a name with an optional `harness`
+    - command: projects plan --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"project.bad-file","type":"refused","subject":"spwn.yaml","when":"spwn.yaml is not the declaration of a project","repair":"write it as YAML with `name`, an optional `harness`, and `agents`, each agent a name with an optional `harness`","cause":"yaml: unmarshal errors:\n  line 2: field sandboxes not found in type files.declaration"}}
