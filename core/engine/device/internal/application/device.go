@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"spwn.sh/core/engine/device/contract"
@@ -38,11 +40,24 @@ type Devices struct {
 	// invariant: one change of the book at a time: a pairing and a forgetting read the head, write it, then write
 	// the book, and none interleaves with another.
 	changing *sync.Mutex
+	// value: the highest generation of a book this engine found anchored or wrote whole, kept for the life of the
+	// process: a head or a book below it was put back.
+	seen *atomic.Uint64
 }
 
 func New(devices Devices) Devices {
 	devices.changing = &sync.Mutex{}
+	devices.seen = &atomic.Uint64{}
 	return devices
+}
+
+func (d Devices) raise(generation uint64) {
+	for {
+		seen := d.seen.Load()
+		if generation <= seen || d.seen.CompareAndSwap(seen, generation) {
+			return
+		}
+	}
 }
 
 // value: the book as this Mac stands with it: the book read, the head it is anchored by, whether the keychain
@@ -75,7 +90,9 @@ func (d Devices) own(ctx context.Context) (string, error) {
 }
 
 // invariant: a book is trusted only when the keychain answers with the head this Mac wrote for it; a book that is
-// damaged reads as one written outside Spwn, which nothing anchors.
+// damaged reads as one written outside Spwn, which nothing anchors. A head or a book whose generation is below the
+// highest this engine saw was put back, alone or with the other, and is refused whole, so a copy from before a
+// forgetting, written back with its own head, lets no device in again while the engine runs.
 func (d Devices) stand(ctx context.Context) (standing, error) {
 	var s standing
 	head, kept, err := d.Anchor.Read(ctx)
@@ -92,7 +109,17 @@ func (d Devices) stand(ctx context.Context) (standing, error) {
 	case found:
 		s.book = domain.FromDocument(document)
 	}
+	floor := d.seen.Load()
+	switch {
+	case s.book.Generation < floor:
+		return s, contract.RolledBack.Of("the book at generation " + strconv.FormatUint(s.book.Generation, 10) + ", below " + strconv.FormatUint(floor, 10))
+	case !s.unchecked && s.head.Generation < floor:
+		return s, contract.RolledBack.Of("the head at generation " + strconv.FormatUint(s.head.Generation, 10) + ", below " + strconv.FormatUint(floor, 10))
+	}
 	s.changed = !s.unchecked && !s.book.Anchored(s.head, s.kept)
+	if !s.unchecked && !s.changed {
+		d.raise(s.book.Generation)
+	}
 	return s, nil
 }
 
@@ -244,7 +271,11 @@ func (d Devices) write(ctx context.Context, next domain.Book) error {
 	if err != nil {
 		return err
 	}
-	return d.Book.Put(ctx, key, document)
+	if err := d.Book.Put(ctx, key, document); err != nil {
+		return err
+	}
+	d.raise(next.Generation)
+	return nil
 }
 
 type stored struct {

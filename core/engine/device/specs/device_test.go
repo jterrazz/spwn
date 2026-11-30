@@ -41,6 +41,14 @@ func newMac() *mac {
 	return m
 }
 
+// value: the same Mac once its engine was quit and opened again: the same memory, key, sheet and keychain, and a
+// brick composed anew, which remembers nothing it saw before.
+func (m *mac) restarted() *mac {
+	again := *m
+	again.brick = device.Compose(device.Given{Shelf: m.shelf, Clock: clock{}, Families: func() []string { return families }, Key: m.key, Presence: m.presence, Anchor: m.anchor})
+	return &again
+}
+
 func (m *mac) ask(t *testing.T, name string, in any) (any, error) {
 	t.Helper()
 	return ask(t, m.brick.Calls, confirmation.Given(context.Background()), name, in)
@@ -262,6 +270,10 @@ func TestABookWrittenBackFromBeforeAForgettingIsTrustedNowhere(t *testing.T) {
 		t.Errorf("the forgetting left the generation at %d, from %d", now.Generation, was.Generation)
 	}
 	m.shelf.Plant("device.book", "book", before)
+	if _, err := m.ask(t, "devices.list", contract.ListInput{}); code(err) != contract.RolledBack.Code {
+		t.Errorf("a copy from before, while the engine runs: %v", err)
+	}
+	m = m.restarted()
 	listing := m.list(t)
 	if !listing.Changed || len(listing.Devices) != 0 || len(listing.Broken) != 2 {
 		t.Errorf("a copy from before: %+v", listing)
@@ -277,6 +289,52 @@ func TestABookWrittenBackFromBeforeAForgettingIsTrustedNowhere(t *testing.T) {
 	}
 	if listing := m.list(t); listing.Changed || len(listing.Devices) != 1 || !reflect.DeepEqual(listing.Devices[0], row) || len(listing.Broken) != 0 {
 		t.Errorf("a pairing over a book this Mac did not write starts it again: %+v", listing)
+	}
+}
+
+func TestABookAndItsHeadPutBackTogetherAreRefusedWhileTheEngineRuns(t *testing.T) {
+	m := newMac()
+	phone, tablet := fake.Device(), fake.Device()
+	for name, key := range map[string]string{"phone": phone, "tablet": tablet} {
+		if _, err := m.pair(t, name, key, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	before, _, _ := m.shelf.Get(context.Background(), "device.book", "book")
+	was, _ := m.anchor.Head()
+	if _, err := m.ask(t, "devices.forget", contract.ForgetInput{Device: "phone"}); err != nil {
+		t.Fatal(err)
+	}
+	m.shelf.Plant("device.book", "book", before)
+	m.anchor.Plant(was)
+	asked := len(m.presence.Reasons)
+	for name, in := range map[string]any{
+		"devices.list":   contract.ListInput{},
+		"devices.show":   contract.ShowInput{Device: "phone"},
+		"devices.pair":   contract.PairInput{Name: "laptop", Key: fake.Device()},
+		"devices.forget": contract.ForgetInput{Device: "tablet"},
+	} {
+		if _, err := m.ask(t, name, in); code(err) != contract.RolledBack.Code {
+			t.Errorf("%s over a book and a head put back together: %v", name, err)
+		}
+	}
+	if _, err := m.brick.Admit(context.Background(), phone, "machines"); code(err) != contract.Unpaired.Code {
+		t.Errorf("a device forgotten, then put back with its head, was admitted: %v", err)
+	}
+	if len(m.presence.Reasons) != asked {
+		t.Errorf("a book put back asked the owner %d times", len(m.presence.Reasons)-asked)
+	}
+	alone := newMac()
+	if _, err := alone.pair(t, "phone", fake.Device(), ""); err != nil {
+		t.Fatal(err)
+	}
+	first, _ := alone.anchor.Head()
+	if _, err := alone.pair(t, "tablet", fake.Device(), ""); err != nil {
+		t.Fatal(err)
+	}
+	alone.anchor.Plant(first)
+	if _, err := alone.ask(t, "devices.list", contract.ListInput{}); code(err) != contract.RolledBack.Code {
+		t.Errorf("a head put back alone: %v", err)
 	}
 }
 

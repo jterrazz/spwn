@@ -22,11 +22,12 @@ A device is paired by its public key line, typed at this Mac: `spwn devices pair
 
 ## Trust
 
-- A book is trusted only when the keychain answers the head this Mac wrote for it. A book written back from before, edited, or damaged is anchored by no head: it is listed as changed, every entry under `broken`, and the next pairing starts it again from nothing.
+- A book is trusted only when the keychain answers the head this Mac wrote for it. A book edited or damaged, or one written back from before while the engine was closed, is anchored by no head: it is listed as changed, every entry under `broken`, and the next pairing starts it again from nothing.
 - The head is written before the book, so a write cut short leaves a book trusted nowhere, never one no head vouches for. A locked keychain is an error, never no head: the book is listed as not checked, and pairing and forgetting are refused.
 - The generation stops at 2^53: at the last, it stays, and the digest alone tells two books apart; a head past it is one Spwn never wrote.
 - An entry whose seal is not this Mac's signature is trusted nowhere, and gives way when its device is paired again.
 - A forgotten device reaches nothing from the write on; a copy of the book from before the forgetting is anchored by no head.
+- The engine keeps, for the life of its process, the highest generation of a book it found anchored or wrote whole. A head or a book below it was put back, alone or together, and every call of the book is refused as `device.rolled-back`, every far call as `device.unpaired`. A restart forgets it: from then on the keychain is the one anchor, so a book and its head put back together while the engine is closed are believed.
 
 ## The door
 

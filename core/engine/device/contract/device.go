@@ -146,6 +146,12 @@ var (
 		When:   "the login keychain could not be read, so the book is not checked and nothing is written to it",
 		Repair: "unlock this Mac's login keychain, then ask again",
 	}
+	RolledBack = failure.Mode{
+		Code:   "device.rolled-back",
+		Type:   failure.Failed,
+		When:   "the book or the head the keychain holds is older than one this engine already read or wrote, so a copy was put back and nothing of it is trusted",
+		Repair: "quit Spwn and open it again, then read `spwn devices list` and forget every device this Mac should not let in: the copy put back may hold one forgotten since",
+	}
 	Unknown = failure.Mode{
 		Code:   "device.unknown",
 		Type:   failure.NotFound,
@@ -176,6 +182,7 @@ var List = call.Declaration[ListInput, Listing]{
 	Name:    "devices.list",
 	Summary: "List the devices this Mac lets in, each by the name this Mac gave it and its key's fingerprint.",
 	Example: "devices list",
+	Errors:  []failure.Mode{RolledBack},
 	Here:    true,
 }
 
@@ -183,7 +190,7 @@ var Show = call.Declaration[ShowInput, Shown]{
 	Name:    "devices.show",
 	Summary: "Show one device, or this Mac when none is named: its name, its key's fingerprint and never its key, its channels.",
 	Example: "devices show phone",
-	Errors:  []failure.Mode{Unknown},
+	Errors:  []failure.Mode{Unknown, RolledBack},
 	Here:    true,
 }
 
@@ -191,7 +198,7 @@ var Pair = call.Declaration[PairInput, Row]{
 	Name:    "devices.pair",
 	Summary: "Let a device in by its public key, asking you at this Mac each time; nothing reaches this Mac before you accept.",
 	Example: "devices pair phone --key 'ssh-ed25519 AAAA...'",
-	Errors:  []failure.Mode{BadName, BadKey, BadChannels, Duplicate, OwnKey, NoKey, PresenceRefused, NoPresence, Unchecked},
+	Errors:  []failure.Mode{BadName, BadKey, BadChannels, Duplicate, OwnKey, NoKey, PresenceRefused, NoPresence, Unchecked, RolledBack},
 	Here:    true,
 }
 
@@ -199,7 +206,7 @@ var Forget = call.Declaration[ForgetInput, Forgot]{
 	Name:    "devices.forget",
 	Summary: "Stop letting a device in: it reaches nothing of this Mac from then on, and nothing is deleted on it.",
 	Example: "devices forget phone --confirm phone",
-	Errors:  []failure.Mode{Unknown, Unchecked},
+	Errors:  []failure.Mode{Unknown, Unchecked, RolledBack},
 	Here:    true,
 	Confirm: func(in ForgetInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the pairing of " + in.Device + ", which reaches nothing of this Mac until it is paired again"}

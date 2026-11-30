@@ -441,6 +441,7 @@ failure device.here-only
 failure device.no-presence
 failure device.own-key
 failure device.presence-refused
+failure device.rolled-back
 failure device.unchecked
 failure device.unpaired
 failure engine.bad-switches
