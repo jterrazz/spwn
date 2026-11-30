@@ -13,7 +13,7 @@ Who holds a key this Mac paired with: the book, its seal, pairing and forgetting
 
 - A key printed, kept or compared whole: a key is read, its fingerprint taken, and the key dropped.
 - A device let in with no owner at this Mac: the owner is asked at every pairing.
-- A call of the book answered from afar: every `devices` call is declared `Here`, so the door refuses it to every device, and no channel opens it.
+- A call of the book answered from afar: no `devices` call is marked `Far`, so the door refuses each to every device, and no channel opens it.
 - A finding about a device written where a device can reach it: the device it is about can never clear it.
 
 ## Pairing
@@ -31,7 +31,7 @@ A device is paired by its public key line, typed at this Mac: `spwn devices pair
 
 ## The door
 
-Every call a far device reaches is put behind the door, which asks the book at each invocation, never once for a link. A call asked with no key, or with a key no trusted entry holds, is refused as `device.unpaired` before its handler runs, and a device not paired for the call's channel as `device.channel-off`. A call whose declaration is marked `Here`, every `devices` call among them, is refused to every device the book admits as `device.here-only`, whatever it was paired for: a channel is a family of the calls not marked, so `--channels devices` names none, and the hello announces none of them. The fingerprints are compared in constant time. The handler that runs knows the device by the name this Mac gave it, never by one it says of itself.
+Every call a far device reaches is put behind the door, which asks the book at each invocation, never once for a link. A call asked with no key, or with a key no trusted entry holds, is refused as `device.unpaired` before its handler runs, and a device not paired for the call's channel as `device.channel-off`. A call is local unless its declaration is marked `Far`: one not marked, every `devices` call among them, is refused to every device the book admits as `device.here-only`, whatever it was paired for, and a channel is a family of the calls marked, so `--channels devices` names none, and the hello announces none of them. The fingerprints are compared in constant time. The handler that runs knows the device by the name this Mac gave it, never by one it says of itself.
 
 ## On a real Mac
 

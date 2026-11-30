@@ -11,12 +11,16 @@ needs:
     - core/kernel/channel
     - core/kernel/command
     - core/kernel/configuration
+    - core/kernel/confirmation
     - core/kernel/failure
     - core/kernel/generator
     - core/kernel/page
+    - core/kernel/record
+    - core/kernel/secret
     - core/agent/agent
     - core/engine/engine
     - core/engine/system
+    - core/engine/link
     - core/machine/machine
     - core/machine/machinefile
     - primitives/board

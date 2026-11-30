@@ -10,3 +10,5 @@ hypervisor/a-start-onto-the-network-boots-twice.md
 hypervisor/an-engine-killed-between-the-boots-leaves-no-bridged-run.md
 hypervisor/the-engine-places-its-own-tart-from-the-pinned-release.md
 hypervisor/the-engines-own-tart-is-the-one-run.md
+vault/a-grant-is-asked-at-this-mac-every-time.md
+vault/a-value-is-typed-in-a-hidden-field-and-kept-in-the-keychain.md

@@ -3,9 +3,15 @@ package contract
 import (
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/failure"
+	"spwn.sh/core/kernel/schema"
 )
 
 type NoInput struct{}
+
+// value: what `needs list` is asked: every need, the cleared ones too, when `--all` is given.
+type ListInput struct {
+	All string `json:"all" call:"switch" help:"list the needs cleared at this Mac too"`
+}
 
 // value: the need asked for, by the id `needs list` gives it.
 type NeedInput struct {
@@ -32,6 +38,13 @@ type Need struct {
 	Repair string `json:"repair"`
 	Fix    *Fix   `json:"fix,omitempty"`
 	Unread bool   `json:"unread"`
+	// value: the owner cleared it at this Mac: it is listed only when every need is asked for.
+	Cleared bool `json:"cleared"`
+}
+
+// value: a need cleared: its id, which leaves the list until it says something else.
+type Cleared struct {
+	Need string `json:"need"`
 }
 
 // value: how many needs one machine has, in the order the machines are listed.
@@ -50,6 +63,20 @@ type Fixed struct {
 	Need string `json:"need"`
 	Call string `json:"call"`
 	Says string `json:"says"`
+}
+
+// value: what a device tried at this Mac as the memory keeps it, one record per key by its fingerprint: how many
+// frames it sent that named a call answered here alone.
+type Tried struct {
+	Frames string
+}
+
+var TriedDocument = schema.Document[Tried]{
+	Kind:    "tried",
+	Address: "core/engine/findings/README.md",
+	Root: schema.Object("what a device tried", "How many frames one device sent this Mac that named a call answered here alone.", func(t *Tried, f *schema.Fields) {
+		schema.Required(f, "frames", &t.Frames, schema.String(schema.Pattern(`^[1-9][0-9]{0,17}$`, "a whole number, one or more")), "the frames it sent that named a call answered here alone", schema.Label)
+	}),
 }
 
 var (
@@ -79,11 +106,12 @@ var (
 	}
 )
 
-var List = call.Declaration[NoInput, Needs]{
+var List = call.Declaration[ListInput, Needs]{
 	Name:    "needs.list",
-	Summary: "List what needs the owner on every machine that is there, ranked, and counted per machine.",
+	Summary: "List what needs the owner on every machine that is there, ranked, and counted per machine; a need cleared at this Mac is listed with --all alone.",
 	Example: "needs list",
 	Errors:  []failure.Mode{Unread},
+	Far:     true,
 }
 
 var Show = call.Declaration[NeedInput, Need]{
@@ -91,6 +119,7 @@ var Show = call.Declaration[NeedInput, Need]{
 	Summary: "Show one thing that needs the owner: where it was read, what it says and how it is fixed.",
 	Example: "needs show 3f2a9c1e",
 	Errors:  []failure.Mode{Unread, NoNeed},
+	Far:     true,
 }
 
 var Fixing = call.Declaration[NeedInput, Fixed]{
@@ -98,4 +127,11 @@ var Fixing = call.Declaration[NeedInput, Fixed]{
 	Summary: "Fix one thing that needs the owner on this Mac, by the call it carries; a need read on another Mac is refused.",
 	Example: "needs fix 3f2a9c1e",
 	Errors:  []failure.Mode{Unread, NoNeed, Far, ByHand},
+}
+
+var Clear = call.Declaration[NeedInput, Cleared]{
+	Name:    "needs.clear",
+	Summary: "Clear one thing that needs the owner from the list, at this Mac alone, until it says something else.",
+	Example: "needs clear 3f2a9c1e",
+	Errors:  []failure.Mode{Unread, NoNeed},
 }

@@ -74,6 +74,7 @@ var Show = call.Declaration[ShowInput, Shown]{
 	Summary: "Print what the program did, one line per act, the oldest first.",
 	Example: "journal show --since 2h",
 	Errors:  []failure.Mode{BadSince, Unread},
+	Far:     true,
 }
 
 var KeptOf = call.Declaration[KeptInput, Kept]{
