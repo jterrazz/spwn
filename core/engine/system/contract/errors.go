@@ -123,6 +123,36 @@ var (
 		When:   "the program said more than its bound, and it was ended with what it started",
 		Repair: "ask it for less, or for its answer in a file",
 	}
+	NotMade = failure.Mode{
+		Code:   "system.not-made",
+		Type:   failure.Refused,
+		When:   "the machine's record does not say Spwn made it, so nothing runs as root there and nothing was asked",
+		Repair: "run the step on a machine Spwn made, or run it there yourself",
+	}
+	RootRefused = failure.Mode{
+		Code:   "system.root-refused",
+		Type:   failure.Refused,
+		When:   "the rights of an administrator were not given for the plan, so none of its steps ran",
+		Repair: "plan again, and give the rights when the plan asks for them",
+	}
+	NotAdmin = failure.Mode{
+		Code:   "system.not-admin",
+		Type:   failure.Refused,
+		When:   "a step claims to run as root, and no manifest of a plugin that says `needs: sudo` vouches for it, so nothing of its plan runs",
+		Repair: "plan the step as the user, or install it through a plugin whose manifest says it needs the rights of an administrator",
+	}
+	Escalates = failure.Mode{
+		Code:   "system.escalates",
+		Type:   failure.Refused,
+		When:   "a step that is no admin step runs a program that reaches root by itself, so nothing of its plan runs",
+		Repair: "plan the step as an admin step of a plugin that says it needs the rights of an administrator, which runs it through the one port of root",
+	}
+	RootKept = failure.Mode{
+		Code:   "system.root-kept",
+		Type:   failure.Failed,
+		When:   "the rights of an administrator given for the plan could not be given back at its end",
+		Repair: "give them back yourself with `sudo -k` in a terminal",
+	}
 	Failed = failure.Mode{
 		Code:   "system.failed",
 		Type:   failure.Failed,

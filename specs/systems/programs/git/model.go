@@ -17,10 +17,19 @@ const global = ".gitconfig"
 // the home, and refused when the folder of that file is not there. A key set with no section is refused as git refuses it. Any other key git refuses, a key read or unset
 // that the file does not hold and a list with no file are answered by a silent or a fatal exit no case has said yet,
 // so each is unproven.
+//
+// It answers too the copies of a shared source, as the engine's git runs them, its hooks off and https and ssh the
+// only transports allowed: a clone or a fetch over a transport run as a program (`ext::`) or of a local file
+// (`file://`) is refused with exit 128 before anything is reached, a clone into a folder that holds a file and a fetch
+// into a copy that is not there too, and `init --quiet` makes the repository a fetch runs in. A clone or a fetch that
+// reaches an address is unproven, since no state holds a repository behind one.
 func Model() program.Model {
 	return program.Model{
 		Program: "git",
 		Claims: []program.Claim{
+			{Shape: guarded + " clone --quiet --no-checkout --no-tags -- <address> <into>", Answer: clone},
+			{Shape: guarded + " -C <copy> fetch --quiet --no-tags -- <address> HEAD", Answer: fetch},
+			{Shape: "init --quiet <folder>", Answer: initialised},
 			{Shape: "config --global --get <key>", Answer: get},
 			{Shape: "config --global --list", Answer: list},
 			{Shape: "config --global --includes --list", Answer: listIncluded},
@@ -272,6 +281,80 @@ const (
 
 func listIncluded(state program.State, _ map[string]string, _ string) (program.Answer, program.State) {
 	return listed(state, keys(state, global, include))
+}
+
+// value: the words every run of the engine's git leads with: no hook runs, and no transport but https and ssh.
+const guarded = "-c core.hooksPath=/dev/null -c protocol.allow=never -c protocol.https.allow=always -c protocol.ssh.allow=always"
+
+// value: the transport git refuses an address over when only https and ssh are allowed, none for one it would reach.
+func refused(address string) (string, bool) {
+	switch {
+	case strings.HasPrefix(address, "ext::"):
+		return "ext", true
+	case strings.HasPrefix(address, "file://"):
+		return "file", true
+	}
+	return "", false
+}
+
+func fatal(text string) program.Answer {
+	return program.Answer{Stderr: "fatal: " + text + "\n", Exit: 128}
+}
+
+// invariant: a clone into a folder that holds anything is refused before its address is read, then a transport that is
+// not allowed, and nothing is written, as git 2.43 did on a bench run of 2026-11-30.
+func clone(state program.State, words map[string]string, _ string) (program.Answer, program.State) {
+	into := at(state, words["into"])
+	for file := range state.Files {
+		if strings.HasPrefix(file, into+"/") {
+			return fatal("destination path '" + words["into"] + "' already exists and is not an empty directory."), state
+		}
+	}
+	if transport, ok := refused(words["address"]); ok {
+		return fatal("transport '" + transport + "' not allowed"), state
+	}
+	return unproven, state
+}
+
+// invariant: a fetch runs in its copy by `-C`, refused when that folder is not there, then when it holds no
+// repository, which no case says yet, then on a transport that is not allowed; refused over `file://`, git has
+// written an empty `FETCH_HEAD` first, as git 2.43 did on a bench run of 2026-11-30.
+func fetch(state program.State, words map[string]string, _ string) (program.Answer, program.State) {
+	copy := at(state, words["copy"])
+	if !state.Holds(copy) {
+		return fatal("cannot change to '" + words["copy"] + "': No such file or directory"), state
+	}
+	if !state.Holds(copy + "/.git") {
+		return unproven, state
+	}
+	transport, ok := refused(words["address"])
+	if !ok {
+		return unproven, state
+	}
+	if transport == "file" {
+		next := state.Clone()
+		if next.Files == nil {
+			next.Files = map[string]string{}
+		}
+		next.Files[copy+"/.git/FETCH_HEAD"] = ""
+		return fatal("transport 'file' not allowed"), next
+	}
+	return fatal("transport '" + transport + "' not allowed"), state
+}
+
+// value: `git init --quiet` of a folder that is not there makes it, a repository in it, and prints nothing; a folder
+// that is there is unproven.
+func initialised(state program.State, words map[string]string, _ string) (program.Answer, program.State) {
+	folder := at(state, words["folder"])
+	if state.Exists(folder) {
+		return unproven, state
+	}
+	next := state.Clone()
+	if next.Files == nil {
+		next.Files = map[string]string{}
+	}
+	next.Files[folder+"/.git/HEAD"] = "ref: refs/heads/master\n"
+	return program.Answer{}, next
 }
 
 // value: what git reads of the machine in a repository, where a commit is signed: the keys of the global file, and of

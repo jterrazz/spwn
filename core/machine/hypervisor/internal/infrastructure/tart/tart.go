@@ -1,0 +1,236 @@
+package tart
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	system "spwn.sh/core/engine/system/contract"
+	"spwn.sh/core/machine/hypervisor/contract"
+	"spwn.sh/core/machine/hypervisor/internal/domain"
+)
+
+// value: the guests of the engine, as the `tart` program runs them through the door of this computer.
+type Tart struct {
+	runner system.Runner
+	folder string
+	binary string
+	// value: the door the engine's own `tart` was read through, and the file as it was read, which each run is held
+	// to; none when a proof names the program itself.
+	installs  system.Installs
+	installed system.Installed
+	// value: how often a boot looks whether its guest runs yet; zero is a tenth of a second.
+	Poll time.Duration
+}
+
+// value: how long a run's answer may grow while its guest lives, and how many looks a boot takes before it is late.
+const (
+	runBound = 64 << 20
+	looks    = 300
+	stopWait = "30"
+)
+
+// value: the guests kept in the folder of machines of the engine's folder of data, run by the `tart` at binary, an
+// absolute path a proof names.
+func New(runner system.Runner, data, binary string) (*Tart, error) {
+	folder, err := home(data)
+	if err != nil {
+		return nil, err
+	}
+	if !filepath.IsAbs(binary) {
+		return nil, contract.TartUntrusted.Of(binary + ": not an absolute path")
+	}
+	return &Tart{runner: runner, folder: folder, binary: binary}, nil
+}
+
+// value: the guests kept in the folder of machines of the engine's folder of data, run by the engine's own `tart`,
+// read through installs at its place in that folder, and read again before each run.
+func Own(ctx context.Context, runner system.Runner, installs system.Installs, data string) (*Tart, error) {
+	if _, err := home(data); err != nil {
+		return nil, err
+	}
+	place := Place(data)
+	installed, err := Find(ctx, installs, runtime.GOOS, place)
+	if err != nil {
+		return nil, err
+	}
+	technology, err := New(runner, data, place)
+	if err != nil {
+		return nil, err
+	}
+	technology.installs, technology.installed = installs, installed
+	return technology, nil
+}
+
+func (t *Tart) command(args ...string) system.Command {
+	return system.Command{Program: t.binary, Args: args, Env: environment(t.folder)}
+}
+
+// invariant: a run of `tart` is made only once its file was read again and is still the one the engine read.
+func (t *Tart) run(ctx context.Context, command system.Command) (system.Ran, error) {
+	if t.installs != nil {
+		if err := held(ctx, t.installs, t.binary, t.installed); err != nil {
+			return system.Ran{}, err
+		}
+	}
+	return t.runner.Run(ctx, command)
+}
+
+// invariant: a guest is a local machine of the folder; an image `tart` cached from a registry is no guest.
+func (t *Tart) Guests(ctx context.Context) ([]contract.Guest, error) {
+	ran, err := t.ask(ctx, "", "list", "--format", "json")
+	if err != nil {
+		return nil, err
+	}
+	var listed []struct {
+		Name    string
+		Source  string
+		Running bool
+	}
+	if err := json.Unmarshal([]byte(ran.Output), &listed); err != nil {
+		return nil, fmt.Errorf("tart list: %w", err)
+	}
+	guests := []contract.Guest{}
+	for _, one := range listed {
+		if one.Source == "local" {
+			guests = append(guests, contract.Guest{Name: one.Name, Running: one.Running})
+		}
+	}
+	slices.SortFunc(guests, func(a, b contract.Guest) int { return cmp.Compare(a.Name, b.Name) })
+	return guests, nil
+}
+
+func (t *Tart) Boot(ctx context.Context, name string) error {
+	return t.start(ctx, name, t.command("run", "--no-graphics", name))
+}
+
+// invariant: a bridged run is never started without the proof of this guest's lockdown: no proof, or another guest's,
+// is refused before `tart` is run.
+func (t *Tart) Bridge(ctx context.Context, name, onto string, proof domain.Proof) error {
+	if !proof.Names(name) {
+		return contract.Unlocked.Of(name + ": no proof of its lockdown")
+	}
+	return t.start(ctx, name, t.command("run", "--no-graphics", "--net-bridged", onto, name))
+}
+
+// invariant: `tart run` lives as long as its guest, so it is left running on a context no caller ends, and a boot
+// returns once the guest is listed running, or with what the run said when it ended first.
+func (t *Tart) start(ctx context.Context, name string, run system.Command) error {
+	run.Most = runBound
+	ended := make(chan error, 1)
+	go func() {
+		ran, err := t.run(context.WithoutCancel(ctx), run)
+		switch {
+		case err != nil:
+			ended <- err
+		case ran.Exit != 0:
+			ended <- refusal(name, run.Args[0], ran)
+		default:
+			ended <- errors.New("tart run: the run ended as it began")
+		}
+	}()
+	poll := cmp.Or(t.Poll, 100*time.Millisecond)
+	for range looks {
+		select {
+		case err := <-ended:
+			return err
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(poll):
+		}
+		guests, err := t.Guests(ctx)
+		if err != nil {
+			return err
+		}
+		if slices.Contains(guests, contract.Guest{Name: name, Running: true}) {
+			return nil
+		}
+	}
+	return errors.New("tart run: the guest is still not running")
+}
+
+func (t *Tart) Address(ctx context.Context, name string, network contract.Network, wait time.Duration) (string, error) {
+	args := []string{"ip", name, "--wait", strconv.Itoa(int(wait.Seconds()))}
+	if network == contract.Bridged {
+		args = append(args, "--resolver", "arp")
+	}
+	ran, err := t.run(ctx, t.command(args...))
+	switch {
+	case err != nil:
+		return "", err
+	case ran.Exit == 0:
+		return strings.TrimSpace(ran.Output), nil
+	case strings.HasPrefix(ran.Errors, "no IP address found"):
+		return "", nil
+	}
+	return "", refusal(name, "ip", ran)
+}
+
+func (t *Tart) Stop(ctx context.Context, name string) error {
+	_, err := t.ask(ctx, name, "stop", "--timeout", stopWait, name)
+	return err
+}
+
+func (t *Tart) Delete(ctx context.Context, name string) error {
+	_, err := t.ask(ctx, name, "delete", name)
+	return err
+}
+
+// invariant: `tart exec` exits with the command's own status, so only `tart`'s own word that the guest is not there is
+// a refusal; any other end is the command's answer.
+func (t *Tart) Exec(ctx context.Context, name string, command []string) (contract.Ran, error) {
+	ran, err := t.run(ctx, t.command(append([]string{"exec", name}, command...)...))
+	switch {
+	case err != nil:
+		return contract.Ran{}, err
+	case ran.Exit != 0 && strings.Contains(ran.Errors, fmt.Sprintf("VM %q does not exist", name)):
+		return contract.Ran{}, contract.Missing.Of(name)
+	case ran.Exit != 0 && strings.HasPrefix(ran.Errors, fmt.Sprintf("VM %q is not running", name)):
+		return contract.Ran{}, contract.Halted.Of(name)
+	}
+	return contract.Ran{Output: ran.Output, Exit: ran.Exit}, nil
+}
+
+// invariant: the default interface is the one the Mac's table of routes says; a Mac with no default route has none.
+func (t *Tart) Interface(ctx context.Context) (string, error) {
+	ran, err := t.runner.Run(ctx, system.Command{Program: route, Args: []string{"-n", "get", "default"}, Env: environment(t.folder)})
+	if err != nil || ran.Exit != 0 {
+		return "", err
+	}
+	for line := range strings.Lines(ran.Output) {
+		if onto, found := strings.CutPrefix(strings.TrimSpace(line), "interface: "); found {
+			return strings.TrimSpace(onto), nil
+		}
+	}
+	return "", nil
+}
+
+func (t *Tart) ask(ctx context.Context, name string, args ...string) (system.Ran, error) {
+	ran, err := t.run(ctx, t.command(args...))
+	if err != nil {
+		return ran, err
+	}
+	if ran.Exit != 0 {
+		return ran, refusal(name, args[0], ran)
+	}
+	return ran, nil
+}
+
+func refusal(name, verb string, ran system.Ran) error {
+	said := strings.TrimSpace(ran.Errors)
+	switch {
+	case name != "" && strings.Contains(said, "does not exist"):
+		return contract.Missing.Of(name)
+	case name != "" && verb == "delete" && said == fmt.Sprintf("VM %q is running", name):
+		return contract.Running.Of(name)
+	}
+	return fmt.Errorf("tart %s: %s", verb, said)
+}

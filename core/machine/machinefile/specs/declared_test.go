@@ -17,7 +17,7 @@ import (
 func TestWhatTheFileAMachineFollowsDeclaresUnderAKey(t *testing.T) {
 	project := systemfake.NewFiles()
 	project.Lay("Machinefile", []byte("greeting: hello\nswitches:\n    example: off\n"), 0o644)
-	part := machinefile.Compose(project, nil)
+	part := machinefile.Compose(project, nil, nil)
 	machines := map[string]*extensiontest.Machine{
 		"dev":  extensiontest.NewMachine("dev", part),
 		"lab":  extensiontest.NewMachine("lab", part),

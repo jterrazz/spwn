@@ -3,10 +3,13 @@ package app
 import (
 	"context"
 	"errors"
+	"io"
+	"path/filepath"
 	"slices"
 
 	"spwn.sh/core"
 	"spwn.sh/core/engine/engine"
+	engined "spwn.sh/core/engine/engine/contract"
 	"spwn.sh/core/engine/system"
 	files "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
@@ -17,6 +20,8 @@ import (
 	"spwn.sh/primitives/board"
 	boarded "spwn.sh/primitives/board/contract"
 	"spwn.sh/primitives/journal"
+	"spwn.sh/primitives/library"
+	shelved "spwn.sh/primitives/library/contract"
 	"spwn.sh/store"
 )
 
@@ -40,6 +45,9 @@ var faces = []configuration.Section{configuration.Declare[CLI]("cli", "How the c
 type Composed struct {
 	Calls []call.Handler
 	Parts []extension.Extension
+	// value: the call of the command declared `bare` by an extension, under the noun of the extension: what `spwn <noun>`
+	// reaches.
+	Bare map[string]string
 	// value: every section of the configuration a unit of the program declares, which its reference page is written
 	// from.
 	Sections []configuration.Section
@@ -88,6 +96,7 @@ func Compose(process core.Process, log core.Log, at, app string) (Composed, erro
 
 // invariant: the program composes with any list of extensions, the empty one included: the proofs hand it none, or
 // the specimen, and the core does not change. It names no brick of a space: the core is composed by `core/core.go`.
+// The primitives it lists stand beside the core, the Library over what ships and the project.
 func Over(world core.World, extensions ...extension.Extension) (Composed, error) {
 	world.Stores = append(slices.Clone(world.Stores), journal.Store)
 	composed, err := core.Compose(world, extensions...)
@@ -95,13 +104,42 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 		return Composed{}, err
 	}
 	kept := journal.Compose(composed.Shelf, composed.Now)
-	calls := slices.Concat(board.Compose(boardFolder), kept.Calls, composed.Calls, core.Agents(composed))
+	read, err := Shelve(Shelf{Project: composed.Project, Data: composed.Data, Path: composed.Path, Home: composed.Home, Sources: composed.Sources})
+	if err != nil {
+		return Composed{}, err
+	}
+	calls := slices.Concat(board.Compose(boardFolder), kept.Calls, read.Calls, composed.Calls, core.Agents(composed))
 	channels, err := engine.Channels(calls, journal.Closed...)
 	if err != nil {
 		return Composed{}, err
 	}
 	cli := configuration.Read[CLI](composed.Faces[faces[0].Name])
-	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Bare: bared(extensions), Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep}, nil
+}
+
+// value: the call each extension names as its bare noun, by the name of the extension.
+func bared(extensions []extension.Extension) map[string]string {
+	bare := map[string]string{}
+	for _, e := range extensions {
+		for _, c := range e.Commands {
+			if c.Bare {
+				bare[e.Name] = c.Call
+			}
+		}
+	}
+	return bare
+}
+
+// value: the process `internal root-plan`: the child of one plan's root on this host, reading the engine on in and
+// answering on out, which gives the rights back however it ends.
+func RootPlan(in io.Reader, out io.Writer) error {
+	return system.RootPlan(in, out)
+}
+
+// value: what the engine runs once when it starts: it gives back the rights of an administrator a child of a plan
+// killed before its end may have left.
+func ForgetRoot(ctx context.Context) error {
+	return system.ForgetRoot(ctx)
 }
 
 // value: the folder of a project as the board reaches it, opened through the one door to the files of this computer
@@ -138,6 +176,126 @@ func (d doored) Write(ctx context.Context, name string, data []byte, mode uint32
 
 func (d doored) Make(ctx context.Context, folder string) error {
 	return d.files.Make(ctx, folder)
+}
+
+// value: where the Library of the program stands: the folder of the project, the folder of the program's data, which
+// holds the copies in `sources/`, the PATH and the home git runs with, and the record of the sources the engine keeps.
+type Shelf struct {
+	Project, Data, Path, Home string
+	Sources                   engined.Sources
+}
+
+// value: the Library as the program composes it: its calls, and its one read of an entry as a tree, which a brick
+// that takes an entry that is a folder, an agent, is handed.
+type Shelved struct {
+	Calls []call.Handler
+	Files func(ctx context.Context, name string) (map[string][]byte, error)
+}
+
+// invariant: the Library is handed every folder through the one door: his project, a folder he names and each copy
+// of a shared source, under the folder of the program's data; git as the door's typed program, which never climbs
+// into the folder of the copies; and the record of the sources the engine keeps, since the Library keeps none.
+func Shelve(at Shelf) (Shelved, error) {
+	root := at.Project
+	if root == "" {
+		root = "."
+	}
+	project, err := system.Folder(root)
+	if err != nil {
+		return Shelved{}, err
+	}
+	copies := ""
+	if at.Data != "" {
+		copies = filepath.Join(at.Data, "sources")
+	}
+	given := library.Given{
+		Shipped: store.Files,
+		Root:    root,
+		Project: held{files: project},
+		Open:    open,
+		Sources: kept{sources: at.Sources},
+		Git:     system.Git(system.Programs(), at.Path, at.Home, copies),
+		Copies:  shelved.Copies{At: copies, Open: open},
+	}
+	return Shelved{Calls: library.Compose(given), Files: library.Files(given)}, nil
+}
+
+func open(path string) (shelved.Folder, error) {
+	opened, err := system.Folder(path)
+	if is(err, files.NoFolder) {
+		return nil, shelved.ErrNoFolder
+	}
+	if err != nil {
+		return nil, err
+	}
+	return held{files: opened}, nil
+}
+
+// value: a folder as the Library reaches it, through the door: a file read whole below it, never through a link.
+type held struct {
+	files files.Files
+}
+
+func (h held) List(ctx context.Context, folder string) ([]string, error) {
+	names, err := h.files.List(ctx, folder)
+	if is(err, files.NoFolder) {
+		return nil, shelved.ErrNoFolder
+	}
+	return names, err
+}
+
+func (h held) Read(ctx context.Context, name string, most int) ([]byte, error) {
+	read, err := h.files.Read(ctx, name, most)
+	if is(err, files.NoFile) {
+		return nil, shelved.ErrNoFile
+	}
+	return read.Bytes, err
+}
+
+// invariant: a file is created against having seen nothing there, so a path that holds anything is refused by the
+// door and left as it was.
+func (h held) Create(ctx context.Context, name string, data []byte) error {
+	if folder := filepath.Dir(name); folder != "." {
+		if err := h.files.Make(ctx, folder); err != nil {
+			return err
+		}
+	}
+	err := h.files.Write(ctx, name, data, 0o644, files.Seen{There: false})
+	if is(err, files.Changed) || is(err, files.Link) || is(err, files.NotAFile) || is(err, files.TwoNames) {
+		return shelved.ErrExists
+	}
+	return err
+}
+
+// value: the sources the engine keeps, as the Library reads them.
+type kept struct {
+	sources engined.Sources
+}
+
+func (k kept) List(ctx context.Context) ([]shelved.Kept, error) {
+	held, err := k.sources.List(ctx)
+	listed := make([]shelved.Kept, len(held))
+	for i, one := range held {
+		listed[i] = shelved.Kept{Name: one.Name, Address: one.Address, Folder: one.Folder, Commit: one.Commit}
+	}
+	return listed, err
+}
+
+func (k kept) Get(ctx context.Context, name string) (shelved.Kept, bool, error) {
+	one, found, err := k.sources.Get(ctx, name)
+	return shelved.Kept{Name: one.Name, Address: one.Address, Folder: one.Folder, Commit: one.Commit}, found, err
+}
+
+func (k kept) Follow(ctx context.Context, source shelved.Kept) error {
+	err := k.sources.Follow(ctx, engined.Source{Name: source.Name, Address: source.Address, Folder: source.Folder, Commit: source.Commit})
+	if errors.Is(err, engined.ErrTaken) {
+		return shelved.ErrTaken
+	}
+	return err
+}
+
+func (k kept) Forget(ctx context.Context, name string) error {
+	return k.sources.Forget(ctx, name)
 }
 
 func is(err error, mode failure.Mode) bool {

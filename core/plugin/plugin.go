@@ -4,7 +4,7 @@ import "spwn.sh/core/kernel/effect"
 
 // value: the number of the exported surface of this API, which rises each time that surface changes. No document
 // carries it: a manifest says its kind, and is read by the one description, `Document`.
-const API = 4
+const API = 5
 
 // value: what the code of a plugin is written with, under the one import it has.
 type (

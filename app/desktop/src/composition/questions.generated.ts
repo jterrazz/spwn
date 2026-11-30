@@ -98,9 +98,9 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Delete this skill?',
     },
     'sources.remove': {
-        detail: 'The source is removed from the library.',
-        loses: 'The entries only it gave.',
-        title: 'Remove this source?',
+        detail: 'This Mac no longer follows the source; nothing is deleted, and every file of yours that names it is said.',
+        loses: 'The files the source alone gives.',
+        title: 'Stop following this source?',
     },
     'storage.erase': {
         detail: 'What the plugin keeps on the machine is deleted.',

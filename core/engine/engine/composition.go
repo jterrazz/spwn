@@ -103,9 +103,14 @@ type Core struct {
 	Socket   string
 	State    string
 	Data     string
+	// value: the folder of the project the engine runs in, which a primitive beside the engine is handed.
+	Project string
 	// value: the folders the process searches for a program, as the configuration's adapter read its PATH: what a
 	// face that asks the doctor sends as its own.
 	Path string
+	// value: the home of the account the process runs as, which a program the engine runs for a primitive is handed
+	// as its own, so git signs in with the owner's keys and reads nothing else of his.
+	Home string
 	// value: the values of each section the faces of the program declare, resolved with the rest: each face reads
 	// its own.
 	Faces map[string]configuration.Values
@@ -123,6 +128,8 @@ type Core struct {
 	// engine reads, for the primitives a program opens on them.
 	Shelf record.Shelf
 	Now   func() time.Time
+	// value: the shared sources this Mac follows, kept by the engine in its memory for the Library a program lists.
+	Sources contract.Sources
 	// value: the calls a far device reaches, each put behind the book of `device`, which the link hands every call
 	// it is asked from afar.
 	Door func(handlers []call.Handler) []call.Handler
@@ -289,6 +296,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		jobs    []application.Job
 	)
 	held := map[string]bool{}
+	effects := make([]effect.Effect, 0, len(world.Effects))
 	for _, given := range world.Effects {
 		if err := given.Sound(); err != nil {
 			return Core{}, host.Refused.Of("the effect " + given.Name + ": " + err.Error())
@@ -296,7 +304,22 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		if held[given.Name] {
 			return Core{}, host.Refused.Of("the effect " + given.Name + ": it is listed twice")
 		}
+		if err := asUser(given.Undo); err != nil {
+			return Core{}, host.Refused.Of("the effect " + given.Name + ": " + err.Error())
+		}
 		held[given.Name] = true
+		set := given.Set
+		given.Set = func(value string) ([]effect.Step, error) {
+			steps, err := set(value)
+			if err == nil {
+				err = asUser(steps)
+			}
+			if err != nil {
+				return nil, err
+			}
+			return steps, nil
+		}
+		effects = append(effects, given)
 	}
 	keys = append(keys, switches.Key())
 	for _, given := range extensions {
@@ -306,7 +329,14 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 				if err != nil {
 					return nil, err
 				}
-				return key.Plan(ctx, own, wanted)
+				steps, err := key.Plan(ctx, own, wanted)
+				if err == nil {
+					err = asUser(steps)
+				}
+				if err != nil {
+					return nil, err
+				}
+				return steps, nil
 			}})
 		}
 		for _, check := range given.Checks {
@@ -357,7 +387,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	}
 	peers := &call.Router{}
 	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers})
-	handed := Given{Files: folder, Effects: world.Effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open}
+	handed := Given{Files: folder, Effects: effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open}
 	var above []extension.Extension
 	if spaces.Parts != nil {
 		above = spaces.Parts(handed)
@@ -428,6 +458,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		log = unwritten{}
 	}
 	path, _ := source.Variable("PATH")
+	home, _ := source.Variable("HOME")
 	given := world.Install
 	install := application.Install{
 		Version: given.Version, Releases: given.Releases, Ask: configuration.Read[Upgrades](resolved[upgrades.Name]).Ask,
@@ -483,12 +514,28 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		faced[face.Name] = resolved[face.Name]
 	}
 	unheld := []string{contract.DoctorOf.Name, contract.LogsOf.Name, contract.UninstallOf.Name}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Path: path, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Now: clock.Now, Door: devices.Door}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: world.Project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door}, nil
 }
 
 // value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the
 // histories of the parts add theirs.
-var stores = []record.Store{application.Store, device.Store}
+var stores = []record.Store{application.Store, device.Store, application.Followed}
+
+// invariant: every step an extension or an effect plans runs as the user. A step is an admin step only where the
+// manifest of its plugin says `needs: sudo`, and neither an extension nor an effect is handed one, so a step that
+// claims root is refused; so is a step that reaches root by itself, which only an admin step may do, through the one
+// port of root. Either refuses its whole plan before anything runs.
+func asUser(steps []effect.Step) error {
+	for _, step := range steps {
+		switch {
+		case step.Root:
+			return systemfiles.NotAdmin.Of(step.Does)
+		case len(step.Run) > 0 && system.Escalates(step.Run[0]):
+			return systemfiles.Escalates.Of(step.Does)
+		}
+	}
+	return nil
+}
 
 // invariant: a page is listed on a machine where its part is on; a part of the core or of a space is always on, and a
 // switch that cannot be read lists the page, since the tree never fails on what could not be read.

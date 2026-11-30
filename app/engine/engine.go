@@ -64,6 +64,9 @@ type Process struct {
 	Remember func(ctx context.Context, folder int) (closed func() error, err error)
 	// value: what keeps a line of the journal for an act that ended, by the name of its call; none keeps nothing.
 	Keep func(ctx context.Context, name string, err error) error
+	// value: what gives back the rights of an administrator a child of a plan may have left when it was killed before
+	// its end; none gives back nothing.
+	Forget func(ctx context.Context) error
 }
 
 // value: what a run that ended on a restart answers, for its face to start the engine again in the same process.
@@ -96,8 +99,14 @@ func of(st unix.Stat_t) identity { return identity{dev: uint64(st.Dev), ino: st.
 // refused that lock with the pid that holds it. A socket that still answers at its place is another's and refuses
 // it, and so does anything there that is no socket: it removes only a socket that answers nobody. It binds the
 // socket 0600, writes its pid in the lock once the socket is bound and nothing refused it, answers one connection per call, and removes its socket
-// when it ends. What refused it is returned, for its face to tell.
+// when it ends. What refused it is returned, for its face to tell. Before anything, it gives back once the rights
+// of an administrator a killed child of a plan may have left; one it could not give back refuses it.
 func (p Process) Run(ctx context.Context) error {
+	if p.Forget != nil {
+		if err := p.Forget(ctx); err != nil {
+			return err
+		}
+	}
 	if p.State == "" {
 		return Unplaced.Of("")
 	}

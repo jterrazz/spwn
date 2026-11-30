@@ -7,4 +7,5 @@ import "spwn.sh/core/kernel/schema"
 // invariant: this file is the only place of the folder that names an old shape, and it holds this list alone.
 var retired = []schema.Hint{
 	schema.Retired("manifest", "a plugin says its kind and no number, so remove the line"),
+	schema.Retired("name", "a plugin is named by its file, `<name>.yaml`, so remove the line"),
 }

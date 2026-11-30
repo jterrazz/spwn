@@ -33,6 +33,13 @@ func main() {
 		fmt.Println(configuration.Version)
 		os.Exit(0)
 	}
+	if slices.Equal(os.Args[1:], []string{"internal", "root-plan"}) {
+		if err := app.RootPlan(os.Stdin, os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, "error:", err)
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
 	life, log := &held.Life{}, &held.Log{}
 	at, bundle, _ := held.Installed(app.Inside)
 	composed, err := app.Compose(life, log, at, bundle)
@@ -46,7 +53,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
-	excepted, closed, err := terminal.Commands(commands)
+	excepted, closed, err := terminal.Commands(commands, composed.Bare)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
@@ -70,7 +77,7 @@ func main() {
 	}
 	args := os.Args[1:]
 	if slices.Equal(args, []string{"internal", "engine"}) {
-		process := held.Process{Calls: composed.Calls, State: composed.State, Data: composed.Data, Held: os.Stdin, Life: life, Remember: composed.Remember, Keep: composed.Keep}
+		process := held.Process{Calls: composed.Calls, State: composed.State, Data: composed.Data, Held: os.Stdin, Life: life, Remember: composed.Remember, Keep: composed.Keep, Forget: app.ForgetRoot}
 		ended := process.Run(context.Background())
 		if errors.Is(ended, held.Again) {
 			ended = held.Restart()

@@ -3,6 +3,7 @@ package effecttest
 import (
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 
 	"spwn.sh/core/plugin"
@@ -160,7 +161,7 @@ func TestAStepThatFailsAndAValueRefusedAreSaid(t *testing.T) {
 	}
 }
 
-const editorManifest = "kind: plugin\nname: git-editor\nsummary: 'The editor git opens.'\nsettings:\n    - name: git-editor\n      summary: 'The editor.'\n      values: [vi]\n      effect: true\n"
+const editorManifest = "kind: plugin\nsummary: 'The editor git opens.'\nsettings:\n    - name: git-editor\n      summary: 'The editor.'\n      values: [vi]\n      effect: true\n"
 
 func TestAManifestRunsEachEffectItSaysWithEachValueItTakes(t *testing.T) {
 	if err := Run([]plugin.Effect{editor([]plugin.Step{setEditor}, unsetEditor)})([]byte(editorManifest)); err != nil {
@@ -216,5 +217,19 @@ func TestAStepNoClaimCoversIsSaidInItsWords(t *testing.T) {
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("got %q\nwant %q", got, want)
+	}
+}
+
+// invariant: a step that claims root is an admin step only under a manifest whose app says `needs: sudo`; under any
+// other, the manifest is refused with the step named.
+func TestAStepThatClaimsRootWithoutNeedsSudoIsRefused(t *testing.T) {
+	climbing := plugin.Step{Does: "open vi as root", Run: []string{"git", "config", "--system", "core.editor", "vi"}, Root: true}
+	err := Run([]plugin.Effect{editor([]plugin.Step{climbing}, unsetEditor)})([]byte(editorManifest))
+	if want := `git-editor: set "vi", step 1 (open vi as root) claims root, and the manifest does not say it needs the rights of an administrator`; err == nil || !strings.HasPrefix(err.Error(), want) {
+		t.Errorf("got %v", err)
+	}
+	needing := plugin.Manifest{App: &plugin.App{Needs: []string{"sudo"}}}
+	if got := vouched(needing, editor([]plugin.Step{climbing}, unsetEditor), "vi"); len(got) > 0 {
+		t.Errorf("under a manifest that needs sudo: %q", got)
 	}
 }

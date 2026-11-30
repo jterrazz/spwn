@@ -1,2 +1,2 @@
 -- an image whose document claims its own lockdown --
-store/images/ubuntu/entry.yaml: says `lockdown`: the proof of lockdown is the hypervisor's, and the document of an image never claims it
+store/images/ubuntu.yaml: says `lockdown`: the proof of lockdown is the hypervisor's, and the document of an image never claims it

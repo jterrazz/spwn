@@ -2,14 +2,14 @@
 
 The one door to the programs and the files of a computer.
 
-A program is run, and a file read or written, through the two interfaces of this brick, `Runner` and `Files`, and through no other place of the tree: the rule "one door per real system" refuses `os/exec`, and a read or a write by `os`, anywhere else. So every hazard of a program or a file is proved once, here, by two contract suites, and every brick, plugin, skill and project that reaches the computer through the door inherits the proof.
+A program is run, and a file read or written, through the interfaces of this brick, `Runner` and `Files`, and a program installed is read through `Installs`, through no other place of the tree: the rule "one door per real system" refuses `os/exec`, and a read or a write by `os`, anywhere else. So every hazard of a program or a file is proved once, here, by two contract suites, and every brick, plugin, skill and project that reaches the computer through the door inherits the proof.
 
 ## Read it in five minutes
 
-1. `contract/system.go`: the two interfaces. `Runner.Run` runs one `Command`; `Files` reads, writes, removes, lists, makes folders, unpacks, exchanges two names of one folder, discards a folder and unlinks its own link below one folder, its root, holding each write to what was `Seen`.
+1. `contract/system.go`: the interfaces, and `RootPort`, the port a run as root goes through. `Runner.Run` runs one `Command`; `Installs.Installed` reads what a program installed is, never running it; `Files` reads, writes, removes, lists, makes folders, unpacks, exchanges two names of one folder, discards a folder and unlinks its own link below one folder, its root, holding each write to what was `Seen`.
 2. `contract/errors.go`: every way the door refuses or fails, each with its code.
 3. `internal/domain/`: what is judged before anything is opened: a name by its letters, what was seen against what is there, the mode a write leaves, and an archive read whole and held to its bounds.
-4. `internal/infrastructure/local/`: the door of this computer: a program in a process group of its own, a file opened one folder at a time with no link followed.
+4. `internal/infrastructure/local/`: the door of this computer: a program in a process group of its own, a file opened one folder at a time with no link followed. `internal/infrastructure/root/`: the two adapters of `RootPort`, the only place of the tree that spells sudo to run it.
 5. `specs/contracttest/`: the suites, `Runner`, `Files` with `Unpack` and `Exchange`, and `Hazards` for what only a real folder holds; the real door passes them on `t.TempDir()`, and the fake of `specs/fake` passes the first two.
 
 ## Owns
@@ -23,6 +23,8 @@ A program is run, and a file read or written, through the two interfaces of this
 - How a folder is taken away: everything under it, name by name, a link removed as a name and never walked into; a file is never discarded.
 - How a link is taken away: only when it holds the target said, so a file, a folder or a link another program put at its name is kept.
 - The files of a machine that is only read: `ReadOnly`, which refuses every write.
+- How a run reaches root, through `RootPort` alone, one authorization per plan, for the admin steps it named and no other command: in a guest Spwn made, `sudo -n --` over the machine's own run, asking nothing (`Guest`), and refused on a machine whose record on the host does not say Spwn made it; on a host, in a child started for the plan alone, `internal root-plan` (`RootPlan`), which asks `sudo -A -v` once with a question that names every admin step and its exact command, runs each behind `sudo -n --`, and runs `sudo -k` however it ends, a signal included (`Host`). One plan holds root at a time, and the engine runs `sudo -k` once when it starts (`ForgetRoot`). A program an admin step runs never opens with `-`, and a step that is no admin step never runs one that reaches root by itself (`Escalates`). Nothing is installed, no rule of sudo is edited, and no password is kept. Why is ADR-011.
+- How a program installed at an absolute path is read before anything runs it: `Installs`, its links followed to one file, which says its owner, its nine bits of permission, its first four bytes, and the device and inode of that file and of its folder, so the brick that runs it judges what it is; the door itself never runs it.
 
 ## Never
 
@@ -33,6 +35,6 @@ A program is run, and a file read or written, through the two interfaces of this
 ## What is a seed here
 
 - The door of this computer is the only adapter; a machine is reached by its host, whose commands run through this door.
-- Three adapters still reach a real system outside the door, named one by one in the rule that holds it: the one that drives the hypervisor, the one by which the command line starts the desktop app, and the engine face, which makes the folder of the program's state. Each comes behind it as its brick is rewritten.
+- Two adapters still reach a real system outside the door, named one by one in the rule that holds it: the one by which the command line starts the desktop app, and the engine face, which makes the folder of the program's state. Each comes behind it as its brick is rewritten.
 - Two more still read a file outside it, each named in the same rule with its reason: the engine face, which looks at the folder of the program's state before it makes it, and an extension that sizes a folder of the host. The Machinefile and the applied settings of a project are read through the door, below the project's folder, which the engine opens once as it composes; the board's channels are read and written through it too, below the folder the program opens for each call.
 - This door keeps no record of what a write changed. The proof that the files a setting changes are a part of those its effect declares runs on the fake systems of `specs/systems` instead, whose state holds every file, in `core/plugin/specs/effecttest`; no write through this door is held to it yet.
