@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"maps"
 	"path"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -19,17 +20,18 @@ import (
 // program its runs call, which is what the case needs of a system.
 const Cases = "programs/*/cases/*.spec.yaml"
 
-// value: the one environment a case runs in: its working directory is the home of the user, so `--global` reads and
-// writes the ground the case laid, on the fake and in a guest alike.
+// value: what every case's environment opens with: its working directory is the home of the user, so `--global`
+// reads and writes the ground the case laid, on the fake and in a guest alike.
 const home = "HOME=$WORKDIR"
 
 // value: one behaviour of one program, as a spec document of the shared test framework: the ground it lays as the
 // home, and its runs, each the words after the program, with its exit and its streams byte for byte. The real run
 // writes what a run says; a model is held to it. The reader takes a subset of the grammar.
 type Case struct {
-	Description string   `yaml:"description"`
-	Fixture     string   `yaml:"fixture"`
-	Env         []string `yaml:"env"`
+	Description string                         `yaml:"description"`
+	Fixture     string                         `yaml:"fixture"`
+	Env         []string                       `yaml:"env"`
+	Serve       []map[string]map[string]string `yaml:"serve"`
 	Runs        []struct {
 		Command string `yaml:"command"`
 		Stdin   string `yaml:"stdin"`
@@ -62,6 +64,17 @@ func Read(fsys fs.FS) (map[string]Case, error) {
 	return cases, nil
 }
 
+// value: the environment a case of the program runs in: the home, then what its model sets beside it.
+func envOf(program string) []string {
+	env := []string{home}
+	for _, model := range models {
+		if model.Program == program {
+			env = append(env, model.Env...)
+		}
+	}
+	return env
+}
+
 // value: the program a case calls, named by the folder it is in.
 func programOf(name string) string {
 	return path.Base(path.Dir(path.Dir(name)))
@@ -83,8 +96,8 @@ func Verify(fsys fs.FS) (findings []string, ran []string) {
 			findings = append(findings, fmt.Sprintf("%s: runs %s, which no system has: a case runs on a system that has its program", name, program))
 			continue
 		}
-		if !slices.Equal(c.Env, []string{home}) {
-			findings = append(findings, fmt.Sprintf("%s: env %v: a case runs with its working directory as the home, `env: [%s]`, and nothing else", name, c.Env, home))
+		if env := envOf(program); !slices.Equal(c.Env, env) {
+			findings = append(findings, fmt.Sprintf("%s: env %v: a case runs with its working directory as the home, `env: [%s]`, and nothing else", name, c.Env, strings.Join(env, ", ")))
 			continue
 		}
 		ground, err := fixture(fsys, path.Dir(name), c.Fixture)
@@ -94,6 +107,10 @@ func Verify(fsys fs.FS) (findings []string, ran []string) {
 		}
 		for _, system := range runnable {
 			machine := system.Boot(ground)
+			if err := serve(machine, program, c.Serve); err != nil {
+				findings = append(findings, fmt.Sprintf("%s on %s: %v", name, system.Name, err))
+				continue
+			}
 			for i, r := range c.Runs {
 				where := fmt.Sprintf("%s on %s, run %d `%s`", name, system.Name, i+1, r.Command)
 				answer, err := machine.Run(append([]string{program}, strings.Fields(r.Command)...), r.Stdin)
@@ -104,10 +121,10 @@ func Verify(fsys fs.FS) (findings []string, ran []string) {
 				if answer.Exit != r.Exit {
 					findings = append(findings, fmt.Sprintf("%s: exits %d, the case says %d", where, answer.Exit, r.Exit))
 				}
-				if answer.Stdout != r.Stdout {
+				if !Same(r.Stdout, answer.Stdout) {
 					findings = append(findings, fmt.Sprintf("%s: prints %q on stdout, the case says %q", where, answer.Stdout, r.Stdout))
 				}
-				if answer.Stderr != r.Stderr {
+				if !Same(r.Stderr, answer.Stderr) {
 					findings = append(findings, fmt.Sprintf("%s: prints %q on stderr, the case says %q", where, answer.Stderr, r.Stderr))
 				}
 			}
@@ -116,6 +133,46 @@ func Verify(fsys fs.FS) (findings []string, ran []string) {
 	}
 	slices.Sort(findings)
 	return findings, ordered(ran)
+}
+
+// value: the processes a case starts before its first run, in the mapping form of the framework's `serve:`, each one
+// word and the variables it is given.
+func serve(machine *Machine, program string, entries []map[string]map[string]string) error {
+	for _, entry := range entries {
+		if len(entry) != 1 {
+			return fmt.Errorf("serve %v: an entry is one word and its variables, `- <word>: { KEY: value }`", entry)
+		}
+		for word, env := range entry {
+			if err := machine.Serve(program, word, env); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// value: the one token of the shared framework a case of a fake system may hold: a moment, as the program prints the
+// time it read from the disk.
+const moment = "{{iso8601}}"
+
+var momentWritten = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z`)
+
+// invariant: a stream is what the case says, byte for byte, but where the case says `{{iso8601}}`, which stands for
+// one moment written in UTC to the second.
+func Same(said, printed string) bool {
+	parts := strings.Split(said, moment)
+	if !strings.HasPrefix(printed, parts[0]) {
+		return false
+	}
+	printed = printed[len(parts[0]):]
+	for _, part := range parts[1:] {
+		at := momentWritten.FindStringIndex(printed)
+		if at == nil || !strings.HasPrefix(printed[at[1]:], part) {
+			return false
+		}
+		printed = printed[at[1]+len(part):]
+	}
+	return printed == ""
 }
 
 // value: the files of a fixture, a folder named with its trailing `/` under the `__fixtures__/` beside the case, by

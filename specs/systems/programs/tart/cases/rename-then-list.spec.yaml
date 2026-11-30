@@ -1,0 +1,13 @@
+description: a machine renamed is listed by its new name alone
+fixture: ./__fixtures__/two/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+runs:
+    - command: rename alpha beta
+      exit: 0
+    - command: list --quiet
+      exit: 0
+      stdout: |
+          beta
+          zeta

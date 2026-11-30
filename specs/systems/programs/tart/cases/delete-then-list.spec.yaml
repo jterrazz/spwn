@@ -1,0 +1,12 @@
+description: a machine deleted is listed no more, and the others stay
+fixture: ./__fixtures__/two/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+runs:
+    - command: delete zeta
+      exit: 0
+    - command: list --quiet
+      exit: 0
+      stdout: |
+          alpha

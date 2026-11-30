@@ -1,0 +1,36 @@
+description: a machine whose lock a process holds is listed as running, the other as stopped
+fixture: ./__fixtures__/two/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+serve:
+    - held: { MACHINE: zeta }
+runs:
+    - command: list --quiet
+      exit: 0
+      stdout: |
+          alpha
+          zeta
+    - command: list --format json
+      exit: 0
+      stdout: |
+          [
+            {
+              "Accessed" : "{{iso8601}}",
+              "Disk" : 0,
+              "Name" : "alpha",
+              "Running" : false,
+              "Size" : 0,
+              "Source" : "local",
+              "State" : "stopped"
+            },
+            {
+              "Accessed" : "{{iso8601}}",
+              "Disk" : 0,
+              "Name" : "zeta",
+              "Running" : true,
+              "Size" : 0,
+              "Source" : "local",
+              "State" : "running"
+            }
+          ]
