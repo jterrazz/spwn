@@ -42,6 +42,11 @@ func TestWhatIsNoAccountsNameIsWithheldWhole(t *testing.T) {
 		"ada\ngho_PLANTEDSECRET",
 		"Bearer PLANTEDSECRET",
 		strings.Repeat("a", 65),
+		"0f3a9c5e8d7b6a4f3e2d1c0b9a8f7e6d5c4b3a29",
+		"7F3A9C00-1111-4222-8333-7F3A9C7F3A9C",
+		"7f3a9c00-1111-4222-8333-7f3a9c7f3a9c",
+		"0f3a9c5e8d7b6a4f3e2d1c0b9a8f7e6d",
+		"ada-0f3a9c5e8d7b6a4f3e2d1c0b9a8f7e6d5c4b",
 	} {
 		state, who := domain.Read(0, printed, signedOut, expired)
 		if state != domain.SignedIn || who != "" {

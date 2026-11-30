@@ -13,17 +13,19 @@ import (
 )
 
 // value: each kind of account the store offers a sign-in to, with where its program keeps its token in the home, the
-// line that keeps it there, and a recognisable secret of its service's shape: what a story plants.
+// line that keeps it there, and a recognisable secret of each shape its service has issued: its prefixed token, a
+// classic one of 40 hex digits, a UUID, and a bare run of 32 hex digits. What a story plants.
 var kinds = []struct {
 	provider string
 	keeps    string
 	line     func(token string) string
-	token    string
+	tokens   []string
 }{
 	{"gh", ".config/gh/hosts.yml", func(token string) string {
 		return "github.com:\n    users:\n        ada:\n            oauth_token: " + token + "\n    git_protocol: https\n    oauth_token: " + token + "\n    user: ada\n"
-	}, "gho_PLANTED-SECRET-of-the-gh-story-7f3a9c"},
-	{"npm", ".npmrc", func(token string) string { return "//registry.npmjs.org/:_authToken=" + token + "\n" }, "npm_PLANTED-SECRET-of-the-npm-story-7f3a9c"},
+	}, []string{"gho_PLANTED-SECRET-of-the-gh-story-7f3a9c", "7f3a9c0e8d7b6a4f3e2d1c0b9a8f7e6d5c7f3a9c", "7f3a9c00-1111-4222-8333-7f3a9c7f3a9c", "7f3a9cdeadbeef00112233445566778f"}},
+	{"npm", ".npmrc", func(token string) string { return "//registry.npmjs.org/:_authToken=" + token + "\n" },
+		[]string{"npm_PLANTED-SECRET-of-the-npm-story-7f3a9c", "7f3a9c1e8d7b6a4f3e2d1c0b9a8f7e6d5c7f3a9c", "7f3a9c11-2222-4333-8444-7f3a9c7f3a9c", "7f3a9cfeedface00112233445566778f"}},
 }
 
 // value: a machine of each fake system, its home holding the planted token of one kind, which its service takes as
@@ -81,19 +83,20 @@ func everything(t *testing.T, dev *extensiontest.Machine) string {
 // command line: Accounts says who is signed in, where, and whether the sign-in still works, and nothing else.
 func TestATokenOfEachKindOfAccountAppearsNowhere(t *testing.T) {
 	for _, kind := range kinds {
-		token := kind.token
-		for _, sign := range []struct {
-			name    string
-			account string
-		}{
-			{"taken", "ada"},
-			{"refused", ""},
-			{"printed as its account", token},
-		} {
-			for _, dev := range planted(t, kind.keeps, kind.line(token), token, sign.account) {
-				said := everything(t, dev)
-				if strings.Contains(said, token) || strings.Contains(said, "PLANTED") {
-					t.Errorf("%s, a token %s: the planted secret reached what the machine answered:\n%s", kind.provider, sign.name, said)
+		for _, token := range kind.tokens {
+			for _, sign := range []struct {
+				name    string
+				account string
+			}{
+				{"taken", "ada"},
+				{"refused", ""},
+				{"printed as its account", token},
+			} {
+				for _, dev := range planted(t, kind.keeps, kind.line(token), token, sign.account) {
+					said := everything(t, dev)
+					if strings.Contains(said, token) || strings.Contains(said, "PLANTED") || strings.Contains(said, "7f3a9c") {
+						t.Errorf("%s, a token %s shaped %q: the planted secret reached what the machine answered:\n%s", kind.provider, sign.name, token, said)
+					}
 				}
 			}
 		}
@@ -105,7 +108,7 @@ func TestATokenOfEachKindOfAccountAppearsNowhere(t *testing.T) {
 // with the account withheld.
 func TestEachKindOfAccountSaysWhoIsSignedInAndWhetherItStillWorks(t *testing.T) {
 	for _, kind := range kinds {
-		token := kind.token
+		token := kind.tokens[0]
 		for _, sign := range []struct {
 			name, account, state, who string
 		}{

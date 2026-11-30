@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"regexp"
 	"strings"
 	"unicode/utf8"
 )
@@ -46,9 +47,16 @@ const longest = 64
 // value: how the tokens of the services a provider signs in to begin: a printed word that begins so is a secret.
 var tokenShapes = []string{"gho_", "ghp_", "ghu_", "ghs_", "ghr_", "github_pat_", "npm_", "sk-", "xox", "eyJ"}
 
+// value: the shapes a token takes with no prefix, anywhere in a word: a UUID, as npm's older tokens are, and a run of
+// 32 hex digits or more, as GitHub's classic tokens of 40 are.
+var bareTokens = []*regexp.Regexp{
+	regexp.MustCompile(`(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`),
+	regexp.MustCompile(`(?i)[0-9a-f]{32,}`),
+}
+
 // invariant: what a program printed is kept as an account only when it reads as one: one word of letters, digits and
-// `.`, `_`, `-`, `+` or `@`, at most 64 of them, shaped like no token. Anything else is withheld whole, and an address
-// is never shown whole: its first letter, then where it is.
+// `.`, `_`, `-`, `+` or `@`, at most 64 of them, shaped like no token, prefixed or bare. Anything else is withheld
+// whole, and an address is never shown whole: its first letter, then where it is.
 func Account(printed string) string {
 	who := strings.TrimSpace(printed)
 	if who == "" || utf8.RuneCountInString(who) > longest || strings.ContainsFunc(who, foreign) || tokenShaped(who) {
@@ -64,6 +72,11 @@ func foreign(r rune) bool {
 func tokenShaped(who string) bool {
 	for _, shape := range tokenShapes {
 		if strings.HasPrefix(who, shape) {
+			return true
+		}
+	}
+	for _, bare := range bareTokens {
+		if bare.MatchString(who) {
 			return true
 		}
 	}
