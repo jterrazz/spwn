@@ -62,8 +62,8 @@ func (a *Awake) Show(ctx context.Context, machine extension.Machine, _ contract.
 
 // invariant: a keep-awake is refused before anything runs when it asks to hold the lid closed, which needs a
 // permission the program does not have, or when the Mac is powered so that it would not hold; a new one replaces the
-// one that held, and holds the Mac by `caffeinate` for its term, which lets go when the term is reached or the
-// keep-awake ends.
+// one that held, and holds the Mac by `caffeinate` for its term, which lets go when the term is reached, the
+// keep-awake ends, or the context of the call ends, which the engine ends as it shuts down.
 func (a *Awake) Keep(ctx context.Context, machine extension.Machine, in contract.KeepInput) (contract.Awake, error) {
 	asked, err := domain.Ask(in.For)
 	if err != nil {
@@ -94,7 +94,7 @@ func (a *Awake) Keep(ctx context.Context, machine extension.Machine, in contract
 		return contract.Awake{}, err
 	}
 	a.end(machine.Name())
-	held, stop := context.WithCancel(context.WithoutCancel(ctx))
+	held, stop := context.WithCancel(ctx)
 	a.put(machine.Name(), &session{until: now.Add(term), asked: term, battery: stays, stop: stop})
 	a.Start(func() {
 		_, _ = machine.Run(held, hold(machine.Engine(), term)...)

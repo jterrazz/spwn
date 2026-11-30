@@ -34,12 +34,13 @@ A keep-awake holds a Mac by `caffeinate -i -t` for a term from one minute to a d
 
 - Running a command by itself: the handle is its only way to a Mac.
 - Reading the host's clock: a term is counted on the Mac's own clock.
-- Keeping a keep-awake past the program: it is held in memory, and a program that closes lets the Mac go.
+- Keeping a keep-awake past the engine's shutdown: it is held in memory, and the end of the engine's stdin or SIGTERM lets the Mac go as the engine ends (`app/specs/hold_test.go`); on the Mac the engine runs on, `caffeinate -w` lets it go even when the engine is killed with no word.
 - Holding a machine that is no Mac.
 
 ## What is a seed here
 
 - The lid is not held: closing it ends a keep-awake, and `--lid` is refused by `awake.lid-needs-permission` before anything runs. Holding a Mac awake lid closed is `pmset -a disablesleep`, a run as root, which the rule "the engine never runs sudo" refuses; what a privileged helper must attest before it holds the lid is the pending case "A Mac kept awake with its lid closed stays awake" of `specs/acceptance/README.md`.
+- A Mac the engine reaches by `ssh` is held for its whole term when the engine is killed with no word: no process there can be watched, so only a shutdown lets it go. That the real `caffeinate -w` ends with an engine killed with SIGKILL waits, with the other cases of `caffeinate`, for the macOS run of `specs/systems`.
 - No moment is said: the page says the term and what is left, never the hour it began or ends.
 - A Mac kept awake by another program, or by Never sleeps in its settings, is not read: only what this program holds is.
 - Heavy thermal pressure and Low Power Mode are not read, so neither ends a keep-awake.

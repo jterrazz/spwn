@@ -155,6 +155,21 @@ func TestOffLetsTheMacGoAndIsRefusedWhenNothingHolds(t *testing.T) {
 	}
 }
 
+// invariant: the hold ends with the context of the call that asked it, which the engine ends as it shuts down, so
+// an engine that ends lets the Mac go before it exits.
+func TestAnEngineThatShutsDownLetsTheMacGo(t *testing.T) {
+	ctx, shutdown := context.WithCancel(context.Background())
+	defer shutdown()
+	mac := on(laptop(85, false, 0))
+	if _, err := kept().Keep(ctx, mac, contract.KeepInput{For: "4h"}); err != nil {
+		t.Fatal(err)
+	}
+	shutdown()
+	if len(mac.holds) != 1 || mac.holds[0].Err() == nil {
+		t.Errorf("the hold outlived the shutdown of the engine: %d holds", len(mac.holds))
+	}
+}
+
 // invariant: at each beat, a keep-awake the power no longer lets hold ends and its reason is remembered, one whose
 // term is reached is forgotten, and a Mac nothing holds is asked nothing.
 func TestTheGuardEndsWhatThePowerNoLongerLetsHold(t *testing.T) {
