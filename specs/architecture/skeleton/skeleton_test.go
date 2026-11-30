@@ -385,7 +385,7 @@ func TestAConceptNoLivingExtensionUsesIsSeen(t *testing.T) {
 			unused = append(unused, concept.Concept)
 		}
 	}
-	if !slices.Equal(unused, []string{"Grant `host-files`", "Grant `run-as-root`", "Grant `home-files`", "AdminPlan", "Home", "Opens", "Ends"}) {
+	if !slices.Equal(unused, []string{"Opt", "Grant `host-files`", "Grant `run-as-root`", "Grant `home-files`", "AdminPlan", "Home", "Opens", "Ends"}) {
 		t.Errorf("the specimen alone leaves %q unused", unused)
 	}
 	outline := extension.Extension{Name: "soon", Outline: &extension.Outline{Calls: []string{"soon.read"}}}

@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 23
+const API = 24
 
 // value: the name of the computer the program runs on, listed first among the machines it runs. No machine can take
 // it: a machine's name has no capital and no space.
@@ -29,7 +29,10 @@ type Extension struct {
 	Summary string
 	// invariant: the space the extension adds a capability to, one of the three. A brick of the core that gives
 	// through this value says none: its folder is its space.
-	Space  Space
+	Space Space
+	// value: the extension is off for a machine until its owner turns it on there: the default of its switch. One
+	// not marked is on wherever nothing turned it off.
+	Opt    bool
 	Grants []Grant
 	// value: the plans of admin steps the extension needs root for, each by its name, under the grant `run-as-root`,
 	// as the manifest of a plugin says `needs: sudo`: what it declares is the whole of what may ever run as root for it.
@@ -123,8 +126,14 @@ type Machine interface {
 	// invariant: the documents of a history this extension declares, for this machine, the oldest first.
 	History(ctx context.Context, history string) ([]json.RawMessage, error)
 	// invariant: whether this extension is on for this machine, read in one order: the line the file the machine
-	// follows writes for it, then the switch its owner turned, then on.
+	// follows writes for it, then the switch its owner turned, then its default: on, or off for an extension marked
+	// `Opt`.
 	TurnedOn(ctx context.Context) (bool, error)
+	// invariant: the switch of this extension for this machine is turned, one record of the engine's memory, and
+	// nothing the extension holds is reached. When the file the machine follows names the extension under
+	// `extensions:`, the file wins: nothing is written, and the file's name is answered, for the extension to refuse
+	// in its own words.
+	Turn(ctx context.Context, on bool) (file string, err error)
 	// invariant: the process the engine runs as when it runs on this machine, which a program run here may watch so
 	// that it ends with the engine however the engine ends; 0 on a machine the engine does not run on.
 	Engine() int
@@ -227,7 +236,8 @@ type Command struct {
 	Plans bool
 	// value: it asks yes or no before it runs.
 	Confirms bool
-	// value: it asks a name typed before it runs.
+	// value: it asks a name typed before it runs: the one its declaration names, or the machine's, typed as `--on`
+	// gives it, for a call whose declaration names none.
 	Names bool
 	// value: it answers for every machine at once, the ones of the paired Macs too.
 	Fans bool
