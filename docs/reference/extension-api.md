@@ -877,6 +877,44 @@ type Trend = page.Trend
 | `series`   | `Series` | The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour. |
 | `span`     | `int`    |                                                                                                                                                                |
 
+### Swatches
+
+The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour.
+
+```go
+type Swatches = page.Swatches
+```
+
+| Name      | Type       | What it is |
+| --------- | ---------- | ---------- |
+| `colours` | `[]string` |            |
+| `says`    | `string`   |            |
+
+### Glyphs
+
+The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour.
+
+```go
+type Glyphs = page.Glyphs
+```
+
+| Name    | Type       | What it is |
+| ------- | ---------- | ---------- |
+| `marks` | `[]string` |            |
+| `says`  | `string`   |            |
+
+### Sketch
+
+The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour.
+
+```go
+type Sketch = page.Sketch
+```
+
+| Name   | Type     | What it is |
+| ------ | -------- | ---------- |
+| `says` | `string` |            |
+
 ### Code
 
 The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour.
@@ -1231,6 +1269,34 @@ type Switch = page.Switch
 | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `on`    | `bool`   |                                                                                                                                                                |
 | `press` | `Button` | The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour. |
+
+### List
+
+The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour.
+
+```go
+type List = page.List
+```
+
+| Name    | Type     | What it is                                                                                                                                                     |
+| ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `aside` | `Cell`   | The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour. |
+| `items` | `[]Item` | The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour. |
+| `title` | `string` |                                                                                                                                                                |
+
+### Item
+
+The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour.
+
+```go
+type Item = page.Item
+```
+
+| Name    | Type     | What it is                                                                                                                                                     |
+| ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label` | `string` |                                                                                                                                                                |
+| `tone`  | `Tone`   | The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour. |
+| `value` | `Cell`   | The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour. |
 
 ## The constants
 
