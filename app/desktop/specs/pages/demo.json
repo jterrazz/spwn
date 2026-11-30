@@ -10696,8 +10696,7 @@
                                     "arguments": {
                                         "machine": "demo"
                                     },
-                                    "target": "accounts",
-                                    "waits": "Waits for the engine to turn an extension on or off."
+                                    "target": "accounts"
                                 }
                             }
                         },
@@ -10720,8 +10719,7 @@
                                     "arguments": {
                                         "machine": "demo"
                                     },
-                                    "target": "activity",
-                                    "waits": "Waits for the engine to turn an extension on or off."
+                                    "target": "activity"
                                 }
                             }
                         },
@@ -10744,8 +10742,7 @@
                                     "arguments": {
                                         "machine": "demo"
                                     },
-                                    "target": "automations",
-                                    "waits": "Waits for the engine to turn an extension on or off."
+                                    "target": "automations"
                                 }
                             }
                         },
@@ -10768,8 +10765,7 @@
                                     "arguments": {
                                         "machine": "demo"
                                     },
-                                    "target": "ports",
-                                    "waits": "Waits for the engine to turn an extension on or off."
+                                    "target": "ports"
                                 }
                             }
                         },
@@ -10792,8 +10788,7 @@
                                     "arguments": {
                                         "machine": "demo"
                                     },
-                                    "target": "servers",
-                                    "waits": "Waits for the engine to turn an extension on or off."
+                                    "target": "servers"
                                 }
                             }
                         },
@@ -10816,8 +10811,7 @@
                                     "arguments": {
                                         "machine": "demo"
                                     },
-                                    "target": "storage",
-                                    "waits": "Waits for the engine to turn an extension on or off."
+                                    "target": "storage"
                                 }
                             }
                         }
@@ -11380,8 +11374,7 @@
                                     "arguments": {
                                         "machine": "linux-dev"
                                     },
-                                    "target": "accounts",
-                                    "waits": "Waits for the engine to turn an extension on or off."
+                                    "target": "accounts"
                                 }
                             }
                         },
@@ -11404,8 +11397,7 @@
                                     "arguments": {
                                         "machine": "linux-dev"
                                     },
-                                    "target": "activity",
-                                    "waits": "Waits for the engine to turn an extension on or off."
+                                    "target": "activity"
                                 }
                             }
                         },
@@ -11428,8 +11420,7 @@
                                     "arguments": {
                                         "machine": "linux-dev"
                                     },
-                                    "target": "automations",
-                                    "waits": "Waits for the engine to turn an extension on or off."
+                                    "target": "automations"
                                 }
                             }
                         },
@@ -11452,8 +11443,7 @@
                                     "arguments": {
                                         "machine": "linux-dev"
                                     },
-                                    "target": "ports",
-                                    "waits": "Waits for the engine to turn an extension on or off."
+                                    "target": "ports"
                                 }
                             }
                         },
@@ -11476,8 +11466,7 @@
                                     "arguments": {
                                         "machine": "linux-dev"
                                     },
-                                    "target": "servers",
-                                    "waits": "Waits for the engine to turn an extension on or off."
+                                    "target": "servers"
                                 }
                             }
                         },
@@ -11500,8 +11489,7 @@
                                     "arguments": {
                                         "machine": "linux-dev"
                                     },
-                                    "target": "storage",
-                                    "waits": "Waits for the engine to turn an extension on or off."
+                                    "target": "storage"
                                 }
                             }
                         }
@@ -12788,8 +12776,7 @@
                                     "arguments": {
                                         "machine": "macos-dev"
                                     },
-                                    "target": "accounts",
-                                    "waits": "Waits for the engine to turn an extension on or off."
+                                    "target": "accounts"
                                 }
                             }
                         },
@@ -12812,8 +12799,7 @@
                                     "arguments": {
                                         "machine": "macos-dev"
                                     },
-                                    "target": "activity",
-                                    "waits": "Waits for the engine to turn an extension on or off."
+                                    "target": "activity"
                                 }
                             }
                         },
@@ -12836,8 +12822,7 @@
                                     "arguments": {
                                         "machine": "macos-dev"
                                     },
-                                    "target": "automations",
-                                    "waits": "Waits for the engine to turn an extension on or off."
+                                    "target": "automations"
                                 }
                             }
                         },
@@ -12860,8 +12845,7 @@
                                     "arguments": {
                                         "machine": "macos-dev"
                                     },
-                                    "target": "ports",
-                                    "waits": "Waits for the engine to turn an extension on or off."
+                                    "target": "ports"
                                 }
                             }
                         },
@@ -12884,8 +12868,7 @@
                                     "arguments": {
                                         "machine": "macos-dev"
                                     },
-                                    "target": "servers",
-                                    "waits": "Waits for the engine to turn an extension on or off."
+                                    "target": "servers"
                                 }
                             }
                         },
@@ -12908,8 +12891,7 @@
                                     "arguments": {
                                         "machine": "macos-dev"
                                     },
-                                    "target": "storage",
-                                    "waits": "Waits for the engine to turn an extension on or off."
+                                    "target": "storage"
                                 }
                             }
                         }

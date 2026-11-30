@@ -355,6 +355,7 @@ failure device.unchecked
 failure device.unpaired
 failure engine.ask-cut
 failure engine.asking-off
+failure engine.bad-api
 failure engine.bad-channel
 failure engine.bad-preferences
 failure engine.bad-switches

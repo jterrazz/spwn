@@ -21,6 +21,7 @@ devices.pair
 devices.show
 engine.beat
 engine.doctor
+engine.judge
 engine.logs
 engine.quit
 engine.restart
