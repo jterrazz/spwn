@@ -21,11 +21,16 @@ type Shown struct {
 	Order int
 	// value: the space of the part that gave it; empty for a part of the core, which is listed first.
 	Space string
-	// value: what reads the page for a machine: the call of its part asked, then its presenter. Nil for a page whose
-	// body is code, which reads its own call and has no document.
-	Read func(ctx context.Context, machine string) (page.Document, error)
+	// value: what reads the page for a machine under the span picked: the call of its part asked, then its presenter.
+	// Nil for a page whose body is code, which reads its own call and has no document.
+	Read func(ctx context.Context, machine, span string) (page.Document, error)
+	// value: what reads the page over every machine of a scope: the read of one machine fanned out, then the
+	// presenter of its rows. Nil for a page read one machine at a time.
+	Every func(ctx context.Context, machines []string, scope, span string) (page.Document, error)
 	// value: whether its part is on for a machine; nil for a part that is on everywhere.
 	On func(ctx context.Context, machine string) bool
+	// value: whether its part is an outline: its page is an entry of the tree of its space, and nothing reads it yet.
+	Outline bool
 }
 
 func (s Shown) on(ctx context.Context, machine string) bool {
@@ -39,6 +44,34 @@ type Navigation struct {
 	Machines func(ctx context.Context) ([]string, error)
 	// value: how many things one machine needs from its owner; nil when nothing counts them.
 	Needs func(ctx context.Context, machine string) int
+}
+
+// value: the space a page is listed in: its part's, or the Machine space for a part of the core.
+func (s Shown) space() string {
+	if s.Space == "" {
+		return page.Machines
+	}
+	return s.Space
+}
+
+// value: the title of the group the pages of every machine are listed under, in the tree of each space.
+const everyTitle = "Extensions"
+
+// invariant: a page read over every machine, and the page of an outline, is an entry of the tree of its space, once,
+// by its order, under its own group after the machines; it opens the page of its space, never a machine's.
+func (n Navigation) every(tree *page.Navigation) {
+	spaces := map[string]*[]page.Group{page.Machines: &tree.Machine, "agent": &tree.Agent, "os": &tree.OS}
+	for _, space := range []string{page.Machines, "agent", "os"} {
+		var entries []page.Entry
+		for _, shown := range slices.SortedStableFunc(slices.Values(n.Pages), func(a, b Shown) int { return a.Order - b.Order }) {
+			if (shown.Every != nil || shown.Outline) && shown.space() == space {
+				entries = append(entries, page.Entry{Label: shown.Title, Mark: shown.Icon, Page: domain.Fleet(space, shown.ID)})
+			}
+		}
+		if len(entries) > 0 {
+			*spaces[space] = append(*spaces[space], page.Group{Title: everyTitle, Entries: entries})
+		}
+	}
 }
 
 func (n Navigation) needs(ctx context.Context, machine string) int {
@@ -72,7 +105,7 @@ func (n Navigation) groups(ctx context.Context, machine string) []page.Group {
 	for _, group := range grouped {
 		var entries []page.Entry
 		for _, shown := range slices.SortedStableFunc(slices.Values(n.Pages), func(a, b Shown) int { return a.Order - b.Order }) {
-			if shown.Space == group.space && shown.on(ctx, machine) {
+			if shown.Space == group.space && !shown.Outline && shown.on(ctx, machine) {
 				entries = append(entries, page.Entry{Label: shown.Title, Mark: shown.Icon, Page: domain.Named(machine, shown.ID)})
 			}
 		}
@@ -93,7 +126,9 @@ func (n Navigation) groups(ctx context.Context, machine string) []page.Group {
 func (n Navigation) Tree(ctx context.Context, _ contract.NoInput) (page.Navigation, error) {
 	names, err := n.machines(ctx)
 	if err != nil {
-		return page.Navigation{Machine: []page.Group{{Title: fleetTitle, Unread: &page.Unread{Why: failure.From(err).Mode.When}}}}, nil
+		unread := page.Navigation{Machine: []page.Group{{Title: fleetTitle, Unread: &page.Unread{Why: failure.From(err).Mode.When}}}}
+		n.every(&unread)
+		return unread, nil
 	}
 	tree := page.Navigation{Machine: []page.Group{{Title: fleetTitle}}, Inbox: &page.Inbox{}, Waiting: &page.Waiting{}}
 	for _, machine := range names {
@@ -106,6 +141,7 @@ func (n Navigation) Tree(ctx context.Context, _ contract.NoInput) (page.Navigati
 		tree.Machine[0].Entries = append(tree.Machine[0].Entries, entry)
 		tree.Places = append(tree.Places, page.Place{Back: page.Back{Label: fleetTitle, Page: domain.First}, Entry: entry, Groups: n.groups(ctx, machine)})
 	}
+	n.every(&tree)
 	if err := tree.Sound(); err != nil {
 		return page.Navigation{}, contract.Unlisted.Because("the tree", err)
 	}
@@ -120,6 +156,11 @@ func (n Navigation) List(ctx context.Context, _ contract.NoInput) (contract.Page
 		return contract.Pages{}, contract.Unread.Because("the machines", err)
 	}
 	listed := contract.Pages{Pages: []page.Listed{}}
+	for _, shown := range n.Pages {
+		if shown.Every != nil {
+			listed.Pages = append(listed.Pages, page.Listed{Page: domain.Fleet(shown.space(), shown.ID), Title: shown.Title})
+		}
+	}
 	for _, machine := range names {
 		for _, shown := range n.Pages {
 			if shown.Read != nil && shown.on(ctx, machine) {
@@ -134,12 +175,41 @@ func (n Navigation) List(ctx context.Context, _ contract.NoInput) (contract.Page
 // code, are absent; a refusal of the part that was asked is the answer `unread`, with its code and its sentence; only
 // a document that is not sound fails the call.
 func (n Navigation) Page(ctx context.Context, in contract.Asked) (page.Read, error) {
+	if space, id, fleet := domain.FleetParsed(in.Page); fleet {
+		return n.fleet(ctx, space, id, in)
+	}
 	machine, id, known := domain.Parsed(in.Page)
 	at := slices.IndexFunc(n.Pages, func(shown Shown) bool { return shown.ID == id })
 	if !known || at < 0 || n.Pages[at].Read == nil {
 		return page.Absent{}, nil
 	}
-	document, err := n.Pages[at].Read(ctx, machine)
+	document, err := n.Pages[at].Read(ctx, machine, in.Span)
+	return read(in.Page, document, err)
+}
+
+// invariant: a page of every machine is read over the scope asked: every machine there is where its part is on, or the
+// one it names, and every machine when it names none of them. Machines that could not be listed are the answer `unread`, with
+// the code and the sentence of that refusal.
+func (n Navigation) fleet(ctx context.Context, space, id string, in contract.Asked) (page.Read, error) {
+	at := slices.IndexFunc(n.Pages, func(shown Shown) bool { return shown.ID == id && shown.space() == space && shown.Every != nil })
+	if at < 0 {
+		return page.Absent{}, nil
+	}
+	names, err := n.machines(ctx)
+	if err != nil {
+		refused := contract.Unread.Because("the machines", err)
+		return page.Refusal{Marked: string(refused.Mode.Code), Why: refused.Mode.When}, nil
+	}
+	names = slices.DeleteFunc(names, func(machine string) bool { return !n.Pages[at].on(ctx, machine) })
+	scope, scoped := page.Everywhere, names
+	if slices.Contains(names, in.Scope) {
+		scope, scoped = in.Scope, []string{in.Scope}
+	}
+	document, err := n.Pages[at].Every(ctx, scoped, scope, in.Span)
+	return read(in.Page, document, err)
+}
+
+func read(name string, document page.Document, err error) (page.Read, error) {
 	var refused *failure.Error
 	switch {
 	case err == nil:
@@ -147,5 +217,5 @@ func (n Navigation) Page(ctx context.Context, in contract.Asked) (page.Read, err
 	case errors.As(err, &refused):
 		return page.Refusal{Marked: string(refused.Mode.Code), Why: refused.Mode.When}, nil
 	}
-	return nil, contract.Unsound.Because(in.Page, err)
+	return nil, contract.Unsound.Because(name, err)
 }

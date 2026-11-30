@@ -252,6 +252,8 @@ func refusal(e extension.Extension) string {
 			return fmt.Sprintf("the page %s is blocks and code together: its body has one author", shown.ID)
 		case shown.Blocks == nil && shown.Code == "":
 			return fmt.Sprintf("the page %s is neither blocks nor code: nothing draws its body", shown.ID)
+		case shown.Every != nil && shown.Blocks == nil:
+			return fmt.Sprintf("the page %s is read over every machine and is no page of blocks: only a presenter folds the rows", shown.ID)
 		case shown.Code != "" && !display.MatchString(shown.Code):
 			return fmt.Sprintf("the page %s is drawn by the code %q, which is no name of a file of `display/`", shown.ID, shown.Code)
 		}

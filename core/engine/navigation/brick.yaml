@@ -20,8 +20,8 @@ publishes:
         pages.list: []
         pages.read:
             - { name: page, as: argument, of: pages, required: true, subject: true }
-            - { name: scope, as: option, takes: text, grammar: name, owed: true }
-            - { name: span, as: option, takes: text, grammar: name, owed: true }
+            - { name: span, as: option, takes: text, grammar: name }
+            - { name: scope, as: option, takes: text, grammar: name }
             - { name: tabs, as: option, takes: text, grammar: name, owed: true }
             - { name: sought, as: option, takes: text, grammar: words, owed: true }
             - { name: unfolded, as: option, takes: path, owed: true }

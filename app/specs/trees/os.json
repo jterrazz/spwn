@@ -19,12 +19,7 @@
     },
     {
         "entries": [
-            {
-                "label": "Specs",
-                "mark": "specs",
-                "nested": false,
-                "page": "os/specbook"
-            },
+            { "label": "Specs", "mark": "checklist", "nested": false, "page": "os/specbook" },
             { "label": "Design", "mark": "shapes", "nested": false, "page": "os/design" }
         ],
         "title": "Extensions"
