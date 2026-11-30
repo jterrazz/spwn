@@ -2,11 +2,20 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
+	"syscall"
 )
+
+func halt(folder string) {
+	mark := filepath.Join(folder, "running")
+	if closing, err := os.OpenFile(mark, os.O_WRONLY|syscall.O_NONBLOCK, 0); err == nil {
+		_ = closing.Close()
+	}
+	_ = os.Remove(mark)
+}
 
 func main() {
 	home, args := os.Getenv("TART_HOME"), os.Args[1:]
@@ -41,12 +50,16 @@ func main() {
 		if !there(name) {
 			refuse(fmt.Sprintf("VM %q does not exist", name))
 		}
-		_ = os.WriteFile(filepath.Join(at(name), "running"), nil, 0o600)
-		for running(name) {
-			time.Sleep(20 * time.Millisecond)
+		mark := filepath.Join(at(name), "running")
+		if err := syscall.Mkfifo(mark, 0o600); err != nil {
+			refuse(err.Error())
+		}
+		if held, err := os.OpenFile(mark, os.O_RDONLY, 0); err == nil {
+			_, _ = io.ReadAll(held)
+			_ = held.Close()
 		}
 	case "stop":
-		_ = os.Remove(filepath.Join(at(args[len(args)-1]), "running"))
+		halt(at(args[len(args)-1]))
 	case "delete":
 		if running(args[1]) {
 			refuse(fmt.Sprintf("VM %q is running", args[1]))
@@ -61,7 +74,7 @@ func main() {
 			refuse(fmt.Sprintf("VM %q is not running", name))
 		}
 		if said := strings.Join(args[2:], " "); strings.Contains(said, "poweroff") || strings.Contains(said, "shutdown") {
-			_ = os.Remove(filepath.Join(at(name), "running"))
+			halt(at(name))
 		}
 	case "set":
 	case "ip":
