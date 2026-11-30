@@ -1486,7 +1486,7 @@ flowchart BT
     end
 
     subgraph core_os["core/os"]
-        core_os_itself[" "]
+        core_os_project["project"]
     end
 
     subgraph primitives["primitives"]

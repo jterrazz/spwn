@@ -1,0 +1,34 @@
+description: a plan says what apply writes, apply asks first and writes it, then nothing is left to change
+
+fixture: [../__fixtures__/open/, ./__fixtures__/site/]
+
+runs:
+    - command: projects plan --json
+      exit: 0
+      stdout: |
+          {"data":{"project":"site","valid":true,"issues":[],"adds":[{"agent":"neo","path":".spwn/agents/neo/CLAUDE.md","byHand":false},{"agent":"rev","path":".spwn/agents/rev/AGENTS.md","byHand":false}],"overwrites":[],"removes":[]},"citation":null}
+    - command: projects apply --plan --json
+      exit: 0
+      stdout: |
+          {"data":{"steps":["add .spwn/agents/neo/CLAUDE.md","add .spwn/agents/rev/AGENTS.md"],"writes":[".spwn/agents/neo/CLAUDE.md",".spwn/agents/rev/AGENTS.md",".spwn/applied.json"]},"citation":null}
+    - command: projects apply
+      exit: 2
+      stderr: |
+          the call destroys what is named above, and nothing confirmed it: each file the plan overwrites or removes in the agents' run folders is lost, a file edited by hand among them
+            repair: read what is lost, then run it again with --yes
+    - command: projects apply --yes --json
+      exit: 0
+      stdout: |
+          {"data":{"project":"site","adds":[{"agent":"neo","path":".spwn/agents/neo/CLAUDE.md","byHand":false},{"agent":"rev","path":".spwn/agents/rev/AGENTS.md","byHand":false}],"overwrites":[],"removes":[]},"citation":null}
+    - command: projects plan --json
+      exit: 0
+      stdout: |
+          {"data":{"project":"site","valid":true,"issues":[],"adds":[],"overwrites":[],"removes":[]},"citation":null}
+    - command: projects diff --json
+      exit: 0
+      stdout: |
+          {"data":{"project":"site","rows":[]},"citation":null}
+    - command: projects list --json
+      exit: 0
+      stdout: |
+          {"data":{"projects":[{"name":"site","folder":".","agents":2,"applied":true}]},"citation":null}

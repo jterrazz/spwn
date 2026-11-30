@@ -190,13 +190,15 @@ type Declared = application.Declared
 
 // value: what stands on the engine, as the one file that names the bricks of the spaces hands it: the parts they
 // give through the API, built from what every part gave, the machines, handed the owner's environment as the engine
-// was given it, read by name, and what every part shows on a machine, and what the file a machine follows declares.
+// was given it, read by name, what every part shows on a machine, what the file a machine follows declares, and the
+// calls of a space that answer on no machine, over the files of the project.
 // invariant: the engine names no brick of a space. With nothing handed, it composes whole: no part of a space, no
-// machine, and no machine that follows a file.
+// machine, no machine that follows a file, and no call of a space.
 type Spaces struct {
 	Parts    func(Given) []extension.Extension
 	Fleet    func(variable func(name string) (string, bool), pages []Page) Fleet
 	Declared func(Given) Declared
+	Calls    func(Given) []call.Handler
 	// value: the door to the programs of the Mac the engine runs on, which the engine's own bricks run through; with
 	// none, they run nothing.
 	Mac systemfiles.Runner
@@ -447,6 +449,9 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		call.Bind(contract.On, switches.Turn(true)),
 		call.Bind(contract.Off, switches.Turn(false)),
 	})
+	if spaces.Calls != nil {
+		calls = append(calls, spaces.Calls(handed)...)
+	}
 	calls = append(calls, permissions.Compose(spaces.Mac)...)
 	var shown []navigation.Page
 	for _, part := range parts {
