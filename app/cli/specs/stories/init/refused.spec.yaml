@@ -1,4 +1,4 @@
-description: init with no name on a Mac that has none, or with a name that is no word, is refused before anything is written
+description: init with no name on an unnamed Mac, or a name that is no word, is refused and writes nothing
 
 fixture: ../__fixtures__/open/
 

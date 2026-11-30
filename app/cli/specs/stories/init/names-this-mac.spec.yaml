@@ -1,4 +1,4 @@
-description: init is planned, names this Mac and makes the folders of its data, keeps its name when run again, and never writes the preferences file
+description: init names this Mac and makes its data folders, keeps the name, never writes preferences
 
 fixture: ../__fixtures__/open/
 
