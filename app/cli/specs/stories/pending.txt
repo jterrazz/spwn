@@ -2,19 +2,11 @@ command overview
 option overview --all
 refusal overview not-open
 refusal quit needs-confirmation
-command upgrade
-option upgrade --plan
-option upgrade --check
-option upgrade --channel
-refusal upgrade not-open
 command reset
 option reset --plan
 option reset --confirm
 refusal reset not-open
 refusal reset needs-confirmation
-command uninstall
-option uninstall --plan
-option uninstall --confirm
 refusal uninstall needs-confirmation
 command init
 option init --plan
@@ -350,7 +342,6 @@ message working-on
 exit 130
 option --quiet
 option --on
-option --version
 failure agent.fleet-failed
 failure agent.machine-stopped
 failure agent.no-machine
@@ -374,9 +365,20 @@ failure device.presence-refused
 failure device.rolled-back
 failure device.unchecked
 failure device.unpaired
+failure engine.ask-cut
+failure engine.asking-off
+failure engine.bad-channel
 failure engine.bad-switches
 failure engine.declared
 failure engine.job-failed
+failure engine.not-installed
+failure engine.releases-unread
+failure engine.rollback-failed
+failure engine.rolled-back
+failure engine.unfinished
+failure engine.unremoved
+failure engine.unsigned
+failure engine.unverified
 failure extension.machine-unreachable
 failure extension.no-machine
 failure extension.not-granted
@@ -461,8 +463,10 @@ failure settings.not-set
 failure settings.store-failed
 failure settings.unknown-setting
 failure skill.unsafe
+failure system.apart
 failure system.archive-too-large
 failure system.changed
+failure system.elsewhere
 failure system.escalates
 failure system.failed
 failure system.hostile-archive
@@ -485,6 +489,7 @@ failure system.taken
 failure system.too-large
 failure system.too-much-output
 failure system.two-names
+failure system.unsigned
 failure team.unsafe
 failure vault.already-granted
 failure vault.blank

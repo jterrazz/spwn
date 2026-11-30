@@ -106,3 +106,11 @@ func (b below) Unpack(ctx context.Context, archive []byte, into string, bounds s
 func (b below) Discard(ctx context.Context, folder string) error {
 	return b.files.Discard(ctx, path.Join(b.root, folder))
 }
+
+func (b below) Exchange(ctx context.Context, one, other string) error {
+	return b.files.Exchange(ctx, path.Join(b.root, one), path.Join(b.root, other))
+}
+
+func (b below) Unlink(ctx context.Context, name, target string) error {
+	return b.files.Unlink(ctx, path.Join(b.root, name), target)
+}

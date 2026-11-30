@@ -1,0 +1,15 @@
+description: upgrade --plan says each step of an upgrade in its order, asks no page and replaces nothing
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: upgrade --plan
+      exit: 0
+      stdout: |
+          {"data":{"steps":["ask the page of releases for the newest version of the line; stop when it is not newer than this one","refuse while a second app lies beside the app, from a swap that did not finish","fetch its archive, and hold its sum to the one the page names","unpack it beside the app, and hold its signature, checked strictly, to the team of the app that runs","exchange the two in one step","ask the new program its version in its place; when it does not answer it, exchange them back","open Spwn again on the new program, the machines that run still running, and keep the app before beside it","keep the app before as the one build before, in the place of the one kept until then, once the new engine answers its first hello; when none comes, exchange them back and open Spwn again on the app before"],"writes":[]},"citation":null}
+      stderr: ''
+    - command: upgrade --check --plan
+      exit: 0
+      stdout: |
+          {"data":{"steps":["ask the page of releases for the newest version of the line, and install nothing"],"writes":[]},"citation":null}
+      stderr: ''
