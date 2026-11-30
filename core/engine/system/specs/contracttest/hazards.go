@@ -59,8 +59,8 @@ func (d Disk) Names(folder string) []string {
 
 // invariant: what only a real folder holds is proved on a real folder, made for the run: no link is followed,
 // anywhere on the way or at the file, dangling or not; a file of two names is never written; a folder others can
-// write is refused; a pipe is never waited on; a root that is a link holds the folder it names; and a write leaves
-// no lock and no file of its own behind. open answers the files of the folder root.
+// write is refused; a pipe is never waited on; a root that is a link holds the folder it names; a folder another
+// holds is waited on no longer than the context; and a write leaves no lock and no file of its own behind. open answers the files of the folder root.
 func Hazards(t *testing.T, open func(t *testing.T, root string) contract.Files) {
 	ctx := context.Background()
 	fresh := func(t *testing.T) (contract.Files, Disk, Disk) {
@@ -189,6 +189,39 @@ func Hazards(t *testing.T, open func(t *testing.T, root string) contract.Files) 
 		files := open(t, filepath.Join(at, "home"))
 		if read, err := files.Read(ctx, "config", 1024); err != nil || string(read.Bytes) != "mine" {
 			t.Errorf("got %+v, %v", read, err)
+		}
+	})
+	t.Run("a folder another holds keeps a write out until it is let go, and a done context ends the wait", func(t *testing.T) {
+		files, home, _ := fresh(t)
+		holder, err := os.Open(string(home))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer holder.Close()
+		if err := syscall.Flock(int(holder.Fd()), syscall.LOCK_EX); err != nil {
+			t.Fatal(err)
+		}
+		waited, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
+		defer cancel()
+		if err := files.Write(waited, "config", []byte("ours"), 0o644, contract.Seen{}); !is(err, contract.Interrupted) {
+			t.Errorf("held: got %v", err)
+		}
+		if _, _, isFile, _ := home.Holds("config"); isFile {
+			t.Error("a write landed in a folder another holds")
+		}
+		ended := make(chan error, 1)
+		go func() { ended <- files.Write(ctx, "config", []byte("ours"), 0o644, contract.Seen{}) }()
+		time.Sleep(50 * time.Millisecond)
+		if err := syscall.Flock(int(holder.Fd()), syscall.LOCK_UN); err != nil {
+			t.Fatal(err)
+		}
+		select {
+		case err := <-ended:
+			if data, _, _, _ := home.Holds("config"); err != nil || string(data) != "ours" {
+				t.Errorf("let go: got %q, %v", data, err)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatal("the write never took the folder let go")
 		}
 	})
 	t.Run("a write and a removal leave no lock and no file of their own behind", func(t *testing.T) {

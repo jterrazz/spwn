@@ -9,6 +9,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"time"
 
 	"golang.org/x/sys/unix"
 
@@ -128,8 +129,9 @@ func (f Files) Read(_ context.Context, name string, most int) (contract.Read, er
 
 // invariant: a write or a removal holds its folder, by a lock on the folder itself that leaves no file, from the
 // read that holds what is there against what was seen to the rename; the folder must be the owner's and closed to
-// others, and what is there a plain file of one name, the owner's.
-func (f Files) held(name string, act func(dir int, base string, stat unix.Stat_t, there bool) error, seen contract.Seen) error {
+// others, and what is there a plain file of one name, the owner's. A folder another holds is waited on until it is
+// let go or the context is done, never past it.
+func (f Files) held(ctx context.Context, name string, act func(dir int, base string, stat unix.Stat_t, there bool) error, seen contract.Seen) error {
 	dir, base, err := f.folder(name)
 	if err != nil {
 		return err
@@ -145,8 +147,8 @@ func (f Files) held(name string, act func(dir int, base string, stat unix.Stat_t
 	case folder.Mode&0o002 != 0:
 		return contract.OpenFolder.Of(name)
 	}
-	if err := unix.Flock(dir, unix.LOCK_EX); err != nil {
-		return contract.Failed.Because(name, err)
+	if err := hold(ctx, dir, name); err != nil {
+		return err
 	}
 	defer unix.Flock(dir, unix.LOCK_UN)
 	file, stat, there, err := f.open(dir, base, name)
@@ -172,8 +174,28 @@ func (f Files) held(name string, act func(dir int, base string, stat unix.Stat_t
 	return act(dir, base, stat, there)
 }
 
-func (f Files) Write(_ context.Context, name string, data []byte, mode contract.Permissions, seen contract.Seen) error {
-	return f.held(name, func(dir int, base string, stat unix.Stat_t, there bool) error {
+// value: how often a folder another holds is tried again.
+const retried = 10 * time.Millisecond
+
+func hold(ctx context.Context, dir int, name string) error {
+	for {
+		err := unix.Flock(dir, unix.LOCK_EX|unix.LOCK_NB)
+		switch {
+		case err == nil:
+			return nil
+		case !errors.Is(err, unix.EWOULDBLOCK):
+			return contract.Failed.Because(name, err)
+		}
+		select {
+		case <-ctx.Done():
+			return contract.Interrupted.Because(name, ctx.Err())
+		case <-time.After(retried):
+		}
+	}
+}
+
+func (f Files) Write(ctx context.Context, name string, data []byte, mode contract.Permissions, seen contract.Seen) error {
+	return f.held(ctx, name, func(dir int, base string, stat unix.Stat_t, there bool) error {
 		kept := domain.Kept(contract.Permissions(stat.Mode), there, mode)
 		temporary, err := f.land(dir, base, name, data, kept)
 		if err != nil {
@@ -183,8 +205,11 @@ func (f Files) Write(_ context.Context, name string, data []byte, mode contract.
 			_ = unix.Unlinkat(dir, temporary, 0)
 			return err
 		}
-		if err := unix.Renameat(dir, temporary, dir, base); err != nil {
+		if err := landed(dir, temporary, base, there); err != nil {
 			_ = unix.Unlinkat(dir, temporary, 0)
+			if errors.Is(err, unix.EEXIST) {
+				return contract.Changed.Of(name)
+			}
 			return contract.Failed.Because(name, err)
 		}
 		_ = unix.Fsync(dir)
@@ -192,8 +217,16 @@ func (f Files) Write(_ context.Context, name string, data []byte, mode contract.
 	}, seen)
 }
 
-func (f Files) Remove(_ context.Context, name string, seen contract.Seen) error {
-	return f.held(name, func(dir int, base string, stat unix.Stat_t, there bool) error {
+// invariant: a file seen absent lands only where still no name is, by a rename that never replaces.
+func landed(dir int, temporary, base string, there bool) error {
+	if !there {
+		return exclusive(dir, temporary, base)
+	}
+	return unix.Renameat(dir, temporary, dir, base)
+}
+
+func (f Files) Remove(ctx context.Context, name string, seen contract.Seen) error {
+	return f.held(ctx, name, func(dir int, base string, stat unix.Stat_t, there bool) error {
 		if !there {
 			return contract.NoFile.Of(name)
 		}
