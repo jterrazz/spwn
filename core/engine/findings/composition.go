@@ -40,6 +40,10 @@ func (l lazy) Empty(ctx context.Context, stores ...string) error {
 	return l.shelf().Empty(ctx, stores...)
 }
 
+func (l lazy) Rekey(ctx context.Context, from, to string, stores []string, change func(string, []byte) ([]byte, error)) error {
+	return l.shelf().Rekey(ctx, from, to, stores, change)
+}
+
 // value: what one check found on a machine, as the engine hands it: what it says, and the repair.
 type Found struct {
 	Says   string

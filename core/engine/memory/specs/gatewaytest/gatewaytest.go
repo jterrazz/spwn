@@ -9,6 +9,7 @@ import (
 	"sync"
 	"testing"
 
+	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/kernel/record"
 )
 
@@ -30,6 +31,8 @@ func Run(t *testing.T, open Opened) {
 		{"an amend whose change fails writes nothing", failedAmend},
 		{"a delete removes one record, and a delete of nothing is no error", deleted},
 		{"emptying stores leaves every other store whole", emptied},
+		{"a rekey moves the row of each store named, its document changed, and no other", rekeyed},
+		{"a rekey onto a key held, or whose change fails, moves nothing", rekeyRefused},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) { c.run(t, context.Background(), open(t)) })
@@ -192,4 +195,46 @@ func emptied(t *testing.T, ctx context.Context, shelf record.Shelf) {
 	same(t, listed(t, ctx, shelf, "probe.one"), []string{})
 	same(t, listed(t, ctx, shelf, "probe.two"), []string{})
 	same(t, listed(t, ctx, shelf, "probe.kept"), []string{"c=c"})
+}
+
+func rekeyed(t *testing.T, ctx context.Context, shelf record.Shelf) {
+	put(t, ctx, shelf, "probe.one", "old", "one")
+	put(t, ctx, shelf, "probe.two", "old", "two")
+	put(t, ctx, shelf, "probe.kept", "old", "kept")
+	put(t, ctx, shelf, "probe.one", "other", "other")
+	err := shelf.Rekey(ctx, "old", "new", []string{"probe.one", "probe.two", "probe.none"}, func(store string, current []byte) ([]byte, error) {
+		return append(current, []byte("@"+store)...), nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	same(t, listed(t, ctx, shelf, "probe.one"), []string{"new=one@probe.one", "other=other"})
+	same(t, listed(t, ctx, shelf, "probe.two"), []string{"new=two@probe.two"})
+	same(t, listed(t, ctx, shelf, "probe.kept"), []string{"old=kept"})
+	same(t, listed(t, ctx, shelf, "probe.none"), []string{})
+}
+
+func rekeyRefused(t *testing.T, ctx context.Context, shelf record.Shelf) {
+	put(t, ctx, shelf, "probe.one", "old", "one")
+	put(t, ctx, shelf, "probe.two", "old", "two")
+	put(t, ctx, shelf, "probe.two", "new", "held")
+	unchanged := func(string, []byte) ([]byte, error) { return []byte("moved"), nil }
+	var held *failure.Error
+	if err := shelf.Rekey(ctx, "old", "new", []string{"probe.one", "probe.two"}, unchanged); !errors.As(err, &held) || held.Mode.Code != record.Held.Code {
+		t.Fatalf("a rekey onto a key held was not refused as held: %v", err)
+	}
+	same(t, listed(t, ctx, shelf, "probe.one"), []string{"old=one"})
+	same(t, listed(t, ctx, shelf, "probe.two"), []string{"new=held", "old=two"})
+	refused := errors.New("refused")
+	failing := func(store string, current []byte) ([]byte, error) {
+		if store == "probe.two" {
+			return nil, refused
+		}
+		return current, nil
+	}
+	if err := shelf.Rekey(ctx, "old", "fresh", []string{"probe.one", "probe.two"}, failing); !errors.Is(err, refused) {
+		t.Fatalf("the change's own error was not answered: %v", err)
+	}
+	same(t, listed(t, ctx, shelf, "probe.one"), []string{"old=one"})
+	same(t, listed(t, ctx, shelf, "probe.two"), []string{"new=held", "old=two"})
 }

@@ -63,6 +63,10 @@ func (s *shelf) Amend(context.Context, string, string, func([]byte, bool) ([]byt
 
 func (s *shelf) Empty(context.Context, ...string) error { return nil }
 
+func (s *shelf) Rekey(context.Context, string, string, []string, func(string, []byte) ([]byte, error)) error {
+	return errors.New("no rekey in these proofs")
+}
+
 // value: the record of a plugin on dev, as the shelf holds it.
 func (s *shelf) record(t *testing.T, name string) (contract.Install, bool) {
 	raw, found := s.rows[plugin.Store.Name+"\x00"+name+" on dev"]

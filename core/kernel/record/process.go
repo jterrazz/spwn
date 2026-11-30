@@ -95,6 +95,31 @@ func (s *Process) Empty(_ context.Context, stores ...string) error {
 	return nil
 }
 
+func (s *Process) Rekey(_ context.Context, from, to string, stores []string, change func(string, []byte) ([]byte, error)) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	moved := map[string][]byte{}
+	for _, store := range stores {
+		current, found := s.rows[store][from]
+		if !found {
+			continue
+		}
+		if _, held := s.rows[store][to]; held {
+			return Held.Of(store + "/" + to)
+		}
+		next, err := change(store, bytes.Clone(current))
+		if err != nil {
+			return err
+		}
+		moved[store] = next
+	}
+	for store, next := range moved {
+		delete(s.rows[store], from)
+		s.put(store, to, next)
+	}
+	return nil
+}
+
 // value: a row written as it is, judged by nothing, as a document another build wrote or a damaged one stands.
 func (s *Process) Plant(store, key string, document []byte) {
 	s.mu.Lock()

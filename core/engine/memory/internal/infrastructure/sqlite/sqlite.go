@@ -321,6 +321,39 @@ func (s *Shelf) Amend(ctx context.Context, store, key string, change func([]byte
 	})
 }
 
+func (s *Shelf) Rekey(ctx context.Context, from, to string, stores []string, change func(string, []byte) ([]byte, error)) error {
+	return s.step(ctx, func(tx *sql.Tx) error {
+		for _, store := range stores {
+			var current []byte
+			err := tx.QueryRowContext(ctx, "SELECT document FROM row WHERE store = ? AND key = ?", store, from).Scan(&current)
+			if errors.Is(err, sql.ErrNoRows) {
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			var held int
+			if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM row WHERE store = ? AND key = ?", store, to).Scan(&held); err != nil {
+				return err
+			}
+			if held > 0 {
+				return record.Held.Of(store + "/" + to)
+			}
+			next, err := change(store, current)
+			if err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, "DELETE FROM row WHERE store = ? AND key = ?", store, from); err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, upsert, store, to, next); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 func (s *Shelf) Empty(ctx context.Context, stores ...string) error {
 	if len(stores) == 0 {
 		return nil
