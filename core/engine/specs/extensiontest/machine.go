@@ -4,6 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -22,6 +25,7 @@ type Machine struct {
 	name    string
 	of      extension.Extension
 	answers map[string]extension.Ran
+	on      *systems.System
 	system  *systems.Machine
 	Ran     []string
 
@@ -47,8 +51,38 @@ func (m *Machine) Answer(output string, exit int, command ...string) *Machine {
 // before it left, and writes what it printed on its two streams, in that order; a run no case has said is an error
 // that names it, never an answer. What a proof lays is the state, never what a program prints.
 func (m *Machine) On(system systems.System) *Machine {
-	m.system = system.Boot(nil)
+	m.on, m.system = &system, nil
 	return m
+}
+
+// invariant: a machine on a fake system boots at its first run after `On` or `Homed`, so a home the proof gives it,
+// before or after, is the home of the booted system: its user's home is that folder, and its ground is the files laid there by then, each by
+// its path below it. A model's answers and the home the extension is handed name the same folder.
+func (m *Machine) booted() (*systems.Machine, error) {
+	if m.system != nil || m.on == nil {
+		return m.system, nil
+	}
+	system := *m.on
+	if m.home == "" {
+		m.system = system.Boot(nil)
+		return m.system, nil
+	}
+	ground := map[string]string{}
+	err := filepath.WalkDir(m.home, func(at string, entry fs.DirEntry, err error) error {
+		if err != nil || !entry.Type().IsRegular() {
+			return err
+		}
+		data, err := os.ReadFile(at)
+		below, _ := filepath.Rel(m.home, at)
+		ground[filepath.ToSlash(below)] = string(data)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	system.Ground.Home, system.Ground.Workdir = m.home, m.home
+	m.system = system.Boot(ground)
+	return m.system, nil
 }
 
 // invariant: an unplugged machine runs nothing: every command is an error, never an answer.
@@ -66,15 +100,16 @@ func (m *Machine) Hosting(engine int) *Machine {
 func (m *Machine) Engine() int { return m.engine }
 
 // value: the home of the machine, a real folder of the proof held by the door of This Mac, so a link and a file of
-// two names are what they are on a disk; a machine of the kit has none until told.
+// two names are what they are on a disk, and on a fake system the home of its user; a machine of the kit has none
+// until told.
 func (m *Machine) Homed(root string) *Machine {
-	m.home = root
+	m.home, m.system = root, nil
 	return m
 }
 
 // value: a home that reads as Homed does and fails every change with why, as a disk gone midway does.
 func (m *Machine) HomedFailing(root string, why error) *Machine {
-	m.home, m.fails = root, why
+	m.home, m.fails, m.system = root, why, nil
 	return m
 }
 
@@ -134,8 +169,12 @@ func (m *Machine) Run(_ context.Context, command ...string) (extension.Ran, erro
 	}
 	line := strings.Join(command, " ")
 	m.Ran = append(m.Ran, line)
-	if m.system != nil {
-		answer, err := m.system.Run(command, "")
+	system, err := m.booted()
+	if err != nil {
+		return extension.Ran{}, err
+	}
+	if system != nil {
+		answer, err := system.Run(command, "")
 		if err != nil {
 			return extension.Ran{}, err
 		}
