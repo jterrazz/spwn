@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 /**
@@ -113,7 +114,8 @@ export function Head({
 
 /**
  * A sheet over what it is asked about, which waits for an answer: what is asked, what an answer costs, a field
- * when something is typed, and its buttons. A press beside it, or Escape, leaves it.
+ * when something is typed, and its buttons. It is an alert dialog, named by what is asked and described by what an
+ * answer costs, when it says one. A press beside it, or Escape, leaves it.
  */
 export function Sheet({
     actions,
@@ -128,6 +130,7 @@ export function Sheet({
     readonly leave: () => void;
     readonly title: string;
 }): ReactElement {
+    const costs = useId();
     return (
         <div
             className="ui-veil"
@@ -143,9 +146,15 @@ export function Sheet({
             }}
             role="presentation"
         >
-            <div aria-label={title} aria-modal="true" className="ui-sheet" role="dialog">
+            <div
+                aria-describedby={detail === '' ? undefined : costs}
+                aria-label={title}
+                aria-modal="true"
+                className="ui-sheet"
+                role="alertdialog"
+            >
                 <h4>{title}</h4>
-                <p>{detail}</p>
+                <p id={costs}>{detail}</p>
                 {field}
                 <div className="ui-acts">{actions}</div>
             </div>

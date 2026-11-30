@@ -1,4 +1,4 @@
-import { button, content, dialog, within } from '@jterrazz/test';
+import { alertdialog, button, content, described, within } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
@@ -29,8 +29,13 @@ describe('places', () => {
             // When - Stop is pressed, its question is seen, and it is answered yes
             await visitor.see(content('Extensions'));
             await visitor.click(button('Stop'));
-            await visitor.see(content('Stop this machine?'));
-            await visitor.click(within(dialog('Stop this machine?'), button('Stop')));
+            await visitor.see(
+                described(
+                    alertdialog('Stop this machine?'),
+                    'The machine is shut down. Lost: What runs on it and was not saved.',
+                ),
+            );
+            await visitor.click(within(alertdialog('Stop this machine?'), button('Stop')));
             await visitor.see(content('machines.stop on linux-dev', { exact: false }));
         });
 

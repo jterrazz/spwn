@@ -1,6 +1,8 @@
 import {
+    alertdialog,
     button,
     content,
+    described,
     dialog,
     disabled,
     field,
@@ -94,8 +96,11 @@ describe('window', () => {
         const result = await website.visit('/proof.html?page=machine/accounts', async (visitor) => {
             // When - Add a secret is pressed, a name is typed in its sheet, and the sheet is answered
             await visitor.click(button('Add a secret'));
-            await visitor.fill(within(dialog('Add a secret?'), field('The name')), 'deploy-token');
-            await visitor.click(within(dialog('Add a secret?'), button('Add a secret')));
+            await visitor.fill(
+                within(alertdialog('Add a secret?'), field('The name')),
+                'deploy-token',
+            );
+            await visitor.click(within(alertdialog('Add a secret?'), button('Add a secret')));
             await visitor.see(content('vault.add', { exact: false }));
         });
 
@@ -232,8 +237,13 @@ describe('window', () => {
             await visitor.press('Meta+3');
             await visitor.see(within(table('Workflows'), content('weekly retro')));
             await visitor.click(within(table('Workflows'), button('Stop')));
-            await visitor.see(content('Stop this workflow?'));
-            await visitor.click(within(dialog('Stop this workflow?'), button('Stop')));
+            await visitor.see(
+                described(
+                    alertdialog('Stop this workflow?'),
+                    'The run of the workflow is stopped where it is. Lost: The step it is in the middle of, and the steps after it.',
+                ),
+            );
+            await visitor.click(within(alertdialog('Stop this workflow?'), button('Stop')));
             await visitor.see(content('on docs gate', { exact: false }));
         });
 
