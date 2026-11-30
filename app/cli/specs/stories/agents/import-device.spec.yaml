@@ -16,4 +16,4 @@ runs:
     - command: agents list
       exit: 0
       stdout: |
-          {"data":{"agents":[]},"citation":null}
+          {"data":{"agents":[]},"citation":null,"machine":null}

@@ -6,30 +6,30 @@ runs:
     - command: logs
       exit: 0
       stdout: |
-          {"data":{"lines":[{"at":"2020-01-01T10:00:00Z","from":"engine","says":"opened, pid 41"},{"at":"2020-01-01T10:00:01Z","from":"example","says":"a line the example wrote"},{"at":"2999-01-01T10:00:00Z","from":"engine","says":"closed"}]},"citation":null}
+          {"data":{"lines":[{"at":"2020-01-01T10:00:00Z","from":"engine","says":"opened, pid 41"},{"at":"2020-01-01T10:00:01Z","from":"example","says":"a line the example wrote"},{"at":"2999-01-01T10:00:00Z","from":"engine","says":"closed"}]},"citation":null,"machine":null}
       stderr: ''
     - command: logs --lines 1
       exit: 0
       stdout: |
-          {"data":{"lines":[{"at":"2999-01-01T10:00:00Z","from":"engine","says":"closed"}]},"citation":null}
+          {"data":{"lines":[{"at":"2999-01-01T10:00:00Z","from":"engine","says":"closed"}]},"citation":null,"machine":null}
       stderr: ''
     - command: logs -n 1
       exit: 0
       stdout: |
-          {"data":{"lines":[{"at":"2999-01-01T10:00:00Z","from":"engine","says":"closed"}]},"citation":null}
+          {"data":{"lines":[{"at":"2999-01-01T10:00:00Z","from":"engine","says":"closed"}]},"citation":null,"machine":null}
       stderr: ''
     - command: logs --since 7d
       exit: 0
       stdout: |
-          {"data":{"lines":[{"at":"2999-01-01T10:00:00Z","from":"engine","says":"closed"}]},"citation":null}
+          {"data":{"lines":[{"at":"2999-01-01T10:00:00Z","from":"engine","says":"closed"}]},"citation":null,"machine":null}
       stderr: ''
     - command: logs --extension example
       exit: 0
       stdout: |
-          {"data":{"lines":[{"at":"2020-01-01T10:00:01Z","from":"example","says":"a line the example wrote"}]},"citation":null}
+          {"data":{"lines":[{"at":"2020-01-01T10:00:01Z","from":"example","says":"a line the example wrote"}]},"citation":null,"machine":null}
       stderr: ''
     - command: logs --extension engine --lines 0 --since 1d
       exit: 0
       stdout: |
-          {"data":{"lines":[{"at":"2999-01-01T10:00:00Z","from":"engine","says":"closed"}]},"citation":null}
+          {"data":{"lines":[{"at":"2999-01-01T10:00:00Z","from":"engine","says":"closed"}]},"citation":null,"machine":null}
       stderr: ''

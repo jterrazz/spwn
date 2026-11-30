@@ -4,12 +4,12 @@ runs:
     - command: logs
       exit: 0
       stdout: |
-          {"data":{"lines":[]},"citation":null}
+          {"data":{"lines":[]},"citation":null,"machine":null}
       stderr: ''
     - command: logs --lines 0 --since 2h --extension example
       exit: 0
       stdout: |
-          {"data":{"lines":[]},"citation":null}
+          {"data":{"lines":[]},"citation":null,"machine":null}
       stderr: ''
     - command: logs --lines many
       exit: 2

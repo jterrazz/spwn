@@ -17,9 +17,9 @@ List every listening port by who can reach it: needs you, public, private, this 
 spwn-next ports list build
 ```
 
-Usage: `spwn-next ports list <machine> [--all] [--json]`
+Usage: `spwn-next ports list [--on <machine>] [--all] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `--all`: also list the ports that listen on their machine only
 
 When it fails:
@@ -36,9 +36,9 @@ Reserve a machine's port and share it, with the private network unless another a
 spwn-next ports share build 3000 --to private --confirm 3000
 ```
 
-Usage: `spwn-next ports share <machine> <port> [--to <to>] [--confirm <port>] [--json]`
+Usage: `spwn-next ports share <port> [--on <machine>] [--to <to>] [--confirm <port>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<port>`: a port number
 - `--to`: who may reach it: local, private or public; private when not said
 - `--confirm`: type `<port>` again to confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
@@ -66,9 +66,9 @@ Stop sharing a port, and do not share it again until asked.
 spwn-next ports unshare build 3000
 ```
 
-Usage: `spwn-next ports unshare <machine> <port> [--json]`
+Usage: `spwn-next ports unshare <port> [--on <machine>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<port>`: a port number
 
 When it fails:
@@ -88,9 +88,9 @@ Say that a port is made public by something outside Spwn, so it is listed as suc
 spwn-next ports declare mini 8080 --via lan
 ```
 
-Usage: `spwn-next ports declare <machine> <port> [--via <via>] [--url <url>] [--json]`
+Usage: `spwn-next ports declare <port> [--on <machine>] [--via <via>] [--url <url>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<port>`: a port number
 - `--via`: what exposes it: cloudflare-tunnel, tailscale-funnel or lan
 - `--url`: where it is reached
@@ -111,9 +111,9 @@ Take a declaration back.
 spwn-next ports undeclare mini 8080
 ```
 
-Usage: `spwn-next ports undeclare <machine> <port> [--json]`
+Usage: `spwn-next ports undeclare <port> [--on <machine>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<port>`: a port number
 
 When it fails:
@@ -132,9 +132,9 @@ Make a machine's private links https:// with a certificate, or plain http://; a 
 spwn-next ports https mini off
 ```
 
-Usage: `spwn-next ports https <machine> <state> [--json]`
+Usage: `spwn-next ports https <state> [--on <machine>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<state>`: on or off
 
 When it fails:
