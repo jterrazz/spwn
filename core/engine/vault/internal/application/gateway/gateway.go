@@ -8,11 +8,14 @@ import (
 )
 
 // value: this Mac's keychain, where the vault keeps each value under an item of its own, named by the program's own
-// service and the item's name alone. A locked keychain is an error, never an empty item.
+// service and the item's name alone. A locked keychain is an error, never an empty item. Forget takes away every item
+// of the program's service together, those the book names and any other, says how many, and reaches no item of
+// another service.
 type Keychain interface {
 	Keep(ctx context.Context, item string, value secret.Value) error
 	Open(ctx context.Context, item string) (secret.Value, error)
 	Drop(ctx context.Context, item string) error
+	Forget(ctx context.Context) (int, error)
 }
 
 // value: the field this Mac shows its owner to type a value in, hidden as it is typed; the reason says the secret by

@@ -141,6 +141,52 @@ When it fails:
 - `engine.bad-since` (refused, exit 2): how far back is not a number followed by m, h or d. Repair: give --since a duration such as 30m, 2h or 7d.
 - `engine.logs-unread` (failed, exit 1): the log Spwn writes could not be read from a folder of its own. Repair: run doctor, which says what stands at the place of Spwn's state and how to repair it.
 
+## engine upgrade
+
+Bring Spwn itself to the newest version of its line: the new app, signed by the team of this one, replaces the one in place in one step and must answer there, then Spwn opens again on it; the one before is kept until the new engine answers, and put back when it does not.
+
+```sh
+spwn-next upgrade --check
+```
+
+Usage: `spwn-next engine upgrade [--check] [--channel <channel>] [--plan] [--json]`
+
+- `--check`: say whether a newer version exists, and install nothing
+- `--channel`: the line of releases to follow: stable when not given, or beta
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
+
+When it fails:
+
+- `engine.dev-build` (refused, exit 2): this program was built from the sources, so it asks no release and is never upgraded. Repair: build it again from the sources, or install a release.
+- `engine.asking-off` (refused, exit 2): asking the page of releases is turned off in the configuration, so nothing was asked. Repair: set upgrade.ask to true in the configuration, then run it again.
+- `engine.bad-channel` (refused, exit 2): the line of releases is neither stable nor beta. Repair: give --channel stable or --channel beta.
+- `engine.releases-unread` (failed, exit 1): the page of releases did not answer, so nothing was installed. Repair: check that this Mac reaches the internet, then run it again.
+- `engine.ask-cut` (failed, exit 1): the ask was cut short before the page of releases answered, which says nothing of the page, and nothing was installed. Repair: run it again, and let it answer.
+- `engine.not-installed` (refused, exit 2): this program does not run from an installed Spwn, so there is no app to replace. Repair: install Spwn with its installer, then upgrade the installed one.
+- `engine.unfinished` (refused, exit 2): a swap before did not finish: a second app still lies beside the app in place, so nothing was fetched. Repair: open Spwn again and let its new version answer, or keep by hand the app that works under the app's name and remove the one said.
+- `engine.unverified` (failed, exit 1): what was fetched is not what the page of releases names, so nothing of it was installed. Repair: run it again; if it fails the same way, report it with the version named above.
+- `engine.unsigned` (failed, exit 1): the app fetched does not hold under a strict check of its signature, or is not signed by the team that signed this one, so nothing of it was installed. Repair: run it again; if it fails the same way, report it with the version named above.
+- `engine.rolled-back` (failed, exit 1): the new version did not answer once it was in place, so the version before is back in its place, and runs. Repair: report it with the version named above, and keep using this one.
+- `engine.rollback-failed` (failed, exit 1): the new version did not answer once it was in place, and the version before could not be put back: the app in place is the new one, and the one before lies beside it under the name said. Repair: quit Spwn, move the app said back to the name of the app in place by hand, then open Spwn again.
+
+## engine uninstall
+
+Take Spwn away from this Mac while it is closed: its app, its command on PATH and what it keeps for itself; the disks of your machines are left, and said where.
+
+```sh
+spwn-next uninstall --yes
+```
+
+Usage: `spwn-next engine uninstall [--plan] [--yes] [--json]`
+
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
+
+When it fails:
+
+- `engine.still-open` (refused, exit 2): Spwn is open, so nothing was taken away. Repair: quit Spwn, then run it again.
+- `engine.unremoved` (failed, exit 1): a part of Spwn could not be taken away; the parts before it are gone, and it stays with the parts after it. Repair: run it again: what is already gone is skipped.
+
 ## extensions on
 
 Turn an extension on for one machine: its pages come back in that machine's navigation.

@@ -80,3 +80,9 @@ func ReadOnly(files contract.Files, machine string) contract.Files {
 func Git(runner contract.Runner, path, home, ceiling string) contract.Git {
 	return application.Git{Runner: runner, Path: path, Home: home, Ceiling: ceiling}
 }
+
+// value: codesign of macOS, run by the runner it is handed as a typed program: the signature of code verified
+// strictly, then its team read.
+func Codesign(runner contract.Runner) contract.Signatures {
+	return application.Codesign{Runner: runner}
+}

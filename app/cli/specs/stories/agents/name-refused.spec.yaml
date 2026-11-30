@@ -1,0 +1,14 @@
+description: a folder under a name no agent takes is listed with its reason, and no command reaches it
+
+fixture: [../__fixtures__/open/, ./__fixtures__/refused/]
+
+runs:
+    - command: agents list
+      exit: 0
+      stdout: |
+          {"data":{"agents":[{"name":"Bad.Name","unreached":"a name no agent takes, which no command reaches"}]},"citation":null}
+    - command: agents show Bad.Name
+      exit: 2
+      stderr: |
+          the name is not one an agent takes: lowercase letters, digits and dashes, starting with a letter, at most 63, and no verb of `agents`: Bad.Name
+            repair: name it like `neo` or `neo-2`
