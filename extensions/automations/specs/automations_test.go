@@ -81,7 +81,7 @@ func TestTheExtensionConformsToTheAPI(t *testing.T) {
 // whole; Spwn's own, the known apps' and the unknown folded to their count.
 func TestTheListSaysTheFailingAndTheOrphansAndFoldsTheRest(t *testing.T) {
 	machine := mac(t).on()
-	exit, answered, refused := machine.Command("automations", "list", "mac")
+	exit, answered, refused := machine.Command("automations", "list", "--on", "mac")
 	want := `{"machine":"mac","automations":[{"label":"com.example.sync","group":"failing","app":"","run":"waiting","pid":0,"exit":78},{"label":"com.example.gone","group":"orphan","app":"","run":"waiting","pid":0,"exit":0}],"folded":[{"group":"spwn","jobs":1},{"group":"known","jobs":1},{"group":"unknown","jobs":1}]}` + "\n"
 	if exit != 0 || answered != want || refused != "" {
 		t.Errorf("exit %d\n answered %q\n     want %q\n refused %q", exit, answered, want, refused)
@@ -95,7 +95,7 @@ func TestTheListSaysTheFailingAndTheOrphansAndFoldsTheRest(t *testing.T) {
 // each group by label.
 func TestAllUnfoldsEveryGroup(t *testing.T) {
 	machine := mac(t).on()
-	exit, answered, refused := machine.Command("automations", "list", "mac", "--all")
+	exit, answered, refused := machine.Command("automations", "list", "--on", "mac", "--all")
 	want := `{"machine":"mac","automations":[{"label":"com.example.sync","group":"failing","app":"","run":"waiting","pid":0,"exit":78},{"label":"com.example.gone","group":"orphan","app":"","run":"waiting","pid":0,"exit":0},{"label":"sh.spwn.next","group":"spwn","app":"","run":"running","pid":812,"exit":0},{"label":"com.google.keystone.agent","group":"known","app":"Google Updater","run":"waiting","pid":0,"exit":0},{"label":"com.example.backup","group":"unknown","app":"","run":"waiting","pid":0,"exit":0}],"folded":[]}` + "\n"
 	if exit != 0 || answered != want || refused != "" {
 		t.Errorf("exit %d\n answered %q\n     want %q\n refused %q", exit, answered, want, refused)
@@ -115,7 +115,7 @@ func TestAMachineWithNoJobManagerIsRefused(t *testing.T) {
 func TestARemovalConfirmedByItsLabelTakesTheJobOutAndDeletesItsFile(t *testing.T) {
 	g := mac(t)
 	machine := g.on()
-	exit, answered, refused := machine.Command("automations", "remove", "mac", "com.example.backup", "--confirm", "com.example.backup")
+	exit, answered, refused := machine.Command("automations", "remove", "--on", "mac", "com.example.backup", "--confirm", "com.example.backup")
 	if want := `{"machine":"mac","label":"com.example.backup"}` + "\n"; exit != 0 || answered != want || refused != "" {
 		t.Fatalf("exit %d\n answered %q\n refused %q", exit, answered, refused)
 	}
@@ -126,7 +126,7 @@ func TestARemovalConfirmedByItsLabelTakesTheJobOutAndDeletesItsFile(t *testing.T
 	if _, err := os.Lstat(filepath.Join(g.home, "Library", "LaunchAgents", "com.example.backup.plist")); !os.IsNotExist(err) {
 		t.Errorf("the file is still there: %v", err)
 	}
-	if _, answered, _ := machine.Command("automations", "list", "mac", "--all"); strings.Contains(answered, "com.example.backup") {
+	if _, answered, _ := machine.Command("automations", "list", "--on", "mac", "--all"); strings.Contains(answered, "com.example.backup") {
 		t.Errorf("the job is still listed: %s", answered)
 	}
 }
@@ -136,7 +136,7 @@ func TestARemovalConfirmedByItsLabelTakesTheJobOutAndDeletesItsFile(t *testing.T
 func TestYesAloneRemovesNothing(t *testing.T) {
 	g := mac(t)
 	machine := g.on()
-	exit, answered, refused := machine.Command("automations", "remove", "mac", "com.example.backup", "--yes")
+	exit, answered, refused := machine.Command("automations", "remove", "--on", "mac", "com.example.backup", "--yes")
 	if exit == 0 || answered != "" || refused == "" {
 		t.Errorf("exit %d\n answered %q\n refused %q", exit, answered, refused)
 	}
@@ -146,7 +146,7 @@ func TestYesAloneRemovesNothing(t *testing.T) {
 	if _, err := os.Lstat(filepath.Join(g.home, "Library", "LaunchAgents", "com.example.backup.plist")); err != nil {
 		t.Errorf("the file is gone: %v", err)
 	}
-	if exit, _, refused := machine.Command("automations", "remove", "mac", "com.example.backup", "--confirm", "com.example.sync"); exit == 0 || !strings.HasPrefix(refused, "confirmation.mismatch: ") || len(machine.Ran) != 0 {
+	if exit, _, refused := machine.Command("automations", "remove", "--on", "mac", "com.example.backup", "--confirm", "com.example.sync"); exit == 0 || !strings.HasPrefix(refused, "confirmation.mismatch: ") || len(machine.Ran) != 0 {
 		t.Errorf("another label typed: exit %d, refused %q, ran %q", exit, refused, machine.Ran)
 	}
 }
@@ -155,7 +155,7 @@ func TestYesAloneRemovesNothing(t *testing.T) {
 // typed again is refused before anything runs on the machine.
 func TestARemovalWithNoConfirmationRunsNothing(t *testing.T) {
 	machine := mac(t).on()
-	exit, answered, refused := machine.Command("automations", "remove", "mac", "com.example.backup")
+	exit, answered, refused := machine.Command("automations", "remove", "--on", "mac", "com.example.backup")
 	if exit == 0 || answered != "" || !strings.HasPrefix(refused, "confirmation.name-needed: ") {
 		t.Errorf("exit %d\n answered %q\n refused %q", exit, answered, refused)
 	}
@@ -200,7 +200,7 @@ func TestAFileOutsideTheUsersJobsIsRefusedAndStays(t *testing.T) {
 			g.system.Ground.Jobs["com.vendor.agent"] = program.Job{}
 			stays := c.lay(t, g)
 			machine := g.on()
-			exit, _, refused := machine.Command("automations", "remove", "mac", c.label, "--confirm", c.label)
+			exit, _, refused := machine.Command("automations", "remove", "--on", "mac", c.label, "--confirm", c.label)
 			if exit != 2 || !strings.HasPrefix(refused, "automations.outside: mac: "+c.label+": "+c.cause) {
 				t.Errorf("exit %d, refused %q", exit, refused)
 			}
@@ -212,7 +212,7 @@ func TestAFileOutsideTheUsersJobsIsRefusedAndStays(t *testing.T) {
 					t.Errorf("the file outside is gone: %v", err)
 				}
 			}
-			if _, answered, _ := machine.Command("automations", "list", "mac", "--all"); !strings.Contains(answered, `"label":"`+c.label+`"`) {
+			if _, answered, _ := machine.Command("automations", "list", "--on", "mac", "--all"); !strings.Contains(answered, `"label":"`+c.label+`"`) {
 				t.Errorf("the job is no longer listed: %s", answered)
 			}
 		})
@@ -228,7 +228,7 @@ func TestALabelThatWouldClimbDeletesNothing(t *testing.T) {
 	g := mac(t)
 	g.system.Ground.Jobs["../../.zshrc"] = program.Job{}
 	machine := g.on()
-	exit, _, refused := machine.Command("automations", "remove", "mac", "../../.zshrc", "--confirm", "../../.zshrc")
+	exit, _, refused := machine.Command("automations", "remove", "--on", "mac", "../../.zshrc", "--confirm", "../../.zshrc")
 	if exit == 0 || !strings.HasPrefix(refused, "automations.outside: mac") {
 		t.Errorf("exit %d, refused %q", exit, refused)
 	}
@@ -241,11 +241,11 @@ func TestALabelThatWouldClimbDeletesNothing(t *testing.T) {
 // is stopped, and the list judges no orphan.
 func TestAMachineWithNoDoorDeletesNothing(t *testing.T) {
 	machine := extensiontest.NewMachine("mac", automations.Extension()).On(mac(t).system)
-	exit, _, refused := machine.Command("automations", "remove", "mac", "com.example.backup", "--confirm", "com.example.backup")
+	exit, _, refused := machine.Command("automations", "remove", "--on", "mac", "com.example.backup", "--confirm", "com.example.backup")
 	if exit != 2 || !strings.HasPrefix(refused, "automations.outside: mac: com.example.backup: system.no-door: mac") {
 		t.Errorf("exit %d, refused %q", exit, refused)
 	}
-	if _, answered, _ := machine.Command("automations", "list", "mac"); strings.Contains(answered, `"orphan"`) {
+	if _, answered, _ := machine.Command("automations", "list", "--on", "mac"); strings.Contains(answered, `"orphan"`) {
 		t.Errorf("an orphan judged with no door: %s", answered)
 	}
 }
@@ -255,7 +255,7 @@ func TestAMachineWithNoDoorDeletesNothing(t *testing.T) {
 // declares no grant of root, so its handle refuses any admin step before a port is asked.
 func TestAnAutomationNeverReachesRoot(t *testing.T) {
 	machine := mac(t).on()
-	exit, _, refused := machine.Command("automations", "remove", "mac", "com.apple.system-wide", "--confirm", "com.apple.system-wide")
+	exit, _, refused := machine.Command("automations", "remove", "--on", "mac", "com.apple.system-wide", "--confirm", "com.apple.system-wide")
 	if exit != 2 || refused != "automations.not-yours: mac: com.apple.system-wide" {
 		t.Errorf("exit %d, refused %q", exit, refused)
 	}
@@ -273,7 +273,7 @@ func TestAnAutomationNeverReachesRoot(t *testing.T) {
 // invariant: Spwn's own job is refused before anything runs: Spwn starts and ends it itself.
 func TestSpwnsOwnJobIsNeverRemovedFromHere(t *testing.T) {
 	machine := mac(t).on()
-	if exit, _, refused := machine.Command("automations", "remove", "mac", "sh.spwn.next", "--confirm", "sh.spwn.next"); exit != 2 || refused != "automations.spwns-own: sh.spwn.next" || len(machine.Ran) != 0 {
+	if exit, _, refused := machine.Command("automations", "remove", "--on", "mac", "sh.spwn.next", "--confirm", "sh.spwn.next"); exit != 2 || refused != "automations.spwns-own: sh.spwn.next" || len(machine.Ran) != 0 {
 		t.Errorf("exit %d, refused %q, ran %q", exit, refused, machine.Ran)
 	}
 }
@@ -282,7 +282,7 @@ func TestSpwnsOwnJobIsNeverRemovedFromHere(t *testing.T) {
 // it, and offers removal, asking the label typed again, for every job but Spwn's own.
 func TestThePageOffersRemovalForEveryJobItSaysButSpwnsOwn(t *testing.T) {
 	machine := mac(t).on()
-	_, answered, _ := machine.Command("automations", "list", "mac", "--all")
+	_, answered, _ := machine.Command("automations", "list", "--on", "mac", "--all")
 	document, err := automations.Extension().Pages[0].Blocks(json.RawMessage(answered))
 	if err != nil {
 		t.Fatal(err)
@@ -294,7 +294,7 @@ func TestThePageOffersRemovalForEveryJobItSaysButSpwnsOwn(t *testing.T) {
 	if strings.Contains(string(drawn), `"label":"sh.spwn.next"}`) || !strings.Contains(string(drawn), `"kind":"name"`) {
 		t.Errorf("the page: %s", drawn)
 	}
-	_, answered, _ = machine.Command("automations", "list", "mac")
+	_, answered, _ = machine.Command("automations", "list", "--on", "mac")
 	document, err = automations.Extension().Pages[0].Blocks(json.RawMessage(answered))
 	if err != nil {
 		t.Fatal(err)
