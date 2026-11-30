@@ -45,7 +45,7 @@ The engine hands it every check the program was given, the names of the machines
 
 - A cleared need is held for the engine's life alone: kept in the memory, a clear would outlive a restart; lot S4-11b owes it.
 - No other Mac reports yet: the engine reads each Mac its link dialed, on its channel of needs, but nothing dials before the real transport, lot S4-11b's (`core/engine/link`, "What is a seed here").
-- Another Mac's name is known here as a Mac this one dialed: a paired Mac that is not dialed is not yet a name a reporter is refused.
+- Another Mac's name is known here only as a Mac this one dialed, so a paired Mac that was never dialed can still be named as a machine by a reporter; lot S4-11b owes the refusal, with the dial between paired Macs.
 - A check of a part says no tone and no call, so every need it finds is `warn` and fixed by hand.
 - The count is per machine only: the counts per space and for the whole come with the needs of the Agent and OS spaces.
 - Every reading reads every check again: nothing is kept between two readings, so the tree waits on the checks of each machine.
