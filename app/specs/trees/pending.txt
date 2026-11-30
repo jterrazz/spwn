@@ -1,1 +1,11 @@
-no brick of the core gives a page of the Agent or OS space yet, so their trees hold the pages of their extensions alone: Overview and Library, and the groups Workforce, Work and Knowledge, are owed by the bricks that will give them (S4-22c)
+agent/overview S4-22c
+agent/library S4-22c
+agent/agents S4-22c
+agent/teams S4-22c
+agent/sandboxes S4-22c
+os/overview S4-22c
+os/library S4-22c
+os/studios S4-22c
+os/projects S4-22c
+os/workflows S4-22c
+os/wiki S4-22c
