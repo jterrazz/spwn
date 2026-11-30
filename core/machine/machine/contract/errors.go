@@ -12,8 +12,8 @@ var (
 	BadName = failure.Mode{
 		Code:   "machine.bad-name",
 		Type:   failure.Refused,
-		When:   "the machine's name is not 1 to 63 lowercase letters, digits and dashes, a dash never first",
-		Repair: "name it like `dev` or `build-2`",
+		When:   "the machine's name is not 1 to 63 lowercase letters, digits and dashes, a dash never first, nor `This Mac`",
+		Repair: "name it like `dev` or `build-2`, or `This Mac` for the computer itself",
 	}
 	NoMachine = failure.Mode{
 		Code:   "machine.no-machine",

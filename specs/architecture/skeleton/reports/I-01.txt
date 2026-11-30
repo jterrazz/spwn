@@ -15,7 +15,9 @@ core/machine/image: needs core/machine/tunnels, which is no other brick
 -- a zone that imports no zone --
 primitives/zone.yaml: imports kernel, which is no other zone
 primitives/board: needs core/kernel/call, and primitives does not import core/kernel: zones import downward only
+primitives/journal: needs core/kernel/call, and primitives does not import core/kernel: zones import downward only
 primitives/board/contract/post.go: imports core/kernel/call, and primitives does not import core/kernel: zones import downward only
+primitives/journal/contract/journal.go: imports core/kernel/call, and primitives does not import core/kernel: zones import downward only
 -- two zones that import each other --
 core/kernel/zone.yaml: imports primitives, which imports it back
 primitives/zone.yaml: imports core/kernel, which imports it back

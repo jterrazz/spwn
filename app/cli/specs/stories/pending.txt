@@ -46,9 +46,6 @@ command permissions list
 refusal permissions list not-open
 command permissions ask
 refusal permissions ask not-open
-command journal show
-option journal show --since
-refusal journal show not-open
 command devices list
 refusal devices list not-open
 command devices show
@@ -448,6 +445,8 @@ failure call.unknown
 failure command.call-broke
 failure command.unknown
 failure configuration.refused
+failure engine.bad-switches
+failure engine.declared
 failure engine.job-failed
 failure extension.machine-unreachable
 failure extension.no-machine
@@ -455,6 +454,7 @@ failure extension.not-granted
 failure extension.refused
 failure failure.unexpected
 failure findings.fleet-unread
+failure journal.unread
 failure machine.already-running
 failure machine.bad-name
 failure machine.host-failed
@@ -462,6 +462,7 @@ failure machine.no-machine
 failure machine.not-running
 failure machine.released
 failure machinefile.bad-file
+failure machinefile.follows-another
 failure machinefile.key-refused
 failure machinefile.step-failed
 failure machinefile.unknown-key

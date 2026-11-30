@@ -12,7 +12,7 @@ import (
 	"spwn.sh/core/engine/engine/contract"
 	"spwn.sh/core/engine/engine/internal/application"
 	"spwn.sh/core/engine/engine/internal/application/gateway"
-	"spwn.sh/core/engine/engine/internal/infrastructure/files"
+	"spwn.sh/core/engine/engine/internal/infrastructure/books"
 	"spwn.sh/core/engine/engine/internal/infrastructure/process"
 	"spwn.sh/core/engine/findings"
 	"spwn.sh/core/engine/host"
@@ -29,6 +29,7 @@ import (
 	"spwn.sh/core/kernel/effect"
 	"spwn.sh/core/kernel/page"
 	"spwn.sh/core/kernel/record"
+	"spwn.sh/core/kernel/schema"
 )
 
 // value: where the program runs: its project folder, the current one when empty. Everything else about how it runs
@@ -40,6 +41,9 @@ type World struct {
 	// value: the sections of the configuration the faces of the program declare, resolved beside the engine's and
 	// listed by it; the core reads none of them.
 	Faces []configuration.Section
+	// value: the stores the primitives of the program keep in the memory, each declared by its primitive and opened
+	// on the shelf the engine answers.
+	Stores []record.Store
 	// value: the process the engine runs in and when it was composed, which `engine.status` says.
 	PID   int
 	Since time.Time
@@ -77,6 +81,10 @@ type Core struct {
 	// the log, which read the folder of the program's state through the process and the log they are handed, and
 	// write nothing.
 	Unheld []string
+	// value: the shelf of the memory, which refuses every read and write until the engine opened it, and the clock the
+	// engine reads, for the primitives a program opens on them.
+	Shelf record.Shelf
+	Now   func() time.Time
 }
 
 // invariant: a channel of security is a guard: when the identity of a device, what a part was granted, the
@@ -85,13 +93,14 @@ type Core struct {
 var Guards = []string{"device", "grants", "permissions", "vault"}
 
 // value: the channels of every call a program answers, each with its mark, as its hello announces them; the closed
-// lists of the page are the core's, and a named text or an interface no list declares refuses the program.
-func Channels(calls []call.Handler) ([]channel.Description, error) {
+// lists of the page are the core's, the others are handed by the program for the primitives it lists, and a named
+// text or an interface no list declares refuses the program.
+func Channels(calls []call.Handler, closed ...schema.Closed) ([]channel.Description, error) {
 	metas := make([]call.Meta, len(calls))
 	for i, handler := range calls {
 		metas[i] = handler.Meta()
 	}
-	return channel.Of(metas, Guards, page.Closed)
+	return channel.Of(metas, Guards, slices.Concat(page.Closed, closed))
 }
 
 // value: where the configuration and the time are read from, and the process the program runs in, as whoever
@@ -189,9 +198,6 @@ func Compose(world World, spaces Spaces, extensions ...extension.Extension) (Cor
 	return over(process.Configuration{Files: folder}, process.Clock{}, world, folder, spaces, extensions...)
 }
 
-// value: the folder of the project that keeps the histories of the parts of the program.
-const histories = ".spwn/histories"
-
 // invariant: the engine holds whatever parts it is handed, none by name: the ones of the spaces and the extensions
 // alike. Each concept is collected once and handed to the space, whose bricks give through the same API and are
 // refused by the same rules. The configuration is resolved once, here: each part is handed its own section and no
@@ -213,12 +219,8 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 func over(source Configuration, clock Clock, world World, folder systemfiles.Files, spaces Spaces, extensions ...extension.Extension) (Core, error) {
 	fleet := &reached{}
 	resolved := map[string]configuration.Values{}
-	kept := files.Histories{Files: folder, Folder: histories}
-	if err := migrations.Check(stores); err != nil {
-		return Core{}, err
-	}
-	remembered := memory.Compose(memory.Given{Stores: stores, Chain: migrations.Chain()})
-	switches := &application.Switches{Fleet: fleet, Book: application.OpenSwitches(remembered.Shelf)}
+	kept := books.Histories{}
+	switches := &application.Switches{Fleet: fleet}
 	for _, given := range extensions {
 		switches.Names = append(switches.Names, given.Name)
 	}
@@ -318,6 +320,24 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	if err := host.Validate(parts...); err != nil {
 		return Core{}, err
 	}
+	stores := slices.Concat(stores, world.Stores)
+	var shelved []record.Store
+	for _, part := range parts {
+		for _, history := range part.Histories {
+			name := part.Name + "." + history.Name
+			if slices.ContainsFunc(stores, func(store record.Store) bool { return store.Name == name }) {
+				return Core{}, host.Refused.Of("the history " + history.Name + " of " + part.Name + ": the memory already keeps a store " + name)
+			}
+			shelved = append(shelved, books.Store(name, history.Description))
+			stores = append(stores, shelved[len(shelved)-1])
+		}
+	}
+	if err := migrations.Check(stores); err != nil {
+		return Core{}, err
+	}
+	remembered := memory.Compose(memory.Given{Stores: stores, Chain: migrations.Chain()})
+	switches.Book = application.OpenSwitches(remembered.Shelf)
+	maps.Copy(kept, books.Open(shelved, remembered.Shelf))
 	var pages []Page
 	for _, part := range parts {
 		for _, shown := range part.Pages {
@@ -392,10 +412,11 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		faced[face.Name] = resolved[face.Name]
 	}
 	unheld := []string{contract.DoctorOf.Name, contract.LogsOf.Name}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Path: path, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Path: path, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Now: clock.Now}, nil
 }
 
-// value: the stores of the memory, each declared by the brick that keeps it.
+// value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the
+// histories of the parts add theirs.
 var stores = []record.Store{application.Store}
 
 // invariant: a page is listed on a machine where its part is on; a part of the core or of a space is always on, and a

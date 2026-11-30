@@ -1,4 +1,4 @@
-api: 17
+api: 18
 
 Action type
 Aside type

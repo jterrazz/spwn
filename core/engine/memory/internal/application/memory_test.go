@@ -8,7 +8,6 @@ import (
 
 	"spwn.sh/core/engine/memory/contract"
 	"spwn.sh/core/engine/memory/internal/application"
-	"spwn.sh/core/engine/memory/specs/fake"
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/kernel/record"
 	"spwn.sh/core/kernel/schema"
@@ -34,8 +33,8 @@ func code(err error) failure.Code {
 	return ""
 }
 
-func planted() (application.Memory, *fake.Shelf) {
-	shelf := fake.New()
+func planted() (application.Memory, *record.Process) {
+	shelf := record.InProcess()
 	for _, store := range []string{kept.Name, refillable.Name, mirrored.Name, "probe.undeclared"} {
 		shelf.Plant(store, "a", []byte(store))
 	}
@@ -87,7 +86,7 @@ func TestEveryCallIsRefusedAsClosedUntilTheEngineHoldsTheMemory(t *testing.T) {
 	if _, err := m.Reset(context.Background(), contract.ResetInput{}); code(err) != contract.Closed.Code {
 		t.Fatalf("a reset before the opening answered %v", err)
 	}
-	shelf := fake.New()
+	shelf := record.InProcess()
 	shelf.Plant(refillable.Name, "a", []byte("seen"))
 	held.Hold(shelf)
 	if got := dumped(t, m, ""); got != "[{probe.seen a seen}]" {

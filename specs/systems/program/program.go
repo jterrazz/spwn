@@ -39,13 +39,18 @@ type State struct {
 }
 
 // value: the machine at work as its kernel reports it: the name of its kernel, its processors, its load over one, five
-// and fifteen minutes, and its memory and the disk its root folder is on. Every size is in bytes.
+// and fifteen minutes, its memory, the disk its root folder is on and, on a Mac, the volume its data is on, none for
+// a system that has no such volume; then what it wrote to its disks and what its network received since it started.
+// Every size is in bytes.
 type Hardware struct {
 	Kernel     string
 	Processors int
 	Load       [3]float64
 	Memory     Memory
 	Root       Disk
+	Data       Disk
+	Written    int64
+	Received   int64
 }
 
 // value: the memory of a machine: all of it, and what the system could hand a program now.

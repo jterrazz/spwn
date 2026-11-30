@@ -5,15 +5,16 @@ import (
 	"errors"
 
 	"spwn.sh/core/extension"
+	"spwn.sh/extensions/activity/internal/domain"
 )
 
-// value: a meter held in memory: how busy each machine is, by its name. A machine it does not know does not say it.
-type Meter map[string]int
+// value: a meter held in memory: what each machine reads, by its name. A machine it does not know says nothing.
+type Meter map[string]domain.Reading
 
-func (m Meter) Busy(_ context.Context, machine extension.Machine) (int, error) {
-	busy, known := m[machine.Name()]
+func (m Meter) Read(_ context.Context, machine extension.Machine) (domain.Reading, error) {
+	reading, known := m[machine.Name()]
 	if !known {
-		return 0, errors.New("the machine does not say how busy it is")
+		return domain.Reading{}, errors.New("the machine says nothing of its work")
 	}
-	return busy, nil
+	return reading, nil
 }

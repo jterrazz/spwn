@@ -16,6 +16,7 @@ import (
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/primitives/board"
 	boarded "spwn.sh/primitives/board/contract"
+	"spwn.sh/primitives/journal"
 	"spwn.sh/store"
 )
 
@@ -61,6 +62,8 @@ type Composed struct {
 	Unheld []string
 	// value: the channels of its calls, each with its mark, as its hello announces them.
 	Channels []channel.Description
+	// value: what the engine hands the journal for every act that ended: the name of the call and what it ended on.
+	Keep func(ctx context.Context, name string, err error) error
 }
 
 // invariant: the program is the core, the primitives it lists, and the extensions of `extensions.go`; nothing else is
@@ -73,17 +76,19 @@ func Compose(process core.Process, log core.Log) (Composed, error) {
 // invariant: the program composes with any list of extensions, the empty one included: the proofs hand it none, or
 // the specimen, and the core does not change. It names no brick of a space: the core is composed by `core/core.go`.
 func Over(world core.World, extensions ...extension.Extension) (Composed, error) {
+	world.Stores = append(slices.Clone(world.Stores), journal.Store)
 	composed, err := core.Compose(world, extensions...)
 	if err != nil {
 		return Composed{}, err
 	}
-	calls := slices.Concat(board.Compose(boardFolder), composed.Calls, core.Agents(composed))
-	channels, err := engine.Channels(calls)
+	kept := journal.Compose(composed.Shelf, composed.Now)
+	calls := slices.Concat(board.Compose(boardFolder), kept.Calls, composed.Calls, core.Agents(composed))
+	channels, err := engine.Channels(calls, journal.Closed...)
 	if err != nil {
 		return Composed{}, err
 	}
 	cli := configuration.Read[CLI](composed.Faces[faces[0].Name])
-	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep}, nil
 }
 
 // value: the folder of a project as the board reaches it, opened through the one door to the files of this computer

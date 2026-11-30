@@ -189,6 +189,9 @@ func TestTheFileAMachineFollowsSaysWhatIsOn(t *testing.T) {
 	if _, answered, _ := run("probe", "turned", "dev"); answered != `{"on":false}` {
 		t.Errorf("the file does not name the probe, its owner turned it off, and its handle says %s", answered)
 	}
+	if _, dumped, _ := run("memory", "dump"); !strings.Contains(dumped, `"key":"dev/probe"`) {
+		t.Errorf("a switch of what the file does not name wrote no row: %s", dumped)
+	}
 }
 
 // invariant: what is on for a machine is read in one order: the line the file it follows writes for the extension,
