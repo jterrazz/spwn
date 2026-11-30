@@ -70,7 +70,54 @@ var Free = extension.Declaration[NoInput, Freed]{
 	},
 }
 
+// value: what an erase takes: one plugin's, named by the plugin.
+type PluginInput struct {
+	Plugin string `json:"plugin" call:"argument" help:"the plugin whose data is erased"`
+}
+
+// value: what an erase took: the folders of the plugin that went, by their path from the home.
+type Erased struct {
+	Machine string   `json:"machine"`
+	Plugin  string   `json:"plugin"`
+	Erased  []string `json:"erased"`
+}
+
+var Erase = extension.Declaration[PluginInput, Erased]{
+	Name:    "storage.erase",
+	Summary: "Erase what one plugin keeps in the home of This Mac, back to nothing, once its name is typed again.",
+	Example: "storage erase 'This Mac' npm --confirm npm",
+	Errors:  []extension.Mode{NoData, Linked, Homeless, NotErased},
+	Confirm: func(in PluginInput) extension.Action {
+		return extension.Action{Consequence: "what " + in.Plugin + " keeps in the home, which nothing rebuilds: " + Listed(in.Plugin)}
+	},
+	Names: "plugin",
+}
+
 var (
+	NoData = extension.Mode{
+		Code:   "storage.no-data",
+		Type:   extension.NotFound,
+		When:   "the plugin keeps nothing in the home that an erase takes",
+		Repair: "name a plugin whose data the Storage page shows",
+	}
+	Linked = extension.Mode{
+		Code:   "storage.linked",
+		Type:   extension.Refused,
+		When:   "a folder the erase takes, or one on its way, is a link, which may lead out of the home, so nothing was erased",
+		Repair: "remove the link yourself, then run it again",
+	}
+	Homeless = extension.Mode{
+		Code:   "storage.no-home",
+		Type:   extension.Refused,
+		When:   "the files of a home are erased and moved on This Mac alone",
+		Repair: "run it for This Mac",
+	}
+	NotErased = extension.Mode{
+		Code:   "storage.not-erased",
+		Type:   extension.Failed,
+		When:   "the folder could not be erased whole",
+		Repair: "check what holds it, then run it again",
+	}
 	Unreadable = extension.Mode{
 		Code:   "storage.unreadable",
 		Type:   extension.Failed,

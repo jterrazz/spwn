@@ -103,7 +103,7 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Stop following this source?',
     },
     'storage.erase': {
-        detail: 'What the plugin keeps on the machine is deleted.',
+        detail: 'What the plugin keeps in the home of This Mac is deleted.',
         loses: 'Its data, which nothing rebuilds.',
         title: 'Erase the data of this plugin?',
     },

@@ -1,19 +1,63 @@
 package specs_test
 
 import (
+	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"spwn.sh/core/engine/specs/extensiontest"
+	"spwn.sh/core/extension"
 	"spwn.sh/extensions/storage"
 	"spwn.sh/specs/systems"
 )
+
+const mac = extension.ThisMac
+
+// value: a home that holds npm's folder, and a file of the owner's beside it.
+var npmHome = map[string]string{".npm/_cacache/index": "index", ".npm/_logs/a.log": "log", ".npmrc": "registry=https://registry.npmjs.org/\n"}
+
+// value: a folder of the proof laid with files, each by its path from it.
+func laid(t *testing.T, files map[string]string) string {
+	t.Helper()
+	root := t.TempDir()
+	for name, data := range files {
+		at := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(at), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(at, []byte(data), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return root
+}
+
+func homed(t *testing.T, e extension.Extension, files map[string]string) *extensiontest.Machine {
+	return extensiontest.NewMachine(mac, e).Homed(laid(t, files))
+}
+
+// value: a home whose `.npm` is a link to a folder outside it, which holds what the link would lose.
+func linked(t *testing.T, e extension.Extension) *extensiontest.Machine {
+	t.Helper()
+	outside := laid(t, map[string]string{"_cacache/index": "elsewhere"})
+	root := laid(t, map[string]string{".npmrc": "registry=https://registry.npmjs.org/\n"})
+	if err := os.Symlink(outside, filepath.Join(root, ".npm")); err != nil {
+		t.Fatal(err)
+	}
+	return extensiontest.NewMachine(mac, e).Homed(root)
+}
+
+func broken(t *testing.T, e extension.Extension, files map[string]string) *extensiontest.Machine {
+	return extensiontest.NewMachine(mac, e).HomedFailing(laid(t, files), errors.New("the disk is gone"))
+}
 
 const (
 	half  = "Filesystem 1024-blocks    Used Available Capacity Mounted on\n/dev/disk1   10485760 5242880   5242880      50% /\n"
 	sweep = `rm -rf "$HOME"/.cache/*`
 )
 
-// invariant: every declared outcome of the two calls, once, through the command the core derives. A read runs on a
+// invariant: every declared outcome of the three calls, once, through the command the core derives. A read runs on a
 // fake system; a cache freed runs `sh`, which no model answers yet, so its machine is told what it prints. The
 // streams are exact.
 func TestEveryDeclaredOutcomeOfStorage(t *testing.T) {
@@ -40,6 +84,14 @@ func TestEveryDeclaredOutcomeOfStorage(t *testing.T) {
 		{"storage.free", "storage.not-freed", extensiontest.NewMachine("off", e), []string{"storage", "free", "off", "--yes"}, 1, "", "storage.not-freed: off: exit 127"},
 		{"storage.free", "storage.unreadable", extensiontest.NewMachine("mute", e).Answer("", 0, "sh", "-c", sweep), []string{"storage", "free", "mute", "--yes"}, 1, "",
 			"storage.unreadable: mute: `df` answered exit 127"},
+
+		{"storage.erase", "done", homed(t, e, npmHome), []string{"storage", "erase", mac, "npm", "--confirm", "npm"}, 0, `{"machine":"This Mac","plugin":"npm","erased":[".npm"]}` + "\n", ""},
+		{"storage.erase", "confirmation.needed", homed(t, e, npmHome), []string{"storage", "erase", mac, "npm"}, 2, "",
+			"confirmation.name-needed: what npm keeps in the home, which nothing rebuilds: .npm"},
+		{"storage.erase", "storage.no-data", homed(t, e, npmHome), []string{"storage", "erase", mac, "docker", "--confirm", "docker"}, 2, "", "storage.no-data: docker"},
+		{"storage.erase", "storage.linked", linked(t, e), []string{"storage", "erase", mac, "npm", "--confirm", "npm"}, 2, "", "storage.linked: .npm: system.link: .npm"},
+		{"storage.erase", "storage.no-home", extensiontest.NewMachine("dev", e), []string{"storage", "erase", "dev", "npm", "--confirm", "npm"}, 2, "", "storage.no-home: dev: extension.no-home: dev"},
+		{"storage.erase", "storage.not-erased", broken(t, e, npmHome), []string{"storage", "erase", mac, "npm", "--confirm", "npm"}, 1, "", "storage.not-erased: .npm: the disk is gone"},
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {

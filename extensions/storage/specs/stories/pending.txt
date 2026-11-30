@@ -14,6 +14,10 @@ refusal storage erase needs-confirmation
 command storage move
 option storage move --plan
 refusal storage move not-open
+failure storage.linked
+failure storage.no-data
+failure storage.no-home
+failure storage.not-erased
 failure storage.not-freed
 failure storage.unreadable
 finding the disk of … could not be read

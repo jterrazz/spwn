@@ -1,6 +1,6 @@
 extension: storage
-summary: 'See what a machine keeps, and free what it can rebuild.'
-api: 19
+summary: 'See what a machine keeps, free what it can rebuild, and erase what the home of This Mac keeps.'
+api: 20
 status: living
 space: machine
 grants:
@@ -9,6 +9,7 @@ grants:
 calls:
     - storage.show
     - storage.free
+    - storage.erase
 commands:
     - call: storage.show
       on: machine
@@ -42,16 +43,19 @@ commands:
       on: machine
       plans: true
       names: true
-      owed: true
       inputs:
           - name: plugin
             as: argument
             of: plugins
             required: true
-      refuses: []
+      refuses:
+          - storage.no-data
+          - storage.linked
+          - storage.no-home
+          - storage.not-erased
       question:
           title: 'Erase the data of this plugin?'
-          detail: 'What the plugin keeps on the machine is deleted.'
+          detail: 'What the plugin keeps in the home of This Mac is deleted.'
           loses: 'Its data, which nothing rebuilds.'
     - call: storage.move
       on: device
