@@ -17,7 +17,7 @@ Every folder below holds code but the last, which is still the plan. Each is hel
 | infrastructure / outbound / engine   | the connector: the socket of the engine, and `gateway.Closed` when nothing answers on it                                 |
 | infrastructure / outbound / terminal | who reads, detected once per stream: a person or a pipe; it writes the generic UI, and is the one place that does        |
 | infrastructure / outbound / data     | `--json`: the document the call answered, in its envelope, written as it is; it imports nothing that draws               |
-| infrastructure / outbound / uses     | the machine each terminal chose with `use`, one file per terminal in the folder of the state, through the files' door   |
+| infrastructure / outbound / uses     | the machine each terminal chose with `use`, one file per terminal in the folder of the state, through the files' door    |
 | infrastructure / inbound / hidden    | the entries a program runs and no person types, under the one noun `internal`                                            |
 
 There are two kinds of presenter. `blocks.go` draws any page of `core/kernel/page`, so every page of an extension is drawn with no line here; a call of the core whose document is no page has its presenter in the table of `presenters.go`, one file per noun, or waits on a line of `presentation/presenter/pending.txt`, a list that only shrinks. A call that no presenter draws yet prints its document as `--json` does.
