@@ -118,7 +118,9 @@ describe('engine', () => {
                 // When - Share a port is pressed, the port is typed in its sheet and the sheet answered
                 await visitor.click(button('Share a port'));
                 const sheet = dialog('Share this port?');
-                await visitor.see(within(sheet, content('the private network when none is', { exact: false })));
+                await visitor.see(
+                    within(sheet, content('the private network when none is', { exact: false })),
+                );
                 await visitor.fill(within(sheet, field('The port')), '3000');
                 await visitor.click(within(sheet, button('Share a port')));
                 await visitor.see(content(SHARED, { exact: false }));
