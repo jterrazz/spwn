@@ -175,7 +175,7 @@ spwn-next machinefile explain greeting --on dev
 Usage: `spwn-next machinefile explain [<key>] [--on <machine>] [--file <file>] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
-- `<key>`: one key of the file; every key when left out
+- `<key>`: one key of the file, or a path below it (plugins.git); every key when left out
 - `--file`: a file of the project to explain; the one the machine follows when left out
 
 When it fails:

@@ -34,6 +34,10 @@ var admin = extension.KeyOf("admin", func(_ context.Context, _ extension.Machine
 	}, nil
 })
 
+// value: a key of the proofs whose document is a list of names, a name alone or a name with what it wants: it plans
+// nothing.
+var tools = extension.KeyOf("tools", func(context.Context, extension.Machine, []any) ([]extension.Step, error) { return nil, nil })
+
 // value: the port of root of the proofs: it keeps what it was asked, refuses a plan that installs `refuse`, and
 // cannot give back the rights of one that installed `keep`.
 type held struct {
@@ -84,6 +88,7 @@ var files = map[string]string{
 	"right.yaml":    "greeting: right\n",
 	"split.yaml":    "extends: [left.yaml, right.yaml]\n",
 	"child.yaml":    "extends: Machinefile\nadmin: git\n",
+	"tools.yaml":    "extends: Machinefile\ntools:\n  - git\n  - node: {version: '^22', global: [pnpm]}\n",
 }
 
 const split = "machinefile.bad-extends: left.yaml and right.yaml give greeting differently, and neither extends the other"
@@ -133,7 +138,7 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		project.Lay(name, []byte(content), 0o644)
 	}
 	root := &held{}
-	part := machinefile.Compose(project, append([]extension.Key{greeting, admin}, looping...), root.port)
+	part := machinefile.Compose(project, append([]extension.Key{greeting, admin, tools}, looping...), root.port)
 	system := systems.Ubuntu().With(say())
 	dev := extensiontest.NewMachine("dev", part).On(system)
 	hello := func(machine string) contract.Step {
@@ -175,6 +180,14 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		{"machinefile.explain", "done, one key of the file followed", []string{"machinefile", "explain", "--on", "lab", "greeting"}, 0,
 			`{"machine":"lab","file":"Machinefile","values":[{"key":"greeting","value":"hello","from":"Machinefile"}]}` + "\n", ""},
 		{"machinefile.explain", "machinefile.no-key", []string{"machinefile", "explain", "--on", "lab", "moat"}, 2, "", "machinefile.no-key: moat"},
+		{"machinefile.explain", "done, a name of a list below a key", []string{"machinefile", "explain", "--on", "dev", "tools.git", "--file", "tools.yaml"}, 0,
+			`{"machine":"dev","file":"tools.yaml","values":[{"key":"tools.git","value":"git","from":"tools.yaml"}]}` + "\n", ""},
+		{"machinefile.explain", "done, a name and everything under it", []string{"machinefile", "explain", "--on", "dev", "tools.node", "--file", "tools.yaml"}, 0,
+			`{"machine":"dev","file":"tools.yaml","values":[{"key":"tools.node","value":{"global":["pnpm"],"version":"^22"},"from":"tools.yaml"}]}` + "\n", ""},
+		{"machinefile.explain", "done, a path through a mapping", []string{"machinefile", "explain", "--on", "dev", "tools.node.version", "--file", "tools.yaml"}, 0,
+			`{"machine":"dev","file":"tools.yaml","values":[{"key":"tools.node.version","value":"^22","from":"tools.yaml"}]}` + "\n", ""},
+		{"machinefile.explain", "machinefile.no-key, a path the key does not hold", []string{"machinefile", "explain", "--on", "dev", "tools.rust", "--file", "tools.yaml"}, 2, "", "machinefile.no-key: tools.rust"},
+		{"machinefile.explain", "machinefile.no-key, a path below a text", []string{"machinefile", "explain", "--on", "dev", "greeting.hello", "--file", "tools.yaml"}, 2, "", "machinefile.no-key: greeting.hello"},
 		{"machinefile.explain", "machinefile.follows-none", []string{"machinefile", "explain", "--on", "dev"}, 2, "", "machinefile.follows-none: dev"},
 		{"machinefile.explain", "machinefile.no-file", []string{"machinefile", "explain", "--on", "dev", "--file", "absent.yaml"}, 2, "", noFile},
 		{"machinefile.explain", "machinefile.bad-file", []string{"machinefile", "explain", "--on", "dev", "--file", "broken.yaml"}, 2, "", badFile},

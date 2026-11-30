@@ -99,7 +99,7 @@ type Listing struct {
 }
 
 type ExplainInput struct {
-	Key  string `json:"key" call:"argument,optional" help:"one key of the file; every key when left out"`
+	Key  string `json:"key" call:"argument,optional" help:"one key of the file, or a path below it (plugins.git); every key when left out"`
 	File string `json:"file" call:"flag" help:"a file of the project to explain; the one the machine follows when left out"`
 }
 

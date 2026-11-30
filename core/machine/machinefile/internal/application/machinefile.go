@@ -318,7 +318,8 @@ func (f Machinefiles) List(ctx context.Context, machine extension.Machine, _ con
 
 // invariant: an explanation reads the file's chain and nothing else: no owner is asked and nothing runs. Each key is
 // said with its document and the file that gives it, in the order of the names; a key named that the chain does not
-// declare is `machinefile.no-key`.
+// declare is `machinefile.no-key`. A key named with a path below it (`plugins.git`) is said at that path alone, with
+// everything under it and the file that gives the key; a path its document does not hold is `machinefile.no-key` too.
 func (f Machinefiles) Explain(ctx context.Context, machine extension.Machine, in contract.ExplainInput) (contract.Explained, error) {
 	file, err := f.resolve(ctx, machine, in.File)
 	if err != nil {
@@ -329,9 +330,18 @@ func (f Machinefiles) Explain(ctx context.Context, machine extension.Machine, in
 		return contract.Explained{}, err
 	}
 	explained := contract.Explained{Machine: machine.Name(), File: file, Values: []contract.Value{}}
+	named, below, _ := strings.Cut(in.Key, ".")
 	for _, key := range slices.Sorted(maps.Keys(resolved)) {
-		if in.Key == "" || in.Key == key {
+		switch {
+		case in.Key == "":
 			explained.Values = append(explained.Values, contract.Value{Key: key, Value: resolved[key].Document, From: resolved[key].File})
+		case key != named:
+		case below == "":
+			explained.Values = append(explained.Values, contract.Value{Key: key, Value: resolved[key].Document, From: resolved[key].File})
+		default:
+			if value, held := domain.Under(resolved[key].Document, below); held {
+				explained.Values = append(explained.Values, contract.Value{Key: in.Key, Value: value, From: resolved[key].File})
+			}
 		}
 	}
 	if in.Key != "" && len(explained.Values) == 0 {
