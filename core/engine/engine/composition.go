@@ -73,6 +73,16 @@ type World struct {
 	// value: whether this computer is a Mac, listed first among its machines as This Mac: as the program was built,
 	// for the program itself, or as a proof says, whatever system the proof runs on. The configuration never says it.
 	Computer Computer
+	// value: the guest's own program the build ships, one per system and architecture of a guest; none for a build
+	// of the sources, whose machines keep whatever program they hold.
+	Guests []GuestProgram
+}
+
+// value: the guest's own program of this build for guests of one system and one architecture, as Go names them
+// (`darwin`, `linux`; `arm64`): its bytes, already held to the sum the build recorded beside them.
+type GuestProgram struct {
+	OS, Arch string
+	Bytes    []byte
 }
 
 // value: what this computer is said to be: `Built`, the zero value, a Mac exactly where the program was built for
@@ -317,7 +327,8 @@ type Given struct {
 // name, what every part shows on a machine, the values of the sections the spaces declare, by section, the shelf of
 // the memory, which refuses every read and write until the engine opened it, the clock, the folder of the
 // program's data, empty when the home gives none, the home, opened once by the engine and handed by it alone, and
-// what this computer is, as the world of the engine says.
+// what this computer is, as the world of the engine says, and this Mac's device key, the one key that identifies
+// this Mac.
 type Reach struct {
 	Computer Computer
 	Variable func(name string) (string, bool)
@@ -327,6 +338,12 @@ type Reach struct {
 	Now      func() time.Time
 	Data     string
 	Home     func(ctx context.Context) (Home, error)
+	// value: this Mac's device key, through the device brick's port: its public line, and its signature of a
+	// message, the SHA-256 of it in ASN.1, beside the line it signed with; `device.no-key` on a Mac that holds none.
+	Own  func(ctx context.Context) (string, error)
+	Sign func(ctx context.Context, message []byte) (string, []byte, error)
+	// value: the guest's own program the build ships, as the world handed it.
+	Guests []GuestProgram
 }
 
 // value: the home of This Mac as the engine opened it, the one time it is opened: its whole path, the door of its
@@ -687,7 +704,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		for _, section := range spaces.Sections {
 			valued[section.Name] = resolved[section.Name]
 		}
-		fleet.given = spaces.Fleet(Reach{Computer: world.Computer, Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome})
+		fleet.given = spaces.Fleet(Reach{Computer: world.Computer, Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign, Guests: world.Guests})
 	}
 	if state != "" {
 		socket = filepath.Join(state, configuration.Socket)

@@ -39,8 +39,12 @@ type Technology struct {
 	Inside func(name string, command []string) (contract.Ran, error)
 }
 
+// value: the host key every guest of the fake prints, as a guest's sshd made it at its first boot, unless a proof
+// tells `/bin/cat` to answer otherwise.
+const HostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z"
+
 func New(guests ...contract.Guest) *Technology {
-	t := &Technology{guests: map[string]*guest{}, leases: map[string]map[contract.Network]string{}, onto: "en0", refuses: map[string]bool{}, answers: map[string]contract.Ran{}}
+	t := &Technology{guests: map[string]*guest{}, leases: map[string]map[contract.Network]string{}, onto: "en0", refuses: map[string]bool{}, answers: map[string]contract.Ran{"/bin/cat": {Output: HostKey + " root@guest\n"}}}
 	for _, g := range guests {
 		t.guests[g.Name] = &guest{running: g.Running, system: contract.Linux, size: contract.Size{Disk: g.Disk}}
 	}

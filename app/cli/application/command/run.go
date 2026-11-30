@@ -68,9 +68,9 @@ const interrupted = 130
 // prints nothing more and exits 130.
 func (r Run) Do(ctx context.Context, args []string) int {
 	out := r.Drawn
-	if slices.Contains(args, asData) {
+	if flags, words := flagged(args); slices.Contains(flags, asData) {
 		out = r.Data
-		args = slices.DeleteFunc(slices.Clone(args), func(word string) bool { return word == asData })
+		args = append(slices.DeleteFunc(slices.Clone(flags), func(word string) bool { return word == asData }), words...)
 	}
 	if exit, asked := r.open(ctx, out, args); asked {
 		return exit
@@ -182,14 +182,25 @@ func (r Run) used(ctx context.Context, args []string) ([]string, string, error) 
 	if r.Header != nil {
 		r.Header.Working(choice.Machine, choice.Since)
 	}
-	return append(slices.Clone(args), "--"+kernel.On, choice.Machine), choice.Machine, nil
+	flags, words := flagged(args)
+	return append(append(slices.Clone(flags), "--"+kernel.On, choice.Machine), words...), choice.Machine, nil
+}
+
+// value: the words of a command before a lone `--`, where its flags are, and the rest from that `--` on, words the
+// command line never reads as a flag.
+func flagged(args []string) (flags, words []string) {
+	if i := slices.Index(args, "--"); i >= 0 {
+		return args[:i], args[i:]
+	}
+	return args, nil
 }
 
 // value: the machine `--on` names in the words, given as two words or as one.
 func on(args []string) string {
-	for i, word := range args {
-		if word == "--"+kernel.On && i+1 < len(args) {
-			return args[i+1]
+	flags, _ := flagged(args)
+	for i, word := range flags {
+		if word == "--"+kernel.On && i+1 < len(flags) {
+			return flags[i+1]
 		}
 		if value, given := strings.CutPrefix(word, "--"+kernel.On+"="); given {
 			return value

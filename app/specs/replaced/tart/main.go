@@ -73,8 +73,12 @@ func main() {
 		case !running(name):
 			refuse(fmt.Sprintf("VM %q is not running", name))
 		}
-		if said := strings.Join(args[2:], " "); strings.Contains(said, "poweroff") || strings.Contains(said, "shutdown") {
+		said := strings.Join(args[2:], " ")
+		if strings.Contains(said, "poweroff") || strings.Contains(said, "shutdown") {
 			halt(at(name))
+		}
+		if said == "/bin/cat /etc/ssh/ssh_host_ed25519_key.pub" {
+			fmt.Println("ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG+bdEtsnK57StLhS+r8K/k6g/HkvwCSWkzXgEapIQ4Z root@guest")
 		}
 	case "set":
 	case "ip":

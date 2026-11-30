@@ -11,13 +11,15 @@ import (
 )
 
 // value: the hypervisor as the machine brick sees it in this run: one Linux guest, `base`, to make a machine from, and
-// a start that only says the machine runs, since the throwaway container already does; nothing is ever booted.
+// a start that only says the machine runs, since the throwaway container already does; nothing is ever booted. Its
+// channel into the guest prints the container's host key, as a guest's boot prints it, and runs nothing else.
 type holder struct {
 	mu      sync.Mutex
 	running map[string]bool
+	host    string
 }
 
-func held() *holder { return &holder{running: map[string]bool{"base": false}} }
+func held(host string) *holder { return &holder{running: map[string]bool{"base": false}, host: host} }
 
 func (h *holder) Guests(context.Context) ([]guests.Guest, error) {
 	h.mu.Lock()
@@ -78,8 +80,15 @@ func (*holder) Console(context.Context, string, int) ([]string, error) { return 
 
 func (*holder) Resize(context.Context, string, guests.Size) error { return nil }
 
-func (*holder) Exec(context.Context, string, []string) (guests.Ran, error) {
-	return guests.Ran{}, errors.New("no command runs through the hypervisor in this run: the guest is reached by its sshd")
+func (h *holder) Exec(_ context.Context, _ string, command []string) (guests.Ran, error) {
+	if slices.Equal(command, []string{"/bin/cat", "/etc/ssh/ssh_host_ed25519_key.pub"}) {
+		return guests.Ran{Output: h.host + "\n"}, nil
+	}
+	return guests.Ran{}, errors.New("no other command runs through the hypervisor in this run: the guest is reached by its sshd")
+}
+
+func (*holder) Located(context.Context, string) (string, error) {
+	return "", errors.New("the guest of this run is the throwaway container, dialed at the address the run was given")
 }
 
 func (*holder) Opened(context.Context, []string, guests.Lockdown) ([]guests.Stopped, error) {
