@@ -8,6 +8,7 @@ import (
 	"spwn.sh/core/engine/engine/internal/application/gateway"
 	"spwn.sh/core/engine/engine/internal/infrastructure/process"
 	"spwn.sh/core/engine/engine/specs/gatewaytest"
+	"spwn.sh/core/engine/system"
 )
 
 func TestTheProcessReadsItsConfiguration(t *testing.T) {
@@ -19,6 +20,10 @@ func TestTheProcessReadsItsConfiguration(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		return process.Configuration{Root: root}
+		folder, err := system.Folder(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return process.Configuration{Files: folder}
 	})
 }

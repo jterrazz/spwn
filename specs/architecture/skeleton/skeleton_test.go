@@ -64,7 +64,7 @@ func TestWhatIsGeneratedIsFresh(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	composed, err := app.Compose()
+	composed, err := app.Compose(nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -737,6 +737,9 @@ func sound() map[string]string {
 		"primitives/zone.yaml":                                         zone("primitives", "imports: [core/kernel]\n", "standalone: true\n"),
 		"primitives/flow/README.md":                                    outlined("flow", "It is flow."),
 		"primitives/flow/brick.yaml":                                   brick("flow", "outline"),
+		"primitives/journal/README.md":                                 bordered("journal", "It is journal."),
+		"primitives/journal/brick.yaml":                                brick("journal", "living", "needs: [core/kernel/call]\n"),
+		"primitives/journal/contract/journal.go":                       "package contract\n\nimport _ \"spwn.sh/core/kernel/call\"\n",
 		"primitives/board/README.md":                                   bordered("board", "It is board."),
 		"primitives/board/brick.yaml":                                  brick("board", "living", "needs: [core/kernel/call]\n", "publishes:\n    calls: [board.post]\n    inputs: {board.post: []}\n    refuses: {board.post: []}\n    pages: [thread]\n"),
 		"primitives/board/contract/post.go":                            "package contract\n\nimport _ \"spwn.sh/core/kernel/call\"\n",
@@ -1378,6 +1381,10 @@ var kept = []struct {
 	{held, "a record of the engine's memory, declared under another name of the record brick", func(f map[string]string) {
 		f["core/machine/machinefile/contract/document.go"] = memoryRecord
 		f["core/machine/machinefile/internal/application/kept.go"] = "package application\n\nimport (\n\tkept \"spwn.sh/core/kernel/record\"\n\tdescribed \"spwn.sh/core/machine/machinefile/contract\"\n)\n\nvar Store = kept.Declare(\"machinefile.kept\", kept.Kept, described.Kept)\n"
+	}},
+	{held, "a record of the engine's memory, made by the function its store is declared with", func(f map[string]string) {
+		f["core/machine/machinefile/contract/document.go"] = memoryMade
+		f["core/machine/machinefile/internal/application/kept.go"] = memoryMadeStore
 	}},
 }
 

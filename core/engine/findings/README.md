@@ -35,4 +35,4 @@ The engine hands it every check the program was given and the names of the machi
 - The rank is two steps, found then unread: no need says how urgent it is yet.
 - Every reading reads every check again: nothing is kept between two readings, so the tree waits on the checks of each machine.
 
-A required permission that is missing is a need too: the check of `permissions` finds it, like any other check.
+A permission is no check of a machine: `core/engine/permissions` answers for the Mac the program runs on, and its one required permission is read by no process before it asks, so it raises no need yet.

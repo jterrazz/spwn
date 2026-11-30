@@ -119,6 +119,44 @@ func TestAFlagIsWrittenByItsLetterToo(t *testing.T) {
 	}
 }
 
+type readInput struct {
+	Follow string `json:"follow" call:"switch" short:"f" help:"keep answering"`
+}
+
+var read = call.Bind(call.Declaration[readInput, readInput]{
+	Name:    "specimen.read",
+	Summary: "Read what was written.",
+	Example: "specimen read -f",
+}, func(_ context.Context, in readInput) (readInput, error) {
+	return in, nil
+})
+
+// invariant: a switch declared with a letter is written by either, never both; by its letter it takes no value
+// either, and its help and usage say the letter.
+func TestASwitchIsWrittenByItsLetterToo(t *testing.T) {
+	usage := "command.bad-usage: demo specimen read [--follow|-f] [--json]"
+	cases := map[string]struct {
+		args     []string
+		exit     failure.Exit
+		answered string
+		refused  string
+	}{
+		"by its letter":            {[]string{"specimen", "read", "-f"}, 0, `{"follow":"true"}` + "\n", ""},
+		"by its name":              {[]string{"specimen", "read", "--follow"}, 0, `{"follow":"true"}` + "\n", ""},
+		"both":                     {[]string{"specimen", "read", "-f", "--follow"}, 2, "", usage},
+		"its letter takes no word": {[]string{"specimen", "read", "-f", "now"}, 2, "", usage},
+	}
+	for name, c := range cases {
+		exit, answered, refused := command.Program{Name: "demo", Calls: []call.Handler{read}}.Told(context.Background(), c.args)
+		if exit != c.exit || answered != c.answered || refused != c.refused {
+			t.Errorf("%s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", name, exit, c.exit, answered, c.answered, refused, c.refused)
+		}
+	}
+	if help := command.Help("demo", read.Meta()); !strings.Contains(help, "  --follow, -f: keep answering\n") {
+		t.Errorf("the help does not say the letter:\n%s", help)
+	}
+}
+
 type holdInput struct {
 	For   string `json:"for" call:"words" help:"how long"`
 	Lid   string `json:"lid" call:"switch" help:"with the lid closed"`
@@ -133,9 +171,9 @@ var hold = call.Bind(call.Declaration[holdInput, holdInput]{
 	return in, nil
 })
 
-// invariant: a switch is `--name` alone, which takes no word and is given as true; the last argument may take every
-// word left, joined by one space; usage and help say both as they are typed.
-func TestASwitchTakesNoValueAndTheLastArgumentMayTakeEveryWordLeft(t *testing.T) {
+// invariant: the last argument may take every word left, joined by one space, a switch before or after them; usage
+// and help say the words as they are typed.
+func TestTheLastArgumentMayTakeEveryWordLeft(t *testing.T) {
 	usage := "command.bad-usage: demo specimen hold <for...> [--lid] [--voice <voice>] [--json]"
 	cases := map[string]struct {
 		args     []string
@@ -143,10 +181,9 @@ func TestASwitchTakesNoValueAndTheLastArgumentMayTakeEveryWordLeft(t *testing.T)
 		answered string
 		refused  string
 	}{
-		"a switch last":              {[]string{"specimen", "hold", "4h", "--lid"}, 0, `{"for":"4h","lid":"true","voice":""}` + "\n", ""},
+		"one word":                   {[]string{"specimen", "hold", "4h", "--lid"}, 0, `{"for":"4h","lid":"true","voice":""}` + "\n", ""},
 		"a switch before the words":  {[]string{"specimen", "hold", "--lid", "until", "18:00"}, 0, `{"for":"until 18:00","lid":"true","voice":""}` + "\n", ""},
-		"no switch":                  {[]string{"specimen", "hold", "until", "18:00", "--voice", "low"}, 0, `{"for":"until 18:00","lid":"","voice":"low"}` + "\n", ""},
-		"a switch given a value":     {[]string{"specimen", "hold", "4h", "--lid=yes"}, 2, "", "command.bad-usage: specimen hold 4h --lid=yes"},
+		"a flag after the words":     {[]string{"specimen", "hold", "until", "18:00", "--voice", "low"}, 0, `{"for":"until 18:00","lid":"","voice":"low"}` + "\n", ""},
 		"no words":                   {[]string{"specimen", "hold", "--lid"}, 2, "", usage},
 		"a flag still takes a value": {[]string{"specimen", "hold", "4h", "--voice"}, 2, "", "command.bad-usage: specimen hold 4h --voice"},
 	}
@@ -156,8 +193,8 @@ func TestASwitchTakesNoValueAndTheLastArgumentMayTakeEveryWordLeft(t *testing.T)
 			t.Errorf("%s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", name, exit, c.exit, answered, c.answered, refused, c.refused)
 		}
 	}
-	if help := command.Help("demo", hold.Meta()); !strings.Contains(help, "  <for...>: how long\n  --lid: with the lid closed\n") {
-		t.Errorf("the help does not say the switch and the words:\n%s", help)
+	if help := command.Help("demo", hold.Meta()); !strings.Contains(help, "  <for...>: how long\n") {
+		t.Errorf("the help does not say the words:\n%s", help)
 	}
 }
 

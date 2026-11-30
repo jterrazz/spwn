@@ -389,7 +389,7 @@ func TestACaseNoSystemCanRunOrOutsideItsHomeIsRefused(t *testing.T) {
 	want := []string{
 		"programs/git/cases/elsewhere.spec.yaml: fixture \"../signed/\": a ground is a folder under the `__fixtures__/` beside the case, written `./__fixtures__/<name>/`",
 		"programs/git/cases/homeless.spec.yaml: env []: a case runs with its working directory as the home, `env: [HOME=$WORKDIR]`, and nothing else",
-		"programs/winget/cases/list.spec.yaml: runs winget, which no system has: a case runs on a system that has its program",
+		"programs/winget/cases/list.spec.yaml: runs winget, which no system has: a case runs on a system that has its program and its kernel",
 	}
 	if !slices.Equal(findings, want) {
 		t.Errorf("got %q\nwant %q", findings, want)
@@ -402,11 +402,14 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `apt-get install -y -qq <name>`: add a case that runs it",
 		"a claim nobody proved: `brew list --cask`: add a case that runs it",
 		"a claim nobody proved: `caffeinate -i -t <seconds>`: add a case that runs it",
+		"a claim nobody proved: `cat /proc/diskstats`: add a case that runs it",
 		"a claim nobody proved: `cat /proc/loadavg`: add a case that runs it",
 		"a claim nobody proved: `cat /proc/meminfo`: add a case that runs it",
+		"a claim nobody proved: `cat /proc/net/dev`: add a case that runs it",
 		"a claim nobody proved: `date +%z`: add a case that runs it",
 		"a claim nobody proved: `date -u +%Y-%m-%dT%H:%M:%SZ`: add a case that runs it",
 		"a claim nobody proved: `defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser`: add a case that runs it",
+		"a claim nobody proved: `df -Pk /System/Volumes/Data`: add a case that runs it",
 		"a claim nobody proved: `df -Pk /`: add a case that runs it",
 		"a claim nobody proved: `dpkg-query --show --showformat=${Version}\\n <name>`: add a case that runs it",
 		"a claim nobody proved: `du -skPx <path>`: add a case that runs it",
@@ -420,9 +423,11 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `git config --global --list`: add a case that runs it",
 		"a claim nobody proved: `git config --global --unset-all <key>`: add a case that runs it",
 		"a claim nobody proved: `id -u`: add a case that runs it",
+		"a claim nobody proved: `ioreg -r -c IOBlockStorageDriver -k Statistics`: add a case that runs it",
 		"a claim nobody proved: `launchctl bootout <target>`: add a case that runs it",
 		"a claim nobody proved: `launchctl list`: add a case that runs it",
 		"a claim nobody proved: `mkdir -p <path>`: add a case that runs it",
+		"a claim nobody proved: `netstat -ib`: add a case that runs it",
 		"a claim nobody proved: `npm whoami --logs-max=0`: add a case that runs it",
 		"a claim nobody proved: `nproc`: add a case that runs it",
 		"a claim nobody proved: `pmset -g batt`: add a case that runs it",
@@ -453,6 +458,7 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `tart run --no-graphics <name>`: add a case that runs it",
 		"a claim nobody proved: `tart stop --timeout <seconds> <name>`: add a case that runs it",
 		"a claim nobody proved: `tart stop <name>`: add a case that runs it",
+		"a claim nobody proved: `uname -s`: add a case that runs it",
 	}
 	if got := systems.Unexercised(ran); !slices.Equal(got, want) {
 		t.Errorf("got %q\nwant %q", got, want)

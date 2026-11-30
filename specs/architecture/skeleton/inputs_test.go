@@ -22,7 +22,7 @@ func TestAWrittenCallReadsWhatItIsDeclaredToTake(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	composed, err := app.Compose()
+	composed, err := app.Compose(nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

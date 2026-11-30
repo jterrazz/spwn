@@ -1,6 +1,7 @@
 package fake
 
 import (
+	"context"
 	"slices"
 
 	"spwn.sh/primitives/board/internal/application/gateway"
@@ -21,7 +22,7 @@ func NewMessages(projects ...string) *Messages {
 	return m
 }
 
-func (m *Messages) Append(project string, channel domain.Channel, text string) error {
+func (m *Messages) Append(_ context.Context, project string, channel domain.Channel, text string) error {
 	channels, exists := m.channels[project]
 	if !exists {
 		return gateway.ErrNoProject
@@ -30,7 +31,7 @@ func (m *Messages) Append(project string, channel domain.Channel, text string) e
 	return nil
 }
 
-func (m *Messages) Texts(project string, channel domain.Channel) ([]string, bool, error) {
+func (m *Messages) Texts(_ context.Context, project string, channel domain.Channel) ([]string, bool, error) {
 	channels, exists := m.channels[project]
 	if !exists {
 		return nil, false, gateway.ErrNoProject

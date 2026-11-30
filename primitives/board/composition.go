@@ -9,9 +9,10 @@ import (
 )
 
 // invariant: the one place the board's adapters meet its contracts; a program
-// lists the brick by calling Compose and knows nothing else of it.
-func Compose() []call.Handler {
-	return Over(files.Messages{})
+// lists the brick by calling Compose with how the folder of a project is opened,
+// through its one door to the files of the computer, and knows nothing else of it.
+func Compose(opens contract.Opens) []call.Handler {
+	return Over(files.Messages{Opens: opens})
 }
 
 func Over(messages gateway.Messages) []call.Handler {

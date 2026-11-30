@@ -35,6 +35,7 @@ primitives/board/contract/post.go: writes the leaf `spwn`: one constant of core/
 primitives/board/internal/application/board.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
 primitives/board/internal/domain/board.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
 primitives/board/internal/infrastructure/files/files.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+primitives/journal/contract/journal.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
 -- a brick that names another folder of the roots --
 core/machine/machine/composition.go: names the folder .local/state/spwn: the program keeps its files under the one leaf `spwn-next`, and under nothing else of the roots the system gives it
 -- a second place that writes the leaf --

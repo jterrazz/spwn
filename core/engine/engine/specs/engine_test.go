@@ -2,6 +2,7 @@ package specs_test
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -26,8 +27,8 @@ func TestTheEngineComposesWithNoSpace(t *testing.T) {
 	for _, part := range composed.Parts {
 		names = append(names, part.Name)
 	}
-	if len(names) != 2 || names[0] != "permissions" || names[1] != "example" {
-		t.Errorf("with no space, the parts are %v: the engine's own, then the extension", names)
+	if len(names) != 1 || names[0] != "example" {
+		t.Errorf("with no space, the parts are %v: the extension alone", names)
 	}
 	for _, c := range []struct {
 		does string
@@ -38,7 +39,9 @@ func TestTheEngineComposesWithNoSpace(t *testing.T) {
 		{"it says what it holds", []string{"extensions", "list"}, 0, ""},
 		{"it says how it runs", []string{"configuration", "show"}, 0, ""},
 		{"no machine is there", []string{"engine", "beat", "dev"}, 2, "extension.no-machine: dev"},
-		{"and none for a part either", []string{"permissions", "list", "dev"}, 2, "extension.no-machine: dev"},
+		{"and none for a part either", []string{"example", "read", "dev"}, 2, "extension.no-machine: dev"},
+		{"it says what this Mac gives it, with no door to it", []string{"permissions", "list"}, 0, ""},
+		{"and opens nothing without a door", []string{"permissions", "ask", "Local Network"}, 1, "permissions.not-opened: Privacy & Security, Local Network: the engine was handed no door to this Mac"},
 	} {
 		exit, _, refused := command.Program{Name: "spwn", Calls: composed.Calls}.Told(context.Background(), c.args)
 		if int(exit) != c.exit || refused != c.says {
@@ -78,6 +81,63 @@ func TestTheSectionOfAFaceIsResolvedBesideTheEngine(t *testing.T) {
 type grant struct {
 	Part  string `json:"part"`
 	Grant string `json:"grant"`
+}
+
+// value: the engine held open, which records whether it was asked to end.
+type ending struct{ ended *bool }
+
+func (e ending) End(bool)                            { *e.ended = true }
+func (ending) Held() bool                            { return true }
+func (ending) Answers() bool                         { return true }
+func (ending) Foreign() string                       { return "" }
+func (ending) Stale() string                         { return "" }
+func (ending) First(string, []string) (string, bool) { return "", false }
+
+// value: the machines, as a fleet that cannot list them gives them, counting each time it was asked.
+func unlisted(asked *int) engine.Spaces {
+	return engine.Spaces{Fleet: func(func(string) (string, bool), []engine.Page) engine.Fleet {
+		return engine.Fleet{Names: func(context.Context) ([]string, error) {
+			*asked++
+			return nil, errors.New("tart: the machines could not be listed")
+		}}
+	}}
+}
+
+// invariant: a quit asked to stop the machines that cannot read which machines there are refuses with what the fleet
+// said, and the engine is not asked to end, so no machine it would have stopped goes unsaid.
+func TestAQuitThatCannotNameTheMachinesItStopsRefuses(t *testing.T) {
+	ended, asked := false, 0
+	composed, err := engine.Over(fake.Configuration{}, &fake.Clock{}, engine.World{Project: t.TempDir(), Process: ending{&ended}}, unlisted(&asked))
+	if err != nil {
+		t.Fatal(err)
+	}
+	exit, _, refused := command.Program{Name: "spwn", Calls: composed.Calls}.Told(context.Background(), []string{"engine", "quit", "--stop-machines", "--yes"})
+	if exit == 0 || !strings.Contains(refused, "the machines could not be listed") {
+		t.Errorf("engine quit --stop-machines: exit %d, refused %q, want what the fleet said", exit, refused)
+	}
+	if ended {
+		t.Error("the engine was asked to end on a quit that refused")
+	}
+}
+
+// invariant: a plain quit lists no machine, so it closes even when the program that runs the machines does not
+// answer: it stops none, names none, and the engine is asked to end.
+func TestAPlainQuitListsNoMachine(t *testing.T) {
+	ended, asked := false, 0
+	composed, err := engine.Over(fake.Configuration{}, &fake.Clock{}, engine.World{Project: t.TempDir(), Process: ending{&ended}}, unlisted(&asked))
+	if err != nil {
+		t.Fatal(err)
+	}
+	exit, answered, refused := command.Program{Name: "spwn", Calls: composed.Calls}.Told(context.Background(), []string{"engine", "quit", "--yes"})
+	if exit != 0 || refused != "" || !strings.Contains(answered, `{"stopped":[]}`) {
+		t.Errorf("engine quit: exit %d, answered %q, refused %q, want it closed with no machine stopped", exit, answered, refused)
+	}
+	if asked != 0 {
+		t.Errorf("a plain quit asked the fleet for its machines %d times, want none", asked)
+	}
+	if !ended {
+		t.Error("the engine was not asked to end on a plain quit")
+	}
 }
 
 func listed[Out any](name string) call.Handler {

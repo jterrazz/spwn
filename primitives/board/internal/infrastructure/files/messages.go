@@ -1,13 +1,14 @@
 package files
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
-	"io/fs"
-	"os"
-	"path/filepath"
+	"path"
 
+	"spwn.sh/primitives/board/contract"
 	"spwn.sh/primitives/board/internal/application/gateway"
 	"spwn.sh/primitives/board/internal/domain"
 )
@@ -16,49 +17,51 @@ import (
 // channel, one JSON line per message.
 const folder = "board"
 
+// value: the most bytes a channel's file holds, read whole to be added to.
+const most = 32 << 20
+
 type record struct {
 	Text string `json:"text"`
 }
 
-type Messages struct{}
+// invariant: every read and write goes through the folder of the project its
+// opener hands, the one door to the files of the computer: no file of the board
+// is opened here.
+type Messages struct {
+	Opens contract.Opens
+}
 
-func (Messages) Append(project string, channel domain.Channel, text string) error {
-	root, err := open(project)
+func (m Messages) Append(ctx context.Context, project string, channel domain.Channel, text string) error {
+	opened, err := m.open(project)
 	if err != nil {
 		return err
 	}
-	defer root.Close()
-	if err := root.MkdirAll(folder, 0o755); err != nil {
+	if err := opened.Make(ctx, folder); err != nil {
 		return err
 	}
 	line, err := json.Marshal(record{Text: text})
 	if err != nil {
 		return err
 	}
-	file, err := root.OpenFile(path(channel), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	held, err := opened.Read(ctx, name(channel), most)
 	if err != nil {
 		return err
 	}
-	_, err = file.Write(append(line, '\n'))
-	return errors.Join(err, file.Close())
+	added := append(bytes.Clone(held.Bytes), append(line, '\n')...)
+	return opened.Write(ctx, name(channel), added, 0o644, held)
 }
 
-func (Messages) Texts(project string, channel domain.Channel) ([]string, bool, error) {
-	root, err := open(project)
+func (m Messages) Texts(ctx context.Context, project string, channel domain.Channel) ([]string, bool, error) {
+	opened, err := m.open(project)
 	if err != nil {
 		return nil, false, err
 	}
-	defer root.Close()
-	file, err := root.Open(path(channel))
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, false, nil
-	}
-	if err != nil {
+	held, err := opened.Read(ctx, name(channel), most)
+	if err != nil || !held.There {
 		return nil, false, err
 	}
-	defer file.Close()
 	var texts []string
-	for decoder := json.NewDecoder(file); ; {
+	for decoder := json.NewDecoder(bytes.NewReader(held.Bytes)); ; {
 		var line record
 		if err := decoder.Decode(&line); errors.Is(err, io.EOF) {
 			return texts, true, nil
@@ -69,15 +72,17 @@ func (Messages) Texts(project string, channel domain.Channel) ([]string, bool, e
 	}
 }
 
-// invariant: every read and write stays inside the project folder.
-func open(project string) (*os.Root, error) {
-	root, err := os.OpenRoot(project)
-	if errors.Is(err, fs.ErrNotExist) {
+func (m Messages) open(project string) (contract.Folder, error) {
+	opened, there, err := m.Opens(project)
+	switch {
+	case err != nil:
+		return nil, err
+	case !there:
 		return nil, gateway.ErrNoProject
 	}
-	return root, err
+	return opened, nil
 }
 
-func path(channel domain.Channel) string {
-	return filepath.Join(folder, string(channel)+".jsonl")
+func name(channel domain.Channel) string {
+	return path.Join(folder, string(channel)+".jsonl")
 }

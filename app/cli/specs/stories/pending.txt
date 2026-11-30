@@ -1,28 +1,12 @@
 command overview
 option overview --all
 refusal overview not-open
-command open
-option open --background
-command quit
-option quit --plan
-option quit --yes
-option quit --stop-machines
-refusal quit not-open
 refusal quit needs-confirmation
-command restart
-option restart --plan
-refusal restart not-open
 command upgrade
 option upgrade --plan
 option upgrade --check
 option upgrade --channel
 refusal upgrade not-open
-command doctor
-command logs
-option logs --follow
-option logs --lines
-option logs --since
-option logs --extension
 command reset
 option reset --plan
 option reset --confirm
@@ -62,9 +46,6 @@ command permissions list
 refusal permissions list not-open
 command permissions ask
 refusal permissions ask not-open
-command journal show
-option journal show --since
-refusal journal show not-open
 command devices list
 refusal devices list not-open
 command devices show
@@ -179,8 +160,6 @@ option machines wake --no-packet
 refusal machines wake not-open
 command machinefile list
 refusal machinefile list not-open
-command machinefile plan
-option machinefile plan --file
 option machinefile plan --phase
 refusal machinefile plan not-open
 option machinefile apply --plan
@@ -451,7 +430,6 @@ message working-on
 exit 130
 option --quiet
 option --on
-option --help
 option --version
 failure agent.fleet-failed
 failure agent.machine-stopped
@@ -464,10 +442,11 @@ failure board.store-failed
 failure call.bad-input
 failure call.undeclared-failure
 failure call.unknown
-failure command.bad-usage
+failure command.call-broke
 failure command.unknown
 failure configuration.refused
-failure confirmation.needed
+failure engine.bad-switches
+failure engine.declared
 failure engine.job-failed
 failure extension.machine-unreachable
 failure extension.no-machine
@@ -475,6 +454,7 @@ failure extension.not-granted
 failure extension.refused
 failure failure.unexpected
 failure findings.fleet-unread
+failure journal.unread
 failure machine.already-running
 failure machine.bad-name
 failure machine.host-failed
@@ -482,6 +462,7 @@ failure machine.no-machine
 failure machine.not-running
 failure machine.released
 failure machinefile.bad-file
+failure machinefile.follows-another
 failure machinefile.key-refused
 failure machinefile.step-failed
 failure machinefile.unknown-key
@@ -496,8 +477,8 @@ failure navigation.fleet-unread
 failure navigation.unlisted
 failure navigation.unsound
 failure permissions.already-granted
-failure permissions.machine-failed
 failure permissions.no-permission
+failure permissions.not-opened
 failure record.damaged
 failure record.unfit
 failure settings.bad-value
@@ -511,6 +492,7 @@ failure system.failed
 failure system.hostile-archive
 failure system.interrupted
 failure system.link
+failure system.moved
 failure system.no-file
 failure system.no-folder
 failure system.no-program
@@ -523,5 +505,5 @@ failure system.taken
 failure system.too-large
 failure system.too-much-output
 failure system.two-names
-finding the permission … is not given: the program asks for it …
+finding a socket is left at the place of the engine, and no engine answers on it: …
 finding this check could not be read: …

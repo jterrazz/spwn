@@ -24,6 +24,10 @@ type Effect struct {
 	Set func(value string) ([]Step, error)
 	// invariant: never empty: the steps that take the setting back, whatever value it had.
 	Undo []Step
+	// value: every file its steps and its undo may change, each a path from the home of the user they run as, or
+	// from the root when it opens with `/`. A file they change that is not here is refused by the proof of the
+	// effect.
+	Files []string
 }
 
 var named = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)

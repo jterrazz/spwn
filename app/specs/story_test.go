@@ -20,18 +20,25 @@ type step struct {
 
 // value: the programs found inside the machine of the story. `npm` is signed out until `npm login`, which prints a
 // code; `gh` holds a sign-in that no longer works; the disk is nearly full; its four processors have eight things to
-// run.
+// run, and half of its memory is free; its kernel is Linux, which wrote and received a constant amount.
 var inside = map[string]string{
+	"uname": "echo Linux\n",
 	"npm": `signed="$(dirname "$0")/signed"
 case "$1" in
 whoami) [ -e "$signed" ] && echo ada@example.com || { echo 'npm error code ENEEDAUTH' >&2; exit 1; } ;;
 login) touch "$signed"; echo 1A2B-3C4D ;;
 esac
 `,
-	"gh":    "echo 'HTTP 401: Bad credentials (https://api.github.com/user)' >&2\nexit 1\n",
-	"git":   "exit 0\n",
-	"df":    "echo 'Filesystem 1024-blocks Used Available Capacity Mounted on'\necho '/dev/disk1 10485760 9728000 757760 93% /'\n",
-	"cat":   "echo '8.00 4.00 2.00 3/200 4242'\n",
+	"gh":  "echo 'HTTP 401: Bad credentials (https://api.github.com/user)' >&2\nexit 1\n",
+	"git": "exit 0\n",
+	"df":  "echo 'Filesystem 1024-blocks Used Available Capacity Mounted on'\necho '/dev/disk1 10485760 9728000 757760 93% /'\n",
+	"cat": `case "$1" in
+/proc/loadavg) echo '8.00 4.00 2.00 3/200 4242' ;;
+/proc/meminfo) printf 'MemTotal: 8192 kB\nMemAvailable: 4096 kB\n' ;;
+/proc/diskstats) echo '   8       0 vda 1 0 1 1 1 0 2048 1 0 1 1 0 0 0 0 0 0' ;;
+/proc/net/dev) printf 'Inter-|\n face |\n  eth0: 4096 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n' ;;
+esac
+`,
 	"nproc": "echo 4\n",
 }
 
@@ -75,7 +82,7 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 			`{"data":{"name":"dev","state":"running","pages":[` +
 				`{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"},` +
 				`{"id":"sign-ins","title":"Sign-ins","icon":"key","order":4,"pattern":"table","call":"accounts.list"},` +
-				`{"id":"activity","title":"Activity","icon":"pulse","order":1,"pattern":"dashboard","call":"activity.show","code":"activity"},` +
+				`{"id":"activity","title":"Activity","icon":"pulse","order":1,"pattern":"dashboard","call":"activity.show"},` +
 				`{"id":"awake","title":"Awake","icon":"sun","order":5,"pattern":"dashboard","call":"awake.show"},` +
 				`{"id":"storage","title":"Storage","icon":"database","order":2,"pattern":"dashboard","call":"storage.show"}]},"citation":null}` + "\n", ""},
 		{"the machine is signed in, and the code its provider asks for is answered", []string{"accounts", "sign-in", "dev", "npm"}, 0,
@@ -86,7 +93,7 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 		{"it beats again", []string{"engine", "beat", "dev"}, 0, beat, ""},
 		{"and a third time: the core has kept three samples for the extension", []string{"engine", "beat", "dev"}, 0, beat, ""},
 		{"the menu bar reads the line of every page that says one", []string{"overview", "brief", "dev"}, 0,
-			`{"data":{"machine":"dev","lines":[{"page":"activity","title":"Activity","says":"200% busy, 200% at its peak"},{"page":"awake","title":"Awake","says":"Follows its Mac"}]},"citation":null}` + "\n", ""},
+			`{"data":{"machine":"dev","lines":[{"page":"activity","title":"Activity","says":"200% busy"},{"page":"awake","title":"Awake","says":"Follows its Mac"}]},"citation":null}` + "\n", ""},
 		{"the overview reads the checks of every extension", []string{"overview", "read", "dev", "--json"}, 0,
 			`{"data":{"machine":"dev","findings":[` +
 				`{"check":"expired","says":"the sign-in to GitHub has expired","repair":"run ` + "`accounts sign-in dev gh`" + `"},` +

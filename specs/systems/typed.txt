@@ -1,5 +1,2 @@
-core/engine/permissions/specs/permissions_test.go: S3-05: uname, osascript, sh and open
 extensions/accounts/specs/accounts_test.go: S4-17: gh auth logout, npm login, and a sign-in planned
-extensions/activity/internal/infrastructure/linux/meter_test.go: S3-08: cat of /proc/loadavg, and nproc
-extensions/activity/specs/activity_test.go: S3-08: cat of /proc/loadavg, and nproc
 extensions/storage/specs/outcomes_test.go: S4-17: sh of storage free, and the df read after it

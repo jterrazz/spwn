@@ -1,0 +1,15 @@
+description: open asks macOS to start Spwn Next, in front or in the background, and asks no engine
+
+fixture: ./__fixtures__/desktop/
+
+runs:
+    - command: open
+      exit: 0
+      stdout: |
+          Spwn is opening. spwn-next status says when it is open.
+      stderr: ''
+    - command: open --background
+      exit: 0
+      stdout: |
+          Spwn is opening. spwn-next status says when it is open.
+      stderr: ''

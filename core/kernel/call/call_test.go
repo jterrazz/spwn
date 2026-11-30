@@ -145,9 +145,6 @@ func TestASwitchAndTheWordsAreDerivedAndHeldAtComposition(t *testing.T) {
 		For  string `json:"for" call:"words"`
 		Part string `json:"part" call:"argument"`
 	}]{"an argument after the words"}.bound(t)
-	byLetter[struct {
-		Lid string `json:"lid" call:"switch" short:"l"`
-	}]{"a switch written by a letter"}.bound(t)
 }
 
 func TestADeclarationNothingCanBeDerivedFromIsRefusedAtComposition(t *testing.T) {

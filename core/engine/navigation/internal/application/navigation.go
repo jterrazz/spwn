@@ -97,7 +97,7 @@ func (n Navigation) Tree(ctx context.Context, _ contract.NoInput) (page.Navigati
 	}
 	tree := page.Navigation{Machine: []page.Group{{Title: fleetTitle}}, Inbox: &page.Inbox{}, Waiting: &page.Waiting{}}
 	for _, machine := range names {
-		entry := page.Entry{Label: machine, Mark: machineMark, Page: domain.Place(machine)}
+		entry := page.Entry{Label: machine, Mark: machineMark, Page: page.MachinePlace(machine)}
 		if needs := n.needs(ctx, machine); needs > 0 {
 			entry.Note = &page.Note{Amount: page.Quantity{Unit: page.Count, Value: float64(needs)}, Urgent: true}
 			tree.Inbox.Needs = append(tree.Inbox.Needs, entry)

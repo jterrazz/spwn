@@ -92,13 +92,17 @@ func handed(calls []call.Handler, args []string) string {
 }
 
 // invariant: a call asked across the socket answers, exits and fails word for word as the same call answered in this
-// process: its document, its declared failure with the failure its cause holds, the word given or not, and a word
-// that stands alone as a call of the engine.
+// process: its document, its declared failure with the failure its cause holds, the word given or not, its plan, each
+// part of a follow, and a word that stands alone as a call of the engine.
 func TestACallAnswersTheSameAcrossTheSocket(t *testing.T) {
-	handlers := []call.Handler{greet, drink, empty, status}
+	handlers := []call.Handler{greet, drink, empty, status, shred, tail}
 	for _, args := range [][]string{
+		{"specimen", "shred", "letter", "--plan"},
+		{"specimen", "shred", "letter", "--yes"},
+		{"specimen", "tail", "--follow"},
 		{"specimen", "greet", "ada", "--voice", "!"},
 		{"specimen", "greet", "ada", "--voice=!"},
+		{"specimen", "greet", "ada", "-v", "!"},
 		{"specimen", "greet", ""},
 		{"specimen", "drink", "ada"},
 		{"specimen", "empty", "ada"},
@@ -115,6 +119,29 @@ func TestACallAnswersTheSameAcrossTheSocket(t *testing.T) {
 	}
 	if got, want := handed(handlers, []string{"status"}), `0 "{\"text\":\"open\",\"heard\":null}\n" "" []`; got != want {
 		t.Errorf("a word that stands alone is not the call of the engine:\n got  %s\n want %s", got, want)
+	}
+}
+
+var broken = call.Bind(call.Declaration[greetInput, greeting]{
+	Name:    "specimen.break",
+	Summary: "Break the well.",
+	Example: "specimen break ada",
+}, func(_ context.Context, in greetInput) (greeting, error) {
+	var well map[string]int
+	well[in.Name]++
+	return greeting{}, nil
+})
+
+// invariant: a call that panics is answered as the failure `command.call-broke`, naming the call and never what the
+// panic held, and the program that serves it serves the next call as before: the panic never reaches the process.
+func TestACallThatPanicsIsAnsweredAndTheEngineStaysUp(t *testing.T) {
+	handlers := across([]call.Handler{broken, status})
+	exit, answered, refused := command.Program{Name: "demo", Calls: handlers}.Told(context.Background(), []string{"specimen", "break", "ada"})
+	if exit != 1 || answered != "" || refused != "command.call-broke: specimen.break" {
+		t.Errorf("a call that panics: exit %d, answered %q, refused %q", exit, answered, refused)
+	}
+	if got, want := handed(handlers, []string{"status"}), `0 "{\"text\":\"open\",\"heard\":null}\n" "" []`; got != want {
+		t.Errorf("the call after a panic:\n got  %s\n want %s", got, want)
 	}
 }
 
