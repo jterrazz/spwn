@@ -71,10 +71,11 @@ fn a_line_cut_in_its_middle_is_the_call_lost() {
     assert!(matches!(&heard[..], [Heard::Lost { .. }]), "{heard:?}");
 }
 
-// invariant: only the four reads of the gateway are asked, each with an object for its input.
+// invariant: only the five reads of the gateway are asked, each with an object for its input.
 #[test]
 fn only_the_reads_of_the_gateway_are_asked() {
     assert_eq!(refusal("pages.read", &json!({})), None);
+    assert_eq!(refusal("extensions.list", &json!({})), None);
     assert_eq!(refusal("machines.destroy", &json!({})), Some(String::from("machines.destroy is no call this desktop asks the engine")));
     assert_eq!(refusal("pages.list", &json!("all")), Some(String::from("the input of pages.list is not an object")));
 }

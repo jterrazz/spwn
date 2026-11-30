@@ -13,7 +13,8 @@ import type {
  * What the engine says of itself, as the desktop needs it: one state of a closed list, each with the facts the
  * engine gave and no sentence. `absent` carries where nobody answered, when the app knows it; `judging` is an
  * engine that answers and has not said yet whether the app can read it; `incompatible` carries which side is the
- * older and `reads`, the revision of the engine's state this build reads; `demo` is no engine at all, pages
+ * older and `reads`, the revision of the engine's state this build reads; `running` carries the version the engine
+ * answered, absent from an engine that answers none; `demo` is no engine at all, pages
  * written for a demonstration, which the window says so nothing of it is taken for a real Mac.
  */
 export type EngineLine =
@@ -27,7 +28,7 @@ export type EngineLine =
     | { readonly state: 'connecting' }
     | { readonly state: 'demo' }
     | { readonly state: 'judging' }
-    | { readonly state: 'running'; readonly version: string }
+    | { readonly state: 'running'; readonly version?: string }
     | { readonly state: 'stopped' };
 
 /**

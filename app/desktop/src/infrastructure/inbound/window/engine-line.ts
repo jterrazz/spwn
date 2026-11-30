@@ -26,7 +26,9 @@ export function said(line: EngineLine): string {
             return 'The engine answers. Spwn Next shows nothing until the engine says whether it can be read.';
         }
         case 'running': {
-            return `Engine running · ${line.version.replace(SHA, '$<short>')}`;
+            return line.version === undefined
+                ? 'Engine running'
+                : `Engine running · ${line.version.replace(SHA, '$<short>')}`;
         }
         case 'stopped': {
             return 'Engine stopped. Open Spwn to start it.';

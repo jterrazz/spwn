@@ -36,10 +36,11 @@ type asking struct {
 	Told  json.RawMessage `json:"told"`
 }
 
-// value: what the desktop asks of the engine to draw its line, its tree and the page of Activity: over every machine,
-// then over the one its scope names.
+// value: what the desktop asks of the engine to draw its line and judge its API, its tree and the page of Activity:
+// over every machine, then over the one its scope names.
 var askings = []struct{ call, input string }{
 	{"engine.status", `{}`},
+	{"extensions.list", `{}`},
 	{"navigation.read", `{}`},
 	{"pages.list", `{}`},
 	{"pages.read", `{"page":"machine/activity"}`},

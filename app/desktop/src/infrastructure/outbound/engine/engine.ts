@@ -1,3 +1,4 @@
+import { api } from '@spwn/extension';
 import type { Asked, ListedPage, Navigation, PageRead } from '@spwn/extension';
 
 import type { Engine, EngineLine } from '../../../application/gateway/engine.ts';
@@ -12,9 +13,9 @@ function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
     return typeof value === 'object' && value !== null;
 }
 
-// invariant: the engine is running while it answers its status, by the process that answers, since its status
-// invariant: names no version; absent while nobody answers at its socket; and unread when it answers in words or lines
-// invariant: this desktop cannot read.
+// invariant: the engine is running while it answers its status with the process that answers, and its status names
+// invariant: no version, so none is said; absent while nobody answers at its socket; and unread when it answers in
+// invariant: words or lines this desktop cannot read.
 function lineOf(told: Told): EngineLine {
     switch (told.kind) {
         case 'absent': {
@@ -29,16 +30,35 @@ function lineOf(told: Told): EngineLine {
         case 'answer': {
             const pid = isObject(told.answer) ? told.answer.pid : undefined;
             return typeof pid === 'number'
-                ? { state: 'running', version: `process ${String(pid)}` }
+                ? { state: 'running' }
                 : { said: 'the engine answered a status with no process', state: 'unread' };
         }
     }
 }
 
-function why(told: Told): string {
+// invariant: an engine that runs is read only under the API this desktop is written for, the one it answers
+// invariant: `extensions.list` under: until it said it, it is judged; under another, it is incompatible, the older side
+// invariant: named; a refusal of the list is said in the engine's words.
+function judged(status: EngineLine, speaks: number | string | undefined): EngineLine {
+    if (status.state !== 'running') {
+        return status;
+    }
+    if (speaks === undefined) {
+        return { state: 'judging' };
+    }
+    if (typeof speaks === 'string') {
+        return { said: speaks, state: 'unread' };
+    }
+    if (speaks === api) {
+        return status;
+    }
+    return { older: speaks < api ? 'engine' : 'desktop', reads: api, state: 'incompatible' };
+}
+
+function why(told: Told, what: string): string {
     switch (told.kind) {
         case 'answer': {
-            return 'the engine answered a tree this desktop cannot read';
+            return `the engine answered ${what} this desktop cannot read`;
         }
         case 'failure': {
             return told.failure.when;
@@ -53,7 +73,12 @@ function why(told: Told): string {
 const STATES = new Set(['absent', 'loading', 'read', 'unanswered', 'unread']);
 
 function isRead(value: unknown): value is PageRead {
-    return isObject(value) && typeof value.state === 'string' && STATES.has(value.state);
+    if (!isObject(value) || typeof value.state !== 'string' || !STATES.has(value.state)) {
+        return false;
+    }
+    return (
+        value.state !== 'read' || (isObject(value.document) && Array.isArray(value.document.blocks))
+    );
 }
 
 function isNavigation(value: unknown): value is Navigation {
@@ -79,19 +104,50 @@ function input(page: string, asked: Asked): Readonly<Record<string, unknown>> {
 }
 
 /**
- * The engine of this tree, asked through its socket by the process of the desktop: the gateway's four reads are its
- * calls, `engine.status`, `navigation.read`, `pages.list` and `pages.read`, each watched; a page read before keeps
- * its document, said kept, while the engine cannot be read. A call a document declares is not made.
+ * The engine of this tree, asked through its socket by the process of the desktop: its line is `engine.status`,
+ * judged by the API `extensions.list` answers, and the gateway's other reads are `navigation.read`, `pages.list` and
+ * `pages.read`, each watched; a page read before keeps its document, said kept, while the engine cannot be read, and
+ * a page never read is unread, with why. A call a document declares is not made.
  */
 export function nextEngine(transport: Transport, timer: Timer): Engine {
     const link = { timer, transport };
     return {
         act: async () => await Promise.resolve({ state: 'refused', why: UNMADE }),
         follow: (heard) => {
-            heard({ state: 'connecting' });
-            return watched(link, 'engine.status', {}, (told) => {
-                heard(lineOf(told));
-            });
+            let status: EngineLine = { state: 'connecting' };
+            let speaks: number | string | undefined;
+            let said = '';
+            const say = (): void => {
+                const line = judged(status, speaks);
+                const written = JSON.stringify(line);
+                if (written !== said) {
+                    said = written;
+                    heard(line);
+                }
+            };
+            say();
+            const stops = [
+                watched(link, 'engine.status', {}, (told) => {
+                    status = lineOf(told);
+                    say();
+                }),
+                watched(link, 'extensions.list', {}, (told) => {
+                    const given = told.kind === 'answer' && isObject(told.answer) ? told.answer.api : undefined;
+                    if (typeof given === 'number') {
+                        speaks = given;
+                    } else if (told.kind === 'failure') {
+                        speaks = told.failure.when;
+                    } else if (told.kind === 'answer') {
+                        speaks = 'the engine answered a list of its extensions this desktop cannot read';
+                    }
+                    say();
+                }),
+            ];
+            return () => {
+                for (const stop of stops) {
+                    stop();
+                }
+            };
         },
         list: (heard) =>
             watched(link, 'pages.list', {}, (told) => {
@@ -110,7 +166,7 @@ export function nextEngine(transport: Transport, timer: Timer): Engine {
                 } else if (!read) {
                     heard({
                         agent: [],
-                        machine: [{ entries: [], title: 'Machines', unread: { why: why(told) } }],
+                        machine: [{ entries: [], title: 'Machines', unread: { why: why(told, 'a tree') } }],
                         os: [],
                     });
                 }
@@ -129,9 +185,11 @@ export function nextEngine(transport: Transport, timer: Timer): Engine {
                     heard({ ...last, kept: true });
                     return;
                 }
-                if (told.kind === 'failure') {
-                    heard({ marked: told.failure.code, state: 'unread', why: told.failure.when });
-                }
+                heard(
+                    told.kind === 'failure'
+                        ? { marked: told.failure.code, state: 'unread', why: told.failure.when }
+                        : { state: 'unread', why: why(told, 'a page') },
+                );
             });
         },
     };

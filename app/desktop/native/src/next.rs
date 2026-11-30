@@ -13,8 +13,9 @@ use serde_json::{json, Value};
 use tauri::ipc::Channel;
 use tauri::State;
 
-// value: the calls the desktop may ask of the engine of this tree: the four reads of its gateway, and no call that acts.
-pub const ASKED: [&str; 4] = ["engine.status", "navigation.read", "pages.list", "pages.read"];
+// value: the calls the desktop may ask of the engine of this tree: the reads of its gateway, the API it is judged by
+// among them, and no call that acts.
+pub const ASKED: [&str; 5] = ["engine.status", "extensions.list", "navigation.read", "pages.list", "pages.read"];
 
 // value: the place of the engine's socket under the home, as the engine places it.
 const UNDER_HOME: &str = ".local/state/spwn-next/engine.sock";
