@@ -134,6 +134,30 @@ func TestALetterOfAFlagIsDerivedAndHeldAtComposition(t *testing.T) {
 	}]{"two flags written by one letter"}.bound(t)
 }
 
+// invariant: a switch is a flag that holds no word, and the words are the last argument, which takes every word left;
+// words with an argument after them are refused when the program is composed.
+func TestASwitchAndTheWordsAreDerivedAndHeldAtComposition(t *testing.T) {
+	inputs := call.Bind(call.Declaration[struct {
+		Part string `json:"part" call:"argument"`
+		For  string `json:"for" call:"words"`
+		Lid  string `json:"lid" call:"switch"`
+	}, greeting]{Name: "specimen.hold"}, func(context.Context, struct {
+		Part string `json:"part" call:"argument"`
+		For  string `json:"for" call:"words"`
+		Lid  string `json:"lid" call:"switch"`
+	}) (greeting, error) {
+		return greeting{}, nil
+	}).Meta().Inputs
+	want := []call.Input{{Name: "part", Argument: true}, {Name: "for", Argument: true, Rest: true}, {Name: "lid", Switch: true}}
+	if !reflect.DeepEqual(inputs, want) {
+		t.Errorf("got %+v, want %+v", inputs, want)
+	}
+	byLetter[struct {
+		For  string `json:"for" call:"words"`
+		Part string `json:"part" call:"argument"`
+	}]{"an argument after the words"}.bound(t)
+}
+
 // invariant: a plan that reads what is asks a call that has no plan and is answered; asked while planning, the
 // same call is refused, since it has no plan to say.
 func TestAPlanReadsWhatIsThroughACallWithNoPlan(t *testing.T) {

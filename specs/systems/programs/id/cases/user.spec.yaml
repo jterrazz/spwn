@@ -1,0 +1,8 @@
+description: the number of the Mac's first user
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -u
+      exit: 0
+      stdout: |
+          501
