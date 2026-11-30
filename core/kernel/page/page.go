@@ -201,7 +201,7 @@ type (
 	}
 )
 
-// value: how many next steps a page offers at most, as the actions of its head: one or two, never more.
+// value: how many next steps a page offers at most, as the actions of its head: two at most.
 const mostSteps = 2
 
 // value: the document of a page: the sentence under its name, the actions of its head, what is picked beside and
