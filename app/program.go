@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"io"
 	"slices"
 
 	"spwn.sh/core"
@@ -105,6 +106,18 @@ func bared(extensions []extension.Extension) map[string]string {
 		}
 	}
 	return bare
+}
+
+// value: the process `internal root-plan`: the child of one plan's root on this host, reading the engine on in and
+// answering on out, which gives the rights back however it ends.
+func RootPlan(in io.Reader, out io.Writer) error {
+	return system.RootPlan(in, out)
+}
+
+// value: what the engine runs once when it starts: it gives back the rights of an administrator a child of a plan
+// killed before its end may have left.
+func ForgetRoot(ctx context.Context) error {
+	return system.ForgetRoot(ctx)
 }
 
 // value: the folder of a project as the board reaches it, opened through the one door to the files of this computer

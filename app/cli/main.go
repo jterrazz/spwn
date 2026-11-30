@@ -28,6 +28,13 @@ var messages []byte
 var commands []byte
 
 func main() {
+	if slices.Equal(os.Args[1:], []string{"internal", "root-plan"}) {
+		if err := app.RootPlan(os.Stdin, os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, "error:", err)
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
 	life, log := &held.Life{}, &held.Log{}
 	composed, err := app.Compose(life, log)
 	life.State, log.State = composed.State, composed.State
@@ -64,7 +71,7 @@ func main() {
 	}
 	args := os.Args[1:]
 	if slices.Equal(args, []string{"internal", "engine"}) {
-		process := held.Process{Calls: composed.Calls, State: composed.State, Data: composed.Data, Held: os.Stdin, Life: life, Remember: composed.Remember, Keep: composed.Keep}
+		process := held.Process{Calls: composed.Calls, State: composed.State, Data: composed.Data, Held: os.Stdin, Life: life, Remember: composed.Remember, Keep: composed.Keep, Forget: app.ForgetRoot}
 		ended := process.Run(context.Background())
 		if errors.Is(ended, held.Again) {
 			ended = held.Restart()
