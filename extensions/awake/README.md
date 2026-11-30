@@ -2,7 +2,7 @@
 
 Keep a machine from sleeping while work runs on it, and say when it is kept.
 
-A keep-awake holds a Mac by `caffeinate -i -t` for a term from one minute to a day, or until an hour of the Mac's own day, while the program that asked it is open. A machine that is no Mac sleeps and wakes with the Mac it runs on, so it is refused.
+A keep-awake holds a Mac by `caffeinate -i -t` for a term from one minute to a day, or until an hour of the Mac's own day, while the program that asked it is open; on the Mac the engine runs on, `caffeinate -w` watches the engine's process, so even an engine killed with no word lets the Mac go. A machine that is no Mac sleeps and wakes with the Mac it runs on, so it is refused.
 
 ```sh
 .artifacts/go/spwn awake show this-mac

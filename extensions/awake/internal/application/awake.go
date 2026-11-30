@@ -97,9 +97,19 @@ func (a *Awake) Keep(ctx context.Context, machine extension.Machine, in contract
 	held, stop := context.WithCancel(context.WithoutCancel(ctx))
 	a.put(machine.Name(), &session{until: now.Add(term), asked: term, battery: stays, stop: stop})
 	a.Start(func() {
-		_, _ = machine.Run(held, "caffeinate", "-i", "-t", strconv.Itoa(int(term/time.Second)))
+		_, _ = machine.Run(held, hold(machine.Engine(), term)...)
 	})
 	return a.answer(machine.Name(), power, now), nil
+}
+
+// invariant: on the Mac the engine runs on, `caffeinate` watches the engine's process, so the Mac lets the hold go
+// when the engine ends with no word, killed by SIGKILL or crashed; elsewhere it holds for its term alone.
+func hold(engine int, term time.Duration) []string {
+	seconds := strconv.Itoa(int(term / time.Second))
+	if engine > 0 {
+		return []string{"caffeinate", "-i", "-w", strconv.Itoa(engine), "-t", seconds}
+	}
+	return []string{"caffeinate", "-i", "-t", seconds}
 }
 
 func (a *Awake) Off(ctx context.Context, machine extension.Machine, _ contract.NoInput) (contract.Awake, error) {

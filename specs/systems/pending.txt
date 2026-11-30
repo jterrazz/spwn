@@ -1,4 +1,5 @@
 programs/brew/cases/list-of-none.spec.yaml
+programs/caffeinate/cases/one-second-watching-a-process.spec.yaml
 programs/caffeinate/cases/one-second.spec.yaml
 programs/cat/cases/disks.spec.yaml
 programs/cat/cases/load.spec.yaml

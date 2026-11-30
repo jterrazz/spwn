@@ -402,6 +402,7 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `apt-get install -y -qq <name>`: add a case that runs it",
 		"a claim nobody proved: `brew list --cask`: add a case that runs it",
 		"a claim nobody proved: `caffeinate -i -t <seconds>`: add a case that runs it",
+		"a claim nobody proved: `caffeinate -i -w <process> -t <seconds>`: add a case that runs it",
 		"a claim nobody proved: `cat /proc/diskstats`: add a case that runs it",
 		"a claim nobody proved: `cat /proc/loadavg`: add a case that runs it",
 		"a claim nobody proved: `cat /proc/meminfo`: add a case that runs it",

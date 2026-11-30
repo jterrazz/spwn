@@ -85,6 +85,20 @@ func TestAKeepAwakeHoldsTheMacForItsTermAndSaysWhatIsLeft(t *testing.T) {
 	}
 }
 
+// invariant: on the Mac the engine runs on, the hold watches the engine's process, so an engine killed with SIGKILL,
+// which runs nothing as it dies, still lets the Mac go: `caffeinate -w` ends with the process it watches, as its
+// model says; a machine the engine does not run on is held for its term alone.
+func TestAKeepAwakeWatchesTheEngineOnTheMacItRunsOn(t *testing.T) {
+	mac := on(laptop(85, false, 0))
+	mac.Hosting(4242)
+	if _, err := kept().Keep(context.Background(), mac, contract.KeepInput{For: "4h"}); err != nil {
+		t.Fatal(err)
+	}
+	if ran := []string{batt, clock, "caffeinate -i -w 4242 -t 14400"}; !slices.Equal(mac.Ran, ran) {
+		t.Errorf("ran %q, want %q", mac.Ran, ran)
+	}
+}
+
 // invariant: a keep-awake the Mac's power would end is refused before anything holds it, each in its own words; a
 // machine with no power manager of a Mac is no Mac.
 func TestAKeepAwakeThatWouldNotHoldIsRefusedBeforeItStarts(t *testing.T) {

@@ -29,6 +29,8 @@ func (p *probe) Entries(context.Context, string) ([]extension.Entry, error) { re
 
 func (p *probe) Configuration() extension.Values { return extension.Values{} }
 
+func (p *probe) Engine() int { return 0 }
+
 func (p *probe) Remember(context.Context, string, json.RawMessage) error { return nil }
 
 func (p *probe) History(context.Context, string) ([]json.RawMessage, error) { return nil, nil }
