@@ -12,7 +12,8 @@ A plugin is a file of the Library, read as `core/plugin` describes it. This bric
 4. `internal/domain/record.go`: the install record: every name the method asks of its manager and those the machine did not hold, kept unless the run failed whole uninterrupted; a removal takes only what was added and no other record holds.
 5. `internal/domain/steps.go`: the steps of an install, an update and a removal, each saying what it may change; a script says it cannot, and the plan that holds it asks the owner. A script fetched from its address runs the very bytes it fetched, never piped.
 6. `internal/application/plugins.go`: the calls `plugins.*`. An install runs only once the owner types the plugins it names again after `--confirm`, never on `--yes` alone, since a script among them runs what it alone says. Every record of the machine is read first, and one empty or cut short refuses the act before anything runs as root; the record is written before the manager runs and the machine is read again after it ran; a removal reads its simulation first and takes only what was recorded.
-7. `specs/`: the order, the method and the record, the record read on the Ubuntu of `specs/systems` through `dpkg-query`, and every act through its command, over a shelf and a port of root held in memory.
+7. `internal/application/key.go`: the key `plugins` of a Machinefile, a list of Library names. It prepares the very acts `plugins install` plans, with `--confirm` naming nothing: a recorded plugin whose app or fetched body changed refuses the whole plan, and is named again by the owner with `plugins install --confirm`, never by the file. Its admin steps run through the one authorization the Machinefile holds for the plan. Asked to take back, it takes back a plugin only where a record of the machine holds it, only what that record says its install added, and never one a plugin the file still wants requires.
+8. `specs/`: the order, the method and the record, the record read on the Ubuntu of `specs/systems` through `dpkg-query`, and every act through its command, over a shelf and a port of root held in memory.
 
 The records are a store of the engine's memory, `plugins.installs`, declared here and kept by the engine: a record is written whole in one step over the one it replaces, which is what [ADR-005](../../../docs/decisions/005-a-removal-by-a-system-manager-takes-back-only-what-it-recorded-adding.md)'s file renamed over the old one gives. Extending ADR-005, by the orchestrator's ruling of 2026-11-30, a record also keeps the sha256 digest of the app its install ran, and a plugin whose app changed since is refused by a later install or update until the owner names it again with `--confirm`. A script install keeps a record too, of the way `script`: its one name is the address it fetched, or the words it ran, it added nothing a removal may take, and it is kept only once the script ran to its end. A script fetched from its address is fetched once per act, as the user, into the engine, which hashes those bytes and hands the same bytes whole to `sh -c`: no file is written, so nothing between the hash and the run can be swapped. A machine's run takes words and no input, so the body is a word, bounded by the machine's limit on one (128 KiB on Linux), and the guard reads it as data, not as the step's words. The record keeps the digest of that body, and a body that changed since is refused by a later install or update until the owner names the plugin again with `--confirm`, as a changed app is.
 
@@ -22,6 +23,7 @@ A guest Spwn made is the plugin's own wall (A-022, now [`core/agent/agent`](../.
 
 ## Still false
 
+- A plugin the key `plugins` installed is taken back alone when the file no longer lists it: what it required stays, even when nothing else requires it.
 - A script install's record says that it ran and what it ran, never what it wrote: a removal forgets the record and takes nothing back, since a script's writes are not declared.
 - A confined script may still leave a file that launchd reads at the next login, a property list under `~/Library/LaunchAgents`, whose job then runs outside the sandbox: the profile refuses starting `launchctl` and `open`, not that write.
 - A script that starts a sandbox of its own, as a Homebrew build from source does, fails confined. `sandbox-exec` is marked deprecated by Apple, and is still what macOS 27.2.1 ships.
@@ -31,7 +33,7 @@ A guest Spwn made is the plugin's own wall (A-022, now [`core/agent/agent`](../.
 - The order plugins are installed in, and the refusals of a plugin no source holds and of a ring of `requires`.
 - The method an app is installed by on a system, and what that method requires.
 - The install record, and what a removal may take.
-- The calls `plugins.*`, and the store `plugins.installs`.
+- The calls `plugins.*`, the key `plugins` of a Machinefile, and the store `plugins.installs`.
 - Every error code that starts with `plugins.`.
 
 ## Never

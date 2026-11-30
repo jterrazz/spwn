@@ -52,11 +52,13 @@ var spaces = engine.Spaces{
 	Sections: []configuration.Section{machine.Section},
 	Parts: func(given engine.Given) []extension.Extension {
 		root := rooted(given.Made)
+		settings := setting.Compose(given.Files, given.Effects)
+		plugins := plugin.Compose(plugin.Given{Plugin: given.Plugin, Plugins: given.Plugins, Shelf: given.Shelf, Root: root, Escalates: system.Escalates, Confine: system.Confined})
 		return []extension.Extension{
 			overview.Compose(given.Needs, given.Briefs),
-			setting.Compose(given.Files, given.Effects),
-			machinefile.Compose(given.Files, given.Keys, root),
-			plugin.Compose(plugin.Given{Plugin: given.Plugin, Plugins: given.Plugins, Shelf: given.Shelf, Root: root, Escalates: system.Escalates, Confine: system.Confined}),
+			settings,
+			machinefile.Compose(given.Files, slices.Concat(given.Keys, plugins.Keys, settings.Keys), root),
+			plugins,
 		}
 	},
 	Declared: func(given engine.Given) engine.Declared {
