@@ -79,6 +79,8 @@ func TestTheOwnersFileAndTheReleasedTreeAreTheSameBytesAfterEveryCall(t *testing
 		{"plan", "--on", extension.ThisMac},
 		{"diff", "--on", extension.ThisMac, "--files"},
 		{"apply", "--on", extension.ThisMac, "--seen", digest(extension.ThisMac, "Machinefile", contract.Step{Key: "greeting", Does: "say hello to " + extension.ThisMac, Run: "say hello"}), "--yes"},
+		{"validate", "--on", extension.ThisMac, "Machinefile"},
+		{"plan", "--on", extension.ThisMac, "--phase", "image"},
 		{"unfollow", "--on", extension.ThisMac, "--yes"},
 	} {
 		if exit, _, refused := mac.Command(append([]string{"machinefile"}, args...)...); exit != 0 {

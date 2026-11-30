@@ -1,5 +1,5 @@
 brick: provisioning
-purpose: 'Moves the plugins a Machinefile lists as far as their ranges allow, and brings a followed machine to its file every night.'
+purpose: 'Moves the plugins a Machinefile lists as far as their ranges allow.'
 status: outline
 language: go
 needs:
@@ -10,21 +10,14 @@ needs:
 publishes:
     calls:
         - machinefile.update
-        - provisioning.nightly
     far:
         - machinefile.update
-        - provisioning.nightly
     plans:
         - machinefile.update
     inputs:
         machinefile.update:
             - { name: machinefile, as: argument, of: machinefile }
-        provisioning.nightly: []
     records:
         - provisioning.installed
-        - provisioning.night
-    uncommanded:
-        provisioning.nightly: 'the option `--nightly` of `machinefile follow`, which sets the hour of the night, and the clock of the engine, which runs it'
     refuses:
         machinefile.update: []
-        provisioning.nightly: []

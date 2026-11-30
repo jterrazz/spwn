@@ -14,10 +14,10 @@ publishes:
         - machinefile.diff
         - machinefile.follow
         - machinefile.unfollow
+        - machinefile.validate
     owed:
         - machinefile.list
         - machinefile.explain
-        - machinefile.validate
     far:
         - machinefile.plan
         - machinefile.apply
@@ -34,19 +34,19 @@ publishes:
     inputs:
         machinefile.plan:
             - { name: machinefile, as: argument, of: machinefile }
-            - { name: phase, as: option, takes: text, grammar: name, owed: true }
+            - { name: phase, as: option, takes: text, grammar: name }
         machinefile.apply:
             - { name: machinefile, as: argument, of: machinefile }
-            - { name: phase, as: option, takes: text, grammar: name, owed: true }
-            - { name: remove, as: switch, owed: true }
+            - { name: phase, as: option, takes: text, grammar: name }
+            - { name: remove, as: switch }
             - { name: seen, as: option, takes: text, grammar: name }
         machinefile.diff:
             - { name: machinefile, as: argument, of: machinefile }
             - { name: files, as: switch }
         machinefile.follow:
             - { name: machinefile, as: argument, of: machinefile, required: true }
-            - { name: nightly, as: option, takes: time, owed: true }
-            - { name: no-nightly, as: switch, owed: true }
+            - { name: nightly, as: option, takes: time }
+            - { name: no-nightly, as: switch }
         machinefile.unfollow: []
         machinefile.list: []
         machinefile.explain:
@@ -72,6 +72,7 @@ publishes:
                 machinefile.plan-changed,
                 machinefile.root-refused,
                 machinefile.root-kept,
+                machinefile.bad-phase,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -83,6 +84,7 @@ publishes:
                 machinefile.unknown-key,
                 machinefile.key-refused,
                 machinefile.follows-none,
+                machinefile.bad-phase,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -103,6 +105,7 @@ publishes:
                 machinefile.bad-file,
                 machinefile.unreadable,
                 machinefile.unknown-key,
+                machinefile.bad-nightly,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]

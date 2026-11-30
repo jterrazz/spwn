@@ -1,4 +1,4 @@
-api: 24
+api: 25
 
 const (
 	AsArgument	Place	= "argument"
@@ -83,6 +83,14 @@ const (
 )
 
 const (
+	PhaseImage	Phase	= "image"
+
+	PhaseBoot	Phase	= "boot"
+
+	PhaseApply	Phase	= "apply"
+)
+
+const (
 	Refused		= failure.Refused
 	NotFound	= failure.NotFound
 	Failed		= failure.Failed
@@ -111,7 +119,7 @@ const (
 	TakesSecret	Value	= "secret"
 )
 
-const API = 24
+const API = 25
 
 const Everywhere = page.Everywhere
 
@@ -134,6 +142,8 @@ func KindOf[Document any](name string, shipped fs.FS) Kind
 func MachinePlace(machine string) string
 
 func Remember[Document any](ctx context.Context, machine Machine, history string, document Document) error
+
+func RemovingOf[Wanted any](k Key, items func(Wanted) []string, remove func(ctx context.Context, machine Machine, items []string) ([]Removal, error)) Key
 
 func Writes(does string, run []string, files ...string) Step
 
@@ -368,7 +378,15 @@ type Job struct {
 
 type Key struct {
 	Name	string
+
+	Phase	Phase
 	Plan	func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)
+
+	Remove	func(ctx context.Context, machine Machine, items []string) ([]Removal, error)
+
+	Items	func(document json.RawMessage) ([]string, error)
+
+	Accepts	func(wanted json.RawMessage) error
 }
 
 type Kind struct {
@@ -450,6 +468,8 @@ type Page struct {
 	Brief	func(ctx context.Context, machine Machine) (string, error)
 }
 
+type Phase string
+
 type Place string
 
 type Question struct {
@@ -461,6 +481,11 @@ type Question struct {
 type Ran struct {
 	Output	string	`json:"output"`
 	Exit	int	`json:"exit"`
+}
+
+type Removal struct {
+	Item	string
+	Steps	[]Step
 }
 
 type Rooted interface {

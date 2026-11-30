@@ -7,7 +7,7 @@ export type * from './tree.ts';
 export type * from './value.ts';
 
 /** The number of the API this surface is written for: the one every manifest carries. */
-export const api = 24;
+export const api = 25;
 
 /**
  * What a call that asks says before it runs, as its declaration writes it: its question, what the call does in one
