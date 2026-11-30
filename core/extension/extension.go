@@ -9,8 +9,8 @@ import (
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/core/kernel/confirmation"
-	"spwn.sh/core/kernel/effect"
 	"spwn.sh/core/kernel/failure"
+	"spwn.sh/core/kernel/step"
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
@@ -336,9 +336,21 @@ type (
 	Action                   = confirmation.Action
 	Section                  = configuration.Section
 	Values                   = configuration.Values
-	// value: one thing to do on a machine, as a document: the words a person approves, and the command the core runs.
-	Step = effect.Step
+	// value: one thing to do on a machine, as a document: the words a person approves, the command the core runs, and
+	// the files it may change or why it cannot say them.
+	Step = step.Step
 )
+
+// value: a step that changes the files named, each a path from the home of the user it runs as, or from the root when
+// it opens with `/`; none named is a step that changes no file.
+func Writes(does string, run []string, files ...string) Step {
+	return step.Writes(does, run, files...)
+}
+
+// value: a step whose writes cannot be said, with the reason why, which a plan asks about on its own.
+func WritesUnknown(does string, run []string, why string) Step {
+	return step.WritesUnknown(does, run, why)
+}
 
 const (
 	Refused  = failure.Refused

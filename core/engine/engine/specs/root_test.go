@@ -12,17 +12,17 @@ import (
 	"spwn.sh/core/engine/host"
 	"spwn.sh/core/engine/specs/extensiontest"
 	"spwn.sh/core/extension"
-	"spwn.sh/core/kernel/effect"
+	"spwn.sh/core/plugin"
 )
 
 // value: a part of the proofs whose key plans the step its document names: one that claims root, one that reaches
 // root by itself, or one that runs as the user.
 func climber() extension.Extension {
 	steps := map[string]extension.Step{
-		"claim": {Does: "install git as root", Run: []string{"apt-get", "install", "git"}, Root: true},
-		"sudo":  {Does: "reboot", Run: []string{"/usr/bin/sudo", "reboot"}},
-		"ask":   {Does: "ask for the rights", Run: []string{"osascript", "-e", "beep"}},
-		"plain": {Does: "say hello", Run: []string{"echo", "hello"}},
+		"claim": extension.Writes("install git as root", []string{"apt-get", "install", "git"}).AsRoot(),
+		"sudo":  extension.Writes("reboot", []string{"/usr/bin/sudo", "reboot"}),
+		"ask":   extension.Writes("ask for the rights", []string{"osascript", "-e", "beep"}),
+		"plain": extension.Writes("say hello", []string{"echo", "hello"}),
 	}
 	return extension.Extension{
 		Name:    "climber",
@@ -35,7 +35,7 @@ func climber() extension.Extension {
 	}
 }
 
-func handed(t *testing.T, effects ...effect.Effect) (engine.Given, error) {
+func handed(t *testing.T, effects ...plugin.Effect) (engine.Given, error) {
 	t.Helper()
 	var given engine.Given
 	spaces := engine.Spaces{
@@ -127,12 +127,15 @@ func TestThePartsReadWhetherSpwnMadeAMachineFromTheFleet(t *testing.T) {
 // invariant: an effect, whose plugin's manifest the engine is not handed, never claims root nor reaches it by
 // itself: its taking back is refused when the program is composed, and a value it sets when it is planned.
 func TestAnEffectThatClaimsRootIsRefused(t *testing.T) {
-	plain := effect.Step{Does: "say hello", Run: []string{"echo", "hello"}}
-	climbing := effect.Effect{Name: "climbing", Summary: "Climbs.", Undo: []effect.Step{plain}, Set: func(value string) ([]effect.Step, error) {
-		if value == "up" {
-			return []effect.Step{{Does: "run as root", Run: []string{"/usr/bin/doas", "reboot"}}}, nil
+	plain := plugin.Writes("say hello", []string{"echo", "hello"})
+	climbing := plugin.Effect{Name: "climbing", Summary: "Climbs.", Undo: []plugin.Step{plain}, Set: func(value string) ([]plugin.Step, error) {
+		switch value {
+		case "up":
+			return []plugin.Step{plugin.Writes("run as root", []string{"/usr/bin/doas", "reboot"})}, nil
+		case "blind":
+			return []plugin.Step{extension.WritesUnknown("run a script", []string{"bash", "-c", "true"}, "a script")}, nil
 		}
-		return []effect.Step{plain}, nil
+		return []plugin.Step{plain}, nil
 	}}
 	given, err := handed(t, climbing)
 	if err != nil {
@@ -144,8 +147,11 @@ func TestAnEffectThatClaimsRootIsRefused(t *testing.T) {
 	if steps, err := given.Effects[0].Set("down"); err != nil || len(steps) != 1 {
 		t.Errorf("a value as the user: %v, %v", steps, err)
 	}
+	if _, err := given.Effects[0].Set("blind"); err == nil || !strings.Contains(err.Error(), "the effect climbing, step 1: it cannot say what it writes (a script)") {
+		t.Errorf("a value whose step cannot say its writes: %v", err)
+	}
 	claimed := climbing
-	claimed.Undo = []effect.Step{{Does: "take it back as root", Run: []string{"rm", "/etc/climbing"}, Root: true}}
+	claimed.Undo = []plugin.Step{plugin.Writes("take it back as root", []string{"rm", "/etc/climbing"}, "/etc/climbing").AsRoot()}
 	if _, err := handed(t, claimed); err == nil || !strings.Contains(err.Error(), "system.not-admin: take it back as root") {
 		t.Errorf("an undo that claims root: %v", err)
 	}

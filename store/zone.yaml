@@ -12,7 +12,7 @@ kinds:
       status: outline
     - kind: plugins
       purpose: 'One installable thing, which may mix an app, settings and skills, and says what it requires.'
-      owner: core/machine/app
+      owner: core/machine/plugin
       status: living
     - kind: packs
       purpose: 'A plugin pack: a set of plugins grouped by what they are for, which stays linked to them.'

@@ -15,10 +15,10 @@ import (
 	"spwn.sh/core/engine/engine/specs/fake"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/command"
-	"spwn.sh/core/kernel/effect"
 	"spwn.sh/core/kernel/record"
 	"spwn.sh/core/kernel/schema"
 	mac "spwn.sh/core/machine/machine/specs/replaced"
+	"spwn.sh/core/plugin"
 	"spwn.sh/extensions/example"
 )
 
@@ -59,7 +59,7 @@ func world(t *testing.T) bench {
 	return bench{
 		source: fake.Configuration{Variables: map[string]string{"PATH": released + ":/usr/bin:/bin", "HOME": t.TempDir()}},
 		clock:  &fake.Clock{At: time.Unix(0, 0), Step: time.Minute},
-		world:  core.World{Project: t.TempDir(), Effects: []effect.Effect{mode}},
+		world:  core.World{Project: t.TempDir(), Effects: []plugin.Effect{mode}},
 		memory: t.TempDir(),
 	}
 }
@@ -68,16 +68,16 @@ func world(t *testing.T) bench {
 var taken = record.Declare("taken.notes", record.Refillable, schema.Document[struct{}]{Kind: "note", Address: "core/specs", Root: schema.Object("a note", "A note a primitive keeps.", func(*struct{}, *schema.Fields) {})})
 
 // value: an effect of the proofs, as a plugin of the store gives one, under a name the core has never heard of.
-var mode = effect.Effect{
+var mode = plugin.Effect{
 	Name:    "example-mode",
 	Summary: "Whether the machine says its word of welcome.",
-	Set: func(value string) ([]effect.Step, error) {
+	Set: func(value string) ([]plugin.Step, error) {
 		if value != "on" {
 			return nil, errors.New("it is `on`")
 		}
-		return []effect.Step{{Does: "say the word of welcome", Run: []string{"motd"}}}, nil
+		return []plugin.Step{plugin.Writes("say the word of welcome", []string{"motd"})}, nil
 	},
-	Undo: []effect.Step{{Does: "say it one last time", Run: []string{"motd"}}},
+	Undo: []plugin.Step{plugin.Writes("say it one last time", []string{"motd"})},
 }
 
 // invariant: the configuration is read once and whole: a value of another kind refuses the program before any call
