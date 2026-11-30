@@ -2,11 +2,11 @@
 
 The one door to the programs and the files of a computer.
 
-A program is run, and a file read or written, through the two interfaces of this brick, `Runner` and `Files`, and through no other place of the tree: the rule "one door per real system" refuses `os/exec`, and a read or a write by `os`, anywhere else. So every hazard of a program or a file is proved once, here, by two contract suites, and every brick, plugin, skill and project that reaches the computer through the door inherits the proof.
+A program is run, and a file read or written, through the interfaces of this brick, `Runner` and `Files`, and a program installed is read through `Installs`, through no other place of the tree: the rule "one door per real system" refuses `os/exec`, and a read or a write by `os`, anywhere else. So every hazard of a program or a file is proved once, here, by two contract suites, and every brick, plugin, skill and project that reaches the computer through the door inherits the proof.
 
 ## Read it in five minutes
 
-1. `contract/system.go`: the two interfaces. `Runner.Run` runs one `Command`; `Files` reads, writes, removes, lists, makes folders and unpacks below one folder, its root, holding each write to what was `Seen`.
+1. `contract/system.go`: the interfaces. `Runner.Run` runs one `Command`; `Installs.Installed` reads what a program installed is, never running it; `Files` reads, writes, removes, lists, makes folders and unpacks below one folder, its root, holding each write to what was `Seen`.
 2. `contract/errors.go`: every way the door refuses or fails, each with its code.
 3. `internal/domain/`: what is judged before anything is opened: a name by its letters, what was seen against what is there, the mode a write leaves, and an archive read whole and held to its bounds.
 4. `internal/infrastructure/local/`: the door of this computer: a program in a process group of its own, a file opened one folder at a time with no link followed.
@@ -20,6 +20,7 @@ A program is run, and a file read or written, through the two interfaces of this
 - How a file is written: replaced whole or left as it was, under a lock on its folder that leaves no file, refused when it changed since it was seen, has a second name, is not the owner's, or sits in a folder others can write; its mode kept, and never more than its nine bits of permission, so no write and no archive makes a file setuid.
 - How an archive lands: a zip or a tar, read whole and judged before anything is made, then landed in one rename that never replaces anything, or not at all.
 - The files of a machine that is only read: `ReadOnly`, which refuses every write.
+- How a program installed at an absolute path is read before anything runs it: `Installs`, its links followed to one file, which says its owner, its nine bits of permission, its first four bytes, and the device and inode of that file and of its folder, so the brick that runs it judges what it is; the door itself never runs it.
 
 ## Never
 
@@ -30,6 +31,6 @@ A program is run, and a file read or written, through the two interfaces of this
 ## What is a seed here
 
 - The door of this computer is the only adapter; a machine is reached by its host, whose commands run through this door.
-- Three adapters still reach a real system outside the door, named one by one in the rule that holds it: the one that drives the hypervisor, the one by which the command line starts the desktop app, and the engine face, which makes the folder of the program's state. Each comes behind it as its brick is rewritten.
+- Two adapters still reach a real system outside the door, named one by one in the rule that holds it: the one by which the command line starts the desktop app, and the engine face, which makes the folder of the program's state. Each comes behind it as its brick is rewritten.
 - Two more still read a file outside it, each named in the same rule with its reason: the engine face, which looks at the folder of the program's state before it makes it, and an extension that sizes a folder of the host. The Machinefile and the applied settings of a project are read through the door, below the project's folder, which the engine opens once as it composes; the board's channels are read and written through it too, below the folder the program opens for each call.
 - This door keeps no record of what a write changed. The proof that the files a setting changes are a part of those its effect declares runs on the fake systems of `specs/systems` instead, whose state holds every file, in `core/plugin/specs/effecttest`; no write through this door is held to it yet.

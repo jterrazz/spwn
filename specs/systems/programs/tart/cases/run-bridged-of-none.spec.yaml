@@ -1,0 +1,10 @@
+description: a machine that is not there is not run bridged either
+fixture: ./__fixtures__/one/
+env:
+    - HOME=$WORKDIR
+    - TART_HOME=$WORKDIR/.tart
+runs:
+    - command: run --no-graphics --net-bridged en0 nope
+      exit: 1
+      stderr: |
+          Error: the specified VM "nope" does not exist

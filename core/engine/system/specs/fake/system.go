@@ -100,6 +100,14 @@ func echoed(env []string, name string) string {
 	return "unset"
 }
 
+// value: the programs installed on a computer, each as the door would read it at its path, links already followed.
+type Installs map[string]contract.Installed
+
+func (i Installs) Installed(_ context.Context, path string) (contract.Installed, bool, error) {
+	installed, there := i[path]
+	return installed, there, nil
+}
+
 type file struct {
 	data []byte
 	mode contract.Permissions
