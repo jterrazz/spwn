@@ -157,6 +157,47 @@ func TestASwitchIsWrittenByItsLetterToo(t *testing.T) {
 	}
 }
 
+type holdInput struct {
+	For   string `json:"for" call:"words" help:"how long"`
+	Lid   string `json:"lid" call:"switch" help:"with the lid closed"`
+	Voice string `json:"voice" call:"flag" help:"how it is said"`
+}
+
+var hold = call.Bind(call.Declaration[holdInput, holdInput]{
+	Name:    "specimen.hold",
+	Summary: "Hold a part for a while.",
+	Example: "specimen hold until 18:00 --lid",
+}, func(_ context.Context, in holdInput) (holdInput, error) {
+	return in, nil
+})
+
+// invariant: the last argument may take every word left, joined by one space, a switch before or after them; usage
+// and help say the words as they are typed.
+func TestTheLastArgumentMayTakeEveryWordLeft(t *testing.T) {
+	usage := "command.bad-usage: demo specimen hold <for...> [--lid] [--voice <voice>] [--json]"
+	cases := map[string]struct {
+		args     []string
+		exit     failure.Exit
+		answered string
+		refused  string
+	}{
+		"one word":                   {[]string{"specimen", "hold", "4h", "--lid"}, 0, `{"for":"4h","lid":"true","voice":""}` + "\n", ""},
+		"a switch before the words":  {[]string{"specimen", "hold", "--lid", "until", "18:00"}, 0, `{"for":"until 18:00","lid":"true","voice":""}` + "\n", ""},
+		"a flag after the words":     {[]string{"specimen", "hold", "until", "18:00", "--voice", "low"}, 0, `{"for":"until 18:00","lid":"","voice":"low"}` + "\n", ""},
+		"no words":                   {[]string{"specimen", "hold", "--lid"}, 2, "", usage},
+		"a flag still takes a value": {[]string{"specimen", "hold", "4h", "--voice"}, 2, "", "command.bad-usage: specimen hold 4h --voice"},
+	}
+	for name, c := range cases {
+		exit, answered, refused := command.Program{Name: "demo", Calls: []call.Handler{hold}}.Told(context.Background(), c.args)
+		if exit != c.exit || answered != c.answered || refused != c.refused {
+			t.Errorf("%s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", name, exit, c.exit, answered, c.answered, refused, c.refused)
+		}
+	}
+	if help := command.Help("demo", hold.Meta()); !strings.Contains(help, "  <for...>: how long\n") {
+		t.Errorf("the help does not say the words:\n%s", help)
+	}
+}
+
 func TestTheWordsOfACommandNameTheCallAnAnswerReaches(t *testing.T) {
 	program := command.Program{Name: "demo", Calls: []call.Handler{greet, status}, Excepted: map[string]string{"say hi": "specimen.greet", "gone": "specimen.gone"}}
 	for _, c := range []struct {

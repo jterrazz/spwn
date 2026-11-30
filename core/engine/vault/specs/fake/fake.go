@@ -1,0 +1,97 @@
+package fake
+
+import (
+	"context"
+	"sync"
+
+	"spwn.sh/core/engine/vault"
+	"spwn.sh/core/engine/vault/contract"
+	"spwn.sh/core/kernel/secret"
+)
+
+// value: a keychain held in memory, which a proof may lock; it keeps each item as the bytes it was handed.
+type Keychain struct {
+	mu     sync.Mutex
+	items  map[string][]byte
+	Locked bool
+}
+
+func (k *Keychain) Keep(_ context.Context, item string, value secret.Value) error {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if k.Locked {
+		return contract.NoKeychain.Of("a locked keychain")
+	}
+	if k.items == nil {
+		k.items = map[string][]byte{}
+	}
+	k.items[item] = value.Reveal()
+	return nil
+}
+
+func (k *Keychain) Open(_ context.Context, item string) (secret.Value, error) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if k.Locked {
+		return secret.Value{}, contract.NoKeychain.Of("a locked keychain")
+	}
+	plain, kept := k.items[item]
+	if !kept {
+		return secret.Value{}, contract.NoKeychain.Of(item)
+	}
+	return secret.Hold(item, plain), nil
+}
+
+func (k *Keychain) Drop(_ context.Context, item string) error {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if k.Locked {
+		return contract.NoKeychain.Of("a locked keychain")
+	}
+	delete(k.items, item)
+	return nil
+}
+
+// value: the items the keychain holds, by name, for a proof to read what was kept.
+func (k *Keychain) Items() []string {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	names := make([]string, 0, len(k.items))
+	for name := range k.items {
+		names = append(names, name)
+	}
+	return names
+}
+
+// value: a field into which the owner types what a proof says, and the reasons it was shown with.
+type Field struct {
+	Typing  []byte
+	Reasons []string
+}
+
+func (f *Field) Typed(_ context.Context, reason string) (secret.Value, error) {
+	f.Reasons = append(f.Reasons, reason)
+	return secret.Hold("typed", f.Typing), nil
+}
+
+// value: the sign-in of this Mac to each service, by its name.
+type SignIns map[string][]byte
+
+func (s SignIns) Token(_ context.Context, service string) (secret.Value, error) {
+	plain, signed := s[service]
+	if !signed {
+		return secret.Value{}, contract.NoSignIn.Of(service)
+	}
+	return secret.Hold(service, plain), nil
+}
+
+// value: the owner at this Mac, who gives the answer a proof says, and whose every question is counted.
+type Presence struct {
+	Answer vault.Answer
+	Asked  []string
+}
+
+func (p *Presence) Ask(_ context.Context, reason string) vault.Answer {
+	p.Asked = append(p.Asked, reason)
+	return p.Answer
+}

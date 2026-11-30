@@ -29,18 +29,20 @@ type Declaration[In, Out any] struct {
 	// value: the argument a person types again after `--confirm` to give the word, for a call that destroys what one
 	// name says; empty for a call whose word is `--yes`.
 	Names string
-	// value: the call reads or changes what this Mac trusts, so it is answered at this Mac alone: every far device is
-	// refused it, whatever it was paired for, and no channel opens it.
-	Here bool
+	// value: a paired Mac may ask it. A call not marked is local: it is answered at this Mac alone, every far device
+	// is refused it before its handler runs, whatever it was paired for, and no channel holds it.
+	Far bool
 }
 
 // value: one field of a call's In, named by its `json` tag; `call:"argument"` makes it a positional word of the
-// command, `call:"argument,optional"` one that may be left out, after every other argument, `call:"flag"` a
-// `--name value`, `call:"switch"` a `--name` that holds no value, `true` when it is given. A flag or a switch may also
-// be written by one letter, its `short:"m"`, as `-m value`, or `-f` for a switch.
+// command, `call:"argument,optional"` one that may be left out, after every other argument, `call:"words"` the last
+// of them, which takes every word left, `call:"flag"` a `--name value`, `call:"switch"` a `--name` that holds no
+// value, `true` when it is given. A flag or a switch may also be written by one letter, its `short:"m"`, as
+// `-m value`, or `-f` for a switch.
 type Input struct {
 	Name     string
 	Argument bool
+	Rest     bool
 	Optional bool
 	Switch   bool
 	Help     string
@@ -82,8 +84,8 @@ type Meta struct {
 	Confirms bool
 	// value: the argument typed again after `--confirm` to give the word; empty when the word is `--yes`.
 	Names string
-	// value: the call is answered at this Mac alone, never to a far device.
-	Here bool
+	// value: a paired Mac may ask the call; one not marked is answered at this Mac alone.
+	Far bool
 	// value: the call answers many times, each answer the whole document so far.
 	Watch bool
 	// value: the call answers through each, once when its input does not ask it to follow, then each new part as it
@@ -173,7 +175,7 @@ func metaOf[In, Out any](d Declaration[In, Out], watch bool) Meta {
 	if d.Names != "" && (d.Confirm == nil || !slices.ContainsFunc(inputs, func(in Input) bool { return in.Name == d.Names && in.Argument && !in.Optional })) {
 		panic(fmt.Sprintf("call: %s is confirmed by %q, which is no argument it needs, or it destroys nothing", d.Name, d.Names))
 	}
-	return Meta{Name: d.Name, Summary: d.Summary, Example: d.Example, Errors: d.Errors, Inputs: inputs, Confirms: d.Confirm != nil, Names: d.Names, Here: d.Here, Watch: watch, Reads: reflect.TypeFor[In](), Answers: reflect.TypeFor[Out]()}
+	return Meta{Name: d.Name, Summary: d.Summary, Example: d.Example, Errors: d.Errors, Inputs: inputs, Confirms: d.Confirm != nil, Names: d.Names, Far: d.Far, Watch: watch, Reads: reflect.TypeFor[In](), Answers: reflect.TypeFor[Out]()}
 }
 
 func inputsOf(in reflect.Type) ([]Input, error) {
@@ -189,14 +191,17 @@ func inputsOf(in reflect.Type) ([]Input, error) {
 		if optional {
 			how = "argument"
 		}
+		argument := how == "argument" || how == "words"
 		switch {
 		case field.Type.Kind() != reflect.String:
 			return nil, fmt.Errorf("input %s is not a string, the one kind this core derives", field.Name)
 		case name == "":
 			return nil, fmt.Errorf("input %s has no json name", field.Name)
-		case how != "argument" && how != "flag" && how != "switch":
-			return nil, fmt.Errorf("input %s is none of `call:\"argument\"`, `call:\"flag\"` and `call:\"switch\"`", field.Name)
-		case short != "" && how == "argument":
+		case !argument && how != "flag" && how != "switch":
+			return nil, fmt.Errorf("input %s is none of `call:\"argument\"`, `call:\"words\"`, `call:\"flag\"` and `call:\"switch\"`", field.Name)
+		case argument && slices.ContainsFunc(inputs, func(in Input) bool { return in.Rest }):
+			return nil, fmt.Errorf("input %s is an argument after the words, which take every word left", field.Name)
+		case short != "" && argument:
 			return nil, fmt.Errorf("input %s is written by a letter and is no flag", field.Name)
 		case short != "" && (len(short) != 1 || short[0] < 'a' || short[0] > 'z'):
 			return nil, fmt.Errorf("input %s is written by %q, which is not one small letter", field.Name, short)
@@ -207,7 +212,7 @@ func inputsOf(in reflect.Type) ([]Input, error) {
 		case how == "argument" && !optional && slices.ContainsFunc(inputs, func(in Input) bool { return in.Optional }):
 			return nil, fmt.Errorf("input %s is an argument needed after one that may be left out", field.Name)
 		}
-		inputs = append(inputs, Input{Name: name, Argument: how == "argument", Optional: optional, Switch: how == "switch", Help: field.Tag.Get("help"), Short: short})
+		inputs = append(inputs, Input{Name: name, Argument: argument, Rest: how == "words", Optional: optional, Switch: how == "switch", Help: field.Tag.Get("help"), Short: short})
 	}
 	return inputs, nil
 }

@@ -1,8 +1,10 @@
 brick: link
-purpose: 'Two engines talking: the door, the hello, the verdict per channel, and the mirror of a far Mac.'
-status: outline
+purpose: 'Two engines talking: the door, the hello, the verdict per channel, and the far Macs this Mac dialed.'
+status: living
 language: go
 needs:
     - core/kernel/call
     - core/kernel/channel
+    - core/kernel/confirmation
+    - core/kernel/failure
     - core/engine/device

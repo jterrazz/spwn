@@ -21,4 +21,5 @@ var Post = call.Declaration[PostInput, Posted]{
 	Summary: "Post a message to a channel of a project's board.",
 	Example: `board post general "the build is green"`,
 	Errors:  []failure.Mode{BadChannel, EmptyText, NoProject, StoreFailed},
+	Far:     true,
 }

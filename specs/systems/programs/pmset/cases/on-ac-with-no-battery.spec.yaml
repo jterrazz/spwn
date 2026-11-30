@@ -1,0 +1,8 @@
+description: a Mac with no battery draws from its power adapter, and says no battery line
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -g batt
+      exit: 0
+      stdout: |
+          Now drawing from 'AC Power'

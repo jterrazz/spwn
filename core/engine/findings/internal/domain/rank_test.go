@@ -36,8 +36,10 @@ func TestABadNeedRanksFirstThenWhatWasFoundThenWhatCouldNotBeRead(t *testing.T) 
 	}
 }
 
+// invariant: every machine is counted with what this Mac read of it, a needless one too, and a machine another Mac
+// reported under the same name is not this Mac's.
 func TestEveryMachineIsCountedANeedlessOneToo(t *testing.T) {
-	needs := []contract.Need{{Machine: "dev"}, {Machine: "dev"}, {Machine: "lab"}}
+	needs := []contract.Need{{From: here, Machine: "dev"}, {From: here, Machine: "dev"}, {From: here, Machine: "lab"}, {From: "mini", Machine: "dev"}}
 	want := []contract.Count{{Machine: "dev", Needs: 2}, {Machine: "lab", Needs: 1}, {Machine: "idle", Needs: 0}}
 	if got := domain.Counted([]string{"dev", "lab", "idle"}, needs); !slices.Equal(got, want) {
 		t.Errorf("counted %+v, want %+v", got, want)

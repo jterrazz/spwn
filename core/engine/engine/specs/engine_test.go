@@ -13,6 +13,8 @@ import (
 	"spwn.sh/core/kernel/channel"
 	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/configuration"
+	"spwn.sh/core/kernel/failure"
+	"spwn.sh/core/kernel/secret"
 	"spwn.sh/extensions/example"
 )
 
@@ -141,8 +143,34 @@ func TestAPlainQuitListsNoMachine(t *testing.T) {
 	}
 }
 
+// invariant: what the program that runs the machines said when it did not answer reaches the doctor's finding
+// screened, whether it said it in a plain error or in a failure whose subject was written whole.
+func TestTheDoctorSaysNoSecretTheFleetSaid(t *testing.T) {
+	token := "g" + "hp_" + strings.Repeat("A1b2C3d4E5", 4)
+	for _, said := range []error{
+		errors.New("tart: the registry refused " + token),
+		&failure.Error{Mode: failure.Unexpected, Subject: "the registry refused " + token},
+	} {
+		spaces := engine.Spaces{Fleet: func(func(string) (string, bool), []engine.Page) engine.Fleet {
+			return engine.Fleet{Names: func(context.Context) ([]string, error) { return nil, said }}
+		}}
+		ended := false
+		composed, err := engine.Over(fake.Configuration{}, &fake.Clock{}, engine.World{Project: t.TempDir(), Process: ending{&ended}}, spaces)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, answered, refused := command.Program{Name: "spwn", Calls: composed.Calls}.Told(context.Background(), []string{"engine", "doctor"})
+		if refused != "" || !strings.Contains(answered, `"check":"hypervisor"`) {
+			t.Fatalf("engine doctor: answered %q, refused %q, want the hypervisor's finding", answered, refused)
+		}
+		if strings.Contains(answered, token) || !strings.Contains(answered, secret.Marker) {
+			t.Errorf("engine doctor carries what the fleet said unscreened: %s", answered)
+		}
+	}
+}
+
 func listed[Out any](name string) call.Handler {
-	return call.Bind(call.Declaration[struct{}, Out]{Name: name, Summary: "List.", Example: strings.ReplaceAll(name, ".", " ")},
+	return call.Bind(call.Declaration[struct{}, Out]{Name: name, Summary: "List.", Example: strings.ReplaceAll(name, ".", " "), Far: true},
 		func(context.Context, struct{}) (Out, error) {
 			var out Out
 			return out, nil

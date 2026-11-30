@@ -38,6 +38,7 @@ var Set = call.Declaration[SetInput, Applied]{
 	Summary: "Set a setting on a machine, and say what it did.",
 	Example: "settings set dev timezone utc",
 	Errors:  []failure.Mode{UnknownSetting, BadValue, NotApplied, StoreFailed},
+	Far:     true,
 }
 
 var Get = call.Declaration[NameInput, Setting]{
@@ -45,6 +46,7 @@ var Get = call.Declaration[NameInput, Setting]{
 	Summary: "Read the value a setting has on a machine.",
 	Example: "settings show dev timezone",
 	Errors:  []failure.Mode{UnknownSetting, NotSet, StoreFailed},
+	Far:     true,
 }
 
 var Unset = call.Declaration[NameInput, Cleared]{
@@ -52,4 +54,5 @@ var Unset = call.Declaration[NameInput, Cleared]{
 	Summary: "Take a setting back from a machine, and say what was undone.",
 	Example: "settings unset dev timezone",
 	Errors:  []failure.Mode{UnknownSetting, NotSet, NotApplied, StoreFailed},
+	Far:     true,
 }

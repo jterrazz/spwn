@@ -1451,6 +1451,7 @@ flowchart BT
         core_kernel_page["page"]
         core_kernel_record["record"]
         core_kernel_schema["schema"]
+        core_kernel_secret["secret"]
     end
 
     subgraph core_extension["core/extension"]
@@ -1465,11 +1466,13 @@ flowchart BT
         core_engine_device["device"]
         core_engine_engine["engine"]
         core_engine_findings["findings"]
+        core_engine_link["link"]
         core_engine_memory["memory"]
         core_engine_migrations["migrations"]
         core_engine_navigation["navigation"]
         core_engine_permissions["permissions"]
         core_engine_system["system"]
+        core_engine_vault["vault"]
     end
 
     subgraph core_machine["core/machine"]
@@ -1485,7 +1488,7 @@ flowchart BT
     end
 
     subgraph core_os["core/os"]
-        core_os_itself[" "]
+        core_os_project["project"]
     end
 
     subgraph primitives["primitives"]
@@ -1499,6 +1502,7 @@ flowchart BT
     subgraph extensions["extensions"]
         extensions_accounts["accounts"]
         extensions_activity["activity"]
+        extensions_awake["awake"]
         extensions_example["example"]
         extensions_storage["storage"]
     end
