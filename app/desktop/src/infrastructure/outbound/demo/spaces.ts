@@ -1,6 +1,6 @@
 import type { Cell, PageDocument, Tone } from '@spwn/extension';
 
-import { ago, badge, call, count, marked, plain, pressed, quiet, tile } from './cells.ts';
+import { ago, badge, call, count, dotted, marked, plain, pressed, quiet, tile } from './cells.ts';
 
 type Said = readonly [first: string, second: string, third: string, fourth: string, fifth: string];
 
@@ -62,6 +62,79 @@ export const WORKFORCE: PageDocument = {
     ],
     none: 'An agent appears here as soon as one is made.',
     says: '6 agents · 3 teams · 2 sandboxes running',
+};
+
+type Placed = {
+    readonly agents: string;
+    readonly name: string;
+    readonly on: Cell;
+    readonly shares: string;
+    readonly up: string;
+};
+
+// value: a sandbox of the target: its name, the machine it runs on, its agents, the folders it shares and how long
+// value: it has been up, then its state; one that runs is entered, one that stopped has its logs read.
+function sandbox(placed: Placed, running: boolean): readonly Cell[] {
+    return [
+        marked('box', placed.name),
+        placed.on,
+        quiet(placed.agents),
+        quiet(placed.shares),
+        quiet(placed.up),
+        running ? badge('ok', 'Running') : badge('plain', 'Stopped'),
+        pressed(
+            running
+                ? call('Enter', 'sandboxes.enter', { target: placed.name })
+                : call('Logs', 'sandboxes.logs', { target: placed.name }),
+        ),
+    ];
+}
+
+/** The sandboxes of the Agent space, as their target draws them: one table, a row per sandbox. */
+export const SANDBOXES: PageDocument = {
+    actions: [call('New sandbox', 'sandboxes.create', { weight: 'primary' })],
+    blocks: [
+        {
+            columns: ['Sandbox', 'Runs on', 'Agents', 'Shares', 'Up for', 'State', ''],
+            kind: 'table',
+            none: 'No sandbox is listed.',
+            rows: [
+                sandbox(
+                    {
+                        agents: 'machine-guard leads · 1 more',
+                        name: 'lab',
+                        on: dotted('blue', 'linux-dev'),
+                        shares: '2 folders',
+                        up: '31 min',
+                    },
+                    true,
+                ),
+                sandbox(
+                    {
+                        agents: 'store-owner',
+                        name: 'shop',
+                        on: marked('mac', 'Mac mini'),
+                        shares: '1 folder',
+                        up: '1 h',
+                    },
+                    true,
+                ),
+                sandbox(
+                    {
+                        agents: 'wiki-owner leads · 1 more',
+                        name: 'docs',
+                        on: dotted('purple', 'macos-dev'),
+                        shares: '1 folder, read only',
+                        up: 'stopped 2 h ago',
+                    },
+                    false,
+                ),
+            ],
+            title: '',
+        },
+    ],
+    none: 'A sandbox appears here as soon as one is made.',
+    says: 'The isolated places on a machine where agents run together · 2 of 3 running',
 };
 
 type Run = {

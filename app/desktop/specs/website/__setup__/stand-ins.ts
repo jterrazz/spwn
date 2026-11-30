@@ -2,6 +2,7 @@ import type { StandIns } from '../../../src/infrastructure/outbound/demo/stand-i
 import { accounts } from './pages/accounts.ts';
 import { automations } from './pages/automations.ts';
 import { awake } from './pages/awake.ts';
+import { design } from './pages/design.ts';
 import { ports } from './pages/ports.ts';
 import { storage } from './pages/storage.ts';
 
@@ -28,6 +29,7 @@ export const STAND_INS: StandIns = {
         },
         page: awake,
     },
+    design: { page: design },
     ports: { onMachine: { says: '2 listening · 1 shared' }, page: ports },
     servers: { offOnMachine: true, onMachine: { says: 'off · starts with its Mac' } },
     storage: { onMachine: { says: '41 of 64 GB' }, page: storage },

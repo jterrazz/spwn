@@ -4,6 +4,7 @@ import type { Call, Contribution, Engine } from '../../../application/gateway/en
 import { AROUND } from '../../../application/navigation/state.ts';
 import { guided, PAIRED, PERMITTED } from './around.ts';
 import { call, READ } from './cells.ts';
+import { specs } from './checks.ts';
 import { checked, contributed, declared, recorded } from './declared.ts';
 import { housed, HOUSES } from './houses.ts';
 import { library, twin } from './library.ts';
@@ -12,7 +13,7 @@ import type { Need } from './machine.ts';
 import { lodge } from './machines.ts';
 import { extensions, navigation, sections } from './navigation.ts';
 import { libraried } from './shelves.ts';
-import { WORK, WORKFORCE } from './spaces.ts';
+import { SANDBOXES, WORK, WORKFORCE } from './spaces.ts';
 import type { StandIns } from './stand-in.ts';
 import type { Variant } from './variant.ts';
 
@@ -80,8 +81,10 @@ function written(
         [AROUND.devices]: () => PAIRED,
         [AROUND.settings]: () => PERMITTED,
         'agent/overview': () => WORKFORCE,
+        'agent/sandboxes': () => SANDBOXES,
         'machine/overview': () => overview(needed(contributions)),
         'os/overview': () => WORK,
+        'os/specs': specs,
     };
     const shelved = SPACES.find(
         (space) => page === libraried(space) || page.startsWith(`${libraried(space)}/`),

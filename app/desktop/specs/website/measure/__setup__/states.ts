@@ -65,6 +65,9 @@ export const STATES: readonly State[] = [
     { id: 'extensions', number: '31', query: '?page=machine/at:linux-dev', target: 'extensions' },
     { id: 'storage', number: '32', query: '?page=machine/storage', target: 'storage' },
     { id: 'ports', number: '33', query: '?page=machine/ports', target: 'ports' },
+    { id: 'specs', number: '34', query: '?page=os/specs', target: 'specs' },
+    { id: 'design', number: '35', query: '?page=os/design', target: 'design' },
+    { id: 'sandboxes', number: '36', query: '?page=agent/sandboxes', target: 'sandboxes' },
 ];
 
 // value: a part of the window that is measured: its name, where the reference draws it and where the desktop does,
@@ -234,5 +237,11 @@ export const ACCEPTED: readonly Accepted[] = [
         states: ['32'],
         why: 'The tree says plugin for the one installable thing, and no other word: what npm frees is the npm cache, as ruled on 2026-11-30, where the target says the word the border refuses. The words are the text of the record, the plugin and what goes joined.',
         words: [['npmpackage cache', 'npmnpm cache']],
+    },
+    {
+        parts: ['twig-note'],
+        states: ['34'],
+        why: 'A spec of the tree is written in the mono face, and so is its count: the reference fetches Geist Mono, and the desktop bundles no mono face, so its count is drawn in the mono face of the system, a quarter of a pixel wider.',
+        words: [],
     },
 ];
