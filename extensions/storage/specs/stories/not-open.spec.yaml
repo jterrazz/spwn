@@ -1,0 +1,21 @@
+description: with Spwn Next closed, an erase and a move say so and touch no file of the home
+
+fixture: [./__fixtures__/npm-home/]
+
+runs:
+    - command: storage erase 'This Mac' npm --confirm npm
+      exit: 3
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+      files:
+          .home/.npm/_cacache/index:
+              equals: |
+                  index
+    - command: storage move 'This Mac' npm --confirm npm
+      exit: 3
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+      files:
+          .home/.npm/_cacache/index:
+              equals: |
+                  index
