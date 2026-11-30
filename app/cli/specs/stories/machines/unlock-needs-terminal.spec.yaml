@@ -1,4 +1,4 @@
-description: with no person at the terminal to type the disk's password, an unlock is refused before Spwn is asked, exit 2
+description: with no person to type the disk's password, an unlock is refused before Spwn is asked, exit 2
 
 runs:
     - command: machines unlock mini

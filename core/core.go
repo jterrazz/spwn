@@ -222,8 +222,15 @@ func paired(reach engine.Reach) machine.Macs {
 		Answers: func(context.Context, string) bool { return false },
 		Tell:    reach.Tell,
 		Known:   filepath.Join(reach.State, "ssh"),
-		Every:   10 * time.Second,
-		Within:  time.Hour,
+		Look: func(ctx context.Context) bool {
+			select {
+			case <-ctx.Done():
+				return false
+			case <-time.After(10 * time.Second):
+				return true
+			}
+		},
+		Within: time.Hour,
 	}
 }
 

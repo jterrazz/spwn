@@ -115,9 +115,7 @@ command machines logs
 option machines logs --follow
 option machines logs --lines
 refusal machines logs not-open
-command machines unlock
 refusal machines unlock not-open
-command machines wake
 command machinefile list
 refusal machinefile list not-open
 refusal machinefile plan not-open

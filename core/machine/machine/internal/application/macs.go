@@ -11,14 +11,15 @@ import (
 
 // value: the paired Macs as the link reaches them: the Mac paired under a name, found false for a name the book does
 // not hold; the packet of a wake sent on the local network, none sending nothing; whether the Mac's engine answers
-// now; who tells the owner; the folder of the pre-boot known hosts; and how often and how long a told wake looks.
+// now; who tells the owner; the folder of the pre-boot known hosts; the wait before a told wake looks again, false
+// once it is to look no more; and how long a told wake looks.
 type Macs struct {
 	Mac     func(ctx context.Context, name string) (domain.Paired, bool, error)
 	Send    func(ctx context.Context, packet []byte) error
 	Answers func(ctx context.Context, name string) bool
 	Tell    func(title, body string)
 	Known   string
-	Every   time.Duration
+	Look    func(ctx context.Context) bool
 	Within  time.Duration
 }
 
@@ -50,8 +51,8 @@ func (m Macs) Unlock(ctx context.Context, in contract.MacInput) (contract.Unlock
 
 // invariant: a wake sends one Wake-on-LAN packet to the Mac's hardware address, unless --no-packet, which is refused
 // without --tell since it would do nothing. With --tell, the owner is told once, by a notice, the moment the Mac's
-// engine answers again, looked at every `Every` for `Within` after the wake answered; a Mac that never answers in that
-// time is told nothing.
+// engine answers again, looked at after each `Look` for `Within` after the wake answered; a Mac that never answers in
+// that time is told nothing.
 func (m Macs) Wake(ctx context.Context, in contract.WakeInput) (contract.Woken, error) {
 	tell, send := in.Tell == "true", in.NoPacket != "true"
 	if !send && !tell {
@@ -79,17 +80,13 @@ func (m Macs) Wake(ctx context.Context, in contract.WakeInput) (contract.Woken, 
 func (m Macs) watch(ctx context.Context, name string) {
 	ctx, stop := context.WithTimeout(ctx, m.Within)
 	defer stop()
-	ticker := time.NewTicker(m.Every)
-	defer ticker.Stop()
 	for {
 		if m.Answers(ctx, name) {
 			m.Tell("A Mac answers again", name+" answers again")
 			return
 		}
-		select {
-		case <-ctx.Done():
+		if !m.Look(ctx) {
 			return
-		case <-ticker.C:
 		}
 	}
 }
