@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -40,8 +41,8 @@ type asking struct {
 
 // value: what the desktop asks of the engine to draw its line and be judged by it, its tree and its pages: Activity
 // value: over every machine, then over the one its scope names; the Overview over every machine, with their needs;
-// value: Storage and Sign-ins of the running machine. The engine judges the extension API this tree speaks, and the
-// value: next one, which a desktop newer than the engine would speak.
+// value: Storage and Sign-ins of the running machine; then each list of the Agent and OS spaces. The engine judges the
+// value: extension API this tree speaks, and the next one, which a desktop newer than the engine would speak.
 var askings = []struct{ call, input string }{
 	{"engine.judge", fmt.Sprintf(`{"api":"%d"}`, extension.API)},
 	{"engine.judge", fmt.Sprintf(`{"api":"%d"}`, extension.API+1)},
@@ -53,6 +54,36 @@ var askings = []struct{ call, input string }{
 	{"pages.read", `{"page":"machine/overview"}`},
 	{"pages.read", `{"page":"machine/dev/storage"}`},
 	{"pages.read", `{"page":"machine/dev/sign-ins"}`},
+	{"pages.read", `{"page":"agent/agents"}`},
+	{"pages.read", `{"page":"agent/teams"}`},
+	{"pages.read", `{"page":"agent/sandboxes"}`},
+	{"pages.read", `{"page":"os/projects"}`},
+	{"pages.read", `{"page":"os/workflows"}`},
+}
+
+// value: the project the engine of the recording runs in, by the path of each of its files: the project `site`, two
+// agents of one team, the team, a sandbox on This Mac that holds both agents, and a workflow on a clock.
+var recordedFiles = map[string]string{
+	"spwn.yaml":              "name: site\nharness: claude-code\n",
+	"workflows/nightly.yaml": "kind: workflow\nagent: neo\nmachine: dev\non: {clock: '0 6 * * *'}\ntask: write the report\n",
+	"agents/neo.yaml":        "kind: agent\nsummary: Keeps the pages of the site.\nteam: core\nharness: claude-code\n",
+	"agents/trinity.yaml":    "kind: agent\nsummary: Reads what neo writes.\nteam: core\nharness: codex\n",
+	"teams/core.yaml":        "kind: team\ntitle: Core\nsummary: The two who keep the site.\n",
+	"sandboxes/lab.yaml":     "kind: sandbox\nagents:\n  - neo\n  - trinity\n",
+}
+
+func seededProject(t *testing.T) string {
+	t.Helper()
+	folder := t.TempDir()
+	for name, holds := range recordedFiles {
+		if err := os.MkdirAll(filepath.Join(folder, filepath.Dir(name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(folder, name), []byte(holds), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return folder
 }
 
 // value: one connection as the engine serves it: the line asked, and every line written back.
@@ -77,10 +108,11 @@ func TestTheRecordingTheDesktopReplaysIsWhatTheEngineAnswers(t *testing.T) {
 	home := t.TempDir()
 	released := mac.Programs(t, home, map[string]string{"dev": "running", "lab": "stopped"}, inside)
 	source := fake.Configuration{Variables: map[string]string{"PATH": released + ":/usr/bin:/bin", "HOME": home, "SPWN_ACTIVITY_EVERY": "0"}}
-	composed, err := core.Over(source, &fake.Clock{At: time.Unix(0, 0), Step: time.Minute}, core.World{Project: t.TempDir(), Computer: core.NoMac}, app.Extensions...)
+	composed, err := core.Over(source, &fake.Clock{At: time.Unix(0, 0), Step: time.Minute}, core.World{Project: seededProject(t), Computer: core.NoMac}, app.Extensions...)
 	if err != nil {
 		t.Fatal(err)
 	}
+	calls := slices.Concat(composed.Calls, core.Agents(composed, nil, composed.Project))
 	memory := t.TempDir()
 	t.Chdir(memory)
 	folder, err := os.Open(memory)
@@ -93,7 +125,7 @@ func TestTheRecordingTheDesktopReplaysIsWhatTheEngineAnswers(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer closed()
-	program := command.Program{Name: "spwn", Calls: composed.Calls}
+	program := command.Program{Name: "spwn", Calls: calls}
 	for _, beat := range beats {
 		if exit, _, refused := program.Told(context.Background(), []string{"engine", "beat", "dev"}); exit != 0 {
 			t.Fatalf("%s: exit %d\n%s", beat, exit, refused)
@@ -106,7 +138,7 @@ func TestTheRecordingTheDesktopReplaysIsWhatTheEngineAnswers(t *testing.T) {
 			t.Fatal(err)
 		}
 		conn := &connection{asked: strings.NewReader(string(line) + "\n")}
-		if err := command.Serve(context.Background(), conn, composed.Calls); err != nil {
+		if err := command.Serve(context.Background(), conn, calls); err != nil {
 			t.Fatalf("%s %s: %v", asked.call, asked.input, err)
 		}
 		lines := strings.Split(strings.ReplaceAll(strings.TrimSpace(conn.told.String()), home, ownHome), "\n")

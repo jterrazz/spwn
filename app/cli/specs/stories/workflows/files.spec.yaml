@@ -1,0 +1,13 @@
+description: the workflows of the folder are read from their files, with their agent, machine and trigger
+
+fixture: [../__fixtures__/open/, ./__fixtures__/nightly/]
+
+runs:
+    - command: workflows list
+      exit: 0
+      stdout: |
+          {"data":{"workflows":[{"name":"broken","unreached":"a file that is no workflow's"},{"name":"inbox","agent":"neo","machine":"dev","trigger":"watch inbox/new"},{"name":"nightly","agent":"neo","machine":"dev","trigger":"clock 0 6 * * *"}]},"citation":null,"machine":null}
+    - command: workflows
+      exit: 0
+      stdout: |
+          {"data":{"workflows":[{"name":"broken","unreached":"a file that is no workflow's"},{"name":"inbox","agent":"neo","machine":"dev","trigger":"watch inbox/new"},{"name":"nightly","agent":"neo","machine":"dev","trigger":"clock 0 6 * * *"}]},"citation":null,"machine":null}

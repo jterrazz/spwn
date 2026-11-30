@@ -275,8 +275,6 @@ refusal projects plan not-open
 refusal projects apply not-open
 refusal projects apply needs-confirmation
 refusal projects diff not-open
-command workflows list
-refusal workflows list not-open
 command workflows show
 refusal workflows show not-open
 command workflows logs
