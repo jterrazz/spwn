@@ -3,6 +3,7 @@ purpose: 'The settings of a machine, each one a named value that is set, read an
 status: living
 language: go
 needs:
+    - core/engine/system
     - core/kernel/call
     - core/kernel/effect
     - core/kernel/failure

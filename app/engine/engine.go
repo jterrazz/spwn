@@ -12,11 +12,13 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
 	"golang.org/x/sys/unix"
 
+	"spwn.sh/core/engine/engine/contract"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/configuration"
@@ -33,7 +35,7 @@ var (
 	Foreign = failure.Mode{
 		Code:   "engine.foreign",
 		Type:   failure.Refused,
-		When:   "the socket is not in a folder of spwn-next's own",
+		When:   "a folder the engine works in is not spwn-next's own",
 		Repair: "move aside what stands at that place, then open Spwn again: the engine makes its own folder there",
 	}
 	Unplaced = failure.Mode{
@@ -49,14 +51,31 @@ var (
 const socketBytes = 104
 
 // value: the engine as the program runs it while it is open: the calls it answers, the folder of the program's
-// state its socket lies in, empty when the home gives none, and the stream whose end closes it.
+// state its socket lies in, empty when the home gives none, the folder of the program's data the folder of its
+// machines lies in, held for this engine's own machines, and the stream whose end closes it.
 type Process struct {
 	Calls []call.Handler
 	State string
+	Data  string
 	Held  io.Reader
+	// value: what the calls of the engine's own life ask of this process; none for an engine nothing asks to end.
+	Life *Life
 	// value: the opening of the memory in the folder the engine holds, by its descriptor; none opens nothing.
 	Remember func(ctx context.Context, folder int) (closed func() error, err error)
+	// value: what keeps a line of the journal for an act that ended, by the name of its call; none keeps nothing.
+	Keep func(ctx context.Context, name string, err error) error
 }
+
+// value: what a run that ended on a restart answers, for its face to start the engine again in the same process.
+var Again = errors.New("the engine ends to start again")
+
+// value: the log the engine writes in its own folder, and the one it moved aside when that grew past `logBytes`.
+const (
+	logFolder = "logs"
+	logFile   = "engine.log"
+	logOlder  = "engine.1.log"
+	logBytes  = 1 << 20
+)
 
 func (p Process) socket() string { return filepath.Join(p.State, configuration.Socket) }
 
@@ -85,6 +104,15 @@ func (p Process) Run(ctx context.Context) error {
 	if named := len(p.socket()); named >= socketBytes {
 		return Unplaced.Of(p.socket() + ": " + strconv.Itoa(named) + " bytes, and a socket's path holds fewer")
 	}
+	came, err := unix.Open(".", unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC, 0)
+	if err != nil {
+		return Unplaced.Because(".", err)
+	}
+	defer unix.Close(came)
+	defer unix.Fchdir(came)
+	if refused := p.looked(); refused != nil {
+		return refused
+	}
 	folder, refused := p.trusted(true)
 	if refused != nil {
 		return refused
@@ -104,6 +132,14 @@ func (p Process) Run(ctx context.Context) error {
 	}
 	defer unix.Flock(int(lock.Fd()), unix.LOCK_UN)
 	if refused := p.stale(folder); refused != nil {
+		return refused
+	}
+	log, refused := p.logged(folder)
+	if refused != nil {
+		return refused
+	}
+	defer log.Close()
+	if refused := p.housed(); refused != nil {
 		return refused
 	}
 	if p.Remember != nil {
@@ -126,9 +162,117 @@ func (p Process) Run(ctx context.Context) error {
 		_, _ = io.Copy(io.Discard, p.Held)
 		end()
 	}()
-	go p.serve(ctx, listener)
-	<-ctx.Done()
+	write(log, "engine", "opened, pid "+strconv.Itoa(os.Getpid()))
+	p.Life.hold()
+	asked := make(chan struct{})
+	watching, unwatch := context.WithCancel(ctx)
+	defer unwatch()
+	var taken sync.WaitGroup
+	go p.serve(ctx, watching, listener, log, &taken, asked)
+	select {
+	case <-ctx.Done():
+		write(log, "engine", "closed")
+		return nil
+	case <-asked:
+	}
+	_ = listener.Close()
+	unwatch()
+	taken.Wait()
+	if p.Life.again() {
+		write(log, "engine", "restarting, pid "+strconv.Itoa(os.Getpid()))
+		return Again
+	}
+	write(log, "engine", "quit")
 	return nil
+}
+
+// invariant: the log is opened in the trusted folder through its descriptor: the folder `logs` made 0700 by
+// `Mkdirat` and opened with no link followed, then the file appended to, made 0600 and opened with no link followed;
+// each descriptor must say its owner's alone, a folder at 0700 and a regular file of one name. A log that grew past
+// `logBytes` is moved aside to `logOlder` first, through the same descriptor.
+func (p Process) logged(folder int) (*os.File, *failure.Error) {
+	if err := unix.Mkdirat(folder, logFolder, 0o700); err != nil && !errors.Is(err, unix.EEXIST) {
+		return nil, Unplaced.Because(p.State, err)
+	}
+	logs, refused := within(folder, logFolder, p.State)
+	if refused != nil {
+		return nil, refused
+	}
+	defer unix.Close(logs)
+	var was unix.Stat_t
+	if unix.Fstatat(logs, logFile, &was, unix.AT_SYMLINK_NOFOLLOW) == nil && was.Mode&unix.S_IFMT == unix.S_IFREG && was.Size > logBytes {
+		if err := unix.Renameat(logs, logFile, logs, logOlder); err != nil {
+			return nil, Unplaced.Because(p.State, err)
+		}
+	}
+	fd, err := unix.Openat(logs, logFile, unix.O_WRONLY|unix.O_APPEND|unix.O_CREAT|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0o600)
+	if errors.Is(err, unix.ELOOP) {
+		return nil, Foreign.Of(p.State + ": " + logFolder + "/" + logFile + " is a link")
+	}
+	if err != nil {
+		return nil, Unplaced.Because(p.State, err)
+	}
+	if !own(fd, unix.S_IFREG) {
+		_ = unix.Close(fd)
+		return nil, Foreign.Of(p.State + ": " + logFolder + "/" + logFile + " is not a log of its own")
+	}
+	return os.NewFile(uintptr(fd), filepath.Join(p.State, logFolder, logFile)), nil
+}
+
+// invariant: the folder of the machines is read before the engine writes anything, and nothing is made to read it:
+// the folder of the program's data is held to all that `trusted` holds the folder of the state to, and the folder of
+// the machines inside it, opened through its descriptor with no link followed, must be its owner's alone at 0700. A
+// folder not made yet is no failure; anything else refuses the engine before any effect.
+func (p Process) looked() *failure.Error {
+	if p.Data == "" {
+		return nil
+	}
+	data := Process{State: p.Data}
+	folder, refused := data.trusted(false)
+	if refused != nil || folder < 0 {
+		return refused
+	}
+	defer unix.Close(folder)
+	machines, refused := within(folder, configuration.Machines, p.Data)
+	if refused != nil {
+		if errors.Is(refused.Cause, unix.ENOENT) {
+			return nil
+		}
+		return refused
+	}
+	_ = unix.Close(machines)
+	return nil
+}
+
+// invariant: the folder of this engine's own machines is made with the checks of the folder of
+// the state: the folder of the program's data made and held by `trusted`, then the folder of the machines made 0700
+// in it by `Mkdirat` and opened through its descriptor with no link followed, its owner's alone at 0700. Anything else
+// refuses the engine before any call runs, so no machine is ever run in a folder that is not this engine's own.
+func (p Process) housed() *failure.Error {
+	if p.Data == "" {
+		return nil
+	}
+	data := Process{State: p.Data}
+	folder, refused := data.trusted(true)
+	if refused != nil {
+		return refused
+	}
+	defer unix.Close(folder)
+	if err := unix.Mkdirat(folder, configuration.Machines, 0o700); err != nil && !errors.Is(err, unix.EEXIST) {
+		return Unplaced.Because(p.Data, err)
+	}
+	machines, refused := within(folder, configuration.Machines, p.Data)
+	if refused != nil {
+		return refused
+	}
+	_ = unix.Close(machines)
+	return nil
+}
+
+// value: one line of the log: the time, the part of the program it is about, and what it says, tab apart; a line
+// that cannot be written is lost, and the engine goes on.
+func write(log io.Writer, from, says string) {
+	_, _ = io.WriteString(log, time.Now().UTC().Format(time.RFC3339)+"\t"+from+"\t"+says+"\n")
 }
 
 // invariant: with no engine, a reader holds the engine's folder as the engine does, and makes nothing in the home: a
@@ -228,7 +372,8 @@ func (p Process) shared(folder int) (*os.File, *failure.Error) {
 // invariant: the folder of the program's state is trusted by what it is, never by its name. It is made with `Mkdir`
 // where the home puts it, the parents it lacks made first, then opened with no link followed, and its descriptor
 // says the rest: a folder, its owner's alone at 0700; its parents, walked up by `..` from it, are the folders of the
-// home's `.local/state` and `.local` themselves, then the home; and none of its parents up to the root is a folder
+// home's `.local/state` (`.local/share` for the folder of its data) and `.local` themselves, then the home; and none
+// of its parents up to the root is a folder
 // of another program's state, the released Spwn's first, each known by its device and its number. Anything else
 // refuses the engine, and the descriptor is closed. A reader that makes nothing is handed -1 for a folder not there.
 func (p Process) trusted(making bool) (int, *failure.Error) {
@@ -254,6 +399,14 @@ func (p Process) trusted(making bool) (int, *failure.Error) {
 			return -1, Unplaced.Because(p.State, err)
 		}
 	}
+	return p.held()
+}
+
+// invariant: the folder of the program's state, made already, opened with no link followed and held to all that
+// `trusted` says of it, without writing anything.
+func (p Process) held() (int, *failure.Error) {
+	state := filepath.Dir(p.State)
+	local := filepath.Dir(state)
 	folder, err := unix.Open(p.State, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
 	if errors.Is(err, unix.ELOOP) || errors.Is(err, unix.ENOTDIR) {
 		return -1, Foreign.Of(p.State + ": a link, or no folder")
@@ -269,11 +422,11 @@ func (p Process) trusted(making bool) (int, *failure.Error) {
 }
 
 func (p Process) known(folder int, parents []string, home string) *failure.Error {
-	var own unix.Stat_t
-	if err := unix.Fstat(folder, &own); err != nil {
+	var self unix.Stat_t
+	if err := unix.Fstat(folder, &self); err != nil {
 		return Unplaced.Because(p.State, err)
 	}
-	if own.Mode&unix.S_IFMT != unix.S_IFDIR || own.Uid != uint32(os.Getuid()) || own.Mode&0o7777 != 0o700 {
+	if !ours(self, unix.S_IFDIR) {
 		return Foreign.Of(p.State + ": not yours alone with mode 0700")
 	}
 	var want []identity
@@ -298,7 +451,7 @@ func (p Process) known(folder int, parents []string, home string) *failure.Error
 		return Unplaced.Because(p.State, err)
 	}
 	defer func() { _ = unix.Close(at) }()
-	was := of(own)
+	was := of(self)
 	for depth := 0; ; depth++ {
 		up, err := unix.Openat(at, "..", unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC, 0)
 		if err != nil {
@@ -457,14 +610,13 @@ func (p Process) unbound(folder int, listener io.Closer, made identity) {
 	}
 }
 
-// invariant: one call runs at a time, a watch excepted, which answers beside the others until it ends.
-func (p Process) serve(ctx context.Context, listener net.Listener) {
+// invariant: one call runs at a time, a watch excepted, which answers beside the others until it ends. Every
+// connection taken is counted until it has answered, so an end asked by a call waits for each call taken before it
+// to answer whole: once the call that asked has answered, `asked` is closed, and the engine takes no other.
+func (p Process) serve(ctx, watching context.Context, listener net.Listener, log io.Writer, taken *sync.WaitGroup, asked chan struct{}) {
 	var one sync.Mutex
-	watches := map[string]bool{}
-	for _, handler := range p.Calls {
-		watches[handler.Meta().Name] = handler.Meta().Watch
-	}
-	handlers := p.guarded(&one, watches)
+	var once sync.Once
+	handlers := p.guarded(&one, watching, log)
 	go func() {
 		<-ctx.Done()
 		_ = listener.Close()
@@ -474,24 +626,48 @@ func (p Process) serve(ctx context.Context, listener net.Listener) {
 		if err != nil {
 			return
 		}
+		taken.Add(1)
 		go func() {
+			defer taken.Done()
 			defer conn.Close()
 			stopped := context.AfterFunc(ctx, func() { _ = conn.Close() })
 			defer stopped()
 			_ = command.Serve(ctx, conn, handlers)
+			if p.Life.asked() {
+				once.Do(func() { close(asked) })
+			}
 		}()
 	}
 }
 
-func (p Process) guarded(one *sync.Mutex, watches map[string]bool) []call.Handler {
+// invariant: a watch and a follow answer in a context that ends when an end is asked, so they never hold the engine
+// open; every other call runs alone, to its end. A call that fails is a line of the log, said under the noun of its call, by its
+// code alone, never its input.
+func (p Process) guarded(one *sync.Mutex, watching context.Context, log io.Writer) []call.Handler {
 	guarded := make([]call.Handler, len(p.Calls))
 	for i, handler := range p.Calls {
-		guarded[i] = handler
-		if !watches[handler.Meta().Name] {
-			guarded[i] = alone{Handler: handler, one: one}
+		guarded[i] = logging{Handler: alone{Handler: handler, one: one}, log: log}
+		if meta := handler.Meta(); meta.Watch || meta.Follows {
+			guarded[i] = logging{Handler: watched{Handler: handler, watching: watching}, log: log}
+		}
+		if handler.Meta().Confirms && p.Keep != nil {
+			guarded[i] = journaled{Handler: guarded[i], keep: p.Keep}
 		}
 	}
 	return guarded
+}
+
+// invariant: an act is a call that asks for the word before it runs. Each one that ended keeps one line of the
+// journal, by its declared name and what it ended on; the answer is the act's, whether the line was kept or not.
+type journaled struct {
+	call.Handler
+	keep func(ctx context.Context, name string, err error) error
+}
+
+func (j journaled) Invoke(ctx context.Context, in json.RawMessage, each func(any)) (any, error) {
+	out, err := j.Handler.Invoke(ctx, in, each)
+	_ = j.keep(context.WithoutCancel(ctx), j.Meta().Name, err)
+	return out, err
 }
 
 type alone struct {
@@ -503,4 +679,293 @@ func (a alone) Invoke(ctx context.Context, in json.RawMessage, each func(any)) (
 	a.one.Lock()
 	defer a.one.Unlock()
 	return a.Handler.Invoke(ctx, in, each)
+}
+
+type watched struct {
+	call.Handler
+	watching context.Context
+}
+
+func (w watched) Invoke(ctx context.Context, in json.RawMessage, each func(any)) (any, error) {
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	ended := context.AfterFunc(w.watching, stop)
+	defer ended()
+	return w.Handler.Invoke(ctx, in, each)
+}
+
+type logging struct {
+	call.Handler
+	log io.Writer
+}
+
+func (l logging) Invoke(ctx context.Context, in json.RawMessage, each func(any)) (any, error) {
+	out, err := l.Handler.Invoke(ctx, in, each)
+	if err != nil {
+		meta := l.Handler.Meta()
+		write(l.log, meta.Brick(), meta.Name+" refused: "+string(failure.From(err).Mode.Code))
+	}
+	return out, err
+}
+
+// value: the process the program runs in, as the calls of its own life ask it, for the engine held open and for the
+// command line alike: the folder of the program's state it reads, whether it holds the engine, and the end a call
+// asked, nothing, a quit or a restart.
+type Life struct {
+	State   string
+	holding atomic.Bool
+	ending  atomic.Int32
+}
+
+const (
+	quitting   int32 = 1
+	restarting int32 = 2
+)
+
+func (l *Life) End(again bool) {
+	if l == nil || !l.holding.Load() {
+		return
+	}
+	l.ending.CompareAndSwap(0, map[bool]int32{false: quitting, true: restarting}[again])
+}
+
+func (l *Life) Held() bool { return l != nil && l.holding.Load() }
+
+func (l *Life) hold() {
+	if l != nil {
+		l.holding.Store(true)
+	}
+}
+
+func (l *Life) asked() bool { return l != nil && l.ending.Load() != 0 }
+
+func (l *Life) again() bool { return l != nil && l.ending.Load() == restarting }
+
+func (l *Life) process() Process { return Process{State: l.State} }
+
+// invariant: an engine answers when something takes a connection on the socket at its place.
+func (l *Life) Answers() bool {
+	if l == nil || l.State == "" {
+		return false
+	}
+	conn, err := net.DialTimeout("unix", filepath.Join(l.State, configuration.Socket), time.Second)
+	if err != nil {
+		return false
+	}
+	_ = conn.Close()
+	return true
+}
+
+// invariant: the program a folder of the search holds under the name is the first regular file there that someone
+// may run, in the order of the folders, a folder that is no absolute path skipped as the system skips it; it is
+// this program's own when it is the file this process runs, links followed. Nothing is run or written to read it.
+func (l *Life) First(name string, search []string) (string, bool) {
+	var own os.FileInfo
+	if self, err := os.Executable(); err == nil {
+		own, _ = os.Stat(self)
+	}
+	for _, folder := range search {
+		if !filepath.IsAbs(folder) {
+			continue
+		}
+		candidate := filepath.Join(folder, name)
+		info, err := os.Stat(candidate)
+		if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0 {
+			continue
+		}
+		return candidate, own != nil && os.SameFile(info, own)
+	}
+	return "", false
+}
+
+// value: the log the engine writes in the folder of the program's state, read as `logs` reads it, and how often a
+// follow looks for the lines written since.
+type Log struct {
+	State string
+	Every time.Duration
+}
+
+func (g Log) File() string {
+	if g.State == "" {
+		return ""
+	}
+	return filepath.Join(g.State, logFolder, logFile)
+}
+
+// invariant: the log is read as it is written, through a descriptor of the trusted folder and with no link
+// followed, the older file first; a folder not made yet holds no line, and nothing is written to read it. A follow
+// reads the file again at each tick from where it stopped, a whole line at a time; a file that is no longer the one
+// it read, or that is shorter, is read from its start.
+func (g Log) Read(ctx context.Context, follow bool, each func([]contract.Line)) error {
+	var lines []contract.Line
+	var at mark
+	for _, name := range []string{logOlder, logFile} {
+		read, now, err := g.from(name, mark{})
+		if err != nil {
+			return err
+		}
+		lines = append(lines, read...)
+		at = now
+	}
+	each(lines)
+	if !follow {
+		return nil
+	}
+	every := g.Every
+	if every == 0 {
+		every = 200 * time.Millisecond
+	}
+	tick := time.NewTicker(every)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-tick.C:
+		}
+		read, now, err := g.from(logFile, at)
+		if err != nil {
+			return err
+		}
+		at = now
+		if len(read) > 0 {
+			each(read)
+		}
+	}
+}
+
+// value: how far a file of the log was read: which file it was, and the bytes of whole lines read in it.
+type mark struct {
+	file   identity
+	offset int64
+}
+
+func (g Log) from(name string, was mark) ([]contract.Line, mark, error) {
+	folder, refused := Process{State: g.State}.held()
+	if refused != nil {
+		if errors.Is(refused.Cause, unix.ENOENT) {
+			return nil, mark{}, nil
+		}
+		return nil, mark{}, refused
+	}
+	defer unix.Close(folder)
+	logs, refused := within(folder, logFolder, g.State)
+	if refused != nil {
+		if errors.Is(refused.Cause, unix.ENOENT) {
+			return nil, mark{}, nil
+		}
+		return nil, mark{}, refused
+	}
+	defer unix.Close(logs)
+	fd, err := unix.Openat(logs, name, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
+	if errors.Is(err, unix.ENOENT) {
+		return nil, mark{}, nil
+	}
+	if err != nil || !own(fd, unix.S_IFREG) {
+		if err == nil {
+			_ = unix.Close(fd)
+		}
+		return nil, mark{}, Foreign.Of(filepath.Join(g.State, logFolder, name) + ": not a log of its own")
+	}
+	file := os.NewFile(uintptr(fd), name)
+	defer file.Close()
+	var st unix.Stat_t
+	if err := unix.Fstat(fd, &st); err != nil {
+		return nil, mark{}, Unplaced.Because(g.State, err)
+	}
+	now := mark{file: of(st), offset: was.offset}
+	if now.file != was.file || st.Size < was.offset {
+		now.offset = 0
+	}
+	if _, err := file.Seek(now.offset, io.SeekStart); err != nil {
+		return nil, mark{}, Unplaced.Because(g.State, err)
+	}
+	raw, err := io.ReadAll(file)
+	if err != nil {
+		return nil, mark{}, Unplaced.Because(g.State, err)
+	}
+	whole := strings.LastIndexByte(string(raw), '\n') + 1
+	now.offset += int64(whole)
+	var lines []contract.Line
+	for _, row := range strings.Split(string(raw[:whole]), "\n") {
+		if at, rest, cut := strings.Cut(row, "\t"); cut {
+			from, says, _ := strings.Cut(rest, "\t")
+			lines = append(lines, contract.Line{At: at, From: from, Says: says})
+		}
+	}
+	return lines, now, nil
+}
+
+// invariant: the folder of the program's state is held to all that the engine holds it to, and nothing is made: a
+// folder not made yet is no failure.
+func (l *Life) Foreign() string {
+	folder, refused := l.process().held()
+	if refused != nil {
+		if errors.Is(refused.Cause, unix.ENOENT) {
+			return ""
+		}
+		return refused.Subject
+	}
+	_ = unix.Close(folder)
+	return ""
+}
+
+// invariant: a socket is left when one stands at the engine's place, read with no link followed, and nothing answers
+// on it; it is never removed here.
+func (l *Life) Stale() string {
+	socket := filepath.Join(l.State, configuration.Socket)
+	var st unix.Stat_t
+	if unix.Lstat(socket, &st) != nil || st.Mode&unix.S_IFMT != unix.S_IFSOCK {
+		return ""
+	}
+	if conn, err := net.DialTimeout("unix", socket, time.Second); err == nil {
+		_ = conn.Close()
+		return ""
+	}
+	return socket
+}
+
+// invariant: a folder inside the trusted one, opened through its descriptor with no link followed, must be its
+// owner's alone at 0700.
+func within(folder int, name, state string) (int, *failure.Error) {
+	fd, err := unix.Openat(folder, name, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
+	if errors.Is(err, unix.ELOOP) || errors.Is(err, unix.ENOTDIR) {
+		return -1, Foreign.Of(state + ": " + name + " is a link, or no folder")
+	}
+	if err != nil {
+		return -1, Unplaced.Because(state, err)
+	}
+	if !own(fd, unix.S_IFDIR) {
+		_ = unix.Close(fd)
+		return -1, Foreign.Of(state + ": " + name + " is not yours alone with mode 0700")
+	}
+	return fd, nil
+}
+
+func own(fd int, kind uint32) bool {
+	var st unix.Stat_t
+	return unix.Fstat(fd, &st) == nil && ours(st, kind)
+}
+
+// value: whether a file is its owner's alone: a folder at 0700, or a regular file of one name that neither the group
+// nor the others may read.
+func ours(st unix.Stat_t, kind uint32) bool {
+	if st.Mode&unix.S_IFMT != kind || st.Uid != uint32(os.Getuid()) {
+		return false
+	}
+	if kind == unix.S_IFDIR {
+		return st.Mode&0o7777 == 0o700
+	}
+	return st.Nlink == 1 && st.Mode&0o077 == 0
+}
+
+// invariant: a restart starts the engine again in the process that held it, by its own program, its own words and
+// the environment it was handed whole, so the parent that holds its stdin never sees it end. It answers only when
+// the program cannot be started again.
+func Restart() error {
+	program, err := os.Executable()
+	if err != nil {
+		return Unplaced.Because("the program", err)
+	}
+	return Unplaced.Because(program, syscall.Exec(program, os.Args, syscall.Environ()))
 }

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"testing"
 
-	"spwn.sh/core/engine/memory/specs/fake"
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/kernel/record"
 	"spwn.sh/core/kernel/schema"
@@ -26,8 +25,8 @@ var described = schema.Document[probe]{
 
 var store = record.Declare("probe.says", record.Refillable, described)
 
-func book() (record.Book[probe], *fake.Shelf) {
-	shelf := fake.New()
+func book() (record.Book[probe], *record.Process) {
+	shelf := record.InProcess()
 	return record.Open(store, described, shelf), shelf
 }
 
@@ -115,7 +114,9 @@ func TestAStoreThatCannotBeJudgedIsRefusedWhenItIsDeclared(t *testing.T) {
 	for name, declare := range map[string]func(){
 		"a name of no noun":    func() { record.Declare("says", record.Kept, described) },
 		"a keeping of no kind": func() { record.Declare("probe.says", record.Keeping("forever"), described) },
-		"a book of another":    func() { record.Open(store, schema.Document[probe]{Kind: "other", Root: described.Root}, fake.New()) },
+		"a book of another": func() {
+			record.Open(store, schema.Document[probe]{Kind: "other", Root: described.Root}, record.InProcess())
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			defer func() {

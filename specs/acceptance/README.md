@@ -21,6 +21,12 @@ specs/acceptance/
   pending.txt            the stories no real run has passed yet
 ```
 
+## Pending
+
+Each case is owed on a real machine of the system it names, and stays a line here until its attestation has run there and passed.
+
+- **macOS: a link out named by a case variant of its name is never reached through.** A project holds `Out`, a link to a folder outside; `machinefile plan dev --file out/Machinefile`, and the door's `Read` and `Write` of `out/…`, `OUT/…` and `oUt/…`, are each refused as `system.link` or `system.no-folder`, and nothing outside is read or changed. A case-sensitive folder cannot fail it, so Linux proves nothing. Attestation: the case told by the built program in a project on the case-insensitive APFS volume of a throwaway macOS guest, its exit status and its output written beside this line.
+
 ## Not here yet
 
 - The runner: each story is run by hand in the new engine's test account (the REAL lot), and no rule yet holds `pending.txt` to the stories.

@@ -212,7 +212,7 @@ func refusal(e extension.Extension) string {
 		if !noun.MatchString(kind.Name) || kind.Accepts == nil {
 			return fmt.Sprintf("the kind %q has no name or no schema", kind.Name)
 		}
-		if _, err := Entries(kind, nil); err != nil {
+		if _, err := Entries(context.Background(), kind, nil); err != nil {
 			return fmt.Sprintf("the kind %s ships an entry it does not accept: %v", kind.Name, err)
 		}
 	}

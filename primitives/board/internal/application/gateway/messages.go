@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"context"
 	"errors"
 
 	"spwn.sh/primitives/board/internal/domain"
@@ -12,7 +13,7 @@ var ErrNoProject = errors.New("the project folder does not exist")
 type Messages interface {
 	// invariant: a message is added after every message its channel holds,
 	// and none is ever rewritten.
-	Append(project string, channel domain.Channel, text string) error
+	Append(ctx context.Context, project string, channel domain.Channel, text string) error
 	// invariant: found is false for a channel nothing was posted to.
-	Texts(project string, channel domain.Channel) (texts []string, found bool, err error)
+	Texts(ctx context.Context, project string, channel domain.Channel) (texts []string, found bool, err error)
 }

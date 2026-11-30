@@ -7,8 +7,8 @@ needs:
     - core/kernel/call
     - core/kernel/channel
     - core/kernel/command
-    - core/kernel/confirmation
     - core/kernel/configuration
+    - core/kernel/confirmation
     - core/kernel/effect
     - core/kernel/failure
     - core/kernel/page
@@ -19,6 +19,7 @@ needs:
     - core/engine/findings
     - core/engine/memory
     - core/engine/migrations
+    - core/engine/system
     - core/engine/device
 publishes:
     calls:
@@ -27,14 +28,14 @@ publishes:
         - extensions.show
         - configuration.show
         - engine.beat
+        - engine.quit
+        - engine.restart
+        - engine.doctor
+        - engine.logs
         - extensions.on
         - extensions.off
     owed:
-        - engine.quit
-        - engine.restart
         - engine.upgrade
-        - engine.doctor
-        - engine.logs
         - engine.uninstall
         - preferences.show
     plans:
@@ -60,10 +61,11 @@ publishes:
         engine.upgrade:
             - { name: check, as: switch }
             - { name: channel, as: option, takes: text, grammar: name }
-        engine.doctor: []
+        engine.doctor:
+            - { name: path, as: option, takes: text, grammar: free }
         engine.logs:
-            - { name: follow, as: switch }
-            - { name: lines, as: option, takes: number }
+            - { name: follow, as: switch, short: f }
+            - { name: lines, as: option, takes: number, short: n }
             - { name: since, as: option, takes: duration }
             - { name: extension, as: option, of: extensions }
         engine.uninstall: []
@@ -80,11 +82,17 @@ publishes:
         extensions.list: []
         configuration.show: []
         engine.status: []
-        engine.quit: []
+        engine.quit:
+            [
+                engine.machines-unread,
+                engine.machine-kept,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
         engine.restart: []
         engine.upgrade: []
         engine.doctor: []
-        engine.logs: []
+        engine.logs: [engine.bad-lines, engine.bad-since, engine.logs-unread]
         engine.uninstall: []
         extensions.show: [engine.no-extension]
         extensions.on:

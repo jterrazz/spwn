@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
+	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/machine/machinefile/contract"
 	"spwn.sh/core/machine/machinefile/internal/application"
@@ -11,9 +12,9 @@ import (
 )
 
 // invariant: the brick gives its calls through the same API an extension does, and is handed every key the program
-// was given; it reaches for neither.
-func Compose(project string, keys []extension.Key) extension.Extension {
-	machinefiles := application.Machinefiles{Files: files.Project{Root: project}, Keys: keys}
+// was given and the files of the project, through the door below its folder; it reaches for none of them.
+func Compose(project system.Files, keys []extension.Key) extension.Extension {
+	machinefiles := application.Machinefiles{Files: files.Project{Files: project}, Keys: keys}
 	return extension.Extension{
 		Name:      "machinefile",
 		Summary:   "The file that declares a machine, read key by key, planned and applied.",
@@ -29,8 +30,8 @@ func Compose(project string, keys []extension.Key) extension.Extension {
 // value: what the file a machine follows declares under one key, read through the handle of this brick on that
 // machine, which `open` answers: the file's name and the document under the key; follows is false for a machine that
 // follows no file. The key is the asker's: this brick names none.
-func Declared(project string, open func(ctx context.Context, machine string) (extension.Machine, error)) func(ctx context.Context, machine, key string) (string, json.RawMessage, bool, error) {
-	machinefiles := application.Machinefiles{Files: files.Project{Root: project}}
+func Declared(project system.Files, open func(ctx context.Context, machine string) (extension.Machine, error)) func(ctx context.Context, machine, key string) (string, json.RawMessage, bool, error) {
+	machinefiles := application.Machinefiles{Files: files.Project{Files: project}}
 	return func(ctx context.Context, machine, key string) (string, json.RawMessage, bool, error) {
 		handle, err := open(ctx, machine)
 		if err != nil {

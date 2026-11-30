@@ -119,6 +119,44 @@ func TestAFlagIsWrittenByItsLetterToo(t *testing.T) {
 	}
 }
 
+type readInput struct {
+	Follow string `json:"follow" call:"switch" short:"f" help:"keep answering"`
+}
+
+var read = call.Bind(call.Declaration[readInput, readInput]{
+	Name:    "specimen.read",
+	Summary: "Read what was written.",
+	Example: "specimen read -f",
+}, func(_ context.Context, in readInput) (readInput, error) {
+	return in, nil
+})
+
+// invariant: a switch declared with a letter is written by either, never both; by its letter it takes no value
+// either, and its help and usage say the letter.
+func TestASwitchIsWrittenByItsLetterToo(t *testing.T) {
+	usage := "command.bad-usage: demo specimen read [--follow|-f] [--json]"
+	cases := map[string]struct {
+		args     []string
+		exit     failure.Exit
+		answered string
+		refused  string
+	}{
+		"by its letter":            {[]string{"specimen", "read", "-f"}, 0, `{"follow":"true"}` + "\n", ""},
+		"by its name":              {[]string{"specimen", "read", "--follow"}, 0, `{"follow":"true"}` + "\n", ""},
+		"both":                     {[]string{"specimen", "read", "-f", "--follow"}, 2, "", usage},
+		"its letter takes no word": {[]string{"specimen", "read", "-f", "now"}, 2, "", usage},
+	}
+	for name, c := range cases {
+		exit, answered, refused := command.Program{Name: "demo", Calls: []call.Handler{read}}.Told(context.Background(), c.args)
+		if exit != c.exit || answered != c.answered || refused != c.refused {
+			t.Errorf("%s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", name, exit, c.exit, answered, c.answered, refused, c.refused)
+		}
+	}
+	if help := command.Help("demo", read.Meta()); !strings.Contains(help, "  --follow, -f: keep answering\n") {
+		t.Errorf("the help does not say the letter:\n%s", help)
+	}
+}
+
 func TestTheWordsOfACommandNameTheCallAnAnswerReaches(t *testing.T) {
 	program := command.Program{Name: "demo", Calls: []call.Handler{greet, status}, Excepted: map[string]string{"say hi": "specimen.greet", "gone": "specimen.gone"}}
 	for _, c := range []struct {

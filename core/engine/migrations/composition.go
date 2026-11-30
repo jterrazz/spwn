@@ -9,7 +9,8 @@ import (
 	"spwn.sh/core/kernel/schema"
 )
 
-// value: the chain, in order, from a memory that starts empty.
+// value: the chain, in order, from a memory that starts empty. The journal starts empty too, since nothing of the
+// released program is read.
 var steps = []memory.Step{
 	{
 		Number: 1,
@@ -19,6 +20,12 @@ var steps = []memory.Step{
 	},
 	{
 		Number: 2,
+		Says:   "the journal is kept, and starts empty",
+		Shapes: map[string]string{"journal.lines": "2c7cc6bb1f1dffb7"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
+	{
+		Number: 3,
 		Says:   "the book of the devices this Mac lets in is kept, one document whose head the keychain holds",
 		Shapes: map[string]string{"device.book": "a4459e1519e5737f"},
 		Change: func(context.Context, memory.Rows) error { return nil },

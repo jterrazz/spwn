@@ -7,14 +7,14 @@ A channel is one family of calls. Its mark is the hash of what its documents car
 The hello is format 1, and its link mark is `sha256:2cfc95d2d5d4974670a6204d7a9c3003fec182359ff6249114ff2de6e73b3d45`.
 
 - `accounts`: a channel of 3 calls, marked `sha256:7754899d1db4cdbf8fb1061ab990492e15f9e1127007fcdec88616a547f3ab2b`
-- `activity`: a channel of 1 call, marked `sha256:b6168093963cfeb551f3722a1d0a090510686fedf1a8397cc1f0e429d7754bf5`
+- `activity`: a channel of 1 call, marked `sha256:f6b24232cf6dd21fc4bd120818c22d58db5221da89355f0e74ac7f09ef2268a4`
 - `agents`: a channel of 1 call, marked `sha256:22119addff5246b1a5218ab8b1b77022ebfbb1a42e60d6663075c231040136cb`
 - `board`: a channel of 2 calls, marked `sha256:9923d545d8da317aa83a0476871d5acb4e8035d5d007125984c15bffe1c9a3d8`
 - `configuration`: a channel of 1 call, marked `sha256:ebfe4c189d757fbd5011f10421ebe92f7eeb361407f61b0ca6e6ccc39e0468ad`
-- `devices`: a channel of 4 calls, marked `sha256:00ec5065d35182c11c6aa64ec809b5d35704c211f8e36358c4eff1ac91453771`
-- `engine`: a channel of 2 calls, marked `sha256:6784bba120ed642b056cc2a32429600e7c9f51b1f56aff7d777febe6a8e3756e`
+- `engine`: a channel of 6 calls, marked `sha256:e580fa1c63f4213f57f47108557938f27d0179825521b90eb2a62cd030ff855f`
 - `extensions`: a channel of 4 calls, marked `sha256:1db0f64f99e641875060ee7ed44fb3a115bcd78f79a1963d3a618f6dd7ea5761`
-- `machinefile`: a channel of 2 calls, marked `sha256:8dafcde771a8198fb32c5c76e17cbc110a09164cff1840b38bf39b033ce888c1`
+- `journal`: a channel of 2 calls, marked `sha256:4ef4615e2dde5cc290151e67758b4c04dfd9721a52f408ffdcc92a76204df6a6`
+- `machinefile`: a channel of 2 calls, marked `sha256:061a172171ba331b63c610a48f4199bf61abb6fde498db43945e5e9ca4dd9393`
 - `machines`: a channel of 5 calls, marked `sha256:91e4b351d498723c9660a698149a8f8fe5e3ba8705c12bedc1cd7e19d22c8112`
 - `memory`: a channel of 2 calls, marked `sha256:8af19cde771969999c1c7b6679b144b2798f4bf87fd2930471144f293490421a`
 - `navigation`: a channel of 1 call, marked `sha256:b31dac1afb1d9b6aaa97ef5dbc45a8a6e565b321ad9d0fe7117b02f61448d552`

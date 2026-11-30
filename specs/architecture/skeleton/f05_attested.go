@@ -22,8 +22,8 @@ const fakeRows = fakeSystems + "/attested/*.yaml"
 
 const fakePending = fakeSystems + "/pending.txt"
 
-// invariant: a case is attested when, on each system that has the program its folder names, a row a real run wrote in
-// the file of that system names its path and the hash of its bytes. A row attests its own system alone, and a case
+// invariant: a case is attested when, on each system that has the program its folder names and the kernel it needs, a
+// row a real run wrote in the file of that system names its path and the hash of its bytes. A row attests its own system alone, and a case
 // edited by hand is attested no more. No clock is read: what is stale is a hash.
 func (t Tree) attested() []string {
 	var v []string
@@ -54,6 +54,10 @@ func (t Tree) attested() []string {
 		}
 	}
 	cases, _ := fs.Glob(t.FS, fakeCases)
+	var parsed map[string]systems.Case
+	if sub, err := fs.Sub(t.FS, fakeSystems); err == nil {
+		parsed, _ = systems.Read(sub)
+	}
 	for _, file := range cases {
 		read, _ := fs.ReadFile(t.FS, file)
 		sum := sha256.Sum256(read)
@@ -61,7 +65,7 @@ func (t Tree) attested() []string {
 		program := strings.Split(name, "/")[1]
 		var missing []string
 		for _, system := range systems.All() {
-			if system.Has([]string{program}) && !rows[system.Name+" "+name+" sha256:"+hex.EncodeToString(sum[:])] {
+			if system.Runs(program, parsed[name]) && !rows[system.Name+" "+name+" sha256:"+hex.EncodeToString(sum[:])] {
 				missing = append(missing, system.Name)
 			}
 		}

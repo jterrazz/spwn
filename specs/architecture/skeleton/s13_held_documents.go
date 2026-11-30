@@ -16,7 +16,7 @@ var ruleS13 = Rule{ID: "S-13", Name: "every described document is held to its pr
 // invariant: a document a person writes, described on the schema, is held by the gate: the folder that describes one
 // is the folder of a document `Documents` lists, so no description has properties that nothing proves and no line
 // says wait. The one description it leaves is a record of the engine's memory, the very description a store of
-// `record` is declared with: no person writes it, its cases are a person's files, and the memory's tests prove it.
+// `record` is declared with, or the function named there that makes it: no person writes it, its cases are a person's files, and the memory's tests prove it.
 // Every other description in the same file is still held.
 func (t Tree) heldDocuments() []string {
 	var v []string
@@ -74,7 +74,8 @@ func folders(read *ast.File) map[string]string {
 }
 
 // value: the descriptions a store of the engine's memory is declared with, each as `<folder>.<name>`: the third
-// argument of a call to `record.Declare`, a name of the package that declares the store or of one it imports.
+// argument of a call to `record.Declare`, a name of the package that declares the store or of one it imports, or the
+// function called there that makes it, as a history is made under the line its part says.
 func (t Tree) memoryRecords() []string {
 	var kept []string
 	for _, file := range t.zoneFiles(isGo) {
@@ -91,7 +92,11 @@ func (t Tree) memoryRecords() []string {
 			if called, isSelector := declared.Fun.(*ast.SelectorExpr); !isSelector || called.Sel.Name != "Declare" || !isName(called.X, records) {
 				return true
 			}
-			switch described := declared.Args[2].(type) {
+			described := declared.Args[2]
+			if made, isCall := described.(*ast.CallExpr); isCall {
+				described = made.Fun
+			}
+			switch described := described.(type) {
 			case *ast.Ident:
 				kept = append(kept, path.Dir(file)+"."+described.Name)
 			case *ast.SelectorExpr:
@@ -123,6 +128,9 @@ func (t Tree) describes(file string, recorded []string) bool {
 		if spec, isValue := n.(*ast.ValueSpec); isValue && len(spec.Names) > 0 && !slices.ContainsFunc(spec.Names, func(name *ast.Ident) bool {
 			return !slices.Contains(recorded, path.Dir(file)+"."+name.Name)
 		}) {
+			return false
+		}
+		if made, isFunc := n.(*ast.FuncDecl); isFunc && made.Recv == nil && slices.Contains(recorded, path.Dir(file)+"."+made.Name.Name) {
 			return false
 		}
 		var generic ast.Expr
