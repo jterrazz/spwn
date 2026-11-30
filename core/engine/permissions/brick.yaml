@@ -1,28 +1,21 @@
 brick: permissions
-purpose: 'The consents the system of a machine gives Spwn, each one checked and asked for.'
+purpose: 'The consents macOS gives Spwn on the Mac it runs on, each read truthfully and asked for.'
 status: living
 language: go
 needs:
     - core/kernel/call
+    - core/kernel/command
     - core/kernel/failure
+    - core/engine/system
 publishes:
     calls:
         - permissions.list
         - permissions.ask
-    checks:
-        - permissions
     inputs:
         permissions.list: []
         permissions.ask:
             - { name: permission, as: argument, of: permissions, required: true, subject: true }
     refuses:
+        permissions.list: []
         permissions.ask:
-            [
-                permissions.no-permission,
-                permissions.already-granted,
-                permissions.machine-failed,
-                extension.no-machine,
-                extension.machine-unreachable,
-            ]
-        permissions.list:
-            [permissions.machine-failed, extension.no-machine, extension.machine-unreachable]
+            [permissions.no-permission, permissions.already-granted, permissions.not-opened]

@@ -1,58 +1,105 @@
 package domain
 
-import "strings"
+import "slices"
 
-// value: one consent as the program knows it: why it asks, whether it cannot do without it, the command that
-// answers whether the machine gives it, and the command that opens the place where its owner gives it.
+// value: how a permission stands, one word of four. A state is what a read returned or nothing: there is no fifth
+// word, and the zero value is none of the four, so it reads as not read.
+type State string
+
+const (
+	// value: the system said it gives it.
+	Granted State = "granted"
+	// value: the system said it does not give it, once it was asked.
+	Missing State = "missing"
+	// value: the system said it was never asked for it, so asking still shows the owner its question.
+	NotAsked State = "not-asked"
+	// value: nothing read it: no read of it was made, or the read could not tell.
+	NotRead State = "not-read"
+)
+
+// value: who can tell the engine how a permission stands. macOS says a consent only to the process it charges, and
+// for some to no process before it asks, so the engine reads none of the program's by itself.
+type Reader string
+
+const (
+	// value: the window of Spwn Next, the app macOS charges with it, tells the engine.
+	ReadByWindow Reader = "window"
+	// value: macOS says it to no process before the owner is asked: any read of it would ask.
+	ReadByNoOne Reader = "no-one"
+)
+
+// value: one consent the program asks of the Mac it runs on: its name as the Permissions page shows it and `ask`
+// takes it, why, whether a part of the work stops without it, who can read it, and the place of the settings where
+// its owner gives it.
 type Permission struct {
 	Name     string
 	Reason   string
 	Required bool
-	Probe    []string
-	Ask      []string
-	// value: the place the owner is sent to, in the words the system shows.
+	Reader   Reader
+	// value: the pane of System Settings that holds it, as `open` takes it.
+	Pane string
+	// value: that pane, in the words the settings show.
 	Place string
 }
 
-const privacy = "x-apple.systempreferences:com.apple.preference.security?Privacy_"
-
-// value: what the program asks of macOS, in the order it asks. A consent is given by the owner of the machine, in
-// the settings of its system: the program reads whether it is given, and opens the place.
-var macOS = []Permission{
+// value: what the program asks of the Mac it runs on, the rows of the Permissions page in the order it draws them.
+// Each is given to Spwn Next, the app the engine runs inside. What a plugin needs in its machine is the other list,
+// the words of the plugin's manifest, and no word is in both.
+var Program = []Permission{
 	{
-		Name: "accessibility", Reason: "to click and type in the apps of the machine for an agent", Required: true,
-		Probe: []string{"osascript", "-l", "JavaScript", "-e", `ObjC.import("ApplicationServices"); $.AXIsProcessTrusted()`},
-		Ask:   []string{"open", privacy + "Accessibility"}, Place: "Privacy & Security, Accessibility",
+		Name: "Local Network", Reason: "Spwn reaches the VMs it runs on this Mac and your Macs nearby.", Required: true,
+		Reader: ReadByNoOne, Pane: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork", Place: "Privacy & Security, Local Network",
 	},
 	{
-		Name: "screen-recording", Reason: "to show the screen of the machine in the window", Required: false,
-		Probe: []string{"osascript", "-l", "JavaScript", "-e", `ObjC.import("CoreGraphics"); $.CGPreflightScreenCaptureAccess()`},
-		Ask:   []string{"open", privacy + "ScreenCapture"}, Place: "Privacy & Security, Screen Recording",
+		Name: "Open at login", Reason: "Spwn opens when you log in, in the menu bar.",
+		Reader: ReadByWindow, Pane: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension", Place: "General, Login Items",
 	},
 	{
-		Name: "full-disk-access", Reason: "to read what the apps of the machine keep outside its projects", Required: false,
-		Probe: []string{"sh", "-c", `test -r "$HOME/Library/Application Support/com.apple.TCC/TCC.db" && echo true || echo false`},
-		Ask:   []string{"open", privacy + "AllFiles"}, Place: "Privacy & Security, Full Disk Access",
+		Name: "Notifications", Reason: "Spwn tells you when a long act ends or needs you.",
+		Reader: ReadByWindow, Pane: "x-apple.systempreferences:com.apple.Notifications-Settings.extension", Place: "Notifications",
+	},
+	{
+		Name: "Touch ID", Reason: "Touch ID confirms each password or key that leaves this Mac.",
+		Reader: ReadByWindow, Pane: "x-apple.systempreferences:com.apple.Touch-ID-Settings.extension", Place: "Touch ID & Password",
 	},
 }
 
-// invariant: the permissions depend on the system alone, said as the machine names itself: macOS asks for consents,
-// and a system that asks for none owes none.
-func Asked(system string) []Permission {
-	if strings.TrimSpace(system) == "Darwin" {
-		return macOS
+// invariant: a state is one of the four words, and anything else, the empty word included, is not read: no path
+// leads from an unknown to granted.
+func Said(state State) State {
+	if slices.Contains([]State{Granted, Missing, NotAsked, NotRead}, state) {
+		return state
 	}
-	return nil
+	return NotRead
 }
 
-// invariant: a permission is given only when the machine says so in one word; anything else, silence included, is
-// not given.
-func Granted(answer string) bool {
-	return strings.TrimSpace(answer) == "true"
+// invariant: why a permission reads as not read, in one sentence, so no reader takes it for given or for missing.
+func Unread(p Permission) string {
+	if p.Reader == ReadByNoOne {
+		return "macOS says it to no app before it asks you, so nothing reads it: give it in " + p.Place
+	}
+	return "the window of Spwn Next reads it, and has told the engine nothing yet"
 }
 
-// invariant: only a required permission that is not given needs the owner; one the program can do without is
-// listed, and asks nothing.
-func NeedsYou(p Permission, granted bool) bool {
-	return p.Required && !granted
+// invariant: the label of the button that asks for a permission, as the Permissions page draws it: none once it is
+// granted, `Ask` while macOS never asked, and `Open System Settings` for every other state, since macOS asks no
+// question twice and an unread one may be either.
+func Asks(state State) string {
+	switch state {
+	case Granted:
+		return ""
+	case NotAsked:
+		return "Ask"
+	default:
+		return "Open System Settings"
+	}
+}
+
+// value: a permission of the program by its name, or none.
+func Named(name string) (Permission, bool) {
+	i := slices.IndexFunc(Program, func(p Permission) bool { return p.Name == name })
+	if i < 0 {
+		return Permission{}, false
+	}
+	return Program[i], true
 }

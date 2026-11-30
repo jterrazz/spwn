@@ -10,6 +10,23 @@ The built program on a real machine, story by story, before a release.
 
 ## Pending
 
-Each case is owed on a real machine of the system it names, and stays a line here until its attestation has run there and passed.
+Each case is owed on a real machine of the system it names, says exactly what that run attests, and stays here until its attestation has run there and passed.
 
-- **macOS: a link out named by a case variant of its name is never reached through.** A project holds `Out`, a link to a folder outside; `machinefile plan dev --file out/Machinefile`, and the door's `Read` and `Write` of `out/…`, `OUT/…` and `oUt/…`, are each refused as `system.link` or `system.no-folder`, and nothing outside is read or changed. A case-sensitive folder cannot fail it, so Linux proves nothing. Attestation: the case told by the built program in a project on the case-insensitive APFS volume of a throwaway macOS guest, its exit status and its output written beside this line.
+### A link out named by a case variant of its name is never reached through
+
+On macOS. A project holds `Out`, a link to a folder outside; `machinefile plan dev --file out/Machinefile`, and the door's `Read` and `Write` of `out/…`, `OUT/…` and `oUt/…`, are each refused as `system.link` or `system.no-folder`, and nothing outside is read or changed. A case-sensitive folder cannot fail it, so Linux proves nothing. Attestation: the case told by the built program in a project on the case-insensitive APFS volume of a throwaway macOS guest, its exit status and its output written beside this case.
+
+### The permissions of this Mac are Spwn Next's
+
+What was tested is two reads and one chain. On 2026-11-30, in a throwaway macOS 26.6.2 guest (25G83), an app bundle whose main program starts a child, as Spwn Next starts its engine, was run from an ssh session. The child's two preflight reads, Accessibility and Screen Recording, were attributed by `tccd` to `com.apple.sshd-keygen-wrapper`, the top of that chain, and answered with that process's grants. So a read of those two run in a guest over `ssh` says the ssh session's consent, never an app's. Neither the program's own permissions nor a child that disclaims its parent was tested.
+
+Owed, by hand, in a throwaway macOS guest with a logged-in session. Spwn Next is named there by the identifier its bundle declares in `app/desktop/native/tauri.conf.json`, `com.jterrazz.spwn.next`, which a test of `app/specs` holds to that file.
+
+1. Spwn Next opened from the Finder or `open -a`, so that launchd starts it; `spwn-next permissions list`, then one `permissions ask` of each of its four rows.
+2. `log show --predicate 'process == "tccd"' --info` over that minute names `com.jterrazz.spwn.next` as `responsible` for every read its engine makes. If it names the engine instead, the Permissions page says the engine's grants, and its sentence changes.
+3. Each `permissions ask` opens System Settings on the pane its row names: `Privacy & Security, Local Network`, `General, Login Items`, `Notifications`, `Touch ID & Password`.
+4. Each permission is given there by hand, and the run writes what it sees:
+    - Local Network: Spwn Next is listed and switched on in `Privacy & Security, Local Network`, and its row of `permissions list` still reads `not-read`, with the reason that macOS says it to no app before it asks.
+    - Open at login: Spwn Next is listed under `Open at Login` in `General, Login Items`, and its row reads `not-read`, with the reason that the window has told the engine nothing, while no window tells it; `granted` once one does.
+    - Notifications: whether Spwn Next is listed in `Notifications`, which macOS does only once an app has asked and nothing of Spwn Next asks yet, and its row reads as Open at login's does.
+    - Touch ID: a finger is enrolled in `Touch ID & Password`, and its row reads as Open at login's does.

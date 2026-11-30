@@ -203,7 +203,7 @@ func TestAPageOfBlocksIsReadThroughItsCallAndTheTreeNamesIt(t *testing.T) {
 	with := world(t)
 	specimen := []extension.Extension{example.Extension()}
 	dev := `{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}`
-	lab := `{"label":"lab","mark":"machine","nested":false,"note":{"amount":{"unit":"count","value":2},"urgent":true},"page":"machine/lab"}`
+	lab := `{"label":"lab","mark":"machine","nested":false,"note":{"amount":{"unit":"count","value":1},"urgent":true},"page":"machine/lab"}`
 	for _, step := range []struct {
 		does   string
 		args   []string
@@ -213,12 +213,11 @@ func TestAPageOfBlocksIsReadThroughItsCallAndTheTreeNamesIt(t *testing.T) {
 			`{"agent":[],"inbox":{"needs":[` + lab + `],"waits":[]},"machine":[{"entries":[` + dev + `,` + lab + `],"title":"Machines"}],"os":[],"places":[` +
 				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + dev + `,"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/dev/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/dev/example"}]}]},` +
 				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + lab + `,"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/lab/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/lab/example"}]}]}],` +
-				`"waiting":{"inbox":2,"settings":0}}` + "\n"},
+				`"waiting":{"inbox":1,"settings":0}}` + "\n"},
 		{"what needs the owner, every check on every machine, ranked and counted", []string{"needs", "list"},
 			`{"needs":[` +
-				`{"machine":"lab","check":"permissions","says":"this check could not be read: the machine did not answer whether a permission is given, or did not open the place to give it","repair":"list what needs you again, and report the check if it stays unread","unread":true},` +
 				`{"machine":"lab","check":"welcomed","says":"this check could not be read: the machine could not be reached, so nothing was asked of it","repair":"list what needs you again, and report the check if it stays unread","unread":true}],` +
-				`"counts":[{"machine":"dev","needs":0},{"machine":"lab","needs":2}]}` + "\n"},
+				`"counts":[{"machine":"dev","needs":0},{"machine":"lab","needs":1}]}` + "\n"},
 		{"the pages that can be read", []string{"pages", "list"},
 			`{"pages":[{"page":"machine/dev/example","title":"Example"},{"page":"machine/lab/example","title":"Example"}]}` + "\n"},
 		{"the page of the specimen, read on the machine and folded by its presenter", []string{"pages", "read", "machine/dev/example"},

@@ -15,6 +15,7 @@ needs:
     - core/kernel/record
     - core/kernel/schema
     - core/engine/permissions
+    - core/engine/system
     - core/engine/navigation
     - core/engine/findings
     - core/engine/memory
