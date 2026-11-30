@@ -356,6 +356,7 @@ failure agent.machine-stopped
 failure agent.no-machine
 failure agent.unsafe
 failure board.bad-channel
+failure board.bad-lines
 failure board.empty-text
 failure board.no-channel
 failure board.no-project

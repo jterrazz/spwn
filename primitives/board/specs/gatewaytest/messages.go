@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 
 	"spwn.sh/primitives/board/internal/application/gateway"
 )
@@ -43,6 +44,34 @@ func Messages(t *testing.T, world func(t *testing.T) (messages gateway.Messages,
 		texts, _, err := messages.Texts(ctx, project, "release-notes")
 		if err != nil || !slices.Equal(texts, []string{"there"}) {
 			t.Errorf("got %q, %v", texts, err)
+		}
+	})
+	t.Run("a wait for a change returns once a message is posted, and with the context's end once it ends", func(t *testing.T) {
+		messages, project := world(t)
+		waited := make(chan error, 1)
+		go func() { waited <- messages.Changed(ctx, project, "general") }()
+		posting := time.NewTicker(10 * time.Millisecond)
+		defer posting.Stop()
+		late := time.After(5 * time.Second)
+		for answered := false; !answered; {
+			select {
+			case err := <-waited:
+				answered = true
+				if err != nil {
+					t.Errorf("a wait while messages are posted: got %v", err)
+				}
+			case <-posting.C:
+				if err := messages.Append(ctx, project, "general", "here"); err != nil {
+					t.Fatal(err)
+				}
+			case <-late:
+				t.Fatal("a wait while messages are posted never returned")
+			}
+		}
+		ended, end := context.WithCancel(ctx)
+		end()
+		if err := messages.Changed(ended, project, "general"); !errors.Is(err, context.Canceled) {
+			t.Errorf("a wait in an ended context: got %v", err)
 		}
 	})
 	t.Run("a project folder that does not exist is said, and nothing is created", func(t *testing.T) {

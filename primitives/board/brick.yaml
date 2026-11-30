@@ -21,8 +21,9 @@ publishes:
         board.read:
             - { name: channel, as: argument, takes: text, grammar: name, required: true }
             - { name: project, as: option, takes: path }
-            - { name: lines, as: option, takes: number, owed: true }
-            - { name: follow, as: switch, owed: true }
+            - { name: lines, as: option, takes: number, short: n }
+            - { name: follow, as: switch, short: f }
     refuses:
         board.post: [board.bad-channel, board.empty-text, board.no-project, board.store-failed]
-        board.read: [board.bad-channel, board.no-channel, board.no-project, board.store-failed]
+        board.read:
+            [board.bad-channel, board.bad-lines, board.no-channel, board.no-project, board.store-failed]

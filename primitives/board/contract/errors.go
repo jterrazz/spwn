@@ -9,6 +9,12 @@ var (
 		When:   "the channel's name is not 1 to 63 lowercase letters, digits and dashes, a dash never first",
 		Repair: "name it like `general` or `release-notes`",
 	}
+	BadLines = failure.Mode{
+		Code:   "board.bad-lines",
+		Type:   failure.Refused,
+		When:   "the number of messages is not a whole number from 0",
+		Repair: "give --lines a whole number, 0 for every message",
+	}
 	EmptyText = failure.Mode{
 		Code:   "board.empty-text",
 		Type:   failure.Refused,

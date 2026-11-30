@@ -16,4 +16,7 @@ type Messages interface {
 	Append(ctx context.Context, project string, channel domain.Channel, text string) error
 	// invariant: found is false for a channel nothing was posted to.
 	Texts(ctx context.Context, project string, channel domain.Channel) (texts []string, found bool, err error)
+	// invariant: it returns once the channel may hold a message it did not hold when it was called, and returns the
+	// context's error, and nothing more, once the context ends.
+	Changed(ctx context.Context, project string, channel domain.Channel) error
 }
