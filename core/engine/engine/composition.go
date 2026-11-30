@@ -25,6 +25,7 @@ import (
 	"spwn.sh/core/engine/permissions"
 	"spwn.sh/core/engine/system"
 	systemfiles "spwn.sh/core/engine/system/contract"
+	"spwn.sh/core/engine/vault"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/channel"
@@ -33,6 +34,7 @@ import (
 	"spwn.sh/core/kernel/page"
 	"spwn.sh/core/kernel/record"
 	"spwn.sh/core/kernel/schema"
+	"spwn.sh/core/kernel/secret"
 )
 
 // value: where the program runs: its project folder, the current one when empty. Everything else about how it runs
@@ -98,6 +100,9 @@ type Core struct {
 	// value: the calls a far device reaches, each put behind the book of `device`, which the link hands every call
 	// it is asked from afar.
 	Door func(handlers []call.Handler) []call.Handler
+	// value: the delivery of a secret of the vault to a machine of this Mac it is granted to, which the part that starts
+	// a machine asks; refused when the link asks it.
+	Deliver func(ctx context.Context, machine, name string) (secret.Value, error)
 	// value: the link of this Mac, composed once the program knows every call it answers and their channels: its door
 	// answers those calls behind the book, and what each Mac it dials needs is listed beside this Mac's.
 	Link func(build channel.Build, channels []channel.Description, program []call.Handler) link.Link
@@ -360,7 +365,8 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	}
 	peers := &call.Router{}
 	linked := &link.Link{}
-	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers, Reporters: func() []findings.Reporter { return Reporting(*linked) }})
+	var shelf record.Shelf
+	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers, Reporters: func() []findings.Reporter { return Reporting(*linked) }, Shelf: func() record.Shelf { return shelf }})
 	handed := Given{Files: folder, Effects: effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open}
 	var above []extension.Extension
 	if spaces.Parts != nil {
@@ -389,10 +395,12 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		return Core{}, err
 	}
 	remembered := memory.Compose(memory.Given{Stores: stores, Chain: migrations.Chain()})
+	shelf = remembered.Shelf
 	switches.Book = application.OpenSwitches(remembered.Shelf)
 	maps.Copy(kept, books.Open(shelved, remembered.Shelf))
 	var families []string
 	devices := device.Compose(device.Given{Shelf: remembered.Shelf, Clock: clock, Families: func() []string { return families }})
+	secrets := vault.Compose(vault.Given{Shelf: remembered.Shelf, Clock: clock, Machines: fleet.Names})
 	var pages []Page
 	for _, part := range parts {
 		for _, shown := range part.Pages {
@@ -471,6 +479,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count})...)
 	calls = append(calls, remembered.Calls...)
 	calls = append(calls, devices.Calls...)
+	calls = append(calls, secrets.Calls...)
 	for _, handler := range calls {
 		if family := handler.Meta().Brick(); handler.Meta().Far && !slices.Contains(families, family) {
 			families = append(families, family)
@@ -483,10 +492,10 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	}
 	unheld := []string{contract.DoctorOf.Name, contract.LogsOf.Name}
 	join := func(build channel.Build, channels []channel.Description, program []call.Handler) link.Link {
-		*linked = link.Compose(link.Given{Build: build, Channels: channels, Calls: devices.Door(program), Recognize: devices.Recognize})
+		*linked = link.Compose(link.Given{Build: build, Channels: channels, Calls: devices.Door(program), Recognize: devices.Recognize, Tried: needs.Tried})
 		return *linked
 	}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: world.Project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Link: join}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: world.Project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join}, nil
 }
 
 // invariant: what another Mac needs is read through its link, from each Mac this one dialed whose channel of needs
@@ -514,7 +523,7 @@ func Reporting(linked link.Link) []findings.Reporter {
 
 // value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the
 // histories of the parts add theirs.
-var stores = []record.Store{application.Store, device.Store, application.Followed}
+var stores = []record.Store{application.Store, device.Store, application.Followed, vault.Store, findings.Store}
 
 // invariant: every step an extension or an effect plans runs as the user. A step is an admin step only where the
 // manifest of its plugin says `needs: sudo`, and neither an extension nor an effect is handed one, so a step that

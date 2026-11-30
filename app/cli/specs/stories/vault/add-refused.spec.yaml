@@ -1,0 +1,33 @@
+description: the vault starts empty, and an addition is refused by the first rule it breaks
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: vault list --json
+      exit: 0
+      stdout: |
+          {"data":{"secrets":[]},"citation":null}
+    - command: vault add Deploy
+      exit: 2
+      stderr: |
+          a secret is named with small letters, digits and dashes, a letter first, 63 at most: Deploy
+            repair: name the secret again, as `deploy-token`
+    - command: vault add deploy-token --kind certificate
+      exit: 2
+      stderr: |
+          a secret is a password, a token or a key: certificate
+            repair: say --kind password, --kind token or --kind key, or leave it out for a token
+    - command: vault add deploy-token --kind password
+      exit: 1
+      stderr: |
+          this Mac could not show the field a value is typed in, so nothing was kept: this Mac
+            repair: add it from a build of Spwn that shows the field at this Mac
+    - command: vault add deploy-token --from-sign-in github
+      exit: 1
+      stderr: |
+          this Mac holds no sign-in to that service that Spwn can read, so nothing was kept: github
+            repair: sign this Mac in to the service, or add the secret by typing it
+    - command: vault --json
+      exit: 0
+      stdout: |
+          {"data":{"secrets":[]},"citation":null}
