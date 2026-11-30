@@ -1,0 +1,34 @@
+[
+    {
+        "entries": [
+            { "label": "Overview", "mark": "grid", "nested": false, "page": "machine/overview" },
+            { "label": "Library", "mark": "library", "nested": false, "page": "machine/library" }
+        ]
+    },
+    {
+        "entries": [
+            { "label": "This Mac", "mark": "mac", "nested": false, "page": "machine/this-mac" },
+            { "label": "api", "mark": "blue", "nested": true, "page": "machine/api" },
+            { "label": "linux-1", "mark": "purple", "nested": true, "page": "machine/linux-1" },
+            { "label": "mac-mini", "mark": "mac", "nested": false, "page": "machine/mac-mini" },
+            { "label": "infra", "mark": "teal", "nested": true, "page": "machine/infra" }
+        ],
+        "title": "Machines"
+    },
+    {
+        "entries": [
+            { "label": "Activity", "mark": "pulse", "nested": false, "page": "machine/activity" },
+            { "label": "Storage", "mark": "disk", "nested": false, "page": "machine/storage" },
+            { "label": "Ports", "mark": "arrows", "nested": false, "page": "machine/ports" },
+            { "label": "Accounts", "mark": "key", "nested": false, "page": "machine/accounts" },
+            { "label": "Awake", "mark": "sun", "nested": false, "page": "machine/awake" },
+            {
+                "label": "Automations",
+                "mark": "layers",
+                "nested": false,
+                "page": "machine/automations"
+            }
+        ],
+        "title": "Extensions"
+    }
+]

@@ -1,0 +1,24 @@
+[
+    {
+        "entries": [
+            { "label": "Overview", "mark": "grid", "nested": false, "page": "os/overview" },
+            { "label": "Library", "mark": "library", "nested": false, "page": "os/library" }
+        ]
+    },
+    {
+        "entries": [
+            { "label": "Studios", "mark": "globe", "nested": false, "page": "os/studios" },
+            { "label": "Projects", "mark": "folder", "nested": false, "page": "os/projects" },
+            { "label": "Workflows", "mark": "flow", "nested": false, "page": "os/workflows" }
+        ],
+        "title": "Work"
+    },
+    {
+        "entries": [{ "label": "Wiki", "mark": "book", "nested": false, "page": "os/wiki" }],
+        "title": "Knowledge"
+    },
+    {
+        "entries": [{ "label": "Design", "mark": "shapes", "nested": false, "page": "os/design" }],
+        "title": "Extensions"
+    }
+]
