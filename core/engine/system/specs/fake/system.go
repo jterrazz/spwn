@@ -513,6 +513,29 @@ func (f *Files) Discard(_ context.Context, folder string) error {
 	return nil
 }
 
+// invariant: the fake knows a folder by its clean name alone, so a name is under a folder that is there when it is
+// that folder or below it.
+func (f *Files) Under(_ context.Context, name string, folders []string) (bool, error) {
+	parts, err := domain.Clean(name)
+	if err != nil {
+		return false, err
+	}
+	clean := strings.Join(parts, "/")
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, folder := range folders {
+		named, err := domain.Clean(folder)
+		if err != nil {
+			return false, err
+		}
+		held := strings.Join(named, "/")
+		if f.folders[held] && (clean == held || strings.HasPrefix(clean, held+"/")) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 func (f *Files) Unlink(_ context.Context, name, target string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()

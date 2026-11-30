@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 22
+const API = 23
 
 // value: the name of the computer the program runs on, listed first among the machines it runs. No machine can take
 // it: a machine's name has no capital and no space.
@@ -137,8 +137,9 @@ type Home interface {
 	Read(ctx context.Context, file string) ([]byte, bool, error)
 	// invariant: the clean path below the home of a whole path a tool's settings name, so an extension moves to where
 	// a tool keeps its files and never names that place itself; the home itself, a path outside it, and one that is
-	// not whole and clean are none.
-	Within(path string) (string, bool)
+	// not whole and clean are none, and one in a folder another program keeps in the home is an error. Make, Erase and
+	// Move refuse that error too, so nothing of another program's folder changes.
+	Within(ctx context.Context, path string) (string, bool, error)
 }
 
 type Ran struct {

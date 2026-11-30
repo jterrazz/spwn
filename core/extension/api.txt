@@ -1,4 +1,4 @@
-api: 22
+api: 23
 
 const (
 	AsArgument	Place	= "argument"
@@ -107,7 +107,7 @@ const (
 	TakesSecret	Value	= "secret"
 )
 
-const API = 22
+const API = 23
 
 const ThisMac = "This Mac"
 
@@ -310,7 +310,7 @@ type Home interface {
 
 	Read(ctx context.Context, file string) ([]byte, bool, error)
 
-	Within(path string) (string, bool)
+	Within(ctx context.Context, path string) (string, bool, error)
 }
 
 type Input struct {

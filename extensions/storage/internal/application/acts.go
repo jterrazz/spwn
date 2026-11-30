@@ -76,7 +76,10 @@ func (d Disk) Move(ctx context.Context, machine extension.Machine, in contract.L
 	}
 	to, below := place.Below, place.Below != ""
 	if place.Whole != "" {
-		to, below = home.Within(place.Whole)
+		to, below, err = home.Within(ctx, place.Whole)
+		if err != nil {
+			return contract.Moved{}, contract.Unsaid.Because(fmt.Sprintf("%s: %s sets %s", in.Plugin, left.Settings, left.Key), err)
+		}
 	}
 	switch {
 	case !below:

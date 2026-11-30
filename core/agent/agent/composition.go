@@ -107,6 +107,14 @@ func (b below) Discard(ctx context.Context, folder string) error {
 	return b.files.Discard(ctx, path.Join(b.root, folder))
 }
 
+func (b below) Under(ctx context.Context, name string, folders []string) (bool, error) {
+	held := make([]string, len(folders))
+	for i, folder := range folders {
+		held[i] = path.Join(b.root, folder)
+	}
+	return b.files.Under(ctx, path.Join(b.root, name), held)
+}
+
 func (b below) Erase(ctx context.Context, folder string) error {
 	return b.files.Erase(ctx, path.Join(b.root, folder))
 }

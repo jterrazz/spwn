@@ -66,6 +66,20 @@ func Trees(t *testing.T, open func(t *testing.T) (contract.Files, Ground)) {
 		}
 		whole(t, ground)
 	})
+	t.Run("a name is under a folder that holds it, made or not yet, and under no folder that is not there or beside it", func(t *testing.T) {
+		files, ground := open(t)
+		lay(ground)
+		ground.Folder(".cache")
+		for name, want := range map[string]bool{".npm": true, ".npm/_cacache/index": true, ".npm/not/yet": true, ".cache/npm": false, ".npmrc": false} {
+			if under, err := files.Under(ctx, name, []string{".npm", ".absent"}); err != nil || under != want {
+				t.Errorf("%s: under %v, %v; want %v", name, under, err, want)
+			}
+		}
+		if _, err := files.Under(ctx, ".npm", []string{"../.npm"}); !is(err, contract.Outside) {
+			t.Errorf("a folder that leaves: got %v", err)
+		}
+		whole(t, ground)
+	})
 	t.Run("a move lands every file at its bytes and its mode, and takes the source", func(t *testing.T) {
 		files, ground := open(t)
 		lay(ground)
@@ -204,6 +218,26 @@ func TreeHazards(t *testing.T, open func(t *testing.T, root string) contract.Fil
 		}
 		untouched(t, outside)
 		whole(t, home)
+	})
+	t.Run("a folder is known by what it is: a name under it is under a link to it, and never under a folder it only names", func(t *testing.T) {
+		files, home, outside := fresh(t)
+		link(t, home.at(".npm"), home.at(".cache/elsewhere"))
+		link(t, home.at(".npm"), home.at("go"))
+		for _, c := range []struct {
+			name    string
+			folders []string
+			want    bool
+		}{
+			{".npm/_cacache/not/yet", []string{".cache/elsewhere"}, true},
+			{".cache/elsewhere/npm", []string{".npm"}, false},
+			{"go/npm", []string{".npm"}, false},
+			{".cache/npm", []string{"go"}, false},
+		} {
+			if under, err := files.Under(ctx, c.name, c.folders); err != nil || under != c.want {
+				t.Errorf("%s under %v: %v, %v; want %v", c.name, c.folders, under, err, c.want)
+			}
+		}
+		untouched(t, outside)
 	})
 	t.Run("a move of a folder that holds a link is refused before anything is copied", func(t *testing.T) {
 		files, home, outside := fresh(t)

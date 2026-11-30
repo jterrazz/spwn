@@ -653,6 +653,62 @@ func (f Files) Discard(ctx context.Context, folder string) error {
 	return nil
 }
 
+func (f Files) Under(_ context.Context, name string, folders []string) (bool, error) {
+	parts, err := domain.Clean(name)
+	if err != nil {
+		return false, err
+	}
+	at, err := f.opened(name)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = unix.Close(at) }()
+	known := map[contract.Identity]bool{}
+	for _, folder := range folders {
+		named, err := domain.Clean(folder)
+		if err != nil {
+			return false, err
+		}
+		var stat unix.Stat_t
+		err = unix.Fstatat(at, filepath.Join(named...), &stat, 0)
+		switch {
+		case errors.Is(err, unix.ENOENT), errors.Is(err, unix.ENOTDIR):
+		case err != nil:
+			return false, contract.Failed.Because(folder, err)
+		case isFolder(stat):
+			known[contract.Identity{Device: uint64(stat.Dev), Inode: stat.Ino}] = true
+		}
+	}
+	for _, part := range parts {
+		next, err := unix.Openat(at, part, openFolder, 0)
+		if err != nil {
+			break
+		}
+		_ = unix.Close(at)
+		at = next
+	}
+	var was contract.Identity
+	for {
+		var stat unix.Stat_t
+		if err := unix.Fstat(at, &stat); err != nil {
+			return false, contract.Failed.Because(name, err)
+		}
+		is := contract.Identity{Device: uint64(stat.Dev), Inode: stat.Ino}
+		switch {
+		case known[is]:
+			return true, nil
+		case is == was:
+			return false, nil
+		}
+		up, err := unix.Openat(at, "..", unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC, 0)
+		if err != nil {
+			return false, contract.Failed.Because(name, err)
+		}
+		_ = unix.Close(at)
+		at, was = up, is
+	}
+}
+
 // invariant: everything under a folder held open is the owner's and on the folder's own file system, walked with no
 // link followed, before anything of it goes.
 func judged(fd int, device uint64, name string) error {

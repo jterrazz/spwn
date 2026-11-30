@@ -381,6 +381,7 @@ failure engine.unfinished
 failure engine.unremoved
 failure engine.unsigned
 failure engine.unverified
+failure extension.claimed
 failure extension.machine-unreachable
 failure extension.no-home
 failure extension.no-machine

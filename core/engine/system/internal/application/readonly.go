@@ -30,6 +30,10 @@ func (r ReadOnly) List(ctx context.Context, folder string) ([]string, error) {
 	return r.Files.List(ctx, folder)
 }
 
+func (r ReadOnly) Under(ctx context.Context, name string, folders []string) (bool, error) {
+	return r.Files.Under(ctx, name, folders)
+}
+
 func (r ReadOnly) Make(context.Context, string) error {
 	return contract.ReadOnly.Of(r.Of)
 }

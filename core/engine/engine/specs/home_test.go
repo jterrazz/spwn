@@ -46,7 +46,10 @@ func homing(homeRoot string) extension.Extension {
 			if err != nil {
 				return homeRead{}, err
 			}
-			below, _ := home.Within(filepath.Join(homeRoot, keptFile))
+			below, _, err := home.Within(ctx, filepath.Join(homeRoot, keptFile))
+			if err != nil {
+				return homeRead{}, err
+			}
 			reads, _, err := home.Read(ctx, keptFile)
 			if err != nil {
 				return homeRead{}, err

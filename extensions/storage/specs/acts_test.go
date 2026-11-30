@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"spwn.sh/core/engine/specs/extensiontest"
+	"spwn.sh/core/extension"
 	"spwn.sh/extensions/storage"
 	"spwn.sh/extensions/storage/contract"
 	"spwn.sh/specs/systems/released"
@@ -130,6 +131,69 @@ func TestNothingOfTheReleasedTreeIsErasedOrMovedBeforeTheSwap(t *testing.T) {
 		if after[name] != sum {
 			t.Errorf("%s of the released tree changed or went", name)
 		}
+	}
+}
+
+// invariant: settings that set the place of a move inside a folder of the released Spwn's tree refuse the move before
+// anything lands, wherever in that tree they point, and the tree keeps every file and gains none.
+func TestAMoveNeverLandsInTheReleasedTree(t *testing.T) {
+	e := storage.Extension()
+	places := map[string]bool{}
+	for name := range released.Tree {
+		folder := filepath.Dir(name)
+		if slices.Contains(strings.Split(folder, "/"), released.Leaf) {
+			places[filepath.Join(folder, "npm")] = true
+		}
+	}
+	for place := range places {
+		for _, whole := range []bool{true, false} {
+			refusedAMoveTo(t, e, place, whole)
+		}
+	}
+}
+
+// value: a move of npm's folder, in a home seeded with the released tree, to a place its settings set by a whole path
+// or by one under `~/`, which must refuse with the tree whole.
+func refusedAMoveTo(t *testing.T, e extension.Extension, place string, whole bool) {
+	t.Helper()
+	root := laid(t, released.Tree)
+	before := sums(t, root)
+	settings, want := "cache=~/"+place+"\n", "storage.not-moved: .npm: extension.claimed: "
+	if whole {
+		settings, want = "cache="+filepath.Join(root, place)+"\n", "storage.unsaid: npm: .npmrc sets cache: extension.claimed: "+place
+	}
+	cache := strings.TrimSpace(settings)
+	if err := os.WriteFile(filepath.Join(root, ".npmrc"), []byte(settings), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for name, data := range npmHome {
+		if name == ".npmrc" {
+			continue
+		}
+		if err := os.MkdirAll(filepath.Join(root, filepath.Dir(name)), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, name), []byte(data), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exit, _, refused := extensiontest.NewMachine(mac, e).Homed(root).Command("storage", "move", mac, "npm", "--confirm", "npm")
+	if exit == 0 || !strings.HasPrefix(refused, want) {
+		t.Errorf("a move to %s: exit %d, refused %q, want %q", cache, exit, refused, want)
+	}
+	after := sums(t, root)
+	for name, sum := range before {
+		if after[name] != sum {
+			t.Errorf("a move to %s changed or took %s", cache, name)
+		}
+	}
+	for name := range after {
+		if _, laid := npmHome[name]; !laid && before[name] != after[name] {
+			t.Errorf("a move to %s left %s", cache, name)
+		}
+	}
+	if _, err := os.Lstat(filepath.Join(root, place)); !os.IsNotExist(err) {
+		t.Errorf("a move to %s made it: %v", cache, err)
 	}
 }
 
