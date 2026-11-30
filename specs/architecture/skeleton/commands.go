@@ -205,6 +205,24 @@ func (t Tree) declaredCalls() map[string]string {
 	return owner
 }
 
+// value: every call the accepted command line names: the call of each command, the other calls of its noun it asks,
+// and the calls of another noun it asks, sorted.
+func (t Tree) Commanded() []string {
+	line := t.commandLine()
+	var named []string
+	for _, command := range line.Commands {
+		if called := line.callOf(command); called != "" {
+			named = append(named, called)
+		}
+		named = append(named, command.Also...)
+		for asked := range command.Asks {
+			named = append(named, asked)
+		}
+	}
+	slices.Sort(named)
+	return slices.Compact(named)
+}
+
 // value: the unit that declares a call: the brick that lists it, or the extension it is named after.
 func (t Tree) OwnerOf(name string) string {
 	if owner, declared := t.declaredCalls()[name]; declared {

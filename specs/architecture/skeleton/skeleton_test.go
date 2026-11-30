@@ -1340,7 +1340,7 @@ var kept = []struct {
 	{silent, "the bridge, the one place that says the old words", bridge},
 	{silent, "the records of the reference and the differences decided from them, which say the words the reference drew", func(f map[string]string) {
 		f["app/desktop/specs/website/measure/reference/04-agent-overview.cr.json"] = "{ \"text\": \"2 worlds running, on world-1\" }\n"
-		f["app/desktop/specs/website/measure/__setup__/states.ts"] = "export const words = [['worlds', 'sandboxes']];\n"
+		f["app/desktop/specs/website/__setup__/states.ts"] = "export const words = [['worlds', 'sandboxes']];\n"
 	}},
 }
 
