@@ -14,7 +14,7 @@ Every unit of the product is a folder. A `living` unit holds code that builds an
 | `core/engine`    | 7      | 3       |
 | `core/machine`   | 4      | 5       |
 | `core/agent`     | 1      | 3       |
-| `core/os`        | 0      | 4       |
+| `core/os`        | 1      | 3       |
 | `primitives`     | 4      | 3       |
 | `extensions`     | 4      | 7       |
 | `ui`             | 1      | 1       |
@@ -23,7 +23,7 @@ Every unit of the product is a folder. A `living` unit holds code that builds an
 | `specs`          | 2      | 2       |
 | `scripts`        | 0      | 1       |
 | `docs`           | 3      | 1       |
-| all              | 45     | 36      |
+| all              | 46     | 35      |
 
 ## Extension or plugin
 
@@ -121,7 +121,7 @@ The space `os`, one of the three: machine <- agent <- os.
 
 | Unit               | Kind | Status              | Purpose                                                                                              | Contributes                                                                                                              | Code today                                                                                                                                                                                                                                                                                                  |
 | ------------------ | ---- | ------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `core/os/project`  | core | outline             | The project an agent works in, its declaration at the root of a repository, read, checked and built. | kinds: project, tool; calls: projects.list, projects.show, projects.create, projects.plan, projects.apply, projects.diff | `__legacy__/machines/apps/engine/pages/project`<br>`__legacy__/machines/apps/engine/project`<br>`__legacy__/machines/apps/engine/surface/cli/project`<br>`__legacy__/machines/specs/usecases/project`<br>`__legacy__/packages/project`<br>`__legacy__/packages/runtimes`<br>`__legacy__/packages/transpile` |
+| `core/os/project`  | core | living              | The project an agent works in, its declaration at the root of a repository, read, checked and built. | kinds: project, tool; calls: projects.list, projects.show, projects.create, projects.plan, projects.apply, projects.diff | `__legacy__/machines/apps/engine/pages/project`<br>`__legacy__/machines/apps/engine/project`<br>`__legacy__/machines/apps/engine/surface/cli/project`<br>`__legacy__/machines/specs/usecases/project`<br>`__legacy__/packages/project`<br>`__legacy__/packages/runtimes`<br>`__legacy__/packages/transpile` |
 | `core/os/studio`   | core | outline, to confirm | One read of a studio: its projects, what runs in each, and what needs its owner.                     | calls: studio.show                                                                                                       |                                                                                                                                                                                                                                                                                                             |
 | `core/os/wiki`     | core | outline             | The knowledge of a studio, written as pages, and shown under Knowledge in the OS space.              |                                                                                                                          |                                                                                                                                                                                                                                                                                                             |
 | `core/os/workflow` | core | outline             | What runs with no person asking: a workflow, listed, shown, read, run by hand and stopped.           | calls: workflows.list, workflows.show, workflows.logs, workflows.run, workflows.stop                                     |                                                                                                                                                                                                                                                                                                             |

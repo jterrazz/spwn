@@ -16,6 +16,7 @@ import (
 	"spwn.sh/core/machine/machinefile"
 	"spwn.sh/core/machine/overview"
 	"spwn.sh/core/machine/setting"
+	"spwn.sh/core/os/project"
 )
 
 type (
@@ -39,6 +40,9 @@ var spaces = engine.Spaces{
 	},
 	Declared: func(given engine.Given) engine.Declared {
 		return machinefile.Declared(given.Files, given.Open(machinefile.Compose(given.Files, nil)))
+	},
+	Calls: func(given engine.Given) []call.Handler {
+		return project.Compose(given.Files)
 	},
 	Fleet: func(variable func(string) (string, bool), pages []engine.Page) engine.Fleet {
 		shown := make([]machines.Page, len(pages))
