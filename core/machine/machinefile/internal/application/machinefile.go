@@ -397,9 +397,37 @@ func (f Machinefiles) Declared(ctx context.Context, machine extension.Machine, k
 	return file, declared[key], true, nil
 }
 
+// invariant: what a file declares is what its chain resolves to: each key from the file itself, or else from the files
+// it extends, as `domain.Resolve` rules. `extends` is the brick's own word, never a key handed to an owner.
+func (f Machinefiles) read(ctx context.Context, file string) (map[string]json.RawMessage, error) {
+	resolved, err := f.chain(ctx, file)
+	if err != nil {
+		return nil, err
+	}
+	declared := make(map[string]json.RawMessage, len(resolved))
+	for key, given := range resolved {
+		declared[key] = given.Document
+	}
+	return declared, nil
+}
+
+// invariant: a chain is read once per file, however many files of it extend that one, and each file below the
+// project's folder alone.
+func (f Machinefiles) chain(ctx context.Context, file string) (map[string]domain.Given, error) {
+	read := map[string]map[string]json.RawMessage{}
+	return domain.Resolve(file, func(name string) (map[string]json.RawMessage, error) {
+		if kept, done := read[name]; done {
+			return kept, nil
+		}
+		own, err := f.one(ctx, name)
+		read[name] = own
+		return own, err
+	})
+}
+
 // invariant: a file is read below the project's folder alone: one the folder does not give is refused with the
 // door's reason, never read some other way.
-func (f Machinefiles) read(ctx context.Context, file string) (map[string]json.RawMessage, error) {
+func (f Machinefiles) one(ctx context.Context, file string) (map[string]json.RawMessage, error) {
 	declared, found, err := f.Files.Read(ctx, file)
 	var refused *failure.Error
 	switch {

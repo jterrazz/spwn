@@ -432,6 +432,7 @@ failure machine.two-macs
 failure machine.unpinned
 failure machine.unreached
 failure machine.unverified
+failure machinefile.bad-extends
 failure machinefile.bad-file
 failure machinefile.bad-nightly
 failure machinefile.follows-another
