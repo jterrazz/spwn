@@ -51,7 +51,7 @@ function tabled(document: PageDocument, title: string): Extract<Block, { kind: '
 }
 
 const EXPECTED = readFileSync(
-    new URL('../../../../../specs/pages/machine-overview.two-macs.json', import.meta.url),
+    new URL('machine-overview.two-macs.json', import.meta.url),
     'utf8',
 );
 
