@@ -161,7 +161,7 @@ func TestAStepThatFailsAndAValueRefusedAreSaid(t *testing.T) {
 	}
 }
 
-const editorManifest = "kind: plugin\nname: git-editor\nsummary: 'The editor git opens.'\nsettings:\n    - name: git-editor\n      summary: 'The editor.'\n      values: [vi]\n      effect: true\n"
+const editorManifest = "kind: plugin\nsummary: 'The editor git opens.'\nsettings:\n    - name: git-editor\n      summary: 'The editor.'\n      values: [vi]\n      effect: true\n"
 
 func TestAManifestRunsEachEffectItSaysWithEachValueItTakes(t *testing.T) {
 	if err := Run([]plugin.Effect{editor([]plugin.Step{setEditor}, unsetEditor)})([]byte(editorManifest)); err != nil {

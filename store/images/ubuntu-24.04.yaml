@@ -1,0 +1,8 @@
+kind: image
+summary: 'Ubuntu 24.04 · arm64 · bare.'
+system:
+    os: ubuntu
+    version: '24.04'
+    arch: arm64
+from: ghcr.io/cirruslabs/ubuntu:24.04
+cooked: []

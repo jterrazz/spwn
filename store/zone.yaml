@@ -1,5 +1,5 @@
 zone: store
-purpose: 'The built-in source of what a machine or an agent can have, in four sizes that nest: an image, a plugin, a kit, a template.'
+purpose: 'The built-in source of what a machine or an agent can have, in four sizes that nest: an image, a plugin, a plugin pack, a template.'
 imports:
     - core/plugin
 effects:
@@ -14,12 +14,12 @@ kinds:
       purpose: 'One installable thing, which may mix an app, settings and skills, and says what it requires.'
       owner: core/machine/app
       status: living
-    - kind: kits
-      purpose: 'A set of plugins for a use, which stays linked to them.'
+    - kind: packs
+      purpose: 'A plugin pack: a set of plugins grouped by what they are for, which stays linked to them.'
       owner: core/machine/machinefile
       status: outline
     - kind: templates
-      purpose: 'A whole machine to start from: an image and kits.'
+      purpose: 'A whole machine to start from: an image and plugin packs.'
       owner: core/machine/machinefile
       status: outline
     - kind: agents
