@@ -29,7 +29,7 @@ var login = []string{"-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "
 
 // value: the machines the released Spwn runs on this Mac, read as the owner's own terminal reads them: listed by
 // its command line, and logged into with `ssh` riding the block it keeps. The host holds no key and learns no
-// address; it starts and deletes nothing, since the machines are the released Spwn's.
+// address; it starts, stops and deletes nothing, since the machines are the released Spwn's.
 type Host struct {
 	Runner system.Runner
 	// invariant: the owner's environment as the engine was given it; `station` and `ssh` are handed its PATH, HOME
@@ -119,6 +119,10 @@ func (h *Host) Machines(ctx context.Context) ([]domain.Machine, error) {
 }
 
 func (h *Host) Start(_ context.Context, name string) error {
+	return contract.Released.Of(name)
+}
+
+func (h *Host) Stop(_ context.Context, name string) error {
 	return contract.Released.Of(name)
 }
 

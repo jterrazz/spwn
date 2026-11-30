@@ -22,6 +22,7 @@ var errUnplugged = errors.New("the host is unplugged")
 func (unplugged) Machines(context.Context) ([]domain.Machine, error) { return nil, errUnplugged }
 func (unplugged) Start(context.Context, string) error                { return errUnplugged }
 func (unplugged) Delete(context.Context, string) error               { return errUnplugged }
+func (unplugged) Stop(context.Context, string) error                 { return errUnplugged }
 func (unplugged) Watch(context.Context, func()) error                { return errUnplugged }
 func (unplugged) Run(context.Context, string, []string) (string, int, error) {
 	return "", 0, errUnplugged

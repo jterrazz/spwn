@@ -41,11 +41,16 @@ type World struct {
 	// value: the process the engine runs in and when it was composed, which `engine.status` says.
 	PID   int
 	Since time.Time
+	// value: the process the program runs in, as the calls of its own life ask it; none for a program that is never
+	// held open, whose quit and restart end nothing. The log the engine wrote, as `logs` reads it; none for a program
+	// that reads none.
+	Process Process
+	Log     Log
 }
 
 // value: the engine, composed: its calls, the calls a brick above may ask, every part that gives through the API,
-// the ones of the spaces first, every section of the configuration, the engine's own first, the socket it answers
-// on and the folder of the program's state, each empty when the system gives the program no place for its state.
+// the ones of the spaces first, every section of the configuration, the socket it answers on, the folder of the program's state and the folder of its data, which holds the folder of the machines, each
+// empty when the home gives the program no place.
 type Core struct {
 	Calls    []call.Handler
 	Peers    *call.Router
@@ -53,12 +58,23 @@ type Core struct {
 	Sections []configuration.Section
 	Socket   string
 	State    string
+	Data     string
+	// value: the folders the process searches for a program, as the configuration's adapter read its PATH: what a
+	// face that asks the doctor sends as its own.
+	Path string
+	// value: the values of each section the faces of the program declare, resolved with the rest: each face reads
+	// its own.
+	Faces map[string]configuration.Values
 	// value: the opening of the memory, in the folder the engine holds by a descriptor, which the engine alone does.
 	Remember func(ctx context.Context, folder int) (closed func() error, err error)
 	// value: the calls that answer with no engine, on the memory read in the folder a reader holds by a descriptor.
 	Recall func(ctx context.Context, folder int) (calls []call.Handler, closed func() error, err error)
 	// value: the names of the calls `Recall` answers.
 	Recalled []string
+	// value: the names of the calls of `Calls` that answer with no engine as they are, holding no lock: the doctor and
+	// the log, which read the folder of the program's state through the process and the log they are handed, and
+	// write nothing.
+	Unheld []string
 }
 
 // invariant: a channel of security is a guard: when the identity of a device, what a part was granted, the
@@ -76,11 +92,35 @@ func Channels(calls []call.Handler) ([]channel.Description, error) {
 	return channel.Of(metas, Guards, page.Closed)
 }
 
-// value: where the configuration and the time are read from, as whoever composes the engine hands them.
+// value: where the configuration and the time are read from, and the process the program runs in, as whoever
+// composes the engine hands them.
 type (
 	Configuration = gateway.Configuration
 	Clock         = gateway.Clock
+	Process       = gateway.Process
+	Log           = gateway.Log
 )
+
+// value: a process that is no engine and has nothing to read: what a program composed for its declarations alone
+// runs in.
+type unheld struct{}
+
+func (unheld) End(bool)                              {}
+func (unheld) Held() bool                            { return false }
+func (unheld) Answers() bool                         { return false }
+func (unheld) Foreign() string                       { return "" }
+func (unheld) Stale() string                         { return "" }
+func (unheld) First(string, []string) (string, bool) { return "", false }
+
+// value: a log with no line, read by a program composed for its declarations alone.
+type unwritten struct{}
+
+func (unwritten) Read(_ context.Context, _ bool, each func([]contract.Line)) error {
+	each(nil)
+	return nil
+}
+
+func (unwritten) File() string { return "" }
 
 // value: a page a part gives, as the space that shows the pages of a machine is told it: `Code` is empty for a page
 // whose body is blocks, and the icon and the order are the ones the tree lists it under.
@@ -90,13 +130,14 @@ type Page struct {
 }
 
 // value: the machines, as a space gives them to the engine: the calls that answer for them, the names of the ones
-// that are there, whether one is there, and a command run on one. An error it answers is already one a person can
-// read.
+// that are there, whether one is there, a command run on one, and one stopped when it runs. An error it answers is
+// already one a person can read.
 type Fleet struct {
 	Calls []call.Handler
 	Names func(ctx context.Context) ([]string, error)
 	Find  func(ctx context.Context, machine string) error
 	Run   func(ctx context.Context, machine string, command []string) (output string, exit int, err error)
+	Stop  func(ctx context.Context, machine string) (stopped bool, err error)
 }
 
 // value: what every part gave, collected once, for the bricks of a space that own each concept.
@@ -285,13 +326,22 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	if spaces.Fleet != nil {
 		fleet.given = spaces.Fleet(source.Variable, pages)
 	}
-	state, socket := configuration.State(source.Variable), ""
+	state, data, socket := configuration.State(source.Variable), configuration.Data(source.Variable), ""
 	if state != "" {
 		socket = filepath.Join(state, configuration.Socket)
 	}
+	process := world.Process
+	if process == nil {
+		process = unheld{}
+	}
+	log := world.Log
+	if log == nil {
+		log = unwritten{}
+	}
+	path, _ := source.Variable("PATH")
 	engine := application.Engine{
 		Extensions: extensions, Sections: sections, Resolved: resolved, Fleet: fleet, Clock: clock, Jobs: jobs,
-		PID: world.PID, Since: world.Since, Socket: socket,
+		PID: world.PID, Since: world.Since, Socket: socket, Process: process, Log: log,
 	}
 	calls := slices.Concat(fleet.given.Calls, []call.Handler{
 		call.Bind(contract.StatusOf, engine.Status),
@@ -299,6 +349,10 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		call.Bind(contract.ExtensionOf, engine.Show),
 		call.Bind(contract.ConfigurationOf, engine.Configuration),
 		call.Bind(contract.BeatOf, engine.Beat),
+		call.BindPlan(contract.QuitOf, engine.Quit, engine.QuitPlan),
+		call.BindPlan(contract.RestartOf, engine.Restart, engine.RestartPlan),
+		call.Bind(contract.DoctorOf, engine.Doctor),
+		call.BindFollow(contract.LogsOf, engine.Logs),
 		call.Bind(contract.On, switches.Turn(true)),
 		call.Bind(contract.Off, switches.Turn(false)),
 	})
@@ -316,7 +370,12 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	calls = append(calls, remembered.Calls...)
 	peers := &call.Router{}
 	peers.List(calls...)
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled}, nil
+	faced := map[string]configuration.Values{}
+	for _, face := range world.Faces {
+		faced[face.Name] = resolved[face.Name]
+	}
+	unheld := []string{contract.DoctorOf.Name, contract.LogsOf.Name}
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Path: path, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld}, nil
 }
 
 // value: the stores of the memory, each declared by the brick that keeps it.
@@ -358,4 +417,11 @@ func (r *reached) Run(ctx context.Context, name string, command []string) (strin
 		return "", 0, host.NoMachine.Of(name)
 	}
 	return r.given.Run(ctx, name, command)
+}
+
+func (r *reached) Stop(ctx context.Context, name string) (bool, error) {
+	if r.given.Stop == nil {
+		return false, host.NoMachine.Of(name)
+	}
+	return r.given.Stop(ctx, name)
 }

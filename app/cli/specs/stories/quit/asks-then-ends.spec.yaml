@@ -1,0 +1,16 @@
+description: quit asks for the word, then ends the engine, its machines left running and none of them listed
+
+fixture: ./__fixtures__/open-two-machines/
+
+runs:
+    - command: quit
+      exit: 2
+      stdout: ''
+      stderr: |
+          the call destroys what is named above, and nothing confirmed it: Spwn closes, and what it shares from this Mac ends with it, while its machines keep running
+            repair: read what is lost, then run it again with --yes
+    - command: quit --yes
+      exit: 0
+      stdout: |
+          {"data":{"stopped":[]},"citation":null}
+      stderr: ''
