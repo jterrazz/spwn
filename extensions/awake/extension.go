@@ -31,6 +31,8 @@ func Extension() extension.Extension {
 		},
 		Pages:     []extension.Page{{ID: "awake", Title: "Awake", Icon: extension.SunIcon, Order: 5, Pattern: extension.Dashboard, Answers: contract.Show.Name, Blocks: page.Awake, Brief: awake.Brief}},
 		Jobs:      []extension.Job{{Name: "guard", Run: awake.Guard}},
-		Histories: []extension.History{{Name: application.Ends, Description: "Why each keep-awake of the machine ended.", Keeps: 50}},
+		Histories: []extension.History{{Name: application.Ends, Description: "Why each keep-awake of the machine ended.", Keeps: 50}, {Name: application.Lid, Description: "Whether a hold of the lid may still be set, its last word alone.", Keeps: 1}},
+		Opens:     awake.Opens,
+		Ends:      awake.Ends,
 	}
 }

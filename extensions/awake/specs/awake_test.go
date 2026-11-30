@@ -281,6 +281,64 @@ func TestALidTheMacDoesNotLetBeHeldGivesTheRightsBack(t *testing.T) {
 	}
 }
 
+// value: a machine whose holds last until their context ends, as `caffeinate` does on a real Mac.
+type lasting struct {
+	*extensiontest.Machine
+}
+
+func (l lasting) Run(ctx context.Context, command ...string) (extension.Ran, error) {
+	ran, err := l.Machine.Run(ctx, command...)
+	if command[0] == "caffeinate" {
+		<-ctx.Done()
+	}
+	return ran, err
+}
+
+// invariant: an engine killed while the lid is held leaves its record said, and the next engine, as it opens, lets
+// the lid sleep again once through the one port of root and clears the record: a second opening asks nothing.
+func TestALidLeftHeldByAKilledEngineSleepsAgainAsTheNextOneOpens(t *testing.T) {
+	ctx, mac := context.Background(), on(laptop(85, false, 0))
+	mac.Admitting(0)
+	killed := application.New()
+	killed.Start = func(func()) {}
+	if _, err := killed.Keep(ctx, mac, contract.KeepInput{For: "4h", Lid: "true"}); err != nil {
+		t.Fatal(err)
+	}
+	if said, _ := mac.History(ctx, application.Lid); len(said) != 1 || string(said[0]) != `{"held":true}` {
+		t.Fatalf("the record before the kill: %q", said)
+	}
+	mac.Ran = nil
+	again := kept()
+	if err := again.Opens(ctx, mac); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"asked: pmset -a disablesleep 0", "root: pmset -a disablesleep 0", "ended"}; !slices.Equal(mac.Ran, want) {
+		t.Errorf("ran %q\nwant %q", mac.Ran, want)
+	}
+	mac.Ran = nil
+	if err := again.Opens(ctx, mac); err != nil || len(mac.Ran) != 0 {
+		t.Errorf("a second opening ran %q, %v", mac.Ran, err)
+	}
+}
+
+// invariant: an engine that ends waits for every hold it started: the lid sleeps again through the port of root and
+// the rights are given back before it returns, and the record is cleared.
+func TestAnEngineThatEndsWaitsForTheLidToSleepAgain(t *testing.T) {
+	ctx := context.Background()
+	mac := lasting{Machine: extensiontest.NewMachine("mac", awake.Extension()).On(laptop(85, false, 0)).Admitting(0)}
+	a := application.New()
+	if _, err := a.Keep(ctx, mac, contract.KeepInput{For: "4h", Lid: "true"}); err != nil {
+		t.Fatal(err)
+	}
+	a.Ends(ctx)
+	if n := len(mac.Ran); n < 2 || mac.Ran[n-2] != "root: pmset -a disablesleep 0" || mac.Ran[n-1] != "ended" {
+		t.Errorf("the engine ended before the lid slept again: %q", mac.Ran)
+	}
+	if said, _ := mac.History(ctx, application.Lid); len(said) != 1 || string(said[0]) != `{"held":false}` {
+		t.Errorf("the record after the end: %q", said)
+	}
+}
+
 // invariant: through the command the core derives, `awake show` answers the read of a Mac that nothing holds.
 func TestAwakeShowAnswersThroughItsCommand(t *testing.T) {
 	mac := extensiontest.NewMachine("mac", awake.Extension()).On(systems.MacOS())

@@ -26,6 +26,15 @@ const noProgram = 127
 // value: the history of why each keep-awake of a machine ended, the newest last.
 const Ends = "ends"
 
+// value: the record of the lid of a machine, its last word alone: whether a hold of the lid may still be set, written
+// before the lid is held and again once it sleeps again.
+const Lid = "lid"
+
+var (
+	lidHeld = json.RawMessage(`{"held":true}`)
+	lidFree = json.RawMessage(`{"held":false}`)
+)
+
 // value: one keep-awake that holds on a machine: when it ends, the term it was asked for, whether it stays on battery,
 // and what lets the Mac sleep again.
 type session struct {
@@ -112,7 +121,7 @@ func (a *Awake) Keep(ctx context.Context, machine extension.Machine, in contract
 		defer close(done)
 		_, _ = machine.Run(held, hold(machine.Engine(), term)...)
 		if lid != nil {
-			letLid(context.WithoutCancel(held), lid)
+			letLid(context.WithoutCancel(held), machine, lid)
 		}
 	})
 	return a.answer(machine.Name(), power, now), nil
@@ -125,9 +134,14 @@ var (
 	open   = extension.Step{Does: "let the Mac sleep again when its lid closes", Run: []string{"pmset", "-a", "disablesleep", "0"}, Root: true}
 )
 
-// invariant: the lid is held by its admin step, or the authorization is given back and the keep-awake refused,
-// nothing held.
+// invariant: the record that the lid may be held is written before its admin step runs, so an engine killed while it
+// holds leaves it said; then the lid is held by its admin step, or the authorization is given back and the
+// keep-awake refused, nothing held, and a step that answered that it held nothing clears the record.
 func (a *Awake) holdLid(ctx context.Context, machine extension.Machine, lid extension.Rooted) error {
+	if err := machine.Remember(ctx, Lid, lidHeld); err != nil {
+		_ = lid.End(ctx)
+		return contract.LidNotHeld.Because(machine.Name(), err)
+	}
 	ran, err := lid.Run(ctx, closed)
 	switch {
 	case err != nil:
@@ -135,15 +149,59 @@ func (a *Awake) holdLid(ctx context.Context, machine extension.Machine, lid exte
 		return contract.LidNotHeld.Because(machine.Name(), err)
 	case ran.Exit != 0:
 		_ = lid.End(ctx)
+		_ = machine.Remember(ctx, Lid, lidFree)
 		return contract.LidNotHeld.Of(fmt.Sprintf("%s: `%s` answered exit %d", machine.Name(), strings.Join(closed.Run, " "), ran.Exit))
 	}
 	return nil
 }
 
-// invariant: however the hold ends, the lid sleeps again and the authorization is given back, in that order.
-func letLid(ctx context.Context, lid extension.Rooted) {
-	_, _ = lid.Run(ctx, open)
+// invariant: however the hold ends, the lid sleeps again and the authorization is given back, in that order; the
+// record is cleared only once the lid sleeps again.
+func letLid(ctx context.Context, machine extension.Machine, lid extension.Rooted) {
+	if ran, err := lid.Run(ctx, open); err == nil && ran.Exit == 0 {
+		_ = machine.Remember(ctx, Lid, lidFree)
+	}
 	_ = lid.End(ctx)
+}
+
+// invariant: as the engine opens, a lid its record says may still be held, by an engine killed before it let it go,
+// is let sleep again once, through the one port of root, and the record cleared; a record that says nothing is held
+// asks nothing.
+func (a *Awake) Opens(ctx context.Context, machine extension.Machine) error {
+	if a.get(machine.Name()) != nil {
+		return nil
+	}
+	said, err := machine.History(ctx, Lid)
+	if err != nil || len(said) == 0 || string(said[len(said)-1]) != string(lidHeld) {
+		return err
+	}
+	lid, err := machine.Root(ctx, []extension.Step{open})
+	if err != nil {
+		return contract.LidRefused.Because(machine.Name(), err)
+	}
+	defer func() { _ = lid.End(ctx) }()
+	ran, err := lid.Run(ctx, open)
+	switch {
+	case err != nil:
+		return contract.LidNotHeld.Because(machine.Name(), err)
+	case ran.Exit != 0:
+		return contract.LidNotHeld.Of(fmt.Sprintf("%s: `%s` answered exit %d", machine.Name(), strings.Join(open.Run, " "), ran.Exit))
+	}
+	return machine.Remember(ctx, Lid, lidFree)
+}
+
+// invariant: as the engine ends, every keep-awake ends whole before it returns: each hold is let go and, when it held
+// the lid, the lid sleeps again through the port of root, which the engine waits for before it exits.
+func (a *Awake) Ends(context.Context) {
+	a.mu.Lock()
+	machines := make([]string, 0, len(a.held))
+	for machine := range a.held {
+		machines = append(machines, machine)
+	}
+	a.mu.Unlock()
+	for _, machine := range machines {
+		a.end(machine)
+	}
 }
 
 // invariant: on the Mac the engine runs on, `caffeinate` watches the engine's process, so the Mac lets the hold go
