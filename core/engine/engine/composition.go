@@ -87,10 +87,17 @@ type Installed struct {
 	// value: the vault's door to the keychain of this Mac, which keeps every secret and which `uninstall` empties of
 	// the program's items through the vault alone; none is the door of a Mac that reaches no keychain.
 	Keychain Keychain
+	// value: the keychain in a file, which the engine opens on the login keychain of the home the configuration names
+	// when no keychain is handed; none for a Mac that has no keychain.
+	Login func(file string) Keychain
+	// value: the sheet of this Mac that asks its owner before a machine is given the use of a secret; none for a Mac
+	// that shows none, where nothing is granted.
+	Presence Presence
 }
 
 type (
 	Keychain = vault.Keychain
+	Presence = vault.Presence
 	Releases = gateway.Releases
 	Release  = gateway.Release
 )
@@ -98,6 +105,18 @@ type (
 // value: the page of Spwn's releases on GitHub, fetched through the door to the programs of this Mac.
 func ReleasesOf(mac systemfiles.Runner) Releases {
 	return releases.GitHub{Mac: mac}
+}
+
+// value: the keychain in a file, the login keychain the engine opens, reached by `security` through the door to the
+// programs of this Mac.
+func LoginOf(mac systemfiles.Runner) func(file string) Keychain {
+	return func(file string) Keychain { return vault.KeychainFile(mac, file) }
+}
+
+// value: the sheet of this Mac that asks its owner, Touch ID or the account's password, through the door to its
+// programs.
+func SheetOf(mac systemfiles.Runner) Presence {
+	return vault.Sheet(mac)
 }
 
 // value: the section of the configuration the engine reads of its own upgrade: whether it may ask the page of its
@@ -325,6 +344,9 @@ type Spaces struct {
 	// value: the one port of root of a machine, which the admin steps a part declares run through, given what tells
 	// whether Spwn made a machine; with none, every plan of admin steps is refused before anything runs.
 	Root func(made func(ctx context.Context, machine string) (bool, error)) func(ctx context.Context, machine extension.Machine) (systemfiles.RootPort, error)
+	// value: the name This Mac has, read from the shelf of the memory, which a call that erases on This Mac is
+	// confirmed by; with none, This Mac is named This Mac.
+	Here func(shelf record.Shelf) host.Here
 }
 
 // invariant: the one place the configuration of the program is read from the process: its file and its environment.
@@ -361,6 +383,19 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		return Core{}, err
 	}
 	return over(source, clock, world, folder, spaces, extensions...)
+}
+
+// invariant: the keychain handed is the vault's; with none, the login keychain of the home the configuration names,
+// and only of a home that is a whole path, so no keychain is reached under a home that names none or names it in part.
+func keychainOf(given Installed, source Configuration) Keychain {
+	if given.Keychain != nil || given.Login == nil {
+		return given.Keychain
+	}
+	file := configuration.LoginKeychain(source.Variable)
+	if file == "" {
+		return nil
+	}
+	return given.Login(file)
 }
 
 // invariant: every file of the project is read and written through the one door opened on its folder.
@@ -462,12 +497,12 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	keys = append(keys, switches.Key())
 	for _, given := range extensions {
 		for _, key := range given.Keys {
-			keys = append(keys, extension.Key{Name: key.Name, Plan: func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
+			owned := func(plan func(own extension.Machine) ([]extension.Step, error), ctx context.Context, m extension.Machine) ([]extension.Step, error) {
 				own, err := open(given)(ctx, m.Name())
 				if err != nil {
 					return nil, err
 				}
-				steps, err := key.Plan(ctx, own, wanted)
+				steps, err := plan(own)
 				if err == nil {
 					err = asUser(steps)
 				}
@@ -475,7 +510,29 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 					return nil, err
 				}
 				return steps, nil
-			}})
+			}
+			held := extension.Key{Name: key.Name, Phase: key.Phase, Accepts: key.Accepts, Items: key.Items, Plan: func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
+				return owned(func(own extension.Machine) ([]extension.Step, error) { return key.Plan(ctx, own, wanted) }, ctx, m)
+			}}
+			if key.Remove != nil {
+				held.Remove = func(ctx context.Context, m extension.Machine, items []string) ([]extension.Removal, error) {
+					own, err := open(given)(ctx, m.Name())
+					if err != nil {
+						return nil, err
+					}
+					removals, err := key.Remove(ctx, own, items)
+					if err != nil {
+						return nil, err
+					}
+					for _, removal := range removals {
+						if err := asUser(removal.Steps); err != nil {
+							return nil, err
+						}
+					}
+					return removals, nil
+				}
+			}
+			keys = append(keys, held)
 		}
 		for _, check := range given.Checks {
 			checks = append(checks, extension.Check{Name: check.Name, Read: func(ctx context.Context, m extension.Machine) ([]extension.Finding, error) {
@@ -532,6 +589,19 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	if spaces.Parts != nil {
 		above = spaces.Parts(handed)
 	}
+	var spaced []application.Job
+	for _, given := range above {
+		for _, job := range given.Jobs {
+			spaced = append(spaced, application.Job{Name: given.Name + "." + job.Name, Run: func(ctx context.Context, name string, at time.Time) error {
+				own, err := open(given)(ctx, name)
+				if err != nil {
+					return err
+				}
+				return job.Run(ctx, own, at)
+			}})
+		}
+	}
+	jobs = append(spaced, jobs...)
 	if spaces.Declared != nil {
 		switches.Declared = spaces.Declared(handed)
 	}
@@ -560,7 +630,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	maps.Copy(kept, books.Open(shelved, remembered.Shelf))
 	var families []string
 	devices := device.Compose(device.Given{Shelf: remembered.Shelf, Clock: clock, Families: func() []string { return families }})
-	secrets := vault.Compose(vault.Given{Shelf: remembered.Shelf, Clock: clock, Machines: fleet.Names, Keychain: world.Install.Keychain})
+	secrets := vault.Compose(vault.Given{Shelf: remembered.Shelf, Clock: clock, Machines: fleet.Names, Keychain: keychainOf(world.Install, source), Presence: world.Install.Presence})
 	var pages []Page
 	for _, part := range parts {
 		for _, shown := range part.Pages {
@@ -656,9 +726,13 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		calls = append(calls, spaces.Calls(handed)...)
 	}
 	calls = append(calls, permissions.Compose(spaces.Mac)...)
+	var here host.Here
+	if spaces.Here != nil {
+		here = spaces.Here(shelf)
+	}
 	var shown []navigation.Page
 	for _, part := range parts {
-		calls = append(calls, host.Calls(part, open(part))...)
+		calls = append(calls, host.Calls(part, open(part), here)...)
 		on := switched(*switches, part)
 		for _, given := range part.Pages {
 			shown = append(shown, navigation.Page{ID: given.ID, Title: given.Title, Icon: string(given.Icon), Order: given.Order, Space: string(part.Space), Read: host.Reads(part, given, open(part)), Every: host.Every(part, given, open(part)), On: on})

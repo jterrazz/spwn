@@ -23,6 +23,8 @@ type Program struct {
 	Interrupted bool
 	// value: the name of a variable it says back, or `unset` when its environment does not hold it.
 	Echoes string
+	// value: it says back what it read on its standard input, to its end.
+	Reads bool
 	// value: when it is given, what the program answers is computed from the command it is run with.
 	Answers func(contract.Command) contract.Ran
 }
@@ -38,6 +40,16 @@ func (r *Runner) Asked() []contract.Command {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return slices.Clone(r.asked)
+}
+
+// value: the words of each command, its program first, for a proof to say what ran: a command holds its input as a
+// secret, which is never formatted, so a proof formats these and never the commands.
+func Words(commands []contract.Command) [][]string {
+	words := make([][]string, len(commands))
+	for i, command := range commands {
+		words[i] = append([]string{command.Program}, command.Args...)
+	}
+	return words
 }
 
 func (r *Runner) Run(ctx context.Context, command contract.Command) (contract.Ran, error) {
@@ -58,6 +70,9 @@ func (r *Runner) Run(ctx context.Context, command contract.Command) (contract.Ra
 	}
 	if program.Echoes != "" {
 		ran.Output += echoed(command.Env, program.Echoes)
+	}
+	if program.Reads {
+		ran.Output += string(command.Input.Reveal())
 	}
 	switch {
 	case ctx.Err() != nil:

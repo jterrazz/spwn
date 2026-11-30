@@ -148,6 +148,8 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		{"machinefile.plan", "machinefile.unreadable", []string{"machinefile", "plan", "--on", "dev", "../Machinefile"}, 2, "", unreadable},
 		{"machinefile.plan", "machinefile.unknown-key", []string{"machinefile", "plan", "--on", "dev", "stranger.yaml"}, 2, "", unknownKey},
 		{"machinefile.plan", "machinefile.key-refused", []string{"machinefile", "plan", "--on", "dev", "wrong.yaml"}, 2, "", refused},
+		{"machinefile.plan", "machinefile.bad-phase", []string{"machinefile", "plan", "--on", "dev", "Machinefile", "--phase", "dusk"}, 2, "", "machinefile.bad-phase: dusk"},
+		{"machinefile.apply", "machinefile.bad-phase", []string{"machinefile", "apply", "--on", "dev", "Machinefile", "--phase", "dusk", "--yes"}, 2, "", "machinefile.bad-phase: dusk"},
 
 		{"machinefile.apply", "confirmation.needed", []string{"machinefile", "apply", "--on", "dev", "Machinefile", "--seen", seen}, 2, "",
 			"confirmation.needed: the machine is changed by the plan " + seen + " of Machinefile, and by nothing else"},
@@ -201,6 +203,11 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		{"machinefile.plan", "machinefile.follows-none, after every refused follow", []string{"machinefile", "plan", "--on", "fen"}, 2, "", "machinefile.follows-none: fen"},
 		{"machinefile.follow", "done", []string{"machinefile", "follow", "--on", "fen", "quiet.yaml"}, 0, `{"machine":"fen","file":"quiet.yaml","was":""}` + "\n", ""},
 		{"machinefile.follow", "done, from another file", []string{"machinefile", "follow", "--on", "fen", "Machinefile"}, 0, `{"machine":"fen","file":"Machinefile","was":"quiet.yaml"}` + "\n", ""},
+		{"machinefile.follow", "machinefile.bad-nightly", []string{"machinefile", "follow", "--on", "fen", "Machinefile", "--nightly", "25:00"}, 2, "", "machinefile.bad-nightly: 25:00"},
+		{"machinefile.follow", "machinefile.bad-nightly, both", []string{"machinefile", "follow", "--on", "fen", "Machinefile", "--nightly", "03:00", "--no-nightly"}, 2, "", "machinefile.bad-nightly: --nightly 03:00 --no-nightly"},
+		{"machinefile.follow", "done, nightly", []string{"machinefile", "follow", "--on", "fen", "Machinefile", "--nightly", "03:00"}, 0, `{"machine":"fen","file":"Machinefile","was":"Machinefile","nightly":"03:00"}` + "\n", ""},
+		{"machinefile.follow", "done, the hour unchanged", []string{"machinefile", "follow", "--on", "fen", "Machinefile"}, 0, `{"machine":"fen","file":"Machinefile","was":"Machinefile","nightly":"03:00"}` + "\n", ""},
+		{"machinefile.follow", "done, no nightly", []string{"machinefile", "follow", "--on", "fen", "Machinefile", "--no-nightly"}, 0, `{"machine":"fen","file":"Machinefile","was":"Machinefile"}` + "\n", ""},
 		{"machinefile.plan", "done, of the file followed", []string{"machinefile", "plan", "--on", "fen"}, 0,
 			`{"machine":"fen","file":"Machinefile","steps":[{"key":"greeting","does":"say hello to fen","run":"say hello"}],"digest":"` + digest("fen", "Machinefile", hello("fen")) + `"}` + "\n", ""},
 		{"machinefile.unfollow", "confirmation.needed", []string{"machinefile", "unfollow", "--on", "fen"}, 2, "",
@@ -208,6 +215,14 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		{"machinefile.unfollow", "done", []string{"machinefile", "unfollow", "--on", "fen", "--yes"}, 0, `{"machine":"fen","file":"","was":"Machinefile"}` + "\n", ""},
 		{"machinefile.unfollow", "done, following none", []string{"machinefile", "unfollow", "--on", "fen", "--yes"}, 0, `{"machine":"fen","file":"","was":""}` + "\n", ""},
 		{"machinefile.plan", "machinefile.follows-none, once unfollowed", []string{"machinefile", "plan", "--on", "fen"}, 2, "", "machinefile.follows-none: fen"},
+
+		{"machinefile.validate", "done", []string{"machinefile", "validate", "--on", "fen", "Machinefile", "stranger.yaml", "wrong.yaml", "absent.yaml"}, 0,
+			`{"valid":false,"files":[{"file":"Machinefile","refused":[]},` +
+				`{"file":"stranger.yaml","refused":[{"place":"moat","says":"nothing in this build owns that key, so the whole file is refused and nothing was planned","write":"run ` + "`extensions list`" + ` to read the keys this build holds, then remove the key or use a build that holds its owner"}]},` +
+				`{"file":"wrong.yaml","refused":[{"place":"greeting","says":"json: cannot unmarshal array into Go value of type string","write":"write under the key the document its owner reads"}]},` +
+				`{"file":"absent.yaml","refused":[{"place":"","says":"machinefile.no-file: absent.yaml","write":"write the file, or name another"}]}]}` + "\n", ""},
+		{"machinefile.validate", "done, every file valid", []string{"machinefile", "validate", "--on", "fen", "Machinefile", "admin.yaml"}, 0,
+			`{"valid":true,"files":[{"file":"Machinefile","refused":[]},{"file":"admin.yaml","refused":[]}]}` + "\n", ""},
 	}
 	lab := extensiontest.NewMachine("lab", part).On(system)
 	fen := extensiontest.NewMachine("fen", part).On(system)

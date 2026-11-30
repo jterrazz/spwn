@@ -272,7 +272,7 @@ func TestAFolderOfDataThatIsNotTheEnginesOwnIsRefusedBeforeAnyRun(t *testing.T) 
 			t.Errorf("Tart(%q) is composed; want it refused", folder)
 		}
 		if len(runner.Asked()) != 0 {
-			t.Errorf("Tart(%q) ran %v; want nothing run", folder, runner.Asked())
+			t.Errorf("Tart(%q) ran %v; want nothing run", folder, systemfake.Words(runner.Asked()))
 		}
 	}
 	if _, err := hypervisor.Tart(context.Background(), &systemfake.Runner{}, owned(), sealed(macho), data); err != nil {

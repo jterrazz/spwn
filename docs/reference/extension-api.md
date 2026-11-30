@@ -238,10 +238,31 @@ type Target string
 
 A top-level key of a Machinefile. Plan answers what would bring the machine to the wanted document, as steps the core orders, shows, and runs once approved: a plan itself changes nothing.
 
-| Name   | Type                                                                                 | What it is |
-| ------ | ------------------------------------------------------------------------------------ | ---------- |
-| `Name` | `string`                                                                             |            |
-| `Plan` | `func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)` |            |
+| Name      | Type                                                                                 | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| --------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Name`    | `string`                                                                             |                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `Phase`   | `Phase`                                                                              | The part of a machine's life the key is planned in; empty is PhaseApply.                                                                                                                                                                                                                                                                                                                                                                                           |
+| `Plan`    | `func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)` |                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `Remove`  | `func(ctx context.Context, machine Machine, items []string) ([]Removal, error)`      | What takes back, once asked, the items Spwn installed under the key that the wanted document no longer lists. The core hands it only the items of the document the Machinefile's record keeps for the key, the one whose steps last all ran, less those the wanted document lists, and runs only the removals it answers for those items: what another program installed is never in the record, so it is never taken back. Nil for a key that takes nothing back. |
+| `Items`   | `func(document json.RawMessage) ([]string, error)`                                   | The items a document of the key lists, by name: what bounds a removal. Set with Remove.                                                                                                                                                                                                                                                                                                                                                                            |
+| `Accepts` | `func(wanted json.RawMessage) error`                                                 | Whether a document is one the key reads, said with no machine in mind; nil reads every document.                                                                                                                                                                                                                                                                                                                                                                   |
+
+### Removal
+
+The steps that take back one item a key installed, named as its documents list it.
+
+| Name    | Type     | What it is                                                                                                                                                  |
+| ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Item`  | `string` |                                                                                                                                                             |
+| `Steps` | `[]Step` | One thing to do on a machine, as a document: the words a person approves, the command the core runs, and the files it may change or why it cannot say them. |
+
+### Phase
+
+The part of a machine's life a key of its Machinefile is planned in, one of three.
+
+```go
+type Phase string
+```
 
 ### Page
 
@@ -1407,6 +1428,9 @@ A read written for one machine, answered for each machine of a scope: `all`, or 
 | `OnDevice`       | `"device"`           | This Mac itself, and never one it is paired with.                                                                                                                                                    |
 | `OnAgent`        | `"agent"`            | One agent.                                                                                                                                                                                           |
 | `OnProject`      | `"project"`          | One project.                                                                                                                                                                                         |
+| `PhaseImage`     | `"image"`            | What an image bakes, before any machine is born from it.                                                                                                                                             |
+| `PhaseBoot`      | `"boot"`             | What a machine's first start does.                                                                                                                                                                   |
+| `PhaseApply`     | `"apply"`            | The rest, on a machine that runs.                                                                                                                                                                    |
 | `Refused`        | `failure.Refused`    |                                                                                                                                                                                                      |
 | `NotFound`       | `failure.NotFound`   |                                                                                                                                                                                                      |
 | `Failed`         | `failure.Failed`     |                                                                                                                                                                                                      |
@@ -1480,6 +1504,22 @@ A wanted document that is not the key's own is refused before the plan is asked.
 
 ```go
 func KeyOf[Wanted any](name string, plan func(context.Context, Machine, Wanted) ([]Step, error)) Key
+```
+
+### RemovingOf
+
+The same key, which also takes back, by name, the items the document it last applied listed and the wanted one no longer does: items names what a document lists, remove answers the steps for the items it is handed.
+
+```go
+func RemovingOf[Wanted any](k Key, items func(Wanted) []string, remove func(ctx context.Context, machine Machine, items []string) ([]Removal, error)) Key
+```
+
+### Key.In
+
+The same key, planned in another part of a machine's life.
+
+```go
+func (k Key) In(phase Phase) Key
 ```
 
 ### KindOf

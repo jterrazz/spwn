@@ -201,7 +201,7 @@ func TestAGuestMadeIsOfTheSystemTartWroteForIt(t *testing.T) {
 			t.Errorf("Create with %q written = %v, %v; want %q", c.written, made, err, c.want)
 		}
 		if asked := runner.Asked(); len(asked) != 1 || !slices.Equal(asked[0].Args, []string{"clone", "base", "dev"}) {
-			t.Errorf("Create ran %v; want tart clone base dev alone", asked)
+			t.Errorf("Create ran %v; want tart clone base dev alone", systemfake.Words(asked))
 		}
 	}
 }
@@ -302,7 +302,7 @@ func TestEveryRunOfTheEnginesOwnTartIsOfTheFileItRead(t *testing.T) {
 			t.Errorf("%s: Stop = %v; want %s", c.name, err, c.want)
 		}
 		if asked := runner.Asked(); len(asked) != 1 {
-			t.Errorf("%s: ran %v; want the one run before the change", c.name, asked)
+			t.Errorf("%s: ran %v; want the one run before the change", c.name, systemfake.Words(asked))
 		}
 	}
 }

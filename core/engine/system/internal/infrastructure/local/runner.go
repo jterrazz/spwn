@@ -1,6 +1,7 @@
 package local
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"os"
@@ -22,7 +23,7 @@ const defaultMost = 1 << 20
 type Runner struct{}
 
 // invariant: a command is resolved on its own PATH, started in a session of its own, whose process group it leads,
-// with its environment alone, nothing to read and no controlling terminal, so it cannot open the engine's `/dev/tty`
+// with its environment alone, its input and nothing more to read, and no controlling terminal, so it cannot open the engine's `/dev/tty`
 // to ask a password or an answer; and the group is ended when it exits, when its context ends, and when it says more
 // than its bound; so Run returns with nothing it started left, even a child that holds its pipes.
 func (Runner) Run(ctx context.Context, command contract.Command) (contract.Ran, error) {
@@ -39,6 +40,9 @@ func (Runner) Run(ctx context.Context, command contract.Command) (contract.Ran, 
 	child.Env = append([]string{}, command.Env...)
 	child.Dir = command.Dir
 	child.Stdout, child.Stderr = said.into(&said.output), said.into(&said.errors)
+	if !command.Input.Empty() {
+		child.Stdin = bytes.NewReader(command.Input.Reveal())
+	}
 	child.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	child.WaitDelay = time.Second
 	if err := child.Start(); err != nil {

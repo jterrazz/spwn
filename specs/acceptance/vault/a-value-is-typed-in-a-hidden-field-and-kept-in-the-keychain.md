@@ -1,6 +1,6 @@
 # A value is typed in a hidden field and kept in the keychain under the vault's own name
 
-- Owed by: lot S4-13b, which writes the real adapters, the login keychain and the hidden field; this build has neither, so the case cannot pass before it lands.
+- Owed by: the hidden field, which no lot has written yet, then the run in the new engine's test account (REAL). Lot S4-13b wrote the login keychain, proved on a throwaway keychain file in a macOS guest; this build shows no field, so the case cannot pass before the field lands.
 - Where: a real Mac, in the test account of the new engine, never an account of the owner.
 - Given: Spwn Next open in that account, from a build that reaches the login keychain and shows the field; the vault empty.
 - Do: run `spwn-next vault add deploy-token --kind token`; type a stand-in value in the field this Mac shows; run `spwn-next vault list --json`; read the keychain with `security find-generic-password -s sh.spwn.next -a vault.deploy-token`.

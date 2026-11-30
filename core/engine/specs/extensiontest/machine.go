@@ -38,9 +38,17 @@ type Machine struct {
 	remembered map[string][]json.RawMessage
 	home       string
 	installed  []string
+	called     string
 	turned     *bool
 	declared   *bool
 	follows    string
+}
+
+// value: the name This Mac's first run gave it, for a machine of the proofs named This Mac: the name a call that
+// erases there is confirmed by.
+func (m *Machine) Called(name string) *Machine {
+	m.called = name
+	return m
 }
 
 func NewMachine(name string, of extension.Extension) *Machine {
@@ -382,6 +390,7 @@ func (m *Machine) Command(args ...string) (exit int, answered, refused string) {
 		}
 		return m, nil
 	}
-	told, answered, refused := command.Program{Name: "spwn", Calls: host.Calls(m.of, open)}.Told(context.Background(), args)
+	here := func(context.Context) (string, bool, error) { return m.called, m.called != "", nil }
+	told, answered, refused := command.Program{Name: "spwn", Calls: host.Calls(m.of, open, here)}.Told(context.Background(), args)
 	return int(told), answered, refused
 }
