@@ -89,6 +89,21 @@ func (f Fleet) Made(ctx context.Context, name string) (bool, error) {
 	return f.made(ctx, name)
 }
 
+// value: the way into the machines of this Mac, each under the host key pinned for it; a machine's sshd as it is
+// dialed, and what a command run there said; the guest's own program of this build.
+type (
+	Guests  = gateway.Guests
+	Shell   = gateway.Shell
+	Said    = gateway.Said
+	Program = application.Program
+)
+
+// value: the guest's own program of a machine brought to this build's, through guests: only in a running machine
+// this Mac's engine made, by its record, so never in a machine of the released Spwn or one made by hand.
+func (f Fleet) Keep(ctx context.Context, name string, guests Guests, program Program) (contract.Program, error) {
+	return application.Keeper{Machines: f.machines, Made: f.made, Guests: guests, Program: program}.Keep(ctx, name)
+}
+
 func (f Fleet) Find(ctx context.Context, name string) error {
 	return f.machines.Find(ctx, name)
 }
