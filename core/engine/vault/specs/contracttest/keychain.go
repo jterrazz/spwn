@@ -36,8 +36,8 @@ func values() [][]byte {
 
 // invariant: every adapter of the vault's keychain passes this suite, the fake included: a value of any byte is kept and
 // opened whole, kept again replaced, dropped, and forgotten with every item of the program's service; an item of
-// another service, the released Spwn's included, is never read, written nor taken; and a locked keychain refuses,
-// never answering an empty item, and changes nothing.
+// another service, the released Spwn's included, is never read, written nor taken; and a locked keychain refuses to
+// keep or open, never answering an empty item, yet lets the program's own items go, as macOS does.
 func Keychain(t *testing.T, open func(t *testing.T) (vault.Keychain, Ground)) {
 	ctx := context.Background()
 	laid := func(t *testing.T, ground Ground) {
@@ -118,7 +118,7 @@ func Keychain(t *testing.T, open func(t *testing.T) (vault.Keychain, Ground)) {
 		}
 		untouched(t, ground)
 	})
-	t.Run("a locked keychain refuses every act, answers no empty item, and keeps what it holds", func(t *testing.T) {
+	t.Run("a locked keychain keeps and opens nothing, answers no empty item, and changes nothing it holds", func(t *testing.T) {
 		keys, ground := open(t)
 		laid(t, ground)
 		if err := keys.Keep(ctx, "vault.deploy-token", secret.Hold("x", []byte("mine"))); err != nil {
@@ -131,18 +131,35 @@ func Keychain(t *testing.T, open func(t *testing.T) (vault.Keychain, Ground)) {
 		if opened, err := keys.Open(ctx, "vault.deploy-token"); err == nil {
 			t.Errorf("a locked keychain opened %d bytes", len(opened.Reveal()))
 		}
-		if err := keys.Drop(ctx, "vault.deploy-token"); err == nil {
-			t.Error("a locked keychain dropped an item")
-		}
-		if _, err := keys.Forget(ctx); err == nil {
-			t.Error("a locked keychain forgot its items")
-		}
 		ground.Unlock(t)
 		if opened, err := keys.Open(ctx, "vault.deploy-token"); err != nil || string(opened.Reveal()) != "mine" {
 			t.Errorf("unlocked, the item kept reads %q, %v", opened.Reveal(), err)
 		}
 		if _, err := keys.Open(ctx, "vault.npm"); err == nil {
 			t.Error("unlocked, the value a locked keychain refused is there")
+		}
+		untouched(t, ground)
+	})
+	t.Run("a locked keychain still lets the program's items go, as macOS deletes from one, and no other", func(t *testing.T) {
+		keys, ground := open(t)
+		laid(t, ground)
+		for _, item := range []string{"vault.deploy-token", "vault.npm"} {
+			if err := keys.Keep(ctx, item, secret.Hold(item, []byte("v"))); err != nil {
+				t.Fatal(err)
+			}
+		}
+		ground.Lock(t)
+		if err := keys.Drop(ctx, "vault.deploy-token"); err != nil {
+			t.Errorf("a locked keychain kept an item dropped: %v", err)
+		}
+		if forgotten, err := keys.Forget(ctx); err != nil || forgotten != 1 {
+			t.Errorf("a locked keychain forgot %d, %v; want 1", forgotten, err)
+		}
+		ground.Unlock(t)
+		for _, item := range []string{"vault.deploy-token", "vault.npm"} {
+			if _, err := keys.Open(ctx, item); err == nil {
+				t.Errorf("%s is still there", item)
+			}
 		}
 		untouched(t, ground)
 	})

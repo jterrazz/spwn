@@ -218,14 +218,14 @@ func TestAnUninstallForgetsSpwnsItemsThroughTheVaultAlone(t *testing.T) {
 // why, in words a person reads and with no code, and the rest of the uninstall is done: with no keychain to reach,
 // and with a keychain that refuses, whose items all stay.
 func TestAnUninstallSaysTheKeychainItemsItLeft(t *testing.T) {
-	locked := kept(t)
-	locked.Locked = true
+	refusing := kept(t)
+	refusing.Refusing = true
 	for _, c := range []struct {
 		does string
 		keys engine.Keychain
 	}{
 		{"with no keychain", nil},
-		{"with a locked keychain", locked},
+		{"with a keychain that refuses", refusing},
 	} {
 		apps, local := uninstallable(t)
 		home := t.TempDir()
@@ -239,9 +239,9 @@ func TestAnUninstallSaysTheKeychainItemsItLeft(t *testing.T) {
 			t.Errorf("%s: the apps are %v", c.does, names)
 		}
 	}
-	locked.Locked = false
-	if items := locked.Items(); len(items) != 2 || !untouched(locked) {
-		t.Errorf("a locked keychain lost %v of Spwn's, and holds %v of others'", items, locked.Others)
+	refusing.Refusing = false
+	if items := refusing.Items(); len(items) != 2 || !untouched(refusing) {
+		t.Errorf("a keychain that refuses lost %v of Spwn's, and holds %v of others'", items, refusing.Others)
 	}
 }
 
