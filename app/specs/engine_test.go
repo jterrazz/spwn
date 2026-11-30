@@ -717,11 +717,16 @@ func seeded(t *testing.T, home string) {
 	}
 }
 
+// value: the looking calls of the pages the desktop draws from the engine: its status, what needs the owner, the
+// permissions of this Mac, and the Overview, Storage and Sign-ins of a machine.
+var looking = [][]string{{"status"}, {"needs", "list"}, {"permissions", "list"}, {"overview", "read", "dev"}, {"storage", "show", "dev"}, {"accounts", "list", "dev"}}
+
 // invariant: the engine of this tree, open beside the released Spwn's whole tree, writes in its own four folders and
-// nowhere else. A home seeded with the released tree, its socket answering, sees the engine opened, asked, killed
-// with no word, opened again over the socket it left, asked, and closed by the end of its stdin; then every seeded
-// path is the same bytes with the same time of change, the released socket is the same file and still answers, and
-// every new path lies under one of the four `spwn-next` folders.
+// nowhere else, and runs no hypervisor. A home seeded with the released tree, its socket answering and a recording
+// `tart` first on the PATH, sees the engine opened, asked every looking call, killed with no word, opened again over
+// the socket it left, asked, and closed by the end of its stdin; then every seeded path, the `station` and `tart`
+// of `~/.local/bin` among them, is the same bytes with the same time of change, the released socket is the same file
+// and still answers, every new path lies under one of the four `spwn-next` folders, and `tart` never ran.
 func TestTheEngineWritesNothingOutsideItsFolder(t *testing.T) {
 	binary := build(t, root)
 	home := homed(t)
@@ -730,7 +735,12 @@ func TestTheEngineWritesNothingOutsideItsFolder(t *testing.T) {
 	socketBefore := listening(t, theirs)
 	before := inventory(t, home)
 	p := place{home: home, socket: filepath.Join(home, ".local/state/spwn-next/engine.sock"), lock: filepath.Join(home, ".local/state/spwn-next/engine.lock")}
-	adds := defaults(home)
+	hypervisor := t.TempDir()
+	ran := filepath.Join(hypervisor, "tart-ran")
+	if err := os.WriteFile(filepath.Join(hypervisor, "tart"), []byte("#!/bin/sh\necho \"$@\" >> '"+ran+"'\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	adds := append(defaults(home), "PATH="+hypervisor+":"+os.Getenv("PATH"))
 
 	first := held(t, func(stdin io.Reader) (int, string) {
 		exit, _, stderr := told(t, binary, t.TempDir(), home, stdin, engine, adds...)
@@ -739,6 +749,9 @@ func TestTheEngineWritesNothingOutsideItsFolder(t *testing.T) {
 	p.opened(t)
 	if exit, _, stderr := told(t, binary, t.TempDir(), home, nil, []string{"status"}, adds...); exit != 0 {
 		t.Fatalf("spwn-next status: exit %d\n%s", exit, stderr)
+	}
+	for _, call := range looking {
+		told(t, binary, t.TempDir(), home, nil, call, adds...)
 	}
 	if err := syscall.Kill(p.pid(t), syscall.SIGKILL); err != nil {
 		t.Fatal(err)
@@ -758,6 +771,9 @@ func TestTheEngineWritesNothingOutsideItsFolder(t *testing.T) {
 
 	for _, finding := range moved(before, inventory(t, home)) {
 		t.Error(finding)
+	}
+	if asked, err := os.ReadFile(ran); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the engine ran tart: %q", asked)
 	}
 	untouched(t, theirs, socketBefore)
 	if _, err := os.Stat(p.socket); !errors.Is(err, os.ErrNotExist) {
