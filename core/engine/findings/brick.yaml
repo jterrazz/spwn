@@ -6,12 +6,13 @@ needs:
     - core/kernel/call
     - core/kernel/failure
     - core/engine/device
+    - core/engine/permissions
 publishes:
     calls:
         - needs.list
-    owed:
         - needs.show
         - needs.fix
+    owed:
         - needs.clear
     far:
         - needs.list
@@ -30,6 +31,6 @@ publishes:
             - { name: id, as: argument, of: needs, required: true, subject: true }
     refuses:
         needs.list: [findings.fleet-unread]
-        needs.show: []
-        needs.fix: []
+        needs.show: [findings.fleet-unread, findings.no-need]
+        needs.fix: [findings.fleet-unread, findings.no-need, findings.far, findings.by-hand]
         needs.clear: []

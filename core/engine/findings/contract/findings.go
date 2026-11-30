@@ -7,14 +7,31 @@ import (
 
 type NoInput struct{}
 
-// value: one thing that needs the owner: the machine it is about, the check that found it, what it says and the
-// repair, and whether the check could not be read at all.
+// value: the need asked for, by the id `needs list` gives it.
+type NeedInput struct {
+	ID string `json:"id" call:"argument" help:"the need, by the id needs list gives it"`
+}
+
+// value: the call that fixes a need on this Mac: its name, as the command line names it, and its inputs by name.
+type Fix struct {
+	Call      string            `json:"call"`
+	Arguments map[string]string `json:"arguments"`
+}
+
+// value: one thing that needs the owner: its id, the Mac that read it, the machine it is about, the check that found
+// it, its tone, what it says and the repair in words, and the call that fixes it, which only a need this Mac read can
+// carry; and whether the check could not be read at all.
 type Need struct {
+	ID      string `json:"id"`
+	From    string `json:"from"`
 	Machine string `json:"machine"`
 	Check   string `json:"check"`
-	Says    string `json:"says"`
-	Repair  string `json:"repair"`
-	Unread  bool   `json:"unread"`
+	// value: `bad` for what stops a part of the work now, `warn` for the rest, and never another word.
+	Tone   string `json:"tone"`
+	Says   string `json:"says"`
+	Repair string `json:"repair"`
+	Fix    *Fix   `json:"fix,omitempty"`
+	Unread bool   `json:"unread"`
 }
 
 // value: how many needs one machine has, in the order the machines are listed.
@@ -28,16 +45,57 @@ type Needs struct {
 	Counts []Count `json:"counts"`
 }
 
-var Unread = failure.Mode{
-	Code:   "findings.fleet-unread",
-	Type:   failure.Failed,
-	When:   "the machines could not be listed, so what they need could not be read",
-	Repair: "run `machines list` to read why, then list what needs you again",
+// value: a need fixed: the call that ran, and what it answered in words.
+type Fixed struct {
+	Need string `json:"need"`
+	Call string `json:"call"`
+	Says string `json:"says"`
 }
+
+var (
+	Unread = failure.Mode{
+		Code:   "findings.fleet-unread",
+		Type:   failure.Failed,
+		When:   "the machines could not be listed, so what they need could not be read",
+		Repair: "run `machines list` to read why, then list what needs you again",
+	}
+	NoNeed = failure.Mode{
+		Code:   "findings.no-need",
+		Type:   failure.NotFound,
+		When:   "nothing needs the owner under that id now",
+		Repair: "run `needs list` to read the ids of what needs you",
+	}
+	Far = failure.Mode{
+		Code:   "findings.far",
+		Type:   failure.Refused,
+		When:   "the need was read on another Mac, and nothing of it runs on this one",
+		Repair: "fix it on the Mac the need names as `from`",
+	}
+	ByHand = failure.Mode{
+		Code:   "findings.by-hand",
+		Type:   failure.Refused,
+		When:   "the need has no call that fixes it: its repair is said in words",
+		Repair: "do what the need's repair says, then list what needs you again",
+	}
+)
 
 var List = call.Declaration[NoInput, Needs]{
 	Name:    "needs.list",
 	Summary: "List what needs the owner on every machine that is there, ranked, and counted per machine.",
 	Example: "needs list",
 	Errors:  []failure.Mode{Unread},
+}
+
+var Show = call.Declaration[NeedInput, Need]{
+	Name:    "needs.show",
+	Summary: "Show one thing that needs the owner: where it was read, what it says and how it is fixed.",
+	Example: "needs show 3f2a9c1e",
+	Errors:  []failure.Mode{Unread, NoNeed},
+}
+
+var Fixing = call.Declaration[NeedInput, Fixed]{
+	Name:    "needs.fix",
+	Summary: "Fix one thing that needs the owner on this Mac, by the call it carries; a need read on another Mac is refused.",
+	Example: "needs fix 3f2a9c1e",
+	Errors:  []failure.Mode{Unread, NoNeed, Far, ByHand},
 }
