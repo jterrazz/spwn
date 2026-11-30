@@ -238,19 +238,27 @@ func TestARunWritesItsConsoleInTheEnginesFolderAndSharesEachFolderUnderItsTag(t 
 	}
 }
 
-// invariant: a guest renamed takes its console with it: read under its new name, none left under the old; a rename
-// `tart` refuses carries nothing.
+// invariant: a guest renamed takes its console with it, and what its last run said as it ended: read under its new
+// name, none left under the old; a rename `tart` refuses carries nothing.
 func TestARenameCarriesTheConsoleOfTheGuest(t *testing.T) {
 	var runs [][]string
 	refuse := false
 	technology := told(t, func(command system.Command) system.Ran {
 		runs = append(runs, command.Args)
-		if refuse {
+		switch {
+		case refuse:
 			return system.Ran{Exit: 1, Errors: "VM \"dev\" is running\n"}
+		case command.Args[0] == "run":
+			return system.Ran{Exit: 1, Errors: "the run of dev ended\n"}
+		case command.Args[0] == "rename":
+			return system.Ran{}
 		}
-		return system.Ran{}
+		return system.Ran{Output: `[{"Name":"dev","Source":"local","Running":false}]`}
 	})
 	ctx := context.Background()
+	if err := technology.Boot(ctx, "dev", nil); err == nil {
+		t.Fatal("a run that ended as it began booted")
+	}
 	files := systemfake.NewFiles()
 	_ = files.Make(ctx, "consoles")
 	_ = files.Write(ctx, "consoles/dev", []byte("the run of dev\n"), 0o600, system.Seen{})
@@ -269,11 +277,11 @@ func TestARenameCarriesTheConsoleOfTheGuest(t *testing.T) {
 	if !slices.Equal(runs[len(runs)-1], []string{"rename", "dev", "build"}) {
 		t.Fatalf("tart was run as %q; want one rename", runs[len(runs)-1])
 	}
-	if console, _, err := technology.Console(ctx, "build"); err != nil || console != "the run of dev\n" {
-		t.Fatalf("Console of build = %q, %v; want the run of dev", console, err)
+	if console, end, err := technology.Console(ctx, "build"); err != nil || console != "the run of dev\n" || end != "the run of dev ended\n" {
+		t.Fatalf("Console of build = %q, %q, %v; want the run of dev and what it said as it ended", console, end, err)
 	}
-	if console, _, err := technology.Console(ctx, "dev"); err != nil || console != "" {
-		t.Fatalf("Console of dev = %q, %v; want none left", console, err)
+	if console, end, err := technology.Console(ctx, "dev"); err != nil || console != "" || end != "" {
+		t.Fatalf("Console of dev = %q, %q, %v; want none left", console, end, err)
 	}
 }
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -98,26 +99,27 @@ func TestARenameCarriesEveryRecordOfTheMachine(t *testing.T) {
 	}
 }
 
-// invariant: a rename refused leaves the machine whole under its old name: a name a guest or a record holds, a
-// machine that runs, and a history already kept under the new name, which the step of the memory refuses after the
-// guest was renamed, so the guest is put back.
+// invariant: a rename refused leaves the machine whole under its old name: a name a guest or a record holds, and a
+// machine that runs, each refused before the hypervisor is asked to rename anything; and a history already kept under
+// the new name, which the step of the memory refuses after the guest was renamed, so the guest is put back.
 func TestARenameRefusedLeavesTheOldNameWhole(t *testing.T) {
 	ctx := context.Background()
 	for _, refusal := range []struct {
 		name, to string
 		lay      func(*hypervisorfake.Technology, *record.Process)
 		mode     failure.Mode
+		moved    bool
 	}{
-		{"onto a guest", "lab", func(*hypervisorfake.Technology, *record.Process) {}, contract.Taken},
-		{"onto a record", "gone", func(_ *hypervisorfake.Technology, shelf *record.Process) { keep(t, shelf, "gone", "linux") }, contract.Taken},
+		{"onto a guest", "lab", func(*hypervisorfake.Technology, *record.Process) {}, contract.Taken, false},
+		{"onto a record", "gone", func(_ *hypervisorfake.Technology, shelf *record.Process) { keep(t, shelf, "gone", "linux") }, contract.Taken, false},
 		{"onto a history", "spare", func(_ *hypervisorfake.Technology, shelf *record.Process) {
 			shelf.Plant(history, "spare", []byte(`{"documents":[]}`))
-		}, contract.Taken},
+		}, contract.Taken, true},
 		{"while it runs", "build", func(technology *hypervisorfake.Technology, _ *record.Process) {
 			if err := technology.Boot(ctx, "dev", nil); err != nil {
 				t.Fatal(err)
 			}
-		}, contract.Running},
+		}, contract.Running, false},
 	} {
 		t.Run(refusal.name, func(t *testing.T) {
 			technology, shelf, host := renamable(t)
@@ -125,6 +127,10 @@ func TestARenameRefusedLeavesTheOldNameWhole(t *testing.T) {
 			var said *failure.Error
 			if err := host.Rename(ctx, "dev", refusal.to); !errors.As(err, &said) || said.Mode.Code != refusal.mode.Code {
 				t.Fatalf("Rename = %v; want %s", err, refusal.mode.Code)
+			}
+			asked := slices.ContainsFunc(technology.Asked(), func(asked string) bool { return strings.HasPrefix(asked, "rename ") })
+			if asked != refusal.moved {
+				t.Errorf("the hypervisor was asked a rename: %v; want %v", asked, refusal.moved)
 			}
 			if got := names(t, technology); !slices.Contains(got, "dev") || slices.Contains(got, refusal.to) && refusal.to != "lab" {
 				t.Errorf("guests = %v; want dev under its own name", got)
