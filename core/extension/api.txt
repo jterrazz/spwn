@@ -1,4 +1,4 @@
-api: 25
+api: 28
 
 const (
 	AsArgument	Place	= "argument"
@@ -119,7 +119,7 @@ const (
 	TakesSecret	Value	= "secret"
 )
 
-const API = 25
+const API = 28
 
 const Everywhere = page.Everywhere
 
@@ -140,6 +140,8 @@ func KeyOf[Wanted any](name string, plan func(context.Context, Machine, Wanted) 
 func KindOf[Document any](name string, shipped fs.FS) Kind
 
 func MachinePlace(machine string) string
+
+func PreparedOf[Wanted any](name string, items func(Wanted) []string, prepare func(ctx context.Context, machine Machine, wanted *Wanted, gone []string) (Prepared, error)) Key
 
 func Remember[Document any](ctx context.Context, machine Machine, history string, document Document) error
 
@@ -245,7 +247,14 @@ type AdminPlan struct {
 	Undo	[]Step
 }
 
+type AsRoot func(ctx context.Context, admin Step) (Ran, error)
+
 type Call func(Machine) Handler
+
+type Carried struct {
+	Does	string
+	Output	string
+}
 
 type Check struct {
 	Name	string
@@ -380,6 +389,8 @@ type Key struct {
 	Name	string
 
 	Phase	Phase
+
+	Waits	[]string
 	Plan	func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)
 
 	Remove	func(ctx context.Context, machine Machine, items []string) ([]Removal, error)
@@ -387,6 +398,8 @@ type Key struct {
 	Items	func(document json.RawMessage) ([]string, error)
 
 	Accepts	func(wanted json.RawMessage) error
+
+	Prepare	func(ctx context.Context, machine Machine, wanted json.RawMessage, gone []string) (Prepared, error)
 }
 
 type Kind struct {
@@ -413,6 +426,8 @@ type Machine interface {
 	Turn(ctx context.Context, on bool) (file string, err error)
 
 	Engine() int
+
+	Guest() bool
 
 	Home(ctx context.Context) (Home, error)
 
@@ -471,6 +486,13 @@ type Page struct {
 type Phase string
 
 type Place string
+
+type Prepared struct {
+	Steps	[]Step
+	Removes	[]Removal
+
+	Carry	func(ctx context.Context, root AsRoot) ([]Carried, error)
+}
 
 type Question struct {
 	Title	string

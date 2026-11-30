@@ -34,5 +34,6 @@ func Over(shelf gateway.Shelf, values gateway.Values, homes func(ctx context.Con
 			extension.Bind(contract.Get, settings.Get),
 			extension.Bind(contract.Unset, settings.Unset),
 		},
+		Keys: []extension.Key{extension.PreparedOf("settings", application.Named, settings.Prepare)},
 	}
 }

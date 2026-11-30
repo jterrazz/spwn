@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"slices"
 
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/configuration"
@@ -57,9 +58,54 @@ func RemovingOf[Wanted any](k Key, items func(Wanted) []string, remove func(ctx 
 	return k
 }
 
+// value: a key whose owner carries out its own steps: items names what a document lists, and prepare answers one plan
+// for the wanted document, nil when the file no longer holds the key, and the items to take back. Its plan is the
+// steps prepare answers for the wanted document alone, so `diff` and a validation read it as any other key.
+func PreparedOf[Wanted any](name string, items func(Wanted) []string, prepare func(ctx context.Context, machine Machine, wanted *Wanted, gone []string) (Prepared, error)) Key {
+	read := func(raw json.RawMessage) (*Wanted, error) {
+		if len(raw) == 0 || string(raw) == "null" {
+			return nil, nil
+		}
+		var wanted Wanted
+		if err := strict(raw, &wanted); err != nil {
+			return nil, err
+		}
+		return &wanted, nil
+	}
+	k := Key{Name: name, Accepts: func(raw json.RawMessage) error {
+		_, err := read(raw)
+		return err
+	}}
+	k.Prepare = func(ctx context.Context, machine Machine, raw json.RawMessage, gone []string) (Prepared, error) {
+		wanted, err := read(raw)
+		if err != nil {
+			return Prepared{}, err
+		}
+		return prepare(ctx, machine, wanted, gone)
+	}
+	k.Plan = func(ctx context.Context, machine Machine, raw json.RawMessage) ([]Step, error) {
+		prepared, err := k.Prepare(ctx, machine, raw, nil)
+		return prepared.Steps, err
+	}
+	k.Items = func(raw json.RawMessage) ([]string, error) {
+		wanted, err := read(raw)
+		if err != nil || wanted == nil {
+			return nil, err
+		}
+		return items(*wanted), nil
+	}
+	return k
+}
+
 // value: the same key, planned in another part of a machine's life.
 func (k Key) In(phase Phase) Key {
 	k.Phase = phase
+	return k
+}
+
+// value: the same key, whose steps wait on the steps of the keys named.
+func (k Key) After(keys ...string) Key {
+	k.Waits = append(slices.Clone(k.Waits), keys...)
 	return k
 }
 

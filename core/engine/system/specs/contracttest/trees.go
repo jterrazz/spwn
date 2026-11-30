@@ -82,6 +82,29 @@ func Trees(t *testing.T, open func(t *testing.T) (contract.Files, Ground)) {
 		}
 		whole(t, ground)
 	})
+	t.Run("a folder has one device and number, read again the same, which no other folder has, and a file has none", func(t *testing.T) {
+		files, ground := open(t)
+		lay(ground)
+		ground.Folder(".cache")
+		first, err := files.Identity(ctx, ".npm/_logs")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if again, err := files.Identity(ctx, ".npm/_logs"); err != nil || again != first {
+			t.Errorf("read again: %v, %v; want %v", again, err, first)
+		}
+		if other, err := files.Identity(ctx, ".cache"); err != nil || other == first {
+			t.Errorf("another folder: %v, %v; want another than %v", other, err, first)
+		}
+		for _, name := range []string{".npmrc", ".absent"} {
+			if _, err := files.Identity(ctx, name); !is(err, contract.NoFolder) {
+				t.Errorf("%s: got %v; want %s", name, err, contract.NoFolder.Code)
+			}
+		}
+		if _, err := files.Identity(ctx, "../.npm"); !is(err, contract.Outside) {
+			t.Errorf("a folder that leaves: got %v", err)
+		}
+	})
 	t.Run("a move lands every file at its bytes and its mode, and takes the source", func(t *testing.T) {
 		files, ground := open(t)
 		lay(ground)

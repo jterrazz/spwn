@@ -29,6 +29,7 @@ func (unplugged) Watch(context.Context, func()) error                { return er
 func (unplugged) Run(context.Context, string, []string) (string, int, error) {
 	return "", 0, errUnplugged
 }
+func (unplugged) Console(context.Context, string, int) ([]string, error) { return nil, errUnplugged }
 
 type outcome struct {
 	call     string
@@ -55,9 +56,9 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 	pages := []contract.Page{{ID: "notes", Title: "Notes", Icon: "layers", Order: 1, Pattern: "table", Call: "notes.read"}, {ID: "graph", Title: "Graph", Icon: "pulse", Order: 2, Pattern: "dashboard", Call: "graph.read", Code: "graph"}}
 	onHost, offHost := machine.Over(host, pages).Calls, machine.Over(unplugged{}, pages).Calls
 	world := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "dev", State: "stopped"}}}
-	onReleased := machine.Replaced(world.Runner(), mac.Variable, pages).Calls
+	onReleased := machine.Replaced(world.Runner(), mac.Variable, pages, false).Calls
 	running := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "dev", State: "running"}}}
-	onRunning := machine.Replaced(running.Runner(), mac.Variable, pages).Calls
+	onRunning := machine.Replaced(running.Runner(), mac.Variable, pages, false).Calls
 	host.Images, host.Disk = []string{"base"}, 50
 	macs := fake.New(
 		domain.Machine{Name: "one", State: domain.Running, System: domain.MacOS},
@@ -65,7 +66,20 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 		domain.Machine{Name: "three", State: domain.Stopped, System: domain.MacOS},
 	)
 	onMacs := machine.Over(macs, pages).Calls
+	unlocked := fake.New(domain.Machine{Name: "mac-1", State: domain.Stopped, System: domain.MacOS})
+	unlocked.Unlocked = []string{"mac-1"}
+	onUnlocked := machine.Over(unlocked, pages).Calls
+	host.Consoles = map[string][]string{"dev": {"boot 1", "boot 2", "login: ready"}}
 	outcomes := []outcome{
+		{"machines.logs", "done", onHost, []string{"machines", "logs", "dev"}, 0, `{"name":"dev","lines":["boot 1","boot 2","login: ready"]}` + "\n", ""},
+		{"machines.logs", "done, its last lines", onHost, []string{"machines", "logs", "dev", "--lines", "1"}, 0, `{"name":"dev","lines":["login: ready"]}` + "\n", ""},
+		{"machines.logs", "done, a machine that never ran", onHost, []string{"machines", "logs", "lab"}, 0, `{"name":"lab","lines":[]}` + "\n", ""},
+		{"machines.logs", "machine.bad-lines", onHost, []string{"machines", "logs", "dev", "--lines", "10001"}, 2, "", "machine.bad-lines: 10001"},
+		{"machines.logs", "machine.no-machine", onHost, []string{"machines", "logs", "ghost"}, 2, "", noMachine},
+		{"machines.logs", "machine.bad-name", onHost, []string{"machines", "logs", "Dev"}, 2, "", badName},
+		{"machines.logs", "machine.host-failed", offHost, []string{"machines", "logs", "dev"}, 1, "", hostFailedDev},
+		{"machines.logs", "machine.released", onReleased, []string{"machines", "logs", "dev"}, 2, "", "machine.released: dev"},
+
 		{"machines.show", "done", onHost, []string{"machines", "show", "dev"}, 0,
 			`{"name":"dev","state":"stopped","pages":[{"id":"notes","title":"Notes","icon":"layers","order":1,"pattern":"table","call":"notes.read"},{"id":"graph","title":"Graph","icon":"pulse","order":2,"pattern":"dashboard","call":"graph.read","code":"graph"}]}` + "\n", ""},
 		{"machines.show", "machine.no-machine", onHost, []string{"machines", "show", "ghost"}, 2, "", noMachine},
@@ -88,6 +102,7 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 		{"machines.watch", "machine.host-failed", offHost, []string{"machines", "watch"}, 1, "", hostFailed},
 
 		{"machines.start", "machine.two-macs", onMacs, []string{"machines", "start", "three"}, 2, "", "machine.two-macs: three: one and two run"},
+		{"machines.start", "machine.unlocked", onUnlocked, []string{"machines", "start", "mac-1"}, 1, "", "machine.unlocked: mac-1"},
 
 		{"machines.delete", "confirmation.needed", onHost, []string{"machines", "delete", "lab"}, 2, "", "confirmation.name-needed: the machine lab, its disk and everything on it"},
 		{"machines.list", "nothing was deleted without the word", onHost, []string{"machines", "list"}, 0, `{"machines":[{"name":"dev","state":"stopped"},{"name":"lab","state":"running"}]}` + "\n", ""},
@@ -115,6 +130,7 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 		{"machines.list", "the fleet after the makes", onHost, []string{"machines", "list"}, 0, `{"machines":[{"name":"dev","state":"stopped"},{"name":"new","state":"stopped","disk":50}]}` + "\n", ""},
 
 		{"machines.create", "machine.bad-size", onHost, []string{"machines", "create", "box", "--image", "base", "--memory", "8X"}, 2, "", "machine.bad-size: 8X"},
+		{"machines.create", "machine.bad-mount", onHost, []string{"machines", "create", "box", "--image", "base", "--mount", ".ssh"}, 2, "", "machine.bad-mount: .ssh"},
 		{"machines.create", "machine.small-disk", onHost, []string{"machines", "create", "box", "--image", "base", "--disk", "10G"}, 2, "", "machine.small-disk: box: 10G asked, 50G at least"},
 		{"machines.create", "done, a throwaway", onHost, []string{"machines", "create", "tmp", "--image", "base", "--ephemeral"}, 0, `{"name":"tmp","state":"stopped","disk":50,"ephemeral":true}` + "\n", ""},
 

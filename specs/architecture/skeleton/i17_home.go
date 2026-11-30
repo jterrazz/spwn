@@ -12,11 +12,12 @@ var ruleI17 = Rule{ID: "I-17", Name: "the home has one owner", Protects: "the ho
 // value: a folder of the home opened through the door of files, said in a file of Go.
 var opensHome = regexp.MustCompile(`\bFolder\(\s*home\s*\)`)
 
-// invariant: product code opens the home in one place; a proof opens the folder it is handed, and is no product code.
+// invariant: product code opens the home in one place, the file that names the bricks of the spaces counted with the
+// zones; a proof opens the folder it is handed, and is no product code.
 func (t Tree) homed() []string {
 	var places []string
-	for _, file := range t.zoneFiles(isGo) {
-		if _, zoned := t.Zones[t.zoneOf(file)]; !zoned || t.proof(file) {
+	for _, file := range append(t.zoneFiles(isGo), coreFile) {
+		if _, zoned := t.Zones[t.zoneOf(file)]; (!zoned && file != coreFile) || t.proof(file) {
 			continue
 		}
 		raw, _ := fs.ReadFile(t.FS, file)

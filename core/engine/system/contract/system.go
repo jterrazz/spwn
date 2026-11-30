@@ -202,4 +202,7 @@ type Files interface {
 	// its device and its number, never by its name; a folder named that is not there, or no folder, is none. Nothing
 	// is written to answer.
 	Under(ctx context.Context, name string, folders []string) (bool, error)
+	// invariant: the device and the number of a folder, reached as List reaches it: with no link followed and only by
+	// the name it has; a name that is no folder is said to be none.
+	Identity(ctx context.Context, folder string) (Identity, error)
 }

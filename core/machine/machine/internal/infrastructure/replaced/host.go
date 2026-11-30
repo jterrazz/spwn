@@ -171,6 +171,11 @@ func (h *Host) Resize(_ context.Context, name string, _ domain.Size) error {
 	return contract.Released.Of(name)
 }
 
+// invariant: the console of a machine the released Spwn runs is the released Spwn's to read.
+func (h *Host) Console(_ context.Context, name string, _ int) ([]string, error) {
+	return nil, contract.Released.Of(name)
+}
+
 // invariant: the fleet is listed again no faster than every thirty seconds, whatever the host is told, and a change
 // is said only when the fleet differs.
 func (h *Host) Watch(ctx context.Context, changed func()) error {

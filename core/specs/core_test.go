@@ -22,10 +22,10 @@ import (
 	"spwn.sh/extensions/example"
 )
 
-// value: where a proof runs the core: a project folder of its own, a configuration held in memory whose one
-// variable names the stand-in of the program that runs the machines, and a clock that starts at the first second and
-// moves on a minute each time it is read; and the folder of the program's memory, opened for each command as the
-// engine opens it.
+// value: where a proof runs the core: a project folder of its own on a computer that is no Mac, whatever system the
+// proof runs on, a configuration held in memory whose one variable names the stand-in of the program that runs the
+// machines, and a clock that starts at the first second and moves on a minute each time it is read; and the folder of
+// the program's memory, opened for each command as the engine opens it.
 type bench struct {
 	source fake.Configuration
 	clock  *fake.Clock
@@ -59,7 +59,7 @@ func world(t *testing.T) bench {
 	return bench{
 		source: fake.Configuration{Variables: map[string]string{"PATH": released + ":/usr/bin:/bin", "HOME": t.TempDir()}},
 		clock:  &fake.Clock{At: time.Unix(0, 0), Step: time.Minute},
-		world:  core.World{Project: t.TempDir(), Effects: []plugin.Effect{mode}},
+		world:  core.World{Project: t.TempDir(), Effects: []plugin.Effect{mode}, Computer: core.NoMac},
 		memory: t.TempDir(),
 	}
 }
@@ -135,7 +135,7 @@ func TestTheCoreComposesWithNoExtension(t *testing.T) {
 		stdout string
 	}{
 		{[]string{"machines", "show", "dev"}, 0, `{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"}]}` + "\n"},
-		{[]string{"extensions", "list"}, 0, `{"api":25,"extensions":[]}` + "\n"},
+		{[]string{"extensions", "list"}, 0, `{"api":28,"extensions":[]}` + "\n"},
 		{[]string{"overview", "read", "--on", "dev"}, 0, `{"machine":"dev","needs":[],"lines":[]}` + "\n"},
 		{[]string{"overview", "brief", "--on", "dev"}, 0, `{"machine":"dev","lines":[]}` + "\n"},
 		{[]string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["machinefile.nightly"]}` + "\n"},
@@ -165,7 +165,7 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 		{"a page of blocks, after the core's own", []string{"machines", "show", "dev"}, 0,
 			`{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}]}` + "\n", ""},
 		{"what the build holds", []string{"extensions", "list"}, 0,
-			`{"api":25,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}` + "\n", ""},
+			`{"api":28,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}` + "\n", ""},
 		{"the line of its page, before any beat of the clock", []string{"overview", "brief", "--on", "dev"}, 0, `{"machine":"dev","lines":[{"page":"example","title":"Example","says":"never greeted"}]}` + "\n", ""},
 		{"a job, told the time by the core", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["machinefile.nightly","example.greet"]}` + "\n", ""},
 		{"the clock beats again", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["machinefile.nightly","example.greet"]}` + "\n", ""},
@@ -195,6 +195,44 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 			if kept, err := os.ReadFile(owned); err != nil || string(kept) != "kept by the specimen\n" {
 				t.Errorf("a file the specimen owns, after off: %q, %v", kept, err)
 			}
+		}
+	}
+}
+
+// invariant: whether this computer is a Mac, listed first among its machines as This Mac, is what the world the core
+// is handed says, whatever system the proof runs on.
+func TestThisMacIsListedWhereTheWorldSaysThisComputerIsOne(t *testing.T) {
+	for _, step := range []struct {
+		computer core.Computer
+		stdout   string
+	}{
+		{core.AMac, `{"machines":[{"name":"This Mac","state":"running"},{"name":"dev","state":"running"},{"name":"lab","state":"stopped"}]}` + "\n"},
+		{core.NoMac, `{"machines":[{"name":"dev","state":"running"},{"name":"lab","state":"stopped"}]}` + "\n"},
+	} {
+		on := world(t)
+		on.world.Computer = step.computer
+		if exit, stdout, stderr := run(t, on, nil, "machines", "list"); exit != 0 || stdout != step.stdout || stderr != "" {
+			t.Errorf("computer %d:\n exit %d\n stdout %s\n   want %s\n stderr %q", step.computer, exit, stdout, step.stdout, stderr)
+		}
+	}
+}
+
+// invariant: no configuration says whether this computer is a Mac: `SPWN_MACHINES_THIS_MAC` is read as no word at
+// all, so it neither invents a This Mac nor hides one.
+func TestTheVariableNeverSaysWhetherThisComputerIsAMac(t *testing.T) {
+	for _, step := range []struct {
+		computer core.Computer
+		variable string
+		stdout   string
+	}{
+		{core.NoMac, "true", `{"machines":[{"name":"dev","state":"running"},{"name":"lab","state":"stopped"}]}` + "\n"},
+		{core.AMac, "false", `{"machines":[{"name":"This Mac","state":"running"},{"name":"dev","state":"running"},{"name":"lab","state":"stopped"}]}` + "\n"},
+	} {
+		on := world(t)
+		on.world.Computer = step.computer
+		on.source.Variables["SPWN_MACHINES_THIS_MAC"] = step.variable
+		if exit, stdout, stderr := run(t, on, nil, "machines", "list"); exit != 0 || stdout != step.stdout || stderr != "" {
+			t.Errorf("SPWN_MACHINES_THIS_MAC=%s:\n exit %d\n stdout %s\n   want %s\n stderr %q", step.variable, exit, stdout, step.stdout, stderr)
 		}
 	}
 }

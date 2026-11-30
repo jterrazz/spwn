@@ -22,6 +22,7 @@ import (
 	"spwn.sh/core/kernel/record"
 	"spwn.sh/core/machine/hypervisor"
 	guests "spwn.sh/core/machine/hypervisor/contract"
+	"spwn.sh/core/machine/image"
 	"spwn.sh/core/machine/machine"
 	machines "spwn.sh/core/machine/machine/contract"
 	"spwn.sh/core/machine/machinefile"
@@ -36,10 +37,17 @@ import (
 )
 
 type (
-	World   = engine.World
-	Core    = engine.Core
-	Process = engine.Process
-	Log     = engine.Log
+	World    = engine.World
+	Core     = engine.Core
+	Process  = engine.Process
+	Log      = engine.Log
+	Computer = engine.Computer
+)
+
+const (
+	Built = engine.Built
+	AMac  = engine.AMac
+	NoMac = engine.NoMac
 )
 
 // invariant: this file is the only place of the repository, outside the spaces and their proofs, that names a brick
@@ -47,15 +55,17 @@ type (
 // reaches into a space. The machines are the released Spwn's, read through the door and never started, except where
 // the configuration says `machines.hypervisor: tart`: there the machines are the engine's own, run by its own `tart`.
 var spaces = engine.Spaces{
-	Stores:   []record.Store{machine.Store, plugin.Store, setup.Store},
+	Stores:   []record.Store{machine.Store, image.Store, plugin.Store, setup.Store},
 	Sections: []configuration.Section{machine.Section},
 	Parts: func(given engine.Given) []extension.Extension {
 		root := rooted(given.Made)
+		settings := setting.Compose(given.Files, given.Effects)
+		plugins := plugin.Compose(plugin.Given{Plugin: given.Plugin, Plugins: given.Plugins, Shelf: given.Shelf, Root: root, Escalates: system.Escalates, Confine: system.Confined})
 		return []extension.Extension{
 			overview.Compose(given.Needs, given.Briefs),
-			setting.Compose(given.Files, given.Effects),
-			machinefile.Compose(given.Files, given.Keys, root),
-			plugin.Compose(plugin.Given{Plugin: given.Plugin, Plugins: given.Plugins, Shelf: given.Shelf, Root: root, Escalates: system.Escalates, Confine: system.Confined}),
+			settings,
+			machinefile.Compose(given.Files, slices.Concat(given.Keys, plugins.Keys, settings.Keys), root),
+			plugins,
 		}
 	},
 	Declared: func(given engine.Given) engine.Declared {
@@ -69,12 +79,14 @@ var spaces = engine.Spaces{
 		for i, given := range reach.Pages {
 			shown[i] = machines.Page{ID: given.ID, Title: given.Title, Icon: given.Icon, Order: given.Order, Pattern: given.Pattern, Call: given.Call, Code: given.Code}
 		}
-		fleet := machine.Replaced(system.Programs(), reach.Variable, shown)
+		fleet, images := machine.Replaced(system.Programs(), reach.Variable, shown, onAMac(reach.Computer)), image.Released()
 		if machine.Composes(reach.Values[machine.Section.Name]) {
-			fleet = machine.Own(opener(reach.Data), reach.Shelf, reach.Now, shown, system.Guest)
+			open := opener(reach.Data)
+			fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Lockdown)
+			images = image.Own(open, reach.Shelf, reach.Now)
 		}
 		return engine.Fleet{
-			Calls: fleet.Calls,
+			Calls: slices.Concat(fleet.Calls, images),
 			Names: fleet.Names,
 			Find: func(ctx context.Context, name string) error {
 				return said(name, fleet.Find(ctx, name))
@@ -93,6 +105,19 @@ var spaces = engine.Spaces{
 	Mac:  system.Programs(),
 	Root: rooted,
 	Here: func(shelf record.Shelf) host.Here { return setup.Here(shelf) },
+}
+
+// invariant: this computer is a Mac where the world of the engine says so, whatever system it runs on, and where it
+// says nothing, exactly where the program was built for macOS.
+func onAMac(computer Computer) bool {
+	switch computer {
+	case AMac:
+		return true
+	case NoMac:
+		return false
+	default:
+		return machine.BuiltForAMac
+	}
 }
 
 // invariant: the engine's own hypervisor is opened once, at the first call that needs it, on the engine's own folder
@@ -119,6 +144,22 @@ func opener(data string) func(ctx context.Context) (guests.Hypervisor, error) {
 		}
 		opened = composed
 		return opened, nil
+	}
+}
+
+// invariant: the home a machine shares folders of is the one the engine opened, its one opening, whose door reaches
+// nothing past it and follows no link, with the account's own home beside it; a home the engine could not open shares
+// nothing.
+func homed(opened func(ctx context.Context) (engine.Home, error)) func(ctx context.Context) (machine.Home, error) {
+	return func(ctx context.Context) (machine.Home, error) {
+		if opened == nil {
+			return machine.Home{}, machines.BadMount.Of("the home")
+		}
+		home, err := opened(ctx)
+		if err != nil {
+			return machine.Home{}, machines.BadMount.Because("the home", err)
+		}
+		return machine.Home{Path: home.Path, Files: home.Files, Account: home.Account}, nil
 	}
 }
 

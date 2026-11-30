@@ -2,6 +2,7 @@ package machine
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	system "spwn.sh/core/engine/system/contract"
@@ -12,6 +13,7 @@ import (
 	"spwn.sh/core/machine/machine/contract"
 	"spwn.sh/core/machine/machine/internal/application"
 	"spwn.sh/core/machine/machine/internal/application/gateway"
+	"spwn.sh/core/machine/machine/internal/domain"
 	"spwn.sh/core/machine/machine/internal/infrastructure/own"
 	"spwn.sh/core/machine/machine/internal/infrastructure/replaced"
 )
@@ -24,13 +26,13 @@ type Fleet struct {
 	made     func(ctx context.Context, name string) (bool, error)
 }
 
-// value: on a Mac, this Mac, then the fleet of the machines the released Spwn runs on it, read only, through the door
-// runner with the owner's environment, read by name from variable: this Mac read by the door itself, the machines
-// listed by the released command line and read inside by `ssh`, never started, stopped or deleted; pages are what
-// every part of the program shows on a machine.
-func Replaced(runner system.Runner, variable func(name string) (string, bool), pages []contract.Page) Fleet {
+// value: where mac says this computer is a Mac, this Mac, then the fleet of the machines the released Spwn runs on
+// it, read only, through the door runner with the owner's environment, read by name from variable: this Mac read by
+// the door itself, the machines listed by the released command line and read inside by `ssh`, never started, stopped
+// or deleted; pages are what every part of the program shows on a machine.
+func Replaced(runner system.Runner, variable func(name string) (string, bool), pages []contract.Page, mac bool) Fleet {
 	host := &replaced.Host{Runner: runner, Env: replaced.Owner(variable), Fresh: replaced.Fresh}
-	if replaced.OnAMac {
+	if mac {
 		return Over(replaced.Local{Host: host}, pages)
 	}
 	return Over(host, pages)
@@ -44,6 +46,9 @@ type Configured struct {
 
 var Section = configuration.Declare[Configured]("machines", "What runs the machines of this Mac.")
 
+// value: whether the program was built for macOS, where this computer is a Mac unless a proof says otherwise.
+const BuiltForAMac = replaced.OnAMac
+
 // invariant: the engine makes and acts on machines of its own only where its configuration says `tart`; any other
 // value, the default included, composes the released Spwn's machines, read only.
 func Composes(values configuration.Values) bool {
@@ -54,18 +59,28 @@ func Composes(values configuration.Values) bool {
 // machine of its key on this Mac, never readable from inside the machine.
 var Store = own.Store
 
+// value: the owner's home as a machine shares a folder of it: its absolute path, the door of its files, and the
+// account's own home as the system's list of users names it.
+type Home = own.Home
+
 // value: the machines the engine makes itself, on the hypervisor open answers, each known by its record kept on
 // shelf, the memory of the engine: what a program composes only where its configuration says so.
-// The port of root in a guest, root, is the one a stop sends the guest's own poweroff through.
-func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf record.Shelf, clock func() time.Time, pages []contract.Page, root func(name string, made bool, run func(ctx context.Context, argv []string) (system.Ran, error)) system.RootPort) Fleet {
-	host := &own.Host{Open: open, Book: record.Open(own.Store, own.Document, shelf), Clock: clock, Root: root}
+// The port of root in a guest, root, is the one a stop sends the guest's own poweroff through, and the one a lockdown
+// runs through; home is the owner's home, the only place a machine shares a folder of; locks says whether a machine
+// made from an image of that name is locked down before it reaches the network.
+func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf record.Shelf, clock func() time.Time, pages []contract.Page, root func(name string, made bool, run func(ctx context.Context, argv []string) (system.Ran, error)) system.RootPort, home func(ctx context.Context) (Home, error), locks func(image string) bool) Fleet {
+	host := &own.Host{Open: open, Book: record.Open(own.Store, own.Document, shelf), Clock: clock, Root: root, Home: home, Unshared: Unshared, Locks: locks}
 	fleet := Over(host, pages)
 	fleet.made = host.Made
 	return fleet
 }
 
+// value: the folders of the owner's home no machine shares, nor one above them: keys, the Mac's own data, and the
+// roots that hold this program's tree and the released Spwn's.
+var Unshared = slices.Clone(domain.Unshared)
+
 func Over(host gateway.Host, pages []contract.Page) Fleet {
-	machines := application.Machines{Host: host, Pages: pages}
+	machines := application.Machines{Host: host, Pages: pages, Unshared: Unshared}
 	return Fleet{machines: machines, made: unmade, Calls: []call.Handler{
 		call.Bind(contract.List, machines.List),
 		call.Bind(contract.Read, machines.Read),
@@ -77,6 +92,7 @@ func Over(host gateway.Host, pages []contract.Page) Fleet {
 		call.Bind(contract.Restart, machines.Restart),
 		call.Bind(contract.Cleanup, machines.Cleanup),
 		call.BindWatch(contract.Watch, machines.Watch),
+		call.Bind(contract.Logs, machines.Logs),
 	}}
 }
 

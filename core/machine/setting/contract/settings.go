@@ -37,7 +37,7 @@ var Set = call.Declaration[SetInput, Applied]{
 	Name:    "settings.set",
 	Summary: "Set a setting on a machine, and say what it did.",
 	Example: "settings set dev timezone utc",
-	Errors:  []failure.Mode{UnknownSetting, BadValue, NotApplied, NotHere, NoHome, OwnersBlock, Damaged, StoreFailed},
+	Errors:  []failure.Mode{UnknownSetting, BadValue, NotApplied, NotHere, NoHome, OwnersBlock, DeletedBlock, Damaged, StoreFailed},
 	Far:     true,
 }
 

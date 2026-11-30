@@ -1,4 +1,6 @@
 -- a second door opened on the home beside the one handed as its owner --
 the home is opened in 2 places, core/engine/engine/composition.go, core/engine/engine/composition.go: it is opened once, and handed as `host.Home`
+-- the file that names the bricks of the spaces opens the home again for a space --
+the home is opened in 2 places, core/engine/engine/home.go, core/core.go: it is opened once, and handed as `host.Home`
 -- an adapter of an extension that opens the home itself --
 the home is opened in 2 places, core/engine/engine/home.go, extensions/accounts/internal/infrastructure/local/local.go: it is opened once, and handed as `host.Home`

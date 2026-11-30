@@ -295,6 +295,23 @@ func (f Files) List(_ context.Context, folder string) ([]string, error) {
 	return names, nil
 }
 
+func (f Files) Identity(_ context.Context, folder string) (contract.Identity, error) {
+	fd, err := f.opened(folder)
+	if folder != "." && err == nil {
+		_ = unix.Close(fd)
+		fd, err = f.under(folder, contract.NoFolder)
+	}
+	if err != nil {
+		return contract.Identity{}, err
+	}
+	defer func() { _ = unix.Close(fd) }()
+	var stat unix.Stat_t
+	if err := unix.Fstat(fd, &stat); err != nil {
+		return contract.Identity{}, contract.Failed.Because(folder, err)
+	}
+	return contract.Identity{Device: uint64(stat.Dev), Inode: stat.Ino}, nil
+}
+
 // invariant: each folder on the way is made, or opened when it is there, from the folder before it, with no link
 // followed; a name there that is no folder is refused, and a folder made is the owner's and closed to others.
 func (f Files) Make(_ context.Context, folder string) error {

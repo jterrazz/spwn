@@ -122,7 +122,29 @@ func Compose(process core.Process, log core.Log, at, app string) (Composed, erro
 		}
 		install.Apps, install.At, install.App, install.Program = apps, at, app, Inside
 	}
-	return Over(core.World{Effects: store.Effects, Faces: faces, Process: process, Log: log, Install: install}, Extensions...)
+	said, err := computerOf(computer)
+	if err != nil {
+		return Composed{}, err
+	}
+	return Over(core.World{Effects: store.Effects, Faces: faces, Process: process, Log: log, Install: install, Computer: said}, Extensions...)
+}
+
+// value: what a proof that builds the program says this computer is, by `-ldflags=-X spwn.sh/app.computer=no-mac`
+// (or `mac`); empty in every other build, where the system the program was built for says it.
+var computer string
+
+// invariant: a build says a computer is a Mac, no Mac, or nothing; any other word refuses the program.
+func computerOf(word string) (core.Computer, error) {
+	switch word {
+	case "":
+		return core.Built, nil
+	case "mac":
+		return core.AMac, nil
+	case "no-mac":
+		return core.NoMac, nil
+	default:
+		return core.Built, errors.New("the build says this computer is " + word + ", neither mac nor no-mac")
+	}
 }
 
 // invariant: the program composes with any list of extensions, the empty one included: the proofs hand it none, or
