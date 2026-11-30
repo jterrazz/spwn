@@ -3,6 +3,7 @@ package specs_test
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -10,6 +11,7 @@ import (
 	"testing"
 
 	"spwn.sh/core/engine/specs/extensiontest"
+	"spwn.sh/core/extension"
 	"spwn.sh/extensions/automations"
 	"spwn.sh/extensions/automations/contract"
 	"spwn.sh/specs/systems"
@@ -99,6 +101,33 @@ func TestAllUnfoldsEveryGroup(t *testing.T) {
 	want := `{"machine":"mac","automations":[{"label":"com.example.sync","group":"failing","app":"","run":"waiting","pid":0,"exit":78},{"label":"com.example.gone","group":"orphan","app":"","run":"waiting","pid":0,"exit":0},{"label":"sh.spwn.next","group":"spwn","app":"","run":"running","pid":812,"exit":0},{"label":"com.google.keystone.agent","group":"known","app":"Google Updater","run":"waiting","pid":0,"exit":0},{"label":"com.example.backup","group":"unknown","app":"","run":"waiting","pid":0,"exit":0}],"folded":[]}` + "\n"
 	if exit != 0 || answered != want || refused != "" {
 		t.Errorf("exit %d\n answered %q\n     want %q\n refused %q", exit, answered, want, refused)
+	}
+}
+
+// invariant: a row's Remove is made on its job: the label is what the act is made on, its target, which the engine
+// places in the input the call is made on and holds the label typed against; the machine is an argument beside it.
+func TestARowsRemoveIsMadeOnItsJob(t *testing.T) {
+	answer := json.RawMessage(`{"machine":"mac","automations":[{"label":"com.example.sync","group":"failing","app":"","run":"waiting","pid":0,"exit":78}],"folded":[]}`)
+	document, err := automations.Extension().Pages[0].Blocks(answer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var made []extension.Ask
+	for _, block := range document.Blocks {
+		if table, ok := block.(extension.Table); ok {
+			for _, row := range table.Rows {
+				for _, cell := range row {
+					if pressed, ok := cell.(extension.Pressed); ok {
+						if ask, ok := pressed.Action.(extension.Ask); ok && ask.Call == contract.Remove.Name {
+							made = append(made, ask)
+						}
+					}
+				}
+			}
+		}
+	}
+	if len(made) != 1 || made[0].Target != "com.example.sync" || !maps.Equal(made[0].Arguments, map[string]string{"machine": "mac"}) {
+		t.Errorf("the removes the page offers: %+v", made)
 	}
 }
 
