@@ -255,6 +255,8 @@ func TestACaseNoSystemCanRunOrOutsideItsHomeIsRefused(t *testing.T) {
 func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 	_, ran := systems.Verify(tree(map[string]string{"programs/git/cases/set.spec.yaml": setting}))
 	want := []string{
+		"a claim nobody proved: `apt-get install -y -qq <name>`: add a case that runs it",
+		"a claim nobody proved: `dpkg-query --show --showformat=${Version}\\n <name>`: add a case that runs it",
 		"a claim nobody proved: `getent passwd <name>`: add a case that runs it",
 		"a claim nobody proved: `git config --file <path> <key> <value>`: add a case that runs it",
 		"a claim nobody proved: `git config --global --add <key> <value>`: add a case that runs it",

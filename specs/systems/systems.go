@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"spwn.sh/specs/systems/program"
+	aptget "spwn.sh/specs/systems/programs/apt-get"
+	dpkgquery "spwn.sh/specs/systems/programs/dpkg-query"
 	"spwn.sh/specs/systems/programs/getent"
 	"spwn.sh/specs/systems/programs/git"
 	"spwn.sh/specs/systems/programs/mkdir"
@@ -20,6 +22,8 @@ import (
 // value: the models of the programs spwn runs on a machine, one line each: a program is added with its folder and its
 // line, and a model never names another.
 var models = []program.Model{
+	aptget.Model(),
+	dpkgquery.Model(),
 	getent.Model(),
 	git.Model(),
 	mkdir.Model(),
@@ -39,14 +43,16 @@ type System struct {
 // value: the user every new machine has, on both systems.
 const user = "admin"
 
-// value: Ubuntu, whose `getent` and `stat` are GNU's; besides its user it knows root, and the accounts file is root's.
+// value: Ubuntu, whose `getent` and `stat` are GNU's; besides its user it knows root, the accounts file is root's, and
+// of the packages its image holds, git is the one the store installs.
 func Ubuntu() System {
-	return System{Name: "ubuntu-24.04", Capabilities: []string{"getent", "git", "mkdir", "rm", "stat"}, Ground: program.State{
-		Home:   "/home/" + user,
-		Files:  map[string]string{},
-		Users:  []program.User{{Name: "root", UID: 0, Shell: "/bin/bash", Home: "/root"}},
-		Owners: map[string]string{"/etc/passwd": "root"},
-		Modes:  map[string]fs.FileMode{"/etc/passwd": 0o644},
+	return System{Name: "ubuntu-24.04", Capabilities: []string{"apt-get", "dpkg-query", "getent", "git", "mkdir", "rm", "stat"}, Ground: program.State{
+		Home:     "/home/" + user,
+		Files:    map[string]string{},
+		Users:    []program.User{{Name: "root", UID: 0, Shell: "/bin/bash", Home: "/root"}},
+		Owners:   map[string]string{"/etc/passwd": "root"},
+		Modes:    map[string]fs.FileMode{"/etc/passwd": 0o644},
+		Packages: map[string]string{"git": "1:2.43.0-1ubuntu7.3"},
 	}}
 }
 

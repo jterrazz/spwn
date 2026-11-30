@@ -1,3 +1,6 @@
+programs/apt-get/cases/install-as-the-user-is-refused.spec.yaml
+programs/dpkg-query/cases/version-of-a-package-held.spec.yaml
+programs/dpkg-query/cases/version-of-none.spec.yaml
 programs/getent/cases/root.spec.yaml
 programs/git/cases/add-into-its-section.spec.yaml
 programs/git/cases/file-without-folder.spec.yaml
