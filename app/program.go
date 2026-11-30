@@ -11,8 +11,8 @@ import (
 	"spwn.sh/store"
 )
 
-// value: the name the specimen program answers to.
-const Program = "spwn"
+// value: the name the specimen program answers to, as the configuration says it.
+const Program = configuration.Program
 
 // value: the section of the configuration the command line of the program reads: the two variables that say who it
 // runs for, set for one invocation by the shell block or by an agent's session, which its terminal adapter reads by
@@ -32,6 +32,8 @@ type Composed struct {
 	// value: every section of the configuration a unit of the program declares, which its reference page is written
 	// from.
 	Sections []configuration.Section
+	// value: the socket its engine answers on, where the command line asks it.
+	Socket string
 }
 
 // invariant: the program is the core, the primitives it lists, and the extensions of `extensions.go`; nothing else is
@@ -48,5 +50,5 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 		return Composed{}, err
 	}
 	calls := slices.Concat(board.Compose(), composed.Calls, core.Agents(composed))
-	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket}, nil
 }

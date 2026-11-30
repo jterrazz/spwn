@@ -31,6 +31,8 @@ const (
 	readerAdapter = "infrastructure/outbound/terminal"
 	// value: the place that writes `--json`: the document a call answered, as it is.
 	dataAdapter = "infrastructure/outbound/data"
+	// value: the place that asks the engine through its socket, and says when Spwn is not open.
+	connector = "infrastructure/outbound/engine"
 	// value: the noun of the calls a word that stands alone is: `spwn quit` is `engine.quit`.
 	ownNoun     = "engine"
 	hiddenGroup = "internal"

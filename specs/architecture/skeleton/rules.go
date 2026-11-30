@@ -138,7 +138,7 @@ var (
 	// invariant: the folder of these rules may import each of them too.
 	libraries = map[string][]string{
 		"go.yaml.in/yaml/v3": {
-			"core/kernel/schema", "primitives/library", "core/engine/host", configurationAdapter,
+			"core/kernel/schema", "primitives/library", "core/engine/host", configurationAdapter, "app/cli",
 			"core/machine/setting/internal/infrastructure/files", "core/machine/machinefile/internal/infrastructure/files",
 			"app/cli/infrastructure/outbound/terminal", "app/specs",
 		},
@@ -1458,6 +1458,7 @@ func (t Tree) surfaces() []string {
 // value: the adapters that still reach a real system outside its one door, each to come behind it; a line leaves
 // when its adapter does.
 var stillOutside = map[string]string{
+	"app/engine": "write",
 	"core/machine/machine/internal/infrastructure/tart":  "os/exec",
 	"core/machine/setting/internal/infrastructure/files": "write",
 	"core/engine/engine/internal/infrastructure/files":   "write",
@@ -1487,7 +1488,7 @@ func (t Tree) doors() []string {
 			case imported == "os/exec" && !within(systemDoor) && !open("os/exec"):
 				v = append(v, fmt.Sprintf("%s: imports os/exec: a program is run behind %s alone", file, systemDoor))
 			case (imported == "net" || imported == "net/http") && !within(linkDoor) && !t.listens(file):
-				v = append(v, fmt.Sprintf("%s: imports %s: the network is opened under %s and by the face that listens alone", file, imported, linkDoor))
+				v = append(v, fmt.Sprintf("%s: imports %s: the network is opened under %s, by the face that listens and by the connector that asks it alone", file, imported, linkDoor))
 			case imported == "database/sql" && !within(memoryDoor):
 				v = append(v, fmt.Sprintf("%s: imports database/sql: the database is opened under %s alone", file, memoryDoor))
 			}
@@ -1505,10 +1506,11 @@ func (t Tree) doors() []string {
 	return v
 }
 
-// value: whether a file is of the face of a program that listens, its engine.
+// value: whether a file is of the face of a program that listens, its engine, or of the one connector of the command
+// line that asks it through its socket.
 func (t Tree) listens(file string) bool {
 	zone := t.zoneOf(file)
-	return t.Zones[zone].Program && strings.HasPrefix(file, zone+"/engine/")
+	return t.Zones[zone].Program && (strings.HasPrefix(file, zone+"/engine/") || strings.HasPrefix(file, path.Join(zone, cliFace, connector)+"/"))
 }
 
 // value: the folders an extension never holds: the custody of a secret, and a chain of steps over what is kept.

@@ -14,10 +14,10 @@ Every command takes `--json` to answer a document; a failure carries its code, i
 List the sign-ins a machine is offered, and who is signed in to each.
 
 ```sh
-spwn accounts list dev
+spwn-next accounts list dev
 ```
 
-Usage: `spwn accounts list <machine> [--json]`
+Usage: `spwn-next accounts list <machine> [--json]`
 
 - `<machine>`: the machine
 
@@ -32,10 +32,10 @@ When it fails:
 Start a sign-in on a machine, and answer the code its provider asks to be pasted.
 
 ```sh
-spwn accounts sign-in dev gh
+spwn-next accounts sign-in dev gh
 ```
 
-Usage: `spwn accounts sign-in <machine> <provider> [--json]`
+Usage: `spwn-next accounts sign-in <machine> <provider> [--json]`
 
 - `<machine>`: the machine
 - `<provider>`: the provider, by the name its entry has
@@ -53,10 +53,10 @@ When it fails:
 Sign a machine out of a provider.
 
 ```sh
-spwn accounts sign-out dev gh
+spwn-next accounts sign-out dev gh
 ```
 
-Usage: `spwn accounts sign-out <machine> <provider> [--json]`
+Usage: `spwn-next accounts sign-out <machine> <provider> [--json]`
 
 - `<machine>`: the machine
 - `<provider>`: the provider, by the name its entry has

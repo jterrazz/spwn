@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"fmt"
 	"os"
+	"slices"
 
 	"spwn.sh/app"
 	"spwn.sh/app/cli/application/command"
@@ -12,6 +13,7 @@ import (
 	"spwn.sh/app/cli/infrastructure/outbound/engine"
 	"spwn.sh/app/cli/infrastructure/outbound/terminal"
 	"spwn.sh/app/cli/presentation/presenter"
+	held "spwn.sh/app/engine"
 	kernel "spwn.sh/core/kernel/command"
 )
 
@@ -31,10 +33,15 @@ func main() {
 	}
 	asData := data.JSON{Out: os.Stdout}
 	run := command.Run{
-		Engine:  engine.Local{Program: kernel.Program{Name: app.Program, Calls: composed.Calls}},
+		Engine:  engine.Socket{Program: kernel.Program{Name: app.Program, Calls: composed.Calls}, Path: composed.Socket},
 		Drawn:   &terminal.Drawn{Out: os.Stdout, Err: os.Stderr, Answers: terminal.Detect(os.Stdout), Refusals: terminal.Detect(os.Stderr), Present: presenter.Present, Data: asData, Said: said},
 		Data:    asData,
 		NotOpen: said["not-open"],
 	}
-	os.Exit(run.Do(context.Background(), os.Args[1:]))
+	args := os.Args[1:]
+	if slices.Equal(args, []string{"internal", "engine"}) {
+		process := held.Process{Calls: composed.Calls, Socket: composed.Socket, Held: os.Stdin}
+		os.Exit(run.Tell(process.Run(context.Background())))
+	}
+	os.Exit(run.Do(context.Background(), args))
 }

@@ -1,6 +1,6 @@
 description: applying a file the project does not hold is refused, in words and as data
 
-fixture: ./__fixtures__/dev-running/
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/]
 
 runs:
     - command: machinefile apply dev --file absent.yaml --yes

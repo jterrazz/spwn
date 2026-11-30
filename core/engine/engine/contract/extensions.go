@@ -1,6 +1,9 @@
 package contract
 
-import "spwn.sh/core/kernel/call"
+import (
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/failure"
+)
 
 // value: a page an extension gives: the icon and the place the tree lists it under, its layout, the call that
 // answers it, and the code that draws its body, absent for a page whose body is blocks.
@@ -42,4 +45,23 @@ var Extensions = call.Declaration[NoInput, Build]{
 	Name:    "extensions.list",
 	Summary: "List the extensions this build holds, and what each one adds.",
 	Example: "extensions list",
+}
+
+// value: the extension asked for, by the name it gives itself.
+type Named struct {
+	Extension string `json:"extension" call:"argument" help:"the name of an extension of this build, as extensions list says it"`
+}
+
+var NoExtension = failure.Mode{
+	Code:   "engine.no-extension",
+	Type:   failure.NotFound,
+	When:   "this build holds no extension of that name",
+	Repair: "run `extensions list` to read the names",
+}
+
+var ExtensionOf = call.Declaration[Named, Extension]{
+	Name:    "extensions.show",
+	Summary: "Show one extension of this build, and what it adds.",
+	Example: "extensions show example",
+	Errors:  []failure.Mode{NoExtension},
 }

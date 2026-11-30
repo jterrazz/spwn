@@ -2,10 +2,17 @@
 
 The process of the program: it holds the composed core while the program is open, and answers its other faces.
 
-## Contract
+## Owns
 
-- Owns: the one running copy of the composed program, the socket its other faces ask through, and its end when the program is closed.
-- Imports: `app/`, the composed program, and the machinery of the kernel.
-- Imported by: nothing; the command line and the desktop app reach it through calls, as documents.
+- The one running copy of the composed program, started by the desktop app as its child with `spwn-next internal engine`, the hidden entry of the command line.
+- Its life: it lives while the stdin its parent holds stays open, and ends at the end of that stream or on SIGTERM, so it dies with Spwn Next whatever way Spwn Next ends.
+- Its place: the socket `engine.sock` in the folder of the program's state, `spwn-next` under `XDG_STATE_HOME` or `~/.local/state` (`SPWN_ENGINE_SOCKET` sets another), bound 0600 in a folder 0700, and the lock `engine.lock` beside it, taken before the bind and holding its pid. A second engine is refused that lock, says the pid that holds the socket, and removes nothing.
+- The calls it answers through that socket, one connection per call, one call at a time, a watch beside the others; the wire is `core/kernel/command`'s.
 
-It is no brick: what holds the parts of the program is the zone `core/engine`, which this face runs with the spaces `core/core.go` hands it.
+## Never
+
+- A launch item, a listening port, or a file outside its own folder.
+- A program started by itself: what it runs goes through the core.
+- A start from the terminal: the command line asks it, and says that Spwn is not open when no engine answers.
+
+It is no brick: what holds the parts of the program is the zone `core/engine`, which this face runs with the spaces `core/core.go` hands it. Its folder and its lock are still written here, until `core/engine/system` is the door they go through.

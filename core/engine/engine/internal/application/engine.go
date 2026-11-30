@@ -21,6 +21,28 @@ type Engine struct {
 	Fleet      gateway.Fleet
 	Clock      gateway.Clock
 	Jobs       []Job
+	// value: the process that composed the engine, when it started, and the socket it answers on.
+	PID    int
+	Since  time.Time
+	Socket string
+}
+
+func (e Engine) Status(context.Context, contract.NoInput) (contract.Status, error) {
+	return contract.Status{Open: true, PID: e.PID, Since: e.Since.UTC().Format(time.RFC3339), Socket: e.Socket}, nil
+}
+
+// invariant: one extension is shown as the listing shows it, found by the name it gives itself.
+func (e Engine) Show(ctx context.Context, in contract.Named) (contract.Extension, error) {
+	build, err := e.List(ctx, contract.NoInput{})
+	if err != nil {
+		return contract.Extension{}, err
+	}
+	for _, listed := range build.Extensions {
+		if listed.Name == in.Extension {
+			return listed, nil
+		}
+	}
+	return contract.Extension{}, contract.NoExtension.Of(in.Extension)
 }
 
 func (e Engine) List(context.Context, contract.NoInput) (contract.Build, error) {

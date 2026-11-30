@@ -14,10 +14,10 @@ Every command takes `--json` to answer a document; a failure carries its code, i
 List what needs the owner on every machine that is there, ranked, and counted per machine.
 
 ```sh
-spwn needs list
+spwn-next needs list
 ```
 
-Usage: `spwn needs list [--json]`
+Usage: `spwn-next needs list [--json]`
 
 When it fails:
 

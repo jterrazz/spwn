@@ -14,7 +14,7 @@ Every folder below holds code but the last, which is still the plan. Each is hel
 | application / command                | the run: `--json` picks the output, the engine is asked, and its answers and its refusal are handed on; it words nothing |
 | presentation / ui                    | the generic UI: a heading, fields, a table, lines and a refusal, with tones and marks; it names no noun                  |
 | presentation / presenter             | handed the answer of a call, it says what is drawn; it imports contracts and the pages of the kernel alone               |
-| infrastructure / outbound / engine   | the connector: the program in the same process, until the engine listens on its socket                                   |
+| infrastructure / outbound / engine   | the connector: the socket of the engine, and `gateway.Closed` when nothing answers on it                                 |
 | infrastructure / outbound / terminal | who reads, detected once per stream: a person or a pipe; it writes the generic UI, and is the one place that does        |
 | infrastructure / outbound / data     | `--json`: the document the call answered, in its envelope, written as it is; it imports nothing that draws               |
 | infrastructure / inbound / hidden    | the entries a program runs and no person types, under the one noun `internal`                                            |
@@ -73,7 +73,8 @@ A value of kind `text` is still free: it says nothing of what the text is, and a
 
 ## Owns
 
-- `main.go`: it composes the program, wires the engine, the terminal and the data adapter, and exits with the status of the call.
+- `main.go`: it composes the program for the declarations of its calls, wires the engine, the terminal and the data adapter, and exits with the status of the call. For the hidden `internal engine` it runs the engine, and tells what refused it as a command tells a refusal.
+- `infrastructure/outbound/engine`: the connector, the one place of the command line that opens the socket. Every call crosses it under the declaration composed here, by the wire of `core/kernel/command`. With no engine answering it is `gateway.Closed`, and the command line says the sentence `not-open` of `messages.yaml` and exits 3, before any call; `--help` and the bare program answer from the declarations alone.
 - The refusal to start: a program that cannot be composed, or whose configuration is wrong, says why and runs nothing.
 - `commands.yaml`: every command no extension gives, with the group of the help it is listed in, and the table of exceptions. Beside its own call a command asks the calls of its noun under `also`; a call of another noun goes under `asks` with why, and that never makes the call commanded.
 - `messages.yaml`: the sentences the command line says by itself, when no call answered, the words it draws inside what it says (`repair`, which leads a repair at whatever status), its exit statuses and its tones. A message holds the sentence word for word, or says it is owed; a word holds itself and what it leads, and is told by any run that prints it without `--json`.
@@ -94,8 +95,8 @@ A sentence that is not in `messages.yaml` belongs to the unit whose call declare
 
 ## What is a seed here
 
-- The machinery of the kernel still wants two words and a machine first: a bare noun, `--on`, `--plan`, `--confirm` and the header of `spwn use` are declared here and written nowhere. The exit status 3 is written, and no engine that listens refuses with it yet.
-- Two stories are written, `machinefile apply` refused a file the project does not hold and a file other than the one the machine follows; every other command, option, refusal and sentence is a line of a pending list. The cli specification of `@jterrazz/test` runs each story against the built program, through `specs/stories/cli.specification.ts`, which this folder declares as a member of the workspace ([ADR-002](../../docs/decisions/002-the-stories-of-the-command-line-run-on-the-cli-specification.md)).
+- The machinery of the kernel still wants a machine first: a bare noun, `--on`, `--plan`, `--confirm` and the header of `spwn use` are declared here and written nowhere. A word that stands alone is a call of the engine, and the exit status 3 is written.
+- Three stories are written: `machinefile apply` refused a file the project does not hold and a file other than the one the machine follows, and `not-open`, the terminal with no engine; every other command, option, refusal and sentence is a line of a pending list. The cli specification of `@jterrazz/test` runs each story against the built program, through `specs/stories/cli.specification.ts`, which this folder declares as a member of the workspace ([ADR-002](../../docs/decisions/002-the-stories-of-the-command-line-run-on-the-cli-specification.md)). A story whose ground holds the fixture `open` runs each command with an engine open in its home, held by a stand-in of Spwn Next the runner writes, and closed after the command; any other runs with Spwn Next closed.
 - No command writes the file a machine follows yet: `machinefile follow` is the outline brick `provisioning`'s, so the refusal is reached through a fixture.
-- `not-open` and the exit status 3 are proved by `specs/refusals_test.go` with an engine stood in, since no engine listens to refuse them; their lines stay pending.
+- The program answers to `spwn-next`, the name `core/kernel/configuration` gives it until the swap; the sentence `not-open` still says `spwn open`, a command that is not written.
 - A written call still reads the machine it acts on as its first argument, where the command takes `--on`; an input it is declared with and does not read is marked `owed`.

@@ -7,6 +7,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io"
 	"os"
 	"os/exec"
 	"os/user"
@@ -88,14 +89,14 @@ func build(t *testing.T, tree string) string {
 	return binary
 }
 
-// invariant: the one way a proof runs the built program: in the project it names, with the environment `apart`
-// writes for the home it is handed and what the story adds, refused by `homeless` before anything runs. It answers
-// the exit status and both streams.
-func told(t *testing.T, program, project, home string, args []string, adds ...string) (exit int, stdout, stderr string) {
+// invariant: the one way a proof runs the built program: in the project it names, reading the stream it is handed
+// on its stdin, nothing when none is, with the environment `apart` writes for the home it is handed and what the
+// story adds, refused by `homeless` before anything runs. It answers the exit status and both streams.
+func told(t *testing.T, program, project, home string, in io.Reader, args []string, adds ...string) (exit int, stdout, stderr string) {
 	t.Helper()
 	var out, errs bytes.Buffer
 	run := exec.Command(program, args...)
-	run.Dir, run.Stdout, run.Stderr, run.Env = project, &out, &errs, apart(home, adds...)
+	run.Dir, run.Stdin, run.Stdout, run.Stderr, run.Env = project, in, &out, &errs, apart(home, adds...)
 	if err := homeless(run.Env); err != nil {
 		t.Fatalf("%s: %v", strings.Join(args, " "), err)
 	}

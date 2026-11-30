@@ -12,7 +12,6 @@ refusal quit needs-confirmation
 command restart
 option restart --plan
 refusal restart not-open
-command status
 command upgrade
 option upgrade --plan
 option upgrade --check
@@ -113,10 +112,8 @@ refusal sources remove needs-confirmation
 command sources update
 option sources update --plan
 refusal sources update not-open
-command machines list
 option machines list --watch
 option machines list --local
-refusal machines list not-open
 command machines show
 refusal machines show not-open
 command machines create
@@ -446,7 +443,6 @@ command internal engine
 command internal guest
 command internal pipe
 command internal shell
-message not-open
 message unknown-command
 message bad-input
 message needs-terminal
@@ -456,7 +452,6 @@ message one-machine-or-all
 message working-on
 exit 0
 exit 1
-exit 3
 exit 130
 option --quiet
 option --on
@@ -474,10 +469,14 @@ failure call.bad-input
 failure call.undeclared-failure
 failure call.unknown
 failure command.bad-usage
+failure command.engine-lost
 failure command.unknown
 failure configuration.refused
 failure confirmation.needed
+failure engine.held
 failure engine.job-failed
+failure engine.no-extension
+failure engine.unplaced
 failure extension.machine-unreachable
 failure extension.no-machine
 failure extension.not-granted

@@ -1098,7 +1098,10 @@ var fixtures = []fixture{
 	}, "core/machine/machine/composition.go: imports os/exec: a program is run behind core/engine/system alone", "A brick runs a program itself"},
 	{doors, "an adapter of a primitive that opens the network", func(f map[string]string) {
 		f["primitives/board/internal/infrastructure/files/files.go"] = "package files\n\nimport _ \"net\"\n"
-	}, "primitives/board/internal/infrastructure/files/files.go: imports net: the network is opened under core/engine/link and by the face that listens alone", "An adapter opens the network"},
+	}, "primitives/board/internal/infrastructure/files/files.go: imports net: the network is opened under core/engine/link, by the face that listens and by the connector that asks it alone", "An adapter opens the network"},
+	{doors, "a part of the command line beside its connector that opens the network", func(f map[string]string) {
+		f["app/cli/infrastructure/outbound/data/data.go"] = "package data\n\nimport _ \"net\"\n"
+	}, "app/cli/infrastructure/outbound/data/data.go: imports net: the network is opened under core/engine/link, by the face that listens and by the connector that asks it alone", ""},
 	{doors, "an adapter of an extension that writes a file", func(f map[string]string) {
 		f["extensions/accounts/internal/infrastructure/local/local.go"] = "package local\n\nimport \"os\"\n\nvar _ = os.WriteFile(\"kept\", nil, 0o600)\n"
 	}, "extensions/accounts/internal/infrastructure/local/local.go: says os.WriteFile: a file is written behind core/engine/system alone", ""},
