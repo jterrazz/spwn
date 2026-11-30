@@ -64,10 +64,10 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 		{"the agent is placed", []string{"agents", "start", "ada", "dev"}, 0, "agent: ada\nmachine: dev\n", ""},
 		{"the machine says its pages, the core's own first, each one blocks or the code it names", []string{"machines", "show", "dev", "--json"}, 0,
 			`{"data":{"name":"dev","state":"running","pages":[` +
-				`{"id":"overview","title":"Overview","pattern":"dashboard","call":"overview.read","code":"overview"},` +
-				`{"id":"sign-ins","title":"Sign-ins","pattern":"table","call":"accounts.list"},` +
-				`{"id":"activity","title":"Activity","pattern":"dashboard","call":"activity.show","code":"activity"},` +
-				`{"id":"storage","title":"Storage","pattern":"dashboard","call":"storage.show"}]},"citation":null}` + "\n", ""},
+				`{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"},` +
+				`{"id":"sign-ins","title":"Sign-ins","icon":"key","order":4,"pattern":"table","call":"accounts.list"},` +
+				`{"id":"activity","title":"Activity","icon":"pulse","order":1,"pattern":"dashboard","call":"activity.show","code":"activity"},` +
+				`{"id":"storage","title":"Storage","icon":"database","order":2,"pattern":"dashboard","call":"storage.show"}]},"citation":null}` + "\n", ""},
 		{"the machine is signed in, and the code its provider asks for is answered", []string{"accounts", "sign-in", "dev", "npm"}, 0,
 			"machine: dev\nprovider: npm\ncode: 1A2B-3C4D\n", ""},
 		{"the answer its page is drawn from says so", []string{"accounts", "list", "dev", "--json"}, 0,

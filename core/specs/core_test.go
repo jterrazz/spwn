@@ -108,8 +108,8 @@ func TestTheCoreComposesWithNoExtension(t *testing.T) {
 		exit   int
 		stdout string
 	}{
-		{[]string{"machines", "show", "dev", "--json"}, 0, `{"data":{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","pattern":"dashboard","call":"overview.read","code":"overview"}]},"citation":null}` + "\n"},
-		{[]string{"extensions", "list", "--json"}, 0, `{"data":{"api":11,"extensions":[]},"citation":null}` + "\n"},
+		{[]string{"machines", "show", "dev", "--json"}, 0, `{"data":{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"}]},"citation":null}` + "\n"},
+		{[]string{"extensions", "list", "--json"}, 0, `{"data":{"api":12,"extensions":[]},"citation":null}` + "\n"},
 		{[]string{"overview", "read", "dev", "--json"}, 0, `{"data":{"machine":"dev","findings":[]},"citation":null}` + "\n"},
 		{[]string{"overview", "brief", "dev", "--json"}, 0, `{"data":{"machine":"dev","lines":[]},"citation":null}` + "\n"},
 		{[]string{"engine", "beat", "dev", "--json"}, 0, `{"data":{"machine":"dev","jobs":[]},"citation":null}` + "\n"},
@@ -133,9 +133,9 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 		stderr string
 	}{
 		{"a page of blocks, after the core's own, which is code", []string{"machines", "show", "dev", "--json"}, 0,
-			`{"data":{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","pattern":"dashboard","call":"overview.read","code":"overview"},{"id":"example","title":"Example","pattern":"table","call":"example.read"}]},"citation":null}` + "\n", ""},
+			`{"data":{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"},{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}]},"citation":null}` + "\n", ""},
 		{"what the build holds", []string{"extensions", "list", "--json"}, 0,
-			`{"data":{"api":11,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]},"citation":null}` + "\n", ""},
+			`{"data":{"api":12,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]},"citation":null}` + "\n", ""},
 		{"the line of its page, before any beat of the clock", []string{"overview", "brief", "dev"}, 0, "machine: dev\nexample  Example  never greeted\n", ""},
 		{"a job, told the time by the core", []string{"engine", "beat", "dev"}, 0, "machine: dev\nexample.greet\n", ""},
 		{"the clock beats again", []string{"engine", "beat", "dev"}, 0, "machine: dev\nexample.greet\n", ""},
@@ -175,8 +175,8 @@ func TestAPageOfBlocksIsReadThroughItsCallAndTheTreeNamesIt(t *testing.T) {
 	}{
 		{"the tree, a place per machine, the core's page before the specimen's, and the stopped machine counted in the inbox", []string{"navigation", "read", "--json"},
 			`{"data":{"agent":[],"inbox":{"needs":[` + lab + `],"waits":[]},"machine":[{"entries":[` + dev + `,` + lab + `],"title":"Machines"}],"os":[],"places":[` +
-				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + dev + `,"groups":[{"entries":[{"label":"Overview","mark":"page","nested":false,"page":"machine/dev/overview"},{"label":"Example","mark":"page","nested":false,"page":"machine/dev/example"}]}]},` +
-				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + lab + `,"groups":[{"entries":[{"label":"Overview","mark":"page","nested":false,"page":"machine/lab/overview"},{"label":"Example","mark":"page","nested":false,"page":"machine/lab/example"}]}]}],` +
+				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + dev + `,"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/dev/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/dev/example"}]}]},` +
+				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + lab + `,"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/lab/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/lab/example"}]}]}],` +
 				`"waiting":{"inbox":2,"settings":0}},"citation":null}` + "\n"},
 		{"what needs the owner, every check on every machine, ranked and counted", []string{"needs", "list", "--json"},
 			`{"data":{"needs":[` +
@@ -229,7 +229,9 @@ func TestWhatTheCoreCannotHoldIsRefusedAtComposition(t *testing.T) {
 	}
 	stranger := example.Extension()
 	stranger.Name = "stranger"
-	echo := extension.Extension{Name: "echo", Summary: "It outlines a page another part gives.", Outline: &extension.Outline{Pages: []string{"example"}}}
+	echo := extension.Extension{Name: "echo", Summary: "It outlines a page another part gives.", Outline: &extension.Outline{Pages: []extension.Outlined{{ID: "example", Icon: extension.PlugIcon, Order: 8}}}}
+	rival := extension.Extension{Name: "rival", Summary: "It outlines a page at the place of another.", Space: extension.MachineSpace, Outline: &extension.Outline{Pages: []extension.Outlined{{ID: "rival", Icon: extension.SunIcon, Order: 7}}}}
+	astray := extension.Extension{Name: "astray", Summary: "It outlines a page no face draws.", Outline: &extension.Outline{Pages: []extension.Outlined{{ID: "astray", Icon: "rocket", Order: 1}}}}
 	doubled := example.Extension()
 	doubled.Pages = slices.Concat(doubled.Pages, doubled.Pages)
 	for _, refused := range []struct {
@@ -257,6 +259,16 @@ func TestWhatTheCoreCannotHoldIsRefusedAtComposition(t *testing.T) {
 			"extension.refused: example: the page example is drawn by the code \"../other\", which is no name of a file of `display/`"},
 		{"a page laid out in no pattern", paged(extension.Page{Pattern: "wall", Blocks: drawn}),
 			"extension.refused: example: the page example is laid out in \"wall\", which is none of the six patterns"},
+		{"a page that says an icon no face draws", paged(extension.Page{Pattern: extension.Listing, Blocks: drawn, Icon: "rocket", Order: 1}),
+			"extension.refused: example: the page example says the icon \"rocket\", which is none of [arrows database grid key layers plug pulse server sun]"},
+		{"a page that says no icon", paged(extension.Page{Pattern: extension.Listing, Blocks: drawn, Order: 1}),
+			"extension.refused: example: the page example says the icon \"\", which is none of [arrows database grid key layers plug pulse server sun]"},
+		{"a page that says no place in the tree", paged(extension.Page{Pattern: extension.Listing, Blocks: drawn, Icon: extension.PlugIcon}),
+			"extension.refused: example: the page example says no place in the tree: its order counts from 1"},
+		{"an outline whose page says an icon no face draws", []extension.Extension{astray},
+			"extension.refused: astray: the page astray says the icon \"rocket\", which is none of [arrows database grid key layers plug pulse server sun]"},
+		{"two pages of one space at one place", []extension.Extension{example.Extension(), rival},
+			"extension.refused: rival: the page rival is placed at 7, as the page example of example: two pages of one space never tie"},
 		{"a history that keeps nothing", []extension.Extension{{Name: "hollow", Summary: "It remembers nothing.", Histories: []extension.History{{Name: "notes"}}}},
 			"extension.refused: hollow: the history \"notes\" has no name, or keeps nothing"},
 	} {

@@ -256,7 +256,8 @@ type Manifest struct {
 }
 
 // value: what a manifest says of one page: the call that answers it, the pattern it is laid out in, and who draws
-// its body, blocks or the code of that name; and whether it says a line where it is not open.
+// its body, blocks or the code of that name; whether it says a line where it is not open; and the icon and the place
+// it is listed under in the tree.
 type Shown struct {
 	ID      string `yaml:"id"`
 	Title   string `yaml:"title"`
@@ -265,6 +266,8 @@ type Shown struct {
 	Blocks  bool   `yaml:"blocks"`
 	Code    string `yaml:"code"`
 	Brief   bool   `yaml:"brief"`
+	Icon    string `yaml:"icon"`
+	Order   int    `yaml:"order"`
 }
 
 // value: what a manifest says of one command: the call it is, what it acts on, and the marks the command line reads

@@ -38,7 +38,7 @@ func (e Engine) List(context.Context, contract.NoInput) (contract.Build, error) 
 			listed.Kinds, listed.Calls, listed.Keys = append(listed.Kinds, o.Kinds...), append(listed.Calls, o.Calls...), append(listed.Keys, o.Keys...)
 			listed.Checks = append(listed.Checks, o.Checks...)
 			for _, shown := range o.Pages {
-				listed.Pages = append(listed.Pages, contract.Page{ID: shown})
+				listed.Pages = append(listed.Pages, contract.Page{ID: shown.ID, Icon: string(shown.Icon), Order: shown.Order})
 			}
 		}
 		for _, kind := range given.Kinds {
@@ -51,7 +51,7 @@ func (e Engine) List(context.Context, contract.NoInput) (contract.Build, error) 
 			listed.Keys = append(listed.Keys, key.Name)
 		}
 		for _, shown := range given.Pages {
-			listed.Pages = append(listed.Pages, contract.Page{ID: shown.ID, Title: shown.Title, Pattern: string(shown.Pattern), Call: shown.Answers, Code: shown.Code})
+			listed.Pages = append(listed.Pages, contract.Page{ID: shown.ID, Title: shown.Title, Icon: string(shown.Icon), Order: shown.Order, Pattern: string(shown.Pattern), Call: shown.Answers, Code: shown.Code})
 		}
 		for _, check := range given.Checks {
 			listed.Checks = append(listed.Checks, check.Name)

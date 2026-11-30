@@ -19,11 +19,14 @@ type Deleted struct {
 	Name string `json:"name"`
 }
 
-// value: one page of a machine, as a face draws it: every field is an open string, given by whoever adds the page,
-// and this contract names none of them. A page that says no code has a body of blocks.
+// value: one page of a machine, as a face draws it: every field is an open string or number, given by whoever adds the page,
+// and this contract names none of them. A page that says no code has a body of blocks; a face draws its icon beside
+// it in the tree, and lists it at its order.
 type Page struct {
 	ID      string `json:"id"`
 	Title   string `json:"title"`
+	Icon    string `json:"icon"`
+	Order   int    `json:"order"`
 	Pattern string `json:"pattern"`
 	Call    string `json:"call"`
 	Code    string `json:"code,omitempty"`

@@ -24,6 +24,18 @@ export type Unit =
 /** The layout a page is drawn in, one of six. */
 export type Pattern = 'dashboard' | 'document' | 'gallery' | 'object' | 'settings' | 'table';
 
+/** The icon a face draws beside a page in its tree, of one closed list of generic shapes. */
+export type Icon =
+    | 'arrows'
+    | 'database'
+    | 'grid'
+    | 'key'
+    | 'layers'
+    | 'plug'
+    | 'pulse'
+    | 'server'
+    | 'sun';
+
 /** The three spaces of the program. */
 export type Space = 'agent' | 'machine' | 'os';
 

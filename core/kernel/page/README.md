@@ -6,6 +6,7 @@ The document of a page: eleven blocks of a closed list, written once for every f
 
 - Owns: the shape of a page's document (its sentence, the actions of its head, what is picked, its blocks); the eleven blocks, `notice`, `tiles`, `briefs` and `table` in `page.go`, and `cards`, `code`, `holds`, `words`, `browser`, `facts` and `split` in `blocks.go`; the nine cells of a table; a quantity, a series, a tone, a unit; an action, which names a call as the command line names it or opens a page, and says what the call asks of the owner first (`none`, `yes`, or a `name` typed and which input is typed); and `Sound`, which refuses a document before it is sent.
 - Owns: the six patterns of a page (`dashboard`, `table`, `object`, `gallery`, `document`, `settings`), what each holds, and `Fits`, which refuses a block its pattern does not hold, in `pattern.go`.
+- Owns: the icons a face draws beside a page in its tree, one closed list of generic shapes (`arrows`, `database`, `grid`, `key`, `layers`, `plug`, `pulse`, `server`, `sun`), in `icon.go`.
 - Owns: the navigation of the window (three spaces, their groups, the places that have a tree of their own, the inbox, what waits), in `navigation.go`; and what a read of a page and an act answer, each by one word of state, in `read.go`.
 - Imports: nothing.
 - Imported by: the API of extensions, `core/extension`, which gives every name of it to a presenter; the engine, which hands the document to a face.

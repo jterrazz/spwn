@@ -48,12 +48,12 @@ const (
 func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 	host := fake.New(domain.Machine{Name: "dev", State: domain.Stopped}, domain.Machine{Name: "lab", State: domain.Running})
 	host.Changes = []domain.Machine{{Name: "dev", State: domain.Stopped}}
-	pages := []contract.Page{{ID: "notes", Title: "Notes", Pattern: "table", Call: "notes.read"}, {ID: "graph", Title: "Graph", Pattern: "dashboard", Call: "graph.read", Code: "graph"}}
+	pages := []contract.Page{{ID: "notes", Title: "Notes", Icon: "layers", Order: 1, Pattern: "table", Call: "notes.read"}, {ID: "graph", Title: "Graph", Icon: "pulse", Order: 2, Pattern: "dashboard", Call: "graph.read", Code: "graph"}}
 	onHost, offHost := machine.Over(host, pages).Calls, machine.Over(unplugged{}, pages).Calls
 	outcomes := []outcome{
-		{"machines.show", "done", onHost, []string{"machines", "show", "dev"}, 0, "name: dev\nstate: stopped\nnotes  Notes  table  notes.read  \ngraph  Graph  dashboard  graph.read  graph\n", ""},
+		{"machines.show", "done", onHost, []string{"machines", "show", "dev"}, 0, "name: dev\nstate: stopped\nnotes  Notes  layers  1  table  notes.read  \ngraph  Graph  pulse  2  dashboard  graph.read  graph\n", ""},
 		{"machines.show", "done, as a document", onHost, []string{"machines", "show", "dev", "--json"}, 0,
-			`{"data":{"name":"dev","state":"stopped","pages":[{"id":"notes","title":"Notes","pattern":"table","call":"notes.read"},{"id":"graph","title":"Graph","pattern":"dashboard","call":"graph.read","code":"graph"}]},"citation":null}` + "\n", ""},
+			`{"data":{"name":"dev","state":"stopped","pages":[{"id":"notes","title":"Notes","icon":"layers","order":1,"pattern":"table","call":"notes.read"},{"id":"graph","title":"Graph","icon":"pulse","order":2,"pattern":"dashboard","call":"graph.read","code":"graph"}]},"citation":null}` + "\n", ""},
 		{"machines.show", "machine.no-machine", onHost, []string{"machines", "show", "ghost"}, 2, "", noMachine},
 		{"machines.show", "machine.bad-name", onHost, []string{"machines", "show", "Dev"}, 2, "", badName},
 		{"machines.show", "machine.host-failed", offHost, []string{"machines", "show", "dev"}, 1, "",

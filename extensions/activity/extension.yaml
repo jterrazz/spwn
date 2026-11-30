@@ -1,6 +1,6 @@
 extension: activity
 summary: 'See how hard a machine works, now and over the last hours.'
-api: 11
+api: 12
 status: living
 space: machine
 grants:
@@ -21,6 +21,8 @@ commands:
 pages:
     - id: activity
       title: 'Activity'
+      icon: pulse
+      order: 1
       pattern: dashboard
       call: activity.show
       code: activity

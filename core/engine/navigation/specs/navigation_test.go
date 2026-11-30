@@ -15,7 +15,8 @@ import (
 var asleep = failure.Mode{Code: "disk.asleep", Type: failure.Failed, When: "the machine is asleep", Repair: "wake it"}
 
 // value: what a proof hands the brick: a page of blocks of the Machine space, a page of code of the core, a page of
-// blocks of the Agent space, and two machines, one of which refuses.
+// blocks of the Agent space, a page of code of the Machine space given after the one it is listed before, and two
+// machines, one of which refuses.
 func given(machines func(context.Context) ([]string, error)) navigation.Given {
 	disk := func(_ context.Context, machine string) (page.Document, error) {
 		switch machine {
@@ -27,9 +28,10 @@ func given(machines func(context.Context) ([]string, error)) navigation.Given {
 		return page.Document{Says: "The disk of " + machine + "."}, nil
 	}
 	return navigation.Given{Machines: machines, Pages: []navigation.Page{
-		{ID: "disk", Title: "Disk", Space: "machine", Read: disk},
-		{ID: "overview", Title: "Overview"},
-		{ID: "team", Title: "Team", Space: "agent", Read: disk},
+		{ID: "disk", Title: "Disk", Icon: "database", Order: 2, Space: "machine", Read: disk},
+		{ID: "overview", Title: "Overview", Icon: "grid", Order: 1},
+		{ID: "team", Title: "Team", Icon: "server", Order: 1, Space: "agent", Read: disk},
+		{ID: "lamp", Title: "Lamp", Icon: "arrows", Order: 1, Space: "machine"},
 	}}
 }
 
@@ -57,13 +59,13 @@ func asked(t *testing.T, handlers []call.Handler, name, input string) (string, e
 
 // invariant: the tree is built from what the parts gave: a machine is an entry of the Machine space and a place of
 // its own, whose groups are the pages given, the core's before the Machine space's and each other space under its
-// title, each named under the machine.
+// title, each named under the machine, marked by the icon of its page and listed by its order.
 func TestTheTreeIsBuiltFromWhatThePartsGave(t *testing.T) {
 	tree, err := asked(t, navigation.Compose(given(func(context.Context) ([]string, error) { return []string{"dev"}, nil })), "navigation.read", "")
 	want := `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}],"title":"Machines"}],"os":[],` +
 		`"places":[{"back":{"label":"Machines","page":"machine/overview"},"entry":{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"},"groups":[` +
-		`{"entries":[{"label":"Overview","mark":"page","nested":false,"page":"machine/dev/overview"},{"label":"Disk","mark":"page","nested":false,"page":"machine/dev/disk"}]},` +
-		`{"entries":[{"label":"Team","mark":"page","nested":false,"page":"machine/dev/team"}],"title":"Agent"}]}],"waiting":{"inbox":0,"settings":0}}`
+		`{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/dev/overview"},{"label":"Lamp","mark":"arrows","nested":false,"page":"machine/dev/lamp"},{"label":"Disk","mark":"database","nested":false,"page":"machine/dev/disk"}]},` +
+		`{"entries":[{"label":"Team","mark":"server","nested":false,"page":"machine/dev/team"}],"title":"Agent"}]}],"waiting":{"inbox":0,"settings":0}}`
 	if err != nil || tree != want {
 		t.Errorf("the tree is\n%s\nwant\n%s\n(%v)", tree, want, err)
 	}
@@ -85,8 +87,8 @@ func TestAMachineThatNeedsItsOwnerSaysHowManyThings(t *testing.T) {
 	lab := `{"label":"lab","mark":"machine","nested":false,"note":{"amount":{"unit":"count","value":2},"urgent":true},"page":"machine/lab"}`
 	dev := `{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}`
 	want := `{"agent":[],"inbox":{"needs":[` + lab + `],"waits":[]},"machine":[{"entries":[` + dev + `,` + lab + `],"title":"Machines"}],"os":[],"places":[` +
-		`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + dev + `,"groups":[{"entries":[{"label":"Disk","mark":"page","nested":false,"page":"machine/dev/disk"}]}]},` +
-		`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + lab + `,"groups":[{"entries":[{"label":"Disk","mark":"page","nested":false,"page":"machine/lab/disk"}]}]}],` +
+		`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + dev + `,"groups":[{"entries":[{"label":"Disk","mark":"database","nested":false,"page":"machine/dev/disk"}]}]},` +
+		`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + lab + `,"groups":[{"entries":[{"label":"Disk","mark":"database","nested":false,"page":"machine/lab/disk"}]}]}],` +
 		`"waiting":{"inbox":2,"settings":0}}`
 	if err != nil || tree != want {
 		t.Errorf("the tree is\n%s\nwant\n%s\n(%v)", tree, want, err)
