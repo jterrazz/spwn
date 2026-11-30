@@ -34,6 +34,14 @@ func TestTheSigningSpwnWritesIsReadAfterTheUsersOwnKeys(t *testing.T) {
 	}
 }
 
+// invariant: S4-13's property, held at the outputs of signing: no secret it is handed crosses its refusal, and no step
+// of a value it takes, nor of its undo, names, reads or copies a private key.
+func TestNoSecretCrossesTheOutputsOfSigning(t *testing.T) {
+	if err := effecttest.Withholds(gitsigning.Effect(), "on", "off"); err != nil {
+		t.Error(err)
+	}
+}
+
 func last(keys []string, name string) string {
 	value := ""
 	for _, key := range keys {

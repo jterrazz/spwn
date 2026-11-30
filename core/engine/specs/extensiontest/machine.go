@@ -146,7 +146,8 @@ func (f failing) Move(context.Context, string, string) error { return f.why }
 
 // value: the machine's one port of root gives its rights, and writes on its line each step it is asked (`asked: `),
 // each command it runs as root (`root: `) and its end (`ended`); a command answers the exit it is told. With none told,
-// the port is the one a host has while no face draws its question, which refuses every plan.
+// the port is the one a host has while no face draws its question, which refuses every plan. As a host's port, it
+// holds one plan at a time: a plan asked while another holds is refused, where a host's would wait for it forever.
 func (m *Machine) Admitting(exit int) *Machine {
 	m.port = &admitting{machine: m, exit: exit}
 	return m
@@ -155,9 +156,14 @@ func (m *Machine) Admitting(exit int) *Machine {
 type admitting struct {
 	machine *Machine
 	exit    int
+	holding bool
 }
 
 func (p *admitting) Authorize(_ context.Context, steps []systemfiles.Admin) (systemfiles.Authorized, error) {
+	if p.holding {
+		return nil, errors.New("a plan asked while another holds root: a host's port waits for it to end")
+	}
+	p.holding = true
 	for _, step := range steps {
 		p.machine.Ran = append(p.machine.Ran, "asked: "+strings.Join(append([]string{step.Command.Program}, step.Command.Args...), " "))
 	}
@@ -170,6 +176,7 @@ func (p *admitting) Run(_ context.Context, command systemfiles.Command) (systemf
 }
 
 func (p *admitting) End(context.Context) error {
+	p.holding = false
 	p.machine.Ran = append(p.machine.Ran, "ended")
 	return nil
 }

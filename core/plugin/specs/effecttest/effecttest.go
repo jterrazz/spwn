@@ -7,14 +7,16 @@ import (
 	"slices"
 	"strings"
 
+	"spwn.sh/core/kernel/secret"
 	"spwn.sh/core/plugin"
 	"spwn.sh/specs/systems"
 )
 
 // invariant: the one run of a manifest on the fake systems, which the gate hands each case that claims an effect:
 // every setting the document says has an effect is set to each value it takes and taken back, by the effect of that
-// name, and leaves each system as it was. A document that sets nothing on a system is red: nil says an effect was
-// seen.
+// name, and leaves each system as it was. A setting that takes any text lists no value: its effect is held sound here,
+// and proved on the values its own proof names, by Proves. A document that sets nothing on a system is red: nil says
+// an effect was seen.
 func Run(effects []plugin.Effect) func(document []byte) error {
 	return func(document []byte) error {
 		manifest, _, refused := plugin.Document.Parse("manifest", document)
@@ -33,8 +35,17 @@ func Run(effects []plugin.Effect) func(document []byte) error {
 				continue
 			}
 			findings = append(findings, vouched(manifest, effects[at], setting.Values...)...)
-			findings = append(findings, check(effects[at], setting.Values...)...)
+			if err := Withholds(effects[at], setting.Values...); err != nil {
+				findings = append(findings, err.Error())
+			}
 			proved++
+			if len(setting.Values) == 0 {
+				if err := effects[at].Sound(); err != nil {
+					findings = append(findings, effects[at].Name+": "+err.Error())
+				}
+				continue
+			}
+			findings = append(findings, check(effects[at], setting.Values...)...)
 		}
 		if proved == 0 && len(findings) == 0 {
 			return errors.New("no setting of the document has an effect: nothing is set on a system")
@@ -83,6 +94,9 @@ func vouched(manifest plugin.Manifest, given plugin.Effect, values ...string) []
 func check(given plugin.Effect, values ...string) []string {
 	if err := given.Sound(); err != nil {
 		return []string{given.Name + ": " + err.Error()}
+	}
+	if given.Blocks != nil {
+		return placed(given, values...)
 	}
 	if len(values) == 0 {
 		return []string{given.Name + ": proved with no value: name each value the effect takes"}
@@ -146,6 +160,104 @@ func check(given plugin.Effect, values ...string) []string {
 	}
 	if !ran {
 		findings = append(findings, given.Name+": no fake system has the programs its steps run")
+	}
+	return findings
+}
+
+// value: one secret of each family the screen of `core/kernel/secret` withholds, as S4-13's property at the failure
+// boundary draws them, each issuer prefix built by join so no file holds a string a push protection reads as a token.
+var secrets = []string{
+	"g" + "hp_" + strings.Repeat("A1b2C3d4", 5)[:36],
+	"github" + "_pat_" + strings.Repeat("Q7r8S9t0", 5),
+	"sk-" + "ant-api03-" + strings.Repeat("Zx9Yw8", 7)[:40],
+	"AK" + "IA" + "ABCDEFGH23456789",
+	"-----BEGIN OPENSSH " + "PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA\n-----END OPENSSH " + "PRIVATE KEY-----",
+	"https://bot:Hunter2Q9xPa55@git.example/o/r",
+	"Authorization: Bearer Hunter2Q9xPa55",
+}
+
+// invariant: S4-13's property, held at the outputs of an effect: whatever secret it is handed as a value, it is
+// refused in a sentence that holds no byte of it; and no step of a value it takes, nor of its undo, nor a line of a
+// block, names a private key, reads one or copies one, or holds a shape the screen withholds.
+func Withholds(given plugin.Effect, values ...string) error {
+	var findings []string
+	for _, held := range secrets {
+		var err error
+		if given.Blocks != nil {
+			_, err = given.Blocks(held)
+		} else if given.Set != nil {
+			_, err = given.Set(held)
+		}
+		switch {
+		case err == nil:
+			findings = append(findings, given.Name+": a secret is taken as a value")
+		case strings.Contains(err.Error(), held) || secret.Issued(err.Error()):
+			findings = append(findings, given.Name+": its refusal of a secret repeats it")
+		}
+	}
+	words := []string{}
+	steps := slices.Clone(given.Undo)
+	for _, value := range values {
+		if given.Set != nil {
+			set, err := given.Set(value)
+			if err != nil {
+				return fmt.Errorf("%s: %q is refused: %w", given.Name, value, err)
+			}
+			steps = append(steps, set...)
+		}
+		if given.Blocks != nil {
+			blocks, err := given.Blocks(value)
+			if err != nil {
+				return fmt.Errorf("%s: %q is refused: %w", given.Name, value, err)
+			}
+			for _, block := range blocks {
+				words = append(words, block.File, strings.Join(block.Lines, "\n"))
+			}
+		}
+	}
+	for _, step := range steps {
+		words = append(words, step.Does(), strings.Join(step.Run(), " "), strings.Join(step.Files(), " "))
+	}
+	said := strings.Join(words, "\n")
+	if _, withheld := secret.Screen(said); withheld || secret.Issued(said) {
+		findings = append(findings, given.Name+": its steps hold a shape the screen withholds")
+	}
+	for _, private := range []string{".ssh/id_", "PRIVATE KEY", "cp ", "cat "} {
+		if strings.Contains(said, private) {
+			findings = append(findings, given.Name+": its steps name or move a private key: "+private)
+		}
+	}
+	if len(findings) > 0 {
+		return errors.New(strings.Join(findings, "; "))
+	}
+	return nil
+}
+
+// invariant: the proof of an effect whose setting takes any text, on the values its own proof names: the same proof
+// Run gives a setting that lists its values, every finding said.
+func Proves(given plugin.Effect, values ...string) error {
+	if findings := check(given, values...); len(findings) > 0 {
+		return errors.New(strings.Join(findings, "; "))
+	}
+	return nil
+}
+
+// invariant: an effect of blocks runs nothing on a system: the core writes its blocks through the door of the files,
+// and the proof of that writing is the setting brick's. What is proved here is each value the document lists: taken,
+// and every block it keeps sound. A document that lists no value leaves the values to the effect's own proof.
+func placed(given plugin.Effect, values ...string) []string {
+	var findings []string
+	for _, value := range values {
+		blocks, err := given.Blocks(value)
+		if err != nil {
+			findings = append(findings, fmt.Sprintf("%s: %q is refused: %v", given.Name, value, err))
+			continue
+		}
+		for _, block := range blocks {
+			if err := block.Sound(); err != nil {
+				findings = append(findings, fmt.Sprintf("%s: %q: %v", given.Name, value, err))
+			}
+		}
 	}
 	return findings
 }
