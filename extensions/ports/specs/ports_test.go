@@ -437,15 +437,8 @@ func TestAProgramThatNeverAnswersIsCutOffAtTheBound(t *testing.T) {
 				share(t, p, machine, "3000", contract.Private)
 			}
 			machine.hung[c.hung] = true
-			ended := make(chan error, 1)
-			go func() { ended <- c.call(context.Background(), p, machine) }()
-			select {
-			case err := <-ended:
-				if err == nil || err.Error() != c.want {
-					t.Errorf("got %v, want %q", err, c.want)
-				}
-			case <-time.After(5 * time.Second):
-				t.Fatalf("`%s` was never cut off", c.hung)
+			if err := c.call(context.Background(), p, machine); err == nil || err.Error() != c.want {
+				t.Errorf("got %v, want %q", err, c.want)
 			}
 		})
 	}

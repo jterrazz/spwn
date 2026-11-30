@@ -398,7 +398,7 @@ func (p *Ports) run(ctx context.Context, machine extension.Machine, command ...s
 	defer stop()
 	ran, err := machine.Run(bounded, command...)
 	if errors.Is(bounded.Err(), context.DeadlineExceeded) {
-		return extension.Ran{}, fmt.Errorf("`%s` did not answer within %s", strings.Join(command, " "), p.Bound)
+		return extension.Ran{}, domain.Unanswered(command, p.Bound.String())
 	}
 	return ran, err
 }

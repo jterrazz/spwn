@@ -305,6 +305,11 @@ func Listeners(kernel, output string) ([]Listener, error) {
 	return listeners, nil
 }
 
+// value: why a program a machine ran for the ports was cut off: it did not answer within its bound.
+func Unanswered(command []string, bound string) error {
+	return errors.New("`" + strings.Join(command, " ") + "` did not answer within " + bound)
+}
+
 // value: the line a person reads of a link the network printed as it served: the first that opens with `https://`,
 // or `http://` for an entry served plain.
 func Link(printed string, plain bool) string {
