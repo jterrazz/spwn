@@ -50,3 +50,23 @@ func TestAStepThatFailsStopsWhatWaitsOnItInAnotherKey(t *testing.T) {
 		t.Errorf("the record after a waiting key: %+v, %v", record, err)
 	}
 }
+
+// invariant: a key that carries out its own steps waits as any key does: when a key it waits on fails, its act is
+// not carried out, its steps are said waiting on that key, and it is not recorded.
+func TestACarriedKeyWaitsOnTheKeyItNames(t *testing.T) {
+	project := systemfake.NewFiles()
+	project.Lay("Machinefile", []byte("carried: [hello]\nchores: shout\n"), 0o644)
+	key := &carrier{}
+	dev := extensiontest.NewMachine("dev", machinefile.Compose(project, []extension.Key{key.key().After("chores"), chores}, nil)).On(systems.Ubuntu().With(say()))
+	_, _, refused := dev.Command("machinefile", "apply", "--on", "dev", "--yes", "Machinefile")
+	exit, _, refused := dev.Command("machinefile", "apply", "--on", "dev", "--yes", "Machinefile", "--seen", shownDigest(t, refused))
+	if want := "machinefile.step-failed: chores: say shout (exit 1); chores: 1 step(s) after it not run; carried: 1 step(s) not run, waiting on chores"; exit != 1 || refused != want {
+		t.Errorf("a carried key waiting on a key that failed: exit %d, refused %q; want 1 and %q", exit, refused, want)
+	}
+	if key.carried != 0 {
+		t.Errorf("carried %d times", key.carried)
+	}
+	if record, _ := extension.HistoryOf[contract.Record](t.Context(), dev, contract.Applies); len(record) > 0 && record[0].Keys["carried"] != nil {
+		t.Errorf("a waiting key was recorded: %+v", record)
+	}
+}
