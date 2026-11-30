@@ -22,16 +22,13 @@ option init --name
 refusal init not-open
 command use
 command completion
-command configuration show
 refusal configuration show not-open
 command preferences show
 refusal preferences show not-open
 command preferences edit
 refusal preferences edit needs-terminal
-command extensions list
 refusal extensions list not-open
 refusal extensions show not-open
-command needs list
 option needs list --all
 refusal needs list not-open
 command needs show
@@ -42,7 +39,6 @@ refusal needs fix not-open
 command needs clear
 option needs clear --plan
 refusal needs clear not-open
-command permissions list
 refusal permissions list not-open
 command permissions ask
 refusal permissions ask not-open
