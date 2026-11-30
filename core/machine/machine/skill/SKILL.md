@@ -88,6 +88,7 @@ When it fails:
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.already-running` (refused, exit 2): the machine is running, and a running machine cannot be started. Repair: nothing to do: it is up, and `machines list` shows it.
 - `machine.two-macs` (refused, exit 2): two machines running macOS already run on this Mac, and macOS runs two at most. Repair: stop one of the two named, then start it again.
+- `machine.unlocked` (failed, exit 1): the machine was not read locked down behind the Mac: it printed another host key than the one its first lockdown pinned, or its lockdown did not end, so it was stopped and never put on the network. Repair: delete it with `machines delete <machine> --confirm <machine>`, then make it again.
 - `machine.released` (refused, exit 2): this machine is still run by the released Spwn. Repair: do it from the released Spwn, which runs the machines of this Mac.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.
 

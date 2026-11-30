@@ -66,6 +66,9 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 		domain.Machine{Name: "three", State: domain.Stopped, System: domain.MacOS},
 	)
 	onMacs := machine.Over(macs, pages).Calls
+	unlocked := fake.New(domain.Machine{Name: "mac-1", State: domain.Stopped, System: domain.MacOS})
+	unlocked.Unlocked = []string{"mac-1"}
+	onUnlocked := machine.Over(unlocked, pages).Calls
 	host.Consoles = map[string][]string{"dev": {"boot 1", "boot 2", "login: ready"}}
 	outcomes := []outcome{
 		{"machines.logs", "done", onHost, []string{"machines", "logs", "dev"}, 0, `{"name":"dev","lines":["boot 1","boot 2","login: ready"]}` + "\n", ""},
@@ -99,6 +102,7 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 		{"machines.watch", "machine.host-failed", offHost, []string{"machines", "watch"}, 1, "", hostFailed},
 
 		{"machines.start", "machine.two-macs", onMacs, []string{"machines", "start", "three"}, 2, "", "machine.two-macs: three: one and two run"},
+		{"machines.start", "machine.unlocked", onUnlocked, []string{"machines", "start", "mac-1"}, 1, "", "machine.unlocked: mac-1"},
 
 		{"machines.delete", "confirmation.needed", onHost, []string{"machines", "delete", "lab"}, 2, "", "confirmation.name-needed: the machine lab, its disk and everything on it"},
 		{"machines.list", "nothing was deleted without the word", onHost, []string{"machines", "list"}, 0, `{"machines":[{"name":"dev","state":"stopped"},{"name":"lab","state":"running"}]}` + "\n", ""},

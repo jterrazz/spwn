@@ -26,6 +26,8 @@ type Host struct {
 	Disk int
 	// value: the console of each machine, by name, line by line.
 	Consoles map[string][]string
+	// value: the machines whose start is not read locked down, which stay stopped.
+	Unlocked []string
 }
 
 func New(fleet ...domain.Machine) *Host {
@@ -52,6 +54,9 @@ func (h *Host) Machines(context.Context) ([]domain.Machine, error) {
 }
 
 func (h *Host) Start(_ context.Context, name string) error {
+	if slices.Contains(h.Unlocked, name) {
+		return contract.Unlocked.Of(name)
+	}
 	h.set(domain.Machine{Name: name, State: domain.Running})
 	return nil
 }

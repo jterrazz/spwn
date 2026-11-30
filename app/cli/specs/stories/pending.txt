@@ -439,6 +439,7 @@ failure machine.running
 failure machine.small-disk
 failure machine.taken
 failure machine.two-macs
+failure machine.unlocked
 failure machinefile.bad-file
 failure machinefile.follows-another
 failure machinefile.key-refused

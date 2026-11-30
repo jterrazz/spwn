@@ -269,7 +269,7 @@ func (m Machines) Delete(ctx context.Context, in contract.NameInput) (contract.D
 }
 
 // value: the refusals a host says in the words of this brick, which are answered as they are.
-var said = []failure.Mode{contract.Released, contract.Taken, contract.NoImage, contract.NoMachine, contract.Running, contract.SmallDisk, contract.BadMount}
+var said = []failure.Mode{contract.Released, contract.Taken, contract.NoImage, contract.NoMachine, contract.Running, contract.SmallDisk, contract.BadMount, contract.Unlocked}
 
 // invariant: a host that refuses to act on a machine another program runs, or refuses in the words of this brick,
 // says so in its own words; any other failure of the host is the host's.

@@ -37,6 +37,9 @@ type Host struct {
 	Home func(ctx context.Context) (Home, error)
 	// value: the folders of the home no machine shares, nor one above them, read again at each start.
 	Unshared []string
+	// value: whether a machine made from the image of that name is locked down before it reaches the network, as
+	// `core/machine/image` says it; none says no image is.
+	Locks func(image string) bool
 }
 
 // value: the owner's home as a share is read through: where it is, and the door of its files.
@@ -110,20 +113,32 @@ func (h *Host) Machines(ctx context.Context) ([]domain.Machine, error) {
 	return fleet, nil
 }
 
-// invariant: a machine is started behind the Mac: a start onto the network takes the lockdown its image declares,
-// which no image of this build declares yet. It shares the folders its record names, each read again by the door of
-// the home at this start, so a folder swapped for a link since its create is refused and nothing boots.
+// invariant: only a machine with the record that Spwn made it is started. One whose image declares a lockdown is
+// started onto the network, handing the hypervisor its lockdown, which runs behind the Mac first at every start; any
+// other machine is started behind the Mac alone. It
+// shares the folders its record names, each read again by the door of the home at this start, so a folder swapped for
+// a link since its create is refused and nothing boots.
 func (h *Host) Start(ctx context.Context, name string) error {
 	opened, err := h.Open(ctx)
 	if err != nil {
 		return err
 	}
-	kept, _, err := h.Book.Get(ctx, name)
+	kept, found, err := h.Book.Get(ctx, name)
 	if err != nil {
 		return err
 	}
+	if !found {
+		return contract.NoMachine.Of(name)
+	}
 	shares, err := h.shares(ctx, kept.Mounts)
 	if err != nil {
+		return err
+	}
+	if h.Locks != nil && h.Locks(kept.Image) {
+		err := opened.Start(ctx, name, hypervisor.Bridged, lockdown{host: h, opened: opened}, shares)
+		if is(err, hypervisor.Unlocked) || is(err, hypervisor.Unaddressed) {
+			return contract.Unlocked.Because(name, err)
+		}
 		return err
 	}
 	return opened.Start(ctx, name, hypervisor.Behind, nil, shares)

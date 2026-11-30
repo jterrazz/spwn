@@ -79,7 +79,7 @@ var Start = call.Declaration[NameInput, Machine]{
 	Name:    "machines.start",
 	Summary: "Start a machine that is stopped.",
 	Example: "machines start dev",
-	Errors:  []failure.Mode{BadName, NoMachine, AlreadyRunning, TwoMacs, Released, HostFailed},
+	Errors:  []failure.Mode{BadName, NoMachine, AlreadyRunning, TwoMacs, Unlocked, Released, HostFailed},
 	Far:     true,
 }
 

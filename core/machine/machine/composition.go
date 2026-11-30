@@ -61,10 +61,11 @@ type Home = own.Home
 
 // value: the machines the engine makes itself, on the hypervisor open answers, each known by its record kept on
 // shelf, the memory of the engine: what a program composes only where its configuration says so.
-// The port of root in a guest, root, is the one a stop sends the guest's own poweroff through; home is the owner's
-// home, the only place a machine shares a folder of.
-func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf record.Shelf, clock func() time.Time, pages []contract.Page, root func(name string, made bool, run func(ctx context.Context, argv []string) (system.Ran, error)) system.RootPort, home func(ctx context.Context) (Home, error)) Fleet {
-	host := &own.Host{Open: open, Book: record.Open(own.Store, own.Document, shelf), Clock: clock, Root: root, Home: home, Unshared: Unshared}
+// The port of root in a guest, root, is the one a stop sends the guest's own poweroff through, and the one a lockdown
+// runs through; home is the owner's home, the only place a machine shares a folder of; locks says whether a machine
+// made from an image of that name is locked down before it reaches the network.
+func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf record.Shelf, clock func() time.Time, pages []contract.Page, root func(name string, made bool, run func(ctx context.Context, argv []string) (system.Ran, error)) system.RootPort, home func(ctx context.Context) (Home, error), locks func(image string) bool) Fleet {
+	host := &own.Host{Open: open, Book: record.Open(own.Store, own.Document, shelf), Clock: clock, Root: root, Home: home, Unshared: Unshared, Locks: locks}
 	fleet := Over(host, pages)
 	fleet.made = host.Made
 	return fleet

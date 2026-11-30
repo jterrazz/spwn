@@ -87,6 +87,12 @@ var (
 		When:   "the lines asked are not a whole number from 0 to 10000",
 		Repair: "ask like `--lines 50`, or `--lines 0` for every line",
 	}
+	Unlocked = failure.Mode{
+		Code:   "machine.unlocked",
+		Type:   failure.Failed,
+		When:   "the machine was not read locked down behind the Mac: it printed another host key than the one its first lockdown pinned, or its lockdown did not end, so it was stopped and never put on the network",
+		Repair: "delete it with `machines delete <machine> --confirm <machine>`, then make it again",
+	}
 	HostFailed = failure.Mode{
 		Code:   "machine.host-failed",
 		Type:   failure.Failed,

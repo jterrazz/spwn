@@ -66,6 +66,12 @@ var steps = []memory.Step{
 		Shapes: map[string]string{"machine.machines": "0f8d4df959425b2f"},
 		Change: func(context.Context, memory.Rows) error { return nil },
 	},
+	{
+		Number: 10,
+		Says:   "a machine the engine made pins the host key its first lockdown printed, none in a record never locked down",
+		Shapes: map[string]string{"machine.machines": "e42391cc7208944b"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
 }
 
 // value: the steps the memory runs when the engine opens it.

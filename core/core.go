@@ -66,7 +66,7 @@ var spaces = engine.Spaces{
 		fleet, images := machine.Replaced(system.Programs(), reach.Variable, shown), image.Released()
 		if machine.Composes(reach.Values[machine.Section.Name]) {
 			open := opener(reach.Data)
-			fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Variable))
+			fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Variable), image.Lockdown)
 			images = image.Own(open, reach.Shelf, reach.Now)
 		}
 		return engine.Fleet{
