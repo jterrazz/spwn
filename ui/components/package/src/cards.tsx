@@ -1,5 +1,7 @@
 import type { ReactElement, ReactNode } from 'react';
 
+import type { Tone } from './blocks.tsx';
+
 /**
  * What a card shows of its thing, in a well: a few words above, and under them its series as bars, the place of a
  * screen as two neutral windows, or nothing.
@@ -50,6 +52,7 @@ type Card = {
     readonly preview?: ReactNode;
     readonly toggle?: { readonly on: boolean; readonly switch: ReactNode };
     readonly trailing?: string;
+    readonly way?: ReactNode;
 };
 
 function One({ card }: { readonly card: Card }): ReactElement {
@@ -81,6 +84,7 @@ function One({ card }: { readonly card: Card }): ReactElement {
                 {card.trailing === undefined ? undefined : (
                     <span className="ui-dim">{card.trailing}</span>
                 )}
+                {card.way === undefined ? undefined : <span className="ui-way">{card.way}</span>}
             </div>
             {card.preview}
             {card.figures === undefined ? undefined : (
@@ -99,8 +103,9 @@ function One({ card }: { readonly card: Card }): ReactElement {
 
 /**
  * Cards, so many `across` a line. Each is a thing by its name: its mark, on a tile unless it is `bare`, its name
- * over one line, the badge of its state, the switch at its end, its name quiet while that switch is off, what it shows
- * in a well, a few figures each under its title, and, on a card that is one row, what is said at its end. A card with
+ * over one line, the badge of its state, the switch at its end, its name quiet while that switch is off, the `way`
+ * it leads when it says one, what it shows in a well or as a glimpse, a few figures each under its title, and, on a
+ * card that is one row, what is said at its end. A card with
  * somewhere to go is pressed, by the pointer or by Enter.
  */
 export function Cards({
@@ -141,6 +146,72 @@ export function Form({
                         <small>{row.detail}</small>
                     </div>
                     {row.control}
+                </div>
+            ))}
+        </div>
+    );
+}
+
+/** A glimpse of a palette: one swatch per colour, each named by its token. */
+export function Swatches({ colours }: { readonly colours: readonly string[] }): ReactElement {
+    return (
+        <div aria-hidden="true" className="ui-sample ui-swatches">
+            {colours.map((colour, at) => (
+                <i key={`${at}:${colour}`} style={{ background: `var(--${colour})` }} />
+            ))}
+        </div>
+    );
+}
+
+/** A glimpse of a set of marks: each one drawn, six to a line. */
+export function Glyphs({
+    marks,
+}: {
+    readonly marks: readonly { readonly key: string; readonly mark: ReactNode }[];
+}): ReactElement {
+    return (
+        <div aria-hidden="true" className="ui-sample ui-glyphs">
+            {marks.map((glyph) => (
+                <span key={glyph.key}>{glyph.mark}</span>
+            ))}
+        </div>
+    );
+}
+
+/** A glimpse of a page: the sketch of a bar beside three lines. */
+export function Sketch(): ReactElement {
+    return (
+        <div aria-hidden="true" className="ui-sample ui-sketch">
+            <i />
+            <span>
+                <i />
+                <i />
+                <i />
+            </span>
+        </div>
+    );
+}
+
+/** A list in a card, one item to a line: a dot in its tone, its words, then what is read of it at the end. */
+export function List({
+    items,
+}: {
+    readonly items: readonly {
+        readonly key: string;
+        readonly label: string;
+        readonly tone: Tone;
+        readonly value?: ReactNode;
+    }[];
+}): ReactElement {
+    return (
+        <div className="ui-card ui-flush">
+            {items.map((item) => (
+                <div className="ui-item" key={item.key}>
+                    <span className="ui-item-says">
+                        <span className="ui-pip" data-tone={item.tone} />
+                        <span>{item.label}</span>
+                    </span>
+                    {item.value}
                 </div>
             ))}
         </div>

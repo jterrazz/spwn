@@ -248,7 +248,7 @@ export function navigation(contributions: readonly Contribution[], standIns: Sta
             group('agent', 'Workforce', [
                 ['agents', 'Agents', 'agent', 6],
                 ['teams', 'Teams', 'team', 3],
-                ['sandboxes', 'Sandboxes', 'globe', 2],
+                ['sandboxes', 'Sandboxes', 'box', 2],
             ]),
             ...extended('agent', contributions),
         ],

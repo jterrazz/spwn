@@ -10,7 +10,6 @@ import {
     Files,
     Head,
     Holds,
-    Notice,
     Section,
     Shares,
     Split,
@@ -18,8 +17,9 @@ import {
     Tiles,
     Words,
 } from '../../../../../../ui/components/package/src/index.ts';
+import { across, carded } from './carded.tsx';
 import { celled, Pressed, rowed } from './cells.tsx';
-import { across, apportioned, beside, carded, Coded, parted, tiled, twigged } from './drawn.tsx';
+import { apportioned, beside, Coded, Itemized, Noticed, parted, tiled, twigged } from './drawn.tsx';
 import type { Drawing } from './drawn.tsx';
 import { Formed } from './form.tsx';
 import { aged, called, ended } from './formed.ts';
@@ -33,6 +33,9 @@ function Opened({
     readonly drawing: Drawing;
     readonly panel: Panel;
 }): ReactElement {
+    if (panel.label === '') {
+        return <Blocks blocks={panel.blocks} drawing={drawing} />;
+    }
     return (
         <>
             <Head
@@ -196,27 +199,6 @@ function Parted({
     );
 }
 
-function Noticed({
-    block,
-    drawing,
-}: {
-    readonly block: Extract<Block, { readonly kind: 'notice' }>;
-    readonly drawing: Drawing;
-}): ReactElement {
-    return (
-        <Notice
-            action={
-                block.action === undefined ? undefined : (
-                    <Pressed action={block.action} hands={drawing.hands} small />
-                )
-            }
-            detail={block.detail}
-            title={block.title}
-            tone={block.tone}
-        />
-    );
-}
-
 // invariant: every kind of block has its component, and the list is closed: a kind added to a document and not
 // invariant: drawn here does not compile.
 function Drawn({
@@ -247,6 +229,9 @@ function Drawn({
         }
         case 'holds': {
             return <Held block={block} drawing={drawing} />;
+        }
+        case 'list': {
+            return <Itemized block={block} drawing={drawing} />;
         }
         case 'notice': {
             return <Noticed block={block} drawing={drawing} />;

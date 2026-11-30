@@ -782,6 +782,117 @@
     height: 54%;
 }
 
+.ui-way {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--t4);
+}
+
+.ui-way svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+}
+
+.ui-card:has(> .ui-sample) {
+    gap: 16px;
+}
+
+.ui-swatches,
+.ui-glyphs {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.ui-swatches i {
+    height: 28px;
+    border-radius: 6px;
+}
+
+.ui-glyphs {
+    row-gap: 16px;
+    padding: 6px 0;
+}
+
+.ui-glyphs > span {
+    display: flex;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    color: var(--t2);
+}
+
+.ui-glyphs svg {
+    width: 16px;
+    height: 16px;
+}
+
+.ui-sketch {
+    display: grid;
+    grid-template-columns: 28% 1fr;
+    height: 64px;
+    overflow: hidden;
+    border: 1px solid var(--hair);
+    border-radius: var(--radius);
+    background: var(--s0);
+}
+
+.ui-sketch > i {
+    background: var(--s1);
+}
+
+.ui-sketch > span {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+}
+
+.ui-sketch > span > i {
+    height: 14px;
+    border-radius: 4px;
+    background: var(--s2);
+}
+
+.ui-sketch > span > i:first-child {
+    width: 50%;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--s3);
+}
+
+.ui-item {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 56px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--hair);
+}
+
+.ui-item:last-child {
+    border-bottom: 0;
+}
+
+.ui-item-says {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+}
+
+.ui-item .ui-pip[data-tone='plain'] {
+    --tone: var(--t4);
+}
+
+.ui-item .ui-quiet {
+    font-size: inherit;
+    line-height: inherit;
+}
+
 .ui-figures {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1122,7 +1233,6 @@
     color: var(--warn);
     font-weight: 500;
 }
-
 .ui-beside {
     display: flex;
     flex-direction: column;

@@ -109,15 +109,17 @@ describe('demo', () => {
     });
 
     test('a page it writes nothing for is answered absent, whatever the variant', () => {
-        // Given - the page of an extension the demo writes nothing for, as drawn and as failed
-        const [drawn, failed] = [
+        // Given - an extension's page the demo writes nothing for, drawn and failed, and Specs, with no stand-in
+        const [drawn, failed, specs] = [
             answered('machine/unknown', 'drawn'),
             answered('machine/unknown', 'failed'),
+            answered('os/specs', 'drawn'),
         ];
 
-        // Then - no sample stands in for a page that is not built
+        // Then - no sample stands in for a page that is not built, and the demo writes no spec of its own
         expect(drawn).toStrictEqual({ state: 'absent' });
         expect(failed).toStrictEqual({ state: 'absent' });
+        expect(specs).toStrictEqual({ state: 'absent' });
     });
 
     test('each variant answers a page as an engine would, and writes no sentence of its state', () => {

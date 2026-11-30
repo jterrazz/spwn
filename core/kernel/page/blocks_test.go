@@ -8,7 +8,7 @@ import (
 	"spwn.sh/core/kernel/page"
 )
 
-// invariant: each of the fourteen blocks is written with its kind first and its lists never null, a document that
+// invariant: each of the fifteen blocks is written with its kind first and its lists never null, a document that
 // holds one of each is sound, and the kinds written are the list the brick declares.
 func TestEveryBlockIsWrittenUnderItsKind(t *testing.T) {
 	aside := page.Text{Quiet: true, Text: "3 of 5"}
@@ -22,6 +22,9 @@ func TestEveryBlockIsWrittenUnderItsKind(t *testing.T) {
 			Preview: page.Rest{At: "2026-11-29T10:00:00Z", Says: "asleep", State: "stopped"},
 			Figures: []page.Figure{{Title: "Tasks", Reads: page.Said{Words: "none"}}},
 			Switch:  &page.Switch{On: true, Press: page.Ask{Call: "example.off", Label: "Off", Weight: "plain"}},
+		}, {
+			Label: "Tokens", Mark: "t1", Line: "colour", Opens: "os/look/tokens",
+			Preview: page.Swatches{Colours: []string{"blue", "ok"}, Says: "2 colours"},
 		}}},
 		page.Code{Title: "Machinefile", Lines: []page.Written{{Change: page.LineAdded, Text: "greeting: hello"}}},
 		page.Holds{Title: "Made of", Rows: []page.Held{{Label: "Skills", Parts: []page.Part{page.Chip{Label: "review", Mark: "r1"}, page.Word{Text: "and"}}}}},
@@ -41,6 +44,10 @@ func TestEveryBlockIsWrittenUnderItsKind(t *testing.T) {
 			{Label: "Loud", Detail: "Otherwise it whispers", Control: page.Switch{On: true, Press: page.Ask{Call: "example.say", Label: "Loud", Weight: "plain"}}},
 		}},
 		page.Shares{Parts: []page.Share{{Label: "Notes", Amount: page.Quantity{Unit: page.Gigabytes, Value: 2}}}, Rest: page.Share{Label: "Free", Amount: page.Quantity{Unit: page.Gigabytes, Value: 6}}},
+		page.List{Title: "library.spec", Aside: page.Badge{Text: "1 of 2 failing", Tone: page.Bad}, Items: []page.Item{
+			{Label: "Given a tree", Tone: page.OK},
+			{Label: "Then it shows 4 kinds", Tone: page.Bad, Value: page.Badge{Text: "saw 5", Tone: page.Bad}},
+		}},
 	}
 	document := page.Document{Says: "It.", Blocks: blocks, Tabs: &page.Pick{Picked: "all", Options: []page.Option{{ID: "all", Label: "All"}}}}
 	if err := document.Sound(); err != nil {
@@ -65,6 +72,10 @@ func TestEveryBlockIsWrittenUnderItsKind(t *testing.T) {
 	if !slices.Equal(kinds, page.Kinds) {
 		t.Errorf("the kinds written are %v, want %v", kinds, page.Kinds)
 	}
+	untitled := page.Document{Says: "It.", Blocks: []page.Block{page.Cards{Cards: []page.Card{{Label: "Tokens", Mark: "t1"}}}}}
+	if err := untitled.Sound(); err != nil {
+		t.Errorf("cards with no title, which stand with no head, are refused: %v", err)
+	}
 	split, _ := json.Marshal(page.Split{})
 	browser, _ := json.Marshal(page.Browser{})
 	if string(split) != `{"kind":"split","main":[],"side":[]}` {
@@ -80,6 +91,19 @@ func TestEveryBlockIsWrittenUnderItsKind(t *testing.T) {
 	switched, _ := json.Marshal(page.Card{Label: "Ports", Mark: "arrows", Switch: &page.Switch{On: true, Press: page.Ask{Call: "example.off", Label: "Off", Weight: "plain"}}})
 	if want := `{"label":"Ports","line":"","mark":"arrows","nested":false,"switch":{"kind":"switch","on":true,"press":{"kind":"call","asks":{"kind":"none"},"call":"example.off","label":"Off","weight":"plain"}}}`; string(switched) != want {
 		t.Errorf("the switch of a card is written %s, want %s, the switch a setting is changed with", switched, want)
+	}
+	list, _ := json.Marshal(page.List{})
+	if want := `{"kind":"list","items":[],"title":""}`; string(list) != want {
+		t.Errorf("an empty list is written %s, want %s", list, want)
+	}
+	for want, preview := range map[string]page.Preview{
+		`{"kind":"colours","colours":[],"says":""}`: page.Swatches{},
+		`{"kind":"marks","marks":[],"says":""}`:     page.Glyphs{},
+		`{"kind":"sketch","says":"3 kept"}`:         page.Sketch{Says: "3 kept"},
+	} {
+		if written, _ := json.Marshal(preview); string(written) != want {
+			t.Errorf("a glimpse is written %s, want %s", written, want)
+		}
 	}
 }
 
@@ -116,6 +140,8 @@ func TestWhatABlockDoesNotHoldIsRefused(t *testing.T) {
 		}}}}},
 		`block 1: the switch of "Loud" makes no press`:        page.Form{Title: "Greeting", Rows: []page.Setting{{Label: "Loud", Control: page.Switch{}}}},
 		`block 1: the setting "Loud" is changed with nothing`: page.Form{Title: "Greeting", Rows: []page.Setting{{Label: "Loud"}}},
+		"block 1: a list has no title":                        page.List{Items: []page.Item{{Label: "A", Tone: page.OK}}},
+		`block 1: an item of "Steps" has no label, or the tone "loud", which is none of [bad busy new ok plain warn]`: page.List{Title: "Steps", Items: []page.Item{{Label: "A", Tone: "loud"}}},
 	} {
 		if err := (page.Document{Says: "It.", Blocks: []page.Block{block}}).Sound(); err == nil || err.Error() != want {
 			t.Errorf("it says %v, want %s", err, want)

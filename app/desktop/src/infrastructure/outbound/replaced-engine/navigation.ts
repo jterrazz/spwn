@@ -27,7 +27,7 @@ const AGENT: Titled = [
         [
             ['Agents', 'agent'],
             ['Teams', 'team'],
-            ['Sandboxes', 'globe'],
+            ['Sandboxes', 'box'],
         ],
     ],
     ['Extensions', [['Bridge', 'link']]],

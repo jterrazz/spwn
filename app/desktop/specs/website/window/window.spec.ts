@@ -52,26 +52,25 @@ describe('window', () => {
     });
 
     test('a control whose call waits for what is not built is drawn, and takes no press', async () => {
-        // Given - Storage and Ports, whose sheets are not built, and a machine, whose switches the engine cannot turn
+        // Given - controls whose sheets, switches or commands are not built: Storage, Ports, a machine, Sandboxes
         const waiting = [
-            ['storage', button('Move a folder')],
-            ['ports', button('Share a port')],
-            ['at:linux-dev', field('Ports')],
+            ['machine/storage', button('Move a folder')],
+            ['machine/ports', button('Share a port')],
+            ['machine/at:linux-dev', field('Ports')],
+            ['agent/sandboxes', button('New sandbox')],
+            ['agent/sandboxes', button('Logs')],
         ] as const;
         const errors: string[] = [];
         for (const [page, control] of waiting) {
-            const result = await website.visit(
-                `/proof.html?page=machine/${page}`,
-                async (visitor) => {
-                    // When - the control is looked for
-                    await visitor.see(disabled(control));
-                },
-            );
+            const result = await website.visit(`/proof.html?page=${page}`, async (visitor) => {
+                // When - the control is looked for
+                await visitor.see(disabled(control));
+            });
             errors.push(result.errors.text);
         }
 
         // Then - each is drawn closed to a press, and nothing went wrong
-        expect(errors).toStrictEqual(['', '', '']);
+        expect(errors).toStrictEqual(waiting.map(() => ''));
     });
 
     test('a call the engine refuses says the sentence of its refusal', async () => {
@@ -138,11 +137,11 @@ describe('window', () => {
                 ],
                 [],
             ],
-            ['Meta+2', ['Overview', 'Library'], ['Agents', 'Teams', 'Sandboxes', 'Bridge']],
+            ['Meta+2', ['Overview', 'Library', 'Sandboxes'], ['Agents', 'Teams', 'Bridge']],
             [
                 'Meta+3',
-                ['Overview', 'Library'],
-                ['Studios', 'Projects', 'Workflows', 'Wiki', 'Specs', 'Design'],
+                ['Overview', 'Library', 'Specs', 'Design'],
+                ['Studios', 'Projects', 'Workflows', 'Wiki'],
             ],
         ];
         const result = await website.visit(OPENING, async (visitor) => {
@@ -163,7 +162,7 @@ describe('window', () => {
         });
 
         // Then - the last row pressed is the page drawn, and nothing went wrong on the way
-        expect(result.content.text).toContain('Design is not built yet');
+        expect(result.content.text).toContain('Wiki is not built yet');
         expect(result.errors.text).toBe('');
     });
 

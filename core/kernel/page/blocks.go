@@ -29,7 +29,9 @@ type Stamp struct {
 }
 
 // value: what a card shows of the thing it stands for: at rest, the state it is in since an instant and what is said
-// of it; the instant of the screen it showed last, never the picture; or its series over a span of seconds.
+// of it; the instant of the screen it showed last, never the picture; or its series over a span of seconds. Or a
+// glimpse of the page it opens, over what is said of that page: colours by the name of their token, marks by the
+// name of their icon, or the sketch of a page.
 type Preview interface {
 	json.Marshaler
 	preview() string
@@ -48,6 +50,17 @@ type (
 		Measured string `json:"measured"`
 		Series   Series `json:"series"`
 		Span     int    `json:"span"`
+	}
+	Swatches struct {
+		Colours []string `json:"colours"`
+		Says    string   `json:"says"`
+	}
+	Glyphs struct {
+		Marks []string `json:"marks"`
+		Says  string   `json:"says"`
+	}
+	Sketch struct {
+		Says string `json:"says"`
 	}
 )
 
@@ -123,7 +136,7 @@ type Waits struct {
 
 // value: one row of a tree of files: the id a press sends, how deep it is (a source at 0, a folder at 1, a file at
 // 2), its label and the small words beside it, the page it opens, whether a folder is unfolded, whether it is the
-// current one, and what waits on it.
+// current one, and what waits on it. A row that says whether it is unfolded is a folder, at any depth.
 type Twig struct {
 	Current  bool   `json:"current"`
 	Deep     int    `json:"deep"`
@@ -135,7 +148,8 @@ type Twig struct {
 	Unfolded *bool  `json:"unfolded,omitempty"`
 }
 
-// value: what stands beside a tree: the thing open in it, with a head of its own over its own blocks.
+// value: what stands beside a tree: the thing open in it, with a head of its own over its own blocks; a panel with no
+// label has no head, and its blocks stand alone.
 type Panel struct {
 	Actions []Button `json:"actions"`
 	Badge   *Stamp   `json:"badge,omitempty"`
@@ -214,15 +228,28 @@ type Setting struct {
 	Label   string  `json:"label"`
 }
 
-// value: the ten blocks beside the first four: cards under a title; the lines of a file; the lines of what a thing
-// is made of; one quiet paragraph; a tree of files beside the one open; facts, each a label and what is read of it;
-// main blocks beside side ones; a walk under its title, the step it is on beside every step, over what its foot
-// says of the whole; a form, settings under a title; and a whole cut in its shares, each in its colour, then what is
-// left of it. A block with a title may say an aside at its end: a badge, or text.
+// value: one item of a list: its words, the tone of its dot, and what is read of it at its end, when anything is.
+type Item struct {
+	Label string `json:"label"`
+	Tone  Tone   `json:"tone"`
+	Value Cell   `json:"value,omitempty"`
+}
+
+// value: the eleven blocks beside the first four: cards under a title, or under none; the lines of a file; the lines
+// of what a thing is made of; one quiet paragraph; a tree of files beside the one open; facts, each a label and what
+// is read of it; main blocks beside side ones; a walk under its title, the step it is on beside every step, over what
+// its foot says of the whole; a form, settings under a title; a whole cut in its shares, each in its colour, then
+// what is left of it; and a list under its title, one item to a line. A block with a title may say an aside at its
+// end: a badge, or text.
 type (
 	Shares struct {
 		Parts []Share `json:"parts"`
 		Rest  Share   `json:"rest"`
+	}
+	List struct {
+		Aside Cell   `json:"aside,omitempty"`
+		Items []Item `json:"items"`
+		Title string `json:"title"`
 	}
 	Cards struct {
 		Aside Cell   `json:"aside,omitempty"`
@@ -274,9 +301,12 @@ type (
 func (Choice) control() string { return "choice" }
 func (Switch) control() string { return "switch" }
 
-func (Rest) preview() string   { return "rest" }
-func (Screen) preview() string { return "screen" }
-func (Trend) preview() string  { return "series" }
+func (Rest) preview() string     { return "rest" }
+func (Screen) preview() string   { return "screen" }
+func (Trend) preview() string    { return "series" }
+func (Swatches) preview() string { return "colours" }
+func (Glyphs) preview() string   { return "marks" }
+func (Sketch) preview() string   { return "sketch" }
 
 func (Chip) part() string { return "chip" }
 func (Word) part() string { return "word" }
@@ -291,9 +321,10 @@ func (Split) block() string   { return "split" }
 func (Steps) block() string   { return "steps" }
 func (Form) block() string    { return "form" }
 func (Shares) block() string  { return "shares" }
+func (List) block() string    { return "list" }
 
 // value: the kinds of block a document may hold, by the word each says: the one list every face draws from.
-var Kinds = []string{"notice", "tiles", "briefs", "table", "cards", "code", "holds", "words", "browser", "facts", "split", "steps", "form", "shares"}
+var Kinds = []string{"notice", "tiles", "briefs", "table", "cards", "code", "holds", "words", "browser", "facts", "split", "steps", "form", "shares", "list"}
 
 func (v Shares) MarshalJSON() ([]byte, error) {
 	type fields Shares
@@ -314,6 +345,23 @@ func (v Screen) MarshalJSON() ([]byte, error) {
 func (v Trend) MarshalJSON() ([]byte, error) {
 	type fields Trend
 	v.Series.Points = listed(v.Series.Points)
+	return kinded(v.preview(), fields(v))
+}
+
+func (v Swatches) MarshalJSON() ([]byte, error) {
+	type fields Swatches
+	v.Colours = listed(v.Colours)
+	return kinded(v.preview(), fields(v))
+}
+
+func (v Glyphs) MarshalJSON() ([]byte, error) {
+	type fields Glyphs
+	v.Marks = listed(v.Marks)
+	return kinded(v.preview(), fields(v))
+}
+
+func (v Sketch) MarshalJSON() ([]byte, error) {
+	type fields Sketch
 	return kinded(v.preview(), fields(v))
 }
 
@@ -409,6 +457,12 @@ func (v Form) MarshalJSON() ([]byte, error) {
 	return kinded(v.block(), fields(v))
 }
 
+func (v List) MarshalJSON() ([]byte, error) {
+	type fields List
+	v.Items = listed(v.Items)
+	return kinded(v.block(), fields(v))
+}
+
 func soundAsks(asks Asks) error {
 	switch {
 	case asks.Kind == "":
@@ -448,15 +502,13 @@ func soundBlocks(blocks []Block) error {
 	return nil
 }
 
-// invariant: each of them is sound before it is sent: it says its title, a tree or an empty list says what it says
-// when it holds nothing, a line is added, changed or plain, a row of a tree is no deeper than a file, and what a
-// block holds is sound in turn.
+// invariant: each of them is sound before it is sent: it says its title, but cards, which may stand with none and
+// no head; a tree or an empty list says what it says when it holds nothing, a line is added, changed or plain, a row
+// of a tree is no deeper than a file, an item of a list says its words under one of the tones, and what a block holds
+// is sound in turn.
 func soundWider(block Block) error {
 	switch b := block.(type) {
 	case Cards:
-		if b.Title == "" {
-			return fmt.Errorf("cards have no title")
-		}
 		for _, card := range b.Cards {
 			if card.Label == "" || card.Mark == "" {
 				return fmt.Errorf("a card has no label or no mark")
@@ -554,6 +606,8 @@ func soundWider(block Block) error {
 		return soundAside(b.Aside)
 	case Shares:
 		return soundShares(b)
+	case List:
+		return soundList(b)
 	}
 	return fmt.Errorf("it is of no kind")
 }
@@ -602,6 +656,23 @@ func soundShares(b Shares) error {
 		}
 	}
 	return nil
+}
+
+func soundList(b List) error {
+	if b.Title == "" {
+		return fmt.Errorf("a list has no title")
+	}
+	for _, item := range b.Items {
+		if item.Label == "" || !slices.Contains(tones, item.Tone) {
+			return fmt.Errorf("an item of %q has no label, or the tone %q, which is none of %v", b.Title, item.Tone, tones)
+		}
+		if item.Value != nil {
+			if err := soundCell(item.Value); err != nil {
+				return err
+			}
+		}
+	}
+	return soundAside(b.Aside)
 }
 
 // invariant: a walk says its title and has exactly one current step; each step says its label and the page it opens,

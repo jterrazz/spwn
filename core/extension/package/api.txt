@@ -15,6 +15,7 @@ Client type
 CodedPage type
 Control type
 Icon type
+Item type
 ListedPage type
 Navigation type
 NavigationBack type

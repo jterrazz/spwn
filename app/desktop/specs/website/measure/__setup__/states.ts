@@ -65,6 +65,9 @@ export const STATES: readonly State[] = [
     { id: 'extensions', number: '31', query: '?page=machine/at:linux-dev', target: 'extensions' },
     { id: 'storage', number: '32', query: '?page=machine/storage', target: 'storage' },
     { id: 'ports', number: '33', query: '?page=machine/ports', target: 'ports' },
+    { id: 'specs', number: '34', query: '?page=os/specs', target: 'specs' },
+    { id: 'design', number: '35', query: '?page=os/design', target: 'design' },
+    { id: 'sandboxes', number: '36', query: '?page=agent/sandboxes', target: 'sandboxes' },
 ];
 
 // value: a part of the window that is measured: its name, where the reference draws it and where the desktop does,

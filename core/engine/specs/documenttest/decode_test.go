@@ -84,6 +84,13 @@ func TestADocumentIsReadBackAsItWasWritten(t *testing.T) {
 				{Label: "lab", Mark: "machine", Preview: page.Screen{At: "2026-11-30T00:00:00Z"}},
 				{Label: "box", Mark: "machine", Preview: page.Trend{Measured: "cpu", Span: 60, Series: page.Series{Points: []float64{3}}}},
 				{Label: "Ports", Mark: "arrows", Switch: &page.Switch{On: true, Press: ask}},
+				{Label: "Tokens", Mark: "shapes", Opens: "x", Preview: page.Swatches{Colours: []string{"blue"}, Says: "1 colour"}},
+				{Label: "Marks", Mark: "pack", Preview: page.Glyphs{Marks: []string{"grid"}, Says: "1 mark"}},
+				{Label: "Boards", Mark: "image", Preview: page.Sketch{Says: "1 kept"}},
+			}},
+			page.List{Title: "a.spec", Aside: page.Badge{Text: "1 failing", Tone: page.Bad}, Items: []page.Item{
+				{Label: "Given a tree", Tone: page.OK},
+				{Label: "Then it shows 4", Tone: page.Bad, Value: page.Badge{Text: "saw 5", Tone: page.Bad}},
 			}},
 			page.Shares{Parts: []page.Share{{Label: "Apps", Amount: page.Quantity{Value: 8, Unit: page.Gigabytes}}}, Rest: page.Share{Label: "Free", Amount: page.Quantity{Value: 56, Unit: page.Gigabytes}}},
 			page.Code{Title: "Machinefile", Lines: []page.Written{{Change: page.LineAdded, Text: "bat"}}},

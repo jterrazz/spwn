@@ -14,12 +14,12 @@ import (
 // value: every closed list of a document, by the interface it is, with each kind of it: what a value of that list
 // is read as, by the word it says under `kind`.
 var closed = map[reflect.Type][]any{
-	reflect.TypeFor[page.Block]():   {page.Notice{}, page.Tiles{}, page.Briefs{}, page.Table{}, page.Cards{}, page.Code{}, page.Holds{}, page.Words{}, page.Browser{}, page.Facts{}, page.Split{}, page.Steps{}, page.Form{}, page.Shares{}},
+	reflect.TypeFor[page.Block]():   {page.Notice{}, page.Tiles{}, page.Briefs{}, page.Table{}, page.Cards{}, page.Code{}, page.Holds{}, page.Words{}, page.Browser{}, page.Facts{}, page.Split{}, page.Steps{}, page.Form{}, page.Shares{}, page.List{}},
 	reflect.TypeFor[page.Button]():  {page.Ask{}, page.Open{}},
 	reflect.TypeFor[page.Cell]():    {page.Pressed{}, page.Amount{}, page.Meter{}, page.Spark{}, page.Instant{}, page.Badge{}, page.Duration{}, page.Named{}, page.Text{}},
 	reflect.TypeFor[page.Control](): {page.Choice{}, page.Switch{}},
 	reflect.TypeFor[page.Part]():    {page.Chip{}, page.Word{}},
-	reflect.TypeFor[page.Preview](): {page.Rest{}, page.Screen{}, page.Trend{}},
+	reflect.TypeFor[page.Preview](): {page.Rest{}, page.Screen{}, page.Trend{}, page.Swatches{}, page.Glyphs{}, page.Sketch{}},
 	reflect.TypeFor[page.Reading](): {page.Measured{}, page.Said{}},
 }
 

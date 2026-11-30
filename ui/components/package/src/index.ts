@@ -12,7 +12,7 @@ export {
 } from './blocks.tsx';
 export { Shares } from './shares.tsx';
 export type { Tone } from './blocks.tsx';
-export { Cards, Facts, Form, Well } from './cards.tsx';
+export { Cards, Facts, Form, Glyphs, List, Sketch, Swatches, Well } from './cards.tsx';
 export { Chip, Code, Files, Holds } from './files.tsx';
 export { Field, Head, Section, Sheet, Split, Tabs, Words } from './layout.tsx';
 export { Dropped, Find, Guide } from './over.tsx';

@@ -2,11 +2,14 @@ import type { StandIns } from '../../../src/infrastructure/outbound/demo/stand-i
 import { accounts } from './pages/accounts.ts';
 import { automations } from './pages/automations.ts';
 import { awake } from './pages/awake.ts';
+import { design } from './pages/design.ts';
 import { ports } from './pages/ports.ts';
+import { specs } from './pages/specs.ts';
 import { storage } from './pages/storage.ts';
 
-// invariant: the demo is a proof fixture: what stands in for each extension the program lists is written here, by
-// invariant: the name of its page, and the document of a page it draws beside, in `pages/`: the one place of the
+// invariant: the demo is a proof fixture: what stands in for each extension the program lists, and for Specs, a page
+// invariant: the demo lists that nothing builds yet, is written here, by the name of its page, and the document of a
+// invariant: page it draws beside, in `pages/`: the one place of the
 // invariant: desktop beside the list of the program that may say it. The proof build, the stories, the measure and a
 // invariant: build of development hand it to the demo; a release holds none of it. An extension that is an outline
 // invariant: stays one until its lot makes it living.
@@ -28,7 +31,9 @@ export const STAND_INS: StandIns = {
         },
         page: awake,
     },
+    design: { page: design },
     ports: { onMachine: { says: '2 listening · 1 shared' }, page: ports },
     servers: { offOnMachine: true, onMachine: { says: 'off · starts with its Mac' } },
+    specs: { page: specs },
     storage: { onMachine: { says: '41 of 64 GB' }, page: storage },
 };
