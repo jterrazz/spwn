@@ -47,6 +47,8 @@ type Host struct {
 	// value: the dial of a guest's own sshd at an address, as `admin`, answered only by the host key of the print
 	// handed; none dials nothing.
 	Reach func(ctx context.Context, address, fingerprint string) (Shell, error)
+	// value: the files Spwn keeps for the owner's own ssh; none keeps none.
+	SSH *SSH
 }
 
 // value: the print of the host key pinned in the record of the machine of that name; empty when it holds none, or

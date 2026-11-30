@@ -26,6 +26,7 @@ type Fleet struct {
 	machines application.Machines
 	made     func(ctx context.Context, name string) (bool, error)
 	guests   Guests
+	own      *own.Host
 }
 
 // value: where mac says this computer is a Mac, this Mac, then the fleet of the machines the released Spwn runs on
@@ -75,16 +76,53 @@ type Home = own.Home
 // device key; with either none, a lockdown refuses and nothing is dialed.
 // value: with programs, the guest's own program this build ships for each system a machine runs, kept in a machine
 // at each of its starts; a system it ships none for keeps whatever program its machines hold.
-func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf record.Shelf, clock func() time.Time, pages []contract.Page, root func(name string, made bool, run func(ctx context.Context, argv []string) (system.Ran, error)) system.RootPort, home func(ctx context.Context) (Home, error), locks func(image string) bool, key func(ctx context.Context) (string, error), reach func(ctx context.Context, address, fingerprint string) (Shell, error), programs map[string]Program) Fleet {
-	host := &own.Host{Open: open, Book: record.Open(own.Store, own.Document, shelf), Clock: clock, Root: root, Home: home, Unshared: Unshared, Locks: locks}
+// value: with ssh, the files Spwn keeps for the owner's own ssh, from which `machines ssh` and `machines exec` reach
+// a machine; with none, they reach none.
+func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf record.Shelf, clock func() time.Time, pages []contract.Page, root func(name string, made bool, run func(ctx context.Context, argv []string) (system.Ran, error)) system.RootPort, home func(ctx context.Context) (Home, error), locks func(image string) bool, key func(ctx context.Context) (string, error), reach func(ctx context.Context, address, fingerprint string) (Shell, error), programs map[string]Program, ssh *SSH) Fleet {
+	host := &own.Host{Open: open, Book: record.Open(own.Store, own.Document, shelf), Clock: clock, Root: root, Home: home, Unshared: Unshared, Locks: locks, SSH: ssh}
 	if key != nil && reach != nil {
 		host.Keys, host.Reach = own.Keyed{Own: key, Reach: reach}, reach
 	}
+	var reaching *application.Reaching
+	if ssh != nil {
+		reaching = &application.Reaching{Pinned: host.Pinned, Address: host.Address, Spell: host.Spell, Config: ssh.Config()}
+	}
 	guests := Guests{Pinned: host.Pinned, Dial: host.Dial}
-	fleet := over(host, pages, kept(application.Machines{Host: host, Pages: pages, Unshared: Unshared}, host.Made, guests, programs))
+	fleet := over(host, pages, kept(application.Machines{Host: host, Pages: pages, Unshared: Unshared}, host.Made, guests, programs), reaching)
 	fleet.made = host.Made
 	fleet.guests = guests
+	fleet.own = host
 	return fleet
+}
+
+// value: the files Spwn keeps for the owner's own ssh, in the folder of the program's state, and the name of the
+// agent's socket there.
+type SSH = own.SSH
+
+const AgentFile = own.AgentFile
+
+// value: whether a host key, its line `ssh-ed25519` then its key, is the one pinned for a machine of this Mac: what
+// the agent of the owner's ssh asks before it signs a login; none on a fleet the engine did not make.
+func (f Fleet) Pinned(ctx context.Context, line string) bool {
+	return f.own != nil && f.own.PinnedKey(ctx, line)
+}
+
+// value: Spwn's own ssh files written again from the records, as the engine opens; nothing on a fleet the engine did
+// not make.
+func (f Fleet) Spell(ctx context.Context) error {
+	if f.own == nil {
+		return nil
+	}
+	return f.own.Spell(ctx)
+}
+
+// value: Spwn's block taken back from the owner's ssh configuration, as Spwn is uninstalled; nothing on a fleet the
+// engine did not make.
+func (f Fleet) Unled(ctx context.Context) error {
+	if f.own == nil {
+		return nil
+	}
+	return f.own.Unled(ctx)
 }
 
 // invariant: a machine that just started is brought to the program this build ships for its system, through the
@@ -118,11 +156,11 @@ func undialed(context.Context, string, string) (Shell, error) {
 var Unshared = slices.Clone(domain.Unshared)
 
 func Over(host gateway.Host, pages []contract.Page) Fleet {
-	return over(host, pages, nil)
+	return over(host, pages, nil, nil)
 }
 
-func over(host gateway.Host, pages []contract.Page, keep func(ctx context.Context, name, system string) error) Fleet {
-	machines := application.Machines{Host: host, Pages: pages, Unshared: Unshared, Keep: keep}
+func over(host gateway.Host, pages []contract.Page, keep func(ctx context.Context, name, system string) error, reaching *application.Reaching) Fleet {
+	machines := application.Machines{Host: host, Pages: pages, Unshared: Unshared, Keep: keep, Reaching: reaching}
 	return Fleet{machines: machines, made: unmade, guests: Guests{Pinned: unpinned, Dial: undialed}, Calls: []call.Handler{
 		call.Bind(contract.List, machines.List),
 		call.Bind(contract.Read, machines.Read),
@@ -135,6 +173,8 @@ func over(host gateway.Host, pages []contract.Page, keep func(ctx context.Contex
 		call.Bind(contract.Cleanup, machines.Cleanup),
 		call.BindWatch(contract.Watch, machines.Watch),
 		call.Bind(contract.Logs, machines.Logs),
+		call.Bind(contract.SSH, machines.SSH),
+		call.Bind(contract.Exec, machines.Exec),
 	}}
 }
 

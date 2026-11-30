@@ -39,4 +39,6 @@ type Seat interface {
 	// invariant: the editor runs at this terminal, on the file alone, and the command line waits until it is
 	// closed; its exit status is the answer, and an error is an editor that could not run.
 	Edit(ctx context.Context, editor, file string) (exit int, err error)
+	// value: a program run at this terminal by its path, with its words as they are, and the status it ended with.
+	Session(ctx context.Context, program string, args []string) (exit int, err error)
 }

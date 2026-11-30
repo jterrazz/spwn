@@ -42,6 +42,10 @@ type Given struct {
 	Broke     func(err error)
 }
 
+// value: the words of a command as one line a POSIX shell reads back into the same words, each quoted whole; a word
+// holding a NUL, or no word, is refused.
+var Quoted = door.Quoted
+
 // value: the brick as the engine holds it: the door a far Mac knocks at, the challenge it draws, its hello then each
 // of its frames, and the dial to a far Mac, its peers and the calls asked of one. `Answer` and `Through` are the door
 // and the dial over one connection, `Open` and `Reach` the same over the network. `Guest` dials a guest's own sshd

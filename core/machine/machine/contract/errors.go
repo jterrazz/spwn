@@ -129,6 +129,18 @@ var (
 		When:   "the new program did not answer its version, and the program before could not be put back: it lies under the name after the colon",
 		Repair: "put the program before back in its place by hand, from the name the sentence gives, then start the machine again",
 	}
+	BadCommand = failure.Mode{
+		Code:   "machine.bad-command",
+		Type:   failure.Refused,
+		When:   "the command is empty, or a word of it holds a NUL, which no shell carries",
+		Repair: "write the command after --, like `machines exec dev -- uname -a`",
+	}
+	Elsewhere = failure.Mode{
+		Code:   "machine.elsewhere",
+		Type:   failure.Refused,
+		When:   "the machine is one of another Mac, whose machines trust that Mac's key alone, and no session crosses the link yet",
+		Repair: "reach it from that Mac: run the same command there, with the machine's own name",
+	}
 	HostFailed = failure.Mode{
 		Code:   "machine.host-failed",
 		Type:   failure.Failed,

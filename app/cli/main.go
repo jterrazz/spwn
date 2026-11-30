@@ -102,6 +102,8 @@ func main() {
 		Prepare:       composed.Prepare,
 		NeedsTerminal: said["needs-terminal"],
 		Questions:     asks,
+		SSH:   "/usr/bin/ssh",
+		Carry: terminal.Carry,
 		Inputs: func(name string) []call.Input {
 			at := slices.IndexFunc(composed.Calls, func(h call.Handler) bool { return h.Meta().Name == name })
 			if at < 0 {
@@ -112,7 +114,7 @@ func main() {
 	}
 	args := os.Args[1:]
 	if slices.Equal(args, []string{"internal", "engine"}) {
-		process := held.Process{Calls: composed.Calls, State: composed.State, Data: composed.Data, Held: os.Stdin, Life: life, Remember: composed.Remember, Keep: composed.Keep, Ended: composed.Ended, Forget: app.ForgetRoot, Open: composed.Open, End: composed.End}
+		process := held.Process{Calls: composed.Calls, State: composed.State, Data: composed.Data, Held: os.Stdin, Life: life, Remember: composed.Remember, Keep: composed.Keep, Ended: composed.Ended, Forget: app.ForgetRoot, Open: composed.Open, End: composed.End, Agent: composed.Agent}
 		ended := process.Run(context.Background())
 		if errors.Is(ended, held.Again) {
 			exit, err := process.Again(context.Background())
@@ -124,6 +126,11 @@ func main() {
 		os.Exit(run.Tell(ended))
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	if len(args) == 3 && args[0] == "internal" && args[1] == "pipe" {
+		exit := run.Pipe(ctx, run.Drawn, args[2])
+		stop()
+		os.Exit(exit)
+	}
 	exit := run.Do(ctx, args)
 	stop()
 	os.Exit(exit)

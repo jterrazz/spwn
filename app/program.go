@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -95,6 +96,8 @@ type Composed struct {
 	End  func(ctx context.Context)
 	// value: what the engine hands the core of every act that ended, which the core tells the owner of when it ran long.
 	Ended func(name string, took time.Duration, err error)
+	// value: the ssh agent the engine serves beside its socket, for the owner's own ssh to the machines of this Mac.
+	Agent func(ctx context.Context, conn io.ReadWriter) error
 }
 
 // value: the editor `preferences edit` runs when the owner's environment names none.
@@ -127,7 +130,11 @@ func Compose(process core.Process, log core.Log, at, app string, guests []core.G
 	if err != nil {
 		return Composed{}, err
 	}
-	return Over(core.World{Effects: store.Effects, Faces: faces, Process: process, Log: log, Install: install, Computer: said, Guests: guests}, Extensions...)
+	self, _ := os.Executable()
+	if at != "" {
+		self = filepath.Join(at, app, Inside)
+	}
+	return Over(core.World{Effects: store.Effects, Faces: faces, Process: process, Log: log, Install: install, Computer: said, Guests: guests, Self: self}, Extensions...)
 }
 
 // value: what a proof that builds the program says this computer is, by `-ldflags=-X spwn.sh/app.computer=no-mac`
@@ -176,7 +183,7 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 	if composed.Home != "" {
 		preferences = filepath.Join(composed.Home, configuration.Preferences())
 	}
-	return Composed{Calls: calls, Parts: composed.Parts, Bare: bared(extensions), Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Home: composed.Home, Path: composed.Path, CLI: cli, Editor: cmp.Or(composed.Editor, plainEditor), Preferences: preferences, Prepare: composed.Prepare, Attended: composed.Attended, Questions: core.Questions, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep, Link: linked, Open: composed.Open, End: composed.End, Ended: composed.Ended}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Bare: bared(extensions), Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Home: composed.Home, Path: composed.Path, CLI: cli, Editor: cmp.Or(composed.Editor, plainEditor), Preferences: preferences, Prepare: composed.Prepare, Attended: composed.Attended, Questions: core.Questions, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep, Link: linked, Open: composed.Open, End: composed.End, Ended: composed.Ended, Agent: composed.Agent}, nil
 }
 
 // value: the call each extension names as its bare noun, by the name of the extension.

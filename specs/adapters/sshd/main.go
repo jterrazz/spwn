@@ -204,7 +204,7 @@ func (s shell) Run(ctx context.Context, words []string, input []byte) (machine.S
 // does not answer its version.
 func (r *run) kept() {
 	hypervisor := held(r.given.host)
-	fleet := machine.Own(func(context.Context) (guests.Hypervisor, error) { return hypervisor, nil }, record.InProcess(), time.Now, nil, nil, nil, nil, nil, nil, nil)
+	fleet := machine.Own(func(context.Context) (guests.Hypervisor, error) { return hypervisor, nil }, record.InProcess(), time.Now, nil, nil, nil, nil, nil, nil, nil, nil)
 	for _, asked := range []struct {
 		name string
 		in   any

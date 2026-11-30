@@ -251,7 +251,7 @@ func TestAStartKeepsTheProgramThisBuildShipsForTheMachinesSystem(t *testing.T) {
 		open := func(context.Context) (guests.Hypervisor, error) {
 			return hypervisorfake.Hypervisor{Technology: technology}, nil
 		}
-		fleet := machine.Own(open, record.InProcess(), func() time.Time { return made }, nil, nil, nil, nil, lined{}.Own, reach, programs)
+		fleet := machine.Own(open, record.InProcess(), func() time.Time { return made }, nil, nil, nil, nil, lined{}.Own, reach, programs, nil)
 		router := &call.Router{}
 		router.List(fleet.Calls...)
 		if _, err := call.Ask(ctx, router, contract.Create, contract.CreateInput{Name: "dev", Image: "base"}); err != nil {

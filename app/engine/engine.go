@@ -78,6 +78,9 @@ type Process struct {
 	Open func(ctx context.Context) error
 	// value: what the parts let go as the engine ends, which it waits for before it exits; none lets go nothing.
 	End func(ctx context.Context)
+	// value: the ssh agent served on `agent.sock` beside the engine's socket, over each connection of its own user;
+	// none serves no agent.
+	Agent func(ctx context.Context, conn io.ReadWriter) error
 }
 
 // value: what a run that ended on a restart answers, for its face to start the engine again in the same process.
@@ -184,6 +187,12 @@ func (p Process) Run(ctx context.Context) error {
 		end()
 	}()
 	write(log, "engine", "opened, pid "+strconv.Itoa(os.Getpid()))
+	unagent, err := p.agent(ctx, folder)
+	if err != nil {
+		write(log, "engine", "the agent of ssh has no socket: "+err.Error())
+	} else {
+		defer unagent()
+	}
 	if p.Open != nil {
 		if err := p.Open(ctx); err != nil {
 			write(log, "engine", err.Error())

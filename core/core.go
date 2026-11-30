@@ -85,7 +85,7 @@ var spaces = engine.Spaces{
 		fleet, images := machine.Replaced(system.Programs(), reach.Variable, shown, onAMac(reach.Computer)), image.Released()
 		if machine.Composes(reach.Values[machine.Section.Name]) {
 			open := opener(reach.Data)
-			fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Lockdown, reach.Own, dialed(reach.Own, reach.Sign), shipped(reach.Guests))
+			fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Lockdown, reach.Own, dialed(reach.Own, reach.Sign), shipped(reach.Guests), spelled(reach))
 			images = image.Own(open, reach.Shelf, reach.Now)
 		}
 		return engine.Fleet{
@@ -102,7 +102,10 @@ var spaces = engine.Spaces{
 				stopped, err := fleet.Stop(ctx, name)
 				return stopped, said(name, err)
 			},
-			Made: fleet.Made,
+			Made:   fleet.Made,
+			Pinned: fleet.Pinned,
+			Spell:  fleet.Spell,
+			Unled:  fleet.Unled,
 		}
 	},
 	Mac:  system.Programs(),
@@ -168,6 +171,19 @@ func dialed(own func(ctx context.Context) (string, error), sign func(ctx context
 		}
 		return shell{reached}, nil
 	}
+}
+
+// invariant: the owner's ssh reaches the machines of this Mac through files Spwn keeps in the folder of the program's
+// state, opened by its path each time they are written, since the engine makes that folder as it opens, and through
+// one block led in his ssh configuration, written as a setting writes its block, so every byte of his stays; with no
+// state folder or no program to carry a session, it reaches none.
+func spelled(reach engine.Reach) *machine.SSH {
+	if reach.State == "" || reach.Self == "" {
+		return nil
+	}
+	lead, unlead := setting.Lead("ssh", "include", "#")
+	state := func() (systemcontract.Files, error) { return system.Folder(reach.State) }
+	return &machine.SSH{State: state, Path: reach.State, Program: reach.Self, Own: reach.Own, Lead: lead, Unlead: unlead}
 }
 
 // value: the systems of a machine, by the name Go gives the system of a guest, and the one architecture a guest of
