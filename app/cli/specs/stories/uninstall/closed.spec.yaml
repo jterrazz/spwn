@@ -17,5 +17,5 @@ runs:
     - command: uninstall --yes
       exit: 0
       stdout: |
-          {"data":{"removed":["{{path}}/.local/state/spwn-next"],"left":[{"path":"keychain: sh.spwn.next","why":"the keychain did not let them go, so they are left; remove them in Keychain Access: vault.no-keychain: this Mac"}]},"citation":null}
+          {"data":{"removed":["{{path}}/.local/state/spwn-next"],"left":[{"path":"keychain: sh.spwn.next","why":"the keychain could not be reached, or did not let them go, so the items Spwn keeps there are left; remove them in Keychain Access"}]},"citation":null}
       stderr: ''

@@ -215,29 +215,33 @@ func TestAnUninstallForgetsSpwnsItemsThroughTheVaultAlone(t *testing.T) {
 }
 
 // invariant: the items of the program's service in the keychain that cannot be taken away are left and said, with
-// why, and the rest of the uninstall is done: with no keychain to reach, and with a keychain that refuses.
+// why, in words a person reads and with no code, and the rest of the uninstall is done: with no keychain to reach,
+// and with a keychain that refuses, whose items all stay.
 func TestAnUninstallSaysTheKeychainItemsItLeft(t *testing.T) {
 	locked := kept(t)
 	locked.Locked = true
 	for _, c := range []struct {
 		does string
 		keys engine.Keychain
-		why  string
 	}{
-		{"with no keychain", nil, "this Mac"},
-		{"with a locked keychain", locked, "a locked keychain"},
+		{"with no keychain", nil},
+		{"with a locked keychain", locked},
 	} {
 		apps, local := uninstallable(t)
 		home := t.TempDir()
 		told := uninstalling(t, closed{}, home, apps, local, c.keys)
 		exit, answered, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--yes"})
-		why := `{"path":"keychain: sh.spwn.next","why":"the keychain did not let them go, so they are left; remove them in Keychain Access: vault.no-keychain: ` + c.why + `"}`
+		why := `{"path":"keychain: sh.spwn.next","why":"the keychain could not be reached, or did not let them go, so the items Spwn keeps there are left; remove them in Keychain Access"}`
 		if exit != 0 || !strings.Contains(answered, why) || strings.Contains(answered, `"keychain: sh.spwn.next"]`) {
 			t.Errorf("%s: exit %d, answered %q, refused %q", c.does, exit, answered, refused)
 		}
 		if names := apps.Names("."); !slices.Equal(names, []string{"Other.app"}) {
 			t.Errorf("%s: the apps are %v", c.does, names)
 		}
+	}
+	locked.Locked = false
+	if items := locked.Items(); len(items) != 2 || !untouched(locked) {
+		t.Errorf("a locked keychain lost %v of Spwn's, and holds %v of others'", items, locked.Others)
 	}
 }
 

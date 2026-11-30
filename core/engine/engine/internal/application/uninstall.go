@@ -87,7 +87,7 @@ func (i Install) forget(ctx context.Context, removed []string, left []contract.L
 	forgotten, err := i.Forget(ctx)
 	switch {
 	case err != nil:
-		return removed, append(left, contract.Left{Path: keychained, Why: "the keychain did not let them go, so they are left; remove them in Keychain Access: " + err.Error()})
+		return removed, append(left, contract.Left{Path: keychained, Why: "the keychain could not be reached, or did not let them go, so the items Spwn keeps there are left; remove them in Keychain Access"})
 	case forgotten > 0:
 		return append(removed, keychained), left
 	}
