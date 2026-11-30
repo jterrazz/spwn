@@ -14,6 +14,7 @@ The window, the Guide and the menu bar are parts of one app and one process, so 
 | `src/application/page/`                        | living  | the document of a page, as blocks, and the state a page is shown in                        |
 | `src/infrastructure/inbound/window/`           | living  | the window: the frame, its switch and trees, the engine's line, and a machine page by page |
 | `src/infrastructure/outbound/shell/`           | living  | the shell of each system, behind the gateway                                               |
+| `src/infrastructure/outbound/engine/`          | living  | the engine of this tree, asked through its socket, behind the same gateway as the demo     |
 | `src/infrastructure/outbound/replaced-engine/` | living  | the engine the Mac already runs, behind the gateway, until the engine of this tree answers |
 | `src/infrastructure/outbound/demo/`            | living  | the content of the approved reference, as typed documents, behind the same gateway         |
 | the Guide                                      | living  | the first launch, one page per step, drawn over the window; its steps are the demo's       |
@@ -42,7 +43,8 @@ A build decides what it draws. A release, the process built without its `dev` fe
 
 | Word                  | Chooses                                                                               |
 | --------------------- | ------------------------------------------------------------------------------------- |
-| `--source engine`     | the engine the Mac already runs, through the adapter of the replaced engine           |
+| `--source engine`     | the engine of this tree, through its adapter, `outbound/engine/`                      |
+| `--source replaced`   | the engine the Mac already runs, through the adapter of the replaced engine           |
 | `--variant <name>`    | how the demo answers: `drawn`, `loading`, `empty`, `failed`, or `refusing` every call |
 | `--page <id>`         | the page the window opens on, `<space>/<entry>`                                       |
 | `--collapsed`         | the bar as its rail                                                                   |
@@ -86,7 +88,7 @@ Two rules hold every sentence of a page:
 - **What was not read says "Not read", and why.** A number the engine did not give is never a zero, and a word is never left alone where a figure was due.
 - **One fact is said once.** Over a document drawn as read, the window does not say the engine's line again: the sentence of the document is the engine's own.
 
-Under `--source engine`, the Overview is two views of the engine the Mac already runs, mapped in `overview.ts` and `fleet.ts` of its adapter:
+Under `--source replaced`, the Overview is two views of the engine the Mac already runs, mapped in `overview.ts` and `fleet.ts` of its adapter:
 
 - **Its sentence** is the verdict of the engine, with the Macs elsewhere counted in.
 - **A notice** for each thing the engine marks as needing the owner, under the engine's severity. Its fix is a call this desktop does not make, and the notice says so. What can wait is a table at the foot.
@@ -111,7 +113,7 @@ Which lines are tiles is a list in the adapter of the replaced engine, `FIGURES`
 
 What it answers for the recording of two Macs is `src/infrastructure/outbound/replaced-engine/__tests__/machine-overview.two-macs.json`, held by a test of the adapter and kept beside it: it is the released engine's answer, which names that engine's own folders, so it is deleted with that adapter at the swap.
 
-Under `--source engine` a page is read and never written: a call a button of it would make is refused by the replaced engine's adapter, which says the call was not made. Reading it sends the engine nothing the frame did not already send: its two views come with the one stream `engine.state`, and the process lets through no other name than the two of `native.json`.
+Under `--source replaced` a page is read and never written: a call a button of it would make is refused by the replaced engine's adapter, which says the call was not made. Reading it sends the engine nothing the frame did not already send: its two views come with the one stream `engine.state`, and the process lets through no other name than the two of `native.json`.
 
 What the navigation answers for the recording of two Macs is `specs/navigation/navigation.read.json`, held by a test of the adapter: the document the engine of this tree will have to give, each entry by its label, its mark and whether it is nested.
 
@@ -133,7 +135,7 @@ Still false:
 - A switch of Awake is handed to the call that keeps a Mac as the argument `true`; how a switch is passed by the call of a button is decided by no command yet.
 - The switches of a machine's extensions call `extensions.on` and `extensions.off`, the command line's `spwn extensions on|off <extension> --machine <machine>`, and take a press: the demo acknowledges each and turns nothing, and the link of Spwn Next to the replaced engine refuses it, as it refuses every call.
 - Two rules are held by no border: that `application/` names no noun of a brick beyond the names of the extensions, and that a page body is blocks only, which the closed `Block` union holds in the compiler alone.
-- Under `--source engine` the Overview shows no gesture and no graph, and its words are the replaced engine's own: a tile says "set by Machines", a machine's kind is "linux".
+- Under `--source replaced` the Overview shows no gesture and no graph, and its words are the replaced engine's own: a tile says "set by Machines", a machine's kind is "linux".
 - Find knows the pages by their names, and nothing inside them: no plugin, file or run is found, where its field says a plugin.
 - No budget of size or speed is written or held for the build.
 - The lights of the window are the system's; the page draws none, so a capture in a browser shows none.
@@ -174,6 +176,7 @@ Nothing ships a Linux desktop of Spwn. `src/linux.ts` exists so that the app has
 - `src/infrastructure/inbound/window/frame.tsx`: the parts of the bar, the switch, the tree and the foot, React components drawn from values; `main.tsx`: the top bar, and the page with the body a page mounts in; `page.tsx`: a page that was read, and the sentence of each state; `body.tsx` and `drawn.tsx`: its blocks, each drawn by its component; `over.tsx`: what is drawn over the window, the Guide and the inbox; `sheet.tsx`: the sheet of a call that asks to be confirmed, or asks a name; `desk.ts`: what the frame is drawn from, the line and the navigation of the engine, where the desktop is and the open page as read, with no React; `moves.ts`: where a key takes it; `desktop.tsx`: the frame whole, its edge, and the frame opened in a page; `icons.tsx`: the icons; `tokens.css`: every colour, size and curve of the frame; `fonts/`: Geist and Geist Mono, with their licence.
 - `src/infrastructure/inbound/window/window.ts`: the asking, and the frame a display is drawn in; `engine-line.ts`: the sentence of each state of the engine.
 - `src/infrastructure/outbound/shell/`: one adapter of the shell per system.
+- `src/infrastructure/outbound/engine/`: the adapter of the engine of this tree, the third beside the demo and the replaced engine: `engine.ts` fills the gateway with the calls `engine.status`, `navigation.read`, `pages.list` and `pages.read`, each watched by `watched.ts`, asked again 2 s after each answer, and opened again 1 s after the engine broke on it, 2 s on a break that follows a break with no answer between them; a page read before is said kept meanwhile. Its document is the engine's, with no mapper: Activity, `machine/activity`, is the engine's page of every machine, one row per machine. `tauri.ts` asks through the process, whose `native/src/next.rs` holds one connection per call to `~/.local/state/spwn-next/engine.sock` and lets through those four reads alone. Under it a call a document declares is refused, not made.
 - `src/infrastructure/outbound/replaced-engine/`: the adapter that fills the gateway of the engine; `pages.ts` there says which page it gives a document for and from which views, and `overview.ts` maps them; `native.json` there holds the calls the process lets through and where the socket is. The rest of what the process knows of that engine is in `native/src/`: four frames in all, each in the envelope `v: 2`, which are the hello it says itself, `engine.hello`, the call `engine.read`, the stream `engine.state`, and the frame that cancels a request; and the longest line each side reads.
 - `native/`: the process, in Rust, and what packs it as an application.
 - `index.html` and `vite.config.ts`: the page the process loads, and its build into `dist/`, or into `.artifacts/desktop/proof/` for a proof.

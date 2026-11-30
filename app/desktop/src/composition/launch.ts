@@ -2,6 +2,8 @@ import type { Engine } from '../application/gateway/engine.ts';
 import type { Shell } from '../application/gateway/shell.ts';
 import { VARIANTS } from '../infrastructure/outbound/demo/variant.ts';
 import type { Variant } from '../infrastructure/outbound/demo/variant.ts';
+import { nextEngine } from '../infrastructure/outbound/engine/engine.ts';
+import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
 import { replacedEngine } from '../infrastructure/outbound/replaced-engine/engine.ts';
 
 /**
@@ -13,20 +15,24 @@ export type Launch = {
     readonly page: string | undefined;
     readonly sought: string | undefined;
     readonly variant: Variant;
-    readonly source: 'demo' | 'engine';
+    readonly source: 'demo' | 'engine' | 'replaced';
 };
 
 /** What a build is: one of development, or a release. Its process says which; nothing else decides it. */
 export type Profile = 'dev' | 'release';
 
-// value: the launch of a release: the engine, where the shell kept the desktop, and nothing a word could change.
+// value: the launch of a release: the engine the Mac already runs, where the shell kept the desktop, and nothing a
+// value: word could change.
 const RELEASED: Launch = {
     collapsed: false,
     page: undefined,
     sought: undefined,
     variant: 'drawn',
-    source: 'engine',
+    source: 'replaced',
 };
+
+// value: the sources a word of a build of development can ask for; any other word asks for the demo.
+const SOURCES = ['engine', 'replaced'] as const;
 
 function after(words: readonly string[], flag: string): string | undefined {
     const at = words.indexOf(flag);
@@ -34,9 +40,10 @@ function after(words: readonly string[], flag: string): string | undefined {
 }
 
 /**
- * A launch, from the profile of its build and the words it was started with. A release draws the engine and reads
- * no word, so no build that ships shows the demo's Macs as real ones. A build of development draws the demo
- * unless `--source engine` asks for the engine, and reads `--variant` and one of the demo's, `--page`
+ * A launch, from the profile of its build and the words it was started with. A release draws the engine the Mac
+ * already runs and reads no word, so no build that ships shows the demo's Macs as real ones. A build of development
+ * draws the demo unless `--source engine` asks for the engine of this tree, or `--source replaced` for the one the Mac
+ * already runs, and reads `--variant` and one of the demo's, `--page`
  * and the name of a page, `--collapsed`, `--find` and what Find opens on; a word that is none of them asks for
  * nothing.
  */
@@ -45,21 +52,28 @@ export function launched(profile: Profile, words: readonly string[]): Launch {
         return RELEASED;
     }
     const variant = after(words, '--variant');
+    const source = after(words, '--source');
     return {
         collapsed: words.includes('--collapsed'),
         page: after(words, '--page'),
         sought: after(words, '--find'),
         variant: VARIANTS.find((known) => known === variant) ?? 'drawn',
-        source: after(words, '--source') === 'engine' ? 'engine' : 'demo',
+        source: SOURCES.find((known) => known === source) ?? 'demo',
     };
 }
 
 /** The demo, as an entry that holds it hands it to the desktop: an engine, in the variant a launch asks for. */
 export type Demo = (variant: Variant) => Engine;
 
-/** The engine a launch draws: the `demo` its entry handed in, if any and asked for, or the engine the Mac runs. */
+/**
+ * The engine a launch draws: the `demo` its entry handed in, if any and asked for; the engine of this tree, asked
+ * through the process; or the engine the Mac already runs.
+ */
 export function chosen(launch: Launch, demo: Demo | undefined): Engine {
-    return launch.source === 'demo' && demo !== undefined ? demo(launch.variant) : replacedEngine();
+    if (launch.source === 'demo' && demo !== undefined) {
+        return demo(launch.variant);
+    }
+    return launch.source === 'engine' ? nextEngine(tauriTransport, windowTimer) : replacedEngine();
 }
 
 function read(text: string | undefined): Record<string, unknown> {

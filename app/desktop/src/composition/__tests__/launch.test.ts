@@ -18,13 +18,13 @@ describe('launch', () => {
             'linux',
         ]);
 
-        // Then - none of them is read: the engine, where the shell kept the desktop
+        // Then - none of them is read: the engine the Mac already runs, where the shell kept the desktop
         expect(launch).toStrictEqual({
             collapsed: false,
             page: undefined,
             sought: undefined,
             variant: 'drawn',
-            source: 'engine',
+            source: 'replaced',
         });
     });
 
@@ -67,6 +67,7 @@ describe('launch', () => {
         });
         expect(unknown.variant).toBe('drawn');
         expect(unknown.source).toBe('demo');
+        expect(launched('dev', ['--source', 'replaced']).source).toBe('replaced');
     });
 
     test('a shell started by a launch says the page asked once, then what it kept', () => {
