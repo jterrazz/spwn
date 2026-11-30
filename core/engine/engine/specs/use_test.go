@@ -18,6 +18,9 @@ func using(t *testing.T) func(args ...string) (int, string, string) {
 	t.Helper()
 	spaces := engine.Spaces{Fleet: func(engine.Reach) engine.Fleet {
 		return engine.Fleet{Find: func(_ context.Context, name string) error {
+			if name == "off" {
+				return host.Unreachable.Of(name)
+			}
 			if name != "dev" && name != "build" {
 				return host.NoMachine.Of(name)
 			}
@@ -72,18 +75,20 @@ func TestEachTerminalUsesTheMachineItChose(t *testing.T) {
 }
 
 // invariant: a terminal with no name, a `-` with nothing before and a machine the machines do not find are each
-// refused, and leave the choice as it was.
+// refused, a machine that does not answer fails, and each leaves the choice as it was.
 func TestAChoiceThatCannotBeKeptIsRefused(t *testing.T) {
 	run := using(t)
 	for _, c := range []struct {
 		args    []string
+		exit    int
 		refused string
 	}{
-		{[]string{"use", "dev"}, "engine.no-terminal"},
-		{[]string{"use", "-", "--terminal", "a"}, "engine.none-before: a"},
-		{[]string{"use", "gone", "--terminal", "a"}, "extension.no-machine: gone"},
+		{[]string{"use", "dev"}, 2, "engine.no-terminal"},
+		{[]string{"use", "-", "--terminal", "a"}, 2, "engine.none-before: a"},
+		{[]string{"use", "gone", "--terminal", "a"}, 2, "extension.no-machine: gone"},
+		{[]string{"use", "off", "--terminal", "a"}, 1, "extension.machine-unreachable: off"},
 	} {
-		if exit, _, refused := run(c.args...); exit != 2 || !strings.HasPrefix(refused, c.refused) {
+		if exit, _, refused := run(c.args...); exit != c.exit || !strings.HasPrefix(refused, c.refused) {
 			t.Errorf("%v: exit %d, refused %q", c.args, exit, refused)
 		}
 	}

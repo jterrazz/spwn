@@ -336,7 +336,6 @@ message working-on
 message working-on-plain
 exit 130
 option --quiet
-option --on
 failure agent.fleet-failed
 failure agent.machine-stopped
 failure agent.no-machine

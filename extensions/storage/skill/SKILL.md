@@ -17,9 +17,9 @@ Read what a machine's disk holds and has free, what its tools can rebuild, and w
 spwn-next storage show dev
 ```
 
-Usage: `spwn-next storage show <machine> [--json]`
+Usage: `spwn-next storage show [--on <machine>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 
 When it fails:
 
@@ -35,9 +35,9 @@ Free what a machine can rebuild, and answer what is free after.
 spwn-next storage free dev --yes
 ```
 
-Usage: `spwn-next storage free <machine> [--yes] [--json]`
+Usage: `spwn-next storage free [--on <machine>] [--yes] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
 
 When it fails:

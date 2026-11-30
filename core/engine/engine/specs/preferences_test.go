@@ -87,6 +87,21 @@ func TestALineTheProgramDoesNotReadIsSaidAndStopsNothing(t *testing.T) {
 	}
 }
 
+// invariant: a preferences file that is there and cannot be read, here a folder in its place, fails the read, naming
+// the file, and the read leaves it as it was.
+func TestAPreferencesFileThatCannotBeReadFails(t *testing.T) {
+	run, home := preferred(t, "")
+	if err := os.MkdirAll(filepath.Join(home, ".config", "spwn-next", "preferences.yaml"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if exit, _, refused := run("preferences", "show"); exit != 1 || !strings.HasPrefix(refused, "engine.unreadable-preferences: .config/spwn-next/preferences.yaml") {
+		t.Errorf("exit %d, refused %q", exit, refused)
+	}
+	if written := tree(t, home); len(written) != 0 {
+		t.Errorf("the read wrote %v", written)
+	}
+}
+
 // invariant: a file that is not one line per name refuses the read whole, naming the file.
 func TestAFileThatIsNotLinesOfNamesIsRefused(t *testing.T) {
 	for _, says := range []string{"- name\n- colour\n", "name: [unclosed\n"} {

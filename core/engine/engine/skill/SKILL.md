@@ -233,7 +233,7 @@ When it fails:
 
 ## preferences show
 
-Read the preferences of this Mac: each one, its value, and whether the Machinefile, the memory or the default gave it; then each line under `preferences:` the program does not read, with what to write instead.
+Read the preferences file of the owner as Spwn reads it, never writing it, and each line of it Spwn does not read, with what to write instead.
 
 ```sh
 spwn-next preferences show
@@ -243,4 +243,25 @@ Usage: `spwn-next preferences show [--json]`
 
 When it fails:
 
-- `engine.bad-preferences` (refused, exit 2): what the key `preferences` holds is not one line per preference, its name then its value as text. Repair: write under `preferences:` one line per preference, as `spwn preferences show` names them.
+- `engine.bad-preferences` (refused, exit 2): the preferences file is not one line per preference, its name then its value. Repair: open it with spwn preferences edit and write one line per preference, as spwn preferences show names them.
+- `engine.unreadable-preferences` (failed, exit 1): the preferences file is there but could not be read. Repair: check that the file and its folder are yours and readable, then run it again.
+
+## engine use
+
+Make every later command of this terminal run on another machine, as --on would; bare, say which machine this terminal uses.
+
+```sh
+spwn-next use build
+```
+
+Usage: `spwn-next engine use [<machine>] [--terminal <terminal>] [--json]`
+
+- `<machine>`: the machine every later command of this terminal runs on, or - for the one it used before; none to say which it uses
+- `--terminal`: the terminal that chooses, as SPWN_CLI_TERMINAL names it; the command line sends its own
+
+When it fails:
+
+- `engine.no-terminal` (refused, exit 2): this terminal has no name, so Spwn cannot keep its machine apart from another terminal's. Repair: load the shell block spwn completion prints, which names each terminal in SPWN_CLI_TERMINAL.
+- `engine.none-before` (refused, exit 2): this terminal used no other machine before. Repair: name the machine: spwn use <machine>.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
