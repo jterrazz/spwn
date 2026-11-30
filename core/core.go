@@ -56,7 +56,7 @@ var spaces = engine.Spaces{
 		return []extension.Extension{
 			overview.Compose(given.Needs, given.Briefs),
 			settings,
-			machinefile.Compose(given.Files, slices.Concat(given.Keys, plugins.Keys), root),
+			machinefile.Compose(given.Files, slices.Concat(given.Keys, plugins.Keys, settings.Keys), root),
 			plugins,
 		}
 	},

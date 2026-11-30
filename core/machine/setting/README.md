@@ -16,7 +16,7 @@ What makes a name a setting comes from outside, from a plugin of the store: its 
 2. `internal/domain/setting.go`: the rule: a setting that lists its values takes no other. `block.go`: a marked block, the only part of a file Spwn writes; `merge.go`: a JSON fragment merged into the owner's file and taken back; `diff.go`: a diff of two texts, drawn both ways.
 3. `internal/application/settings.go`: `find` is the whole dispatch: the effect of a plugin, found by its name, else the document of one. `run` applies the steps through the handle, in order; `blocks.go` writes and takes back the blocks of an effect through the door of the machine's home, all or none.
 4. `internal/application/gateway/contract.go`: the shelf and the values; the adapter `files/` and the fake of `specs/fake/` pass the one suite of `specs/gatewaytest/`.
-5. `composition.go`: the brick gives its calls as an `extension.Extension`, the form every part of the program takes.
+5. `composition.go`: the brick gives its calls, and the key `settings` of a Machinefile, as an `extension.Extension`, the form every part of the program takes. `internal/application/key.go`: the key, a map of setting names to values, set and taken back through `Set` and `Unset` alone, one step per setting naming the files it writes; a setting whose kept value is the one the file says plans nothing, and only a setting whose value is kept for the machine is taken back.
 6. `specs/settings_test.go`: every declared outcome, a setting with an effect and one without, and the conformance suite of the API.
 
 ## A setting is held by a plugin of the store
@@ -31,7 +31,7 @@ Adding either leaves this brick untouched.
 ## Owns
 
 - The value a setting has on a machine, and the files `.spwn/settings/<machine>.json`: it is the one writer.
-- The calls `settings.set`, `settings.show`, `settings.unset`, and every error code that starts with `setting.`.
+- The calls `settings.set`, `settings.show`, `settings.unset`, the key `settings` of a Machinefile, and every error code that starts with `setting.`.
 - The order of a setting's life: accepted, applied step by step, kept; undone, forgotten.
 - The blocks a setting keeps in files of a home: every byte outside its markers stays the owner's, a block he edited or holds with no record of Spwn's is his and left, and markers that do not pair are damage said by their lines. The blocks of one value land all or none, through the door of the files, a file made closed to others.
 
@@ -47,11 +47,11 @@ Adding either leaves this brick untouched.
 ## What is a seed here
 
 - The entries are read by this brick's own adapter, until `primitives/library` opens.
-- A Machinefile cannot declare settings yet: the key opens with `provisioning`.
 
 ## Still false
 
 - No door reaches the home of a machine of the fleet yet, so a setting that keeps blocks, as `authorized-key`, is refused everywhere outside its proofs (`settings.no-home`). A guest's home opens with its own program (S4-04); this Mac's with the swap.
-- The merge and the diff of `internal/domain` hold no call yet: the settings that merge a fragment (a hook of an agent's configuration) and `settings.diff` land with the Machinefile (S4-08).
+- The merge and the diff of `internal/domain` hold no call yet: neither the key `settings` nor a call merges a fragment (a hook of an agent's configuration), and `settings.diff` is owed.
+- A setting the key `settings` plans is judged by its kept value alone: a block the owner edited or deleted since is planned as present until the value changes.
 - A key held for another user of the machine, and which users may sign in, wait for `Users` in the state of a machine (S4-09's G3).
 - A block taken back leaves its file, empty or not, and the folder it made: no record says Spwn made them.
