@@ -88,7 +88,7 @@ func TestWhatTheCodeRulesLeaveAlone(t *testing.T) {
 func TestWhatTheHistoryRuleLeavesAlone(t *testing.T) {
 	for _, log := range keptHistories {
 		tree := loaded(t, sound(), "")
-		tree.History = skeleton.ParseHistory(log)
+		tree.History = history(log)
 		for _, rule := range skeleton.Rules {
 			if rule.ID == "T-07" {
 				if said := rule.Check(tree); len(said) != 0 {

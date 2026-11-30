@@ -574,6 +574,9 @@ func page(t *testing.T, tree skeleton.Tree) string {
 	for _, fixture := range fixtures {
 		counts[idOf(fixture.rule)]++
 	}
+	for _, fixture := range historyFixtures {
+		counts[idOf(fixture.rule)]++
+	}
 	b.WriteString(quality.Page(skeleton.Families, skeleton.Rules, counts))
 	b.WriteString("\n## The proofs that run the program\n\nA rule reads the tree; these build it and run it. `make skeleton-borders` runs each and prints its verdict.\n\n")
 	for _, proof := range skeleton.Proofs {
@@ -1150,11 +1153,11 @@ func TestEveryRuleBites(t *testing.T) {
 			return loaded(t, files, fixture.breaks)
 		}})
 	}
-	for _, history := range historyFixtures {
-		log := history.log
-		held = append(held, qualitytest.Fixture[skeleton.Tree]{Rule: idOf(history.rule), Breaks: history.breaks, Tree: func(t *testing.T) skeleton.Tree {
+	for _, crossing := range historyFixtures {
+		log := crossing.log
+		held = append(held, qualitytest.Fixture[skeleton.Tree]{Rule: idOf(crossing.rule), Breaks: crossing.breaks, Tree: func(t *testing.T) skeleton.Tree {
 			tree := loaded(t, sound(), "")
-			tree.History = skeleton.ParseHistory(log)
+			tree.History = history(log)
 			return tree
 		}})
 	}
