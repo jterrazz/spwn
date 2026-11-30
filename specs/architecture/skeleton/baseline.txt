@@ -7,6 +7,7 @@ E-03 core/engine/engine/contract/switches.go 2 S5-01 two calls of the switches d
 E-04 extensions/accounts/internal/application/signins.go 1 S3-09 an unknown sign-in is refused with fmt.Errorf instead of a declared mode
 T-01 app/specs/home_test.go 1 S4-24 ownHomes reads the real home to prove that the run of the built program never reaches it
 T-01 specs/systems/systems_test.go 3 S4-09 paths of the modelled macOS machine, which the rule cannot tell from the real home
+T-02 app/engine/trial_test.go 7 S5-02 the proof of a trial runs a real child that must answer, end or stay silent past its wait, on the clock of the process that waits on it
 T-02 app/specs/engine_test.go 1 S5-01 a proof of the engine's socket waits on the clock
 T-02 app/specs/held_test.go 3 S5-01 a proof of the engine held by a child reads the clock
 T-02 app/specs/home_test.go 2 S4-24 a proof of the built program reads the clock
@@ -25,6 +26,7 @@ T-04 specs/systems/real/real_test.go 1 S3-11 a for-loop reads the entries of an 
 T-05 app/specs/deletion_test.go 4 S3-07 the deletion proofs skip themselves under -short
 T-05 core/engine/memory/internal/infrastructure/sqlite/crash_test.go 1 S3-03 the proof of the killed writer skips itself unless it is run as the child of the crash proof
 T-05 core/engine/system/specs/contracttest/hazards.go 1 S3-04 a hazard proof skips where the folders cannot hard-link
+T-06 app/engine/trial_test.go 1 S5-02 TestMain makes the proof's own program the new build on trial when its role is set, and runs the tests otherwise
 V-05 specs/architecture/skeleton/skeleton_test.go 1 S3-12 proof.Package names the Go package of a proof, Go's own word
 V-05 specs/architecture/skeleton/surface.go 1 S3-12 Package names the Go package of an API's surface, Go's own word
 W-01 specs/systems/program/program.go 1 S4-09 the model of a run as root spells the program a modelled machine runs

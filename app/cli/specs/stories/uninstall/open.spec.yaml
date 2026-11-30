@@ -1,0 +1,11 @@
+description: with Spwn Next open, uninstall takes nothing away and says to quit it first
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: uninstall --yes
+      exit: 2
+      stdout: ''
+      stderr: |
+          Spwn is open, so nothing was taken away: {{path}}/.local/state/spwn-next/engine.sock
+            repair: quit Spwn, then run it again

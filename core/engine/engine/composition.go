@@ -15,6 +15,7 @@ import (
 	"spwn.sh/core/engine/engine/internal/application/gateway"
 	"spwn.sh/core/engine/engine/internal/infrastructure/books"
 	"spwn.sh/core/engine/engine/internal/infrastructure/process"
+	"spwn.sh/core/engine/engine/internal/infrastructure/releases"
 	"spwn.sh/core/engine/findings"
 	needing "spwn.sh/core/engine/findings/contract"
 	"spwn.sh/core/engine/host"
@@ -57,7 +58,48 @@ type World struct {
 	// that reads none.
 	Process Process
 	Log     Log
+	// value: where the program is installed and the page of its releases, as its face found them; none for a program
+	// composed for its declarations alone.
+	Install Installed
 }
+
+// value: what `upgrade` replaces and asks: the version the program was built as, `dev` for a build of the sources;
+// the page of its releases; the folder that holds its app, by its door and its path, none when it runs from no app;
+// the app's name there and the path of the program inside it. What `uninstall` takes away besides lies in the folder
+// `.local` of the home: given by its door for a proof, or opened on the home the configuration names as the call runs.
+type Installed struct {
+	Version  string
+	Releases Releases
+	Apps     systemfiles.Files
+	At       string
+	App      string
+	Program  string
+	Local    systemfiles.Files
+	// value: the signatures of the apps, read before a new app takes the place of the one that runs.
+	Signatures systemfiles.Signatures
+	// value: the vault's door to the keychain of this Mac, which keeps every secret and which `uninstall` empties of
+	// the program's items through the vault alone; none is the door of a Mac that reaches no keychain.
+	Keychain Keychain
+}
+
+type (
+	Keychain = vault.Keychain
+	Releases = gateway.Releases
+	Release  = gateway.Release
+)
+
+// value: the page of Spwn's releases on GitHub, fetched through the door to the programs of this Mac.
+func ReleasesOf(mac systemfiles.Runner) Releases {
+	return releases.GitHub{Mac: mac}
+}
+
+// value: the section of the configuration the engine reads of its own upgrade: whether it may ask the page of its
+// releases at all.
+type Upgrades struct {
+	Ask bool `json:"ask" default:"true" help:"whether Spwn may ask the page of its releases for a newer version of itself; false keeps it from ever asking"`
+}
+
+var upgrades = configuration.Declare[Upgrades]("upgrade", "How Spwn learns of a newer version of itself.")
 
 // value: the engine, composed: its calls, the calls a brick above may ask, every part that gives through the API,
 // the ones of the spaces first, every section of the configuration, the socket it answers on, the folder of the program's state and the folder of its data, which holds the folder of the machines, each
@@ -70,7 +112,8 @@ type Core struct {
 	Socket   string
 	State    string
 	Data     string
-	// value: the folder of the project the engine runs in, which a primitive beside the engine is handed.
+	// value: the folder of the project the engine runs in, which a primitive beside the engine and the bricks that
+	// keep its files are handed.
 	Project string
 	// value: the folders the process searches for a program, as the configuration's adapter read its PATH: what a
 	// face that asks the doctor sends as its own.
@@ -132,6 +175,7 @@ type (
 	Configuration = gateway.Configuration
 	Clock         = gateway.Clock
 	Process       = gateway.Process
+	Trial         = gateway.Trial
 	Log           = gateway.Log
 )
 
@@ -140,6 +184,7 @@ type (
 type unheld struct{}
 
 func (unheld) End(bool)                              {}
+func (unheld) Try(Trial)                             {}
 func (unheld) Held() bool                            { return false }
 func (unheld) Answers() bool                         { return false }
 func (unheld) Foreign() string                       { return "" }
@@ -421,7 +466,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	maps.Copy(kept, books.Open(shelved, remembered.Shelf))
 	var families []string
 	devices := device.Compose(device.Given{Shelf: remembered.Shelf, Clock: clock, Families: func() []string { return families }})
-	secrets := vault.Compose(vault.Given{Shelf: remembered.Shelf, Clock: clock, Machines: fleet.Names})
+	secrets := vault.Compose(vault.Given{Shelf: remembered.Shelf, Clock: clock, Machines: fleet.Names, Keychain: world.Install.Keychain})
 	var pages []Page
 	for _, part := range parts {
 		for _, shown := range part.Pages {
@@ -434,6 +479,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			sections = append(sections, host.Section(part))
 		}
 	}
+	sections = append(sections, upgrades)
 	sections = append(sections, spaces.Sections...)
 	sections = append(sections, world.Faces...)
 	file, err := source.File()
@@ -466,9 +512,21 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	}
 	path, _ := source.Variable("PATH")
 	home, _ := source.Variable("HOME")
+	given := world.Install
+	install := application.Install{
+		Version: given.Version, Releases: given.Releases, Ask: configuration.Read[Upgrades](resolved[upgrades.Name]).Ask,
+		Apps: given.Apps, At: given.At, App: given.App, Program: given.Program, Mac: spaces.Mac, Signatures: given.Signatures, Forget: secrets.Forget, Asking: make(chan struct{}, 1),
+	}
+	if state != "" {
+		install.Home = filepath.Dir(filepath.Dir(state))
+		install.Local = func() (systemfiles.Files, error) { return system.Folder(install.Home) }
+	}
+	if given.Local != nil {
+		install.Local = func() (systemfiles.Files, error) { return given.Local, nil }
+	}
 	engine := application.Engine{
 		Extensions: extensions, Sections: sections, Resolved: resolved, Fleet: fleet, Clock: clock, Jobs: jobs,
-		PID: world.PID, Since: world.Since, Socket: socket, Process: process, Log: log,
+		PID: world.PID, Since: world.Since, Socket: socket, Process: process, Log: log, Install: install,
 	}
 	calls := slices.Concat(fleet.given.Calls, []call.Handler{
 		call.Bind(contract.StatusOf, engine.Status),
@@ -480,6 +538,8 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		call.BindPlan(contract.RestartOf, engine.Restart, engine.RestartPlan),
 		call.Bind(contract.DoctorOf, engine.Doctor),
 		call.BindFollow(contract.LogsOf, engine.Logs),
+		call.BindPlan(contract.UpgradeOf, engine.Upgrade, engine.UpgradePlan),
+		call.BindPlan(contract.UninstallOf, engine.Uninstall, engine.UninstallPlan),
 		call.Bind(contract.On, switches.Turn(true)),
 		call.Bind(contract.Off, switches.Turn(false)),
 	})
@@ -510,12 +570,16 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	for _, face := range world.Faces {
 		faced[face.Name] = resolved[face.Name]
 	}
-	unheld := []string{contract.DoctorOf.Name, contract.LogsOf.Name}
+	unheld := []string{contract.DoctorOf.Name, contract.LogsOf.Name, contract.UninstallOf.Name}
+	project := world.Project
+	if project == "" {
+		project = "."
+	}
 	join := func(build channel.Build, channels []channel.Description, program []call.Handler) link.Link {
 		*linked = link.Compose(link.Given{Build: build, Channels: channels, Calls: devices.Door(program), Recognize: devices.Recognize, Tried: needs.Tried})
 		return *linked
 	}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: world.Project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join}, nil
 }
 
 // invariant: what another Mac needs is read through its link, from each Mac this one dialed whose channel of needs

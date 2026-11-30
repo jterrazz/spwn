@@ -10,7 +10,7 @@ runs:
     - command: projects show --json
       exit: 0
       stdout: |
-          {"data":{"name":"site","folder":".","file":"spwn.yaml","agents":[{"name":"neo","harness":"claude-code","prompt":"agents/neo/SOUL.md"},{"name":"rev","harness":"codex","prompt":"agents/rev/SOUL.md"}]},"citation":null}
+          {"data":{"name":"site","folder":".","file":"spwn.yaml","harness":"claude-code"},"citation":null}
     - command: projects show ghost
       exit: 2
       stderr: |

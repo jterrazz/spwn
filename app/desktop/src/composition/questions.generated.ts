@@ -28,8 +28,8 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Quit Spwn?',
     },
     'engine.uninstall': {
-        detail: 'The program is removed from this Mac with what it keeps there.',
-        loses: 'What the program keeps on this Mac.',
+        detail: 'The app, its command on PATH and what it keeps for itself are removed from this Mac; the disks of your machines stay.',
+        loses: 'Its memory and its log.',
         title: 'Uninstall Spwn?',
     },
     'images.delete': {
@@ -93,7 +93,7 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Disable this server?',
     },
     'skills.delete': {
-        detail: 'The skill is removed from the library.',
+        detail: 'The skill is removed from the project.',
         loses: 'The skill, for every agent that used it.',
         title: 'Delete this skill?',
     },
