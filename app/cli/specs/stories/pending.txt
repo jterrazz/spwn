@@ -16,15 +16,9 @@ command uninstall
 option uninstall --plan
 option uninstall --confirm
 refusal uninstall needs-confirmation
-command init
-option init --plan
-option init --name
-refusal init not-open
 command use
 command completion
 refusal configuration show not-open
-command preferences show
-refusal preferences show not-open
 command preferences edit
 refusal preferences edit needs-terminal
 refusal extensions list not-open
@@ -412,9 +406,11 @@ failure device.presence-refused
 failure device.rolled-back
 failure device.unchecked
 failure device.unpaired
+failure engine.bad-preferences
 failure engine.bad-switches
 failure engine.declared
 failure engine.job-failed
+failure engine.preference-declared
 failure extension.machine-unreachable
 failure extension.no-machine
 failure extension.not-granted
@@ -496,6 +492,8 @@ failure settings.not-applied
 failure settings.not-set
 failure settings.store-failed
 failure settings.unknown-setting
+failure setup.declared
+failure setup.no-home
 failure system.archive-too-large
 failure system.changed
 failure system.escalates

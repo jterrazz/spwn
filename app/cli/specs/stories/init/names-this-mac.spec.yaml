@@ -1,0 +1,30 @@
+description: init is planned, names this Mac and makes the folders of its data, keeps its name when run again, and the preferences say the memory gave it
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: init --name macbook --plan
+      exit: 0
+      stdout: |
+          {"data":{"steps":["keep the name macbook in the memory of the engine","make each folder of the program's data that is not there, and keep the ones that are"],"writes":["~/.local/share/spwn-next","~/.local/share/spwn-next/vms","~/.local/share/spwn-next/sources"]},"citation":null}
+      stderr: ''
+    - command: preferences show
+      exit: 0
+      stdout: |
+          {"data":{"file":"","keys":[{"name":"name","value":"","from":"default","summary":"the name of this Mac, as other devices see it; spwn init gives it"}],"unread":[]},"citation":null}
+      stderr: ''
+    - command: init --name macbook
+      exit: 0
+      stdout: |
+          {"data":{"name":"macbook","from":"memory","folders":["~/.local/share/spwn-next","~/.local/share/spwn-next/vms","~/.local/share/spwn-next/sources"]},"citation":null}
+      stderr: ''
+    - command: init
+      exit: 0
+      stdout: |
+          {"data":{"name":"macbook","from":"memory","folders":["~/.local/share/spwn-next","~/.local/share/spwn-next/vms","~/.local/share/spwn-next/sources"]},"citation":null}
+      stderr: ''
+    - command: preferences show --json
+      exit: 0
+      stdout: |
+          {"data":{"file":"","keys":[{"name":"name","value":"macbook","from":"memory","summary":"the name of this Mac, as other devices see it; spwn init gives it"}],"unread":[]},"citation":null}
+      stderr: ''

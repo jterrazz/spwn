@@ -54,6 +54,12 @@ var steps = []memory.Step{
 		Shapes: map[string]string{"machine.machines": "5dab04f162318214"},
 		Change: func(context.Context, memory.Rows) error { return nil },
 	},
+	{
+		Number: 8,
+		Says:   "the preferences of this Mac its owner gave are kept, one row per preference, and start empty",
+		Shapes: map[string]string{"preferences.kept": "00a20907ad7ac3cd"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
 }
 
 // value: the steps the memory runs when the engine opens it.

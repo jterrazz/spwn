@@ -1481,6 +1481,7 @@ flowchart BT
         core_machine_machinefile["machinefile"]
         core_machine_overview["overview"]
         core_machine_setting["setting"]
+        core_machine_setup["setup"]
     end
 
     subgraph core_agent["core/agent"]

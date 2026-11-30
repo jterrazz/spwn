@@ -184,3 +184,17 @@ When it fails:
 - `engine.bad-switches` (refused, exit 2): what the key `extensions` holds is not each extension of this build by its name, `on` or `off`. Repair: write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+
+## preferences show
+
+Read the preferences of this Mac: each one, its value, and whether the Machinefile, the memory or the default gave it; then each line under `preferences:` the program does not read, with what to write instead.
+
+```sh
+spwn-next preferences show
+```
+
+Usage: `spwn-next preferences show [--json]`
+
+When it fails:
+
+- `engine.bad-preferences` (refused, exit 2): what the key `preferences` holds is not one line per preference, its name then its value as text. Repair: write under `preferences:` one line per preference, as `spwn preferences show` names them.

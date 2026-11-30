@@ -30,7 +30,12 @@ func (m Machines) Read(ctx context.Context, in contract.NameInput) (contract.Det
 	return contract.Detail{Name: machine.Name, State: string(machine.State), Pages: append([]contract.Page{}, m.Pages...)}, nil
 }
 
+// invariant: This Mac is the machine the engine runs on, so it is found without asking the host: a read of what this
+// Mac follows, its preferences among it, never waits on the released program's state.
 func (m Machines) Find(ctx context.Context, name string) error {
+	if name == extension.ThisMac {
+		return nil
+	}
 	_, err := m.find(ctx, name)
 	return err
 }

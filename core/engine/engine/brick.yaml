@@ -38,10 +38,10 @@ publishes:
         - engine.logs
         - extensions.on
         - extensions.off
+        - preferences.show
     owed:
         - engine.upgrade
         - engine.uninstall
-        - preferences.show
     plans:
         - engine.quit
         - engine.restart
@@ -117,7 +117,7 @@ publishes:
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
-        preferences.show: []
+        preferences.show: [engine.bad-preferences]
         engine.beat: [engine.job-failed, extension.no-machine, extension.machine-unreachable]
     questions:
         engine.quit:
