@@ -111,7 +111,9 @@ func TestTheConfigurationCrossesThroughTheContractAndASecretNeverDoes(t *testing
 	want := `{"sections":[` +
 		`{"name":"example","summary":"How the specimen runs.","keys":[` +
 		`{"name":"word","kind":"text","value":"bonjour","variable":"SPWN_EXAMPLE_WORD","secret":false,"summary":"the word the specimen says beside the machine's own"},` +
-		`{"name":"token","kind":"text","value":"(set)","variable":"SPWN_EXAMPLE_TOKEN","secret":true,"summary":"a secret the specimen holds and never shows"}]}]}` + "\n"
+		`{"name":"token","kind":"text","value":"(set)","variable":"SPWN_EXAMPLE_TOKEN","secret":true,"summary":"a secret the specimen holds and never shows"}]},` +
+		`{"name":"machines","summary":"What runs the machines of this Mac.","keys":[` +
+		`{"name":"hypervisor","kind":"text","value":"released","variable":"SPWN_MACHINES_HYPERVISOR","secret":false,"summary":"what runs the machines: released, the released Spwn's, read only; tart, the engine's own, only in the account its configuration names"}]}]}` + "\n"
 	if exit != 0 || stdout != want || stderr != "" {
 		t.Errorf("exit %d\n stdout %s\n   want %s\n stderr %q", exit, stdout, want, stderr)
 	}

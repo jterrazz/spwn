@@ -1,0 +1,19 @@
+description: an archive with a name that climbs out or starts at the root lands nothing
+
+fixture: [../__fixtures__/open/, ./__fixtures__/hostile/]
+
+runs:
+    - command: agents import escape.archive --as escape
+      exit: 2
+      stderr: |
+          the archive is no agent's: it holds a link, a device, a name that leaves it or no agent.yaml, or is past its bound, and nothing of it landed: escape: the archive holds a link, an absolute or climbing name, an entry written twice, or an entry that is no plain file or folder, and nothing of it landed: agents/escape: ../escaped.md: a name that leaves the archive
+            repair: export the agent again, and import that archive
+    - command: agents import absolute.archive --as absolute
+      exit: 2
+      stderr: |
+          the archive is no agent's: it holds a link, a device, a name that leaves it or no agent.yaml, or is past its bound, and nothing of it landed: absolute: the archive holds a link, an absolute or climbing name, an entry written twice, or an entry that is no plain file or folder, and nothing of it landed: agents/absolute: /etc/escaped.md: a name that leaves the archive
+            repair: export the agent again, and import that archive
+    - command: agents list
+      exit: 0
+      stdout: |
+          {"data":{"agents":[]},"citation":null}

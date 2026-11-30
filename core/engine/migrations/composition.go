@@ -50,6 +50,12 @@ var steps = []memory.Step{
 	},
 	{
 		Number: 7,
+		Says:   "the machines the engine made are kept, one record each, the fact that Spwn made them",
+		Shapes: map[string]string{"machine.machines": "5dab04f162318214"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
+	{
+		Number: 8,
 		Says:   "the install records of the plugins are kept, one row per plugin and machine with the source each install ran, and start empty",
 		Shapes: map[string]string{"plugins.installs": "176db5e4db9a5c51"},
 		Change: func(context.Context, memory.Rows) error { return nil },

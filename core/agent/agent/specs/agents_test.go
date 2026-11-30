@@ -23,8 +23,8 @@ func fleet(answer func() (machines.Fleet, error)) *call.Router {
 func TestEveryDeclaredOutcomeOfAgents(t *testing.T) {
 	up := agent.Compose(fleet(func() (machines.Fleet, error) {
 		return machines.Fleet{Machines: []machines.Machine{{Name: "dev", State: "running"}, {Name: "lab", State: "stopped"}}}, nil
-	}))
-	down := agent.Compose(fleet(func() (machines.Fleet, error) { return machines.Fleet{}, machines.HostFailed.Of("") }))
+	}), "/project", nil, nil, nil)
+	down := agent.Compose(fleet(func() (machines.Fleet, error) { return machines.Fleet{}, machines.HostFailed.Of("") }), "/project", nil, nil, nil)
 	outcomes := []struct {
 		outcome  string
 		calls    []call.Handler

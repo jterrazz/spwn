@@ -14,5 +14,17 @@ core/agent/zone.yaml: imports core/machine: the spaces lean one way, machine <- 
 product.yaml: the space agent is no zone: the core is the kernel, the two APIs and the three spaces, core/agent among them
 -- a space that is lost --
 product.yaml: the space os is no zone: the core is the kernel, the two APIs and the three spaces, core/os among them
+-- the project brick that needs a brick of the Agent space --
+core/os/project: needs core/agent/agent: the agents ask the project where they work, and the project never asks for agents
+-- the project brick that imports the Agent space --
+core/os/project/composition.go: imports core/agent/agent/contract: the agents ask the project where they work, and the project never asks for agents
+-- the project brick that names the agents' folder --
+core/os/project/internal/domain/project.go: names "agents/: how the agents are laid out in a project is the Agent space's alone, and the project is handed its agents at the composition
+-- the project brick that writes into a new project's agents' folder --
+core/os/project/README.md: names web/agents/: how the agents are laid out in a project is the Agent space's alone, and the project is handed its agents at the composition
+-- the project brick that lists the agents' folder by its word --
+core/os/project/internal/domain/project.go: names "agents": how the agents are laid out in a project is the Agent space's alone, and the project is handed its agents at the composition
+-- the project brick that reads an agent's prompt --
+core/os/project/contract/projects.go: names SOUL.md: how the agents are laid out in a project is the Agent space's alone, and the project is handed its agents at the composition
 -- a space outside the folder of its name --
 primitives/zone.yaml: the space os lives in core/os
