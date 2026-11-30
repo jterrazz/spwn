@@ -1,4 +1,5 @@
 #compdef {{.Program}}
+(( ${+functions[compdef]} )) || { autoload -Uz compinit && compinit }
 {{.Function}}() {
   local word offered=
   local -a typed

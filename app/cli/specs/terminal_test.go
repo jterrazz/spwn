@@ -102,12 +102,13 @@ func nobody() seat { return seat{asked: &[]string{}, edited: &[]string{}} }
 
 // invariant: `completion` prints the script of the shell named on the standard output alone, asks no engine and
 // writes no file: each shell offers the next words of the commands typed so far and, once they name a command, its
-// flags. A shell with no script is refused by its sentence, exit 2.
+// flags; zsh loads its completion first when the shell has not, as a fresh Mac's has not. A shell with no script is
+// refused by its sentence, exit 2.
 func TestCompletionPrintsTheScriptOfItsShellAndAsksNoEngine(t *testing.T) {
 	var asked [][]string
 	for shell, lines := range map[string][]string{
 		"bash": {`    'machines list'|'machines list '*) offered='--on --json --help' ;;`, `    'machines') offered='list start' ;;`, `    '') offered='machines open' ;;`, `complete -o default -F _spwn_next spwn-next`},
-		"zsh":  {`#compdef spwn-next`, `    'open'|'open '*) offered='--background --json --help' ;;`, `    'machines') offered='list start' ;;`, `compdef _spwn_next spwn-next`},
+		"zsh":  {`#compdef spwn-next`, `(( ${+functions[compdef]} )) || { autoload -Uz compinit && compinit }`, `    'open'|'open '*) offered='--background --json --help' ;;`, `    'machines') offered='list start' ;;`, `compdef _spwn_next spwn-next`},
 		"fish": {`complete -c spwn-next -f`, `complete -c spwn-next -n 'test "$(_spwn_next)" = "machines"' -a 'list start'`, `complete -c spwn-next -n 'string match -q -r -- "^machines list( |\$)" "$(_spwn_next)"' -a '--on --json --help'`},
 	} {
 		exit, out, errs := seated(t, nobody(), unnamedMac{asked: &asked}, "", "completion", shell)
