@@ -10,7 +10,7 @@ import (
 type ListInput struct{}
 
 type ShowInput struct {
-	Device string `json:"device" call:"argument" help:"a device's name, as devices list says it; this Mac when none is named"`
+	Device string `json:"device" call:"argument,optional" help:"a device's name, as devices list says it; this Mac when none is named"`
 }
 
 type PairInput struct {
@@ -207,6 +207,7 @@ var Forget = call.Declaration[ForgetInput, Forgot]{
 	Summary: "Stop letting a device in: it reaches nothing of this Mac from then on, and nothing is deleted on it.",
 	Example: "devices forget phone --confirm phone",
 	Errors:  []failure.Mode{Unknown, Unchecked, RolledBack},
+	Names:   "device",
 	Here:    true,
 	Confirm: func(in ForgetInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the pairing of " + in.Device + ", which reaches nothing of this Mac until it is paired again"}

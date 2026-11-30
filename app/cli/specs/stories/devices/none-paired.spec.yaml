@@ -7,3 +7,7 @@ runs:
       exit: 0
       stdout: |
           {"data":{"fingerprint":"","changed":false,"unchecked":false,"devices":[],"broken":[]},"citation":null}
+    - command: devices --json
+      exit: 0
+      stdout: |
+          {"data":{"fingerprint":"","changed":false,"unchecked":false,"devices":[],"broken":[]},"citation":null}

@@ -466,7 +466,7 @@ func TestAForgottenDeviceReachesNothing(t *testing.T) {
 	if _, err := m.brick.Admit(context.Background(), phone, "machines"); err != nil {
 		t.Fatalf("a paired device was refused: %v", err)
 	}
-	if _, err := ask(t, m.brick.Calls, context.Background(), "devices.forget", contract.ForgetInput{Device: "phone"}); code(err) != confirmation.Needed.Code {
+	if _, err := ask(t, m.brick.Calls, context.Background(), "devices.forget", contract.ForgetInput{Device: "phone"}); code(err) != confirmation.NameNeeded.Code {
 		t.Errorf("a forgetting nobody confirmed: %v", err)
 	}
 	if _, err := m.ask(t, "devices.forget", contract.ForgetInput{Device: "tablet"}); code(err) != contract.Unknown.Code {

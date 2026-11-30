@@ -1,4 +1,4 @@
-description: a forgetting waits for the word, and a device the book does not hold is refused
+description: a forgetting waits for the device's name typed again, and a device the book does not hold is refused
 
 fixture: ../__fixtures__/open/
 
@@ -6,9 +6,19 @@ runs:
     - command: devices forget phone
       exit: 2
       stderr: |
-          the call destroys what is named above, and nothing confirmed it: the pairing of phone, which reaches nothing of this Mac until it is paired again
-            repair: read what is lost, then run it again with --yes
+          the call destroys what is named above, and its name was not typed again to confirm it: the pairing of phone, which reaches nothing of this Mac until it is paired again
+            repair: read what is lost, then run it again with --confirm and that name
+    - command: devices forget phone --confirm tablet
+      exit: 2
+      stderr: |
+          the name typed after --confirm is not the one the command acts on, so nothing ran: tablet
+            repair: type after --confirm the very name the command acts on
     - command: devices forget phone --yes
+      exit: 2
+      stderr: |
+          the words given are not the inputs the command reads: spwn-next devices forget <device> [--confirm <device>] [--json]
+            repair: run the command with --help to read its inputs
+    - command: devices forget phone --confirm phone
       exit: 2
       stderr: |
           this Mac paired no device of that name: phone

@@ -1,6 +1,10 @@
 description: with Spwn Next closed, every devices command is refused in one sentence, exit 3
 
 runs:
+    - command: devices
+      exit: 3
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
     - command: devices list
       exit: 3
       stderr: |
@@ -13,7 +17,7 @@ runs:
       exit: 3
       stderr: |
           Spwn is not open. Open it: spwn-next open
-    - command: devices forget phone --yes
+    - command: devices forget phone --confirm phone
       exit: 3
       stderr: |
           Spwn is not open. Open it: spwn-next open

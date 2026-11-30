@@ -48,7 +48,6 @@ command permissions ask
 refusal permissions ask not-open
 option devices pair --plan
 option devices forget --plan
-option devices forget --confirm
 refusal devices forget needs-confirmation
 command library list
 option library list --source
