@@ -366,7 +366,10 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 	want := []string{
 		"a claim nobody proved: `apt-get install -y -qq <name>`: add a case that runs it",
 		"a claim nobody proved: `brew list --cask`: add a case that runs it",
+		"a claim nobody proved: `cat /proc/loadavg`: add a case that runs it",
+		"a claim nobody proved: `cat /proc/meminfo`: add a case that runs it",
 		"a claim nobody proved: `defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser`: add a case that runs it",
+		"a claim nobody proved: `df -Pk /`: add a case that runs it",
 		"a claim nobody proved: `dpkg-query --show --showformat=${Version}\\n <name>`: add a case that runs it",
 		"a claim nobody proved: `getent passwd <name>`: add a case that runs it",
 		"a claim nobody proved: `git config --file <path> <key> <value>`: add a case that runs it",
@@ -377,10 +380,14 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `git config --global --list`: add a case that runs it",
 		"a claim nobody proved: `git config --global --unset-all <key>`: add a case that runs it",
 		"a claim nobody proved: `mkdir -p <path>`: add a case that runs it",
+		"a claim nobody proved: `nproc`: add a case that runs it",
 		"a claim nobody proved: `rm -f <path>`: add a case that runs it",
 		"a claim nobody proved: `stat -c %U:%a <path>`: add a case that runs it",
 		"a claim nobody proved: `stat -c %a <path>`: add a case that runs it",
 		"a claim nobody proved: `sudo -n apt-get install -y -qq <name>`: add a case that runs it",
+		"a claim nobody proved: `sysctl -n hw.memsize`: add a case that runs it",
+		"a claim nobody proved: `sysctl -n hw.ncpu`: add a case that runs it",
+		"a claim nobody proved: `sysctl -n vm.loadavg`: add a case that runs it",
 		"a claim nobody proved: `systemctl is-active <unit>`: add a case that runs it",
 		"a claim nobody proved: `systemctl is-enabled <unit>`: add a case that runs it",
 		"a claim nobody proved: `tailscale funnel status --json`: add a case that runs it",
@@ -400,6 +407,7 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `tart run --no-graphics <name>`: add a case that runs it",
 		"a claim nobody proved: `tart stop --timeout <seconds> <name>`: add a case that runs it",
 		"a claim nobody proved: `tart stop <name>`: add a case that runs it",
+		"a claim nobody proved: `vm_stat`: add a case that runs it",
 	}
 	if got := systems.Unexercised(ran); !slices.Equal(got, want) {
 		t.Errorf("got %q\nwant %q", got, want)
