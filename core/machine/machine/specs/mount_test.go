@@ -2,11 +2,14 @@ package specs_test
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	system "spwn.sh/core/engine/system/contract"
+	"spwn.sh/core/engine/system/specs/contracttest"
 	systemfake "spwn.sh/core/engine/system/specs/fake"
 	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/record"
@@ -117,6 +120,51 @@ func TestTheStateAProgramKeepsInTheHomeIsNeverSharedNorAFolderAboveIt(t *testing
 	}
 	if asked := technology.Asked(); len(asked) != 0 {
 		t.Errorf("refused shares asked the hypervisor %q; want nothing", asked)
+	}
+}
+
+// invariant: a folder shared is told from what no machine shares on a real disk by its device and its number, never by
+// its name: with HOME above the account's own home, that home and the folders it keeps are refused; so is a name of
+// another case, and the folder a kept folder of the home is a link to. Each refusal leaves no record and asks the
+// hypervisor nothing, and a folder apart from all of them is still shared.
+func TestAFolderSharedIsToldFromWhatNoMachineSharesByItsDeviceAndNumber(t *testing.T) {
+	ctx := context.Background()
+	users := t.TempDir()
+	for _, folder := range []string{"owner/.ssh", "owner/.local/state/program", "owner/code", "vault/state/program", "code/app"} {
+		if err := os.MkdirAll(filepath.Join(users, folder), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink(filepath.Join(users, "vault"), filepath.Join(users, ".local")); err != nil {
+		t.Fatal(err)
+	}
+	files, err := contracttest.Door(users)
+	if err != nil {
+		t.Fatal(err)
+	}
+	technology := hypervisorfake.New(guests.Guest{Name: "base"})
+	host := owned(technology, record.InProcess())
+	host.Unshared = machine.Unshared
+	host.Home = func(context.Context) (own.Home, error) {
+		return own.Home{Path: users, Files: files, Account: filepath.Join(users, "owner")}, nil
+	}
+	for _, folder := range []string{"owner", "owner/.ssh", "owner/.local/state", "owner/.LOCAL/state", "vault", "vault/state/program", "code/app,owner"} {
+		mounts, err := domain.Mounts(folder, machine.Unshared)
+		if err == nil {
+			err = host.Create(ctx, domain.Order{Name: "dev", Image: "base", Mounts: mounts})
+		}
+		if code(err) != string(contract.BadMount.Code) {
+			t.Errorf("--mount %q with HOME %s = %v; want %s", folder, users, err, contract.BadMount.Code)
+		}
+		if spwns, err := host.Made(ctx, "dev"); spwns || err != nil {
+			t.Errorf("--mount %q left a record: %v, %v", folder, spwns, err)
+		}
+	}
+	if asked := technology.Asked(); len(asked) != 0 {
+		t.Errorf("refused shares asked the hypervisor %q; want nothing", asked)
+	}
+	if err := host.Create(ctx, domain.Order{Name: "dev", Image: "base", Mounts: []string{"code/app", "owner/code"}}); err != nil {
+		t.Errorf("--mount of two folders apart from all kept = %v; want made", err)
 	}
 }
 

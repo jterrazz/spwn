@@ -27,6 +27,12 @@ func Folder(root string) (contract.Files, error) {
 	return local.Open(root)
 }
 
+// value: the home the system's list of users gives the account this process runs as, whatever HOME says;
+// empty when the directory names none.
+func Account() string {
+	return local.Account()
+}
+
 // value: root in a guest, by `sudo -n` over the machine's own run, only where the record the host keeps of the
 // machine says Spwn made it.
 func Guest(name string, made bool, run func(ctx context.Context, argv []string) (contract.Ran, error)) contract.RootPort {

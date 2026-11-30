@@ -3,7 +3,6 @@ package core
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"slices"
 	"sync"
 
@@ -69,7 +68,7 @@ var spaces = engine.Spaces{
 		fleet, images := machine.Replaced(system.Programs(), reach.Variable, shown), image.Released()
 		if machine.Composes(reach.Values[machine.Section.Name]) {
 			open := opener(reach.Data)
-			fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Variable), image.Lockdown)
+			fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Lockdown)
 			images = image.Own(open, reach.Shelf, reach.Now)
 		}
 		return engine.Fleet{
@@ -120,20 +119,19 @@ func opener(data string) func(ctx context.Context) (guests.Hypervisor, error) {
 	}
 }
 
-// invariant: the home a machine shares folders of is the owner's, read from the one variable the engine reads it by,
-// absolute and written clean, and opened as a folder of `core/engine/system`, whose door reaches nothing past it and
-// follows no link; a home that is not one shares nothing.
-func homed(variable func(name string) (string, bool)) func(ctx context.Context) (machine.Home, error) {
-	return func(context.Context) (machine.Home, error) {
-		home, set := variable("HOME")
-		if !set || !filepath.IsAbs(home) || filepath.Clean(home) != home {
-			return machine.Home{}, machines.BadMount.Of("the home " + home)
+// invariant: the home a machine shares folders of is the one the engine opened, its one opening, whose door reaches
+// nothing past it and follows no link, with the account's own home beside it; a home the engine could not open shares
+// nothing.
+func homed(opened func(ctx context.Context) (engine.Home, error)) func(ctx context.Context) (machine.Home, error) {
+	return func(ctx context.Context) (machine.Home, error) {
+		if opened == nil {
+			return machine.Home{}, machines.BadMount.Of("the home")
 		}
-		files, err := system.Folder(home)
+		home, err := opened(ctx)
 		if err != nil {
-			return machine.Home{}, err
+			return machine.Home{}, machines.BadMount.Because("the home", err)
 		}
-		return machine.Home{Path: home, Files: files}, nil
+		return machine.Home{Path: home.Path, Files: home.Files, Account: home.Account}, nil
 	}
 }
 

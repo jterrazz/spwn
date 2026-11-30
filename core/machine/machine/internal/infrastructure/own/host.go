@@ -6,6 +6,7 @@ import (
 	"errors"
 	"path"
 	"slices"
+	"strings"
 	"time"
 
 	systemcontract "spwn.sh/core/engine/system/contract"
@@ -42,15 +43,17 @@ type Host struct {
 	Locks func(image string) bool
 }
 
-// value: the owner's home as a share is read through: where it is, and the door of its files.
+// value: the owner's home as a share is read through: where it is, the door of its files, and the home the system's
+// list of users gives the owner's account, which HOME may name apart; empty when it names none.
 type Home struct {
-	Path  string
-	Files systemcontract.Files
+	Path    string
+	Files   systemcontract.Files
+	Account string
 }
 
 // invariant: a folder is shared only once the door of the home reached it as a folder by its path, with no link on
-// the way; it is then handed to the run by the home's path and its own, under its last name as its tag. A folder the
-// door does not reach is `contract.BadMount`, and nothing is shared.
+// the way, and `apart` found it apart from all no machine shares; it is then handed to the run by the home's path and
+// its own, under its last name as its tag. A folder refused is `contract.BadMount`, and nothing is shared.
 func (h *Host) shares(ctx context.Context, mounts []string) ([]hypervisor.Share, error) {
 	if len(mounts) == 0 {
 		return nil, nil
@@ -70,9 +73,39 @@ func (h *Host) shares(ctx context.Context, mounts []string) ([]hypervisor.Share,
 		if _, err := home.Files.List(ctx, folder); err != nil {
 			return nil, contract.BadMount.Because(folder, err)
 		}
+		if err := h.apart(ctx, home, folder); err != nil {
+			return nil, err
+		}
 		shares[i] = hypervisor.Share{Folder: path.Join(home.Path, folder), Tag: path.Base(folder)}
 	}
 	return shares, nil
+}
+
+// invariant: a folder shared is told from what no machine shares by the device and the number of each folder, as the
+// door knows them, never by a name: it is neither inside nor above a folder of Unshared, in the home or in the
+// account's home when that lies below it, nor the home or the account's home, nor above either. So a name of another
+// case, a link standing for one of them, or a HOME above the account's own home reaches none. A door that cannot
+// answer refuses the folder.
+func (h *Host) apart(ctx context.Context, home Home, folder string) error {
+	kept := slices.Clone(h.Unshared)
+	homes := []string{}
+	if below, ok := strings.CutPrefix(home.Account, strings.TrimSuffix(home.Path, "/")+"/"); ok && home.Account != "" {
+		homes = append(homes, below)
+		for _, each := range h.Unshared {
+			kept = append(kept, path.Join(below, each))
+		}
+	}
+	inside, err := home.Files.Under(ctx, folder, kept)
+	if err != nil || inside {
+		return contract.BadMount.Of(folder)
+	}
+	for _, each := range append(homes, kept...) {
+		holds, err := home.Files.Under(ctx, each, []string{folder})
+		if err != nil || holds {
+			return contract.BadMount.Of(folder)
+		}
+	}
+	return nil
 }
 
 // invariant: the fleet is the guests that hold a record: a guest of the folder with no record was made by hand and

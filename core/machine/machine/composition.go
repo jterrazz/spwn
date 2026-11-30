@@ -56,7 +56,8 @@ func Composes(values configuration.Values) bool {
 // machine of its key on this Mac, never readable from inside the machine.
 var Store = own.Store
 
-// value: the owner's home as a machine shares a folder of it: its absolute path, and the door of its files.
+// value: the owner's home as a machine shares a folder of it: its absolute path, the door of its files, and the
+// account's own home as the system's list of users names it.
 type Home = own.Home
 
 // value: the machines the engine makes itself, on the hypervisor open answers, each known by its record kept on
