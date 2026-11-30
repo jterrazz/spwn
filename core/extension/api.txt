@@ -1,4 +1,4 @@
-api: 15
+api: 16
 
 const (
 	AsArgument	Place	= "argument"
@@ -107,7 +107,7 @@ const (
 	TakesSecret	Value	= "secret"
 )
 
-const API = 15
+const API = 16
 
 func Bind[In, Out any](declared Declaration[In, Out], run func(context.Context, Machine, In) (Out, error)) Call
 
@@ -286,8 +286,9 @@ type Grammar string
 type Grant string
 
 type History struct {
-	Name	string
-	Keeps	int
+	Name		string
+	Description	string
+	Keeps		int
 }
 
 type Input struct {

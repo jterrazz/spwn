@@ -18,7 +18,8 @@ const (
 
 // invariant: a story of the command line is run through the one runner, so each run gets the home it hands: no
 // document names an `env` or a `serve` of its own, which would win over the runner's, and no file of the stories but the
-// runner is code that could run the program.
+// runner is code that could run the program. The runner itself runs no process: it is loaded by every worker, and the
+// program is built once a run by the global setup the project declares.
 func TestEveryStoryRunsThroughTheOneRunner(t *testing.T) {
 	for _, finding := range bypassing(os.DirFS("stories")) {
 		t.Error(finding)
@@ -47,6 +48,9 @@ func TestEveryStoryRunsThroughTheOneRunner(t *testing.T) {
 		{"a runner with no home", func(f fstest.MapFS) {
 			f[runner] = &fstest.MapFile{Data: []byte("defaults: {}\n")}
 		}, []string{runner + ": hands no run " + runnerHome}},
+		{"a runner that builds the program", func(f fstest.MapFS) {
+			f[runner] = &fstest.MapFile{Data: []byte("import { execFileSync } from 'node:child_process';\nexecFileSync('go', ['build']);\ndefaults: {\n    " + runnerHome + ",\n}\n")}
+		}, []string{runner + ": runs a process in every worker, where two story files build the program at once; the global setup builds it once a run"}},
 	} {
 		tree := sound()
 		c.bends(tree)
@@ -58,8 +62,12 @@ func TestEveryStoryRunsThroughTheOneRunner(t *testing.T) {
 
 func bypassing(stories fs.FS) []string {
 	var v []string
-	if raw, err := fs.ReadFile(stories, runner); err != nil || !strings.Contains(string(raw), runnerHome) {
+	raw, err := fs.ReadFile(stories, runner)
+	if err != nil || !strings.Contains(string(raw), runnerHome) {
 		v = append(v, runner+": hands no run "+runnerHome)
+	}
+	if strings.Contains(string(raw), "node:child_process") {
+		v = append(v, runner+": runs a process in every worker, where two story files build the program at once; the global setup builds it once a run")
 	}
 	_ = fs.WalkDir(stories, ".", func(file string, entry fs.DirEntry, err error) error {
 		switch {

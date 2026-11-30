@@ -110,7 +110,7 @@ func TestTheCoreComposesWithNoExtension(t *testing.T) {
 		stdout string
 	}{
 		{[]string{"machines", "show", "dev"}, 0, `{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"}]}` + "\n"},
-		{[]string{"extensions", "list"}, 0, `{"api":15,"extensions":[]}` + "\n"},
+		{[]string{"extensions", "list"}, 0, `{"api":16,"extensions":[]}` + "\n"},
 		{[]string{"overview", "read", "dev"}, 0, `{"machine":"dev","findings":[]}` + "\n"},
 		{[]string{"overview", "brief", "dev"}, 0, `{"machine":"dev","lines":[]}` + "\n"},
 		{[]string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":[]}` + "\n"},
@@ -136,7 +136,7 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 		{"a page of blocks, after the core's own, which is code", []string{"machines", "show", "dev"}, 0,
 			`{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"},{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}]}` + "\n", ""},
 		{"what the build holds", []string{"extensions", "list"}, 0,
-			`{"api":15,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}` + "\n", ""},
+			`{"api":16,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}` + "\n", ""},
 		{"the line of its page, before any beat of the clock", []string{"overview", "brief", "dev"}, 0, `{"machine":"dev","lines":[{"page":"example","title":"Example","says":"never greeted"}]}` + "\n", ""},
 		{"a job, told the time by the core", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["example.greet"]}` + "\n", ""},
 		{"the clock beats again", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["example.greet"]}` + "\n", ""},
@@ -272,8 +272,12 @@ func TestWhatTheCoreCannotHoldIsRefusedAtComposition(t *testing.T) {
 			"extension.refused: untitled: the page untitled says no title: the tree lists a page by its title"},
 		{"two pages of one space at one place", []extension.Extension{example.Extension(), rival},
 			"extension.refused: rival: the page rival is placed at 7, as the page example of example: two pages of one space never tie"},
-		{"a history that keeps nothing", []extension.Extension{{Name: "hollow", Summary: "It remembers nothing.", Histories: []extension.History{{Name: "notes"}}}},
+		{"a history that keeps nothing", []extension.Extension{{Name: "hollow", Summary: "It remembers nothing.", Histories: []extension.History{{Name: "notes", Description: "The notes it took."}}}},
 			"extension.refused: hollow: the history \"notes\" has no name, or keeps nothing"},
+		{"a history that says nothing of what it keeps", []extension.Extension{{Name: "mute", Summary: "It remembers.", Histories: []extension.History{{Name: "notes", Keeps: 1}}}},
+			"extension.refused: mute: the history notes has no description of one line"},
+		{"a history described on two lines", []extension.Extension{{Name: "verbose", Summary: "It remembers.", Histories: []extension.History{{Name: "notes", Description: "The notes.\nAll of them.", Keeps: 1}}}},
+			"extension.refused: verbose: the history notes has no description of one line"},
 	} {
 		if _, err := core.Over(fake.Configuration{}, &fake.Clock{}, core.World{}, refused.extensions...); err == nil || err.Error() != refused.says {
 			t.Errorf("%s: got %v, want %s", refused.breaks, err, refused.says)

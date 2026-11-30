@@ -11,7 +11,7 @@ An extension is one value, `extension.Extension{...}`, and each field of it is a
 | `Key`           | a top-level key of a Machinefile, and the plan that brings a machine to it       | `machinefile`                  |
 | `Check`         | a read that says what is wrong on a machine, with the repair                     | `overview`                     |
 | `Job`           | what the core does again for a machine at every beat of its clock, told the time | `engine`, by `engine.beat`     |
-| `History`       | documents the core keeps for it, one history per machine, bounded                | `engine`, through the handle   |
+| `History`       | documents the core keeps for it, one history per machine, bounded, described     | `engine`, through the handle   |
 | `Kind`          | a kind of store entry it owns, the entries it ships, what makes a document one   | `host.Entries`                 |
 | `Configuration` | its section of how the program runs: keys, kinds, defaults, which are secret     | `engine`, resolved once        |
 | `Grant`         | what it reaches beyond documents: `run-on-machine`, `host-files`                 | `host.Scoped`, and the rules   |

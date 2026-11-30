@@ -65,7 +65,7 @@ func Extension() extension.Extension {
 		Checks:   []extension.Check{{Name: "welcomed", Read: welcomed}},
 		Jobs:     []extension.Job{{Name: "greet", Run: greet}},
 
-		Histories:     []extension.History{{Name: greetings, Keeps: 2}},
+		Histories:     []extension.History{{Name: greetings, Description: "The greetings the specimen said on a machine.", Keeps: 2}},
 		Configuration: extension.Configured[configured]("How the specimen runs."),
 	}
 }
