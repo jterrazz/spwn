@@ -230,17 +230,18 @@ A top-level key of a Machinefile. Plan answers what would bring the machine to t
 
 A page of the program, for one machine: the call that answers what it shows, the pattern it is laid out in, and who draws its body, one of two. By default it is blocks: a presenter folds the answer into a document, and the program draws it. The escape is code: the body is the file `display/<Code>.ts` of the extension, written against `@spwn/extension`. The frame around a body, its head, its commands and its sheets are the program's either way.
 
-| Name      | Type                                                         | What it is                                                                                                                                                                                                   |
-| --------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ID`      | `string`                                                     | Lowercase, and unique in the program.                                                                                                                                                                        |
-| `Title`   | `string`                                                     |                                                                                                                                                                                                              |
-| `Icon`    | `Icon`                                                       | What a face draws beside the page in its tree, one of the icons of the closed list the program draws: the program names no extension, so it draws the icon it is given.                                      |
-| `Order`   | `int`                                                        | The place of the page in the tree of its space, from 1. invariant: no other page of that space says it.                                                                                                      |
-| `Pattern` | `Pattern`                                                    | The layout of the page, one of the six the program draws.                                                                                                                                                    |
-| `Answers` | `string`                                                     | The name of a call of this extension that changes nothing.                                                                                                                                                   |
-| `Blocks`  | `func(answer json.RawMessage) (Document, error)`             | The presenter: what the call answered, in; the document of the page, out. It is pure: it asks nothing, reads no clock, and says nothing the answer did not give. invariant: nil exactly when `Code` is said. |
-| `Code`    | `string`                                                     | The name of the file of `display/` that draws the body.                                                                                                                                                      |
-| `Brief`   | `func(ctx context.Context, machine Machine) (string, error)` | The one line the page says of a machine where it is not open: in the overview and in the menu bar, under its title. A page that says none has no line there.                                                 |
+| Name      | Type                                                         | What it is                                                                                                                                                                                                                                                                                                                                                             |
+| --------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ID`      | `string`                                                     | Lowercase, and unique in the program.                                                                                                                                                                                                                                                                                                                                  |
+| `Title`   | `string`                                                     |                                                                                                                                                                                                                                                                                                                                                                        |
+| `Icon`    | `Icon`                                                       | What a face draws beside the page in its tree, one of the icons of the closed list the program draws: the program names no extension, so it draws the icon it is given.                                                                                                                                                                                                |
+| `Order`   | `int`                                                        | The place of the page in the tree of its space, from 1. invariant: no other page of that space says it.                                                                                                                                                                                                                                                                |
+| `Pattern` | `Pattern`                                                    | The layout of the page, one of the six the program draws.                                                                                                                                                                                                                                                                                                              |
+| `Answers` | `string`                                                     | The name of a call of this extension that changes nothing.                                                                                                                                                                                                                                                                                                             |
+| `Blocks`  | `func(answer json.RawMessage) (Document, error)`             | The presenter: what the call answered, in; the document of the page, out. It is pure: it asks nothing, reads no clock, and says nothing the answer did not give. invariant: nil exactly when `Code` is said.                                                                                                                                                           |
+| `Every`   | `func(scoped json.RawMessage) (Document, error)`             | The presenter of the page read over every machine at once: the `Scoped` of what the call answered on each machine of the scope, in; the document of the page, out, pure as `Blocks` is. The program fans the read out, and the page is listed in its space once, beside the machines. Nil for a page read one machine at a time. invariant: said only beside `Blocks`. |
+| `Code`    | `string`                                                     | The name of the file of `display/` that draws the body.                                                                                                                                                                                                                                                                                                                |
+| `Brief`   | `func(ctx context.Context, machine Machine) (string, error)` | The one line the page says of a machine where it is not open: in the overview and in the menu bar, under its title. A page that says none has no line there.                                                                                                                                                                                                           |
 
 ### Check
 
@@ -1327,6 +1328,34 @@ type Item = page.Item
 | `tone`  | `Tone`   | The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour. |
 | `value` | `Cell`   | The vocabulary of a page, under the one import an extension has: what a presenter answers, block by block. A document holds no route, no markup and no colour. |
 
+### Missed
+
+Why a machine of a scope has no answer: the code of the refusal and its sentence, or the words of what broke.
+
+| Name   | Type     | What it is |
+| ------ | -------- | ---------- |
+| `code` | `string` |            |
+| `why`  | `string` |            |
+
+### Row
+
+One machine of a scope, as a read over many machines answers it: the machine, and what its read answered, or why it answered nothing. invariant: exactly one of `Answer` and `Missed` is said.
+
+| Name     | Type      | What it is                                                                                                    |
+| -------- | --------- | ------------------------------------------------------------------------------------------------------------- |
+| `target` | `string`  |                                                                                                               |
+| `answer` | `*Out`    |                                                                                                               |
+| `missed` | `*Missed` | Why a machine of a scope has no answer: the code of the refusal and its sentence, or the words of what broke. |
+
+### Scoped
+
+A read written for one machine, answered for each machine of a scope: `all`, or the name of one machine, then one row per machine in the order the machines are listed. A machine that could not be read is a row that says why, never a failed read.
+
+| Name    | Type         | What it is |
+| ------- | ------------ | ---------- |
+| `scope` | `string`     |            |
+| `rows`  | `[]Row[Out]` |            |
+
 ## The constants
 
 | Constant         | Value                | What it is                                                                                                                                                                                           |
@@ -1400,6 +1429,7 @@ type Item = page.Item
 | `MegabytesASec`  | `page.MegabytesASec` |                                                                                                                                                                                                      |
 | `Minutes`        | `page.Minutes`       |                                                                                                                                                                                                      |
 | `Percent`        | `page.Percent`       |                                                                                                                                                                                                      |
+| `Everywhere`     | `page.Everywhere`    | The scope that holds every machine there is.                                                                                                                                                         |
 
 ## The functions
 
