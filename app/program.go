@@ -87,11 +87,11 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 		return Composed{}, err
 	}
 	kept := journal.Compose(composed.Shelf, composed.Now)
-	read, err := shelf(composed)
+	read, err := Shelve(Shelf{Project: composed.Project, Data: composed.Data, Path: composed.Path, Home: composed.Home, Sources: composed.Sources})
 	if err != nil {
 		return Composed{}, err
 	}
-	calls := slices.Concat(board.Compose(boardFolder), kept.Calls, read, composed.Calls, core.Agents(composed))
+	calls := slices.Concat(board.Compose(boardFolder), kept.Calls, read.Calls, composed.Calls, core.Agents(composed))
 	channels, err := engine.Channels(calls, journal.Closed...)
 	if err != nil {
 		return Composed{}, err
@@ -136,31 +136,46 @@ func (d doored) Make(ctx context.Context, folder string) error {
 	return d.files.Make(ctx, folder)
 }
 
+// value: where the Library of the program stands: the folder of the project, the folder of the program's data, which
+// holds the copies in `sources/`, the PATH and the home git runs with, and the record of the sources the engine keeps.
+type Shelf struct {
+	Project, Data, Path, Home string
+	Sources                   engined.Sources
+}
+
+// value: the Library as the program composes it: its calls, and its one read of an entry as a tree, which a brick
+// that takes an entry that is a folder, an agent, is handed.
+type Shelved struct {
+	Calls []call.Handler
+	Files func(ctx context.Context, name string) (map[string][]byte, error)
+}
+
 // invariant: the Library is handed every folder through the one door: his project, a folder he names and each copy
 // of a shared source, under the folder of the program's data; git as the door's typed program; and the record of the
 // sources the engine keeps, since the Library keeps none.
-func shelf(composed core.Core) ([]call.Handler, error) {
-	root := composed.Project
+func Shelve(at Shelf) (Shelved, error) {
+	root := at.Project
 	if root == "" {
 		root = "."
 	}
 	project, err := system.Folder(root)
 	if err != nil {
-		return nil, err
+		return Shelved{}, err
 	}
 	copies := ""
-	if composed.Data != "" {
-		copies = filepath.Join(composed.Data, "sources")
+	if at.Data != "" {
+		copies = filepath.Join(at.Data, "sources")
 	}
-	return library.Compose(library.Given{
+	given := library.Given{
 		Shipped: store.Files,
 		Root:    root,
 		Project: held{files: project},
 		Open:    open,
-		Sources: kept{sources: composed.Sources},
-		Git:     system.Git(system.Programs(), composed.Path, composed.Home),
+		Sources: kept{sources: at.Sources},
+		Git:     system.Git(system.Programs(), at.Path, at.Home),
 		Copies:  shelved.Copies{At: copies, Open: open},
-	}), nil
+	}
+	return Shelved{Calls: library.Compose(given), Files: library.Files(given)}, nil
 }
 
 func open(path string) (shelved.Folder, error) {

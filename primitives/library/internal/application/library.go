@@ -182,6 +182,38 @@ func (l Library) Show(ctx context.Context, in contract.ShowInput) (contract.Show
 	}, nil
 }
 
+// invariant: an entry is read whole as its file and the folder beside it, each file through its source's tree: a
+// folder that cannot be read, a link among them, fails the whole read, and nothing of it is answered.
+func (l Library) Files(ctx context.Context, written string) (map[string][]byte, error) {
+	name, entry, raw, err := l.find(ctx, written)
+	if err != nil {
+		return nil, err
+	}
+	tree, err := l.treeOf(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	read := map[string][]byte{entry.File(): raw}
+	folder := entry.Kind.Folder + "/" + entry.Base
+	switch _, err := fs.Stat(tree, folder); {
+	case errors.Is(err, fs.ErrNotExist):
+		return read, nil
+	case err != nil:
+		return nil, contract.Unreadable.Because(written, err)
+	}
+	if err := fs.WalkDir(tree, folder, func(file string, at fs.DirEntry, err error) error {
+		if err != nil || at.IsDir() {
+			return err
+		}
+		bytes, err := fs.ReadFile(tree, file)
+		read[file] = bytes
+		return err
+	}); err != nil {
+		return nil, contract.Unreadable.Because(written, err)
+	}
+	return read, nil
+}
+
 // invariant: a bare name a file gives names a file of the file's own source: in yours, a file of yours, never one
 // that ships; a name with a source says it.
 func resolved(name domain.Name, from string) domain.Name {

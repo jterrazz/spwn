@@ -1,6 +1,7 @@
 package library
 
 import (
+	"context"
 	"io/fs"
 
 	"spwn.sh/core/kernel/call"
@@ -28,12 +29,24 @@ type Given struct {
 // with what it is given, and knows nothing else of it. The Library keeps no record: the sources it follows are kept by
 // the brick that composes it, and every file it reads, his, a folder he names or a copy, is read through the door.
 func Compose(given Given) []call.Handler {
-	return Over(application.Library{
+	return Over(composed(given))
+}
+
+// invariant: the one read of an entry as a tree, which a brick that takes an entry that is a folder, an agent, is
+// handed: its file, `<kind>/<name>.yaml`, and every file of the folder beside it, `<kind>/<name>/`, by its path in the
+// source, each read through the door, so a link or a second name is refused and never read. It fails as
+// `library.show` does.
+func Files(given Given) func(ctx context.Context, name string) (map[string][]byte, error) {
+	return composed(given).Files
+}
+
+func composed(given Given) application.Library {
+	return application.Library{
 		Shipped:  given.Shipped,
 		Yours:    files.Yours{Root: given.Root, Files: given.Project, Open: given.Open},
 		Followed: memory.Followed{Record: given.Sources},
 		Copies:   git.Copies{Git: given.Git, Copies: given.Copies, Read: func(folder contract.Folder) fs.FS { return files.Doored{Folder: folder} }},
-	})
+	}
 }
 
 // value: the calls of the Library over the sources it is handed, which the proofs hand fakes.

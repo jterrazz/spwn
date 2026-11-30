@@ -24,6 +24,7 @@ The Library is everything that sets the program up, as files; `store/` is the so
 - The name of a file of the Library: bare is the owner's, `@spwn/<name>` ships, `@<source>/<name>` is a shared source's; nothing picks a source a name does not say, so nothing shadows another.
 - The layout of every source: one folder per kind, one file per thing, `<kind>/<name>.yaml`, which says its kind and no name.
 - The calls `library.*` and `sources.*`, and every error code that starts with `library.`.
+- The one read of an entry as a folder, `Files` in `composition.go`, which `app.Shelve` answers beside the calls: the entry's file and every file of the folder beside it, by their paths in the source, each read through the door, so a link fails the whole read. `library show` gives one file; an agent is a folder, and this read is the single entry `agents create --from` takes.
 
 ## Never
 
