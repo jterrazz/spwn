@@ -1,0 +1,9 @@
+core/engine/permissions/specs/permissions_test.go: uname, osascript, sh and open
+core/machine/machinefile/specs/machinefile_test.go: say, a program of a proof's own extension
+core/machine/setting/specs/settings_test.go: paint and strip, programs of a proof's own setting
+extensions/accounts/specs/accounts_test.go: gh and npm
+extensions/activity/internal/infrastructure/linux/meter_test.go: cat of /proc/loadavg, and nproc
+extensions/activity/specs/activity_test.go: cat of /proc/loadavg, and nproc
+extensions/example/specs/example_test.go: motd
+extensions/storage/specs/storage_test.go: df and sh
+extensions/storage/specs/usage_test.go: df

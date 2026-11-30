@@ -813,6 +813,7 @@ const (
 	marked       = "test-only code lives in the marked places"
 	attested     = "a case of a fake system is attested or pending"
 	fenced       = "a proof reaches no real machine and no network"
+	typed        = "no test types what a system answers"
 	imports      = "an extension imports the API, the standard library and itself"
 	oneValue     = "an extension exports one value"
 	world        = "an extension reaches the world through its grants"
@@ -956,6 +957,7 @@ var fixtures = slices.Concat(
 	fixturesF01,
 	fixturesF02,
 	fixturesF05,
+	fixturesF08,
 	fixturesT03,
 	fixturesE06,
 	fixturesG04,

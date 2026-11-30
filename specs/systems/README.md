@@ -28,9 +28,11 @@ specs/systems/
                                          Grounds(), every fixture a case lays, for a proof that starts from one
   case.go                                the reader of a case, and the checks that hold each model to its cases
   pending.txt                            the cases no real run attested yet
+  typed.txt                              the proofs that still type what a program answers, each with the
+                                         programs whose models it waits for (rule F-08); it only shrinks
 ```
 
-Four programs are modelled: `git config`, a key of the global file, of a section or a subsection, set, added, read back, listed with or without what it includes and unset, and a key set in a file of its own, refused when its folder is not there; `mkdir -p`, a folder made with its parents; `rm -f`, a file removed; and `tart`, on the Mac alone: its machines listed, in names or in JSON, cloned, renamed, deleted and stopped, and what it says to a machine that is stopped, running or not there. A plugin's effect is proved on these systems by `effecttest.Run`, the kit of the plugin API (`core/plugin/specs/effecttest`), which the gate hands each case of a manifest that claims an effect.
+Four programs are modelled: `git config`, a key of the global file, of a section or a subsection, set, added, read back, listed with or without what it includes and unset, and a key set in a file of its own, refused when its folder is not there; `mkdir -p`, a folder made with its parents; `rm -f`, a file removed; and `tart`, on the Mac alone: its machines listed, in names or in JSON, cloned, renamed, deleted and stopped, and what it says to a machine that is stopped, running or not there. A plugin's effect is proved on these systems by `effecttest.Run`, the kit of the plugin API (`core/plugin/specs/effecttest`), which the gate hands each case of a manifest that claims an effect. A machine of the kit of extensions is put on one by `extensiontest.NewMachine(name, extension).On(systems.Ubuntu())`: each command it runs is answered by these models, from the state the runs before it left.
 
 ## What holds in it
 
@@ -50,4 +52,5 @@ Four programs are modelled: `git config`, a key of the global file, of a section
 - The real runner's `held`: no runner exists yet (S3-11), so nothing holds the same lock on the real side but the recorder, by hand; until the runner holds it, a `held` case is proved on the model alone.
 - A booted `tart` machine: a case reaches a running one by `held`, a lock with no guest behind it, so booting a machine that is there, a command run inside one and an address one leased are unproven until a case boots a guest.
 - `tart ip` of a bridged guest (S4-01's attack, the HYPOTHESIS of 2026-11-29 that only `--resolver arp` reads its address): a case cannot yet hold a guest's address, which no ground or `held` reaches and no token of the framework stands for, so the case is owed by S4-02 or S4-04.
+- The models of the programs the nine proofs of `typed.txt` still answer by `Answer`: `uname`, `osascript`, `sh`, `open`, `gh`, `npm`, `df`, `nproc` and `cat` of `/proc/loadavg`. A load average changes from one read to the next, so its case needs a token of the framework or a ground fact the state names before it can be attested exactly; until then `Answer` stays in the kit for those nine.
 - `journeys/<system>/`, where programs meet; the shim on the `PATH` for a proof that runs the built binary, and with it the two `tart` scripts it replaces (`core/machine/machine/specs/standin`, `core/machine/machine/internal/infrastructure/tart/host_test.go`).

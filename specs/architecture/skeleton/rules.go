@@ -64,6 +64,7 @@ var Rules = []Rule{
 	ruleF01,
 	ruleF02,
 	ruleF05,
+	ruleF08,
 	ruleT03,
 	ruleE06,
 	ruleG04,

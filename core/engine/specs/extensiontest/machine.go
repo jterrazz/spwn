@@ -11,6 +11,7 @@ import (
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/configuration"
+	"spwn.sh/specs/systems"
 )
 
 // value: a machine held in memory, for the specs of an extension: it answers the commands it was told and shelves
@@ -19,6 +20,7 @@ type Machine struct {
 	name    string
 	of      extension.Extension
 	answers map[string]extension.Ran
+	system  *systems.Machine
 	Ran     []string
 
 	unplugged  bool
@@ -33,6 +35,14 @@ func NewMachine(name string, of extension.Extension) *Machine {
 // invariant: a command the machine was not told answers exit 127, as a shell does for a program it does not have.
 func (m *Machine) Answer(output string, exit int, command ...string) *Machine {
 	m.answers[strings.Join(command, " ")] = extension.Ran{Output: output, Exit: exit}
+	return m
+}
+
+// invariant: a machine on a fake system answers every command by the model of its program, from the state the runs
+// before it left, and writes what it printed on its two streams, in that order; a run no case has said is an error
+// that names it, never an answer. What a proof lays is the state, never what a program prints.
+func (m *Machine) On(system systems.System) *Machine {
+	m.system = system.Boot(nil)
 	return m
 }
 
@@ -72,6 +82,13 @@ func (m *Machine) Run(_ context.Context, command ...string) (extension.Ran, erro
 	}
 	line := strings.Join(command, " ")
 	m.Ran = append(m.Ran, line)
+	if m.system != nil {
+		answer, err := m.system.Run(command, "")
+		if err != nil {
+			return extension.Ran{}, err
+		}
+		return extension.Ran{Output: answer.Stdout + answer.Stderr, Exit: answer.Exit}, nil
+	}
 	if ran, told := m.answers[line]; told {
 		return ran, nil
 	}

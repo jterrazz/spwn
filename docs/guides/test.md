@@ -28,7 +28,7 @@ make skeleton-borders   # one line per rule and per proof, with its verdict
 make test               # the Go module, then each TypeScript member
 ```
 
-A machine in a proof is a stand-in: `core/machine/machine/specs/standin` for the built binary, `extensiontest.NewMachine` for an extension.
+A machine in a proof is a stand-in: `core/machine/machine/specs/standin` for the built binary, `extensiontest.NewMachine` for an extension, put `On` a fake system of `specs/systems` so that its models answer each command. No test types what a program answers (rule F-08): the proofs that still hand the kit an `Answer` are the lines of `specs/systems/typed.txt`, which only shrinks.
 
 ## Where test-only code lives
 
