@@ -1,22 +1,33 @@
 # native
 
-The process the system runs for the desktop app: it holds the window and the link to the engine, and starts nothing.
+The process the system runs for the desktop app: it holds the window, the menu bar and their links to the engine, and starts nothing.
 
-It is the build named Spwn Next, `com.jterrazz.spwn.next`: a window, and a relay between its page and the socket of the engine the Mac already runs. It starts no engine, installs and updates nothing, shows no menu bar, and the one file its own code writes is its log, under the folder the system gives this application.
+It is the build named Spwn Next, `com.jterrazz.spwn.next`: a window, the menu bar of macOS, and a relay between its page and the socket of the engine the Mac already runs. It starts no engine, installs and updates nothing, and the one file its own code writes is its log, under the folder the system gives this application. Closing the window hides it: the process, its menu bar item and its links live until Quit.
 
 WebKit, which draws the page, writes too, under the same identifier: `~/Library/WebKit/com.jterrazz.spwn.next/` and `~/Library/Caches/com.jterrazz.spwn.next/`.
 
-`src/footprint_test.rs` reads the sources of the process for the words that start a program or write, move or remove a file. It proves no more: not a socket bound, not what a dependency or a plugin of Tauri does, not what the built application leaves on a Mac.
+`src/footprint_test.rs` reads the sources of the process, the panel's Swift among them, for the words that start a program or write, move or remove a file. It proves no more: not a socket bound, not what a dependency or a plugin of Tauri does, not what the built application leaves on a Mac.
 
-| File                  | Is                                                                                                  |
-| --------------------- | --------------------------------------------------------------------------------------------------- |
-| `src/main.rs`         | the entry: the window, the commands of the relay, the supervisor of the link                        |
-| `src/relay.rs`        | one exchange per request of the page, checked as the engine checks it, its secrets never logged     |
-| `src/engine.rs`       | the link: a hello to the engine, said again when its socket changes, and never an engine started    |
-| `src/socket_watch.rs` | the folder of the socket watched, so an engine that replaces another is heard at once               |
-| `src/link_log.rs`     | the log of the link, the one file the process writes                                                |
-| `src/window.rs`       | the window shown once its page has drawn, or after a cap                                            |
-| `build.rs`            | the calls let through and the place of the socket, read from the adapter of the engine in `../src/` |
-| `tauri.conf.json`     | the name, the identifier and the window of the application                                          |
+| File                         | Is                                                                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `src/main.rs`                | the entry: the window, the commands of the relay, the supervisor of the link, and the menu bar started                   |
+| `src/relay.rs`               | one exchange per request of the page, checked as the engine checks it, its secrets never logged                          |
+| `src/engine.rs`              | the link: a hello to the engine, said again when its socket changes, and never an engine started                         |
+| `src/socket_watch.rs`        | the folder of the socket watched, so an engine that replaces another is heard at once                                    |
+| `src/link_log.rs`            | the log of the link, the one file the process writes                                                                     |
+| `src/window.rs`              | the window shown once its page has drawn, or after a cap, and hidden when it is closed                                   |
+| `src/menubar.rs`             | the menu bar's door to the engine: its five calls, each one line to the engine's socket, or a story of its suite         |
+| `macos/menubar/`             | the menu bar of macOS in Swift, linked into the process: the status item and its glass panel                             |
+| `macos/menubar/stories/`     | the panel's suite: each story what the engine answered, and beside it every word the panel draws of it                   |
+| `build.rs`                   | the calls let through and the place of the socket, read from the adapter of the engine in `../src/`; the panel built     |
+| `tauri.conf.json`            | the name, the identifier and the window of the application                                                               |
 
-Still an outline, this page alone: the engine started and ended with the application, the update, the menu bar of macOS in Swift under `macos/menubar/`, and what signs the application. The Linux side is an outline of an outline: nothing ships a Linux desktop, and the menu bar is of macOS alone.
+## The menu bar
+
+The menu bar is a part of the one app, in its process: the Swift library is built by `build.rs` on macOS and started from the setup of the app, on its main thread, in the same application as the window. It shows one item, whose words a reader of the screen hears name the app, and a panel of untinted glass under it.
+
+The panel draws what the engine answers to `engine.status`, `needs.list` and `overview.read`, and asks `needs.fix` and `needs.clear` by a need's id; `src/menubar.rs` refuses any other call. It ranks, colours and judges nothing: the engine's order and tone are kept, an answer with a word the panel does not read is said foreign and never drawn as stopped, and a fix is offered only for a need this Mac read that carries one. No need's call is ever drawn. It reads the engine when the app starts, at each opening, after each act, and every 30 seconds.
+
+Its suite is its stories, run on a Mac by `swift run -c release menubar-stories` in `macos/menubar/` (`--write` rewrites the drawings). A build of development draws one with `--menubar <story>`, and opens the panel at once with `--menubar-open`; a release reads no word and draws the engine alone.
+
+Still an outline, this page alone: the engine started and ended with the application, the update, the notifications, and what signs the application. The Linux side is an outline of an outline: nothing ships a Linux desktop, and the menu bar is of macOS alone.

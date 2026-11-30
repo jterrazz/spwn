@@ -17,12 +17,12 @@ The window, the Guide and the menu bar are parts of one app and one process, so 
 | `src/infrastructure/outbound/replaced-engine/` | living  | the engine the Mac already runs, behind the gateway, until the engine of this tree answers |
 | `src/infrastructure/outbound/demo/`            | living  | the content of the approved reference, as typed documents, behind the same gateway         |
 | the Guide                                      | living  | the first launch, one page per step, drawn over the window; its steps are the demo's       |
-| `native/`                                      | living  | the process the system runs: a window and a link to the engine, and nothing started        |
-| the menu bar                                   | outline | the status item of macOS and its panel, under `native/`                                    |
+| `native/`                                      | living  | the process the system runs: a window, the menu bar, their links to the engine, nothing started |
+| the menu bar                                   | living  | the status item of macOS and its panel, in Swift, under `native/macos/menubar/`             |
 
 ## The build named Spwn Next
 
-`native/` builds an application named Spwn Next, `com.jterrazz.spwn.next`, that sits beside Spwn and changes nothing of it: it starts no engine, installs and updates nothing, shows no menu bar, and its own code writes its log alone. `specs/bench/build-next.sh` builds it, on a Mac, as a build of development. `specs/bench/build-release.sh` builds the release beside it, under a name and an identifier of its own, Spwn Next Release and `com.jterrazz.spwn.next.release`, so the two are never taken for one another; it built on a throwaway macOS VM once (2026-11-29, 4.67 MiB, signed ad hoc and not notarised), and nothing installs what it builds.
+`native/` builds an application named Spwn Next, `com.jterrazz.spwn.next`, that sits beside Spwn and changes nothing of it: it starts no engine, installs and updates nothing, and its own code writes its log alone. On macOS it shows its own menu bar item, beside the one today's Spwn shows until the swap; closing its window hides it, and the process lives until Quit. `specs/bench/build-next.sh` builds it, on a Mac, as a build of development. `specs/bench/build-release.sh` builds the release beside it, under a name and an identifier of its own, Spwn Next Release and `com.jterrazz.spwn.next.release`, so the two are never taken for one another; it built on a throwaway macOS VM once (2026-11-29, 4.67 MiB, signed ad hoc and not notarised), and nothing installs what it builds.
 
 It opens one dark window, the frame of the desktop:
 
