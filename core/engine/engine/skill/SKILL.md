@@ -231,6 +231,18 @@ When it fails:
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
+## engine notices
+
+Watch what Spwn tells you: each long act as it ends, and each need as it appears, in the words a notification shows.
+
+```sh
+spwn-next call engine.notices
+```
+
+Usage: `spwn-next engine notices [--json]`
+
+It keeps answering, the whole document again each time it changes, until it is interrupted.
+
 ## preferences show
 
 Read the preferences file of the owner as Spwn reads it, never writing it, and each line of it Spwn does not read, with what to write instead.

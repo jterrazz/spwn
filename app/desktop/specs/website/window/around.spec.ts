@@ -13,7 +13,7 @@ describe('around', () => {
             await visitor.click(button('Next'));
             await visitor.see(content('Step 2 of 5 · optional'));
             await visitor.click(button('Ask'));
-            await visitor.see(content('permissions.ask on Notifications', { exact: false }));
+            await visitor.see(content('macOS asks you now', { exact: false }));
         });
 
         // Then - the step says its state and what is said of the whole walk, over Permissions still drawn

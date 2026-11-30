@@ -15,6 +15,16 @@ async function ready(): Promise<void> {
     }
 }
 
+// invariant: the one call of the window that has macOS ask the owner whether the app may post notifications; outside
+// invariant: the process of the desktop nothing answers it, and nothing is asked.
+async function allow(): Promise<void> {
+    try {
+        await invoke('notices_allow');
+    } catch {
+        return;
+    }
+}
+
 /**
  * What the process of the desktop says of its launch: whether it is a build of development, and the words it was
  * started with, after its own name. Outside that process nothing answers, and a launch that cannot be read is a
@@ -55,9 +65,12 @@ function kept(): string | undefined {
 
 /**
  * The shell of macOS: the process of the desktop shows its window once the page has drawn, and what the desktop
- * keeps is one text its own webview holds.
+ * keeps is one text its own webview holds; `allow` reaches the process's one ask of the notifications.
  */
 export const shell: Shell = {
+    allow: () => {
+        void allow();
+    },
     drawn: () => {
         void ready();
     },
