@@ -8,8 +8,8 @@ import (
 	"spwn.sh/core/kernel/page"
 )
 
-// invariant: each of the thirteen blocks is written with its kind first and its lists never null, a document that holds
-// one of each is sound, and the kinds written are the list the brick declares.
+// invariant: each of the fourteen blocks is written with its kind first and its lists never null, a document that
+// holds one of each is sound, and the kinds written are the list the brick declares.
 func TestEveryBlockIsWrittenUnderItsKind(t *testing.T) {
 	aside := page.Text{Quiet: true, Text: "3 of 5"}
 	blocks := []page.Block{
@@ -21,6 +21,7 @@ func TestEveryBlockIsWrittenUnderItsKind(t *testing.T) {
 			Label: "ada", Mark: "a1", Line: "at work", Badge: &page.Stamp{Text: "busy", Tone: page.Busy},
 			Preview: page.Rest{At: "2026-11-29T10:00:00Z", Says: "asleep", State: "stopped"},
 			Figures: []page.Figure{{Title: "Tasks", Reads: page.Said{Words: "none"}}},
+			Toggle:  &page.Toggle{On: true, Action: page.Ask{Call: "example.off", Label: "Off", Weight: "plain"}},
 		}}},
 		page.Code{Title: "Machinefile", Lines: []page.Written{{Change: page.LineAdded, Text: "greeting: hello"}}},
 		page.Holds{Title: "Made of", Rows: []page.Held{{Label: "Skills", Parts: []page.Part{page.Chip{Label: "review", Mark: "r1"}, page.Word{Text: "and"}}}}},
@@ -39,6 +40,7 @@ func TestEveryBlockIsWrittenUnderItsKind(t *testing.T) {
 			}}},
 			{Label: "Loud", Detail: "Otherwise it whispers", Control: page.Switch{On: true, Press: page.Ask{Call: "example.say", Label: "Loud", Weight: "plain"}}},
 		}},
+		page.Shares{Parts: []page.Share{{Label: "Notes", Amount: page.Quantity{Unit: page.Gigabytes, Value: 2}}}, Rest: page.Share{Label: "Free", Amount: page.Quantity{Unit: page.Gigabytes, Value: 6}}},
 	}
 	document := page.Document{Says: "It.", Blocks: blocks, Tabs: &page.Pick{Picked: "all", Options: []page.Option{{ID: "all", Label: "All"}}}}
 	if err := document.Sound(); err != nil {
@@ -90,6 +92,9 @@ func TestWhatABlockDoesNotHoldIsRefused(t *testing.T) {
 	}
 	for want, block := range map[string]page.Block{
 		`block 1: a line of "File" is "removed", which is none of [added changed plain]`:             page.Code{Title: "File", Lines: []page.Written{{Change: "removed"}}},
+		`block 1: the switch of the card "A" makes no call`:                                                                    page.Cards{Title: "Cards", Cards: []page.Card{{Label: "A", Mark: "a", Toggle: &page.Toggle{}}}},
+		"block 1: a share has no label":                                                                                        page.Shares{Rest: page.Share{Amount: page.Quantity{Unit: page.Gigabytes}}},
+		`block 1: an amount is in the unit "pints", which is none of [B cores count days GB h KB MB MB/s min ms percent s TB]`: page.Shares{Rest: page.Share{Label: "Free", Amount: page.Quantity{Unit: "pints"}}},
 		"block 1: an aside is a meter: it is a badge or text":                                        page.Words{Title: "About", Text: "It.", Aside: page.Meter{}},
 		"block 1: a row of a tree has no id, no label, or is deeper than a file":                     page.Browser{None: "None.", Sought: page.Sought{Label: "Search"}, Rows: []page.Twig{{ID: "a", Label: "A", Deep: 3}}},
 		"block 1: a paragraph has no title or no words":                                              page.Split{Side: []page.Block{page.Words{}}},

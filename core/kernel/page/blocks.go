@@ -56,8 +56,14 @@ type Figure struct {
 	Title string  `json:"title"`
 }
 
+// value: a switch at the end of a card: whether its thing is on, and the call a press makes to turn it the other way.
+type Toggle struct {
+	Action Button `json:"action"`
+	On     bool   `json:"on"`
+}
+
 // value: one card, a thing by its name: its mark, its label, one line said of it, its state, what it shows, a few
-// figures, the page it opens, and what is said at its end of where a press leads.
+// figures, the page it opens, what is said at its end of where a press leads, and the switch at its end.
 type Card struct {
 	Badge    *Stamp   `json:"badge,omitempty"`
 	Figures  []Figure `json:"figures,omitempty"`
@@ -67,7 +73,14 @@ type Card struct {
 	Nested   bool     `json:"nested"`
 	Opens    string   `json:"opens,omitempty"`
 	Preview  Preview  `json:"preview,omitempty"`
+	Toggle   *Toggle  `json:"toggle,omitempty"`
 	Trailing string   `json:"trailing,omitempty"`
+}
+
+// value: one share of a whole, by its label: how much it holds.
+type Share struct {
+	Amount Quantity `json:"amount"`
+	Label  string   `json:"label"`
 }
 
 // value: one line of a file as it is written, and whether it is added to it, changed in it, or plain.
@@ -206,12 +219,16 @@ type Setting struct {
 	Label   string  `json:"label"`
 }
 
-// value: the nine blocks beside the first four: cards under a title; the lines of a file; the lines of what a thing
+// value: the ten blocks beside the first four: cards under a title; the lines of a file; the lines of what a thing
 // is made of; one quiet paragraph; a tree of files beside the one open; facts, each a label and what is read of it;
 // main blocks beside side ones; a walk under its title, the step it is on beside every step, over what its foot
-// says of the whole; and a form, settings under a title. A block with a title may say an aside at its end: a badge,
-// or text.
+// says of the whole; a form, settings under a title; and a whole cut in its shares, each in its colour, then what is
+// left of it. A block with a title may say an aside at its end: a badge, or text.
 type (
+	Shares struct {
+		Parts []Share `json:"parts"`
+		Rest  Share   `json:"rest"`
+	}
 	Cards struct {
 		Aside Cell   `json:"aside,omitempty"`
 		Cards []Card `json:"cards"`
@@ -278,9 +295,16 @@ func (Facts) block() string   { return "facts" }
 func (Split) block() string   { return "split" }
 func (Steps) block() string   { return "steps" }
 func (Form) block() string    { return "form" }
+func (Shares) block() string  { return "shares" }
 
 // value: the kinds of block a document may hold, by the word each says: the one list every face draws from.
-var Kinds = []string{"notice", "tiles", "briefs", "table", "cards", "code", "holds", "words", "browser", "facts", "split", "steps", "form"}
+var Kinds = []string{"notice", "tiles", "briefs", "table", "cards", "code", "holds", "words", "browser", "facts", "split", "steps", "form", "shares"}
+
+func (v Shares) MarshalJSON() ([]byte, error) {
+	type fields Shares
+	v.Parts = listed(v.Parts)
+	return kinded(v.block(), fields(v))
+}
 
 func (v Rest) MarshalJSON() ([]byte, error) {
 	type fields Rest
@@ -445,6 +469,14 @@ func soundWider(block Block) error {
 			if err := soundStamp(card.Badge); err != nil {
 				return err
 			}
+			if card.Toggle != nil {
+				if card.Toggle.Action == nil {
+					return fmt.Errorf("the switch of the card %q makes no call", card.Label)
+				}
+				if err := soundAction(card.Toggle.Action); err != nil {
+					return err
+				}
+			}
 			for _, figure := range card.Figures {
 				if figure.Title == "" || figure.Reads == nil {
 					return fmt.Errorf("a figure of the card %q has no title or reads nothing", card.Label)
@@ -525,6 +557,8 @@ func soundWider(block Block) error {
 			}
 		}
 		return soundAside(b.Aside)
+	case Shares:
+		return soundShares(b)
 	}
 	return fmt.Errorf("it is of no kind")
 }
@@ -560,6 +594,19 @@ func soundSetting(row Setting) error {
 		return soundAction(c.Press)
 	}
 	return fmt.Errorf("the setting %q is changed with nothing", row.Label)
+}
+
+// invariant: a whole cut in shares says the label of each share and of what is left, each in a unit of the list.
+func soundShares(b Shares) error {
+	for _, share := range append(slices.Clone(b.Parts), b.Rest) {
+		if share.Label == "" {
+			return fmt.Errorf("a share has no label")
+		}
+		if err := soundQuantity(share.Amount); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // invariant: a walk says its title and has exactly one current step; each step says its label and the page it opens,

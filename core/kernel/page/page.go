@@ -116,6 +116,7 @@ type (
 	Meter struct {
 		Amount  Quantity `json:"amount"`
 		Measure int      `json:"measure"`
+		Whole   bool     `json:"whole,omitempty"`
 	}
 	Spark struct {
 		Amount Quantity `json:"amount"`
@@ -171,8 +172,8 @@ type Brief struct {
 	Title string `json:"title"`
 }
 
-// value: one block of a page, of a closed list of thirteen: here a notice, a row of tiles, a line of briefs, a table;
-// the nine others are beside, in `blocks.go`.
+// value: one block of a page, of a closed list of fourteen: here a notice, a row of tiles, a line of briefs, a table;
+// the ten others are beside, in `blocks.go`.
 type Block interface {
 	json.Marshaler
 	block() string

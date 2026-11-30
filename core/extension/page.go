@@ -41,6 +41,9 @@ type (
 	Stamp    = page.Stamp
 	Cards    = page.Cards
 	Card     = page.Card
+	Toggle   = page.Toggle
+	Shares   = page.Shares
+	Share    = page.Share
 	Figure   = page.Figure
 	Preview  = page.Preview
 	Rest     = page.Rest

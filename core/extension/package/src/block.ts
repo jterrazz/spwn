@@ -19,6 +19,9 @@ export type Preview =
           readonly span: number;
       };
 
+/** A switch at the end of a card: whether its thing is on, and the call a press makes to turn it the other way. */
+export type Toggle = { readonly action: Action; readonly on: boolean };
+
 /** One card, a thing by its name. */
 export type Card = {
     readonly badge?: Stamp;
@@ -29,8 +32,12 @@ export type Card = {
     readonly nested: boolean;
     readonly opens?: string;
     readonly preview?: Preview;
+    readonly toggle?: Toggle;
     readonly trailing?: string;
 };
+
+/** One share of a whole, by its label: how much it holds. */
+export type Share = { readonly amount: Quantity; readonly label: string };
 
 /** One line of a file as it is written. */
 export type Written = {
@@ -111,7 +118,7 @@ export type Setting = {
     readonly label: string;
 };
 
-/** One block of a page, of a closed list of thirteen. */
+/** One block of a page, of a closed list of fourteen. */
 export type Block =
     | {
           readonly action?: Action;
@@ -178,5 +185,6 @@ export type Block =
           readonly steps: readonly Stage[];
           readonly title: string;
       }
+    | { readonly kind: 'shares'; readonly parts: readonly Share[]; readonly rest: Share }
     | { readonly kind: 'split'; readonly main: readonly Block[]; readonly side: readonly Block[] }
     | { readonly kind: 'tiles'; readonly tiles: readonly Tile[] };
