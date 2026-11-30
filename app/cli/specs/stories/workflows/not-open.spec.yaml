@@ -1,0 +1,8 @@
+description: with Spwn Next closed, the list of the workflows is refused in one sentence, exit 3
+
+runs:
+    - command: workflows list
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open

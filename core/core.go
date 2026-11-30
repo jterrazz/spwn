@@ -386,7 +386,7 @@ func Agents(composed Core, library agent.Library, yours string) []call.Handler {
 		}
 		return slices.ContainsFunc(fleet.Machines, func(m machines.Machine) bool { return m.Name == machine }), nil
 	}
-	rest := slices.Concat(skill.Compose(yours, system.Folder, whose), team.Compose(composed.Peers, yours, system.Folder, whose), sandbox.Compose(yours, system.Folder, whose, known, there), workflow.Compose(yours, system.Folder, known, place))
+	rest := slices.Concat(skill.Compose(yours, system.Folder, whose), team.Compose(composed.Peers, yours, system.Folder, whose), sandbox.Compose(yours, system.Folder, whose, known, there), workflow.Compose(yours, system.Folder, whose, known, place))
 	composed.Peers.List(rest...)
 	return slices.Concat(agents, rest)
 }

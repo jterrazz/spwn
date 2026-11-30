@@ -9,6 +9,21 @@ What runs with no person asking: a workflow, kept as a file of the project, run 
 
 Every command takes `--json` to answer a document; a failure carries its code, its exit status and its repair.
 
+## workflows list
+
+List what this project runs without you: each workflow, its agent, its machine and its trigger, a clock or a watched folder.
+
+```sh
+spwn-next workflows list
+```
+
+Usage: `spwn-next workflows list [--json]`
+
+When it fails:
+
+- `workflow.unsafe` (refused, exit 2): a file or a folder of the workflows is a link, a second name of a file, another user's, or open to others. Repair: put a plain file of your own at that place, then run it again.
+- `workflow.files-failed` (failed, exit 1): the files of the project's workflows could not be read. Repair: check the project's folder, then run it again.
+
 ## workflows run
 
 Run a workflow once, now, as its trigger would: its agent is placed on its machine.

@@ -9,9 +9,9 @@ needs:
     - core/engine/system
 publishes:
     calls:
+        - workflows.list
         - workflows.run
     owed:
-        - workflows.list
         - workflows.show
         - workflows.logs
         - workflows.stop
@@ -39,7 +39,7 @@ publishes:
         workflows.stop:
             - { name: workflow, as: argument, of: workflows, required: true, subject: true }
     refuses:
-        workflows.list: []
+        workflows.list: [workflow.unsafe, workflow.files-failed]
         workflows.show: []
         workflows.logs: []
         workflows.run:
