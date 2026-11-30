@@ -267,9 +267,21 @@ func TestEveryRunOfTheEnginesOwnTartIsOfTheFileItRead(t *testing.T) {
 	}{
 		{"the file replaced", func(i systemfake.Installs, _ *systemfake.Files) { now := i[binary]; now.File.Inode++; i[binary] = now }, string(contract.TartUntrusted.Code)},
 		{"the file on another device", func(i systemfake.Installs, _ *systemfake.Files) { now := i[binary]; now.File.Device++; i[binary] = now }, string(contract.TartUntrusted.Code)},
-		{"its folder replaced", func(i systemfake.Installs, _ *systemfake.Files) { now := i[binary]; now.Folder.Inode++; i[binary] = now }, string(contract.TartUntrusted.Code)},
-		{"the file made writable by its group", func(i systemfake.Installs, _ *systemfake.Files) { now := i[binary]; now.Permissions = 0o775; i[binary] = now }, string(contract.TartUntrusted.Code)},
-		{"its folder made writable by its group", func(i systemfake.Installs, _ *systemfake.Files) { now := i[binary]; now.FolderPermissions = 0o775; i[binary] = now }, string(contract.TartUntrusted.Code)},
+		{"its folder replaced", func(i systemfake.Installs, _ *systemfake.Files) {
+			now := i[binary]
+			now.Folder.Inode++
+			i[binary] = now
+		}, string(contract.TartUntrusted.Code)},
+		{"the file made writable by its group", func(i systemfake.Installs, _ *systemfake.Files) {
+			now := i[binary]
+			now.Permissions = 0o775
+			i[binary] = now
+		}, string(contract.TartUntrusted.Code)},
+		{"its folder made writable by its group", func(i systemfake.Installs, _ *systemfake.Files) {
+			now := i[binary]
+			now.FolderPermissions = 0o775
+			i[binary] = now
+		}, string(contract.TartUntrusted.Code)},
 		{"the file taken away", func(i systemfake.Installs, _ *systemfake.Files) { delete(i, binary) }, string(contract.TartMissing.Code)},
 		{"its bytes changed in place", func(_ systemfake.Installs, f *systemfake.Files) { f.Lay(program, append(macho, 0x01), 0o755) }, string(contract.TartUntrusted.Code)},
 	} {
