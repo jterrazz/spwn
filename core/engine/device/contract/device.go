@@ -44,7 +44,8 @@ type Listing struct {
 	Broken      []Row  `json:"broken"`
 }
 
-// value: one device shown, or this Mac when none is named, which no book holds.
+// value: one device shown, or this Mac when none is named, which no book holds: its channels are then every one a
+// device may be paired for, by name.
 type Shown struct {
 	Name        string   `json:"name"`
 	This        bool     `json:"this"`
@@ -108,7 +109,7 @@ var (
 		Code:   "device.bad-channels",
 		Type:   failure.Refused,
 		When:   "--channels names a channel this program does not have, or one twice",
-		Repair: "name each channel once, as `spwn devices show` lists them, or leave --channels out for every channel",
+		Repair: "name each channel once, as `spwn devices show` lists them for this Mac, or leave --channels out for every channel",
 	}
 	Duplicate = failure.Mode{
 		Code:   "device.duplicate",

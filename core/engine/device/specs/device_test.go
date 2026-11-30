@@ -496,6 +496,16 @@ func (p probe) Invoke(ctx context.Context, _ json.RawMessage, _ func(any)) (any,
 	return "answered", nil
 }
 
+func TestThisMacIsShownWithEveryChannelADeviceMayBePairedFor(t *testing.T) {
+	out, err := newMac().ask(t, "devices.show", contract.ShowInput{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if shown := out.(contract.Shown); !shown.This || !reflect.DeepEqual(shown.Channels, families) {
+		t.Errorf("this Mac is shown as %+v, its channels %v", shown, families)
+	}
+}
+
 func TestNoDeviceReadsOrChangesWhatThisMacTrusts(t *testing.T) {
 	m := newMac()
 	phone, tablet := fake.Device(), fake.Device()

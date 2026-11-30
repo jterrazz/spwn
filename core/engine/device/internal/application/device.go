@@ -167,7 +167,9 @@ func (d Devices) Show(ctx context.Context, in contract.ShowInput) (contract.Show
 		return contract.Shown{}, err
 	}
 	if in.Device == "" {
-		return contract.Shown{This: true, Fingerprint: string(own), Channels: []string{}}, nil
+		channels := append([]string{}, d.Families()...)
+		slices.Sort(channels)
+		return contract.Shown{This: true, Fingerprint: string(own), Channels: channels}, nil
 	}
 	at := slices.IndexFunc(trusted, func(entry contract.Entry) bool { return entry.Name == in.Device })
 	if at < 0 {

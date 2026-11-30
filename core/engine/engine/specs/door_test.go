@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"os"
+	"slices"
 	"testing"
 
 	devices "spwn.sh/core/engine/device/contract"
@@ -36,6 +38,30 @@ func TestNoChannelOpensTheCallsOfTheBook(t *testing.T) {
 	}
 	if err := pair("extensions"); failure.From(err).Mode.Code != devices.NoKey.Code {
 		t.Errorf("a channel of the engine: %v", err)
+	}
+	folder := t.TempDir()
+	t.Chdir(folder)
+	held, err := os.Open(folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = held.Close() })
+	closed, err := core.Remember(context.Background(), int(held.Fd()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = closed() })
+	for _, handler := range core.Calls {
+		if handler.Meta().Name != devices.Show.Name {
+			continue
+		}
+		out, err := handler.Invoke(context.Background(), nil, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if channels := out.(devices.Shown).Channels; slices.Contains(channels, "devices") || !slices.Contains(channels, "extensions") {
+			t.Errorf("this Mac shows the channels %v", channels)
+		}
 	}
 	described, err := engine.Channels(core.Calls)
 	if err != nil {

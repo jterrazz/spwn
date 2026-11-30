@@ -17,7 +17,7 @@ runs:
       exit: 2
       stderr: |
           --channels names a channel this program does not have, or one twice: devices
-            repair: name each channel once, as `spwn devices show` lists them, or leave --channels out for every channel
+            repair: name each channel once, as `spwn devices show` lists them for this Mac, or leave --channels out for every channel
     - command: devices pair phone --key 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICPvVbJFsgd9/YoR5xekLF66Etmz+QbEg9bW03ycfl2m phone' --channels machines
       exit: 1
       stderr: |
