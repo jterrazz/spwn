@@ -9,6 +9,7 @@ import (
 
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/failure"
+	"spwn.sh/core/kernel/secret"
 
 	"spwn.sh/core/machine/machine/contract"
 	"spwn.sh/core/machine/machine/internal/application/gateway"
@@ -20,6 +21,8 @@ type Machines struct {
 	// invariant: the pages are handed in when the program is composed, and answered as they came: no page is known
 	// here by name.
 	Pages []contract.Page
+	// value: the folders of a home no machine shares, nor one above them.
+	Unshared []string
 }
 
 func (m Machines) Read(ctx context.Context, in contract.NameInput) (contract.Detail, error) {
@@ -214,7 +217,11 @@ func (m Machines) Create(ctx context.Context, in contract.CreateInput) (contract
 	if err != nil {
 		return contract.Machine{}, err
 	}
-	if err := m.Host.Create(ctx, domain.Order{Name: name, Image: in.Image, Size: size, Ephemeral: in.Ephemeral == "true"}); err != nil {
+	mounts, err := domain.Mounts(in.Mount, m.Unshared)
+	if err != nil {
+		return contract.Machine{}, err
+	}
+	if err := m.Host.Create(ctx, domain.Order{Name: name, Image: in.Image, Size: size, Ephemeral: in.Ephemeral == "true", Mounts: mounts}); err != nil {
 		return contract.Machine{}, hosted(name, err)
 	}
 	fleet, err := m.Host.Machines(ctx)
@@ -226,6 +233,28 @@ func (m Machines) Create(ctx context.Context, in contract.CreateInput) (contract
 		return contract.Machine{}, contract.HostFailed.Because(name, err)
 	}
 	return shown(made), nil
+}
+
+// invariant: a console is read and never acted on, and each line crosses screened: a secret of a shape the program
+// knows reads as its marker, whatever the guest or what ran it wrote.
+func (m Machines) Logs(ctx context.Context, in contract.LogsInput) (contract.Console, error) {
+	lines, err := domain.Lines(in.Lines)
+	if err != nil {
+		return contract.Console{}, err
+	}
+	machine, err := m.find(ctx, in.Machine)
+	if err != nil {
+		return contract.Console{}, err
+	}
+	written, err := m.Host.Console(ctx, machine.Name, lines)
+	if err != nil {
+		return contract.Console{}, hosted(machine.Name, err)
+	}
+	console := contract.Console{Name: machine.Name, Lines: make([]string, len(written))}
+	for i, line := range written {
+		console.Lines[i] = secret.Kept(line)
+	}
+	return console, nil
 }
 
 func (m Machines) Delete(ctx context.Context, in contract.NameInput) (contract.Deleted, error) {
@@ -240,7 +269,7 @@ func (m Machines) Delete(ctx context.Context, in contract.NameInput) (contract.D
 }
 
 // value: the refusals a host says in the words of this brick, which are answered as they are.
-var said = []failure.Mode{contract.Released, contract.Taken, contract.NoImage, contract.NoMachine, contract.Running, contract.SmallDisk}
+var said = []failure.Mode{contract.Released, contract.Taken, contract.NoImage, contract.NoMachine, contract.Running, contract.SmallDisk, contract.BadMount, contract.Unlocked}
 
 // invariant: a host that refuses to act on a machine another program runs, or refuses in the words of this brick,
 // says so in its own words; any other failure of the host is the host's.

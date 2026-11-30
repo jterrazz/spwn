@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"slices"
 
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/configuration"
@@ -99,6 +100,12 @@ func PreparedOf[Wanted any](name string, items func(Wanted) []string, prepare fu
 // value: the same key, planned in another part of a machine's life.
 func (k Key) In(phase Phase) Key {
 	k.Phase = phase
+	return k
+}
+
+// value: the same key, whose steps wait on the steps of the keys named.
+func (k Key) After(keys ...string) Key {
+	k.Waits = append(slices.Clone(k.Waits), keys...)
 	return k
 }
 

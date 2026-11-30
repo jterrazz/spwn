@@ -71,6 +71,7 @@ option machines create --for
 option machines create --cpus
 option machines create --memory
 option machines create --disk
+option machines create --mount
 option machines create --network
 option machines create --no-start
 refusal machines create not-open
@@ -209,7 +210,7 @@ option images build --plan
 refusal images build not-open
 command images delete
 option images delete --plan
-option images delete --yes
+option images delete --confirm
 refusal images delete not-open
 refusal images delete needs-confirmation
 option vault add --plan
@@ -395,7 +396,13 @@ failure hypervisor.unbooted
 failure hypervisor.unbridged
 failure hypervisor.unguarded
 failure hypervisor.unlocked
+failure hypervisor.unpinned
+failure hypervisor.unshared
 failure hypervisor.unstopped
+failure image.host-failed
+failure image.no-image
+failure image.released
+failure image.running
 failure journal.unread
 failure library.bad-kind
 failure library.bad-name
@@ -415,6 +422,8 @@ failure link.undescribed
 failure link.unopened
 failure link.unproved
 failure machine.already-running
+failure machine.bad-lines
+failure machine.bad-mount
 failure machine.bad-name
 failure machine.bad-size
 failure machine.host-failed
@@ -429,21 +438,25 @@ failure machine.running
 failure machine.small-disk
 failure machine.taken
 failure machine.two-macs
+failure machine.unlocked
 failure machine.unpinned
 failure machine.unreached
 failure machine.unverified
+failure machinefile.bad-extends
 failure machinefile.bad-file
 failure machinefile.bad-nightly
 failure machinefile.follows-another
 failure machinefile.follows-none
 failure machinefile.key-refused
 failure machinefile.night-refused
+failure machinefile.no-key
 failure machinefile.plan-changed
 failure machinefile.root-kept
 failure machinefile.root-refused
 failure machinefile.step-failed
 failure machinefile.unknown-key
 failure machinefile.unseen
+failure machinefile.waits-on-itself
 failure memory.closed
 failure memory.foreign
 failure memory.newer

@@ -299,8 +299,8 @@ type Given struct {
 
 // value: what the machines of a space are composed on: the owner's environment as the engine was given it, read by
 // name, what every part shows on a machine, the values of the sections the spaces declare, by section, the shelf of
-// the memory, which refuses every read and write until the engine opened it, the clock, and the folder of the
-// program's data, empty when the home gives none.
+// the memory, which refuses every read and write until the engine opened it, the clock, the folder of the
+// program's data, empty when the home gives none, and the home, opened once by the engine and handed by it alone.
 type Reach struct {
 	Variable func(name string) (string, bool)
 	Pages    []Page
@@ -308,6 +308,16 @@ type Reach struct {
 	Shelf    record.Shelf
 	Now      func() time.Time
 	Data     string
+	Home     func(ctx context.Context) (Home, error)
+}
+
+// value: the home of This Mac as the engine opened it, the one time it is opened: its whole path, the door of its
+// files, and the home the system's list of users gives the account the engine runs as, which HOME may name
+// apart; empty when the directory names none.
+type Home struct {
+	Path    string
+	Files   systemfiles.Files
+	Account string
 }
 
 // value: what the file a machine follows declares under one key, read by the space that owns the file.
@@ -408,14 +418,22 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		}
 		return system.Folder(home)
 	})
-	homed := sync.OnceValues(func() (host.Held, error) {
+	theHome := sync.OnceValues(func() (Home, error) {
 		files, err := door()
+		if err != nil {
+			return Home{}, err
+		}
+		home, _ := source.Variable("HOME")
+		return Home{Path: home, Files: files, Account: system.Account()}, nil
+	})
+	homed := func() (host.Held, error) {
+		home, err := theHome()
 		if err != nil {
 			return nil, err
 		}
-		home, _ := source.Variable("HOME")
-		return host.Home(home, files), nil
-	})
+		return host.Home(home.Path, home.Files), nil
+	}
+	reachHome := func(context.Context) (Home, error) { return theHome() }
 	var home string
 	var port func(ctx context.Context, machine extension.Machine) (systemfiles.RootPort, error)
 	if spaces.Root != nil {
@@ -646,7 +664,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		for _, section := range spaces.Sections {
 			valued[section.Name] = resolved[section.Name]
 		}
-		fleet.given = spaces.Fleet(Reach{Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data})
+		fleet.given = spaces.Fleet(Reach{Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome})
 	}
 	if state != "" {
 		socket = filepath.Join(state, configuration.Socket)

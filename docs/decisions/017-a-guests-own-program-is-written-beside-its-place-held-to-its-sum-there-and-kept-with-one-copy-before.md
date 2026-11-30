@@ -17,6 +17,6 @@ Spwn runs its own program inside each machine it made, and that program must sta
 
 ## Consequences
 
-- No host key is pinned in the new tree yet. The lockdown that prints and pins a guest's key is S4-03b's, and until it lands, every machine is `machine.unpinned` and nothing is pushed. Nothing calls `Keep` yet either: running it at a machine's start, and the engine's wiring of `Pinned` and `Dial` to the link and to the guest's address, come with the start that boots onto a lockdown.
+- The lockdown pins a guest's host key in its record, but nothing hands that pin to `Pinned` yet, so every machine is still `machine.unpinned` and nothing is pushed. Nothing calls `Keep` yet either: running it at a machine's start, and the engine's wiring of `Pinned` and `Dial` to the link and to the guest's address, come with the start that boots onto a lockdown.
 - The proof runs at two levels. A model of a guest in `core/machine/machine/specs` covers every step and every refusal. Against a real OpenSSH, `make sshd-story` builds a throwaway Ubuntu container whose sshd trusts a P-256 key made for the run, and runs the program `specs/adapters/sshd`, signing as an enclave signs, which proves the pin, the quoting, and the push with `.prev`. It needs docker, so it runs by hand on a Linux bench, never on a Mac and with no ssh agent; it is a program, not a test, and `make test` never runs it.
 - A failed update that rolls back leaves no `.prev`: the copy before becomes the program in place again.

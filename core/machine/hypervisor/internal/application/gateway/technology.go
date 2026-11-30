@@ -14,10 +14,16 @@ type Technology interface {
 	Guests(ctx context.Context) ([]contract.Guest, error)
 	// invariant: Boot returns once the guest runs behind the Mac, its run left going. A guest that is not there is
 	// `contract.Missing`.
-	Boot(ctx context.Context, name string) error
+	// Each share is handed to the run under its tag, and its console is written where Console reads it.
+	Boot(ctx context.Context, name string, shares []contract.Share) error
 	// invariant: Bridge boots the guest onto the network through the interface it is given, and takes the proof of its
 	// lockdown to do it: a boot onto the network cannot be asked without one.
-	Bridge(ctx context.Context, name, onto string, proof domain.Proof) error
+	Bridge(ctx context.Context, name, onto string, proof domain.Proof, shares []contract.Share) error
+	// invariant: Fetch makes a stopped guest from an image of a registry, a source already held pinned by its digest,
+	// and reads the system the new guest runs; a name a guest holds is `contract.Taken`.
+	Fetch(ctx context.Context, name, source string) (contract.Made, error)
+	// value: what the guest wrote on its serial console in its last run, then what the hypervisor said of that run.
+	Console(ctx context.Context, name string) (console, said string, err error)
 	// value: the address the guest leased on the network it runs on, waited for at most wait; empty when it leased none.
 	Address(ctx context.Context, name string, network contract.Network, wait time.Duration) (string, error)
 	// invariant: Stop asks the run to end; whether it ended is what Guests says after it.

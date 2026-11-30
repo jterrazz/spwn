@@ -83,7 +83,19 @@ var files = map[string]string{
 	"broken.yaml":   "greeting: [\n",
 	"stranger.yaml": "greeting: hello\nmoat: deep\n",
 	"wrong.yaml":    "greeting: [hello]\n",
+	"loops.yaml":    "loop: [a]\nring: [b]\n",
+	"left.yaml":     "greeting: left\n",
+	"right.yaml":    "greeting: right\n",
+	"split.yaml":    "extends: [left.yaml, right.yaml]\n",
+	"child.yaml":    "extends: Machinefile\nadmin: git\n",
 }
+
+const split = "machinefile.bad-extends: left.yaml and right.yaml give greeting differently, and neither extends the other"
+
+// value: two keys of the proofs that wait on each other.
+var looping = []extension.Key{extension.KeyOf("loop", saying).After("ring"), extension.KeyOf("ring", saying).After("loop")}
+
+const loop = "machinefile.waits-on-itself: loop -> ring -> loop"
 
 const (
 	noFile     = "machinefile.no-file: absent.yaml"
@@ -125,7 +137,7 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		project.Lay(name, []byte(content), 0o644)
 	}
 	root := &held{}
-	part := machinefile.Compose(project, []extension.Key{greeting, admin}, root.port)
+	part := machinefile.Compose(project, append([]extension.Key{greeting, admin}, looping...), root.port)
 	system := systems.Ubuntu().With(say())
 	dev := extensiontest.NewMachine("dev", part).On(system)
 	hello := func(machine string) contract.Step {
@@ -154,6 +166,24 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		{"machinefile.plan", "machinefile.key-refused", []string{"machinefile", "plan", "--on", "dev", "wrong.yaml"}, 2, "", refused},
 		{"machinefile.plan", "machinefile.bad-phase", []string{"machinefile", "plan", "--on", "dev", "Machinefile", "--phase", "dusk"}, 2, "", "machinefile.bad-phase: dusk"},
 		{"machinefile.apply", "machinefile.bad-phase", []string{"machinefile", "apply", "--on", "dev", "Machinefile", "--phase", "dusk", "--yes"}, 2, "", "machinefile.bad-phase: dusk"},
+		{"machinefile.plan", "machinefile.waits-on-itself", []string{"machinefile", "plan", "--on", "dev", "loops.yaml"}, 1, "", loop},
+		{"machinefile.apply", "machinefile.waits-on-itself", []string{"machinefile", "apply", "--on", "dev", "loops.yaml", "--yes"}, 1, "", loop},
+		{"machinefile.diff", "machinefile.waits-on-itself", []string{"machinefile", "diff", "--on", "dev", "loops.yaml"}, 1, "", loop},
+		{"machinefile.plan", "machinefile.bad-extends", []string{"machinefile", "plan", "--on", "dev", "split.yaml"}, 2, "", split},
+		{"machinefile.apply", "machinefile.bad-extends", []string{"machinefile", "apply", "--on", "dev", "split.yaml", "--yes"}, 2, "", split},
+		{"machinefile.diff", "machinefile.bad-extends", []string{"machinefile", "diff", "--on", "dev", "split.yaml"}, 2, "", split},
+		{"machinefile.follow", "machinefile.bad-extends", []string{"machinefile", "follow", "--on", "fen", "split.yaml"}, 2, "", split},
+
+		{"machinefile.explain", "done", []string{"machinefile", "explain", "--on", "dev", "--file", "child.yaml"}, 0,
+			`{"machine":"dev","file":"child.yaml","values":[{"key":"admin","value":"git","from":"child.yaml"},{"key":"greeting","value":"hello","from":"Machinefile"}]}` + "\n", ""},
+		{"machinefile.explain", "done, one key of the file followed", []string{"machinefile", "explain", "--on", "lab", "greeting"}, 0,
+			`{"machine":"lab","file":"Machinefile","values":[{"key":"greeting","value":"hello","from":"Machinefile"}]}` + "\n", ""},
+		{"machinefile.explain", "machinefile.no-key", []string{"machinefile", "explain", "--on", "lab", "moat"}, 2, "", "machinefile.no-key: moat"},
+		{"machinefile.explain", "machinefile.follows-none", []string{"machinefile", "explain", "--on", "dev"}, 2, "", "machinefile.follows-none: dev"},
+		{"machinefile.explain", "machinefile.no-file", []string{"machinefile", "explain", "--on", "dev", "--file", "absent.yaml"}, 2, "", noFile},
+		{"machinefile.explain", "machinefile.bad-file", []string{"machinefile", "explain", "--on", "dev", "--file", "broken.yaml"}, 2, "", badFile},
+		{"machinefile.explain", "machinefile.unreadable", []string{"machinefile", "explain", "--on", "dev", "--file", "../Machinefile"}, 2, "", unreadable},
+		{"machinefile.explain", "machinefile.bad-extends", []string{"machinefile", "explain", "--on", "dev", "--file", "split.yaml"}, 2, "", split},
 
 		{"machinefile.apply", "confirmation.needed", []string{"machinefile", "apply", "--on", "dev", "Machinefile", "--seen", seen}, 2, "",
 			"confirmation.needed: the machine is changed by the plan " + seen + " of Machinefile, and by nothing else"},
@@ -206,6 +236,11 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		{"machinefile.follow", "machinefile.unknown-key", []string{"machinefile", "follow", "--on", "fen", "stranger.yaml"}, 2, "", unknownKey},
 		{"machinefile.plan", "machinefile.follows-none, after every refused follow", []string{"machinefile", "plan", "--on", "fen"}, 2, "", "machinefile.follows-none: fen"},
 		{"machinefile.follow", "done", []string{"machinefile", "follow", "--on", "fen", "quiet.yaml"}, 0, `{"machine":"fen","file":"quiet.yaml","was":""}` + "\n", ""},
+		{"machinefile.list", "done", []string{"machinefile", "list", "--on", "fen"}, 0,
+			`{"machine":"fen","files":[{"file":"quiet.yaml","source":"project","matches":true}]}` + "\n", ""},
+		{"machinefile.list", "done, a file the machine does not match", []string{"machinefile", "list", "--on", "lab"}, 0,
+			`{"machine":"lab","files":[{"file":"Machinefile","source":"project","matches":false}]}` + "\n", ""},
+		{"machinefile.list", "done, following none", []string{"machinefile", "list", "--on", "dev"}, 0, `{"machine":"dev","files":[]}` + "\n", ""},
 		{"machinefile.follow", "done, from another file", []string{"machinefile", "follow", "--on", "fen", "Machinefile"}, 0, `{"machine":"fen","file":"Machinefile","was":"quiet.yaml"}` + "\n", ""},
 		{"machinefile.follow", "machinefile.bad-nightly", []string{"machinefile", "follow", "--on", "fen", "Machinefile", "--nightly", "25:00"}, 2, "", "machinefile.bad-nightly: 25:00"},
 		{"machinefile.follow", "machinefile.bad-nightly, both", []string{"machinefile", "follow", "--on", "fen", "Machinefile", "--nightly", "03:00", "--no-nightly"}, 2, "", "machinefile.bad-nightly: --nightly 03:00 --no-nightly"},
