@@ -24,7 +24,13 @@ var fixturesL19 = []fixture{
 		f["app/cli/messages.yaml"] = strings.Replace(soundMessages, "    - {key: machine, holds: 'The machine named.', empty: true}\n", "", 1)
 	}, "An answer redirected by `spwn use` does not say where it was answered"},
 	{enveloped, "what answers `--json` and writes no machine", func(f map[string]string) {
-		f[envelopeFile] = strings.Replace(soundEnvelope, "\tMachine  string `json:\"machine,omitempty\"`\n", "", 1)
+		f[envelopeFile] = strings.Replace(soundEnvelope, "\tMachine  *string `json:\"machine\"`\n", "", 1)
+	}, ""},
+	{enveloped, "an envelope that leaves its machine out when it is empty", func(f map[string]string) {
+		f[envelopeFile] = strings.Replace(soundEnvelope, "`json:\"machine\"`", "`json:\"machine,omitempty\"`", 1)
+	}, "A reader of `--json` meets a key one day and not the next"},
+	{enveloped, "an envelope that leaves its citation out until one is printed", func(f map[string]string) {
+		f[envelopeFile] = strings.Replace(soundEnvelope, "`json:\"citation\"`", "`json:\"citation,omitzero\"`", 1)
 	}, ""},
 	{enveloped, "a key that does not say what it holds", func(f map[string]string) {
 		f["app/cli/messages.yaml"] = strings.Replace(soundMessages, "holds: 'Where it is read.'", "holds: ''", 1)

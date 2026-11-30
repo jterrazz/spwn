@@ -11,12 +11,16 @@ app/cli/messages.yaml: the key `machine` of the envelope says it may be empty: f
 -- a command line that reserves no machine --
 app/cli/messages.yaml: the envelope of `--json` holds the keys [data citation]: it is [data citation machine], in that order, and nothing else
 -- what answers `--json` and writes no machine --
-app/cli/infrastructure/outbound/data: writes no key `machine`: what answers `--json` writes the envelope, [data citation machine], and `citation` is null until one is printed
+app/cli/infrastructure/outbound/data: writes no key `machine`, always: what answers `--json` writes every key of the envelope, [data citation machine], each null when it is empty, never left out
 app/cli/infrastructure/outbound/data: its envelope writes the keys [data citation]: it is [data citation machine], in that order, and nothing else
+-- an envelope that leaves its machine out when it is empty --
+app/cli/infrastructure/outbound/data: writes no key `machine`, always: what answers `--json` writes every key of the envelope, [data citation machine], each null when it is empty, never left out
+-- an envelope that leaves its citation out until one is printed --
+app/cli/infrastructure/outbound/data: writes no key `citation`, always: what answers `--json` writes every key of the envelope, [data citation machine], each null when it is empty, never left out
 -- a key that does not say what it holds --
 app/cli/messages.yaml: the key `citation` of the envelope does not say what it holds
 -- what answers `--json` and writes no citation --
-app/cli/infrastructure/outbound/data: writes no key `citation`: what answers `--json` writes the envelope, [data citation machine], and `citation` is null until one is printed
+app/cli/infrastructure/outbound/data: writes no key `citation`, always: what answers `--json` writes every key of the envelope, [data citation machine], each null when it is empty, never left out
 app/cli/infrastructure/outbound/data: its envelope writes the keys [data machine]: it is [data citation machine], in that order, and nothing else
 -- an answer written outside the envelope --
 app/cli/infrastructure/outbound/data: writes `document` as JSON outside the envelope: every answer of `--json` is `envelope{...}`, and a failure is the one document `failed(...)` forms

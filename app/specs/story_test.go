@@ -43,7 +43,7 @@ esac
 }
 
 // value: what one beat of the clock answers, on a call no presenter draws yet: its document, as data.
-const beat = `{"data":{"machine":"dev","jobs":["activity.sample","awake.guard"]},"citation":null}` + "\n"
+const beat = `{"data":{"machine":"dev","jobs":["activity.sample","awake.guard"]},"citation":null,"machine":null}` + "\n"
 
 // invariant: one story crosses the core and every extension the program lists, through the built binary and nothing
 // else: the program is opened as Spwn Next opens it, its engine in the project and its stdin held by the proof, and
@@ -77,7 +77,7 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 			"the machine is not running, and an agent works only on a running machine: lab\n  repair: start it with `machines start <machine>`, then place the agent again\n"},
 		{"a machine the released Spwn runs is never started here", []string{"machines", "start", "lab"}, 2, "",
 			released1("lab")},
-		{"the agent is placed", []string{"agents", "start", "ada", "dev"}, 0, `{"data":{"agent":"ada","machine":"dev"},"citation":null}` + "\n", ""},
+		{"the agent is placed", []string{"agents", "start", "ada", "dev"}, 0, `{"data":{"agent":"ada","machine":"dev"},"citation":null,"machine":null}` + "\n", ""},
 		{"the machine says its pages, the core's own first, each one blocks", []string{"machines", "show", "dev", "--json"}, 0,
 			`{"data":{"name":"dev","state":"running","pages":[` +
 				`{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},` +
@@ -85,7 +85,7 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 				`{"id":"activity","title":"Activity","icon":"pulse","order":1,"pattern":"dashboard","call":"activity.show"},` +
 				`{"id":"awake","title":"Awake","icon":"sun","order":5,"pattern":"dashboard","call":"awake.show"},` +
 				`{"id":"automations","title":"Automations","icon":"layers","order":6,"pattern":"table","call":"automations.list"},` +
-				`{"id":"storage","title":"Storage","icon":"database","order":2,"pattern":"dashboard","call":"storage.show"}]},"citation":null}` + "\n", ""},
+				`{"id":"storage","title":"Storage","icon":"database","order":2,"pattern":"dashboard","call":"storage.show"}]},"citation":null,"machine":null}` + "\n", ""},
 		{"the machine is signed in, and the code its provider asks for is answered", []string{"accounts", "sign-in", "--on", "dev", "npm"}, 0,
 			`{"data":{"machine":"dev","provider":"npm","code":"1A2B-3C4D"},"citation":null,"machine":"dev"}` + "\n", ""},
 		{"the answer its page is drawn from says so", []string{"accounts", "list", "--on", "dev", "--json"}, 0,

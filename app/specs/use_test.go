@@ -21,7 +21,7 @@ func TestUseKeepsTheChoiceWithSpwnClosed(t *testing.T) {
 		args   []string
 		answer string
 	}{
-		{[]string{"use", "--json"}, `{"data":{"terminal":"t1","machine":"This Mac","before":"","since":""},"citation":null}`},
+		{[]string{"use", "--json"}, `{"data":{"terminal":"t1","machine":"This Mac","before":"","since":""},"citation":null,"machine":null}`},
 		{[]string{"use", "build", "--json"}, chosen},
 		{[]string{"use", "--json"}, chosen},
 	} {

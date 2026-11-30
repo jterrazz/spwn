@@ -972,7 +972,7 @@ const (
 	soundNotice   = "package page\n\nfunc (Notice) block() string { return \"notice\" }\n\ntype (\n\tNotice struct {\n\t\tAction Button `json:\"action,omitempty\"`\n\t\tDetail string `json:\"detail\"`\n\t}\n)\n"
 	soundPage     = "type Page struct {\n\tID string `json:\"id\"`\n}\n"
 	soundIcons    = "package page\n\ntype Icon string\n\nconst (\n\tKeyIcon    Icon = \"key\"\n\tLayersIcon Icon = \"layers\"\n)\n"
-	soundEnvelope = "package data\n\ntype envelope struct {\n\tData     any  `json:\"data\"`\n\tCitation *int `json:\"citation\"`\n\tMachine  string `json:\"machine,omitempty\"`\n}\n"
+	soundEnvelope = "package data\n\ntype envelope struct {\n\tData     any  `json:\"data\"`\n\tCitation *int `json:\"citation\"`\n\tMachine  *string `json:\"machine\"`\n}\n"
 	envelopeFile  = "app/cli/infrastructure/outbound/data/json.go"
 	// value: a table of presenters that draws one call of the sound tree, and the pending list of the others.
 	soundPresenters   = "package presenter\n\nvar presenters = map[string]func(any) bool{\n\t\"machines.list\": fleet,\n}\n"

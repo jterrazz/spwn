@@ -5,5 +5,5 @@ runs:
       timeout: 1500
       exit: 124
       stdout: |
-          {"data":{"lines":[]},"citation":null}
+          {"data":{"lines":[]},"citation":null,"machine":null}
       stderr: ''

@@ -138,7 +138,7 @@ func TestTheDataOfARedirectedCommandIsTheDataOfOn(t *testing.T) {
 	if want := `{"data":"plugins list --on build","citation":null,"machine":"build"}` + "\n"; used != want {
 		t.Errorf("by use %q, want %q", used, want)
 	}
-	if here, _ := answer("t2", "plugins", "list", "--json"); here != `{"data":"plugins list","citation":null}`+"\n" {
+	if here, _ := answer("t2", "plugins", "list", "--json"); here != `{"data":"plugins list","citation":null,"machine":null}`+"\n" {
 		t.Errorf("on This Mac %q", here)
 	}
 }
@@ -166,14 +166,14 @@ func TestUseKeepsTheMachineOfThisTerminalWithSpwnClosed(t *testing.T) {
 		exit     int
 		says     string
 	}{
-		{"t1", []string{"use"}, 0, `{"data":{"terminal":"t1","machine":"This Mac","before":"","since":""},"citation":null}`},
+		{"t1", []string{"use"}, 0, `{"data":{"terminal":"t1","machine":"This Mac","before":"","since":""},"citation":null,"machine":null}`},
 		{"t1", []string{"use", "-"}, 2, `"code":"engine.none-before"`},
-		{"t1", []string{"use", "mini/build"}, 0, `{"data":{"terminal":"t1","machine":"mini/build","before":"This Mac",` + at + `},"citation":null}`},
-		{"t2", []string{"use"}, 0, `{"data":{"terminal":"t2","machine":"This Mac","before":"","since":""},"citation":null}`},
-		{"t1", []string{"use"}, 0, `{"data":{"terminal":"t1","machine":"mini/build","before":"This Mac",` + at + `},"citation":null}`},
-		{"t1", []string{"use", "-"}, 0, `{"data":{"terminal":"t1","machine":"This Mac","before":"mini/build",` + at + `},"citation":null}`},
-		{"t1", []string{"use", "-"}, 0, `{"data":{"terminal":"t1","machine":"mini/build","before":"This Mac",` + at + `},"citation":null}`},
-		{"t1", []string{"use", "This Mac"}, 0, `{"data":{"terminal":"t1","machine":"This Mac","before":"mini/build",` + at + `},"citation":null}`},
+		{"t1", []string{"use", "mini/build"}, 0, `{"data":{"terminal":"t1","machine":"mini/build","before":"This Mac",` + at + `},"citation":null,"machine":null}`},
+		{"t2", []string{"use"}, 0, `{"data":{"terminal":"t2","machine":"This Mac","before":"","since":""},"citation":null,"machine":null}`},
+		{"t1", []string{"use"}, 0, `{"data":{"terminal":"t1","machine":"mini/build","before":"This Mac",` + at + `},"citation":null,"machine":null}`},
+		{"t1", []string{"use", "-"}, 0, `{"data":{"terminal":"t1","machine":"This Mac","before":"mini/build",` + at + `},"citation":null,"machine":null}`},
+		{"t1", []string{"use", "-"}, 0, `{"data":{"terminal":"t1","machine":"mini/build","before":"This Mac",` + at + `},"citation":null,"machine":null}`},
+		{"t1", []string{"use", "This Mac"}, 0, `{"data":{"terminal":"t1","machine":"This Mac","before":"mini/build",` + at + `},"citation":null,"machine":null}`},
 		{"", []string{"use"}, 2, `"code":"engine.no-terminal"`},
 		{"../t1", []string{"use", "build"}, 2, `"code":"engine.no-terminal"`},
 	} {

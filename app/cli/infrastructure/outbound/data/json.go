@@ -17,13 +17,20 @@ type Citation struct {
 
 // invariant: `--json` answers one envelope: the document the call answered under `data`, then `citation`, which is
 // null until a citation is printed, then `machine`, the machine the command line named for a command that acts on
-// one, by `--on` or by `use`. The first two are always written, so a reader of the wire meets the same two keys the
-// day a citation comes; `machine` is written only where a machine was named, so an answer for This Mac reads as it
-// always did.
+// one, by `--on` or by `use`, null when none was named. The three keys are always written, so a reader of the wire
+// meets the same three keys whatever the answer.
 type envelope struct {
 	Data     any       `json:"data"`
 	Citation *Citation `json:"citation"`
-	Machine  string    `json:"machine,omitempty"`
+	Machine  *string   `json:"machine"`
+}
+
+// value: the machine an envelope names: none, null on the wire, when the command line named none.
+func named(machine string) *string {
+	if machine == "" {
+		return nil
+	}
+	return &machine
 }
 
 type errorDocument struct {
@@ -48,7 +55,7 @@ func (j JSON) Answer(a gateway.Answer) {
 		fmt.Fprint(j.Out, a.Words)
 		return
 	}
-	writeJSON(j.Out, envelope{Data: a.Document, Machine: a.Machine})
+	writeJSON(j.Out, envelope{Data: a.Document, Machine: named(a.Machine)})
 }
 
 func (j JSON) Refuse(r gateway.Refusal) {

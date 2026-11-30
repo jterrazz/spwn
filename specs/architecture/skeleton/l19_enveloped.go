@@ -48,8 +48,8 @@ func (t Tree) enveloped() []string {
 		}
 	}
 	for _, key := range envelopeKeys {
-		if !strings.Contains(written, "`json:\""+key+"\"`") && !strings.Contains(written, "`json:\""+key+",") {
-			v = append(v, fmt.Sprintf("%s: writes no key `%s`: what answers `--json` writes the envelope, %v, and `citation` is null until one is printed", envelopeWriter, key, envelopeKeys))
+		if !strings.Contains(written, "`json:\""+key+"\"`") {
+			v = append(v, fmt.Sprintf("%s: writes no key `%s`, always: what answers `--json` writes every key of the envelope, %v, each null when it is empty, never left out", envelopeWriter, key, envelopeKeys))
 		}
 	}
 	if shape := envelopeShape.FindStringSubmatch(written); shape != nil {

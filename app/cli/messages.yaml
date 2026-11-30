@@ -65,6 +65,6 @@ envelope:
       }
     - {
           key: machine,
-          holds: 'The machine the command answered for, as --on or spwn use named it; left out when none was named, and the command ran on this Mac.',
+          holds: 'The machine the command answered for, as --on or spwn use named it; null when none was named, and the command ran on this Mac.',
           empty: true,
       }
