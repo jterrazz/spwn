@@ -1,0 +1,8 @@
+description: a job the user's domain does not hold is no process to boot out, and the run exits 3
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: bootout gui/501/sh.spwn.proof.none
+      exit: 3
+      stderr: |
+          Boot-out failed: 3: No such process

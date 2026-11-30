@@ -35,13 +35,15 @@ type Declaration[In, Out any] struct {
 }
 
 // value: one field of a call's In, named by its `json` tag; `call:"argument"` makes it a positional word of the
-// command, `call:"argument,optional"` one that may be left out, after every other argument, `call:"flag"` a
-// `--name value`, `call:"switch"` a `--name` that holds no value, `true` when it is given. A flag or a switch may also
-// be written by one letter, its `short:"m"`, as `-m value`, or `-f` for a switch. A flag held by a pointer to a
-// string is nil when it is not given, so the call tells it from a flag given empty.
+// command, `call:"argument,optional"` one that may be left out, after every other argument, `call:"words"` the last
+// of them, which takes every word left, `call:"flag"` a `--name value`, `call:"switch"` a `--name` that holds no
+// value, `true` when it is given. A flag or a switch may also be written by one letter, its `short:"m"`, as
+// `-m value`, or `-f` for a switch. A flag held by a pointer to a string is nil when it is not given, so the call
+// tells it from a flag given empty.
 type Input struct {
 	Name     string
 	Argument bool
+	Rest     bool
 	Optional bool
 	Switch   bool
 	Help     string
@@ -193,14 +195,17 @@ func inputsOf(in reflect.Type) ([]Input, error) {
 		case how == "flag" && held.Kind() == reflect.Pointer:
 			held = held.Elem()
 		}
+		argument := how == "argument" || how == "words"
 		switch {
 		case held.Kind() != reflect.String:
 			return nil, fmt.Errorf("input %s is not a string, the one kind this core derives, nor a flag held by a pointer to one", field.Name)
 		case name == "":
 			return nil, fmt.Errorf("input %s has no json name", field.Name)
-		case how != "argument" && how != "flag" && how != "switch":
-			return nil, fmt.Errorf("input %s is none of `call:\"argument\"`, `call:\"flag\"` and `call:\"switch\"`", field.Name)
-		case short != "" && how == "argument":
+		case !argument && how != "flag" && how != "switch":
+			return nil, fmt.Errorf("input %s is none of `call:\"argument\"`, `call:\"words\"`, `call:\"flag\"` and `call:\"switch\"`", field.Name)
+		case argument && slices.ContainsFunc(inputs, func(in Input) bool { return in.Rest }):
+			return nil, fmt.Errorf("input %s is an argument after the words, which take every word left", field.Name)
+		case short != "" && argument:
 			return nil, fmt.Errorf("input %s is written by a letter and is no flag", field.Name)
 		case short != "" && (len(short) != 1 || short[0] < 'a' || short[0] > 'z'):
 			return nil, fmt.Errorf("input %s is written by %q, which is not one small letter", field.Name, short)
@@ -211,7 +216,7 @@ func inputsOf(in reflect.Type) ([]Input, error) {
 		case how == "argument" && !optional && slices.ContainsFunc(inputs, func(in Input) bool { return in.Optional }):
 			return nil, fmt.Errorf("input %s is an argument needed after one that may be left out", field.Name)
 		}
-		inputs = append(inputs, Input{Name: name, Argument: how == "argument", Optional: optional, Switch: how == "switch", Help: field.Tag.Get("help"), Short: short})
+		inputs = append(inputs, Input{Name: name, Argument: argument, Rest: how == "words", Optional: optional, Switch: how == "switch", Help: field.Tag.Get("help"), Short: short})
 	}
 	return inputs, nil
 }
