@@ -1,6 +1,6 @@
 extension: storage
 summary: 'See what a machine keeps, and free what it can rebuild.'
-api: 21
+api: 22
 status: living
 space: machine
 grants:

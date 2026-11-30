@@ -1,6 +1,6 @@
 extension: automations
 summary: 'See what a machine runs with no window, and remove what should not.'
-api: 21
+api: 22
 status: living
 space: machine
 grants:

@@ -12,7 +12,7 @@ Every concept of the API is a field of `extension.Extension`, and each one is us
 | Grant `host-files`     |            |            |         |               | yes       | 1       |
 | Grant `run-as-root`    |            |            | yes     |               |           | 1       |
 | Grant `home-files`     |            |            |         | yes           |           | 1       |
-| `Admin`                |            |            | yes     |               |           | 1       |
+| `AdminPlan`            |            |            | yes     |               |           | 1       |
 | `Home`                 |            |            |         | yes           |           | 1       |
 | `Kind`                 | yes        |            |         |               |           | 1       |
 | `Call`                 | yes        | yes        | yes     | yes           | yes       | 5       |

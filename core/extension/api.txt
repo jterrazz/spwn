@@ -1,4 +1,4 @@
-api: 21
+api: 22
 
 const (
 	AsArgument	Place	= "argument"
@@ -111,7 +111,7 @@ const (
 	TakesSecret	Value	= "secret"
 )
 
-const API = 21
+const API = 22
 
 const ThisMac = "This Mac"
 
@@ -225,6 +225,14 @@ type (
 	Item		= page.Item
 )
 
+type AdminPlan struct {
+	Name	string
+
+	Does	[]Step
+
+	Undo	[]Step
+}
+
 type Call func(Machine) Handler
 
 type Check struct {
@@ -275,7 +283,7 @@ type Extension struct {
 	Space	Space
 	Grants	[]Grant
 
-	Admin	[]string
+	Admin	[]AdminPlan
 
 	Home		[]string
 	Kinds		[]Kind
@@ -368,7 +376,7 @@ type Machine interface {
 
 	Engine() int
 
-	Root(ctx context.Context, steps []Step) (Rooted, error)
+	Root(ctx context.Context, plan string) (Rooted, error)
 
 	Read(ctx context.Context, folder, name string) ([]byte, error)
 
@@ -427,7 +435,7 @@ type Ran struct {
 }
 
 type Rooted interface {
-	Run(ctx context.Context, step Step) (Ran, error)
+	Run(ctx context.Context) error
 
 	End(ctx context.Context) error
 }
