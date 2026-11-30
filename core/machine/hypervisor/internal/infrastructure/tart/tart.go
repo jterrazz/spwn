@@ -105,6 +105,7 @@ func (t *Tart) Guests(ctx context.Context) ([]contract.Guest, error) {
 		Name    string
 		Source  string
 		Running bool
+		Disk    int
 	}
 	if err := json.Unmarshal([]byte(ran.Output), &listed); err != nil {
 		return nil, fmt.Errorf("tart list: %w", err)
@@ -112,7 +113,7 @@ func (t *Tart) Guests(ctx context.Context) ([]contract.Guest, error) {
 	guests := []contract.Guest{}
 	for _, one := range listed {
 		if one.Source == "local" {
-			guests = append(guests, contract.Guest{Name: one.Name, Running: one.Running})
+			guests = append(guests, contract.Guest{Name: one.Name, Running: one.Running, Disk: one.Disk})
 		}
 	}
 	slices.SortFunc(guests, func(a, b contract.Guest) int { return cmp.Compare(a.Name, b.Name) })
@@ -228,6 +229,24 @@ func (t *Tart) system(ctx context.Context, name string) (contract.Made, error) {
 		return contract.Made{}, fmt.Errorf("tart clone %s: a system %q this build does not run", name, written.OS)
 	}
 	return contract.Made{System: system}, nil
+}
+
+// invariant: a resize is one `tart set`, naming only what it changes; nothing to change runs nothing.
+func (t *Tart) Resize(ctx context.Context, name string, size contract.Size) error {
+	args := []string{"set", name}
+	for _, given := range []struct {
+		flag  string
+		value int
+	}{{"--cpu", size.CPUs}, {"--memory", size.Memory}, {"--disk-size", size.Disk}} {
+		if given.value > 0 {
+			args = append(args, given.flag, strconv.Itoa(given.value))
+		}
+	}
+	if len(args) == 2 {
+		return nil
+	}
+	_, err := t.ask(ctx, name, args...)
+	return err
 }
 
 func (t *Tart) Delete(ctx context.Context, name string) error {

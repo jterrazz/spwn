@@ -104,8 +104,8 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 		{"a call of an extension on no machine is refused in the words of the API", []string{"storage", "show", "ghost"}, 2, "",
 			"this host has no machine of that name: ghost\n  repair: run `machines list` to read the names\n"},
 		{"deleting the machine lists the loss and stops", []string{"machines", "delete", "dev"}, 2, "",
-			"the call destroys what is named above, and nothing confirmed it: the machine dev, its disk and everything on it\n  repair: read what is lost, then run it again with --yes\n"},
-		{"with the word, it is still the released Spwn's to delete", []string{"machines", "delete", "dev", "--yes"}, 2, "",
+			"the call destroys what is named above, and its name was not typed again to confirm it: the machine dev, its disk and everything on it\n  repair: read what is lost, then run it again with --confirm and that name\n"},
+		{"with its name, it is still the released Spwn's to delete", []string{"machines", "delete", "dev", "--confirm", "dev"}, 2, "",
 			released1("dev")},
 	}
 	for _, s := range story {

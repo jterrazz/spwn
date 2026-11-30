@@ -1,10 +1,13 @@
 package own
 
 import (
+	"cmp"
 	"context"
 	"errors"
+	"slices"
 	"time"
 
+	systemcontract "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/kernel/record"
 	hypervisor "spwn.sh/core/machine/hypervisor/contract"
@@ -22,6 +25,12 @@ type Host struct {
 	Open  func(ctx context.Context) (hypervisor.Hypervisor, error)
 	Book  record.Book[Record]
 	Clock func() time.Time
+	// value: how long a guest is given to end its own run when it is stopped, and how often it is looked at; zero is
+	// two minutes and a second.
+	Grace, Look time.Duration
+	// value: the port of root in a guest, over the guest's own run, as `core/engine/system` gives it; none sends no
+	// poweroff, so every stop is the hard stop.
+	Root func(name string, made bool, run func(ctx context.Context, argv []string) (systemcontract.Ran, error)) systemcontract.RootPort
 }
 
 // invariant: the fleet is the guests that hold a record: a guest of the folder with no record was made by hand and
@@ -57,7 +66,7 @@ func (h *Host) Machines(ctx context.Context) ([]domain.Machine, error) {
 		if system == unread {
 			system = domain.MacOS
 		}
-		fleet = append(fleet, domain.Machine{Name: guest.Name, State: state, System: system})
+		fleet = append(fleet, domain.Machine{Name: guest.Name, State: state, System: system, Disk: guest.Disk, Ephemeral: kept.Ephemeral})
 	}
 	return fleet, nil
 }
@@ -72,18 +81,87 @@ func (h *Host) Start(ctx context.Context, name string) error {
 	return opened.Start(ctx, name, hypervisor.Behind, nil)
 }
 
+// invariant: a machine is stopped by its own shutdown first: its poweroff line is sent through its dial, and a guest
+// that took it, or is already going down, is given its grace to end its run; one that never answered, refused while
+// not going down, or outlived its grace is stopped hard by the hypervisor.
 func (h *Host) Stop(ctx context.Context, name string) error {
 	opened, err := h.Open(ctx)
 	if err != nil {
 		return err
 	}
+	system := domain.MacOS
+	if fleet, err := h.Machines(ctx); err == nil {
+		if machine, err := domain.Find(fleet, name); err == nil {
+			system = machine.System
+		}
+	}
+	run := func(ctx context.Context, argv []string) (systemcontract.Ran, error) {
+		ran, err := opened.Exec(ctx, name, argv)
+		return systemcontract.Ran{Output: ran.Output, Exit: ran.Exit}, err
+	}
+	poweroff := h.powerOff(ctx, name, system, run)
+	var down *domain.Answer
+	if line := domain.GoingDown(system); line != nil && !poweroff.Dropped && poweroff.Exit != 0 {
+		ran, err := run(ctx, line)
+		down = &domain.Answer{Exit: ran.Exit, Dropped: err != nil}
+	}
+	if domain.Ends(poweroff, down) == domain.OwnShutdown && h.ended(ctx, opened, name) {
+		return nil
+	}
 	return opened.Stop(ctx, name)
 }
 
+// invariant: the poweroff runs as root through the one port of root, as a guest Spwn made, which every machine of
+// this fleet is by its record; a port that refuses it is a poweroff that never answered.
+func (h *Host) powerOff(ctx context.Context, name, system string, run func(context.Context, []string) (systemcontract.Ran, error)) domain.Answer {
+	program, words := domain.PowerOff(system)
+	command := systemcontract.Command{Program: program, Args: words}
+	if h.Root == nil {
+		return domain.Answer{Dropped: true}
+	}
+	authorized, err := h.Root(name, true, run).Authorize(ctx, []systemcontract.Admin{{Does: "power the machine " + name + " off", Command: command}})
+	if err != nil {
+		return domain.Answer{Dropped: true}
+	}
+	defer func() { _ = authorized.End(context.WithoutCancel(ctx)) }()
+	ran, err := authorized.Run(ctx, command)
+	return domain.Answer{Exit: ran.Exit, Dropped: err != nil}
+}
+
+// value: how long a guest is given to end its own run, and how often it is looked at meanwhile.
+const (
+	grace = 2 * time.Minute
+	look  = time.Second
+)
+
+// value: whether the guest ended its run within its grace.
+func (h *Host) ended(ctx context.Context, opened hypervisor.Hypervisor, name string) bool {
+	deadline := time.Now().Add(cmp.Or(h.Grace, grace))
+	for {
+		guests, err := opened.Guests(ctx)
+		if err != nil {
+			return false
+		}
+		if !slices.ContainsFunc(guests, func(g hypervisor.Guest) bool { return g.Name == name && g.Running }) {
+			return true
+		}
+		if time.Now().After(deadline) {
+			return false
+		}
+		select {
+		case <-ctx.Done():
+			return false
+		case <-time.After(cmp.Or(h.Look, look)):
+		}
+	}
+}
+
 // invariant: the record that says Spwn made the machine is written before the guest is made, so no guest of the
-// engine's making is ever left without one; a make that fails takes its record back. A name a guest or a record holds
-// is taken, and nothing is made over it.
-func (h *Host) Create(ctx context.Context, name, image string) error {
+// engine's making is ever left without one; a make that fails takes its record back, and its guest when one was made.
+// A name a guest or a record holds is taken, and nothing is made over it. A disk under the image's, or under 256G for
+// a machine running macOS, is refused; a machine running macOS made from an image of a smaller disk is given 256G.
+func (h *Host) Create(ctx context.Context, order domain.Order) error {
+	name, image := order.Name, order.Image
 	opened, err := h.Open(ctx)
 	if err != nil {
 		return err
@@ -92,31 +170,75 @@ func (h *Host) Create(ctx context.Context, name, image string) error {
 	if err != nil {
 		return err
 	}
-	for _, guest := range guests {
+	source := -1
+	for i, guest := range guests {
 		if guest.Name == name {
 			return contract.Taken.Of(name)
+		}
+		if guest.Name == image {
+			source = i
+		}
+	}
+	if source >= 0 {
+		if _, err := domain.Disk(name, "", guests[source].Disk, order.Size.Disk); err != nil {
+			return err
 		}
 	}
 	err = h.Book.Amend(ctx, name, func(_ Record, found bool) ([]byte, error) {
 		if found {
 			return nil, contract.Taken.Of(name)
 		}
-		return Written(Record{Name: name, Image: image, System: unread, Made: h.Clock().UTC().Format(time.RFC3339)})
+		return Written(Record{Name: name, Image: image, System: unread, Made: h.Clock().UTC().Format(time.RFC3339), Ephemeral: order.Ephemeral})
 	})
 	if err != nil {
 		return err
 	}
 	made, err := opened.Create(ctx, name, image)
 	if err != nil {
-		if forgot := h.Book.Delete(context.WithoutCancel(ctx), name); forgot != nil {
-			return errors.Join(refused(name, image, err), forgot)
-		}
-		return refused(name, image, err)
+		return h.forget(ctx, nil, name, refused(name, image, err))
+	}
+	if source < 0 {
+		return h.forget(ctx, opened, name, contract.NoImage.Of(image))
+	}
+	disk, err := domain.Disk(name, string(made.System), guests[source].Disk, order.Size.Disk)
+	if err != nil {
+		return h.forget(ctx, opened, name, err)
+	}
+	size := hypervisor.Size{CPUs: order.Size.CPUs, Memory: order.Size.Memory, Disk: disk}
+	if err := opened.Resize(ctx, name, size); err != nil {
+		return h.forget(ctx, opened, name, err)
 	}
 	return h.Book.Amend(ctx, name, func(kept Record, _ bool) ([]byte, error) {
 		kept.System = string(made.System)
 		return Written(kept)
 	})
+}
+
+// invariant: a make that fails leaves nothing: its guest, when one was made, is deleted before its record, so a guest
+// of the engine's making is never left without one.
+func (h *Host) forget(ctx context.Context, opened hypervisor.Hypervisor, name string, why error) error {
+	ctx = context.WithoutCancel(ctx)
+	if opened != nil {
+		if err := opened.Delete(ctx, name); err != nil {
+			return errors.Join(why, err)
+		}
+	}
+	if err := h.Book.Delete(ctx, name); err != nil {
+		return errors.Join(why, err)
+	}
+	return why
+}
+
+func (h *Host) Resize(ctx context.Context, name string, size domain.Size) error {
+	opened, err := h.Open(ctx)
+	if err != nil {
+		return err
+	}
+	err = opened.Resize(ctx, name, hypervisor.Size{CPUs: size.CPUs, Memory: size.Memory, Disk: size.Disk})
+	if is(err, hypervisor.Running) {
+		return contract.Running.Of(name)
+	}
+	return err
 }
 
 func refused(name, image string, err error) error {

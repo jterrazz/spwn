@@ -108,6 +108,8 @@ func TestEveryRunOfTartIsToldTheEnginesOwnFolderOfGuests(t *testing.T) {
 	_, _ = technology.Address(ctx, "dev", contract.Bridged, time.Second)
 	_ = technology.Stop(ctx, "dev")
 	_ = technology.Delete(ctx, "dev")
+	_ = technology.Resize(ctx, "dev", contract.Size{CPUs: 4, Disk: 256})
+	_ = technology.Resize(ctx, "dev", contract.Size{})
 	_, _ = technology.Exec(ctx, "dev", []string{"true"})
 	_, _ = technology.Interface(ctx)
 	runs := map[string]bool{}
@@ -132,6 +134,7 @@ func TestEveryRunOfTartIsToldTheEnginesOwnFolderOfGuests(t *testing.T) {
 		binary + " ip dev --wait 1 --resolver arp",
 		binary + " stop --timeout 30 dev",
 		binary + " delete dev",
+		binary + " set dev --cpu 4 --disk-size 256",
 		binary + " exec dev true",
 		"/sbin/route -n get default",
 	} {
@@ -153,11 +156,20 @@ func told(t *testing.T, answers func(system.Command) system.Ran) *tart.Tart {
 
 func TestAnImageTartCachedFromARegistryIsNoGuest(t *testing.T) {
 	technology := told(t, func(system.Command) system.Ran {
-		return system.Ran{Output: `[{"Name":"ghcr.io/cirruslabs/macos-tahoe-base:latest","Source":"OCI","Running":false},{"Name":"dev","Source":"local","Running":true}]`}
+		return system.Ran{Output: `[{"Name":"ghcr.io/cirruslabs/macos-tahoe-base:latest","Source":"OCI","Running":false},{"Name":"dev","Source":"local","Running":true,"Disk":256}]`}
 	})
 	guests, err := technology.Guests(context.Background())
-	if err != nil || !slices.Equal(guests, []contract.Guest{{Name: "dev", Running: true}}) {
-		t.Fatalf("Guests = %v, %v; want dev alone", guests, err)
+	if err != nil || !slices.Equal(guests, []contract.Guest{{Name: "dev", Running: true, Disk: 256}}) {
+		t.Fatalf("Guests = %v, %v; want dev alone, its disk of 256 GB", guests, err)
+	}
+}
+
+// invariant: a resize that changes nothing runs nothing.
+func TestAResizeThatChangesNothingRunsNoTart(t *testing.T) {
+	ran := 0
+	technology := told(t, func(system.Command) system.Ran { ran++; return system.Ran{} })
+	if err := technology.Resize(context.Background(), "dev", contract.Size{}); err != nil || ran != 0 {
+		t.Errorf("Resize of nothing = %v, %d runs; want none", err, ran)
 	}
 }
 

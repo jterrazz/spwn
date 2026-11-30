@@ -131,7 +131,11 @@ func (h *Host) Delete(_ context.Context, name string) error {
 }
 
 // invariant: no machine is made here: the machines of this host are the released Spwn's.
-func (h *Host) Create(_ context.Context, name, _ string) error {
+func (h *Host) Create(_ context.Context, order domain.Order) error {
+	return contract.Released.Of(order.Name)
+}
+
+func (h *Host) Resize(_ context.Context, name string, _ domain.Size) error {
 	return contract.Released.Of(name)
 }
 

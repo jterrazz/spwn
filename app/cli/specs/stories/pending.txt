@@ -467,12 +467,15 @@ failure hypervisor.unstopped
 failure journal.unread
 failure machine.already-running
 failure machine.bad-name
+failure machine.bad-size
 failure machine.host-failed
+failure machine.kept
 failure machine.no-image
 failure machine.no-machine
 failure machine.not-running
 failure machine.released
 failure machine.running
+failure machine.small-disk
 failure machine.taken
 failure machine.two-macs
 failure machinefile.bad-file

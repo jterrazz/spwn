@@ -22,6 +22,8 @@ type Host struct {
 	Changes []domain.Machine
 	// value: the images a machine is made from; none is any image at all.
 	Images []string
+	// value: the disk of every image, in gigabytes.
+	Disk int
 }
 
 func New(fleet ...domain.Machine) *Host {
@@ -65,15 +67,34 @@ func (h *Host) Delete(_ context.Context, name string) error {
 	return nil
 }
 
-func (h *Host) Create(_ context.Context, name, image string) error {
-	if slices.ContainsFunc(h.fleet, func(machine domain.Machine) bool { return machine.Name == name }) {
-		return contract.Taken.Of(name)
+// invariant: a machine is made with the disk its order gives, else the one of the image, Disk.
+func (h *Host) Create(_ context.Context, order domain.Order) error {
+	if slices.ContainsFunc(h.fleet, func(machine domain.Machine) bool { return machine.Name == order.Name }) {
+		return contract.Taken.Of(order.Name)
 	}
-	if h.Images != nil && !slices.Contains(h.Images, image) {
-		return contract.NoImage.Of(image)
+	if h.Images != nil && !slices.Contains(h.Images, order.Image) {
+		return contract.NoImage.Of(order.Image)
 	}
-	h.set(domain.Machine{Name: name, State: domain.Stopped})
+	disk, err := domain.Disk(order.Name, "", h.Disk, order.Size.Disk)
+	if err != nil {
+		return err
+	}
+	h.fleet = append(h.fleet, domain.Machine{Name: order.Name, State: domain.Stopped, Disk: cmp.Or(disk, h.Disk), Ephemeral: order.Ephemeral})
 	return nil
+}
+
+func (h *Host) Resize(_ context.Context, name string, size domain.Size) error {
+	for i, machine := range h.fleet {
+		switch {
+		case machine.Name != name:
+		case machine.State == domain.Running:
+			return contract.Running.Of(name)
+		default:
+			h.fleet[i].Disk = cmp.Or(size.Disk, machine.Disk)
+			return nil
+		}
+	}
+	return contract.NoMachine.Of(name)
 }
 
 func (h *Host) Watch(ctx context.Context, changed func()) error {

@@ -43,20 +43,26 @@ When it fails:
 
 ## machines create
 
-Make a machine from an image of this Mac, stopped.
+Make a machine from an image of this Mac, stopped, kept unless it is a throwaway.
 
 ```sh
-spwn-next machines create dev --image base-ubuntu
+spwn-next machines create dev --image base-ubuntu --disk 100G
 ```
 
-Usage: `spwn-next machines create <name> [--image <image>] [--json]`
+Usage: `spwn-next machines create <name> [--image <image>] [--ephemeral] [--cpus <cpus>] [--memory <memory>] [--disk <disk>] [--json]`
 
 - `<name>`: the new machine
 - `--image`: the image it is made from, an image of this Mac
+- `--ephemeral`: a throwaway machine: machines cleanup deletes it once stopped
+- `--cpus`: processors; the image's when left out
+- `--memory`: memory, like 8G; the image's when left out
+- `--disk`: disk, like 256G, never under the image's; the image's when left out
 
 When it fails:
 
 - `machine.bad-name` (refused, exit 2): the machine's name is not 1 to 63 lowercase letters, digits and dashes, a dash never first, nor `This Mac`. Repair: name it like `dev` or `build-2`, or `This Mac` for the computer itself.
+- `machine.bad-size` (refused, exit 2): a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes. Repair: write it like `8G` or `256G`.
+- `machine.small-disk` (refused, exit 2): the disk asked is under the one the machine or its image has, or under 256G for a machine running macOS: a disk only grows. Repair: ask for a disk at least as large as the one named.
 - `machine.taken` (refused, exit 2): a machine of that name is there already, so none is made over it. Repair: name the new machine another way, or delete the one there first.
 - `machine.no-image` (not-found, exit 2): this Mac has no image of that name to make the machine from. Repair: name an image of this Mac.
 - `machine.released` (refused, exit 2): this machine is still run by the released Spwn. Repair: do it from the released Spwn, which runs the machines of this Mac.
@@ -108,13 +114,13 @@ When it fails:
 Delete a machine and its disk, for good.
 
 ```sh
-spwn-next machines delete dev --yes
+spwn-next machines delete dev --confirm dev
 ```
 
-Usage: `spwn-next machines delete <name> [--yes] [--json]`
+Usage: `spwn-next machines delete <name> [--confirm <name>] [--json]`
 
 - `<name>`: the machine
-- `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
+- `--confirm`: type `<name>` again to confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
 
 When it fails:
 
@@ -122,6 +128,72 @@ When it fails:
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.running` (refused, exit 2): the machine runs, and a running machine is not deleted: what it holds would be lost. Repair: stop it with `machines stop <machine>`, then delete it.
 - `machine.released` (refused, exit 2): this machine is still run by the released Spwn. Repair: do it from the released Spwn, which runs the machines of this Mac.
+- `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.
+
+## machines edit
+
+Resize a stopped machine: its processors, its memory, its disk, which only grows.
+
+```sh
+spwn-next machines edit dev --memory 16G
+```
+
+Usage: `spwn-next machines edit <machine> [--cpus <cpus>] [--memory <memory>] [--disk <disk>] [--json]`
+
+- `<machine>`: the machine
+- `--cpus`: processors; unchanged when left out
+- `--memory`: memory, like 16G; unchanged when left out
+- `--disk`: disk, like 300G; it only grows
+
+When it fails:
+
+- `machine.bad-name` (refused, exit 2): the machine's name is not 1 to 63 lowercase letters, digits and dashes, a dash never first, nor `This Mac`. Repair: name it like `dev` or `build-2`, or `This Mac` for the computer itself.
+- `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `machine.bad-size` (refused, exit 2): a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes. Repair: write it like `8G` or `256G`.
+- `machine.small-disk` (refused, exit 2): the disk asked is under the one the machine or its image has, or under 256G for a machine running macOS: a disk only grows. Repair: ask for a disk at least as large as the one named.
+- `machine.running` (refused, exit 2): the machine runs, and a running machine is not deleted: what it holds would be lost. Repair: stop it with `machines stop <machine>`, then delete it.
+- `machine.released` (refused, exit 2): this machine is still run by the released Spwn. Repair: do it from the released Spwn, which runs the machines of this Mac.
+- `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.
+
+## machines restart
+
+Stop a machine by its own shutdown, then start it again.
+
+```sh
+spwn-next machines restart dev --yes
+```
+
+Usage: `spwn-next machines restart <machine> [--yes] [--json]`
+
+- `<machine>`: the machine
+- `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
+
+When it fails:
+
+- `machine.bad-name` (refused, exit 2): the machine's name is not 1 to 63 lowercase letters, digits and dashes, a dash never first, nor `This Mac`. Repair: name it like `dev` or `build-2`, or `This Mac` for the computer itself.
+- `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `machine.two-macs` (refused, exit 2): two machines running macOS already run on this Mac, and macOS runs two at most. Repair: stop one of the two named, then start it again.
+- `machine.released` (refused, exit 2): this machine is still run by the released Spwn. Repair: do it from the released Spwn, which runs the machines of this Mac.
+- `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.
+
+## machines cleanup
+
+Delete every throwaway machine that is stopped, or only those named, and name the ones that run, which stay.
+
+```sh
+spwn-next machines cleanup --yes
+```
+
+Usage: `spwn-next machines cleanup [<machine>] [--yes] [--json]`
+
+- `<machine>`: only this throwaway
+- `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
+
+When it fails:
+
+- `machine.bad-name` (refused, exit 2): the machine's name is not 1 to 63 lowercase letters, digits and dashes, a dash never first, nor `This Mac`. Repair: name it like `dev` or `build-2`, or `This Mac` for the computer itself.
+- `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `machine.kept` (refused, exit 2): the machine named is kept, not a throwaway, and a cleanup deletes throwaways alone. Repair: delete it by its name with `machines delete <machine> --confirm <machine>`, or name only throwaways.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.
 
 ## machines watch

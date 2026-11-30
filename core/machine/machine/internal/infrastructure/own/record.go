@@ -17,6 +17,8 @@ type Record struct {
 	Image  string `json:"image"`
 	System string `json:"system"`
 	Made   string `json:"made"`
+	// value: a throwaway, which a cleanup deletes once stopped.
+	Ephemeral bool `json:"ephemeral,omitempty"`
 }
 
 const unread = "unread"
@@ -29,6 +31,7 @@ var Document = schema.Document[Record]{
 		schema.Required(f, "image", &r.Image, schema.String(schema.NonEmpty()), "the image it was made from", schema.Label)
 		schema.Required(f, "system", &r.System, schema.Enum(schema.Word[string]{Value: "macos", Says: "macOS"}, schema.Word[string]{Value: "linux", Says: "Linux"}, schema.Word[string]{Value: unread, Says: "not read yet: the record is written before its machine is made, and a machine of an unread system counts as one running macOS"}), "the system it runs", schema.Label)
 		schema.Required(f, "made", &r.Made, schema.String(schema.NonEmpty()), "when it was made, in UTC", schema.Label)
+		schema.Optional(f, "ephemeral", &r.Ephemeral, schema.Bool(), "a throwaway, which a cleanup deletes once stopped; a machine is kept when it is left out", schema.Label)
 	}),
 }
 

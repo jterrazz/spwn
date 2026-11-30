@@ -27,6 +27,9 @@ type Technology interface {
 	Create(ctx context.Context, name, from string) (contract.Made, error)
 	// invariant: Delete removes a stopped guest; one that runs is refused. A guest that is not there is `contract.Missing`.
 	Delete(ctx context.Context, name string) error
+	// invariant: Resize gives a stopped guest the size it is told, what is zero left as it is; one that runs is refused.
+	// A guest that is not there is `contract.Missing`.
+	Resize(ctx context.Context, name string, size contract.Size) error
 	// invariant: Exec runs a command in a running guest; a guest that is not there is `contract.Missing`.
 	Exec(ctx context.Context, name string, command []string) (contract.Ran, error)
 	// value: the Mac's default network interface, empty when it has none.

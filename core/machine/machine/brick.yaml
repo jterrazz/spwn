@@ -20,11 +20,11 @@ publishes:
         - machines.start
         - machines.stop
         - machines.delete
+        - machines.edit
+        - machines.restart
+        - machines.cleanup
         - machines.watch
     owed:
-        - machines.restart
-        - machines.edit
-        - machines.cleanup
         - machines.ssh
         - machines.exec
         - machines.cp
@@ -83,11 +83,11 @@ publishes:
             - { name: name, as: argument, takes: text, grammar: name }
             - { name: from, as: option, of: library, owed: true }
             - { name: image, as: option, of: images }
-            - { name: ephemeral, as: switch, owed: true }
+            - { name: ephemeral, as: switch }
             - { name: for, as: option, takes: text, grammar: free, owed: true }
-            - { name: cpus, as: option, takes: number, owed: true }
-            - { name: memory, as: option, takes: size, owed: true }
-            - { name: disk, as: option, takes: size, owed: true }
+            - { name: cpus, as: option, takes: number }
+            - { name: memory, as: option, takes: size }
+            - { name: disk, as: option, takes: size }
             - { name: network, as: option, takes: text, grammar: free, owed: true }
             - { name: no-start, as: switch, owed: true }
         machines.stop:
@@ -96,12 +96,12 @@ publishes:
             - { name: machine, as: argument, of: machines, required: true, subject: true }
         machines.edit:
             - { name: machine, as: argument, of: machines, required: true, subject: true }
-            - { name: name, as: option, takes: text, grammar: name }
+            - { name: name, as: option, takes: text, grammar: name, owed: true }
             - { name: cpus, as: option, takes: number }
             - { name: memory, as: option, takes: size }
             - { name: disk, as: option, takes: size }
         machines.cleanup:
-            - { name: machine, as: argument, of: machines, many: true }
+            - { name: machine, as: argument, of: machines }
         machines.ssh:
             - { name: machine, as: argument, of: machines, required: true, subject: true }
         machines.exec:
@@ -133,15 +133,33 @@ publishes:
         machines.create:
             [
                 machine.bad-name,
+                machine.bad-size,
+                machine.small-disk,
                 machine.taken,
                 machine.no-image,
                 machine.released,
                 machine.host-failed,
             ]
         machines.stop: [machine.bad-name, machine.no-machine, machine.released, machine.host-failed]
-        machines.restart: []
-        machines.edit: []
-        machines.cleanup: []
+        machines.restart:
+            [
+                machine.bad-name,
+                machine.no-machine,
+                machine.two-macs,
+                machine.released,
+                machine.host-failed,
+            ]
+        machines.edit:
+            [
+                machine.bad-name,
+                machine.no-machine,
+                machine.bad-size,
+                machine.small-disk,
+                machine.running,
+                machine.released,
+                machine.host-failed,
+            ]
+        machines.cleanup: [machine.bad-name, machine.no-machine, machine.kept, machine.host-failed]
         machines.ssh: []
         machines.exec: []
         machines.cp: []

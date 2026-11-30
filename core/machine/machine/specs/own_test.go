@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	enginesystem "spwn.sh/core/engine/system"
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/kernel/record"
 	guests "spwn.sh/core/machine/hypervisor/contract"
@@ -27,6 +28,9 @@ func owned(technology *hypervisorfake.Technology, shelf *record.Process) *own.Ho
 		Open:  func(context.Context) (guests.Hypervisor, error) { return behind{technology}, nil },
 		Book:  record.Open(own.Store, own.Document, shelf),
 		Clock: func() time.Time { return made },
+		Grace: 50 * time.Millisecond,
+		Look:  time.Millisecond,
+		Root:  enginesystem.Guest,
 	}
 }
 
@@ -53,7 +57,7 @@ func keep(t *testing.T, shelf *record.Process, name, system string) {
 
 func TestTheEnginesOwnMachinesAreAHost(t *testing.T) {
 	gatewaytest.Host(t, func(t *testing.T, fleet ...domain.Machine) gateway.Host {
-		laid := []guests.Guest{{Name: gatewaytest.Image}}
+		laid := []guests.Guest{{Name: gatewaytest.Image, Disk: gatewaytest.ImageDisk}}
 		shelf := record.InProcess()
 		for _, machine := range fleet {
 			laid = append(laid, guests.Guest{Name: machine.Name, Running: machine.State == domain.Running})
@@ -101,7 +105,7 @@ func TestAMachineTheEngineMadeIsRecordedAsSpwns(t *testing.T) {
 	technology := hypervisorfake.New(guests.Guest{Name: "sequoia"}).Mac("sequoia")
 	shelf := record.InProcess()
 	host := owned(technology, shelf)
-	if err := host.Create(ctx, "dev", "sequoia"); err != nil {
+	if err := host.Create(ctx, domain.Order{Name: "dev", Image: "sequoia"}); err != nil {
 		t.Fatal(err)
 	}
 	if spwns, err := host.Made(ctx, "dev"); !spwns || err != nil {
@@ -111,7 +115,7 @@ func TestAMachineTheEngineMadeIsRecordedAsSpwns(t *testing.T) {
 	if want := (own.Record{Name: "dev", Image: "sequoia", System: "macos", Made: "2026-11-30T09:00:00Z"}); !found || err != nil || kept != want {
 		t.Errorf("the record = %+v, %v, %v; want %+v", kept, found, err, want)
 	}
-	if err := host.Create(ctx, "lab", "gone"); code(err) != string(contract.NoImage.Code) {
+	if err := host.Create(ctx, domain.Order{Name: "lab", Image: "gone"}); code(err) != string(contract.NoImage.Code) {
 		t.Errorf("Create from an image that is not there = %v; want %s", err, contract.NoImage.Code)
 	}
 	if spwns, err := host.Made(ctx, "lab"); spwns || err != nil {

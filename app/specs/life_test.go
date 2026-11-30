@@ -59,7 +59,7 @@ func TestQuitLeavesTheMachinesUp(t *testing.T) {
 		{"the engine still answers", []string{"machines", "list"}, 0, "dev\trunning\nlab\tstopped\n", ""},
 		{"a machine of the released Spwn is not started here", []string{"machines", "start", "lab"}, 2, "", released1("lab")},
 		{"nor stopped", []string{"machines", "stop", "dev", "--yes"}, 2, "", released1("dev")},
-		{"nor deleted", []string{"machines", "delete", "dev", "--yes"}, 2, "", released1("dev")},
+		{"nor deleted", []string{"machines", "delete", "dev", "--confirm", "dev"}, 2, "", released1("dev")},
 		{"a machine the released Spwn runs is never stopped here, and the quit is refused", []string{"quit", "--stop-machines", "--yes"}, 2, "",
 			"this machine is still run by the released Spwn, so it was not stopped and Spwn stays open: dev\n  repair: stop it from the released Spwn, which runs it, or quit without --stop-machines\n"},
 		{"the engine still answers after the refused stop", []string{"machines", "list"}, 0, "dev\trunning\nlab\tstopped\n", ""},

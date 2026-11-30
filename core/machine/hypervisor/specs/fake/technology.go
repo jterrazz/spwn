@@ -3,6 +3,7 @@ package fake
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"maps"
 	"slices"
 	"sync"
@@ -17,6 +18,7 @@ type guest struct {
 	running bool
 	onto    string
 	system  contract.System
+	size    contract.Size
 }
 
 // value: a technology held in memory, which says each thing it was asked, in order, as `boot dev`, `onto dev en0`,
@@ -30,14 +32,41 @@ type Technology struct {
 	refuses map[string]bool
 	answers map[string]contract.Ran
 	asked   []string
+	// value: what a running guest answers each command run in it, when a proof says so; it may Halt the guest.
+	Inside func(name string, command []string) (contract.Ran, error)
 }
 
 func New(guests ...contract.Guest) *Technology {
 	t := &Technology{guests: map[string]*guest{}, leases: map[string]map[contract.Network]string{}, onto: "en0", refuses: map[string]bool{}, answers: map[string]contract.Ran{}}
 	for _, g := range guests {
-		t.guests[g.Name] = &guest{running: g.Running, system: contract.Linux}
+		t.guests[g.Name] = &guest{running: g.Running, system: contract.Linux, size: contract.Size{Disk: g.Disk}}
 	}
 	return t
+}
+
+// value: the size a guest was last given, and that every guest made from it starts with.
+func (t *Technology) Size(name string) contract.Size {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if g := t.guests[name]; g != nil {
+		return g.size
+	}
+	return contract.Size{}
+}
+
+func (t *Technology) Resize(_ context.Context, name string, size contract.Size) error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.note(fmt.Sprintf("resize %s %d %d %d", name, size.CPUs, size.Memory, size.Disk))
+	g, there := t.guests[name]
+	switch {
+	case !there:
+		return contract.Missing.Of(name)
+	case g.running:
+		return contract.Running.Of(name)
+	}
+	g.size.CPUs, g.size.Memory, g.size.Disk = cmp.Or(size.CPUs, g.size.CPUs), cmp.Or(size.Memory, g.size.Memory), cmp.Or(size.Disk, g.size.Disk)
+	return nil
 }
 
 // value: a guest that runs macOS, and every guest made from it.
@@ -90,7 +119,7 @@ func (t *Technology) Guests(context.Context) ([]contract.Guest, error) {
 	defer t.mu.Unlock()
 	guests := []contract.Guest{}
 	for _, name := range slices.Sorted(maps.Keys(t.guests)) {
-		guests = append(guests, contract.Guest{Name: name, Running: t.guests[name].running})
+		guests = append(guests, contract.Guest{Name: name, Running: t.guests[name].running, Disk: t.guests[name].size.Disk})
 	}
 	slices.SortFunc(guests, func(a, b contract.Guest) int { return cmp.Compare(a.Name, b.Name) })
 	return guests, nil
@@ -162,7 +191,7 @@ func (t *Technology) Create(_ context.Context, name, from string) (contract.Made
 	case t.guests[name] != nil:
 		return contract.Made{}, contract.Taken.Of(name)
 	}
-	t.guests[name] = &guest{system: source.system}
+	t.guests[name] = &guest{system: source.system, size: source.size}
 	return contract.Made{System: source.system}, nil
 }
 
@@ -184,19 +213,38 @@ func (t *Technology) Delete(_ context.Context, name string) error {
 // value: a command run in a running guest answers what it was told, `Answers` of the command's first word, else
 // nothing and a status of zero; in a stopped guest it is refused.
 func (t *Technology) Exec(_ context.Context, name string, command []string) (contract.Ran, error) {
+	ran, inside, err := t.exec(name, command)
+	if err == nil && inside != nil {
+		return inside(name, command)
+	}
+	return ran, err
+}
+
+func (t *Technology) exec(name string, command []string) (contract.Ran, func(string, []string) (contract.Ran, error), error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.note("exec " + name)
 	g, there := t.guests[name]
 	switch {
 	case !there:
-		return contract.Ran{}, contract.Missing.Of(name)
+		return contract.Ran{}, nil, contract.Missing.Of(name)
 	case !g.running:
-		return contract.Ran{}, contract.Halted.Of(name)
+		return contract.Ran{}, nil, contract.Halted.Of(name)
+	case t.Inside != nil:
+		return contract.Ran{}, t.Inside, nil
 	case len(command) > 0:
-		return t.answers[command[0]], nil
+		return t.answers[command[0]], nil, nil
 	}
-	return contract.Ran{}, nil
+	return contract.Ran{}, nil, nil
+}
+
+// value: a guest that ends its own run, as its own shutdown does, unasked by the hypervisor.
+func (t *Technology) Halt(name string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if g := t.guests[name]; g != nil {
+		g.running, g.onto = false, ""
+	}
 }
 
 // value: what a command of that first word answers in any running guest.

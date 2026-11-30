@@ -11,10 +11,20 @@ const (
 	Bridged
 )
 
-// value: a guest as its hypervisor says it is now: its name, and whether it runs.
+// value: a guest as its hypervisor says it is now: its name, whether it runs, and the size of its disk in gigabytes,
+// zero when the hypervisor said none.
 type Guest struct {
 	Name    string
 	Running bool
+	Disk    int
+}
+
+// value: what a guest is given to run: processors, memory in megabytes and disk in gigabytes; zero leaves each as it
+// is.
+type Size struct {
+	CPUs   int
+	Memory int
+	Disk   int
 }
 
 // value: what a dial into a guest read of its lockdown, on the run it dialed: `Read` is true only when the marker the
@@ -44,6 +54,9 @@ type Hypervisor interface {
 	Create(ctx context.Context, name, from string) (Made, error)
 	// invariant: a delete removes a stopped guest and its disk; a guest that runs is refused, never stopped for it.
 	Delete(ctx context.Context, name string) error
+	// invariant: a resize gives a stopped guest the size it is told, what is zero left as it is; a guest that runs is
+	// refused, never stopped for it.
+	Resize(ctx context.Context, name string, size Size) error
 	// invariant: a command that ran in the guest and failed is an answer, with its exit status; an error is a command
 	// that could not run there.
 	Exec(ctx context.Context, name string, command []string) (Ran, error)

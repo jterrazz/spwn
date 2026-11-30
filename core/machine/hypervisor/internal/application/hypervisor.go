@@ -102,6 +102,10 @@ func (h *Hypervisor) Delete(ctx context.Context, name string) error {
 	return h.Technology.Delete(ctx, name)
 }
 
+func (h *Hypervisor) Resize(ctx context.Context, name string, size contract.Size) error {
+	return h.Technology.Resize(ctx, name, size)
+}
+
 func (h *Hypervisor) Exec(ctx context.Context, name string, command []string) (contract.Ran, error) {
 	return h.Technology.Exec(ctx, name, command)
 }

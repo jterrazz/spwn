@@ -33,7 +33,7 @@ var steps = []memory.Step{
 	{
 		Number: 4,
 		Says:   "the machines the engine made are kept, one record each, the fact that Spwn made them",
-		Shapes: map[string]string{"machine.machines": "c02b7d32b83a8eca"},
+		Shapes: map[string]string{"machine.machines": "5dab04f162318214"},
 		Change: func(context.Context, memory.Rows) error { return nil },
 	},
 }

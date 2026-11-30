@@ -57,6 +57,24 @@ var (
 		When:   "this Mac has no image of that name to make the machine from",
 		Repair: "name an image of this Mac",
 	}
+	BadSize = failure.Mode{
+		Code:   "machine.bad-size",
+		Type:   failure.Refused,
+		When:   "a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes",
+		Repair: "write it like `8G` or `256G`",
+	}
+	SmallDisk = failure.Mode{
+		Code:   "machine.small-disk",
+		Type:   failure.Refused,
+		When:   "the disk asked is under the one the machine or its image has, or under 256G for a machine running macOS: a disk only grows",
+		Repair: "ask for a disk at least as large as the one named",
+	}
+	Kept = failure.Mode{
+		Code:   "machine.kept",
+		Type:   failure.Refused,
+		When:   "the machine named is kept, not a throwaway, and a cleanup deletes throwaways alone",
+		Repair: "delete it by its name with `machines delete <machine> --confirm <machine>`, or name only throwaways",
+	}
 	HostFailed = failure.Mode{
 		Code:   "machine.host-failed",
 		Type:   failure.Failed,
