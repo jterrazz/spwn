@@ -2,6 +2,8 @@ package application
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"slices"
@@ -79,8 +81,9 @@ func (p Plugins) Show(ctx context.Context, machine extension.Machine, in contrac
 // runs. The plan, each plugin after what it requires, is whole before any step runs; one with a step whose writes
 // cannot be said runs only on the owner's word. The record of each app is written before its manager runs, and the
 // machine is read again after it ran, however it ended: the record keeps what the machine holds then. A record keeps
-// the digest of the app it ran: a recorded plugin whose app changed since refuses the plan unless the owner named it
-// again, which runs the new app over the record, by the same way, and keeps what both added.
+// the digest of the app it ran, and a script fetched from its address the digest of the body it ran: a recorded plugin
+// whose app or body changed since refuses the plan unless the owner named it again, which runs the new app over the
+// record, by the same way, and keeps what both added. A script's record is kept only once its script ran to its end.
 func (p Plugins) Install(ctx context.Context, machine extension.Machine, in contract.PluginsInput) (contract.Changed, error) {
 	records, err := p.records(ctx, machine)
 	if err != nil {
@@ -93,24 +96,38 @@ func (p Plugins) Install(ctx context.Context, machine extension.Machine, in cont
 	named := strings.Fields(in.Plugins)
 	var acts []act
 	var begun []contract.Install
+	var fetched []string
+	defer func() { p.discard(ctx, machine, fetched) }()
 	for _, one := range read {
 		if !one.app {
 			continue
 		}
 		source, way := domain.Source(*one.manifest.App), domain.Way(one.method)
+		file, body := "", ""
+		if way == "script" && one.method.Script.Run == "" {
+			file, body, err = p.fetch(ctx, machine, one.name, one.method.Script.URL)
+			if file != "" {
+				fetched = append(fetched, file)
+			}
+			if err != nil {
+				return contract.Changed{}, err
+			}
+		}
 		at := slices.IndexFunc(records, func(r contract.Install) bool { return r.Plugin == one.name })
 		switch {
-		case at >= 0 && records[at].Source == source:
+		case at >= 0 && records[at].Source == source && records[at].Body == body:
 			continue
 		case at >= 0 && !slices.Contains(named, one.name):
 			return contract.Changed{}, contract.SourceChanged.Of(one.name)
 		case at >= 0 && records[at].Way != way:
 			return contract.Changed{}, contract.SourceChanged.Of(one.name + ": it now installs by " + way)
 		}
-		for _, s := range domain.Installs(one.name, *one.manifest.App, one.method) {
+		for _, s := range domain.Installs(one.name, *one.manifest.App, one.method, file) {
 			acts = append(acts, act{plugin: one.name, step: s})
 		}
-		if names := domain.Names(one.method); len(names) > 0 {
+		if way == "script" {
+			begun = append(begun, contract.Install{Machine: machine.Name(), Plugin: one.name, Way: way, Names: []string{domain.Asked(*one.method.Script)}, Added: []string{}, Source: source, Body: body})
+		} else if names := domain.Names(one.method); len(names) > 0 {
 			held, err := p.held(ctx, machine, way)
 			if err != nil {
 				return contract.Changed{}, err
@@ -131,14 +148,15 @@ func (p Plugins) Install(ctx context.Context, machine extension.Machine, in cont
 		}
 	}
 	changed, ran := p.run(ctx, machine, acts)
-	if err := p.settle(ctx, machine, begun, false); err != nil && ran == nil {
+	if err := p.settle(ctx, machine, begun, false, finished(acts, changed)); err != nil && ran == nil {
 		ran = err
 	}
 	return changed, ran
 }
 
 // invariant: an update runs the manager of each record again, for the names it holds, and keeps its record as it is;
-// a record whose app changed since its install refuses the update before anything runs.
+// a record whose app changed since its install, or whose script's body is no longer the one it ran, refuses the update
+// before anything runs.
 func (p Plugins) Update(ctx context.Context, machine extension.Machine, in contract.UpdateInput) (contract.Changed, error) {
 	records, err := p.records(ctx, machine)
 	if err != nil {
@@ -160,6 +178,16 @@ func (p Plugins) Update(ctx context.Context, machine extension.Machine, in contr
 		}
 		if domain.Source(*one.manifest.App) != record.Source {
 			return contract.Changed{}, contract.SourceChanged.Of(record.Plugin)
+		}
+		if record.Way == "script" && one.method.Script != nil && one.method.Script.Run == "" {
+			file, body, err := p.fetch(ctx, machine, record.Plugin, one.method.Script.URL)
+			p.discard(ctx, machine, []string{file})
+			switch {
+			case err != nil:
+				return contract.Changed{}, err
+			case body != record.Body:
+				return contract.Changed{}, contract.SourceChanged.Of(record.Plugin + ": the body of its script changed")
+			}
 		}
 		for _, s := range domain.Updates(one.name, *one.manifest.App, one.method, record.Names) {
 			acts = append(acts, act{plugin: one.name, step: s})
@@ -220,7 +248,7 @@ func (p Plugins) Remove(ctx context.Context, machine extension.Machine, in contr
 		removing = append(removing, record)
 	}
 	changed, ran := p.run(ctx, machine, acts)
-	if err := p.settle(ctx, machine, removing, true); err != nil && ran == nil {
+	if err := p.settle(ctx, machine, removing, true, finished(acts, changed)); err != nil && ran == nil {
 		ran = err
 	}
 	return changed, ran
@@ -278,11 +306,11 @@ func (p Plugins) Move(ctx context.Context, machine extension.Machine, in contrac
 		return removed, contract.RecordUnwritten.Because(in.Plugin, err)
 	}
 	var acts []act
-	for _, s := range domain.Installs(in.Plugin, *manifest.App, *to) {
+	for _, s := range domain.Installs(in.Plugin, *manifest.App, *to, "") {
 		acts = append(acts, act{plugin: in.Plugin, step: s})
 	}
 	changed, ran := p.run(ctx, machine, acts)
-	if err := p.settle(ctx, machine, []contract.Install{record}, false); err != nil && ran == nil {
+	if err := p.settle(ctx, machine, []contract.Install{record}, false, finished(acts, changed)); err != nil && ran == nil {
 		ran = err
 	}
 	changed.Steps = append(removed.Steps, changed.Steps...)
@@ -419,9 +447,18 @@ func (p Plugins) held(ctx context.Context, machine extension.Machine, way string
 
 // invariant: after the manager ran, however it ended, each record is read against the machine again and written whole
 // with what it holds now. An install whose names the machine holds none of is forgotten, and so is a removal that
-// left none of what its install added.
-func (p Plugins) settle(ctx context.Context, machine extension.Machine, records []contract.Install, removal bool) error {
+// left none of what its install added. A script's install is kept once its script ran to its end, and forgotten
+// otherwise, so the next install runs it again.
+func (p Plugins) settle(ctx context.Context, machine extension.Machine, records []contract.Install, removal bool, finished func(plugin string) bool) error {
 	for _, record := range records {
+		if record.Way == "script" && !removal {
+			if !finished(record.Plugin) {
+				if err := p.Records.Forget(ctx, machine.Name(), record.Plugin); err != nil {
+					return contract.RecordUnwritten.Because(record.Plugin, err)
+				}
+			}
+			continue
+		}
 		held, err := p.held(ctx, machine, record.Way)
 		if err != nil {
 			return contract.RecordUnwritten.Because(record.Plugin, err)
@@ -439,6 +476,60 @@ func (p Plugins) settle(ctx context.Context, machine extension.Machine, records 
 		}
 	}
 	return nil
+}
+
+// value: whether every step of a plugin ran to its end in a plan.
+func finished(acts []act, changed contract.Changed) func(plugin string) bool {
+	return func(plugin string) bool {
+		planned := 0
+		for _, a := range acts {
+			if a.plugin == plugin {
+				planned++
+			}
+		}
+		done := 0
+		for _, step := range changed.Steps {
+			if step.Plugin == plugin {
+				done++
+			}
+		}
+		return done == planned
+	}
+}
+
+// invariant: a script's body is fetched as the user to a file of its own on the machine, then read back from that
+// file and hashed; the step that runs it runs that file, so what runs is what was hashed, never the address again.
+func (p Plugins) fetch(ctx context.Context, machine extension.Machine, plugin, address string) (file, body string, err error) {
+	made, err := machine.Run(ctx, "mktemp")
+	file = strings.TrimSpace(made.Output)
+	if err != nil || made.Exit != 0 || file == "" {
+		return "", "", fetching(plugin, "mktemp", made.Exit, err)
+	}
+	if got, err := machine.Run(ctx, "curl", "-fsSL", "--proto", "=https", "-o", file, address); err != nil || got.Exit != 0 {
+		return file, "", fetching(plugin, "curl "+address, got.Exit, err)
+	}
+	read, err := machine.Run(ctx, "cat", file)
+	if err != nil || read.Exit != 0 {
+		return file, "", fetching(plugin, "cat "+file, read.Exit, err)
+	}
+	sum := sha256.Sum256([]byte(read.Output))
+	return file, "sha256:" + hex.EncodeToString(sum[:]), nil
+}
+
+func fetching(plugin, does string, exit int, err error) error {
+	if err != nil {
+		return contract.StepFailed.Because(plugin+": "+does, err)
+	}
+	return contract.StepFailed.Of(fmt.Sprintf("%s: %s (exit %d)", plugin, does, exit))
+}
+
+// invariant: every file a script was fetched to is removed once the act ends, however it ends.
+func (p Plugins) discard(ctx context.Context, machine extension.Machine, files []string) {
+	for _, file := range files {
+		if file != "" {
+			_, _ = machine.Run(ctx, "rm", "-f", file)
+		}
+	}
 }
 
 // invariant: a plan with admin steps names them all and asks the port of root once, before its first step: refused,

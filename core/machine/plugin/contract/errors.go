@@ -42,7 +42,7 @@ var (
 	SourceChanged = failure.Mode{
 		Code:   "plugins.source-changed",
 		Type:   failure.Refused,
-		When:   "the plugin's app in the Library is no longer the one its install ran, and it was not named again, so nothing ran",
+		When:   "the plugin's app in the Library, or the body its script fetches, is no longer the one its install ran, and it was not named again, so nothing ran",
 		Repair: "run `spwn plugins show` on it to read what it runs now, then install it again with `--confirm` and its name; if its way changed, remove it first",
 	}
 	Unfit = failure.Mode{

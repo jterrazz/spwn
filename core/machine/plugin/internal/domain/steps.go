@@ -35,10 +35,20 @@ var writes = map[string][]string{
 	"bun":  {".bun"},
 }
 
+// value: what a script install asked, which its record keeps as its one name: the address it fetches, or the words it
+// runs when it says them itself.
+func Asked(script plugin.Script) string {
+	if script.Run != "" {
+		return script.Run
+	}
+	return script.URL
+}
+
 // invariant: the steps of an install, one per name its manager is asked, each saying what it may change; a script
-// cannot say its writes, so its step says why, and the plan that holds it asks the owner. A method the manifest
-// marks `needs: sudo` gives admin steps, which run through the one port of root alone.
-func Installs(name string, app plugin.App, method plugin.Method) []step.Step {
+// cannot say its writes, so its step says why, and the plan that holds it asks the owner. A script fetched from its
+// address runs from the file it was fetched to, whose body was hashed, never piped from the address again. A method
+// the manifest marks `needs: sudo` gives admin steps, which run through the one port of root alone.
+func Installs(name string, app plugin.App, method plugin.Method, fetched string) []step.Step {
 	var steps []step.Step
 	switch Way(method) {
 	case "apt":
@@ -50,11 +60,11 @@ func Installs(name string, app plugin.App, method plugin.Method) []step.Step {
 	case "bun":
 		steps = append(steps, step.Writes("install "+method.Bun+" with bun for "+name, []string{"bun", "add", "-g", method.Bun}, writes["bun"]...))
 	case "script":
-		run := method.Script.Run
-		if run == "" {
-			run = "curl -fsSL '" + method.Script.URL + "' | sh"
+		run := []string{"sh", "-c", method.Script.Run}
+		if method.Script.Run == "" {
+			run = []string{"sh", fetched}
 		}
-		steps = append(steps, step.WritesUnknown("run the install script of "+name, []string{"sh", "-c", run}, "it runs a script, whose writes are not declared"))
+		steps = append(steps, step.WritesUnknown("run the install script of "+name, run, "it runs a script, whose writes are not declared"))
 	}
 	if app.Root(method) {
 		for i := range steps {

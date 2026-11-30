@@ -2,8 +2,10 @@ package specs_test
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
 	"path"
 	"slices"
@@ -373,6 +375,54 @@ func TestAScriptCallingOsascriptByItselfIsRefusedOnAMac(t *testing.T) {
 	if !strings.Contains(refused, "plugins.escalates") || slices.ContainsFunc(bare.Ran, func(line string) bool { return strings.Contains(line, "install-it") }) {
 		t.Errorf("no confinement on a Mac: %q; ran %q", refused, bare.Ran)
 	}
+}
+
+// invariant: a script fetched from its address is fetched to a file, hashed, and that file runs, never piped from the
+// address; its record keeps the digest of the body. Once the address serves another body, an update and an install
+// that reaches the plugin without naming it are refused before the script runs; named again with `--confirm`, the new
+// body runs and its digest is recorded. A body that did not change runs nothing again.
+func TestAFetchedScriptIsHashedRecordedAndRunsAgainOnlyOnceNamed(t *testing.T) {
+	dev, held, port := bench(t)
+	address, file := "https://get.example/install.sh", "/tmp/spwn.fetched"
+	port.library["fetched"] = "kind: plugin\nsummary: 'A fetched script.'\napp:\n    methods:\n        - os: any\n          script:\n              url: " + address + "\n"
+	port.library["needs-fetched"] = "kind: plugin\nsummary: 'Needs the fetched script.'\nrequires: [fetched]\napp:\n    methods:\n        - os: any\n          script:\n              run: install-it\n"
+	serve := func(body string) { dev.Answer(body, 0, "cat", file) }
+	dev.Answer(file+"\n", 0, "mktemp").Answer("", 0, "curl", "-fsSL", "--proto", "=https", "-o", file, address).Answer("", 0, "sh", file)
+	serve("echo first\n")
+	if exit, _, refused := dev.Command("plugins", "install", "dev", "fetched", "--confirm", "fetched"); exit != 0 {
+		t.Fatalf("install: %s", refused)
+	}
+	first, found := held.record(t, "fetched")
+	if !found || first.Way != "script" || first.Body != bodyDigest("echo first\n") || !slices.Equal(first.Names, []string{address}) || len(first.Added) != 0 {
+		t.Errorf("the record of a fetched script: %+v (found %v)", first, found)
+	}
+	if !slices.Contains(dev.Ran, "sh "+file) || !slices.Contains(dev.Ran, "rm -f "+file) || slices.ContainsFunc(dev.Ran, func(line string) bool { return strings.Contains(line, "| sh") }) {
+		t.Errorf("a fetched script ran %q", dev.Ran)
+	}
+	dev.Ran = nil
+	if exit, _, refused := dev.Command("plugins", "install", "dev", "fetched", "--confirm", "fetched"); exit != 0 || slices.Contains(dev.Ran, "sh "+file) {
+		t.Errorf("the same body again: %d %s; ran %q", exit, refused, dev.Ran)
+	}
+	serve("echo second\n")
+	dev.Ran = nil
+	_, _, updated := dev.Command("plugins", "update", "dev", "fetched")
+	_, _, reached := dev.Command("plugins", "install", "dev", "needs-fetched", "--confirm", "needs-fetched")
+	if !strings.Contains(updated, "plugins.source-changed") || !strings.Contains(reached, "plugins.source-changed") || slices.Contains(dev.Ran, "sh "+file) {
+		t.Errorf("a changed body: update %q, reached %q; ran %q", updated, reached, dev.Ran)
+	}
+	if exit, _, refused := dev.Command("plugins", "install", "dev", "fetched", "--confirm", "fetched"); exit != 0 || !slices.Contains(dev.Ran, "sh "+file) {
+		t.Fatalf("named again: %d %s; ran %q", exit, refused, dev.Ran)
+	}
+	if again, _ := held.record(t, "fetched"); again.Body != bodyDigest("echo second\n") {
+		t.Errorf("named again, the record is %+v", again)
+	}
+	if exit, _, refused := dev.Command("plugins", "update", "dev", "fetched"); exit != 0 {
+		t.Errorf("an update after the script was named again: %s", refused)
+	}
+}
+
+func bodyDigest(body string) string {
+	return fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(body)))
 }
 
 func TestPluginsConformsToTheAPI(t *testing.T) {
