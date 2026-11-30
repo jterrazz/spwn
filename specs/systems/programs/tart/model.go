@@ -28,9 +28,9 @@ const usage = "Usage: tart <subcommand>\n  See 'tart --help' for more informatio
 // value: `tart`, as far as a case has said what it answers: machines listed, cloned, renamed and deleted, and what it
 // says to a machine that is stopped, held or not there. A machine is running while a process holds the lock of its
 // configuration, which is what `tart run` does; a case starts that process with `serve: [- held: { MACHINE: <name> }]`,
-// and the real runner holds the lock itself, so no machine is booted on either side. A held machine has no guest
-// behind it: it answers no address and no command. Booting a machine that is there, and a machine named as an image of
-// a registry, are unproven.
+// so no machine is booted. A held machine has no guest behind it: it answers no address and no command. Booting a
+// machine that is there, and a machine named as an image of a registry, are unproven; no real runner holds the lock
+// yet (S3-11), so a held case is proved on the model and by the recorder alone.
 func Model() program.Model {
 	return program.Model{
 		Program: "tart",
