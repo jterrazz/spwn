@@ -1,6 +1,7 @@
 package specs
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -58,6 +59,9 @@ func TestADialIsAnsweredByTheKeyPairedUnderItsName(t *testing.T) {
 	}
 	if peer, err := a.Reach(t, b, "nobody"); code(err) != devices.Unknown.Code || peer != nil {
 		t.Errorf("a name the book does not hold: %v", err)
+	}
+	if peer, err := a.Link.Reach(context.Background(), "nobody", "nowhere.invalid:47622"); code(err) != devices.Unknown.Code || peer != nil {
+		t.Errorf("a name the book does not hold connected before it was refused: %v", err)
 	}
 }
 

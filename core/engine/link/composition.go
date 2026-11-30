@@ -60,31 +60,33 @@ func Compose(given Given) Link {
 	key := door.Key{Own: given.Own, Sign: given.Sign}
 	opened := door.Door{Key: key, Recognize: given.Recognize, Challenge: link.Challenge, Greet: link.Greet, Serve: link.Serve}
 	through := func(ctx context.Context, device string, conn io.ReadWriteCloser) (*Peer, error) {
-		return dial(ctx, given, link, key, device, conn)
+		return dial(ctx, given, link, key, device, func() (io.ReadWriteCloser, error) { return conn, nil }, conn.Close)
 	}
 	return Link{
 		Challenge: link.Challenge, Greet: link.Greet, Serve: link.Serve, Dial: link.Dial, Peers: link.Peers, Ask: link.Ask,
 		Answer: opened.Answer, Through: through, Open: opened.Open,
 		Reach: func(ctx context.Context, device, address string) (*Peer, error) {
-			conn, err := door.Reach(ctx, address)
-			if err != nil {
-				return nil, err
-			}
-			return through(ctx, device, conn)
+			connect := func() (io.ReadWriteCloser, error) { return door.Reach(ctx, address) }
+			return dial(ctx, given, link, key, device, connect, func() error { return nil })
 		},
 	}
 }
 
-// invariant: a far Mac is dialed by the name this Mac's book gave it: the key that answers must be the one the book
-// holds for that name, and the link then says hello under that key, as the transport proved it.
-func dial(ctx context.Context, given Given, link *application.Link, key door.Key, device string, conn io.ReadWriteCloser) (*Peer, error) {
+// invariant: a far Mac is dialed by the name this Mac's book gave it, and a name the book does not hold connects to
+// nothing: the key that answers must be the one the book holds for that name, and the link then says hello under that
+// key, as the transport proved it.
+func dial(ctx context.Context, given Given, link *application.Link, key door.Key, device string, connect func() (io.ReadWriteCloser, error), unused func() error) (*Peer, error) {
 	if given.Named == nil {
-		_ = conn.Close()
+		_ = unused()
 		return nil, devices.Unknown.Of(device)
 	}
 	row, err := given.Named(ctx, device)
 	if err != nil {
-		_ = conn.Close()
+		_ = unused()
+		return nil, err
+	}
+	conn, err := connect()
+	if err != nil {
 		return nil, err
 	}
 	way, err := door.Dial(ctx, conn, key, row.Fingerprint)
