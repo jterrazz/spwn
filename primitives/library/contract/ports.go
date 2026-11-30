@@ -24,7 +24,7 @@ var (
 )
 
 // value: a shared source as the memory keeps it.
-type Source struct {
+type Kept struct {
 	Name    string
 	Address string
 	Folder  string
@@ -34,10 +34,10 @@ type Source struct {
 // value: the shared sources this Mac follows, kept by the brick that composes the Library; the Library keeps no
 // record itself.
 type Record interface {
-	List(ctx context.Context) ([]Source, error)
-	Get(ctx context.Context, name string) (Source, bool, error)
+	List(ctx context.Context) ([]Kept, error)
+	Get(ctx context.Context, name string) (Kept, bool, error)
 	// invariant: one of that name at another address is never written over, and is ErrTaken.
-	Follow(ctx context.Context, source Source) error
+	Follow(ctx context.Context, source Kept) error
 	Forget(ctx context.Context, name string) error
 }
 

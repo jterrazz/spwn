@@ -215,21 +215,21 @@ type kept struct {
 	sources engined.Sources
 }
 
-func (k kept) List(ctx context.Context) ([]shelved.Source, error) {
+func (k kept) List(ctx context.Context) ([]shelved.Kept, error) {
 	held, err := k.sources.List(ctx)
-	listed := make([]shelved.Source, len(held))
+	listed := make([]shelved.Kept, len(held))
 	for i, one := range held {
-		listed[i] = shelved.Source{Name: one.Name, Address: one.Address, Folder: one.Folder, Commit: one.Commit}
+		listed[i] = shelved.Kept{Name: one.Name, Address: one.Address, Folder: one.Folder, Commit: one.Commit}
 	}
 	return listed, err
 }
 
-func (k kept) Get(ctx context.Context, name string) (shelved.Source, bool, error) {
+func (k kept) Get(ctx context.Context, name string) (shelved.Kept, bool, error) {
 	one, found, err := k.sources.Get(ctx, name)
-	return shelved.Source{Name: one.Name, Address: one.Address, Folder: one.Folder, Commit: one.Commit}, found, err
+	return shelved.Kept{Name: one.Name, Address: one.Address, Folder: one.Folder, Commit: one.Commit}, found, err
 }
 
-func (k kept) Follow(ctx context.Context, source shelved.Source) error {
+func (k kept) Follow(ctx context.Context, source shelved.Kept) error {
 	err := k.sources.Follow(ctx, engined.Source{Name: source.Name, Address: source.Address, Folder: source.Folder, Commit: source.Commit})
 	if errors.Is(err, engined.ErrTaken) {
 		return shelved.ErrTaken

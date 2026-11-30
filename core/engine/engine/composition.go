@@ -385,6 +385,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		log = unwritten{}
 	}
 	path, _ := source.Variable("PATH")
+	home, _ := source.Variable("HOME")
 	engine := application.Engine{
 		Extensions: extensions, Sections: sections, Resolved: resolved, Fleet: fleet, Clock: clock, Jobs: jobs,
 		PID: world.PID, Since: world.Since, Socket: socket, Process: process, Log: log,
@@ -422,7 +423,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		faced[face.Name] = resolved[face.Name]
 	}
 	unheld := []string{contract.DoctorOf.Name, contract.LogsOf.Name}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: world.Project, Path: path, Home: source.Variable("HOME"), Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: world.Project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now}, nil
 }
 
 // value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the

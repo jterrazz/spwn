@@ -28,7 +28,7 @@ func (f Followed) Get(ctx context.Context, name string) (gateway.Source, bool, e
 }
 
 func (f Followed) Follow(ctx context.Context, source gateway.Source) error {
-	err := f.Record.Follow(ctx, contract.Source(source))
+	err := f.Record.Follow(ctx, contract.Kept(source))
 	if errors.Is(err, contract.ErrTaken) {
 		return gateway.ErrTaken
 	}
