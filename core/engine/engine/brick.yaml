@@ -21,6 +21,7 @@ needs:
     - core/engine/memory
     - core/engine/migrations
     - core/engine/system
+    - core/engine/device
 publishes:
     calls:
         - engine.status

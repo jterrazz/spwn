@@ -55,14 +55,16 @@ func (p Program) Answer(ctx context.Context, args []string, each func(Answer)) e
 	_, help := flags["help"]
 	_, yes := flags["yes"]
 	_, plan := flags["plan"]
+	typed, named := flags["confirm"]
 	delete(flags, "help")
 	delete(flags, "yes")
 	delete(flags, "plan")
+	delete(flags, "confirm")
 	if len(words) == 0 {
 		each(Answer{Words: p.index()})
 		return nil
 	}
-	handler, named, found := p.lookup(words)
+	handler, reached, found := p.lookup(words)
 	if !found {
 		return Unknown.Of(strings.Join(words, " "))
 	}
@@ -71,14 +73,17 @@ func (p Program) Answer(ctx context.Context, args []string, each func(Answer)) e
 		each(Answer{Words: Help(p.Name, meta)})
 		return nil
 	}
-	in, err := input(p.Name, meta, words[named:], flags)
+	in, document, err := input(p.Name, meta, words[reached:], flags)
 	if err != nil {
 		return err
 	}
-	if plan && !meta.Plans {
+	if plan && !meta.Plans || yes && meta.Names != "" || named && meta.Names == "" {
 		return BadUsage.Of(Usage(p.Name, meta))
 	}
-	if yes {
+	if named && document[meta.Names] != typed {
+		return confirmation.Mismatch.Of(typed)
+	}
+	if yes || named {
 		ctx = confirmation.Given(ctx)
 	}
 	if plan {
@@ -218,7 +223,9 @@ func parse(args []string, switches map[string]bool) (words []string, flags map[s
 	return words, flags, complete
 }
 
-func input(program string, meta call.Meta, arguments []string, flags map[string]string) (json.RawMessage, error) {
+// invariant: the words left after the command are its arguments in their order; one that may be left out is left out
+// only once every word is taken.
+func input(program string, meta call.Meta, arguments []string, flags map[string]string) (json.RawMessage, map[string]string, error) {
 	document := map[string]string{}
 	for _, in := range meta.Inputs {
 		switch {
@@ -226,14 +233,14 @@ func input(program string, meta call.Meta, arguments []string, flags map[string]
 			value, given := flags[in.Name]
 			if letter, byLetter := flags["-"+in.Short]; in.Short != "" && byLetter {
 				if given {
-					return nil, BadUsage.Of(Usage(program, meta))
+					return nil, nil, BadUsage.Of(Usage(program, meta))
 				}
 				value, given = letter, true
 				delete(flags, "-"+in.Short)
 			}
 			if given {
 				if value != "" {
-					return nil, BadUsage.Of(Usage(program, meta))
+					return nil, nil, BadUsage.Of(Usage(program, meta))
 				}
 				document[in.Name] = "true"
 				delete(flags, in.Name)
@@ -242,7 +249,7 @@ func input(program string, meta call.Meta, arguments []string, flags map[string]
 			value, given := flags[in.Name]
 			if letter, byLetter := flags["-"+in.Short]; in.Short != "" && byLetter {
 				if given {
-					return nil, BadUsage.Of(Usage(program, meta))
+					return nil, nil, BadUsage.Of(Usage(program, meta))
 				}
 				value, given = letter, true
 				delete(flags, "-"+in.Short)
@@ -255,14 +262,16 @@ func input(program string, meta call.Meta, arguments []string, flags map[string]
 			document[in.Name], arguments = strings.Join(arguments, " "), nil
 		case len(arguments) > 0:
 			document[in.Name], arguments = arguments[0], arguments[1:]
+		case in.Optional:
 		default:
-			return nil, BadUsage.Of(Usage(program, meta))
+			return nil, nil, BadUsage.Of(Usage(program, meta))
 		}
 	}
 	if len(arguments) > 0 || len(flags) > 0 {
-		return nil, BadUsage.Of(Usage(program, meta))
+		return nil, nil, BadUsage.Of(Usage(program, meta))
 	}
-	return json.Marshal(document)
+	raw, err := json.Marshal(document)
+	return raw, document, err
 }
 
 // value: an input as it is typed: an argument between angle brackets, the words with three dots after their name, and
@@ -280,7 +289,10 @@ func Written(in call.Input) string {
 func Usage(program string, meta call.Meta) string {
 	usage := program + " " + meta.Brick() + " " + meta.Verb()
 	for _, in := range meta.Inputs {
-		if in.Argument {
+		switch {
+		case in.Optional:
+			usage += " [" + Written(in) + "]"
+		case in.Argument:
 			usage += " " + Written(in)
 		}
 	}
@@ -299,7 +311,10 @@ func Usage(program string, meta call.Meta) string {
 	if meta.Plans {
 		usage += " [--plan]"
 	}
-	if meta.Confirms {
+	switch {
+	case meta.Names != "":
+		usage += " [--confirm <" + meta.Names + ">]"
+	case meta.Confirms:
 		usage += " [--yes]"
 	}
 	return usage + " [--json]"
@@ -318,7 +333,10 @@ func Help(program string, meta call.Meta) string {
 	if meta.Plans {
 		b.WriteString("  --plan: say the steps it would take and the files it would write, and change nothing\n")
 	}
-	if meta.Confirms {
+	switch {
+	case meta.Names != "":
+		fmt.Fprintf(&b, "  --confirm: type <%s> again to confirm what the call destroys; without it the call lists the loss and stops\n", meta.Names)
+	case meta.Confirms:
 		b.WriteString("  --yes: confirm what the call destroys; without it the call lists the loss and stops\n")
 	}
 	if meta.Watch {

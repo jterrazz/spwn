@@ -30,7 +30,10 @@ func Skill(program, brick, purpose string, calls []call.Meta) string {
 		if meta.Plans {
 			b.WriteString("- `--plan`: say the steps it would take and the files it would write, and change nothing.\n")
 		}
-		if meta.Confirms {
+		switch {
+		case meta.Names != "":
+			fmt.Fprintf(&b, "- `--confirm`: type `<%s>` again to confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.\n", meta.Names)
+		case meta.Confirms:
 			b.WriteString("- `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.\n")
 		}
 		if meta.Watch {

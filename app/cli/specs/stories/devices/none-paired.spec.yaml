@@ -1,0 +1,13 @@
+description: a Mac that paired nothing lists no device, and no fingerprint of its own with no device key
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: devices list --json
+      exit: 0
+      stdout: |
+          {"data":{"fingerprint":"","changed":false,"unchecked":false,"devices":[],"broken":[]},"citation":null}
+    - command: devices --json
+      exit: 0
+      stdout: |
+          {"data":{"fingerprint":"","changed":false,"unchecked":false,"devices":[],"broken":[]},"citation":null}
