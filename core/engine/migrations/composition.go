@@ -32,6 +32,12 @@ var steps = []memory.Step{
 	},
 	{
 		Number: 4,
+		Says:   "the shared sources this Mac follows are kept, one row per source, and start empty",
+		Shapes: map[string]string{"sources.followed": "121dd8e067edb0e9"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
+	{
+		Number: 5,
 		Says:   "the machines the engine made are kept, one record each, the fact that Spwn made them",
 		Shapes: map[string]string{"machine.machines": "5dab04f162318214"},
 		Change: func(context.Context, memory.Rows) error { return nil },

@@ -24,6 +24,7 @@ type Machine struct {
 	Ran     []string
 
 	unplugged  bool
+	engine     int
 	configured map[string]string
 	remembered map[string][]json.RawMessage
 }
@@ -51,6 +52,14 @@ func (m *Machine) Unplug() *Machine {
 	m.unplugged = true
 	return m
 }
+
+// value: the machine the engine runs on, as that process; a machine of the kit is one it does not run on until told.
+func (m *Machine) Hosting(engine int) *Machine {
+	m.engine = engine
+	return m
+}
+
+func (m *Machine) Engine() int { return m.engine }
 
 // invariant: the extension is on for a machine of the kit: what turns it off is the engine's, proved by its own specs.
 func (m *Machine) TurnedOn(context.Context) (bool, error) { return true, nil }

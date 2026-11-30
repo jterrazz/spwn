@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 
 	"go.yaml.in/yaml/v3"
 
@@ -16,7 +17,7 @@ import (
 const most = 1 << 20
 
 // value: the settings of a project folder, read and written through the door of its files: the ones the plugins of
-// its store hold, each declared in the `store/plugins/<plugin>/entry.yaml` of the plugin that holds it, and the values
+// its store hold, each declared in the `store/plugins/<plugin>.yaml` of the plugin that holds it, and the values
 // kept in `.spwn/settings/<machine>.json`.
 type Store struct {
 	Files system.Files
@@ -35,13 +36,16 @@ func (s Store) Setting(name string) (domain.Declared, bool, error) {
 		return domain.Declared{}, false, err
 	}
 	for _, plugin := range plugins {
+		if !strings.HasSuffix(plugin, ".yaml") {
+			continue
+		}
 		var entry struct {
 			Settings []struct {
 				Name   string   `yaml:"name"`
 				Values []string `yaml:"values"`
 			} `yaml:"settings"`
 		}
-		read, err := s.Files.Read(ctx, "store/plugins/"+plugin+"/entry.yaml", most)
+		read, err := s.Files.Read(ctx, "store/plugins/"+plugin, most)
 		if absent(err) {
 			continue
 		}

@@ -7,7 +7,7 @@ var (
 		Code:   "settings.unknown-setting",
 		Type:   failure.NotFound,
 		When:   "no plugin of the store holds this setting",
-		Repair: "declare it in the `entry.yaml` of a plugin, under `settings`, or check the name",
+		Repair: "declare it in the file of a plugin, `store/plugins/<name>.yaml`, under `settings`, or check the name",
 	}
 	BadValue = failure.Mode{
 		Code:   "settings.bad-value",

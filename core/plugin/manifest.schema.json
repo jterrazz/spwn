@@ -1,7 +1,7 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "additionalProperties": false,
-    "description": "The document of a plugin, its `entry.yaml`: everything a plugin may hold and declare.",
+    "description": "The document of a plugin, its `<name>.yaml`: everything a plugin may hold and declare.",
     "properties": {
         "app": {
             "additionalProperties": false,
@@ -185,12 +185,6 @@
         "kind": {
             "const": "plugin"
         },
-        "name": {
-            "description": "The name of its folder.",
-            "pattern": "^[a-z][a-z0-9-]*$",
-            "type": "string",
-            "x-spwn-role": "label"
-        },
         "permissions": {
             "description": "What the plugin needs granted in the machine, asked for when it is installed.",
             "items": {
@@ -212,9 +206,9 @@
             "x-spwn-role": "effect"
         },
         "requires": {
-            "description": "The plugins put on the machine before this one, each by its name.",
+            "description": "The plugins put on the machine before this one, each by its Library name: `'@spwn/git'` for one that ships with Spwn.",
             "items": {
-                "pattern": "^[a-z][a-z0-9-]*$",
+                "pattern": "^(@[a-z][a-z0-9-]*/)?[a-z0-9][a-z0-9.-]*$",
                 "type": "string"
             },
             "type": "array",
@@ -381,7 +375,7 @@
             "x-spwn-role": "label"
         }
     },
-    "required": ["kind", "name", "summary"],
+    "required": ["kind", "summary"],
     "title": "plugin",
     "type": "object",
     "x-spwn-rules": ["holds-something", "service-provides"]

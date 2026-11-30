@@ -12,15 +12,14 @@ A file opens with `kind: plugin`, and carries no number: one shape is read, and 
 
 ### The keys of a plugin
 
-The document of a plugin, its `entry.yaml`: everything a plugin may hold and declare.
+The document of a plugin, its `<name>.yaml`: everything a plugin may hold and declare.
 
 | Key           | Holds                                                                             | Presence                      | What it is                                                                                                            |
 | ------------- | --------------------------------------------------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `name`        | text, lowercase letters, digits and dashes                                        | required                      | The name of its folder.                                                                                               |
 | `summary`     | text, never empty                                                                 | required                      | One sentence, which the store shows.                                                                                  |
 | `internal`    | `true` or `false`                                                                 | optional, `false` when absent | Plumbing: a plugin the others require, which nobody picks from the store.                                             |
 | `provides`    | list of text, each once, lowercase letters, digits and dashes                     | optional                      | The commands a machine has once the plugin is on it.                                                                  |
-| `requires`    | list of text, each once, lowercase letters, digits and dashes                     | optional                      | The plugins put on the machine before this one, each by its name.                                                     |
+| `requires`    | list of text, each once, a Library name, bare or `@<source>/<name>`               | optional                      | The plugins put on the machine before this one, each by its Library name: `'@spwn/git'` for one that ships with Spwn. |
 | `permissions` | list of one of `accessibility`, `screen-recording`, `full-disk-access`, each once | optional                      | What the plugin needs granted in the machine, asked for when it is installed.                                         |
 | `app`         | an app                                                                            | optional                      | The one app it installs, with the method that installs it on each system.                                             |
 | `settings`    | list of a setting                                                                 | optional                      | Named values of a machine, which the core sets, reads and takes back.                                                 |
@@ -131,6 +130,7 @@ Which cookies of a browser session sign a service in.
 Each is refused with these words, and nothing under it is read.
 
 - `manifest`: a plugin says its kind and no number, so remove the line.
+- `name`: a plugin is named by its file, `<name>.yaml`, so remove the line.
 
 ## The other types
 

@@ -1,0 +1,8 @@
+description: a clone over a transport run as a program is refused when only https and ssh are allowed
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -c core.hooksPath=/dev/null -c protocol.allow=never -c protocol.https.allow=always -c protocol.ssh.allow=always clone --quiet --no-checkout --no-tags -- ext::true copy
+      exit: 128
+      stderr: |
+          fatal: transport 'ext' not allowed

@@ -25,7 +25,7 @@ Usage: `spwn-next settings set <machine> <name> <value> [--json]`
 
 When it fails:
 
-- `settings.unknown-setting` (not-found, exit 2): no plugin of the store holds this setting. Repair: declare it in the `entry.yaml` of a plugin, under `settings`, or check the name.
+- `settings.unknown-setting` (not-found, exit 2): no plugin of the store holds this setting. Repair: declare it in the file of a plugin, `store/plugins/<name>.yaml`, under `settings`, or check the name.
 - `settings.bad-value` (refused, exit 2): the setting does not take this value. Repair: give one of the values the setting declares.
 - `settings.not-applied` (failed, exit 1): a step of the setting did not succeed on the machine, and the value was not kept. Repair: check that the machine is running, then run it again.
 - `settings.store-failed` (failed, exit 1): the settings could not be read or written. Repair: check the rights of the `.spwn/` and `store/` folders, then run it again.
@@ -47,7 +47,7 @@ Usage: `spwn-next settings show <machine> <name> [--json]`
 
 When it fails:
 
-- `settings.unknown-setting` (not-found, exit 2): no plugin of the store holds this setting. Repair: declare it in the `entry.yaml` of a plugin, under `settings`, or check the name.
+- `settings.unknown-setting` (not-found, exit 2): no plugin of the store holds this setting. Repair: declare it in the file of a plugin, `store/plugins/<name>.yaml`, under `settings`, or check the name.
 - `settings.not-set` (not-found, exit 2): the setting was never set on this machine. Repair: set it first with `settings set`.
 - `settings.store-failed` (failed, exit 1): the settings could not be read or written. Repair: check the rights of the `.spwn/` and `store/` folders, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
@@ -68,7 +68,7 @@ Usage: `spwn-next settings unset <machine> <name> [--json]`
 
 When it fails:
 
-- `settings.unknown-setting` (not-found, exit 2): no plugin of the store holds this setting. Repair: declare it in the `entry.yaml` of a plugin, under `settings`, or check the name.
+- `settings.unknown-setting` (not-found, exit 2): no plugin of the store holds this setting. Repair: declare it in the file of a plugin, `store/plugins/<name>.yaml`, under `settings`, or check the name.
 - `settings.not-set` (not-found, exit 2): the setting was never set on this machine. Repair: set it first with `settings set`.
 - `settings.not-applied` (failed, exit 1): a step of the setting did not succeed on the machine, and the value was not kept. Repair: check that the machine is running, then run it again.
 - `settings.store-failed` (failed, exit 1): the settings could not be read or written. Repair: check the rights of the `.spwn/` and `store/` folders, then run it again.

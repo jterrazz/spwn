@@ -1,0 +1,11 @@
+kind: plugin
+summary: 'Sign every commit, with the own key of the machine.'
+requires:
+    - '@spwn/git'
+settings:
+    - name: git-signing
+      summary: 'Whether the machine signs its commits.'
+      values:
+          - 'on'
+          - 'off'
+      effect: true
