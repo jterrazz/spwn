@@ -108,7 +108,7 @@ func (g Git) hash(ctx context.Context, copy, of string) (string, error) {
 	}
 	hash := strings.TrimSpace(said)
 	if !commit.MatchString(hash) {
-		return "", errors.New("git named no commit: " + hash)
+		return "", contract.Failed.Of("git named no commit: " + hash)
 	}
 	return hash, nil
 }
@@ -126,7 +126,7 @@ func (g Git) run(ctx context.Context, copy string, words ...string) (string, err
 	case err != nil:
 		return "", err
 	case ran.Exit != 0:
-		return "", errors.New(strings.TrimSpace(ran.Errors + " " + ran.Output))
+		return "", contract.Failed.Of(strings.TrimSpace("git " + words[0] + ": " + ran.Errors + " " + ran.Output))
 	}
 	return ran.Output, nil
 }
