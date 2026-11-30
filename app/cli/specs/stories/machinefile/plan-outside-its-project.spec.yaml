@@ -3,12 +3,12 @@ description: planning a file named by a path that leaves the project is refused,
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
 
 runs:
-    - command: machinefile plan --on dev --file ../Machinefile
+    - command: machinefile plan --on dev ../Machinefile
       exit: 2
       stderr: |
           the folder of the project does not give the file: the name leaves its folder: it is empty, absolute, climbs with `..`, or is not a clean path: ../Machinefile
             repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`
-    - command: machinefile plan --on dev --file ../Machinefile --json
+    - command: machinefile plan --on dev ../Machinefile --json
       exit: 2
       stdout: |
           {"error":{"code":"machinefile.unreadable","type":"refused","subject":"","when":"the folder of the project does not give the file","repair":"name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`","cause":"system.outside: ../Machinefile"}}

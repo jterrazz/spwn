@@ -45,6 +45,20 @@ func Messages(t *testing.T, world func(t *testing.T) (messages gateway.Messages,
 			t.Errorf("got %q, %v", texts, err)
 		}
 	})
+	t.Run("a wait for a change returns once a message is posted, and with the context's end once it ends", func(t *testing.T) {
+		messages, project := world(t)
+		if err := messages.Append(ctx, project, "general", "here"); err != nil {
+			t.Fatal(err)
+		}
+		if err := messages.Changed(ctx, project, "general"); err != nil {
+			t.Errorf("a wait after a message was posted: got %v", err)
+		}
+		ended, end := context.WithCancel(ctx)
+		end()
+		if err := messages.Changed(ended, project, "general"); !errors.Is(err, context.Canceled) {
+			t.Errorf("a wait in an ended context: got %v", err)
+		}
+	})
 	t.Run("a project folder that does not exist is said, and nothing is created", func(t *testing.T) {
 		messages, project := world(t)
 		absent := filepath.Join(project, "absent")

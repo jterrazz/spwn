@@ -10883,6 +10883,9 @@
                     "kind": "call",
                     "label": "Apply",
                     "weight": "primary",
+                    "arguments": {
+                        "seen": "6f5fd6b874e3a3ad"
+                    },
                     "target": "demo"
                 },
                 {
@@ -11585,6 +11588,9 @@
                     "kind": "call",
                     "label": "Apply",
                     "weight": "primary",
+                    "arguments": {
+                        "seen": "6f5fd6b874e3a3ad"
+                    },
                     "target": "linux-dev"
                 },
                 {
@@ -12990,6 +12996,9 @@
                     "kind": "call",
                     "label": "Apply",
                     "weight": "primary",
+                    "arguments": {
+                        "seen": "6f5fd6b874e3a3ad"
+                    },
                     "target": "macos-dev"
                 },
                 {

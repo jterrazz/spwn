@@ -18,6 +18,12 @@ type Transport = gateway.Transport
 // value: a far Mac this Mac dialed.
 type Peer = application.Peer
 
+// value: a guest's own sshd this Mac dialed under the host key pinned for it, and what one command run there gave.
+type (
+	Shell = door.Shell
+	Ran   = door.Ran
+)
+
 // value: what the engine hands the brick: the build it runs, the channels of the program, every call of the program
 // behind the door of the book, what the book answers the link: a key that says hello, a device by the name this Mac
 // gave it, this Mac's public line and its signature of a message, and whether a key signed one; and who is told a
@@ -38,7 +44,9 @@ type Given struct {
 
 // value: the brick as the engine holds it: the door a far Mac knocks at, the challenge it draws, its hello then each
 // of its frames, and the dial to a far Mac, its peers and the calls asked of one. `Answer` and `Through` are the door
-// and the dial over one connection, `Open` and `Reach` the same over the network.
+// and the dial over one connection, `Open` and `Reach` the same over the network. `Guest` dials a guest's own sshd
+// over one connection, as the user named and under the print of the host key pinned for it, and `ReachGuest` the same
+// at an address of the network.
 type Link struct {
 	Challenge func(ctx context.Context, line string) ([]byte, error)
 	Greet     func(ctx context.Context, line string, greeting []byte) ([]byte, error)
@@ -50,6 +58,9 @@ type Link struct {
 	Through   func(ctx context.Context, device string, conn io.ReadWriteCloser) (*Peer, error)
 	Open      func(ctx context.Context, address string) error
 	Reach     func(ctx context.Context, device, address string) (*Peer, error)
+
+	Guest      func(ctx context.Context, conn io.ReadWriteCloser, user, fingerprint string) (*Shell, error)
+	ReachGuest func(ctx context.Context, address, user, fingerprint string) (*Shell, error)
 }
 
 // invariant: the link is composed from the program's own channels: its hello is theirs and nothing else, so two
@@ -72,6 +83,19 @@ func Compose(given Given) Link {
 		Reach: func(ctx context.Context, device, address string) (*Peer, error) {
 			connect := func() (io.ReadWriteCloser, error) { return door.Reach(ctx, address) }
 			return dial(ctx, given, link, key, device, connect, func() error { return nil })
+		},
+		Guest: func(ctx context.Context, conn io.ReadWriteCloser, user, fingerprint string) (*Shell, error) {
+			return door.Guest(ctx, conn, key, user, fingerprint)
+		},
+		ReachGuest: func(ctx context.Context, address, user, fingerprint string) (*Shell, error) {
+			if err := door.Pinned(fingerprint); err != nil {
+				return nil, err
+			}
+			conn, err := door.Reach(ctx, address)
+			if err != nil {
+				return nil, err
+			}
+			return door.Guest(ctx, conn, key, user, fingerprint)
 		},
 	}
 }

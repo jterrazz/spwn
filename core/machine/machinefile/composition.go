@@ -20,10 +20,13 @@ func Compose(project system.Files, keys []extension.Key, root func(ctx context.C
 		Name:      "machinefile",
 		Summary:   "The file that declares a machine, read key by key, planned and applied.",
 		Grants:    []extension.Grant{extension.RunOnMachine},
-		Histories: []extension.History{{Name: contract.Follows, Description: "The Machinefile a machine follows, the last one applied to it.", Keeps: 1}},
+		Histories: []extension.History{{Name: contract.Follows, Description: "The Machinefile a machine follows, by its path, the last one it was made to follow.", Keeps: 1}},
 		Calls: []extension.Call{
 			extension.Bind(contract.PlanOf, machinefiles.Plan),
 			extension.Bind(contract.Apply, machinefiles.Apply),
+			extension.Bind(contract.DiffOf, machinefiles.Diff),
+			extension.Bind(contract.Follow, machinefiles.Follow),
+			extension.Bind(contract.Unfollow, machinefiles.Unfollow),
 		},
 	}
 }

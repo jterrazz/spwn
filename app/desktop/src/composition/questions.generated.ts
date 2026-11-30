@@ -38,13 +38,13 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Delete this image?',
     },
     'machinefile.apply': {
-        detail: 'The steps of the plan are run on the machine.',
+        detail: 'The steps of the plan shown are run on the machine, and no others.',
         loses: 'What the steps replace on the machine.',
         title: 'Apply this Machinefile?',
     },
     'machinefile.unfollow': {
         detail: 'The machine is no longer brought to what the file says.',
-        loses: 'The link between the machine and the file.',
+        loses: 'The link between the machine and the file; nothing installed is removed.',
         title: 'Stop following this Machinefile?',
     },
     'machines.cleanup': {
@@ -88,8 +88,8 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Apply this project?',
     },
     'sandboxes.delete': {
-        detail: 'The sandbox is removed with everything inside it.',
-        loses: 'The files that exist only in it.',
+        detail: 'The sandbox is removed from the project; its agents and their memory stay.',
+        loses: 'The place: which agents share it, and the folders it shares with them.',
         title: 'Delete this sandbox?',
     },
     'servers.disable': {
