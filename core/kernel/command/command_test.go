@@ -237,6 +237,41 @@ func TestTheLastArgumentMayTakeEveryWordLeft(t *testing.T) {
 	}
 }
 
+type runInput struct {
+	Machine string   `json:"machine" call:"argument" help:"where"`
+	Command []string `json:"command" call:"words" help:"what runs"`
+	Lid     string   `json:"lid" call:"switch" help:"with the lid closed"`
+}
+
+var run = call.Bind(call.Declaration[runInput, runInput]{
+	Name:    "specimen.run",
+	Summary: "Run a command somewhere.",
+	Example: "specimen run dev -- uname -a",
+}, func(_ context.Context, in runInput) (runInput, error) {
+	return in, nil
+})
+
+// invariant: words held by a list are kept each as one word, never joined, a word with a space or a quote as it was
+// typed; after a lone `--` every word is a word, one that opens with a dash included, never a flag.
+func TestWordsHeldByAListAreKeptEachAsOneWord(t *testing.T) {
+	cases := map[string]struct {
+		args     []string
+		exit     failure.Exit
+		answered string
+	}{
+		"words":                     {[]string{"specimen", "run", "dev", "echo", "a b", "'c'"}, 0, `{"machine":"dev","command":["echo","a b","'c'"],"lid":""}` + "\n"},
+		"after a lone double dash":  {[]string{"specimen", "run", "dev", "--lid", "--", "ls", "-la", "--color", "--"}, 0, `{"machine":"dev","command":["ls","-la","--color","--"],"lid":"true"}` + "\n"},
+		"a semicolon is a word too": {[]string{"specimen", "run", "dev", "--", "true;", "rm", "-rf", "/"}, 0, `{"machine":"dev","command":["true;","rm","-rf","/"],"lid":""}` + "\n"},
+		"no words":                  {[]string{"specimen", "run", "dev", "--"}, 2, ""},
+	}
+	for name, c := range cases {
+		exit, answered, _ := command.Program{Name: "demo", Calls: []call.Handler{run}}.Told(context.Background(), c.args)
+		if exit != c.exit || answered != c.answered {
+			t.Errorf("%s:\n exit %d, want %d\n answered %q\n     want %q", name, exit, c.exit, answered, c.answered)
+		}
+	}
+}
+
 func TestTheWordsOfACommandNameTheCallAnAnswerReaches(t *testing.T) {
 	program := command.Program{Name: "demo", Calls: []call.Handler{greet, status}, Excepted: map[string]string{"say hi": "specimen.greet", "gone": "specimen.gone"}}
 	for _, c := range []struct {

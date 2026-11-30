@@ -40,7 +40,8 @@ type Declaration[In, Out any] struct {
 
 // value: one field of a call's In, named by its `json` tag; `call:"argument"` makes it a positional word of the
 // command, `call:"argument,optional"` one that may be left out, after every other argument, `call:"words"` the last
-// of them, which takes every word left, `call:"flag"` a `--name value`, `call:"switch"` a `--name` that holds no
+// of them, which takes every word left, joined by one space, or each kept as one word when it is held by a list of
+// strings, `call:"flag"` a `--name value`, `call:"switch"` a `--name` that holds no
 // value, `true` when it is given, and `call:"on"` the machine the call acts on, typed `--on <machine>`, one at most. A flag or a switch may also be written by one letter, its `short:"m"`, as
 // `-m value`, or `-f` for a switch. A flag held by a pointer to a string is nil when it is not given, so the call
 // tells it from a flag given empty. A flag held by a list of strings is given as many times as there are values, each
@@ -209,7 +210,7 @@ func inputsOf(in reflect.Type) ([]Input, error) {
 			how, optional = "argument", true
 		case how == "flag" && held.Kind() == reflect.Pointer:
 			held = held.Elem()
-		case how == "flag" && held.Kind() == reflect.Slice:
+		case (how == "flag" || how == "words") && held.Kind() == reflect.Slice:
 			held, many = held.Elem(), true
 		}
 		argument := how == "argument" || how == "words"

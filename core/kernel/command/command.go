@@ -236,10 +236,14 @@ func (p Program) lookup(words []string) (call.Handler, int, bool) {
 // invariant: a word that opens with `--` is a flag; a switch takes no value, every other flag takes the next word or
 // what follows `=`, and is incomplete without one. A dash and one small letter is a flag by its letter, kept as
 // `-<letter>`, and takes the next word unless it is the letter of a switch. `--json` is the face's, which takes it
-// out first. A flag given again adds its value after the ones before.
+// out first. A flag given again adds its value after the ones before. A lone `--` ends the flags: every word after it
+// is a word, one that opens with a dash included.
 func parse(args []string, switches map[string]bool) (words []string, flags map[string][]string, complete bool) {
 	flags, complete = map[string][]string{}, true
 	for i := 0; i < len(args); i++ {
+		if args[i] == "--" {
+			return append(words, args[i+1:]...), flags, complete
+		}
 		name, isFlag := strings.CutPrefix(args[i], "--")
 		if letter, isShort := strings.CutPrefix(args[i], "-"); !isFlag && isShort && len(letter) == 1 && letter[0] >= 'a' && letter[0] <= 'z' {
 			name, isFlag = args[i], true
@@ -289,6 +293,8 @@ func input(program string, meta call.Meta, arguments []string, flags map[string]
 		}
 		if in.Argument {
 			switch {
+			case in.Rest && in.Many && len(arguments) > 0:
+				document[in.Name], arguments = arguments, nil
 			case in.Rest && len(arguments) > 0:
 				document[in.Name], arguments = strings.Join(arguments, " "), nil
 			case len(arguments) > 0:
