@@ -179,7 +179,6 @@ var List = call.Declaration[ListInput, Listing]{
 	Name:    "vault.list",
 	Summary: "List the secrets this Mac keeps, by name and kind, and the machines each is granted to; never a value.",
 	Example: "vault list",
-	Here:    true,
 }
 
 var Add = call.Declaration[AddInput, Row]{
@@ -187,7 +186,6 @@ var Add = call.Declaration[AddInput, Row]{
 	Summary: "Keep a secret in this Mac's vault: its value is typed in a field this Mac shows, or taken from its own sign-in.",
 	Example: "vault add deploy-token --kind token",
 	Errors:  []failure.Mode{BadName, BadKind, Duplicate, Blank, NoField, NoSignIn, NoKeychain},
-	Here:    true,
 }
 
 var Remove = call.Declaration[RemoveInput, Removed]{
@@ -195,7 +193,6 @@ var Remove = call.Declaration[RemoveInput, Removed]{
 	Summary: "Remove a secret from the vault, with every grant made from it.",
 	Example: "vault remove deploy-token --yes",
 	Errors:  []failure.Mode{Unknown, NoKeychain},
-	Here:    true,
 	Confirm: func(in RemoveInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the secret " + in.Secret + ", kept nowhere else, and every grant made from it"}
 	},
@@ -206,7 +203,6 @@ var Grant = call.Declaration[GrantInput, Granted]{
 	Summary: "Give one of this Mac's machines the use of a secret, until revoked; you are asked at this Mac every time.",
 	Example: "vault grant deploy-token --to build",
 	Errors:  []failure.Mode{Unknown, UnknownMachine, AlreadyGranted, PresenceRefused, NoPresence},
-	Here:    true,
 }
 
 var Revoke = call.Declaration[RevokeInput, Revoked]{
@@ -214,7 +210,6 @@ var Revoke = call.Declaration[RevokeInput, Revoked]{
 	Summary: "End a machine's use of a secret; the secret stays in the vault.",
 	Example: "vault revoke deploy-token --from build --yes",
 	Errors:  []failure.Mode{Unknown, NotGranted},
-	Here:    true,
 	Confirm: func(in RevokeInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the use of " + in.Secret + " by " + in.From + ", until it is granted again"}
 	},

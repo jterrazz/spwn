@@ -304,15 +304,15 @@ func TestARemovalAndARevokeAskForTheWord(t *testing.T) {
 	}
 }
 
-// invariant: a grant is never written from afar: every call of the vault is marked `Here`, which the door of `device`
-// refuses to every device it admits, whatever channels it was paired for, and no channel opens.
+// invariant: a grant is never written from afar: no call of the vault is marked `Far`, so each is local, which the door
+// of `device` refuses to every device it admits, whatever channels it was paired for, and no channel opens.
 func TestEveryCallOfTheVaultIsAnsweredAtThisMacAlone(t *testing.T) {
 	m := newMac()
 	if len(m.vault.Calls) != 5 {
 		t.Fatalf("the vault answers %d calls", len(m.vault.Calls))
 	}
 	for _, handler := range m.vault.Calls {
-		if !handler.Meta().Here {
+		if handler.Meta().Far {
 			t.Errorf("%s may be asked from afar", handler.Meta().Name)
 		}
 	}
