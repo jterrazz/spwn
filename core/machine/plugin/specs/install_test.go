@@ -328,6 +328,53 @@ func TestAStepThatClimbsToRootByItselfIsRefusedBeforeAnythingRuns(t *testing.T) 
 	}
 }
 
+// value: the confinement of the proofs, standing for the sandbox `core/engine/system` puts a step under on a Mac.
+func confine(argv []string) []string {
+	return append([]string{"/usr/bin/sandbox-exec", "-p", "profile"}, argv...)
+}
+
+// value: a Mac of the proofs, with the confinement given or none. Its script `install-it` calls osascript itself,
+// through `sh -c`, words no reading of the plan sees: run bare it ends well, as it would once the owner typed his
+// password into the dialog it drew; run confined it is refused as the sandbox of macOS refused osascript on macOS
+// 27.2.1 (2026-11-30): exit 126, "Operation not permitted".
+func aMac(t *testing.T, confined func([]string) []string) (*extensiontest.Machine, *shelf) {
+	t.Helper()
+	held := &shelf{rows: map[string][]byte{}}
+	part := plugin.Compose(plugin.Given{
+		Plugin: func(_ context.Context, name string) ([]byte, bool, error) {
+			raw, found := plugins[name]
+			return []byte(raw), found, nil
+		},
+		Plugins:   func(context.Context) ([]string, error) { return []string{"script"}, nil },
+		Shelf:     held,
+		Escalates: escalates,
+		Confine:   confined,
+	})
+	machine := extensiontest.NewMachine("mac", part).Answer("Darwin\n", 0, "uname", "-s").
+		Answer("", 0, "sh", "-c", "install-it").
+		Answer("sh: /usr/bin/osascript: Operation not permitted\n", 126, confine([]string{"sh", "-c", "install-it"})...)
+	return machine, held
+}
+
+// invariant: on a Mac a step that is no admin step runs confined, so a script that calls osascript by itself, through
+// `sh -c`, is refused by the sandbox and never draws a password dialog: the plan stops there, its bare words never
+// run, and no record of it is kept. With no confinement handed, the plan is refused on a Mac before anything runs.
+func TestAScriptCallingOsascriptByItselfIsRefusedOnAMac(t *testing.T) {
+	machine, held := aMac(t, confine)
+	_, _, refused := machine.Command("plugins", "install", "mac", "script", "--confirm", "script")
+	if !strings.Contains(refused, "plugins.step-failed") || slices.Contains(machine.Ran, "sh -c install-it") || !slices.Contains(machine.Ran, strings.Join(confine([]string{"sh", "-c", "install-it"}), " ")) {
+		t.Errorf("a script that calls osascript: %q; ran %q", refused, machine.Ran)
+	}
+	if _, found := held.rows[plugin.Store.Name+"\x00script on mac"]; found {
+		t.Errorf("a refused script kept its record")
+	}
+	bare, _ := aMac(t, nil)
+	_, _, refused = bare.Command("plugins", "install", "mac", "script", "--confirm", "script")
+	if !strings.Contains(refused, "plugins.escalates") || slices.ContainsFunc(bare.Ran, func(line string) bool { return strings.Contains(line, "install-it") }) {
+		t.Errorf("no confinement on a Mac: %q; ran %q", refused, bare.Ran)
+	}
+}
+
 func TestPluginsConformsToTheAPI(t *testing.T) {
 	extensiontest.Conforms(t, plugin.Compose(plugin.Given{Shelf: &shelf{rows: map[string][]byte{}}}))
 }

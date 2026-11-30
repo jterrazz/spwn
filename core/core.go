@@ -50,7 +50,7 @@ var spaces = engine.Spaces{
 			overview.Compose(given.Needs, given.Briefs),
 			setting.Compose(given.Files, given.Effects),
 			machinefile.Compose(given.Files, given.Keys, root),
-			plugin.Compose(plugin.Given{Plugin: given.Plugin, Plugins: given.Plugins, Shelf: given.Shelf, Root: root, Escalates: system.Escalates}),
+			plugin.Compose(plugin.Given{Plugin: given.Plugin, Plugins: given.Plugins, Shelf: given.Shelf, Root: root, Escalates: system.Escalates, Confine: system.Confined}),
 		}
 	},
 	Declared: func(given engine.Given) engine.Declared {

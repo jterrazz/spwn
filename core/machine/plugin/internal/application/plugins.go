@@ -24,6 +24,9 @@ type Plugins struct {
 	Root    gateway.Root
 	// value: whether a program reaches root by itself, as `core/engine/system` judges it for the engine's own steps.
 	Escalates func(program string) bool
+	// value: the words of a step that is no admin step, confined on a Mac by `core/engine/system` so that nothing it
+	// starts reaches root or draws a password dialog.
+	Confine func(argv []string) []string
 }
 
 // value: one step of a plan, with the plugin it is for.
@@ -440,10 +443,16 @@ func (p Plugins) settle(ctx context.Context, machine extension.Machine, records 
 
 // invariant: a plan with admin steps names them all and asks the port of root once, before its first step: refused,
 // no step runs. Its steps run in order, the first that does not succeed stops the rest, and the rights are given back
-// when it ends, however it ends.
+// when it ends, however it ends. On a Mac every step that is no admin step runs confined by the sandbox of macOS, so a
+// program it starts by itself, at any depth, never reaches root nor draws a password dialog; with no confinement
+// handed, a plan with such a step is refused there before anything runs.
 func (p Plugins) run(ctx context.Context, machine extension.Machine, acts []act) (changed contract.Changed, err error) {
 	changed = contract.Changed{Machine: machine.Name(), Steps: []contract.Done{}}
 	if err := p.asUser(acts); err != nil {
+		return changed, err
+	}
+	mac, err := p.mac(ctx, machine, acts)
+	if err != nil {
 		return changed, err
 	}
 	var admin []system.Admin
@@ -477,6 +486,8 @@ func (p Plugins) run(ctx context.Context, machine extension.Machine, acts []act)
 		if a.step.Root() {
 			done, err := authorized.Run(ctx, command(a.step))
 			ran, failed = extension.Ran{Output: done.Output, Exit: done.Exit}, err
+		} else if mac {
+			ran, failed = machine.Run(ctx, p.Confine(a.step.Run())...)
 		} else {
 			ran, failed = machine.Run(ctx, a.step.Run()...)
 		}
@@ -510,6 +521,26 @@ func (p Plugins) asUser(acts []act) error {
 		}
 	}
 	return nil
+}
+
+// value: whether the plan's steps that are no admin steps run on a Mac, read once and only when the plan has one; on a
+// Mac with no confinement handed, the plan is refused.
+func (p Plugins) mac(ctx context.Context, machine extension.Machine, acts []act) (bool, error) {
+	at := slices.IndexFunc(acts, func(a act) bool { return !a.step.Root() })
+	if at < 0 {
+		return false, nil
+	}
+	ran, err := machine.Run(ctx, "uname", "-s")
+	if err != nil {
+		return false, err
+	}
+	if strings.TrimSpace(ran.Output) != "Darwin" {
+		return false, nil
+	}
+	if p.Confine == nil {
+		return false, contract.Escalates.Of(acts[at].plugin + ": " + acts[at].step.Does())
+	}
+	return true, nil
 }
 
 // value: what parts the names in the words of a shell, so `curl x | /usr/bin/sudo sh` names /usr/bin/sudo.
