@@ -193,6 +193,11 @@ func refusal(e extension.Extension) string {
 			return fmt.Sprintf("the grant %q is unknown, or declared twice", grant)
 		}
 	}
+	for _, command := range e.Commands {
+		if noun, verb, named := strings.Cut(command.Call, "."); !named || noun != e.Name || verb == "" {
+			return fmt.Sprintf("the command %q is no call named %s.<verb>: an extension commands its own noun alone", command.Call, e.Name)
+		}
+	}
 	if e.Outline != nil {
 		return outlined(e)
 	}
