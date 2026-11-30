@@ -255,7 +255,6 @@ refusal agents logs not-open
 option skills create --plan
 option skills delete --plan
 refusal skills delete needs-confirmation
-command sandboxes list
 refusal sandboxes list not-open
 command sandboxes show
 refusal sandboxes show not-open
@@ -339,9 +338,9 @@ exit 130
 option --quiet
 failure agent.fleet-failed
 failure agent.machine-stopped
-failure agent.no-machine
 failure agent.unsafe
 failure board.bad-channel
+failure board.bad-lines
 failure board.empty-text
 failure board.no-channel
 failure board.no-project
@@ -381,7 +380,6 @@ failure engine.unverified
 failure extension.claimed
 failure extension.machine-unreachable
 failure extension.no-home
-failure extension.no-machine
 failure extension.not-granted
 failure extension.refused
 failure failure.unexpected
@@ -426,7 +424,6 @@ failure machine.bad-size
 failure machine.host-failed
 failure machine.kept
 failure machine.no-image
-failure machine.no-machine
 failure machine.not-made
 failure machine.not-running
 failure machine.released
@@ -482,6 +479,15 @@ failure project.not-written
 failure project.unreadable
 failure record.damaged
 failure record.unfit
+failure sandbox.bad-lines
+failure sandbox.bad-name
+failure sandbox.bad-workspace
+failure sandbox.exists
+failure sandbox.fleet-failed
+failure sandbox.no-agent
+failure sandbox.not-found
+failure sandbox.not-running
+failure sandbox.unsafe
 failure settings.bad-value
 failure settings.damaged-block
 failure settings.no-home
@@ -532,6 +538,13 @@ failure vault.no-presence
 failure vault.not-granted
 failure vault.presence-refused
 failure vault.unknown-machine
+failure workflow.bad-name
+failure workflow.bad-trigger
+failure workflow.files-failed
+failure workflow.no-agent
+failure workflow.not-found
+failure workflow.not-placed
+failure workflow.unsafe
 finding a socket is left at the place of the engine, and no engine answers on it: …
 failure library.bad-address
 failure library.not-followed

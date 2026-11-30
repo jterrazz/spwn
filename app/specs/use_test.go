@@ -52,6 +52,21 @@ func TestUseKeepsTheChoiceWithSpwnClosed(t *testing.T) {
 	if exit != 2 || stdout != refused || stderr != "on build (spwn-next use)\n" {
 		t.Errorf("open, spwn-next plugins list where use chose a machine the engine does not know: exit %d\n%s%s", exit, stdout, stderr)
 	}
+	noSandboxMachine := `{"error":{"code":"sandbox.no-machine","type":"not-found","subject":"build","when":"this host has no machine of that name","repair":"run ` + "`machines list`" + ` to read the names"}}` + "\n"
+	for _, args := range [][]string{
+		{"sandboxes", "list"},
+		{"sandboxes", "show", "lab"},
+		{"sandboxes", "create", "lab"},
+		{"sandboxes", "enter", "lab"},
+		{"sandboxes", "logs", "lab"},
+		{"sandboxes", "edit", "lab", "--name", "research"},
+		{"sandboxes", "delete", "lab", "--confirm", "lab"},
+	} {
+		exit, stdout, stderr := told(t, binary, t.TempDir(), home, nil, append(args, "--json"), adds...)
+		if exit != 2 || stdout != noSandboxMachine || stderr != "on build (spwn-next use)\n" {
+			t.Errorf("open, spwn-next %v where use chose a machine the engine does not know: exit %d\n%s%s", args, exit, stdout, stderr)
+		}
+	}
 	if exit, stderr := ended(t, p.pid(t), closed); exit != 0 {
 		t.Fatalf("the engine did not end at the end of its stdin: exit %d\n%s", exit, stderr)
 	}

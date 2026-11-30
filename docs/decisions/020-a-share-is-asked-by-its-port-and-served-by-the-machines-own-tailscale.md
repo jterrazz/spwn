@@ -1,4 +1,4 @@
-# ADR-018: A share is asked by its port, and served by the machine's own Tailscale
+# ADR-020: A share is asked by its port, and served by the machine's own Tailscale
 
 **Status:** Proposed
 **Date:** 2026-11-30

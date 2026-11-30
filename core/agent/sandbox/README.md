@@ -1,14 +1,25 @@
 # sandbox
 
-The closed place an agent works in, made, entered, read and removed.
+The closed place agents work in together, kept as a file of the project: made, renamed, read and removed.
+
+## Owns
+
+- A sandbox, its name, the machine it is on, which `--on` names to each of its commands, the agents it holds, the one that leads, and the folders of the machine it shares; the file `sandboxes/<name>.yaml` of a project, `kind: sandbox`, written and removed through the door of `core/engine/system` alone ([ADR-018](../../../docs/decisions/018-a-sandbox-is-a-file-of-the-project.md)).
+- The calls `sandboxes.list`, `show`, `create`, `enter`, `logs`, `edit`, `delete`, and every error code that starts with `sandbox.`.
 
 ## Contract
 
-- Owns: a sandbox, its name, the agent it holds and what it may reach; its making, its removal, the session a person enters it with, and what it printed.
-- Imports: `core/kernel`, `core/extension`, and `agent` through its contract.
+- Imports: `core/kernel` and the contract of `core/engine/system`. Whether an agent is one of the project is asked of the agent brick by the program, which hands the answer.
 - Imported by: a program, which composes it; the command line says `sandboxes`.
 - For an extension: what crosses into a sandbox from the host is an extension, one per crossing.
 
 The word is sandbox. It replaces two words the product no longer says for the same place, and no name of this tree keeps either.
 
-It comes back as a brick after the swap: until then nothing of it runs, and whether a sandbox is declared in the file of a project is not settled.
+## Never
+
+- A container or an image: the machine is the wall around the agents, and a sandbox is the place they share on it.
+- A file written over: a new sandbox and a new name land where no name is, and a delete asks its name typed again.
+
+## What is a seed here
+
+- Nothing starts an agent in a sandbox yet: that is `agents start --sandbox`, which is the agent brick's and lands with the run half of the agents (`agents start`, `stop`, `talk`, `logs`), not with these commands. So no sandbox runs, `runs` is false, and `enter` and `logs` refuse a sandbox that is there with `sandbox.not-running`.
