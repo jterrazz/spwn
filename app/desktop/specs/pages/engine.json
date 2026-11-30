@@ -2,7 +2,7 @@
     {
         "call": "engine.judge",
         "input": {
-            "api": "19"
+            "api": "22"
         },
         "told": {
             "answer": {
@@ -13,12 +13,12 @@
     {
         "call": "engine.judge",
         "input": {
-            "api": "20"
+            "api": "23"
         },
         "told": {
             "answer": {
                 "compatible": false,
-                "says": "The engine speaks extension API 19, older than the 20 this app speaks. Nothing is read until they match: update Spwn."
+                "says": "The engine speaks extension API 22, older than the 23 this app speaks. Nothing is read until they match: update Spwn."
             }
         }
     },
@@ -128,12 +128,6 @@
                                 "mark": "arrows",
                                 "nested": false,
                                 "page": "machine/ports"
-                            },
-                            {
-                                "label": "Automations",
-                                "mark": "layers",
-                                "nested": false,
-                                "page": "machine/automations"
                             }
                         ],
                         "title": "Extensions"
@@ -209,6 +203,12 @@
                                         "mark": "sun",
                                         "nested": false,
                                         "page": "machine/dev/awake"
+                                    },
+                                    {
+                                        "label": "Automations",
+                                        "mark": "layers",
+                                        "nested": false,
+                                        "page": "machine/dev/automations"
                                     }
                                 ]
                             }
@@ -264,6 +264,12 @@
                                         "mark": "sun",
                                         "nested": false,
                                         "page": "machine/lab/awake"
+                                    },
+                                    {
+                                        "label": "Automations",
+                                        "mark": "layers",
+                                        "nested": false,
+                                        "page": "machine/lab/automations"
                                     }
                                 ]
                             }
@@ -304,6 +310,10 @@
                         "title": "Awake"
                     },
                     {
+                        "page": "machine/dev/automations",
+                        "title": "Automations"
+                    },
+                    {
                         "page": "machine/dev/storage",
                         "title": "Storage"
                     },
@@ -322,6 +332,10 @@
                     {
                         "page": "machine/lab/awake",
                         "title": "Awake"
+                    },
+                    {
+                        "page": "machine/lab/automations",
+                        "title": "Automations"
                     },
                     {
                         "page": "machine/lab/storage",
