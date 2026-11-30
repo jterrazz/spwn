@@ -57,6 +57,22 @@ func login(session []byte, key ssh.PublicKey) []byte {
 	}{session, 50, "admin", "ssh-connection", "publickey", true, key.Type(), key.Marshal()})
 }
 
+// value: the login OpenSSH 8.9 and later asks an agent to sign once the server offers it: the publickey login bound to
+// the host, the host key it was bound to last.
+func hostbound(session []byte, key ssh.PublicKey, host ssh.PublicKey) []byte {
+	return ssh.Marshal(struct {
+		Session []byte
+		Request byte
+		User    string
+		Service string
+		Method  string
+		Signed  bool
+		Format  string
+		Blob    []byte
+		Host    []byte
+	}{session, 50, "admin", "ssh-connection", "publickey-hostbound-v00@openssh.com", true, key.Type(), key.Marshal(), host.Marshal()})
+}
+
 // invariant: the agent holds this Mac's device key alone and signs a login to a session bound to the host key pinned
 // for a machine of this Mac, and nothing else: no binding, a binding the host key did not sign, a host key not pinned,
 // a forwarded binding, a login for another session, or any data that is not a login is refused, and the key signs
@@ -99,6 +115,21 @@ func TestTheAgentSignsALoginToAPinnedGuestAloneAndRelaysNothing(t *testing.T) {
 		}
 	})
 
+	t.Run("a login bound to the host of a pinned guest is signed by the device key", func(t *testing.T) {
+		mac, client, device := open(t)
+		if _, err := client.Extension("session-bind@openssh.com", binding(t, guest, session, false)); err != nil {
+			t.Fatalf("a binding to a pinned guest was refused: %v", err)
+		}
+		data := hostbound(session, device, guest.PublicKey())
+		signature, err := client.Sign(device, data)
+		if err != nil {
+			t.Fatalf("a login bound to a pinned guest's host was refused: %v", err)
+		}
+		if err := device.Verify(data, signature); err != nil || mac.Key.Signed != 1 {
+			t.Errorf("the signature does not verify under the device key (%v), or it signed %d times", err, mac.Key.Signed)
+		}
+	})
+
 	for _, c := range []struct {
 		name string
 		bind func(t *testing.T) []byte
@@ -120,6 +151,8 @@ func TestTheAgentSignsALoginToAPinnedGuestAloneAndRelaysNothing(t *testing.T) {
 		{"a login for another session", func(t *testing.T) []byte { return binding(t, guest, session, false) }, func(d ssh.PublicKey) []byte { return login(other, d) }},
 		{"a signature of a file", func(t *testing.T) []byte { return binding(t, guest, session, false) }, func(ssh.PublicKey) []byte { return []byte("SSHSIG\x00\x00\x00\x04file") }},
 		{"a login with bytes after it", func(t *testing.T) []byte { return binding(t, guest, session, false) }, func(d ssh.PublicKey) []byte { return append(login(session, d), 0) }},
+		{"a login bound to a host other than the session's", func(t *testing.T) []byte { return binding(t, guest, session, false) }, func(d ssh.PublicKey) []byte { return hostbound(session, d, stranger.PublicKey()) }},
+		{"a login bound to a host with bytes after it", func(t *testing.T) []byte { return binding(t, guest, session, false) }, func(d ssh.PublicKey) []byte { return append(hostbound(session, d, guest.PublicKey()), 0) }},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			mac, client, device := open(t)

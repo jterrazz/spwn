@@ -33,9 +33,11 @@ var (
 
 // invariant: the agent holds one key, this Mac's device key, and relays nothing: it never dials another agent, and no
 // key is added, removed, locked or listed as a signer through it. It signs only the RFC 4252 publickey login of that
-// key, and only on a connection bound by `session-bind@openssh.com` to a session whose host key signed the binding, is
-// an ed25519 key `pinned` says is the host key of a machine of this Mac, and is not forwarded; the login must be for a
-// session the connection was bound to. A binding refused, for any of these, leaves the connection signing nothing more.
+// key, and its login bound to the host, and only on a connection bound by `session-bind@openssh.com` to a session
+// whose host key signed the binding, is an ed25519 key `pinned` says is the host key of a machine of this Mac, and is
+// not forwarded; the login must be for a session the connection was bound to, and a login bound to the host must name
+// the host key that session was bound by. A binding refused, for any of these, leaves the connection signing nothing
+// more.
 // So a process of this Mac's user can have it sign a login to a guest of this Mac alone, and a guest's forwarded agent
 // signs nothing.
 func Agent(ctx context.Context, conn io.ReadWriter, key Key, pinned func(ctx context.Context, hostKey string) bool) error {
@@ -53,8 +55,14 @@ type keyring struct {
 	pinned func(ctx context.Context, hostKey string) bool
 
 	mu      sync.Mutex
-	bound   [][]byte
+	bound   []bound
 	refused error
+}
+
+// value: a session a connection was bound to, and the host key that signed it, as the wire writes it.
+type bound struct {
+	session []byte
+	host    []byte
 }
 
 func (k *keyring) List() ([]*agent.Key, error) {
@@ -84,22 +92,24 @@ func (k *keyring) SignWithFlags(key ssh.PublicKey, data []byte, _ agent.Signatur
 	return own.Sign(nil, data)
 }
 
-func (k *keyring) binding() ([][]byte, error) {
+func (k *keyring) binding() ([]bound, error) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	return slices.Clone(k.bound), k.refused
 }
 
 func (k *keyring) mayLogin(own ssh.PublicKey, data []byte) error {
-	bound, refused := k.binding()
+	sessions, refused := k.binding()
 	switch {
 	case refused != nil:
 		return refused
-	case len(bound) == 0:
+	case len(sessions) == 0:
 		return errUnbound
 	}
-	session, ok := loginFor(own, data)
-	if !ok || !slices.ContainsFunc(bound, func(id []byte) bool { return bytes.Equal(id, session) }) {
+	session, host, ok := loginFor(own, data)
+	if !ok || !slices.ContainsFunc(sessions, func(b bound) bool {
+		return bytes.Equal(b.session, session) && (host == nil || bytes.Equal(b.host, host))
+	}) {
 		return errNotALogin
 	}
 	return nil
@@ -125,7 +135,7 @@ func (k *keyring) Extension(kind string, contents []byte) ([]byte, error) {
 	return nil, nil
 }
 
-func (k *keyring) bind(contents []byte) ([]byte, error) {
+func (k *keyring) bind(contents []byte) (bound, error) {
 	var bind struct {
 		HostKey    []byte
 		SessionID  []byte
@@ -133,26 +143,26 @@ func (k *keyring) bind(contents []byte) ([]byte, error) {
 		Forwarding bool
 	}
 	if err := ssh.Unmarshal(contents, &bind); err != nil {
-		return nil, errNotPinned
+		return bound{}, errNotPinned
 	}
 	if bind.Forwarding {
-		return nil, errForwarded
+		return bound{}, errForwarded
 	}
 	host, err := ssh.ParsePublicKey(bind.HostKey)
 	if err != nil || host.Type() != ssh.KeyAlgoED25519 || len(bind.SessionID) == 0 {
-		return nil, errNotPinned
+		return bound{}, errNotPinned
 	}
 	var signature ssh.Signature
 	if err := ssh.Unmarshal(bind.Signature, &signature); err != nil {
-		return nil, errNotPinned
+		return bound{}, errNotPinned
 	}
 	if err := host.Verify(bind.SessionID, &signature); err != nil {
-		return nil, errNotPinned
+		return bound{}, errNotPinned
 	}
 	if k.pinned == nil || !k.pinned(k.ctx, lineOf(host)) {
-		return nil, errNotPinned
+		return bound{}, errNotPinned
 	}
-	return bytes.Clone(bind.SessionID), nil
+	return bound{session: bytes.Clone(bind.SessionID), host: host.Marshal()}, nil
 }
 
 func (*keyring) Add(agent.AddedKey) error       { return errHoldsNoOther }
@@ -162,16 +172,20 @@ func (*keyring) Lock([]byte) error              { return errHoldsNoOther }
 func (*keyring) Unlock([]byte) error            { return errHoldsNoOther }
 func (*keyring) Signers() ([]ssh.Signer, error) { return nil, errHoldsNoOther }
 
-// value: the session a message is the RFC 4252 publickey login of key for, signed, to `ssh-connection`; not ok when
-// it is any other message.
-func loginFor(key ssh.PublicKey, data []byte) ([]byte, bool) {
+// value: the method of a publickey login bound to the host, which OpenSSH 8.9 and later asks an agent to sign once the
+// server offers it: the RFC 4252 login, the host key it was bound to last (PROTOCOL, "publickey-hostbound").
+const hostbound = "publickey-hostbound-v00@openssh.com"
+
+// value: the session a message is the publickey login of key for, signed, to `ssh-connection`, and the host key it
+// names when it is bound to the host, none for the RFC 4252 login; not ok when it is any other message.
+func loginFor(key ssh.PublicKey, data []byte) ([]byte, []byte, bool) {
 	r := reader{data}
 	session, ok := r.text()
 	if !ok || len(session) == 0 {
-		return nil, false
+		return nil, nil, false
 	}
 	if b, ok := r.byte(); !ok || b != userAuthRequest {
-		return nil, false
+		return nil, nil, false
 	}
 	_, okUser := r.text()
 	service, okService := r.text()
@@ -179,13 +193,23 @@ func loginFor(key ssh.PublicKey, data []byte) ([]byte, bool) {
 	signed, okSigned := r.byte()
 	_, okAlgorithm := r.text()
 	blob, okBlob := r.text()
-	if !okUser || !okService || !okMethod || !okSigned || !okAlgorithm || !okBlob || len(r.rest) != 0 {
-		return nil, false
+	if !okUser || !okService || !okMethod || !okSigned || !okAlgorithm || !okBlob {
+		return nil, nil, false
 	}
-	if string(service) != "ssh-connection" || string(method) != "publickey" || signed != 1 || !bytes.Equal(blob, key.Marshal()) {
-		return nil, false
+	var host []byte
+	if string(method) == hostbound {
+		named, okHost := r.text()
+		if !okHost || len(named) == 0 {
+			return nil, nil, false
+		}
+		host = named
+	} else if string(method) != "publickey" {
+		return nil, nil, false
 	}
-	return session, true
+	if len(r.rest) != 0 || string(service) != "ssh-connection" || signed != 1 || !bytes.Equal(blob, key.Marshal()) {
+		return nil, nil, false
+	}
+	return session, host, true
 }
 
 type reader struct{ rest []byte }
