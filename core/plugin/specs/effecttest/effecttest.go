@@ -149,7 +149,8 @@ func run(machine *systems.Machine, where, value, phase string, steps []plugin.St
 
 // invariant: each file the machine holds after the taking back that it did not hold before, holds no more, or holds
 // otherwise, by its path. An empty file where there was none is no change: git leaves its global file so once its last
-// key is unset, and an empty file is read as none.
+// key is unset, and an empty file is read as none. A folder made is no change either: no program reads an empty folder,
+// and an undo that took it away could take the user's.
 func changed(before, after map[string]string) []string {
 	var said []string
 	for _, file := range slices.Sorted(maps.Keys(after)) {

@@ -2,19 +2,36 @@ package program
 
 import (
 	"maps"
+	"path"
 	"strings"
 )
 
-// value: what a system holds that a program reads and writes: its files, each by its absolute path, and the home of
-// the one user a machine has. Two programs meet here and nowhere else.
+// value: what a system holds that a program reads and writes: its files, each by its absolute path, the folders made
+// that hold no file, and the home of the one user a machine has. Two programs meet here and nowhere else.
 type State struct {
-	Home  string
-	Files map[string]string
+	Home    string
+	Files   map[string]string
+	Folders map[string]bool
 }
 
-// value: the state, with files of its own, so that what one run writes is never seen by the state it started from.
+// value: the state, with files and folders of its own, so that what one run writes is never seen by the state it
+// started from.
 func (s State) Clone() State {
-	return State{Home: s.Home, Files: maps.Clone(s.Files)}
+	return State{Home: s.Home, Files: maps.Clone(s.Files), Folders: maps.Clone(s.Folders)}
+}
+
+// invariant: a folder is there when it is the home or holds it, when it was made, or when a file is under it.
+func (s State) Holds(folder string) bool {
+	folder = path.Clean(folder)
+	if folder == s.Home || strings.HasPrefix(s.Home+"/", folder+"/") || folder == "/" || s.Folders[folder] {
+		return true
+	}
+	for file := range s.Files {
+		if strings.HasPrefix(file, folder+"/") {
+			return true
+		}
+	}
+	return false
 }
 
 // value: what a program answers to one run: its streams, byte for byte, and its exit status. Unproven is the answer of

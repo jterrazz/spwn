@@ -113,6 +113,7 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `git config --global --includes --list`: add a case that runs it",
 		"a claim nobody proved: `git config --global --list`: add a case that runs it",
 		"a claim nobody proved: `git config --global --unset-all <key>`: add a case that runs it",
+		"a claim nobody proved: `mkdir -p <path>`: add a case that runs it",
 		"a claim nobody proved: `rm -f <path>`: add a case that runs it",
 	}
 	if got := systems.Unexercised(ran); !slices.Equal(got, want) {

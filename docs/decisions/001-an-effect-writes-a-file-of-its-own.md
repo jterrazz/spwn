@@ -15,5 +15,7 @@ The rule is general: an effect writes only what is its own. Where a program read
 
 ## Consequences
 
-- The fake systems model `git config --file`, `--add`, `--fixed-value --unset-all` and `--includes --list`, plus `rm -f`. These cases wait for a real run.
-- The case of `settings.effect effect` proves the effect from a fresh machine and from each ground a case lays, among them `git/signed` and `git/included`, a configuration that opens with `[include]`.
+- The fake systems model `git config --file`, `--add`, `--fixed-value --unset-all` and `--includes --list`, plus `mkdir -p` and `rm -f`. These cases wait for a real run.
+- Git writes no file in a folder that is not there: `git config --file` exits 255 when `~/.config/git` is missing, as it is on a fresh machine (git 2.43, a bench run of 2026-11-30), and the fake refuses it the same way. So the effect first makes that folder, and its undo leaves the folder, which may be the user's.
+- The case of `settings.effect effect` proves the effect from a fresh machine with no `~/.config/git`, and from each ground a case lays: `git/signed`, which holds the user's keys and a file of his in `~/.config/git`, and `git/included`, a configuration that opens with `[include]`.
+- Spwn supports git 2.30 and later: the undo uses `--fixed-value`, which git 2.30 added.

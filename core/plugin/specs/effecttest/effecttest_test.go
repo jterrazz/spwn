@@ -83,6 +83,7 @@ func TestAnUndoThatLeavesAFileGitNoLongerReadsIsRefused(t *testing.T) {
 		Summary: "Whether the machine signs its commits.",
 		Set: func(string) ([]plugin.Step, error) {
 			return []plugin.Step{
+				{Does: "make its folder", Run: []string{"mkdir", "-p", ".config/git"}},
 				{Does: "sign every commit", Run: []string{"git", "config", "--file", ".config/git/spwn-signing", "commit.gpgsign", "true"}},
 				{Does: "read the signing", Run: []string{"git", "config", "--global", "--add", "include.path", ".config/git/spwn-signing"}},
 			}, nil

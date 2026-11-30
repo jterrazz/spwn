@@ -14,7 +14,7 @@ const global = ".gitconfig"
 // value: `git config`, as far as a case has said what it answers: a key of the global file, of a section or of a
 // subsection, is set, added, read back, listed with or without the files it includes outside a repository, and unset,
 // by its name or by its name and value; a key is set in a file named by its path from the working directory, which is
-// the home. A key set with no section is refused as git refuses it. Any other key git refuses, a key read or unset
+// the home, and refused when the folder of that file is not there. A key set with no section is refused as git refuses it. Any other key git refuses, a key read or unset
 // that the file does not hold and a list with no file are answered by a silent or a fatal exit no case has said yet,
 // so each is unproven.
 func Model() program.Model {
@@ -203,7 +203,13 @@ func sectionless(key string) program.Answer {
 	return program.Answer{Stderr: "error: key does not contain a section: " + key + "\n", Exit: 2}
 }
 
+// invariant: git writes a file of its own through a lock beside it, so a file whose folder is not there is refused
+// with exit 255 and a line on stderr naming the path as it was given, and nothing is written, as git 2.43 did on a
+// bench run of 2026-11-30.
 func setIn(state program.State, words map[string]string, _ string) (program.Answer, program.State) {
+	if !state.Holds(path.Dir(at(state, words["path"]))) {
+		return program.Answer{Stderr: "error: could not lock config file " + words["path"] + ": No such file or directory\n", Exit: 255}, state
+	}
 	return placed(state, words["path"], words["key"], words["value"], true)
 }
 

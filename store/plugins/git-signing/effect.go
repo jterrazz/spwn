@@ -2,6 +2,7 @@ package gitsigning
 
 import (
 	"errors"
+	"path"
 
 	"spwn.sh/core/plugin"
 )
@@ -18,7 +19,8 @@ const reads = "includeIf.gitdir:/.path"
 
 // invariant: signing is on or off, and nothing else; each is the steps that make it so, which the core runs. Its keys
 // are written to a file of its own, read through a section of its own after the user's, so a key the user already had
-// is never read, saved or deleted: the undo takes back the section and the file, whatever value was set.
+// is never read, saved or deleted: the undo takes back the section and the file, whatever value was set. Git writes no
+// file in a folder that is not there, so the folder is made first; the undo leaves it, since it may be the user's.
 func Effect() plugin.Effect {
 	return plugin.Effect{
 		Name:    "git-signing",
@@ -42,6 +44,7 @@ func signing(value string) ([]plugin.Step, error) {
 		return nil, errors.New("it is `on` or `off`")
 	}
 	return []plugin.Step{
+		{Does: "make the folder the signing is written in", Run: []string{"mkdir", "-p", path.Dir(own)}},
 		{Does: "sign with the machine's own key", Run: []string{"git", "config", "--file", own, "gpg.format", "ssh"}},
 		{Does: does, Run: []string{"git", "config", "--file", own, "commit.gpgsign", sign}},
 		{Does: "read the signing after the user's own keys", Run: []string{"git", "config", "--global", "--add", reads, own}},
