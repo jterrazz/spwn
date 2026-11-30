@@ -34,7 +34,7 @@ const FINDINGS: Readonly<Record<string, readonly Found[]>> = {
     'nearly-full': [
         {
             detail: 'Images no machine uses can be removed.',
-            mark: 'disk',
+            mark: 'database',
             needs: false,
             says: '38 GB can be freed on This Mac',
         },
@@ -50,7 +50,7 @@ export function contributed(contribution: Contribution): string {
     return `${contribution.space}/${contribution.name}`;
 }
 
-/** The mark of an entry an extension contributes: one for every extension, since the list of the program declares none. */
+/** The mark of the card of an extension that declares no page, on the page of a machine. */
 export const EXTENDING = 'layers';
 
 /** What the demo answers for each extension the program lists, in its order. */

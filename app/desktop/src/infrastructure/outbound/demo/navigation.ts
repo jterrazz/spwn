@@ -36,16 +36,21 @@ const OPENING: Listed = [
     ['library', 'Library', 'library'],
 ];
 
-// invariant: the group of the extensions of a space is the contributions of the program for that space, in the
-// invariant: order the program lists them, and nothing the demo would list by hand; a space no extension
-// invariant: adds to has no such group. A row carries the count of what its checks found, urgent when one finding
-// invariant: waits for the owner.
+// invariant: the group of the extensions of a space is the pages the program's contributions to that space declare,
+// invariant: by the order each declares and under its icon, and nothing the demo would list by hand; a contribution
+// invariant: that declares no page is not listed, and a space no page is listed in has no such group. A row carries
+// invariant: the count of what its checks found, urgent when one finding waits for the owner.
 function extended(space: Space, contributions: readonly Contribution[]): NavigationGroup[] {
     const entries = declared(contributions)
-        .filter((known) => known.contribution.space === space)
-        .map(({ contribution, findings, page }): NavigationEntry => ({
+        .flatMap((known) =>
+            known.contribution.space === space && known.contribution.listed !== undefined
+                ? [{ ...known, listed: known.contribution.listed }]
+                : [],
+        )
+        .toSorted((one, other) => one.listed.order - other.listed.order)
+        .map(({ contribution, findings, listed, page }): NavigationEntry => ({
             label: contribution.title,
-            mark: EXTENDING,
+            mark: listed.icon,
             nested: false,
             page,
             ...(findings.length === 0
@@ -89,7 +94,7 @@ function domains(
         .map((contribution) => ({
             entry: {
                 label: contribution.title,
-                mark: EXTENDING,
+                mark: contribution.listed?.icon ?? EXTENDING,
                 nested: false,
                 page: `${housed(house.name)}/${contribution.name}`,
             },

@@ -1,6 +1,7 @@
 import type {
     Asked,
     Call as Declared,
+    Icon,
     ListedPage,
     Navigation,
     Outcome,
@@ -62,12 +63,13 @@ export type Engine = {
  * What an extension of the program contributes to the desktop, as the list of the program gives it: its `name`,
  * whether it is an `outline`, the `space` it adds to, the `title` its entry is read by, and the names of the
  * `checks`, the `glances` and the `histories` it declares, which an engine answers. Its page is named
- * `<space>/<name>`.
+ * `<space>/<name>`, and `listed` says the icon and the order its first page declares, absent when it declares none.
  */
 export type Contribution = {
     readonly checks: readonly string[];
     readonly glances: readonly string[];
     readonly histories: readonly string[];
+    readonly listed?: { readonly icon: Icon; readonly order: number };
     readonly name: string;
     readonly outline: boolean;
     readonly space: Space;
