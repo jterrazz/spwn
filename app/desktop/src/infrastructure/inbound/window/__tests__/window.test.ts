@@ -1,6 +1,55 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
 import { machine } from '../window.ts';
+
+// value: the sheets a window is drawn with: its tokens, the frame's styles, and the components of `ui`.
+const TOKENS = readFileSync(new URL('../tokens.css', import.meta.url), 'utf8');
+const SHEETS = [
+    readFileSync(new URL('../window.css', import.meta.url), 'utf8'),
+    readFileSync(
+        new URL('../../../../../../../ui/components/package/src/components.css', import.meta.url),
+        'utf8',
+    ),
+];
+
+type Rule = { readonly body: string; readonly selector: string };
+
+function rules(sheet: string): Rule[] {
+    return [...sheet.matchAll(/(?<selector>[^{}]+)\{(?<body>[^{}]*)\}/gu)].map((found) => ({
+        body: found.groups?.body ?? '',
+        selector: (found.groups?.selector ?? '').trim().replaceAll(/\s+/gu, ' '),
+    }));
+}
+
+const RULES = SHEETS.flatMap(rules);
+
+function luminance(name: string): number {
+    const hex = new RegExp(`--${name}: #(?<hex>[0-9a-f]{6});`, 'u').exec(TOKENS)?.groups?.hex;
+    if (hex === undefined) {
+        throw new Error(`the token --${name} is no colour of six digits`);
+    }
+    const [red = 0, green = 0, blue = 0] = [0, 2, 4].map((at) => {
+        const channel = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+function contrast(one: string, other: string): number {
+    const [light = 0, dark = 0] = [luminance(one), luminance(other)].toSorted((a, b) => b - a);
+    return (light + 0.05) / (dark + 0.05);
+}
+
+// value: the selectors that draw a token, each joined by a comma as the sheet groups them.
+function drawing(token: string): string[] {
+    return RULES.filter((rule) => rule.body.includes(`var(--${token})`)).map(
+        (rule) => rule.selector,
+    );
+}
+
+// value: the surfaces a window stacks, from the desk up, each one step above the one before.
+const SURFACES = ['desk', 's0', 's1', 's2', 's3'] as const;
 
 const shown = {
     name: 'dev',
@@ -56,7 +105,7 @@ function core(read: unknown): { ask: (words: string[]) => unknown; asked: string
     };
 }
 
-describe('window', () => {
+describe('machine', () => {
     test('draws a coded page with the body its name gives, and a page of blocks from the document the engine read', () => {
         // Given - a core that answers a coded page, a page of blocks read under the name its entry opens, and a page whose code this build lacks
         const { ask, asked } = core({
@@ -101,5 +150,102 @@ describe('window', () => {
         expect(html).toContain(
             '<section id="disk"><h2>Disk</h2><p>It was not read: the machine is asleep.</p></section>',
         );
+    });
+
+    test('every word and every tone stands off every surface it can be drawn on', () => {
+        // Given - the words of a page, the tones of a state, and every surface
+        const words = ['t1', 't2', 't3'];
+        const tones = ['ok', 'warn', 'bad', 'busy'];
+
+        // When - each is measured against each surface
+        const under = (names: readonly string[], floor: number): string[] =>
+            names.flatMap((name) =>
+                SURFACES.filter((surface) => contrast(name, surface) < floor).map(
+                    (surface) => `--${name} on --${surface}`,
+                ),
+            );
+
+        // Then - a word reads at 4.5:1 at least, a tone at 3:1, and a hint at 3:1 on a surface up to --s2
+        expect(under(words, 4.5)).toStrictEqual([]);
+        expect(under(tones, 3)).toStrictEqual([]);
+        expect(
+            SURFACES.filter((surface) => surface !== 's3' && contrast('t4', surface) < 3),
+        ).toStrictEqual([]);
+    });
+
+    test('a surface one step above another differs from it by 1.06:1 at least, the desk aside', () => {
+        // Given - the surfaces of a window over the desk, each with the one under it
+        const steps = SURFACES.slice(2).map(
+            (over, at) => [SURFACES[at + 1] ?? 's0', over] as const,
+        );
+
+        // When - each step is measured
+        const flat = steps.filter(([under, over]) => contrast(under, over) < 1.06);
+
+        // Then - none is flat
+        expect(flat).toStrictEqual([]);
+    });
+
+    test('orange is drawn only for a state that asks the owner to act or to look', () => {
+        // Given - the token of orange
+        const orange = 'warn';
+
+        // When - the rules of the sheets that draw it are listed
+        const drawn = drawing(orange);
+
+        // Then - each is a warning, a note or a pip of what needs the owner, a line changed, or an engine not judged yet
+        expect(drawn.toSorted()).toStrictEqual(
+            [
+                '.ib .pip',
+                '.n.urg',
+                ".ui-code [data-change='changed']",
+                '.ui-twig-note.ui-urgent',
+                "[data-engine='judging']",
+                "[data-tone='warn']",
+            ].toSorted(),
+        );
+    });
+
+    test('blue is drawn only for work in progress', () => {
+        // Given - the token of the blue of work
+        const blue = 'busy';
+
+        // When - the rules of the sheets that draw it are listed
+        const drawn = drawing(blue);
+
+        // Then - it is the tone of work, and the engine's line while it connects, which the demo's foot shares
+        expect(drawn.toSorted()).toStrictEqual(
+            ["[data-engine='connecting'], [data-engine='demo']", "[data-tone='busy']"].toSorted(),
+        );
+    });
+
+    test('a state the window cannot know is drawn plain, never in a tone', () => {
+        // Given - what a rule draws when no tone is said
+        const fallback = /var\(--tone, var\(--(?<token>[a-z0-9]+)\)\)/gu;
+
+        // When - the token each rule falls back on is read
+        const fallbacks = SHEETS.flatMap((sheet) =>
+            [...sheet.matchAll(fallback)].map((found) => found.groups?.token ?? ''),
+        );
+
+        // Then - it is a grey of the words, never a hue
+        expect(fallbacks.length).toBeGreaterThan(0);
+        expect(fallbacks.filter((token) => !/^t\d$/u.test(token))).toStrictEqual([]);
+    });
+
+    test('the focus ring stands off its element by 2px, in the accent, and no ring stands elsewhere', () => {
+        // Given - a declaration that draws an outline
+        const outlined = /outline(?:-offset)?:\s*[^0\s]/u;
+
+        // When - the rules of the sheets that declare one are listed with what they declare
+        const drawn = RULES.filter((rule) => outlined.test(rule.body)).map((rule) => [
+            rule.selector,
+            rule.body.replaceAll(/\s+/gu, ' ').trim(),
+        ]);
+
+        // Then - the one ring is the focus's, 2px off its element
+        expect(drawn).toStrictEqual([
+            [':focus-visible', 'outline: 2px solid var(--acc); outline-offset: 2px;'],
+        ]);
     });
 });
