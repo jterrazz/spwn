@@ -4,11 +4,8 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
-	"net"
-	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/agent"
@@ -63,22 +60,9 @@ func login(session []byte, key ssh.PublicKey) []byte {
 // invariant: the agent holds this Mac's device key alone and signs a login to a session bound to the host key pinned
 // for a machine of this Mac, and nothing else: no binding, a binding the host key did not sign, a host key not pinned,
 // a forwarded binding, a login for another session, or any data that is not a login is refused, and the key signs
-// nothing; no key is added, removed or locked; and the owner's own agent is never dialed, whatever SSH_AUTH_SOCK says.
+// nothing; and no key is added, removed or locked. That it never reaches the owner's own agent is W-04's: no code of
+// the program names the variable that finds it.
 func TestTheAgentSignsALoginToAPinnedGuestAloneAndRelaysNothing(t *testing.T) {
-	trap, err := net.Listen("unix", filepath.Join(t.TempDir(), "his.sock"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer trap.Close()
-	dialed := make(chan struct{}, 1)
-	go func() {
-		if conn, err := trap.Accept(); err == nil {
-			_ = conn.Close()
-			dialed <- struct{}{}
-		}
-	}()
-	t.Setenv("SSH_AUTH_SOCK", trap.Addr().String())
-
 	ctx := context.Background()
 	guest, pinnedLine := hostKey(t)
 	stranger, _ := hostKey(t)
@@ -177,10 +161,4 @@ func TestTheAgentSignsALoginToAPinnedGuestAloneAndRelaysNothing(t *testing.T) {
 			t.Error("the agent answered an extension other than the session binding")
 		}
 	})
-
-	select {
-	case <-dialed:
-		t.Error("the agent dialed the owner's own agent")
-	case <-time.After(50 * time.Millisecond):
-	}
 }
