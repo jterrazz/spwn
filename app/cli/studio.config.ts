@@ -1,0 +1,37 @@
+import { test } from '@jterrazz/test/config';
+import { defineConfig } from '@jterrazz/typescript/config';
+
+export default defineConfig({
+    kind: 'cli',
+    platform: 'node',
+    presets: [test()],
+    test: {
+        projects: {
+            cli: {
+                reason: 'the stories live under specs/stories/, where the rule that counts them reads every face and extension',
+                literate: {
+                    include: ['specs/stories/**/*.spec.yaml'],
+                    runner: './specs/stories/cli.specification.ts',
+                },
+            },
+        },
+    },
+    typescript: {
+        knip: {
+            entry: {
+                'specs/stories/cli.specification.ts':
+                    'the runner the literate project binds every story to, loaded by the plugin and imported by no module',
+            },
+            ignoreBinaries: {
+                go: 'the specification builds the Go binary it drives; the toolchain is a machine requirement, never an npm dependency',
+            },
+        },
+        roots: {
+            application:
+                'the run of a command, in Go: what the command line needs from outside, and how it asks',
+            infrastructure:
+                'the adapters of the command line, in Go: the engine, the terminal and `--json`',
+            presentation: 'what the command line draws, in Go: the generic UI and the presenters',
+        },
+    },
+});

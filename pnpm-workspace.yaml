@@ -1,6 +1,7 @@
 packages:
     - 'core/extension/package'
     - 'primitives/*/package'
+    - 'app/cli'
     - 'app/desktop'
 
 minimumReleaseAgeExclude:

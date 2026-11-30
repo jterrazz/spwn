@@ -18,6 +18,7 @@ What proves a change: the rules that read the tree, and the proofs that build th
 - **The agreement test**, `TestTheGeneratedSchemaAgreesWithTheReading`, holds the generated JSON Schema of a document against a judge that knows nothing of the reading and was not written here, the JSON Schema 2020-12 validator `github.com/santhosh-tekuri/jsonschema/v6`, on every case and every manifest of the store; a generated schema that is no valid JSON Schema fails it.
 - **The wire test**, `app/specs/wire_test.go`, proves the documents of the core are the same bytes with no extension and with all.
 - **The story**, `app/specs/story_test.go`, crosses the program through the built binary.
+- **The stories of the command line**, `app/cli/specs/stories/`, are documents of `@jterrazz/test` that the cli specification runs on the built binary, in the workspace member `app/cli`: `make test` runs them, `make skeleton` does not ([ADR-002](../decisions/002-the-stories-of-the-command-line-run-on-the-cli-specification.md)).
 
 ## Run them
 
