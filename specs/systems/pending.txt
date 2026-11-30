@@ -51,4 +51,3 @@ programs/tart/cases/run-of-none.spec.yaml
 programs/tart/cases/stop-of-a-stopped-machine.spec.yaml
 programs/tart/cases/stop-of-none.spec.yaml
 programs/tart/cases/version.spec.yaml
-programs/vm_stat/cases/pages.spec.yaml

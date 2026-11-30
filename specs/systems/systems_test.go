@@ -424,7 +424,7 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `stat -c %U:%a <path>`: add a case that runs it",
 		"a claim nobody proved: `stat -c %a <path>`: add a case that runs it",
 		"a claim nobody proved: `sudo -n apt-get install -y -qq <name>`: add a case that runs it",
-		"a claim nobody proved: `sysctl -n hw.memsize`: add a case that runs it",
+		"a claim nobody proved: `sysctl -n hw.memsize hw.pagesize vm.page_free_count vm.page_speculative_count vm.page_pageable_external_count vm.page_purgeable_count`: add a case that runs it",
 		"a claim nobody proved: `sysctl -n hw.ncpu`: add a case that runs it",
 		"a claim nobody proved: `sysctl -n vm.loadavg`: add a case that runs it",
 		"a claim nobody proved: `systemctl is-active <unit>`: add a case that runs it",
@@ -446,7 +446,6 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `tart run --no-graphics <name>`: add a case that runs it",
 		"a claim nobody proved: `tart stop --timeout <seconds> <name>`: add a case that runs it",
 		"a claim nobody proved: `tart stop <name>`: add a case that runs it",
-		"a claim nobody proved: `vm_stat`: add a case that runs it",
 	}
 	if got := systems.Unexercised(ran); !slices.Equal(got, want) {
 		t.Errorf("got %q\nwant %q", got, want)

@@ -48,11 +48,9 @@ type Hardware struct {
 	Root       Disk
 }
 
-// value: the memory of a machine: all of it, what the system could hand a program now, and, as a Mac counts it, what
-// the kernel holds wired, what the compressor occupies, and what a program marked it may take back.
+// value: the memory of a machine: all of it, and what the system could hand a program now.
 type Memory struct {
-	Total, Available             int64
-	Wired, Compressed, Purgeable int64
+	Total, Available int64
 }
 
 // value: the disk a folder is on: its size and what is used of it.
