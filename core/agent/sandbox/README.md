@@ -4,7 +4,7 @@ The closed place agents work in together, kept as a file of the project: made, r
 
 ## Owns
 
-- A sandbox, its name, the agents it holds, the one that leads, and the folders of the machine it shares; the file `sandboxes/<name>.yaml` of a project, `kind: sandbox`, written and removed through the door of `core/engine/system` alone ([ADR-013](../../../docs/decisions/013-a-sandbox-is-a-file-of-the-project.md)).
+- A sandbox, its name, the agents it holds, the one that leads, and the folders of the machine it shares; the file `sandboxes/<name>.yaml` of a project, `kind: sandbox`, written and removed through the door of `core/engine/system` alone ([ADR-016](../../../docs/decisions/016-a-sandbox-is-a-file-of-the-project.md)).
 - The calls `sandboxes.list`, `show`, `create`, `enter`, `logs`, `edit`, `delete`, and every error code that starts with `sandbox.`.
 
 ## Contract
@@ -22,5 +22,5 @@ The word is sandbox. It replaces two words the product no longer says for the sa
 
 ## What is a seed here
 
-- Nothing starts an agent in a sandbox yet: that is `agents start --sandbox`, which comes with the run verbs of the agents. So no sandbox runs, `runs` is false, and `enter` and `logs` refuse a sandbox that is there with `sandbox.not-running`.
+- Nothing starts an agent in a sandbox yet: that is `agents start --sandbox`, which is the agent brick's and lands with the run half of the agents (`agents start`, `stop`, `talk`, `logs`), not with these commands. So no sandbox runs, `runs` is false, and `enter` and `logs` refuse a sandbox that is there with `sandbox.not-running`.
 - `--agent` and `--workspace` take their values comma separated, since the command line keeps the last value of a flag given twice.

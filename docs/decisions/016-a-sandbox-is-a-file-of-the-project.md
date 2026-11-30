@@ -1,4 +1,4 @@
-# ADR-013: A sandbox is a file of the project
+# ADR-016: A sandbox is a file of the project
 
 **Status:** Proposed
 **Date:** 2026-11-30
