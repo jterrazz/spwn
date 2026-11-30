@@ -143,6 +143,22 @@ func TestEachKindOfAccountSaysWhoIsSignedInAndWhetherItStillWorks(t *testing.T) 
 	}
 }
 
+// invariant: the machine of a sign-in is drawn as the core draws every machine, since its record names neither its
+// kind nor whether it runs inside another: never as a Mac it may not be.
+func TestThePageDrawsTheMachineAsTheCoreDrawsIt(t *testing.T) {
+	for _, dev := range planted(t, kinds[0].keeps, kinds[0].line(kinds[0].tokens[0]), kinds[0].tokens[0], "ada") {
+		_, answered, _ := dev.Command("accounts", "list", "dev")
+		document, err := accounts.Extension().Pages[0].Blocks(json.RawMessage(answered))
+		if err != nil {
+			t.Fatal(err)
+		}
+		drawn, _ := json.Marshal(document)
+		if machine := `{"kind":"named","label":"dev","mark":"machine","nested":false}`; !strings.Contains(string(drawn), machine) || strings.Contains(string(drawn), `"mark":"mac"`) {
+			t.Errorf("the machine is not drawn as %s:\n%s", machine, drawn)
+		}
+	}
+}
+
 // invariant: a sign-in that no longer works is a finding with the command that repairs it, on each system; a
 // signed-out provider is not one.
 func TestTheCheckFindsASignInThatExpired(t *testing.T) {

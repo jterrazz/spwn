@@ -25,6 +25,10 @@ var states = map[string]struct {
 // for when it signed in, so the page says so rather than a word it was not given.
 const unread = "not read"
 
+// value: the mark the core draws every machine with: a machine's record names neither its kind nor whether it runs
+// inside another, so its row says neither.
+const machine = "machine"
+
 // invariant: the presenter is pure: it folds what `accounts.list` answered into the Sign-ins table of the Accounts
 // page, one row per sign-in the machine is offered, in the order they were answered, and a notice above it for each
 // sign-in that no longer works. It says who is signed in, where, and whether the sign-in still works: never a scope,
@@ -56,7 +60,7 @@ func SignIns(answer json.RawMessage) (extension.Document, error) {
 		}
 		rows[i] = []extension.Cell{
 			extension.Named{Label: account.Label, Mark: "key"},
-			extension.Named{Label: offered.Machine, Mark: "mac"},
+			extension.Named{Label: offered.Machine, Mark: machine},
 			extension.Text{Quiet: true, Text: unread},
 			extension.Text{Quiet: true, Text: unread},
 			state.badge,
