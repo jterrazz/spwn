@@ -476,7 +476,9 @@ failure extension.not-granted
 failure extension.refused
 failure failure.unexpected
 failure findings.fleet-unread
+failure hypervisor.halted
 failure hypervisor.missing
+failure hypervisor.running
 failure hypervisor.unaddressed
 failure hypervisor.unbooted
 failure hypervisor.unbridged

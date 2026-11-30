@@ -138,6 +138,26 @@ func (t *Tart) Stop(ctx context.Context, name string) error {
 	return err
 }
 
+func (t *Tart) Delete(ctx context.Context, name string) error {
+	_, err := t.ask(ctx, name, "delete", name)
+	return err
+}
+
+// invariant: `tart exec` exits with the command's own status, so only `tart`'s own word that the guest is not there is
+// a refusal; any other end is the command's answer.
+func (t *Tart) Exec(ctx context.Context, name string, command []string) (contract.Ran, error) {
+	ran, err := t.runner.Run(ctx, t.command(append([]string{"exec", name}, command...)...))
+	switch {
+	case err != nil:
+		return contract.Ran{}, err
+	case ran.Exit != 0 && strings.Contains(ran.Errors, fmt.Sprintf("VM %q does not exist", name)):
+		return contract.Ran{}, contract.Missing.Of(name)
+	case ran.Exit != 0 && strings.HasPrefix(ran.Errors, fmt.Sprintf("VM %q is not running", name)):
+		return contract.Ran{}, contract.Halted.Of(name)
+	}
+	return contract.Ran{Output: ran.Output, Exit: ran.Exit}, nil
+}
+
 // invariant: the default interface is the one the Mac's table of routes says; a Mac with no default route has none.
 func (t *Tart) Interface(ctx context.Context) (string, error) {
 	ran, err := t.runner.Run(ctx, system.Command{Program: "route", Args: []string{"-n", "get", "default"}, Env: environment(t.folder)})
@@ -165,8 +185,11 @@ func (t *Tart) ask(ctx context.Context, name string, args ...string) (system.Ran
 
 func refusal(name, verb string, ran system.Ran) error {
 	said := strings.TrimSpace(ran.Errors)
-	if name != "" && strings.Contains(said, "does not exist") {
+	switch {
+	case name != "" && strings.Contains(said, "does not exist"):
 		return contract.Missing.Of(name)
+	case name != "" && verb == "delete" && said == fmt.Sprintf("VM %q is running", name):
+		return contract.Running.Of(name)
 	}
 	return fmt.Errorf("tart %s: %s", verb, said)
 }

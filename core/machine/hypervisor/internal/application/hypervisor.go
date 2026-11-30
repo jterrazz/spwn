@@ -90,6 +90,16 @@ func (h *Hypervisor) Stop(ctx context.Context, name string) error {
 	return h.halt(ctx, name)
 }
 
+// invariant: a guest deleted holds no proof, so a guest made again under its name is locked again.
+func (h *Hypervisor) Delete(ctx context.Context, name string) error {
+	h.drop(name)
+	return h.Technology.Delete(ctx, name)
+}
+
+func (h *Hypervisor) Exec(ctx context.Context, name string, command []string) (contract.Ran, error) {
+	return h.Technology.Exec(ctx, name, command)
+}
+
 func (h *Hypervisor) halt(ctx context.Context, name string) error {
 	var asked error
 	for range stopTries {

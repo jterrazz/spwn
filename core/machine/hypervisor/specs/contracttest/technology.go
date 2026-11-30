@@ -68,15 +68,44 @@ func Technology(t *testing.T, open Open) {
 			}
 		}
 	})
+	t.Run("a stopped guest deleted is no longer listed", func(t *testing.T) {
+		technology := open(t, contract.Guest{Name: "dev"}, contract.Guest{Name: "lab"})
+		if err := technology.Delete(ctx, "dev"); err != nil {
+			t.Fatalf("Delete = %v", err)
+		}
+		guests, err := technology.Guests(ctx)
+		if err != nil || !slices.Equal(guests, []contract.Guest{{Name: "lab"}}) {
+			t.Fatalf("Guests after the delete = %v, %v; want lab alone", guests, err)
+		}
+	})
+	t.Run("a running guest is not deleted, and still runs", func(t *testing.T) {
+		technology := open(t, contract.Guest{Name: "dev", Running: true})
+		if err := technology.Delete(ctx, "dev"); !is(err, contract.Running) {
+			t.Fatalf("Delete of a running guest = %v; want %s", err, contract.Running.Code)
+		}
+		guests, err := technology.Guests(ctx)
+		if err != nil || !slices.Equal(guests, []contract.Guest{{Name: "dev", Running: true}}) {
+			t.Fatalf("Guests after the refused delete = %v, %v; want dev running", guests, err)
+		}
+	})
+	t.Run("a command in a stopped guest is refused, never answered", func(t *testing.T) {
+		technology := open(t, contract.Guest{Name: "dev"})
+		if ran, err := technology.Exec(ctx, "dev", []string{"true"}); !is(err, contract.Halted) {
+			t.Fatalf("Exec in a stopped guest = %v, %v; want %s", ran, err, contract.Halted.Code)
+		}
+	})
 	t.Run("a guest that is not there is said missing, by every verb that names one", func(t *testing.T) {
 		technology := open(t)
 		proof, _ := domain.Proved("ghost", 1, contract.Marker{Read: true})
 		_, address := technology.Address(ctx, "ghost", contract.Behind, time.Second)
+		_, executed := technology.Exec(ctx, "ghost", []string{"true"})
 		for verb, err := range map[string]error{
 			"Boot":    technology.Boot(ctx, "ghost"),
 			"Bridge":  technology.Bridge(ctx, "ghost", "en0", proof),
 			"Stop":    technology.Stop(ctx, "ghost"),
+			"Delete":  technology.Delete(ctx, "ghost"),
 			"Address": address,
+			"Exec":    executed,
 		} {
 			if !missing(err) {
 				t.Errorf("%s of a guest that is not there = %v; want %s", verb, err, contract.Missing.Code)
@@ -108,6 +137,10 @@ func Boots(t *testing.T, open Open) {
 }
 
 func missing(err error) bool {
+	return is(err, contract.Missing)
+}
+
+func is(err error, mode failure.Mode) bool {
 	var said *failure.Error
-	return errors.As(err, &said) && said.Mode.Code == contract.Missing.Code
+	return errors.As(err, &said) && said.Mode.Code == mode.Code
 }

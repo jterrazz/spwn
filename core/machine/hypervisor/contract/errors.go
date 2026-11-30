@@ -39,6 +39,18 @@ var (
 		When:   "a guest was asked onto the network with no lockdown to run on it",
 		Repair: "start it behind the Mac, or from an image that declares its default login",
 	}
+	Running = failure.Mode{
+		Code:   "hypervisor.running",
+		Type:   failure.Refused,
+		When:   "the guest runs, so it is not deleted",
+		Repair: "stop it, then delete it",
+	}
+	Halted = failure.Mode{
+		Code:   "hypervisor.halted",
+		Type:   failure.Refused,
+		When:   "the guest does not run, so no command runs in it",
+		Repair: "start it, then run the command again",
+	}
 	Unbooted = failure.Mode{
 		Code:   "hypervisor.unbooted",
 		Type:   failure.Failed,

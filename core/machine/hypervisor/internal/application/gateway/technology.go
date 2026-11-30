@@ -22,6 +22,10 @@ type Technology interface {
 	Address(ctx context.Context, name string, network contract.Network, wait time.Duration) (string, error)
 	// invariant: Stop asks the run to end; whether it ended is what Guests says after it.
 	Stop(ctx context.Context, name string) error
+	// invariant: Delete removes a stopped guest; one that runs is refused. A guest that is not there is `contract.Missing`.
+	Delete(ctx context.Context, name string) error
+	// invariant: Exec runs a command in a running guest; a guest that is not there is `contract.Missing`.
+	Exec(ctx context.Context, name string, command []string) (contract.Ran, error)
 	// value: the Mac's default network interface, empty when it has none.
 	Interface(ctx context.Context) (string, error)
 }

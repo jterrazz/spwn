@@ -23,6 +23,14 @@ func TestTheFakeKeepsTheContractOfTheTechnology(t *testing.T) {
 	contracttest.Boots(t, open)
 }
 
+func TestACommandThatFailsInARunningGuestIsAnAnswerWithItsStatus(t *testing.T) {
+	technology := fake.New(contract.Guest{Name: "dev", Running: true}).Answers("false", contract.Ran{Output: "no\n", Exit: 3})
+	ran, err := hypervisor.Over(technology).Exec(context.Background(), "dev", []string{"false"})
+	if err != nil || ran != (contract.Ran{Output: "no\n", Exit: 3}) {
+		t.Fatalf("Exec = %v, %v; want its output and status 3", ran, err)
+	}
+}
+
 // value: a stopped macOS guest that leases 192.168.64.5 behind the Mac and 10.0.0.5 on the network.
 func macOS() *fake.Technology {
 	return fake.New(contract.Guest{Name: "dev"}).Leases("dev", contract.Behind, "192.168.64.5").Leases("dev", contract.Bridged, "10.0.0.5")

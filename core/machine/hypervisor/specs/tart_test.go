@@ -106,6 +106,8 @@ func TestEveryRunOfTartIsToldTheEnginesOwnFolderOfGuests(t *testing.T) {
 	_, _ = technology.Address(ctx, "dev", contract.Behind, time.Second)
 	_, _ = technology.Address(ctx, "dev", contract.Bridged, time.Second)
 	_ = technology.Stop(ctx, "dev")
+	_ = technology.Delete(ctx, "dev")
+	_, _ = technology.Exec(ctx, "dev", []string{"true"})
 	_, _ = technology.Interface(ctx)
 	runs := map[string]bool{}
 	for _, command := range runner.Asked() {
@@ -125,6 +127,8 @@ func TestEveryRunOfTartIsToldTheEnginesOwnFolderOfGuests(t *testing.T) {
 		"tart ip dev --wait 1",
 		"tart ip dev --wait 1 --resolver arp",
 		"tart stop --timeout 30 dev",
+		"tart delete dev",
+		"tart exec dev true",
 		"route -n get default",
 	} {
 		if !runs[run] {

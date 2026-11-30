@@ -27,11 +27,12 @@ type Technology struct {
 	leases  map[string]map[contract.Network]string
 	onto    string
 	refuses map[string]bool
+	answers map[string]contract.Ran
 	asked   []string
 }
 
 func New(guests ...contract.Guest) *Technology {
-	t := &Technology{guests: map[string]*guest{}, leases: map[string]map[contract.Network]string{}, onto: "en0", refuses: map[string]bool{}}
+	t := &Technology{guests: map[string]*guest{}, leases: map[string]map[contract.Network]string{}, onto: "en0", refuses: map[string]bool{}, answers: map[string]contract.Ran{}}
 	for _, g := range guests {
 		t.guests[g.Name] = &guest{running: g.Running}
 	}
@@ -139,6 +140,47 @@ func (t *Technology) Stop(_ context.Context, name string) error {
 	}
 	g.running, g.onto = false, ""
 	return nil
+}
+
+func (t *Technology) Delete(_ context.Context, name string) error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.note("delete " + name)
+	g, there := t.guests[name]
+	switch {
+	case !there:
+		return contract.Missing.Of(name)
+	case g.running:
+		return contract.Running.Of(name)
+	}
+	delete(t.guests, name)
+	return nil
+}
+
+// value: a command run in a running guest answers what it was told, `Answers` of the command's first word, else
+// nothing and a status of zero; in a stopped guest it is refused.
+func (t *Technology) Exec(_ context.Context, name string, command []string) (contract.Ran, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.note("exec " + name)
+	g, there := t.guests[name]
+	switch {
+	case !there:
+		return contract.Ran{}, contract.Missing.Of(name)
+	case !g.running:
+		return contract.Ran{}, contract.Halted.Of(name)
+	case len(command) > 0:
+		return t.answers[command[0]], nil
+	}
+	return contract.Ran{}, nil
+}
+
+// value: what a command of that first word answers in any running guest.
+func (t *Technology) Answers(word string, ran contract.Ran) *Technology {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.answers[word] = ran
+	return t
 }
 
 func (t *Technology) Interface(context.Context) (string, error) {

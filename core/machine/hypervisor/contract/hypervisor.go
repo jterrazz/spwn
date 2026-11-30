@@ -39,9 +39,20 @@ type Hypervisor interface {
 	Start(ctx context.Context, name string, network Network, lockdown Lockdown) error
 	// invariant: a guest is said stopped once its hypervisor says it no longer runs, and never on a stop that failed.
 	Stop(ctx context.Context, name string) error
+	// invariant: a delete removes a stopped guest and its disk; a guest that runs is refused, never stopped for it.
+	Delete(ctx context.Context, name string) error
+	// invariant: a command that ran in the guest and failed is an answer, with its exit status; an error is a command
+	// that could not run there.
+	Exec(ctx context.Context, name string, command []string) (Ran, error)
 	// invariant: the first act of an engine, before it serves: a guest that runs and is asked onto the network is read
 	// again by its lockdown, and stopped when it is not read locked down; no guest is booted by it.
 	Opened(ctx context.Context, onNetwork []string, lockdown Lockdown) ([]Stopped, error)
+}
+
+// value: what a command run in a guest printed, and the status it ended with.
+type Ran struct {
+	Output string
+	Exit   int
 }
 
 // value: a guest an engine stopped as it opened, and why.
