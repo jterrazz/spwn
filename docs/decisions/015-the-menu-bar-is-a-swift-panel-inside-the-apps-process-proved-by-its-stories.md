@@ -1,4 +1,4 @@
-# ADR-012: The menu bar is a Swift panel inside the app's process, proved by its stories
+# ADR-015: The menu bar is a Swift panel inside the app's process, proved by its stories
 
 **Status:** Proposed
 **Date:** 2026-11-30
