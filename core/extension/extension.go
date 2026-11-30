@@ -132,9 +132,12 @@ type Home interface {
 	// one rename; only then the source goes, a file changed since kept. Until it lands, an interruption included, the
 	// source is whole. A link or a file of a second name under from refuses it before anything is copied.
 	Move(ctx context.Context, from, to string) error
-	// invariant: the clean path below the home of a whole path a program of the machine answered, so an extension
-	// moves to where a tool says it keeps its files and never names that place itself; the home itself, a path
-	// outside it, and one that is not whole and clean are none.
+	// invariant: the bytes of a plain file below the home, read with no program run, and false when nothing has that
+	// name; a link on its way, a file of a second name and a file past 64 KiB are errors.
+	Read(ctx context.Context, file string) ([]byte, bool, error)
+	// invariant: the clean path below the home of a whole path a tool's settings name, so an extension moves to where
+	// a tool keeps its files and never names that place itself; the home itself, a path outside it, and one that is
+	// not whole and clean are none.
 	Within(path string) (string, bool)
 }
 

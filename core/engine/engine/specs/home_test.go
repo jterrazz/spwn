@@ -19,6 +19,8 @@ import (
 type homeRead struct {
 	Holds bool   `json:"holds"`
 	Below string `json:"below"`
+	Reads string `json:"reads"`
+	Other bool   `json:"other"`
 }
 
 // value: the folder a proof lays in the home, and a file below it named by its whole path.
@@ -41,8 +43,16 @@ func homing(homeRoot string) extension.Extension {
 				return homeRead{}, err
 			}
 			holds, err := home.Holds(ctx, keptFolder)
+			if err != nil {
+				return homeRead{}, err
+			}
 			below, _ := home.Within(filepath.Join(homeRoot, keptFile))
-			return homeRead{Holds: holds, Below: below}, err
+			reads, _, err := home.Read(ctx, keptFile)
+			if err != nil {
+				return homeRead{}, err
+			}
+			_, other, err := home.Read(ctx, keptFolder+"/b")
+			return homeRead{Holds: holds, Below: below, Reads: string(reads), Other: other}, err
 		})},
 		Commands: []extension.Command{{Call: readHome.Name, On: extension.OnMachine, Refuses: []string{}}},
 	}
@@ -53,6 +63,9 @@ func homing(homeRoot string) extension.Extension {
 func TestTheHomeIsThisMacsAlone(t *testing.T) {
 	root := t.TempDir()
 	if err := os.Mkdir(filepath.Join(root, keptFolder), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, keptFile), []byte("a"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	spaces := engine.Spaces{
@@ -76,8 +89,8 @@ func TestTheHomeIsThisMacsAlone(t *testing.T) {
 		exit, answered, refused := command.Program{Name: "spwn", Calls: core.Calls}.Told(context.Background(), args)
 		return int(exit), strings.TrimSpace(answered), refused
 	}
-	if exit, answered, refused := run("homing", "read", extension.ThisMac); exit != 0 || answered != `{"holds":true,"below":"kept/a"}` {
-		t.Errorf("This Mac: exit %d, answered %q, refused %q, want its home, which holds kept", exit, answered, refused)
+	if exit, answered, refused := run("homing", "read", extension.ThisMac); exit != 0 || answered != `{"holds":true,"below":"kept/a","reads":"a","other":false}` {
+		t.Errorf("This Mac: exit %d, answered %q, refused %q, want its home, which holds kept and its file a alone", exit, answered, refused)
 	}
 	if exit, answered, refused := run("homing", "read", "dev"); exit == 0 || answered != "" || !strings.HasPrefix(refused, "extension.no-home: dev") {
 		t.Errorf("dev: exit %d, answered %q, refused %q, want extension.no-home", exit, answered, refused)

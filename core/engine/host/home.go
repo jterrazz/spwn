@@ -39,6 +39,23 @@ func (h home) Within(at string) (string, bool) {
 	return below, found && below != ""
 }
 
+// value: the most bytes a file of the home is read with.
+const settings = 64 << 10
+
+// invariant: a file is read by the door, held to its bounds; a name the door says is no file, or under no folder, is
+// nothing there, and every other answer, a link the first, is an error.
+func (h home) Read(ctx context.Context, file string) ([]byte, bool, error) {
+	read, err := h.files.Read(ctx, file, settings)
+	var known *failure.Error
+	switch {
+	case err == nil:
+		return read.Bytes, true, nil
+	case errors.As(err, &known) && (known.Mode.Code == system.NoFile.Code || known.Mode.Code == system.NoFolder.Code):
+		return nil, false, nil
+	}
+	return nil, false, err
+}
+
 // invariant: a folder is there when the door lists it; a name it says is no folder is none, and every other answer,
 // a link the first, is an error.
 func (h home) Holds(ctx context.Context, folder string) (bool, error) {
