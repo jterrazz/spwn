@@ -64,23 +64,13 @@ describe('navigation', () => {
                 'Measures',
                 '1 sign-in needs you',
                 true,
-                [
-                    'extensions.off',
-                    'measures',
-                    { machine: 'linux-dev' },
-                    'Waits for the engine to turn an extension on or off.',
-                ],
+                ['extensions.off', 'measures', { machine: 'linux-dev' }, undefined],
             ],
             [
                 'Resting',
                 'off · starts with its Mac',
                 false,
-                [
-                    'extensions.on',
-                    'resting',
-                    { machine: 'linux-dev' },
-                    'Waits for the engine to turn an extension on or off.',
-                ],
+                ['extensions.on', 'resting', { machine: 'linux-dev' }, undefined],
             ],
         ]);
         expect(home?.title).toBe('Extensions');
