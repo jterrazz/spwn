@@ -1,6 +1,6 @@
 brick: components
 purpose: 'The generic components every display is drawn with.'
-status: outline
+status: living
 language: typescript
 needs:
     - ui/theme

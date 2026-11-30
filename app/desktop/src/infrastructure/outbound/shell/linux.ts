@@ -1,4 +1,9 @@
 import type { Shell } from '../../../application/gateway/shell.ts';
 
-/** The shell of Linux: an outline, since nothing ships a Linux desktop. */
-export const shell: Shell = { system: 'linux' };
+/** The shell of Linux: an outline, since nothing ships a Linux desktop; it keeps nothing. */
+export const shell: Shell = {
+    drawn: () => undefined,
+    keep: () => undefined,
+    kept: () => undefined,
+    system: 'linux',
+};

@@ -1,6 +1,6 @@
 extension: ports
 summary: 'See what listens on a machine, and share a port beyond it.'
-api: 12
+api: 16
 status: outline
 space: machine
 grants:
@@ -87,6 +87,7 @@ commands:
       refuses: []
 pages:
     - id: ports
+      title: 'Ports'
       icon: arrows
       order: 3
 awaits:

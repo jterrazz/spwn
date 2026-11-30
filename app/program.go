@@ -1,11 +1,14 @@
 package app
 
 import (
+	"context"
 	"slices"
 
 	"spwn.sh/core"
+	"spwn.sh/core/engine/engine"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/channel"
 	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/primitives/board"
 	"spwn.sh/store"
@@ -37,10 +40,18 @@ type Composed struct {
 	// value: the socket its engine answers on, where the command line asks it, and the folder of the program's state,
 	// which the engine knows its own folder by.
 	Socket, State string
-	// value: the calls the command line answers by itself, whether an engine answers or not.
-	Alone []call.Handler
 	// value: the section of the command line, resolved.
 	CLI CLI
+	// value: the opening of the memory, which the engine alone does, in the folder it holds by a descriptor.
+	Remember func(ctx context.Context, folder int) (closed func() error, err error)
+	// value: the calls that answer with no engine, on the memory read in the folder a reader holds by a descriptor.
+	Recall func(ctx context.Context, folder int) (calls []call.Handler, closed func() error, err error)
+	// value: the names of the calls `Recall` answers, which the command line routes to before it recalls anything.
+	Recalled []string
+	// value: the names of the calls that answer with no engine as this process composed them, holding no lock.
+	Unheld []string
+	// value: the channels of its calls, each with its mark, as its hello announces them.
+	Channels []channel.Description
 }
 
 // invariant: the program is the core, the primitives it lists, and the extensions of `extensions.go`; nothing else is
@@ -58,6 +69,10 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 		return Composed{}, err
 	}
 	calls := slices.Concat(board.Compose(), composed.Calls, core.Agents(composed))
+	channels, err := engine.Channels(calls)
+	if err != nil {
+		return Composed{}, err
+	}
 	cli := configuration.Read[CLI](composed.Faces[faces[0].Name])
-	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Alone: composed.Alone, CLI: cli}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels}, nil
 }

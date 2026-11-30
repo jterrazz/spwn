@@ -24,6 +24,7 @@ It is where the API is honoured: `Over` takes a list of `extension.Extension` it
 - The calls of the program's own life, asked of the `Process` it is handed: `engine.quit` and `engine.restart`, which ask the engine to end, or to start again, once every call it took has answered; a quit touches no machine unless `--stop-machines` asks it to stop each one that runs, and a restart says its plan with `--plan`. `engine.logs` reads the `Log` it is handed, and follows it with `--follow`; `engine.doctor` reads the folder of the program's state and the first program of PATH named like Spwn. Both write nothing, and are listed apart in `Alone`, for the command line to answer in its own process, an engine open or not.
 - The place the engine answers on: the key `socket` of its section, or `engine.sock` in the folder of the program's state, which `core/kernel/configuration` names from the environment the adapter reads.
 - The clock: its one reading, by `internal/infrastructure/process`, and the call `engine.beat`, which tells every `Job` the time on a machine. A part of the program never reads the time itself.
+- The channels of the program: the calls composed, described and marked by `core/kernel/channel`, with `Guards`, the channels of security whose difference refuses a whole link: `device`, `grants`, `permissions` and `vault`; the closed lists of `core/kernel/page` describe the words and variants a page puts on the wire, and a program whose wire holds a named text or an interface no list declares is refused. Every mark is on [the channels](../../../docs/reference/channels.md), generated.
 - The histories: where the documents a part asked to remember are kept, by `internal/infrastructure/files`, under `.spwn/histories` of the project, each bounded as its `History` declares.
 
 ## Never
@@ -38,6 +39,6 @@ It is where the API is honoured: `Over` takes a list of `extension.Extension` it
 
 - The section it declares still holds the key that says what runs the machines, which is a word of the Machine space.
 - The store's entries are read by `core/engine/host` from the project folder, until `primitives/library` opens.
-- The histories are files it writes itself, until `memory` and `system` are written.
+- The histories are files it writes itself, though `memory` is written: a book of the memory is read by its one description, and a `History` of `core/extension` declares none yet, so they move onto books once it does.
 - Nothing beats by itself: the face that holds the engine while the program is open will call `engine.beat` on its timer; until then a person or a proof does.
 - The first run of the program on a Mac, and what removes every trace of it, are not written yet.

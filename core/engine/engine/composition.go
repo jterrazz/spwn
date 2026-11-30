@@ -16,12 +16,17 @@ import (
 	"spwn.sh/core/engine/engine/internal/infrastructure/process"
 	"spwn.sh/core/engine/findings"
 	"spwn.sh/core/engine/host"
+	"spwn.sh/core/engine/memory"
+	"spwn.sh/core/engine/migrations"
 	"spwn.sh/core/engine/navigation"
 	"spwn.sh/core/engine/permissions"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/channel"
 	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/core/kernel/effect"
+	"spwn.sh/core/kernel/page"
+	"spwn.sh/core/kernel/record"
 )
 
 // value: where the program runs: its project folder, the current one when empty. Everything else about how it runs
@@ -53,12 +58,34 @@ type Core struct {
 	Sections []configuration.Section
 	Socket   string
 	State    string
-	// value: the calls the command line answers in its own process, whether an engine answers or not: they read the
-	// folder of the program's state and write nothing.
-	Alone []call.Handler
 	// value: the values of each section the faces of the program declare, resolved with the rest: each face reads
 	// its own.
 	Faces map[string]configuration.Values
+	// value: the opening of the memory, in the folder the engine holds by a descriptor, which the engine alone does.
+	Remember func(ctx context.Context, folder int) (closed func() error, err error)
+	// value: the calls that answer with no engine, on the memory read in the folder a reader holds by a descriptor.
+	Recall func(ctx context.Context, folder int) (calls []call.Handler, closed func() error, err error)
+	// value: the names of the calls `Recall` answers.
+	Recalled []string
+	// value: the names of the calls of `Calls` that answer with no engine as they are, holding no lock: the doctor and
+	// the log, which read the folder of the program's state through the process and the log they are handed, and
+	// write nothing.
+	Unheld []string
+}
+
+// invariant: a channel of security is a guard: when the identity of a device, what a part was granted, the
+// permissions or the vault differ between two engines, the whole link is refused, never the channel alone. The hello
+// itself is the link's own guard.
+var Guards = []string{"device", "grants", "permissions", "vault"}
+
+// value: the channels of every call a program answers, each with its mark, as its hello announces them; the closed
+// lists of the page are the core's, and a named text or an interface no list declares refuses the program.
+func Channels(calls []call.Handler) ([]channel.Description, error) {
+	metas := make([]call.Meta, len(calls))
+	for i, handler := range calls {
+		metas[i] = handler.Meta()
+	}
+	return channel.Of(metas, Guards, page.Closed)
 }
 
 // value: where the configuration and the time are read from, and the process the program runs in, as whoever
@@ -299,7 +326,6 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		Extensions: extensions, Sections: sections, Resolved: resolved, Fleet: fleet, Clock: clock, Jobs: jobs,
 		PID: world.PID, Since: world.Since, Socket: socket, Process: process, Log: log, Search: search,
 	}
-	alone := []call.Handler{call.Bind(contract.DoctorOf, engine.Doctor), call.BindFollow(contract.LogsOf, engine.Logs)}
 	calls := slices.Concat(fleet.given.Calls, []call.Handler{
 		call.Bind(contract.StatusOf, engine.Status),
 		call.Bind(contract.Extensions, engine.List),
@@ -308,7 +334,9 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		call.Bind(contract.BeatOf, engine.Beat),
 		call.Bind(contract.QuitOf, engine.Quit),
 		call.BindPlan(contract.RestartOf, engine.Restart, engine.RestartPlan),
-	}, alone)
+		call.Bind(contract.DoctorOf, engine.Doctor),
+		call.BindFollow(contract.LogsOf, engine.Logs),
+	})
 	var shown []navigation.Page
 	for _, part := range parts {
 		calls = append(calls, host.Calls(part, open(part))...)
@@ -319,14 +347,23 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names})
 	calls = append(calls, needs.Calls...)
 	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count})...)
+	if err := migrations.Check(stores); err != nil {
+		return Core{}, err
+	}
+	remembered := memory.Compose(memory.Given{Stores: stores, Chain: migrations.Chain()})
+	calls = append(calls, remembered.Calls...)
 	peers := &call.Router{}
 	peers.List(calls...)
 	faced := map[string]configuration.Values{}
 	for _, face := range world.Faces {
 		faced[face.Name] = resolved[face.Name]
 	}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Alone: alone, Faces: faced}, nil
+	unheld := []string{contract.DoctorOf.Name, contract.LogsOf.Name}
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld}, nil
 }
+
+// value: the stores of the memory, each declared by the brick that keeps it; none keeps one yet.
+var stores []record.Store
 
 // value: the machines as a part of the program meets them: the ones a space gave, or none.
 type reached struct {

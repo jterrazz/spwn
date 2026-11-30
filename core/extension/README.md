@@ -11,16 +11,20 @@ An extension is one value, `extension.Extension{...}`, and each field of it is a
 | `Key`           | a top-level key of a Machinefile, and the plan that brings a machine to it       | `machinefile`                  |
 | `Check`         | a read that says what is wrong on a machine, with the repair                     | `overview`                     |
 | `Job`           | what the core does again for a machine at every beat of its clock, told the time | `engine`, by `engine.beat`     |
-| `History`       | documents the core keeps for it, one history per machine, bounded                | `engine`, through the handle   |
+| `History`       | documents the core keeps for it, one history per machine, bounded, described     | `engine`, through the handle   |
 | `Kind`          | a kind of store entry it owns, the entries it ships, what makes a document one   | `host.Entries`                 |
 | `Configuration` | its section of how the program runs: keys, kinds, defaults, which are secret     | `engine`, resolved once        |
 | `Grant`         | what it reaches beyond documents: `run-on-machine`, `host-files`                 | `host.Scoped`, and the rules   |
 
 Beside its calls an extension says how each is commanded, as a `Command`: what the call acts on, the marks its options and its refusals are derived from, and what it takes, input by input. The command line and the desktop app both read that one entry.
 
-A page has one author for its body: `Blocks`, a presenter in Go under `page/` that folds the answer of its call into a document of the page's pattern, or `Code`, the name of a file of `display/` written with `definePage`. Both together, or neither, is refused when the program is composed. A page may also say one line of a machine, its `Brief`, which the overview reads by `overview.brief`. Every page, written or outlined, says where the tree lists it: its `Icon`, one of the closed list `core/kernel/page` draws (`arrows`, `database`, `grid`, `key`, `layers`, `plug`, `pulse`, `server`, `sun`), and its `Order`, a number from 1 no other page of its space says; an icon outside the list, a page with no order and two pages that tie are refused when the program is composed, and when the tree is judged. `page.go` gives a presenter the vocabulary of a document, by the names of `core/kernel/page`. A text input says the grammar it is held to: `name`, `address`, `command`, `words`, or `free`.
+A page has one author for its body: `Blocks`, a presenter in Go under `page/` that folds the answer of its call into a document of the page's pattern, or `Code`, the name of a file of `display/` written with `definePage`. Both together, or neither, is refused when the program is composed. A page may also say one line of a machine, its `Brief`, which the overview reads by `overview.brief`. Every page, written or outlined, says where the tree lists it: its `Title`, its `Icon`, one of the closed list `core/kernel/page` draws (`arrows`, `checklist`, `database`, `grid`, `key`, `layers`, `link`, `plug`, `pulse`, `server`, `shapes`, `sun`), and its `Order`, a number from 1 no other page of its space says; a page with no title, an icon outside the list, a page with no order and two pages that tie are refused when the program is composed, and when the tree is judged. `page.go` gives a presenter the vocabulary of a document, by the names of `core/kernel/page`. A text input says the grammar it is held to: `name`, `address`, `command`, `words`, or `free`.
 
 Two things wait for a concept and are written nowhere: an extension switched on for some machines and not for others, as one read of this API and one fact the engine keeps; and a record only the owner can redo, which an extension does not keep.
+
+## Proposed
+
+- A call says what it `waits` for, a sheet or an engine call not built yet, and every face draws it closed to a press. It is in API 14, unreleased, forced by the desktop's stories of Storage, Ports and a machine's switches, and it waits for the owner's word.
 
 ## Read it in five minutes
 

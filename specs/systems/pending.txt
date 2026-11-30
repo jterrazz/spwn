@@ -1,3 +1,5 @@
+programs/brew/cases/list-of-none.spec.yaml
+programs/defaults/cases/login-user.spec.yaml
 programs/git/cases/add-into-its-section.spec.yaml
 programs/git/cases/file-without-folder.spec.yaml
 programs/git/cases/include-if.spec.yaml
@@ -8,6 +10,8 @@ programs/git/cases/set-then-get.spec.yaml
 programs/git/cases/unset-all.spec.yaml
 programs/mkdir/cases/parents.spec.yaml
 programs/rm/cases/force.spec.yaml
+programs/tailscale/cases/logged-out.spec.yaml
+programs/tailscale/cases/nothing-served.spec.yaml
 programs/tart/cases/clone-of-none.spec.yaml
 programs/tart/cases/clone-onto-a-taken-name.spec.yaml
 programs/tart/cases/clone-then-list.spec.yaml

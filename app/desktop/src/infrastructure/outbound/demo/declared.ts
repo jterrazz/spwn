@@ -1,0 +1,78 @@
+import type { Asked, PageDocument } from '@spwn/extension';
+
+import type { Contribution } from '../../../application/gateway/engine.ts';
+import { measured } from './machine.ts';
+
+/**
+ * A finding the demo answers for a check: what it says, under the mark it is listed with, a sentence more of
+ * it, and whether it waits for the owner.
+ */
+export type Found = {
+    readonly detail: string;
+    readonly mark: string;
+    readonly needs: boolean;
+    readonly says: string;
+};
+
+/** What the demo answers for the names an extension declares, and the page the extension's entry opens. */
+export type Declared = {
+    readonly contribution: Contribution;
+    readonly findings: readonly Found[];
+    readonly page: string;
+};
+
+// value: what the demo answers for a check, by the name it is declared under: the findings it reads.
+const FINDINGS: Readonly<Record<string, readonly Found[]>> = {
+    expired: [
+        {
+            detail: 'Sign in again so its pushes keep working.',
+            mark: 'key',
+            needs: true,
+            says: 'GitHub sign-in expired on linux-dev',
+        },
+    ],
+    'nearly-full': [
+        {
+            detail: 'Images no machine uses can be removed.',
+            mark: 'database',
+            needs: false,
+            says: '38 GB can be freed on This Mac',
+        },
+    ],
+};
+
+// value: the page the demo writes for an extension, by the name of a history it declares: the one that
+// value: measures, for the extension that keeps samples.
+const KEPT: Readonly<Record<string, (asked: Asked) => PageDocument>> = { samples: measured };
+
+/** The page an extension contributes. */
+export function contributed(contribution: Contribution): string {
+    return `${contribution.space}/${contribution.name}`;
+}
+
+/** The mark of the card of an extension that declares no page, on the page of a machine. */
+export const EXTENDING = 'layers';
+
+/** What the demo answers for each extension the program lists, in its order. */
+export function declared(contributions: readonly Contribution[]): Declared[] {
+    return contributions.map((contribution) => ({
+        contribution,
+        findings: contribution.checks.flatMap((check) => FINDINGS[check] ?? []),
+        page: contributed(contribution),
+    }));
+}
+
+/** The page the demo writes for an extension, when it keeps a history the demo draws. */
+export function recorded(contribution: Contribution): ((asked: Asked) => PageDocument) | undefined {
+    return contribution.histories
+        .map((history) => KEPT[history])
+        .find((page) => page !== undefined);
+}
+
+/** The page of the extension that declares a check, when the program lists one. */
+export function checked(
+    contributions: readonly Contribution[],
+    check: string,
+): Declared | undefined {
+    return declared(contributions).find((known) => known.contribution.checks.includes(check));
+}

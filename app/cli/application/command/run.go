@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 
 	"spwn.sh/app/cli/application/gateway"
 	"spwn.sh/core/kernel/failure"
@@ -19,6 +20,9 @@ type Run struct {
 	// value: what the command line says when the engine is not there, when it asked the desktop app to start, and
 	// when the app could not be started.
 	NotOpen, Opening, NotOpened gateway.Message
+	// value: what answers a command declared `closed` when the engine is not there, and those commands, by their words.
+	Alone  gateway.Engine
+	Closed []string
 }
 
 // value: the option every command takes that picks the output, and no call reads; the command that is no call, which
@@ -30,7 +34,8 @@ const (
 )
 
 // invariant: a command answers through one output, and exits with the status of what refused it: the status of the
-// type of a failure, or the one of the message the command line says by itself.
+// type of a failure, or the one of the message the command line says by itself. With the engine not there, a command
+// declared `closed` is asked of what answers alone, and any other says that Spwn is not open.
 func (r Run) Do(ctx context.Context, args []string) int {
 	out := r.Drawn
 	if slices.Contains(args, asData) {
@@ -41,6 +46,9 @@ func (r Run) Do(ctx context.Context, args []string) int {
 		return r.open(ctx, out, len(args) > 1)
 	}
 	err := r.Engine.Ask(ctx, args, out.Answer)
+	if errors.Is(err, gateway.Closed) && r.Alone != nil && r.closed(args) {
+		err = r.Alone.Ask(ctx, args, out.Answer)
+	}
 	switch {
 	case err == nil:
 		return int(failure.ExitOK)
@@ -60,6 +68,23 @@ func (r Run) open(ctx context.Context, out gateway.Output, hidden bool) int {
 	}
 	out.Answer(gateway.Answer{Words: r.Opening.Says + "\n"})
 	return r.Opening.Exit
+}
+
+// value: whether the words typed, before any flag, open with a command declared `closed`.
+func (r Run) closed(args []string) bool {
+	var words []string
+	for _, word := range args {
+		if strings.HasPrefix(word, "--") {
+			break
+		}
+		words = append(words, word)
+	}
+	for named := min(2, len(words)); named > 0; named-- {
+		if slices.Contains(r.Closed, strings.Join(words[:named], " ")) {
+			return true
+		}
+	}
+	return false
 }
 
 // invariant: a process of the program that ends before any command runs, the engine refused its socket, tells why

@@ -68,8 +68,8 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Stop this machine?',
     },
     'memory.reset': {
-        detail: 'What the program remembers is emptied.',
-        loses: 'Every record only you can redo.',
+        detail: 'What the program fills again by itself is emptied.',
+        loses: 'What it mirrors and what it saw, until it reads them again; nothing only you can redo.',
         title: 'Reset the memory?',
     },
     'plugins.remove': {

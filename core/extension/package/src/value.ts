@@ -27,13 +27,16 @@ export type Pattern = 'dashboard' | 'document' | 'gallery' | 'object' | 'setting
 /** The icon a face draws beside a page in its tree, of one closed list of generic shapes. */
 export type Icon =
     | 'arrows'
+    | 'checklist'
     | 'database'
     | 'grid'
     | 'key'
     | 'layers'
+    | 'link'
     | 'plug'
     | 'pulse'
     | 'server'
+    | 'shapes'
     | 'sun';
 
 /** The three spaces of the program. */
@@ -72,6 +75,7 @@ export type Action =
           readonly kind: 'call';
           readonly label: string;
           readonly target?: string;
+          readonly waits?: string;
           readonly weight: 'danger' | 'plain' | 'primary';
       }
     | {
@@ -96,7 +100,12 @@ export type Pick = {
 export type Cell =
     | { readonly action: Action; readonly kind: 'action' }
     | { readonly amount: Quantity; readonly kind: 'amount' }
-    | { readonly amount: Quantity; readonly kind: 'meter'; readonly measure: number }
+    | {
+          readonly amount: Quantity;
+          readonly kind: 'meter';
+          readonly measure: number;
+          readonly whole?: boolean;
+      }
     | { readonly amount: Quantity; readonly kind: 'spark'; readonly series: Series }
     | { readonly at: string; readonly kind: 'instant' }
     | { readonly kind: 'badge'; readonly text: string; readonly tone: Tone }

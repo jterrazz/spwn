@@ -18,6 +18,7 @@ import (
 	"spwn.sh/core/engine/host"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/channel"
 
 	"spwn.sh/core/kernel/generator"
 	"spwn.sh/core/kernel/schema"
@@ -130,6 +131,7 @@ func TestWhatIsGeneratedIsFresh(t *testing.T) {
 		}
 	}
 	fresh(t, "app/desktop/src/composition/pages.generated.ts", coded(t, composed.Parts, units))
+	fresh(t, "app/desktop/src/composition/contributions.generated.ts", contributions(composed.Parts))
 	script, err := skeleton.ScriptSurface(os.DirFS(root))
 	if err != nil {
 		t.Fatal(err)
@@ -140,6 +142,11 @@ func TestWhatIsGeneratedIsFresh(t *testing.T) {
 	}
 	fresh(t, skeleton.ScriptReport, skeleton.Report(script, extension.API))
 	fresh(t, "docs/reference/configuration.md", generator.Reference(app.Program, "configuration.yaml", composed.Sections))
+	marked, _ := os.ReadFile(root + "/docs/reference/channels.md")
+	if err := channel.Raised(string(marked)); err != nil {
+		t.Fatal(err)
+	}
+	fresh(t, "docs/reference/channels.md", channel.Page(app.Program, composed.Channels))
 	for _, exposed := range skeleton.APIs {
 		surface, err := skeleton.Surface(os.DirFS(root), exposed.Folder)
 		if err != nil {
@@ -241,6 +248,28 @@ func TestTheGeneratedSchemaAgreesWithTheReading(t *testing.T) {
 		}
 		if accepted < 10 || refused < 10 {
 			t.Errorf("%s: the two judges were held to %d accepted and %d refused documents, too few to mean anything", described.Schema(), accepted, refused)
+		}
+	}
+}
+
+// invariant: what comes free from a description holds for every document the gate lists: generated documents are read
+// whole, each print reads back the same, each mutation is refused at its property under its obligation, and the
+// independent judge agrees with the reading on all of them.
+func TestEveryDescribedDocumentHoldsWhatComesFree(t *testing.T) {
+	for _, described := range skeleton.Documents {
+		for _, fault := range schema.Generated(described.Document, 128) {
+			t.Errorf("%s: %s", described.Schema(), fault)
+		}
+		documents := map[string]string{}
+		for seed := range 64 {
+			valid := schema.Generate(described.Document, uint64(seed))
+			documents[fmt.Sprintf("generated %d", seed)] = string(schema.Print(valid))
+			for _, m := range schema.Mutations(described.Document, valid) {
+				documents[fmt.Sprintf("generated %d, %s %s", seed, m.Property, m.Obligation)] = string(schema.Print(m.Document))
+			}
+		}
+		if apart, _, _ := disagreements(t, described, generator.JSONSchema(described.Document), documents); len(apart) > 0 {
+			t.Errorf("%s: the reading and the generated schema disagree on %q", described.Schema(), apart)
 		}
 	}
 }
@@ -446,6 +475,50 @@ func coded(t *testing.T, parts []extension.Extension, units map[string]string) s
 	return "import type { CodedPage } from '@spwn/extension';\n\n" + strings.Join(imports, "") +
 		"\n/** The body of every coded page this build draws, by the name its page gives; written by `make skeleton-generate` from the list of the program. */\n" +
 		"export const pages: Record<string, CodedPage> = { " + strings.Join(names, ", ") + " };\n"
+}
+
+// invariant: what an extension contributes to the desktop is read from the list of the program, in its order: the
+// checks, the glances and the histories it declares, by their names, which an engine answers; its name; whether it is
+// an outline; the icon and the order of its first page, when it gives or outlines one; the space it adds to and the
+// title of its entry: the title of the first page an outline declares, or
+// its name with its first letter raised. A brick of the core says no space and contributes no entry.
+func contributions(parts []extension.Extension) string {
+	quoted := func(names []string) string {
+		said := make([]string, len(names))
+		for i, name := range names {
+			said[i] = "'" + name + "'"
+		}
+		return "[" + strings.Join(said, ", ") + "]"
+	}
+	var rows []string
+	for _, part := range parts {
+		if part.Space == "" {
+			continue
+		}
+		var checks, glances, histories []string
+		for _, check := range part.Checks {
+			checks = append(checks, check.Name)
+		}
+		for _, history := range part.Histories {
+			histories = append(histories, history.Name)
+		}
+		if part.Outline != nil {
+			checks = part.Outline.Checks
+		}
+		title := strings.ToUpper(part.Name[:1]) + part.Name[1:]
+		if part.Outline != nil && len(part.Outline.Pages) > 0 {
+			title = part.Outline.Pages[0].Title
+		}
+		listed := ""
+		if pages := host.Listed(part); len(pages) > 0 {
+			listed = fmt.Sprintf("        listed: { icon: '%s', order: %d },\n", pages[0].Icon, pages[0].Order)
+		}
+		rows = append(rows, fmt.Sprintf("    {\n        checks: %s,\n        glances: %s,\n        histories: %s,\n%s        name: '%s',\n        outline: %t,\n        space: '%s',\n        title: '%s',\n    },\n",
+			quoted(checks), quoted(glances), quoted(histories), listed, part.Name, part.Outline != nil, part.Space, title))
+	}
+	return "import type { Contribution } from '../application/gateway/engine.ts';\n" +
+		"\n/** Every extension of the program, in its order, with the names it declares that an engine answers, the space it adds to and the title of its entry; written by `make skeleton-generate` from the list of the program. */\n" +
+		"export const contributions: readonly Contribution[] = [\n" + strings.Join(rows, "") + "];\n"
 }
 
 func fresh(t *testing.T, file, want string) {
@@ -702,7 +775,7 @@ func sound() map[string]string {
 		"extensions/accounts/display/signins.ts":                     "import { definePage } from '@spwn/extension';\nimport type { SignIns } from './contract';\n",
 		"extensions/accounts/store/sign-in/gh/entry.yaml":            "kind: sign-in\nname: gh\n",
 		"extensions/awake/README.md":                                 outlined("awake", "It is awake."),
-		"extensions/awake/extension.yaml":                            strings.Replace(manifest("awake", "keys: [awake]\npages:\n    - {id: awake, icon: layers, order: 2}\n"), "living", "outline", 1),
+		"extensions/awake/extension.yaml":                            strings.Replace(manifest("awake", "keys: [awake]\npages:\n    - {id: awake, title: Awake, icon: layers, order: 2}\n"), "living", "outline", 1),
 		"extensions/awake/extension.go":                              "package awake\n\nimport _ \"spwn.sh/core/extension\"\n\nfunc Extension() {}\n",
 		"extensions/storage/README.md":                               bordered("storage", "It is storage."),
 		"extensions/storage/extension.yaml":                          manifest("storage"),
@@ -1261,7 +1334,14 @@ var kept = []struct {
 	{faces, "the bridge, which imports what is replaced", bridge},
 	{bridged, "the bridge, which imports what is replaced", bridge},
 	{composed, "the bridge, named by the composition and filling a gateway", bridge},
+	{composed, "the proofs of the desktop, which compose what stands in for the engine", func(f map[string]string) {
+		f["app/desktop/specs/website/__setup__/demoed.ts"] = "import { demoEngine } from '../../../src/infrastructure/outbound/demo/demo';\n"
+	}},
 	{silent, "the bridge, the one place that says the old words", bridge},
+	{silent, "the records of the reference and the differences decided from them, which say the words the reference drew", func(f map[string]string) {
+		f["app/desktop/specs/website/measure/reference/04-agent-overview.cr.json"] = "{ \"text\": \"2 worlds running, on world-1\" }\n"
+		f["app/desktop/specs/website/measure/__setup__/states.ts"] = "export const words = [['worlds', 'sandboxes']];\n"
+	}},
 }
 
 // value: one case of a fake system, as a fixture writes it, the list of what waits for a real run, and the rows a

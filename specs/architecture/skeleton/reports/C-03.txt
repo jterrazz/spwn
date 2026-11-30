@@ -14,6 +14,8 @@ core/agent/world/README.md: says "world", a noun the Agent space gave up: a page
 primitives/flow/brick.yaml: says "migrated", and the skeleton never points back
 -- a comment that says the old word --
 core/kernel/call/call.go: says "legacy", and the skeleton never points back
+-- a part of the measure beside its records that says the old word --
+app/desktop/specs/website/measure/__setup__/probe.ts: says "worlds", and the skeleton never points back
 -- a README of the root that points to what is replaced --
 README.md: names __legacy__: nothing outside the folder of what is replaced imports it or points to it
 -- a page of the manual that points to what is replaced --

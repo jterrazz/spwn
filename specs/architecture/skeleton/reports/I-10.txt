@@ -6,6 +6,10 @@ core/kernel/call/call.go: imports spwn.sh/packages/world, which is not the skele
 core/kernel/call/call.go: imports github.com/spf13/cobra, a library the skeleton does not list for it
 -- a listed library in a place that may not import it --
 core/kernel/call/call.go: imports go.yaml.in/yaml/v3, a library the skeleton does not list for it
+-- a brick that opens the database through the driver itself --
+core/kernel/call/call.go: imports modernc.org/sqlite, a library the skeleton does not list for it
+-- a brick that imports what the driver of the database is built on --
+core/kernel/call/call.go: imports modernc.org/libc, a library the skeleton does not list for it
 -- a part of the command line beside the adapter that reads its messages, that imports the reader --
 app/cli/presentation/ui/table.go: imports go.yaml.in/yaml/v3, a library the skeleton does not list for it
 -- a module that replaces a path --

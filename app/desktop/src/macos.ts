@@ -1,5 +1,5 @@
-import { compose } from './composition/compose.ts';
-import { shell } from './infrastructure/outbound/shell/macos.ts';
+import { desktop } from './composition/macos.ts';
 
-/** The desktop app on macOS. */
-export const desktop = compose(shell);
+// invariant: the entry of a release, which hands the desktop no demo, so its bundle holds none. A build of
+// invariant: development loads `specs/website/__setup__/next.ts` in its place.
+void desktop(undefined);

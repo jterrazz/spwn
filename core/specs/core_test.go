@@ -107,7 +107,7 @@ func TestTheCoreComposesWithNoExtension(t *testing.T) {
 		stdout string
 	}{
 		{[]string{"machines", "show", "dev"}, 0, `{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"}]}` + "\n"},
-		{[]string{"extensions", "list"}, 0, `{"api":12,"extensions":[]}` + "\n"},
+		{[]string{"extensions", "list"}, 0, `{"api":16,"extensions":[]}` + "\n"},
 		{[]string{"overview", "read", "dev"}, 0, `{"machine":"dev","findings":[]}` + "\n"},
 		{[]string{"overview", "brief", "dev"}, 0, `{"machine":"dev","lines":[]}` + "\n"},
 		{[]string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":[]}` + "\n"},
@@ -133,7 +133,7 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 		{"a page of blocks, after the core's own, which is code", []string{"machines", "show", "dev"}, 0,
 			`{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read","code":"overview"},{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}]}` + "\n", ""},
 		{"what the build holds", []string{"extensions", "list"}, 0,
-			`{"api":12,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}` + "\n", ""},
+			`{"api":16,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}` + "\n", ""},
 		{"the line of its page, before any beat of the clock", []string{"overview", "brief", "dev"}, 0, `{"machine":"dev","lines":[{"page":"example","title":"Example","says":"never greeted"}]}` + "\n", ""},
 		{"a job, told the time by the core", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["example.greet"]}` + "\n", ""},
 		{"the clock beats again", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["example.greet"]}` + "\n", ""},
@@ -226,9 +226,10 @@ func TestWhatTheCoreCannotHoldIsRefusedAtComposition(t *testing.T) {
 	}
 	stranger := example.Extension()
 	stranger.Name = "stranger"
-	echo := extension.Extension{Name: "echo", Summary: "It outlines a page another part gives.", Outline: &extension.Outline{Pages: []extension.Outlined{{ID: "example", Icon: extension.PlugIcon, Order: 8}}}}
-	rival := extension.Extension{Name: "rival", Summary: "It outlines a page at the place of another.", Space: extension.MachineSpace, Outline: &extension.Outline{Pages: []extension.Outlined{{ID: "rival", Icon: extension.SunIcon, Order: 7}}}}
-	astray := extension.Extension{Name: "astray", Summary: "It outlines a page no face draws.", Outline: &extension.Outline{Pages: []extension.Outlined{{ID: "astray", Icon: "rocket", Order: 1}}}}
+	echo := extension.Extension{Name: "echo", Summary: "It outlines a page another part gives.", Outline: &extension.Outline{Pages: []extension.Outlined{{ID: "example", Title: "Echo", Icon: extension.PlugIcon, Order: 8}}}}
+	rival := extension.Extension{Name: "rival", Summary: "It outlines a page at the place of another.", Space: extension.MachineSpace, Outline: &extension.Outline{Pages: []extension.Outlined{{ID: "rival", Title: "Rival", Icon: extension.SunIcon, Order: 7}}}}
+	astray := extension.Extension{Name: "astray", Summary: "It outlines a page no face draws.", Outline: &extension.Outline{Pages: []extension.Outlined{{ID: "astray", Title: "Astray", Icon: "rocket", Order: 1}}}}
+	untitled := extension.Extension{Name: "untitled", Summary: "It outlines a page the tree cannot list.", Outline: &extension.Outline{Pages: []extension.Outlined{{ID: "untitled", Icon: extension.PlugIcon, Order: 1}}}}
 	doubled := example.Extension()
 	doubled.Pages = slices.Concat(doubled.Pages, doubled.Pages)
 	for _, refused := range []struct {
@@ -257,17 +258,23 @@ func TestWhatTheCoreCannotHoldIsRefusedAtComposition(t *testing.T) {
 		{"a page laid out in no pattern", paged(extension.Page{Pattern: "wall", Blocks: drawn}),
 			"extension.refused: example: the page example is laid out in \"wall\", which is none of the six patterns"},
 		{"a page that says an icon no face draws", paged(extension.Page{Pattern: extension.Listing, Blocks: drawn, Icon: "rocket", Order: 1}),
-			"extension.refused: example: the page example says the icon \"rocket\", which is none of [arrows database grid key layers plug pulse server sun]"},
+			"extension.refused: example: the page example says the icon \"rocket\", which is none of [arrows checklist database grid key layers link plug pulse server shapes sun]"},
 		{"a page that says no icon", paged(extension.Page{Pattern: extension.Listing, Blocks: drawn, Order: 1}),
-			"extension.refused: example: the page example says the icon \"\", which is none of [arrows database grid key layers plug pulse server sun]"},
+			"extension.refused: example: the page example says the icon \"\", which is none of [arrows checklist database grid key layers link plug pulse server shapes sun]"},
 		{"a page that says no place in the tree", paged(extension.Page{Pattern: extension.Listing, Blocks: drawn, Icon: extension.PlugIcon}),
 			"extension.refused: example: the page example says no place in the tree: its order counts from 1"},
 		{"an outline whose page says an icon no face draws", []extension.Extension{astray},
-			"extension.refused: astray: the page astray says the icon \"rocket\", which is none of [arrows database grid key layers plug pulse server sun]"},
+			"extension.refused: astray: the page astray says the icon \"rocket\", which is none of [arrows checklist database grid key layers link plug pulse server shapes sun]"},
+		{"an outline whose page says no title", []extension.Extension{untitled},
+			"extension.refused: untitled: the page untitled says no title: the tree lists a page by its title"},
 		{"two pages of one space at one place", []extension.Extension{example.Extension(), rival},
 			"extension.refused: rival: the page rival is placed at 7, as the page example of example: two pages of one space never tie"},
-		{"a history that keeps nothing", []extension.Extension{{Name: "hollow", Summary: "It remembers nothing.", Histories: []extension.History{{Name: "notes"}}}},
+		{"a history that keeps nothing", []extension.Extension{{Name: "hollow", Summary: "It remembers nothing.", Histories: []extension.History{{Name: "notes", Description: "The notes it took."}}}},
 			"extension.refused: hollow: the history \"notes\" has no name, or keeps nothing"},
+		{"a history that says nothing of what it keeps", []extension.Extension{{Name: "mute", Summary: "It remembers.", Histories: []extension.History{{Name: "notes", Keeps: 1}}}},
+			"extension.refused: mute: the history notes has no description of one line"},
+		{"a history described on two lines", []extension.Extension{{Name: "verbose", Summary: "It remembers.", Histories: []extension.History{{Name: "notes", Description: "The notes.\nAll of them.", Keeps: 1}}}},
+			"extension.refused: verbose: the history notes has no description of one line"},
 	} {
 		if _, err := core.Over(fake.Configuration{}, &fake.Clock{}, core.World{}, refused.extensions...); err == nil || err.Error() != refused.says {
 			t.Errorf("%s: got %v, want %s", refused.breaks, err, refused.says)

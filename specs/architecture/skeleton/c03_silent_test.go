@@ -23,6 +23,9 @@ var fixturesC03 = []fixture{
 	{silent, "a comment that says the old word", func(f map[string]string) {
 		f["core/kernel/call/call.go"] += "// the legacy way\n"
 	}, ""},
+	{silent, "a part of the measure beside its records that says the old word", func(f map[string]string) {
+		f["app/desktop/specs/website/measure/__setup__/probe.ts"] = "export const shown = '2 worlds running';\n"
+	}, ""},
 	{silent, "a README of the root that points to what is replaced", func(f map[string]string) {
 		f["README.md"] += "\nThe old code is in `__legacy__/`.\n"
 	}, "A page points back to what is replaced"},

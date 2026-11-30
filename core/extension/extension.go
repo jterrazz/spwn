@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 12
+const API = 16
 
 // value: everything one extension adds to the program, as one value: each field is a concept of the core, always in
 // this order, and an absent field is an absent contribution.
@@ -67,10 +67,11 @@ type Outline struct {
 	Awaits        []string
 }
 
-// value: a page an outline will give: its id, and the icon and the place the tree lists it under, as a written page
-// says them.
+// value: a page an outline will give: its id, and the title, the icon and the place the tree lists it under, as a
+// written page says them.
 type Outlined struct {
 	ID    string
+	Title string
 	Icon  Icon
 	Order int
 }
@@ -302,10 +303,11 @@ type Job struct {
 }
 
 // value: a history the core keeps for the extension, one per machine: the documents it was told to remember, in
-// their order, and never more than it keeps.
+// their order, and never more than it keeps. Its description says in one line what it keeps.
 type History struct {
-	Name  string
-	Keeps int
+	Name        string
+	Description string
+	Keeps       int
 }
 
 // value: a kind of store entry the extension owns: its name, the entries it ships under `store/<kind>/`, and what

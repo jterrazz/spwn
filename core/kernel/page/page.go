@@ -67,7 +67,8 @@ type Series struct {
 
 // value: a button a document declares, of two kinds: it asks a call of the program, named as the command line names
 // it, or it opens a page. What a call takes is given by the names its declaration gives its inputs, and the thing it
-// is made on is the value of the input its declaration marks as its subject.
+// is made on is the value of the input its declaration marks as its subject. A call may say what it `waits` for
+// before it can be made, a sheet or a command not built yet: every face draws it, and takes no press on it.
 type Button interface {
 	json.Marshaler
 	action() string
@@ -79,6 +80,7 @@ type Ask struct {
 	Call      string            `json:"call"`
 	Label     string            `json:"label"`
 	Target    string            `json:"target,omitempty"`
+	Waits     string            `json:"waits,omitempty"`
 	Weight    string            `json:"weight"`
 }
 
@@ -116,6 +118,7 @@ type (
 	Meter struct {
 		Amount  Quantity `json:"amount"`
 		Measure int      `json:"measure"`
+		Whole   bool     `json:"whole,omitempty"`
 	}
 	Spark struct {
 		Amount Quantity `json:"amount"`
@@ -171,8 +174,8 @@ type Brief struct {
 	Title string `json:"title"`
 }
 
-// value: one block of a page, of a closed list of eleven: here a notice, a row of tiles, a line of briefs, a table;
-// the seven others are beside, in `blocks.go`.
+// value: one block of a page, of a closed list of fifteen: here a notice, a row of tiles, a line of briefs, a table;
+// the eleven others are beside, in `blocks.go`.
 type Block interface {
 	json.Marshaler
 	block() string
@@ -363,9 +366,9 @@ func (d Document) MarshalJSON() ([]byte, error) {
 }
 
 // invariant: a document is sound before it is sent: it says its sentence, it offers two next steps at most, every
-// tone, unit and weight is one of its closed list, every row of a table holds one cell per column, an empty table or
-// line of briefs says what it says when it holds nothing, and an action names a call or a page. A document holds no
-// route, no markup and no colour: its types have no place for one.
+// tone, unit and weight is one of its closed list, every row of a table holds one cell per column, a table may go
+// untitled, an empty table or line of briefs says what it says when it holds nothing, and an action names a call or a
+// page. A document holds no route, no markup and no colour: its types have no place for one.
 func (d Document) Sound() error {
 	if d.Says == "" {
 		return fmt.Errorf("the page does not say its sentence")
@@ -435,8 +438,8 @@ func soundBlock(block Block) error {
 			}
 		}
 	case Table:
-		if b.Title == "" || b.None == "" || len(b.Columns) == 0 {
-			return fmt.Errorf("a table has no title, no column, or does not say what it says when it holds no row")
+		if b.None == "" || len(b.Columns) == 0 {
+			return fmt.Errorf("a table has no column, or does not say what it says when it holds no row")
 		}
 		for i, row := range b.Rows {
 			if len(row) != len(b.Columns) {

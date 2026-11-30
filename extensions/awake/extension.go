@@ -19,7 +19,7 @@ func Extension() extension.Extension {
 		},
 		Outline: &extension.Outline{
 			Calls: []string{"awake.show", "awake.keep", "awake.off"},
-			Pages: []extension.Outlined{{ID: "awake", Icon: extension.SunIcon, Order: 5}},
+			Pages: []extension.Outlined{{ID: "awake", Title: "Awake", Icon: extension.SunIcon, Order: 5}},
 		},
 	}
 }

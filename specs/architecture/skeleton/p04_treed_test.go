@@ -24,4 +24,12 @@ var fixturesP04 = []fixture{
 		f["core/kernel/page/navigation.go"] = "package page\n\ntype Navigation struct {\n\tAgent   []Group `json:\"agent\"`\n\tMachine []Group `json:\"machine\"`\n\tOS      []Group `json:\"os\"`\n}\n"
 		f["core/extension/package/src/index.ts"] += "\nexport type Navigation = Readonly<Record<Space, readonly string[]>> & {\n    readonly inbox?: number;\n};\n"
 	}, ""},
+	{treed, "a listed page whose reading the package does not read", func(f map[string]string) {
+		f["core/kernel/page/navigation.go"] = "package page\n\ntype Listed struct {\n\tPage    string `json:\"page\"`\n\tReading *Line  `json:\"reading,omitempty\"`\n\tTitle   string `json:\"title\"`\n}\n"
+		f["core/extension/package/src/index.ts"] += "\nexport type ListedPage = {\n    readonly page: string;\n    readonly title: string;\n};\n"
+	}, "The desktop lists a page without what it reads"},
+	{treed, "a reading whose state the package always reads", func(f map[string]string) {
+		f["core/kernel/page/navigation.go"] = "package page\n\ntype Line struct {\n\tSays  string `json:\"says\"`\n\tState *Stamp `json:\"state,omitempty\"`\n}\n"
+		f["core/extension/package/src/index.ts"] += "\nexport type PageLine = {\n    readonly says: string;\n    readonly state: Stamp;\n};\n"
+	}, ""},
 }

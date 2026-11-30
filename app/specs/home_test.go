@@ -54,9 +54,8 @@ func homed(t *testing.T) string {
 
 // invariant: a run of the built program never reaches the home of whoever runs the proof, its `~/.spwn`, its
 // `~/.ssh` or its keychain, which a home holds. It is refused unless its environment is written whole, names one home
-// made inside the temporary folder of the proof or inside the short root, never either folder itself, and none of
-// the real ones, keeps every
-// folder of the system inside that home, and carries no variable that leads out of it.
+// that is a folder `homed` made or lies inside one, and none of the real ones, keeps every folder of the system inside
+// that home, and carries no variable that leads out of it.
 func homeless(env []string) error {
 	if env == nil {
 		return errors.New("the run inherits the environment of the proof, and with it its home")
@@ -79,16 +78,12 @@ func homeless(env []string) error {
 			return fmt.Errorf("the home of the run, %s, is the real home of whoever runs the proof", homes[0])
 		}
 	}
-	temporary, err := resolved(os.TempDir())
-	if err != nil {
-		return err
-	}
 	short, err := shortRoot()
 	if err != nil {
 		return err
 	}
-	if !madeIn(home, temporary) && !madeIn(home, short) {
-		return fmt.Errorf("the home of the run, %s, is not in the temporary folder of the proof, %s, nor in %s", homes[0], temporary, short)
+	if !homedIn(home, short) {
+		return fmt.Errorf("the home of the run, %s, is in no folder homed made in %s", homes[0], short)
 	}
 	for _, pair := range env {
 		name, value, _ := strings.Cut(pair, "=")
@@ -193,7 +188,7 @@ func following(t *testing.T, program, project, home string, args []string, adds 
 func TestARunThatOutlivesItsProofIsKilled(t *testing.T) {
 	start := time.Now()
 	t.Run("outlived", func(t *testing.T) {
-		project, home := t.TempDir(), t.TempDir()
+		project, home := t.TempDir(), homed(t)
 		done := make(chan struct{})
 		t.Cleanup(func() { <-done })
 		go func() {
@@ -242,9 +237,29 @@ func within(folder, root string) bool {
 
 func madeIn(folder, root string) bool { return folder != root && within(folder, root) }
 
+// invariant: a folder of the short root is a home only inside one `homed` made: right under the root, named `s` then
+// the digits `os.MkdirTemp` adds, a folder and no link, owned by whoever runs the proof and open to no one else.
+func homedIn(folder, short string) bool {
+	relative, err := filepath.Rel(short, folder)
+	if err != nil || !madeIn(folder, short) {
+		return false
+	}
+	first, _, _ := strings.Cut(relative, string(filepath.Separator))
+	digits := strings.TrimPrefix(first, "s")
+	if digits == first || digits == "" || strings.Trim(digits, "0123456789") != "" {
+		return false
+	}
+	info, err := os.Lstat(filepath.Join(short, first))
+	if err != nil || !info.IsDir() || info.Mode().Perm() != 0o700 {
+		return false
+	}
+	owner, ok := info.Sys().(*syscall.Stat_t)
+	return ok && int(owner.Uid) == os.Getuid()
+}
+
 // invariant: the guard refuses every environment that reaches the real home, and passes the one a story is handed.
 func TestARunNeverReachesTheRealHome(t *testing.T) {
-	made := t.TempDir()
+	made := homed(t)
 	own := ownHomes()
 	if len(own) == 0 {
 		t.Fatal("the proof finds no home of its own to keep the runs out of")
@@ -260,17 +275,39 @@ func TestARunNeverReachesTheRealHome(t *testing.T) {
 		{"the real home, through a link", []string{"PATH=/bin", "HOME=" + link(t, own[0])}, false},
 		{"no home", []string{"PATH=/bin"}, false},
 		{"two homes, the last of which a program reads", []string{"HOME=" + made, "HOME=" + own[0]}, false},
-		{"a home outside the temporary folder", []string{"HOME=/"}, false},
+		{"a home outside the short root", []string{"HOME=/"}, false},
+		{"a folder the proof made, not homed", apart(t.TempDir()), false},
 		{"a folder of the system outside the home", append(apart(made), "XDG_CONFIG_HOME="+own[0]+"/.config"), false},
 		{"the agent of keys of the proof", apart(made, "SSH_AUTH_SOCK=/tmp/agent.sock"), false},
 		{"the short root itself", []string{"PATH=/bin", "HOME=/tmp"}, false},
+		{"a folder of the short root named otherwise", apart(stray(t, "x", 0o700)), false},
+		{"a folder of the short root open to others", apart(stray(t, "s", 0o755)), false},
+		{"a folder of the short root named s and more than digits", apart(stray(t, "s-", 0o700)), false},
 		{"the home a story is handed", apart(made, "SPWN_ENGINE_HYPERVISOR=/bin/true"), true},
 		{"a home made in the short root", apart(homed(t)), true},
+		{"a folder inside a home made in the short root", apart(filepath.Join(homed(t), "deeper")), true},
 	} {
 		if err := homeless(c.env); (err == nil) != c.ok {
 			t.Errorf("%s: %v, want passed %t", c.does, err, c.ok)
 		}
 	}
+}
+
+func stray(t *testing.T, prefix string, mode os.FileMode) string {
+	t.Helper()
+	at, err := shortRoot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	folder, err := os.MkdirTemp(at, prefix)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(folder) })
+	if err := os.Chmod(folder, mode); err != nil {
+		t.Fatal(err)
+	}
+	return folder
 }
 
 // value: the functions of this folder that may start a process: `build` runs the Go toolchain, `told` the built

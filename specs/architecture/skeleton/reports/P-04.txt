@@ -10,3 +10,7 @@ core/extension/package/src/index.ts: `NavigationWaiting` reads `inbox` as requir
 core/extension/package/src/index.ts: `NavigationInbox` reads the keys [needs], and `Inbox` of core/kernel/page writes [needs waits]: the tree is one shape in both languages
 -- a navigation that reads a key beside the three spaces the kernel does not write --
 core/extension/package/src/index.ts: `Navigation` reads the keys [agent inbox machine os], and `Navigation` of core/kernel/page writes [agent machine os]: the tree is one shape in both languages
+-- a listed page whose reading the package does not read --
+core/extension/package/src/index.ts: `ListedPage` reads the keys [page title], and `Listed` of core/kernel/page writes [page reading title]: the tree is one shape in both languages
+-- a reading whose state the package always reads --
+core/extension/package/src/index.ts: `PageLine` reads `state` as required Stamp, and `Line` of core/kernel/page writes it as optional Stamp: the tree is one shape in both languages

@@ -1,0 +1,8 @@
+description: the account a Mac logs in at its start, read from its login window, on a line of its own
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: read /Library/Preferences/com.apple.loginwindow autoLoginUser
+      exit: 0
+      stdout: |
+          admin

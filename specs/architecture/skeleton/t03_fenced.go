@@ -15,6 +15,7 @@ var runsTheProgram = map[string]string{
 	"app/specs/deletion_test.go":                  "it builds the program with each extension deleted",
 	"app/specs/engine_test.go":                    "it asks the engine's socket, and stands one that answers beside it",
 	"specs/architecture/skeleton/borders/main.go": "it runs the proof of each border, as the gate does",
+	memoryAdapter + "/crash_test.go":              "it kills a writer of the memory with no warning, which only a second process of its own can be",
 }
 
 // value: what reaches a real machine or the network from a proof.
