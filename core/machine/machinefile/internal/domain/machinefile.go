@@ -22,6 +22,42 @@ func Ordered(declared, owned []string) ([]string, error) {
 	return keys, nil
 }
 
+// invariant: a key is planned after every key it waits on that the plan holds, and otherwise in the order of the
+// names, so a plan still reads the same twice; keys that wait on each other, through any number of others, are
+// refused by the loop they make, before any owner is asked.
+func Waiting(names []string, waits map[string][]string) ([]string, error) {
+	ordered := make([]string, 0, len(names))
+	state := map[string]int{}
+	var visit func(name string, path []string) error
+	visit = func(name string, path []string) error {
+		switch state[name] {
+		case 1:
+			loop := append(path[slices.Index(path, name):], name)
+			return contract.WaitsOnItself.Of(strings.Join(loop, " -> "))
+		case 2:
+			return nil
+		}
+		state[name] = 1
+		for _, waited := range slices.Sorted(slices.Values(waits[name])) {
+			if !slices.Contains(names, waited) {
+				continue
+			}
+			if err := visit(waited, append(path, name)); err != nil {
+				return err
+			}
+		}
+		state[name] = 2
+		ordered = append(ordered, name)
+		return nil
+	}
+	for _, name := range slices.Sorted(slices.Values(names)) {
+		if err := visit(name, nil); err != nil {
+			return nil, err
+		}
+	}
+	return ordered, nil
+}
+
 // value: the parts of a machine's life a plan reads, in the order a machine lives them; the last is the one read
 // when none is named.
 var phases = []string{"image", "boot", "apply"}

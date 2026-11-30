@@ -163,7 +163,7 @@ var PlanOf = call.Declaration[FileInput, Plan]{
 	Name:    "machinefile.plan",
 	Summary: "Say what would bring a machine to what its file declares, and change nothing.",
 	Example: "machinefile plan --on dev",
-	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, FollowsNone, BadPhase},
+	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, FollowsNone, BadPhase, WaitsOnItself},
 	Far:     true,
 }
 
@@ -171,7 +171,7 @@ var Apply = call.Declaration[ApplyInput, Applied]{
 	Name:    "machinefile.apply",
 	Summary: "Run the plan of a file on a machine, step by step: a step that fails stops the steps of its key, and the other keys go on.",
 	Example: "machinefile apply --on dev --seen 6f5fd6b874e3a3ad --yes",
-	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, StepFailed, FollowsAnother, FollowsNone, Unseen, PlanChanged, RootRefused, RootKept, BadPhase},
+	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, StepFailed, FollowsAnother, FollowsNone, Unseen, PlanChanged, RootRefused, RootKept, BadPhase, WaitsOnItself},
 	Far:     true,
 	Confirm: func(in ApplyInput) confirmation.Action {
 		removes := ""
@@ -193,7 +193,7 @@ var DiffOf = call.Declaration[DiffInput, Diff]{
 	Name:    "machinefile.diff",
 	Summary: "Say where a machine differs from its file, one row per key, and never act.",
 	Example: "machinefile diff --on dev --files",
-	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, FollowsNone},
+	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, FollowsNone, WaitsOnItself},
 	Far:     true,
 }
 
@@ -262,8 +262,14 @@ var (
 	StepFailed = failure.Mode{
 		Code:   "machinefile.step-failed",
 		Type:   failure.Failed,
-		When:   "a step did not succeed on the machine; the steps of its key after it were not run, and every other key's steps were",
+		When:   "a step did not succeed on the machine; the steps of its key after it, and of every key that waits on it, were not run, and every other key's steps were",
 		Repair: "read what the step answered, repair it on the machine, then plan again: the plan holds only what is left",
+	}
+	WaitsOnItself = failure.Mode{
+		Code:   "machinefile.waits-on-itself",
+		Type:   failure.Failed,
+		When:   "keys of the file wait on each other in a loop, so none of them can be planned first, and nothing was planned",
+		Repair: "this build gives keys that wait on each other: report it, and leave one of the keys of the loop out of the file meanwhile",
 	}
 	BadPhase = failure.Mode{
 		Code:   "machinefile.bad-phase",

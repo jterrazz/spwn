@@ -444,6 +444,7 @@ failure machinefile.root-refused
 failure machinefile.step-failed
 failure machinefile.unknown-key
 failure machinefile.unseen
+failure machinefile.waits-on-itself
 failure memory.closed
 failure memory.foreign
 failure memory.newer

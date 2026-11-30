@@ -79,7 +79,13 @@ var files = map[string]string{
 	"broken.yaml":   "greeting: [\n",
 	"stranger.yaml": "greeting: hello\nmoat: deep\n",
 	"wrong.yaml":    "greeting: [hello]\n",
+	"loops.yaml":    "loop: [a]\nring: [b]\n",
 }
+
+// value: two keys of the proofs that wait on each other.
+var looping = []extension.Key{extension.KeyOf("loop", saying).After("ring"), extension.KeyOf("ring", saying).After("loop")}
+
+const loop = "machinefile.waits-on-itself: loop -> ring -> loop"
 
 const (
 	noFile     = "machinefile.no-file: absent.yaml"
@@ -121,7 +127,7 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		project.Lay(name, []byte(content), 0o644)
 	}
 	root := &held{}
-	part := machinefile.Compose(project, []extension.Key{greeting, admin}, root.port)
+	part := machinefile.Compose(project, append([]extension.Key{greeting, admin}, looping...), root.port)
 	system := systems.Ubuntu().With(say())
 	dev := extensiontest.NewMachine("dev", part).On(system)
 	hello := func(machine string) contract.Step {
@@ -150,6 +156,9 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		{"machinefile.plan", "machinefile.key-refused", []string{"machinefile", "plan", "--on", "dev", "wrong.yaml"}, 2, "", refused},
 		{"machinefile.plan", "machinefile.bad-phase", []string{"machinefile", "plan", "--on", "dev", "Machinefile", "--phase", "dusk"}, 2, "", "machinefile.bad-phase: dusk"},
 		{"machinefile.apply", "machinefile.bad-phase", []string{"machinefile", "apply", "--on", "dev", "Machinefile", "--phase", "dusk", "--yes"}, 2, "", "machinefile.bad-phase: dusk"},
+		{"machinefile.plan", "machinefile.waits-on-itself", []string{"machinefile", "plan", "--on", "dev", "loops.yaml"}, 1, "", loop},
+		{"machinefile.apply", "machinefile.waits-on-itself", []string{"machinefile", "apply", "--on", "dev", "loops.yaml", "--yes"}, 1, "", loop},
+		{"machinefile.diff", "machinefile.waits-on-itself", []string{"machinefile", "diff", "--on", "dev", "loops.yaml"}, 1, "", loop},
 
 		{"machinefile.apply", "confirmation.needed", []string{"machinefile", "apply", "--on", "dev", "Machinefile", "--seen", seen}, 2, "",
 			"confirmation.needed: the machine is changed by the plan " + seen + " of Machinefile, and by nothing else"},

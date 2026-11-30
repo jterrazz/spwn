@@ -56,7 +56,8 @@ func (f Machinefiles) Plan(ctx context.Context, machine extension.Machine, in co
 }
 
 // invariant: what is applied is the plan a person was shown, in its order; a step that does not succeed stops the
-// steps of its key after it, and every other key's steps still run, so an apply run again plans only what is left.
+// steps of its key after it and the steps of every key that waits on it, and every other key's steps still run, so an
+// apply run again plans only what is left.
 // Asked to remove, the plan also holds the steps each key's owner answers to take back the items its record lists and
 // the file no longer does, and the call is confirmed by the machine's name alone. A machine that follows a file is given that file alone, and nothing is read of another. The plan is read
 // first: an apply handed no digest runs nothing and shows that plan with its digest, and one handed a digest runs the
@@ -104,7 +105,13 @@ func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in c
 	var failed []string
 	stopped := map[string]bool{}
 	waited := map[string]int{}
+	on := map[string]string{}
 	for _, p := range steps {
+		if !stopped[p.key] {
+			if at := slices.IndexFunc(f.waits(p.key), func(key string) bool { return stopped[key] }); at >= 0 {
+				stopped[p.key], on[p.key] = true, f.waits(p.key)[at]
+			}
+		}
 		if stopped[p.key] {
 			waited[p.key]++
 			continue
@@ -127,8 +134,17 @@ func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in c
 		return applied, nil
 	}
 	told := strings.Join(failed, "; ")
-	for _, key := range slices.Sorted(maps.Keys(waited)) {
-		told += fmt.Sprintf("; %s: %d step(s) after it not run", key, waited[key])
+	for _, p := range steps {
+		key := p.key
+		switch {
+		case waited[key] == 0:
+			continue
+		case on[key] != "":
+			told += fmt.Sprintf("; %s: %d step(s) not run, waiting on %s", key, waited[key], on[key])
+		default:
+			told += fmt.Sprintf("; %s: %d step(s) after it not run", key, waited[key])
+		}
+		delete(waited, key)
 	}
 	if len(applied.Steps) > 0 {
 		told += fmt.Sprintf("; %d other step(s) ran", len(applied.Steps))
@@ -397,6 +413,15 @@ func (f Machinefiles) read(ctx context.Context, file string) (map[string]json.Ra
 	return declared, nil
 }
 
+func (f Machinefiles) waits(name string) []string {
+	for _, key := range f.Keys {
+		if key.Name == name {
+			return key.Waits
+		}
+	}
+	return nil
+}
+
 func (f Machinefiles) owned() []string {
 	names := make([]string, len(f.Keys))
 	for i, key := range f.Keys {
@@ -431,7 +456,13 @@ func (f Machinefiles) plan(ctx context.Context, machine extension.Machine, file,
 				names = append(names, key.Name)
 			}
 		}
-		slices.Sort(names)
+	}
+	waits := map[string][]string{}
+	for _, key := range f.Keys {
+		waits[key.Name] = key.Waits
+	}
+	if names, err = domain.Waiting(names, waits); err != nil {
+		return nil, err
 	}
 	var record contract.Record
 	if remove {

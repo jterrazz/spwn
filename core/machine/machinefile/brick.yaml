@@ -73,6 +73,7 @@ publishes:
                 machinefile.root-refused,
                 machinefile.root-kept,
                 machinefile.bad-phase,
+                machinefile.waits-on-itself,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -85,6 +86,7 @@ publishes:
                 machinefile.key-refused,
                 machinefile.follows-none,
                 machinefile.bad-phase,
+                machinefile.waits-on-itself,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -96,6 +98,7 @@ publishes:
                 machinefile.unknown-key,
                 machinefile.key-refused,
                 machinefile.follows-none,
+                machinefile.waits-on-itself,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
