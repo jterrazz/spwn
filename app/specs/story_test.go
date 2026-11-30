@@ -102,7 +102,7 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 				`"lines":[{"page":"activity","title":"Activity","says":"200% busy"},{"page":"awake","title":"Awake","says":"Follows its Mac"}]},"citation":null}` + "\n", ""},
 		{"the effect of a plugin of the store is run by the core", []string{"settings", "set", "--on", "dev", "git-signing", "on"}, 0,
 			`{"data":{"machine":"dev","name":"git-signing","value":"on","effect":"make the folder the signing is written in, then sign with the machine's own key, then sign every commit, then read the signing after the user's own keys"},"citation":null}` + "\n", ""},
-		{"a call of an extension on no machine is refused in the words of the API", []string{"storage", "show", "ghost"}, 2, "",
+		{"a call of an extension on no machine is refused in the words of the API", []string{"storage", "show", "--on", "ghost"}, 2, "",
 			"this host has no machine of that name: ghost\n  repair: run `machines list` to read the names\n"},
 		{"deleting the machine lists the loss and stops", []string{"machines", "delete", "dev"}, 2, "",
 			"the call destroys what is named above, and its name was not typed again to confirm it: the machine dev, its disk and everything on it\n  repair: read what is lost, then run it again with --confirm and that name\n"},

@@ -33,12 +33,12 @@ func TestEveryDeclaredOutcomeOfStorage(t *testing.T) {
 		refused  string
 	}{
 		{"storage.show", "done", shown, []string{"storage", "show", "--on", "dev"}, 0, `{"machine":"dev","used":4748,"free":24839,"images":0,"rebuilt":[],"unread":[]}` + "\n", ""},
-		{"storage.show", "storage.unreadable", off, []string{"storage", "show", "off"}, 1, "", "storage.unreadable: off: the machine does not answer"},
+		{"storage.show", "storage.unreadable", off, []string{"storage", "show", "--on", "off"}, 1, "", "storage.unreadable: off: the machine does not answer"},
 
 		{"storage.free", "confirmation.needed", freed, []string{"storage", "free", "--on", "dev"}, 2, "", "confirmation.needed: the caches of the machine, which its tools rebuild at their next run"},
 		{"storage.free", "done", freed, []string{"storage", "free", "--on", "dev", "--yes"}, 0, `{"machine":"dev","free":5120}` + "\n", ""},
-		{"storage.free", "storage.not-freed", extensiontest.NewMachine("off", e), []string{"storage", "free", "off", "--yes"}, 1, "", "storage.not-freed: off: exit 127"},
-		{"storage.free", "storage.unreadable", extensiontest.NewMachine("mute", e).Answer("", 0, "sh", "-c", sweep), []string{"storage", "free", "mute", "--yes"}, 1, "",
+		{"storage.free", "storage.not-freed", extensiontest.NewMachine("off", e), []string{"storage", "free", "--on", "off", "--yes"}, 1, "", "storage.not-freed: off: exit 127"},
+		{"storage.free", "storage.unreadable", extensiontest.NewMachine("mute", e).Answer("", 0, "sh", "-c", sweep), []string{"storage", "free", "--on", "mute", "--yes"}, 1, "",
 			"storage.unreadable: mute: `df` answered exit 127"},
 	}
 	proven := map[string]bool{}

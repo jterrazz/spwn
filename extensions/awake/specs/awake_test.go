@@ -215,7 +215,7 @@ func TestTheGuardEndsWhatThePowerNoLongerLetsHold(t *testing.T) {
 // the Mac is kept until that hour of its own day, read in its time zone.
 func TestAKeepAwakeUntilAnHourOnBatteryAnswersThroughItsCommand(t *testing.T) {
 	mac := extensiontest.NewMachine("mac", awake.Extension()).On(laptop(85, false, 0))
-	exit, answered, refused := mac.Command("awake", "keep", "mac", "until", "18:00", "--battery")
+	exit, answered, refused := mac.Command("awake", "keep", "--on", "mac", "until", "18:00", "--battery")
 	if want := `{"machine":"mac","battery":true,"percent":85,"on-battery":false,"kept":{"for":14280,"left":14280,"battery":true}}` + "\n"; exit != 0 || answered != want || refused != "" {
 		t.Errorf("exit %d\n answered %q\n     want %q\n refused %q", exit, answered, want, refused)
 	}
@@ -228,7 +228,7 @@ func TestAKeepAwakeUntilAnHourOnBatteryAnswersThroughItsCommand(t *testing.T) {
 // a permission the program does not have yet, so the switch is never taken in silence.
 func TestALidHeldClosedIsRefusedBeforeAnythingRuns(t *testing.T) {
 	mac := extensiontest.NewMachine("mac", awake.Extension()).On(laptop(85, false, 0))
-	exit, answered, refused := mac.Command("awake", "keep", "mac", "4h", "--lid")
+	exit, answered, refused := mac.Command("awake", "keep", "--on", "mac", "4h", "--lid")
 	if exit != 2 || answered != "" || refused != "awake.lid-needs-permission: mac" {
 		t.Errorf("exit %d\n answered %q\n refused %q", exit, answered, refused)
 	}
@@ -240,7 +240,7 @@ func TestALidHeldClosedIsRefusedBeforeAnythingRuns(t *testing.T) {
 // invariant: through the command the core derives, `awake show` answers the read of a Mac that nothing holds.
 func TestAwakeShowAnswersThroughItsCommand(t *testing.T) {
 	mac := extensiontest.NewMachine("mac", awake.Extension()).On(systems.MacOS())
-	exit, answered, refused := mac.Command("awake", "show", "mac")
+	exit, answered, refused := mac.Command("awake", "show", "--on", "mac")
 	if want := `{"machine":"mac","battery":false,"percent":0,"on-battery":false,"kept":null}` + "\n"; exit != 0 || answered != want || refused != "" {
 		t.Errorf("exit %d\n answered %q\n     want %q\n refused %q", exit, answered, want, refused)
 	}
