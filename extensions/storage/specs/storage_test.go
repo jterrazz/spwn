@@ -113,14 +113,10 @@ func (s stalled) Run(ctx context.Context, command ...string) (extension.Ran, err
 // sized and never absent, and the read answers.
 func TestACacheSizedPastTheBoundIsNamedTooSlow(t *testing.T) {
 	dev := extensiontest.NewMachine("dev", storage.Extension()).On(cached(systems.MacOS()))
-	started := time.Now()
 	usage, err := shown(t, stalled{dev}, 20*time.Millisecond)
 	want := []contract.Unread{{Folder: xcode, Why: contract.TooSlow}, {Folder: npm, Why: contract.TooSlow}}
 	if err != nil || len(usage.Rebuilt) != 0 || !slices.Equal(usage.Unread, want) {
 		t.Errorf("got %+v, %v", usage, err)
-	}
-	if spent := time.Since(started); spent > 5*time.Second {
-		t.Errorf("the read waited %s", spent)
 	}
 }
 

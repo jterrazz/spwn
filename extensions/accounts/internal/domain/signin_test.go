@@ -36,7 +36,7 @@ func TestTheProvidersOwnProgramDecides(t *testing.T) {
 // its account withheld whole: no letter of what it printed is kept.
 func TestWhatIsNoAccountsNameIsWithheldWhole(t *testing.T) {
 	for _, printed := range []string{
-		"gho_PLANTEDSECRET0000000000000000000000",
+		"gho_PLANTED-SECRET-of-the-screen",
 		"github_pat_11PLANTEDSECRET",
 		"npm_PLANTEDSECRET00000000000000000000",
 		"ada\ngho_PLANTEDSECRET",
