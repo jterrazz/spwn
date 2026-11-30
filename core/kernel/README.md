@@ -8,7 +8,7 @@ The vocabulary every contract speaks and the machinery that derives a program fr
 | `confirmation`  | vocabulary | `Action`, what a call destroys; the word that lets it run                              |
 | `configuration` | vocabulary | `Section`, how the program runs one unit; `Resolve`, once, from defaults, file, env    |
 | `call`          | vocabulary | `Declaration`, the one statement of a call; `Bind`; `Ask`, one brick to another        |
-| `secret`        | vocabulary | an outline: a value that is never printed, formatted or sent in clear                  |
+| `secret`        | vocabulary | `Value`, never printed, formatted or sent in clear; `Screen`, every secret shape out   |
 | `effect`        | vocabulary | `Step`, one thing to do; `Effect`, what a plugin of the store does beyond its manifest |
 | `schema`        | vocabulary | `Document`, a file described once; `Refusal`, with its line; `Property`, what it owes  |
 | `record`        | vocabulary | `Store`, declared once; `Shelf`, the rows an adapter keeps; `Book`, a store judged     |
