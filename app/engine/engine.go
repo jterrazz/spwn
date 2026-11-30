@@ -7,7 +7,6 @@ import (
 	"io"
 	"net"
 	"os"
-	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"strconv"
@@ -1056,38 +1055,42 @@ const (
 // the face to start the build put back in this process; a trial that could not be put back is its failure. Each
 // outcome is a line of the engine's log.
 func (p Process) Try(ctx context.Context, trial core.Trial, program string, args []string, wait time.Duration) (int, error) {
-	child := exec.Command(program, args...)
-	child.Stdin, child.Stdout, child.Stderr, child.Env = p.Held, os.Stdout, os.Stderr, os.Environ()
-	if err := child.Start(); err != nil {
+	held, _ := p.Held.(*os.File)
+	child, err := os.StartProcess(program, append([]string{program}, args...), &os.ProcAttr{Files: []*os.File{held, os.Stdout, os.Stderr}})
+	if err != nil {
 		return 0, p.back(ctx, trial, "it could not start: "+err.Error())
 	}
 	exited := make(chan int, 1)
 	go func() {
-		_ = child.Wait()
-		exited <- child.ProcessState.ExitCode()
+		ended, err := child.Wait()
+		if err != nil {
+			exited <- -1
+			return
+		}
+		exited <- ended.ExitCode()
 	}()
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, syscall.SIGTERM, syscall.SIGINT)
 	defer signal.Stop(signals)
 	go func() {
 		for s := range signals {
-			_ = child.Process.Signal(s)
+			_ = child.Signal(s)
 		}
 	}()
 	deadline := time.NewTimer(wait)
 	defer deadline.Stop()
 	tick := time.NewTicker(100 * time.Millisecond)
 	defer tick.Stop()
-	for !p.greeted(ctx, child.Process.Pid) {
+	for !p.greeted(ctx, child.Pid) {
 		select {
 		case exit := <-exited:
 			return 0, p.back(ctx, trial, "it ended with "+strconv.Itoa(exit)+" before its first hello")
 		case <-deadline.C:
-			_ = child.Process.Signal(syscall.SIGTERM)
+			_ = child.Signal(syscall.SIGTERM)
 			select {
 			case <-exited:
 			case <-time.After(trialEnd):
-				_ = child.Process.Kill()
+				_ = child.Kill()
 				<-exited
 			}
 			return 0, p.back(ctx, trial, "it gave no hello in "+wait.String())
