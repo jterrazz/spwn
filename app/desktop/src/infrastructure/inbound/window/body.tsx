@@ -10,7 +10,6 @@ import {
     Files,
     Head,
     Holds,
-    Notice,
     Section,
     Shares,
     Split,
@@ -18,18 +17,9 @@ import {
     Tiles,
     Words,
 } from '../../../../../../ui/components/package/src/index.ts';
+import { across, carded } from './carded.tsx';
 import { celled, Pressed, rowed } from './cells.tsx';
-import {
-    across,
-    apportioned,
-    beside,
-    carded,
-    Coded,
-    Itemized,
-    parted,
-    tiled,
-    twigged,
-} from './drawn.tsx';
+import { apportioned, beside, Coded, Itemized, Noticed, parted, tiled, twigged } from './drawn.tsx';
 import type { Drawing } from './drawn.tsx';
 import { Formed } from './form.tsx';
 import { aged, called, ended } from './formed.ts';
@@ -195,21 +185,6 @@ function Held({
 }
 
 function Parted({
-    block,
-    drawing,
-}: {
-    readonly block: Extract<Block, { readonly kind: 'split' }>;
-    readonly drawing: Drawing;
-}): ReactElement {
-    return (
-        <Split
-            main={<Blocks blocks={block.main} drawing={drawing} />}
-            side={<Blocks blocks={block.side} drawing={drawing} />}
-        />
-    );
-}
-
-function Noticed({
     block,
     drawing,
 }: {

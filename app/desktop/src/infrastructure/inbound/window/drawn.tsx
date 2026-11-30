@@ -1,47 +1,19 @@
-import type {
-    Aside,
-    Block,
-    Card,
-    Part,
-    Preview,
-    Switch as SwitchOf,
-    Tile,
-    Twig,
-} from '@spwn/extension';
+import type { Aside, Block, Part, Switch as SwitchOf, Tile, Twig } from '@spwn/extension';
 import type { ReactElement, ReactNode } from 'react';
 
 import {
     Badge,
     Chip,
     Code,
-    Glyphs,
     List,
+    Notice,
     Section,
-    Sketch,
-    Swatches,
     Switch,
-    Well,
 } from '../../../../../../ui/components/package/src/index.ts';
-import type {
-    Cards,
-    Files,
-    Shares,
-    Tiles,
-} from '../../../../../../ui/components/package/src/index.ts';
-import { celled, marked } from './cells.tsx';
+import type { Files, Shares, Tiles } from '../../../../../../ui/components/package/src/index.ts';
+import { celled, Pressed } from './cells.tsx';
 import type { Hands } from './cells.tsx';
-import {
-    amounted,
-    barred,
-    called,
-    coloured,
-    figured,
-    keyed,
-    previewed,
-    reading,
-    united,
-} from './formed.ts';
-import type { Welled } from './formed.ts';
+import { amounted, barred, called, coloured, figured, keyed, united } from './formed.ts';
 import { Icon } from './icons.tsx';
 
 /** What a body is drawn with: the hands of its page, and the instant it was read at, which every age is counted from. */
@@ -81,7 +53,8 @@ export function beside(aside: Aside | undefined): ReactNode {
     );
 }
 
-function opening(page: string | undefined, hands: Hands): { readonly press?: () => void } {
+/** What a press on a thing that opens a page does: it opens that page. */
+export function opening(page: string | undefined, hands: Hands): { readonly press?: () => void } {
     return page === undefined
         ? {}
         : {
@@ -89,101 +62,6 @@ function opening(page: string | undefined, hands: Hands): { readonly press?: () 
                   hands.act({ kind: 'open', label: '', page, weight: 'plain' });
               },
           };
-}
-
-function welled(preview: Welled, at: string | undefined): ReactElement {
-    const says = previewed(preview, at);
-    return preview.kind === 'series' ? (
-        <Well
-            colour={coloured(preview.series.measure)}
-            points={barred(preview.series)}
-            says={says}
-            screen={false}
-        />
-    ) : (
-        <Well says={says} screen={preview.kind === 'screen'} />
-    );
-}
-
-function sampled(preview: Exclude<Preview, Welled>): ReactElement {
-    switch (preview.kind) {
-        case 'colours': {
-            return <Swatches colours={preview.colours} />;
-        }
-        case 'marks': {
-            return (
-                <Glyphs
-                    marks={preview.marks.map((mark, at) => ({
-                        key: `${at}:${mark}`,
-                        mark: <Icon name={mark} />,
-                    }))}
-                />
-            );
-        }
-        case 'sketch': {
-            return <Sketch />;
-        }
-    }
-}
-
-// invariant: a card shows its thing in a well, or a glimpse of the page it opens over what is said of that page; a
-// invariant: card that shows a glimpse and opens a page says the way it leads at the end of its head.
-function shown(
-    card: Card,
-    at: string | undefined,
-): Pick<Parameters<typeof Cards>[0]['cards'][number], 'preview' | 'way'> {
-    const { preview } = card;
-    if (preview === undefined) {
-        return {};
-    }
-    if (preview.kind === 'rest' || preview.kind === 'screen' || preview.kind === 'series') {
-        return { preview: welled(preview, at) };
-    }
-    return {
-        preview: (
-            <>
-                {sampled(preview)}
-                <span className="ui-quiet">{preview.says}</span>
-            </>
-        ),
-        ...(card.opens === undefined ? {} : { way: <Icon name="forward" /> }),
-    };
-}
-
-/** A card, as its component takes it. */
-export function carded(
-    card: Card,
-    { hands, read: at }: Drawing,
-): Parameters<typeof Cards>[0]['cards'][number] {
-    return {
-        bare: card.nested,
-        key: card.label,
-        label: card.label,
-        line: card.line,
-        mark: card.nested ? marked(card) : <Icon name={card.mark} />,
-        ...opening(card.opens, hands),
-        ...(card.badge === undefined
-            ? {}
-            : { badge: <Badge text={card.badge.text} tone={card.badge.tone} /> }),
-        ...(card.figures === undefined
-            ? {}
-            : {
-                  figures: card.figures.map((figure) => ({
-                      text: reading(figure.reads),
-                      title: figure.title,
-                  })),
-              }),
-        ...shown(card, at),
-        ...(card.switch === undefined
-            ? {}
-            : {
-                  toggle: {
-                      on: card.switch.on,
-                      switch: switched(card.label, card.switch, hands),
-                  },
-              }),
-        ...(card.trailing === undefined ? {} : { trailing: card.trailing }),
-    };
 }
 
 // invariant: a switch turns nothing itself: a press makes the button its document declares, and the window draws
@@ -218,22 +96,6 @@ export function Coded({
     );
 }
 
-function wide(card: Card): boolean {
-    const welling = card.preview?.kind === 'rest' || card.preview?.kind === 'screen';
-    return card.figures !== undefined || welling || card.preview?.kind === 'series';
-}
-
-// invariant: the window picks how many cards stand on a line from what they show: a card that says something at its
-// invariant: end is one row, alone on its line; cards that show their thing in a well or figures stand two by two;
-// invariant: the rest, a name over one line or a glimpse of the page it opens, three by three.
-/** How many of these cards stand on a line. */
-export function across(cards: readonly Card[]): 1 | 2 | 3 {
-    if (cards.some((card) => card.trailing !== undefined)) {
-        return 1;
-    }
-    return cards.some((card) => wide(card)) ? 2 : 3;
-}
-
 /** A list under its title, each item drawn with what is read of it. */
 export function Itemized({
     block,
@@ -253,6 +115,28 @@ export function Itemized({
                 }))}
             />
         </Section>
+    );
+}
+
+/** A notice, with the button that answers it when it has one. */
+export function Noticed({
+    block,
+    drawing,
+}: {
+    readonly block: Extract<Block, { readonly kind: 'notice' }>;
+    readonly drawing: Drawing;
+}): ReactElement {
+    return (
+        <Notice
+            action={
+                block.action === undefined ? undefined : (
+                    <Pressed action={block.action} hands={drawing.hands} small />
+                )
+            }
+            detail={block.detail}
+            title={block.title}
+            tone={block.tone}
+        />
     );
 }
 
