@@ -141,7 +141,7 @@ func TestAProjectStaysInsideItsFolder(t *testing.T) {
 		}
 		untouched(t, outside)
 	})
-	t.Run("the folder of the project swapped for a link after the program started is refused", func(t *testing.T) {
+	t.Run("the folder of the project swapped for a link after the program started is still the folder it opened", func(t *testing.T) {
 		on, outside := beside(t)
 		project := on.world.Project
 		told := composed(t, on)
@@ -152,7 +152,7 @@ func TestAProjectStaysInsideItsFolder(t *testing.T) {
 			t.Fatal(err)
 		}
 		exit, answered, said := told("machinefile", "plan", "dev")
-		if strings.Contains(answered+said, "stolen") || exit != 2 || said != refused+"system.moved: Machinefile" {
+		if exit != 0 || answered != `{"machine":"dev","file":"Machinefile","steps":[{"key":"example","does":"say ours","run":"motd"}]}`+"\n" || said != "" {
 			t.Errorf("exit %d, answered %q, refused %q", exit, answered, said)
 		}
 		untouched(t, outside)

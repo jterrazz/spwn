@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"time"
 
@@ -21,12 +22,11 @@ import (
 // value: the most bytes of a file a write reads again to hold it against what was seen.
 const mostHeld = 64 << 20
 
-// value: the files below one folder of this computer, the root, which is resolved once when it is opened: a root that
-// is a link holds the folder it names. The folder is known from then on by its identity, its device and its inode,
-// never by its path.
+// value: the files below one folder of this computer, the root, which is resolved once when it is opened, a root that
+// is a link holding the folder it names, and held open from then on: every name is reached from that descriptor, never
+// from a path.
 type Files struct {
-	root     string
-	dev, ino uint64
+	root *os.File
 }
 
 func Open(root string) (Files, error) {
@@ -38,26 +38,18 @@ func Open(root string) (Files, error) {
 	if err != nil {
 		return Files{}, contract.NoFolder.Because(root, err)
 	}
-	defer unix.Close(fd)
-	var stat unix.Stat_t
-	if err := unix.Fstat(fd, &stat); err != nil {
-		return Files{}, contract.Failed.Because(root, err)
-	}
-	return Files{root: resolved, dev: uint64(stat.Dev), ino: uint64(stat.Ino)}, nil
+	return Files{root: os.NewFile(uintptr(fd), resolved)}, nil
 }
 
-// invariant: the root is opened by its path with no link followed, and what was opened is held to the identity of
-// the folder that was: a root moved, replaced or swapped for a link since, by itself or by a folder above it, is
-// refused before anything below it is reached.
+// invariant: the root is the folder that was opened, held by its descriptor: a root moved, replaced or swapped for a
+// link since, by itself or by a folder above it, is still that folder, and its path is never read again. What this
+// answers is the root opened again from itself, a descriptor of its own with its own lock and its own place in a
+// listing, which the caller closes.
 func (f Files) opened(name string) (int, error) {
-	fd, err := unix.Open(f.root, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
+	fd, err := unix.Openat(int(f.root.Fd()), ".", unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
+	runtime.KeepAlive(f.root)
 	if err != nil {
-		return -1, contract.Moved.Of(name)
-	}
-	var stat unix.Stat_t
-	if err := unix.Fstat(fd, &stat); err != nil || uint64(stat.Dev) != f.dev || uint64(stat.Ino) != f.ino {
-		_ = unix.Close(fd)
-		return -1, contract.Moved.Of(name)
+		return -1, contract.Moved.Because(name, err)
 	}
 	return fd, nil
 }

@@ -54,8 +54,8 @@ type Bounds struct {
 }
 
 // invariant: the one door the files of a computer are read and written through, below one folder, its root. The root
-// is the folder that was opened, known by its identity and never by its path: a root moved, replaced or swapped for a
-// link since is refused, so nothing read or written ever leaves it.
+// is the folder that was opened, held open and never reached by its path again: a root moved, replaced or swapped for
+// a link since is still that folder, so nothing read or written ever leaves it.
 type Files interface {
 	// invariant: a name is a clean path below the root, never absolute and never climbing; no link is followed on its
 	// way, a file of a second name is refused, which may be outside the root, and a file past most bytes is refused
