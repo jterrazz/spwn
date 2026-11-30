@@ -168,8 +168,13 @@ func TestARunNeverReachesTheRealHome(t *testing.T) {
 	}
 }
 
+// value: the functions of this folder that may start a process: `build` runs the Go toolchain, `told` the built
+// program, `in` the toolchain over a copy of the tree.
+var starters = []string{"build", "told", "in"}
+
 // invariant: the program `build` answers is run by `told` alone, so no run of it escapes the home it is handed and the
-// guard that holds it: every use of what `build` answered, in every proof of this folder, is handed to `told`.
+// guard that holds it: no function of this folder but `build`, `told` and `in` starts a process, and every use of what
+// `build` answered is handed to `told`.
 func TestEveryRunOfTheProgramIsTold(t *testing.T) {
 	files, err := filepath.Glob("*_test.go")
 	if err != nil {
@@ -181,16 +186,53 @@ func TestEveryRunOfTheProgramIsTold(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, declared := range parsed.Decls {
-			function, ok := declared.(*ast.FuncDecl)
-			if !ok || function.Body == nil {
-				continue
-			}
-			for _, at := range untold(function) {
-				t.Errorf("%s: the program `build` answered is used outside `told`, so its run escapes the home it is handed", fileset.Position(at))
-			}
+		for _, finding := range bypasses(fileset, parsed) {
+			t.Error(finding)
 		}
 	}
+	for _, c := range []struct {
+		does   string
+		source string
+		want   []string
+	}{
+		{"a run through told", "package specs_test\n\nfunc journey(t *testing.T) {\n\tbinary := build(t, root)\n\ttold(t, binary, project, home, nil)\n}\n", nil},
+		{"a process a proof starts itself", "package specs_test\n\nfunc journey(t *testing.T) {\n\t_ = exec.Command(\"/tmp/spwn\", \"machines\", \"list\").Run()\n}\n",
+			[]string{"journey.go:4:6: journey starts a process: only build, told, in do, so a run of the program goes through told and its home"}},
+		{"the built program handed to another helper", "package specs_test\n\nfunc journey(t *testing.T) {\n\tbinary := build(t, root)\n\tin(t, project, binary, \"machines\", \"list\")\n}\n",
+			[]string{"journey.go:5:17: the program `build` answered is used outside `told`, so its run escapes the home it is handed"}},
+	} {
+		parsed, err := parser.ParseFile(fileset, "journey.go", c.source, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := bypasses(fileset, parsed); !slices.Equal(got, c.want) {
+			t.Errorf("%s: %q, want %q", c.does, got, c.want)
+		}
+	}
+}
+
+// value: what in a file of this folder runs a process outside the three functions that may, or hands the built
+// program to anything but `told`.
+func bypasses(fileset *token.FileSet, parsed *ast.File) []string {
+	var v []string
+	for _, declared := range parsed.Decls {
+		function, ok := declared.(*ast.FuncDecl)
+		if !ok || function.Body == nil {
+			continue
+		}
+		if !slices.Contains(starters, function.Name.Name) {
+			ast.Inspect(function.Body, func(node ast.Node) bool {
+				if call, ok := node.(*ast.CallExpr); ok && starts(call) {
+					v = append(v, fmt.Sprintf("%s: %s starts a process: only %s do, so a run of the program goes through told and its home", fileset.Position(call.Pos()), function.Name.Name, strings.Join(starters, ", ")))
+				}
+				return true
+			})
+		}
+		for _, at := range untold(function) {
+			v = append(v, fmt.Sprintf("%s: the program `build` answered is used outside `told`, so its run escapes the home it is handed", fileset.Position(at)))
+		}
+	}
+	return v
 }
 
 // value: where a function uses the program `build` answered other than as what it hands to `told`.
@@ -234,6 +276,15 @@ func untold(function *ast.FuncDecl) []token.Pos {
 		return true
 	})
 	return at
+}
+
+func starts(call *ast.CallExpr) bool {
+	selected, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	from, ok := selected.X.(*ast.Ident)
+	return ok && from.Name == "exec" && (selected.Sel.Name == "Command" || selected.Sel.Name == "CommandContext")
 }
 
 func calls(expression ast.Expr, name string) bool {
