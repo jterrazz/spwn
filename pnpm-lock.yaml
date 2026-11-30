@@ -9,8 +9,8 @@ importers:
   .:
     devDependencies:
       '@jterrazz/test':
-        specifier: ^19.0.1
-        version: 19.0.1(@jterrazz/typescript@12.3.0(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(eslint@10.13.0(jiti@2.7.0))(oxc-resolver@11.24.2)(vitest@5.0.5))(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(oxlint@1.89.0(oxlint-tsgolint@7.0.2004))(playwright@1.63.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.0-beta)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(yaml@2.9.1))(vitest-browser-react@2.3.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.0.5))(vitest@5.0.5)
+        specifier: file:../package-test
+        version: file:../package-test(@jterrazz/typescript@12.3.0(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(eslint@10.13.0(jiti@2.7.0))(oxc-resolver@11.24.2)(vitest@5.0.5))(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(oxlint@1.89.0(oxlint-tsgolint@7.0.2004))(playwright@1.63.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.0-beta)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(yaml@2.9.1))(vitest-browser-react@2.3.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.0.5))(vitest@5.0.5)
       '@jterrazz/typescript':
         specifier: ^12.3.0
         version: 12.3.0(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(eslint@10.13.0(jiti@2.7.0))(oxc-resolver@11.24.2)(vitest@5.0.5)
@@ -608,8 +608,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@jterrazz/test@19.0.1':
-    resolution: {integrity: sha512-eS0geeVgrFt3TkTkDAsCK+L+4bWWzfTadohdjxVyi6HiXuSLKGppql6/d6pM30vCuoLY7doSJo6ctaOptpQTZA==}
+  '@jterrazz/test@file:../package-test':
+    resolution: {directory: ../package-test, type: directory}
     engines: {node: '>=24'}
     peerDependencies:
       '@jterrazz/typescript': ^12.0.0
@@ -4006,7 +4006,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@jterrazz/test@19.0.1(@jterrazz/typescript@12.3.0(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(eslint@10.13.0(jiti@2.7.0))(oxc-resolver@11.24.2)(vitest@5.0.5))(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(oxlint@1.89.0(oxlint-tsgolint@7.0.2004))(playwright@1.63.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.0-beta)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(yaml@2.9.1))(vitest-browser-react@2.3.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.0.5))(vitest@5.0.5)':
+  '@jterrazz/test@file:../package-test(@jterrazz/typescript@12.3.0(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(eslint@10.13.0(jiti@2.7.0))(oxc-resolver@11.24.2)(vitest@5.0.5))(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(oxlint@1.89.0(oxlint-tsgolint@7.0.2004))(playwright@1.63.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.0-beta)(vite@8.3.5(@types/node@26.6.5)(jiti@2.7.0)(yaml@2.9.1))(vitest-browser-react@2.3.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.0.5))(vitest@5.0.5)':
     dependencies:
       '@jterrazz/typescript': 12.3.0(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(eslint@10.13.0(jiti@2.7.0))(oxc-resolver@11.24.2)(vitest@5.0.5)
       '@oxlint/plugins': 1.89.0

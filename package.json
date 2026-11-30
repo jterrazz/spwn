@@ -7,7 +7,7 @@
         "lint:fix": "typescript fix"
     },
     "devDependencies": {
-        "@jterrazz/test": "^19.0.1",
+        "@jterrazz/test": "file:../package-test",
         "@jterrazz/typescript": "^12.3.0",
         "@spwn/extension": "workspace:*",
         "@tauri-apps/api": "^2.9.0",
