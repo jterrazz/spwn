@@ -41,10 +41,7 @@ func (j *Journal) Keep(ctx context.Context, name string, err error) error {
 	if err != nil {
 		return err
 	}
-	j.mutex.Lock()
-	rank := j.appended
-	j.appended++
-	j.mutex.Unlock()
+	rank := j.next()
 	if err := j.Book.Put(ctx, Key(now, rank), raw); err != nil {
 		return err
 	}
@@ -52,6 +49,14 @@ func (j *Journal) Keep(ctx context.Context, name string, err error) error {
 		return nil
 	}
 	return j.forget(ctx, now)
+}
+
+func (j *Journal) next() uint64 {
+	j.mutex.Lock()
+	defer j.mutex.Unlock()
+	rank := j.appended
+	j.appended++
+	return rank
 }
 
 func (j *Journal) forget(ctx context.Context, now time.Time) error {

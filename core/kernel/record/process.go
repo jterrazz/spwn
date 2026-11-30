@@ -53,15 +53,18 @@ func (s *Process) List(_ context.Context, store string) ([]Row, error) {
 }
 
 func (s *Process) All(ctx context.Context) ([]Row, error) {
-	s.mu.Lock()
-	stores := slices.Sorted(maps.Keys(s.rows))
-	s.mu.Unlock()
 	var rows []Row
-	for _, store := range stores {
+	for _, store := range s.stores() {
 		listed, _ := s.List(ctx, store)
 		rows = append(rows, listed...)
 	}
 	return rows, nil
+}
+
+func (s *Process) stores() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Sorted(maps.Keys(s.rows))
 }
 
 func (s *Process) Delete(_ context.Context, store, key string) error {

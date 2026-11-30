@@ -95,7 +95,7 @@ func TestALineHoldsNothingTheCallWasHanded(t *testing.T) {
 	ctx := context.Background()
 	shelf := record.InProcess()
 	kept := journal.Compose(shelf, func() time.Time { return noon })
-	handed := []string{"ghp_s3cr3tT0k3nV4lu3", "--password=hunter2", "AKIAIOSFODNN7EXAMPLE", "/Users/someone/.ssh/id_ed25519"}
+	handed := []string{"a-token-it-was-handed", "--password=handed", "a-key-it-was-handed", "a/path/it/was/handed"}
 	for i, secret := range handed {
 		var err error
 		switch i % 3 {
@@ -153,10 +153,12 @@ func TestTheJournalIsKeptAndBounded(t *testing.T) {
 		t.Fatal(err)
 	}
 	now = noon
+	var acts error
 	for range 256 {
-		if err := kept.Keep(ctx, "machine.start", nil); err != nil {
-			t.Fatal(err)
-		}
+		acts = errors.Join(acts, kept.Keep(ctx, "machine.start", nil))
+	}
+	if acts != nil {
+		t.Fatal(acts)
 	}
 	rows, err := shelf.List(ctx, contract.Lines.Name)
 	if err != nil {

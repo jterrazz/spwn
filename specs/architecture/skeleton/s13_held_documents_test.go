@@ -1,9 +1,9 @@
 package skeleton_test
 
 const (
-	memoryRecord = "package contract\n\nimport \"spwn.sh/core/kernel/schema\"\n\nvar Kept = schema.Document[struct{}]{Kind: \"kept\"}\n"
-	memoryStore  = "package application\n\nimport (\n\t\"spwn.sh/core/kernel/record\"\n\t\"spwn.sh/core/machine/machinefile/contract\"\n)\n\nvar Store = record.Declare(\"machinefile.kept\", record.Kept, contract.Kept)\n"
-	memoryMade   = "package contract\n\nimport \"spwn.sh/core/kernel/schema\"\n\nfunc Kept(says string) schema.Document[struct{}] {\n\treturn schema.Document[struct{}]{Kind: \"kept\"}\n}\n"
+	memoryRecord    = "package contract\n\nimport \"spwn.sh/core/kernel/schema\"\n\nvar Kept = schema.Document[struct{}]{Kind: \"kept\"}\n"
+	memoryStore     = "package application\n\nimport (\n\t\"spwn.sh/core/kernel/record\"\n\t\"spwn.sh/core/machine/machinefile/contract\"\n)\n\nvar Store = record.Declare(\"machinefile.kept\", record.Kept, contract.Kept)\n"
+	memoryMade      = "package contract\n\nimport \"spwn.sh/core/kernel/schema\"\n\nfunc Kept(says string) schema.Document[struct{}] {\n\treturn schema.Document[struct{}]{Kind: \"kept\"}\n}\n"
 	memoryMadeStore = "package application\n\nimport (\n\t\"spwn.sh/core/kernel/record\"\n\t\"spwn.sh/core/machine/machinefile/contract\"\n)\n\nvar Store = record.Declare(\"machinefile.kept\", record.Refillable, contract.Kept(\"The notes kept.\"))\n"
 )
 

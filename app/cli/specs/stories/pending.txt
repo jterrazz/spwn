@@ -447,6 +447,8 @@ failure call.unknown
 failure command.call-broke
 failure command.unknown
 failure configuration.refused
+failure engine.bad-switches
+failure engine.declared
 failure engine.job-failed
 failure extension.machine-unreachable
 failure extension.no-machine
