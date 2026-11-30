@@ -33,7 +33,7 @@ func (w Work) Sample(ctx context.Context, machine extension.Machine, at time.Tim
 	sample := contract.Sample{At: at.UTC().Format(time.RFC3339)}
 	reading, read := w.Meter.Read(ctx, machine)
 	if read != nil {
-		sample.Unread = read.Error()
+		sample.Unread = contract.Unreadable.Because(machine.Name(), read).Said()
 	} else {
 		memory, disk := contract.Size(reading.Memory), contract.Size(reading.Disk)
 		sample.System, sample.Busy, sample.Memory, sample.Disk = string(reading.System), &reading.Busy, &memory, &disk
