@@ -1505,6 +1505,7 @@ flowchart BT
     subgraph extensions["extensions"]
         extensions_accounts["accounts"]
         extensions_activity["activity"]
+        extensions_automations["automations"]
         extensions_awake["awake"]
         extensions_example["example"]
         extensions_storage["storage"]

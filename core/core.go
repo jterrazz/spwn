@@ -85,7 +85,8 @@ var spaces = engine.Spaces{
 			Made: fleet.Made,
 		}
 	},
-	Mac: system.Programs(),
+	Mac:  system.Programs(),
+	Root: rooted,
 }
 
 // invariant: the engine's own hypervisor is opened once, at the first call that needs it, on the engine's own folder

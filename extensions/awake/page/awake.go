@@ -28,8 +28,8 @@ const unnamed = "This machine"
 
 // invariant: the presenter is pure: it folds what `awake.show` answered into the Awake page of one Mac, as the
 // desktop draws it: a form of the terms with the one that holds picked, Off when none does; the battery switch on a
-// Mac that has one; beside it, what holds now. It says no moment, since the answer gives none, and nothing of the lid,
-// which no call reads yet.
+// Mac that has one; beside it, what holds now, the lid included. It says no moment, since the answer gives none, and
+// offers no switch of the lid, which asks the rights of an administrator.
 func Awake(answer json.RawMessage) (extension.Document, error) {
 	var shown contract.Awake
 	if err := json.Unmarshal(answer, &shown); err != nil {
@@ -63,14 +63,17 @@ func Awake(answer json.RawMessage) (extension.Document, error) {
 	if kept != nil {
 		left := kept.Left
 		badge = extension.Badge{Text: "Awake · " + say(left) + " left", Tone: extension.OK}
-		unplugged := "ends it"
+		unplugged, closed := "ends it", "ends it"
 		if kept.Battery {
 			unplugged = "stays awake"
+		}
+		if kept.Lid {
+			closed = "stays awake"
 		}
 		split.Side = append(split.Side, extension.Facts{Title: "Now on " + shown.Machine, Facts: []extension.Fact{
 			{Label: "Kept for", Value: extension.Text{Quiet: true, Text: say(kept.For)}},
 			{Label: "Ends", Value: extension.Text{Quiet: true, Text: "in " + say(left)}},
-			{Label: "Lid closed", Value: extension.Text{Quiet: true, Text: "ends it"}},
+			{Label: "Lid closed", Value: extension.Text{Quiet: true, Text: closed}},
 			{Label: "Unplugged", Value: extension.Text{Quiet: true, Text: unplugged}},
 		}})
 		end := ask(shown.Machine, "End now", nil, contract.Off.Name)
