@@ -1,4 +1,4 @@
-# ADR-017: A workflow is a file of the project, with one trigger
+# ADR-019: A workflow is a file of the project, with one trigger
 
 **Status:** Proposed
 **Date:** 2026-11-30
@@ -7,7 +7,7 @@ An agent leaves the status `Proposed`; only the owner writes `Accepted`.
 
 ## Context
 
-The owner accepted `workflows run` with the other PROPOSED commands of the target command line on 2026-11-30: "Run a workflow once, now, as its trigger would", in place of the old `spwn automation daemon`, since Spwn runs workflows while it is open. A run reads a workflow before anything else, so the workflow needs a form on disk, and nothing had decided it. Agents, skills, teams and sandboxes are already files of the project, each `<kind>/<name>.yaml` read through the one door of `core/engine/system` ([ADR-016](016-a-sandbox-is-a-file-of-the-project.md)).
+The owner accepted `workflows run` with the other PROPOSED commands of the target command line on 2026-11-30: "Run a workflow once, now, as its trigger would", in place of the old `spwn automation daemon`, since Spwn runs workflows while it is open. A run reads a workflow before anything else, so the workflow needs a form on disk, and nothing had decided it. Agents, skills, teams and sandboxes are already files of the project, each `<kind>/<name>.yaml` read through the one door of `core/engine/system` ([ADR-018](018-a-sandbox-is-a-file-of-the-project.md)).
 
 ## Decision
 

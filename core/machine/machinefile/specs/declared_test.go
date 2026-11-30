@@ -19,12 +19,13 @@ func TestWhatTheFileAMachineFollowsDeclaresUnderAKey(t *testing.T) {
 	project.Lay("Machinefile", []byte("greeting: hello\nswitches:\n    example: off\n"), 0o644)
 	part := machinefile.Compose(project, nil, nil)
 	machines := map[string]*extensiontest.Machine{
-		"dev":  extensiontest.NewMachine("dev", part),
-		"lab":  extensiontest.NewMachine("lab", part),
-		"moor": extensiontest.NewMachine("moor", part),
-		"fen":  extensiontest.NewMachine("fen", part),
+		"dev":   extensiontest.NewMachine("dev", part),
+		"lab":   extensiontest.NewMachine("lab", part),
+		"moor":  extensiontest.NewMachine("moor", part),
+		"fen":   extensiontest.NewMachine("fen", part),
+		"heath": extensiontest.NewMachine("heath", part),
 	}
-	for name, file := range map[string]string{"lab": "Machinefile", "moor": "gone.yaml", "fen": "../Machinefile"} {
+	for name, file := range map[string]string{"lab": "Machinefile", "moor": "gone.yaml", "fen": "../Machinefile", "heath": ""} {
 		if err := extension.Remember(context.Background(), machines[name], contract.Follows, contract.Followed{File: file}); err != nil {
 			t.Fatal(err)
 		}
@@ -36,6 +37,7 @@ func TestWhatTheFileAMachineFollowsDeclaresUnderAKey(t *testing.T) {
 		refused                    string
 	}{
 		{"dev", "switches", "", "", false, ""},
+		{"heath", "switches", "", "", false, ""},
 		{"lab", "switches", "Machinefile", `{"example":"off"}`, true, ""},
 		{"lab", "absent", "Machinefile", "", true, ""},
 		{"moor", "switches", "gone.yaml", "", true, "machinefile.no-file: gone.yaml"},

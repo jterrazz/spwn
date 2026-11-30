@@ -4,7 +4,7 @@ The closed place agents work in together, kept as a file of the project: made, r
 
 ## Owns
 
-- A sandbox, its name, the machine it is on, which `--on` names to each of its commands, the agents it holds, the one that leads, and the folders of the machine it shares; the file `sandboxes/<name>.yaml` of a project, `kind: sandbox`, written and removed through the door of `core/engine/system` alone ([ADR-016](../../../docs/decisions/016-a-sandbox-is-a-file-of-the-project.md)).
+- A sandbox, its name, the machine it is on, which `--on` names to each of its commands, the agents it holds, the one that leads, and the folders of the machine it shares; the file `sandboxes/<name>.yaml` of a project, `kind: sandbox`, written and removed through the door of `core/engine/system` alone ([ADR-018](../../../docs/decisions/018-a-sandbox-is-a-file-of-the-project.md)).
 - The calls `sandboxes.list`, `show`, `create`, `enter`, `logs`, `edit`, `delete`, and every error code that starts with `sandbox.`.
 
 ## Contract

@@ -1,5 +1,5 @@
 brick: machinefile
-purpose: 'The file that declares a machine, read key by key, planned and applied.'
+purpose: 'The file that declares a machine, read key by key, planned, compared, followed and applied.'
 status: living
 language: go
 needs:
@@ -11,6 +11,9 @@ publishes:
     calls:
         - machinefile.plan
         - machinefile.apply
+        - machinefile.diff
+        - machinefile.follow
+        - machinefile.unfollow
     owed:
         - machinefile.list
         - machinefile.explain
@@ -18,19 +21,33 @@ publishes:
     far:
         - machinefile.plan
         - machinefile.apply
+        - machinefile.diff
+        - machinefile.follow
+        - machinefile.unfollow
         - machinefile.list
     plans:
         - machinefile.apply
+        - machinefile.unfollow
     confirms:
         - machinefile.apply
+        - machinefile.unfollow
     inputs:
         machinefile.plan:
-            - { name: file, as: option, of: machinefile }
+            - { name: machinefile, as: argument, of: machinefile }
             - { name: phase, as: option, takes: text, grammar: name, owed: true }
         machinefile.apply:
-            - { name: file, as: option, of: machinefile }
+            - { name: machinefile, as: argument, of: machinefile }
             - { name: phase, as: option, takes: text, grammar: name, owed: true }
             - { name: remove, as: switch, owed: true }
+            - { name: seen, as: option, takes: text, grammar: name }
+        machinefile.diff:
+            - { name: machinefile, as: argument, of: machinefile }
+            - { name: files, as: switch }
+        machinefile.follow:
+            - { name: machinefile, as: argument, of: machinefile, required: true }
+            - { name: nightly, as: option, takes: time, owed: true }
+            - { name: no-nightly, as: switch, owed: true }
+        machinefile.unfollow: []
         machinefile.list: []
         machinefile.explain:
             - { name: key, as: argument, takes: text, grammar: name }
@@ -50,6 +67,9 @@ publishes:
                 machinefile.key-refused,
                 machinefile.step-failed,
                 machinefile.follows-another,
+                machinefile.follows-none,
+                machinefile.unseen,
+                machinefile.plan-changed,
                 machinefile.root-refused,
                 machinefile.root-kept,
                 extension.no-machine,
@@ -62,11 +82,37 @@ publishes:
                 machinefile.unreadable,
                 machinefile.unknown-key,
                 machinefile.key-refused,
+                machinefile.follows-none,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
+        machinefile.diff:
+            [
+                machinefile.no-file,
+                machinefile.bad-file,
+                machinefile.unreadable,
+                machinefile.unknown-key,
+                machinefile.key-refused,
+                machinefile.follows-none,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        machinefile.follow:
+            [
+                machinefile.no-file,
+                machinefile.bad-file,
+                machinefile.unreadable,
+                machinefile.unknown-key,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        machinefile.unfollow: [extension.no-machine, extension.machine-unreachable]
     questions:
         machinefile.apply:
             title: 'Apply this Machinefile?'
-            detail: 'The steps of the plan are run on the machine.'
+            detail: 'The steps of the plan shown are run on the machine, and no others.'
             loses: 'What the steps replace on the machine.'
+        machinefile.unfollow:
+            title: 'Stop following this Machinefile?'
+            detail: 'The machine is no longer brought to what the file says.'
+            loses: 'The link between the machine and the file; nothing installed is removed.'

@@ -75,6 +75,42 @@ var (
 		When:   "the machine named is kept, not a throwaway, and a cleanup deletes throwaways alone",
 		Repair: "delete it by its name with `machines delete <machine> --confirm <machine>`, or name only throwaways",
 	}
+	NotMade = failure.Mode{
+		Code:   "machine.not-made",
+		Type:   failure.Refused,
+		When:   "this Mac's engine did not make the machine, so its program is never written there",
+		Repair: "nothing to do here: a machine made by hand, or run by the released Spwn, keeps the program it has",
+	}
+	Unpinned = failure.Mode{
+		Code:   "machine.unpinned",
+		Type:   failure.Refused,
+		When:   "no host key is pinned for the machine, so it is never dialed and nothing is written there",
+		Repair: "start the machine again: its lockdown pins its host key",
+	}
+	Unreached = failure.Mode{
+		Code:   "machine.unreached",
+		Type:   failure.Failed,
+		When:   "the machine could not be reached under the host key pinned for it, or a step of its program's update did not answer",
+		Repair: "check that the machine runs with `machines list`, then start it again",
+	}
+	Unverified = failure.Mode{
+		Code:   "machine.unverified",
+		Type:   failure.Failed,
+		When:   "the program written in the machine does not have the sum of this build's, so it was taken away and replaced nothing",
+		Repair: "start the machine again: the program is written again at its next start",
+	}
+	RolledBack = failure.Mode{
+		Code:   "machine.rolled-back",
+		Type:   failure.Failed,
+		When:   "the new program did not answer its version in its place, so the program before is back in its place",
+		Repair: "start the machine again; when it fails again, update Spwn on this Mac",
+	}
+	RollbackFailed = failure.Mode{
+		Code:   "machine.rollback-failed",
+		Type:   failure.Failed,
+		When:   "the new program did not answer its version, and the program before could not be put back: it lies under the name after the colon",
+		Repair: "put the program before back in its place by hand, from the name the sentence gives, then start the machine again",
+	}
 	HostFailed = failure.Mode{
 		Code:   "machine.host-failed",
 		Type:   failure.Failed,
