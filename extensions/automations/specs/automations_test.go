@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"spwn.sh/core/engine/specs/extensiontest"
-	"spwn.sh/core/extension"
 	"spwn.sh/extensions/automations"
 	"spwn.sh/extensions/automations/contract"
 	"spwn.sh/specs/systems"
@@ -266,8 +265,7 @@ func TestAnAutomationNeverReachesRoot(t *testing.T) {
 	if !slices.Equal(runs(machine), []string{"launchctl list"}) {
 		t.Errorf("ran %q", machine.Ran)
 	}
-	step := extension.Step{Does: "take a job of the system out", Run: []string{"launchctl", "bootout", "system/com.apple.system-wide"}, Root: true}
-	if _, err := machine.Root(context.Background(), []extension.Step{step}); err == nil || err.Error() != "extension.not-granted: automations: run-as-root" {
+	if _, err := machine.Root(context.Background(), "bootout"); err == nil || err.Error() != "extension.not-granted: automations: run-as-root" {
 		t.Errorf("a reach of root: %v", err)
 	}
 }

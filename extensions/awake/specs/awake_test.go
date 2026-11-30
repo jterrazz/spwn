@@ -268,15 +268,15 @@ func TestALidHeldClosedIsOnePlanOfTwoAdminStepsGivenBackAtItsEnd(t *testing.T) {
 	}
 }
 
-// invariant: a lid the Mac does not let be held, its rights given, fails in its own words: the rights are given back
-// at once, and nothing holds the Mac.
+// invariant: a lid the Mac does not let be held, its rights given, fails in its own words: the engine lets the lid
+// sleep again and gives the rights back at once, and nothing holds the Mac.
 func TestALidTheMacDoesNotLetBeHeldGivesTheRightsBack(t *testing.T) {
 	a, mac := kept(), on(laptop(85, false, 0))
 	mac.Admitting(1)
 	if _, err := a.Keep(context.Background(), mac, contract.KeepInput{For: "4h", Lid: "true"}); err == nil || err.Error() != "awake.lid-not-held: mac: `pmset -a disablesleep 1` answered exit 1" {
 		t.Errorf("got %v", err)
 	}
-	if want := []string{batt, clock, "asked: pmset -a disablesleep 1", "asked: pmset -a disablesleep 0", "root: pmset -a disablesleep 1", "ended"}; !slices.Equal(mac.Ran, want) {
+	if want := []string{batt, clock, "asked: pmset -a disablesleep 1", "asked: pmset -a disablesleep 0", "root: pmset -a disablesleep 1", "root: pmset -a disablesleep 0", "ended"}; !slices.Equal(mac.Ran, want) {
 		t.Errorf("ran %q\nwant %q", mac.Ran, want)
 	}
 }

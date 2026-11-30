@@ -32,14 +32,14 @@ A keep-awake holds a Mac by `caffeinate -i -t` for a term from one minute to a d
 
 ## Never
 
-- Running a command by itself: the handle is its only way to a Mac, and the one port of root, reached through it, its only way to root.
+- Running a command by itself: the handle is its only way to a Mac, and a plan it declares, which the engine runs through the one port of root, its only way to root.
 - Reading the host's clock: a term is counted on the Mac's own clock.
 - Keeping a keep-awake past the engine's shutdown: it is held in memory, and the end of the engine's stdin or SIGTERM lets the Mac go as the engine ends (`app/specs/hold_test.go`); on the Mac the engine runs on, `caffeinate -w` lets it go even when the engine is killed with no word.
 - Holding a machine that is no Mac.
 
 ## What is a seed here
 
-- The lid is held through the one port of root alone: `--lid` is one plan of two admin steps, `pmset -a disablesleep 1` and, however the keep-awake ends, `pmset -a disablesleep 0`, the one program the extension names in `Admin` (ADR-011). A record, the history `lid`, says the lid may be held before its step runs and is cleared once it sleeps again; the engine waits, as it ends, for every hold to let the lid go, and as it opens, a record an engine killed while it held left set lets the lid sleep again once, through the same port. This Mac's port has no face to ask through yet, so there `--lid` is refused as `system.root-refused` before anything runs, and no plan of a guest is let in. What the hold must attest on a real MacBook, a lid held for hours past sudo's ticket and an engine killed while it holds included, is the pending case `specs/acceptance/awake/a-lid-held-closed-asks-once-and-sleeps-again-at-its-end.md`.
+- The lid is held by the engine alone, through the one port of root: the extension declares two plans in `Admin` and asks for one by its name, never holding nor running a step as root. `--lid` is the plan `hold-lid`, of two admin steps asked once, `pmset -a disablesleep 1` and, however the keep-awake ends, `pmset -a disablesleep 0`; `free-lid` is the second step alone (ADR-011). A record, the history `lid`, says the lid may be held before its step runs and is cleared once it sleeps again; the engine waits, as it ends, for every hold to let the lid go, and as it opens, a record an engine killed while it held left set lets the lid sleep again once, through the same port. This Mac's port has no face to ask through yet, so there `--lid` is refused as `system.root-refused` before anything runs, and no plan of a guest is let in. What the hold must attest on a real MacBook, a lid held for hours past sudo's ticket and an engine killed while it holds included, is the pending case `specs/acceptance/awake/a-lid-held-closed-asks-once-and-sleeps-again-at-its-end.md`.
 - A Mac the engine reaches by `ssh` is held for its whole term when the engine is killed with no word: no process there can be watched, so only a shutdown lets it go. That the real `caffeinate -w` ends with an engine killed with SIGKILL waits, with the other cases of `caffeinate`, for the macOS run of `specs/systems`.
 - No moment is said: the page says the term and what is left, never the hour it began or ends.
 - A Mac kept awake by another program, or by Never sleeps in its settings, is not read: only what this program holds is.

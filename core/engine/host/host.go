@@ -301,18 +301,16 @@ func (s scoped) Run(ctx context.Context, command ...string) (extension.Ran, erro
 	return s.Machine.Run(ctx, command...)
 }
 
-// invariant: every admin step is checked before the port is asked: an extension without the grant, a step not
-// marked `Root`, or a program it does not name in `Admin` is refused, and the owner is asked nothing.
-func (s scoped) Root(ctx context.Context, steps []extension.Step) (extension.Rooted, error) {
+// invariant: a plan is checked before the port is asked: an extension without the grant, or a plan it does not
+// declare in `Admin`, is refused, and the owner is asked nothing.
+func (s scoped) Root(ctx context.Context, plan string) (extension.Rooted, error) {
 	if !slices.Contains(s.of.Grants, extension.RunAsRoot) {
 		return nil, NotGranted.Of(s.of.Name + ": " + string(extension.RunAsRoot))
 	}
-	for _, step := range steps {
-		if !step.Root || len(step.Run) == 0 || !slices.Contains(s.of.Admin, step.Run[0]) {
-			return nil, NotGranted.Of(s.of.Name + ": the admin step " + step.Does)
-		}
+	if _, declared := Plan(s.of, plan); !declared {
+		return nil, NotGranted.Of(s.of.Name + ": the admin plan " + plan)
 	}
-	return s.Machine.Root(ctx, steps)
+	return s.Machine.Root(ctx, plan)
 }
 
 // invariant: a file of the home is reached only by an extension with the grant `home-files`, in a folder it names in

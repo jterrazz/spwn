@@ -53,7 +53,7 @@ func (p *probe) Installed(context.Context, string) (bool, error) {
 	return false, errors.New("the probe holds no program")
 }
 
-func (p *probe) Root(context.Context, []extension.Step) (extension.Rooted, error) {
+func (p *probe) Root(context.Context, string) (extension.Rooted, error) {
 	p.reached = append(p.reached, extension.RunAsRoot)
 	return nil, errors.New("the probe runs nothing as root")
 }

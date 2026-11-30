@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"spwn.sh/core/kernel/step"
 	"spwn.sh/core/plugin"
 )
 
@@ -19,15 +20,18 @@ func editor(set []plugin.Step, undo ...plugin.Step) plugin.Effect {
 			}
 			return set, nil
 		},
-		Undo:  undo,
-		Files: []string{".gitconfig"},
+		Undo: undo,
 	}
 }
 
+func global(does string, run ...string) plugin.Step {
+	return plugin.Writes(does, run, ".gitconfig")
+}
+
 var (
-	setEditor   = plugin.Step{Does: "open vi", Run: []string{"git", "config", "--global", "core.editor", "vi"}}
-	unsetEditor = plugin.Step{Does: "open the default", Run: []string{"git", "config", "--global", "--unset-all", "core.editor"}}
-	unsetPager  = plugin.Step{Does: "page with the default", Run: []string{"git", "config", "--global", "--unset-all", "core.pager"}}
+	setEditor   = global("open vi", "git", "config", "--global", "core.editor", "vi")
+	unsetEditor = global("open the default", "git", "config", "--global", "--unset-all", "core.editor")
+	unsetPager  = global("page with the default", "git", "config", "--global", "--unset-all", "core.pager")
 )
 
 func TestAnEffectWhoseUndoTakesBackWhatItSetIsProved(t *testing.T) {
@@ -37,7 +41,7 @@ func TestAnEffectWhoseUndoTakesBackWhatItSetIsProved(t *testing.T) {
 }
 
 func TestAnEffectThatLeavesAKeyBehindIsRefusedOnEachSystem(t *testing.T) {
-	setPager := plugin.Step{Does: "page with less", Run: []string{"git", "config", "--global", "core.pager", "less"}}
+	setPager := global("page with less", "git", "config", "--global", "core.pager", "less")
 	got := check(editor([]plugin.Step{setEditor, setPager}, unsetEditor), "vi")
 	want := []string{
 		"git-editor on ubuntu-24.04: set \"vi\" then undo leaves git: core.pager=less, where a fresh machine had git: nothing",
@@ -58,15 +62,14 @@ func TestAnUndoThatTakesWhatTheMachineAlreadyHeldIsRefusedOnThatGround(t *testin
 		Summary: "Whether the machine signs its commits.",
 		Set: func(string) ([]plugin.Step, error) {
 			return []plugin.Step{
-				{Does: "sign with ssh", Run: []string{"git", "config", "--global", "gpg.format", "ssh"}},
-				{Does: "sign every commit", Run: []string{"git", "config", "--global", "commit.gpgsign", "true"}},
+				global("sign with ssh", "git", "config", "--global", "gpg.format", "ssh"),
+				global("sign every commit", "git", "config", "--global", "commit.gpgsign", "true"),
 			}, nil
 		},
 		Undo: []plugin.Step{
-			{Does: "sign as git does by default", Run: []string{"git", "config", "--global", "--unset-all", "commit.gpgsign"}},
-			{Does: "sign with the default format", Run: []string{"git", "config", "--global", "--unset-all", "gpg.format"}},
+			global("sign as git does by default", "git", "config", "--global", "--unset-all", "commit.gpgsign"),
+			global("sign with the default format", "git", "config", "--global", "--unset-all", "gpg.format"),
 		},
-		Files: []string{".gitconfig"},
 	}
 	got := check(signing, "on")
 	want := []string{
@@ -86,15 +89,14 @@ func TestAnUndoThatLeavesAFileGitNoLongerReadsIsRefused(t *testing.T) {
 		Summary: "Whether the machine signs its commits.",
 		Set: func(string) ([]plugin.Step, error) {
 			return []plugin.Step{
-				{Does: "make its folder", Run: []string{"mkdir", "-p", ".config/git"}},
-				{Does: "sign every commit", Run: []string{"git", "config", "--file", ".config/git/spwn-signing", "commit.gpgsign", "true"}},
-				{Does: "read the signing", Run: []string{"git", "config", "--global", "--add", "include.path", ".config/git/spwn-signing"}},
+				plugin.Writes("make its folder", []string{"mkdir", "-p", ".config/git"}),
+				plugin.Writes("sign every commit", []string{"git", "config", "--file", ".config/git/spwn-signing", "commit.gpgsign", "true"}, ".config/git/spwn-signing"),
+				global("read the signing", "git", "config", "--global", "--add", "include.path", ".config/git/spwn-signing"),
 			}, nil
 		},
 		Undo: []plugin.Step{
-			{Does: "stop reading the signing", Run: []string{"git", "config", "--global", "--fixed-value", "--unset-all", "include.path", ".config/git/spwn-signing"}},
+			global("stop reading the signing", "git", "config", "--global", "--fixed-value", "--unset-all", "include.path", ".config/git/spwn-signing"),
 		},
-		Files: []string{".config/git/spwn-signing", ".gitconfig"},
 	}
 	got := check(signing, "on")
 	want := []string{
@@ -110,24 +112,25 @@ func TestAnUndoThatLeavesAFileGitNoLongerReadsIsRefused(t *testing.T) {
 	}
 }
 
-// invariant: the files a value and its undo change are a part of those the effect declares: one that writes a file
-// of its own and declares another is refused for it, once per system and ground, though its undo takes everything
-// back; declared, it is proved.
-func TestAFileTheEffectDoesNotDeclareIsRefused(t *testing.T) {
+// invariant: the files a value and its undo change are a part of those their steps say: one that writes a file of its
+// own and says another is refused for it, once per system and ground, though its undo takes everything back; said, it
+// is proved.
+func TestAFileNoStepOfTheEffectSaysIsRefused(t *testing.T) {
 	own := ".config/git/spwn-editor"
-	writing := plugin.Effect{
-		Name:    "git-editor",
-		Summary: "The editor git opens.",
-		Set: func(string) ([]plugin.Step, error) {
-			return []plugin.Step{
-				{Does: "make its folder", Run: []string{"mkdir", "-p", ".config/git"}},
-				{Does: "open vi", Run: []string{"git", "config", "--file", own, "core.editor", "vi"}},
-			}, nil
-		},
-		Undo:  []plugin.Step{{Does: "remove its file", Run: []string{"rm", "-f", own}}},
-		Files: []string{".gitconfig"},
+	writing := func(says string) plugin.Effect {
+		return plugin.Effect{
+			Name:    "git-editor",
+			Summary: "The editor git opens.",
+			Set: func(string) ([]plugin.Step, error) {
+				return []plugin.Step{
+					plugin.Writes("make its folder", []string{"mkdir", "-p", ".config/git"}),
+					plugin.Writes("open vi", []string{"git", "config", "--file", own, "core.editor", "vi"}, says),
+				}, nil
+			},
+			Undo: []plugin.Step{plugin.Writes("remove its file", []string{"rm", "-f", own}, says)},
+		}
 	}
-	got := check(writing, "vi")
+	got := check(writing(".gitconfig"), "vi")
 	var want []string
 	for _, where := range []string{
 		"ubuntu-24.04", "ubuntu-24.04, on the ground git/included", "ubuntu-24.04, on the ground git/signed", "ubuntu-24.04, on the ground rm/held",
@@ -138,9 +141,36 @@ func TestAFileTheEffectDoesNotDeclareIsRefused(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Errorf("got %q\nwant %q", got, want)
 	}
-	writing.Files = append(writing.Files, own)
-	if got := check(writing, "vi"); len(got) > 0 {
-		t.Errorf("with the file declared: got %q", got)
+	if got := check(writing(own), "vi"); len(got) > 0 {
+		t.Errorf("with the file said: got %q", got)
+	}
+}
+
+// invariant: a step of an effect that cannot say its writes is refused before anything runs, with its place.
+func TestAStepOfAnEffectThatCannotSayItsWritesIsRefused(t *testing.T) {
+	blind := step.WritesUnknown("run a script", []string{"git", "config", "--global", "core.editor", "vi"}, "a script")
+	got := check(editor([]plugin.Step{setEditor, blind}, unsetEditor), "vi")
+	want := []string{
+		"git-editor on ubuntu-24.04: set \"vi\", step 2 (run a script): it cannot say what it writes (a script), and a step of an effect says every file it changes",
+		"git-editor on macos: set \"vi\", step 2 (run a script): it cannot say what it writes (a script), and a step of an effect says every file it changes",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+}
+
+// invariant: a set killed after a step and set again must leave the machine as one whole set does, so the undo
+// that follows takes it back whole; a set whose step adds what is already there does not.
+func TestASetStoppedPartWayThatTheNextDoesNotFinishIsRefused(t *testing.T) {
+	adding := editor([]plugin.Step{
+		global("read its own file", "git", "config", "--global", "--add", "include.path", ".config/git/spwn-editor"),
+		setEditor,
+	}, unsetEditor, global("stop reading its own file", "git", "config", "--global", "--fixed-value", "--unset-all", "include.path", ".config/git/spwn-editor"))
+	got := check(adding, "vi")
+	twice, once := "include.path=.config/git/spwn-editor, include.path=.config/git/spwn-editor, core.editor=vi", "include.path=.config/git/spwn-editor, core.editor=vi"
+	first := "git-editor on ubuntu-24.04: set \"vi\" stopped after step 1 then set again leaves git: " + twice + ", where a whole set leaves git: " + once
+	if len(got) != 6 || got[0] != first {
+		t.Errorf("got %q\nwant 6 findings, the first %q", got, first)
 	}
 }
 
@@ -189,7 +219,7 @@ func TestAManifestRunsEachEffectItSaysWithEachValueItTakes(t *testing.T) {
 }
 
 func TestAStepThatExitsOtherThanZeroIsSaidWithItsExit(t *testing.T) {
-	sectionless := plugin.Step{Does: "page with less", Run: []string{"git", "config", "--global", "pager", "less"}}
+	sectionless := global("page with less", "git", "config", "--global", "pager", "less")
 	got := check(editor([]plugin.Step{setEditor, sectionless}, unsetEditor), "vi")
 	want := []string{
 		"git-editor on ubuntu-24.04: set \"vi\", step 2 (page with less): `git config --global pager less` exits 2",
@@ -205,7 +235,7 @@ func TestAStepThatExitsOtherThanZeroIsSaidWithItsExit(t *testing.T) {
 }
 
 func TestAStepNoClaimCoversIsSaidInItsWords(t *testing.T) {
-	listed := plugin.Step{Does: "list them", Run: []string{"git", "config", "--list"}}
+	listed := plugin.Writes("list them", []string{"git", "config", "--list"})
 	got := check(editor([]plugin.Step{setEditor, listed}, unsetEditor), "vi")
 	want := []string{
 		"git-editor on ubuntu-24.04: set \"vi\", step 2 (list them): nobody has proven what `git config --list` answers on ubuntu-24.04: add a case",
@@ -223,7 +253,7 @@ func TestAStepNoClaimCoversIsSaidInItsWords(t *testing.T) {
 // invariant: a step that claims root is an admin step only under a manifest whose app says `needs: sudo`; under any
 // other, the manifest is refused with the step named.
 func TestAStepThatClaimsRootWithoutNeedsSudoIsRefused(t *testing.T) {
-	climbing := plugin.Step{Does: "open vi as root", Run: []string{"git", "config", "--system", "core.editor", "vi"}, Root: true}
+	climbing := plugin.Writes("open vi as root", []string{"git", "config", "--system", "core.editor", "vi"}, "/etc/gitconfig").AsRoot()
 	err := Run([]plugin.Effect{editor([]plugin.Step{climbing}, unsetEditor)})([]byte(editorManifest))
 	if want := `git-editor: set "vi", step 1 (open vi as root) claims root, and the manifest does not say it needs the rights of an administrator`; err == nil || !strings.HasPrefix(err.Error(), want) {
 		t.Errorf("got %v", err)

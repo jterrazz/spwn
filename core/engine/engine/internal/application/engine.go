@@ -202,17 +202,18 @@ func (h Handle) Installed(ctx context.Context, path string) (bool, error) {
 
 func (h Handle) Engine() int { return h.Process }
 
-// invariant: the steps reach the one port of root of this machine as the admin steps of one plan; with no port, the
-// plan is refused in the port's own words, and nothing runs.
-func (h Handle) Root(ctx context.Context, steps []extension.Step) (extension.Rooted, error) {
-	if h.Port == nil {
+// invariant: the plan the part declares under that name reaches the one port of root of this machine, run by the
+// engine; a plan it does not declare, or a machine with no port, is refused in the port's own words, and nothing runs.
+func (h Handle) Root(ctx context.Context, name string) (extension.Rooted, error) {
+	plan, declared := host.Plan(h.Of, name)
+	if h.Port == nil || !declared {
 		return nil, system.RootRefused.Of(h.Machine)
 	}
 	port, err := h.Port(ctx, h)
 	if err != nil {
 		return nil, err
 	}
-	return host.Root(ctx, port, steps)
+	return host.Root(ctx, port, plan)
 }
 
 func (h Handle) TurnedOn(ctx context.Context) (bool, error) {

@@ -96,24 +96,26 @@ func (p *admitting) End(context.Context) error {
 	return nil
 }
 
-// invariant: the steps reach the port of the machine as the core hands them, scoped by what the extension declares:
-// an extension that runs a program as root without saying so is refused here as it is in the program.
-func (m *Machine) Root(ctx context.Context, steps []extension.Step) (extension.Rooted, error) {
+// invariant: a plan reaches the port of the machine as the core hands it, scoped by what the extension declares:
+// an extension that asks for a plan it does not declare is refused here as it is in the program.
+func (m *Machine) Root(ctx context.Context, plan string) (extension.Rooted, error) {
 	port := m.port
 	if port == nil {
 		port = system.Host("")
 	}
-	return host.Scoped(m.of, rootOnly{port: port}).Root(ctx, steps)
+	return host.Scoped(m.of, rootOnly{port: port, of: m.of}).Root(ctx, plan)
 }
 
-// value: a handle that reaches root alone, so the scope the core puts on it is the one that checks the steps.
+// value: a handle that reaches root alone, so the scope the core puts on it is the one that checks the plan.
 type rootOnly struct {
 	extension.Machine
 	port systemfiles.RootPort
+	of   extension.Extension
 }
 
-func (r rootOnly) Root(ctx context.Context, steps []extension.Step) (extension.Rooted, error) {
-	return host.Root(ctx, r.port, steps)
+func (r rootOnly) Root(ctx context.Context, name string) (extension.Rooted, error) {
+	plan, _ := host.Plan(r.of, name)
+	return host.Root(ctx, r.port, plan)
 }
 
 // value: the machine's home is a real folder, reached through the one door of files the engine opens on the home of

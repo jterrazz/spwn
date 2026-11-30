@@ -14,7 +14,7 @@ func Extension() extension.Extension {
 		Summary: "Keep a machine from sleeping while work runs on it, and say when it is kept.",
 		Space:   extension.MachineSpace,
 		Grants:  []extension.Grant{extension.RunOnMachine, extension.RunAsRoot},
-		Admin:   []string{"pmset"},
+		Admin:   application.Admin,
 		Calls: []extension.Call{
 			extension.Bind(contract.Show, awake.Show),
 			extension.Bind(contract.Keep, awake.Keep),

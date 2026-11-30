@@ -73,7 +73,7 @@ func everything(t *testing.T, dev *extensiontest.Machine) string {
 		said = append(said, err.Error())
 	}
 	for _, step := range steps {
-		said = append(said, step.Does, strings.Join(step.Run, " "))
+		said = append(said, step.Does(), strings.Join(step.Run(), " "))
 	}
 	return strings.Join(append(said, dev.Ran...), "\n")
 }

@@ -17,12 +17,14 @@ import (
 // value: the most a program says when its command names no bound.
 const defaultMost = 1 << 20
 
-// value: the programs of this computer, each run in a group of its own so that it ends with everything it started.
+// value: the programs of this computer, each run in a session of its own, so that it has no terminal to ask through
+// and ends with everything it started.
 type Runner struct{}
 
-// invariant: a command is resolved on its own PATH, started in a process group of its own with its environment
-// alone and nothing to read, and the group is ended when it exits, when its context ends, and when it says more than
-// its bound; so Run returns with nothing it started left, even a child that holds its pipes.
+// invariant: a command is resolved on its own PATH, started in a session of its own, whose process group it leads,
+// with its environment alone, nothing to read and no controlling terminal, so it cannot open the engine's `/dev/tty`
+// to ask a password or an answer; and the group is ended when it exits, when its context ends, and when it says more
+// than its bound; so Run returns with nothing it started left, even a child that holds its pipes.
 func (Runner) Run(ctx context.Context, command contract.Command) (contract.Ran, error) {
 	program, err := resolve(command)
 	if err != nil {
@@ -37,7 +39,7 @@ func (Runner) Run(ctx context.Context, command contract.Command) (contract.Ran, 
 	child.Env = append([]string{}, command.Env...)
 	child.Dir = command.Dir
 	child.Stdout, child.Stderr = said.into(&said.output), said.into(&said.errors)
-	child.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	child.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	child.WaitDelay = time.Second
 	if err := child.Start(); err != nil {
 		return contract.Ran{}, contract.Failed.Because(command.Program, err)

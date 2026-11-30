@@ -133,6 +133,10 @@ func MachinePlace(machine string) string
 
 func Remember[Document any](ctx context.Context, machine Machine, history string, document Document) error
 
+func Writes(does string, run []string, files ...string) Step
+
+func WritesUnknown(does string, run []string, why string) Step
+
 type (
 	Declaration[In, Out any]	= call.Declaration[In, Out]
 	Handler				= call.Handler
@@ -141,7 +145,7 @@ type (
 	Section				= configuration.Section
 	Values				= configuration.Values
 
-	Step	= effect.Step
+	Step	= step.Step
 )
 
 type (

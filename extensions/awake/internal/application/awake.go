@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -76,8 +77,9 @@ func (a *Awake) Show(ctx context.Context, machine extension.Machine, _ contract.
 // invariant: a keep-awake is refused before anything runs when the Mac is powered so that it would not hold; a new
 // one replaces the one that held, and holds the Mac by `caffeinate` for its term, which lets go when the term is
 // reached, the keep-awake ends, or the context of the call ends, which the engine ends as it shuts down. One asked
-// with the lid closed is one plan of two admin steps through the one port of root, asked once before the one that
-// held is let go: a refusal is the port's, in its words, and leaves the one that held as it was.
+// with the lid closed asks the engine for its declared plan of two admin steps, which the engine runs through the one
+// port of root, authorized once before the one that held is let go: a refusal is the port's, in its words, and leaves
+// the one that held as it was.
 func (a *Awake) Keep(ctx context.Context, machine extension.Machine, in contract.KeepInput) (contract.Awake, error) {
 	asked, err := domain.Ask(in.For)
 	if err != nil {
@@ -106,7 +108,7 @@ func (a *Awake) Keep(ctx context.Context, machine extension.Machine, in contract
 	}
 	var lid extension.Rooted
 	if in.Lid == "true" {
-		if lid, err = machine.Root(ctx, []extension.Step{closed, open}); err != nil {
+		if lid, err = machine.Root(ctx, HoldLid); err != nil {
 			return contract.Awake{}, contract.LidRefused.Because(machine.Name(), err)
 		}
 	}
@@ -129,41 +131,50 @@ func (a *Awake) Keep(ctx context.Context, machine extension.Machine, in contract
 	return a.answer(machine.Name(), power, now), nil
 }
 
-// value: the two admin steps of a keep-awake with the lid closed: the one that holds the lid, and the one that lets
-// it sleep again, both named before either runs.
-var (
-	closed = extension.Step{Does: "keep the Mac awake with its lid closed", Run: []string{"pmset", "-a", "disablesleep", "1"}, Root: true}
-	open   = extension.Step{Does: "let the Mac sleep again when its lid closes", Run: []string{"pmset", "-a", "disablesleep", "0"}, Root: true}
+// value: the plans of admin steps the extension declares, which the engine alone runs: the one that holds the lid
+// and, however the keep-awake ends, lets it sleep again, and the one that lets a lid left held sleep again.
+const (
+	HoldLid = "hold-lid"
+	FreeLid = "free-lid"
 )
 
-// invariant: the record that the lid may be held is written before its admin step runs, so an engine killed while it
-// holds leaves it said; then the lid is held by its admin step, or the authorization is given back and the
-// keep-awake refused, nothing held, and a step that answered that it held nothing clears the record.
+var (
+	closed = extension.WritesUnknown("keep the Mac awake with its lid closed", []string{"pmset", "-a", "disablesleep", "1"}, power).AsRoot()
+	open   = extension.WritesUnknown("let the Mac sleep again when its lid closes", []string{"pmset", "-a", "disablesleep", "0"}, power).AsRoot()
+)
+
+// value: why the writes of `pmset` cannot be said: macOS keeps the power settings of the system in a file it names.
+const power = "pmset writes the power settings of the system where macOS keeps them"
+
+// value: the two plans, each asked of the engine by its name, never run here.
+var Admin = []extension.AdminPlan{
+	{Name: HoldLid, Does: []extension.Step{closed}, Undo: []extension.Step{open}},
+	{Name: FreeLid, Does: []extension.Step{open}},
+}
+
+// invariant: the record that the lid may be held is written before the engine runs its plan, so an engine killed
+// while it holds leaves it said; then the engine holds the lid, or the keep-awake is refused, nothing held: the plan
+// is ended, which lets the lid sleep again once its step ran, and the record is cleared once it did.
 func (a *Awake) holdLid(ctx context.Context, machine extension.Machine, lid extension.Rooted) error {
 	if err := machine.Remember(ctx, Lid, lidHeld); err != nil {
 		_ = lid.End(ctx)
 		return contract.LidNotHeld.Because(machine.Name(), err)
 	}
-	ran, err := lid.Run(ctx, closed)
-	switch {
-	case err != nil:
-		_ = lid.End(ctx)
+	if err := lid.Run(ctx); err != nil {
+		if lid.End(ctx) == nil {
+			_ = machine.Remember(ctx, Lid, lidFree)
+		}
 		return contract.LidNotHeld.Because(machine.Name(), err)
-	case ran.Exit != 0:
-		_ = lid.End(ctx)
-		_ = machine.Remember(ctx, Lid, lidFree)
-		return contract.LidNotHeld.Of(fmt.Sprintf("%s: `%s` answered exit %d", machine.Name(), strings.Join(closed.Run, " "), ran.Exit))
 	}
 	return nil
 }
 
-// invariant: however the hold ends, the lid sleeps again and the authorization is given back, in that order; the
-// record is cleared only once the lid sleeps again.
+// invariant: however the hold ends, the engine ends the plan, which lets the lid sleep again and gives the
+// authorization back, in that order; the record is cleared only once that held.
 func letLid(ctx context.Context, machine extension.Machine, lid extension.Rooted) {
-	if ran, err := lid.Run(ctx, open); err == nil && ran.Exit == 0 {
+	if lid.End(ctx) == nil {
 		_ = machine.Remember(ctx, Lid, lidFree)
 	}
-	_ = lid.End(ctx)
 }
 
 // invariant: as the engine opens, a lid its record says may still be held, by an engine killed before it let it go,
@@ -177,17 +188,13 @@ func (a *Awake) Opens(ctx context.Context, machine extension.Machine) error {
 	if err != nil || len(said) == 0 || string(said[len(said)-1]) != string(lidHeld) {
 		return err
 	}
-	lid, err := machine.Root(ctx, []extension.Step{open})
+	lid, err := machine.Root(ctx, FreeLid)
 	if err != nil {
 		return contract.LidRefused.Because(machine.Name(), err)
 	}
-	defer func() { _ = lid.End(ctx) }()
-	ran, err := lid.Run(ctx, open)
-	switch {
-	case err != nil:
+	ran := lid.Run(ctx)
+	if err := errors.Join(ran, lid.End(ctx)); err != nil {
 		return contract.LidNotHeld.Because(machine.Name(), err)
-	case ran.Exit != 0:
-		return contract.LidNotHeld.Of(fmt.Sprintf("%s: `%s` answered exit %d", machine.Name(), strings.Join(open.Run, " "), ran.Exit))
 	}
 	return machine.Remember(ctx, Lid, lidFree)
 }
