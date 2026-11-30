@@ -262,7 +262,7 @@ func untouched(t *testing.T, socket string, before os.FileInfo) {
 // value: what the engine says when its socket is not in a folder of its own, and when it has no place to answer on.
 const (
 	foreign  = "the socket is not in a folder of spwn-next's own: %s\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there\n"
-	unplaced = "the engine has no place to answer on%s\n  repair: set HOME to an absolute path, written clean, then open Spwn again\n"
+	unplaced = "the engine has no place to answer on%s\n  repair: set HOME to an absolute path, written clean and short enough that the socket's path holds under 104 bytes, then open Spwn again\n"
 )
 
 // value: the released Spwn's folder of state laid under the root of state of the place, as the released Spwn keeps
@@ -514,6 +514,38 @@ func TestAnUncleanHomeIsRefused(t *testing.T) {
 		t.Fatalf("the engine in an unclean home:\n exit %d, want 1\n stdout %q\n stderr %q\n   want %q", exit, stdout, stderr, want)
 	}
 	unchanged(t, before, inventory(t, p.home))
+}
+
+// invariant: a socket's path holds fewer than 104 bytes on macOS, so a home that puts the socket at 104 bytes or more
+// refuses the engine before it makes anything, and one byte shorter opens it.
+func TestAHomeTooLongForTheSocketIsRefused(t *testing.T) {
+	binary := build(t, root)
+	under := homed(t)
+	tail := len("/.local/state/spwn-next/engine.sock")
+	for _, c := range []struct {
+		bytes, exit int
+	}{{104, 1}, {103, 0}} {
+		home := filepath.Join(under, strings.Repeat("h", c.bytes-tail-len(under)-1))
+		if err := os.Mkdir(home, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		socket := filepath.Join(home, ".local", "state", "spwn-next", "engine.sock")
+		if len(socket) != c.bytes {
+			t.Fatalf("the proof put the socket at %d bytes, not %d", len(socket), c.bytes)
+		}
+		before := inventory(t, home)
+		exit, stdout, stderr := told(t, binary, t.TempDir(), home, strings.NewReader(""), engine)
+		if c.exit == 0 {
+			if exit != 0 || stderr != "" {
+				t.Errorf("the engine at %d bytes: exit %d, stderr %q, want it open", c.bytes, exit, stderr)
+			}
+			continue
+		}
+		if want := fmt.Sprintf(unplaced, ": "+socket+": 104 bytes, and a socket's path holds fewer"); exit != 1 || stdout != "" || stderr != want {
+			t.Errorf("the engine at %d bytes:\n exit %d, want 1\n stdout %q\n stderr %q\n   want %q", c.bytes, exit, stdout, stderr, want)
+		}
+		unchanged(t, before, inventory(t, home))
+	}
 }
 
 // value: a home a refused engine left exactly as it was: no path gone, changed or added.
