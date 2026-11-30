@@ -8,7 +8,8 @@ import (
 )
 
 // value: this Mac's keychain, where the vault keeps each value under an item of its own, named by the program's own
-// service and the item's name alone. A locked keychain is an error, never an empty item. Forget takes away every item
+// service and the item's name alone. A locked keychain is an error, never an empty item, to Keep and Open; it still
+// lets an item go, as macOS deletes from a locked keychain. Forget takes away every item
 // of the program's service together, those the book names and any other, says how many, and reaches no item of
 // another service.
 type Keychain interface {

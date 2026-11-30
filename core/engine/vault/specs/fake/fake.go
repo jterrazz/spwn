@@ -9,20 +9,23 @@ import (
 	"spwn.sh/core/kernel/secret"
 )
 
-// value: a keychain held in memory, which a proof may lock; it keeps each item of the program's service as the bytes
-// it was handed, beside the items other programs keep there under their own services, by service then item.
+// value: a keychain held in memory; it keeps each item of the program's service as the bytes it was handed, beside the
+// items other programs keep there under their own services, by service then item. A proof may lock it, and then it
+// keeps and opens nothing yet still lets an item go, as macOS does with a locked keychain; or make it refuse every
+// act, as a keychain the program cannot reach does.
 type Keychain struct {
-	mu     sync.Mutex
-	items  map[string][]byte
-	Others map[string]map[string][]byte
-	Locked bool
+	mu       sync.Mutex
+	items    map[string][]byte
+	Others   map[string]map[string][]byte
+	Locked   bool
+	Refusing bool
 }
 
 func (k *Keychain) Forget(context.Context) (int, error) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	if k.Locked {
-		return 0, contract.NoKeychain.Of("a locked keychain")
+	if k.Refusing {
+		return 0, contract.NoKeychain.Of("a keychain out of reach")
 	}
 	forgotten := len(k.items)
 	k.items = nil
@@ -32,7 +35,7 @@ func (k *Keychain) Forget(context.Context) (int, error) {
 func (k *Keychain) Keep(_ context.Context, item string, value secret.Value) error {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	if k.Locked {
+	if k.Locked || k.Refusing {
 		return contract.NoKeychain.Of("a locked keychain")
 	}
 	if k.items == nil {
@@ -45,7 +48,7 @@ func (k *Keychain) Keep(_ context.Context, item string, value secret.Value) erro
 func (k *Keychain) Open(_ context.Context, item string) (secret.Value, error) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	if k.Locked {
+	if k.Locked || k.Refusing {
 		return secret.Value{}, contract.NoKeychain.Of("a locked keychain")
 	}
 	plain, kept := k.items[item]
@@ -58,8 +61,8 @@ func (k *Keychain) Open(_ context.Context, item string) (secret.Value, error) {
 func (k *Keychain) Drop(_ context.Context, item string) error {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	if k.Locked {
-		return contract.NoKeychain.Of("a locked keychain")
+	if k.Refusing {
+		return contract.NoKeychain.Of("a keychain out of reach")
 	}
 	delete(k.items, item)
 	return nil

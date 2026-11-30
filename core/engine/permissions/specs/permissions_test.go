@@ -81,7 +81,7 @@ func TestTheListIsThePermissionsPageAndNothingToldReadsNotRead(t *testing.T) {
 		t.Errorf("exit %d\n answered %s\n     want %s\n refused %q", exit, answered, want, refused)
 	}
 	if asked := door.Asked(); len(asked) != 0 {
-		t.Errorf("the list ran %+v", asked)
+		t.Errorf("the list ran %v", fake.Words(asked))
 	}
 }
 

@@ -10,6 +10,10 @@ import (
 // beside until the swap.
 const released = "station"
 
+// value: the service the released program keeps its items under in the keychain of a Mac, which Spwn Next never
+// reaches.
+const KeychainService = released
+
 // value: a home of a Mac where the released program runs, in a folder of the proof: the released program's state, data, configuration
 // and cache under both shapes of their folders, its command and `tart`'s as the shell scripts they are, and in
 // `Applications` the released Spwn's app, `Spwn.app`, and the app of another program. The proof that asks it lays

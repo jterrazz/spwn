@@ -42,7 +42,7 @@ func TestTheEnginesOwnTartIsRunOnlyWhenItsSumWasRecordedAtInstall(t *testing.T) 
 			t.Errorf("%s: Own = %v; want %q", c.name, err, c.want)
 		}
 		if len(runner.Asked()) != 0 {
-			t.Errorf("%s: ran %v; want nothing run before the sum is held", c.name, runner.Asked())
+			t.Errorf("%s: ran %v; want nothing run before the sum is held", c.name, systemfake.Words(runner.Asked()))
 		}
 	}
 }

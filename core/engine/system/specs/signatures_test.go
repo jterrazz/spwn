@@ -21,7 +21,7 @@ func TestSignedCodeAnswersItsTeam(t *testing.T) {
 	}
 	asked := runner.Asked()
 	if len(asked) != 2 {
-		t.Fatalf("ran %v, want a verification then a display", asked)
+		t.Fatalf("ran %v, want a verification then a display", fake.Words(asked))
 	}
 	for i, want := range [][]string{{"--verify", "--strict", "/Applications/Spwn Next.app"}, {"--display", "--verbose=2", "/Applications/Spwn Next.app"}} {
 		if asked[i].Program != fake.Codesign || !slices.Equal(asked[i].Args, want) || len(asked[i].Env) != 0 {
@@ -47,6 +47,6 @@ func TestCodeWithNoTeamIsUnsigned(t *testing.T) {
 		}
 	}
 	if len(runner.Asked()) != ran {
-		t.Errorf("codesign ran for a refused path: %v", runner.Asked()[ran:])
+		t.Errorf("codesign ran for a refused path: %v", fake.Words(runner.Asked()[ran:]))
 	}
 }
