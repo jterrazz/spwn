@@ -9,6 +9,7 @@ import (
 	"slices"
 	"time"
 
+	"spwn.sh/core/engine/device"
 	"spwn.sh/core/engine/engine/contract"
 	"spwn.sh/core/engine/engine/internal/application"
 	"spwn.sh/core/engine/engine/internal/application/gateway"
@@ -86,6 +87,9 @@ type Core struct {
 	// engine reads, for the primitives a program opens on them.
 	Shelf record.Shelf
 	Now   func() time.Time
+	// value: the calls a far device reaches, each put behind the book of `device`, which the link hands every call
+	// it is asked from afar.
+	Door func(handlers []call.Handler) []call.Handler
 }
 
 // invariant: a channel of security is a guard: when the identity of a device, what a part was granted, the
@@ -95,11 +99,13 @@ var Guards = []string{"device", "grants", "permissions", "vault"}
 
 // value: the channels of every call a program answers, each with its mark, as its hello announces them; the closed
 // lists of the page are the core's, the others are handed by the program for the primitives it lists, and a named
-// text or an interface no list declares refuses the program.
+// text or an interface no list declares refuses the program. A call answered at this Mac alone is of no channel.
 func Channels(calls []call.Handler, closed ...schema.Closed) ([]channel.Description, error) {
-	metas := make([]call.Meta, len(calls))
-	for i, handler := range calls {
-		metas[i] = handler.Meta()
+	metas := make([]call.Meta, 0, len(calls))
+	for _, handler := range calls {
+		if meta := handler.Meta(); !meta.Here {
+			metas = append(metas, meta)
+		}
 	}
 	return channel.Of(metas, Guards, slices.Concat(page.Closed, closed))
 }
@@ -345,6 +351,8 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	remembered := memory.Compose(memory.Given{Stores: stores, Chain: migrations.Chain()})
 	switches.Book = application.OpenSwitches(remembered.Shelf)
 	maps.Copy(kept, books.Open(shelved, remembered.Shelf))
+	var families []string
+	devices := device.Compose(device.Given{Shelf: remembered.Shelf, Clock: clock, Families: func() []string { return families }})
 	var pages []Page
 	for _, part := range parts {
 		for _, shown := range part.Pages {
@@ -412,18 +420,24 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	calls = append(calls, needs.Calls...)
 	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count})...)
 	calls = append(calls, remembered.Calls...)
+	calls = append(calls, devices.Calls...)
+	for _, handler := range calls {
+		if family := handler.Meta().Brick(); !handler.Meta().Here && !slices.Contains(families, family) {
+			families = append(families, family)
+		}
+	}
 	peers.List(calls...)
 	faced := map[string]configuration.Values{}
 	for _, face := range world.Faces {
 		faced[face.Name] = resolved[face.Name]
 	}
 	unheld := []string{contract.DoctorOf.Name, contract.LogsOf.Name}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Path: path, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Now: clock.Now}, nil
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Path: path, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Now: clock.Now, Door: devices.Door}, nil
 }
 
 // value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the
 // histories of the parts add theirs.
-var stores = []record.Store{application.Store}
+var stores = []record.Store{application.Store, device.Store}
 
 // invariant: a page is listed on a machine where its part is on; a part of the core or of a space is always on, and a
 // switch that cannot be read lists the page, since the tree never fails on what could not be read.
