@@ -179,7 +179,7 @@ func (e Engine) Doctor(ctx context.Context, in contract.DoctorInput) (contract.D
 		if _, err := e.Fleet.Names(ctx); err != nil {
 			doctor.Findings = append(doctor.Findings, contract.Finding{
 				Check:  "hypervisor",
-				Says:   fmt.Sprintf("the program that runs the machines does not answer: %v", err),
+				Says:   "the program that runs the machines does not answer: " + sentence(err),
 				Repair: "check that the program that runs the machines is installed on the PATH Spwn was opened with, and answers, then run doctor again",
 			})
 		}
@@ -201,4 +201,21 @@ func (e Engine) Doctor(ctx context.Context, in contract.DoctorInput) (contract.D
 		Repair: "open Spwn, then run doctor again",
 	})
 	return doctor, nil
+}
+
+// value: a failure as a person reads it in a finding: its sentence, what it is about, then why, a cause that is a
+// failure itself told by its own sentence, and never by its code.
+func sentence(err error) string {
+	var known *failure.Error
+	if !errors.As(err, &known) {
+		return err.Error()
+	}
+	said := known.Mode.When
+	if known.Subject != "" {
+		said += ": " + known.Subject
+	}
+	if known.Cause != nil {
+		said += ": " + sentence(known.Cause)
+	}
+	return said
 }
