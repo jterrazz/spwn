@@ -19,7 +19,6 @@ commands:
       inputs:
           - name: all
             as: switch
-            owed: true
       refuses:
           - ports.unreadable
     - call: ports.share

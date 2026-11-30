@@ -21,14 +21,29 @@ const Unnamed = Private
 // value: what exposes a port a machine declares public, from outside Spwn, as `--via` takes it.
 var Routes = []string{"cloudflare-tunnel", "tailscale-funnel", "lan"}
 
-// value: the ports of a machine Spwn shares or was told of: the shares, each with its audience and its link; the
-// ports declared public by something outside Spwn; and each entry of the private network the network did not take back
-// yet, which Spwn asks it to remove again at every beat.
+// value: the ports of a machine: the shares, each with its audience and its link; the ports declared public by
+// something outside Spwn; each entry of the private network the network did not take back yet, which Spwn asks it to
+// remove again at every beat; and every other port a program listens on, by who reaches it, which `ports.list` alone
+// reads and every other call answers empty.
 type Ports struct {
-	Machine  string     `json:"machine"`
-	Shares   []Shared   `json:"shares"`
-	Declared []Declared `json:"declared"`
-	Owed     []Owed     `json:"owed"`
+	Machine   string      `json:"machine"`
+	Shares    []Shared    `json:"shares"`
+	Declared  []Declared  `json:"declared"`
+	Owed      []Owed      `json:"owed"`
+	Listening []Listening `json:"listening"`
+}
+
+// value: who reaches a port a program listens on that Spwn neither shares nor was told of, from the widest: anything
+// the machine's network reaches, which needs its owner to say whether it should; the private network alone; or the
+// machine alone.
+const NeedsYou = "needs-you"
+
+// value: one port a program of the machine listens on that is neither shared nor declared: who reaches it, the widest
+// of its addresses, and each address it listens at, `*` for every interface.
+type Listening struct {
+	Port  int      `json:"port"`
+	Reach string   `json:"reach"`
+	On    []string `json:"on"`
 }
 
 // value: one port shared: who reaches it, and the link they reach it at.
@@ -52,7 +67,9 @@ type Owed struct {
 	To     string `json:"to"`
 }
 
-type ListInput struct{}
+type ListInput struct {
+	All string `json:"all" call:"switch" help:"also list the ports that listen on their machine only"`
+}
 
 type ShareInput struct {
 	Port string `json:"port" call:"argument" help:"a port number"`
@@ -71,7 +88,7 @@ type DeclareInput struct {
 
 var List = extension.Declaration[ListInput, Ports]{
 	Name:    "ports.list",
-	Summary: "List the ports of a machine Spwn shares or was told of, by who can reach them.",
+	Summary: "List every listening port by who can reach it: needs you, public, private, this machine only.",
 	Example: "ports list build",
 	Errors:  []extension.Mode{Unreadable},
 }
@@ -195,7 +212,7 @@ var (
 	Unreadable = extension.Mode{
 		Code:   "ports.unreadable",
 		Type:   extension.Failed,
-		When:   "what the machine serves, or what Spwn keeps of its ports, could not be read, so nothing was changed",
+		When:   "what the machine serves or listens on, or what Spwn keeps of its ports, could not be read, so nothing was changed",
 		Repair: "check that the machine is running, then run it again",
 	}
 )

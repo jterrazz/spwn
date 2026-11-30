@@ -11,19 +11,20 @@ Every command takes `--json` to answer a document; a failure carries its code, i
 
 ## ports list
 
-List the ports of a machine Spwn shares or was told of, by who can reach them.
+List every listening port by who can reach it: needs you, public, private, this machine only.
 
 ```sh
 spwn-next ports list build
 ```
 
-Usage: `spwn-next ports list <machine> [--json]`
+Usage: `spwn-next ports list <machine> [--all] [--json]`
 
 - `<machine>`: the machine
+- `--all`: also list the ports that listen on their machine only
 
 When it fails:
 
-- `ports.unreadable` (failed, exit 1): what the machine serves, or what Spwn keeps of its ports, could not be read, so nothing was changed. Repair: check that the machine is running, then run it again.
+- `ports.unreadable` (failed, exit 1): what the machine serves or listens on, or what Spwn keeps of its ports, could not be read, so nothing was changed. Repair: check that the machine is running, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -53,7 +54,7 @@ When it fails:
 - `ports.no-funnel-port` (refused, exit 2): the internet reaches a machine on three ports alone, 443, 8443 and 10000, and each serves something already. Repair: unshare a public port of the machine, then share this one again.
 - `ports.still-shared` (failed, exit 1): the private network did not take back the entry that serves the port, so it is still reached as it was: Spwn asks it again at every beat, and gives the port to no other share until it goes. Repair: check that Tailscale runs on the machine; `ports list <machine>` says when the entry is gone.
 - `ports.refused` (failed, exit 1): Tailscale refused to serve the port, in the words that follow, so nothing was shared. Repair: do what Tailscale's words ask, such as making the machine's user its operator on Linux, then share the port again.
-- `ports.unreadable` (failed, exit 1): what the machine serves, or what Spwn keeps of its ports, could not be read, so nothing was changed. Repair: check that the machine is running, then run it again.
+- `ports.unreadable` (failed, exit 1): what the machine serves or listens on, or what Spwn keeps of its ports, could not be read, so nothing was changed. Repair: check that the machine is running, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -75,7 +76,7 @@ When it fails:
 - `ports.not-a-port` (refused, exit 2): the port is not a number from 1 to 65535. Repair: name the port by its number, such as 3000.
 - `ports.not-shared` (refused, exit 2): Spwn does not share that port of the machine. Repair: nothing to do: `ports list <machine>` says what is shared.
 - `ports.still-shared` (failed, exit 1): the private network did not take back the entry that serves the port, so it is still reached as it was: Spwn asks it again at every beat, and gives the port to no other share until it goes. Repair: check that Tailscale runs on the machine; `ports list <machine>` says when the entry is gone.
-- `ports.unreadable` (failed, exit 1): what the machine serves, or what Spwn keeps of its ports, could not be read, so nothing was changed. Repair: check that the machine is running, then run it again.
+- `ports.unreadable` (failed, exit 1): what the machine serves or listens on, or what Spwn keeps of its ports, could not be read, so nothing was changed. Repair: check that the machine is running, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -98,7 +99,7 @@ When it fails:
 
 - `ports.not-a-port` (refused, exit 2): the port is not a number from 1 to 65535. Repair: name the port by its number, such as 3000.
 - `ports.unknown-route` (refused, exit 2): the route is none of cloudflare-tunnel, tailscale-funnel and lan. Repair: name one of cloudflare-tunnel, tailscale-funnel or lan after --via.
-- `ports.unreadable` (failed, exit 1): what the machine serves, or what Spwn keeps of its ports, could not be read, so nothing was changed. Repair: check that the machine is running, then run it again.
+- `ports.unreadable` (failed, exit 1): what the machine serves or listens on, or what Spwn keeps of its ports, could not be read, so nothing was changed. Repair: check that the machine is running, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -119,6 +120,6 @@ When it fails:
 
 - `ports.not-a-port` (refused, exit 2): the port is not a number from 1 to 65535. Repair: name the port by its number, such as 3000.
 - `ports.not-declared` (refused, exit 2): no declaration names that port of the machine. Repair: nothing to do: `ports list <machine>` says what is declared.
-- `ports.unreadable` (failed, exit 1): what the machine serves, or what Spwn keeps of its ports, could not be read, so nothing was changed. Repair: check that the machine is running, then run it again.
+- `ports.unreadable` (failed, exit 1): what the machine serves or listens on, or what Spwn keeps of its ports, could not be read, so nothing was changed. Repair: check that the machine is running, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.

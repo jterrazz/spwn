@@ -4,8 +4,10 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
+	"net/netip"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -20,7 +22,7 @@ import (
 // for a node signed in to none, and what the tailnet is served, each target by the port it is served on; and the hardware its kernel reports at work; and, of the services a program signs in to over the network, the
 // account each token is taken as, a token they do not name being one they refuse; and the number of the machine's
 // user, the moment its clock says, how it is powered, and the jobs its job manager holds for that user, each by its
-// label. Two programs meet here and nowhere else.
+// label; and the TCP ports its programs listen on, each at its address. Two programs meet here and nowhere else.
 type State struct {
 	UID        int
 	Moment     time.Time
@@ -43,6 +45,39 @@ type State struct {
 	Shares     map[Port]Target
 	Hardware   Hardware
 	Signed     map[string]string
+	Listening  []Listener
+}
+
+// value: a TCP port a program of the machine listens on, and the address it listens at: `0.0.0.0` or `::` for every
+// interface of its family, a loopback, the machine's address on the tailnet or on the network around it.
+type Listener struct {
+	Address string
+	Port    Port
+}
+
+// invariant: a listener a case starts listens at the address and the port it is given, both and nothing else, and
+// only where nothing listens on that address and port yet.
+func Listen(state State, env map[string]string) (State, bool) {
+	port, err := strconv.ParseUint(env["PORT"], 10, 16)
+	address, unparsed := netip.ParseAddr(env["ADDRESS"])
+	listener := Listener{Address: env["ADDRESS"], Port: Port(port)}
+	if len(env) != 2 || err != nil || port == 0 || unparsed != nil || address.Zone() != "" || address.String() != env["ADDRESS"] || slices.Contains(state.Listening, listener) {
+		return state, false
+	}
+	state.Listening = append(slices.Clone(state.Listening), listener)
+	return state, true
+}
+
+// value: the listeners in the order a system lists them in the models: by port, then by address.
+func (s State) Listeners() []Listener {
+	sorted := slices.Clone(s.Listening)
+	slices.SortFunc(sorted, func(a, b Listener) int {
+		if a.Port != b.Port {
+			return int(a.Port) - int(b.Port)
+		}
+		return strings.Compare(a.Address, b.Address)
+	})
+	return sorted
 }
 
 // value: the machine at work as its kernel reports it: the name of its kernel, its processors, its load over one, five
@@ -164,7 +199,7 @@ func (s State) Clone() State {
 		LoginUser: s.LoginUser, Home: s.Home, Workdir: s.Workdir, Files: maps.Clone(s.Files), Folders: maps.Clone(s.Folders), Held: slices.Clone(s.Held),
 		Users: slices.Clone(s.Users), Owners: maps.Clone(s.Owners), Modes: maps.Clone(s.Modes), Packages: maps.Clone(s.Packages),
 		Upgradable: slices.Clone(s.Upgradable), Services: maps.Clone(s.Services), Casks: slices.Clone(s.Casks), Node: s.Node, Shares: maps.Clone(s.Shares),
-		Hardware: s.Hardware, Signed: maps.Clone(s.Signed),
+		Hardware: s.Hardware, Signed: maps.Clone(s.Signed), Listening: slices.Clone(s.Listening),
 	}
 }
 

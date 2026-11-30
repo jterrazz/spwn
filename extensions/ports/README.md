@@ -9,14 +9,14 @@ A share names who reaches a port: the machine alone (`local`), the private netwo
 .artifacts/go/spwn ports share build 3000 --to local --confirm 3000
 .artifacts/go/spwn ports unshare build 3000
 .artifacts/go/spwn ports declare mini 8080 --via lan
-.artifacts/go/spwn ports list build
+.artifacts/go/spwn ports list build --all
 ```
 
 ## Read it in five minutes
 
 1. `extension.go`: the declaration: five calls, the page, the job `tailnet` and the history `ports`.
 2. `contract/ports.go`: the calls, their documents, each way they fail and its repair, and the question a share asks.
-3. `internal/domain/ports.go`: the rules, pure: a port Spwn shares, the table it keeps, what `tailscale serve status --json` reads as, which entry is Spwn's, and which port a share may take.
+3. `internal/domain/ports.go`: the rules, pure: a port Spwn shares, the table it keeps, what `tailscale serve status --json` reads as, which entry is Spwn's, which port a share may take, and what `ss` and `lsof` read as and who reaches each address.
 4. `internal/application/ports.go`: one use case per call, the beat that takes back what is owed, the line of the overview.
 5. `page/ports.go`: the presenter, which folds what `ports.list` answered into the Ports page of one machine; it asks for nothing.
 6. `specs/ports_test.go`: the conformance suite of the API, the confirmation, then the table of K11, every path that drops a share by the mode it was served in, on the fake Mac of `specs/systems` and its `tailscale` model.
@@ -27,6 +27,7 @@ A share names who reaches a port: the machine alone (`local`), the private netwo
 
 - The ports of a machine Spwn shares and was told of, with each share's audience and link, and the entries of the private network it owes a removal: one table per machine, the history `ports`, its last word alone.
 - The rule of K11: every path that drops what a share serves (unshared, narrowed, moved to another audience, gone outside Spwn) takes its entry back in the mode it was served in; a removal the network fails is owed and asked again at every beat; an entry, stale or someone else's, gives its port to no share, and only an entry as Spwn set it, same port, mode and target, is ever taken back.
+- Who reaches each port a program of the machine listens on, read from its addresses: a loopback the machine alone, an address of the tailnet the private network, any other address what the network around it reaches, which needs its owner.
 - The calls `ports.list`, `ports.share`, `ports.unshare`, `ports.declare`, `ports.undeclare`, and every error code that starts with `ports.`.
 - The page `ports`, the job `tailnet`, the history `ports`.
 
@@ -39,7 +40,9 @@ A share names who reaches a port: the machine alone (`local`), the private netwo
 
 ## What is a seed here
 
-- `ports list` lists what Spwn shares and was told of, not every port that listens: no model reads a machine's listeners yet, so `--all` is owed, and so is a declared port checked at each list.
+- `ports list` reads the listeners as the machine's user: on a Mac, `lsof` lists that user's sockets alone, so a port a program of another account listens on is not listed. Where a machine sits is no concept of the API, so a port of a guest behind its Mac that listens on every interface needs you, though only its Mac reaches it.
+- A declared port checked at each list is owed.
+- What `ss` and `lsof` print of a listener is the models' HYPOTHESIS of 2026-11-30 (`specs/systems/programs/ss`, `lsof`), attested by no real run yet: the real runner starts no listener.
 - `ports https` is owed: a share is served over https, the one scheme Funnel takes.
 - A share is served by the Tailscale of the machine it names, and a port of a machine is reached on that machine's own loopback: a guest's port carried to its Mac's tailnet is no concept of the API yet.
 - The ports declared public are a record of this extension until the Machinefile holds them as a key (S4-08).

@@ -3,6 +3,8 @@ package domain
 import (
 	"encoding/json"
 	"errors"
+	"maps"
+	"net/netip"
 	"slices"
 	"strconv"
 	"strings"
@@ -189,6 +191,110 @@ func (t Table) Declaring(declared Declared) Table {
 func (t Table) Undeclaring(port int) Table {
 	t.Declared = slices.DeleteFunc(slices.Clone(t.Declared), func(d Declared) bool { return d.Port == port })
 	return t
+}
+
+// value: one port a program of the machine listens on, and each address it listens at, `*` for every interface.
+type Listener struct {
+	Port int
+	On   []string
+}
+
+// value: who reaches an address a port listens at, from the narrowest: the machine alone, its private network, or
+// anything its network reaches.
+type Reach int
+
+const (
+	OnMachine Reach = iota
+	OnTailnet
+	OnNetwork
+)
+
+// value: the addresses Tailscale gives a node on its tailnet.
+var tailnet = []netip.Prefix{netip.MustParsePrefix("100.64.0.0/10"), netip.MustParsePrefix("fd7a:115c:a1e0::/48")}
+
+// invariant: a loopback reaches the machine alone, an address of the tailnet its private network, and every other
+// address, every interface and the network around the machine, anything that network reaches; a word that is no
+// address reaches as widely as any.
+func ReachOf(address string) Reach {
+	ip, err := netip.ParseAddr(address)
+	switch {
+	case err != nil:
+		return OnNetwork
+	case ip.IsLoopback():
+		return OnMachine
+	case slices.ContainsFunc(tailnet, func(p netip.Prefix) bool { return p.Contains(ip) }):
+		return OnTailnet
+	}
+	return OnNetwork
+}
+
+// value: who reaches the port, the widest of its addresses.
+func (l Listener) Reach() Reach {
+	widest := OnMachine
+	for _, address := range l.On {
+		widest = max(widest, ReachOf(address))
+	}
+	return widest
+}
+
+// value: what a machine prints of its listeners, by the program that lists them on its kernel: `ss -Hltn` on Linux,
+// `lsof -nP -iTCP -sTCP:LISTEN -Fn` on a Mac.
+var Lists = map[string][]string{
+	"Linux":  {"ss", "-Hltn"},
+	"Darwin": {"lsof", "-nP", "-iTCP", "-sTCP:LISTEN", "-Fn"},
+}
+
+// invariant: each listener is the address and port of a line: the fourth column of `ss`, or a line of `lsof` that
+// opens with `n`. An address in brackets loses them, one with a zone loses its zone, and every interface, `0.0.0.0`,
+// `::` or `*`, is written `*`. The ports come in their order, each address once; a line that names no port is an error,
+// never a port that does not listen.
+func Listeners(kernel, output string) ([]Listener, error) {
+	at := map[int][]string{}
+	for line := range strings.Lines(output) {
+		line = strings.TrimSpace(line)
+		var local string
+		switch kernel {
+		case "Linux":
+			fields := strings.Fields(line)
+			if len(fields) == 0 {
+				continue
+			}
+			if len(fields) < 4 {
+				return nil, errors.New("a line of `ss` names no address: " + line)
+			}
+			local = fields[3]
+		case "Darwin":
+			named, found := strings.CutPrefix(line, "n")
+			if !found {
+				continue
+			}
+			local = named
+		default:
+			return nil, errors.New("no program lists the listeners of a kernel " + kernel)
+		}
+		split := strings.LastIndex(local, ":")
+		if split < 0 {
+			return nil, errors.New("a listener names no port: " + local)
+		}
+		port, err := Port(local[split+1:])
+		if err != nil {
+			return nil, errors.New("a listener names no port: " + local)
+		}
+		address, _, _ := strings.Cut(strings.Trim(local[:split], "[]"), "%")
+		if address == "0.0.0.0" || address == "::" {
+			address = "*"
+		}
+		if !slices.Contains(at[port], address) {
+			at[port] = append(at[port], address)
+		}
+	}
+	listeners := []Listener{}
+	for _, port := range slices.Sorted(maps.Keys(at)) {
+		on := at[port]
+		slices.Sort(on)
+		listeners = append(listeners, Listener{Port: port, On: on})
+	}
+	return listeners, nil
 }
 
 // value: the line a person reads of a link the network printed as it served: the first that opens with `https://`.

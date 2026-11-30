@@ -1,0 +1,20 @@
+description: the ports that listen, on every interface and on the loopback of each family
+env:
+    - HOME=$WORKDIR
+serve:
+    - listening: { ADDRESS: 0.0.0.0, PORT: "8080" }
+    - listening: { ADDRESS: 127.0.0.1, PORT: "5432" }
+    - listening: { ADDRESS: "::1", PORT: "5432" }
+runs:
+    - command: -nP -iTCP -sTCP:LISTEN -Fn
+      exit: 0
+      stdout: |
+          p400
+          f5
+          n127.0.0.1:5432
+          p401
+          f5
+          n[::1]:5432
+          p402
+          f5
+          n*:8080

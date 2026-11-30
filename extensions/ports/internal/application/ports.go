@@ -37,12 +37,70 @@ func New() *Ports {
 	return &Ports{}
 }
 
-func (p *Ports) List(ctx context.Context, machine extension.Machine, _ contract.ListInput) (contract.Ports, error) {
+// invariant: the list says what Spwn shares and was told of, then every other port a program of the machine listens
+// on, by who reaches it, the widest of its addresses; a port the machine alone reaches is listed only with `--all`. A
+// machine whose listeners cannot be read lists nothing.
+func (p *Ports) List(ctx context.Context, machine extension.Machine, in contract.ListInput) (contract.Ports, error) {
 	table, err := p.table(ctx, machine)
 	if err != nil {
 		return contract.Ports{}, err
 	}
-	return answer(machine.Name(), table), nil
+	heard, err := p.listeners(ctx, machine)
+	if err != nil {
+		return contract.Ports{}, err
+	}
+	known := map[int]bool{}
+	for _, share := range table.Shares {
+		known[share.Port] = true
+	}
+	for _, declared := range table.Declared {
+		known[declared.Port] = true
+	}
+	listed := answer(machine.Name(), table)
+	for _, listener := range heard {
+		reach := listener.Reach()
+		if known[listener.Port] || reach == domain.OnMachine && in.All != "true" {
+			continue
+		}
+		listed.Listening = append(listed.Listening, contract.Listening{Port: listener.Port, Reach: reaches[reach], On: listener.On})
+	}
+	return listed, nil
+}
+
+// value: who reaches a port that listens, in the words of the list.
+var reaches = map[domain.Reach]string{domain.OnMachine: contract.Local, domain.OnTailnet: contract.Private, domain.OnNetwork: contract.NeedsYou}
+
+// invariant: the listeners are read by the program that lists them on the machine's kernel, as its user; on a Mac,
+// `lsof` that prints nothing and exits 1 found nothing that listens. A kernel no program is known for, a run that
+// fails otherwise, or a line read as no listener is unreadable, never a machine where nothing listens.
+func (p *Ports) listeners(ctx context.Context, machine extension.Machine) ([]domain.Listener, error) {
+	name := machine.Name()
+	uname, err := machine.Run(ctx, "uname", "-s")
+	switch {
+	case err != nil:
+		return nil, contract.Unreadable.Because(name, err)
+	case uname.Exit != 0:
+		return nil, contract.Unreadable.Of(fmt.Sprintf("%s: `uname -s` answered exit %d", name, uname.Exit))
+	}
+	kernel := strings.TrimSpace(uname.Output)
+	list, known := domain.Lists[kernel]
+	if !known {
+		return nil, contract.Unreadable.Of(fmt.Sprintf("%s: no program lists the listeners of %s", name, kernel))
+	}
+	ran, err := machine.Run(ctx, list...)
+	switch {
+	case err != nil:
+		return nil, contract.Unreadable.Because(name, err)
+	case kernel == "Darwin" && ran.Exit == 1 && strings.TrimSpace(ran.Output) == "":
+		return nil, nil
+	case ran.Exit != 0:
+		return nil, contract.Unreadable.Of(fmt.Sprintf("%s: `%s` answered exit %d", name, strings.Join(list, " "), ran.Exit))
+	}
+	heard, err := domain.Listeners(kernel, ran.Output)
+	if err != nil {
+		return nil, contract.Unreadable.Because(name, err)
+	}
+	return heard, nil
 }
 
 // invariant: a share reaches the audience it names, and the private network when it names none, as the command's
@@ -342,7 +400,7 @@ func (p *Ports) save(ctx context.Context, machine extension.Machine, table domai
 }
 
 func answer(machine string, table domain.Table) contract.Ports {
-	ports := contract.Ports{Machine: machine, Shares: []contract.Shared{}, Declared: []contract.Declared{}, Owed: []contract.Owed{}}
+	ports := contract.Ports{Machine: machine, Shares: []contract.Shared{}, Declared: []contract.Declared{}, Owed: []contract.Owed{}, Listening: []contract.Listening{}}
 	for _, share := range table.Shares {
 		ports.Shares = append(ports.Shares, contract.Shared{Port: share.Port, To: share.To, Link: share.Link})
 	}

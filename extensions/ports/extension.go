@@ -24,7 +24,7 @@ func Extension() extension.Extension {
 		},
 		Commands: []extension.Command{
 			{Call: contract.List.Name, On: extension.OnMachine, Bare: true, Far: true, Refuses: []string{"ports.unreadable"}, Inputs: []extension.Input{
-				{Name: "all", As: extension.AsSwitch, Owed: true},
+				{Name: "all", As: extension.AsSwitch},
 			}},
 			{Call: contract.Share.Name, On: extension.OnMachine, Far: true, Plans: true, Names: true,
 				Question: extension.Question{Title: "Share this port?", Detail: "The port is reached by the audience named, the private network when none is.", Loses: "Who could not reach the port can reach it once shared."},

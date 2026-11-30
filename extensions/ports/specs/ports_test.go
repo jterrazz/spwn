@@ -396,16 +396,92 @@ func TestThePageSaysWhoReachesEachPort(t *testing.T) {
 		Shares:   []contract.Shared{{Port: 3000, To: contract.Local, Link: "http://localhost:3000"}, {Port: 4000, To: contract.Public, Link: "https://box.tail0.ts.net/"}},
 		Declared: []contract.Declared{{Port: 8080, Via: "lan"}},
 		Owed:     []contract.Owed{{Port: 5000, Served: 5000, To: contract.Private}},
+		Listening: []contract.Listening{
+			{Port: 8080, Reach: contract.NeedsYou, On: []string{"*"}},
+			{Port: 9000, Reach: contract.Private, On: []string{"100.64.0.1"}},
+		},
 	})
 	document, err := page.Ports(answer)
 	if err != nil {
 		t.Fatal(err)
 	}
 	drawn, _ := json.Marshal(document)
-	for _, said := range []string{`"This machine only"`, `"Public"`, `"Public · declared"`, `"Private · still served"`, `"tone":"warn"`} {
+	for _, said := range []string{`"This machine only"`, `"Public"`, `"Public · declared"`, `"Private · still served"`, `"tone":"warn"`, `"Needs you"`, `"tone":"bad"`, `"listens on every interface"`, `"listens on 100.64.0.1"`} {
 		if !strings.Contains(string(drawn), said) {
 			t.Errorf("the page does not say %s: %s", said, drawn)
 		}
+	}
+}
+
+// value: a machine of the system signed in to a tailnet, whose programs listen on each address and port said.
+func listening(system systems.System, on ...program.Listener) *flaky {
+	system.Ground.Node = node
+	system.Ground.Listening = on
+	return &flaky{Machine: extensiontest.NewMachine("box", ports.Extension()).On(system), down: map[string]bool{}}
+}
+
+func listed(answered contract.Ports) []string {
+	lines := []string{}
+	for _, port := range answered.Listening {
+		lines = append(lines, fmt.Sprintf("%d %s %s", port.Port, port.Reach, strings.Join(port.On, ",")))
+	}
+	return lines
+}
+
+// invariant: the list says, of every port a program listens on, who reaches it, the widest of its addresses: one
+// on every interface or on an address of the network around needs you, one on the tailnet's address alone is private,
+// and one on the loopback alone is the machine's, listed only with `--all`. A port shared or declared is listed as
+// such and not again; a port only one of the addresses of which is the loopback is as wide as its widest.
+func TestTheListSaysWhoReachesEveryPortThatListens(t *testing.T) {
+	for _, system := range systems.All() {
+		t.Run(system.Name, func(t *testing.T) {
+			ctx, p := context.Background(), application.New()
+			machine := listening(system,
+				program.Listener{Address: "127.0.0.1", Port: 3000},
+				program.Listener{Address: "127.0.0.1", Port: 5432},
+				program.Listener{Address: "::1", Port: 5432},
+				program.Listener{Address: "0.0.0.0", Port: 8080},
+				program.Listener{Address: "127.0.0.1", Port: 8081},
+				program.Listener{Address: "192.168.1.20", Port: 8081},
+				program.Listener{Address: "100.64.0.1", Port: 9000},
+				program.Listener{Address: "::", Port: 9100},
+				program.Listener{Address: "127.0.0.1", Port: 9200},
+			)
+			share(t, p, machine, "3000", contract.Private)
+			if _, err := p.Declare(ctx, machine, contract.DeclareInput{Port: "9200", Via: "lan"}); err != nil {
+				t.Fatal(err)
+			}
+			answered, err := p.List(ctx, machine, contract.ListInput{})
+			want := []string{"8080 needs-you *", "8081 needs-you 127.0.0.1,192.168.1.20", "9000 private 100.64.0.1", "9100 needs-you *"}
+			if err != nil || !slices.Equal(listed(answered), want) {
+				t.Errorf("listed %q, %v, want %q", listed(answered), err, want)
+			}
+			if !slices.Equal(shared(answered), []string{"3000 private https://box.tail0.ts.net:3000/"}) {
+				t.Errorf("shared %q", shared(answered))
+			}
+			answered, err = p.List(ctx, machine, contract.ListInput{All: "true"})
+			want = []string{"5432 local 127.0.0.1,::1", "8080 needs-you *", "8081 needs-you 127.0.0.1,192.168.1.20", "9000 private 100.64.0.1", "9100 needs-you *"}
+			if err != nil || !slices.Equal(listed(answered), want) {
+				t.Errorf("--all listed %q, %v, want %q", listed(answered), err, want)
+			}
+		})
+	}
+}
+
+// invariant: a machine whose listeners cannot be read lists nothing and says so, and a machine where nothing listens
+// lists no port.
+func TestAMachineWhoseListenersCannotBeReadListsNothing(t *testing.T) {
+	for _, system := range systems.All() {
+		t.Run(system.Name, func(t *testing.T) {
+			ctx, p, machine := context.Background(), application.New(), listening(system)
+			if answered, err := p.List(ctx, machine, contract.ListInput{All: "true"}); err != nil || len(answered.Listening) != 0 {
+				t.Errorf("nothing listens: %+v, %v", answered, err)
+			}
+			machine.down["uname -s"] = true
+			if _, err := p.List(ctx, machine, contract.ListInput{}); err == nil || err.Error() != "ports.unreadable: box: tailscale does not answer" {
+				t.Errorf("unread: %v", err)
+			}
+		})
 	}
 }
 
