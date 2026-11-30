@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 18
+const API = 19
 
 // value: the name of the computer the program runs on, listed first among the machines it runs. No machine can take
 // it: a machine's name has no capital and no space.
@@ -284,6 +284,11 @@ type Page struct {
 	// reads no clock, and says nothing the answer did not give.
 	// invariant: nil exactly when `Code` is said.
 	Blocks func(answer json.RawMessage) (Document, error)
+	// value: the presenter of the page read over every machine at once: the `Scoped` of what the call answered on each
+	// machine of the scope, in; the document of the page, out, pure as `Blocks` is. The program fans the read out, and
+	// the page is listed in its space once, beside the machines. Nil for a page read one machine at a time.
+	// invariant: said only beside `Blocks`.
+	Every func(scoped json.RawMessage) (Document, error)
 	// value: the name of the file of `display/` that draws the body.
 	Code string
 	// value: the one line the page says of a machine where it is not open: in the overview and in the menu bar,

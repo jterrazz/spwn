@@ -10,15 +10,17 @@ import (
 )
 
 // value: a page a part of the program gave, as the engine hands it: its id, its title, the icon and the place the tree
-// lists it under, the space of its part, what reads it for a machine, nil for a page whose body is code, and whether
-// its part is on for a machine, nil for a part that is on everywhere.
+// lists it under, the space of its part, what reads it for a machine under the span picked, nil for a page whose body
+// is code, what reads it over every machine of a scope, nil for a page read one machine at a time, and whether its
+// part is on for a machine, nil for a part that is on everywhere.
 type Page struct {
 	ID    string
 	Title string
 	Icon  string
 	Order int
 	Space string
-	Read  func(ctx context.Context, machine string) (page.Document, error)
+	Read  func(ctx context.Context, machine, span string) (page.Document, error)
+	Every func(ctx context.Context, machines []string, scope, span string) (page.Document, error)
 	On    func(ctx context.Context, machine string) bool
 }
 
@@ -35,7 +37,7 @@ type Given struct {
 func Compose(given Given) []call.Handler {
 	shown := make([]application.Shown, len(given.Pages))
 	for i, handed := range given.Pages {
-		shown[i] = application.Shown{ID: handed.ID, Title: handed.Title, Icon: handed.Icon, Order: handed.Order, Space: handed.Space, Read: handed.Read, On: handed.On}
+		shown[i] = application.Shown{ID: handed.ID, Title: handed.Title, Icon: handed.Icon, Order: handed.Order, Space: handed.Space, Read: handed.Read, Every: handed.Every, On: handed.On}
 	}
 	navigation := application.Navigation{Pages: shown, Machines: given.Machines, Needs: given.Needs}
 	return []call.Handler{

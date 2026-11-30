@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 
 	"spwn.sh/core/engine/navigation"
@@ -18,7 +19,7 @@ var asleep = failure.Mode{Code: "disk.asleep", Type: failure.Failed, When: "the 
 // blocks of the Agent space, a page of code of the Machine space given after the one it is listed before, and two
 // machines, one of which refuses.
 func given(machines func(context.Context) ([]string, error)) navigation.Given {
-	disk := func(_ context.Context, machine string) (page.Document, error) {
+	disk := func(_ context.Context, machine, _ string) (page.Document, error) {
 		switch machine {
 		case "lab":
 			return page.Document{}, asleep.Of(machine)
@@ -133,5 +134,52 @@ func TestAPageIsReadByTheNameItsEntryOpens(t *testing.T) {
 	}
 	if _, err := asked(t, handlers, "pages.read", `{"page":"machine/odd/disk"}`); err == nil || failure.From(err).Mode.Code != "navigation.unsound" {
 		t.Errorf("a document that is not sound: it says %v", err)
+	}
+}
+
+// value: a page of the Machine space read over every machine, which says the scope, the span and the machines it was
+// handed, and the machine where its part is off.
+func fleet(machines func(context.Context) ([]string, error)) navigation.Given {
+	load := func(_ context.Context, scoped []string, scope, span string) (page.Document, error) {
+		return page.Document{Says: scope + " " + span + " " + strings.Join(scoped, ",")}, nil
+	}
+	one := func(_ context.Context, machine, span string) (page.Document, error) {
+		return page.Document{Says: machine + " " + span}, nil
+	}
+	off := func(_ context.Context, machine string) bool { return machine != "off" }
+	return navigation.Given{Machines: machines, Pages: []navigation.Page{
+		{ID: "load", Title: "Load", Icon: "pulse", Order: 1, Space: "machine", Read: one, Every: load, On: off},
+	}}
+}
+
+// invariant: a page read over every machine is listed once, in the tree of its space under its own group after the
+// machines, and in the list before the pages of each machine; it is read over every machine where its part is on, or
+// over the one machine its scope names, under the span asked, and the read of one machine still takes the span.
+func TestAPageOfEveryMachineIsReadOverItsScope(t *testing.T) {
+	handlers := navigation.Compose(fleet(func(context.Context) ([]string, error) { return []string{"dev", "off", "lab"}, nil }))
+	tree, err := asked(t, handlers, "navigation.read", "")
+	group := `{"entries":[{"label":"Load","mark":"pulse","nested":false,"page":"machine/load"}],"title":"Extensions"}`
+	if err != nil || !strings.Contains(tree, `"title":"Machines"},`+group+`],"os":[]`) {
+		t.Errorf("the tree is\n%s\nwant the group %s after the machines (%v)", tree, group, err)
+	}
+	listed, err := asked(t, handlers, "pages.list", "")
+	if want := `{"pages":[{"page":"machine/load","title":"Load"},{"page":"machine/dev/load","title":"Load"},{"page":"machine/lab/load","title":"Load"}]}`; err != nil || listed != want {
+		t.Errorf("the pages are\n%s\nwant\n%s\n(%v)", listed, want, err)
+	}
+	for input, want := range map[string]string{
+		`{"page":"machine/load","span":"1h"}`:      `{"document":{"blocks":[],"says":"all 1h dev,lab"},"kept":false,"state":"read"}`,
+		`{"page":"machine/load","scope":"lab"}`:    `{"document":{"blocks":[],"says":"lab  lab"},"kept":false,"state":"read"}`,
+		`{"page":"machine/load","scope":"off"}`:    `{"document":{"blocks":[],"says":"all  dev,lab"},"kept":false,"state":"read"}`,
+		`{"page":"machine/dev/load","span":"24h"}`: `{"document":{"blocks":[],"says":"dev 24h"},"kept":false,"state":"read"}`,
+		`{"page":"machine/moon"}`:                  `{"state":"absent"}`,
+		`{"page":"agent/load"}`:                    `{"state":"absent"}`,
+	} {
+		if read, err := asked(t, handlers, "pages.read", input); err != nil || read != want {
+			t.Errorf("%s is read as\n%s\nwant\n%s\n(%v)", input, read, want, err)
+		}
+	}
+	unlisted := navigation.Compose(fleet(func(context.Context) ([]string, error) { return nil, asleep.Of("the host") }))
+	if read, err := asked(t, unlisted, "pages.read", `{"page":"machine/load"}`); err != nil || read != `{"marked":"navigation.fleet-unread","why":"the machines could not be listed, so no page of a machine could be named","state":"unread"}` {
+		t.Errorf("a page of every machine with no machine listed is read as %s (%v)", read, err)
 	}
 }

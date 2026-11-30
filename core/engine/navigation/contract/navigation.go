@@ -12,9 +12,12 @@ type Pages struct {
 	Pages []page.Listed `json:"pages"`
 }
 
-// value: the page that is read, by the name its entry opens, and never by a route.
+// value: the page that is read, by the name its entry opens, and never by a route; the span its document offers, when
+// one is picked; and, for a page read over every machine, the scope picked, `all` when none is.
 type Asked struct {
-	Page string `json:"page" call:"argument" help:"the name an entry of the tree opens"`
+	Page  string `json:"page" call:"argument" help:"the name an entry of the tree opens"`
+	Span  string `json:"span,omitempty" call:"flag" help:"the span the page is read over, one its document offers"`
+	Scope string `json:"scope,omitempty" call:"flag" help:"for a page of every machine: all, or the name of one machine"`
 }
 
 var (

@@ -1,4 +1,4 @@
-api: 18
+api: 19
 
 const (
 	AsArgument	Place	= "argument"
@@ -107,7 +107,9 @@ const (
 	TakesSecret	Value	= "secret"
 )
 
-const API = 18
+const API = 19
+
+const Everywhere = page.Everywhere
 
 const ThisMac = "This Mac"
 
@@ -351,6 +353,11 @@ type Machine interface {
 	TurnedOn(ctx context.Context) (bool, error)
 }
 
+type Missed struct {
+	Code	string	`json:"code,omitempty"`
+	Why	string	`json:"why"`
+}
+
 type Outline struct {
 	Kinds		[]string
 	Calls		[]string
@@ -382,6 +389,8 @@ type Page struct {
 
 	Blocks	func(answer json.RawMessage) (Document, error)
 
+	Every	func(scoped json.RawMessage) (Document, error)
+
 	Code	string
 
 	Brief	func(ctx context.Context, machine Machine) (string, error)
@@ -398,6 +407,17 @@ type Question struct {
 type Ran struct {
 	Output	string	`json:"output"`
 	Exit	int	`json:"exit"`
+}
+
+type Row[Out any] struct {
+	Target	string	`json:"target"`
+	Answer	*Out	`json:"answer,omitempty"`
+	Missed	*Missed	`json:"missed,omitempty"`
+}
+
+type Scoped[Out any] struct {
+	Scope	string		`json:"scope"`
+	Rows	[]Row[Out]	`json:"rows"`
 }
 
 type Space string
