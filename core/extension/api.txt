@@ -1,4 +1,4 @@
-api: 22
+api: 23
 
 const (
 	AsArgument	Place	= "argument"
@@ -111,7 +111,7 @@ const (
 	TakesSecret	Value	= "secret"
 )
 
-const API = 22
+const API = 23
 
 const Everywhere = page.Everywhere
 
@@ -321,6 +321,20 @@ type History struct {
 	Keeps		int
 }
 
+type Home interface {
+	Holds(ctx context.Context, folder string) (bool, error)
+
+	Make(ctx context.Context, folder string) error
+
+	Erase(ctx context.Context, folder string) error
+
+	Move(ctx context.Context, from, to string) error
+
+	Read(ctx context.Context, file string) ([]byte, bool, error)
+
+	Within(ctx context.Context, path string) (string, bool, error)
+}
+
 type Input struct {
 	Name	string
 	As	Place
@@ -377,6 +391,8 @@ type Machine interface {
 	TurnedOn(ctx context.Context) (bool, error)
 
 	Engine() int
+
+	Home(ctx context.Context) (Home, error)
 
 	Root(ctx context.Context, plan string) (Rooted, error)
 

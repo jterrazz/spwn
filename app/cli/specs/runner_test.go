@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -23,6 +24,15 @@ const (
 func TestEveryStoryRunsThroughTheOneRunner(t *testing.T) {
 	for _, finding := range bypassing(os.DirFS("stories")) {
 		t.Error(finding)
+	}
+	extensions, err := filepath.Glob("../../../extensions/*/specs/stories")
+	if err != nil || len(extensions) == 0 {
+		t.Fatalf("no extension's stories found: %v", err)
+	}
+	for _, folder := range extensions {
+		for _, finding := range strays(os.DirFS(folder)) {
+			t.Error(folder + "/" + finding)
+		}
 	}
 	sound := func() fstest.MapFS {
 		return fstest.MapFS{
@@ -69,6 +79,13 @@ func bypassing(stories fs.FS) []string {
 	if strings.Contains(string(raw), "node:child_process") {
 		v = append(v, runner+": runs a process in every worker, where two story files build the program at once; the global setup builds it once a run")
 	}
+	return append(v, strays(stories)...)
+}
+
+// invariant: a folder of stories, the face's or an extension's, holds documents that name no `env` and no `serve` of
+// their own, and no code but the one runner.
+func strays(stories fs.FS) []string {
+	var v []string
 	_ = fs.WalkDir(stories, ".", func(file string, entry fs.DirEntry, err error) error {
 		switch {
 		case err != nil:

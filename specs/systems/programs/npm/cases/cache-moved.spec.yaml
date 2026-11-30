@@ -1,0 +1,9 @@
+description: a cache the home's .npmrc sets below the home, by ~/, is that path under the home
+fixture: ./__fixtures__/moved/
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: config get cache
+      exit: 0
+      stdout: |
+          $WORKDIR/.cache/npm

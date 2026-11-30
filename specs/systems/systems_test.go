@@ -432,6 +432,7 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `launchctl list`: add a case that runs it",
 		"a claim nobody proved: `mkdir -p <path>`: add a case that runs it",
 		"a claim nobody proved: `netstat -ib`: add a case that runs it",
+		"a claim nobody proved: `npm config get cache`: add a case that runs it",
 		"a claim nobody proved: `npm whoami --logs-max=0`: add a case that runs it",
 		"a claim nobody proved: `nproc`: add a case that runs it",
 		"a claim nobody proved: `pmset -g batt`: add a case that runs it",

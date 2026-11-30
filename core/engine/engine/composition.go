@@ -3,11 +3,13 @@ package engine
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
+	"sync"
 	"time"
 
 	"spwn.sh/core/engine/device"
@@ -338,6 +340,17 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	for _, given := range extensions {
 		switches.Names = append(switches.Names, given.Name)
 	}
+	homed := sync.OnceValues(func() (host.Held, error) {
+		home, set := source.Variable("HOME")
+		if !set || !filepath.IsAbs(home) || filepath.Clean(home) != home {
+			return nil, errors.New("the home is no whole path")
+		}
+		files, err := system.Folder(home)
+		if err != nil {
+			return nil, err
+		}
+		return host.Home(home, files), nil
+	})
 	var home string
 	var port func(ctx context.Context, machine extension.Machine) (systemfiles.RootPort, error)
 	if spaces.Root != nil {
@@ -350,11 +363,8 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			}
 			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: folder, Values: resolved[part.Name], Kept: kept, Switches: *switches, Port: port}
 			if name == extension.ThisMac {
-				handle.Process = world.PID
+				handle.Process, handle.Homed = world.PID, homed
 				handle.Installs = system.Installs()
-				if home != "" {
-					handle.Home = func() (systemfiles.Files, error) { return system.Folder(home) }
-				}
 			}
 			return host.Scoped(part, handle), nil
 		}
