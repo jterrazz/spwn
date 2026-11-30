@@ -1,0 +1,12 @@
+-- a proof that hands its machine what a program prints --
+extensions/accounts/specs/accounts_test.go: hands a machine 1 `Answer`: no test types what a system answers; put the machine `On` a system of `specs/systems`, whose models answer
+-- a listed proof that hands no answer --
+extensions/accounts/specs/accounts_test.go: listed in specs/systems/typed.txt, and hands no `Answer`: its line leaves the list
+-- a listed file that is no proof of the kit --
+extensions/gone/specs/gone_test.go: listed in specs/systems/typed.txt, and is no proof that uses the kit of extensions: its line leaves the list
+-- a line that says no program and a line written twice --
+specs/systems/typed.txt:1: a line is `<file>: <the lot that owes its models>: <the programs it waits for>`
+specs/systems/typed.txt:2: extensions/accounts/specs/accounts_test.go is listed twice
+specs/systems/typed.txt:3: extensions/accounts/specs/accounts_test.go is listed twice
+-- a line that names no lot to owe its models --
+specs/systems/typed.txt:1: a line is `<file>: <the lot that owes its models>: <the programs it waits for>`

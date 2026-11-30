@@ -4,7 +4,7 @@ What proves a change: the rules that read the tree, and the proofs that build th
 
 ## The rules
 
-`specs/architecture/skeleton/rules.go` lists them, each with what it protects. Every rule has fixtures in `skeleton_test.go`: the smallest sound tree with one thing wrong, refused by that rule, in its words. A rule with no fixture fails the suite.
+A rule is one file of `specs/architecture/skeleton/`, named by its id, as `i01_zone_order.go`: its row (the id, its name in plain words, what it protects) and its check. `rules.go` lists them, family by family. Its fixtures are the file of the same name ending in `_test.go`: the smallest sound tree with one thing wrong, refused by that rule. What the rule says of each is kept whole in `reports/<id>.txt` and compared line for line; `make skeleton-generate` writes the reports again, so a changed sentence is a diff a reader sees. A rule with no fixture fails the suite. The engine that holds them is `primitives/quality`.
 
 ## The proofs
 
@@ -30,7 +30,7 @@ make skeleton-borders   # one line per rule and per proof, with its verdict
 make test               # the Go module, then each TypeScript member
 ```
 
-A machine in a proof is a stand-in: `core/machine/machine/specs/standin` for the built binary, `extensiontest.NewMachine` for an extension.
+A machine in a proof is a stand-in: `core/machine/machine/specs/standin` for the built binary, `extensiontest.NewMachine` for an extension, put `On` a fake system of `specs/systems` so that its models answer each command. No test types what a program answers (rule F-08): a program a proof makes up is a model it declares in its own folder and hands the system by `System.With`, and the proofs that still hand the kit an `Answer` for a real program are the lines of `specs/systems/typed.txt`, each with the lot that owes its models, a list that only shrinks.
 
 ## Where test-only code lives
 

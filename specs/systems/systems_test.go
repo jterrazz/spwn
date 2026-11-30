@@ -215,6 +215,39 @@ func TestAProgramTheSystemDoesNotHaveIsAnError(t *testing.T) {
 	}
 }
 
+// value: a program no system has, as a proof makes one up: `chime <word>` prints its word and remembers it.
+func chime() program.Model {
+	return program.Model{Program: "chime", Claims: []program.Claim{{Shape: "<word>", Answer: func(state program.State, words map[string]string, _ string) (program.Answer, program.State) {
+		next := state.Clone()
+		next.Files[state.Home+"/.chimed"] += words["word"] + "\n"
+		return program.Answer{Stdout: next.Files[state.Home+"/.chimed"]}, next
+	}}}}
+}
+
+func TestAProgramAProofMakesUpIsAnsweredByItsModelFromTheStateItsRunsLeave(t *testing.T) {
+	for _, system := range systems.All() {
+		machine := system.With(chime()).Boot(nil)
+		_, _ = machine.Run(words("chime ding"), "")
+		answer, err := machine.Run(words("chime dong"), "")
+		if err != nil || answer.Stdout != "ding\ndong\n" || !slices.Equal(machine.Ran, []string{"chime <word>", "chime <word>"}) {
+			t.Errorf("%s: answered %+v, %v, ran %v", system.Name, answer, err, machine.Ran)
+		}
+		if _, err := system.Boot(nil).Run(words("chime ding"), ""); err == nil {
+			t.Errorf("%s: a system answers a program no proof handed it", system.Name)
+		}
+	}
+}
+
+func TestAProgramAProofMakesUpNeverStandsForOneModelledHere(t *testing.T) {
+	git := program.Model{Program: "git", Claims: []program.Claim{{Shape: "<word>", Answer: func(state program.State, _ map[string]string, _ string) (program.Answer, program.State) {
+		return program.Answer{Stdout: "made up\n"}, state
+	}}}}
+	_, err := systems.Ubuntu().With(git).Boot(nil).Run(words("git status"), "")
+	if want := "`git` is modelled by specs/systems: a proof models only a program it makes up"; err == nil || err.Error() != want {
+		t.Errorf("got %v, want %q", err, want)
+	}
+}
+
 // value: a tree of the fake systems with one case, as each fixture below breaks it.
 func tree(files map[string]string) fstest.MapFS {
 	fsys := fstest.MapFS{}

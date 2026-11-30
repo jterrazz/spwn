@@ -1,0 +1,10 @@
+-- a call marked far that the brick does not declare --
+core/machine/machine/brick.yaml: marks machine.stop as reached from a paired Mac, and does not declare it
+-- a call of the vault reached from a paired Mac --
+core/engine/vault/brick.yaml: marks vault.list as reached from a paired Mac: a call of `vault` is answered to this Mac alone
+-- a device that clears what is said of itself --
+core/engine/findings/brick.yaml: marks needs.clear as reached from a paired Mac: a device never clears what is said of itself
+-- a plan of a call the brick does not declare --
+core/machine/machine/brick.yaml: says machine.delete can be planned, and does not declare it
+-- an extension whose call for a device is reached from a paired Mac --
+extensions/accounts/extension.yaml: marks accounts.list as reached from a paired Mac, and it acts on a device: what acts on this Mac is answered to this Mac alone

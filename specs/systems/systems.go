@@ -46,6 +46,37 @@ type System struct {
 	Name         string
 	Capabilities []string
 	Ground       program.State
+
+	own []program.Model
+}
+
+// invariant: a program a proof makes up is a model of `program` declared in the proof's own folder, through the
+// interface every model here is written with; the system has it beside its own programs, and it never stands for a
+// program modelled here: a run of one is an error that names it.
+func (s System) With(own ...program.Model) System {
+	s.own = slices.Concat(s.own, own)
+	s.Capabilities = slices.Clone(s.Capabilities)
+	for _, model := range own {
+		s.Capabilities = append(s.Capabilities, model.Program)
+	}
+	return s
+}
+
+// value: the model of a program on the system, its own first; a program a proof made up under the name of one
+// modelled here is an error.
+func (s System) model(name string) (program.Model, bool, error) {
+	at := slices.IndexFunc(models, func(model program.Model) bool { return model.Program == name })
+	if slices.ContainsFunc(s.own, func(model program.Model) bool { return model.Program == name }) {
+		if at >= 0 {
+			return program.Model{}, false, fmt.Errorf("`%s` is modelled by specs/systems: a proof models only a program it makes up", name)
+		}
+		at = slices.IndexFunc(s.own, func(model program.Model) bool { return model.Program == name })
+		return s.own[at], true, nil
+	}
+	if at < 0 {
+		return program.Model{}, false, nil
+	}
+	return models[at], true, nil
 }
 
 // value: the user every new machine has, on both systems.
@@ -128,14 +159,15 @@ func (m *Machine) Run(argv []string, stdin string) (program.Answer, error) {
 	if len(argv) == 0 {
 		return program.Answer{}, fmt.Errorf("an empty run on %s", m.System.Name)
 	}
-	at := slices.IndexFunc(models, func(model program.Model) bool { return model.Program == argv[0] })
+	model, modelled, err := m.System.model(argv[0])
 	switch {
-	case at < 0:
+	case err != nil:
+		return program.Answer{}, err
+	case !modelled:
 		return program.Answer{}, unproven(argv, m.System.Name)
 	case !m.System.Has(argv[:1]):
 		return program.Answer{}, fmt.Errorf("%s has no %s: a step runs a program the system has", m.System.Name, argv[0])
 	}
-	model := models[at]
 	for _, claim := range model.Claims {
 		if words, ok := claim.Match(argv[1:]); ok {
 			answer, next := claim.Answer(m.State, words, stdin)
@@ -156,11 +188,14 @@ func (m *Machine) Run(argv []string, stdin string) (program.Answer, error) {
 // invariant: a process a case starts is one its program's model names, started from the state the machine is in; a
 // word no model names, or a state it cannot start from, is an error that names it.
 func (m *Machine) Serve(name, word string, env map[string]string) error {
-	at := slices.IndexFunc(models, func(model program.Model) bool { return model.Program == name })
-	if at < 0 || models[at].Serves[word] == nil {
+	model, modelled, err := m.System.model(name)
+	if err != nil {
+		return err
+	}
+	if !modelled || model.Serves[word] == nil {
 		return fmt.Errorf("no model of %s starts a process called %s", name, word)
 	}
-	next, ok := models[at].Serves[word](m.State.Clone(), env)
+	next, ok := model.Serves[word](m.State.Clone(), env)
 	if !ok {
 		return fmt.Errorf("nobody has proven what %s %s %v leaves on %s: add a case", name, word, env, m.System.Name)
 	}
@@ -175,7 +210,7 @@ func unproven(argv []string, system string) error {
 // value: what each program of the system that reads the machine reads of its state, program by program.
 func (m *Machine) Observe() map[string][]string {
 	seen := map[string][]string{}
-	for _, model := range models {
+	for _, model := range slices.Concat(models, m.System.own) {
 		if model.Observe != nil && m.System.Has([]string{model.Program}) {
 			seen[model.Program] = model.Observe(m.State)
 		}

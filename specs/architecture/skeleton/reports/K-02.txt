@@ -1,0 +1,4 @@
+-- a configuration key named like a key of a Machinefile --
+extensions/accounts/extension.yaml: the configuration key signins has the name of the Machinefile key of extensions/accounts: how the program runs is neither a state of a machine nor what a machine should be
+-- a configuration key named like a setting of the store --
+extensions/accounts/extension.yaml: the configuration key timezone has the name of the setting timezone of store/plugins/timezone: how the program runs is neither a state of a machine nor what a machine should be

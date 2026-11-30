@@ -1,0 +1,12 @@
+-- a key of an entry the kernel writes and the package does not read --
+core/extension/package/src/index.ts: `NavigationEntry` reads the keys [label], and `Entry` of core/kernel/page writes [label page]: the tree is one shape in both languages
+-- a place the package reads and the kernel does not write --
+core/extension/package/src/index.ts: `NavigationPlace` reads the keys [entry], and `Place` of core/kernel/page writes []: the tree is one shape in both languages
+-- a way back the kernel may leave out and the package always reads --
+core/extension/package/src/index.ts: `NavigationBack` reads `page` as required string, and `Back` of core/kernel/page writes it as optional string: the tree is one shape in both languages
+-- a count of what waits the package reads as a text --
+core/extension/package/src/index.ts: `NavigationWaiting` reads `inbox` as required string, and `Waiting` of core/kernel/page writes it as required number: the tree is one shape in both languages
+-- an inbox whose waits the package does not read --
+core/extension/package/src/index.ts: `NavigationInbox` reads the keys [needs], and `Inbox` of core/kernel/page writes [needs waits]: the tree is one shape in both languages
+-- a navigation that reads a key beside the three spaces the kernel does not write --
+core/extension/package/src/index.ts: `Navigation` reads the keys [agent inbox machine os], and `Navigation` of core/kernel/page writes [agent machine os]: the tree is one shape in both languages

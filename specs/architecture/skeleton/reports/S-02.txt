@@ -1,0 +1,4 @@
+-- a plugin that names a kit --
+store/plugins/timezone: names tools under `kits`, which an entry of plugins never does: a template names an image and kits, a kit names plugins, a plugin names the plugins it requires
+-- a plugin that requires a plugin the store does not hold --
+store/plugins/timezone: names ghost under `requires`, which is no entry of store/plugins

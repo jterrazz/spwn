@@ -1,0 +1,12 @@
+-- a fake among the adapters --
+primitives/board/internal/infrastructure/fake: a folder of test-only code outside a `specs` folder: a fake, a stand-in and a suite live under the `specs` of their owner, or of the root when several units share them
+-- a stand-in at the root of a brick --
+core/machine/machine/standin: a folder of test-only code outside a `specs` folder: a fake, a stand-in and a suite live under the `specs` of their owner, or of the root when several units share them
+-- a suite beside the gateway it proves, which a test alone imports --
+primitives/board/internal/application/gateway/gatewaytest: a folder of test-only code outside a `specs` folder: a fake, a stand-in and a suite live under the `specs` of their owner, or of the root when several units share them
+-- a suite at the root of the API, which a proof alone imports --
+core/extension/extensiontest: a folder of test-only code outside a `specs` folder: a fake, a stand-in and a suite live under the `specs` of their owner, or of the root when several units share them
+-- a suite whose folder is named otherwise --
+primitives/board/internal/domain/checks: a folder of test-only code outside a `specs` folder: a fake, a stand-in and a suite live under the `specs` of their owner, or of the root when several units share them
+-- a fake at the root of the extension named as the marker --
+extensions/specs/fake: a folder of test-only code outside a `specs` folder: a fake, a stand-in and a suite live under the `specs` of their owner, or of the root when several units share them

@@ -1,0 +1,10 @@
+-- a contract that imports its domain --
+primitives/board/contract/post.go: imports internal/domain: a layer imports only the layers before it (contract <- domain <- application <- infrastructure <- composition)
+-- a domain that imports a gateway of the application --
+primitives/board/internal/domain/board.go: imports internal/application/gateway: a layer imports only the layers before it (contract <- domain <- application <- infrastructure <- composition)
+-- the application of an extension that imports its adapter --
+extensions/accounts/internal/application/signins.go: imports internal/infrastructure/local: a layer imports only the layers before it (contract <- domain <- application <- infrastructure <- composition)
+-- an adapter that imports the composition root --
+primitives/board/internal/infrastructure/files/files.go: imports .: a layer imports only the layers before it (contract <- domain <- application <- infrastructure <- composition)
+-- code of an extension outside every layer --
+extensions/accounts/store/x.go: in no layer of the brick

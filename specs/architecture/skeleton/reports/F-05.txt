@@ -1,0 +1,12 @@
+-- a case no real run attested and no line lists --
+specs/systems/programs/git/cases/get.spec.yaml: a case no real run attested on ubuntu-24.04 nor on macos, and no line of specs/systems/pending.txt lists it: a real run on each system that has git attests it, or it waits on its line
+-- a case edited by hand after its attestation --
+specs/systems/programs/git/cases/get.spec.yaml: a case no real run attested on ubuntu-24.04, and no line of specs/systems/pending.txt lists it: a real run on each system that has git attests it, or it waits on its line
+-- a case attested on one of the two systems that have its program --
+specs/systems/programs/git/cases/get.spec.yaml: a case no real run attested on macos, and no line of specs/systems/pending.txt lists it: a real run on each system that has git attests it, or it waits on its line
+-- a line a real run attested --
+specs/systems/pending.txt: programs/git/cases/get.spec.yaml: attested by a real run on each system that has git, so its line leaves the list
+-- a line with no case --
+specs/systems/pending.txt: programs/git/cases/gone.spec.yaml: no case has that path, so its line leaves the list
+-- a line written twice --
+specs/systems/pending.txt: programs/git/cases/get.spec.yaml: written twice

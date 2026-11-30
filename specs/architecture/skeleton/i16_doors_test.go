@@ -1,0 +1,25 @@
+package skeleton_test
+
+var fixturesI16 = []fixture{
+	{doors, "a brick of a space that runs a program itself", func(f map[string]string) {
+		f["core/machine/machine/composition.go"] = "package machine\n\nimport _ \"os/exec\"\n"
+	}, "A brick runs a program itself"},
+	{doors, "an adapter of a primitive that opens the network", func(f map[string]string) {
+		f["primitives/board/internal/infrastructure/files/files.go"] = "package files\n\nimport _ \"net\"\n"
+	}, "An adapter opens the network"},
+	{doors, "a part of the command line beside its connector that opens the network", func(f map[string]string) {
+		f["app/cli/infrastructure/outbound/data/data.go"] = "package data\n\nimport _ \"net\"\n"
+	}, ""},
+	{doors, "an adapter of an extension that writes a file", func(f map[string]string) {
+		f["extensions/accounts/internal/infrastructure/local/local.go"] = "package local\n\nimport \"os\"\n\nvar _ = os.WriteFile(\"kept\", nil, 0o600)\n"
+	}, ""},
+	{doors, "a file of the engine beside the one listed as still outside its door, that writes a file", func(f map[string]string) {
+		f["app/engine/log.go"] = "package engine\n\nimport \"os\"\n\nvar _ = os.WriteFile(\"log\", nil, 0o600)\n"
+	}, ""},
+	{doors, "a brick that opens a database", func(f map[string]string) {
+		f["core/machine/machine/composition.go"] = "package machine\n\nimport _ \"database/sql\"\n"
+	}, ""},
+	{doors, "an adapter that came behind its door and kept its line", func(f map[string]string) {
+		f["core/machine/setting/internal/infrastructure/files/store.go"] = "package files\n"
+	}, ""},
+}
