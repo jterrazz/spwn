@@ -1,4 +1,4 @@
-description: quit --stop-machines asks for the word, then stops each machine that runs, its disk kept
+description: quit --stop-machines asks for the word, then refuses at the first running machine the released Spwn runs, and Spwn stays open
 
 fixture: ./__fixtures__/open-two-machines/
 
@@ -10,7 +10,13 @@ runs:
           the call destroys what is named above, and nothing confirmed it: every running machine stops, its disk kept, then Spwn closes, and what it shares from this Mac ends with it
             repair: read what is lost, then run it again with --yes
     - command: quit --stop-machines --yes
+      exit: 2
+      stdout: ''
+      stderr: |
+          this machine is still run by the released Spwn: dev
+            repair: start, stop or delete it from the released Spwn, which runs it
+    - command: machines list --json
       exit: 0
       stdout: |
-          {"data":{"stopped":["dev"]},"citation":null}
+          {"data":{"machines":[{{any}}]},"citation":null}
       stderr: ''

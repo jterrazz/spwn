@@ -2,6 +2,9 @@ package application
 
 import (
 	"context"
+	"errors"
+
+	"spwn.sh/core/kernel/failure"
 
 	"spwn.sh/core/machine/machine/contract"
 	"spwn.sh/core/machine/machine/internal/application/gateway"
@@ -65,7 +68,7 @@ func (m Machines) Start(ctx context.Context, in contract.NameInput) (contract.Ma
 		return contract.Machine{}, err
 	}
 	if err := m.Host.Start(ctx, started.Name); err != nil {
-		return contract.Machine{}, contract.HostFailed.Because(started.Name, err)
+		return contract.Machine{}, hosted(started.Name, err)
 	}
 	return contract.Machine{Name: started.Name, State: string(started.State)}, nil
 }
@@ -80,7 +83,7 @@ func (m Machines) Stop(ctx context.Context, name string) (bool, error) {
 		return false, nil
 	}
 	if err := m.Host.Stop(ctx, machine.Name); err != nil {
-		return false, contract.HostFailed.Because(machine.Name, err)
+		return false, hosted(machine.Name, err)
 	}
 	return true, nil
 }
@@ -91,9 +94,19 @@ func (m Machines) Delete(ctx context.Context, in contract.NameInput) (contract.D
 		return contract.Deleted{}, err
 	}
 	if err := m.Host.Delete(ctx, machine.Name); err != nil {
-		return contract.Deleted{}, contract.HostFailed.Because(machine.Name, err)
+		return contract.Deleted{}, hosted(machine.Name, err)
 	}
 	return contract.Deleted{Name: machine.Name}, nil
+}
+
+// invariant: a host that refuses to act on a machine another program runs says so in its own words; any other
+// failure of the host is the host's.
+func hosted(name string, err error) error {
+	var known *failure.Error
+	if errors.As(err, &known) && known.Mode.Code == contract.Released.Code {
+		return known
+	}
+	return contract.HostFailed.Because(name, err)
 }
 
 // invariant: a watch answers the fleet at once, then the whole fleet again at each change, and stops at the first

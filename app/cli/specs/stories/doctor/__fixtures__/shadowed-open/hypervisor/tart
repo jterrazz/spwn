@@ -1,8 +1,0 @@
-#!/bin/sh
-case "$*" in
-"list --format json") echo '[]' ;;
-*)
-	echo "the tart of a host with no machine: unexpected invocation: $*" >&2
-	exit 64
-	;;
-esac

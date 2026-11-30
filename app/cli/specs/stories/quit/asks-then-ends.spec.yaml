@@ -14,5 +14,3 @@ runs:
       stdout: |
           {"data":{"stopped":[]},"citation":null}
       stderr: ''
-      files:
-          hypervisor/machines/dev: { contains: running }

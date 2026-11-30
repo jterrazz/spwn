@@ -243,8 +243,8 @@ func placed(state program.State, file, name, value string, replaces bool) (progr
 }
 
 // value: each key a file holds, as `git config --list` says one: its section, a dot, its name, `=`, its value; the
-// `path` of each section followed is followed by the keys of the file it names, a path from the directory of the file
-// that names it.
+// `path` of each section followed is followed by the keys of the file it names, a path from the home when it opens
+// with `~/`, and otherwise from the directory of the file that names it.
 func keys(state program.State, file string, follows ...string) []string {
 	var said []string
 	for _, l := range read(state, file) {
@@ -253,7 +253,11 @@ func keys(state program.State, file string, follows ...string) []string {
 		}
 		said = append(said, l.section+"."+l.key+"="+l.value)
 		if slices.Contains(follows, l.section) && l.key == "path" {
-			said = append(said, keys(state, path.Join(path.Dir(file), l.value))...)
+			named, fromHome := strings.CutPrefix(l.value, "~/")
+			if !fromHome {
+				named = path.Join(path.Dir(file), l.value)
+			}
+			said = append(said, keys(state, named)...)
 		}
 	}
 	return said

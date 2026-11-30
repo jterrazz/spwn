@@ -9,44 +9,48 @@ import (
 	"testing"
 	"time"
 
-	"spwn.sh/core/machine/machine/specs/standin"
+	mac "spwn.sh/core/machine/machine/specs/replaced"
 )
 
-// value: a hypervisor that writes down every command it is asked before the stand-in answers it, and that takes the
-// time given to start a machine, saying first that it started.
-func witnessed(t *testing.T, machines map[string]string, starting time.Duration) (tart, asked string) {
+// value: the released Spwn's two programs, its command line writing down every line it is asked before it answers,
+// and taking the time given to list the machines, saying first that it lists them; the folder answered goes first on
+// the PATH.
+func witnessed(t *testing.T, machines map[string]string, listing time.Duration) (released, asked string) {
 	t.Helper()
-	inner := standin.Hypervisor(t, machines, nil)
-	folder := filepath.Dir(inner)
-	asked = filepath.Join(folder, "asked")
-	tart = filepath.Join(folder, "witness")
-	script := "#!/bin/sh\necho \"$*\" >> '" + asked + "'\n" +
-		"if [ \"$1\" = run ]; then : > '" + filepath.Join(folder, "starting") + "'; sleep " + strconv.FormatFloat(starting.Seconds(), 'f', 1, 64) + "; fi\n" +
-		"exec '" + inner + "' \"$@\"\n"
-	if err := os.WriteFile(tart, []byte(script), 0o755); err != nil {
+	released = mac.Programs(t, machines, nil)
+	asked = filepath.Join(released, "asked")
+	inner := filepath.Join(released, "listed")
+	if err := os.Rename(filepath.Join(released, "station"), inner); err != nil {
 		t.Fatal(err)
 	}
-	return tart, asked
+	script := "#!/bin/sh\necho \"$*\" >> '" + asked + "'\n" +
+		": > '" + filepath.Join(released, "listing") + "'\nsleep " + strconv.FormatFloat(listing.Seconds(), 'f', 1, 64) + "\n" +
+		"exec '" + inner + "' \"$@\"\n"
+	if err := os.WriteFile(filepath.Join(released, "station"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return released, asked
 }
 
-func state(t *testing.T, tart, machine string) string {
+func state(t *testing.T, released, machine string) string {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join(filepath.Dir(tart), "machines", machine))
+	raw, err := os.ReadFile(filepath.Join(released, "machines", machine))
 	if err != nil {
 		t.Fatal(err)
 	}
 	return string(raw)
 }
 
-// invariant: quit leaves the machines up. A machine started, quit asked without the word is refused and the engine
-// keeps answering; with it, the engine names the machine it leaves running and ends cleanly, its socket removed and
-// its lock free, the hypervisor never asked to stop anything, the machine still running, and the command line says
-// Spwn is not open. The log the engine wrote is read with Spwn closed, its opening and its quit in it.
+// invariant: quit leaves the machines up. With a machine running, quit asked without the word is refused and the
+// engine keeps answering; quit asked to stop the machines is refused, since the released Spwn runs them, and Spwn
+// stays open; with the word alone, the engine stops none and ends cleanly, its socket removed and its lock free, the
+// released Spwn asked nothing but its list, the machine still running, and the command line says Spwn is not open.
+// The log the engine wrote is read with Spwn closed, its opening and its quit in it.
 func TestQuitLeavesTheMachinesUp(t *testing.T) {
 	binary := build(t, root)
 	p := placed(t)
-	tart, asked := witnessed(t, map[string]string{"dev": "stopped"}, 0)
-	adds := []string{"SPWN_ENGINE_HYPERVISOR=" + tart}
+	released, asked := witnessed(t, map[string]string{"dev": "running"}, 0)
+	adds := []string{"PATH=" + released + ":" + os.Getenv("PATH")}
 	closed := held(t, func(stdin io.Reader) (int, string) {
 		exit, _, stderr := told(t, binary, t.TempDir(), p.home, stdin, engine, adds...)
 		return exit, stderr
@@ -54,10 +58,12 @@ func TestQuitLeavesTheMachinesUp(t *testing.T) {
 	p.opened(t)
 	pid := p.pid(t)
 	for _, s := range []step{
-		{"the machine is started", []string{"machines", "start", "dev"}, 0, "name\tdev\nstate\trunning\n", ""},
 		{"quit without the word is refused", []string{"quit"}, 2, "",
 			"the call destroys what is named above, and nothing confirmed it: Spwn closes, and what it shares from this Mac ends with it, while its machines keep running\n  repair: read what is lost, then run it again with --yes\n"},
 		{"the engine still answers", []string{"machines", "list"}, 0, "dev\trunning\n", ""},
+		{"a machine the released Spwn runs is never stopped here, and the quit is refused", []string{"quit", "--stop-machines", "--yes"}, 2, "",
+			"this machine is still run by the released Spwn: dev\n  repair: start, stop or delete it from the released Spwn, which runs it\n"},
+		{"the engine still answers after the refused stop", []string{"machines", "list"}, 0, "dev\trunning\n", ""},
 		{"quit with the word stops no machine", []string{"quit", "--yes"}, 0, `{"data":{"stopped":[]},"citation":null}` + "\n", ""},
 	} {
 		exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, nil, s.args, adds...)
@@ -71,7 +77,7 @@ func TestQuitLeavesTheMachinesUp(t *testing.T) {
 	if exit, stderr := closed(); exit != 0 {
 		t.Fatalf("the engine did not end cleanly at its quit: exit %d\n%s", exit, stderr)
 	}
-	if now := state(t, tart, "dev"); now != "running" {
+	if now := state(t, released, "dev"); now != "running" {
 		t.Fatalf("the machine is %s after quit, want running", now)
 	}
 	commands, err := os.ReadFile(asked)
@@ -79,8 +85,8 @@ func TestQuitLeavesTheMachinesUp(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, line := range strings.Split(strings.TrimSpace(string(commands)), "\n") {
-		if verb, _, _ := strings.Cut(line, " "); verb != "list" && verb != "run" {
-			t.Errorf("the hypervisor was asked %q, and quit asks no machine to change", line)
+		if line != "machines --this-mac --json" {
+			t.Errorf("the released Spwn was asked %q, and quit asks no machine to change", line)
 		}
 	}
 	if exit, _, stderr := told(t, binary, t.TempDir(), p.home, nil, []string{"status"}, adds...); exit != 3 || stderr != "Spwn is not open. Open it: spwn-next open\n" {
@@ -94,14 +100,14 @@ func TestQuitLeavesTheMachinesUp(t *testing.T) {
 	}
 }
 
-// invariant: restart loses no call it took. A machine whose start takes a while is started, restart is asked while
-// it starts, and the start answers whole; restart answers once it has, with the pid of the engine, which is the same
+// invariant: restart loses no call it took. A fleet whose list takes a while is shown, restart is asked while it is
+// listed, and the show answers whole; restart answers once it has, with the pid of the engine, which is the same
 // process, answering again on its socket under the same lock, and which still ends cleanly at the end of its stdin.
 func TestRestartLosesNoCallItTook(t *testing.T) {
 	binary := build(t, root)
 	p := placed(t)
-	tart, _ := witnessed(t, map[string]string{"dev": "stopped"}, 1500*time.Millisecond)
-	adds := []string{"SPWN_ENGINE_HYPERVISOR=" + tart}
+	released, _ := witnessed(t, map[string]string{"dev": "running"}, 1500*time.Millisecond)
+	adds := []string{"PATH=" + released + ":" + os.Getenv("PATH")}
 	closed := held(t, func(stdin io.Reader) (int, string) {
 		exit, _, stderr := told(t, binary, t.TempDir(), p.home, stdin, engine, adds...)
 		return exit, stderr
@@ -112,16 +118,18 @@ func TestRestartLosesNoCallItTook(t *testing.T) {
 		exit           int
 		stdout, stderr string
 	}
+	listing := filepath.Join(released, "listing")
+	_ = os.Remove(listing)
 	starting := make(chan said, 1)
 	go func() {
-		exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, nil, []string{"machines", "start", "dev"}, adds...)
+		exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, nil, []string{"machines", "list"}, adds...)
 		starting <- said{exit, stdout, stderr}
 	}()
 	if !soon(10*time.Second, func() bool {
-		_, err := os.Stat(filepath.Join(filepath.Dir(tart), "starting"))
+		_, err := os.Stat(listing)
 		return err == nil
 	}) {
-		t.Fatal("the machine never began to start")
+		t.Fatal("the fleet was never listed")
 	}
 	exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, nil, []string{"restart"}, adds...)
 	if want := `{"data":{"pid":` + strconv.Itoa(pid) + `},"citation":null}` + "\n"; exit != 0 || stdout != want || stderr != "" {
@@ -129,11 +137,11 @@ func TestRestartLosesNoCallItTook(t *testing.T) {
 	}
 	select {
 	case started := <-starting:
-		if started.exit != 0 || started.stdout != "name\tdev\nstate\trunning\n" || started.stderr != "" {
-			t.Fatalf("the start taken before the restart: exit %d\n stdout %q\n stderr %q", started.exit, started.stdout, started.stderr)
+		if started.exit != 0 || started.stdout != "dev\trunning\n" || started.stderr != "" {
+			t.Fatalf("the list taken before the restart: exit %d\n stdout %q\n stderr %q", started.exit, started.stdout, started.stderr)
 		}
 	case <-time.After(10 * time.Second):
-		t.Fatal("the start taken before the restart never answered")
+		t.Fatal("the list taken before the restart never answered")
 	}
 	p.opened(t)
 	if again := p.pid(t); again != pid {

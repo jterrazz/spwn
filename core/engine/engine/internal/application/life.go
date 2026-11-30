@@ -174,7 +174,7 @@ func (e Engine) Doctor(ctx context.Context, in contract.DoctorInput) (contract.D
 			doctor.Findings = append(doctor.Findings, contract.Finding{
 				Check:  "hypervisor",
 				Says:   fmt.Sprintf("the program that runs the machines does not answer: %v", err),
-				Repair: "install tart, or set engine.hypervisor to the program that runs the machines, then run doctor again",
+				Repair: "check that the program that runs the machines is installed on the PATH Spwn was opened with, and answers, then run doctor again",
 			})
 		}
 		return doctor, nil

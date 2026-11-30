@@ -1,0 +1,224 @@
+package replaced_test
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"sync"
+	"testing"
+	"time"
+
+	system "spwn.sh/core/engine/system/contract"
+	"spwn.sh/core/kernel/failure"
+	"spwn.sh/core/machine/machine/contract"
+	"spwn.sh/core/machine/machine/internal/application/gateway"
+	"spwn.sh/core/machine/machine/internal/domain"
+	"spwn.sh/core/machine/machine/internal/infrastructure/replaced"
+	"spwn.sh/core/machine/machine/specs/gatewaytest"
+	mac "spwn.sh/core/machine/machine/specs/replaced"
+)
+
+func released(world *mac.Released) (*replaced.Host, func() []system.Command) {
+	runner := world.Runner()
+	return &replaced.Host{Runner: runner, Env: mac.Owner}, runner.Asked
+}
+
+func notRead(t *testing.T, err error, reason string) {
+	t.Helper()
+	var said replaced.NotRead
+	if !errors.As(err, &said) || said.Reason != reason {
+		t.Errorf("got %v, want the reason %q", err, reason)
+	}
+}
+
+// invariant: the host of the machines the released Spwn runs reads as every host reads: its half of the suite.
+func TestTheReleasedHostReadsAsEveryHost(t *testing.T) {
+	gatewaytest.Reads(t, func(t *testing.T, fleet ...domain.Machine) gateway.Host {
+		world := &mac.Released{Agent: true}
+		for _, machine := range fleet {
+			world.Listed = append(world.Listed, mac.Listed{Name: machine.Name, State: string(machine.State)})
+		}
+		host, _ := released(world)
+		return host
+	})
+}
+
+// invariant: the machines of this Mac alone, sorted by name, listed by the released command line's one fixed line;
+// a start, a stop and a delete refused in one sentence, word for word; a command run by one fixed line; a watch never
+// faster than thirty seconds.
+func TestTheReleasedHostReadsByFixedLines(t *testing.T) {
+	ctx := context.Background()
+	world := &mac.Released{Agent: true, Listed: []mac.Listed{
+		{Name: "zeta", State: "running"}, {Name: "alpha", State: "stopped"}, {Name: "far", State: "running", Elsewhere: true}, {Name: "mid", State: "suspended"},
+	}}
+	host, asked := released(world)
+
+	fleet, err := host.Machines(ctx)
+	if err != nil || !slices.Equal(fleet, []domain.Machine{{Name: "alpha", State: domain.Stopped}, {Name: "mid", State: domain.Stopped}, {Name: "zeta", State: domain.Running}}) {
+		t.Errorf("the fleet: got %+v, %v", fleet, err)
+	}
+	for does, err := range map[string]error{"start": host.Start(ctx, "alpha"), "stop": host.Stop(ctx, "zeta"), "delete": host.Delete(ctx, "zeta")} {
+		var known *failure.Error
+		if !errors.As(err, &known) || known.Mode.Code != contract.Released.Code || known.Mode.When != "this machine is still run by the released Spwn" {
+			t.Errorf("%s: got %v", does, err)
+		}
+	}
+	output, exit, err := host.Run(ctx, "zeta", []string{"uname"})
+	if err != nil || output != "Linux\n" || exit != 0 {
+		t.Errorf("run: got %q, %d, %v", output, exit, err)
+	}
+	want := []system.Command{
+		{Program: "station", Args: []string{"machines", "--this-mac", "--json"}, Env: mac.Owner, Most: 4 << 20},
+		{Program: "ssh", Args: []string{"-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ControlMaster=no", "-o", "ConnectTimeout=5", "zeta", "--", "'uname'"}, Env: mac.Owner},
+	}
+	if got := asked(); !slices.EqualFunc(got, want, same) {
+		t.Errorf("asked:\n got %+v\nwant %+v", got, want)
+	}
+
+	t.Run("a watch never lists faster than thirty seconds, whatever it is told", func(t *testing.T) {
+		var mu sync.Mutex
+		var waits []time.Duration
+		ticks := make(chan time.Time)
+		host := &replaced.Host{Runner: world.Runner(), Env: mac.Owner, Every: time.Millisecond, After: func(d time.Duration) <-chan time.Time {
+			mu.Lock()
+			waits = append(waits, d)
+			mu.Unlock()
+			return ticks
+		}}
+		watched, cancel := context.WithCancel(ctx)
+		ended := make(chan error, 1)
+		go func() { ended <- host.Watch(watched, func() {}) }()
+		ticks <- time.Now()
+		ticks <- time.Now()
+		cancel()
+		if err := <-ended; err != nil {
+			t.Fatal(err)
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		if len(waits) < 2 || slices.ContainsFunc(waits, func(d time.Duration) bool { return d < 30*time.Second }) {
+			t.Errorf("waited %v", waits)
+		}
+	})
+}
+
+func same(a, b system.Command) bool {
+	return a.Program == b.Program && slices.Equal(a.Args, b.Args) && slices.Equal(a.Env, b.Env) && a.Most == b.Most && a.Dir == b.Dir
+}
+
+// invariant: with the released Spwn stopped its key agent is gone: the machines are still listed, each command in
+// one is not read with that reason, and once it is back they are read again by the same host, nothing restarted.
+func TestAMachineIsNotReadWhileTheReleasedSpwnIsStopped(t *testing.T) {
+	ctx := context.Background()
+	world := &mac.Released{Listed: []mac.Listed{{Name: "one", State: "running"}, {Name: "two", State: "running"}, {Name: "three", State: "running"}}}
+	host, _ := released(world)
+	fleet, err := host.Machines(ctx)
+	if err != nil || len(fleet) != 3 {
+		t.Fatalf("got %+v, %v", fleet, err)
+	}
+	for _, machine := range fleet {
+		_, _, err := host.Run(ctx, machine.Name, []string{"uname"})
+		notRead(t, err, "the released Spwn's key agent does not answer")
+	}
+	world.Agent = true
+	for _, machine := range fleet {
+		if output, _, err := host.Run(ctx, machine.Name, []string{"uname"}); err != nil || output != "Linux\n" {
+			t.Errorf("%s: got %q, %v", machine.Name, output, err)
+		}
+	}
+}
+
+// invariant: a machine whose host key changed, or has none pinned, is refused and never trusted: the pin file is
+// left as it was, byte for byte.
+func TestAMachineWhoseHostKeyChangedIsRefusedAndThePinsKept(t *testing.T) {
+	ctx := context.Background()
+	pins := []byte("zeta ssh-ed25519 AAAAold\n")
+	world := &mac.Released{Agent: true, Pins: slices.Clone(pins), Changed: map[string]bool{"zeta": true}, Unpinned: map[string]bool{"new": true},
+		Listed: []mac.Listed{{Name: "zeta", State: "running"}, {Name: "new", State: "running"}}}
+	host, _ := released(world)
+	_, _, err := host.Run(ctx, "zeta", []string{"uname"})
+	notRead(t, err, "its host key changed since it was pinned, and it is not trusted")
+	_, _, err = host.Run(ctx, "new", []string{"uname"})
+	notRead(t, err, "its host key is not the one pinned, and it is not trusted")
+	if !slices.Equal(world.Pins, pins) {
+		t.Errorf("the pins are now %q", world.Pins)
+	}
+}
+
+// invariant: a login that would ask a person for anything fails at once instead, and says why; nothing waits.
+func TestALoginThatWouldAskFailsAndSaysSo(t *testing.T) {
+	ctx := context.Background()
+	world := &mac.Released{Agent: true, Asking: map[string]bool{"zeta": true}, Listed: []mac.Listed{{Name: "zeta", State: "running"}}}
+	host, _ := released(world)
+	_, _, err := host.Run(ctx, "zeta", []string{"uname"})
+	notRead(t, err, "it refused every key, and nothing is asked in their place")
+	if world.Asked != 0 {
+		t.Errorf("a person was asked %d times", world.Asked)
+	}
+}
+
+// invariant: at most one login runs on a machine at a time, however many commands are asked of it at once.
+func TestOneLoginPerMachineAtATime(t *testing.T) {
+	ctx := context.Background()
+	world := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "zeta", State: "running"}, {Name: "alpha", State: "running"}}}
+	host, _ := released(world)
+	var running sync.WaitGroup
+	for range 4 {
+		for _, name := range []string{"zeta", "alpha"} {
+			running.Go(func() { _, _, _ = host.Run(ctx, name, []string{"uname"}) })
+		}
+	}
+	running.Wait()
+	if world.MostAtOnce != 1 {
+		t.Errorf("%d logins ran at once on one machine", world.MostAtOnce)
+	}
+}
+
+// value: a computer that keeps the context and the environment of each program it is asked to run, and answers an
+// empty fleet.
+type kept struct {
+	mu        sync.Mutex
+	deadlines []time.Duration
+	envs      [][]string
+}
+
+func (k *kept) Run(ctx context.Context, command system.Command) (system.Ran, error) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	left := time.Duration(-1)
+	if deadline, ok := ctx.Deadline(); ok {
+		left = time.Until(deadline)
+	}
+	k.deadlines = append(k.deadlines, left)
+	k.envs = append(k.envs, command.Env)
+	return system.Ran{Output: `{"macs":[]}`}, nil
+}
+
+// invariant: each program the host runs is given a deadline of its own, however long its caller waits, and the
+// three names of the owner's environment it needs, PATH, HOME and SSH_AUTH_SOCK, and nothing else of it.
+func TestEachProgramIsBoundAndHandedThreeNames(t *testing.T) {
+	computer := &kept{}
+	host := &replaced.Host{Runner: computer, Env: []string{
+		"HOME=/home/owner", "AWS_SECRET_ACCESS_KEY=secret", "PATH=/released/bin:/usr/bin", "STATION_ENGINE_SOCKET=/tmp/s", "SSH_AUTH_SOCK=/tmp/agent", "PATHS=/x",
+	}}
+	if _, err := host.Machines(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := host.Run(context.Background(), "zeta", []string{"uname"}); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"HOME=/home/owner", "PATH=/released/bin:/usr/bin", "SSH_AUTH_SOCK=/tmp/agent"}
+	for i, env := range computer.envs {
+		if !slices.Equal(env, want) {
+			t.Errorf("program %d was handed %v, want %v", i, env, want)
+		}
+	}
+	for i, left := range computer.deadlines {
+		if left <= 0 || left > time.Minute {
+			t.Errorf("program %d was run with %v left, want a deadline of a minute at most", i, left)
+		}
+	}
+	if len(computer.envs) != 2 {
+		t.Errorf("%d programs ran, want 2", len(computer.envs))
+	}
+}

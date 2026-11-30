@@ -52,7 +52,7 @@ const socketBytes = 104
 
 // value: the engine as the program runs it while it is open: the calls it answers, the folder of the program's
 // state its socket lies in, empty when the home gives none, the folder of the program's data the folder of its
-// machines lies in, which the hypervisor is handed as its home, and the stream whose end closes it.
+// machines lies in, held for this engine's own machines, and the stream whose end closes it.
 type Process struct {
 	Calls []call.Handler
 	State string
@@ -242,7 +242,7 @@ func (p Process) looked() *failure.Error {
 	return nil
 }
 
-// invariant: the folder of the machines, the home the hypervisor is handed, is made with the checks of the folder of
+// invariant: the folder of this engine's own machines is made with the checks of the folder of
 // the state: the folder of the program's data made and held by `trusted`, then the folder of the machines made 0700
 // in it by `Mkdirat` and opened through its descriptor with no link followed, its owner's alone at 0700. Anything else
 // refuses the engine before any call runs, so no machine is ever run in a folder that is not this engine's own.

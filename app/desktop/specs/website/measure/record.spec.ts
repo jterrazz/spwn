@@ -1,11 +1,11 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
+import { STATES } from '../__setup__/states.ts';
+import type { State } from '../__setup__/states.ts';
 import { website } from '../website.specification.ts';
 import { filed, measured, paged, started } from './__setup__/probe.ts';
 import type { Engine } from './__setup__/probe.ts';
-import { STATES } from './__setup__/states.ts';
-import type { State } from './__setup__/states.ts';
 
 // value: the page a state is recorded from, never committed: the reference, or the target it was accepted from.
 function source(state: State): URL {

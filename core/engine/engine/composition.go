@@ -49,8 +49,7 @@ type World struct {
 }
 
 // value: the engine, composed: its calls, the calls a brick above may ask, every part that gives through the API,
-// the ones of the spaces first, every section of the configuration, the engine's own first, the socket it answers
-// on, the folder of the program's state and the folder of its data, which holds the folder of the machines, each
+// the ones of the spaces first, every section of the configuration, the socket it answers on, the folder of the program's state and the folder of its data, which holds the folder of the machines, each
 // empty when the home gives the program no place.
 type Core struct {
 	Calls    []call.Handler
@@ -152,24 +151,14 @@ type Given struct {
 }
 
 // value: what stands on the engine, as the one file that names the bricks of the spaces hands it: the parts they
-// give through the API, built from what every part gave, and the machines.
+// give through the API, built from what every part gave, and the machines, handed the owner's environment as the
+// engine was given it, read by name, and what every part shows on a machine.
 // invariant: the engine names no brick of a space. With nothing handed, it composes whole: no part of a space, and
 // no machine.
 type Spaces struct {
 	Parts func(Given) []extension.Extension
-	Fleet func(hypervisor Hypervisor, pages []Page) Fleet
+	Fleet func(variable func(name string) (string, bool), pages []Page) Fleet
 }
-
-// value: the program that runs the machines, as the engine hands it to the space: its name or path, the folder of
-// the program's data that holds this engine's own machines, empty when the home gives no place for its data, and
-// the one environment it runs in, the home and the search of the process, read where the configuration is read.
-type Hypervisor struct {
-	Program, Machines string
-	Environment       []string
-}
-
-// value: the section the engine declares for itself, like any unit.
-var section = configuration.Declare[contract.Settled]("engine", "How the Machine core runs.")
 
 // invariant: the one place the configuration of the program is read from the process: its file and its environment.
 // An empty project is the folder the process runs in as it is composed, read once and held whole, so a process that
@@ -299,7 +288,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 			pages = append(pages, Page{ID: shown.ID, Title: shown.Title, Icon: string(shown.Icon), Order: shown.Order, Pattern: string(shown.Pattern), Call: shown.Answers, Code: shown.Code})
 		}
 	}
-	sections := []configuration.Section{section}
+	var sections []configuration.Section
 	for _, part := range parts {
 		if len(part.Configuration.Keys) > 0 {
 			sections = append(sections, host.Section(part))
@@ -315,22 +304,12 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		return Core{}, err
 	}
 	maps.Copy(resolved, read)
-	settled := configuration.Read[contract.Settled](resolved[section.Name])
+	if spaces.Fleet != nil {
+		fleet.given = spaces.Fleet(source.Variable, pages)
+	}
 	state, data, socket := configuration.State(source.Variable), configuration.Data(source.Variable), ""
-	hypervisor := Hypervisor{Program: settled.Hypervisor}
 	if state != "" {
 		socket = filepath.Join(state, configuration.Socket)
-	}
-	if data != "" {
-		hypervisor.Machines = filepath.Join(data, configuration.Machines)
-	}
-	for _, name := range []string{"HOME", "PATH"} {
-		if value, set := source.Variable(name); set {
-			hypervisor.Environment = append(hypervisor.Environment, name+"="+value)
-		}
-	}
-	if spaces.Fleet != nil {
-		fleet.given = spaces.Fleet(hypervisor, pages)
 	}
 	process := world.Process
 	if process == nil {

@@ -5,15 +5,16 @@
 // printed, so a command that keeps answering is read before it is stopped. A short home it did not make, one
 // `mktemp` failed or answered outside `/tmp/s.`, or one that is no folder of its own, refuses the run before anything
 // is removed. The command runs as a terminal runs it, installed: a link `spwn-next` to the program is last on its PATH,
-// unless the ground holds `spwn-next-uninstalled`. A ground that holds `bin/` puts its programs first on the PATH of
+// unless the ground holds `spwn-next-uninstalled`. A ground's `bin/` is first on the PATH of the command and of the
+// engine alike, as the defaults of the stories say; one that holds `called/` puts its programs first on the PATH of
 // the command alone, never on the engine's, and one that holds `desktop/open` holds the program `open` asks to start
 // Spwn Next.
 function homed(program: string, node: string): string {
     return `#!/bin/sh
 program='${program}'
 called="$PATH"
-if [ -d bin ]; then
-    called="$(pwd -P)/bin:$called"
+if [ -d called ]; then
+    called="$(pwd -P)/called:$called"
 fi
 runner="$HOME"
 named='let kept = ""; const [, from, to] = process.argv; process.stdin.setEncoding("utf8"); process.stdin.on("data", (chunk) => { kept += chunk; const whole = kept.lastIndexOf("\\n") + 1; process.stdout.write(kept.slice(0, whole).replaceAll(from, to)); kept = kept.slice(whole); }); process.stdin.on("end", () => process.stdout.write(kept.replaceAll(from, to)))'

@@ -7,6 +7,7 @@ import (
 	"spwn.sh/core/agent/agent"
 	"spwn.sh/core/engine/engine"
 	"spwn.sh/core/engine/host"
+	"spwn.sh/core/engine/system"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/failure"
@@ -26,7 +27,8 @@ type (
 
 // invariant: this file is the only place of the repository, outside the spaces and their proofs, that names a brick
 // of a space. The engine is handed the bricks here and knows none of them; a program composes the core and never
-// reaches into a space.
+// reaches into a space. The machines are the released Spwn's, read through the door and never started: no program
+// of this tree runs a hypervisor.
 var spaces = engine.Spaces{
 	Parts: func(given engine.Given) []extension.Extension {
 		return []extension.Extension{
@@ -35,12 +37,12 @@ var spaces = engine.Spaces{
 			machinefile.Compose(given.Project, given.Keys),
 		}
 	},
-	Fleet: func(hypervisor engine.Hypervisor, pages []engine.Page) engine.Fleet {
+	Fleet: func(variable func(string) (string, bool), pages []engine.Page) engine.Fleet {
 		shown := make([]machines.Page, len(pages))
 		for i, given := range pages {
 			shown[i] = machines.Page{ID: given.ID, Title: given.Title, Icon: given.Icon, Order: given.Order, Pattern: given.Pattern, Call: given.Call, Code: given.Code}
 		}
-		fleet := machine.Compose(machine.Hypervisor{Program: hypervisor.Program, Home: hypervisor.Machines, Environment: hypervisor.Environment}, shown)
+		fleet := machine.Replaced(system.Programs(), variable, shown)
 		return engine.Fleet{
 			Calls: fleet.Calls,
 			Names: fleet.Names,
@@ -76,7 +78,7 @@ func Agents(composed Core) []call.Handler {
 }
 
 // invariant: a machine that is not there, or cannot be reached, is said in the words of the API, whichever brick
-// was asked.
+// was asked; one the released Spwn still runs is refused in the words of its brick.
 func said(name string, err error) error {
 	var known *failure.Error
 	switch {
@@ -84,6 +86,8 @@ func said(name string, err error) error {
 		return nil
 	case errors.As(err, &known) && (known.Mode.Code == machines.NoMachine.Code || known.Mode.Code == machines.BadName.Code):
 		return host.NoMachine.Of(name)
+	case errors.As(err, &known) && known.Mode.Code == machines.Released.Code:
+		return known
 	}
 	return host.Unreachable.Because(name, err)
 }

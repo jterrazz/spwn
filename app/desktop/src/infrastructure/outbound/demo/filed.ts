@@ -129,7 +129,7 @@ function reached(held: Shelf, row: Row): Block[] {
                 },
                 columns: ['Machinefile', 'Followed by', 'State'],
                 kind: 'table',
-                none: '',
+                none: 'No Machinefile asks for it.',
                 rows: files.map((file, at) => [
                     marked('file', file, machinefiled(file)),
                     follower(file),
@@ -144,7 +144,7 @@ function reached(held: Shelf, row: Row): Block[] {
               {
                   columns: ['Machine', 'State'],
                   kind: 'table',
-                  none: '',
+                  none: 'No machine follows it.',
                   rows: [[follower(row.name), badge('warn', '2 lines drifted')]],
                   title: 'Followed by',
               },
@@ -163,7 +163,7 @@ function holders(held: Shelf, row: Row): Block[] {
               {
                   columns: ['File', 'Kind'],
                   kind: 'table',
-                  none: '',
+                  none: 'No file uses it.',
                   rows: rows.map((other) => [
                       marked(held.marks[other.folder] ?? 'file', other.name, paged(held, other)),
                       quiet(kind(held, other.folder)),
