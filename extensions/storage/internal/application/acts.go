@@ -9,6 +9,7 @@ import (
 
 	"spwn.sh/core/extension"
 	"spwn.sh/extensions/storage/contract"
+	"spwn.sh/extensions/storage/internal/domain"
 )
 
 // invariant: an erase takes a plugin's folders of the table through the home of the door alone. Every folder is
@@ -43,9 +44,9 @@ func (d Disk) Erase(ctx context.Context, machine extension.Machine, in contract.
 	return erased, nil
 }
 
-// invariant: a move takes the folder a plugin left to where its tool says it keeps it now, read below the home, through
-// the home of the door alone: one that is not there, or the place the tool still keeps it, or one inside the other, is
-// nothing to move; a link at either place or on their way refuses it, and so does anything already at the place,
+// invariant: a move takes the folder a plugin left to where its tool's settings say it keeps it now, read below the
+// home, through the home of the door alone, with no program run: one that is not there, settings that name no place,
+// or the place the tool still keeps it, or one inside the other, is nothing to move; a link at either place or on their way refuses it, and so does anything already at the place,
 // which a move never replaces. Every refusal comes before the first file is copied, and the door keeps the source
 // whole until every file landed with its bytes.
 func (d Disk) Move(ctx context.Context, machine extension.Machine, in contract.LeftInput) (contract.Moved, error) {
@@ -65,17 +66,21 @@ func (d Disk) Move(ctx context.Context, machine extension.Machine, in contract.L
 	case !holds:
 		return contract.Moved{}, contract.NotLeft.Of(left.Folder)
 	}
-	ran, err := machine.Run(ctx, left.Asks...)
-	switch {
-	case err != nil:
-		return contract.Moved{}, contract.Unsaid.Because(in.Plugin, err)
-	case ran.Exit != 0:
-		return contract.Moved{}, contract.Unsaid.Of(fmt.Sprintf("%s: `%s` answered exit %d", in.Plugin, strings.Join(left.Asks, " "), ran.Exit))
+	settings, _, err := home.Read(ctx, left.Settings)
+	if err != nil {
+		return contract.Moved{}, contract.Unsaid.Because(in.Plugin+": "+left.Settings, err)
 	}
-	to, below := home.Within(strings.TrimSpace(ran.Output))
+	place := domain.Placed(settings, left.Key)
+	if !place.Set {
+		return contract.Moved{}, contract.NotLeft.Of(left.Folder + ": " + in.Plugin + " keeps it there")
+	}
+	to, below := place.Below, place.Below != ""
+	if place.Whole != "" {
+		to, below = home.Within(place.Whole)
+	}
 	switch {
 	case !below:
-		return contract.Moved{}, contract.Unsaid.Of(in.Plugin + ": `" + strings.Join(left.Asks, " ") + "` answered no path below the home")
+		return contract.Moved{}, contract.Unsaid.Of(fmt.Sprintf("%s: %s sets %s to no path below the home", in.Plugin, left.Settings, left.Key))
 	case to == left.Folder || strings.HasPrefix(to, left.Folder+"/") || strings.HasPrefix(left.Folder, to+"/"):
 		return contract.Moved{}, contract.NotLeft.Of(left.Folder + ": " + in.Plugin + " keeps it there")
 	}

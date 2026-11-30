@@ -118,8 +118,10 @@ func TestNothingOfTheReleasedTreeIsErasedOrMovedBeforeTheSwap(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(root, left.Folder, "a"), []byte("a"), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		here := says(extensiontest.NewMachine(mac, e).Homed(root), left.Asks, root, filepath.Join(".cache", left.Plugin))
-		if exit, _, refused := here.Command("storage", "move", mac, left.Plugin, "--confirm", left.Plugin); exit != 0 {
+		if err := os.WriteFile(filepath.Join(root, left.Settings), []byte(left.Key+"=~/.cache/"+left.Plugin+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if exit, _, refused := extensiontest.NewMachine(mac, e).Homed(root).Command("storage", "move", mac, left.Plugin, "--confirm", left.Plugin); exit != 0 {
 			t.Errorf("the move of %s refused: %s", left.Plugin, refused)
 		}
 	}
@@ -134,10 +136,9 @@ func TestNothingOfTheReleasedTreeIsErasedOrMovedBeforeTheSwap(t *testing.T) {
 // invariant: a move lands every file of the folder at the place its tool says, each with its bytes, and leaves
 // nothing of it behind; a file of the owner's beside it is not touched.
 func TestAMoveLandsEveryFileWithItsBytesAndLeavesNothingBehind(t *testing.T) {
-	root := laid(t, npmHome)
+	root := laid(t, set(npmHome, "~/"+npmNow))
 	before := sums(t, root)
-	here := says(extensiontest.NewMachine(mac, storage.Extension()).Homed(root), npmAsked, root, npmNow)
-	if exit, _, refused := here.Command("storage", "move", mac, "npm", "--confirm", "npm"); exit != 0 {
+	if exit, _, refused := extensiontest.NewMachine(mac, storage.Extension()).Homed(root).Command("storage", "move", mac, "npm", "--confirm", "npm"); exit != 0 {
 		t.Fatalf("the move refused: %s", refused)
 	}
 	want := map[string][32]byte{".npmrc": before[".npmrc"]}
@@ -154,30 +155,41 @@ func TestAMoveLandsEveryFileWithItsBytesAndLeavesNothingBehind(t *testing.T) {
 	}
 }
 
-// invariant: a move whose disk fails midway, or that its tool answers a place outside the home for, or a place that is
-// no whole path, leaves the home byte for byte what it was: the folder the plugin left stays whole where it was.
+// invariant: a move whose disk fails midway, or whose tool's settings set a place outside the home, the home itself,
+// a place that climbs out of it, a place that is no whole path or one that names a variable, leaves the home byte for
+// byte what it was: the folder the plugin left stays whole where it was.
 func TestAMoveThatCannotLandLeavesTheFolderWhole(t *testing.T) {
 	e := storage.Extension()
+	unsaid := "storage.unsaid: npm: .npmrc sets cache to no path below the home"
 	for _, c := range []struct {
 		does   string
 		failed bool
-		answer func(root string) string
+		cache  func(root string) string
 		says   string
 	}{
-		{"the disk fails", true, func(root string) string { return filepath.Join(root, npmNow) }, "storage.not-moved: .npm: the disk is gone"},
-		{"the tool answers outside the home", false, func(string) string { return filepath.Join(t.TempDir(), "npm") }, "storage.unsaid: npm: `npm config get cache` answered no path below the home"},
-		{"the tool answers the home itself", false, func(root string) string { return root }, "storage.unsaid: npm: `npm config get cache` answered no path below the home"},
-		{"the tool answers a path that climbs", false, func(root string) string { return root + "/.cache/../../npm" }, "storage.unsaid: npm: `npm config get cache` answered no path below the home"},
-		{"the tool answers a path that is not whole", false, func(string) string { return npmNow }, "storage.unsaid: npm: `npm config get cache` answered no path below the home"},
-		{"the tool answers inside the folder it left", false, func(root string) string { return filepath.Join(root, ".npm", "_cacache") }, "storage.not-misplaced: .npm: npm keeps it there"},
+		{"the disk fails", true, func(string) string { return "~/" + npmNow }, "storage.not-moved: .npm: the disk is gone"},
+		{"the settings set a place outside the home", false, func(string) string { return filepath.Join(t.TempDir(), "npm") }, unsaid},
+		{"the settings set the home itself", false, func(root string) string { return root }, unsaid},
+		{"the settings set a whole path that climbs out", false, func(root string) string { return root + "/.cache/../../npm" }, unsaid},
+		{"the settings set a place under ~/ that climbs out", false, func(string) string { return "~/../npm" }, unsaid},
+		{"the settings set a path that is not whole", false, func(string) string { return npmNow }, unsaid},
+		{"the settings name a variable", false, func(string) string { return "${HOME}/" + npmNow }, unsaid},
+		{"the settings set a place inside the folder it left", false, func(root string) string { return filepath.Join(root, ".npm", "_cacache") }, "storage.not-misplaced: .npm: npm keeps it there"},
+		{"the settings set no place", false, nil, "storage.not-misplaced: .npm: npm keeps it there"},
 	} {
-		root := laid(t, npmHome)
+		files := npmHome
+		root := laid(t, files)
+		if c.cache != nil {
+			files = set(npmHome, c.cache(root))
+			if err := os.WriteFile(filepath.Join(root, ".npmrc"), []byte(files[".npmrc"]), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
 		before := sums(t, root)
 		here := extensiontest.NewMachine(mac, e).Homed(root)
 		if c.failed {
 			here = extensiontest.NewMachine(mac, e).HomedFailing(root, errors.New("the disk is gone"))
 		}
-		here.Answer(c.answer(root)+"\n", 0, npmAsked...)
 		if exit, _, refused := here.Command("storage", "move", mac, "npm", "--confirm", "npm"); exit == 0 || refused != c.says {
 			t.Errorf("%s: exit %d, refused %q, want %q", c.does, exit, refused, c.says)
 		}
@@ -192,16 +204,33 @@ func TestAMoveThatCannotLandLeavesTheFolderWhole(t *testing.T) {
 func TestAMoveFollowsNoLinkToWhereItLands(t *testing.T) {
 	outside := laid(t, map[string]string{"kept": "elsewhere"})
 	kept := sums(t, outside)
-	root := laid(t, npmHome)
+	root := laid(t, set(npmHome, "~/"+npmNow))
 	if err := os.Symlink(outside, filepath.Join(root, ".cache")); err != nil {
 		t.Fatal(err)
 	}
 	home := sums(t, root)
-	here := says(extensiontest.NewMachine(mac, storage.Extension()).Homed(root), npmAsked, root, npmNow)
-	if exit, _, refused := here.Command("storage", "move", mac, "npm", "--confirm", "npm"); exit == 0 || !strings.HasPrefix(refused, "storage.linked: .cache/npm") {
+	if exit, _, refused := extensiontest.NewMachine(mac, storage.Extension()).Homed(root).Command("storage", "move", mac, "npm", "--confirm", "npm"); exit == 0 || !strings.HasPrefix(refused, "storage.linked: .cache/npm") {
 		t.Errorf("a move onto a link: exit %d, refused %q, want storage.linked", exit, refused)
 	}
 	if !maps.Equal(sums(t, outside), kept) || !maps.Equal(sums(t, root), home) {
 		t.Fatal("a move onto a link changed a file")
+	}
+}
+
+// invariant: settings that are a link out of the home are never read, and the move refuses with every file as it was.
+func TestAMoveReadsNoSettingsThroughALink(t *testing.T) {
+	outside := laid(t, map[string]string{"npmrc": "cache=~/" + npmNow + "\n"})
+	files := maps.Clone(npmHome)
+	delete(files, ".npmrc")
+	root := laid(t, files)
+	if err := os.Symlink(filepath.Join(outside, "npmrc"), filepath.Join(root, ".npmrc")); err != nil {
+		t.Fatal(err)
+	}
+	home := sums(t, root)
+	if exit, _, refused := extensiontest.NewMachine(mac, storage.Extension()).Homed(root).Command("storage", "move", mac, "npm", "--confirm", "npm"); exit == 0 || !strings.HasPrefix(refused, "storage.unsaid: npm: .npmrc: ") {
+		t.Errorf("settings through a link: exit %d, refused %q, want storage.unsaid", exit, refused)
+	}
+	if !maps.Equal(sums(t, root), home) {
+		t.Fatal("a move with settings through a link changed a file")
 	}
 }

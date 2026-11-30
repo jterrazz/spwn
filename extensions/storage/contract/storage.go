@@ -127,8 +127,8 @@ var (
 	Unsaid = extension.Mode{
 		Code:   "storage.unsaid",
 		Type:   extension.Failed,
-		When:   "the tool did not say where it keeps its folder now, as a path below the home, so nothing moved",
-		Repair: "check that the tool runs on This Mac, then run it again",
+		When:   "the tool's settings do not say where it keeps its folder now as a path below the home, so nothing moved",
+		Repair: "set the place in the tool's settings as a path below the home, then run it again",
 	}
 	Held = extension.Mode{
 		Code:   "storage.held",

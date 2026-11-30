@@ -20,19 +20,21 @@ var Keeps = []Kept{
 	{Plugin: "xcode", Folders: []string{"Library/Developer/Xcode/DerivedData"}},
 }
 
-// value: a folder a plugin's tool kept in the home before it was told to keep it elsewhere, and the command that has
-// the tool say, as a whole path, where it keeps it now.
+// value: a folder a plugin's tool kept in the home before it was told to keep it elsewhere, and where the tool reads
+// where it keeps it now: the file of its settings in the home, and the key that names the place.
 type Left struct {
-	Plugin string
-	Folder string
-	Asks   []string
+	Plugin   string
+	Folder   string
+	Settings string
+	Key      string
 }
 
-// invariant: a move takes only the folder of this table, and moves it to where the tool says it keeps it now: the
-// place is the tool's answer, read below the home, so no file of this tree names a place of the roots the system gives
-// a program (rules K-05 and M-05), and a tool that keeps it where it is has nothing to move.
+// invariant: a move takes only the folder of this table, and moves it to where the tool's settings say it keeps it
+// now, read from its file with no program run, so asking leaves the home as it was: the place is the settings' own
+// value, read below the home, so no file of this tree names a place of the roots the system gives a program (rules
+// K-05 and M-05), and a tool whose settings name no place keeps it where it is and has nothing to move.
 var Leaves = []Left{
-	{Plugin: "npm", Folder: ".npm", Asks: []string{"npm", "config", "get", "cache"}},
+	{Plugin: "npm", Folder: ".npm", Settings: ".npmrc", Key: "cache"},
 }
 
 // value: what a plugin's erase takes, as a person reads it before typing its name again.

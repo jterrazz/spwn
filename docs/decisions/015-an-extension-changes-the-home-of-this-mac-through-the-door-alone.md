@@ -9,19 +9,20 @@ Storage erases what a plugin keeps and moves a folder a tool left at the root of
 
 ## Decision
 
-The door gains two acts on a folder, and an extension reaches them through one new concept of the API, `Machine.Home`, which also reads a whole path a program answered below the home.
+The door gains two acts on a folder, and an extension reaches them through one new concept of the API, `Machine.Home`, which also reads a small file of the home and a whole path below it.
 
 - `Erase` takes a folder whole or nothing: it surveys the folder first, refuses a folder on another disk, and removes a link as a name, never what it leads to.
 - `Move` loses no file. It surveys the source and refuses a link, a file of two names, anything but a file or a folder, and another disk, before any copy. It copies into a temporary folder beside the destination, holds each copy to the sum of its source, lands by an exclusive rename, and only then removes the source, each file only if its sum is still the one copied. A move interrupted before it lands leaves the source whole.
 - `Machine.Home` answers the home of This Mac through that door, for an extension granted `host-files`; every other machine answers `extension.no-home`.
 - What an extension may erase is its own table, typed by a plugin's name and never by a path, and that table names none of the released Spwn's folders and none of the roots the system gives a program: rules K-05 and M-05 refuse a file that does.
-- What an extension may move is the folder of its own table a plugin left, and the place it lands at is never named by the extension: the tool says where it keeps that folder now (`npm config get cache`), and `Home.Within` reads that whole path below the home, or refuses it. So K-05 holds whole: no file of this tree names a folder of the roots the system gives, and a tool that still keeps its folder where it is has nothing to move.
+- What an extension may move is the folder of its own table a plugin left, and the place it lands at is never named by the extension: the tool's own settings say where it keeps that folder now, read from their file in the home through the door (`Home.Read`, the `cache=` of `.npmrc`), with no program run. A `~/` value is read below the home and a whole one by `Home.Within`; any other is refused, and settings that name no place keep the folder where it is. So K-05 holds whole: the table names the tool's file of settings and its key, never a destination, and no file of this tree names a folder of the roots the system gives.
+- Of the two ways to learn the place, the move reads the settings rather than runs the tool and undoes its trace. Asking where something lives must leave the machine as it found it, and every run of `npm config get cache` makes the cache folder it names, even with `--logs-max=0` (npm 11.19.1, Ubuntu 24.04, 2026-11-30), so a move that asked npm would always find its destination taken. Reading runs no program, makes nothing and costs one small read. The rule read is the one the npm model in `specs/systems` answers by, held to cases run against the real npm.
 - An erase and a move ask for a name typed again, `--confirm <name>`; `--yes` answers nothing.
 
 ## Consequences
 
-- The API is 20. An extension that never asks for the home is unchanged.
+- The API is 21. An extension that never asks for the home is unchanged.
 - A move follows the tool's settings and never writes one: a tool whose settings were never moved has nothing to move. The door refuses onto anything, including a cache the same tool rebuilt there, where ADR-006 dropped that copy.
-- A move runs one program of the tool on This Mac before anything changes, so a tool that is not installed answers `storage.unsaid` and nothing moves.
+- A move runs no program: it follows the tool's settings file alone. npm also reads `npm_config_cache` from its environment, which the move does not read: the environment of a shell npm runs in is not the engine's, and no brick reads an environment. A cache set that way leaves the folder where it is, since the settings name no place, and nothing moves.
 - A move holds both copies at once until it lands, so it needs the free space of the folder it moves.
 - The door's acts are proved once, by the suite every door passes and by the hazards only a real folder holds, so an extension proves its table and its refusals and never its own file walk.

@@ -28,7 +28,7 @@ It is the second extension, in the same form as `accounts` with a different shap
 - What a machine's disk holds and has free, and the rule of when it is nearly full.
 - What of a machine's home its tools rebuild, a folder per plugin, named by its whole path from the home the machine names once, and sized by `du` on its own file system with no link followed, within 30 seconds a folder: a folder not there is no row, one that could not be read or was too slow to size is named with why, never sized.
 - What a plugin keeps in the home of This Mac that nothing rebuilds, and its erase: every folder judged before any goes, listed in the question, and taken only once the plugin's name is typed again; `--yes` answers nothing.
-- The folder a plugin's tool left in the home of This Mac before its settings sent it elsewhere, and its move: to where the tool itself says it keeps it now, read as a whole path below the home, and only once the plugin's name is typed again; a place that holds anything is never replaced.
+- The folder a plugin's tool left in the home of This Mac before its settings sent it elsewhere, and its move: to where the tool's own settings say it keeps it now, read from their file with no program run and as a path below the home, and only once the plugin's name is typed again; a place that holds anything is never replaced.
 - The calls `storage.show`, `storage.free`, `storage.erase` and `storage.move`, and every error code that starts with `storage.`.
 - The key `storage` of a Machinefile, the page `storage`, the check `nearly-full`.
 - The contract `Images` and its adapters: where the host keeps the images of its machines.
