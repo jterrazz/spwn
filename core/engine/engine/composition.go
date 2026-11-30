@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"time"
 
 	"spwn.sh/core/engine/device"
@@ -15,6 +16,7 @@ import (
 	"spwn.sh/core/engine/engine/internal/application/gateway"
 	"spwn.sh/core/engine/engine/internal/infrastructure/books"
 	"spwn.sh/core/engine/engine/internal/infrastructure/process"
+	"spwn.sh/core/engine/engine/internal/infrastructure/releases"
 	"spwn.sh/core/engine/findings"
 	needing "spwn.sh/core/engine/findings/contract"
 	"spwn.sh/core/engine/host"
@@ -30,11 +32,11 @@ import (
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/channel"
 	"spwn.sh/core/kernel/configuration"
-	"spwn.sh/core/kernel/effect"
 	"spwn.sh/core/kernel/page"
 	"spwn.sh/core/kernel/record"
 	"spwn.sh/core/kernel/schema"
 	"spwn.sh/core/kernel/secret"
+	"spwn.sh/core/plugin"
 )
 
 // value: where the program runs: its project folder, the current one when empty. Everything else about how it runs
@@ -42,13 +44,17 @@ import (
 type World struct {
 	Project string
 	// value: the effects of the plugins of the store, as the list of the store gives them; the core names none.
-	Effects []effect.Effect
+	Effects []plugin.Effect
 	// value: the sections of the configuration the faces of the program declare, resolved beside the engine's and
 	// listed by it; the core reads none of them.
 	Faces []configuration.Section
 	// value: the stores the primitives of the program keep in the memory, each declared by its primitive and opened
 	// on the shelf the engine answers.
 	Stores []record.Store
+	// value: the plugins of the Library the program lists beside the engine: a plugin's file by its Library name, and
+	// the names of every plugin; none for a program with no Library.
+	Plugin  func(ctx context.Context, name string) (raw []byte, found bool, err error)
+	Plugins func(ctx context.Context) ([]string, error)
 	// value: the process the engine runs in and when it was composed, which `engine.status` says.
 	PID   int
 	Since time.Time
@@ -57,7 +63,48 @@ type World struct {
 	// that reads none.
 	Process Process
 	Log     Log
+	// value: where the program is installed and the page of its releases, as its face found them; none for a program
+	// composed for its declarations alone.
+	Install Installed
 }
+
+// value: what `upgrade` replaces and asks: the version the program was built as, `dev` for a build of the sources;
+// the page of its releases; the folder that holds its app, by its door and its path, none when it runs from no app;
+// the app's name there and the path of the program inside it. What `uninstall` takes away besides lies in the folder
+// `.local` of the home: given by its door for a proof, or opened on the home the configuration names as the call runs.
+type Installed struct {
+	Version  string
+	Releases Releases
+	Apps     systemfiles.Files
+	At       string
+	App      string
+	Program  string
+	Local    systemfiles.Files
+	// value: the signatures of the apps, read before a new app takes the place of the one that runs.
+	Signatures systemfiles.Signatures
+	// value: the vault's door to the keychain of this Mac, which keeps every secret and which `uninstall` empties of
+	// the program's items through the vault alone; none is the door of a Mac that reaches no keychain.
+	Keychain Keychain
+}
+
+type (
+	Keychain = vault.Keychain
+	Releases = gateway.Releases
+	Release  = gateway.Release
+)
+
+// value: the page of Spwn's releases on GitHub, fetched through the door to the programs of this Mac.
+func ReleasesOf(mac systemfiles.Runner) Releases {
+	return releases.GitHub{Mac: mac}
+}
+
+// value: the section of the configuration the engine reads of its own upgrade: whether it may ask the page of its
+// releases at all.
+type Upgrades struct {
+	Ask bool `json:"ask" default:"true" help:"whether Spwn may ask the page of its releases for a newer version of itself; false keeps it from ever asking"`
+}
+
+var upgrades = configuration.Declare[Upgrades]("upgrade", "How Spwn learns of a newer version of itself.")
 
 // value: the engine, composed: its calls, the calls a brick above may ask, every part that gives through the API,
 // the ones of the spaces first, every section of the configuration, the socket it answers on, the folder of the program's state and the folder of its data, which holds the folder of the machines, each
@@ -107,6 +154,10 @@ type Core struct {
 	// value: the link of this Mac, composed once the program knows every call it answers and their channels: its door
 	// answers those calls behind the book, and what each Mac it dials needs is listed beside this Mac's.
 	Link func(build channel.Build, channels []channel.Description, program []call.Handler) link.Link
+	// value: what every part sets right on this Mac as the engine opens, once its memory is open and before it takes
+	// a call, and what every part lets go as it ends, which the engine waits for before it exits.
+	Open func(ctx context.Context) error
+	End  func(ctx context.Context)
 }
 
 // invariant: a channel of security is a guard: when the identity of a device, what a part was granted, the
@@ -133,6 +184,7 @@ type (
 	Configuration = gateway.Configuration
 	Clock         = gateway.Clock
 	Process       = gateway.Process
+	Trial         = gateway.Trial
 	Log           = gateway.Log
 )
 
@@ -141,6 +193,7 @@ type (
 type unheld struct{}
 
 func (unheld) End(bool)                              {}
+func (unheld) Try(Trial)                             {}
 func (unheld) Held() bool                            { return false }
 func (unheld) Answers() bool                         { return false }
 func (unheld) Foreign() string                       { return "" }
@@ -182,7 +235,7 @@ type Given struct {
 	// value: the files of the project, read and written through the door below its folder alone, which the engine
 	// opened once as it composed: the folder it opened, known by its identity, whatever is at its path later.
 	Files   systemfiles.Files
-	Effects []effect.Effect
+	Effects []plugin.Effect
 	Keys    []extension.Key
 	Checks  []extension.Check
 	// value: the pages that say a line of a machine, each with its line read through the handle of who gave it.
@@ -191,6 +244,11 @@ type Given struct {
 	Needs func(ctx context.Context, machine string) []needing.Need
 	// value: the handle of a part on a machine, scoped by what the part declared, as the engine opens it.
 	Open func(part extension.Extension) host.Open
+	// value: the shelf of the memory, which refuses every read and write until the engine opened it, for the stores a
+	// space declares; and the plugins of the Library, as the program hands them.
+	Shelf   record.Shelf
+	Plugin  func(ctx context.Context, name string) (raw []byte, found bool, err error)
+	Plugins func(ctx context.Context) ([]string, error)
 	// value: whether the engine of this Mac made the machine of that name, read from the fleet once a space gave it.
 	Made func(ctx context.Context, machine string) (bool, error)
 }
@@ -229,6 +287,9 @@ type Spaces struct {
 	// value: the door to the programs of the Mac the engine runs on, which the engine's own bricks run through; with
 	// none, they run nothing.
 	Mac systemfiles.Runner
+	// value: the one port of root of a machine, which the admin steps a part declares run through, given what tells
+	// whether Spwn made a machine; with none, every plan of admin steps is refused before anything runs.
+	Root func(made func(ctx context.Context, machine string) (bool, error)) func(ctx context.Context, machine extension.Machine) (systemfiles.RootPort, error)
 }
 
 // invariant: the one place the configuration of the program is read from the process: its file and its environment.
@@ -276,14 +337,23 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	for _, given := range extensions {
 		switches.Names = append(switches.Names, given.Name)
 	}
+	var home string
+	var port func(ctx context.Context, machine extension.Machine) (systemfiles.RootPort, error)
+	if spaces.Root != nil {
+		port = spaces.Root(fleet.Made)
+	}
 	open := func(part extension.Extension) host.Open {
 		return func(ctx context.Context, name string) (extension.Machine, error) {
 			if err := fleet.Find(ctx, name); err != nil {
 				return nil, err
 			}
-			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: folder, Values: resolved[part.Name], Kept: kept, Switches: *switches}
+			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: folder, Values: resolved[part.Name], Kept: kept, Switches: *switches, Port: port}
 			if name == extension.ThisMac {
 				handle.Process = world.PID
+				handle.Installs = system.Installs()
+				if home != "" {
+					handle.Home = func() (systemfiles.Files, error) { return system.Folder(home) }
+				}
 			}
 			return host.Scoped(part, handle), nil
 		}
@@ -296,7 +366,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		jobs    []application.Job
 	)
 	held := map[string]bool{}
-	effects := make([]effect.Effect, 0, len(world.Effects))
+	effects := make([]plugin.Effect, 0, len(world.Effects))
 	for _, given := range world.Effects {
 		if err := given.Sound(); err != nil {
 			return Core{}, host.Refused.Of("the effect " + given.Name + ": " + err.Error())
@@ -309,8 +379,13 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		}
 		held[given.Name] = true
 		set := given.Set
-		given.Set = func(value string) ([]effect.Step, error) {
+		given.Set = func(value string) ([]plugin.Step, error) {
 			steps, err := set(value)
+			for i := 0; err == nil && i < len(steps); i++ {
+				if said := plugin.Said(steps[i]); said != nil {
+					err = host.Refused.Of("the effect " + given.Name + ", step " + strconv.Itoa(i+1) + ": " + said.Error())
+				}
+			}
 			if err == nil {
 				err = asUser(steps)
 			}
@@ -387,9 +462,9 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	}
 	peers := &call.Router{}
 	linked := &link.Link{}
-	var shelf record.Shelf
-	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers, Reporters: func() []findings.Reporter { return Reporting(*linked) }, Shelf: func() record.Shelf { return shelf }})
-	handed := Given{Files: folder, Effects: effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open, Made: fleet.Made}
+	shelf := &opened{}
+	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers, Reporters: func() []findings.Reporter { return Reporting(*linked) }, Shelf: func() record.Shelf { return shelf.Shelf }})
+	handed := Given{Files: folder, Effects: effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open, Shelf: shelf, Plugin: world.Plugin, Plugins: world.Plugins, Made: fleet.Made}
 	var above []extension.Extension
 	if spaces.Parts != nil {
 		above = spaces.Parts(handed)
@@ -417,12 +492,12 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		return Core{}, err
 	}
 	remembered := memory.Compose(memory.Given{Stores: stores, Chain: migrations.Chain()})
-	shelf = remembered.Shelf
+	shelf.Shelf = remembered.Shelf
 	switches.Book = application.OpenSwitches(remembered.Shelf)
 	maps.Copy(kept, books.Open(shelved, remembered.Shelf))
 	var families []string
 	devices := device.Compose(device.Given{Shelf: remembered.Shelf, Clock: clock, Families: func() []string { return families }})
-	secrets := vault.Compose(vault.Given{Shelf: remembered.Shelf, Clock: clock, Machines: fleet.Names})
+	secrets := vault.Compose(vault.Given{Shelf: remembered.Shelf, Clock: clock, Machines: fleet.Names, Keychain: world.Install.Keychain})
 	var pages []Page
 	for _, part := range parts {
 		for _, shown := range part.Pages {
@@ -435,6 +510,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			sections = append(sections, host.Section(part))
 		}
 	}
+	sections = append(sections, upgrades)
 	sections = append(sections, spaces.Sections...)
 	sections = append(sections, world.Faces...)
 	file, err := source.File()
@@ -466,10 +542,22 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		log = unwritten{}
 	}
 	path, _ := source.Variable("PATH")
-	home, _ := source.Variable("HOME")
+	home, _ = source.Variable("HOME")
+	given := world.Install
+	install := application.Install{
+		Version: given.Version, Releases: given.Releases, Ask: configuration.Read[Upgrades](resolved[upgrades.Name]).Ask,
+		Apps: given.Apps, At: given.At, App: given.App, Program: given.Program, Mac: spaces.Mac, Signatures: given.Signatures, Forget: secrets.Forget, Asking: make(chan struct{}, 1),
+	}
+	if state != "" {
+		install.Home = filepath.Dir(filepath.Dir(state))
+		install.Local = func() (systemfiles.Files, error) { return system.Folder(install.Home) }
+	}
+	if given.Local != nil {
+		install.Local = func() (systemfiles.Files, error) { return given.Local, nil }
+	}
 	engine := application.Engine{
 		Extensions: extensions, Sections: sections, Resolved: resolved, Fleet: fleet, Clock: clock, Jobs: jobs,
-		PID: world.PID, Since: world.Since, Socket: socket, Process: process, Log: log,
+		PID: world.PID, Since: world.Since, Socket: socket, Process: process, Log: log, Install: install,
 	}
 	calls := slices.Concat(fleet.given.Calls, []call.Handler{
 		call.Bind(contract.StatusOf, engine.Status),
@@ -482,6 +570,8 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		call.BindPlan(contract.RestartOf, engine.Restart, engine.RestartPlan),
 		call.Bind(contract.DoctorOf, engine.Doctor),
 		call.BindFollow(contract.LogsOf, engine.Logs),
+		call.BindPlan(contract.UpgradeOf, engine.Upgrade, engine.UpgradePlan),
+		call.BindPlan(contract.UninstallOf, engine.Uninstall, engine.UninstallPlan),
 		call.Bind(contract.On, switches.Turn(true)),
 		call.Bind(contract.Off, switches.Turn(false)),
 	})
@@ -517,16 +607,39 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	for _, face := range world.Faces {
 		faced[face.Name] = resolved[face.Name]
 	}
-	unheld := []string{contract.DoctorOf.Name, contract.LogsOf.Name}
+	unheld := []string{contract.DoctorOf.Name, contract.LogsOf.Name, contract.UninstallOf.Name}
 	project := world.Project
 	if project == "" {
 		project = "."
 	}
 	join := func(build channel.Build, channels []channel.Description, program []call.Handler) link.Link {
-		*linked = link.Compose(link.Given{Build: build, Channels: channels, Calls: devices.Door(program), Recognize: devices.Recognize, Tried: needs.Tried})
+		*linked = link.Compose(link.Given{Build: build, Channels: channels, Calls: devices.Door(program), Recognize: devices.Recognize, Named: devices.Named, Own: devices.Own, Sign: devices.Sign, Proves: devices.Proves, Tried: needs.Tried})
 		return *linked
 	}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join}, nil
+	opens := func(ctx context.Context) error {
+		var failed error
+		for _, part := range parts {
+			if part.Opens == nil {
+				continue
+			}
+			mac, err := open(part)(ctx, extension.ThisMac)
+			if err != nil {
+				continue
+			}
+			if err := part.Opens(ctx, mac); err != nil && failed == nil {
+				failed = host.Refused.Because(part.Name+": as the engine opens", err)
+			}
+		}
+		return failed
+	}
+	ends := func(ctx context.Context) {
+		for _, part := range parts {
+			if part.Ends != nil {
+				part.Ends(ctx)
+			}
+		}
+	}
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join, Open: opens, End: ends}, nil
 }
 
 // invariant: what another Mac needs is read through its link, from each Mac this one dialed whose channel of needs
@@ -552,21 +665,27 @@ func Reporting(linked link.Link) []findings.Reporter {
 	return reporters
 }
 
+// value: the shelf of the memory as the bricks of the spaces are handed it, before the memory is composed: the
+// engine composes the memory from what every part declares, so the shelf is put in it right after.
+type opened struct {
+	record.Shelf
+}
+
 // value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the
 // histories of the parts add theirs.
-var stores = []record.Store{application.Store, device.Store, application.Followed, vault.Store, findings.Store}
+var stores = []record.Store{application.Store, device.Store, application.Followed, vault.Store, findings.Store, findings.ClearedStore}
 
 // invariant: every step an extension or an effect plans runs as the user. A step is an admin step only where the
 // manifest of its plugin says `needs: sudo`, and neither an extension nor an effect is handed one, so a step that
 // claims root is refused; so is a step that reaches root by itself, which only an admin step may do, through the one
 // port of root. Either refuses its whole plan before anything runs.
-func asUser(steps []effect.Step) error {
+func asUser(steps []extension.Step) error {
 	for _, step := range steps {
-		switch {
-		case step.Root:
-			return systemfiles.NotAdmin.Of(step.Does)
-		case len(step.Run) > 0 && system.Escalates(step.Run[0]):
-			return systemfiles.Escalates.Of(step.Does)
+		switch run := step.Run(); {
+		case step.Root():
+			return systemfiles.NotAdmin.Of(step.Does())
+		case len(run) > 0 && system.Escalates(run[0]):
+			return systemfiles.Escalates.Of(step.Does())
 		}
 	}
 	return nil

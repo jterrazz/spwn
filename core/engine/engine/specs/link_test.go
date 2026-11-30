@@ -13,7 +13,6 @@ import (
 	permissions "spwn.sh/core/engine/permissions/contract"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
-	"spwn.sh/core/kernel/channel"
 	"spwn.sh/core/kernel/record"
 )
 
@@ -110,10 +109,13 @@ func TestAMacThatTriedACallAnsweredHereAloneIsANeedOfTheMacItReached(t *testing.
 	if said := studio.list(t); !slices.Equal(said, honest) {
 		t.Fatalf("an honest listing: studio lists %q, want %q", said, honest)
 	}
-	studio.mac.Link.Serve(context.Background(), mini.mac.Line, channel.Frame{Call: contract.Clear.Name, Input: []byte(`{"id":"00000000"}`)}.Written())
+	mini.mac.Forge(studio.mac, mini.mac.Line, contract.Clear.Name, `{"id":"00000000"}`)
 	tried := "This Mac: mini tried once to reach what this Mac answers to itself alone, and nothing it sent ran"
 	if said, want := studio.list(t), []string{tried, "This Mac: studio is full", "mini: mini is full"}; !slices.Equal(said, want) {
 		t.Errorf("studio lists %q, want %q", said, want)
+	}
+	if _, err := mini.mac.Dial(studio.mac); err != nil {
+		t.Fatal(err)
 	}
 	if said, want := mini.list(t), []string{"This Mac: mini is full", "studio: studio is full"}; !slices.Equal(said, want) {
 		t.Errorf("mini is told what studio's book holds: %q, want %q", said, want)

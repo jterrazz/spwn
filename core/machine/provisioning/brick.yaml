@@ -6,7 +6,7 @@ needs:
     - core/machine/machinefile
     - core/machine/machine
     - core/machine/setting
-    - core/machine/app
+    - core/machine/plugin
 publishes:
     calls:
         - machinefile.diff

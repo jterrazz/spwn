@@ -1,7 +1,9 @@
+awake/a-lid-held-closed-asks-once-and-sleeps-again-at-its-end.md
 device/a-mac-with-no-enclave-holds-no-device-key.md
 device/an-unattended-key-signs-with-no-presence-asked.md
 device/the-device-key-is-made-once-in-the-enclave.md
 device/the-head-is-a-keychain-item-of-its-own.md
+engine/a-signed-upgrade-keeps-its-team-and-its-grants.md
 hypervisor/a-boot-behind-the-mac-runs-and-leases.md
 hypervisor/a-bridged-guest-is-addressed-by-arp.md
 hypervisor/a-mac-with-no-default-route-refuses-a-bridged-start.md

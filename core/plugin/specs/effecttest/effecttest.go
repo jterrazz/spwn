@@ -55,8 +55,8 @@ func vouched(manifest plugin.Manifest, given plugin.Effect, values ...string) []
 	var findings []string
 	claims := func(how string, steps []plugin.Step) {
 		for i, step := range steps {
-			if step.Root {
-				findings = append(findings, fmt.Sprintf("%s: %s, step %d (%s) claims root, and the manifest does not say it needs the rights of an administrator", given.Name, how, i+1, step.Does))
+			if step.Root() {
+				findings = append(findings, fmt.Sprintf("%s: %s, step %d (%s) claims root, and the manifest does not say it needs the rights of an administrator", given.Name, how, i+1, step.Does()))
 			}
 		}
 	}
@@ -77,8 +77,9 @@ func vouched(manifest plugin.Manifest, given plugin.Effect, values ...string) []
 // 0. What each program reads of the machine after the taking back is what it read before the value was set, so an
 // undo that takes away what the machine already held is refused; and so are its files, so an undo that leaves a file
 // no program reads any more is refused too. Every file the value or its undo changes on the way is one the effect
-// declares, so the files a setting changes are a part of those it says. Every finding is said, system by system,
-// value by value, ground by ground.
+// declares, so the files a setting changes are a part of those its steps say. A set stopped after any of its steps,
+// as a run killed there leaves it, is finished by the next: set again, the machine is as one whole set leaves it, so
+// the undo that follows takes it back whole. Every finding is said, system by system, value by value, ground by ground.
 func check(given plugin.Effect, values ...string) []string {
 	if err := given.Sound(); err != nil {
 		return []string{given.Name + ": " + err.Error()}
@@ -99,6 +100,14 @@ func check(given plugin.Effect, values ...string) []string {
 				findings = append(findings, fmt.Sprintf("%s on %s: %q is refused: %v", given.Name, system.Name, value, err))
 				continue
 			}
+			if unsaid := unsound(steps); len(unsaid) > 0 {
+				ran = true
+				for _, finding := range unsaid {
+					findings = append(findings, fmt.Sprintf("%s on %s: set %q, %s", given.Name, system.Name, value, finding))
+				}
+				continue
+			}
+			declared := writes(append(slices.Clone(steps), given.Undo...))
 			runs := programs(append(slices.Clone(steps), given.Undo...))
 			if !system.Has(runs) {
 				continue
@@ -114,8 +123,12 @@ func check(given plugin.Effect, values ...string) []string {
 				}
 				machine := system.Boot(grounds[ground])
 				before, held := machine.Observe(), maps.Clone(machine.State.Files)
-				findings = append(findings, run(machine, where, value, "set", steps)...)
-				set := maps.Clone(machine.State.Files)
+				failed := run(machine, where, value, "set", steps)
+				findings = append(findings, failed...)
+				set, whole := maps.Clone(machine.State.Files), machine.Observe()
+				if len(failed) == 0 {
+					findings = append(findings, finished(system, grounds[ground], where, value, steps, whole, set)...)
+				}
 				findings = append(findings, run(machine, where, value, "undo", given.Undo)...)
 				after := machine.Observe()
 				switch left := changed(held, machine.State.Files); {
@@ -125,7 +138,7 @@ func check(given plugin.Effect, values ...string) []string {
 				case len(left) > 0:
 					findings = append(findings, fmt.Sprintf("%s: set %q then undo leaves %s", where, value, strings.Join(left, "; ")))
 				}
-				for _, file := range undeclared(given.Files, machine.State.Home, held, set, machine.State.Files) {
+				for _, file := range undeclared(declared, machine.State.Home, held, set, machine.State.Files) {
 					findings = append(findings, fmt.Sprintf("%s: set %q or its undo changes the file %s, which the effect does not declare", where, value, file))
 				}
 			}
@@ -135,6 +148,51 @@ func check(given plugin.Effect, values ...string) []string {
 		findings = append(findings, given.Name+": no fake system has the programs its steps run")
 	}
 	return findings
+}
+
+// invariant: a set stopped after each of its steps but the last, then set again from there, leaves the machine as
+// one whole set does: what each program reads, and every file. A run of the next set that fails is said too.
+func finished(system systems.System, ground map[string]string, where, value string, steps []plugin.Step, whole map[string][]string, files map[string]string) []string {
+	var findings []string
+	for stopped := 1; stopped < len(steps); stopped++ {
+		machine := system.Boot(ground)
+		if failed := run(machine, where, value, "set", steps[:stopped]); len(failed) > 0 {
+			return append(findings, failed...)
+		}
+		next := fmt.Sprintf("set again after a set stopped after step %d", stopped)
+		if failed := run(machine, where, value, next, steps); len(failed) > 0 {
+			findings = append(findings, failed...)
+			continue
+		}
+		switch again := machine.Observe(); {
+		case !maps.EqualFunc(whole, again, slices.Equal):
+			findings = append(findings, fmt.Sprintf("%s: set %q stopped after step %d then set again leaves %s, where a whole set leaves %s", where, value, stopped, said(apart(again, whole)), said(apart(whole, again))))
+		case !maps.Equal(files, machine.State.Files):
+			findings = append(findings, fmt.Sprintf("%s: set %q stopped after step %d then set again leaves %s, where a whole set does not", where, value, stopped, strings.Join(changed(files, machine.State.Files), "; ")))
+		}
+	}
+	return findings
+}
+
+// value: what a step of an effect fails to say, each with its place: a step that is not sound, or cannot say its writes.
+func unsound(steps []plugin.Step) []string {
+	var findings []string
+	for i, given := range steps {
+		if err := plugin.Said(given); err != nil {
+			findings = append(findings, fmt.Sprintf("step %d (%s): %v", i+1, given.Does(), err))
+		}
+	}
+	return findings
+}
+
+// value: every file the steps say they may change, each once.
+func writes(steps []plugin.Step) []string {
+	var files []string
+	for _, given := range steps {
+		files = append(files, given.Files()...)
+	}
+	slices.Sort(files)
+	return slices.Compact(files)
 }
 
 // value: what each program reads of a machine of each system that has the programs of the steps, booted on a ground
@@ -170,12 +228,12 @@ func Reads(given plugin.Effect, value, ground string) (map[string]map[string][]s
 func run(machine *systems.Machine, where, value, phase string, steps []plugin.Step) []string {
 	var findings []string
 	for i, step := range steps {
-		answer, err := machine.Run(step.Run, "")
+		answer, err := machine.Run(step.Run(), "")
 		switch {
 		case err != nil:
-			findings = append(findings, fmt.Sprintf("%s: %s %q, step %d (%s): %v", where, phase, value, i+1, step.Does, err))
+			findings = append(findings, fmt.Sprintf("%s: %s %q, step %d (%s): %v", where, phase, value, i+1, step.Does(), err))
 		case answer.Exit != 0:
-			findings = append(findings, fmt.Sprintf("%s: %s %q, step %d (%s): `%s` exits %d", where, phase, value, i+1, step.Does, strings.Join(step.Run, " "), answer.Exit))
+			findings = append(findings, fmt.Sprintf("%s: %s %q, step %d (%s): `%s` exits %d", where, phase, value, i+1, step.Does(), strings.Join(step.Run(), " "), answer.Exit))
 		}
 	}
 	return findings
@@ -231,8 +289,8 @@ func undeclared(declared []string, home string, states ...map[string]string) []s
 func programs(steps []plugin.Step) []string {
 	var named []string
 	for _, step := range steps {
-		if len(step.Run) > 0 && !slices.Contains(named, step.Run[0]) {
-			named = append(named, step.Run[0])
+		if run := step.Run(); len(run) > 0 && !slices.Contains(named, run[0]) {
+			named = append(named, run[0])
 		}
 	}
 	return named

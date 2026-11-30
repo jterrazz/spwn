@@ -80,7 +80,6 @@ permissions.ask
 permissions.list
 plugins.install
 plugins.list
-plugins.matrix
 plugins.move
 plugins.remove
 plugins.show

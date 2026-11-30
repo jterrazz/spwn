@@ -1445,13 +1445,13 @@ flowchart BT
         core_kernel_command["command"]
         core_kernel_configuration["configuration"]
         core_kernel_confirmation["confirmation"]
-        core_kernel_effect["effect"]
         core_kernel_failure["failure"]
         core_kernel_generator["generator"]
         core_kernel_page["page"]
         core_kernel_record["record"]
         core_kernel_schema["schema"]
         core_kernel_secret["secret"]
+        core_kernel_step["step"]
     end
 
     subgraph core_extension["core/extension"]
@@ -1480,6 +1480,7 @@ flowchart BT
         core_machine_machine["machine"]
         core_machine_machinefile["machinefile"]
         core_machine_overview["overview"]
+        core_machine_plugin["plugin"]
         core_machine_setting["setting"]
     end
 
@@ -1504,6 +1505,7 @@ flowchart BT
     subgraph extensions["extensions"]
         extensions_accounts["accounts"]
         extensions_activity["activity"]
+        extensions_automations["automations"]
         extensions_awake["awake"]
         extensions_example["example"]
         extensions_storage["storage"]
@@ -1527,9 +1529,11 @@ flowchart BT
 
     core_engine --> core_kernel
     core_engine --> core_extension
+    core_engine --> core_plugin
 
     core_machine --> core_kernel
     core_machine --> core_extension
+    core_machine --> core_plugin
     core_machine --> core_engine
 
     core_agent --> core_kernel

@@ -3,6 +3,7 @@ package specs_test
 import (
 	"context"
 	"encoding/json"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -86,8 +87,8 @@ func TestTheKeyPlansTheSignInsThatAreMissing(t *testing.T) {
 	e := accounts.Extension()
 	dev := extensiontest.NewMachine("dev", e).Answer("ada\n", 0, "gh", "api", "user", "--jq", ".login")
 	steps, err := e.Keys[0].Plan(context.Background(), dev, json.RawMessage(`["gh","npm"]`))
-	want := []extension.Step{{Does: "sign dev in to npm", Run: []string{"npm", "login"}}}
-	if err != nil || len(steps) != 1 || steps[0].Does != want[0].Does || !slices.Equal(steps[0].Run, want[0].Run) {
+	want := extension.WritesUnknown("sign dev in to npm", []string{"npm", "login"}, "the tool signed in to keeps its credentials where it chooses")
+	if err != nil || len(steps) != 1 || !reflect.DeepEqual(steps[0], want) {
 		t.Errorf("got %+v, %v", steps, err)
 	}
 	if slices.Contains(dev.Ran, "npm login") {

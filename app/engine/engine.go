@@ -18,6 +18,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
+	core "spwn.sh/core/engine/engine"
 	"spwn.sh/core/engine/engine/contract"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/command"
@@ -67,6 +68,11 @@ type Process struct {
 	// value: what gives back the rights of an administrator a child of a plan may have left when it was killed before
 	// its end; none gives back nothing.
 	Forget func(ctx context.Context) error
+	// value: what the parts set right as the engine opens, once its memory is open; none sets nothing. What it refuses
+	// is written in the log, and the engine opens all the same.
+	Open func(ctx context.Context) error
+	// value: what the parts let go as the engine ends, which it waits for before it exits; none lets go nothing.
+	End func(ctx context.Context)
 }
 
 // value: what a run that ended on a restart answers, for its face to start the engine again in the same process.
@@ -100,7 +106,8 @@ func of(st unix.Stat_t) identity { return identity{dev: uint64(st.Dev), ino: st.
 // it, and so does anything there that is no socket: it removes only a socket that answers nobody. It binds the
 // socket 0600, writes its pid in the lock once the socket is bound and nothing refused it, answers one connection per call, and removes its socket
 // when it ends. What refused it is returned, for its face to tell. Before anything, it gives back once the rights
-// of an administrator a killed child of a plan may have left; one it could not give back refuses it.
+// of an administrator a killed child of a plan may have left; one it could not give back refuses it. Once open, the
+// parts set right what an engine killed before them left set, and however it ends, it waits for them to let go.
 func (p Process) Run(ctx context.Context) error {
 	if p.Forget != nil {
 		if err := p.Forget(ctx); err != nil {
@@ -172,6 +179,14 @@ func (p Process) Run(ctx context.Context) error {
 		end()
 	}()
 	write(log, "engine", "opened, pid "+strconv.Itoa(os.Getpid()))
+	if p.Open != nil {
+		if err := p.Open(ctx); err != nil {
+			write(log, "engine", err.Error())
+		}
+	}
+	if p.End != nil {
+		defer p.End(context.WithoutCancel(ctx))
+	}
 	p.Life.hold()
 	asked := make(chan struct{})
 	watching, unwatch := context.WithCancel(ctx)
@@ -724,6 +739,7 @@ type Life struct {
 	State   string
 	holding atomic.Bool
 	ending  atomic.Int32
+	trial   atomic.Pointer[core.Trial]
 }
 
 const (
@@ -736,6 +752,27 @@ func (l *Life) End(again bool) {
 		return
 	}
 	l.ending.CompareAndSwap(0, map[bool]int32{false: quitting, true: restarting}[again])
+}
+
+func (l *Life) Try(trial core.Trial) {
+	if l == nil || !l.holding.Load() {
+		return
+	}
+	if l.ending.CompareAndSwap(0, restarting) {
+		l.trial.Store(&trial)
+	}
+}
+
+// value: the new build the engine was asked to open on trial as it ended, if one was.
+func (l *Life) Trial() (core.Trial, bool) {
+	if l == nil {
+		return core.Trial{}, false
+	}
+	trial := l.trial.Load()
+	if trial == nil {
+		return core.Trial{}, false
+	}
+	return *trial, true
 }
 
 func (l *Life) Held() bool { return l != nil && l.holding.Load() }
@@ -785,6 +822,26 @@ func (l *Life) First(name string, search []string) (string, bool) {
 		return candidate, own != nil && os.SameFile(info, own)
 	}
 	return "", false
+}
+
+// invariant: the program is installed when the file this process runs, links followed, is the program at `inside`
+// in a folder whose name ends in `.app`: what is answered is the folder that holds that app, by its path, and the
+// app's name there. A program run from anywhere else is installed nowhere, and nothing is read to say it but the
+// file it runs.
+func Installed(inside string) (at, app string, found bool) {
+	running, err := os.Executable()
+	if err != nil {
+		return "", "", false
+	}
+	resolved, err := filepath.EvalSymlinks(running)
+	if err != nil {
+		return "", "", false
+	}
+	bundle, cut := strings.CutSuffix(resolved, string(filepath.Separator)+inside)
+	if !cut || !strings.HasSuffix(bundle, ".app") {
+		return "", "", false
+	}
+	return filepath.Dir(bundle), filepath.Base(bundle), true
 }
 
 // value: the log the engine writes in the folder of the program's state, read as `logs` reads it, and how often a
@@ -977,4 +1034,133 @@ func Restart() error {
 		return Unplaced.Because("the program", err)
 	}
 	return Unplaced.Because(program, syscall.Exec(program, os.Args, syscall.Environ()))
+}
+
+// invariant: a run that ended on a restart starts again in this process, by its own program: as the build on trial
+// when one was asked, then again as the build put back when the trial failed. It answers the status the engine on
+// trial ended with, or why it could not start again.
+func (p Process) Again(ctx context.Context) (int, error) {
+	trial, on := p.Life.Trial()
+	if !on {
+		return 0, Restart()
+	}
+	program, err := os.Executable()
+	if err != nil {
+		return 0, Unplaced.Because("the program", err)
+	}
+	exit, err := p.Try(ctx, trial, program, os.Args[1:], TrialWait)
+	if err != nil && failure.From(err).Mode.Code == contract.RolledBack.Code {
+		return 0, Restart()
+	}
+	return exit, err
+}
+
+// value: how long a new build on trial has to answer its first hello, and how long it has to end once told to.
+const (
+	TrialWait = 60 * time.Second
+	trialEnd  = 5 * time.Second
+)
+
+// invariant: a new build on trial runs as the engine in a child of this process, which holds the same stdin, says on
+// the same streams, and is handed every signal this process gets, so Spwn Next still holds one process whose end is
+// the engine's. Its first hello is `engine.status` answered on the socket with the child's own pid. Once it answered,
+// the trial is kept and this process lives as long as the child, ending with its status. A child that ends, or gives
+// no hello within wait, is told to end, then killed, and the trial put back: the answer is `engine.rolled-back`, for
+// the face to start the build put back in this process; a trial that could not be put back is its failure. Each
+// outcome is a line of the engine's log.
+func (p Process) Try(ctx context.Context, trial core.Trial, program string, args []string, wait time.Duration) (int, error) {
+	held, _ := p.Held.(*os.File)
+	child, err := os.StartProcess(program, append([]string{program}, args...), &os.ProcAttr{Files: []*os.File{held, os.Stdout, os.Stderr}})
+	if err != nil {
+		return 0, p.back(ctx, trial, "it could not start: "+err.Error())
+	}
+	exited := make(chan int, 1)
+	go func() {
+		ended, err := child.Wait()
+		if err != nil {
+			exited <- -1
+			return
+		}
+		exited <- ended.ExitCode()
+	}()
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, syscall.SIGTERM, syscall.SIGINT)
+	defer signal.Stop(signals)
+	go func() {
+		for s := range signals {
+			_ = child.Signal(s)
+		}
+	}()
+	deadline := time.NewTimer(wait)
+	defer deadline.Stop()
+	tick := time.NewTicker(100 * time.Millisecond)
+	defer tick.Stop()
+	for !p.greeted(ctx, child.Pid) {
+		select {
+		case exit := <-exited:
+			return 0, p.back(ctx, trial, "it ended with "+strconv.Itoa(exit)+" before its first hello")
+		case <-deadline.C:
+			_ = child.Signal(syscall.SIGTERM)
+			select {
+			case <-exited:
+			case <-time.After(trialEnd):
+				_ = child.Kill()
+				<-exited
+			}
+			return 0, p.back(ctx, trial, "it gave no hello in "+wait.String())
+		case <-tick.C:
+		}
+	}
+	if err := trial.Kept(ctx); err != nil {
+		p.note("engine", "version "+trial.Version+" answered, and the version before could not be kept as the way back: "+err.Error())
+	} else {
+		p.note("engine", "version "+trial.Version+" answered its first hello, and the version before is kept as the way back")
+	}
+	return <-exited, nil
+}
+
+func (p Process) back(ctx context.Context, trial core.Trial, why string) error {
+	if err := trial.Back(ctx); err != nil {
+		p.note("engine", "version "+trial.Version+" failed its trial, "+why+", and the version before could not be put back: "+err.Error())
+		return err
+	}
+	p.note("engine", "version "+trial.Version+" failed its trial, "+why+", and the version before is back")
+	return contract.RolledBack.Of(trial.Version + ": " + why)
+}
+
+// invariant: the hello is one call of `engine.status` on the socket, under its declaration, answered with the pid
+// said; anything else, a refusal or no answer within a second, is no hello.
+func (p Process) greeted(ctx context.Context, pid int) bool {
+	var meta call.Meta
+	for _, handler := range p.Calls {
+		if handler.Meta().Name == contract.StatusOf.Name {
+			meta = handler.Meta()
+		}
+	}
+	if meta.Name == "" {
+		return false
+	}
+	ctx, cut := context.WithTimeout(ctx, time.Second)
+	defer cut()
+	answered, err := command.Remote(meta, func() (io.ReadWriteCloser, error) {
+		return net.DialTimeout("unix", p.socket(), time.Second)
+	}).Invoke(ctx, json.RawMessage(`{}`), nil)
+	status, ok := answered.(contract.Status)
+	return err == nil && ok && status.PID == pid
+}
+
+// invariant: a line of the engine's log written with no engine open, through the trusted folder as the engine writes
+// it; a folder or a log that refuses it keeps nothing, and refuses nothing.
+func (p Process) note(from, says string) {
+	folder, refused := p.held()
+	if refused != nil {
+		return
+	}
+	defer unix.Close(folder)
+	log, refused := p.logged(folder)
+	if refused != nil {
+		return
+	}
+	defer log.Close()
+	write(log, from, says)
 }

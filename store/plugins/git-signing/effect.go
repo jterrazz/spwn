@@ -31,10 +31,9 @@ func Effect() plugin.Effect {
 		Summary: "Whether the machine signs its commits, with its own key.",
 		Set:     signing,
 		Undo: []plugin.Step{
-			{Does: "stop reading the signing spwn wrote", Run: []string{"git", "config", "--global", "--fixed-value", "--unset-all", reads, named}},
-			{Does: "remove the file of the signing spwn wrote", Run: []string{"rm", "-f", own}},
+			plugin.Writes("stop reading the signing spwn wrote", []string{"git", "config", "--global", "--fixed-value", "--unset-all", reads, named}, global),
+			plugin.Writes("remove the file of the signing spwn wrote", []string{"rm", "-f", own}, own),
 		},
-		Files: []string{own, global},
 	}
 }
 
@@ -53,9 +52,9 @@ func signing(value string) ([]plugin.Step, error) {
 		return nil, errors.New("it is `on` or `off`")
 	}
 	return []plugin.Step{
-		{Does: "make the folder the signing is written in", Run: []string{"mkdir", "-p", path.Dir(own)}},
-		{Does: "sign with the machine's own key", Run: []string{"git", "config", "--file", own, "gpg.format", "ssh"}},
-		{Does: does, Run: []string{"git", "config", "--file", own, "commit.gpgsign", sign}},
-		{Does: "read the signing after the user's own keys", Run: []string{"git", "config", "--global", "--add", reads, named}},
+		plugin.Writes("make the folder the signing is written in", []string{"mkdir", "-p", path.Dir(own)}),
+		plugin.Writes("sign with the machine's own key", []string{"git", "config", "--file", own, "gpg.format", "ssh"}, own),
+		plugin.Writes(does, []string{"git", "config", "--file", own, "commit.gpgsign", sign}, own),
+		plugin.Writes("read the signing after the user's own keys", []string{"git", "config", "--global", "--add", reads, named}, global),
 	}, nil
 }

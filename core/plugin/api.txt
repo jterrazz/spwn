@@ -1,12 +1,10 @@
-api: 5
+api: 6
 
-const API = 5
+const API = 6
 
-type (
-	Effect	= effect.Effect
+func Said(given Step) error
 
-	Step	= effect.Step
-)
+func Writes(does string, run []string, files ...string) Step
 
 type App struct {
 	Bundle		string
@@ -19,6 +17,16 @@ type App struct {
 type Cookies struct {
 	Domains	[]string
 	Names	[]string
+}
+
+type Effect struct {
+	Name	string
+
+	Summary	string
+
+	Set	func(value string) ([]Step, error)
+
+	Undo	[]Step
 }
 
 type File struct {
@@ -76,6 +84,8 @@ type Skill struct {
 type Source struct {
 	Repo string
 }
+
+type Step = step.Step
 
 var (
 	name	= schema.String(schema.Pattern(`^[a-z][a-z0-9-]*$`, "lowercase letters, digits and dashes"))
@@ -161,6 +171,8 @@ var method = schema.Object("a method", "How an app is installed on one system.",
 		schema.Arm(f, one, "script", &m.Script, schema.Maybe(script), "A way: a script, fetched or written here.", schema.Effect)
 		schema.Arm(f, one, "path", &m.Path, schema.List(filled, schema.AtLeast(1)), "A way: the folders the system already holds the command in.", schema.Effect)
 	})
+
+var named = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
 var retired = []schema.Hint{
 	schema.Retired("manifest", "a plugin says its kind and no number, so remove the line"),

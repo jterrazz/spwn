@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"spwn.sh/core/engine/host"
+	"spwn.sh/core/engine/system"
+	systemfiles "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/kernel/configuration"
@@ -25,8 +27,11 @@ type Machine struct {
 
 	unplugged  bool
 	engine     int
+	port       systemfiles.RootPort
 	configured map[string]string
 	remembered map[string][]json.RawMessage
+	home       string
+	installed  []string
 }
 
 func NewMachine(name string, of extension.Extension) *Machine {
@@ -60,6 +65,132 @@ func (m *Machine) Hosting(engine int) *Machine {
 }
 
 func (m *Machine) Engine() int { return m.engine }
+
+// value: the machine's one port of root gives its rights, and writes on its line each step it is asked (`asked: `),
+// each command it runs as root (`root: `) and its end (`ended`); a command answers the exit it is told. With none told,
+// the port is the one a host has while no face draws its question, which refuses every plan.
+func (m *Machine) Admitting(exit int) *Machine {
+	m.port = &admitting{machine: m, exit: exit}
+	return m
+}
+
+type admitting struct {
+	machine *Machine
+	exit    int
+}
+
+func (p *admitting) Authorize(_ context.Context, steps []systemfiles.Admin) (systemfiles.Authorized, error) {
+	for _, step := range steps {
+		p.machine.Ran = append(p.machine.Ran, "asked: "+strings.Join(append([]string{step.Command.Program}, step.Command.Args...), " "))
+	}
+	return p, nil
+}
+
+func (p *admitting) Run(_ context.Context, command systemfiles.Command) (systemfiles.Ran, error) {
+	p.machine.Ran = append(p.machine.Ran, "root: "+strings.Join(append([]string{command.Program}, command.Args...), " "))
+	return systemfiles.Ran{Exit: p.exit}, nil
+}
+
+func (p *admitting) End(context.Context) error {
+	p.machine.Ran = append(p.machine.Ran, "ended")
+	return nil
+}
+
+// invariant: a plan reaches the port of the machine as the core hands it, scoped by what the extension declares:
+// an extension that asks for a plan it does not declare is refused here as it is in the program.
+func (m *Machine) Root(ctx context.Context, plan string) (extension.Rooted, error) {
+	port := m.port
+	if port == nil {
+		port = system.Host("")
+	}
+	return host.Scoped(m.of, rootOnly{port: port, of: m.of}).Root(ctx, plan)
+}
+
+// value: a handle that reaches root alone, so the scope the core puts on it is the one that checks the plan.
+type rootOnly struct {
+	extension.Machine
+	port systemfiles.RootPort
+	of   extension.Extension
+}
+
+func (r rootOnly) Root(ctx context.Context, name string) (extension.Rooted, error) {
+	plan, _ := host.Plan(r.of, name)
+	return host.Root(ctx, r.port, plan)
+}
+
+// value: the machine's home is a real folder, reached through the one door of files the engine opens on the home of
+// the Mac it runs on, links and all; and the programs installed at those paths. With no home, the machine is one the
+// engine holds no door to.
+func (m *Machine) Homed(folder string, installed ...string) *Machine {
+	m.home, m.installed = folder, installed
+	return m
+}
+
+// invariant: a file of the home is reached as the core hands it, scoped by what the extension declares, through the
+// real door of files.
+func (m *Machine) Read(ctx context.Context, folder, name string) ([]byte, error) {
+	m.Ran = append(m.Ran, "read: "+folder+"/"+name)
+	return host.Scoped(m.of, m.door()).Read(ctx, folder, name)
+}
+
+func (m *Machine) Remove(ctx context.Context, folder, name string) error {
+	m.Ran = append(m.Ran, "remove: "+folder+"/"+name)
+	return host.Scoped(m.of, m.door()).Remove(ctx, folder, name)
+}
+
+func (m *Machine) Installed(ctx context.Context, path string) (bool, error) {
+	return host.Scoped(m.of, m.door()).Installed(ctx, path)
+}
+
+// value: a handle that reaches the files of the home alone, as the engine's handle of the Mac it runs on does.
+type homeOnly struct {
+	extension.Machine
+	name      string
+	home      string
+	installed []string
+}
+
+func (m *Machine) door() homeOnly {
+	return homeOnly{name: m.name, home: m.home, installed: m.installed}
+}
+
+func (h homeOnly) files() (systemfiles.Files, error) {
+	if h.home == "" {
+		return nil, systemfiles.NoDoor.Of(h.name)
+	}
+	return system.Folder(h.home)
+}
+
+func (h homeOnly) Read(ctx context.Context, folder, name string) ([]byte, error) {
+	files, err := h.files()
+	if err != nil {
+		return nil, err
+	}
+	read, err := files.Read(ctx, folder+"/"+name, 1<<20)
+	if err != nil {
+		return nil, err
+	}
+	return read.Bytes, nil
+}
+
+func (h homeOnly) Remove(ctx context.Context, folder, name string) error {
+	files, err := h.files()
+	if err != nil {
+		return err
+	}
+	read, err := files.Read(ctx, folder+"/"+name, 1<<20)
+	if err != nil {
+		return err
+	}
+	return files.Remove(ctx, folder+"/"+name, read.Seen)
+}
+
+func (h homeOnly) Installed(_ context.Context, path string) (bool, error) {
+	if h.home == "" {
+		return false, systemfiles.NoDoor.Of(h.name)
+	}
+	return slices.Contains(h.installed, path), nil
+}
 
 // invariant: the extension is on for a machine of the kit: what turns it off is the engine's, proved by its own specs.
 func (m *Machine) TurnedOn(context.Context) (bool, error) { return true, nil }

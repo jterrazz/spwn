@@ -6,6 +6,7 @@ import (
 	"io"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"spwn.sh/core"
 	"spwn.sh/core/engine/engine"
@@ -75,13 +76,29 @@ type Composed struct {
 	Keep func(ctx context.Context, name string, err error) error
 	// value: the link of this Mac, on every call the program answers and their channels.
 	Link link.Link
+	// value: what every part sets right on this Mac as the engine opens, and lets go as it ends.
+	Open func(ctx context.Context) error
+	End  func(ctx context.Context)
 }
+
+// value: the program inside the app of Spwn, by its path there.
+const Inside = "Contents/Resources/bin/" + Program
 
 // invariant: the program is the core, the primitives it lists, and the extensions of `extensions.go`; nothing else is
 // linked. The sections its faces read are resolved beside the core's, and the process it runs in and the log it reads
-// are the ones its face hands, none for a program composed for its declarations alone.
-func Compose(process core.Process, log core.Log) (Composed, error) {
-	return Over(core.World{Effects: store.Effects, Faces: faces, Process: process, Log: log}, Extensions...)
+// are the ones its face hands, none for a program composed for its declarations alone. It is installed in the app
+// its face found, by the folder that holds it and its name there, and nowhere when none is found; it asks its
+// releases on GitHub and reads the signatures of its apps with codesign, both through the one door.
+func Compose(process core.Process, log core.Log, at, app string) (Composed, error) {
+	install := engine.Installed{Version: configuration.Version, Releases: engine.ReleasesOf(system.Programs()), Signatures: system.Codesign(system.Programs())}
+	if at != "" {
+		apps, err := system.Folder(at)
+		if err != nil {
+			return Composed{}, err
+		}
+		install.Apps, install.At, install.App, install.Program = apps, at, app, Inside
+	}
+	return Over(core.World{Effects: store.Effects, Faces: faces, Process: process, Log: log, Install: install}, Extensions...)
 }
 
 // invariant: the program composes with any list of extensions, the empty one included: the proofs hand it none, or
@@ -89,12 +106,15 @@ func Compose(process core.Process, log core.Log) (Composed, error) {
 // The primitives it lists stand beside the core, the Library over what ships and the project.
 func Over(world core.World, extensions ...extension.Extension) (Composed, error) {
 	world.Stores = append(slices.Clone(world.Stores), journal.Store)
+	var read Shelved
+	world.Plugin = func(ctx context.Context, name string) ([]byte, bool, error) { return read.Plugin(ctx, name) }
+	world.Plugins = func(ctx context.Context) ([]string, error) { return read.Plugins(ctx) }
 	composed, err := core.Compose(world, extensions...)
 	if err != nil {
 		return Composed{}, err
 	}
 	kept := journal.Compose(composed.Shelf, composed.Now)
-	read, err := Shelve(Shelf{Project: composed.Project, Data: composed.Data, Path: composed.Path, Home: composed.Home, Sources: composed.Sources})
+	read, err = Shelve(Shelf{Project: composed.Project, Data: composed.Data, Path: composed.Path, Home: composed.Home, Sources: composed.Sources})
 	if err != nil {
 		return Composed{}, err
 	}
@@ -105,7 +125,7 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 	}
 	cli := configuration.Read[CLI](composed.Faces[faces[0].Name])
 	linked := composed.Link(channel.Build{}, channels, calls)
-	return Composed{Calls: calls, Parts: composed.Parts, Bare: bared(extensions), Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep, Link: linked}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Bare: bared(extensions), Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep, Link: linked, Open: composed.Open, End: composed.End}, nil
 }
 
 // value: the call each extension names as its bare noun, by the name of the extension.
@@ -182,7 +202,36 @@ type Shelf struct {
 type Shelved struct {
 	Calls []call.Handler
 	Files func(ctx context.Context, name string) (map[string][]byte, error)
+	Names func(ctx context.Context, kind string) ([]string, error)
 	Yours string
+}
+
+// invariant: a plugin's file is the one file of its entry under `plugins/`: a name the Library does not hold, or holds
+// as another kind, is no plugin, and every other failure of the read is said.
+func (s Shelved) Plugin(ctx context.Context, name string) ([]byte, bool, error) {
+	if s.Files == nil {
+		return nil, false, nil
+	}
+	entry, err := s.Files(ctx, name)
+	if is(err, shelved.NoFile) || is(err, shelved.BadName) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	for file, raw := range entry {
+		if strings.HasPrefix(file, "plugins/") && strings.Count(file, "/") == 1 && strings.HasSuffix(file, ".yaml") {
+			return raw, true, nil
+		}
+	}
+	return nil, false, nil
+}
+
+func (s Shelved) Plugins(ctx context.Context) ([]string, error) {
+	if s.Names == nil {
+		return nil, nil
+	}
+	return s.Names(ctx, "plugin")
 }
 
 // invariant: the Library is handed every folder through the one door: his project, a folder he names and each copy
@@ -210,7 +259,7 @@ func Shelve(at Shelf) (Shelved, error) {
 		Git:     system.Git(system.Programs(), at.Path, at.Home, copies),
 		Copies:  shelved.Copies{At: copies, Open: open},
 	}
-	return Shelved{Calls: library.Compose(given), Files: library.Files(given), Yours: given.Root}, nil
+	return Shelved{Calls: library.Compose(given), Files: library.Files(given), Names: library.Names(given), Yours: given.Root}, nil
 }
 
 // invariant: a name whose source holds no file of it, or that names no source this Mac follows, is an entry not found,

@@ -15,6 +15,7 @@ var ruleI10 = Rule{ID: "I-10", Name: "the skeleton imports nothing it replaces",
 // the system on a descriptor are the engine's, which holds its folder by one, and its memory's, which is opened
 // in that folder. The driver of the database is imported by the adapter of the memory alone, and what the driver
 // is built on by nothing of the tree. The framework of the code rules is the laws' alone: they are written for it.
+// The ssh of the link is its door's alone, which proves both device keys with it.
 // invariant: the folder of these rules may import each of them too.
 var libraries = map[string][]string{
 	"modernc.org/sqlite":               {memoryAdapter},
@@ -41,7 +42,12 @@ var libraries = map[string][]string{
 	"github.com/golangci/plugin-module-register/register": {},
 	"golang.org/x/tools":                                  {},
 	"golang.org/x/tools/go/analysis":                      {},
+	"golang.org/x/crypto":                                 {},
+	"golang.org/x/crypto/ssh":                             {sshAdapter},
 }
+
+// value: the one folder that speaks ssh: the link's door and its dial.
+const sshAdapter = linkDoor + "/internal/infrastructure/door"
 
 // value: the one folder that imports the driver of the database.
 const memoryAdapter = "core/engine/memory/internal/infrastructure/sqlite"

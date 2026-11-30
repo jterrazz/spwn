@@ -39,6 +39,18 @@ var (
 		When:   "the channel asked is not one this build describes, so there is no description of it to give",
 		Repair: "ask the description of a channel this build's hello marks",
 	}
+	Unproved = failure.Mode{
+		Code:   "link.unproved",
+		Type:   failure.Refused,
+		When:   "the hello was not signed by the key the link proved, for the challenge this Mac drew for it, so nothing of it is read",
+		Repair: "open the link again from the other Mac: each hello is signed anew by its device key",
+	}
+	Replayed = failure.Mode{
+		Code:   "link.replayed",
+		Type:   failure.Refused,
+		When:   "the frame was already received, or follows an earlier hello, so it is not answered again",
+		Repair: "ask the call again: each frame is counted once, on the hello it follows",
+	}
 	Answered = failure.Mode{
 		Code:   "link.answered",
 		Type:   failure.Refused,
