@@ -1,0 +1,9 @@
+description: a clone into a folder that holds a file is refused before any address is reached, and the folder is kept
+fixture: ./__fixtures__/held/
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -c core.hooksPath=/dev/null -c protocol.allow=never -c protocol.https.allow=always -c protocol.ssh.allow=always clone --quiet --no-checkout --no-tags -- https://github.com/acme/tools.git copy
+      exit: 128
+      stderr: |
+          fatal: destination path 'copy' already exists and is not an empty directory.

@@ -1,0 +1,10 @@
+description: a fetch into a copy from a local file is refused, when only https and ssh are allowed
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: init --quiet copy
+      exit: 0
+    - command: -c core.hooksPath=/dev/null -c protocol.allow=never -c protocol.https.allow=always -c protocol.ssh.allow=always -C copy fetch --quiet --no-tags -- file:///srv/tools.git HEAD
+      exit: 128
+      stderr: |
+          fatal: transport 'file' not allowed
