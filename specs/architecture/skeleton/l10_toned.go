@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-var L10 = Rule{ID: "L-10", Name: "a row is given a tone, never a colour", Protects: "what a person sees is said the same to a pipe: the tones are one closed list of the command line, each with what it means, a presenter names one, and the one adapter that knows who reads writes the escape of the terminal", Check: Tree.toned}
+var ruleL10 = Rule{ID: "L-10", Name: "a row is given a tone, never a colour", Protects: "what a person sees is said the same to a pipe: the tones are one closed list of the command line, each with what it means, a presenter names one, and the one adapter that knows who reads writes the escape of the terminal", Check: Tree.toned}
 
 // invariant: a row is given a tone, never a colour. The tones are one closed list of the command line, each with
 // what it means; a presenter names one, and the adapter that knows who reads is the one place that turns it into an

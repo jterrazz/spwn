@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-var D04 = Rule{ID: "D-04", Name: "a display never fetches", Protects: "a display draws the document it is given, so every face shows the same thing: it imports its own files, the generated types of its contract, the API and ui", Check: Tree.displays}
+var ruleD04 = Rule{ID: "D-04", Name: "a display never fetches", Protects: "a display draws the document it is given, so every face shows the same thing: it imports its own files, the generated types of its contract, the API and ui", Check: Tree.displays}
 
 var fetches = regexp.MustCompile(`\b(fetch|XMLHttpRequest|WebSocket|EventSource)\b`)
 

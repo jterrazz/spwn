@@ -4,7 +4,7 @@ import (
 	"fmt"
 )
 
-var K02 = Rule{ID: "K-02", Name: "a configuration key is no setting and no key of a Machinefile", Protects: "how the PROGRAM runs is kept apart, by name, from a state of the owner's machine and from what a machine should be", Check: Tree.configured}
+var ruleK02 = Rule{ID: "K-02", Name: "a configuration key is no setting and no key of a Machinefile", Protects: "how the PROGRAM runs is kept apart, by name, from a state of the owner's machine and from what a machine should be", Check: Tree.configured}
 
 func (t Tree) configured() []string {
 	var v []string

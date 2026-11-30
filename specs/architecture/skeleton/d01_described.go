@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-var D01 = Rule{ID: "D-01", Name: "a folder is its README and its declaration", Protects: "a reader learns what a unit is for from one sentence, and the sentence cannot drift from the declaration", Check: Tree.described}
+var ruleD01 = Rule{ID: "D-01", Name: "a folder is its README and its declaration", Protects: "a reader learns what a unit is for from one sentence, and the sentence cannot drift from the declaration", Check: Tree.described}
 
 var statuses = []string{"outline", "living"}
 

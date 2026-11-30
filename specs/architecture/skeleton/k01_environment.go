@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-var K01 = Rule{ID: "K-01", Name: "only the adapter of the configuration reads the environment", Protects: "how the program runs is read once, in one place, and each unit is handed its own section: no unit reads a variable of its own", Check: Tree.environment}
+var ruleK01 = Rule{ID: "K-01", Name: "only the adapter of the configuration reads the environment", Protects: "how the program runs is read once, in one place, and each unit is handed its own section: no unit reads a variable of its own", Check: Tree.environment}
 
 var environment = regexp.MustCompile(`\bos\.(Getenv|LookupEnv|Environ|ExpandEnv)\b|\bprocess\.env\b|\bimport\.meta\.env\b`)
 

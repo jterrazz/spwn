@@ -4,7 +4,7 @@ import (
 	"fmt"
 )
 
-var F01 = Rule{ID: "F-01", Name: "product code never imports test code", Protects: "what ships links nothing written for a proof: a path that holds a `specs` folder is imported by a `_test.go` file or from under a `specs` folder, and by nothing else; the mark is a place, so the folder of a unit named so is the unit and no mark", Check: Tree.unproved}
+var ruleF01 = Rule{ID: "F-01", Name: "product code never imports test code", Protects: "what ships links nothing written for a proof: a path that holds a `specs` folder is imported by a `_test.go` file or from under a `specs` folder, and by nothing else; the mark is a place, so the folder of a unit named so is the unit and no mark", Check: Tree.unproved}
 
 // invariant: an import of a path that holds a marked folder is made by a proof: a `_test.go` file, or a file that
 // is itself under a marked folder. These laws are under the one of the root.

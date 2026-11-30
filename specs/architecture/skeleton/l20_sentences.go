@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-var L20 = Rule{ID: "L-20", Name: "no code of the command line forms a sentence", Protects: "a sentence a person reads has one owner: the unit whose call declares the failure or the finding, or the one list of messages of the command line, where an entry holds the sentence word for word or says it is owed", Check: Tree.sentences}
+var ruleL20 = Rule{ID: "L-20", Name: "no code of the command line forms a sentence", Protects: "a sentence a person reads has one owner: the unit whose call declares the failure or the finding, or the one list of messages of the command line, where an entry holds the sentence word for word or says it is owed", Check: Tree.sentences}
 
 var literal = regexp.MustCompile("\"(?:[^\"\\\\\n]|\\\\.)*\"|`[^`]*`")
 

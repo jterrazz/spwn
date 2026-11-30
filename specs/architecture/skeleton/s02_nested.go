@@ -6,7 +6,7 @@ import (
 	"slices"
 )
 
-var S02 = Rule{ID: "S-02", Name: "the store nests one way", Protects: "the four sizes of the store are read alone and compose upward: an image, a plugin, a kit of plugins, a template of an image and kits; nothing names what is above it, or beside it but a plugin it requires", Check: Tree.nested}
+var ruleS02 = Rule{ID: "S-02", Name: "the store nests one way", Protects: "the four sizes of the store are read alone and compose upward: an image, a plugin, a kit of plugins, a template of an image and kits; nothing names what is above it, or beside it but a plugin it requires", Check: Tree.nested}
 
 // value: the sizes of the store, the smallest first, and what each may name: the source it reaches, by the key that
 // names it. A template names an image and kits, a kit names plugins, a plugin names the plugins it requires.

@@ -1,0 +1,41 @@
+-- a brick that asks the system where the home is --
+core/machine/machine/composition.go: says os.UserHomeDir: where the program keeps its files is asked once, by core/kernel/configuration, and every path is handed down from it
+-- a brick that names a folder of the library of a Mac --
+core/machine/machine/composition.go: names the folder Library/Logs/spwn: the program keeps its files under the one leaf `spwn-next`, and under nothing else of the roots the system gives it
+-- a brick that joins a root by hand --
+core/machine/machine/composition.go: says Join(home, ".local": where the program keeps its files is asked once, by core/kernel/configuration, and every path is handed down from it
+-- a product that names no leaf --
+product.yaml: names no leaf: the one folder name the program keeps its files under, in lowercase letters, digits and dashes
+-- a leaf that is the name of the program --
+product.yaml: the leaf is `spwn`, the name of the program: the release this tree replaces keeps its files under that name, and the two share no path
+app/cli/main.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+app/extensions.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+app/program.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+core/agent/agent/contract/place.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+core/agent/agent/internal/application/place.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+core/engine/engine/composition.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+core/engine/host/host.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+core/extension/extension.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+core/kernel/command/command.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+core/machine/machine/composition.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+core/machine/machine/contract/list.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+core/machine/setting/composition.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+core/machine/setting/contract/set.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+core/machine/setting/internal/application/set.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+core/plugin/plugin.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+core/plugin/retired.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+extensions/accounts/contract/list.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+extensions/accounts/extension.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+extensions/accounts/internal/application/signins.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+extensions/awake/extension.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+extensions/example/extension.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+extensions/storage/extension.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+primitives/board/composition.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+primitives/board/contract/post.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+primitives/board/internal/application/board.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+primitives/board/internal/domain/board.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+primitives/board/internal/infrastructure/files/files.go: writes the leaf `spwn`: one constant of core/kernel/configuration says it, and every path is built from that
+-- a brick that names another folder of the roots --
+core/machine/machine/composition.go: names the folder .local/state/spwn: the program keeps its files under the one leaf `spwn-next`, and under nothing else of the roots the system gives it
+-- a second place that writes the leaf --
+core/machine/machine/composition.go: writes the leaf `spwn-next`: one constant of core/kernel/configuration says it, and every path is built from that

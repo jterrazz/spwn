@@ -6,7 +6,7 @@ import (
 	"path"
 )
 
-var V04 = Rule{ID: "V-04", Name: "an extension is a feature, never a thing a machine can have", Protects: "the list of extensions stays the short list of what spwn can do: an app, a setting or a skill is held by a plugin of the store", Check: Tree.features}
+var ruleV04 = Rule{ID: "V-04", Name: "an extension is a feature, never a thing a machine can have", Protects: "the list of extensions stays the short list of what spwn can do: an app, a setting or a skill is held by a plugin of the store", Check: Tree.features}
 
 // invariant: no extension has the name of a plugin of the store, or of a command a plugin provides.
 func (t Tree) features() []string {

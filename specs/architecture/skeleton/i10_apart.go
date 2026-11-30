@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-var I10 = Rule{ID: "I-10", Name: "the skeleton imports nothing it replaces", Protects: "the new tree builds and is read with the old one deleted", Check: Tree.apart}
+var ruleI10 = Rule{ID: "I-10", Name: "the skeleton imports nothing it replaces", Protects: "the new tree builds and is read with the old one deleted", Check: Tree.apart}
 
 var // value: the libraries the module may require, and the places that import each. The validator of JSON Schema,
 // and what it is built on, are held by these rules alone: they judge the generated schemas with it.

@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-var I16 = Rule{ID: "I-16", Name: "one door per real system", Protects: "a program is run and a file is written behind `core/engine/system`, the network is opened by `core/engine/link` and the face that listens, the database by `core/engine/memory`: the adapters still outside are a short list that only shrinks", Check: Tree.doors}
+var ruleI16 = Rule{ID: "I-16", Name: "one door per real system", Protects: "a program is run and a file is written behind `core/engine/system`, the network is opened by `core/engine/link` and the face that listens, the database by `core/engine/memory`: the adapters still outside are a short list that only shrinks", Check: Tree.doors}
 
 const systemDoor = "core/engine/system"
 

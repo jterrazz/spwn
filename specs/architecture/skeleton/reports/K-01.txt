@@ -1,0 +1,10 @@
+-- the application of an extension that reads a variable --
+extensions/accounts/internal/application/signins.go: says os.Getenv: only core/engine/engine/internal/infrastructure/process reads the environment; a unit declares its section of the configuration and is handed its values
+-- a brick of the core that reads a variable --
+core/machine/machine/composition.go: says os.LookupEnv: only core/engine/engine/internal/infrastructure/process reads the environment; a unit declares its section of the configuration and is handed its values
+-- a face that reads its own environment --
+app/desktop/src/window.ts: says process.env: only core/engine/engine/internal/infrastructure/process reads the environment; a unit declares its section of the configuration and is handed its values
+-- a display that reads the environment of its bundle --
+primitives/board/display/thread.ts: says import.meta.env: only core/engine/engine/internal/infrastructure/process reads the environment; a unit declares its section of the configuration and is handed its values
+-- the generic UI of the command line that reads who it prints for --
+app/cli/presentation/ui/colour.go: says os.Getenv: only core/engine/engine/internal/infrastructure/process reads the environment; a unit declares its section of the configuration and is handed its values

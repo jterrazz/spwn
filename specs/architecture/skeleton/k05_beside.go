@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-var K05 = Rule{ID: "K-05", Name: "the program keeps its files under one leaf", Protects: "this tree runs beside the release it replaces and shares no path with it: the product names one folder name, which is not the name of the program, one brick writes it, and no code names another folder of the roots the system gives", Check: Tree.beside}
+var ruleK05 = Rule{ID: "K-05", Name: "the program keeps its files under one leaf", Protects: "this tree runs beside the release it replaces and shares no path with it: the product names one folder name, which is not the name of the program, one brick writes it, and no code names another folder of the roots the system gives", Check: Tree.beside}
 
 var rootedPath = regexp.MustCompile(`(?:\.config|\.local/share|\.local/state|\.cache|Library/Application Support|Library/Caches|Library/Preferences|Library/Logs)/([A-Za-z0-9_.-]+)`)
 

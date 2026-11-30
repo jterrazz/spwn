@@ -1,0 +1,21 @@
+-- a Machine brick that needs an Agent brick --
+core/machine/setting: needs core/agent/agent, and core/machine does not import core/agent: zones import downward only
+-- the API that imports the core it is hosted by --
+core/extension/extension.go: imports core/machine/machine/contract, and core/extension does not import core/machine: zones import downward only
+-- a core brick that imports an extension --
+core/machine/setting/composition.go: imports extensions/storage, and core/machine does not import extensions: zones import downward only
+-- the specimen imported by code that is no proof --
+core/engine/engine/composition.go: imports extensions/example, and core/engine does not import extensions: zones import downward only
+-- the engine that imports a brick of a space --
+core/engine/engine/composition.go: imports core/machine/setting, and core/engine does not import core/machine: zones import downward only
+-- a primitive that imports the API --
+primitives/board/composition.go: imports core/extension, and primitives does not import core/extension: zones import downward only
+-- a need that names no brick --
+core/machine/image: needs core/machine/tunnels, which is no other brick
+-- a zone that imports no zone --
+primitives/zone.yaml: imports kernel, which is no other zone
+primitives/board: needs core/kernel/call, and primitives does not import core/kernel: zones import downward only
+primitives/board/contract/post.go: imports core/kernel/call, and primitives does not import core/kernel: zones import downward only
+-- two zones that import each other --
+core/kernel/zone.yaml: imports primitives, which imports it back
+primitives/zone.yaml: imports core/kernel, which imports it back

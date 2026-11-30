@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-var S14 = Rule{ID: "S-14", Name: "what is retired is kept apart", Protects: "a key a document no longer has is the words of a refusal, said out of kindness: every one is in the `retired.go` beside its description, which imports the schema alone, and no live description names an old shape", Check: Tree.retiredApart}
+var ruleS14 = Rule{ID: "S-14", Name: "what is retired is kept apart", Protects: "a key a document no longer has is the words of a refusal, said out of kindness: every one is in the `retired.go` beside its description, which imports the schema alone, and no live description names an old shape", Check: Tree.retiredApart}
 
 // value: the one file of a folder that names an old shape: the list of the keys its document no longer has.
 const retiredFile = "retired.go"

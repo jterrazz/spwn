@@ -10,7 +10,7 @@ import (
 	"unicode"
 )
 
-var L12 = Rule{ID: "L-12", Name: "the generic UI names no noun", Protects: "what draws a heading, fields, a table, lines and a refusal is the same for every call: no identifier or literal of it names a noun of the command line, in either number, so a feature never reaches it", Check: Tree.nounless}
+var ruleL12 = Rule{ID: "L-12", Name: "the generic UI names no noun", Protects: "what draws a heading, fields, a table, lines and a refusal is the same for every call: no identifier or literal of it names a noun of the command line, in either number, so a feature never reaches it", Check: Tree.nounless}
 
 const genericUI = "presentation/ui"
 

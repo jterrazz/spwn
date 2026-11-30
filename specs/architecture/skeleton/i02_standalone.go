@@ -4,7 +4,7 @@ import (
 	"fmt"
 )
 
-var I02 = Rule{ID: "I-02", Name: "a primitive needs no brick", Protects: "a primitive stands alone: it can be used, and judged, with nothing else of the product", Check: Tree.standalone}
+var ruleI02 = Rule{ID: "I-02", Name: "a primitive needs no brick", Protects: "a primitive stands alone: it can be used, and judged, with nothing else of the product", Check: Tree.standalone}
 
 func (t Tree) standalone() []string {
 	var v []string

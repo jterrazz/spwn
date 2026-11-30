@@ -1,0 +1,2 @@
+-- a primitive that needs a primitive --
+primitives/flow: needs primitives/board, and a brick of primitives needs no brick of it

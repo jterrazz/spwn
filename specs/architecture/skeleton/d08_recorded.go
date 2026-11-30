@@ -4,7 +4,7 @@ import (
 	"fmt"
 )
 
-var D08 = Rule{ID: "D-08", Name: "a kept record has one owner", Protects: "what only the owner can redo is kept in the memory of the engine under a name one brick declares, so the day the old memory is read each of its documents has one place to go: a brick of the engine or of a space keeps a record, a primitive keeps none, and an extension keeps a history", Check: Tree.recorded}
+var ruleD08 = Rule{ID: "D-08", Name: "a kept record has one owner", Protects: "what only the owner can redo is kept in the memory of the engine under a name one brick declares, so the day the old memory is read each of its documents has one place to go: a brick of the engine or of a space keeps a record, a primitive keeps none, and an extension keeps a history", Check: Tree.recorded}
 
 // invariant: a kept record has one owner. What only the owner can redo is kept in the memory of the engine under a
 // name one brick declares; a brick of the engine or of a space keeps one, a primitive stands alone and keeps none,

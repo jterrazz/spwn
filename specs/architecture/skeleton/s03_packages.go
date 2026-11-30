@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-var S03 = Rule{ID: "S-03", Name: "the code of a plugin imports the plugin API alone", Protects: "a plugin of the store is read, proved and deleted alone: its code is one effect beside its manifest, listed by one line of the store, that knows the plugin API and the standard library, and no extension, no API of extensions, no kernel and no brick; its proof may use the kits of the plugin API, under its `specs/`", Check: Tree.packages}
+var ruleS03 = Rule{ID: "S-03", Name: "the code of a plugin imports the plugin API alone", Protects: "a plugin of the store is read, proved and deleted alone: its code is one effect beside its manifest, listed by one line of the store, that knows the plugin API and the standard library, and no extension, no API of extensions, no kernel and no brick; its proof may use the kits of the plugin API, under its `specs/`", Check: Tree.packages}
 
 // value: the zones that are a source: the ones that list kinds.
 func (t Tree) sources() []string {

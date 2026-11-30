@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-var I11 = Rule{ID: "I-11", Name: "TypeScript keeps the same layers", Protects: "a brick reads the same in both languages: the same folder names, the same direction", Check: Tree.scriptLayers}
+var ruleI11 = Rule{ID: "I-11", Name: "TypeScript keeps the same layers", Protects: "a brick reads the same in both languages: the same folder names, the same direction", Check: Tree.scriptLayers}
 
 func (t Tree) scriptLayers() []string {
 	var v []string

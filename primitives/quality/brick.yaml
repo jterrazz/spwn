@@ -1,5 +1,5 @@
 brick: quality
-purpose: 'The lint, format and architecture rules a repository is judged by.'
-status: outline
-language: typescript
+purpose: 'The rule engine a repository is judged by: a rule as a row of a catalogue, its fixtures held to their exact reports, and the page of the catalogue.'
+status: living
+language: go
 needs: []

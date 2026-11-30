@@ -1,0 +1,16 @@
+-- the window that imports a domain --
+app/desktop/src/window.ts: imports primitives/spec/package/src/internal/domain/rule: a face holds no rule; it imports a display, the API, ui, its own files, and what the runtime gives it to ask with
+-- a fourth face of the program --
+app/menubar: a program has three faces, cli, engine, desktop: the window, the Guide and the menu bar are parts of the desktop
+-- a face that holds a domain --
+app/desktop/src/domain/rule.ts: a face holds no rule, so it holds no `domain/`: every rule is the core's
+-- the window that imports a library --
+app/desktop/src/window.ts: imports zod: a face holds no rule; it imports a display, the API, ui, its own files, and what the runtime gives it to ask with
+-- the application of the desktop that imports the shell --
+app/desktop/src/application/navigation/route.ts: imports @tauri-apps/api/core: the API of the shell is imported by `infrastructure/` and the composition alone; the application of a face knows no shell
+-- the application of the desktop that imports the renderer --
+app/desktop/src/application/page/state.ts: imports react: a page is drawn in `infrastructure/inbound` alone; the application of a face draws nothing, and what reaches out draws nothing
+-- an adapter that reaches out and draws --
+app/desktop/src/infrastructure/outbound/shell/macos.ts: imports react-dom/client: a page is drawn in `infrastructure/inbound` alone; the application of a face draws nothing, and what reaches out draws nothing
+-- a test library outside a test --
+app/desktop/src/window.ts: imports @jterrazz/test: a face holds no rule; it imports a display, the API, ui, its own files, and what the runtime gives it to ask with

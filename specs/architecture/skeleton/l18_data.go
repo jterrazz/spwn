@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-var L18 = Rule{ID: "L-18", Name: "`--json` is the data, never the drawing", Protects: "the one output that is a contract is the document a call answered, written as it is: its adapter imports nothing that draws, and a drawing is never serialised", Check: Tree.data}
+var ruleL18 = Rule{ID: "L-18", Name: "`--json` is the data, never the drawing", Protects: "the one output that is a contract is the document a call answered, written as it is: its adapter imports nothing that draws, and a drawing is never serialised", Check: Tree.data}
 
 // invariant: `--json` is the data, never the drawing. The adapter that writes it is handed the document a call
 // answered and imports nothing that draws; what draws is never serialised.

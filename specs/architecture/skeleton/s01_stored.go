@@ -7,7 +7,7 @@ import (
 	"slices"
 )
 
-var S01 = Rule{ID: "S-01", Name: "the store is entries, each declared", Protects: "everything installable by name is a folder and a manifest, of a kind the source lists", Check: Tree.stored}
+var ruleS01 = Rule{ID: "S-01", Name: "the store is entries, each declared", Protects: "everything installable by name is a folder and a manifest, of a kind the source lists", Check: Tree.stored}
 
 func (t Tree) stored() []string {
 	var v []string

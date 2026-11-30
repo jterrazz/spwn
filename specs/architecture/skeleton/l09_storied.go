@@ -7,7 +7,7 @@ import (
 	"slices"
 )
 
-var L09 = Rule{ID: "L-09", Name: "every command, option, refusal and sentence has a story", Protects: "what a person types and what a person reads is told by a document of the test framework that crosses the built program and asserts something, or waits on a list that only shrinks: each command, told by a run that asserts what it prints, each option and refusal its marks and its inputs give it, each message and exit status, and each failure and finding, told by the sentence a person reads and never by a code, which no run prints without `--json`", Check: Tree.storied}
+var ruleL09 = Rule{ID: "L-09", Name: "every command, option, refusal and sentence has a story", Protects: "what a person types and what a person reads is told by a document of the test framework that crosses the built program and asserts something, or waits on a list that only shrinks: each command, told by a run that asserts what it prints, each option and refusal its marks and its inputs give it, each message and exit status, and each failure and finding, told by the sentence a person reads and never by a code, which no run prints without `--json`", Check: Tree.storied}
 
 // invariant: every command, option, refusal and sentence has a story, or a line of a pending list that only
 // shrinks. What has neither is refused, and so is a line whose story is told, a line nothing owes, a story that

@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-var L13 = Rule{ID: "L-13", Name: "a presenter decides nothing", Protects: "the three outputs of one document say the same thing: a presenter draws what it is handed in its order, and a sort, a count, a comparison or a time is the engine's to answer", Check: Tree.undecided}
+var ruleL13 = Rule{ID: "L-13", Name: "a presenter decides nothing", Protects: "the three outputs of one document say the same thing: a presenter draws what it is handed in its order, and a sort, a count, a comparison or a time is the engine's to answer", Check: Tree.undecided}
 
 var deciding = []string{"sort", "slices", "maps", "math", "time"}
 

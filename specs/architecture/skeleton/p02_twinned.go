@@ -7,7 +7,7 @@ import (
 	"strconv"
 )
 
-var P02 = Rule{ID: "P-02", Name: "the API has one number in both languages", Protects: "what an extension imports in Go and in TypeScript is one API: the entry of `@spwn/extension` says the number `core/extension` is committed under, and its surface is read from that one file", Check: Tree.twinned}
+var ruleP02 = Rule{ID: "P-02", Name: "the API has one number in both languages", Protects: "what an extension imports in Go and in TypeScript is one API: the entry of `@spwn/extension` says the number `core/extension` is committed under, and its surface is read from that one file", Check: Tree.twinned}
 
 var scriptNumber = regexp.MustCompile(`(?m)^export const api = (\d+);$`)
 

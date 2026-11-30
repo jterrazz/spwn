@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-var M01 = Rule{ID: "M-01", Name: "what is replaced is reached through the bridges of one table", Protects: "the code that is replaced is not moved into the new tree: a face reaches it through a folder listed once, `Bridges`, so the swap is deleting each folder with its line, and it is done when the table is empty", Check: Tree.bridged}
+var ruleM01 = Rule{ID: "M-01", Name: "what is replaced is reached through the bridges of one table", Protects: "the code that is replaced is not moved into the new tree: a face reaches it through a folder listed once, `Bridges`, so the swap is deleting each folder with its line, and it is done when the table is empty", Check: Tree.bridged}
 
 func (t Tree) bridged() []string {
 	var v []string

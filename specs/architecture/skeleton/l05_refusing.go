@@ -5,7 +5,7 @@ import (
 	"slices"
 )
 
-var L05 = Rule{ID: "L-05", Name: "every call says what it refuses with", Protects: "a typed action shows the failures of its own call, and an absent list is not an empty one: each call a brick declares has an entry under `refuses`, an extension writes `refuses` in the entry of each command, and the entry of a call that refuses with nothing of its own is empty; each failure the call's declaration in Go names is on it", Check: Tree.refusing}
+var ruleL05 = Rule{ID: "L-05", Name: "every call says what it refuses with", Protects: "a typed action shows the failures of its own call, and an absent list is not an empty one: each call a brick declares has an entry under `refuses`, an extension writes `refuses` in the entry of each command, and the entry of a call that refuses with nothing of its own is empty; each failure the call's declaration in Go names is on it", Check: Tree.refusing}
 
 // invariant: every call says what it refuses with, in the declaration of the unit that owns it: a brick holds one
 // entry per call under `refuses`, an extension writes `refuses` in the entry of each command, and the entry of a call

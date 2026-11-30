@@ -5,7 +5,7 @@ import (
 	"slices"
 )
 
-var D07 = Rule{ID: "D-07", Name: "an extension declares its space", Protects: "a reader knows which of the three spaces a feature belongs to from its declaration, and the map shows it", Check: Tree.spaced}
+var ruleD07 = Rule{ID: "D-07", Name: "an extension declares its space", Protects: "a reader knows which of the three spaces a feature belongs to from its declaration, and the map shows it", Check: Tree.spaced}
 
 // invariant: an extension says which of the three spaces it adds a capability to.
 func (t Tree) spaced() []string {

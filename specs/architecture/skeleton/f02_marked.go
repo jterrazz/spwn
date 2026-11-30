@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-var F02 = Rule{ID: "F-02", Name: "test-only code lives in the marked places", Protects: "nothing that exists only for tests sits unmarked in the middle of product code: a fake, a stand-in and a suite are under the `specs` folder of their owner, or under the one of the root when several units share them", Check: Tree.marked}
+var ruleF02 = Rule{ID: "F-02", Name: "test-only code lives in the marked places", Protects: "nothing that exists only for tests sits unmarked in the middle of product code: a fake, a stand-in and a suite are under the `specs` folder of their owner, or under the one of the root when several units share them", Check: Tree.marked}
 
 var // value: the names a folder of test-only code is known by, each a whole segment of a path: a fake, a stand-in.
 testOnly = []string{"fake", "standin"}

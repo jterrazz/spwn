@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-var D02 = Rule{ID: "D-02", Name: "an outline is its README and its declaration, a living unit holds code", Protects: "code enters a unit in a pull request that flips its status, never unseen", Check: Tree.emptiness}
+var ruleD02 = Rule{ID: "D-02", Name: "an outline is its README and its declaration, a living unit holds code", Protects: "code enters a unit in a pull request that flips its status, never unseen", Check: Tree.emptiness}
 
 func (t Tree) emptiness() []string {
 	var v []string

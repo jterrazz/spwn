@@ -6,7 +6,7 @@ import (
 	"regexp"
 )
 
-var G04 = Rule{ID: "G-04", Name: "a generated type has no twin written by hand", Protects: "a shape Go declares has one owner: TypeScript is handed it generated, and a declaration of the same name written by hand is a second owner that drifts", Check: Tree.twins}
+var ruleG04 = Rule{ID: "G-04", Name: "a generated type has no twin written by hand", Protects: "a shape Go declares has one owner: TypeScript is handed it generated, and a declaration of the same name written by hand is a second owner that drifts", Check: Tree.twins}
 
 var generatedType = regexp.MustCompile(`(?m)^export (?:interface|type) (\w+)`)
 

@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-var P05 = Rule{ID: "P-05", Name: "a block and a page are one shape in both languages", Protects: "a face draws the blocks and lists the pages the engine wrote: each block `core/kernel/page` writes, and a page as `machines.show` and `extensions.list` list it, is read by `@spwn/extension` under the same keys, each optional on both sides or on neither, so a key one side changes is changed on the other in the same change; a block or a page one side writes and the other does not read differs too", Check: Tree.twinShapes}
+var ruleP05 = Rule{ID: "P-05", Name: "a block and a page are one shape in both languages", Protects: "a face draws the blocks and lists the pages the engine wrote: each block `core/kernel/page` writes, and a page as `machines.show` and `extensions.list` list it, is read by `@spwn/extension` under the same keys, each optional on both sides or on neither, so a key one side changes is changed on the other in the same change; a block or a page one side writes and the other does not read differs too", Check: Tree.twinShapes}
 
 const machinesContract = "core/machine/machine/contract"
 

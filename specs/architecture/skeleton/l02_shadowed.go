@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-var L02 = Rule{ID: "L-02", Name: "a word of the command line has one owner", Protects: "nothing an extension or a brick is named can take a word the program says already: a noun of the core, a word that stands alone, the hidden noun, a word the command line gave up; an extension gives calls under its own name alone", Check: Tree.shadowed}
+var ruleL02 = Rule{ID: "L-02", Name: "a word of the command line has one owner", Protects: "nothing an extension or a brick is named can take a word the program says already: a noun of the core, a word that stands alone, the hidden noun, a word the command line gave up; an extension gives calls under its own name alone", Check: Tree.shadowed}
 
 // invariant: a word of the command line has one owner. An extension is never named as a word the program says
 // already, alone or as a noun, nor as the hidden noun, and gives calls under its own name alone; a brick is never

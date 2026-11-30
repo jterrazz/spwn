@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-var I03 = Rule{ID: "I-03", Name: "no cycle of needs", Protects: "every brick can be built, proved and read before the bricks that need it", Check: Tree.acyclic}
+var ruleI03 = Rule{ID: "I-03", Name: "no cycle of needs", Protects: "every brick can be built, proved and read before the bricks that need it", Check: Tree.acyclic}
 
 func (t Tree) acyclic() []string {
 	var v []string

@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-var L19 = Rule{ID: "L-19", Name: "`--json` answers one envelope", Protects: "the wire of `--json` is reserved before any presenter is written: an answer is `data`, the document the call answered, then `citation`, where a person reads the same thing, null until one is printed; the command line declares the two keys and the one adapter that writes `--json` says both, so a citation breaks no reader the day it comes", Check: Tree.enveloped}
+var ruleL19 = Rule{ID: "L-19", Name: "`--json` answers one envelope", Protects: "the wire of `--json` is reserved before any presenter is written: an answer is `data`, the document the call answered, then `citation`, where a person reads the same thing, null until one is printed; the command line declares the two keys and the one adapter that writes `--json` says both, so a citation breaks no reader the day it comes", Check: Tree.enveloped}
 
 // value: the two keys of the envelope, in their order.
 var envelopeKeys = []string{"data", "citation"}

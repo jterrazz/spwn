@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-var R01 = Rule{ID: "R-01", Name: "only the list of a program names an extension", Protects: "an extension is added or deleted with an empty diff in the core, the primitives, ui and the faces", Check: Tree.unnamed}
+var ruleR01 = Rule{ID: "R-01", Name: "only the list of a program names an extension", Protects: "an extension is added or deleted with an empty diff in the core, the primitives, ui and the faces", Check: Tree.unnamed}
 
 func (t Tree) unnamed() []string {
 	var v []string

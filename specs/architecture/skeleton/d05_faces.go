@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-var D05 = Rule{ID: "D-05", Name: "a face holds no rule", Protects: "the program has three faces, and each is thin: the desktop app holds a display, ui and the asking, and no `domain/`, since every rule is the core's; its application knows neither its shell nor what draws, which `infrastructure/` and the composition import", Check: Tree.faces}
+var ruleD05 = Rule{ID: "D-05", Name: "a face holds no rule", Protects: "the program has three faces, and each is thin: the desktop app holds a display, ui and the asking, and no `domain/`, since every rule is the core's; its application knows neither its shell nor what draws, which `infrastructure/` and the composition import", Check: Tree.faces}
 
 var // value: the faces of the one program; the window, the Guide and the menu bar are parts of the desktop.
 programFaces = []string{"cli", "engine", "desktop"}

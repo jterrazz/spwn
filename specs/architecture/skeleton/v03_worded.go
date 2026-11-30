@@ -7,7 +7,7 @@ import (
 	"slices"
 )
 
-var V03 = Rule{ID: "V-03", Name: "the tree says plugin", Protects: "one word for the one installable thing, in every zone, in the manual and at the root: the word it replaced stays only where a tool or the anatomy fixes it, each on a short list", Check: Tree.worded}
+var ruleV03 = Rule{ID: "V-03", Name: "the tree says plugin", Protects: "one word for the one installable thing, in every zone, in the manual and at the root: the word it replaced stays only where a tool or the anatomy fixes it, each on a short list", Check: Tree.worded}
 
 // value: the short list of what still says the word, each a name a tool or the anatomy fixes: the manifest of npm, and the one of Swift with its lock, by name;
 // the clause that opens a Go file, in a file or in the text of one a proof writes; the key of the workspace of pnpm;

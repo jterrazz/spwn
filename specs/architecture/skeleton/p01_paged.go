@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-var P01 = Rule{ID: "P-01", Name: "a page is blocks or code", Protects: "a page says who draws its body, and no unit says a tab: blocks by default, folded by a presenter in Go that is handed an answer and nothing else, or the code of one named file of `display/`; a body no page names, a presenter beside no page of blocks and TypeScript anywhere else in an extension are refused, so an extension that codes no page holds no TypeScript", Check: Tree.paged}
+var ruleP01 = Rule{ID: "P-01", Name: "a page is blocks or code", Protects: "a page says who draws its body, and no unit says a tab: blocks by default, folded by a presenter in Go that is handed an answer and nothing else, or the code of one named file of `display/`; a body no page names, a presenter beside no page of blocks and TypeScript anywhere else in an extension are refused, so an extension that codes no page holds no TypeScript", Check: Tree.paged}
 
 // value: the six patterns a page is laid out in; the folder a presenter is written in, and the one a coded body is.
 var pagePatterns = []string{"dashboard", "table", "object", "gallery", "document", "settings"}

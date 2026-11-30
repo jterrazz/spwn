@@ -1,0 +1,2 @@
+-- an application that speaks the machinery of the kernel --
+primitives/board/internal/application/board.go: imports core/kernel/command, machinery of core: a contract, a domain and an application speak its vocabulary alone

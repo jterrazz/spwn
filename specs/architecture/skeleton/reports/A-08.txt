@@ -1,0 +1,4 @@
+-- an extension that keeps a chain of steps of its own --
+extensions/accounts/migrations/0001.go: an extension keeps nothing only the owner can redo: a folder `migrations` is the engine's
+-- an extension that keeps a vault of its own --
+extensions/accounts/internal/infrastructure/vault/keys.go: an extension keeps nothing only the owner can redo: a folder `vault` is the engine's

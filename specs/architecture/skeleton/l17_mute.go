@@ -7,7 +7,7 @@ import (
 	"slices"
 )
 
-var L17 = Rule{ID: "L-17", Name: "what draws does no input and no output", Protects: "the generic UI and the presenters answer values an adapter writes, so one document is said the same to a person, to a pipe and as data", Check: Tree.mute}
+var ruleL17 = Rule{ID: "L-17", Name: "what draws does no input and no output", Protects: "the generic UI and the presenters answer values an adapter writes, so one document is said the same to a person, to a pipe and as data", Check: Tree.mute}
 
 var channels = []string{"os", "os/exec", "io", "bufio", "net", "syscall", "log"}
 

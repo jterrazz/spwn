@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-var I09 = Rule{ID: "I-09", Name: "an extension imports the API, the standard library and itself", Protects: "an extension can be read, proved and deleted alone: it knows no brick of the core and no other extension", Check: Tree.extensionImports}
+var ruleI09 = Rule{ID: "I-09", Name: "an extension imports the API, the standard library and itself", Protects: "an extension can be read, proved and deleted alone: it knows no brick of the core and no other extension", Check: Tree.extensionImports}
 
 func (t Tree) extensionImports() []string {
 	var v []string

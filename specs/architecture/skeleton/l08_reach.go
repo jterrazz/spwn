@@ -5,7 +5,7 @@ import (
 	"slices"
 )
 
-var L08 = Rule{ID: "L-08", Name: "a call is local unless marked", Protects: "a paired Mac reaches the calls a declaration marks as far and no other: the keys, the secrets, the consents and the memory of this Mac are never marked, a device never clears what is said of itself, and what an extension says acts on this Mac stays on it", Check: Tree.reach}
+var ruleL08 = Rule{ID: "L-08", Name: "a call is local unless marked", Protects: "a paired Mac reaches the calls a declaration marks as far and no other: the keys, the secrets, the consents and the memory of this Mac are never marked, a device never clears what is said of itself, and what an extension says acts on this Mac stays on it", Check: Tree.reach}
 
 var hereAlone = []string{"device", "vault", "memory", "permissions"}
 

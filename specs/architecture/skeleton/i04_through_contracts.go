@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-var I04 = Rule{ID: "I-04", Name: "a brick reaches another through its contract, and only if it needs it", Protects: "a brick can change everything behind its contract without breaking a neighbour, and its declaration tells the truth about what it depends on", Check: Tree.throughContracts}
+var ruleI04 = Rule{ID: "I-04", Name: "a brick reaches another through its contract, and only if it needs it", Protects: "a brick can change everything behind its contract without breaking a neighbour, and its declaration tells the truth about what it depends on", Check: Tree.throughContracts}
 
 func (t Tree) throughContracts() []string {
 	var v []string

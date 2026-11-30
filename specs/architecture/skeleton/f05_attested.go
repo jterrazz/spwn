@@ -12,7 +12,7 @@ import (
 	"spwn.sh/specs/systems"
 )
 
-var F05 = Rule{ID: "F-05", Name: "a case of a fake system is attested or pending", Protects: "a fake claims only what a real system answered: a case whose bytes are not hashed by a row a real run wrote on each system that has its program, in that system's own file, is a line of `specs/systems/pending.txt`, and a line a real run attested, a line with no case and a line written twice fail, so the list only shrinks", Check: Tree.attested}
+var ruleF05 = Rule{ID: "F-05", Name: "a case of a fake system is attested or pending", Protects: "a fake claims only what a real system answered: a case whose bytes are not hashed by a row a real run wrote on each system that has its program, in that system's own file, is a line of `specs/systems/pending.txt`, and a line a real run attested, a line with no case and a line written twice fail, so the list only shrinks", Check: Tree.attested}
 
 const fakeSystems = marker + "/systems"
 

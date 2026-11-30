@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-var P04 = Rule{ID: "P-04", Name: "the tree is one shape in both languages", Protects: "a face draws the tree the engine answered: each shape of the tree is written by `core/kernel/page` and read by `@spwn/extension` under the same keys, each optional on both sides or on neither and of one type, so a key one side changes is changed on the other in the same change", Check: Tree.treed}
+var ruleP04 = Rule{ID: "P-04", Name: "the tree is one shape in both languages", Protects: "a face draws the tree the engine answered: each shape of the tree is written by `core/kernel/page` and read by `@spwn/extension` under the same keys, each optional on both sides or on neither and of one type, so a key one side changes is changed on the other in the same change", Check: Tree.treed}
 
 var scriptKey = regexp.MustCompile(`(?m)^    readonly (\w+)\??:`)
 

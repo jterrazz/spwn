@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-var I01 = Rule{ID: "I-01", Name: "zones import downward only", Protects: "core/kernel <- core/extension <- core/engine <- core/machine <- core/agent <- core/os <- app; a primitive sees the kernel alone, an extension the API of extensions alone, the store the plugin API alone, and ui sees nothing", Check: Tree.zoneOrder}
+var ruleI01 = Rule{ID: "I-01", Name: "zones import downward only", Protects: "core/kernel <- core/extension <- core/engine <- core/machine <- core/agent <- core/os <- app; a primitive sees the kernel alone, an extension the API of extensions alone, the store the plugin API alone, and ui sees nothing", Check: Tree.zoneOrder}
 
 func (t Tree) zoneOrder() []string {
 	var v []string

@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-var V01 = Rule{ID: "V-01", Name: "a brick holds only the names of the anatomy", Protects: "every brick reads the same way, in Go and in TypeScript", Check: Tree.anatomy}
+var ruleV01 = Rule{ID: "V-01", Name: "a brick holds only the names of the anatomy", Protects: "every brick reads the same way, in Go and in TypeScript", Check: Tree.anatomy}
 
 var // value: the names a brick's folder may hold, and nothing else.
 facets = []string{"README.md", "brick.yaml", "contract", "internal", "composition.go", "specs", "skill", "page", "display", "package"}

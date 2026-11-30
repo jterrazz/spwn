@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-var M02 = Rule{ID: "M-02", Name: "a bridge is an adapter the composition alone names", Protects: "a bridge fills a gateway of the application and shows no type of the wire, so the application and what the owner touches never learn what is behind it, and deleting it changes one line of the composition", Check: Tree.composedAlone}
+var ruleM02 = Rule{ID: "M-02", Name: "a bridge is an adapter the composition alone names", Protects: "a bridge fills a gateway of the application and shows no type of the wire, so the application and what the owner touches never learn what is behind it, and deleting it changes one line of the composition", Check: Tree.composedAlone}
 
 var wireType = regexp.MustCompile(`(?m)^\s*export\s+(?:declare\s+)?(type|interface|enum|class)\s+(\w+)`)
 

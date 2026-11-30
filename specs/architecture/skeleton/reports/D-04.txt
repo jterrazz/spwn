@@ -1,0 +1,6 @@
+-- a display that calls the engine --
+extensions/accounts/display/signins.ts: says fetch: a display never fetches; it draws the document it is given, and a face does the asking
+-- a display that imports a face --
+primitives/board/display/thread.ts: imports app/desktop/src/displays.generated: a display imports its own files, the generated types of its contract, the API (@spwn/extension) and ui
+-- a display that imports a library --
+extensions/accounts/display/signins.ts: imports zod: a display imports its own files, the generated types of its contract, the API (@spwn/extension) and ui

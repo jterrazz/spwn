@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-var P03 = Rule{ID: "P-03", Name: "the blocks of a page are one list", Protects: "the desktop app draws what the kernel writes and nothing else: each kind of block is written by `core/kernel/page`, read by `@spwn/extension` under the same word, and declared by no face, which declares no document, no read of a page and no tree of its own either", Check: Tree.blocked}
+var ruleP03 = Rule{ID: "P-03", Name: "the blocks of a page are one list", Protects: "the desktop app draws what the kernel writes and nothing else: each kind of block is written by `core/kernel/page`, read by `@spwn/extension` under the same word, and declared by no face, which declares no document, no read of a page and no tree of its own either", Check: Tree.blocked}
 
 var blockKind = regexp.MustCompile(`\) block\(\) string\s*\{ return "(\w+)" \}`)
 

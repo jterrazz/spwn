@@ -5,7 +5,7 @@ import (
 	"slices"
 )
 
-var A07 = Rule{ID: "A-07", Name: "an API is a surface and holds no holder", Protects: "what an extension or a plugin is written against is a value and its types: what refuses, scopes or binds one is the engine's, so the surface cannot grow a second owner", Check: Tree.surfaces}
+var ruleA07 = Rule{ID: "A-07", Name: "an API is a surface and holds no holder", Protects: "what an extension or a plugin is written against is a value and its types: what refuses, scopes or binds one is the engine's, so the surface cannot grow a second owner", Check: Tree.surfaces}
 
 // value: what an API zone may hold beside its flat surface: the same API for the other language, and its cases.
 var surfaceHolds = []string{"package", marker}

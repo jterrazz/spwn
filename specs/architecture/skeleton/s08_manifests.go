@@ -10,7 +10,7 @@ import (
 	"spwn.sh/core/plugin"
 )
 
-var S08 = Rule{ID: "S-08", Name: "the document of a plugin is a manifest of the plugin API", Protects: "what a plugin may hold and declare is a closed list of contribution points, the keys `plugin.Document` describes: a key it does not describe is refused with its line, its column and the nearest key, a manifest says its kind and no number, and a setting says it has an effect exactly when the folder holds one", Check: Tree.manifests}
+var ruleS08 = Rule{ID: "S-08", Name: "the document of a plugin is a manifest of the plugin API", Protects: "what a plugin may hold and declare is a closed list of contribution points, the keys `plugin.Document` describes: a key it does not describe is refused with its line, its column and the nearest key, a manifest says its kind and no number, and a setting says it has an effect exactly when the folder holds one", Check: Tree.manifests}
 
 // invariant: the document of a plugin is a manifest of the plugin API and nothing more: it is read whole by the one
 // description of the API, every refusal said with its line and its column, it is named after its folder, and its

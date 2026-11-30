@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-var A03 = Rule{ID: "A-03", Name: "an extension exports one value", Protects: "everything an extension adds to a program is the value its `extension.go` answers, so one file says what it is", Check: Tree.extensionValue}
+var ruleA03 = Rule{ID: "A-03", Name: "an extension exports one value", Protects: "everything an extension adds to a program is the value its `extension.go` answers, so one file says what it is", Check: Tree.extensionValue}
 
 func (t Tree) extensionValue() []string {
 	var v []string

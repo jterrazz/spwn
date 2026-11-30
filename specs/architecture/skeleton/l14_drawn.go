@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-var L14 = Rule{ID: "L-14", Name: "every call of the core is drawn, or waits", Protects: "each call a brick of the core declares has its presenter, or one line of a list that only shrinks, never both, and the list names only calls that exist; a page and every call of an extension are drawn by the one generic presenter", Check: Tree.drawn}
+var ruleL14 = Rule{ID: "L-14", Name: "every call of the core is drawn, or waits", Protects: "each call a brick of the core declares has its presenter, or one line of a list that only shrinks, never both, and the list names only calls that exist; a page and every call of an extension are drawn by the one generic presenter", Check: Tree.drawn}
 
 const presenterTable = "presenters.go"
 

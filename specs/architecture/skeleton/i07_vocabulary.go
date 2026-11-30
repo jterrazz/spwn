@@ -4,7 +4,7 @@ import (
 	"fmt"
 )
 
-var I07 = Rule{ID: "I-07", Name: "a contract, a domain and an application speak the vocabulary of the kernel", Protects: "the machinery that derives programs is for adapters, proofs and programs alone", Check: Tree.vocabulary}
+var ruleI07 = Rule{ID: "I-07", Name: "a contract, a domain and an application speak the vocabulary of the kernel", Protects: "the machinery that derives programs is for adapters, proofs and programs alone", Check: Tree.vocabulary}
 
 func (t Tree) vocabulary() []string {
 	var v []string

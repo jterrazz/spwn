@@ -5,7 +5,7 @@ import (
 	"slices"
 )
 
-var L03 = Rule{ID: "L-03", Name: "an extension says how each of its calls is commanded", Protects: "the machinery of a command of an extension is its manifest's, one entry per call it gives or owes with what the call acts on, a thing the program lists, and the same marks a brick has, held to one another the same way, so no law and no generator knows a feature", Check: Tree.machinery}
+var ruleL03 = Rule{ID: "L-03", Name: "an extension says how each of its calls is commanded", Protects: "the machinery of a command of an extension is its manifest's, one entry per call it gives or owes with what the call acts on, a thing the program lists, and the same marks a brick has, held to one another the same way, so no law and no generator knows a feature", Check: Tree.machinery}
 
 // value: what a call of an extension may act on.
 var targets = []string{"machine", "device", "agent", "project"}

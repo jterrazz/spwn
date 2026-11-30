@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-var M03 = Rule{ID: "M-03", Name: "the migration map gives every path one owner", Protects: "what is replaced has exactly one destination, and the map cannot rot", Check: Tree.owners}
+var ruleM03 = Rule{ID: "M-03", Name: "the migration map gives every path one owner", Protects: "what is replaced has exactly one destination, and the map cannot rot", Check: Tree.owners}
 
 func (t Tree) owners() []string {
 	var v []string

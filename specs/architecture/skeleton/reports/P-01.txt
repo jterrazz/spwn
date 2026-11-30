@@ -1,0 +1,23 @@
+-- a manifest that still says a tab --
+extensions/accounts/extension.yaml: says `tabs` or `glances`: a page replaced both, and says who draws its body
+-- a brick that still says a glance --
+core/machine/machine/brick.yaml: says `tabs` or `glances`: a page replaced both, and says who draws its body
+-- a page that is blocks and code together --
+extensions/accounts/extension.yaml: the page sign-ins is blocks and code together: its body has one author
+-- a page that is neither blocks nor code --
+extensions/accounts/extension.yaml: the page sign-ins is neither blocks nor code: nothing draws its body
+extensions/accounts/display/signins.ts: a body no page of its unit names: a coded page is declared, and a page of blocks holds no TypeScript
+-- a coded page with no file --
+extensions/accounts/extension.yaml: the page sign-ins is drawn by the code signins, and display/signins.ts is not there
+-- a page laid out in a pattern nothing knows --
+extensions/accounts/extension.yaml: the page sign-ins is laid out in "wall", which is none of [dashboard table object gallery document settings]
+-- a page answered by a call the extension does not give --
+extensions/accounts/extension.yaml: the page sign-ins is answered by "accounts.free", which is no call the extension gives
+-- a body no page names --
+extensions/accounts/display/other.ts: a body no page of its unit names: a coded page is declared, and a page of blocks holds no TypeScript
+-- TypeScript of an extension outside its coded pages --
+extensions/accounts/internal/draw.ts: the TypeScript of an extension lives in `display/` alone, as the body of a coded page
+-- a presenter beside no page of blocks --
+extensions/accounts/page/signins.go: a presenter, and no page of its extension is blocks
+-- a presenter that imports what asks --
+extensions/accounts/page/signins.go: imports extensions/accounts/internal/application: a presenter is handed an answer and folds it into a document; it imports the API (core/extension) and the contract of its own unit

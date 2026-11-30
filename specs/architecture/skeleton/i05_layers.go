@@ -4,7 +4,7 @@ import (
 	"fmt"
 )
 
-var I05 = Rule{ID: "I-05", Name: "layers import leftward only", Protects: "contract <- domain <- application <- infrastructure <- composition: a rule never depends on a technology", Check: Tree.layers}
+var ruleI05 = Rule{ID: "I-05", Name: "layers import leftward only", Protects: "contract <- domain <- application <- infrastructure <- composition: a rule never depends on a technology", Check: Tree.layers}
 
 func (t Tree) layers() []string {
 	var v []string

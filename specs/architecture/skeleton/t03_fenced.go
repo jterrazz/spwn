@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-var T03 = Rule{ID: "T-03", Name: "a proof reaches no real machine and no network", Protects: "a test runs on the fakes it is handed: `os/exec`, `net` and `net/http` are imported by the proofs that run the built program alone, each a line of one list that only shrinks", Check: Tree.fenced}
+var ruleT03 = Rule{ID: "T-03", Name: "a proof reaches no real machine and no network", Protects: "a test runs on the fakes it is handed: `os/exec`, `net` and `net/http` are imported by the proofs that run the built program alone, each a line of one list that only shrinks", Check: Tree.fenced}
 
 // value: the proofs that run the built program, or the toolchain that builds it, and why each must; a line leaves
 // when its proof no longer does.

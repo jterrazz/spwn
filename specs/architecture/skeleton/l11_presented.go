@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-var L11 = Rule{ID: "L-11", Name: "a presenter imports no call", Protects: "the command line is drawn apart from what it asks: a presenter is handed the documents of a contract, or the blocks of a page every face draws, and nothing else of a brick, and the generic UI knows no noun", Check: Tree.presented}
+var ruleL11 = Rule{ID: "L-11", Name: "a presenter imports no call", Protects: "the command line is drawn apart from what it asks: a presenter is handed the documents of a contract, or the blocks of a page every face draws, and nothing else of a brick, and the generic UI knows no noun", Check: Tree.presented}
 
 // invariant: the command line is drawn apart from what it asks. A presenter imports no call and no command: it is
 // handed the documents of a contract, or a page of the kernel, the blocks every face draws, and nothing else of a

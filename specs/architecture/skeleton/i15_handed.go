@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-var I15 = Rule{ID: "I-15", Name: "only one file names the bricks of the spaces", Protects: "a space is reached from outside the spaces by `core/core.go` alone, which hands its bricks to the engine: a program composes the core and never reaches into a space", Check: Tree.handed}
+var ruleI15 = Rule{ID: "I-15", Name: "only one file names the bricks of the spaces", Protects: "a space is reached from outside the spaces by `core/core.go` alone, which hands its bricks to the engine: a program composes the core and never reaches into a space", Check: Tree.handed}
 
 // invariant: from outside the spaces, a brick of a space is named by one file, and by the proofs. A presenter of the
 // command line reads the documents of a contract, which names no brick it could ask.

@@ -8,15 +8,16 @@ make skeleton            # the same rules as tests, each fixture, and every test
 make skeleton-generate   # the skills, the generated types and borders.md, rewritten from their sources
 ```
 
-| File               | Holds                                                                                       |
-| ------------------ | ------------------------------------------------------------------------------------------- |
-| `<id>_<check>.go`  | one rule: its row (id, name, what it protects) and its check, as `i01_zone_order.go`        |
-| `<id>_<check>_test.go` | the fixtures of that rule, each one way to cross it                                     |
-| `rules.go`         | `Rules`: the list, family by family, and what several rules share                            |
-| `tree.go`          | how the tree is read: `product.yaml`, each `zone.yaml` and `brick.yaml`, `app/program.yaml` |
-| `picture.go`       | who may see whom, as a diagram drawn from the declarations                                  |
-| `skeleton_test.go` | the smallest tree that keeps every rule, and the tests that judge it                        |
-| `borders/`         | the command behind `make skeleton-borders`                                                  |
-| `borders.md`       | generated: the rules, what five tempting crossings print, the diagram of the living bricks  |
+| File                   | Holds                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------- |
+| `<id>_<check>.go`      | one rule: its row (id, name, what it protects) and its check, as `i01_zone_order.go`        |
+| `<id>_<check>_test.go` | the fixtures of that rule, each one way to cross it                                         |
+| `rules.go`             | `Rules`: the list, family by family, and what several rules share                           |
+| `reports/<id>.txt`     | what each rule says of each of its fixtures, whole, held by `primitives/quality`            |
+| `tree.go`              | how the tree is read: `product.yaml`, each `zone.yaml` and `brick.yaml`, `app/program.yaml` |
+| `picture.go`           | who may see whom, as a diagram drawn from the declarations                                  |
+| `skeleton_test.go`     | the smallest tree that keeps every rule, and the tests that judge it                        |
+| `borders/`             | the command behind `make skeleton-borders`                                                  |
+| `borders.md`           | generated: the rules, what five tempting crossings print, the diagram of the living bricks  |
 
 A rule reads the border a brick declares (`needs:`, `publishes:`, `fills:`) and the code beside it, so a declaration and the code cannot disagree. Two families are judged by tests of ours where the TypeScript toolchain has no check: what a display and a host may import, and the layers inside a package.

@@ -4,7 +4,7 @@ import (
 	"fmt"
 )
 
-var I14 = Rule{ID: "I-14", Name: "the engine names no brick of a space", Protects: "the engine runs under the three spaces and composes whole with none: its zone imports the kernel and the APIs alone, so a space can be read, changed or deleted without the engine knowing", Check: Tree.under}
+var ruleI14 = Rule{ID: "I-14", Name: "the engine names no brick of a space", Protects: "the engine runs under the three spaces and composes whole with none: its zone imports the kernel and the APIs alone, so a space can be read, changed or deleted without the engine knowing", Check: Tree.under}
 
 // invariant: the engine stands under the spaces: its zone imports the kernel and the APIs, and nothing else.
 func (t Tree) under() []string {

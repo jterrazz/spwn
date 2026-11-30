@@ -1,0 +1,6 @@
+-- the engine whose zone imports a space --
+core/engine/zone.yaml: imports core/machine, the space machine: the engine names no brick of a space
+-- the engine whose zone imports the primitives --
+core/engine/zone.yaml: imports primitives: the engine stands on the kernel and the APIs alone
+-- a core with no engine --
+product.yaml: core/engine is no zone: the core is the kernel, the two APIs, the engine and the three spaces

@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-var L04 = Rule{ID: "L-04", Name: "every call says what it takes", Protects: "the options of a command and the fields of the desktop app are derived from one declaration: each call a brick declares has its inputs written, an extension says them in the entry of its command and a command that is no call says its own; an input is an argument, an option or a switch, holds a name of a noun the program lists, a value of a closed kind or one word among a few, and is never an option a mark offers", Check: Tree.shaped}
+var ruleL04 = Rule{ID: "L-04", Name: "every call says what it takes", Protects: "the options of a command and the fields of the desktop app are derived from one declaration: each call a brick declares has its inputs written, an extension says them in the entry of its command and a command that is no call says its own; an input is an argument, an option or a switch, holds a name of a noun the program lists, a value of a closed kind or one word among a few, and is never an option a mark offers", Check: Tree.shaped}
 
 var inputPlaces = []string{"argument", "option", "switch"}
 

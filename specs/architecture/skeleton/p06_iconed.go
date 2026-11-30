@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-var P06 = Rule{ID: "P-06", Name: "a page says an icon of the list and a place of its own", Protects: "a face draws every extension apart and names none: the icons are one closed list, drawn by `core/kernel/page` and read by `@spwn/extension` word for word, and every page an extension gives or will give says one of them and its place in the tree, a number from 1 no other page of its space says", Check: Tree.iconed}
+var ruleP06 = Rule{ID: "P-06", Name: "a page says an icon of the list and a place of its own", Protects: "a face draws every extension apart and names none: the icons are one closed list, drawn by `core/kernel/page` and read by `@spwn/extension` word for word, and every page an extension gives or will give says one of them and its place in the tree, a number from 1 no other page of its space says", Check: Tree.iconed}
 
 var kernelIcon = regexp.MustCompile(`(?m)^\t\w+Icon\s+Icon = "(\w+)"$`)
 

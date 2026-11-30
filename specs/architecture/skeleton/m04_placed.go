@@ -6,7 +6,7 @@ import (
 	"slices"
 )
 
-var M04 = Rule{ID: "M-04", Name: "everything that is replaced has a row", Protects: "nothing of the product is left without a home: every unit of the code set aside goes to a unit of the skeleton, or is deleted with its reason", Check: Tree.placed}
+var ruleM04 = Rule{ID: "M-04", Name: "everything that is replaced has a row", Protects: "nothing of the product is left without a home: every unit of the code set aside goes to a unit of the skeleton, or is deleted with its reason", Check: Tree.placed}
 
 // value: every folder of what is replaced that has no row: a folder is placed by its own row, or by a row for every
 // folder it holds; a file follows its folder.

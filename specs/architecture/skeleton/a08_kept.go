@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-var A08 = Rule{ID: "A-08", Name: "an extension keeps nothing only the owner can redo", Protects: "a secret, a pairing and a chain of steps are the engine's: what an extension keeps is a history the engine can empty and fill again, so deleting an extension loses nothing of the owner", Check: Tree.kept}
+var ruleA08 = Rule{ID: "A-08", Name: "an extension keeps nothing only the owner can redo", Protects: "a secret, a pairing and a chain of steps are the engine's: what an extension keeps is a history the engine can empty and fill again, so deleting an extension loses nothing of the owner", Check: Tree.kept}
 
 // value: the folders an extension never holds: the custody of a secret, and a chain of steps over what is kept.
 var ownersAlone = []string{"vault", "migrations"}

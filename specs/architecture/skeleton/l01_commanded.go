@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-var L01 = Rule{ID: "L-01", Name: "a command is its call, name for name, and a call is commanded", Protects: "the command line and the calls are one list read two ways: `spwn <noun> <verb>` is the call `<noun>.<verb>` a brick declares, another only by an exception of one table that says why, and none only when it says why; a call is the name of a command, is asked beside the command of its own noun, or says who asks it; a command that asks a call of another noun says why, and that never makes the call commanded; what a program runs hides under `internal` and is no call", Check: Tree.commanded}
+var ruleL01 = Rule{ID: "L-01", Name: "a command is its call, name for name, and a call is commanded", Protects: "the command line and the calls are one list read two ways: `spwn <noun> <verb>` is the call `<noun>.<verb>` a brick declares, another only by an exception of one table that says why, and none only when it says why; a call is the name of a command, is asked beside the command of its own noun, or says who asks it; a command that asks a call of another noun says why, and that never makes the call commanded; what a program runs hides under `internal` and is no call", Check: Tree.commanded}
 
 func wordsOf(name string) string {
 	noun, verb, _ := strings.Cut(name, ".")

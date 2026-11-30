@@ -1,0 +1,12 @@
+-- an extension that imports a brick of the core --
+extensions/accounts/internal/application/signins.go: imports spwn.sh/core/machine/machine/contract: an extension imports the API (core/extension), the standard library and itself
+-- an extension that imports another --
+extensions/storage/extension.go: imports extensions/accounts/contract: an extension never imports another
+-- an extension that imports the kernel --
+extensions/accounts/contract/list.go: imports spwn.sh/core/kernel/call: an extension imports the API (core/extension), the standard library and itself
+-- an extension that imports how the core hosts it --
+extensions/accounts/extension.go: imports spwn.sh/core/engine/host: an extension imports the API (core/extension), the standard library and itself
+-- an extension that imports a library --
+extensions/accounts/internal/domain/signin.go: imports go.yaml.in/yaml/v3: an extension imports the API (core/extension), the standard library and itself
+-- code of an extension that is no proof and imports the suite --
+extensions/accounts/extension.go: imports spwn.sh/core/engine/specs/extensiontest: an extension imports the API (core/extension), the standard library and itself

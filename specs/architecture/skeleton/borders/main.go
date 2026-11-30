@@ -22,7 +22,7 @@ func main() {
 		if len(violations) > 0 {
 			verdict, crossed = "FAIL", crossed+1
 		}
-		fmt.Printf("%s  %s: %s\n", verdict, rule.Name, rule.Protects)
+		fmt.Printf("%s  %s %s: %s\n", verdict, rule.ID, rule.Name, rule.Protects)
 		for _, violation := range violations {
 			fmt.Printf("      %s\n", violation)
 		}

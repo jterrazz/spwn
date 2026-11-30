@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-var C03 = Rule{ID: "C-03", Name: "the skeleton never points back", Protects: "the new tree is read as if nothing came before it: nothing outside the folder of what it replaces names that folder, the one line that sets it aside for the toolchain and the bridges of one table excepted; and no page, declaration or folder says a word the product gave up", Check: Tree.silent}
+var ruleC03 = Rule{ID: "C-03", Name: "the skeleton never points back", Protects: "the new tree is read as if nothing came before it: nothing outside the folder of what it replaces names that folder, the one line that sets it aside for the toolchain and the bridges of one table excepted; and no page, declaration or folder says a word the product gave up", Check: Tree.silent}
 
 const // value: the one file outside the folder of what is replaced that names it: the toolchain is told to leave it.
 toolchain = "studio.config.ts"

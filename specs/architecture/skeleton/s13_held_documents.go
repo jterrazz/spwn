@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-var S13 = Rule{ID: "S-13", Name: "every described document is held to its proofs", Protects: "a document described on the schema is listed in `Documents`, so its properties are on the page of what is supported and each is proved or pending: a description the gate does not hold is a set of properties nothing proves", Check: Tree.heldDocuments}
+var ruleS13 = Rule{ID: "S-13", Name: "every described document is held to its proofs", Protects: "a document described on the schema is listed in `Documents`, so its properties are on the page of what is supported and each is proved or pending: a description the gate does not hold is a set of properties nothing proves", Check: Tree.heldDocuments}
 
 // invariant: a document described on the schema is held by the gate: the folder that describes one is the folder of
 // a document `Documents` lists, so no description has properties that nothing proves and no line says wait.

@@ -5,7 +5,7 @@ import (
 	"slices"
 )
 
-var L07 = Rule{ID: "L-07", Name: "an option is offered by a mark of its call", Protects: "no command declares `--plan`, `--yes`, `--confirm`, `--all-machines` or `--watch`: the call says it changes something, asks, fans out or watches, and the marks are held to one another", Check: Tree.optioned}
+var ruleL07 = Rule{ID: "L-07", Name: "an option is offered by a mark of its call", Protects: "no command declares `--plan`, `--yes`, `--confirm`, `--all-machines` or `--watch`: the call says it changes something, asks, fans out or watches, and the marks are held to one another", Check: Tree.optioned}
 
 // invariant: an option is offered by a mark of its call, and a mark is checked against the others: a mark names a
 // call the brick declares, what asks before it runs changes something, a watch changes nothing, and what answers for

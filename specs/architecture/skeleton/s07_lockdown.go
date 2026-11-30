@@ -7,7 +7,7 @@ import (
 	"regexp"
 )
 
-var S07 = Rule{ID: "S-07", Name: "the proof of lockdown is the hypervisor's", Protects: "a guest that is not locked down never runs on the network: the proof is given by the brick that starts a machine, and the document of an image never claims it", Check: Tree.lockdown}
+var ruleS07 = Rule{ID: "S-07", Name: "the proof of lockdown is the hypervisor's", Protects: "a guest that is not locked down never runs on the network: the proof is given by the brick that starts a machine, and the document of an image never claims it", Check: Tree.lockdown}
 
 var claimsLockdown = regexp.MustCompile(`(?m)^lockdown\s*:`)
 

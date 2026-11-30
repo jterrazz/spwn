@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-var V02 = Rule{ID: "V-02", Name: "one noun, one owner", Protects: "a call is answered by exactly one unit, under the noun the command line says: no two units have one name, and two bricks give calls under one noun only when one needs the other", Check: Tree.nouns}
+var ruleV02 = Rule{ID: "V-02", Name: "one noun, one owner", Protects: "a call is answered by exactly one unit, under the noun the command line says: no two units have one name, and two bricks give calls under one noun only when one needs the other", Check: Tree.nouns}
 
 func (t Tree) nouns() []string {
 	var v []string

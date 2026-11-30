@@ -1,0 +1,29 @@
+-- a page that says the word the Agent space gave up --
+core/agent/README.md: says "rooms", and the skeleton never points back
+-- a page that says the word the Agent space gave up, in the singular --
+core/agent/README.md: says "room", a word the product gave up
+core/agent/README.md: says "room", a noun the Agent space gave up: a page says a sandbox
+-- a declaration that says the other word the Agent space gave up --
+core/os/project/brick.yaml: says "world", a word the product gave up
+core/os/project/brick.yaml: says "world", a noun the Agent space gave up: a page says a sandbox
+-- a brick named with a word the product gave up --
+core/agent/world/README.md: is under a folder named `world`, a word the product gave up
+core/agent/world/README.md: says "world", a word the product gave up
+core/agent/world/README.md: says "world", a noun the Agent space gave up: a page says a sandbox
+-- a declaration that says where its code comes from --
+primitives/flow/brick.yaml: says "migrated", and the skeleton never points back
+-- a comment that says the old word --
+core/kernel/call/call.go: says "legacy", and the skeleton never points back
+-- a README of the root that points to what is replaced --
+README.md: names __legacy__: nothing outside the folder of what is replaced imports it or points to it
+-- a page of the manual that points to what is replaced --
+docs/README.md: names __legacy__: nothing outside the folder of what is replaced imports it or points to it
+-- a brick that reads a file of what is replaced --
+primitives/board/composition.go: names __legacy__: nothing outside the folder of what is replaced imports it or points to it
+-- a page that says a noun the Agent space gave up, in the singular --
+core/agent/README.md: says "room", a word the product gave up
+core/agent/README.md: says "room", a noun the Agent space gave up: a page says a sandbox
+-- a page that types a command the command line gave up --
+core/agent/README.md: says `spwn help`, a command the command line gave up: the help and the version are options
+-- a page that says the old name of the program, in the plural --
+core/agent/README.md: says "stations", and the skeleton never points back

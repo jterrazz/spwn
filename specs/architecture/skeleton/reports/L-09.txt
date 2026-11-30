@@ -1,0 +1,59 @@
+-- a command with no story and no pending line --
+app/cli/specs/stories/pending.txt: `command open` has no story and no line here: a story of `@jterrazz/test` tells it under app/cli/specs/stories, or it waits on this list
+-- a message with no story and no pending line --
+app/cli/specs/stories/pending.txt: `message not-open` has no story and no line here: a story of `@jterrazz/test` tells it under app/cli/specs/stories, or it waits on this list
+-- a refusal of a command with no story and no pending line --
+app/cli/specs/stories/pending.txt: `refusal board post not-open` has no story and no line here: a story of `@jterrazz/test` tells it under app/cli/specs/stories, or it waits on this list
+-- an option every command takes, with no story and no pending line --
+app/cli/specs/stories/pending.txt: `option --json` has no story and no line here: a story of `@jterrazz/test` tells it under app/cli/specs/stories, or it waits on this list
+-- an option of one command with no story and no pending line --
+app/cli/specs/stories/pending.txt: `option board post --plan` has no story and no line here: a story of `@jterrazz/test` tells it under app/cli/specs/stories, or it waits on this list
+-- an exit status with no story and no pending line --
+app/cli/specs/stories/pending.txt: `exit 3` has no story and no line here: a story of `@jterrazz/test` tells it under app/cli/specs/stories, or it waits on this list
+-- a failure of the engine with no story and no pending line --
+app/cli/specs/stories/pending.txt: `failure machines.gone` has no story and no line here: a story of `@jterrazz/test` tells it under app/cli/specs/stories, or it waits on this list
+-- a failure of an extension with no story and no pending line --
+extensions/accounts/specs/stories/pending.txt: `failure accounts.signed-out` has no story and no line here: a story of `@jterrazz/test` tells it under extensions/accounts/specs/stories, or it waits on this list
+-- a pending line whose story is told --
+app/cli/specs/stories/pending.txt: `command board post` is pending, and app/cli/specs/stories/board/post.spec.yaml tells it: the pending list only shrinks
+-- a pending line that names nothing owed --
+app/cli/specs/stories/pending.txt: says `command machines fly`, which nothing owes: a line is what the page of the commands shows as pending
+-- the command of a living extension with no story and no line --
+extensions/accounts/specs/stories/pending.txt: `command accounts list` has no story and no line here: a story of `@jterrazz/test` tells it under extensions/accounts/specs/stories, or it waits on this list
+-- a story that is an empty file --
+app/cli/specs/stories/open/opens.spec.yaml: is no story: a story is a document of `@jterrazz/test`, a `description` and `runs`, each a `command` with what it must print, since a status alone tells nothing
+-- a story whose run asserts nothing --
+app/cli/specs/stories/open/opens.spec.yaml: is no story: a story is a document of `@jterrazz/test`, a `description` and `runs`, each a `command` with what it must print, since a status alone tells nothing
+-- a story that runs nothing declared --
+app/cli/specs/stories/open/opens.spec.yaml: tells nothing that is owed: no command, option, refusal, message, exit or failure declared is in its runs
+-- a refusal whose message nothing declares --
+app/cli/specs/stories/pending.txt: `message closed` has no story and no line here: a story of `@jterrazz/test` tells it under app/cli/specs/stories, or it waits on this list
+app/cli/specs/stories/pending.txt: says `message not-open`, which nothing owes: a line is what the page of the commands shows as pending
+app/cli/messages.yaml: declares no message not-open, which `machines list` refuses with
+-- a sentence with two owners --
+app/cli/messages.yaml: declares the message not-open twice: a sentence has one owner
+-- a message that exits with a status nothing declares --
+app/cli/messages.yaml: the message not-open exits with 4, which is no status the command line declares
+-- a word with no story and no pending line --
+app/cli/specs/stories/pending.txt: `word aside` has no story and no line here: a story of `@jterrazz/test` tells it under app/cli/specs/stories, or it waits on this list
+-- a word that is a message too --
+app/cli/specs/stories/pending.txt: `word not-open` has no story and no line here: a story of `@jterrazz/test` tells it under app/cli/specs/stories, or it waits on this list
+app/cli/specs/stories/pending.txt: says `word aside`, which nothing owes: a line is what the page of the commands shows as pending
+app/cli/messages.yaml: declares the word not-open twice, or as a message too: a word has one owner
+-- a command told by a status alone --
+app/cli/specs/stories/open/opens.spec.yaml: is no story: a story is a document of `@jterrazz/test`, a `description` and `runs`, each a `command` with what it must print, since a status alone tells nothing
+-- a failure told by its sentence and not by its repair --
+app/cli/specs/stories/pending.txt: `command machines list` is pending, and app/cli/specs/stories/machines/gone.spec.yaml tells it: the pending list only shrinks
+app/cli/specs/stories/pending.txt: `failure machines.gone` has no story and no line here: a story of `@jterrazz/test` tells it under app/cli/specs/stories, or it waits on this list
+-- a failure told by its code and not by its sentence --
+app/cli/specs/stories/pending.txt: `command machines list` is pending, and app/cli/specs/stories/machines/gone.spec.yaml tells it: the pending list only shrinks
+app/cli/specs/stories/pending.txt: `failure machines.gone` has no story and no line here: a story of `@jterrazz/test` tells it under app/cli/specs/stories, or it waits on this list
+app/cli/specs/stories/machines/gone.spec.yaml: `machines list` prints the code machines.gone and takes no `--json`: a person reads the sentence of a failure and its repair, and the code is what a program matches
+-- a run read by a person that prints a code --
+app/cli/specs/stories/pending.txt: `command machines list` is pending, and app/cli/specs/stories/machines/gone.spec.yaml tells it: the pending list only shrinks
+app/cli/specs/stories/pending.txt: `failure machines.gone` has no story and no line here: a story of `@jterrazz/test` tells it under app/cli/specs/stories, or it waits on this list
+app/cli/specs/stories/machines/gone.spec.yaml: `machines list` prints the code machines.gone and takes no `--json`: a person reads the sentence of a failure and its repair, and the code is what a program matches
+-- a finding with no story and no pending line --
+extensions/accounts/specs/stories/pending.txt: `finding the sign-in to … has expired` has no story and no line here: a story of `@jterrazz/test` tells it under extensions/accounts/specs/stories, or it waits on this list
+-- an option a call takes, with no story and no pending line --
+app/cli/specs/stories/pending.txt: `option machines list --all` has no story and no line here: a story of `@jterrazz/test` tells it under app/cli/specs/stories, or it waits on this list

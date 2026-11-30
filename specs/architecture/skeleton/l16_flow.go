@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-var L16 = Rule{ID: "L-16", Name: "a command crosses its face one way", Protects: "parsed, asked through a port, handed to a presenter, drawn by an adapter: what parses knows nothing of what draws, an adapter knows no presenter, and what reaches out is never started by what comes in", Check: Tree.flow}
+var ruleL16 = Rule{ID: "L-16", Name: "a command crosses its face one way", Protects: "parsed, asked through a port, handed to a presenter, drawn by an adapter: what parses knows nothing of what draws, an adapter knows no presenter, and what reaches out is never started by what comes in", Check: Tree.flow}
 
 // invariant: a command crosses its face one way: its words are parsed, its call is asked through a port, its
 // document is handed to a presenter, and an adapter draws what the presenter said. So what parses and asks knows

@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-var I13 = Rule{ID: "I-13", Name: "the three spaces lean one way", Protects: "the product is three spaces, Machine, Agent and OS, each a zone of the core: Agent may lean on Machine and OS on both, never the reverse, and what they stand on imports none of them", Check: Tree.spaces}
+var ruleI13 = Rule{ID: "I-13", Name: "the three spaces lean one way", Protects: "the product is three spaces, Machine, Agent and OS, each a zone of the core: Agent may lean on Machine and OS on both, never the reverse, and what they stand on imports none of them", Check: Tree.spaces}
 
 // invariant: the three spaces are zones of the core, one each, each in the folder of its name, and they lean one
 // way: a space imports the spaces before it alone. What a space stands on, the kernel, an API or any zone a space

@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-var L15 = Rule{ID: "L-15", Name: "who reads a stream is read from a closed list", Protects: "the terminal adapter reads the few variables other tools and Spwn set to say who reads, each by its name, and never the whole environment", Check: Tree.readers}
+var ruleL15 = Rule{ID: "L-15", Name: "who reads a stream is read from a closed list", Protects: "the terminal adapter reads the few variables other tools and Spwn set to say who reads, each by its name, and never the whole environment", Check: Tree.readers}
 
 var environRead = regexp.MustCompile(`\bos\.(Getenv|LookupEnv)\(([^)]*)\)`)
 

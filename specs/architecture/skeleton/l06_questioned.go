@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-var L06 = Rule{ID: "L-06", Name: "a call that asks declares its question", Protects: "the words a person reads before saying yes or typing a name have one owner, the declaration of the call: its title, what the call does and what is lost; a document of a page says only that its button asks, a face reads the question from the declarations, and a call that asks nothing says none", Check: Tree.questioned}
+var ruleL06 = Rule{ID: "L-06", Name: "a call that asks declares its question", Protects: "the words a person reads before saying yes or typing a name have one owner, the declaration of the call: its title, what the call does and what is lost; a document of a page says only that its button asks, a face reads the question from the declarations, and a call that asks nothing says none", Check: Tree.questioned}
 
 // value: what is wrong between a call and its question, in words that follow the name of the call: a call that asks
 // says a question, what it does and what is lost, and a call that asks nothing says none.

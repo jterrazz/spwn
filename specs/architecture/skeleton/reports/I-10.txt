@@ -1,0 +1,12 @@
+-- an import of what is replaced --
+core/kernel/call/call.go: imports spwn.sh/__legacy__/machines, which is not the skeleton
+-- an import of a package outside every zone --
+core/kernel/call/call.go: imports spwn.sh/packages/world, which is not the skeleton
+-- a library the skeleton does not list --
+core/kernel/call/call.go: imports github.com/spf13/cobra, a library the skeleton does not list for it
+-- a listed library in a place that may not import it --
+core/kernel/call/call.go: imports go.yaml.in/yaml/v3, a library the skeleton does not list for it
+-- a module that replaces a path --
+go.mod: replace spwn.sh/x => ./x: the module requires the listed libraries alone, and replaces none
+-- a module that requires another library --
+go.mod: require github.com/spf13/cobra v1.0.0: the module requires the listed libraries alone, and replaces none

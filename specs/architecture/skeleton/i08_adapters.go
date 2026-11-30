@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-var I08 = Rule{ID: "I-08", Name: "only the composition root names an adapter", Protects: "a technology is swapped in one file", Check: Tree.adapters}
+var ruleI08 = Rule{ID: "I-08", Name: "only the composition root names an adapter", Protects: "a technology is swapped in one file", Check: Tree.adapters}
 
 const compositionLayer = 4
 
