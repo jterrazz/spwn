@@ -393,6 +393,9 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	switches := &application.Switches{Fleet: fleet}
 	for _, given := range extensions {
 		switches.Names = append(switches.Names, given.Name)
+		if given.Opt {
+			switches.Opted = append(switches.Opted, given.Name)
+		}
 	}
 	door := sync.OnceValues(func() (systemfiles.Files, error) {
 		home, set := source.Variable("HOME")

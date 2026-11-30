@@ -5,6 +5,9 @@ programs/cat/cases/disks.spec.yaml
 programs/cat/cases/load.spec.yaml
 programs/cat/cases/memory.spec.yaml
 programs/cat/cases/network.spec.yaml
+programs/curl/cases/failing-status.spec.yaml
+programs/curl/cases/healthy.spec.yaml
+programs/curl/cases/unresolved.spec.yaml
 programs/date/cases/offset.spec.yaml
 programs/date/cases/utc.spec.yaml
 programs/defaults/cases/login-user.spec.yaml
@@ -34,6 +37,8 @@ programs/launchctl/cases/bootout-of-none.spec.yaml
 programs/launchctl/cases/list-of-none.spec.yaml
 programs/lsof/cases/listening.spec.yaml
 programs/mkdir/cases/parents.spec.yaml
+programs/nc/cases/listened.spec.yaml
+programs/nc/cases/unresolved.spec.yaml
 programs/netstat/cases/received.spec.yaml
 programs/npm/cases/cache-elsewhere.spec.yaml
 programs/npm/cases/cache-moved.spec.yaml
@@ -79,5 +84,6 @@ programs/tart/cases/run-of-none.spec.yaml
 programs/tart/cases/stop-of-a-stopped-machine.spec.yaml
 programs/tart/cases/stop-of-none.spec.yaml
 programs/tart/cases/version.spec.yaml
+programs/true/cases/answers.spec.yaml
 programs/uname/cases/name-on-darwin.spec.yaml
 programs/uname/cases/name-on-linux.spec.yaml

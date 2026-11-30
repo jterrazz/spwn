@@ -294,6 +294,34 @@ func TestATailnetThatServesAPortIsUnprovenAndReadByItsPortAndTarget(t *testing.T
 	}
 }
 
+// invariant: a check no case can say is unproven: a port nobody listens on, or listened on at another loopback, a port
+// Ubuntu's table of services names, a process that speaks no HTTP asked by curl, and a host the state holds no network
+// for.
+func TestACheckNoCaseCanSayIsUnproven(t *testing.T) {
+	ubuntu := systems.Ubuntu()
+	ubuntu.Ground.Listening = []program.Listener{
+		{Address: "127.0.0.1", Port: 50080, HTTP: 200}, {Address: "0.0.0.0", Port: 50432}, {Address: "127.0.0.1", Port: 57000}, {Address: "::1", Port: 50433},
+	}
+	for _, argv := range []string{
+		"curl -fsS -o /dev/null --max-time 5 -- http://127.0.0.1:50081/health",
+		"curl -fsS -o /dev/null --max-time 5 -- http://127.0.0.1:50432/health",
+		"curl -fsS -o /dev/null --max-time 5 -- https://127.0.0.1:50080/health",
+		"curl -fsS -o /dev/null --max-time 5 -- http://web.example:50080/health",
+		"nc -z -w 5 127.0.0.1 50081",
+		"nc -z -w 5 127.0.0.1 50433",
+		"nc -z -w 5 127.0.0.1 57000",
+		"nc -z -w 5 web.example 50432",
+	} {
+		want := "nobody has proven what `" + argv + "` answers on ubuntu-24.04: add a case"
+		if _, err := ubuntu.Boot(nil).Run(words(argv), ""); err == nil || err.Error() != want {
+			t.Errorf("got %v, want %q", err, want)
+		}
+	}
+	if answer, err := ubuntu.Boot(nil).Run(words("nc -z -w 5 127.0.0.1 50432"), ""); err != nil || answer.Exit != 0 {
+		t.Errorf("a port listened on every interface of IPv4 is not reached at its loopback: %+v, %v", answer, err)
+	}
+}
+
 func TestASignedInNodeServesAPortOnceAndTakesItBackByTheVerbItWasServedBy(t *testing.T) {
 	machine := systems.Ubuntu().Boot(nil)
 	if err := machine.Serve("tailscale", "signed-in", map[string]string{"NAME": "box.tail0.ts.net"}); err != nil {
@@ -429,6 +457,7 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `cat /proc/loadavg`: add a case that runs it",
 		"a claim nobody proved: `cat /proc/meminfo`: add a case that runs it",
 		"a claim nobody proved: `cat /proc/net/dev`: add a case that runs it",
+		"a claim nobody proved: `curl -fsS -o /dev/null --max-time 5 -- <url>`: add a case that runs it",
 		"a claim nobody proved: `date +%z`: add a case that runs it",
 		"a claim nobody proved: `date -u +%Y-%m-%dT%H:%M:%SZ`: add a case that runs it",
 		"a claim nobody proved: `defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser`: add a case that runs it",
@@ -454,6 +483,7 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `launchctl list`: add a case that runs it",
 		"a claim nobody proved: `lsof -nP -iTCP -sTCP:LISTEN -Fn`: add a case that runs it",
 		"a claim nobody proved: `mkdir -p <path>`: add a case that runs it",
+		"a claim nobody proved: `nc -z -w 5 <host> <port>`: add a case that runs it",
 		"a claim nobody proved: `netstat -ib`: add a case that runs it",
 		"a claim nobody proved: `npm config get cache`: add a case that runs it",
 		"a claim nobody proved: `npm whoami --logs-max=0`: add a case that runs it",
@@ -494,6 +524,7 @@ func TestAClaimNoCaseRunsIsSaid(t *testing.T) {
 		"a claim nobody proved: `tart run --no-graphics <name>`: add a case that runs it",
 		"a claim nobody proved: `tart stop --timeout <seconds> <name>`: add a case that runs it",
 		"a claim nobody proved: `tart stop <name>`: add a case that runs it",
+		"a claim nobody proved: `true`: add a case that runs it",
 		"a claim nobody proved: `uname -s`: add a case that runs it",
 	}
 	if got := systems.Unexercised(ran); !slices.Equal(got, want) {

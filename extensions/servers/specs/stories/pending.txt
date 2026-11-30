@@ -1,0 +1,16 @@
+command servers list
+refusal servers list not-open
+command servers enable
+option servers enable --plan
+option servers enable --confirm
+option servers enable --check
+refusal servers enable not-open
+refusal servers enable needs-confirmation
+command servers disable
+option servers disable --plan
+option servers disable --yes
+refusal servers disable not-open
+refusal servers disable needs-confirmation
+failure servers.bad-check
+failure servers.declared
+failure servers.not-a-server

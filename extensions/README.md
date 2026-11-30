@@ -12,7 +12,7 @@ An extension adds a capability to spwn itself: it extends the engine and the win
 | `ports`       | outline | the ports a machine listens on, and how each is shared               |
 | `awake`       | outline | whether the host is kept awake while machines work                   |
 | `automations` | outline | the jobs a machine keeps running                                     |
-| `servers`     | outline | which machines are servers; the first one on for some machines only  |
+| `servers`     | living  | which machines are servers; the first one on for some machines only  |
 | `bridge`      | outline | experimental: a service of the host, shown to an agent as a command  |
 | `design`      | outline | the design of a project: its marks, its values, the pages they show  |
 | `specbook`    | outline | the specifications of a project: what each says, where it is proved  |

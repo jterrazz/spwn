@@ -1,0 +1,8 @@
+description: a host of the reserved .invalid domain resolves to nothing, exit 6
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -fsS -o /dev/null --max-time 5 -- https://web.invalid/health
+      exit: 6
+      stderr: |
+          curl: (6) Could not resolve host: web.invalid
