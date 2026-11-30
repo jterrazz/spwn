@@ -3,4 +3,5 @@ purpose: 'One error, with its code, its type, its exit status and its repair.'
 status: living
 language: go
 ring: vocabulary
-needs: []
+needs:
+    - core/kernel/secret

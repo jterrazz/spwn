@@ -156,9 +156,9 @@ func refused(e *failure.Error) gateway.Refusal {
 	case e.Cause == nil:
 	case errors.As(e.Cause, &declared):
 		cause := refused(declared)
-		refusal.Because, refusal.Cause = &cause, e.Cause.Error()
+		refusal.Because, refusal.Cause = &cause, e.Said()
 	default:
-		refusal.Cause = e.Cause.Error()
+		refusal.Cause = e.Said()
 	}
 	return refusal
 }
