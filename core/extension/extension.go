@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 25
+const API = 26
 
 // value: the name of the computer the program runs on, listed first among the machines it runs. No machine can take
 // it: a machine's name has no capital and no space.
@@ -370,12 +370,39 @@ type Key struct {
 	Items func(document json.RawMessage) ([]string, error)
 	// value: whether a document is one the key reads, said with no machine in mind; nil reads every document.
 	Accepts func(wanted json.RawMessage) error
+	// value: a key whose owner carries out its own steps, through the path its own calls take: a record written
+	// before a manager runs, a block written through the door of a home. The core asks it, in place of Plan and Remove,
+	// for one plan: the wanted document, nil when the file no longer holds the key, and the items to take back, the ones
+	// the record lists and the wanted document no longer does. Only a brick of the core gives one: the engine refuses an
+	// extension's key that does. Nil for a key whose steps the core runs one by one.
+	Prepare func(ctx context.Context, machine Machine, wanted json.RawMessage, gone []string) (Prepared, error)
 }
 
 // value: the steps that take back one item a key installed, named as its documents list it.
 type Removal struct {
 	Item  string
 	Steps []Step
+}
+
+// value: one plan of a key that carries out its own steps: the steps the core shows, digests and asks the rights
+// for, the removals of the items it was handed, and the act that carries them out once that plan was approved.
+type Prepared struct {
+	Steps   []Step
+	Removes []Removal
+	// invariant: it carries out the steps it was prepared with and no other, in their order, the removals after, and
+	// runs an admin step only through root, which the core hands it holding the one authorization of the whole plan. It
+	// answers each step that ran, in order; an error stops it, and what ran before is answered with it.
+	Carry func(ctx context.Context, root AsRoot) ([]Carried, error)
+}
+
+// value: the one way a key that carries out its own steps runs an admin step: through the authorization the core holds
+// for the plan, which names that step; a step it did not name, or that is no admin step, is refused.
+type AsRoot func(ctx context.Context, admin Step) (Ran, error)
+
+// value: one step a key carried out: the words it was shown with, and what it answered.
+type Carried struct {
+	Does   string
+	Output string
 }
 
 // value: the part of a machine's life a key of its Machinefile is planned in, one of three.
