@@ -39,6 +39,8 @@ type Install struct {
 	// value: the signatures of the apps, read before a new app takes the place of the one that runs; none refuses
 	// every swap.
 	Signatures system.Signatures
+	// value: the keychain whose items of the program's service an uninstall takes away; none leaves them, and says so.
+	Keychain gateway.Keychain
 	// value: the folder `.local` of the home, by its path, where the command's link, the state and the data lie,
 	// opened as an uninstall runs; none when the home gives none.
 	Local func() (system.Files, error)

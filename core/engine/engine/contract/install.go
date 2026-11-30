@@ -128,6 +128,6 @@ var UninstallOf = call.Declaration[NoInput, Uninstall]{
 	Example: "uninstall --yes",
 	Errors:  []failure.Mode{StillOpen, Unremoved},
 	Confirm: func(NoInput) confirmation.Action {
-		return confirmation.Action{Consequence: "the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory and its log"}
+		return confirmation.Action{Consequence: "the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory, its log and its items in the keychain"}
 	},
 }

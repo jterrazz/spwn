@@ -74,9 +74,12 @@ type Installed struct {
 	Local    systemfiles.Files
 	// value: the signatures of the apps, read before a new app takes the place of the one that runs.
 	Signatures systemfiles.Signatures
+	// value: the keychain the program keeps its items in, which `uninstall` empties of them; none says they are left.
+	Keychain Keychain
 }
 
 type (
+	Keychain = gateway.Keychain
 	Releases = gateway.Releases
 	Release  = gateway.Release
 )
@@ -466,7 +469,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	given := world.Install
 	install := application.Install{
 		Version: given.Version, Releases: given.Releases, Ask: configuration.Read[Upgrades](resolved[upgrades.Name]).Ask,
-		Apps: given.Apps, At: given.At, App: given.App, Program: given.Program, Mac: spaces.Mac, Signatures: given.Signatures, Asking: make(chan struct{}, 1),
+		Apps: given.Apps, At: given.At, App: given.App, Program: given.Program, Mac: spaces.Mac, Signatures: given.Signatures, Keychain: given.Keychain, Asking: make(chan struct{}, 1),
 	}
 	if state != "" {
 		install.Home = filepath.Dir(filepath.Dir(state))
