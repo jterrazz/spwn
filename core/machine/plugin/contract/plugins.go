@@ -113,8 +113,12 @@ var Show = call.Declaration[ShowInput, Shown]{
 var InstallOf = call.Declaration[PluginsInput, Changed]{
 	Name:    "plugins.install",
 	Summary: "Install plugins on a machine, with what each requires, saying each step and each file written before it happens.",
-	Example: "plugins install @spwn/git @spwn/zed",
+	Example: "plugins install @spwn/git --confirm @spwn/git",
 	Errors:  acting,
+	Names:   "plugin",
+	Confirm: func(in PluginsInput) confirmation.Action {
+		return confirmation.Action{Consequence: in.Plugins + " and what it requires is installed on the machine, a script among them running what it alone says"}
+	},
 }
 
 var Update = call.Declaration[UpdateInput, Changed]{

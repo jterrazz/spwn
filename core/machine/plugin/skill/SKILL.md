@@ -56,13 +56,14 @@ When it fails:
 Install plugins on a machine, with what each requires, saying each step and each file written before it happens.
 
 ```sh
-spwn-next plugins install @spwn/git @spwn/zed
+spwn-next plugins install @spwn/git --confirm @spwn/git
 ```
 
-Usage: `spwn-next plugins install <machine> <plugin...> [--json]`
+Usage: `spwn-next plugins install <machine> <plugin...> [--confirm <plugin>] [--json]`
 
 - `<machine>`: the machine
 - `<plugin...>`: Library names
+- `--confirm`: type `<plugin>` again to confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
 
 When it fails:
 

@@ -157,7 +157,7 @@ func bench(t *testing.T) (*extensiontest.Machine, *shelf, *root) {
 // not hold, is let go.
 func TestAnInstallIsRecordedBeforeItsManagerRunsAndReadAgainAfter(t *testing.T) {
 	dev, held, port := bench(t)
-	if exit, _, refused := dev.Command("plugins", "install", "dev", "tool"); exit != 0 {
+	if exit, _, refused := dev.Command("plugins", "install", "dev", "tool", "--confirm", "tool"); exit != 0 {
 		t.Fatalf("install: %d %s", exit, refused)
 	}
 	if len(port.seen) != 1 {
@@ -181,7 +181,7 @@ func TestAnInstallIsRecordedBeforeItsManagerRunsAndReadAgainAfter(t *testing.T) 
 func TestARemovalTakesBackOnlyWhatWasRecorded(t *testing.T) {
 	dev, held, port := bench(t)
 	dev.Answer("Remv tool [1.0]\n", 0, "apt-get", "-s", "remove", "tool")
-	if exit, _, refused := dev.Command("plugins", "install", "dev", "tool"); exit != 0 {
+	if exit, _, refused := dev.Command("plugins", "install", "dev", "tool", "--confirm", "tool"); exit != 0 {
 		t.Fatalf("install: %s", refused)
 	}
 	if exit, _, refused := dev.Command("plugins", "remove", "dev", "tool", "--yes"); exit != 0 {
@@ -199,7 +199,7 @@ func TestARemovalTakesBackOnlyWhatWasRecorded(t *testing.T) {
 func TestARemovalThatWouldWidenIsRefusedBeforeRoot(t *testing.T) {
 	dev, held, port := bench(t)
 	dev.Answer("Remv tool [1.0]\nRemv libowner [2.0]\n", 0, "apt-get", "-s", "remove", "tool")
-	if exit, _, refused := dev.Command("plugins", "install", "dev", "tool"); exit != 0 {
+	if exit, _, refused := dev.Command("plugins", "install", "dev", "tool", "--confirm", "tool"); exit != 0 {
 		t.Fatalf("install: %s", refused)
 	}
 	_, _, refused := dev.Command("plugins", "remove", "dev", "tool", "--yes")
@@ -215,7 +215,7 @@ func TestARemovalThatWouldWidenIsRefusedBeforeRoot(t *testing.T) {
 // refused before anything runs as root, and before the machine is asked anything.
 func TestAnEmptyOrUnfinishedRecordRefusesBeforeRoot(t *testing.T) {
 	for _, document := range []string{"", `{"kind":"install","machine":"dev","plugin":"tool","way":"apt","names":["tool"]`, `{"kind":"install","machine":"dev","plugin":"tool","way":"apt","names":[],"added":[]}`} {
-		for _, act := range [][]string{{"plugins", "install", "dev", "tool"}, {"plugins", "remove", "dev", "tool", "--yes"}} {
+		for _, act := range [][]string{{"plugins", "install", "dev", "tool", "--confirm", "tool"}, {"plugins", "remove", "dev", "tool", "--yes"}} {
 			dev, held, port := bench(t)
 			held.rows[plugin.Store.Name+"\x00tool on dev"] = []byte(document)
 			dev.Ran = nil
@@ -233,7 +233,7 @@ func TestARecordNotWrittenStopsTheInstallBeforeItsManager(t *testing.T) {
 	dev, held, port := bench(t)
 	held.rows[plugin.Store.Name+"\x00script on dev"] = []byte(`{"kind":"install","machine":"dev","plugin":"script","way":"apt","names":["x"],"added":["x"]}`)
 	held.refused = true
-	_, _, refused := dev.Command("plugins", "install", "dev", "tool")
+	_, _, refused := dev.Command("plugins", "install", "dev", "tool", "--confirm", "tool")
 	if !strings.Contains(refused, "plugins.record-unwritten") || len(port.asked) != 0 {
 		t.Errorf("an unwritten record: %q, root asked %d times", refused, len(port.asked))
 	}
@@ -242,14 +242,17 @@ func TestARecordNotWrittenStopsTheInstallBeforeItsManager(t *testing.T) {
 	}
 }
 
-// invariant: a plan with a step whose writes cannot be said asks the owner, and runs nothing until he gives the word.
+// invariant: an install runs nothing until the owner types the plugins it names again: neither bare nor `--yes` gives
+// the word for a step whose writes cannot be said.
 func TestAStepWhoseWritesAreUnknownAsksTheOwner(t *testing.T) {
 	dev, _, _ := bench(t)
-	_, _, refused := dev.Command("plugins", "install", "dev", "script")
-	if !strings.Contains(refused, "plugins.unknown-writes") || slices.Contains(dev.Ran, "sh -c install-it") {
-		t.Errorf("unasked: %q; ran %q", refused, dev.Ran)
+	for _, words := range [][]string{{"plugins", "install", "dev", "script"}, {"plugins", "install", "dev", "script", "--yes"}} {
+		exit, _, refused := dev.Command(words...)
+		if exit == 0 || refused == "" || slices.Contains(dev.Ran, "sh -c install-it") {
+			t.Errorf("%q: %d %q; ran %q", words, exit, refused, dev.Ran)
+		}
 	}
-	exit, answered, refused := dev.Command("plugins", "install", "dev", "script", "--yes")
+	exit, answered, refused := dev.Command("plugins", "install", "dev", "script", "--confirm", "script")
 	if exit != 0 || !slices.Contains(dev.Ran, "sh -c install-it") || !strings.Contains(answered, `"unknown":"it runs a script, whose writes are not declared"`) {
 		t.Errorf("given the word: %d %q %q; ran %q", exit, answered, refused, dev.Ran)
 	}
