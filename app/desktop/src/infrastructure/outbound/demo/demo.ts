@@ -110,7 +110,7 @@ const WAITED = 5;
 const TAKES = 400;
 
 // value: the call that would bring an answer back from an engine that did not answer: the program started again.
-const REMEDY = call('Start the engine', 'restart', { weight: 'primary' });
+const REMEDY = call('Start the engine', 'engine.restart', { weight: 'primary' });
 
 // invariant: a variant is answered as an engine would answer it, and the window draws it: a page not read is
 // invariant: loading; one that holds nothing is its document with no block; one not answered in time is unanswered,

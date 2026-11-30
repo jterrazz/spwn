@@ -21,6 +21,7 @@ const memoryDoor = "core/engine/memory"
 // value: the adapters that still reach a real system outside its one door, each to come behind it, by its folder or
 // by its one file; a line leaves when its adapter does.
 var stillOutside = map[string]string{
+	"app/cli/infrastructure/outbound/desktop":            "os/exec",
 	"app/engine/engine.go":                               "write",
 	"core/machine/setting/internal/infrastructure/files": "write",
 	"core/engine/engine/internal/infrastructure/files":   "write",

@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { chromium, webkit } from 'playwright';
 import type { Browser, Page } from 'playwright';
 
-import { ACCEPTED, PARTS } from './states.ts';
-import type { State } from './states.ts';
+import { ACCEPTED, PARTS } from '../../__setup__/states.ts';
+import type { State } from '../../__setup__/states.ts';
 
 /** The browsers a state is measured in, by the short name its reference is filed under. */
 export const ENGINES = { cr: chromium, wk: webkit } as const;

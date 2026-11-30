@@ -38,8 +38,8 @@ func (t Tree) run(d Described) func(document []byte) error {
 	return d.Effects
 }
 
-// value: every document of the tree that is described on the schema of the kernel; the next ones are the
-// Machinefile, then the state the engine keeps.
+// value: every document a person writes that is described on the schema of the kernel; the next one is the
+// Machinefile. A record of the engine's memory is not one: S-13 leaves it to the memory's own proofs.
 var Documents = []Described{{Document: plugin.Document, Folder: pluginAPI, Name: "manifest", Effects: effecttest.Run(store.Effects)}}
 
 // value: the committed JSON Schema of the document, generated.

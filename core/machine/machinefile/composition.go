@@ -1,6 +1,9 @@
 package machinefile
 
 import (
+	"context"
+	"encoding/json"
+
 	"spwn.sh/core/extension"
 	"spwn.sh/core/machine/machinefile/contract"
 	"spwn.sh/core/machine/machinefile/internal/application"
@@ -20,5 +23,19 @@ func Compose(project string, keys []extension.Key) extension.Extension {
 			extension.Bind(contract.PlanOf, machinefiles.Plan),
 			extension.Bind(contract.Apply, machinefiles.Apply),
 		},
+	}
+}
+
+// value: what the file a machine follows declares under one key, read through the handle of this brick on that
+// machine, which `open` answers: the file's name and the document under the key; follows is false for a machine that
+// follows no file. The key is the asker's: this brick names none.
+func Declared(project string, open func(ctx context.Context, machine string) (extension.Machine, error)) func(ctx context.Context, machine, key string) (string, json.RawMessage, bool, error) {
+	machinefiles := application.Machinefiles{Files: files.Project{Root: project}}
+	return func(ctx context.Context, machine, key string) (string, json.RawMessage, bool, error) {
+		handle, err := open(ctx, machine)
+		if err != nil {
+			return "", nil, false, err
+		}
+		return machinefiles.Declared(ctx, handle, key)
 	}
 }

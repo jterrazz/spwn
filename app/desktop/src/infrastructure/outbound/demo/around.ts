@@ -186,7 +186,7 @@ function stepped(id: string): string {
 }
 
 // invariant: a step that asks macOS for something calls `permissions.ask` on it, the one that names this Mac calls
-// invariant: `init` with the name typed, and every other button opens a page: the next step, the first page of
+// invariant: `setup.init` with the name typed, and every other button opens a page: the next step, the first page of
 // invariant: Machine once the walk ends, or Permissions.
 function leading(at: number, next: string): readonly Action[] {
     const [id, label] = WALK[at] ?? ['', ''];
@@ -195,7 +195,7 @@ function leading(at: number, next: string): readonly Action[] {
         return [call('Ask', 'permissions.ask', { target: label, weight: 'primary' }), skip];
     }
     if (id === 'name') {
-        return [call('Save the name', 'init', { weight: 'primary' }), skip];
+        return [call('Save the name', 'setup.init', { weight: 'primary' }), skip];
     }
     if (id === 'ready') {
         return [

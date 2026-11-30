@@ -2,6 +2,7 @@ package command_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"spwn.sh/core/kernel/call"
@@ -75,6 +76,84 @@ func TestOneDeclarationGivesTheCommandAndItsHelp(t *testing.T) {
 		if exit != c.exit || answered != c.answered || refused != c.refused {
 			t.Errorf("%s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", name, exit, c.exit, answered, c.answered, refused, c.refused)
 		}
+	}
+}
+
+type turnInput struct {
+	Part    string `json:"part" call:"argument" help:"what is turned"`
+	Machine string `json:"machine" call:"flag" short:"m" help:"where it is turned"`
+}
+
+var turn = call.Bind(call.Declaration[turnInput, turnInput]{
+	Name:    "specimen.turn",
+	Summary: "Turn a part on one machine.",
+	Example: "specimen turn lamp -m dev",
+}, func(_ context.Context, in turnInput) (turnInput, error) {
+	return in, nil
+})
+
+// invariant: a flag declared with a letter is written by either, never both, and its help and usage say the letter.
+func TestAFlagIsWrittenByItsLetterToo(t *testing.T) {
+	usage := "command.bad-usage: demo specimen turn <part> [--machine|-m <machine>] [--json]"
+	cases := map[string]struct {
+		args     []string
+		exit     failure.Exit
+		answered string
+		refused  string
+	}{
+		"by its letter":            {[]string{"specimen", "turn", "lamp", "-m", "dev"}, 0, `{"part":"lamp","machine":"dev"}` + "\n", ""},
+		"by its name":              {[]string{"specimen", "turn", "lamp", "--machine", "dev"}, 0, `{"part":"lamp","machine":"dev"}` + "\n", ""},
+		"the letter before a word": {[]string{"specimen", "turn", "-m", "dev", "lamp"}, 0, `{"part":"lamp","machine":"dev"}` + "\n", ""},
+		"both":                     {[]string{"specimen", "turn", "lamp", "-m", "dev", "--machine", "lab"}, 2, "", usage},
+		"a letter it does not say": {[]string{"specimen", "turn", "lamp", "-x", "dev"}, 2, "", usage},
+		"its letter with no value": {[]string{"specimen", "turn", "lamp", "-m"}, 2, "", "command.bad-usage: specimen turn lamp -m"},
+	}
+	for name, c := range cases {
+		exit, answered, refused := command.Program{Name: "demo", Calls: []call.Handler{turn}}.Told(context.Background(), c.args)
+		if exit != c.exit || answered != c.answered || refused != c.refused {
+			t.Errorf("%s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", name, exit, c.exit, answered, c.answered, refused, c.refused)
+		}
+	}
+	if help := command.Help("demo", turn.Meta()); !strings.Contains(help, "  --machine, -m: where it is turned\n") {
+		t.Errorf("the help does not say the letter:\n%s", help)
+	}
+}
+
+type readInput struct {
+	Follow string `json:"follow" call:"switch" short:"f" help:"keep answering"`
+}
+
+var read = call.Bind(call.Declaration[readInput, readInput]{
+	Name:    "specimen.read",
+	Summary: "Read what was written.",
+	Example: "specimen read -f",
+}, func(_ context.Context, in readInput) (readInput, error) {
+	return in, nil
+})
+
+// invariant: a switch declared with a letter is written by either, never both; by its letter it takes no value
+// either, and its help and usage say the letter.
+func TestASwitchIsWrittenByItsLetterToo(t *testing.T) {
+	usage := "command.bad-usage: demo specimen read [--follow|-f] [--json]"
+	cases := map[string]struct {
+		args     []string
+		exit     failure.Exit
+		answered string
+		refused  string
+	}{
+		"by its letter":            {[]string{"specimen", "read", "-f"}, 0, `{"follow":"true"}` + "\n", ""},
+		"by its name":              {[]string{"specimen", "read", "--follow"}, 0, `{"follow":"true"}` + "\n", ""},
+		"both":                     {[]string{"specimen", "read", "-f", "--follow"}, 2, "", usage},
+		"its letter takes no word": {[]string{"specimen", "read", "-f", "now"}, 2, "", usage},
+	}
+	for name, c := range cases {
+		exit, answered, refused := command.Program{Name: "demo", Calls: []call.Handler{read}}.Told(context.Background(), c.args)
+		if exit != c.exit || answered != c.answered || refused != c.refused {
+			t.Errorf("%s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", name, exit, c.exit, answered, c.answered, refused, c.refused)
+		}
+	}
+	if help := command.Help("demo", read.Meta()); !strings.Contains(help, "  --follow, -f: keep answering\n") {
+		t.Errorf("the help does not say the letter:\n%s", help)
 	}
 }
 

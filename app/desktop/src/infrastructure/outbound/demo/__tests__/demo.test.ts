@@ -7,7 +7,7 @@ import type { StandIns } from '../stand-in.ts';
 import type { Variant } from '../variant.ts';
 
 function contribution(name: string, title: string): Contribution {
-    return { checks: [], glances: [], histories: [], name, outline: true, space: 'machine', title };
+    return { checks: [], histories: [], name, outline: true, space: 'machine', title };
 }
 
 // value: three extensions as a program would list them: one that keeps the samples the demo draws and declares
@@ -16,7 +16,6 @@ function contribution(name: string, title: string): Contribution {
 const LISTED: readonly Contribution[] = [
     {
         checks: ['expired'],
-        glances: [],
         histories: ['samples'],
         listed: { icon: 'database', order: 2 },
         name: 'measures',

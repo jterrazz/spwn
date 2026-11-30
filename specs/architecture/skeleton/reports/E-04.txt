@@ -1,0 +1,4 @@
+-- an application that returns errors.New --
+core/machine/machine/internal/application/plain.go:6: returns errors.New: a failure that leaves a unit is one of its modes, declared with its code and its repair, `Mode.Of` or `Mode.Because`
+-- a contract that returns fmt.Errorf --
+core/machine/machine/contract/wrapped.go:6: returns fmt.Errorf: a failure that leaves a unit is one of its modes, declared with its code and its repair, `Mode.Of` or `Mode.Because`

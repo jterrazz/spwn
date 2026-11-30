@@ -1,5 +1,11 @@
 programs/brew/cases/list-of-none.spec.yaml
+programs/cat/cases/load.spec.yaml
+programs/cat/cases/memory.spec.yaml
 programs/defaults/cases/login-user.spec.yaml
+programs/df/cases/root.spec.yaml
+programs/du/cases/one-block.spec.yaml
+programs/gh/cases/refused.spec.yaml
+programs/gh/cases/signed-out.spec.yaml
 programs/git/cases/add-into-its-section.spec.yaml
 programs/git/cases/file-without-folder.spec.yaml
 programs/git/cases/include-from-home.spec.yaml
@@ -10,7 +16,12 @@ programs/git/cases/set-sectionless.spec.yaml
 programs/git/cases/set-then-get.spec.yaml
 programs/git/cases/unset-all.spec.yaml
 programs/mkdir/cases/parents.spec.yaml
+programs/npm/cases/refused.spec.yaml
+programs/npm/cases/signed-out.spec.yaml
+programs/nproc/cases/processors.spec.yaml
+programs/printenv/cases/home.spec.yaml
 programs/rm/cases/force.spec.yaml
+programs/sysctl/cases/hardware.spec.yaml
 programs/tailscale/cases/logged-out.spec.yaml
 programs/tailscale/cases/nothing-served.spec.yaml
 programs/tart/cases/clone-of-none.spec.yaml

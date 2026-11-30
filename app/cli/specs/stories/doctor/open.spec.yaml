@@ -1,0 +1,10 @@
+description: with Spwn Next open and its machines answered for, doctor finds nothing wrong
+
+fixture: ./__fixtures__/open/
+
+runs:
+    - command: doctor
+      exit: 0
+      stdout: |
+          {"data":{"findings":[]},"citation":null}
+      stderr: ''

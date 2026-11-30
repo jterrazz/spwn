@@ -22,6 +22,12 @@ var fixturesM05 = []fixture{
 	{unshared, "the hypervisor's home of the released engine", func(f map[string]string) {
 		f["core/machine/machine/internal/infrastructure/tart/home.go"] = "package tart\n\nconst home = \"TART_HOME\"\n"
 	}, ""},
+	{unshared, "the hypervisor's adapter that reads the home the process holds", func(f map[string]string) {
+		f["core/machine/machine/internal/infrastructure/tart/home.go"] = "package tart\n\nimport \"os\"\n\nvar home = os.Getenv(\"TART_HOME\")\n"
+	}, ""},
+	{unshared, "an engine that sets the hypervisor's home outside its adapter", func(f map[string]string) {
+		f["app/engine/hypervisor.go"] = "package engine\n\nconst home = \"TART_HOME=\"\n"
+	}, ""},
 	{unshared, "the hypervisor's folder in a home", func(f map[string]string) {
 		f["core/machine/machine/internal/infrastructure/tart/home.go"] = "package tart\n\nconst home = \"~/.tart\"\n"
 	}, ""},
