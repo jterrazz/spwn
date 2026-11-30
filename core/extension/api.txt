@@ -1,4 +1,4 @@
-api: 20
+api: 21
 
 const (
 	AsArgument	Place	= "argument"
@@ -107,7 +107,7 @@ const (
 	TakesSecret	Value	= "secret"
 )
 
-const API = 20
+const API = 21
 
 const ThisMac = "This Mac"
 
@@ -303,6 +303,8 @@ type Home interface {
 	Erase(ctx context.Context, folder string) error
 
 	Move(ctx context.Context, from, to string) error
+
+	Within(path string) (string, bool)
 }
 
 type Input struct {

@@ -145,7 +145,7 @@ type Handle struct {
 	Kept     gateway.Histories
 	Switches Switches
 	Process  int
-	Homed    func() (system.Files, error)
+	Homed    func() (extension.Home, error)
 }
 
 func (h Handle) Engine() int { return h.Process }
@@ -154,11 +154,11 @@ func (h Handle) Home(context.Context) (extension.Home, error) {
 	if h.Machine != extension.ThisMac || h.Homed == nil {
 		return nil, host.Homeless.Of(h.Machine)
 	}
-	files, err := h.Homed()
+	home, err := h.Homed()
 	if err != nil {
 		return nil, host.Homeless.Because(h.Machine, err)
 	}
-	return host.Home(files), nil
+	return home, nil
 }
 
 func (h Handle) TurnedOn(ctx context.Context) (bool, error) {

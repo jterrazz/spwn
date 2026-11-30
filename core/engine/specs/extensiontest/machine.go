@@ -89,7 +89,7 @@ func (m *Machine) Home(context.Context) (extension.Home, error) {
 	if m.fails != nil {
 		files = failing{Files: files, why: m.fails}
 	}
-	return host.Home(files), nil
+	return host.Home(m.home, files), nil
 }
 
 type failing struct {

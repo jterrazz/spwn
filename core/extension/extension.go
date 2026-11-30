@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 20
+const API = 21
 
 // value: the name of the computer the program runs on, listed first among the machines it runs. No machine can take
 // it: a machine's name has no capital and no space.
@@ -132,6 +132,10 @@ type Home interface {
 	// one rename; only then the source goes, a file changed since kept. Until it lands, an interruption included, the
 	// source is whole. A link or a file of a second name under from refuses it before anything is copied.
 	Move(ctx context.Context, from, to string) error
+	// invariant: the clean path below the home of a whole path a program of the machine answered, so an extension
+	// moves to where a tool says it keeps its files and never names that place itself; the home itself, a path
+	// outside it, and one that is not whole and clean are none.
+	Within(path string) (string, bool)
 }
 
 type Ran struct {

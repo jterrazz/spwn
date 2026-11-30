@@ -256,12 +256,16 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	for _, given := range extensions {
 		switches.Names = append(switches.Names, given.Name)
 	}
-	homed := sync.OnceValues(func() (systemfiles.Files, error) {
+	homed := sync.OnceValues(func() (extension.Home, error) {
 		home, set := source.Variable("HOME")
 		if !set || !filepath.IsAbs(home) || filepath.Clean(home) != home {
 			return nil, errors.New("the home is no whole path")
 		}
-		return system.Folder(home)
+		files, err := system.Folder(home)
+		if err != nil {
+			return nil, err
+		}
+		return host.Home(home, files), nil
 	})
 	open := func(part extension.Extension) host.Open {
 		return func(ctx context.Context, name string) (extension.Machine, error) {

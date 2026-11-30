@@ -3,6 +3,8 @@ package host
 import (
 	"context"
 	"errors"
+	"path/filepath"
+	"strings"
 
 	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
@@ -16,13 +18,25 @@ var Homeless = failure.Mode{
 	Repair: "run it for This Mac, or reach the machine's files by a command run there",
 }
 
-// value: the home of This Mac as an extension is handed it: the files of the one door, opened on that home.
-func Home(files system.Files) extension.Home {
-	return home{files: files}
+// value: the home of This Mac as an extension is handed it: the files of the one door, opened on that home, and the
+// whole path the machine's programs know it by.
+func Home(root string, files system.Files) extension.Home {
+	return home{root: root, files: files}
 }
 
 type home struct {
+	root  string
 	files system.Files
+}
+
+// invariant: a path is below the home when it is whole and clean and the home is a folder on its way; what is below is
+// read as the home's programs wrote it, so a link on the way is still refused by the door that is handed it.
+func (h home) Within(at string) (string, bool) {
+	if !filepath.IsAbs(at) || filepath.Clean(at) != at {
+		return "", false
+	}
+	below, found := strings.CutPrefix(at, strings.TrimSuffix(h.root, "/")+"/")
+	return below, found && below != ""
 }
 
 // invariant: a folder is there when the door lists it; a name it says is no folder is none, and every other answer,
