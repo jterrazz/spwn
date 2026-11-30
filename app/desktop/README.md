@@ -143,6 +143,7 @@ Still false:
 - Find knows the pages by their names, and nothing inside them: no plugin, file or run is found, where its field says a plugin.
 - No budget of size or speed is written or held for the build.
 - The lights of the window are the system's; the page draws none, so a capture in a browser shows none.
+- The watch of the engine's socket, `native/src/socket_watch.rs`, is proved on a Mac alone: its tests that watch a socket are `cfg(target_os = "macos")`, so the Linux benches run only the one that says a watch is refused off a Mac.
 - A refusal of a page is said as "The engine said:" even when the desktop could not read the answer, and the reason is then the desktop's own words.
 
 `pnpm run build:proof` builds the same desktop into `.artifacts/desktop/proof/`, at the root of the repository and out of the tree the rules read, for a browser that has no engine. `proof.html` draws the demo, and reads the words of a launch from its address: `?page=<id>`, `&variant=<name>`, `&collapsed`. `pnpm run test:stories` drives it as a user, in a real browser, and `make check` runs it as `make stories`. `specs/website/window/` holds the stories, written with `@jterrazz/test`: what is said, what can be pressed, what a press becomes.
