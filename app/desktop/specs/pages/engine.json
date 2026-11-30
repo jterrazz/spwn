@@ -1001,10 +1001,22 @@
                                 "quiet": true,
                                 "text": "by plugin · nothing of yours is lost"
                             },
-                            "columns": ["Plugin", "What goes", "Size", "", ""],
+                            "columns": ["Plugin", "What goes", "Size", ""],
                             "none": "Nothing can be rebuilt.",
                             "rows": [],
                             "title": "Can be rebuilt"
+                        },
+                        {
+                            "kind": "table",
+                            "aside": {
+                                "kind": "text",
+                                "quiet": true,
+                                "text": "what a plugin keeps in the home · nothing rebuilds it"
+                            },
+                            "columns": ["Plugin", "What goes", ""],
+                            "none": "Nothing to erase.",
+                            "rows": [],
+                            "title": "Erased for good"
                         }
                     ],
                     "says": "dev · 9.3 GB used of 10 GB"
@@ -1038,7 +1050,7 @@
                                 "target": "dev",
                                 "weight": "primary"
                             },
-                            "detail": "Its sign-in no longer works. Sign in again from here: the link and the code come to this window.",
+                            "detail": "Its sign-in no longer works. Sign in again from here.",
                             "title": "dev is signed out of GitHub",
                             "tone": "warn"
                         },
@@ -1786,6 +1798,23 @@
             "answer": {
                 "machine": "dev",
                 "free": 740
+            }
+        }
+    },
+    {
+        "call": "automations.remove",
+        "input": {
+            "machine": "dev"
+        },
+        "target": "com.example.sync",
+        "typed": "com.example.sync",
+        "told": {
+            "failure": {
+                "code": "automations.no-job-manager",
+                "type": "refused",
+                "when": "the machine has no `launchctl`: only a Mac's jobs are read yet",
+                "repair": "list the automations of a Mac",
+                "subject": "dev"
             }
         }
     }
