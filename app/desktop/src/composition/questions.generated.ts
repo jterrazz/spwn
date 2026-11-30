@@ -83,7 +83,7 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Remove this plugin?',
     },
     'ports.share': {
-        detail: 'The port is reached by the audience named, the machine alone when none is.',
+        detail: 'The port is reached by the audience named, the private network when none is.',
         loses: 'Who could not reach the port can reach it once shared.',
         title: 'Share this port?',
     },

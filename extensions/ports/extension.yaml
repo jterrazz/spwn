@@ -38,7 +38,7 @@ commands:
                 - 'local'
                 - 'private'
                 - 'public'
-            default: 'local'
+            default: 'private'
       refuses:
           - ports.not-a-port
           - ports.reserved
@@ -52,7 +52,7 @@ commands:
           - ports.unreadable
       question:
           title: 'Share this port?'
-          detail: 'The port is reached by the audience named, the machine alone when none is.'
+          detail: 'The port is reached by the audience named, the private network when none is.'
           loses: 'Who could not reach the port can reach it once shared.'
     - call: ports.unshare
       on: machine

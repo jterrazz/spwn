@@ -15,6 +15,9 @@ const (
 // value: the audiences, from the narrowest, as `--to` takes them.
 var Audiences = []string{Local, Private, Public}
 
+// value: the audience of a share that names none, the private network, as the words of `ports share` say.
+const Unnamed = Private
+
 // value: what exposes a port a machine declares public, from outside Spwn, as `--via` takes it.
 var Routes = []string{"cloudflare-tunnel", "tailscale-funnel", "lan"}
 
@@ -53,7 +56,7 @@ type ListInput struct{}
 
 type ShareInput struct {
 	Port string `json:"port" call:"argument" help:"a port number"`
-	To   string `json:"to" call:"flag" help:"who may reach it: local, private or public; local when not said"`
+	To   string `json:"to" call:"flag" help:"who may reach it: local, private or public; private when not said"`
 }
 
 type PortInput struct {
@@ -75,14 +78,14 @@ var List = extension.Declaration[ListInput, Ports]{
 
 var Share = extension.Declaration[ShareInput, Ports]{
 	Name:    "ports.share",
-	Summary: "Share a port of a machine with an audience, the narrowest unless named; the link is printed before anything listens.",
+	Summary: "Reserve a machine's port and share it, with the private network unless another audience is named; the link is printed before anything listens.",
 	Example: "ports share build 3000 --to private --confirm 3000",
 	Errors:  []extension.Mode{NotAPort, Reserved, UnknownAudience, NoTailscale, SignedOut, Taken, NoFunnelPort, StillShared, Refused, Unreadable},
 	Names:   "port",
 	Confirm: func(in ShareInput) extension.Action {
 		to := in.To
 		if to == "" {
-			to = Local
+			to = Unnamed
 		}
 		return extension.Action{Consequence: "port " + in.Port + " of the machine, reached by " + Reach[to] + " once shared"}
 	},

@@ -29,7 +29,7 @@ When it fails:
 
 ## ports share
 
-Share a port of a machine with an audience, the narrowest unless named; the link is printed before anything listens.
+Reserve a machine's port and share it, with the private network unless another audience is named; the link is printed before anything listens.
 
 ```sh
 spwn-next ports share build 3000 --to private --confirm 3000
@@ -39,7 +39,7 @@ Usage: `spwn-next ports share <machine> <port> [--to <to>] [--confirm <port>] [-
 
 - `<machine>`: the machine
 - `<port>`: a port number
-- `--to`: who may reach it: local, private or public; local when not said
+- `--to`: who may reach it: local, private or public; private when not said
 - `--confirm`: type `<port>` again to confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
 
 When it fails:

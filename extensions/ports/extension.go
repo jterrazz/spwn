@@ -27,11 +27,11 @@ func Extension() extension.Extension {
 				{Name: "all", As: extension.AsSwitch, Owed: true},
 			}},
 			{Call: contract.Share.Name, On: extension.OnMachine, Far: true, Plans: true, Names: true,
-				Question: extension.Question{Title: "Share this port?", Detail: "The port is reached by the audience named, the machine alone when none is.", Loses: "Who could not reach the port can reach it once shared."},
+				Question: extension.Question{Title: "Share this port?", Detail: "The port is reached by the audience named, the private network when none is.", Loses: "Who could not reach the port can reach it once shared."},
 				Refuses:  []string{"ports.not-a-port", "ports.reserved", "ports.unknown-audience", "ports.no-tailscale", "ports.signed-out", "ports.taken", "ports.no-funnel-port", "ports.still-shared", "ports.refused", "ports.unreadable"},
 				Inputs: []extension.Input{
 					port,
-					{Name: "to", As: extension.AsOption, Among: contract.Audiences, Default: contract.Local},
+					{Name: "to", As: extension.AsOption, Among: contract.Audiences, Default: contract.Unnamed},
 				}},
 			{Call: contract.Unshare.Name, On: extension.OnMachine, Far: true, Plans: true, Refuses: []string{"ports.not-a-port", "ports.not-shared", "ports.still-shared", "ports.unreadable"}, Inputs: []extension.Input{port}},
 			{Call: contract.Declare.Name, On: extension.OnMachine, Far: true, Plans: true, Refuses: []string{"ports.not-a-port", "ports.unknown-route", "ports.unreadable"}, Inputs: []extension.Input{

@@ -127,22 +127,26 @@ func TestASharedPortIsConfirmedByItsNumberAndYesAloneSharesNothing(t *testing.T)
 	}
 }
 
-// invariant: a share that names no audience reaches the machine alone: nothing is asked of the tailnet, and a share
-// that reached further is narrowed to it, its entry taken back.
-func TestAShareThatNamesNoAudienceReachesTheMachineAlone(t *testing.T) {
+// invariant: a share that names no audience reaches the private network, as the command's words say, never the
+// internet; the command asks it by the port typed again, naming that audience; and a share of the machine alone asks
+// nothing of the tailnet.
+func TestAShareThatNamesNoAudienceReachesThePrivateNetwork(t *testing.T) {
 	p, machine := application.New(), signedIn(nil)
-	if got := shared(share(t, p, machine, "3000", "")); !slices.Equal(got, []string{"3000 local http://localhost:3000"}) {
+	if got := shared(share(t, p, machine, "3000", "")); !slices.Equal(got, []string{"3000 private https://box.tail0.ts.net:3000/"}) {
 		t.Errorf("got %q", got)
 	}
-	if len(machine.Ran) != 0 {
-		t.Errorf("a share of the machine alone ran %q", machine.Ran)
+	if got := tailnet(t, machine); !slices.Equal(got, []string{"3000 http://127.0.0.1:3000"}) {
+		t.Errorf("the tailnet serves %q", got)
 	}
-	share(t, p, machine, "3000", contract.Private)
-	if got := shared(share(t, p, machine, "3000", "")); !slices.Equal(got, []string{"3000 local http://localhost:3000"}) {
-		t.Errorf("narrowed: got %q", got)
+	asked := signedIn(nil)
+	exit, _, refused := asked.Command("ports", "share", "box", "4000")
+	if exit == 0 || !strings.Contains(refused, "confirmation.name-needed") || !strings.Contains(refused, "every machine of the private network") {
+		t.Errorf("no audience, no word: exit %d, %q", exit, refused)
 	}
-	if got := tailnet(t, machine); len(got) != 0 {
-		t.Errorf("a share narrowed to the machine is still served: %q", got)
+	alone := signedIn(nil)
+	share(t, application.New(), alone, "3000", contract.Local)
+	if len(alone.Ran) != 0 {
+		t.Errorf("a share of the machine alone ran %q", alone.Ran)
 	}
 }
 

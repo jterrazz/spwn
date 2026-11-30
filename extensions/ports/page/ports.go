@@ -46,7 +46,7 @@ func Ports(answer json.RawMessage) (extension.Document, error) {
 		})
 	}
 	return extension.Document{
-		Says: "Who can reach each port Spwn shares or was told of. A share reaches the machine alone unless it names more.",
+		Says: "Who can reach each port Spwn shares or was told of. A share reaches the private network unless it names another audience.",
 		Blocks: []extension.Block{extension.Table{
 			Columns: []string{"Port", "Reached by", "Link"},
 			None:    "Nothing is shared.",
