@@ -1,0 +1,9 @@
+description: a token GitHub no longer takes is a 401, and gh exits 1
+fixture: ./__fixtures__/refused/
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: api user --jq .login
+      exit: 1
+      stderr: |
+          HTTP 401: Bad credentials (https://api.github.com/user)
