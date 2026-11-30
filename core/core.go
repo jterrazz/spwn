@@ -8,9 +8,14 @@ import (
 
 	"spwn.sh/core/agent/agent"
 	agentcontract "spwn.sh/core/agent/agent/contract"
+	agentpage "spwn.sh/core/agent/agent/page"
 	"spwn.sh/core/agent/sandbox"
+	sandboxes "spwn.sh/core/agent/sandbox/contract"
+	sandboxpage "spwn.sh/core/agent/sandbox/page"
 	"spwn.sh/core/agent/skill"
 	"spwn.sh/core/agent/team"
+	teams "spwn.sh/core/agent/team/contract"
+	teampage "spwn.sh/core/agent/team/page"
 	"spwn.sh/core/engine/engine"
 	"spwn.sh/core/engine/host"
 	"spwn.sh/core/engine/system"
@@ -33,6 +38,7 @@ import (
 	setups "spwn.sh/core/machine/setup/contract"
 	"spwn.sh/core/os/project"
 	projects "spwn.sh/core/os/project/contract"
+	projectpage "spwn.sh/core/os/project/page"
 	"spwn.sh/core/os/workflow"
 )
 
@@ -105,6 +111,23 @@ var spaces = engine.Spaces{
 	Mac:  system.Programs(),
 	Root: rooted,
 	Here: func(shelf record.Shelf) host.Here { return setup.Here(shelf) },
+	Lists: []engine.List{
+		{ID: "agents", Title: "Agents", Mark: "agent", Group: "Workforce", Order: 1, Space: extension.AgentSpace, Pattern: extension.Listing, Answer: asked(agentcontract.List, agentcontract.ListInput{}), Blocks: agentpage.Agents},
+		{ID: "teams", Title: "Teams", Mark: "team", Group: "Workforce", Order: 2, Space: extension.AgentSpace, Pattern: extension.Listing, Answer: asked(teams.List, teams.ListInput{}), Blocks: teampage.Teams},
+		{ID: "sandboxes", Title: "Sandboxes", Mark: "globe", Group: "Workforce", Order: 3, Space: extension.AgentSpace, Pattern: extension.Listing, Answer: asked(sandboxes.List, sandboxes.ListInput{}), Blocks: sandboxpage.Sandboxes},
+		{ID: "projects", Title: "Projects", Mark: "folder", Group: "Work", Order: 2, Space: extension.OSSpace, Pattern: extension.Listing, Answer: asked(projects.List, projects.None{}), Blocks: projectpage.Projects},
+		{ID: "workflows", Title: "Workflows", Mark: "flow", Group: "Work", Order: 3, Space: extension.OSSpace},
+	},
+}
+
+// invariant: a list of a space is answered by the call of its brick, asked as any brick asks another, with the input
+// that names nothing: the project of the folder the engine runs in, on This Mac. The lists and their groups are the
+// trees of `app/specs/trees/`. The workflows list no page yet: their `workflows.list` is owed, so their entry is
+// listed and nothing reads it.
+func asked[In, Out any](declared call.Declaration[In, Out], in In) func(ctx context.Context, peers *call.Router) (any, error) {
+	return func(ctx context.Context, peers *call.Router) (any, error) {
+		return call.Ask(ctx, peers, declared, in)
+	}
 }
 
 // invariant: this computer is a Mac where the world of the engine says so, whatever system it runs on, and where it
@@ -237,9 +260,10 @@ func (h handed) Starting(folder, name string) []string {
 // composed keeps the owner's own files in; an agent made from another is read through that Library. Whose they are,
 // and where a project named keeps its own, is asked of the project brick: the project's, when the folder is one, and
 // the owner's own Library's when it is none. The project brick never asks the agents' calls: what it knows of the
-// agents it is handed as it is composed, above. The agents' calls join the peers, since the teams ask them who
-// belongs to each, the sandboxes and the workflows whether an agent they name is one, and a workflow's run places its
-// agent through `agents.start`. The sandboxes ask the fleet whether the machine `--on` names is one.
+// agents it is handed as it is composed, above. Every call of the space joins the peers: the teams ask the agents'
+// who belongs to each, the sandboxes and the workflows whether an agent they name is one, a workflow's run places its
+// agent through `agents.start`, and the engine reads the lists of the space through them. The sandboxes ask the fleet
+// whether the machine `--on` names is one.
 func Agents(composed Core, library agent.Library, yours string) []call.Handler {
 	where := func(ctx context.Context, project string) (string, string, bool, error) {
 		shown, err := call.Ask(ctx, composed.Peers, projects.Show, projects.Named{Project: project})
@@ -274,7 +298,9 @@ func Agents(composed Core, library agent.Library, yours string) []call.Handler {
 		}
 		return slices.ContainsFunc(fleet.Machines, func(m machines.Machine) bool { return m.Name == machine }), nil
 	}
-	return slices.Concat(agents, skill.Compose(yours, system.Folder, whose), team.Compose(composed.Peers, yours, system.Folder, whose), sandbox.Compose(yours, system.Folder, whose, known, there), workflow.Compose(yours, system.Folder, known, place))
+	rest := slices.Concat(skill.Compose(yours, system.Folder, whose), team.Compose(composed.Peers, yours, system.Folder, whose), sandbox.Compose(yours, system.Folder, whose, known, there), workflow.Compose(yours, system.Folder, known, place))
+	composed.Peers.List(rest...)
+	return slices.Concat(agents, rest)
 }
 
 // invariant: a machine that is not there, or cannot be reached, is said in the words of the API, whichever brick

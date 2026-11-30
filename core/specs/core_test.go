@@ -248,14 +248,17 @@ func TestAPageOfBlocksIsReadThroughItsCallAndTheTreeNamesIt(t *testing.T) {
 	dev := `{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}`
 	lab := `{"label":"lab","mark":"machine","nested":false,"note":{"amount":{"unit":"count","value":1},"urgent":true},"page":"machine/lab"}`
 	every := `{"entries":[{"label":"Example","mark":"plug","nested":false,"page":"machine/example"}],"title":"Extensions"}`
+	workforce := `[{"entries":[{"label":"Agents","mark":"agent","nested":false,"page":"agent/agents"},{"label":"Teams","mark":"team","nested":false,"page":"agent/teams"},{"label":"Sandboxes","mark":"globe","nested":false,"page":"agent/sandboxes"}],"title":"Workforce"}]`
+	work := `[{"entries":[{"label":"Projects","mark":"folder","nested":false,"page":"os/projects"},{"label":"Workflows","mark":"flow","nested":false,"page":"os/workflows"}],"title":"Work"}]`
+	lists := `{"page":"agent/agents","title":"Agents"},{"page":"agent/teams","title":"Teams"},{"page":"agent/sandboxes","title":"Sandboxes"},{"page":"os/projects","title":"Projects"}`
 	welcomed := `[{"kind":"named","label":"dev","mark":"blue","nested":false,"opens":"machine/dev"},{"kind":"text","quiet":false,"text":"welcome"}]`
 	for _, step := range []struct {
 		does   string
 		args   []string
 		stdout string
 	}{
-		{"the tree, a place per machine, the core's page before the specimen's, and the stopped machine counted in the inbox", []string{"navigation", "read"},
-			`{"agent":[],"inbox":{"needs":[` + lab + `],"waits":[]},"machine":[{"entries":[` + dev + `,` + lab + `],"title":"Machines"},` + every + `],"os":[],"places":[` +
+		{"the tree, a place per machine, the core's page before the specimen's, the stopped machine counted in the inbox, and the lists of the Agent and OS spaces", []string{"navigation", "read"},
+			`{"agent":` + workforce + `,"inbox":{"needs":[` + lab + `],"waits":[]},"machine":[{"entries":[` + dev + `,` + lab + `],"title":"Machines"},` + every + `],"os":` + work + `,"places":[` +
 				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + dev + `,"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/dev/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/dev/example"}]}]},` +
 				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + lab + `,"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/lab/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/lab/example"}]}]}],` +
 				`"waiting":{"inbox":1,"settings":0}}` + "\n"},
@@ -264,7 +267,7 @@ func TestAPageOfBlocksIsReadThroughItsCallAndTheTreeNamesIt(t *testing.T) {
 				`{"id":"bb2316e6","from":"This Mac","machine":"lab","check":"welcomed","tone":"warn","says":"this check could not be read: the machine could not be reached, so nothing was asked of it","repair":"list what needs you again, and report the check if it stays unread","unread":true,"cleared":false}],` +
 				`"counts":[{"machine":"dev","needs":0},{"machine":"lab","needs":1}]}` + "\n"},
 		{"the pages that can be read", []string{"pages", "list"},
-			`{"pages":[{"page":"machine/example","title":"Example"},{"page":"machine/dev/overview","title":"Overview"},{"page":"machine/dev/example","title":"Example"},{"page":"machine/lab/overview","title":"Overview"},{"page":"machine/lab/example","title":"Example"}]}` + "\n"},
+			`{"pages":[{"page":"machine/example","title":"Example"},` + lists + `,{"page":"machine/dev/overview","title":"Overview"},{"page":"machine/dev/example","title":"Example"},{"page":"machine/lab/overview","title":"Overview"},{"page":"machine/lab/example","title":"Example"}]}` + "\n"},
 		{"the page of the specimen over every machine: one row each, the stopped one saying why", []string{"pages", "read", "machine/example"},
 			`{"document":{"blocks":[{"kind":"table","columns":["Machine","Word"],"none":"No machine is listed.","rows":[` + welcomed + `,` +
 				`[{"kind":"named","label":"lab","mark":"blue","nested":false,"opens":"machine/lab"},{"kind":"text","quiet":true,"text":"the machine did not answer the specimen"}]],` +
