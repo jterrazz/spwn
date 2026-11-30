@@ -87,7 +87,7 @@ func lines(asked []contract.Command) []string {
 func TestAHostPlanOfTwoAdminStepsAsksOnceAndGivesItBackAtItsEnd(t *testing.T) {
 	ctx := context.Background()
 	mac := host(0)
-	authorized, err := system.Host(mac, "/opt/spwn/ask").Authorize(ctx, []string{"install git", "keep 100% awake"})
+	authorized, err := system.Host(mac, "/opt/spwn/ask").Authorize(ctx, []string{"install git", "fill 100% of the disk"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func TestAHostPlanOfTwoAdminStepsAsksOnceAndGivesItBackAtItsEnd(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{
-		"/usr/bin/sudo -A -p Spwn asks the rights of an administrator for this plan alone, to install git; keep 100%% awake. Password:  -v",
+		"/usr/bin/sudo -A -p Spwn asks the rights of an administrator for this plan alone, to install git; fill 100%% of the disk. Password:  -v",
 		"/usr/bin/sudo -n apt-get install git",
 		"/usr/bin/sudo -n pmset -a disablesleep 1",
 		"/usr/bin/sudo -k",

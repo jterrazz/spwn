@@ -467,6 +467,8 @@ failure machine.released
 failure machinefile.bad-file
 failure machinefile.follows-another
 failure machinefile.key-refused
+failure machinefile.root-kept
+failure machinefile.root-refused
 failure machinefile.step-failed
 failure machinefile.unknown-key
 failure memory.closed
@@ -500,10 +502,13 @@ failure system.no-file
 failure system.no-folder
 failure system.no-program
 failure system.not-a-file
+failure system.not-made
 failure system.not-owner
 failure system.open-folder
 failure system.outside
 failure system.read-only
+failure system.root-kept
+failure system.root-refused
 failure system.taken
 failure system.too-large
 failure system.too-much-output
