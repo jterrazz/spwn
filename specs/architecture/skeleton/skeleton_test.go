@@ -2188,6 +2188,9 @@ var fixtures = []fixture{
 	{silent, "a page that says the old name of the program, in the plural", func(f map[string]string) {
 		f["core/agent/README.md"] += "\nTwo stations ran.\n"
 	}, `core/agent/README.md: says "stations", and the skeleton never points back`, ""},
+	{silent, "the adapter `replaced`, which says the old name it runs, and an old word after it", func(f map[string]string) {
+		f["core/machine/machine/internal/infrastructure/replaced/host.go"] = "package replaced\n\nvar list = []string{\"station\", \"machines\"}\n\nvar note = \"the legacy list\"\n"
+	}, `core/machine/machine/internal/infrastructure/replaced/host.go: says "legacy", and the skeleton never points back`, ""},
 
 	{unshared, "an engine that binds the released engine's socket", func(f map[string]string) {
 		f["app/engine/place.go"] = "package engine\n\nconst socket = \"station/engine.sock\"\n"
@@ -2488,6 +2491,9 @@ var kept = []struct {
 		slotted(f, "Spwn is not open. Open it: spwn-next open")
 	}},
 	{unshared, "the adapter `replaced`, which runs the released engine's list", func(f map[string]string) {
+		f["core/machine/machine/internal/infrastructure/replaced/host.go"] = "package replaced\n\nvar list = []string{\"station\", \"machines\", \"--this-mac\", \"--json\"}\n"
+	}},
+	{silent, "the adapter `replaced`, which says the name of the program it runs", func(f map[string]string) {
 		f["core/machine/machine/internal/infrastructure/replaced/host.go"] = "package replaced\n\nvar list = []string{\"station\", \"machines\", \"--this-mac\", \"--json\"}\n"
 	}},
 	{unshared, "the bridge to the released engine, on its socket", func(f map[string]string) {

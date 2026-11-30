@@ -1,0 +1,136 @@
+package replaced
+
+import (
+	"encoding/json"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	system "spwn.sh/core/engine/system/contract"
+	systemfake "spwn.sh/core/engine/system/specs/fake"
+)
+
+// value: one machine as the released Spwn lists it, on this Mac or on another one.
+type Listed struct {
+	Name, State string
+	Elsewhere   bool
+}
+
+// value: this Mac as the released Spwn leaves it, seen through the two programs the host `replaced` runs: its
+// command line, which lists the machines, and `ssh`, which logs into one by the block it keeps. Each login takes a
+// moment, so two at once on one machine would be seen.
+type Released struct {
+	mu sync.Mutex
+	// value: the machines its command line lists.
+	Listed []Listed
+	// value: whether its key agent answers; it does not while the released Spwn is stopped.
+	Agent bool
+	// value: the machines whose host key is not the one pinned, and the ones no key is pinned for.
+	Changed, Unpinned map[string]bool
+	// value: the machines that would ask for a password when nothing forbids asking.
+	Asking map[string]bool
+	// value: the pin file `ssh` keeps, which a login that trusts a new key adds a line to.
+	Pins []byte
+	// value: how many times a login asked something of a person, and the most logins that ran at once on one
+	// machine.
+	Asked, MostAtOnce int
+	now               map[string]int
+}
+
+// value: the computer of the host: the two programs, on the owner's path.
+func (r *Released) Runner() *systemfake.Runner {
+	return &systemfake.Runner{Programs: map[string]systemfake.Program{
+		"/released/bin/station": {Answers: r.list},
+		"/usr/bin/ssh":          {Answers: r.login},
+	}}
+}
+
+// value: the environment the host is handed, which finds both programs.
+var Owner = []string{"HOME=/home/owner", "PATH=/released/bin:/usr/bin"}
+
+func (r *Released) list(command system.Command) system.Ran {
+	if !slices.Equal(command.Args, []string{"machines", "--this-mac", "--json"}) {
+		return system.Ran{Errors: "unknown line\n", Exit: 2}
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	type vm struct {
+		Name  string `json:"name"`
+		State string `json:"state"`
+	}
+	type mac struct {
+		Name    string `json:"name"`
+		ThisMac bool   `json:"this_mac"`
+		VMs     []vm   `json:"vms"`
+	}
+	here, there := mac{Name: "this", ThisMac: true, VMs: []vm{}}, mac{Name: "other", VMs: []vm{}}
+	for _, listed := range r.Listed {
+		if listed.Elsewhere {
+			there.VMs = append(there.VMs, vm{listed.Name, listed.State})
+		} else {
+			here.VMs = append(here.VMs, vm{listed.Name, listed.State})
+		}
+	}
+	document, _ := json.Marshal(map[string]any{"macs": []mac{here, there}})
+	return system.Ran{Output: string(document) + "\n"}
+}
+
+// value: the fixed options before the name; a line that differs is refused as a line it never runs.
+var fixed = []string{"-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ControlMaster=no", "-o", "ConnectTimeout=5"}
+
+func (r *Released) login(command system.Command) system.Ran {
+	args := command.Args
+	if len(args) < len(fixed)+2 || args[len(fixed)+1] != "--" {
+		return system.Ran{Errors: "usage: ssh\n", Exit: 255}
+	}
+	options, name, run := args[:len(fixed)], args[len(fixed)], args[len(fixed)+2:]
+	strict, batch := slices.Contains(options, "StrictHostKeyChecking=yes"), slices.Contains(options, "BatchMode=yes")
+	r.mu.Lock()
+	if r.now == nil {
+		r.now = map[string]int{}
+	}
+	r.now[name]++
+	r.MostAtOnce = max(r.MostAtOnce, r.now[name])
+	r.mu.Unlock()
+	time.Sleep(10 * time.Millisecond)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.now[name]--
+	switch {
+	case r.Changed[name]:
+		return system.Ran{Errors: "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @\n@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\nHost key verification failed.\n", Exit: 255}
+	case r.Unpinned[name] && strict:
+		return system.Ran{Errors: "No ED25519 host key is known for " + name + " and you have requested strict checking.\nHost key verification failed.\n", Exit: 255}
+	case r.Unpinned[name]:
+		r.Pins = append(r.Pins, []byte(name+" ssh-ed25519 AAAA\n")...)
+	}
+	if !r.Agent {
+		return system.Ran{Errors: "Error connecting to agent: No such file or directory\n" + name + ": Permission denied (publickey).\n", Exit: 255}
+	}
+	if r.Asking[name] {
+		if !batch {
+			r.Asked++
+		}
+		return system.Ran{Errors: name + ": Permission denied (publickey,password).\n", Exit: 255}
+	}
+	state := ""
+	for _, listed := range r.Listed {
+		if listed.Name == name && !listed.Elsewhere {
+			state = listed.State
+		}
+	}
+	switch {
+	case state == "":
+		return system.Ran{Errors: "ssh: Could not resolve hostname " + name + "\n", Exit: 255}
+	case state != "running":
+		return system.Ran{Errors: "ssh: connect to host " + name + " port 22: Connection refused\n", Exit: 255}
+	}
+	switch strings.Join(run, " ") {
+	case "sh -c echo up; exit 3":
+		return system.Ran{Output: "up\n", Exit: 3}
+	case "uname":
+		return system.Ran{Output: "Linux\n"}
+	}
+	return system.Ran{Errors: "sh: " + strings.Join(run, " ") + ": not found\n", Exit: 127}
+}

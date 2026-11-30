@@ -481,6 +481,7 @@ failure machine.bad-name
 failure machine.host-failed
 failure machine.no-machine
 failure machine.not-running
+failure machine.released
 failure machinefile.bad-file
 failure machinefile.key-refused
 failure machinefile.step-failed

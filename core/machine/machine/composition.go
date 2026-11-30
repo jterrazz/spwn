@@ -3,10 +3,12 @@ package machine
 import (
 	"context"
 
+	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/machine/machine/contract"
 	"spwn.sh/core/machine/machine/internal/application"
 	"spwn.sh/core/machine/machine/internal/application/gateway"
+	"spwn.sh/core/machine/machine/internal/infrastructure/replaced"
 	"spwn.sh/core/machine/machine/internal/infrastructure/tart"
 )
 
@@ -21,6 +23,12 @@ type Fleet struct {
 // part of the program shows on a machine.
 func Compose(hypervisor string, pages []contract.Page) Fleet {
 	return Over(tart.Host{Binary: hypervisor}, pages)
+}
+
+// value: the fleet of the machines the released Spwn runs on this Mac, read only, through the door runner with the
+// owner's environment env: listed by the released command line, read inside by `ssh`, never started or deleted.
+func Replaced(runner system.Runner, env []string, pages []contract.Page) Fleet {
+	return Over(&replaced.Host{Runner: runner, Env: env}, pages)
 }
 
 func Over(host gateway.Host, pages []contract.Page) Fleet {

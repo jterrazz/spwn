@@ -1,0 +1,180 @@
+package replaced
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	system "spwn.sh/core/engine/system/contract"
+	"spwn.sh/core/machine/machine/contract"
+	"spwn.sh/core/machine/machine/internal/domain"
+)
+
+// value: the fastest the fleet is listed again while it is watched.
+const fastest = 30 * time.Second
+
+// value: the line that reads the machines of this Mac, as the released Spwn's own command line answers them, in its
+// own process, writing nothing.
+var roster = []string{"machines", "--this-mac", "--json"}
+
+// value: the options of every login: nothing is ever asked, a host key not pinned is refused and never pinned, no
+// connection is shared, and a machine that does not answer is given up in five seconds. The rest is the block the
+// released Spwn keeps in the owner's ssh configuration, which the options of the line win over.
+var login = []string{"-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ControlMaster=no", "-o", "ConnectTimeout=5"}
+
+// value: the machines the released Spwn runs on this Mac, read as the owner's own terminal reads them: listed by
+// its command line, and logged into with `ssh` riding the block it keeps. The host holds no key and learns no
+// address; it starts and deletes nothing, since the machines are the released Spwn's.
+type Host struct {
+	Runner system.Runner
+	// invariant: the environment `station` and `ssh` are run with, the owner's as the engine was given it.
+	Env []string
+	// value: how long a watch waits between two lists, never under thirty seconds; zero is thirty.
+	Every time.Duration
+	// value: the clock a watch waits on; nil is the computer's.
+	After func(time.Duration) <-chan time.Time
+
+	mu      sync.Mutex
+	running map[string]*sync.Mutex
+}
+
+func (h *Host) Machines(ctx context.Context) ([]domain.Machine, error) {
+	ran, err := h.Runner.Run(ctx, system.Command{Program: "station", Args: roster, Env: h.Env, Most: 4 << 20})
+	if err != nil {
+		return nil, err
+	}
+	if ran.Exit != 0 {
+		return nil, fmt.Errorf("station machines: exit %d: %s", ran.Exit, strings.TrimSpace(ran.Errors))
+	}
+	var listed struct {
+		Macs []struct {
+			ThisMac bool `json:"this_mac"`
+			VMs     []struct {
+				Name  string `json:"name"`
+				State string `json:"state"`
+			} `json:"vms"`
+		} `json:"macs"`
+	}
+	if err := json.Unmarshal([]byte(ran.Output), &listed); err != nil {
+		return nil, fmt.Errorf("station machines: %w", err)
+	}
+	var fleet []domain.Machine
+	for _, mac := range listed.Macs {
+		if !mac.ThisMac {
+			continue
+		}
+		for _, vm := range mac.VMs {
+			name, err := domain.Named(vm.Name)
+			if err != nil {
+				return nil, fmt.Errorf("station machines: %w", err)
+			}
+			machine := domain.Machine{Name: name, State: domain.Stopped}
+			if vm.State == string(domain.Running) {
+				machine.State = domain.Running
+			}
+			fleet = append(fleet, machine)
+		}
+	}
+	slices.SortFunc(fleet, func(a, b domain.Machine) int { return cmp.Compare(a.Name, b.Name) })
+	return fleet, nil
+}
+
+func (h *Host) Start(_ context.Context, name string) error {
+	return contract.Released.Of(name)
+}
+
+func (h *Host) Delete(_ context.Context, name string) error {
+	return contract.Released.Of(name)
+}
+
+// invariant: the fleet is listed again no faster than every thirty seconds, whatever the host is told, and a change
+// is said only when the fleet differs.
+func (h *Host) Watch(ctx context.Context, changed func()) error {
+	every := max(h.Every, fastest)
+	after := h.After
+	if after == nil {
+		after = time.After
+	}
+	last, err := h.Machines(ctx)
+	for err == nil {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-after(every):
+		}
+		var fleet []domain.Machine
+		if fleet, err = h.Machines(ctx); err == nil && !slices.Equal(fleet, last) {
+			last = fleet
+			changed()
+		}
+	}
+	if ctx.Err() != nil {
+		return nil
+	}
+	return err
+}
+
+// invariant: a command is run in a machine by one fixed line, the machine's name and then the command after `--`,
+// and at most one login per machine runs at a time. A login that fails is `ssh`'s own 255: the command never ran,
+// and the machine is not read, for the reason `ssh` gave.
+func (h *Host) Run(ctx context.Context, name string, command []string) (string, int, error) {
+	one := h.one(name)
+	one.Lock()
+	defer one.Unlock()
+	args := append(append(slices.Clone(login), name, "--"), command...)
+	ran, err := h.Runner.Run(ctx, system.Command{Program: "ssh", Args: args, Env: h.Env})
+	switch {
+	case err != nil:
+		return "", 0, err
+	case ran.Exit == 255:
+		return "", 0, NotRead{Machine: name, Reason: reason(ran.Errors)}
+	}
+	return ran.Output, ran.Exit, nil
+}
+
+func (h *Host) one(name string) *sync.Mutex {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.running == nil {
+		h.running = map[string]*sync.Mutex{}
+	}
+	if h.running[name] == nil {
+		h.running[name] = &sync.Mutex{}
+	}
+	return h.running[name]
+}
+
+// value: a machine whose login failed, and why, in the words a row says beside "Not read".
+type NotRead struct {
+	Machine, Reason string
+}
+
+func (n NotRead) Error() string { return "not read: " + n.Reason }
+
+// value: what `ssh` says when it gives up, read as a reason; the first match wins, and what no line names is said as
+// `ssh` said it.
+var reasons = []struct{ says, reason string }{
+	{"REMOTE HOST IDENTIFICATION HAS CHANGED", "its host key changed since it was pinned, and it is not trusted"},
+	{"Host key verification failed", "its host key is not the one pinned, and it is not trusted"},
+	{"agent", "the released Spwn's key agent does not answer"},
+	{"Permission denied", "it refused every key, and nothing is asked in their place"},
+	{"Connection timed out", "it did not answer in five seconds"},
+	{"Connection refused", "it refused the connection"},
+}
+
+func reason(said string) string {
+	for _, known := range reasons {
+		if strings.Contains(said, known.says) {
+			return known.reason
+		}
+	}
+	if line, _, _ := strings.Cut(strings.TrimSpace(said), "\n"); line != "" {
+		return line
+	}
+	return "the login failed, and said nothing"
+}

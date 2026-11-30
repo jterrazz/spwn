@@ -82,7 +82,7 @@ var Rules = []Rule{
 	{"the store nests one way", "the four sizes of the store are read alone and compose upward: an image, a plugin, a kit of plugins, a template of an image and kits; nothing names what is above it, or beside it but a plugin it requires", Tree.nested},
 	{"the tree says plugin", "one word for the one installable thing, in every zone, in the manual and at the root: the word it replaced stays only where a tool or the anatomy fixes it, each on a short list", Tree.worded},
 	{"the skeleton imports nothing it replaces", "the new tree builds and is read with the old one deleted", Tree.apart},
-	{"the skeleton never points back", "the new tree is read as if nothing came before it: nothing outside the folder of what it replaces names that folder, the one line that sets it aside for the toolchain and the bridges of one table excepted; and no page, declaration or folder says a word the product gave up", Tree.silent},
+	{"the skeleton never points back", "the new tree is read as if nothing came before it: nothing outside the folder of what it replaces names that folder, the one line that sets it aside for the toolchain and the bridges of one table excepted; and no page, declaration or folder says a word the product gave up, but an adapter `replaced`, which says the name of the released program it runs", Tree.silent},
 	{"the engine of this tree names nothing the released engine owns", "the new engine lives beside the released one and shares nothing it owns, so a bug of the new one cannot reach the old: outside an adapter `replaced` and the bridges of one table, no file names a `station` folder, a `STATION_` variable, the bundle `com.jterrazz.station`, a label under `com.jterrazz.spwn.` but `next`, `TART_HOME`, a `.tart` folder, or the keychain service `\"station\"`", Tree.unshared},
 	{"what is replaced is reached through the bridges of one table", "the code that is replaced is not moved into the new tree: a face reaches it through a folder listed once, `Bridges`, so the swap is deleting each folder with its line, and it is done when the table is empty", Tree.bridged},
 	{"a bridge is an adapter the composition alone names", "a bridge fills a gateway of the application and shows no type of the wire, so the application and what the owner touches never learn what is behind it, and deleting it changes one line of the composition", Tree.composedAlone},
@@ -1858,12 +1858,22 @@ func (t Tree) unshared() []string {
 	return v
 }
 
+// invariant: the adapter `replaced` runs the released engine's program by its name, so there, and there only, that
+// one name is not a word pointing back; every other word of the list still is.
 func (t Tree) silent() []string {
 	var v []string
 	for _, file := range append(t.zoneFiles(func(string) bool { return true }), "product.yaml") {
+		if bridgeOf(file) != "" {
+			continue
+		}
 		raw, _ := fs.ReadFile(t.FS, file)
-		if said := unspoken.FindString(string(raw)); said != "" && bridgeOf(file) == "" {
+		runsIt := slices.Contains(strings.Split(file, "/"), "replaced")
+		for _, said := range unspoken.FindAllString(string(raw), -1) {
+			if runsIt && strings.EqualFold(said, "station") {
+				continue
+			}
 			v = append(v, fmt.Sprintf("%s: says %q, and the skeleton never points back", file, said))
+			break
 		}
 	}
 	for _, file := range append(t.zoneFiles(func(string) bool { return true }), "product.yaml") {
