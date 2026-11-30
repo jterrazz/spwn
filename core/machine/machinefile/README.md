@@ -1,42 +1,48 @@
 # machinefile
 
-The file that declares a machine, read key by key, planned and applied.
+The file that declares a machine, read key by key, planned, compared, followed and applied.
 
-It is the example of a core concept whose every word comes from outside: the file is a document of top-level keys, each key is given by a part of the program through `core/extension`, and this brick knows none by name. A file that uses a key nothing owns is refused whole, by the name of that key.
+It is the example of a core concept whose every word comes from outside: the file is a document of top-level keys, each key is given by a part of the program through `core/extension`, and this brick knows none by name. A file that uses a key nothing owns is refused whole, by the name of that key. The file is the owner's: no call of this brick writes it, and a machine follows it by its path.
 
 ```sh
-.artifacts/go/spwn machinefile plan dev                 # what would change, and nothing changes
-.artifacts/go/spwn machinefile apply dev                # says it changes the machine, and stops
-.artifacts/go/spwn machinefile apply dev --yes
-.artifacts/go/spwn machinefile plan dev --file lab.yaml
+.artifacts/go/spwn machinefile follow --on dev machines/dev.yaml     # dev reads that file from now on; nothing runs
+.artifacts/go/spwn machinefile plan --on dev                         # what would change, and its digest; nothing changes
+.artifacts/go/spwn machinefile diff --on dev --files                 # one row per key, and the files a step would write
+.artifacts/go/spwn machinefile apply --on dev --yes                  # runs nothing: shows the plan and its digest
+.artifacts/go/spwn machinefile apply --on dev --seen <digest> --yes  # runs that plan, or nothing if it changed
+.artifacts/go/spwn machinefile unfollow --on dev --yes               # follows nothing; nothing installed is removed
 ```
 
 ## Read it in five minutes
 
-1. `contract/machinefile.go`: two calls, their documents, the ways they fail. `Apply` asks first.
-2. `internal/domain/machinefile.go`: the rule: planned whole or not at all, in the order of the names.
-3. `internal/application/machinefile.go`: `plan` asks each key's owner for its steps, as documents; `Apply` runs them through the handle, an admin step through the port of root, and stops at the first that fails.
+1. `contract/machinefile.go`: five calls, their documents, the ways they fail. `apply` and `unfollow` ask first.
+2. `internal/domain/machinefile.go`: the rules: planned whole or not at all, in the order of the names; the digest that names one plan.
+3. `internal/application/machinefile.go`: `plan` asks each key's owner for its steps, as documents; `Apply` runs them through the handle, an admin step through the port of root, and stops at the first that fails; `Diff` reads the same plan key by key; `Follow` and `Unfollow` write the history of the machine alone.
 4. `internal/application/gateway/files.go`, `internal/infrastructure/files/`: where a file is read from: through the door of `core/engine/system`, below the project's folder alone.
 5. `composition.go`: the brick gives its calls as an `extension.Extension`, and is handed the keys, the files of the project and the port of root of each machine.
-6. `specs/machinefile_test.go`: every declared outcome, a key of the proofs, and the conformance suite of the API.
+6. `specs/machinefile_test.go`: every declared outcome, a key of the proofs, and the conformance suite of the API; `specs/untouched_test.go`: the owner's file and the released Spwn's tree, the same bytes after every call.
 
 ## Owns
 
 - The file: where it is read, that it is a document of keys, and the refusal of a key nothing owns.
 - The refusal of a file the project's folder does not give, `machinefile.unreadable`: a name that leaves it, a link or a second name, as `core/specs/project_test.go` proves on a real folder.
-- The calls `machinefile.plan` and `machinefile.apply`, and every error code that starts with `machinefile.`.
-- The order of the keys in a plan, and the rule that an apply runs exactly what the plan says.
+- The calls `machinefile.plan`, `apply`, `diff`, `follow` and `unfollow`, and every error code that starts with `machinefile.`.
+- The file a machine follows, by its path, in the history `follows`: a call with no file named reads that one, a machine that follows none is refused, `machinefile.follows-none`, and an apply of another file is refused, `machinefile.follows-another`, with `machinefile follow` as the way.
+- The order of the keys in a plan, its digest, and the rule that an apply runs exactly the plan a person was shown: with no digest it runs nothing and shows the plan with its digest, `machinefile.unseen`; handed the digest shown, an apply whose plan changed since runs nothing, `machinefile.plan-changed`. Why is [ADR-016](../../../docs/decisions/016-an-apply-runs-the-plan-that-was-read-of-the-file-the-machine-follows.md).
 - The admin steps of a plan, marked `root` in it: an apply names them all, each with its exact command, to the port of root of `core/engine/system` and asks for the rights once, before its first step; refused, it runs nothing, `machinefile.root-refused`; and it gives them back when it ends, `machinefile.root-kept` when it could not.
 
 ## Never
 
+- Writing the file, converting it, or copying it: the owner changes it by hand.
 - The name of a key, what its document may hold, or what its steps are: the part of the program that gives the key.
 - Running a step by itself: a step runs through the handle, and an admin step through the port of root, so the core sees every one.
 - Deciding how root is reached on a machine: the port it is handed does.
 - Skipping a key whose owner is absent: a machine built without what its file names is the product lying.
-- Measuring a drift, ordering steps across keys, approving them one by one: `provisioning`.
+- Removing what a file no longer lists, and the nightly run: `provisioning`.
 
-## What is a seed here
+## Still false
 
-- A plan is asked and applied in one call each; `provisioning` opens when a drift is kept or steps need an order of their own.
-- The file holds keys only: it names no machine and inherits from no other file yet.
+- `apply --remove` and `--phase` are owed: a key gives the steps that bring a machine to its document, never the ones that take back what an apply made, so nothing bounds a removal yet.
+- `diff --files` names the files each step would write, not their lines against what is there.
+- `follow --nightly` and `--no-nightly` are declared and owed: the hour and the night run are `provisioning`'s.
+- No key lists plugins or settings yet: a key is given by an extension, and the bricks `plugin` and `setting` give none.
