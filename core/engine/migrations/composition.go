@@ -42,6 +42,12 @@ var steps = []memory.Step{
 		Shapes: map[string]string{"vault.book": "30f99555e48e447d"},
 		Change: func(context.Context, memory.Rows) error { return nil },
 	},
+	{
+		Number: 6,
+		Says:   "what each device tried through the link is kept, one row per key, and starts empty",
+		Shapes: map[string]string{"findings.tried": "858df6d66f7bb583"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
 }
 
 // value: the steps the memory runs when the engine opens it.

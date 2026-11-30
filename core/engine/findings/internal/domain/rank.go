@@ -158,6 +158,23 @@ func Dropped(mac string, count int) contract.Need {
 	})
 }
 
+// value: the check of what a device tried through the link.
+const Link = "link"
+
+// invariant: a device that tried what is not its own is one `bad` need of this Mac, said by the name this Mac's book
+// gives its key and the count of its frames. It names no call, no command and no path of what the device sent, and
+// carries no call, so nothing the device chose reaches the list and nothing of it runs. Its words change with the
+// count, so a need cleared is listed again at the next frame.
+func Tried(device, frames string) contract.Need {
+	times := frames + " times"
+	if frames == "1" {
+		times = "once"
+	}
+	need := Found(extension.ThisMac, Link, device+" tried "+times+" to reach what this Mac answers to itself alone, and nothing it sent ran", "if "+device+" is not a Mac of yours, forget it at this Mac: it reaches nothing from then on")
+	need.Tone = Bad
+	return need
+}
+
 // invariant: a word another Mac gave is said as one line of printable letters: every control character, the escape
 // that opens a terminal sequence and every line break included, becomes one space, and the spaces at its ends go.
 func plain(said string) string {

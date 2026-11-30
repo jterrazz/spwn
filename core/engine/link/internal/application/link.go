@@ -23,6 +23,9 @@ type Link struct {
 	// invariant: every call of the program, each already behind the book's door; the link answers the ones marked far.
 	Calls     []call.Handler
 	Recognize func(ctx context.Context, line string) (devices.Row, error)
+	// value: who is told a device the book recognized sent a frame naming a call this Mac answers to itself alone;
+	// none for a link that tells no one.
+	Tried func(ctx context.Context, device devices.Row)
 
 	mu    sync.Mutex
 	heard map[string]Session
@@ -81,6 +84,7 @@ func (l *Link) Serve(ctx context.Context, line string, raw []byte) []byte {
 	if err != nil {
 		return refused(contract.BadFrame.Because(device.Name, err))
 	}
+	l.tried(ctx, device, frame.Call)
 	switch {
 	case frame.Call == channel.Describing:
 		return l.describe(device.Name, frame.Input)
@@ -108,6 +112,20 @@ func (l *Link) Serve(ctx context.Context, line string, raw []byte) []byte {
 		return refused(failure.Unexpected.Because(meta.Name, err))
 	}
 	return channel.Answer{Document: document}.Written()
+}
+
+// invariant: a device is said to have tried what is not its own only when a frame it sent, read whole, names a call
+// this program answers at this Mac alone: no build of the program asks one through the link, so no honest Mac is ever
+// said to. Who tried is the key the transport proved, as the book recognized it, never a word of the frame. A frame
+// that reaches nothing this Mac holds (a call it does not have, a far call on a channel that is off or that the
+// device was not paired for, a frame refused whole) changes nothing here, and accuses nobody.
+func (l *Link) tried(ctx context.Context, device devices.Row, name string) {
+	if l.Tried == nil {
+		return
+	}
+	if slices.ContainsFunc(l.Calls, func(h call.Handler) bool { return h.Meta().Name == name && !h.Meta().Far }) {
+		l.Tried(ctx, device)
+	}
 }
 
 func refused(err error) []byte {
