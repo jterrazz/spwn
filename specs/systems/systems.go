@@ -84,16 +84,18 @@ const user = "admin"
 
 // value: Ubuntu with Tailscale installed from Tailscale's own archive, signed in to no tailnet, whose `getent` and
 // `stat` are GNU's; its user runs as root by `sudo -n`, asked no password; besides its user it knows root, the accounts
-// file is root's, and of the packages its image holds, git is the one the store installs; its ssh server runs, started
-// by its socket, and the Tailscale daemon runs and starts with the system.
+// file is root's; of the packages its image holds, git is the one the store installs, and its archive, read again
+// before Tailscale was installed, holds a newer git; its ssh server runs, started by its socket, and the Tailscale daemon
+// runs and starts with the system.
 func Ubuntu() System {
 	return System{Name: "ubuntu-24.04", Capabilities: []string{"apt-get", "dpkg-query", "getent", "git", "mkdir", "rm", "stat", "sudo", "systemctl", "tailscale"}, Ground: program.State{
-		Home:     "/home/" + user,
-		Files:    map[string]string{},
-		Users:    []program.User{{Name: "root", UID: 0, Shell: "/bin/bash", Home: "/root"}},
-		Owners:   map[string]string{"/etc/passwd": "root"},
-		Modes:    map[string]fs.FileMode{"/etc/passwd": 0o644},
-		Packages: map[string]string{"git": "1:2.43.0-1ubuntu7.3"},
+		Home:       "/home/" + user,
+		Files:      map[string]string{},
+		Users:      []program.User{{Name: "root", UID: 0, Shell: "/bin/bash", Home: "/root"}},
+		Owners:     map[string]string{"/etc/passwd": "root"},
+		Modes:      map[string]fs.FileMode{"/etc/passwd": 0o644},
+		Packages:   map[string]string{"git": "1:2.43.0-1ubuntu7.3", "tailscale": "1.104.7"},
+		Upgradable: []string{"git"},
 		Services: map[string]program.Service{
 			"ssh":        {Activity: program.Active, Startup: program.Disabled},
 			"tailscaled": {Activity: program.Active, Startup: program.Enabled},

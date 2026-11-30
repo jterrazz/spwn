@@ -251,7 +251,7 @@ func TestARunAsRootOutsideAMarkedGuestIsRefusedBeforeAnyRun(t *testing.T) {
 	}
 	file := "programs/sudo/cases/apt-get-install-of-a-held-package.spec.yaml"
 	_, err = runCase(marked{}, "../", file, "sudo", cases[file])
-	if want := "`apt-get install -y -qq git` runs as root, which only a guest the runner marked does"; err == nil || err.Error() != want {
+	if want := "`apt-get install -y -qq tailscale` runs as root, which only a guest the runner marked does"; err == nil || err.Error() != want {
 		t.Errorf("got %v, want %q", err, want)
 	}
 	if _, err := command(marked{sudo: []string{"sudo", "-n"}}, "sudo", []string{"apt-get", "install"}); err == nil {

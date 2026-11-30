@@ -1,6 +1,6 @@
-description: an install as root of a package the system holds already says nothing and succeeds
+description: an install as root of a package the system holds at the archive's newest says nothing and succeeds
 env:
     - HOME=$WORKDIR
 runs:
-    - command: -n apt-get install -y -qq git
+    - command: -n apt-get install -y -qq tailscale
       exit: 0

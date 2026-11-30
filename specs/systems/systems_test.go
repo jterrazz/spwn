@@ -261,13 +261,13 @@ func TestATailnetThatServesAPortIsUnprovenAndReadByItsPortAndTarget(t *testing.T
 
 func TestARunAsRootIsAnsweredOnlyByAClaimAsRootAndNamedBehindSudo(t *testing.T) {
 	machine := systems.Ubuntu().Boot(nil)
-	if answer, err := machine.Run(words("sudo -n apt-get install -y -qq git"), ""); err != nil || answer != (program.Answer{}) {
-		t.Errorf("an install as root of a held package answered %+v, %v", answer, err)
+	if answer, err := machine.Run(words("sudo -n apt-get install -y -qq tailscale"), ""); err != nil || answer != (program.Answer{}) {
+		t.Errorf("an install as root of a package held at the archive's newest answered %+v, %v", answer, err)
 	}
 	if !slices.Equal(machine.Ran, []string{"sudo -n apt-get install -y -qq <name>"}) {
 		t.Errorf("ran %v", machine.Ran)
 	}
-	for _, argv := range []string{"sudo -n apt-get install -y -qq hello", "sudo apt-get install -y -qq git", "sudo -n"} {
+	for _, argv := range []string{"sudo -n apt-get install -y -qq git", "sudo -n apt-get install -y -qq hello", "sudo apt-get install -y -qq git", "sudo -n"} {
 		want := "nobody has proven what `" + argv + "` answers on ubuntu-24.04: add a case"
 		if _, err := machine.Run(words(argv), ""); err == nil || err.Error() != want {
 			t.Errorf("got %v, want %q", err, want)
