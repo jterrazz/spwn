@@ -10,7 +10,7 @@ import (
 // value: the extension a switch turns, by the name it gives itself, and the machine it is turned for.
 type Turned struct {
 	Extension string `json:"extension" call:"argument" help:"the name of an extension of this build, as extensions list says it"`
-	Machine   string `json:"machine" call:"flag" help:"the machine to turn it for"`
+	Machine   string `json:"machine" call:"flag" short:"m" help:"the machine to turn it for"`
 }
 
 // value: an extension of this build as it now stands on one machine: on, or off.

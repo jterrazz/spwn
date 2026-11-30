@@ -7,7 +7,7 @@ runs:
       exit: 0
       stdout: |
           {"data":{"extension":"activity","machine":"dev","on":false},"citation":null}
-    - command: extensions on activity --machine dev --json
+    - command: extensions on activity -m dev --json
       exit: 0
       stdout: |
           {"data":{"extension":"activity","machine":"dev","on":true},"citation":null}

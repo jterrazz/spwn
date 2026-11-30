@@ -25,6 +25,9 @@ func Skill(program, brick, purpose string, calls []call.Meta) string {
 			if !in.Argument {
 				name = "--" + in.Name
 			}
+			if in.Short != "" {
+				name += "`, `-" + in.Short
+			}
 			fmt.Fprintf(&b, "- `%s`: %s\n", name, in.Help)
 		}
 		if meta.Confirms {

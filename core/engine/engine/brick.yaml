@@ -69,10 +69,10 @@ publishes:
             - { name: extension, as: argument, of: extensions, required: true, subject: true }
         extensions.on:
             - { name: extension, as: argument, of: extensions, required: true, subject: true }
-            - { name: machine, as: option, of: machines }
+            - { name: machine, as: option, of: machines, short: m }
         extensions.off:
             - { name: extension, as: argument, of: extensions, required: true, subject: true }
-            - { name: machine, as: option, of: machines }
+            - { name: machine, as: option, of: machines, short: m }
         preferences.show: []
     refuses:
         extensions.list: []

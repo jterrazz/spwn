@@ -81,10 +81,10 @@ Turn an extension on for one machine: its pages come back in that machine's navi
 spwn-next extensions on example --machine dev
 ```
 
-Usage: `spwn-next extensions on <extension> [--machine <machine>] [--json]`
+Usage: `spwn-next extensions on <extension> [--machine|-m <machine>] [--json]`
 
 - `<extension>`: the name of an extension of this build, as extensions list says it
-- `--machine`: the machine to turn it for
+- `--machine`, `-m`: the machine to turn it for
 
 When it fails:
 
@@ -103,10 +103,10 @@ Turn an extension off for one machine: it leaves that machine's navigation, and 
 spwn-next extensions off example --machine dev
 ```
 
-Usage: `spwn-next extensions off <extension> [--machine <machine>] [--json]`
+Usage: `spwn-next extensions off <extension> [--machine|-m <machine>] [--json]`
 
 - `<extension>`: the name of an extension of this build, as extensions list says it
-- `--machine`: the machine to turn it for
+- `--machine`, `-m`: the machine to turn it for
 
 When it fails:
 

@@ -58,7 +58,7 @@ func (t Tree) RefusesOf(name string) []string {
 }
 
 // value: what a call takes as a person types it, each input between backquotes: an argument between angle brackets,
-// an option with what it holds, what is not required between square brackets.
+// an option with what it holds and the letter it is also written by, what is not required between square brackets.
 func usage(inputs []Input) string {
 	said := make([]string, len(inputs))
 	for i, in := range inputs {
@@ -80,6 +80,9 @@ func usage(inputs []Input) string {
 			typed = "[" + typed + "]"
 		}
 		said[i] = "`" + typed + "`"
+		if in.Short != "" {
+			said[i] += " or `-" + in.Short + "`"
+		}
 		if in.Owed {
 			said[i] += " (owed)"
 		}
