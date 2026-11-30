@@ -23,9 +23,10 @@ every key it reads: docs/reference/plugin-manifest.md
 1. `schema.go`: the combinators, and `Document`, which judges the kind first and then every key.
 2. `node.go`: the strict reading of the bytes into a tree that knows each line and column, and `Refusal`.
 3. `shape.go`: the description as data, `Property`, what each property owes, and `Exercises`, which holds a case to its claim.
-4. `diff.go`: `Diff`, every difference two descriptions hold, each said for a document of either side, and `Report`, the change report.
-5. `generate.go`: `Generate`, a document the description allows, chosen by a seed; `Print`, its one printed form; `Mutations`, the same document with one thing wrong for each refusal a property owes; and `Generated`, which holds all of them to the reading.
-6. `proof.go`: `Bites`, which holds a run on a system to the `effect` a case claims: green on the case's document, red once the property is taken out, red again once each word or yes-or-no written there is swapped.
+4. `diff.go`: `Diff`, every difference two descriptions hold, a variant added or removed among them, each said for a document of either side, and `Report`, the change report.
+5. `closed.go`: `Closed`, a closed list of the wire that reflection cannot read: `WordsOf` a named text, `VariantsOf` an interface, each variant's word read from its own JSON, and `OpenText`.
+6. `generate.go`: `Generate`, a document the description allows, chosen by a seed; `Print`, its one printed form; `Mutations`, the same document with one thing wrong for each refusal a property owes; and `Generated`, which holds all of them to the reading.
+7. `proof.go`: `Bites`, which holds a run on a system to the `effect` a case claims: green on the case's document, red once the property is taken out, red again once each word or yes-or-no written there is swapped.
 
 ## Owns
 

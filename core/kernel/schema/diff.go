@@ -37,6 +37,8 @@ const (
 	ArmRemoved     Difference = "arm-removed"
 	RuleAdded      Difference = "rule-added"
 	RuleRemoved    Difference = "rule-removed"
+	VariantAdded   Difference = "variant-added"
+	VariantRemoved Difference = "variant-removed"
 )
 
 // value: a change breaks when a document written for one side is no longer read by the other.
@@ -76,6 +78,10 @@ func (c Change) Says() string {
 		return fmt.Sprintf("%s is held to the rule `%s`", at, c.Is)
 	case RuleRemoved:
 		return fmt.Sprintf("%s is no longer held to the rule `%s`", at, c.Was)
+	case VariantAdded:
+		return fmt.Sprintf("%s may be the variant `%s`", at, c.Is)
+	case VariantRemoved:
+		return fmt.Sprintf("%s may no longer be the variant `%s`", at, c.Was)
 	}
 	panic("schema: a change with no words: " + string(c.What))
 }
@@ -111,6 +117,21 @@ func differ(changes *[]Change, path string, before, after Shape) {
 	}
 	if before.Of != nil && after.Of != nil {
 		differ(changes, path, *before.Of, *after.Of)
+	}
+	if before.Form == "one-of" {
+		for _, word := range keysOf(before.Fields, after.Fields) {
+			old, held := fieldOf(before.Fields, word)
+			now, holds := fieldOf(after.Fields, word)
+			switch {
+			case !held:
+				add(VariantAdded, "", word, true, false)
+			case !holds:
+				add(VariantRemoved, word, "", false, true)
+			default:
+				differ(changes, joined(path, word), old.Shape, now.Shape)
+			}
+		}
+		return
 	}
 	if before.Form != "object" {
 		return

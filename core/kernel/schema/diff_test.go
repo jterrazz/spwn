@@ -65,6 +65,9 @@ func TestEachChangeSaysWhatItDoesToADocumentOfEitherSide(t *testing.T) {
 		{"an arm removed", schema.Shape{Form: "object", Groups: []schema.Choice{{ID: "way", Arms: []string{"boil", "fry"}}}}, schema.Shape{Form: "object", Groups: []schema.Choice{{ID: "way", Arms: []string{"boil"}}}}, schema.ArmRemoved, false, true},
 		{"a rule added", schema.Shape{Form: "object"}, schema.Shape{Form: "object", Rules: []schema.Across{{ID: "hot-says-why", At: "heat"}}}, schema.RuleAdded, false, true},
 		{"a rule removed", schema.Shape{Form: "object", Rules: []schema.Across{{ID: "hot-says-why", At: "heat"}}}, schema.Shape{Form: "object"}, schema.RuleRemoved, true, false},
+		{"a variant added", schema.Shape{Form: "one-of", Fields: []schema.Field{key("boil", object("a boil"), schema.Sometimes)}}, schema.Shape{Form: "one-of", Fields: []schema.Field{key("boil", object("a boil"), schema.Sometimes), key("fry", object("a fry"), schema.Sometimes)}}, schema.VariantAdded, true, false},
+		{"a variant removed", schema.Shape{Form: "one-of", Fields: []schema.Field{key("boil", object("a boil"), schema.Sometimes), key("fry", object("a fry"), schema.Sometimes)}}, schema.Shape{Form: "one-of", Fields: []schema.Field{key("boil", object("a boil"), schema.Sometimes)}}, schema.VariantRemoved, false, true},
+		{"a variant's key added", schema.Shape{Form: "one-of", Fields: []schema.Field{key("boil", object("a boil"), schema.Sometimes)}}, schema.Shape{Form: "one-of", Fields: []schema.Field{key("boil", object("a boil", key("heat", text(), schema.Always)), schema.Sometimes)}}, schema.KeyAdded, false, false},
 		{"a default changed", object("a lamp", schema.Field{Key: "lit", Shape: schema.Shape{Form: "yes-or-no"}, Presence: schema.Fallback, Default: "true"}), object("a lamp", schema.Field{Key: "lit", Shape: schema.Shape{Form: "yes-or-no"}, Presence: schema.Fallback, Default: "false"}), schema.DefaultChanged, false, false},
 	} {
 		changes := schema.Diff(c.before, c.after)
