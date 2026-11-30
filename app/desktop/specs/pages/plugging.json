@@ -36,8 +36,5 @@
         { "pages": "around/guide", "call": "permissions.list" },
         { "pages": "around/guide/*", "call": "permissions.list" }
     ],
-    "calls": {
-        "extensions.off": "accepted on 2026-11-30 (`spwn extensions on|off <extension> --machine <machine>`), and not yet in `app/cli/commands.yaml`",
-        "extensions.on": "accepted on 2026-11-30 (`spwn extensions on|off <extension> --machine <machine>`), and not yet in `app/cli/commands.yaml`"
-    }
+    "calls": {}
 }

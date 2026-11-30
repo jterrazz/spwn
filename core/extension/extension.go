@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 16
+const API = 17
 
 // value: everything one extension adds to the program, as one value: each field is a concept of the core, always in
 // this order, and an absent field is an absent contribution.
@@ -101,6 +101,9 @@ type Machine interface {
 	Remember(ctx context.Context, history string, document json.RawMessage) error
 	// invariant: the documents of a history this extension declares, for this machine, the oldest first.
 	History(ctx context.Context, history string) ([]json.RawMessage, error)
+	// invariant: whether this extension is on for this machine, read in one order: the line the file the machine
+	// follows writes for it, then the switch its owner turned, then on.
+	TurnedOn(ctx context.Context) (bool, error)
 }
 
 type Ran struct {
