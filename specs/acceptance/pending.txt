@@ -1,3 +1,4 @@
+awake/a-lid-held-closed-asks-once-and-sleeps-again-at-its-end.md
 device/a-mac-with-no-enclave-holds-no-device-key.md
 device/an-unattended-key-signs-with-no-presence-asked.md
 device/the-device-key-is-made-once-in-the-enclave.md

@@ -154,6 +154,10 @@ type Core struct {
 	// value: the link of this Mac, composed once the program knows every call it answers and their channels: its door
 	// answers those calls behind the book, and what each Mac it dials needs is listed beside this Mac's.
 	Link func(build channel.Build, channels []channel.Description, program []call.Handler) link.Link
+	// value: what every part sets right on this Mac as the engine opens, once its memory is open and before it takes
+	// a call, and what every part lets go as it ends, which the engine waits for before it exits.
+	Open func(ctx context.Context) error
+	End  func(ctx context.Context)
 }
 
 // invariant: a channel of security is a guard: when the identity of a device, what a part was granted, the
@@ -283,6 +287,9 @@ type Spaces struct {
 	// value: the door to the programs of the Mac the engine runs on, which the engine's own bricks run through; with
 	// none, they run nothing.
 	Mac systemfiles.Runner
+	// value: the one port of root of a machine, which the admin steps a part declares run through, given what tells
+	// whether Spwn made a machine; with none, every plan of admin steps is refused before anything runs.
+	Root func(made func(ctx context.Context, machine string) (bool, error)) func(ctx context.Context, machine extension.Machine) (systemfiles.RootPort, error)
 }
 
 // invariant: the one place the configuration of the program is read from the process: its file and its environment.
@@ -330,14 +337,23 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	for _, given := range extensions {
 		switches.Names = append(switches.Names, given.Name)
 	}
+	var home string
+	var port func(ctx context.Context, machine extension.Machine) (systemfiles.RootPort, error)
+	if spaces.Root != nil {
+		port = spaces.Root(fleet.Made)
+	}
 	open := func(part extension.Extension) host.Open {
 		return func(ctx context.Context, name string) (extension.Machine, error) {
 			if err := fleet.Find(ctx, name); err != nil {
 				return nil, err
 			}
-			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: folder, Values: resolved[part.Name], Kept: kept, Switches: *switches}
+			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: folder, Values: resolved[part.Name], Kept: kept, Switches: *switches, Port: port}
 			if name == extension.ThisMac {
 				handle.Process = world.PID
+				handle.Installs = system.Installs()
+				if home != "" {
+					handle.Home = func() (systemfiles.Files, error) { return system.Folder(home) }
+				}
 			}
 			return host.Scoped(part, handle), nil
 		}
@@ -526,7 +542,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		log = unwritten{}
 	}
 	path, _ := source.Variable("PATH")
-	home, _ := source.Variable("HOME")
+	home, _ = source.Variable("HOME")
 	given := world.Install
 	install := application.Install{
 		Version: given.Version, Releases: given.Releases, Ask: configuration.Read[Upgrades](resolved[upgrades.Name]).Ask,
@@ -594,7 +610,30 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		*linked = link.Compose(link.Given{Build: build, Channels: channels, Calls: devices.Door(program), Recognize: devices.Recognize, Named: devices.Named, Own: devices.Own, Sign: devices.Sign, Proves: devices.Proves, Tried: needs.Tried})
 		return *linked
 	}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join}, nil
+	opens := func(ctx context.Context) error {
+		var failed error
+		for _, part := range parts {
+			if part.Opens == nil {
+				continue
+			}
+			mac, err := open(part)(ctx, extension.ThisMac)
+			if err != nil {
+				continue
+			}
+			if err := part.Opens(ctx, mac); err != nil && failed == nil {
+				failed = host.Refused.Because(part.Name+": as the engine opens", err)
+			}
+		}
+		return failed
+	}
+	ends := func(ctx context.Context) {
+		for _, part := range parts {
+			if part.Ends != nil {
+				part.Ends(ctx)
+			}
+		}
+	}
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join, Open: opens, End: ends}, nil
 }
 
 // invariant: what another Mac needs is read through its link, from each Mac this one dialed whose channel of needs

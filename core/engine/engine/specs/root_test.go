@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -11,7 +12,9 @@ import (
 	"spwn.sh/core/engine/engine/specs/fake"
 	"spwn.sh/core/engine/host"
 	"spwn.sh/core/engine/specs/extensiontest"
+	systemfiles "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
+	"spwn.sh/core/kernel/command"
 	"spwn.sh/core/plugin"
 )
 
@@ -154,5 +157,156 @@ func TestAnEffectThatClaimsRootIsRefused(t *testing.T) {
 	claimed.Undo = []plugin.Step{plugin.Writes("take it back as root", []string{"rm", "/etc/climbing"}, "/etc/climbing").AsRoot()}
 	if _, err := handed(t, claimed); err == nil || !strings.Contains(err.Error(), "system.not-admin: take it back as root") {
 		t.Errorf("an undo that claims root: %v", err)
+	}
+}
+
+// value: a port of root that writes what it was asked: each plan's steps, each command run, each end, and how many
+// times it was asked to authorize.
+type port struct {
+	said  []string
+	asked int
+}
+
+func (p *port) Authorize(_ context.Context, steps []systemfiles.Admin) (systemfiles.Authorized, error) {
+	p.asked++
+	for _, step := range steps {
+		p.said = append(p.said, "asked: "+step.Does+" ("+strings.Join(append([]string{step.Command.Program}, step.Command.Args...), " ")+")")
+	}
+	return p, nil
+}
+
+func (p *port) Run(_ context.Context, command systemfiles.Command) (systemfiles.Ran, error) {
+	p.said = append(p.said, "root: "+strings.Join(append([]string{command.Program}, command.Args...), " "))
+	return systemfiles.Ran{}, nil
+}
+
+func (p *port) End(context.Context) error {
+	p.said = append(p.said, "ended")
+	return nil
+}
+
+var lifted = extension.Declaration[struct {
+	Plan string `json:"plan" call:"argument"`
+}, struct{}]{Name: "lifter.lift", Summary: "Ask the engine to run one declared plan as root.", Example: "lifter lift dev raise"}
+
+// value: a plan of the proofs, of a step that sets and a step that takes it back, each running the program named.
+func raise(name, program string) extension.AdminPlan {
+	return extension.AdminPlan{
+		Name: name,
+		Does: []extension.Step{extension.Writes("raise it", []string{program, "-a", "1"}).AsRoot()},
+		Undo: []extension.Step{extension.Writes("lower it", []string{program, "-a", "0"}).AsRoot()},
+	}
+}
+
+// value: a part of the proofs that asks the engine for the plan it is told, runs it and ends it, and asks for its
+// plan `lower` as the engine opens.
+func lifter(grants []extension.Grant, plans ...extension.AdminPlan) extension.Extension {
+	ask := func(ctx context.Context, machine extension.Machine, plan string) error {
+		rooted, err := machine.Root(ctx, plan)
+		if err != nil {
+			return err
+		}
+		ran := rooted.Run(ctx)
+		if ended := rooted.End(ctx); ran == nil {
+			ran = ended
+		}
+		return ran
+	}
+	return extension.Extension{
+		Name:    "lifter",
+		Summary: "A part of the proofs that asks the engine for a plan of admin steps.",
+		Space:   extension.MachineSpace,
+		Grants:  grants,
+		Admin:   plans,
+		Calls: []extension.Call{extension.Bind(lifted, func(ctx context.Context, machine extension.Machine, in struct {
+			Plan string `json:"plan" call:"argument"`
+		}) (struct{}, error) {
+			return struct{}{}, ask(ctx, machine, in.Plan)
+		})},
+		Commands: []extension.Command{{Call: lifted.Name, On: extension.OnMachine, Refuses: []string{}, Inputs: []extension.Input{{Name: "plan", As: extension.AsArgument, Takes: extension.TakesText, Grammar: extension.FreeGrammar, Required: true}}}},
+		Opens: func(ctx context.Context, machine extension.Machine) error {
+			return ask(ctx, machine, "lower")
+		},
+	}
+}
+
+func rootCore(t *testing.T, root func(context.Context, extension.Machine) (systemfiles.RootPort, error), part extension.Extension) (engine.Core, error) {
+	t.Helper()
+	spaces := engine.Spaces{Root: func(func(context.Context, string) (bool, error)) func(context.Context, extension.Machine) (systemfiles.RootPort, error) {
+		return root
+	}, Fleet: func(engine.Reach) engine.Fleet {
+		return engine.Fleet{Find: func(context.Context, string) error { return nil }}
+	}}
+	return engine.Over(fake.Configuration{}, &fake.Clock{}, engine.World{Project: t.TempDir()}, spaces, part)
+}
+
+func lift(t *testing.T, root func(context.Context, extension.Machine) (systemfiles.RootPort, error), part extension.Extension, plan string) (string, error) {
+	t.Helper()
+	core, err := rootCore(t, root, part)
+	if err != nil {
+		return "", err
+	}
+	_, _, refused := command.Program{Name: "spwn", Calls: core.Calls}.Told(context.Background(), []string{"lifter", "lift", "dev", plan})
+	return refused, nil
+}
+
+// invariant: an extension never holds nor runs a step as root: it declares its plans in `Admin`, under the grant
+// `run-as-root`, and asks for one by its name; the engine runs it through the one port of root of the machine, asked
+// exactly once with every step of the plan and its exact command, then runs the steps, the steps that take them back,
+// and ends it. A plan it does not declare asks nothing; a machine with no port refuses the plan in the port's words;
+// and plans without the grant, or a step that reaches root by itself, by a path, or claims no root, are refused before
+// anything runs.
+func TestAnExtensionAsksTheEngineForThePlansOfRootItDeclares(t *testing.T) {
+	asked := &port{}
+	reach := func(context.Context, extension.Machine) (systemfiles.RootPort, error) { return asked, nil }
+	granted := []extension.Grant{extension.RunAsRoot}
+	if refused, err := lift(t, reach, lifter(granted, raise("raise", "pmset")), "raise"); err != nil || refused != "" {
+		t.Fatalf("a declared plan: %v, refused %q", err, refused)
+	}
+	if want := []string{"asked: raise it (pmset -a 1)", "asked: lower it (pmset -a 0)", "root: pmset -a 1", "root: pmset -a 0", "ended"}; !slices.Equal(asked.said, want) || asked.asked != 1 {
+		t.Errorf("the port was asked %d times and heard %q, want once and %q", asked.asked, asked.said, want)
+	}
+	asked.said, asked.asked = nil, 0
+	if refused, _ := lift(t, reach, lifter(granted, raise("raise", "pmset")), "other"); !strings.HasSuffix(refused, "extension.not-granted: lifter: the admin plan other") || asked.asked != 0 {
+		t.Errorf("a plan it does not declare: refused %q, the port heard %q", refused, asked.said)
+	}
+	if refused, _ := lift(t, nil, lifter(granted, raise("raise", "pmset")), "raise"); !strings.HasSuffix(refused, "system.root-refused: dev") {
+		t.Errorf("no port: refused %q", refused)
+	}
+	if refused, _ := lift(t, reach, lifter(nil), "raise"); !strings.HasSuffix(refused, "extension.not-granted: lifter: run-as-root") || asked.asked != 0 {
+		t.Errorf("no grant: refused %q", refused)
+	}
+	unclaimed := raise("raise", "pmset")
+	unclaimed.Undo = []extension.Step{extension.Writes("lower it", []string{"pmset", "-a", "0"})}
+	for _, wrong := range []extension.Extension{
+		lifter(nil, raise("raise", "pmset")),
+		lifter(granted),
+		lifter(granted, raise("raise", "sudo")),
+		lifter(granted, raise("raise", "osascript")),
+		lifter(granted, raise("raise", "/usr/bin/pmset")),
+		lifter(granted, raise("raise", "pmset"), raise("raise", "pmset")),
+		lifter(granted, extension.AdminPlan{Name: "raise"}),
+		lifter(granted, unclaimed),
+	} {
+		if _, err := lift(t, reach, wrong, "raise"); err == nil || !strings.HasPrefix(err.Error(), "extension.refused: lifter: ") {
+			t.Errorf("grants %v, admin %v: composed, %v", wrong.Grants, wrong.Admin, err)
+		}
+	}
+}
+
+// invariant: as the engine opens, a part that asks for a declared plan reaches the one port of root once, through the
+// engine, and the plan runs and ends.
+func TestAPlanOfRootAskedAsTheEngineOpensRunsThroughTheEngine(t *testing.T) {
+	asked := &port{}
+	reach := func(context.Context, extension.Machine) (systemfiles.RootPort, error) { return asked, nil }
+	core, err := rootCore(t, reach, lifter([]extension.Grant{extension.RunAsRoot}, raise("lower", "pmset")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := core.Open(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"asked: raise it (pmset -a 1)", "asked: lower it (pmset -a 0)", "root: pmset -a 1", "root: pmset -a 0", "ended"}; !slices.Equal(asked.said, want) || asked.asked != 1 {
+		t.Errorf("the port was asked %d times and heard %q, want once and %q", asked.asked, asked.said, want)
 	}
 }
