@@ -1,0 +1,357 @@
+package specs
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+
+	devices "spwn.sh/core/engine/device/contract"
+	"spwn.sh/core/engine/link"
+	"spwn.sh/core/engine/link/contract"
+	"spwn.sh/core/engine/link/specs/linktest"
+	"spwn.sh/core/kernel/channel"
+	"spwn.sh/core/kernel/failure"
+)
+
+func code(err error) failure.Code {
+	if err == nil {
+		return ""
+	}
+	return failure.From(err).Mode.Code
+}
+
+// value: two Macs paired both ways, every channel, b on the build the options make of a.
+func pairedBuilds(t *testing.T, options ...linktest.Option) (a, b *linktest.Mac) {
+	t.Helper()
+	a, b = linktest.New(t, "studio", "0.42.0"), linktest.New(t, "mini", "0.41.0", options...)
+	a.Pair(t, b, "")
+	b.Pair(t, a, "")
+	return a, b
+}
+
+func ask(a *linktest.Mac, peer *link.Peer, name string) (json.RawMessage, error) {
+	var out json.RawMessage
+	err := a.Link.Ask(context.Background(), peer, name, linktest.NoInput{}, &out)
+	return out, err
+}
+
+func state(peer *link.Peer, family string) channel.State {
+	return peer.Verdict().Of(family).State
+}
+
+// invariant: two equal builds open the link with every channel on, both ways.
+func TestTwoEqualBuildsTalkOnEveryChannel(t *testing.T) {
+	a, b := pairedBuilds(t)
+	ab, ba, errA, errB := linktest.Join(t, a, b)
+	if errA != nil || errB != nil {
+		t.Fatalf("the link is refused: %v, %v", errA, errB)
+	}
+	for _, family := range []string{"notes", "shelves", "weather", "vault", "whoami"} {
+		if state(ab, family) != channel.On || state(ba, family) != channel.On {
+			t.Errorf("%s is %s from a, %s from b", family, state(ab, family), state(ba, family))
+		}
+	}
+	if out, err := ask(a, ab, "notes.read"); err != nil || string(out) != `{"text":"milk"}` {
+		t.Errorf("a far call between equal builds: %s, %v", out, err)
+	}
+}
+
+// invariant: a plain channel that differs is off both ways, and so is every channel that needs
+// it; a call on one is refused before a frame leaves, no handler runs on either side, and every other channel
+// answers.
+func TestAChannelThatDiffersIsOffBothWaysWithWhatNeedsIt(t *testing.T) {
+	a, b := pairedBuilds(t, linktest.Option{Alters: "notes"})
+	ab, ba, errA, errB := linktest.Join(t, a, b)
+	if errA != nil || errB != nil {
+		t.Fatalf("a plain channel refused the link: %v, %v", errA, errB)
+	}
+	for _, peer := range []*link.Peer{ab, ba} {
+		if state(peer, "notes") != channel.Differs || state(peer, "shelves") == channel.On || state(peer, "weather") != channel.On {
+			t.Errorf("notes %s, shelves %+v, weather %s", state(peer, "notes"), peer.Verdict().Of("shelves"), state(peer, "weather"))
+		}
+	}
+	for _, name := range []string{"notes.read", "shelves.read"} {
+		if _, err := ask(a, ab, name); code(err) != contract.Off.Code {
+			t.Errorf("%s asked from a: %v", name, err)
+		}
+		if _, err := ask(b, ba, name); code(err) != contract.Off.Code {
+			t.Errorf("%s asked from b: %v", name, err)
+		}
+	}
+	if _, err := ask(a, ab, "weather.read"); err != nil {
+		t.Errorf("a channel that needs nothing off went down with it: %v", err)
+	}
+	if ran := slices.Concat(a.Ran.Names(), b.Ran.Names()); len(ran) != 1 || ran[0] != "weather.read" {
+		t.Errorf("handlers ran: %v", ran)
+	}
+}
+
+// invariant: on the door's side, a frame sent past a dialer's own check, on a channel the door holds off, is
+// refused at the door before its handler runs, with the sentence that names what differs.
+func TestTheDoorRefusesACallOnAChannelItHoldsOff(t *testing.T) {
+	a, b := pairedBuilds(t, linktest.Option{Alters: "notes"})
+	if _, _, errA, _ := linktest.Join(t, a, b); errA != nil {
+		t.Fatal(errA)
+	}
+	answer, err := channel.ReadAnswer(b.Link.Serve(context.Background(), a.Line, channel.Frame{Call: "notes.read", Input: json.RawMessage(`{}`)}.Written()))
+	if err != nil || answer.Failure == nil || answer.Failure.Code != string(contract.Off.Code) || !strings.Contains(answer.Failure.Says, "Notes") {
+		t.Errorf("the door answered %+v, %v", answer, err)
+	}
+	if ran := b.Ran.Names(); len(ran) != 0 {
+		t.Errorf("handlers ran: %v", ran)
+	}
+}
+
+// invariant: a guard that differs refuses the whole link on both sides, and no call passes, whatever its
+// channel.
+func TestAGuardThatDiffersRefusesTheWholeLink(t *testing.T) {
+	a, b := pairedBuilds(t, linktest.Option{Alters: "vault"})
+	ab, ba, errA, errB := linktest.Join(t, a, b)
+	if code(errA) != contract.Refused.Code || code(errB) != contract.Refused.Code {
+		t.Fatalf("a guard that differs: %v, %v", errA, errB)
+	}
+	if !strings.Contains(errA.Error(), "Vault differs between these two Macs") {
+		t.Errorf("the refusal says %q", errA)
+	}
+	for _, name := range []string{"weather.read", "vault.read", "whoami.read"} {
+		if _, err := ask(a, ab, name); code(err) != contract.Off.Code {
+			t.Errorf("%s passed a refused link from a: %v", name, err)
+		}
+		if _, err := ask(b, ba, name); code(err) != contract.Off.Code {
+			t.Errorf("%s passed a refused link from b: %v", name, err)
+		}
+		answer, _ := channel.ReadAnswer(b.Link.Serve(context.Background(), a.Line, channel.Frame{Call: name, Input: json.RawMessage(`{}`)}.Written()))
+		if answer.Failure == nil || answer.Failure.Code != string(contract.Refused.Code) {
+			t.Errorf("%s passed b's door on a refused link: %+v", name, answer)
+		}
+	}
+	if len(a.Link.Peers()) != 0 || len(a.Ran.Names())+len(b.Ran.Names()) != 0 {
+		t.Errorf("a refused link is a peer, or ran a handler")
+	}
+}
+
+// invariant: where a mark differs, each side asks the other build's description of that channel, `link.describe`,
+// at the hello, and its sentence names the first place the two part, from its own side, a guard's too; the door
+// answers a description on a link a guard refused, and refuses a channel its build does not describe.
+func TestEachSideSaysWhereAChannelDiffersFromTheOthersDescription(t *testing.T) {
+	a, b := pairedBuilds(t, linktest.Option{Alters: "notes"})
+	ab, ba, _, _ := linktest.Join(t, a, b)
+	if _, err := ask(a, ab, "notes.read"); !strings.Contains(fmt.Sprint(err), "`notes.read` answers `pinned` there, not here") {
+		t.Errorf("a says: %v", err)
+	}
+	if _, err := ask(b, ba, "notes.read"); !strings.Contains(fmt.Sprint(err), "`notes.read` answers `pinned` here, not there") {
+		t.Errorf("b says: %v", err)
+	}
+	g, h := pairedBuilds(t, linktest.Option{Alters: "vault"})
+	_, _, errG, errH := linktest.Join(t, g, h)
+	for _, err := range []error{errG, errH} {
+		if code(err) != contract.Refused.Code || !strings.Contains(err.Error(), "`vault.read` answers `granted` as") {
+			t.Errorf("a guard refused says: %v", err)
+		}
+	}
+	for channelAsked, want := range map[string]string{"vault": "", "weather": "", "ghost": string(contract.Undescribed.Code)} {
+		answer, err := channel.ReadAnswer(h.Link.Serve(context.Background(), g.Line, channel.Frame{Call: channel.Describing, Input: json.RawMessage(`{"channel":"` + channelAsked + `"}`)}.Written()))
+		var description channel.Description
+		switch {
+		case err != nil:
+			t.Errorf("%s: %v", channelAsked, err)
+		case want != "":
+			if answer.Failure == nil || answer.Failure.Code != want {
+				t.Errorf("%s: %+v", channelAsked, answer)
+			}
+		case channel.Strict(answer.Document, &description) != nil || description.Channel != channelAsked:
+			t.Errorf("%s is described as %+v", channelAsked, answer)
+		}
+	}
+	if ran := slices.Concat(a.Ran.Names(), b.Ran.Names(), g.Ran.Names(), h.Ran.Names()); len(ran) != 0 {
+		t.Errorf("a description ran a handler: %v", ran)
+	}
+}
+
+// invariant: a channel one build lacks is off, "not in that build", and the rest stays on.
+func TestAChannelOnOneSideAloneIsOffAndTheRestOn(t *testing.T) {
+	a, b := pairedBuilds(t, linktest.Option{Lacks: "weather"})
+	ab, ba, errA, errB := linktest.Join(t, a, b)
+	if errA != nil || errB != nil {
+		t.Fatal(errA, errB)
+	}
+	if state(ab, "weather") != channel.AbsentThere || state(ba, "weather") != channel.AbsentHere {
+		t.Errorf("weather is %s from a, %s from b", state(ab, "weather"), state(ba, "weather"))
+	}
+	if _, err := ask(a, ab, "notes.read"); err != nil {
+		t.Errorf("a channel both hold: %v", err)
+	}
+}
+
+// invariant: a build that announces A's mark and answers another shape is caught by the strict reading of
+// its first answer: that channel trips off, with every channel that needs it, and the rest stays on.
+func TestAMarkThatLiesTripsItsChannelAtTheFirstAnswer(t *testing.T) {
+	a, b := pairedBuilds(t, linktest.Option{Lies: "notes"})
+	ab, _, errA, _ := linktest.Join(t, a, b)
+	if errA != nil || state(ab, "notes") != channel.On {
+		t.Fatalf("the lying mark is not believed at the hello: %v, %s", errA, state(ab, "notes"))
+	}
+	var note linktest.Note
+	if err := a.Link.Ask(context.Background(), ab, "notes.read", linktest.NoInput{}, &note); code(err) != contract.BadFrame.Code {
+		t.Fatalf("the lying answer: %+v, %v", note, err)
+	}
+	if state(ab, "notes") != channel.Tripped || state(ab, "shelves") != channel.NeedsOff {
+		t.Errorf("notes %s, shelves %s", state(ab, "notes"), state(ab, "shelves"))
+	}
+	if _, err := ask(a, ab, "notes.read"); code(err) != contract.Off.Code {
+		t.Errorf("a tripped channel is asked again: %v", err)
+	}
+	if _, err := ask(a, ab, "weather.read"); err != nil {
+		t.Errorf("the rest went down with the lie: %v", err)
+	}
+}
+
+// invariant: an updated build is on again at the next hello, with nothing restarted.
+func TestAnUpdatedBuildIsOnAtTheNextHello(t *testing.T) {
+	a, b := pairedBuilds(t, linktest.Option{Alters: "notes"})
+	ab, _, _, _ := linktest.Join(t, a, b)
+	if state(ab, "notes") != channel.Differs {
+		t.Fatal(state(ab, "notes"))
+	}
+	again := linktest.New(t, "mini", "0.42.0")
+	again.Pair(t, a, "")
+	a.Forget(t, "mini")
+	a.Pair(t, again, "")
+	ab, _, err, _ := linktest.Join(t, a, again)
+	if err != nil || state(ab, "notes") != channel.On {
+		t.Errorf("after the update: %v, %s", err, state(ab, "notes"))
+	}
+	if _, err := ask(a, ab, "notes.read"); err != nil {
+		t.Errorf("a call on the channel back on: %v", err)
+	}
+}
+
+// invariant: three builds, A and B differing and A and C equal: C's channel stays on, and nothing of B
+// reaches C through A.
+func TestThreeBuildsAndNothingRelayed(t *testing.T) {
+	a, b := pairedBuilds(t, linktest.Option{Alters: "notes"})
+	c := linktest.New(t, "laptop", "0.42.0")
+	a.Pair(t, c, "")
+	c.Pair(t, a, "")
+	ab, _, _, _ := linktest.Join(t, a, b)
+	ac, _, errC, _ := linktest.Join(t, a, c)
+	if errC != nil || state(ac, "notes") != channel.On || state(ab, "notes") != channel.Differs {
+		t.Fatalf("a to c: %v, notes %s; a to b: %s", errC, state(ac, "notes"), state(ab, "notes"))
+	}
+	answer, _ := channel.ReadAnswer(c.Link.Serve(context.Background(), b.Line, channel.Frame{Call: "notes.read", Input: json.RawMessage(`{}`)}.Written()))
+	if answer.Failure == nil || answer.Failure.Code != string(devices.Unpaired.Code) {
+		t.Errorf("b reached c with no pairing: %+v", answer)
+	}
+}
+
+// invariant: a frame that says it is local, or which device it comes from, is refused whole at the door.
+func TestAFrameThatSaysWhereItComesFromIsRefused(t *testing.T) {
+	a, b := pairedBuilds(t)
+	if _, _, err, _ := linktest.Join(t, a, b); err != nil {
+		t.Fatal(err)
+	}
+	for _, frame := range []string{
+		`{"call":"whoami.read","input":{},"far":false}`,
+		`{"call":"whoami.read","input":{},"local":true}`,
+		`{"call":"whoami.read","input":{},"from":"` + b.Line + `"}`,
+	} {
+		answer, _ := channel.ReadAnswer(b.Link.Serve(context.Background(), a.Line, []byte(frame)))
+		if answer.Failure == nil || answer.Failure.Code != string(contract.BadFrame.Code) {
+			t.Errorf("%s: %+v", frame, answer)
+		}
+	}
+	if ran := b.Ran.Names(); len(ran) != 0 {
+		t.Errorf("handlers ran: %v", ran)
+	}
+}
+
+// invariant: who asks is the key the transport proved, known by the name this Mac's book gave it: a far
+// Mac cannot ask under another device's name, and a key no book holds is refused before anything is read.
+func TestAFarMacAsksUnderItsOwnNameAlone(t *testing.T) {
+	a, b := pairedBuilds(t)
+	c := linktest.New(t, "laptop", "0.42.0")
+	b.Pair(t, c, "")
+	ab, _, err, _ := linktest.Join(t, a, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out, err := ask(a, ab, "whoami.read"); err != nil || string(out) != `{"device":"studio"}` {
+		t.Errorf("b reads a as %s, %v", out, err)
+	}
+	stranger := linktest.New(t, "stranger", "0.42.0")
+	if _, err := b.Link.Greet(context.Background(), stranger.Line, nil); code(err) != devices.Unpaired.Code {
+		t.Errorf("a key b never paired said hello: %v", err)
+	}
+	renamed := strings.Fields(a.Line)[0] + " " + strings.Fields(a.Line)[1] + " laptop"
+	answer, _ := channel.ReadAnswer(b.Link.Serve(context.Background(), renamed, channel.Frame{Call: "whoami.read", Input: json.RawMessage(`{}`)}.Written()))
+	if string(answer.Document) != `{"device":"studio"}` {
+		t.Errorf("a key that names itself laptop is read as %+v", answer)
+	}
+}
+
+// invariant: a call not marked far is refused at the door before its handler runs, whatever the device was
+// paired for, and so is a call of the book.
+func TestALocalCallIsNeverReachedThroughTheLink(t *testing.T) {
+	a, b := pairedBuilds(t)
+	if _, _, err, _ := linktest.Join(t, a, b); err != nil {
+		t.Fatal(err)
+	}
+	for name, refused := range map[string]failure.Code{"notes.reset": contract.Local.Code, "devices.forget": contract.Local.Code, "devices.list": contract.Local.Code} {
+		answer, _ := channel.ReadAnswer(b.Link.Serve(context.Background(), a.Line, channel.Frame{Call: name, Input: json.RawMessage(`{"device":"studio"}`)}.Written()))
+		if answer.Failure == nil || answer.Failure.Code != string(refused) {
+			t.Errorf("%s: %+v", name, answer)
+		}
+	}
+	if ran := b.Ran.Names(); len(ran) != 0 {
+		t.Errorf("handlers ran: %v", ran)
+	}
+	if _, err := linktest.Ask(b.Devices, "devices.show", devices.ShowInput{Device: "studio"}); err != nil {
+		t.Errorf("the book lost a device to a far call: %v", err)
+	}
+}
+
+// invariant: a frame that comes after its device was forgotten is refused, the link holds
+// nothing of it from then on, and a peer whose channel goes off answers nothing of it in the same tick.
+func TestALateFrameAfterAForgetIsRefused(t *testing.T) {
+	a, b := pairedBuilds(t)
+	ab, _, err, _ := linktest.Join(t, a, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.Forget(t, "studio")
+	if _, err := ask(a, ab, "whoami.read"); code(err) != contract.Answered.Code || !strings.Contains(err.Error(), "device.unpaired") {
+		t.Errorf("a late frame: %v", err)
+	}
+	b.Pair(t, a, "")
+	answer, _ := channel.ReadAnswer(b.Link.Serve(context.Background(), a.Line, channel.Frame{Call: "whoami.read", Input: json.RawMessage(`{}`)}.Written()))
+	if answer.Failure == nil || answer.Failure.Code != string(contract.Unopened.Code) {
+		t.Errorf("a device paired again is answered on the hello of before: %+v", answer)
+	}
+	a.Forget(t, "mini")
+	if _, err := ask(a, ab, "whoami.read"); err == nil {
+		t.Error("a peer forgotten here is still asked")
+	}
+	if len(a.Link.Peers()) != 0 {
+		t.Errorf("a forgotten device is still a peer: %d", len(a.Link.Peers()))
+	}
+}
+
+// invariant: a device paired for some channels reaches those alone, through the book's door behind the link.
+func TestADeviceReachesTheChannelsItWasPairedForAlone(t *testing.T) {
+	a, b := linktest.New(t, "studio", "0.42.0"), linktest.New(t, "mini", "0.42.0")
+	a.Pair(t, b, "")
+	b.Pair(t, a, "weather")
+	ab, _, err, _ := linktest.Join(t, a, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ask(a, ab, "weather.read"); err != nil {
+		t.Errorf("a channel it was paired for: %v", err)
+	}
+	if _, err := ask(a, ab, "notes.read"); code(err) != contract.Answered.Code || !strings.Contains(err.Error(), "device.channel-off") {
+		t.Errorf("a channel it was not paired for: %v", err)
+	}
+}

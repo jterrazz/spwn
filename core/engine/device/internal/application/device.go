@@ -290,6 +290,19 @@ type stored struct {
 // channel the call is of. A book that cannot be read admits nobody. The device is known by the name this Mac gave
 // it, never by one it says of itself.
 func (d Devices) Admit(ctx context.Context, line, channel string) (contract.Row, error) {
+	device, err := d.Recognize(ctx, line)
+	if err != nil {
+		return contract.Row{}, err
+	}
+	if !slices.Contains(device.Channels, channel) {
+		return contract.Row{}, contract.ChannelOff.Of(device.Name + ": " + channel)
+	}
+	return device, nil
+}
+
+// invariant: a key is recognized only when a trusted entry of a book the keychain anchors holds it, whatever channels
+// it was paired for, and never when it is this Mac's own.
+func (d Devices) Recognize(ctx context.Context, line string) (contract.Row, error) {
 	presented, err := domain.Read(line, "")
 	if err != nil {
 		return contract.Row{}, contract.Unpaired.Of("")
@@ -309,9 +322,6 @@ func (d Devices) Admit(ctx context.Context, line, channel string) (contract.Row,
 	entry, held := s.book.Holder(presented, public)
 	if !held {
 		return contract.Row{}, contract.Unpaired.Of(string(presented))
-	}
-	if !slices.Contains(entry.Channels, channel) {
-		return contract.Row{}, contract.ChannelOff.Of(entry.Name + ": " + channel)
 	}
 	return rowOf(entry), nil
 }

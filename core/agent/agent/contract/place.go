@@ -20,6 +20,7 @@ var Place = call.Declaration[PlaceInput, Placement]{
 	Summary: "Place an agent on a machine that is running.",
 	Example: "agents start ada dev",
 	Errors:  []failure.Mode{NoMachine, MachineStopped, FleetFailed},
+	Far:     true,
 }
 
 var (

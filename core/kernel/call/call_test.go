@@ -59,6 +59,17 @@ func TestACallAnswersItsOutput(t *testing.T) {
 	}
 }
 
+func TestACallIsLocalUnlessItsDeclarationMarksItFar(t *testing.T) {
+	if greeter(nil).Meta().Far {
+		t.Error("a call no declaration marks is reached from afar")
+	}
+	far := greet
+	far.Far = true
+	if !call.Bind(far, func(context.Context, greetInput) (greeting, error) { return greeting{}, nil }).Meta().Far {
+		t.Error("a call its declaration marks far is answered at this Mac alone")
+	}
+}
+
 func TestACallFailsOnlyByAModeItDeclares(t *testing.T) {
 	cases := map[string]struct {
 		in   string
