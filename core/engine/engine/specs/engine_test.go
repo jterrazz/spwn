@@ -94,7 +94,7 @@ func (ending) First(string, []string) (string, bool) { return "", false }
 // value: the machines of the engine's own, as a hypervisor that cannot list them gives them, counting each time it was
 // asked.
 func unlisted(asked *int) engine.Spaces {
-	return engine.Spaces{Guests: func(string, string) engine.Guests {
+	return engine.Spaces{Guests: func(string) engine.Guests {
 		return engine.Guests{Running: func(context.Context) ([]string, error) {
 			*asked++
 			return nil, errors.New("tart list: the folder of machines is not there")
@@ -126,7 +126,7 @@ func own(stopped *[]string, refusing string) engine.Spaces {
 		Fleet: func(func(string) (string, bool), []engine.Page) engine.Fleet {
 			return engine.Fleet{Names: func(context.Context) ([]string, error) { return []string{"released"}, nil }}
 		},
-		Guests: func(string, string) engine.Guests {
+		Guests: func(string) engine.Guests {
 			return engine.Guests{
 				Running: func(context.Context) ([]string, error) { return []string{"lab", "dev"}, nil },
 				Stop: func(_ context.Context, name string) error {

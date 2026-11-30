@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { renameSync } from 'node:fs';
 
-import { BINARY, LOST, MEMBER, OPENED } from './built.js';
+import { BINARY, LOST, MEMBER, NO_TART, OPENED } from './built.js';
 import { placed } from './placed.js';
 import { standIn } from './stand-in.js';
 
@@ -15,9 +15,12 @@ createServer((connection) => connection.once('data', () => connection.destroy())
 
 // invariant: the program is built once a run, before any story runs, and never by a worker: two story files never
 // build it at once. It is built under a name of its own and renamed onto its place, as the stand-in and the lost
-// engine are placed, so two runs side by side each hand their stories a whole program.
+// engine are placed, so two runs side by side each hand their stories a whole program. It reads its `tart` at a
+// place of its folder of artifacts where nothing is installed, never where Homebrew installs it, so no story runs the
+// `tart` of the computer it runs on, and none finds one on its PATH.
 export default function setup(): void {
-    execFileSync('go', ['build', '-o', `${BINARY}.${process.pid}`, '.'], {
+    const tart = `-X spwn.sh/core/machine/hypervisor/internal/infrastructure/tart.installed=${NO_TART}`;
+    execFileSync('go', ['build', `-ldflags=${tart}`, '-o', `${BINARY}.${process.pid}`, '.'], {
         cwd: MEMBER,
         stdio: 'inherit',
     });

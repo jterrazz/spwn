@@ -13,9 +13,11 @@ import (
 // that is not absolute, not written clean, or not the engine's own leaf is refused before any run.
 const variable = "TART_HOME"
 
-// value: the folders `tart` and the Mac's routes are looked for in after the PATH the engine was given, so a Mac
-// app opened with the system's short PATH still finds a `tart` installed by Homebrew.
-const programs = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+// value: the folders a run of `tart` finds the system's own programs in, none of them a folder an account writes.
+const programs = "/usr/bin:/bin:/usr/sbin:/sbin"
+
+// value: the program that says the Mac's routes, by its absolute path.
+const route = "/sbin/route"
 
 func home(data string) (string, error) {
 	if !filepath.IsAbs(data) || filepath.Clean(data) != data || filepath.Base(data) != configuration.Leaf {
@@ -24,12 +26,7 @@ func home(data string) (string, error) {
 	return filepath.Join(data, configuration.Machines), nil
 }
 
-// invariant: a run is handed two variables and no other: the PATH, the engine's own then the folders of `programs`,
-// and TART_HOME.
-func environment(path, folder string) []string {
-	found := programs
-	if path != "" {
-		found = path + ":" + programs
-	}
-	return []string{"PATH=" + found, variable + "=" + folder}
+// invariant: a run is handed two variables and no other: the PATH of the system's own folders, and TART_HOME.
+func environment(folder string) []string {
+	return []string{"PATH=" + programs, variable + "=" + folder}
 }

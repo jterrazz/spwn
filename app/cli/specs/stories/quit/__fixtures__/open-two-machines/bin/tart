@@ -1,13 +1,11 @@
 #!/bin/sh
+TART_HOME="$HOME/released/vms"
+export TART_HOME
 case "$1" in
-list)
-	running=true
-	[ -e "$TART_HOME/own-stopped" ] && running=false
-	echo "[{\"Name\":\"own\",\"Source\":\"local\",\"Running\":$running}]"
-	;;
-stop) : > "$TART_HOME/own-stopped" ;;
+list) echo '[{"Name":"own","Source":"local","Running":true}]' ;;
+stop) echo "the tart first on the PATH, as the released Spwn's script, stopped $*" >&2 ;;
 *)
-	echo "the tart of the engine's own folder, its one machine own running: unexpected invocation: $*" >&2
+	echo "the tart first on the PATH, as the released Spwn's script: unexpected invocation: $*" >&2
 	exit 64
 	;;
 esac

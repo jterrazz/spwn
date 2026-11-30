@@ -180,9 +180,8 @@ type Spaces struct {
 	Parts    func(Given) []extension.Extension
 	Fleet    func(variable func(name string) (string, bool), pages []Page) Fleet
 	Declared func(Given) Declared
-	// value: the machines the engine runs itself, kept in the folder of machines of its folder of data and run by the
-	// programs of the PATH it was given.
-	Guests func(data, path string) Guests
+	// value: the machines the engine runs itself, kept in the folder of machines of its folder of data.
+	Guests func(data string) Guests
 }
 
 // invariant: the one place the configuration of the program is read from the process: its file and its environment.
@@ -371,7 +370,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	path, _ := source.Variable("PATH")
 	own := ran{}
 	if spaces.Guests != nil {
-		own.given = spaces.Guests(data, path)
+		own.given = spaces.Guests(data)
 	}
 	engine := application.Engine{
 		Extensions: extensions, Sections: sections, Resolved: resolved, Fleet: fleet, Guests: own, Clock: clock, Jobs: jobs,

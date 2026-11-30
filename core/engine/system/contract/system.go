@@ -30,6 +30,32 @@ type Runner interface {
 	Run(ctx context.Context, command Command) (Ran, error)
 }
 
+// value: a program installed on this computer as the door reads it, never running it: the file its links lead to,
+// who owns that file, its nine bits of permission, and its first bytes, at most four.
+type Installed struct {
+	Path        string
+	Owner       Owner
+	Permissions Permissions
+	Head        []byte
+}
+
+// value: who owns a file: the system's root, the account the engine runs as, or another account.
+type Owner string
+
+const (
+	Root  Owner = "root"
+	Self  Owner = "self"
+	Other Owner = "other"
+)
+
+// value: the one door a program installed on this computer is read through before anything runs it.
+type Installs interface {
+	// invariant: path is absolute and clean; its links are followed to the file they lead to, which is read only
+	// when it is a plain file, and never past its first four bytes. A path nothing is at answers not there, and no
+	// error; anything else at it is NotAFile.
+	Installed(ctx context.Context, path string) (installed Installed, there bool, err error)
+}
+
 // value: a file as it was read: whether it was there, and the sum of its bytes, which a write and a removal hold
 // against what is there when they act.
 type Seen struct {

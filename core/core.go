@@ -29,8 +29,9 @@ type (
 // invariant: this file is the only place of the repository, outside the spaces and their proofs, that names a brick
 // of a space. The engine is handed the bricks here and knows none of them; a program composes the core and never
 // reaches into a space. The machines are the released Spwn's, read through the door and never started or stopped;
-// the engine's own, kept in its own folder of machines, are the hypervisor brick's, the only one that runs `tart`, and
-// only the quit asks it yet, to list the ones that run and stop each one.
+// the engine's own, kept in its own folder of machines, are the hypervisor brick's, the only one that runs `tart`, the
+// one Homebrew installed and never one found on a PATH, and only the quit asks it yet, to list the ones that run and
+// stop each one.
 var spaces = engine.Spaces{
 	Parts: func(given engine.Given) []extension.Extension {
 		return []extension.Extension{
@@ -60,8 +61,8 @@ var spaces = engine.Spaces{
 			},
 		}
 	},
-	Guests: func(data, path string) engine.Guests {
-		own, err := hypervisor.Tart(system.Programs(), data, path)
+	Guests: func(data string) engine.Guests {
+		own, err := hypervisor.Tart(context.Background(), system.Programs(), system.Installs(), data)
 		if err != nil {
 			return engine.Guests{Running: func(context.Context) ([]string, error) { return nil, err }}
 		}

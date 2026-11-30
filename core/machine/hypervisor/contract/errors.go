@@ -51,6 +51,18 @@ var (
 		When:   "the guest does not run, so no command runs in it",
 		Repair: "start it, then run the command again",
 	}
+	TartMissing = failure.Mode{
+		Code:   "hypervisor.tart-missing",
+		Type:   failure.NotFound,
+		When:   "no tart is installed where Homebrew installs it, so no machine of its own is run or listed",
+		Repair: "install tart with Homebrew, then open Spwn again",
+	}
+	TartUntrusted = failure.Mode{
+		Code:   "hypervisor.tart-untrusted",
+		Type:   failure.Refused,
+		When:   "the tart installed where Homebrew installs it is not a program of this system that only its owner can change, so it is never run",
+		Repair: "install tart again with Homebrew, then open Spwn again",
+	}
 	Unbooted = failure.Mode{
 		Code:   "hypervisor.unbooted",
 		Type:   failure.Failed,

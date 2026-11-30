@@ -1,3 +1,0 @@
-#!/bin/sh
-echo "tart does not answer" >&2
-exit 1

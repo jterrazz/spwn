@@ -39,7 +39,7 @@ type modelled struct {
 func (m *modelled) answer(command system.Command) system.Ran {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if want := []string{"PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "TART_HOME=" + guests}; !slices.Equal(command.Env, want) {
+	if want := []string{"PATH=/usr/bin:/bin:/usr/sbin:/sbin", "TART_HOME=" + guests}; command.Program != binary || !slices.Equal(command.Env, want) {
 		m.findings = append(m.findings, "tart "+strings.Join(command.Args, " ")+": env "+strings.Join(command.Env, " "))
 		return system.Ran{Exit: 127}
 	}
@@ -71,7 +71,7 @@ func onTheModel(t *testing.T, laid ...contract.Guest) gateway.Technology {
 			t.Error(finding)
 		}
 	})
-	technology, err := tart.New(&systemfake.Runner{Programs: map[string]systemfake.Program{binary: {Answers: m.answer}}}, data, "")
+	technology, err := tart.New(&systemfake.Runner{Programs: map[string]systemfake.Program{binary: {Answers: m.answer}}}, data, binary)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func TestEveryRunOfTartIsToldTheEnginesOwnFolderOfGuests(t *testing.T) {
 		binary:        {Says: "[]"},
 		"/sbin/route": {Says: "   route to: default\n  interface: en0\n"},
 	}}
-	technology, err := tart.New(runner, data, "")
+	technology, err := tart.New(runner, data, binary)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,6 +112,9 @@ func TestEveryRunOfTartIsToldTheEnginesOwnFolderOfGuests(t *testing.T) {
 	runs := map[string]bool{}
 	for _, command := range runner.Asked() {
 		runs[command.Program+" "+strings.Join(command.Args, " ")] = true
+		if !strings.HasPrefix(command.Program, "/") {
+			t.Errorf("%s %v is run by its name; want an absolute path", command.Program, command.Args)
+		}
 		told := slices.DeleteFunc(slices.Clone(command.Env), func(variable string) bool { return !strings.HasPrefix(variable, "TART_HOME=") })
 		if !slices.Equal(told, []string{"TART_HOME=" + guests}) {
 			t.Errorf("%s %v is told %v; want TART_HOME=%s once", command.Program, command.Args, told, guests)
@@ -121,15 +124,15 @@ func TestEveryRunOfTartIsToldTheEnginesOwnFolderOfGuests(t *testing.T) {
 		}
 	}
 	for _, run := range []string{
-		"tart list --format json",
-		"tart run --no-graphics dev",
-		"tart run --no-graphics --net-bridged en0 dev",
-		"tart ip dev --wait 1",
-		"tart ip dev --wait 1 --resolver arp",
-		"tart stop --timeout 30 dev",
-		"tart delete dev",
-		"tart exec dev true",
-		"route -n get default",
+		binary + " list --format json",
+		binary + " run --no-graphics dev",
+		binary + " run --no-graphics --net-bridged en0 dev",
+		binary + " ip dev --wait 1",
+		binary + " ip dev --wait 1 --resolver arp",
+		binary + " stop --timeout 30 dev",
+		binary + " delete dev",
+		binary + " exec dev true",
+		"/sbin/route -n get default",
 	} {
 		if !runs[run] {
 			t.Errorf("`%s` was never run: the proof covers every run the adapter makes", run)
@@ -139,7 +142,7 @@ func TestEveryRunOfTartIsToldTheEnginesOwnFolderOfGuests(t *testing.T) {
 
 func told(t *testing.T, answers func(system.Command) system.Ran) *tart.Tart {
 	t.Helper()
-	technology, err := tart.New(&systemfake.Runner{Programs: map[string]systemfake.Program{binary: {Answers: answers}}}, data, "")
+	technology, err := tart.New(&systemfake.Runner{Programs: map[string]systemfake.Program{binary: {Answers: answers}}}, data, binary)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -194,31 +197,14 @@ func TestAFolderOfDataThatIsNotTheEnginesOwnIsRefusedBeforeAnyRun(t *testing.T) 
 		"/proof/someone/" + tartmodel.Home,
 	} {
 		runner := &systemfake.Runner{}
-		if _, err := hypervisor.Tart(runner, folder, ""); err == nil {
+		if _, err := hypervisor.Tart(context.Background(), runner, homebrewed(), folder); err == nil {
 			t.Errorf("Tart(%q) is composed; want it refused", folder)
 		}
 		if len(runner.Asked()) != 0 {
 			t.Errorf("Tart(%q) ran %v; want nothing run", folder, runner.Asked())
 		}
 	}
-	if _, err := hypervisor.Tart(&systemfake.Runner{}, data, ""); err != nil {
+	if _, err := hypervisor.Tart(context.Background(), &systemfake.Runner{}, homebrewed(), data); err != nil {
 		t.Fatalf("Tart(%q) = %v; want it composed", data, err)
-	}
-}
-
-// invariant: `tart` is looked for on the PATH the engine was given before the folders Homebrew and the system keep,
-// and that PATH is the only thing of the engine's environment a run is handed.
-func TestTartIsLookedForOnTheEnginesPathFirst(t *testing.T) {
-	runner := &systemfake.Runner{Programs: map[string]systemfake.Program{"/proof/someone/bin/tart": {Says: "[]"}}}
-	technology, err := tart.New(runner, data, "/proof/someone/bin")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := technology.Guests(context.Background()); err != nil {
-		t.Fatalf("Guests = %v; want the tart of the engine's PATH asked", err)
-	}
-	want := []string{"PATH=/proof/someone/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "TART_HOME=" + guests}
-	if asked := runner.Asked(); len(asked) != 1 || !slices.Equal(asked[0].Env, want) {
-		t.Fatalf("asked %v; want one run handed %v", asked, want)
 	}
 }

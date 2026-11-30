@@ -1,4 +1,4 @@
-description: a quit that cannot list the machines refuses, stops none, and Spwn stays open
+description: a quit with no tart where Homebrew installs it refuses, stops none, and Spwn stays open
 
 fixture: ../__fixtures__/open-unanswered/
 
@@ -7,7 +7,7 @@ runs:
       exit: 1
       stdout: ''
       stderr: |
-          the machines could not be listed, so none was stopped and Spwn stays open: machines: {{any}}tart does not answer
+          the machines could not be listed, so none was stopped and Spwn stays open: machines: no tart is installed where Homebrew installs it, so no machine of its own is run or listed: {{any}}/.artifacts/go/no-homebrew/bin/tart
             repair: run doctor, which says whether the program that runs the machines answers, then quit again
     - command: restart --plan
       exit: 0

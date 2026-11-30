@@ -1,4 +1,4 @@
-description: quit --stop-machines asks for the word, then stops each machine of its own that runs
+description: quit --stop-machines asks for the word, and never runs the tart first on its PATH
 
 fixture: ./__fixtures__/open-two-machines/
 
@@ -10,7 +10,13 @@ runs:
           the call destroys what is named above, and nothing confirmed it: every machine of its own that runs stops, its disk kept, then Spwn closes, and what it shares from this Mac ends with it
             repair: read what is lost, then run it again with --yes
     - command: quit --stop-machines --yes
+      exit: 1
+      stdout: ''
+      stderr: |
+          the machines could not be listed, so none was stopped and Spwn stays open: machines: no tart is installed where Homebrew installs it, so no machine of its own is run or listed: {{any}}/.artifacts/go/no-homebrew/bin/tart
+            repair: run doctor, which says whether the program that runs the machines answers, then quit again
+    - command: machines list --json
       exit: 0
       stdout: |
-          {"data":{"stopped":["own"]},"citation":null}
+          {"data":{"machines":[{{any}}]},"citation":null}
       stderr: ''

@@ -1,6 +1,8 @@
 package hypervisor
 
 import (
+	"context"
+
 	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/machine/hypervisor/contract"
 	"spwn.sh/core/machine/hypervisor/internal/application"
@@ -8,10 +10,15 @@ import (
 	"spwn.sh/core/machine/hypervisor/internal/infrastructure/tart"
 )
 
-// value: the guests of the engine, run by `tart` through the door runner, kept in the folder of machines of the
-// engine's own folder of data, `tart` looked for on the engine's PATH first.
-func Tart(runner system.Runner, data, path string) (contract.Hypervisor, error) {
-	technology, err := tart.New(runner, data, path)
+// value: the guests of the engine, run through the door runner by the `tart` Homebrew installed, read once through
+// the door of installs and never found by its name on a PATH, and kept in the folder of machines of the engine's own
+// folder of data.
+func Tart(ctx context.Context, runner system.Runner, installs system.Installs, data string) (contract.Hypervisor, error) {
+	binary, err := tart.Installed(ctx, installs)
+	if err != nil {
+		return nil, err
+	}
+	technology, err := tart.New(runner, data, binary)
 	if err != nil {
 		return nil, err
 	}
