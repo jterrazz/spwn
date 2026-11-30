@@ -232,7 +232,7 @@ export const ACCEPTED: readonly Accepted[] = [
     {
         parts: [],
         states: ['32'],
-        why: 'The tree says plugin for the one installable thing, and no other word: what npm frees is its module cache, where the target says the word the border refuses. The words are the text of the record, the plugin and what goes joined.',
-        words: [['npmpackage cache', 'npmmodule cache']],
+        why: 'The tree says plugin for the one installable thing, and no other word: what npm frees is the npm cache, as ruled on 2026-11-30, where the target says the word the border refuses. The words are the text of the record, the plugin and what goes joined.',
+        words: [['npmpackage cache', 'npmnpm cache']],
     },
 ];

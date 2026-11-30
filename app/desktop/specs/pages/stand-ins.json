@@ -5060,7 +5060,7 @@
                             {
                                 "kind": "text",
                                 "quiet": true,
-                                "text": "module cache"
+                                "text": "npm cache"
                             },
                             {
                                 "amount": {
@@ -5493,7 +5493,7 @@
                             {
                                 "kind": "text",
                                 "quiet": true,
-                                "text": "module cache"
+                                "text": "npm cache"
                             },
                             {
                                 "amount": {
@@ -5926,7 +5926,7 @@
                             {
                                 "kind": "text",
                                 "quiet": true,
-                                "text": "module cache"
+                                "text": "npm cache"
                             },
                             {
                                 "amount": {
@@ -6287,7 +6287,7 @@
                             {
                                 "kind": "text",
                                 "quiet": true,
-                                "text": "module cache"
+                                "text": "npm cache"
                             },
                             {
                                 "amount": {
@@ -6673,7 +6673,7 @@
                             {
                                 "kind": "text",
                                 "quiet": true,
-                                "text": "module cache"
+                                "text": "npm cache"
                             },
                             {
                                 "amount": {
@@ -7059,7 +7059,7 @@
                             {
                                 "kind": "text",
                                 "quiet": true,
-                                "text": "module cache"
+                                "text": "npm cache"
                             },
                             {
                                 "amount": {
@@ -7420,7 +7420,7 @@
                             {
                                 "kind": "text",
                                 "quiet": true,
-                                "text": "module cache"
+                                "text": "npm cache"
                             },
                             {
                                 "amount": {

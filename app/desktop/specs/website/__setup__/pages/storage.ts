@@ -73,7 +73,7 @@ const REBUILT: Block = {
         freed('docker', 'images and build cache', 18),
         freed('xcode', 'derived data', 12),
         freed('homebrew', 'downloads', 5),
-        freed('npm', 'module cache', 3),
+        freed('npm', 'npm cache', 3),
     ],
     title: 'Can be rebuilt',
 };
