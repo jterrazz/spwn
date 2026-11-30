@@ -20,6 +20,11 @@ publishes:
     far:
         - sandboxes.list
         - sandboxes.show
+        - sandboxes.create
+        - sandboxes.enter
+        - sandboxes.logs
+        - sandboxes.edit
+        - sandboxes.delete
     plans:
         - sandboxes.create
         - sandboxes.edit
@@ -48,11 +53,21 @@ publishes:
         sandboxes.delete:
             - { name: sandbox, as: argument, of: sandboxes, required: true, subject: true }
     refuses:
-        sandboxes.list: [sandbox.unsafe, sandbox.files-failed]
-        sandboxes.show: [sandbox.bad-name, sandbox.not-found, sandbox.unsafe, sandbox.files-failed]
+        sandboxes.list: [sandbox.no-machine, sandbox.fleet-failed, sandbox.unsafe, sandbox.files-failed]
+        sandboxes.show:
+            [
+                sandbox.bad-name,
+                sandbox.no-machine,
+                sandbox.fleet-failed,
+                sandbox.not-found,
+                sandbox.unsafe,
+                sandbox.files-failed,
+            ]
         sandboxes.create:
             [
                 sandbox.bad-name,
+                sandbox.no-machine,
+                sandbox.fleet-failed,
                 sandbox.exists,
                 sandbox.no-agent,
                 sandbox.bad-workspace,
@@ -62,6 +77,8 @@ publishes:
         sandboxes.enter:
             [
                 sandbox.bad-name,
+                sandbox.no-machine,
+                sandbox.fleet-failed,
                 sandbox.not-found,
                 sandbox.not-running,
                 sandbox.unsafe,
@@ -71,6 +88,8 @@ publishes:
             [
                 sandbox.bad-name,
                 sandbox.bad-lines,
+                sandbox.no-machine,
+                sandbox.fleet-failed,
                 sandbox.not-found,
                 sandbox.not-running,
                 sandbox.unsafe,
@@ -79,13 +98,22 @@ publishes:
         sandboxes.edit:
             [
                 sandbox.bad-name,
+                sandbox.no-machine,
+                sandbox.fleet-failed,
                 sandbox.not-found,
                 sandbox.exists,
                 sandbox.unsafe,
                 sandbox.files-failed,
             ]
         sandboxes.delete:
-            [sandbox.bad-name, sandbox.not-found, sandbox.unsafe, sandbox.files-failed]
+            [
+                sandbox.bad-name,
+                sandbox.no-machine,
+                sandbox.fleet-failed,
+                sandbox.not-found,
+                sandbox.unsafe,
+                sandbox.files-failed,
+            ]
     questions:
         sandboxes.delete:
             title: 'Delete this sandbox?'

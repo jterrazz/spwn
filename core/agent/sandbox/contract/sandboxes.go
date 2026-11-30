@@ -24,16 +24,19 @@ type Sandbox struct {
 	Unreached string   `json:"unreached,omitempty"`
 }
 
-// value: the sandboxes of the folder, and the project they are of; outside a project there is none, and they are
-// your own Library's.
+// value: the sandboxes of the folder on one machine, the project they are of, and the machine, empty for This Mac;
+// outside a project there is none, and they are your own Library's.
 type Sandboxes struct {
 	Sandboxes []Sandbox `json:"sandboxes"`
 	Project   string    `json:"project,omitempty"`
+	Machine   string    `json:"machine,omitempty"`
 }
 
-// value: one sandbox whole: its agents, the one that leads, the folders it shares, and whether it runs.
+// value: one sandbox whole: the machine it is on, empty for This Mac, its agents, the one that leads, the folders it
+// shares, and whether it runs.
 type Shown struct {
 	Name       string      `json:"name"`
+	Machine    string      `json:"machine,omitempty"`
 	Agents     []string    `json:"agents"`
 	Lead       string      `json:"lead,omitempty"`
 	Workspaces []Workspace `json:"workspaces"`
@@ -59,78 +62,89 @@ type Deleted struct {
 	Name string `json:"name"`
 }
 
-type ListInput struct{}
+type ListInput struct {
+	Machine string `json:"machine" call:"on" help:"the machine whose sandboxes are listed; This Mac, or the one spwn use chose, when it is left out"`
+}
 
 type SandboxInput struct {
+	Machine string `json:"machine" call:"on" help:"the machine the sandbox is on; This Mac, or the one spwn use chose, when it is left out"`
 	Sandbox string `json:"sandbox" call:"argument" help:"the sandbox"`
 }
 
 type CreateInput struct {
+	Machine   string   `json:"machine" call:"on" help:"the machine the sandbox is made on; This Mac, or the one spwn use chose, when it is left out"`
 	Name      string   `json:"name" call:"argument" help:"the new sandbox's name: lowercase letters, digits and dashes"`
 	Agent     []string `json:"agent" call:"flag" help:"an agent to put in it, once per agent; the first one leads"`
 	Workspace []string `json:"workspace" call:"flag" help:"a folder of the machine it shares, once per folder: path, name=path or name=path:ro"`
 }
 
 type LogsInput struct {
+	Machine string `json:"machine" call:"on" help:"the machine the sandbox is on; This Mac, or the one spwn use chose, when it is left out"`
 	Sandbox string `json:"sandbox" call:"argument" help:"the sandbox"`
 	Lines   string `json:"lines" call:"flag" short:"n" help:"how many events from the end, 50 when not given; 0 is every event"`
 	Follow  string `json:"follow" call:"switch" short:"f" help:"keep printing new events until Ctrl-C"`
 }
 
 type EditInput struct {
+	Machine string `json:"machine" call:"on" help:"the machine the sandbox is on; This Mac, or the one spwn use chose, when it is left out"`
 	Sandbox string `json:"sandbox" call:"argument" help:"the sandbox"`
 	Name    string `json:"name" call:"flag" help:"its new name"`
 }
 
 var List = call.Declaration[ListInput, Sandboxes]{
 	Name:    "sandboxes.list",
-	Summary: "List the sandboxes of this project (or your own outside one): the agents in each, and whether it runs.",
-	Example: "sandboxes list",
-	Errors:  []failure.Mode{Unsafe, FilesFailed},
+	Summary: "List the sandboxes of this project (or your own outside one) on a machine: the agents in each, and whether it runs.",
+	Example: "sandboxes list --on build",
+	Errors:  []failure.Mode{NoMachine, FleetFailed, Unsafe, FilesFailed},
 	Far:     true,
 }
 
 var Show = call.Declaration[SandboxInput, Shown]{
 	Name:    "sandboxes.show",
 	Summary: "Show one sandbox: its agents and the one that leads, the folders it shares, whether it runs.",
-	Example: "sandboxes show lab",
-	Errors:  []failure.Mode{BadName, NotFound, Unsafe, FilesFailed},
+	Example: "sandboxes show lab --on build",
+	Errors:  []failure.Mode{BadName, NoMachine, FleetFailed, NotFound, Unsafe, FilesFailed},
 	Far:     true,
 }
 
 var Create = call.Declaration[CreateInput, Shown]{
 	Name:    "sandboxes.create",
-	Summary: "Make a sandbox's file, with the agents it holds and the folders it shares, and print its path.",
-	Example: "sandboxes create lab --agent neo --agent trinity --workspace data=/srv/data:ro",
-	Errors:  []failure.Mode{BadName, Exists, NoAgent, BadWorkspace, Unsafe, FilesFailed},
+	Summary: "Make a sandbox's file on a machine, with the agents it holds and the folders it shares, and print its path.",
+	Example: "sandboxes create lab --agent neo --agent trinity --workspace data=/srv/data:ro --on build",
+	Errors:  []failure.Mode{BadName, NoMachine, FleetFailed, Exists, NoAgent, BadWorkspace, Unsafe, FilesFailed},
+	Far:     true,
 }
 
 var Enter = call.Declaration[SandboxInput, Entered]{
 	Name:    "sandboxes.enter",
 	Summary: "Open a terminal session inside a sandbox that runs.",
-	Example: "sandboxes enter lab",
-	Errors:  []failure.Mode{BadName, NotFound, NotRunning, Unsafe, FilesFailed},
+	Example: "sandboxes enter lab --on build",
+	Errors:  []failure.Mode{BadName, NoMachine, FleetFailed, NotFound, NotRunning, Unsafe, FilesFailed},
+	Far:     true,
 }
 
 var LogsOf = call.Declaration[LogsInput, Logs]{
 	Name:    "sandboxes.logs",
 	Summary: "Print what happened in a sandbox that runs, event by event, oldest first, and the events next while it follows.",
-	Example: "sandboxes logs lab --lines 20",
-	Errors:  []failure.Mode{BadName, BadLines, NotFound, NotRunning, Unsafe, FilesFailed},
+	Example: "sandboxes logs lab --lines 20 --on build",
+	Errors:  []failure.Mode{BadName, BadLines, NoMachine, FleetFailed, NotFound, NotRunning, Unsafe, FilesFailed},
+	Far:     true,
 }
 
 var Edit = call.Declaration[EditInput, Shown]{
 	Name:    "sandboxes.edit",
 	Summary: "Rename a sandbox: its file is written under the new name, then the old one is removed.",
-	Example: "sandboxes edit lab --name research",
-	Errors:  []failure.Mode{BadName, NotFound, Exists, Unsafe, FilesFailed},
+	Example: "sandboxes edit lab --name research --on build",
+	Errors:  []failure.Mode{BadName, NoMachine, FleetFailed, NotFound, Exists, Unsafe, FilesFailed},
+	Far:     true,
 }
 
 var Delete = call.Declaration[SandboxInput, Deleted]{
 	Name:    "sandboxes.delete",
 	Summary: "Delete a sandbox's file, for good, after its name is typed. The agents' memory stays: only the place goes.",
-	Example: "sandboxes delete lab --confirm lab",
-	Errors:  []failure.Mode{BadName, NotFound, Unsafe, FilesFailed},
+	Example: "sandboxes delete lab --confirm lab --on build",
+	Errors:  []failure.Mode{BadName, NoMachine, FleetFailed, NotFound, Unsafe, FilesFailed},
+	Far:     true,
 	Names:   "sandbox",
 	Confirm: func(in SandboxInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the sandbox " + in.Sandbox + " and its file"}
@@ -147,8 +161,20 @@ var (
 	NotFound = failure.Mode{
 		Code:   "sandbox.not-found",
 		Type:   failure.NotFound,
-		When:   "this project has no sandbox of that name: no file of its name that says `kind: sandbox`",
-		Repair: "run `sandboxes list` to read the names",
+		When:   "this project has no sandbox of that name on that machine: no file of its name that says `kind: sandbox` and the machine",
+		Repair: "run `sandboxes list` with the same `--on` to read the names",
+	}
+	NoMachine = failure.Mode{
+		Code:   "sandbox.no-machine",
+		Type:   failure.NotFound,
+		When:   "this host has no machine of that name",
+		Repair: "run `machines list` to read the names",
+	}
+	FleetFailed = failure.Mode{
+		Code:   "sandbox.fleet-failed",
+		Type:   failure.Failed,
+		When:   "the fleet could not be read, so the machine could not be checked",
+		Repair: "check that `machines list` answers, then run it again",
 	}
 	Exists = failure.Mode{
 		Code:   "sandbox.exists",

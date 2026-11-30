@@ -11,7 +11,7 @@ The owner accepted every PROPOSED command of the target command line on 2026-11-
 
 ## Decision
 
-A sandbox is one file of the project, `sandboxes/<name>.yaml`, `kind: sandbox`, holding its agents, the first of which leads, and the folders of the machine it shares, each an absolute clean path. `create` writes it where no name is, `edit --name` writes it under the new name then removes the old one held to what was read, and `delete` removes it after its name is typed again; nothing else is written. An agent a sandbox names must be one of the project, asked of the agent brick. Running a sandbox is placing agents in it, which belongs to `agents start --sandbox`; until that verb exists no sandbox runs, and `enter` and `logs` refuse one that is there.
+A sandbox is one file of the project, `sandboxes/<name>.yaml`, `kind: sandbox`, holding the machine it is on, none for This Mac, its agents, the first of which leads, and the folders of the machine it shares, each an absolute clean path. `create` writes it where no name is, `edit --name` writes it under the new name then removes the old one held to what was read, and `delete` removes it after its name is typed again; nothing else is written. An agent a sandbox names must be one of the project, asked of the agent brick. Every command of the sandboxes acts on the machine `--on` names, This Mac without it, asks the fleet that the machine is one, and reaches a sandbox on that machine alone. Running a sandbox is placing agents in it, which belongs to `agents start --sandbox`; until that verb exists no sandbox runs, and `enter` and `logs` refuse one that is there.
 
 ## Consequences
 

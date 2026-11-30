@@ -29,6 +29,23 @@ type Sandboxes struct {
 	Whose func(ctx context.Context) (string, error)
 	// value: whether the project has an agent of that name, asked of the brick that owns the agents.
 	Known func(ctx context.Context, agent string) (bool, error)
+	// value: whether this host has a machine of that name, asked of the brick that owns the machines.
+	There func(ctx context.Context, machine string) (bool, error)
+}
+
+// invariant: This Mac, named by no machine, is always there; any other machine is asked before a file is read.
+func (s Sandboxes) on(ctx context.Context, machine string) error {
+	if machine == "" {
+		return nil
+	}
+	there, err := s.There(ctx, machine)
+	switch {
+	case err != nil:
+		return contract.FleetFailed.Because(machine, err)
+	case !there:
+		return contract.NoMachine.Of(machine)
+	}
+	return nil
 }
 
 func (s Sandboxes) project() (system.Files, error) {
@@ -62,7 +79,10 @@ func is(err error, mode failure.Mode) bool {
 
 func (s Sandboxes) file(name string) string { return path.Join(s.Project, domain.At(name)) }
 
-func (s Sandboxes) List(ctx context.Context, _ contract.ListInput) (contract.Sandboxes, error) {
+func (s Sandboxes) List(ctx context.Context, in contract.ListInput) (contract.Sandboxes, error) {
+	if err := s.on(ctx, in.Machine); err != nil {
+		return contract.Sandboxes{}, err
+	}
 	files, err := s.project()
 	if err != nil {
 		return contract.Sandboxes{}, err
@@ -74,7 +94,7 @@ func (s Sandboxes) List(ctx context.Context, _ contract.ListInput) (contract.San
 	listed, err := files.List(ctx, domain.Folder)
 	switch {
 	case is(err, system.NoFolder):
-		return contract.Sandboxes{Sandboxes: []contract.Sandbox{}, Project: project}, nil
+		return contract.Sandboxes{Sandboxes: []contract.Sandbox{}, Project: project, Machine: in.Machine}, nil
 	case err != nil:
 		return contract.Sandboxes{}, said(domain.Folder, err)
 	}
@@ -95,21 +115,36 @@ func (s Sandboxes) List(ctx context.Context, _ contract.ListInput) (contract.San
 		case err != nil:
 			sandboxes = append(sandboxes, contract.Sandbox{Name: name, Unreached: "a file the door does not read: a second name, another owner's, or past its bound"})
 		default:
-			if said, err := s.Manifests.Read(read.Bytes); err == nil && said.Is() {
+			if said, err := s.Manifests.Read(read.Bytes); err == nil && said.Is() && said.On(in.Machine) {
 				sandboxes = append(sandboxes, contract.Sandbox{Name: name, Agents: said.Agents, File: s.file(name)})
 			}
 		}
 	}
 	slices.SortFunc(sandboxes, func(a, b contract.Sandbox) int { return strings.Compare(a.Name, b.Name) })
-	return contract.Sandboxes{Sandboxes: sandboxes, Project: project}, nil
+	return contract.Sandboxes{Sandboxes: sandboxes, Project: project, Machine: in.Machine}, nil
 }
 
-// invariant: a sandbox is reached by a name the domain takes, and only once its file is a plain file of the project's
-// sandboxes that says `kind: sandbox`.
-func (s Sandboxes) reach(ctx context.Context, files system.Files, name string) (domain.Said, system.Read, error) {
+// invariant: a sandbox is reached by a name the domain takes, on a machine this host has, and only once its file is a
+// plain file of the project's sandboxes that says `kind: sandbox` and that machine.
+func (s Sandboxes) reach(ctx context.Context, machine, name string) (system.Files, domain.Said, system.Read, error) {
 	if !domain.Named(name) {
-		return domain.Said{}, system.Read{}, contract.BadName.Of(name)
+		return nil, domain.Said{}, system.Read{}, contract.BadName.Of(name)
 	}
+	if err := s.on(ctx, machine); err != nil {
+		return nil, domain.Said{}, system.Read{}, err
+	}
+	files, err := s.project()
+	if err != nil {
+		return nil, domain.Said{}, system.Read{}, err
+	}
+	sandbox, read, err := s.read(ctx, files, name)
+	if err == nil && !sandbox.On(machine) {
+		err = contract.NotFound.Of(name)
+	}
+	return files, sandbox, read, err
+}
+
+func (s Sandboxes) read(ctx context.Context, files system.Files, name string) (domain.Said, system.Read, error) {
 	read, err := files.Read(ctx, domain.At(name), mostFile)
 	switch {
 	case is(err, system.NoFile), is(err, system.NoFolder):
@@ -125,7 +160,7 @@ func (s Sandboxes) reach(ctx context.Context, files system.Files, name string) (
 }
 
 func (s Sandboxes) shown(name string, sandbox domain.Said) contract.Shown {
-	shown := contract.Shown{Name: name, Agents: []string{}, Lead: sandbox.Lead(), Workspaces: []contract.Workspace{}, File: s.file(name)}
+	shown := contract.Shown{Name: name, Machine: sandbox.Machine, Agents: []string{}, Lead: sandbox.Lead(), Workspaces: []contract.Workspace{}, File: s.file(name)}
 	shown.Agents = append(shown.Agents, sandbox.Agents...)
 	for _, w := range sandbox.Workspaces {
 		shown.Workspaces = append(shown.Workspaces, contract.Workspace{Name: w.Name, Path: w.Path, ReadOnly: w.ReadOnly})
@@ -134,11 +169,7 @@ func (s Sandboxes) shown(name string, sandbox domain.Said) contract.Shown {
 }
 
 func (s Sandboxes) Show(ctx context.Context, in contract.SandboxInput) (contract.Shown, error) {
-	files, err := s.project()
-	if err != nil {
-		return contract.Shown{}, err
-	}
-	sandbox, _, err := s.reach(ctx, files, in.Sandbox)
+	_, sandbox, _, err := s.reach(ctx, in.Machine, in.Sandbox)
 	if err != nil {
 		return contract.Shown{}, err
 	}
@@ -152,7 +183,10 @@ func (s Sandboxes) Create(ctx context.Context, in contract.CreateInput) (contrac
 	if !domain.Named(in.Name) {
 		return contract.Shown{}, contract.BadName.Of(in.Name)
 	}
-	sandbox := domain.Said{Kind: domain.Word}
+	if err := s.on(ctx, in.Machine); err != nil {
+		return contract.Shown{}, err
+	}
+	sandbox := domain.Said{Kind: domain.Word, Machine: in.Machine}
 	for i, raw := range in.Workspace {
 		shared, ok := domain.Shared(raw, i+1)
 		if !ok {
@@ -200,11 +234,7 @@ func (s Sandboxes) write(ctx context.Context, files system.Files, name string, s
 // invariant: nothing starts an agent in a sandbox yet, so none runs: a sandbox that is there is refused as not
 // running, and nothing is opened.
 func (s Sandboxes) Enter(ctx context.Context, in contract.SandboxInput) (contract.Entered, error) {
-	files, err := s.project()
-	if err != nil {
-		return contract.Entered{}, err
-	}
-	if _, _, err := s.reach(ctx, files, in.Sandbox); err != nil {
+	if _, _, _, err := s.reach(ctx, in.Machine, in.Sandbox); err != nil {
 		return contract.Entered{}, err
 	}
 	return contract.Entered{}, contract.NotRunning.Of(in.Sandbox)
@@ -214,11 +244,7 @@ func (s Sandboxes) Logs(ctx context.Context, in contract.LogsInput, _ func(contr
 	if _, ok := domain.Lines(in.Lines); !ok {
 		return contract.BadLines.Of(in.Lines)
 	}
-	files, err := s.project()
-	if err != nil {
-		return err
-	}
-	if _, _, err := s.reach(ctx, files, in.Sandbox); err != nil {
+	if _, _, _, err := s.reach(ctx, in.Machine, in.Sandbox); err != nil {
 		return err
 	}
 	return contract.NotRunning.Of(in.Sandbox)
@@ -227,11 +253,7 @@ func (s Sandboxes) Logs(ctx context.Context, in contract.LogsInput, _ func(contr
 // invariant: a rename writes the file under the new name where no name is, held to what was read, then removes the
 // old one held to what was read; a new name that is taken changes nothing.
 func (s Sandboxes) Edit(ctx context.Context, in contract.EditInput) (contract.Shown, error) {
-	files, err := s.project()
-	if err != nil {
-		return contract.Shown{}, err
-	}
-	sandbox, read, err := s.reach(ctx, files, in.Sandbox)
+	files, sandbox, read, err := s.reach(ctx, in.Machine, in.Sandbox)
 	if err != nil {
 		return contract.Shown{}, err
 	}
@@ -255,11 +277,7 @@ func (s Sandboxes) Edit(ctx context.Context, in contract.EditInput) (contract.Sh
 }
 
 func (s Sandboxes) Delete(ctx context.Context, in contract.SandboxInput) (contract.Deleted, error) {
-	files, err := s.project()
-	if err != nil {
-		return contract.Deleted{}, err
-	}
-	_, read, err := s.reach(ctx, files, in.Sandbox)
+	files, _, read, err := s.reach(ctx, in.Machine, in.Sandbox)
 	if err != nil {
 		return contract.Deleted{}, err
 	}
