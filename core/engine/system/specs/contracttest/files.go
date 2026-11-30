@@ -179,7 +179,81 @@ func Files(t *testing.T, open func(t *testing.T) (contract.Files, Ground)) {
 			t.Error("its folder went with it")
 		}
 	})
+	Folders(t, open)
 	Unpack(t, open)
+}
+
+// invariant: a folder is listed by the names right under it, and discarded whole, by a name judged as a file's is.
+func Folders(t *testing.T, open func(t *testing.T) (contract.Files, Ground)) {
+	ctx := context.Background()
+	t.Run("a folder is listed by its names, sorted, each with what it holds", func(t *testing.T) {
+		files, ground := open(t)
+		ground.Lay("agents/neo/agent.yaml", []byte("name: neo\n"), 0o644)
+		ground.Folder("agents/ada")
+		ground.Lay("agents/notes.md", []byte("x"), 0o644)
+		listed, err := files.List(ctx, "agents")
+		want := []contract.Listed{{Name: "ada", Kind: contract.KindFolder}, {Name: "neo", Kind: contract.KindFolder}, {Name: "notes.md", Kind: contract.KindFile}}
+		if err != nil || !slices.Equal(listed, want) {
+			t.Errorf("got %v, %v", listed, err)
+		}
+	})
+	t.Run("an empty folder lists nothing, a file is no folder to list, and nothing is said so", func(t *testing.T) {
+		files, ground := open(t)
+		ground.Folder("empty")
+		ground.Lay("plain", []byte("x"), 0o644)
+		if listed, err := files.List(ctx, "empty"); err != nil || len(listed) != 0 {
+			t.Errorf("empty: got %v, %v", listed, err)
+		}
+		if _, err := files.List(ctx, "plain"); !is(err, contract.NotAFile) {
+			t.Errorf("a file: got %v", err)
+		}
+		if _, err := files.List(ctx, "absent"); !is(err, contract.NoFile) {
+			t.Errorf("nothing: got %v", err)
+		}
+	})
+	t.Run("a folder is discarded whole, and what is beside it is kept", func(t *testing.T) {
+		files, ground := open(t)
+		ground.Lay("agents/neo/agent.yaml", []byte("name: neo\n"), 0o644)
+		ground.Lay("agents/neo/journal/day.md", []byte("x"), 0o644)
+		ground.Lay("agents/neon/agent.yaml", []byte("name: neon\n"), 0o644)
+		if err := files.Discard(ctx, "agents/neo"); err != nil {
+			t.Fatal(err)
+		}
+		if names := ground.Names("agents"); !slices.Equal(names, []string{"neon"}) {
+			t.Errorf("the folder holds %v", names)
+		}
+		if data, _, _, _ := ground.Holds("agents/neon/agent.yaml"); string(data) != "name: neon\n" {
+			t.Errorf("its neighbour is now %q", data)
+		}
+	})
+	t.Run("a file is never discarded, and nothing is said so", func(t *testing.T) {
+		files, ground := open(t)
+		ground.Lay("agents/neo", []byte("a file"), 0o644)
+		if err := files.Discard(ctx, "agents/neo"); !is(err, contract.NotAFile) {
+			t.Errorf("a file: got %v", err)
+		}
+		if err := files.Discard(ctx, "agents/ghost"); !is(err, contract.NoFile) {
+			t.Errorf("nothing: got %v", err)
+		}
+		if data, _, _, _ := ground.Holds("agents/neo"); string(data) != "a file" {
+			t.Errorf("the file is now %q", data)
+		}
+	})
+	t.Run("a folder named to leave its folder by its letters is neither listed nor discarded", func(t *testing.T) {
+		files, ground := open(t)
+		ground.Lay("kept/file", []byte("kept"), 0o644)
+		for _, name := range []string{"", "/", "..", "../kept", "a/../kept", "./kept", "kept/", "kept/.", "nul\x00"} {
+			if _, err := files.List(ctx, name); !is(err, contract.Outside) {
+				t.Errorf("list %q: got %v", name, err)
+			}
+			if err := files.Discard(ctx, name); !is(err, contract.Outside) {
+				t.Errorf("discard %q: got %v", name, err)
+			}
+		}
+		if data, _, _, _ := ground.Holds("kept/file"); string(data) != "kept" {
+			t.Errorf("kept is now %q", data)
+		}
+	})
 }
 
 // invariant: an archive lands whole or not at all, in either form: a zip, a gzipped tar.

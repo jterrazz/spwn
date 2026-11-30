@@ -46,6 +46,23 @@ type Read struct {
 // value: a mode of a file, its nine bits of permission.
 type Permissions uint32
 
+// value: what a name right under a folder holds, as it is there: a link is a link, never what it names.
+type Kind string
+
+const (
+	KindFile   Kind = "file"
+	KindFolder Kind = "folder"
+	KindLink   Kind = "link"
+	// value: a pipe, a socket or a device.
+	KindOther Kind = "other"
+)
+
+// value: one name right under a folder, and what it holds.
+type Listed struct {
+	Name string
+	Kind Kind
+}
+
 // value: how much an archive may hold: in all, in one entry, and in entries.
 type Bounds struct {
 	Most     int64
@@ -67,4 +84,11 @@ type Files interface {
 	// invariant: the archive lands whole at into, a name nothing holds, or nothing lands: every entry is a plain file
 	// or a folder under a clean name, and what is read of it, in all and in each entry, is held to its bounds.
 	Unpack(ctx context.Context, archive []byte, into string, bounds Bounds) error
+	// invariant: the names right under a folder, sorted, each with what it holds; the folder is reached as a file is,
+	// with no link followed, and only by the name it has: a name that differs from it in case reaches nothing.
+	List(ctx context.Context, folder string) ([]Listed, error)
+	// invariant: a folder is removed whole, or nothing of it is: it is reached as List reaches it, the owner's in a
+	// folder closed to others, and everything under it is the owner's and on its file system, judged before anything
+	// goes. A link under it is removed and never followed; nothing outside it is ever removed.
+	Discard(ctx context.Context, folder string) error
 }

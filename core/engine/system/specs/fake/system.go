@@ -241,6 +241,63 @@ func (f *Files) Remove(_ context.Context, name string, seen contract.Seen) error
 	return nil
 }
 
+// value: a folder reached as the real door reaches one: a file is no folder, and nothing is no file.
+func (f *Files) reachFolder(name string) (string, error) {
+	clean, err := f.reach(name)
+	switch {
+	case err != nil:
+		return "", err
+	case f.folders[clean]:
+		return clean, nil
+	}
+	if _, there := f.files[clean]; there {
+		return "", contract.NotAFile.Of(name)
+	}
+	return "", contract.NoFile.Of(name)
+}
+
+func (f *Files) List(_ context.Context, folder string) ([]contract.Listed, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	clean, err := f.reachFolder(folder)
+	if err != nil {
+		return nil, err
+	}
+	listed := []contract.Listed{}
+	for name := range f.folders {
+		if path.Dir(name) == clean {
+			listed = append(listed, contract.Listed{Name: path.Base(name), Kind: contract.KindFolder})
+		}
+	}
+	for name := range f.files {
+		if path.Dir(name) == clean {
+			listed = append(listed, contract.Listed{Name: path.Base(name), Kind: contract.KindFile})
+		}
+	}
+	slices.SortFunc(listed, func(a, b contract.Listed) int { return strings.Compare(a.Name, b.Name) })
+	return listed, nil
+}
+
+func (f *Files) Discard(_ context.Context, folder string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	clean, err := f.reachFolder(folder)
+	if err != nil {
+		return err
+	}
+	for name := range f.folders {
+		if name == clean || strings.HasPrefix(name, clean+"/") {
+			delete(f.folders, name)
+		}
+	}
+	for name := range f.files {
+		if strings.HasPrefix(name, clean+"/") {
+			delete(f.files, name)
+		}
+	}
+	return nil
+}
+
 func (f *Files) Unpack(_ context.Context, archive []byte, into string, bounds contract.Bounds) error {
 	entries, err := domain.Entries(archive, into, bounds)
 	if err != nil {

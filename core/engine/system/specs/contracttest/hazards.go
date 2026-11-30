@@ -228,6 +228,101 @@ func Hazards(t *testing.T, open func(t *testing.T, root string) contract.Files) 
 			t.Fatal("the write never took the folder let go")
 		}
 	})
+	t.Run("a link at a folder is neither listed nor discarded, and what it names is untouched", func(t *testing.T) {
+		files, home, outside := fresh(t)
+		home.Folder("agents")
+		link(t, outside.at("folder"), home.at("agents/neo"))
+		if _, err := files.List(ctx, "agents/neo"); !is(err, contract.Link) {
+			t.Errorf("list: got %v", err)
+		}
+		if err := files.Discard(ctx, "agents/neo"); !is(err, contract.Link) {
+			t.Errorf("discard: got %v", err)
+		}
+		if listed, err := files.List(ctx, "agents"); err != nil || !slices.Equal(listed, []contract.Listed{{Name: "neo", Kind: contract.KindLink}}) {
+			t.Errorf("the link is listed as %v, %v", listed, err)
+		}
+		untouched(t, outside)
+	})
+	t.Run("a link on the way to a folder is refused for a list and a discard", func(t *testing.T) {
+		files, home, outside := fresh(t)
+		link(t, string(outside), home.at("agents"))
+		if _, err := files.List(ctx, "agents/folder"); !is(err, contract.Link) {
+			t.Errorf("list: got %v", err)
+		}
+		if err := files.Discard(ctx, "agents/folder"); !is(err, contract.Link) {
+			t.Errorf("discard: got %v", err)
+		}
+		untouched(t, outside)
+	})
+	t.Run("a link under a discarded folder is taken itself, and what it names is untouched", func(t *testing.T) {
+		files, home, outside := fresh(t)
+		home.Lay("agents/neo/agent.yaml", []byte("x"), 0o644)
+		link(t, outside.at("folder"), home.at("agents/neo/playbooks"))
+		link(t, outside.at("target"), home.at("agents/neo/SOUL.md"))
+		if err := files.Discard(ctx, "agents/neo"); err != nil {
+			t.Fatal(err)
+		}
+		if names := home.Names("agents"); len(names) != 0 {
+			t.Errorf("the folder holds %v", names)
+		}
+		untouched(t, outside)
+	})
+	t.Run("a folder in a folder others can write is not discarded", func(t *testing.T) {
+		files, home, _ := fresh(t)
+		home.Lay("shared/neo/agent.yaml", []byte("x"), 0o644)
+		if err := os.Chmod(home.at("shared"), 0o777); err != nil {
+			t.Fatal(err)
+		}
+		if err := files.Discard(ctx, "shared/neo"); !is(err, contract.OpenFolder) {
+			t.Errorf("got %v", err)
+		}
+		if data, _, _, _ := home.Holds("shared/neo/agent.yaml"); string(data) != "x" {
+			t.Errorf("got %q", data)
+		}
+	})
+	t.Run("a pipe under a folder is listed as what it is, and nothing waits on it", func(t *testing.T) {
+		files, home, _ := fresh(t)
+		home.Folder("agents")
+		if err := syscall.Mkfifo(home.at("agents/pipe"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		done := make(chan error, 1)
+		go func() {
+			listed, err := files.List(ctx, "agents")
+			if err == nil && !slices.Equal(listed, []contract.Listed{{Name: "pipe", Kind: contract.KindOther}}) {
+				t.Errorf("listed %v", listed)
+			}
+			_, through := files.List(ctx, "agents/pipe")
+			if !is(through, contract.NotAFile) {
+				t.Errorf("a pipe listed as a folder: got %v", through)
+			}
+			done <- err
+		}()
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Error(err)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatal("it waited on a pipe")
+		}
+	})
+	t.Run("a folder is reached only by the name it has, never by a name of another case", func(t *testing.T) {
+		files, home, _ := fresh(t)
+		home.Lay("agents/Neo/agent.yaml", []byte("theirs"), 0o644)
+		if _, err := files.List(ctx, "agents/neo"); !is(err, contract.NoFile) {
+			t.Errorf("list: got %v", err)
+		}
+		if err := files.Discard(ctx, "agents/neo"); !is(err, contract.NoFile) {
+			t.Errorf("discard: got %v", err)
+		}
+		if _, err := files.Read(ctx, "agents/neo/agent.yaml", 1024); !is(err, contract.NoFolder) {
+			t.Errorf("read: got %v", err)
+		}
+		if data, _, _, _ := home.Holds("agents/Neo/agent.yaml"); string(data) != "theirs" {
+			t.Errorf("got %q", data)
+		}
+	})
 	t.Run("a write and a removal leave no lock and no file of their own behind", func(t *testing.T) {
 		files, home, _ := fresh(t)
 		home.Lay(".zshrc", []byte("export A=1\n"), 0o644)

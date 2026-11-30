@@ -23,9 +23,10 @@ func TestTheFilesOfAMachineOnlyReadRefuseEveryWrite(t *testing.T) {
 		t.Fatalf("got %+v, %v", read, err)
 	}
 	for does, err := range map[string]error{
-		"write":  files.Write(ctx, ".gitconfig", []byte("x"), 0o644, read.Seen),
-		"remove": files.Remove(ctx, ".gitconfig", read.Seen),
-		"unpack": files.Unpack(ctx, nil, "skills", contract.Bounds{}),
+		"write":   files.Write(ctx, ".gitconfig", []byte("x"), 0o644, read.Seen),
+		"remove":  files.Remove(ctx, ".gitconfig", read.Seen),
+		"unpack":  files.Unpack(ctx, nil, "skills", contract.Bounds{}),
+		"discard": files.Discard(ctx, "skills"),
 	} {
 		var known *failure.Error
 		if !errors.As(err, &known) || known.Mode.Code != contract.ReadOnly.Code || known.Subject != "dev" {
