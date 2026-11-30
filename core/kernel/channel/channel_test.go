@@ -102,28 +102,40 @@ func TestAMarkMovesWithAFieldAndNeverWithAWord(t *testing.T) {
 	reworded := gone
 	reworded.When, reworded.Repair = "the greeting went away", "say hello once more"
 	for does, metas := range map[string][]call.Meta{
-		"a summary reworded":            with(buildA(), meta[greeting]("example.read", "Say what the greeting is.", gone)),
-		"a failure's words reworded":    with(buildA(), meta[greeting]("example.read", "Read the greeting.", reworded)),
-		"the fields in another order":   with(buildA(), meta[spoken]("example.read", "Read the greeting.", gone)),
-		"the calls in another order":    slices.Concat(buildA()[1:], buildA()[:1]),
-		"another Go type of one shape":  with(buildA(), meta[struct {
+		"a summary reworded":          with(buildA(), meta[greeting]("example.read", "Say what the greeting is.", gone)),
+		"a failure's words reworded":  with(buildA(), meta[greeting]("example.read", "Read the greeting.", reworded)),
+		"the fields in another order": with(buildA(), meta[spoken]("example.read", "Read the greeting.", gone)),
+		"the calls in another order":  slices.Concat(buildA()[1:], buildA()[:1]),
+		"another Go type of one shape": with(buildA(), meta[struct {
 			Greeting string `json:"greeting"`
 			Answer   string `json:"answer"`
 		}]("example.read", "Read the greeting.", gone)),
-		"the example of its command":    with(buildA(), func() call.Meta { m := meta[greeting]("example.read", "Read the greeting.", gone); m.Example = "example read --now"; return m }()),
-		"a channel beside it, changed":  with(buildA(), meta[struct{ Name, Kind string }]("vault.list", "List.")),
+		"the example of its command": with(buildA(), func() call.Meta {
+			m := meta[greeting]("example.read", "Read the greeting.", gone)
+			m.Example = "example read --now"
+			return m
+		}()),
+		"a channel beside it, changed": with(buildA(), meta[struct{ Name, Kind string }]("vault.list", "List.")),
 	} {
 		if got := marks(metas)["example"]; got != base {
 			t.Errorf("%s: the mark moved", does)
 		}
 	}
 	for does, metas := range map[string][]call.Meta{
-		"a field added":           with(buildA(), meta[routed]("example.read", "Read the greeting.", gone)),
-		"a field's type changed":  with(buildA(), meta[numbered]("example.read", "Read the greeting.", gone)),
-		"a failure code removed":  with(buildA(), meta[greeting]("example.read", "Read the greeting.")),
-		"a call added":            append(buildA(), meta[greeting]("example.list", "List the greetings.")),
-		"a call that asks first":  with(buildA(), func() call.Meta { m := meta[greeting]("example.read", "Read the greeting.", gone); m.Confirms = true; return m }()),
-		"a call that answers again": with(buildA(), func() call.Meta { m := meta[greeting]("example.read", "Read the greeting.", gone); m.Watch = true; return m }()),
+		"a field added":          with(buildA(), meta[routed]("example.read", "Read the greeting.", gone)),
+		"a field's type changed": with(buildA(), meta[numbered]("example.read", "Read the greeting.", gone)),
+		"a failure code removed": with(buildA(), meta[greeting]("example.read", "Read the greeting.")),
+		"a call added":           append(buildA(), meta[greeting]("example.list", "List the greetings.")),
+		"a call that asks first": with(buildA(), func() call.Meta {
+			m := meta[greeting]("example.read", "Read the greeting.", gone)
+			m.Confirms = true
+			return m
+		}()),
+		"a call that answers again": with(buildA(), func() call.Meta {
+			m := meta[greeting]("example.read", "Read the greeting.", gone)
+			m.Watch = true
+			return m
+		}()),
 	} {
 		if got := marks(metas)["example"]; got == base {
 			t.Errorf("%s: the mark did not move", does)
@@ -219,11 +231,11 @@ func TestAGuardThatDiffersRefusesTheWholeLink(t *testing.T) {
 		there   channel.Hello
 		refused string
 	}{
-		"the guard differs":                 {other, "vault"},
-		"the guard is not in that build":    {lacking, "vault"},
-		"the other side guards nothing":     {unguarded, "vault"},
-		"the hello's own shape differs":     {relinked, "link"},
-		"the hello is of another format":    {reformatted, "spwn"},
+		"the guard differs":              {other, "vault"},
+		"the guard is not in that build": {lacking, "vault"},
+		"the other side guards nothing":  {unguarded, "vault"},
+		"the hello's own shape differs":  {relinked, "link"},
+		"the hello is of another format": {reformatted, "spwn"},
 	} {
 		v := channel.Compare(here, c.there)
 		if v.Refused != c.refused || v.On("example") || v.On("vault") {
@@ -289,9 +301,9 @@ func TestTheLyingHashIsCaught(t *testing.T) {
 		t.Fatalf("the true description is refused: %v", err)
 	}
 	for does, lie := range map[string][]byte{
-		"another field":       []byte(strings.Replace(string(canonical), `"answer"`, `"answers"`, 1)),
-		"spaces":              []byte(strings.Replace(string(canonical), `,`, `, `, 1)),
-		"another channel":     channel.Canonical(described(buildA())[1]),
+		"another field":   []byte(strings.Replace(string(canonical), `"answer"`, `"answers"`, 1)),
+		"spaces":          []byte(strings.Replace(string(canonical), `,`, `, `, 1)),
+		"another channel": channel.Canonical(described(buildA())[1]),
 	} {
 		if _, err := channel.Verify("example", mark, lie); err == nil {
 			t.Errorf("%s: a description that is not the one announced is read", does)
@@ -341,6 +353,38 @@ func TestTheHelloIsTheBytesItsGoldenHolds(t *testing.T) {
 	}
 }
 
+// invariant: the page of channels says each channel's class, needs and mark, and a page committed with the same
+// format and another link mark is refused until the format is raised.
+func TestThePageHoldsEveryMarkAndTheFormatRisesWithTheHello(t *testing.T) {
+	descriptions := channel.Of(buildA(), []string{"vault"})
+	page := channel.Page("demo", descriptions)
+	for _, line := range []string{
+		"The hello is format 1, and its link mark is `" + channel.LinkMark() + "`.",
+		"- `example`: a channel of 1 call, marked `" + channel.Mark(descriptions[0]) + "`\n",
+		"- `shelves`: a channel of 1 call, needs `example`, `notes`, marked `" + channel.Mark(descriptions[2]) + "`\n",
+		"- `vault`: a guard of 1 call, marked `" + channel.Mark(descriptions[3]) + "`\n",
+	} {
+		if !strings.Contains(page, line) {
+			t.Errorf("the page does not say %q:\n%s", line, page)
+		}
+	}
+	if err := channel.Raised(page); err != nil {
+		t.Errorf("the page it writes is refused: %v", err)
+	}
+	moved := strings.Replace(page, channel.LinkMark(), "sha256:0000", 1)
+	if err := channel.Raised(moved); err == nil || !strings.Contains(err.Error(), "raise `channel.Format`") {
+		t.Errorf("a hello changed in place is not refused: %v", err)
+	}
+	older := strings.Replace(moved, "format 1,", "format 0,", 1)
+	if err := channel.Raised(older); err != nil {
+		t.Errorf("a page of an older format is refused: %v", err)
+	}
+	newer := strings.Replace(page, "format 1,", "format 2,", 1)
+	if err := channel.Raised(newer); err == nil {
+		t.Error("a format lowered is not refused")
+	}
+}
+
 const linkPin = "2cfc95d2d5d4974670a6204d7a9c3003fec182359ff6249114ff2de6e73b3d45"
 
 func exchanged(metas ...[]call.Meta) []map[string]channel.Description {
@@ -370,16 +414,16 @@ func TestTheSentenceSaysWhereTwoBuildsDiffer(t *testing.T) {
 		trip        string
 		says        string
 	}{
-		"the same build": {buildA(), buildA(), "", "Mac mini: everything works between these two Macs."},
-		"a field there": {buildA()[:1], routedA[:1], "", "Mac mini: Example is off between these two Macs (`example.read` answers `to` there, not here); everything else works."},
-		"a field here": {routedA[:1], buildA()[:1], "", "Mac mini: Example is off between these two Macs (`example.read` answers `to` here, not there); everything else works."},
+		"the same build":                   {buildA(), buildA(), "", "Mac mini: everything works between these two Macs."},
+		"a field there":                    {buildA()[:1], routedA[:1], "", "Mac mini: Example is off between these two Macs (`example.read` answers `to` there, not here); everything else works."},
+		"a field here":                     {routedA[:1], buildA()[:1], "", "Mac mini: Example is off between these two Macs (`example.read` answers `to` here, not there); everything else works."},
 		"a channel off with what needs it": {buildA(), ungone, "", "Mac mini: Example is off between these two Macs (`example.read` fails with `example.gone` here, not there), and Notes and Shelves are off with it; everything else works."},
-		"a failure code": {buildA()[:1], with(buildA()[:1], meta[greeting]("example.read", "Read the greeting.")), "", "Mac mini: Example is off between these two Macs (`example.read` fails with `example.gone` here, not there); everything else works."},
-		"a type": {buildA()[:1], with(buildA()[:1], meta[numbered]("example.read", "Read the greeting.", gone)), "", "Mac mini: Example is off between these two Macs (`example.read` answers `greeting` as number there, as text here); everything else works."},
-		"a call there": {buildA()[:1], append(buildA()[:1:1], meta[greeting]("example.list", "List.")), "", "Mac mini: Example is off between these two Macs (`example.list` is there, not here); everything else works."},
-		"a channel that build lacks": {buildA(), exampleless, "", "Mac mini: Example, Notes and Shelves are off between these two Macs (Example: it is not in that build; Notes: it needs nothing there, `example` here; Shelves: it needs `notes` there, `example`, `notes` here); everything else works."},
-		"a tripped channel": {buildA(), buildA(), "shelves", "Mac mini: Shelves is off between these two Macs (a message of it was not the document its mark promised); everything else works."},
-		"a guard": {buildA(), secrets, "", "Mac mini: the link is refused: Vault differs between these two Macs (`vault.list` answers `kind` there, not here); nothing passes until both run the same Vault."},
+		"a failure code":                   {buildA()[:1], with(buildA()[:1], meta[greeting]("example.read", "Read the greeting.")), "", "Mac mini: Example is off between these two Macs (`example.read` fails with `example.gone` here, not there); everything else works."},
+		"a type":                           {buildA()[:1], with(buildA()[:1], meta[numbered]("example.read", "Read the greeting.", gone)), "", "Mac mini: Example is off between these two Macs (`example.read` answers `greeting` as number there, as text here); everything else works."},
+		"a call there":                     {buildA()[:1], append(buildA()[:1:1], meta[greeting]("example.list", "List.")), "", "Mac mini: Example is off between these two Macs (`example.list` is there, not here); everything else works."},
+		"a channel that build lacks":       {buildA(), exampleless, "", "Mac mini: Example, Notes and Shelves are off between these two Macs (Example: it is not in that build; Notes: it needs nothing there, `example` here; Shelves: it needs `notes` there, `example`, `notes` here); everything else works."},
+		"a tripped channel":                {buildA(), buildA(), "shelves", "Mac mini: Shelves is off between these two Macs (a message of it was not the document its mark promised); everything else works."},
+		"a guard":                          {buildA(), secrets, "", "Mac mini: the link is refused: Vault differs between these two Macs (`vault.list` answers `kind` there, not here); nothing passes until both run the same Vault."},
 	} {
 		here, there := hello("0.42.0", c.here), hello("0.43.0", c.there)
 		v := channel.Compare(here, there)

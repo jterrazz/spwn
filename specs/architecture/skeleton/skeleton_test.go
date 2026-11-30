@@ -18,6 +18,7 @@ import (
 	"spwn.sh/core/engine/host"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/channel"
 
 	"spwn.sh/core/kernel/generator"
 	"spwn.sh/core/kernel/schema"
@@ -138,6 +139,11 @@ func TestWhatIsGeneratedIsFresh(t *testing.T) {
 	}
 	fresh(t, skeleton.ScriptReport, skeleton.Report(script, extension.API))
 	fresh(t, "docs/reference/configuration.md", generator.Reference(app.Program, "configuration.yaml", composed.Sections))
+	marked, _ := os.ReadFile(root + "/docs/reference/channels.md")
+	if err := channel.Raised(string(marked)); err != nil {
+		t.Fatal(err)
+	}
+	fresh(t, "docs/reference/channels.md", channel.Page(app.Program, composed.Channels))
 	for _, exposed := range skeleton.APIs {
 		surface, err := skeleton.Surface(os.DirFS(root), exposed.Folder)
 		if err != nil {

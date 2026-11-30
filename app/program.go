@@ -4,8 +4,10 @@ import (
 	"slices"
 
 	"spwn.sh/core"
+	"spwn.sh/core/engine/engine"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/channel"
 	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/primitives/board"
 	"spwn.sh/store"
@@ -35,6 +37,8 @@ type Composed struct {
 	// value: the socket its engine answers on, where the command line asks it, and the folder of the program's state,
 	// which the engine knows its own folder by.
 	Socket, State string
+	// value: the channels of its calls, each with its mark, as its hello announces them.
+	Channels []channel.Description
 }
 
 // invariant: the program is the core, the primitives it lists, and the extensions of `extensions.go`; nothing else is
@@ -51,5 +55,5 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 		return Composed{}, err
 	}
 	calls := slices.Concat(board.Compose(), composed.Calls, core.Agents(composed))
-	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Channels: engine.Channels(calls)}, nil
 }

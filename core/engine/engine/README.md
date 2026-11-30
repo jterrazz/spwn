@@ -23,6 +23,7 @@ It is where the API is honoured: `Over` takes a list of `extension.Extension` it
 - The calls `engine.status`, `extensions.list` and `extensions.show`.
 - The place the engine answers on: the key `socket` of its section, or `engine.sock` in the folder of the program's state, which `core/kernel/configuration` names from the environment the adapter reads.
 - The clock: its one reading, by `internal/infrastructure/process`, and the call `engine.beat`, which tells every `Job` the time on a machine. A part of the program never reads the time itself.
+- The channels of the program: the calls composed, described and marked by `core/kernel/channel`, with `Guards`, the channels of security whose difference refuses a whole link: `device`, `permissions` and `vault`. Every mark is on [the channels](../../../docs/reference/channels.md), generated.
 - The histories: where the documents a part asked to remember are kept, by `internal/infrastructure/files`, under `.spwn/histories` of the project, each bounded as its `History` declares.
 
 ## Never

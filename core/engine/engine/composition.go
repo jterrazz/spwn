@@ -20,6 +20,7 @@ import (
 	"spwn.sh/core/engine/permissions"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/channel"
 	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/core/kernel/effect"
 )
@@ -48,6 +49,19 @@ type Core struct {
 	Sections []configuration.Section
 	Socket   string
 	State    string
+}
+
+// invariant: a channel of security is a guard: when the identity of a device, the permissions or the vault differ
+// between two engines, the whole link is refused, never the channel alone. The hello itself is the link's own guard.
+var Guards = []string{"device", "permissions", "vault"}
+
+// value: the channels of every call a program answers, each with its mark, as its hello announces them.
+func Channels(calls []call.Handler) []channel.Description {
+	metas := make([]call.Meta, len(calls))
+	for i, handler := range calls {
+		metas[i] = handler.Meta()
+	}
+	return channel.Of(metas, Guards)
 }
 
 // value: where the configuration and the time are read from, as whoever composes the engine hands them.
