@@ -92,10 +92,10 @@ func TestTheHomeIsThisMacsAlone(t *testing.T) {
 		exit, answered, refused := command.Program{Name: "spwn", Calls: core.Calls}.Told(context.Background(), args)
 		return int(exit), strings.TrimSpace(answered), refused
 	}
-	if exit, answered, refused := run("homing", "read", extension.ThisMac); exit != 0 || answered != `{"holds":true,"below":"kept/a","reads":"a","other":false}` {
+	if exit, answered, refused := run("homing", "read", "--on", extension.ThisMac); exit != 0 || answered != `{"holds":true,"below":"kept/a","reads":"a","other":false}` {
 		t.Errorf("This Mac: exit %d, answered %q, refused %q, want its home, which holds kept and its file a alone", exit, answered, refused)
 	}
-	if exit, answered, refused := run("homing", "read", "dev"); exit == 0 || answered != "" || !strings.HasPrefix(refused, "extension.no-home: dev") {
+	if exit, answered, refused := run("homing", "read", "--on", "dev"); exit == 0 || answered != "" || !strings.HasPrefix(refused, "extension.no-home: dev") {
 		t.Errorf("dev: exit %d, answered %q, refused %q, want extension.no-home", exit, answered, refused)
 	}
 }

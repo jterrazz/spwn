@@ -6,20 +6,20 @@ runs:
     - command: agents list
       exit: 0
       stdout: |
-          {"data":{"agents":[{"name":"neo","description":"neo reviews","team":"core","harness":"claude-code"}],"project":"site"},"citation":null}
+          {"data":{"agents":[{"name":"neo","description":"neo reviews","team":"core","harness":"claude-code"}],"project":"site"},"citation":null,"machine":null}
     - command: skills list
       exit: 0
       stdout: |
-          {"data":{"skills":[{"name":"paper-reading","description":"read a paper and say what it claims","file":"{{workdir}}/skills/paper-reading.yaml"}],"project":"site"},"citation":null}
+          {"data":{"skills":[{"name":"paper-reading","description":"read a paper and say what it claims","file":"{{workdir}}/skills/paper-reading.yaml"}],"project":"site"},"citation":null,"machine":null}
     - command: teams list
       exit: 0
       stdout: |
-          {"data":{"teams":[{"name":"core","title":"Core","description":"the core of it","agents":["neo"]}],"project":"site"},"citation":null}
+          {"data":{"teams":[{"name":"core","title":"Core","description":"the core of it","agents":["neo"]}],"project":"site"},"citation":null,"machine":null}
     - command: agents create ada --team core
       exit: 0
       stdout: |
-          {"data":{"name":"ada","description":"A blank agent; replace this line with what ada is for.","team":"core","harness":"claude-code","folder":"{{workdir}}/agents/ada","layers":[{"name":"journal","files":[]},{"name":"playbooks","files":[]}]},"citation":null}
+          {"data":{"name":"ada","description":"A blank agent; replace this line with what ada is for.","team":"core","harness":"claude-code","folder":"{{workdir}}/agents/ada","layers":[{"name":"journal","files":[]},{"name":"playbooks","files":[]}]},"citation":null,"machine":null}
     - command: teams show core
       exit: 0
       stdout: |
-          {"data":{"name":"core","title":"Core","description":"the core of it","agents":["ada","neo"]},"citation":null}
+          {"data":{"name":"core","title":"Core","description":"the core of it","agents":["ada","neo"]},"citation":null,"machine":null}

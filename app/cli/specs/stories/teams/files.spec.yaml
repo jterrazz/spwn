@@ -6,11 +6,11 @@ runs:
     - command: teams list
       exit: 0
       stdout: |
-          {"data":{"teams":[{"name":"broken","agents":[],"unreached":"a file that is no team's"},{"name":"core","title":"Core","description":"the core of it","colour":"blue","agents":["neo"]}]},"citation":null}
+          {"data":{"teams":[{"name":"broken","agents":[],"unreached":"a file that is no team's"},{"name":"core","title":"Core","description":"the core of it","colour":"blue","agents":["neo"]}]},"citation":null,"machine":null}
     - command: teams show core
       exit: 0
       stdout: |
-          {"data":{"name":"core","title":"Core","description":"the core of it","colour":"blue","agents":["neo"]},"citation":null}
+          {"data":{"name":"core","title":"Core","description":"the core of it","colour":"blue","agents":["neo"]},"citation":null,"machine":null}
     - command: teams show ../core
       exit: 2
       stderr: |

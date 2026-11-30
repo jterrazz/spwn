@@ -1,10 +1,15 @@
 brick: setup
 purpose: 'The first run on a machine, which names it and prepares the folders the program keeps its files in.'
-status: outline
+status: living
 language: go
 decided-by: chair, to confirm
 needs:
-    - core/machine/machine
+    - core/engine/system
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/failure
+    - core/kernel/record
+    - core/kernel/schema
 publishes:
     calls:
         - setup.init
@@ -14,4 +19,4 @@ publishes:
         setup.init:
             - { name: name, as: option, takes: text, grammar: name }
     refuses:
-        setup.init: []
+        setup.init: [setup.unnamed, setup.bad-name, setup.no-home]

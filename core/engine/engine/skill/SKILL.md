@@ -230,3 +230,18 @@ When it fails:
 - `engine.bad-switches` (refused, exit 2): what the key `extensions` holds is not each extension of this build by its name, `on` or `off`. Repair: write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+
+## preferences show
+
+Read the preferences file of the owner as Spwn reads it, never writing it, and each line of it Spwn does not read, with what to write instead.
+
+```sh
+spwn-next preferences show
+```
+
+Usage: `spwn-next preferences show [--json]`
+
+When it fails:
+
+- `engine.bad-preferences` (refused, exit 2): the preferences file is not one line per preference, its name then its value. Repair: open the file spwn preferences show names in your editor, and write one line per preference, its name then its value.
+- `engine.unreadable-preferences` (failed, exit 1): the preferences file is there but could not be read. Repair: check that the file and its folder are yours and readable, then run it again.

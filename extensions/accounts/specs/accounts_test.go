@@ -46,19 +46,19 @@ func TestEveryDeclaredOutcomeOfAccounts(t *testing.T) {
 		answered string
 		refused  string
 	}{
-		{"accounts.list", "done", seen, []string{"accounts", "list", "seen"}, 0,
+		{"accounts.list", "done", seen, []string{"accounts", "list", "--on", "seen"}, 0,
 			`{"machine":"seen","signins":[{"provider":"gh","label":"GitHub","state":"signed-in","who":"a…@example.com"},{"provider":"npm","label":"npm","state":"signed-out","who":""}]}` + "\n", ""},
-		{"accounts.list", "accounts.machine-failed", off, []string{"accounts", "list", "off"}, 1, "", unplugged},
+		{"accounts.list", "accounts.machine-failed", off, []string{"accounts", "list", "--on", "off"}, 1, "", unplugged},
 
-		{"accounts.sign-in", "done", dev, []string{"accounts", "sign-in", "dev", "npm"}, 0, `{"machine":"dev","provider":"npm","code":"1A2B-3C4D"}` + "\n", ""},
-		{"accounts.sign-in", "accounts.already-signed-in", dev, []string{"accounts", "sign-in", "dev", "gh"}, 2, "", "accounts.already-signed-in: gh as a…@example.com"},
-		{"accounts.sign-in", "accounts.no-provider", dev, []string{"accounts", "sign-in", "dev", "eas"}, 2, "", noProvider},
-		{"accounts.sign-in", "accounts.machine-failed", off, []string{"accounts", "sign-in", "off", "gh"}, 1, "", unplugged},
+		{"accounts.sign-in", "done", dev, []string{"accounts", "sign-in", "--on", "dev", "npm"}, 0, `{"machine":"dev","provider":"npm","code":"1A2B-3C4D"}` + "\n", ""},
+		{"accounts.sign-in", "accounts.already-signed-in", dev, []string{"accounts", "sign-in", "--on", "dev", "gh"}, 2, "", "accounts.already-signed-in: gh as a…@example.com"},
+		{"accounts.sign-in", "accounts.no-provider", dev, []string{"accounts", "sign-in", "--on", "dev", "eas"}, 2, "", noProvider},
+		{"accounts.sign-in", "accounts.machine-failed", off, []string{"accounts", "sign-in", "--on", "off", "gh"}, 1, "", unplugged},
 
-		{"accounts.sign-out", "done", dev, []string{"accounts", "sign-out", "dev", "gh"}, 0, `{"machine":"dev","provider":"gh"}` + "\n", ""},
-		{"accounts.sign-out", "accounts.not-signed-in", dev, []string{"accounts", "sign-out", "dev", "npm"}, 2, "", "accounts.not-signed-in: npm"},
-		{"accounts.sign-out", "accounts.no-provider", dev, []string{"accounts", "sign-out", "dev", "eas"}, 2, "", noProvider},
-		{"accounts.sign-out", "accounts.machine-failed", off, []string{"accounts", "sign-out", "off", "gh"}, 1, "", unplugged},
+		{"accounts.sign-out", "done", dev, []string{"accounts", "sign-out", "--on", "dev", "gh"}, 0, `{"machine":"dev","provider":"gh"}` + "\n", ""},
+		{"accounts.sign-out", "accounts.not-signed-in", dev, []string{"accounts", "sign-out", "--on", "dev", "npm"}, 2, "", "accounts.not-signed-in: npm"},
+		{"accounts.sign-out", "accounts.no-provider", dev, []string{"accounts", "sign-out", "--on", "dev", "eas"}, 2, "", noProvider},
+		{"accounts.sign-out", "accounts.machine-failed", off, []string{"accounts", "sign-out", "--on", "off", "gh"}, 1, "", unplugged},
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {

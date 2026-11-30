@@ -17,9 +17,9 @@ List what a machine carries, by attention: updates, failed, not managed, then wh
 spwn-next plugins list --all
 ```
 
-Usage: `spwn-next plugins list <machine> [--all] [--json]`
+Usage: `spwn-next plugins list [--on <machine>] [--all] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `--all`: unfold every group
 
 When it fails:
@@ -36,9 +36,9 @@ Show one plugin on a machine: installed or not, by which method, its version and
 spwn-next plugins show @spwn/git
 ```
 
-Usage: `spwn-next plugins show <machine> <plugin> [--json]`
+Usage: `spwn-next plugins show <plugin> [--on <machine>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin>`: a Library name
 
 When it fails:
@@ -59,9 +59,9 @@ Install plugins on a machine, with what each requires, saying each step and each
 spwn-next plugins install @spwn/git --confirm @spwn/git
 ```
 
-Usage: `spwn-next plugins install <machine> <plugin...> [--confirm <plugin>] [--json]`
+Usage: `spwn-next plugins install <plugin...> [--on <machine>] [--confirm <plugin>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin...>`: Library names
 - `--confirm`: type `<plugin>` again to confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
 
@@ -93,9 +93,9 @@ Update the plugins that have a newer version; bare, all of them.
 spwn-next plugins update
 ```
 
-Usage: `spwn-next plugins update <machine> <plugin...> [--manager <manager>] [--json]`
+Usage: `spwn-next plugins update <plugin...> [--on <machine>] [--manager <manager>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin...>`: only these
 - `--manager`: update everything one installer holds; not with names
 
@@ -127,9 +127,9 @@ Uninstall plugins from a machine. What you changed by hand in their files stays.
 spwn-next plugins remove @spwn/zed --yes
 ```
 
-Usage: `spwn-next plugins remove <machine> <plugin...> [--yes] [--json]`
+Usage: `spwn-next plugins remove <plugin...> [--on <machine>] [--yes] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin...>`: Library names
 - `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
 
@@ -161,9 +161,9 @@ Switch an installed plugin to another of its install methods, installing the new
 spwn-next plugins move @spwn/git --to brew
 ```
 
-Usage: `spwn-next plugins move <machine> <plugin> [--to <to>] [--json]`
+Usage: `spwn-next plugins move <plugin> [--on <machine>] [--to <to>] [--json]`
 
-- `<machine>`: the machine
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin>`: a Library name
 - `--to`: the method to move to
 

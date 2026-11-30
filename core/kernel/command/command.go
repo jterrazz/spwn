@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"spwn.sh/core/kernel/call"
@@ -153,6 +154,20 @@ func (p Program) Named(args []string) (string, bool) {
 	return handler.Meta().Name, true
 }
 
+// value: whether the words name a call that acts on a machine, so reads `--on`, and whether they already give it.
+func (p Program) On(args []string) (acts, given bool) {
+	words, flags, _ := parse(args, p.switches())
+	if len(words) == 0 {
+		return false, false
+	}
+	handler, _, found := p.lookup(words)
+	if !found {
+		return false, false
+	}
+	_, given = flags[On]
+	return slices.ContainsFunc(handler.Meta().Inputs, func(in call.Input) bool { return in.On }), given
+}
+
 // value: the noun of the calls a word that stands alone is: `status` is `engine.status`.
 const own = "engine"
 
@@ -223,12 +238,21 @@ func parse(args []string, switches map[string]bool) (words []string, flags map[s
 	return words, flags, complete
 }
 
+// value: the flag that names the machine a command acts on, `--on <machine>`.
+const On = "on"
+
 // invariant: the words left after the command are its arguments in their order; one that may be left out is left out
-// only once every word is taken.
+// only once every word is taken. `--on` is read by a call that acts on a machine alone: any other command refuses it,
+// as it refuses every flag it does not read, and one that acts on a machine without it is answered for This Mac.
 func input(program string, meta call.Meta, arguments []string, flags map[string]string) (json.RawMessage, map[string]string, error) {
 	document := map[string]string{}
 	for _, in := range meta.Inputs {
 		switch {
+		case in.On:
+			if value, given := flags[On]; given {
+				document[in.Name] = value
+				delete(flags, On)
+			}
 		case in.Switch:
 			value, given := flags[in.Name]
 			if letter, byLetter := flags["-"+in.Short]; in.Short != "" && byLetter {
@@ -278,6 +302,8 @@ func input(program string, meta call.Meta, arguments []string, flags map[string]
 // a flag or a switch by its name after two dashes.
 func Written(in call.Input) string {
 	switch {
+	case in.On:
+		return "--" + On
 	case in.Rest:
 		return "<" + in.Name + "...>"
 	case in.Argument:
@@ -290,6 +316,7 @@ func Usage(program string, meta call.Meta) string {
 	usage := program + " " + meta.Brick() + " " + meta.Verb()
 	for _, in := range meta.Inputs {
 		switch {
+		case in.On:
 		case in.Optional:
 			usage += " [" + Written(in) + "]"
 		case in.Argument:
@@ -298,6 +325,8 @@ func Usage(program string, meta call.Meta) string {
 	}
 	for _, in := range meta.Inputs {
 		switch {
+		case in.On:
+			usage += " [--" + On + " <" + in.Name + ">]"
 		case in.Switch && in.Short != "":
 			usage += " [--" + in.Name + "|-" + in.Short + "]"
 		case in.Switch:
@@ -325,6 +354,9 @@ func Help(program string, meta call.Meta) string {
 	fmt.Fprintf(&b, "%s\n\n%s\n\nInputs\n", Usage(program, meta), meta.Summary)
 	for _, in := range meta.Inputs {
 		name := Written(in)
+		if in.On {
+			name += " <" + in.Name + ">"
+		}
 		if in.Short != "" {
 			name += ", -" + in.Short
 		}

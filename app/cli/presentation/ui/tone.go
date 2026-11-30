@@ -10,4 +10,5 @@ const (
 	Error  Tone = "error"
 	Muted  Tone = "muted"
 	Strong Tone = "strong"
+	Accent Tone = "accent"
 )

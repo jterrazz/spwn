@@ -6,11 +6,11 @@ runs:
     - command: projects plan --json
       exit: 0
       stdout: |
-          {"data":{"project":"site","valid":true,"issues":[],"adds":[{"agent":"neo","path":".spwn/agents/neo/CLAUDE.md","byHand":false},{"agent":"rev","path":".spwn/agents/rev/CLAUDE.md","byHand":false}],"overwrites":[],"removes":[]},"citation":null}
+          {"data":{"project":"site","valid":true,"issues":[],"adds":[{"agent":"neo","path":".spwn/agents/neo/CLAUDE.md","byHand":false},{"agent":"rev","path":".spwn/agents/rev/CLAUDE.md","byHand":false}],"overwrites":[],"removes":[]},"citation":null,"machine":null}
     - command: projects apply --plan --json
       exit: 0
       stdout: |
-          {"data":{"steps":["add .spwn/agents/neo/CLAUDE.md","add .spwn/agents/rev/CLAUDE.md"],"writes":[".spwn/agents/neo/CLAUDE.md",".spwn/agents/rev/CLAUDE.md",".spwn/applied.json"]},"citation":null}
+          {"data":{"steps":["add .spwn/agents/neo/CLAUDE.md","add .spwn/agents/rev/CLAUDE.md"],"writes":[".spwn/agents/neo/CLAUDE.md",".spwn/agents/rev/CLAUDE.md",".spwn/applied.json"]},"citation":null,"machine":null}
     - command: projects apply
       exit: 2
       stderr: |
@@ -19,16 +19,16 @@ runs:
     - command: projects apply --yes --json
       exit: 0
       stdout: |
-          {"data":{"project":"site","adds":[{"agent":"neo","path":".spwn/agents/neo/CLAUDE.md","byHand":false},{"agent":"rev","path":".spwn/agents/rev/CLAUDE.md","byHand":false}],"overwrites":[],"removes":[]},"citation":null}
+          {"data":{"project":"site","adds":[{"agent":"neo","path":".spwn/agents/neo/CLAUDE.md","byHand":false},{"agent":"rev","path":".spwn/agents/rev/CLAUDE.md","byHand":false}],"overwrites":[],"removes":[]},"citation":null,"machine":null}
     - command: projects plan --json
       exit: 0
       stdout: |
-          {"data":{"project":"site","valid":true,"issues":[],"adds":[],"overwrites":[],"removes":[]},"citation":null}
+          {"data":{"project":"site","valid":true,"issues":[],"adds":[],"overwrites":[],"removes":[]},"citation":null,"machine":null}
     - command: projects diff --json
       exit: 0
       stdout: |
-          {"data":{"project":"site","rows":[]},"citation":null}
+          {"data":{"project":"site","rows":[]},"citation":null,"machine":null}
     - command: projects list --json
       exit: 0
       stdout: |
-          {"data":{"projects":[{"name":"site","folder":".","agents":2,"applied":true}]},"citation":null}
+          {"data":{"projects":[{"name":"site","folder":".","agents":2,"applied":true}]},"citation":null,"machine":null}

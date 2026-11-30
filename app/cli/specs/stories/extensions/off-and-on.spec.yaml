@@ -6,8 +6,8 @@ runs:
     - command: extensions off activity --machine dev --json
       exit: 0
       stdout: |
-          {"data":{"extension":"activity","machine":"dev","on":false},"citation":null}
+          {"data":{"extension":"activity","machine":"dev","on":false},"citation":null,"machine":null}
     - command: extensions on activity -m dev --json
       exit: 0
       stdout: |
-          {"data":{"extension":"activity","machine":"dev","on":true},"citation":null}
+          {"data":{"extension":"activity","machine":"dev","on":true},"citation":null,"machine":null}

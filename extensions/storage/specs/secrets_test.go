@@ -44,11 +44,11 @@ func TestNoCredentialReachesTheOutputOfAMove(t *testing.T) {
 		args  []string
 	}
 	var runs []run
-	move := []string{"storage", "move", mac, "npm", "--confirm", "npm"}
+	move := []string{"storage", "move", "--on", mac, "npm", "--confirm", "npm"}
 	for _, plain := range slices.Concat(credentials(r), credentials(r), credentials(r)) {
 		runs = append(runs,
-			run{plain, homed(t, e, npmHome), []string{"storage", "move", mac, plain, "--confirm", plain}},
-			run{plain, homed(t, e, npmHome), []string{"storage", "move", mac, plain}},
+			run{plain, homed(t, e, npmHome), []string{"storage", "move", "--on", mac, plain, "--confirm", plain}},
+			run{plain, homed(t, e, npmHome), []string{"storage", "move", "--on", mac, plain}},
 			run{plain, homed(t, e, set(npmHome, plain)), move},
 			run{plain, homed(t, e, set(npmHome, "/"+plain+"/npm")), move},
 			run{plain, homed(t, e, set(npmHome, "${"+plain+"}/npm")), move},
@@ -76,9 +76,9 @@ func TestNoCredentialReachesTheOutputOfAnErase(t *testing.T) {
 	var runs []run
 	for _, plain := range slices.Concat(credentials(r), credentials(r), credentials(r)) {
 		runs = append(runs,
-			run{plain, homed(t, e, npmHome), []string{"storage", "erase", mac, plain, "--confirm", plain}},
-			run{plain, homed(t, e, npmHome), []string{"storage", "erase", mac, plain}},
-			run{plain, extensiontest.NewMachine(mac, e).HomedFailing(laid(t, npmHome), errors.New("the disk said "+plain)), []string{"storage", "erase", mac, "npm", "--confirm", "npm"}},
+			run{plain, homed(t, e, npmHome), []string{"storage", "erase", "--on", mac, plain, "--confirm", plain}},
+			run{plain, homed(t, e, npmHome), []string{"storage", "erase", "--on", mac, plain}},
+			run{plain, extensiontest.NewMachine(mac, e).HomedFailing(laid(t, npmHome), errors.New("the disk said "+plain)), []string{"storage", "erase", "--on", mac, "npm", "--confirm", "npm"}},
 		)
 	}
 	for i, each := range runs {

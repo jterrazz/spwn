@@ -117,7 +117,7 @@ func TestAnExtensionIsTurnedOffAndOnForOneMachine(t *testing.T) {
 	if !listedOn(t, run, "machine/dev/example") {
 		t.Fatal("before any switch, the page of example is not listed on dev")
 	}
-	if _, answered, _ := run("probe", "turned", "dev"); answered != `{"on":true}` {
+	if _, answered, _ := run("probe", "turned", "--on", "dev"); answered != `{"on":true}` {
 		t.Errorf("before any switch, the handle says %s", answered)
 	}
 	for _, c := range []struct {
@@ -141,7 +141,7 @@ func TestAnExtensionIsTurnedOffAndOnForOneMachine(t *testing.T) {
 		}
 	}
 	run("extensions", "off", "probe", "--machine", "dev")
-	if _, answered, _ := run("probe", "turned", "dev"); answered != `{"on":false}` {
+	if _, answered, _ := run("probe", "turned", "--on", "dev"); answered != `{"on":false}` {
 		t.Errorf("turned off, the handle says %s", answered)
 	}
 }
@@ -174,7 +174,7 @@ func TestTheFileAMachineFollowsSaysWhatIsOn(t *testing.T) {
 	if listedOn(t, run, "machine/dev/example") {
 		t.Error("the file turns example off, and its page is listed on dev")
 	}
-	if _, answered, _ := run("probe", "turned", "dev"); answered != `{"on":true}` {
+	if _, answered, _ := run("probe", "turned", "--on", "dev"); answered != `{"on":true}` {
 		t.Errorf("the file does not name the probe, and its handle says %s", answered)
 	}
 	if exit, _, refused := run("extensions", "on", "example", "--machine", "dev"); exit != 2 || refused != "engine.declared: Machinefile: example: on" {
@@ -186,7 +186,7 @@ func TestTheFileAMachineFollowsSaysWhatIsOn(t *testing.T) {
 	if exit, answered, refused := run("extensions", "off", "probe", "--machine", "dev"); exit != 0 || answered != `{"extension":"probe","machine":"dev","on":false}` {
 		t.Errorf("a switch of what the file does not name: exit %d, answered %s, refused %q", exit, answered, refused)
 	}
-	if _, answered, _ := run("probe", "turned", "dev"); answered != `{"on":false}` {
+	if _, answered, _ := run("probe", "turned", "--on", "dev"); answered != `{"on":false}` {
 		t.Errorf("the file does not name the probe, its owner turned it off, and its handle says %s", answered)
 	}
 	if _, dumped, _ := run("memory", "dump"); !strings.Contains(dumped, `"key":"dev/probe"`) {
@@ -210,14 +210,14 @@ func TestTheFileThenTheMemoryThenTheDefaultSayWhatIsOn(t *testing.T) {
 		{`{"probe":"off"}`, `{"on":false}`, "the file turns the probe off"},
 	} {
 		on.follows, on.declared = "Machinefile", c.declared
-		if _, answered, _ := run("probe", "turned", "dev"); answered != c.answer {
+		if _, answered, _ := run("probe", "turned", "--on", "dev"); answered != c.answer {
 			t.Errorf("%s: the handle says %s", c.says, answered)
 		}
 	}
 	on.follows = ""
 	run("extensions", "on", "probe", "--machine", "dev")
 	on.follows, on.declared = "Machinefile", `{}`
-	if _, answered, _ := run("probe", "turned", "dev"); answered != `{"on":true}` {
+	if _, answered, _ := run("probe", "turned", "--on", "dev"); answered != `{"on":true}` {
 		t.Errorf("neither the file nor the memory turns the probe off, and its handle says %s", answered)
 	}
 	if !listedOn(t, run, "machine/dev/example") {
