@@ -98,7 +98,7 @@ describe('nextEngine', () => {
         const on = bench();
         const reads: PageRead[] = [];
         nextEngine(on.transport, on.timer).read(
-            'machine/activity',
+            'machine/load',
             { scope: 'all', span: '1h' },
             (read) => {
                 reads.push(read);
@@ -117,7 +117,7 @@ describe('nextEngine', () => {
         // Then - it is asked again after 1 s, under the same input, and the page is kept meanwhile
         expect(before).toBe(2);
         expect(on.asked[2]?.input).toStrictEqual({
-            page: 'machine/activity',
+            page: 'machine/load',
             scope: 'all',
             span: '1h',
         });
@@ -163,10 +163,10 @@ describe('nextEngine', () => {
         const engine = nextEngine(on.transport, on.timer);
         const refused: PageRead[] = [];
         const unanswered: PageRead[] = [];
-        engine.read('machine/storage', {}, (read) => {
+        engine.read('machine/files', {}, (read) => {
             refused.push(read);
         });
-        engine.read('machine/ports', {}, (read) => {
+        engine.read('machine/doors', {}, (read) => {
             unanswered.push(read);
         });
         on.asked[0]?.tell(
@@ -188,7 +188,7 @@ describe('nextEngine', () => {
         });
 
         // Then - each is said as the engine said it, nothing is invented, and the call is refused unmade
-        expect(on.asked[0]?.input).toStrictEqual({ page: 'machine/storage' });
+        expect(on.asked[0]?.input).toStrictEqual({ page: 'machine/files' });
         expect(refused).toStrictEqual([
             { state: 'loading' },
             {
@@ -213,7 +213,7 @@ describe('nextEngine', () => {
             lists.push(pages);
         });
         on.asked[0]?.tell(
-            line({ answer: { pages: [{ page: 'machine/activity', title: 'Activity' }] } }),
+            line({ answer: { pages: [{ page: 'machine/load', title: 'Load' }] } }),
         );
         on.move(2000);
 
@@ -222,7 +222,7 @@ describe('nextEngine', () => {
         on.move(10_000);
 
         // Then - the call in flight is hung up, and none follows
-        expect(lists).toStrictEqual([[{ page: 'machine/activity', title: 'Activity' }]]);
+        expect(lists).toStrictEqual([[{ page: 'machine/load', title: 'Load' }]]);
         expect(on.asked.map((each) => each.hung)).toStrictEqual([true, true]);
     });
 });

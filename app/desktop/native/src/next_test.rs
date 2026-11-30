@@ -18,7 +18,7 @@ fn folder(name: &str) -> PathBuf {
 // value: what one call told, in order.
 fn told(path: &std::path::Path, call: &str) -> (Vec<Heard>, String) {
     let heard = RefCell::new(Vec::new());
-    ask(path, call, &json!({ "page": "machine/activity" }), false, &|line| {
+    ask(path, call, &json!({ "page": "machine/load" }), false, &|line| {
         heard.borrow_mut().push(line);
         true
     }, &|_| ());
@@ -38,7 +38,7 @@ fn a_call_tells_each_line_of_the_engine_then_its_end() {
         asked
     });
     let (heard, _) = told(&path, "pages.read");
-    assert_eq!(engine.join().unwrap(), "{\"call\":\"pages.read\",\"input\":{\"page\":\"machine/activity\"}}\n");
+    assert_eq!(engine.join().unwrap(), "{\"call\":\"pages.read\",\"input\":{\"page\":\"machine/load\"}}\n");
     assert_eq!(
         heard,
         vec![
