@@ -75,15 +75,21 @@ When it fails:
 
 ## engine quit
 
-Close Spwn: its engine ends once every call it took has answered, and the machines that run keep running.
+Close Spwn: its engine ends once every call it took has answered, and the machines that run keep running unless it is asked to stop them first.
 
 ```sh
-spwn-next quit --yes
+spwn-next quit --stop-machines --yes
 ```
 
-Usage: `spwn-next engine quit [--yes] [--json]`
+Usage: `spwn-next engine quit [--stop-machines] [--yes] [--json]`
 
+- `--stop-machines`: stop every running machine first, its disk kept
 - `--yes`: confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
+
+When it fails:
+
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
 ## engine restart
 
@@ -93,7 +99,9 @@ Close and open Spwn again: every call it took answers first, then its engine sta
 spwn-next restart
 ```
 
-Usage: `spwn-next engine restart [--json]`
+Usage: `spwn-next engine restart [--plan] [--json]`
+
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 
 ## engine doctor
 
@@ -107,17 +115,20 @@ Usage: `spwn-next engine doctor [--json]`
 
 ## engine logs
 
-Print what Spwn itself wrote while it ran, newest last, read from its own folder whether it is open or not.
+Print what Spwn itself wrote while it ran, newest last, read from its own folder whether it is open or not, and the lines it writes next while it follows.
 
 ```sh
-spwn-next logs --since 1h --lines 20
+spwn-next logs --since 1h --lines 20 --follow
 ```
 
-Usage: `spwn-next engine logs [--lines <lines>] [--since <since>] [--extension <extension>] [--json]`
+Usage: `spwn-next engine logs [--follow] [--lines <lines>] [--since <since>] [--extension <extension>] [--json]`
 
+- `--follow`: keep printing new lines until Ctrl-C
 - `--lines`: how many lines from the end, 50 when not given; 0 is every line
 - `--since`: only the lines newer than that: a number then m, h or d, as 30m, 2h or 7d
 - `--extension`: only the lines one extension wrote, by its name
+
+When it follows, it keeps answering, each new part as it comes, until it is interrupted.
 
 When it fails:
 

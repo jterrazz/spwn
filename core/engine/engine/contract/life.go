@@ -1,21 +1,32 @@
 package contract
 
 import (
+	"spwn.sh/core/engine/host"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/confirmation"
 	"spwn.sh/core/kernel/failure"
 )
 
-// value: what quitting leaves as it is: every machine the program knows, which keeps running when it ran.
-type Quit struct {
-	Kept []string `json:"kept"`
+type QuitInput struct {
+	StopMachines string `json:"stop-machines" call:"switch" help:"stop every running machine first, its disk kept"`
 }
 
-var QuitOf = call.Declaration[NoInput, Quit]{
+// value: what quitting did to the machines the program knows: the ones it stopped first, when that was asked, and
+// the ones it left as they are, which keep running when they ran.
+type Quit struct {
+	Kept    []string `json:"kept"`
+	Stopped []string `json:"stopped"`
+}
+
+var QuitOf = call.Declaration[QuitInput, Quit]{
 	Name:    "engine.quit",
-	Summary: "Close Spwn: its engine ends once every call it took has answered, and the machines that run keep running.",
-	Example: "quit --yes",
-	Confirm: func(NoInput) confirmation.Action {
+	Summary: "Close Spwn: its engine ends once every call it took has answered, and the machines that run keep running unless it is asked to stop them first.",
+	Example: "quit --stop-machines --yes",
+	Errors:  []failure.Mode{host.NoMachine, host.Unreachable},
+	Confirm: func(in QuitInput) confirmation.Action {
+		if in.StopMachines != "" {
+			return confirmation.Action{Consequence: "every running machine stops, its disk kept, then Spwn closes, and what it shares from this Mac ends with it"}
+		}
 		return confirmation.Action{Consequence: "Spwn closes, and what it shares from this Mac ends with it, while its machines keep running"}
 	},
 }
@@ -34,6 +45,7 @@ var RestartOf = call.Declaration[NoInput, Restart]{
 // value: what the log of the engine is read for: how many lines from its end, how far back, and the part that wrote
 // them.
 type LogsInput struct {
+	Follow    string `json:"follow" call:"switch" help:"keep printing new lines until Ctrl-C"`
 	Lines     string `json:"lines" call:"flag" help:"how many lines from the end, 50 when not given; 0 is every line"`
 	Since     string `json:"since" call:"flag" help:"only the lines newer than that: a number then m, h or d, as 30m, 2h or 7d"`
 	Extension string `json:"extension" call:"flag" help:"only the lines one extension wrote, by its name"`
@@ -74,8 +86,8 @@ var (
 
 var LogsOf = call.Declaration[LogsInput, Logs]{
 	Name:    "engine.logs",
-	Summary: "Print what Spwn itself wrote while it ran, newest last, read from its own folder whether it is open or not.",
-	Example: "logs --since 1h --lines 20",
+	Summary: "Print what Spwn itself wrote while it ran, newest last, read from its own folder whether it is open or not, and the lines it writes next while it follows.",
+	Example: "logs --since 1h --lines 20 --follow",
 	Errors:  []failure.Mode{BadLines, BadSince, LogsUnread},
 }
 

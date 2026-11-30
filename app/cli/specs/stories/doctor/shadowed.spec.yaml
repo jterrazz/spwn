@@ -1,0 +1,10 @@
+description: when another program named spwn-next comes first on PATH, doctor names it
+
+fixture: ./__fixtures__/shadowed/
+
+runs:
+    - command: doctor
+      exit: 0
+      stdout: |
+          {"data":{"findings":[{"check":"path","says":"another program comes first on PATH under the name of Spwn, so a terminal runs it instead: {{any}}/bin/spwn-next","repair":"remove that program, or put the folder of this Spwn before its folder on PATH"},{"check":"open","says":"Spwn is not open, so its permissions, its needs and the link to each paired Mac are not checked","repair":"open Spwn, then run doctor again"}]},"citation":null}
+      stderr: ''

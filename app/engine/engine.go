@@ -471,14 +471,14 @@ func (p Process) serve(ctx, watching context.Context, listener net.Listener, log
 	}
 }
 
-// invariant: a watch answers in a context that ends when an end is asked, so it never holds the engine open; every
-// other call runs alone, to its end. A call that fails is a line of the log, said under the noun of its call, by its
+// invariant: a watch and a follow answer in a context that ends when an end is asked, so they never hold the engine
+// open; every other call runs alone, to its end. A call that fails is a line of the log, said under the noun of its call, by its
 // code alone, never its input.
 func (p Process) guarded(one *sync.Mutex, watching context.Context, log io.Writer) []call.Handler {
 	guarded := make([]call.Handler, len(p.Calls))
 	for i, handler := range p.Calls {
 		guarded[i] = logging{Handler: alone{Handler: handler, one: one}, log: log}
-		if handler.Meta().Watch {
+		if meta := handler.Meta(); meta.Watch || meta.Follows {
 			guarded[i] = logging{Handler: watched{Handler: handler, watching: watching}, log: log}
 		}
 	}
@@ -558,51 +558,164 @@ func (l *Life) again() bool { return l != nil && l.ending.Load() == restarting }
 
 func (l *Life) process() Process { return Process{State: l.State} }
 
-// invariant: the log is read as it is written, through a descriptor of the trusted folder and with no link
-// followed, the older file first; a folder not made yet holds no line, and nothing is written to read it.
-func (l *Life) Lines(context.Context) ([]contract.Line, error) {
-	folder, refused := l.process().held()
-	if refused != nil {
-		if errors.Is(refused.Cause, unix.ENOENT) {
-			return nil, nil
-		}
-		return nil, refused
+// invariant: an engine answers when something takes a connection on the socket at its place.
+func (l *Life) Answers() bool {
+	if l == nil || l.State == "" {
+		return false
 	}
-	defer unix.Close(folder)
-	logs, refused := within(folder, logFolder, l.State)
-	if refused != nil {
-		if errors.Is(refused.Cause, unix.ENOENT) {
-			return nil, nil
-		}
-		return nil, refused
+	conn, err := net.DialTimeout("unix", filepath.Join(l.State, configuration.Socket), time.Second)
+	if err != nil {
+		return false
 	}
-	defer unix.Close(logs)
-	var lines []contract.Line
-	for _, name := range []string{logOlder, logFile} {
-		fd, err := unix.Openat(logs, name, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
-		if errors.Is(err, unix.ENOENT) {
+	_ = conn.Close()
+	return true
+}
+
+// invariant: the program a folder of the search holds under the name is the first regular file there that someone
+// may run, in the order of the folders, a folder that is no absolute path skipped as the system skips it; it is
+// another program unless it is the file this process runs, links followed. Nothing is run or written to read it.
+func (l *Life) Shadowed(name string, search []string) string {
+	self, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	own, err := os.Stat(self)
+	if err != nil {
+		return ""
+	}
+	for _, folder := range search {
+		if !filepath.IsAbs(folder) {
 			continue
 		}
-		if err != nil || !own(fd, unix.S_IFREG) {
-			if err == nil {
-				_ = unix.Close(fd)
-			}
-			return nil, Foreign.Of(filepath.Join(l.State, logFolder, name) + ": not a log of its own")
+		candidate := filepath.Join(folder, name)
+		info, err := os.Stat(candidate)
+		if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0o111 == 0 {
+			continue
 		}
-		file := os.NewFile(uintptr(fd), name)
-		raw, err := io.ReadAll(file)
-		_ = file.Close()
+		if os.SameFile(info, own) {
+			return ""
+		}
+		return candidate
+	}
+	return ""
+}
+
+// value: the log the engine writes in the folder of the program's state, read as `logs` reads it, and how often a
+// follow looks for the lines written since.
+type Log struct {
+	State string
+	Every time.Duration
+}
+
+func (g Log) File() string {
+	if g.State == "" {
+		return ""
+	}
+	return filepath.Join(g.State, logFolder, logFile)
+}
+
+// invariant: the log is read as it is written, through a descriptor of the trusted folder and with no link
+// followed, the older file first; a folder not made yet holds no line, and nothing is written to read it. A follow
+// reads the file again at each tick from where it stopped, a whole line at a time; a file that is no longer the one
+// it read, or that is shorter, is read from its start.
+func (g Log) Read(ctx context.Context, follow bool, each func([]contract.Line)) error {
+	var lines []contract.Line
+	var at mark
+	for _, name := range []string{logOlder, logFile} {
+		read, now, err := g.from(name, mark{})
 		if err != nil {
-			return nil, Unplaced.Because(l.State, err)
+			return err
 		}
-		for _, row := range strings.Split(strings.TrimSuffix(string(raw), "\n"), "\n") {
-			if at, rest, cut := strings.Cut(row, "\t"); cut {
-				from, says, _ := strings.Cut(rest, "\t")
-				lines = append(lines, contract.Line{At: at, From: from, Says: says})
-			}
+		lines = append(lines, read...)
+		at = now
+	}
+	each(lines)
+	if !follow {
+		return nil
+	}
+	every := g.Every
+	if every == 0 {
+		every = 200 * time.Millisecond
+	}
+	tick := time.NewTicker(every)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-tick.C:
+		}
+		read, now, err := g.from(logFile, at)
+		if err != nil {
+			return err
+		}
+		at = now
+		if len(read) > 0 {
+			each(read)
 		}
 	}
-	return lines, nil
+}
+
+// value: how far a file of the log was read: which file it was, and the bytes of whole lines read in it.
+type mark struct {
+	file   identity
+	offset int64
+}
+
+func (g Log) from(name string, was mark) ([]contract.Line, mark, error) {
+	folder, refused := Process{State: g.State}.held()
+	if refused != nil {
+		if errors.Is(refused.Cause, unix.ENOENT) {
+			return nil, mark{}, nil
+		}
+		return nil, mark{}, refused
+	}
+	defer unix.Close(folder)
+	logs, refused := within(folder, logFolder, g.State)
+	if refused != nil {
+		if errors.Is(refused.Cause, unix.ENOENT) {
+			return nil, mark{}, nil
+		}
+		return nil, mark{}, refused
+	}
+	defer unix.Close(logs)
+	fd, err := unix.Openat(logs, name, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
+	if errors.Is(err, unix.ENOENT) {
+		return nil, mark{}, nil
+	}
+	if err != nil || !own(fd, unix.S_IFREG) {
+		if err == nil {
+			_ = unix.Close(fd)
+		}
+		return nil, mark{}, Foreign.Of(filepath.Join(g.State, logFolder, name) + ": not a log of its own")
+	}
+	file := os.NewFile(uintptr(fd), name)
+	defer file.Close()
+	var st unix.Stat_t
+	if err := unix.Fstat(fd, &st); err != nil {
+		return nil, mark{}, Unplaced.Because(g.State, err)
+	}
+	now := mark{file: of(st), offset: was.offset}
+	if now.file != was.file || st.Size < was.offset {
+		now.offset = 0
+	}
+	if _, err := file.Seek(now.offset, io.SeekStart); err != nil {
+		return nil, mark{}, Unplaced.Because(g.State, err)
+	}
+	raw, err := io.ReadAll(file)
+	if err != nil {
+		return nil, mark{}, Unplaced.Because(g.State, err)
+	}
+	whole := strings.LastIndexByte(string(raw), '\n') + 1
+	now.offset += int64(whole)
+	var lines []contract.Line
+	for _, row := range strings.Split(string(raw[:whole]), "\n") {
+		if at, rest, cut := strings.Cut(row, "\t"); cut {
+			from, says, _ := strings.Cut(rest, "\t")
+			lines = append(lines, contract.Line{At: at, From: from, Says: says})
+		}
+	}
+	return lines, now, nil
 }
 
 // invariant: the folder of the program's state is held to all that the engine holds it to, and nothing is made: a

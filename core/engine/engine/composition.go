@@ -37,8 +37,10 @@ type World struct {
 	PID   int
 	Since time.Time
 	// value: the process the program runs in, as the calls of its own life ask it; none for a program that is never
-	// held open, whose quit and restart end nothing.
+	// held open, whose quit and restart end nothing. The log the engine wrote, as `logs` reads it; none for a program
+	// that reads none.
 	Process Process
+	Log     Log
 }
 
 // value: the engine, composed: its calls, the calls a brick above may ask, every part that gives through the API,
@@ -51,9 +53,12 @@ type Core struct {
 	Sections []configuration.Section
 	Socket   string
 	State    string
-	// value: the calls the command line answers in its own process while no engine answers: they read the folder of
-	// the program's state and write nothing.
+	// value: the calls the command line answers in its own process, whether an engine answers or not: they read the
+	// folder of the program's state and write nothing.
 	Alone []call.Handler
+	// value: the values of each section the faces of the program declare, resolved with the rest: each face reads
+	// its own.
+	Faces map[string]configuration.Values
 }
 
 // value: where the configuration and the time are read from, and the process the program runs in, as whoever
@@ -62,17 +67,29 @@ type (
 	Configuration = gateway.Configuration
 	Clock         = gateway.Clock
 	Process       = gateway.Process
+	Log           = gateway.Log
 )
 
 // value: a process that is no engine and has nothing to read: what a program composed for its declarations alone
 // runs in.
 type unheld struct{}
 
-func (unheld) End(bool)                                       {}
-func (unheld) Held() bool                                     { return false }
-func (unheld) Lines(context.Context) ([]contract.Line, error) { return nil, nil }
-func (unheld) Foreign() string                                { return "" }
-func (unheld) Stale() string                                  { return "" }
+func (unheld) End(bool)                         {}
+func (unheld) Held() bool                       { return false }
+func (unheld) Answers() bool                    { return false }
+func (unheld) Foreign() string                  { return "" }
+func (unheld) Stale() string                    { return "" }
+func (unheld) Shadowed(string, []string) string { return "" }
+
+// value: a log with no line, read by a program composed for its declarations alone.
+type unwritten struct{}
+
+func (unwritten) Read(_ context.Context, _ bool, each func([]contract.Line)) error {
+	each(nil)
+	return nil
+}
+
+func (unwritten) File() string { return "" }
 
 // value: a page a part gives, as the space that shows the pages of a machine is told it: `Code` is empty for a page
 // whose body is blocks, and the icon and the order are the ones the tree lists it under.
@@ -82,13 +99,14 @@ type Page struct {
 }
 
 // value: the machines, as a space gives them to the engine: the calls that answer for them, the names of the ones
-// that are there, whether one is there, and a command run on one. An error it answers is already one a person can
-// read.
+// that are there, whether one is there, a command run on one, and one stopped when it runs. An error it answers is
+// already one a person can read.
 type Fleet struct {
 	Calls []call.Handler
 	Names func(ctx context.Context) ([]string, error)
 	Find  func(ctx context.Context, machine string) error
 	Run   func(ctx context.Context, machine string, command []string) (output string, exit int, err error)
+	Stop  func(ctx context.Context, machine string) (stopped bool, err error)
 }
 
 // value: what every part gave, collected once, for the bricks of a space that own each concept.
@@ -269,11 +287,19 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	if process == nil {
 		process = unheld{}
 	}
+	log := world.Log
+	if log == nil {
+		log = unwritten{}
+	}
+	var search []string
+	if path, set := source.Variable("PATH"); set {
+		search = filepath.SplitList(path)
+	}
 	engine := application.Engine{
 		Extensions: extensions, Sections: sections, Resolved: resolved, Fleet: fleet, Clock: clock, Jobs: jobs,
-		PID: world.PID, Since: world.Since, Socket: socket, Process: process,
+		PID: world.PID, Since: world.Since, Socket: socket, Process: process, Log: log, Search: search,
 	}
-	alone := []call.Handler{call.Bind(contract.DoctorOf, engine.Doctor), call.Bind(contract.LogsOf, engine.Logs)}
+	alone := []call.Handler{call.Bind(contract.DoctorOf, engine.Doctor), call.BindFollow(contract.LogsOf, engine.Logs)}
 	calls := slices.Concat(fleet.given.Calls, []call.Handler{
 		call.Bind(contract.StatusOf, engine.Status),
 		call.Bind(contract.Extensions, engine.List),
@@ -281,7 +307,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		call.Bind(contract.ConfigurationOf, engine.Configuration),
 		call.Bind(contract.BeatOf, engine.Beat),
 		call.Bind(contract.QuitOf, engine.Quit),
-		call.Bind(contract.RestartOf, engine.Restart),
+		call.BindPlan(contract.RestartOf, engine.Restart, engine.RestartPlan),
 	}, alone)
 	var shown []navigation.Page
 	for _, part := range parts {
@@ -295,7 +321,11 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count})...)
 	peers := &call.Router{}
 	peers.List(calls...)
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Alone: alone}, nil
+	faced := map[string]configuration.Values{}
+	for _, face := range world.Faces {
+		faced[face.Name] = resolved[face.Name]
+	}
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Alone: alone, Faces: faced}, nil
 }
 
 // value: the machines as a part of the program meets them: the ones a space gave, or none.
@@ -322,4 +352,11 @@ func (r *reached) Run(ctx context.Context, name string, command []string) (strin
 		return "", 0, host.NoMachine.Of(name)
 	}
 	return r.given.Run(ctx, name, command)
+}
+
+func (r *reached) Stop(ctx context.Context, name string) (bool, error) {
+	if r.given.Stop == nil {
+		return false, host.NoMachine.Of(name)
+	}
+	return r.given.Stop(ctx, name)
 }

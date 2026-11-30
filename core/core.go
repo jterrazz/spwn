@@ -21,6 +21,7 @@ type (
 	World   = engine.World
 	Core    = engine.Core
 	Process = engine.Process
+	Log     = engine.Log
 )
 
 // invariant: this file is the only place of the repository, outside the spaces and their proofs, that names a brick
@@ -49,6 +50,10 @@ var spaces = engine.Spaces{
 			Run: func(ctx context.Context, name string, command []string) (string, int, error) {
 				ran, err := fleet.Run(ctx, name, command)
 				return ran.Output, ran.Exit, said(name, err)
+			},
+			Stop: func(ctx context.Context, name string) (bool, error) {
+				stopped, err := fleet.Stop(ctx, name)
+				return stopped, said(name, err)
 			},
 		}
 	},

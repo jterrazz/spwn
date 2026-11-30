@@ -30,6 +30,8 @@ How the command line knows who it runs for.
 
 - `cli.terminal` (text, no default), set by `SPWN_CLI_TERMINAL`: this terminal's id, under which spwn use keeps its machine.
 - `cli.session` (text, no default), set by `SPWN_CLI_SESSION`: the session of an agent a command is run for; while it is set, every stream is read as a pipe.
+- `cli.desktop` (text, default `/usr/bin/open`), set by `SPWN_CLI_DESKTOP`: the program open asks to start the desktop app, handed the words of macOS's open.
+- `cli.app` (text, default `Spwn Next`), set by `SPWN_CLI_APP`: the name macOS knows the desktop app by.
 
 ## The variables of the environment
 
@@ -42,3 +44,5 @@ This list is every variable the program reads, and it reads no other.
 - `SPWN_STORAGE_NEARLY_FULL`
 - `SPWN_CLI_TERMINAL`
 - `SPWN_CLI_SESSION`
+- `SPWN_CLI_DESKTOP`
+- `SPWN_CLI_APP`

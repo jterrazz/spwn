@@ -1,18 +1,13 @@
 command overview
 option overview --all
 refusal overview not-open
-command open
-option open --background
 option quit --plan
-option quit --stop-machines
 refusal quit needs-confirmation
-option restart --plan
 command upgrade
 option upgrade --plan
 option upgrade --check
 option upgrade --channel
 refusal upgrade not-open
-option logs --follow
 command reset
 option reset --plan
 option reset --confirm

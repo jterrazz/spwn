@@ -2,6 +2,7 @@ package specs_test
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"go/ast"
@@ -14,6 +15,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -137,6 +139,54 @@ func told(t *testing.T, program, project, home string, in io.Reader, args []stri
 	return exit, out.String(), errs.String()
 }
 
+// value: what a run printed so far, read while it still runs.
+type printed struct {
+	mu   sync.Mutex
+	text bytes.Buffer
+}
+
+func (p *printed) Write(b []byte) (int, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.text.Write(b)
+}
+
+func (p *printed) String() string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.text.String()
+}
+
+// invariant: a run that keeps answering is started as told starts one, and what it prints is read as it comes; it
+// is interrupted as told interrupts one, by SIGTERM, when interrupt is called or the proof ends, and interrupt
+// returns once it has ended.
+func following(t *testing.T, program, project, home string, args []string, adds ...string) (out *printed, interrupt func()) {
+	t.Helper()
+	out = &printed{}
+	ctx, cancel := context.WithCancel(t.Context())
+	run := exec.CommandContext(ctx, program, args...)
+	run.Dir, run.Stdout, run.Env = project, out, apart(home, adds...)
+	run.Cancel = func() error { return run.Process.Signal(syscall.SIGTERM) }
+	run.WaitDelay = 2 * time.Second
+	if err := homeless(run.Env); err != nil {
+		cancel()
+		t.Fatalf("%s: %v", strings.Join(args, " "), err)
+	}
+	if err := run.Start(); err != nil {
+		cancel()
+		t.Fatal(err)
+	}
+	var once sync.Once
+	interrupt = func() {
+		once.Do(func() {
+			cancel()
+			_ = run.Wait()
+		})
+	}
+	t.Cleanup(interrupt)
+	return out, interrupt
+}
+
 // invariant: a run never outlives its proof: one still running when the proof ends, an engine that was held open
 // and never closed among them, is sent SIGTERM then, and killed two seconds later, so the end of the proof never
 // waits on it.
@@ -224,12 +274,15 @@ func TestARunNeverReachesTheRealHome(t *testing.T) {
 }
 
 // value: the functions of this folder that may start a process: `build` runs the Go toolchain, `told` the built
-// program, `in` the toolchain over a copy of the tree.
-var starters = []string{"build", "told", "in"}
+// program, `following` the built program while it keeps answering, `in` the toolchain over a copy of the tree.
+var starters = []string{"build", "told", "following", "in"}
 
-// invariant: the program `build` answers is run by `told` alone, so no run of it escapes the home it is handed and the
-// guard that holds it: no function of this folder but `build`, `told` and `in` starts a process, and every use of what
-// `build` answered is handed to `told`.
+// value: the functions that run the built program in the home they are handed, under the guard that holds it.
+var runners = []string{"told", "following"}
+
+// invariant: the program `build` answers is run by `told` and `following` alone, so no run of it escapes the home it
+// is handed and the guard that holds it: no function of this folder but the starters starts a process, and every use
+// of what `build` answered is handed to one of the two.
 func TestEveryRunOfTheProgramIsTold(t *testing.T) {
 	files, err := filepath.Glob("*_test.go")
 	if err != nil {
@@ -252,7 +305,8 @@ func TestEveryRunOfTheProgramIsTold(t *testing.T) {
 	}{
 		{"a run through told", "package specs_test\n\nfunc journey(t *testing.T) {\n\tbinary := build(t, root)\n\ttold(t, binary, project, home, nil)\n}\n", nil},
 		{"a process a proof starts itself", "package specs_test\n\nfunc journey(t *testing.T) {\n\t_ = exec.Command(\"/tmp/spwn\", \"machines\", \"list\").Run()\n}\n",
-			[]string{"journey.go:4:6: journey starts a process: only build, told, in do, so a run of the program goes through told and its home"}},
+			[]string{"journey.go:4:6: journey starts a process: only build, told, following, in do, so a run of the program goes through told and its home"}},
+		{"a run that keeps answering, through following", "package specs_test\n\nfunc journey(t *testing.T) {\n\tbinary := build(t, root)\n\tfollowing(t, binary, project, home, nil)\n}\n", nil},
 		{"the built program handed to another helper", "package specs_test\n\nfunc journey(t *testing.T) {\n\tbinary := build(t, root)\n\tin(t, project, binary, \"machines\", \"list\")\n}\n",
 			[]string{"journey.go:5:17: the program `build` answered is used outside `told`, so its run escapes the home it is handed"}},
 	} {
@@ -266,8 +320,8 @@ func TestEveryRunOfTheProgramIsTold(t *testing.T) {
 	}
 }
 
-// value: what in a file of this folder runs a process outside the three functions that may, or hands the built
-// program to anything but `told`.
+// value: what in a file of this folder runs a process outside the functions that may, or hands the built program to
+// anything but `told` and `following`.
 func bypasses(fileset *token.FileSet, parsed *ast.File) []string {
 	var v []string
 	for _, declared := range parsed.Decls {
@@ -307,7 +361,7 @@ func untold(function *ast.FuncDecl) []token.Pos {
 	ast.Inspect(function.Body, func(node ast.Node) bool {
 		switch n := node.(type) {
 		case *ast.CallExpr:
-			if calls(n, "told") {
+			if slices.ContainsFunc(runners, func(runner string) bool { return calls(n, runner) }) {
 				for _, argument := range n.Args {
 					if ident, ok := argument.(*ast.Ident); ok {
 						handed[ident] = true

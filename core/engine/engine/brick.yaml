@@ -46,14 +46,14 @@ publishes:
             - { name: machine, as: argument, of: machines, required: true, subject: true }
         engine.status: []
         engine.quit:
-            - { name: stop-machines, as: switch, owed: true }
+            - { name: stop-machines, as: switch }
         engine.restart: []
         engine.upgrade:
             - { name: check, as: switch }
             - { name: channel, as: option, takes: text, grammar: name }
         engine.doctor: []
         engine.logs:
-            - { name: follow, as: switch, owed: true }
+            - { name: follow, as: switch }
             - { name: lines, as: option, takes: number }
             - { name: since, as: option, takes: duration }
             - { name: extension, as: option, of: extensions }
@@ -65,7 +65,7 @@ publishes:
         extensions.list: []
         configuration.show: []
         engine.status: []
-        engine.quit: []
+        engine.quit: [extension.no-machine, extension.machine-unreachable]
         engine.restart: []
         engine.upgrade: []
         engine.doctor: []

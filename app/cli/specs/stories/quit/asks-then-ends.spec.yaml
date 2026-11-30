@@ -12,5 +12,5 @@ runs:
     - command: quit --yes
       exit: 0
       stdout: |
-          {"data":{"kept":[]},"citation":null}
+          {"data":{"kept":[],"stopped":[]},"citation":null}
       stderr: ''

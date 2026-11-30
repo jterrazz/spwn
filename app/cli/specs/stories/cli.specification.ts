@@ -29,9 +29,14 @@ createServer((connection) => connection.once('data', () => connection.destroy())
 // by an engine that stops answering once a call is asked. In any other ground the command runs with Spwn Next closed.
 // The run reaches the home the runner hands through a short link under `/tmp`, made for the run and removed after it:
 // a socket under the run's folder would pass the 104 bytes a socket path may hold on macOS. What the run writes in its
-// home still lands in the runner's.
+// home still lands in the runner's. A ground that holds `bin/` puts its programs first on the run's PATH, and one that
+// holds `desktop/open` holds the program `open` asks to start Spwn Next.
 const STAND_IN = `#!/bin/sh
 program='${BINARY}'
+if [ -d bin ]; then
+    PATH="$(pwd -P)/bin:$PATH"
+    export PATH
+fi
 [ -e "$HOME" ] || mkdir -p "$HOME"
 short="$(cd "$(mktemp -d /tmp/s.XXXXXX)" && pwd -P)"
 ln -s "$HOME" "$short/h"
@@ -87,6 +92,7 @@ export const { cleanup, cli } = await specification.cli(OPENED, {
     defaults: {
         GNUPGHOME: null,
         HOME: '$WORKDIR/.home',
+        SPWN_CLI_DESKTOP: '$WORKDIR/desktop/open',
         SPWN_ENGINE_HYPERVISOR: '$WORKDIR/hypervisor/tart',
         SPWN_HOME: null,
         SSH_AGENT_PID: null,

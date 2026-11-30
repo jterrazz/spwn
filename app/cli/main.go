@@ -11,6 +11,7 @@ import (
 	"spwn.sh/app"
 	"spwn.sh/app/cli/application/command"
 	"spwn.sh/app/cli/infrastructure/outbound/data"
+	"spwn.sh/app/cli/infrastructure/outbound/desktop"
 	"spwn.sh/app/cli/infrastructure/outbound/engine"
 	"spwn.sh/app/cli/infrastructure/outbound/terminal"
 	"spwn.sh/app/cli/presentation/presenter"
@@ -22,9 +23,9 @@ import (
 var messages []byte
 
 func main() {
-	life := &held.Life{}
-	composed, err := app.Compose(life)
-	life.State = composed.State
+	life, log := &held.Life{}, &held.Log{}
+	composed, err := app.Compose(life, log)
+	life.State, log.State = composed.State, composed.State
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
@@ -36,10 +37,13 @@ func main() {
 	}
 	asData := data.JSON{Out: os.Stdout}
 	run := command.Run{
-		Engine:  engine.Socket{Program: kernel.Program{Name: app.Program, Calls: composed.Calls}, Path: composed.Socket, Alone: composed.Alone},
-		Drawn:   &terminal.Drawn{Out: os.Stdout, Err: os.Stderr, Answers: terminal.Detect(os.Stdout), Refusals: terminal.Detect(os.Stderr), Present: presenter.Present, Data: asData, Said: said},
-		Data:    asData,
-		NotOpen: said["not-open"],
+		Engine:    engine.Socket{Program: kernel.Program{Name: app.Program, Calls: composed.Calls}, Path: composed.Socket, Alone: composed.Alone},
+		Desktop:   desktop.Opener{Program: composed.CLI.Desktop, App: composed.CLI.App},
+		Drawn:     &terminal.Drawn{Out: os.Stdout, Err: os.Stderr, Answers: terminal.Detect(os.Stdout), Refusals: terminal.Detect(os.Stderr), Present: presenter.Present, Data: asData, Said: said},
+		Data:      asData,
+		NotOpen:   said["not-open"],
+		Opening:   said["opening"],
+		NotOpened: said["not-opened"],
 	}
 	args := os.Args[1:]
 	if slices.Equal(args, []string{"internal", "engine"}) {

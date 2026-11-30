@@ -1,0 +1,16 @@
+description: quit --stop-machines asks for the word, then stops each machine that runs, its disk kept
+
+fixture: ./__fixtures__/open-two-machines/
+
+runs:
+    - command: quit --stop-machines
+      exit: 2
+      stdout: ''
+      stderr: |
+          the call destroys what is named above, and nothing confirmed it: every running machine stops, its disk kept, then Spwn closes, and what it shares from this Mac ends with it
+            repair: read what is lost, then run it again with --yes
+    - command: quit --stop-machines --yes
+      exit: 0
+      stdout: |
+          {"data":{"kept":["lab"],"stopped":["dev"]},"citation":null}
+      stderr: ''

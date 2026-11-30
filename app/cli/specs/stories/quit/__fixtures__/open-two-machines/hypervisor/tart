@@ -1,0 +1,12 @@
+#!/bin/sh
+here="$(dirname "$0")"
+case "$*" in
+"list --format json")
+	printf '[{"Name":"dev","State":"%s"},{"Name":"lab","State":"%s"}]\n' "$(cat "$here/machines/dev")" "$(cat "$here/machines/lab")"
+	;;
+"stop dev" | "stop lab") printf stopped > "$here/machines/$2" ;;
+*)
+	echo "the tart of a host with two machines, dev and lab: unexpected invocation: $*" >&2
+	exit 64
+	;;
+esac

@@ -1,0 +1,15 @@
+description: when macOS cannot start Spwn Next, open says so with what refused it, the words it asked included
+
+fixture: ./__fixtures__/desktop-refuses/
+
+runs:
+    - command: open
+      exit: 1
+      stdout: ''
+      stderr: |
+          Spwn Next could not be started: Unable to find application named 'Spwn Next', asked: -a Spwn Next
+    - command: open --background
+      exit: 1
+      stdout: ''
+      stderr: |
+          Spwn Next could not be started: Unable to find application named 'Spwn Next', asked: -g -j -a Spwn Next

@@ -20,6 +20,8 @@ const Program = configuration.Program
 type CLI struct {
 	Terminal string `json:"terminal" help:"this terminal's id, under which spwn use keeps its machine"`
 	Session  string `json:"session" help:"the session of an agent a command is run for; while it is set, every stream is read as a pipe"`
+	Desktop  string `json:"desktop" default:"/usr/bin/open" help:"the program open asks to start the desktop app, handed the words of macOS's open"`
+	App      string `json:"app" default:"Spwn Next" help:"the name macOS knows the desktop app by"`
 }
 
 var faces = []configuration.Section{configuration.Declare[CLI]("cli", "How the command line knows who it runs for.")}
@@ -35,15 +37,17 @@ type Composed struct {
 	// value: the socket its engine answers on, where the command line asks it, and the folder of the program's state,
 	// which the engine knows its own folder by.
 	Socket, State string
-	// value: the calls the command line answers by itself while no engine answers.
+	// value: the calls the command line answers by itself, whether an engine answers or not.
 	Alone []call.Handler
+	// value: the section of the command line, resolved.
+	CLI CLI
 }
 
 // invariant: the program is the core, the primitives it lists, and the extensions of `extensions.go`; nothing else is
-// linked. The sections its faces read are resolved beside the core's, and the process it runs in is the one its face
-// hands, none for a program composed for its declarations alone.
-func Compose(process core.Process) (Composed, error) {
-	return Over(core.World{Effects: store.Effects, Faces: faces, Process: process}, Extensions...)
+// linked. The sections its faces read are resolved beside the core's, and the process it runs in and the log it reads
+// are the ones its face hands, none for a program composed for its declarations alone.
+func Compose(process core.Process, log core.Log) (Composed, error) {
+	return Over(core.World{Effects: store.Effects, Faces: faces, Process: process, Log: log}, Extensions...)
 }
 
 // invariant: the program composes with any list of extensions, the empty one included: the proofs hand it none, or
@@ -54,5 +58,6 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 		return Composed{}, err
 	}
 	calls := slices.Concat(board.Compose(), composed.Calls, core.Agents(composed))
-	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Alone: composed.Alone}, nil
+	cli := configuration.Read[CLI](composed.Faces[faces[0].Name])
+	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Alone: composed.Alone, CLI: cli}, nil
 }

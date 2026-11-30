@@ -58,7 +58,7 @@ func TestQuitLeavesTheMachinesUp(t *testing.T) {
 		{"quit without the word is refused", []string{"quit"}, 2, "",
 			"the call destroys what is named above, and nothing confirmed it: Spwn closes, and what it shares from this Mac ends with it, while its machines keep running\n  repair: read what is lost, then run it again with --yes\n"},
 		{"the engine still answers", []string{"machines", "list"}, 0, "dev\trunning\n", ""},
-		{"quit with the word names the machine it leaves", []string{"quit", "--yes"}, 0, `{"data":{"kept":["dev"]},"citation":null}` + "\n", ""},
+		{"quit with the word names the machine it leaves", []string{"quit", "--yes"}, 0, `{"data":{"kept":["dev"],"stopped":[]},"citation":null}` + "\n", ""},
 	} {
 		exit, stdout, stderr := told(t, binary, t.TempDir(), p.home, nil, s.args, adds...)
 		if exit != s.exit || stdout != s.stdout || stderr != s.stderr {
@@ -147,6 +147,39 @@ func TestRestartLosesNoCallItTook(t *testing.T) {
 	}
 	if !p.gone(pid, 2*time.Second) {
 		t.Fatal("the engine restarted left its socket or its lock behind")
+	}
+}
+
+// invariant: logs --follow answers the lines the engine wrote, then each line it writes after, as it comes, read by
+// the command line from the engine's log while the engine answers: the opening first, then a quit it refused while
+// the follow ran, and the follow ends when it is interrupted.
+func TestLogsFollowsTheLinesAsTheEngineWritesThem(t *testing.T) {
+	binary := build(t, root)
+	p := placed(t)
+	closed := held(t, func(stdin io.Reader) (int, string) {
+		exit, _, stderr := told(t, binary, t.TempDir(), p.home, stdin, engine)
+		return exit, stderr
+	})
+	p.opened(t)
+	pid := p.pid(t)
+	out, interrupt := following(t, binary, t.TempDir(), p.home, []string{"logs", "--follow"})
+	opened := `"from":"engine","says":"opened, pid ` + strconv.Itoa(pid) + `"`
+	if !soon(10*time.Second, func() bool { return strings.Contains(out.String(), opened) }) {
+		t.Fatalf("logs --follow never answered the opening of the engine:\n%s", out.String())
+	}
+	if exit, _, _ := told(t, binary, t.TempDir(), p.home, nil, []string{"quit"}); exit != 2 {
+		t.Fatalf("quit without the word: exit %d, want 2", exit)
+	}
+	refused := `"says":"engine.quit refused: confirmation.needed"`
+	if !soon(10*time.Second, func() bool { return strings.Contains(out.String(), refused) }) {
+		t.Fatalf("logs --follow never answered the line written after it began:\n%s", out.String())
+	}
+	if first, _, _ := strings.Cut(out.String(), "\n"); strings.Contains(first, refused) {
+		t.Fatalf("the refused quit came in the first answer, written before the follow began:\n%s", out.String())
+	}
+	interrupt()
+	if exit, stderr := ended(t, pid, closed); exit != 0 {
+		t.Fatalf("the engine did not end cleanly at the end of its stdin: exit %d\n%s", exit, stderr)
 	}
 }
 
