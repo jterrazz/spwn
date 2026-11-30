@@ -1,8 +1,13 @@
 brick: journal
 purpose: 'What happened, one line per act, kept and read back by time and by subject.'
-status: outline
+status: living
 language: go
-needs: []
+needs:
+    - core/kernel/call
+    - core/kernel/command
+    - core/kernel/failure
+    - core/kernel/record
+    - core/kernel/schema
 publishes:
     calls:
         - journal.show
@@ -16,5 +21,7 @@ publishes:
             - { name: since, as: option, takes: duration }
         journal.kept: []
     refuses:
-        journal.show: []
+        journal.show: [journal.bad-since, journal.unread]
         journal.kept: []
+    records:
+        - journal.lines

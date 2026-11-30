@@ -1,0 +1,14 @@
+description: how far back the journal is read is a number then m, h or d, and anything else is refused
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: journal show --since 1w
+      exit: 2
+      stderr: |
+          how far back is not a number followed by m, h or d: 1w
+            repair: give --since a duration such as 30m, 2h or 7d
+    - command: journal show --since 1w --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"journal.bad-since","type":"refused","subject":"1w","when":"how far back is not a number followed by m, h or d","repair":"give --since a duration such as 30m, 2h or 7d"}}

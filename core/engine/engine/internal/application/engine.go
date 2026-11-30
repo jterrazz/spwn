@@ -149,9 +149,9 @@ func (h Handle) TurnedOn(ctx context.Context) (bool, error) {
 	return h.Switches.TurnedOn(ctx, h.Machine, h.Of.Name)
 }
 
-// value: the name a history is kept under: the part, the machine, the history.
+// value: the name a history is kept under: the part, then the history.
 func (h Handle) kept(history string) string {
-	return h.Of.Name + "/" + h.Machine + "/" + history
+	return h.Of.Name + "." + history
 }
 
 func (h Handle) Remember(ctx context.Context, history string, document json.RawMessage) error {
@@ -159,14 +159,14 @@ func (h Handle) Remember(ctx context.Context, history string, document json.RawM
 	if err != nil {
 		return err
 	}
-	return h.Kept.Append(ctx, h.kept(history), document, keeps)
+	return h.Kept.Append(ctx, h.kept(history), h.Machine, document, keeps)
 }
 
 func (h Handle) History(ctx context.Context, history string) ([]json.RawMessage, error) {
 	if _, err := host.Keeps(h.Of, history); err != nil {
 		return nil, err
 	}
-	kept, err := h.Kept.Read(ctx, h.kept(history))
+	kept, err := h.Kept.Read(ctx, h.kept(history), h.Machine)
 	if err != nil {
 		return nil, err
 	}
