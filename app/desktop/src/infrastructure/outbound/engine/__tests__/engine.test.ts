@@ -342,6 +342,38 @@ describe('nextEngine', () => {
         expect(on.asked.every((each) => each.hung)).toBe(true);
     });
 
+    test('a name typed for a call made on nothing named is its argument and its word, and a sign-in says the link and the code it printed', async () => {
+        // Given - a move whose plugin's name was typed in its sheet, and a sign-in on a machine
+        const on = bench();
+        const engine = nextEngine(on.transport, on.timer);
+        const moved = engine.act({
+            arguments: { machine: 'dev', plugin: 'npm' },
+            call: 'storage.move',
+            confirmed: { kind: 'name', name: 'npm' },
+        });
+        const signed = engine.act({
+            arguments: { service: 'gh' },
+            call: 'accounts.sign-in',
+            confirmed: { kind: 'none' },
+            target: 'dev',
+        });
+
+        // When - the engine answers both, the sign-in with what its provider printed
+        const printed = 'Open https://github.com/login/device and paste 7F3A-91C2';
+        on.asked[0]?.tell(line({ answer: { machine: 'dev', plugin: 'npm' } }));
+        on.asked[1]?.tell(line({ answer: { code: printed, machine: 'dev', provider: 'gh' } }));
+
+        // Then - the move carried the name typed as its word, for the engine to hold, and the sign-in says it whole
+        expect(on.asked.map(({ call, word }) => ({ call, word }))).toStrictEqual([
+            { call: 'storage.move', word: { typed: 'npm' } },
+            { call: 'accounts.sign-in', word: { target: 'dev' } },
+        ]);
+        await expect(Promise.all([moved, signed])).resolves.toStrictEqual([
+            { says: 'storage.move: done', state: 'done' },
+            { says: `accounts.sign-in on dev: ${printed}`, state: 'done' },
+        ]);
+    });
+
     test('a watch stopped hangs up its call and asks nothing more', () => {
         // Given - the list of the pages, followed then stopped while its call is in flight
         const on = bench();
