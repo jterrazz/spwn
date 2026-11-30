@@ -102,6 +102,7 @@ func TestACallAnswersTheSameAcrossTheSocket(t *testing.T) {
 		{"specimen", "tail", "--follow"},
 		{"specimen", "greet", "ada", "--voice", "!"},
 		{"specimen", "greet", "ada", "--voice=!"},
+		{"specimen", "greet", "ada", "-v", "!"},
 		{"specimen", "greet", ""},
 		{"specimen", "drink", "ada"},
 		{"specimen", "empty", "ada"},

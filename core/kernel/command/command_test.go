@@ -11,7 +11,7 @@ import (
 
 type greetInput struct {
 	Name  string `json:"name" call:"argument" help:"who is greeted"`
-	Voice string `json:"voice" call:"flag" help:"how it is said"`
+	Voice string `json:"voice" call:"flag" short:"v" help:"how it is said"`
 }
 
 type greeting struct {
@@ -44,7 +44,7 @@ Greet someone.
 
 Inputs
   <name>: who is greeted
-  --voice: how it is said
+  -v, --voice: how it is said
 
 Example
   demo specimen greet ada --voice loud
@@ -64,6 +64,8 @@ func TestOneDeclarationGivesTheCommandAndItsHelp(t *testing.T) {
 		"the index lists every call": {nil, 0, "demo <brick> <verb> <inputs> [--json] [--help]\n\n  specimen greet: Greet someone.\n", ""},
 		"help is the declaration":    {[]string{"specimen", "greet", "--help"}, 0, help, ""},
 		"a document":                 {[]string{"specimen", "greet", "ada", "--voice=!"}, 0, `{"text":"hello ada!","heard":[{"rank":1,"who":"ada"}]}` + "\n", ""},
+		"a flag by its short name":   {[]string{"specimen", "greet", "ada", "-v", "!"}, 0, `{"text":"hello ada!","heard":[{"rank":1,"who":"ada"}]}` + "\n", ""},
+		"a short name of no flag":    {[]string{"specimen", "greet", "ada", "-x"}, 2, "", "command.bad-usage: demo specimen greet <name> [--voice <voice>] [--json]"},
 		"a declared failure":         {[]string{"specimen", "greet", ""}, 2, "", "specimen.nobody"},
 		"an unknown command":         {[]string{"specimen", "shout"}, 2, "", "command.unknown: specimen shout"},
 		"a missing argument":         {[]string{"specimen", "greet"}, 2, "", "command.bad-usage: demo specimen greet <name> [--voice <voice>] [--json]"},

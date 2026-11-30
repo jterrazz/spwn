@@ -48,6 +48,7 @@ var (
 // `each`, a watch once per change, and a failure is returned. What draws an answer, for a person, a pipe or as data,
 // is the face that asked.
 func (p Program) Answer(ctx context.Context, args []string, each func(Answer)) error {
+	args = p.long(args)
 	words, flags, complete := parse(args, p.switches())
 	if !complete {
 		return BadUsage.Of(strings.Join(args, " "))
@@ -107,6 +108,33 @@ func (p Program) switches() map[string]bool {
 		}
 	}
 	return switches
+}
+
+// value: the flag each short name is, for the command the words name: `-f` is `--follow` where the call that answers
+// takes it so, and a word for any other.
+func (p Program) long(args []string) []string {
+	words, _, _ := parse(args, p.switches())
+	if len(words) == 0 {
+		return args
+	}
+	handler, _, found := p.lookup(words)
+	if !found {
+		return args
+	}
+	shorts := map[string]string{}
+	for _, in := range handler.Meta().Inputs {
+		if in.Short != "" {
+			shorts["-"+in.Short] = "--" + in.Name
+		}
+	}
+	long := make([]string, len(args))
+	for i, word := range args {
+		long[i] = word
+		if flag, short := shorts[word]; short {
+			long[i] = flag
+		}
+	}
+	return long
 }
 
 // invariant: a proof with no face reads of a command what a face is handed, and no drawing: each answer, the words of
@@ -267,7 +295,10 @@ func Help(program string, meta call.Meta) string {
 	fmt.Fprintf(&b, "%s\n\n%s\n\nInputs\n", Usage(program, meta), meta.Summary)
 	for _, in := range meta.Inputs {
 		name := "<" + in.Name + ">"
-		if !in.Argument {
+		switch {
+		case in.Short != "":
+			name = "-" + in.Short + ", --" + in.Name
+		case !in.Argument:
 			name = "--" + in.Name
 		}
 		fmt.Fprintf(&b, "  %s: %s\n", name, in.Help)

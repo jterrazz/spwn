@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -35,6 +36,8 @@ type Input struct {
 	Argument bool
 	Switch   bool
 	Help     string
+	// value: the one letter a flag is also typed by, after a single `-`: `-f` for `--follow`; empty when it has none.
+	Short string
 }
 
 // value: what a call that changes something would do, said before anything changes: its steps in their order, and
@@ -151,6 +154,9 @@ func metaOf[In, Out any](d Declaration[In, Out], watch bool) Meta {
 	return Meta{Name: d.Name, Summary: d.Summary, Example: d.Example, Errors: d.Errors, Inputs: inputs, Confirms: d.Confirm != nil, Watch: watch, Reads: reflect.TypeFor[In](), Answers: reflect.TypeFor[Out]()}
 }
 
+// value: a short name: one lowercase letter.
+var shortened = regexp.MustCompile(`^[a-z]$`)
+
 func inputsOf(in reflect.Type) ([]Input, error) {
 	if in.Kind() != reflect.Struct {
 		return nil, fmt.Errorf("its input %s is not a struct", in)
@@ -167,8 +173,10 @@ func inputsOf(in reflect.Type) ([]Input, error) {
 			return nil, fmt.Errorf("input %s has no json name", field.Name)
 		case how != "argument" && how != "flag" && how != "switch":
 			return nil, fmt.Errorf("input %s is none of `call:\"argument\"`, `call:\"flag\"` and `call:\"switch\"`", field.Name)
+		case field.Tag.Get("short") != "" && (how == "argument" || !shortened.MatchString(field.Tag.Get("short"))):
+			return nil, fmt.Errorf("input %s has a short name that is not one letter of a flag", field.Name)
 		}
-		inputs = append(inputs, Input{Name: name, Argument: how == "argument", Switch: how == "switch", Help: field.Tag.Get("help")})
+		inputs = append(inputs, Input{Name: name, Argument: how == "argument", Switch: how == "switch", Help: field.Tag.Get("help"), Short: field.Tag.Get("short")})
 	}
 	return inputs, nil
 }
