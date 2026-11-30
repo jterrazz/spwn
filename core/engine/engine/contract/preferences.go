@@ -24,7 +24,7 @@ var (
 		Code:   "engine.bad-preferences",
 		Type:   failure.Refused,
 		When:   "the preferences file is not one line per preference, its name then its value",
-		Repair: "open it with spwn preferences edit and write one line per preference, as spwn preferences show names them",
+		Repair: "open the file spwn preferences show names in your editor, and write one line per preference, its name then its value",
 	}
 	UnreadablePreferences = failure.Mode{
 		Code:   "engine.unreadable-preferences",
