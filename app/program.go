@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"spwn.sh/core"
 	"spwn.sh/core/engine/engine"
@@ -91,6 +92,8 @@ type Composed struct {
 	// value: what every part sets right on this Mac as the engine opens, and lets go as it ends.
 	Open func(ctx context.Context) error
 	End  func(ctx context.Context)
+	// value: what the engine hands the core of every act that ended, which the core tells the owner of when it ran long.
+	Ended func(name string, took time.Duration, err error)
 }
 
 // value: the editor `preferences edit` runs when the owner's environment names none.
@@ -144,7 +147,7 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 	if composed.Home != "" {
 		preferences = filepath.Join(composed.Home, configuration.Preferences())
 	}
-	return Composed{Calls: calls, Parts: composed.Parts, Bare: bared(extensions), Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Home: composed.Home, Path: composed.Path, CLI: cli, Editor: cmp.Or(composed.Editor, plainEditor), Preferences: preferences, Prepare: composed.Prepare, Attended: composed.Attended, Questions: core.Questions, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep, Link: linked, Open: composed.Open, End: composed.End}, nil
+	return Composed{Calls: calls, Parts: composed.Parts, Bare: bared(extensions), Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Home: composed.Home, Path: composed.Path, CLI: cli, Editor: cmp.Or(composed.Editor, plainEditor), Preferences: preferences, Prepare: composed.Prepare, Attended: composed.Attended, Questions: core.Questions, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels, Keep: kept.Keep, Link: linked, Open: composed.Open, End: composed.End, Ended: composed.Ended}, nil
 }
 
 // value: the call each extension names as its bare noun, by the name of the extension.

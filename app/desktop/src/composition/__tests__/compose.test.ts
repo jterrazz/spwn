@@ -20,6 +20,7 @@ function followed(engine: Engine): Followed {
     let drawn = 0;
     const said: string[] = [];
     const shell: Shell = {
+        allow: () => undefined,
         drawn: () => {
             drawn += 1;
         },
@@ -151,6 +152,7 @@ describe('compose', () => {
         // Given - the desktop composed outside a page, as a proof loads it
         let drawn = 0;
         const shell: Shell = {
+            allow: () => undefined,
             drawn: () => {
                 drawn += 1;
             },
