@@ -158,6 +158,22 @@ func (i Images) recipe(ctx context.Context, file string) (domain.Recipe, error) 
 	return domain.RecipeOf(file, declared[domain.Key], domain.Digest(declared))
 }
 
+// invariant: an image this build fetches says by itself whether a machine made from it is locked down; one built here
+// is locked down as one of its system fetched is, read from its record; any other declares none.
+func (i Images) Locks(ctx context.Context, name string) (bool, error) {
+	if known, err := domain.Find(i.Known, name); err == nil {
+		return known.Lockdown, nil
+	}
+	held, recorded, err := i.Store.Recorded(ctx, name)
+	if err != nil {
+		return false, said(name, err)
+	}
+	if !recorded || held.Machinefile == "" {
+		return false, nil
+	}
+	return domain.Locks(name, held)
+}
+
 // invariant: only an image this Mac holds is deleted; its guest goes first, then its record.
 func (i Images) Delete(ctx context.Context, in contract.ImageInput) (contract.Deleted, error) {
 	all, err := i.all(ctx)

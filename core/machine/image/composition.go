@@ -90,8 +90,8 @@ func baked(ctx context.Context, machine extension.Machine, wanted json.RawMessag
 }
 
 // value: whether a machine made from the image of that name is locked down before it reaches the network, as this
-// build declares the image; an image this build does not know declares none.
-func Lockdown(name string) bool {
-	known, err := domain.Find(domain.Fetched, name)
-	return err == nil && known.Lockdown
+// build declares the image, or, for an image built here, as its record says the system it runs, read from the memory
+// on shelf; an image this build neither fetches nor built declares none.
+func Locks(shelf record.Shelf) func(ctx context.Context, name string) (bool, error) {
+	return application.Images{Known: domain.Fetched, Store: own.Images{Book: record.Open(own.Store, own.Document, shelf)}}.Locks
 }

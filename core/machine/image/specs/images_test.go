@@ -214,7 +214,10 @@ func TestTheReleasedImagesAreRefusedHere(t *testing.T) {
 // invariant: a machine made from the fetched macOS image is locked down before it reaches the network; an image
 // this build does not know declares no lockdown.
 func TestTheFetchedMacOSImageDeclaresItsLockdown(t *testing.T) {
-	if !image.Lockdown("macos") || image.Lockdown("ubuntu") {
-		t.Fatalf("Lockdown(macos) = %v, Lockdown(ubuntu) = %v; want true, false", image.Lockdown("macos"), image.Lockdown("ubuntu"))
+	locks := image.Locks(record.InProcess())
+	mac, macErr := locks(context.Background(), "macos")
+	ubuntu, ubuntuErr := locks(context.Background(), "ubuntu")
+	if !mac || ubuntu || macErr != nil || ubuntuErr != nil {
+		t.Fatalf("Locks(macos) = %v, %v, Locks(ubuntu) = %v, %v; want true, false", mac, macErr, ubuntu, ubuntuErr)
 	}
 }

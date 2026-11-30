@@ -64,11 +64,13 @@ type Images struct {
 // value: what a build needs beyond the hypervisor, handed by the one file that names the bricks: the record that
 // says Spwn made a guest, written on this Mac before the build guest is made and taken back once it is gone, which
 // makes the build guest a machine of the engine's making whose admin steps go through the port of root as any
-// guest's do; and the image phase of a Machinefile, carried out on that guest by the Machinefile's own apply.
+// guest's do; the image phase of a Machinefile, carried out on that guest by the Machinefile's own apply; and the
+// login the base gave the guest's user, locked as its system asks before the image is made from it.
 type Builds struct {
 	Mark   func(ctx context.Context, guest, base string) error
 	Unmark func(ctx context.Context, guest string) error
 	Bake   func(ctx context.Context, guest, machinefile string) error
+	Seal   func(ctx context.Context, guest string, system hypervisor.System) error
 }
 
 func (s Images) guest(ctx context.Context, name string) (hypervisor.Hypervisor, *hypervisor.Guest, error) {
@@ -116,16 +118,25 @@ func (s Images) Built(ctx context.Context) (map[string]domain.Held, error) {
 	return built, nil
 }
 
+func (s Images) Recorded(ctx context.Context, name string) (domain.Held, bool, error) {
+	kept, found, err := s.Book.Get(ctx, name)
+	if err != nil || !found {
+		return domain.Held{}, false, err
+	}
+	return domain.Held{Source: kept.Source, Fetched: kept.Fetched, Machinefile: kept.Machinefile, Recipe: kept.Recipe, System: kept.System}, true, nil
+}
+
 // invariant: a build runs in a guest of its own, a machine of the engine's making by its record, written before the
 // guest is fetched from the base by its digest. The guest boots behind the Mac, never onto the network; the image phase
-// of the Machinefile runs there through the Machinefile's own apply; the guest is stopped, and only then is the image
+// of the Machinefile runs there through the Machinefile's own apply; the login its base gave is locked as its system
+// asks, so no image keeps a login Spwn did not lock; the guest is stopped, and only then is the image
 // made from it, its record written before its guest with no time, and given its time once the build guest and that
 // guest's record are gone. A build that fails at any step leaves no image of its making, no build guest and no record of
 // either: a guest is deleted before its record, so a guest that could not be deleted keeps its record and stays a
 // machine the owner can delete. A guest of the image's or the build's name made by hand is never deleted for it, and
 // an image held before is replaced only once it is stopped.
 func (s Images) Build(ctx context.Context, recipe domain.Recipe) error {
-	if s.Builds.Mark == nil || s.Builds.Unmark == nil || s.Builds.Bake == nil {
+	if s.Builds.Mark == nil || s.Builds.Unmark == nil || s.Builds.Bake == nil || s.Builds.Seal == nil {
 		return contract.BuildFailed.Of(recipe.Name + ": this engine is handed no way to build an image")
 	}
 	opened, image, err := s.guest(ctx, recipe.Name)
@@ -176,7 +187,8 @@ func (s Images) Build(ctx context.Context, recipe domain.Recipe) error {
 		}
 		return errors.Join(why, s.Builds.Unmark(ctx, guest))
 	}
-	if _, err := opened.Fetch(ctx, guest, recipe.Base); err != nil {
+	fetched, err := opened.Fetch(ctx, guest, recipe.Base)
+	if err != nil {
 		return failed("fetching the base "+recipe.Base, err, false)
 	}
 	if err := opened.Start(ctx, guest, hypervisor.Behind, nil, nil); err != nil {
@@ -184,6 +196,9 @@ func (s Images) Build(ctx context.Context, recipe domain.Recipe) error {
 	}
 	if err := s.Builds.Bake(ctx, guest, recipe.Machinefile); err != nil {
 		return failed("the image phase of "+recipe.Machinefile, err, false)
+	}
+	if err := s.Builds.Seal(ctx, guest, fetched.System); err != nil {
+		return failed("locking the login its base gave the build guest", err, false)
 	}
 	if err := opened.Stop(ctx, guest); err != nil {
 		return failed("stopping the build guest", err, false)
@@ -303,6 +318,10 @@ func (Released) Delete(_ context.Context, name string) error {
 
 func (Released) Built(context.Context) (map[string]domain.Held, error) {
 	return nil, contract.Released.Of("the images of this Mac")
+}
+
+func (Released) Recorded(_ context.Context, name string) (domain.Held, bool, error) {
+	return domain.Held{}, false, contract.Released.Of(name)
 }
 
 func (Released) Build(_ context.Context, recipe domain.Recipe) error {

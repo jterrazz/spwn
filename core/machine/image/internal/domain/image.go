@@ -85,6 +85,20 @@ func Read(document json.RawMessage) (Machine, error) {
 	return vm, nil
 }
 
+// invariant: a machine made from an image built here is locked down exactly as one made from an image of its system
+// fetched: one running macOS before it reaches the network, as `Fetched` says of macOS, and one running Linux, whose
+// base's own login its build locked, started behind the Mac. A built image whose system its record does not say yet,
+// its build not ended, declares nothing a start may trust, and is refused.
+func Locks(name string, held Held) (bool, error) {
+	switch held.System {
+	case "macos":
+		return true, nil
+	case "linux":
+		return false, nil
+	}
+	return false, contract.BuildFailed.Of(name + ": its build has not ended, so no machine made from it is started")
+}
+
 // value: an image built here, as this build knows it: by its record alone, since no build of the program pins it.
 func Built(name string, held Held) Known {
 	return Known{Name: name, System: held.System, Source: held.Source}

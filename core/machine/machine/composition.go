@@ -69,7 +69,7 @@ type Home = own.Home
 // The port of root in a guest, root, is the one a stop sends the guest's own poweroff through, and the one a lockdown
 // runs through; home is the owner's home, the only place a machine shares a folder of; locks says whether a machine
 // made from an image of that name is locked down before it reaches the network.
-func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf record.Shelf, clock func() time.Time, pages []contract.Page, root func(name string, made bool, run func(ctx context.Context, argv []string) (system.Ran, error)) system.RootPort, home func(ctx context.Context) (Home, error), locks func(image string) bool) Fleet {
+func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf record.Shelf, clock func() time.Time, pages []contract.Page, root func(name string, made bool, run func(ctx context.Context, argv []string) (system.Ran, error)) system.RootPort, home func(ctx context.Context) (Home, error), locks func(ctx context.Context, image string) (bool, error)) Fleet {
 	host := &own.Host{Open: open, Book: record.Open(own.Store, own.Document, shelf), Clock: clock, Root: root, Home: home, Unshared: Unshared, Locks: locks}
 	fleet := Over(host, pages)
 	fleet.made, fleet.host = host.Made, host
@@ -85,6 +85,16 @@ func (f Fleet) Mark(ctx context.Context, name, image string) error {
 		return contract.Released.Of(name)
 	}
 	return f.host.Mark(ctx, name, image)
+}
+
+// value: the login a guest's base gave its user `admin`, locked before an image is made from the guest, as the system
+// it runs asks: on Linux its password locked as root, on macOS left to the lockdown each machine made from the image
+// runs at its start.
+func (f Fleet) Seal(ctx context.Context, name string, system hypervisor.System) error {
+	if f.host == nil {
+		return contract.Released.Of(name)
+	}
+	return f.host.Seal(ctx, name, system)
 }
 
 // value: the record of a guest another brick made, taken back by that brick once its guest is gone.

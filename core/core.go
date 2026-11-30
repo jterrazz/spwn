@@ -94,8 +94,8 @@ func spaced() engine.Spaces {
 			fleet, images := machine.Replaced(system.Programs(), reach.Variable, shown, onAMac(reach.Computer)), image.Released()
 			if machine.Composes(reach.Values[machine.Section.Name]) {
 				open := opener(reach.Data)
-				fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Lockdown)
-				images = image.Own(open, reach.Shelf, reach.Now, image.Builds{Mark: fleet.Mark, Unmark: fleet.Unmark, Bake: builds.bake}, builds.recipes)
+				fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Locks(reach.Shelf))
+				images = image.Own(open, reach.Shelf, reach.Now, image.Builds{Mark: fleet.Mark, Unmark: fleet.Unmark, Bake: builds.bake, Seal: fleet.Seal}, builds.recipes)
 			}
 			return engine.Fleet{
 				Calls: slices.Concat(fleet.Calls, images),

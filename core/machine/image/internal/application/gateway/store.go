@@ -20,6 +20,9 @@ type Store interface {
 	Delete(ctx context.Context, name string) error
 	// value: the images built here that the memory keeps a record of, by name, whether their guest is there or not.
 	Built(ctx context.Context) (map[string]domain.Held, error)
+	// value: the record the memory keeps of an image, whether its guest is there or not and its fetch or its build
+	// ended or not.
+	Recorded(ctx context.Context, name string) (domain.Held, bool, error)
 	// invariant: it returns once the image is held as its recipe builds it, or else leaves no guest and no record of
 	// the build: neither the image nor its build guest. An image held before is replaced only once it is stopped, and
 	// one whose guest runs is `contract.Running`.

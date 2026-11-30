@@ -31,12 +31,17 @@ const (
 
 // value: what a build is handed, held in memory: the made-by-Spwn records of the machines, as the machine brick
 // keeps them, and every image phase carried out, each said as `bake <guest> <file>`, with whether the guest was
-// Spwn's by its record when its phase ran.
+// Spwn's by its record when its phase ran; and every login its base gave a guest locked, said as `seal <guest>
+// <system>`, with whether the guest still ran, and whether it was Spwn's, then.
 type built struct {
-	made   map[string]string
-	baked  []string
-	marked []bool
-	fail   error
+	made     map[string]string
+	baked    []string
+	marked   []bool
+	fail     error
+	sealed   []string
+	running  []bool
+	unsealed error
+	runs     func(guest string) bool
 }
 
 func (b *built) builds() own.Builds {
@@ -56,6 +61,11 @@ func (b *built) builds() own.Builds {
 			_, spwns := b.made[guest]
 			b.baked, b.marked = append(b.baked, "bake "+guest+" "+file), append(b.marked, spwns)
 			return b.fail
+		},
+		Seal: func(_ context.Context, guest string, system guests.System) error {
+			_, spwns := b.made[guest]
+			b.sealed, b.running = append(b.sealed, "seal "+guest+" "+string(system)), append(b.running, spwns && b.runs(guest))
+			return b.unsealed
 		},
 	}
 }
@@ -80,7 +90,7 @@ func from(source string) map[string]json.RawMessage {
 func builder(technology *hypervisorfake.Technology, shelf *record.Process, files project) (application.Images, *built) {
 	technology.Registry(base, guests.Linux)
 	opened := hypervisorfake.Hypervisor{Technology: technology}
-	b := &built{made: map[string]string{}}
+	b := &built{made: map[string]string{}, runs: func(guest string) bool { return technology.Where(guest) != "" }}
 	return application.Images{Known: domain.Fetched, Recipes: files.read, Store: own.Images{
 		Open:   func(context.Context) (guests.Hypervisor, error) { return opened, nil },
 		Book:   record.Open(own.Store, own.Document, shelf),
@@ -109,6 +119,9 @@ func TestAnImageIsBuiltFromItsPinnedBaseInAGuestSpwnMade(t *testing.T) {
 	asked(t, technology, "fetch "+devGuest+" "+base, "boot "+devGuest, "stop "+devGuest, "create dev "+devGuest, "delete "+devGuest)
 	if !slices.Equal(b.baked, []string{"bake " + devGuest + " " + devFile}) || !slices.Equal(b.marked, []bool{true}) {
 		t.Fatalf("image phases %v, the build guest Spwn's %v; want one, on a guest Spwn made", b.baked, b.marked)
+	}
+	if !slices.Equal(b.sealed, []string{"seal " + devGuest + " linux"}) || !slices.Equal(b.running, []bool{true}) {
+		t.Fatalf("logins locked %v, on a running guest Spwn made %v; want the Linux base's, before its stop", b.sealed, b.running)
 	}
 	if len(b.made) != 0 {
 		t.Fatalf("the records of the build guest stand: %v", b.made)
@@ -140,6 +153,52 @@ func TestAFailedBuildLeavesNoImageNoBuildGuestAndNoRecord(t *testing.T) {
 		t.Fatal("a failed build left the record of its image")
 	}
 	asked(t, technology, "fetch "+devGuest+" "+base, "boot "+devGuest, "stop "+devGuest, "delete "+devGuest)
+}
+
+// invariant: a build whose base's own login could not be locked makes no image: it leaves no image, no build guest
+// and no record of either, so no image keeps a login Spwn did not lock.
+func TestABuildWhoseBaseLoginCannotBeLockedMakesNoImage(t *testing.T) {
+	technology, shelf, ctx := hypervisorfake.New(), record.InProcess(), context.Background()
+	i, b := builder(technology, shelf, project{devFile: from(base)})
+	b.unsealed = errors.New("lock the password of its user admin: exit 1")
+	_, err := i.Build(ctx, contract.BuildInput{Machinefiles: devFile})
+	failed(t, err, contract.BuildFailed.Code)
+	if left, _ := technology.Guests(ctx); len(left) != 0 || len(b.made) != 0 {
+		t.Fatalf("a build whose login stayed open left %v, marked %v", left, b.made)
+	}
+	if _, found, _ := record.Open(own.Store, own.Document, shelf).Get(ctx, "dev"); found {
+		t.Fatal("a build whose login stayed open left the record of its image")
+	}
+}
+
+// invariant: a machine made from an image built here is locked down exactly as one made from a base of its system: an
+// image built from a macOS base before it reaches the network, one built from a Linux base, whose login its build
+// locked, behind the Mac; an image whose build has not ended is refused, never taken for one that needs none.
+func TestAMachineFromABuiltImageIsLockedDownAsItsBaseSystemAsks(t *testing.T) {
+	const macBase = "ghcr.io/cirruslabs/macos-tahoe-xcode@sha256:3333333333333333333333333333333333333333333333333333333333333333"
+	technology, shelf, ctx := hypervisorfake.New(), record.InProcess(), context.Background()
+	technology.Registry(macBase, guests.MacOS)
+	i, b := builder(technology, shelf, project{devFile: from(base), "machines/xcode.yaml": from(macBase)})
+	if _, err := i.Build(ctx, contract.BuildInput{Machinefiles: devFile + " machines/xcode.yaml"}); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(b.sealed, []string{"seal " + devGuest + " linux", "seal build-xcode macos"}) {
+		t.Fatalf("logins locked %v; want each build guest's, as its system", b.sealed)
+	}
+	locks := image.Locks(shelf)
+	for name, want := range map[string]bool{"xcode": true, "dev": false, "macos": true} {
+		if got, err := locks(ctx, name); got != want || err != nil {
+			t.Errorf("Locks(%s) = %v, %v; want %v", name, got, err, want)
+		}
+	}
+	document, err := own.Written(own.Record{Name: "half", Source: base, Machinefile: "machines/half.yaml"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	shelf.Plant(own.Store.Name, "half", document)
+	if got, err := locks(ctx, "half"); got || code(err) != contract.BuildFailed.Code {
+		t.Errorf("Locks of an image whose build has not ended = %v, %v; want %s", got, err, contract.BuildFailed.Code)
+	}
 }
 
 // invariant: a base named by a tag that moves is refused, nothing is fetched, and no record is left.
