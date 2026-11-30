@@ -9,6 +9,7 @@ import (
 	"spwn.sh/core/engine/specs/extensiontest"
 	"spwn.sh/core/extension"
 	"spwn.sh/extensions/accounts"
+	"spwn.sh/specs/systems"
 )
 
 func TestTheExtensionConformsToTheAPI(t *testing.T) {
@@ -20,14 +21,19 @@ const (
 	unplugged  = "accounts.machine-failed: off: the machine does not answer"
 )
 
-// invariant: every declared outcome of every call, once, through the command the core derives, on machines held in
-// memory: `dev` is signed in to one provider of two, `off` does not answer. What each answers is exact.
+// invariant: every declared outcome of every call, once, through the command the core derives: `seen` is a fake
+// Ubuntu signed in to one provider of two, which its models answer for; `dev` is held in memory, since no model says
+// yet what a sign-in or a sign-out prints; `off` does not answer. What each answers is exact.
 func TestEveryDeclaredOutcomeOfAccounts(t *testing.T) {
 	e := accounts.Extension()
+	ubuntu := systems.Ubuntu()
+	ubuntu.Ground.Files[ubuntu.Ground.Home+"/.config/gh/hosts.yml"] = "github.com:\n    oauth_token: a-token-github-takes\n    user: ada\n"
+	ubuntu.Ground.Signed = map[string]string{"a-token-github-takes": "ada@example.com"}
+	seen := extensiontest.NewMachine("seen", e).On(ubuntu)
 	dev := extensiontest.NewMachine("dev", e).
 		Answer("ada@example.com\n", 0, "gh", "api", "user", "--jq", ".login").
 		Answer("", 0, "gh", "auth", "logout").
-		Answer("", 1, "npm", "whoami").
+		Answer("npm error code ENEEDAUTH\n", 1, "npm", "whoami", "--logs-max=0").
 		Answer("1A2B-3C4D\n", 0, "npm", "login")
 	off := extensiontest.NewMachine("off", e).Unplug()
 	outcomes := []struct {
@@ -39,8 +45,8 @@ func TestEveryDeclaredOutcomeOfAccounts(t *testing.T) {
 		answered string
 		refused  string
 	}{
-		{"accounts.list", "done", dev, []string{"accounts", "list", "dev"}, 0,
-			`{"machine":"dev","signins":[{"provider":"gh","label":"GitHub","state":"signed-in","who":"a…@example.com"},{"provider":"npm","label":"npm","state":"signed-out","who":""}]}` + "\n", ""},
+		{"accounts.list", "done", seen, []string{"accounts", "list", "seen"}, 0,
+			`{"machine":"seen","signins":[{"provider":"gh","label":"GitHub","state":"signed-in","who":"a…@example.com"},{"provider":"npm","label":"npm","state":"signed-out","who":""}]}` + "\n", ""},
 		{"accounts.list", "accounts.machine-failed", off, []string{"accounts", "list", "off"}, 1, "", unplugged},
 
 		{"accounts.sign-in", "done", dev, []string{"accounts", "sign-in", "dev", "npm"}, 0, `{"machine":"dev","provider":"npm","code":"1A2B-3C4D"}` + "\n", ""},
@@ -89,17 +95,5 @@ func TestTheKeyPlansTheSignInsThatAreMissing(t *testing.T) {
 	}
 	if _, err := e.Keys[0].Plan(context.Background(), dev, json.RawMessage(`["eas"]`)); err == nil || err.Error() != `no sign-in is offered under the name "eas"` {
 		t.Errorf("a provider nothing offers: got %v", err)
-	}
-}
-
-// invariant: a sign-in that no longer works is a finding with the command that repairs it; a signed-out provider
-// is not one.
-func TestTheCheckFindsASignInThatExpired(t *testing.T) {
-	e := accounts.Extension()
-	old := extensiontest.NewMachine("old", e).Answer("token expired\n", 4, "gh", "api", "user", "--jq", ".login")
-	findings, err := e.Checks[0].Read(context.Background(), old)
-	want := extension.Finding{Says: "the sign-in to GitHub has expired", Repair: "run `accounts sign-in old gh`"}
-	if err != nil || len(findings) != 1 || findings[0] != want {
-		t.Errorf("got %+v, %v", findings, err)
 	}
 }

@@ -11,7 +11,7 @@ Every command takes `--json` to answer a document; a failure carries its code, i
 
 ## storage show
 
-Read what a machine's disk holds and has free, and what the host keeps of its images.
+Read what a machine's disk holds and has free, what its tools can rebuild, and what the host keeps of its images.
 
 ```sh
 spwn-next storage show dev

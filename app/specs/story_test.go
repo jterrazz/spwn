@@ -24,11 +24,11 @@ type step struct {
 var inside = map[string]string{
 	"npm": `signed="$(dirname "$0")/signed"
 case "$1" in
-whoami) [ -e "$signed" ] && echo ada@example.com || exit 1 ;;
+whoami) [ -e "$signed" ] && echo ada@example.com || { echo 'npm error code ENEEDAUTH' >&2; exit 1; } ;;
 login) touch "$signed"; echo 1A2B-3C4D ;;
 esac
 `,
-	"gh":    "exit 4\n",
+	"gh":    "echo 'HTTP 401: Bad credentials (https://api.github.com/user)' >&2\nexit 1\n",
 	"git":   "exit 0\n",
 	"df":    "echo 'Filesystem 1024-blocks Used Available Capacity Mounted on'\necho '/dev/disk1 10485760 9728000 757760 93% /'\n",
 	"cat":   "echo '8.00 4.00 2.00 3/200 4242'\n",

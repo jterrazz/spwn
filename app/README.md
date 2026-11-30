@@ -35,12 +35,12 @@ These are the proofs of the assembly, the only ones no brick can hold: deleting 
 
 A brick proves itself in its own `specs/`. What is proved here exists only once everything is put together, so it lives with the program that puts it together.
 
-| File               | Proves                                                                                                    |
-| ------------------ | --------------------------------------------------------------------------------------------------------- |
-| `deletion_test.go` | with the folder of an extension and its line gone, the program builds and nothing written by hand changed |
-| `home_test.go`     | the built program is run by `told` alone, in a home made for the run that leads nowhere outside it        |
-| `story_test.go`    | one journey through the built binary, from a machine started to the same machine deleted                  |
-| `wire_test.go`     | the documents of the core are the same bytes with no extension and with all of them                       |
+| File               | Proves                                                                                                                                   |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `deletion_test.go` | with the folder of an extension and its line gone, the program builds and nothing written by hand changed                                |
+| `home_test.go`     | the built program is run by `told`, or by `following` while it keeps answering, in a home made for the run that leads nowhere outside it |
+| `story_test.go`    | one journey through the built binary, from a machine started to the same machine deleted                                                 |
+| `wire_test.go`     | the documents of the core are the same bytes with no extension and with all of them                                                      |
 
 Each is listed, with the test that proves it bites, in [the borders](../specs/architecture/skeleton/borders.md).
 

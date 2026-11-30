@@ -23,6 +23,8 @@ const Program = configuration.Program
 type CLI struct {
 	Terminal string `json:"terminal" help:"this terminal's id, under which spwn use keeps its machine"`
 	Session  string `json:"session" help:"the session of an agent a command is run for; while it is set, every stream is read as a pipe"`
+	Desktop  string `json:"desktop" default:"/usr/bin/open" help:"the program open asks to start the desktop app, handed the words of macOS's open"`
+	App      string `json:"app" default:"Spwn Next" help:"the name macOS knows the desktop app by"`
 }
 
 var faces = []configuration.Section{configuration.Declare[CLI]("cli", "How the command line knows who it runs for.")}
@@ -35,23 +37,32 @@ type Composed struct {
 	// value: every section of the configuration a unit of the program declares, which its reference page is written
 	// from.
 	Sections []configuration.Section
-	// value: the socket its engine answers on, where the command line asks it, and the folder of the program's state,
-	// which the engine knows its own folder by.
-	Socket, State string
+	// value: the socket its engine answers on, where the command line asks it, the folder of the program's state,
+	// which the engine knows its own folder by, and the folder of its data, which the engine makes the folder of its
+	// machines in.
+	Socket, State, Data string
+	// value: the folders this process searches for a program, as its PATH holds them, which the command line sends
+	// the doctor as its own.
+	Path string
+	// value: the section of the command line, resolved.
+	CLI CLI
 	// value: the opening of the memory, which the engine alone does, in the folder it holds by a descriptor.
 	Remember func(ctx context.Context, folder int) (closed func() error, err error)
 	// value: the calls that answer with no engine, on the memory read in the folder a reader holds by a descriptor.
 	Recall func(ctx context.Context, folder int) (calls []call.Handler, closed func() error, err error)
 	// value: the names of the calls `Recall` answers, which the command line routes to before it recalls anything.
 	Recalled []string
+	// value: the names of the calls that answer with no engine as this process composed them, holding no lock.
+	Unheld []string
 	// value: the channels of its calls, each with its mark, as its hello announces them.
 	Channels []channel.Description
 }
 
 // invariant: the program is the core, the primitives it lists, and the extensions of `extensions.go`; nothing else is
-// linked. The sections its faces read are resolved beside the core's.
-func Compose() (Composed, error) {
-	return Over(core.World{Effects: store.Effects, Faces: faces}, Extensions...)
+// linked. The sections its faces read are resolved beside the core's, and the process it runs in and the log it reads
+// are the ones its face hands, none for a program composed for its declarations alone.
+func Compose(process core.Process, log core.Log) (Composed, error) {
+	return Over(core.World{Effects: store.Effects, Faces: faces, Process: process, Log: log}, Extensions...)
 }
 
 // invariant: the program composes with any list of extensions, the empty one included: the proofs hand it none, or
@@ -66,5 +77,6 @@ func Over(world core.World, extensions ...extension.Extension) (Composed, error)
 	if err != nil {
 		return Composed{}, err
 	}
-	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Channels: channels}, nil
+	cli := configuration.Read[CLI](composed.Faces[faces[0].Name])
+	return Composed{Calls: calls, Parts: composed.Parts, Sections: composed.Sections, Socket: composed.Socket, State: composed.State, Data: composed.Data, Path: composed.Path, CLI: cli, Remember: composed.Remember, Recall: composed.Recall, Recalled: composed.Recalled, Unheld: composed.Unheld, Channels: channels}, nil
 }

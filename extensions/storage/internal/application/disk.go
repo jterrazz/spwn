@@ -2,7 +2,10 @@ package application
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"path"
+	"time"
 
 	"spwn.sh/core/extension"
 	"spwn.sh/extensions/storage/contract"
@@ -15,8 +18,10 @@ var (
 	clean   = []string{"sh", "-c", `rm -rf "$HOME"/.cache/*`}
 )
 
+// value: the use cases of a machine's disk: the host's images, and how long one folder may take to size.
 type Disk struct {
 	Images gateway.Images
+	Bound  time.Duration
 }
 
 func (d Disk) Usage(ctx context.Context, machine extension.Machine, _ contract.NoInput) (contract.Usage, error) {
@@ -28,7 +33,55 @@ func (d Disk) Usage(ctx context.Context, machine extension.Machine, _ contract.N
 	if err != nil {
 		return contract.Usage{}, contract.Unreadable.Because("the images", err)
 	}
-	return contract.Usage{Machine: machine.Name(), Used: disk.Used, Free: disk.Free, Images: domain.Megabytes(kept)}, nil
+	home, err := d.home(ctx, machine)
+	if err != nil {
+		return contract.Usage{}, err
+	}
+	usage := contract.Usage{Machine: machine.Name(), Used: disk.Used, Free: disk.Free, Images: domain.Megabytes(kept), Rebuilt: []contract.Rebuildable{}, Unread: []contract.Unread{}}
+	for _, cache := range domain.Caches {
+		switch size := d.size(ctx, machine, path.Join(home, cache.Folder)); size {
+		case domain.Absent:
+		case domain.Unread:
+			usage.Unread = append(usage.Unread, contract.Unread{Folder: cache.Folder, Why: contract.CouldNotRead})
+		case domain.Slow:
+			usage.Unread = append(usage.Unread, contract.Unread{Folder: cache.Folder, Why: contract.TooSlow})
+		default:
+			usage.Rebuilt = append(usage.Rebuilt, contract.Rebuildable{Plugin: cache.Plugin, Goes: cache.Goes, Size: int(size)})
+		}
+	}
+	return usage, nil
+}
+
+// invariant: the home is asked of the machine once, by name, since a command of the machine may start in another
+// folder; a machine that names no whole path names no home, and its caches are never read as absent.
+func (d Disk) home(ctx context.Context, machine extension.Machine) (string, error) {
+	ran, err := machine.Run(ctx, "printenv", "HOME")
+	switch {
+	case err != nil:
+		return "", contract.Unreadable.Because(machine.Name()+": the home", err)
+	case ran.Exit != 0:
+		return "", contract.Unreadable.Of(fmt.Sprintf("%s: `printenv HOME` answered exit %d", machine.Name(), ran.Exit))
+	}
+	home, named := domain.Home(ran.Output)
+	if !named {
+		return "", contract.Unreadable.Of(machine.Name() + ": the machine named no home")
+	}
+	return home, nil
+}
+
+// invariant: a folder is named by its whole path and sized by `du` on its own file system with no link followed, so
+// nothing outside the folder is counted as its; a size not answered within the bound is too slow, whatever came back.
+func (d Disk) size(ctx context.Context, machine extension.Machine, folder string) domain.Sized {
+	bounded, stop := context.WithTimeout(ctx, d.Bound)
+	defer stop()
+	ran, err := machine.Run(bounded, "du", "-skPx", folder)
+	switch {
+	case errors.Is(bounded.Err(), context.DeadlineExceeded):
+		return domain.Slow
+	case err != nil:
+		return domain.Unread
+	}
+	return domain.Size(ran.Exit, ran.Output)
 }
 
 func (d Disk) Free(ctx context.Context, machine extension.Machine, _ contract.NoInput) (contract.Freed, error) {

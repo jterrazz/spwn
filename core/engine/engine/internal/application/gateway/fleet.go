@@ -7,5 +7,9 @@ type Fleet interface {
 	// invariant: an error says the machine is not there, or could not be reached; it is already one a person can
 	// read.
 	Find(ctx context.Context, machine string) error
+	Names(ctx context.Context) ([]string, error)
 	Run(ctx context.Context, machine string, command []string) (output string, exit int, err error)
+	// invariant: a machine that runs is stopped, its disk kept, and answers true once it is stopped; one that does not
+	// run is left as it is and answers false.
+	Stop(ctx context.Context, machine string) (stopped bool, err error)
 }

@@ -107,7 +107,7 @@ func (s SignIns) read(ctx context.Context, machine extension.Machine) ([]reading
 		if err != nil {
 			return nil, contract.MachineFailed.Because(machine.Name(), err)
 		}
-		state, who := domain.Read(ran.Exit, provider.Expired, ran.Output)
+		state, who := domain.Read(ran.Exit, ran.Output, mark(provider.SignedOut), mark(provider.Expired))
 		readings[i] = reading{provider: provider, state: state, who: who}
 	}
 	return readings, nil
@@ -123,6 +123,10 @@ func (s SignIns) one(ctx context.Context, machine extension.Machine, name string
 		return reading{}, contract.NoProvider.Of(name)
 	}
 	return r, nil
+}
+
+func mark(declared contract.Mark) domain.Mark {
+	return domain.Mark{Exit: declared.Exit, Says: declared.Says}
 }
 
 func find(readings []reading, name string) (reading, bool) {
