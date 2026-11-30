@@ -22,7 +22,7 @@ type Copies struct {
 }
 
 // value: the failure of a name that would lay a copy anywhere but in its own folder right under the folder of the copies.
-var errOutside =errors.New("a copy lies in its own folder, right under the folder of the copies")
+var errOutside = errors.New("a copy lies in its own folder, right under the folder of the copies")
 
 // invariant: a copy lies in its own folder right under the folder of the copies, and nowhere else: a name that would
 // reach another folder, `..`, `.`, a separator, is refused before git or the door is reached.
