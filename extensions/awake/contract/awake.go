@@ -77,7 +77,7 @@ var (
 	LidRefused = extension.Mode{
 		Code:   "awake.lid-refused",
 		Type:   extension.Refused,
-		When:   "holding the lid closed runs `pmset` as root, and the one port of root did not give the rights, in the words that follow, so nothing ran and the keep-awake that held still holds",
+		When:   "holding the lid closed runs `pmset` as root, and the one port of root did not give the rights, in the words that follow, so nothing ran: a keep-awake that held without the lid still holds, and one that held the lid was let go before the ask, as the sentence says",
 		Repair: "ask it again and give the rights when Spwn asks for them, or ask the keep-awake without --lid",
 	}
 	LidNotHeld = extension.Mode{

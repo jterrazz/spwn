@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 23
+const API = 24
 
 // value: the name of the computer the program runs on, listed first among the machines it runs. No machine can take
 // it: a machine's name has no capital and no space.
@@ -97,7 +97,7 @@ type Grant string
 const (
 	// value: run a command on the machine, through the handle; a key needs it, since its steps run there.
 	RunOnMachine Grant = "run-on-machine"
-	// value: read and write files of the host, in its adapters alone.
+	// value: read and write files of the host: in its adapters, and through the home of This Mac.
 	HostFiles Grant = "host-files"
 	// value: ask the engine, through the handle, to run as root a plan the extension declares in `Admin`: the engine
 	// runs it through the one port of root, which asks the owner once for every step of the plan.
@@ -131,6 +131,10 @@ type Machine interface {
 	// invariant: whether the machine is a virtual machine a Mac runs, which sleeps and wakes with that Mac: every
 	// machine of the fleet but `This Mac`, the computer the engine runs on.
 	Guest() bool
+	// invariant: the files of the machine's home, through the one door of the files of a computer, to an extension
+	// that declares the grant `host-files`. Only This Mac's home is reached so; every other machine answers an error,
+	// and its files are reached by its commands.
+	Home(ctx context.Context) (Home, error)
 	// invariant: the plan of that name the extension declares in `Admin`, its steps and the steps that take them back
 	// all named before any runs: the engine asks the one port of root once for them all. A refusal is an error, and
 	// nothing ran as root.
@@ -146,6 +150,32 @@ type Machine interface {
 	// invariant: whether a program is at an absolute path of the machine, its links followed, read through the one
 	// door and never run. A machine whose files the engine holds no door to refuses.
 	Installed(ctx context.Context, path string) (bool, error)
+}
+
+// value: the files of a home, each named by a clean path below it, never absolute and never climbing: what is outside
+// the home is never reached, and no link is followed on the way.
+type Home interface {
+	// invariant: whether a folder is there; a link at it or on its way is an error, never a folder, and a file there is
+	// none.
+	Holds(ctx context.Context, folder string) (bool, error)
+	// invariant: a folder is made with every folder on its way that is not there; one there is kept as it is.
+	Make(ctx context.Context, folder string) error
+	// invariant: the folder goes with everything under it, or nothing goes, and a failure midway leaves nothing at its
+	// name; a link under it goes as a name and what it names is never reached, and a folder on another disk or a file
+	// of another account under it refuses it before anything goes.
+	Erase(ctx context.Context, folder string) error
+	// invariant: no file is lost: each is copied, held to the sum of its source, and landed at to where nothing is, in
+	// one rename; only then the source goes, a file changed since kept. Until it lands, an interruption included, the
+	// source is whole. A link or a file of a second name under from refuses it before anything is copied.
+	Move(ctx context.Context, from, to string) error
+	// invariant: the bytes of a plain file below the home, read with no program run, and false when nothing has that
+	// name; a link on its way, a file of a second name and a file past 64 KiB are errors.
+	Read(ctx context.Context, file string) ([]byte, bool, error)
+	// invariant: the clean path below the home of a whole path a tool's settings name, so an extension moves to where
+	// a tool keeps its files and never names that place itself; the home itself, a path outside it, and one that is
+	// not whole and clean are none, and one in a folder another program keeps in the home is an error. Make, Erase and
+	// Move refuse that error too, so nothing of another program's folder changes.
+	Within(ctx context.Context, path string) (string, bool, error)
 }
 
 // value: a plan of admin steps an extension declares, as the manifest of a plugin says `needs: sudo`: the steps that

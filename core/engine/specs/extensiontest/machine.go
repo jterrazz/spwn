@@ -4,6 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -22,12 +25,14 @@ type Machine struct {
 	name    string
 	of      extension.Extension
 	answers map[string]extension.Ran
+	on      *systems.System
 	system  *systems.Machine
 	Ran     []string
 
 	unplugged  bool
 	engine     int
 	guest      bool
+	fails      error
 	port       systemfiles.RootPort
 	configured map[string]string
 	remembered map[string][]json.RawMessage
@@ -49,8 +54,38 @@ func (m *Machine) Answer(output string, exit int, command ...string) *Machine {
 // before it left, and writes what it printed on its two streams, in that order; a run no case has said is an error
 // that names it, never an answer. What a proof lays is the state, never what a program prints.
 func (m *Machine) On(system systems.System) *Machine {
-	m.system = system.Boot(nil)
+	m.on, m.system = &system, nil
 	return m
+}
+
+// invariant: a machine on a fake system boots at its first run after `On` or `Homed`, so a home the proof gives it,
+// before or after, is the home of the booted system: its user's home is that folder, and its ground is the files laid there by then, each by
+// its path below it. A model's answers and the home the extension is handed name the same folder.
+func (m *Machine) booted() (*systems.Machine, error) {
+	if m.system != nil || m.on == nil {
+		return m.system, nil
+	}
+	system := *m.on
+	if m.home == "" {
+		m.system = system.Boot(nil)
+		return m.system, nil
+	}
+	ground := map[string]string{}
+	err := filepath.WalkDir(m.home, func(at string, entry fs.DirEntry, err error) error {
+		if err != nil || !entry.Type().IsRegular() {
+			return err
+		}
+		data, err := os.ReadFile(at)
+		below, _ := filepath.Rel(m.home, at)
+		ground[filepath.ToSlash(below)] = string(data)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	system.Ground.Home, system.Ground.Workdir = m.home, m.home
+	m.system = system.Boot(ground)
+	return m.system, nil
 }
 
 // invariant: an unplugged machine runs nothing: every command is an error, never an answer.
@@ -75,9 +110,53 @@ func (m *Machine) Hosted() *Machine {
 
 func (m *Machine) Guest() bool { return m.guest }
 
+// value: the home of the machine, a real folder of the proof held by the door of This Mac, so a link and a file of
+// two names are what they are on a disk, and on a fake system the home of its user; and the programs installed at
+// those paths. A machine of the kit has none until told, and is then one the engine holds no door to.
+func (m *Machine) Homed(root string, installed ...string) *Machine {
+	m.home, m.installed, m.system = root, installed, nil
+	return m
+}
+
+// value: a home that reads as Homed does and fails every change with why, as a disk gone midway does.
+func (m *Machine) HomedFailing(root string, why error) *Machine {
+	m.home, m.fails, m.system = root, why, nil
+	return m
+}
+
+func (m *Machine) Home(context.Context) (extension.Home, error) {
+	if m.home == "" {
+		return nil, host.Homeless.Of(m.name)
+	}
+	return m.held()
+}
+
+// invariant: the home of the machine is held as the engine holds This Mac's, so its folders and its plain files go
+// through one owner.
+func (m *Machine) held() (host.Held, error) {
+	files, err := system.Folder(m.home)
+	if err != nil {
+		return nil, err
+	}
+	if m.fails != nil {
+		files = failing{Files: files, why: m.fails}
+	}
+	return host.Home(m.home, files), nil
+}
+
+type failing struct {
+	systemfiles.Files
+	why error
+}
+
+func (f failing) Make(context.Context, string) error         { return f.why }
+func (f failing) Erase(context.Context, string) error        { return f.why }
+func (f failing) Move(context.Context, string, string) error { return f.why }
+
 // value: the machine's one port of root gives its rights, and writes on its line each step it is asked (`asked: `),
 // each command it runs as root (`root: `) and its end (`ended`); a command answers the exit it is told. With none told,
-// the port is the one a host has while no face draws its question, which refuses every plan.
+// the port is the one a host has while no face draws its question, which refuses every plan. As a host's port, it
+// holds one plan at a time: a plan asked while another holds is refused, where a host's would wait for it forever.
 func (m *Machine) Admitting(exit int) *Machine {
 	m.port = &admitting{machine: m, exit: exit}
 	return m
@@ -86,9 +165,14 @@ func (m *Machine) Admitting(exit int) *Machine {
 type admitting struct {
 	machine *Machine
 	exit    int
+	holding bool
 }
 
 func (p *admitting) Authorize(_ context.Context, steps []systemfiles.Admin) (systemfiles.Authorized, error) {
+	if p.holding {
+		return nil, errors.New("a plan asked while another holds root: a host's port waits for it to end")
+	}
+	p.holding = true
 	for _, step := range steps {
 		p.machine.Ran = append(p.machine.Ran, "asked: "+strings.Join(append([]string{step.Command.Program}, step.Command.Args...), " "))
 	}
@@ -101,6 +185,7 @@ func (p *admitting) Run(_ context.Context, command systemfiles.Command) (systemf
 }
 
 func (p *admitting) End(context.Context) error {
+	p.holding = false
 	p.machine.Ran = append(p.machine.Ran, "ended")
 	return nil
 }
@@ -127,14 +212,6 @@ func (r rootOnly) Root(ctx context.Context, name string) (extension.Rooted, erro
 	return host.Root(ctx, r.port, plan)
 }
 
-// value: the machine's home is a real folder, reached through the one door of files the engine opens on the home of
-// the Mac it runs on, links and all; and the programs installed at those paths. With no home, the machine is one the
-// engine holds no door to.
-func (m *Machine) Homed(folder string, installed ...string) *Machine {
-	m.home, m.installed = folder, installed
-	return m
-}
-
 // invariant: a file of the home is reached as the core hands it, scoped by what the extension declares, through the
 // real door of files.
 func (m *Machine) Read(ctx context.Context, folder, name string) ([]byte, error) {
@@ -154,49 +231,40 @@ func (m *Machine) Installed(ctx context.Context, path string) (bool, error) {
 // value: a handle that reaches the files of the home alone, as the engine's handle of the Mac it runs on does.
 type homeOnly struct {
 	extension.Machine
-	name      string
-	home      string
+	machine   *Machine
 	installed []string
 }
 
 func (m *Machine) door() homeOnly {
-	return homeOnly{name: m.name, home: m.home, installed: m.installed}
+	return homeOnly{machine: m, installed: m.installed}
 }
 
-func (h homeOnly) files() (systemfiles.Files, error) {
-	if h.home == "" {
-		return nil, systemfiles.NoDoor.Of(h.name)
+func (h homeOnly) files() (host.Held, error) {
+	if h.machine.home == "" {
+		return nil, systemfiles.NoDoor.Of(h.machine.name)
 	}
-	return system.Folder(h.home)
+	return h.machine.held()
 }
 
 func (h homeOnly) Read(ctx context.Context, folder, name string) ([]byte, error) {
-	files, err := h.files()
+	home, err := h.files()
 	if err != nil {
 		return nil, err
 	}
-	read, err := files.Read(ctx, folder+"/"+name, 1<<20)
-	if err != nil {
-		return nil, err
-	}
-	return read.Bytes, nil
+	return home.File(ctx, folder+"/"+name)
 }
 
 func (h homeOnly) Remove(ctx context.Context, folder, name string) error {
-	files, err := h.files()
+	home, err := h.files()
 	if err != nil {
 		return err
 	}
-	read, err := files.Read(ctx, folder+"/"+name, 1<<20)
-	if err != nil {
-		return err
-	}
-	return files.Remove(ctx, folder+"/"+name, read.Seen)
+	return home.Remove(ctx, folder+"/"+name)
 }
 
 func (h homeOnly) Installed(_ context.Context, path string) (bool, error) {
-	if h.home == "" {
-		return false, systemfiles.NoDoor.Of(h.name)
+	if h.machine.home == "" {
+		return false, systemfiles.NoDoor.Of(h.machine.name)
 	}
 	return slices.Contains(h.installed, path), nil
 }
@@ -234,8 +302,12 @@ func (m *Machine) Run(_ context.Context, command ...string) (extension.Ran, erro
 	}
 	line := strings.Join(command, " ")
 	m.Ran = append(m.Ran, line)
-	if m.system != nil {
-		answer, err := m.system.Run(command, "")
+	system, err := m.booted()
+	if err != nil {
+		return extension.Ran{}, err
+	}
+	if system != nil {
+		answer, err := system.Run(command, "")
 		if err != nil {
 			return extension.Ran{}, err
 		}

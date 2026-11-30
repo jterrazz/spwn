@@ -55,14 +55,41 @@ const (
 // code. The streams are exact.
 func TestEveryDeclaredOutcomeOfSetting(t *testing.T) {
 	store := fake.New(domain.Declared{Name: "timezone", Values: []string{"utc", "europe/paris"}})
-	given := []plugin.Effect{wallpaper}
-	kept, unkept := setting.Over(store, store, given), setting.Over(store, full{}, given)
+	given := []plugin.Effect{wallpaper, motd}
+	homes := homed(t, map[string]map[string]string{
+		"dev":  {},
+		"box":  {".motd": "# >>> spwn setting motd >>>\nhis\n"},
+		"cell": {".motd": "# >>> spwn setting motd >>>\nhi\n# <<< spwn setting motd <<<\n"},
+	})
+	kept, unkept := setting.Over(store, store, homes, given), setting.Over(store, full{}, homes, given)
 	dev := extensiontest.NewMachine("dev", kept).On(systems.Ubuntu().With(paint(), strip()))
 	papered := systems.Ubuntu().With(paint(), strip())
 	papered.Ground.Files[papered.Ground.Home+glued] = ""
 	lab := extensiontest.NewMachine("lab", kept).On(papered)
 	onFull := extensiontest.NewMachine("dev", unkept)
+	box, cell, here := extensiontest.NewMachine("box", kept), extensiontest.NewMachine("cell", kept), extensiontest.NewMachine(extension.ThisMac, kept)
+	for _, held := range []string{"box", "lab"} {
+		if err := store.Set(held, "motd", "hi"); err != nil {
+			t.Fatal(err)
+		}
+	}
 	outcomes := []outcome{
+		{"settings.set", "done, by the blocks of a setting given by code", dev, []string{"settings", "set", "dev", "motd", "hi"}, 0,
+			`{"machine":"dev","name":"motd","value":"hi","effect":"write the block of .motd"}` + "\n", ""},
+		{"settings.set", "done, a block already as Spwn writes it", dev, []string{"settings", "set", "dev", "motd", "hi"}, 0,
+			`{"machine":"dev","name":"motd","value":"hi","effect":"the block of .motd is already as Spwn writes it"}` + "\n", ""},
+		{"settings.unset", "done, by taking its block back", dev, []string{"settings", "unset", "dev", "motd"}, 0,
+			`{"machine":"dev","name":"motd","effect":"take the block of .motd back"}` + "\n", ""},
+		{"settings.set", "settings.damaged-block", box, []string{"settings", "set", "box", "motd", "hi"}, 2, "",
+			"settings.damaged-block: motd: .motd: the block setting motd is damaged: its start at line 1 never ends"},
+		{"settings.unset", "settings.damaged-block", box, []string{"settings", "unset", "box", "motd"}, 2, "",
+			"settings.damaged-block: motd: .motd: the block setting motd is damaged: its start at line 1 never ends"},
+		{"settings.set", "settings.owners-block", cell, []string{"settings", "set", "cell", "motd", "hey"}, 2, "", "settings.owners-block: motd: .motd"},
+		{"settings.set", "settings.no-home", lab, []string{"settings", "set", "lab", "motd", "hi"}, 1, "", "settings.no-home: motd on lab: no door reaches this home"},
+		{"settings.unset", "settings.no-home", lab, []string{"settings", "unset", "lab", "motd"}, 1, "", "settings.no-home: motd on lab: no door reaches this home"},
+		{"settings.set", "settings.not-here-yet", here, []string{"settings", "set", extension.ThisMac, "motd", "hi"}, 2, "", "settings.not-here-yet: motd"},
+		{"settings.unset", "settings.not-here-yet", here, []string{"settings", "unset", extension.ThisMac, "wallpaper"}, 2, "", "settings.not-here-yet: wallpaper"},
+
 		{"settings.set", "done", dev, []string{"settings", "set", "dev", "timezone", "utc"}, 0, `{"machine":"dev","name":"timezone","value":"utc","effect":"kept"}` + "\n", ""},
 		{"settings.set", "done, a second time", dev, []string{"settings", "set", "dev", "timezone", "europe/paris"}, 0,
 			`{"machine":"dev","name":"timezone","value":"europe/paris","effect":"kept"}` + "\n", ""},
@@ -116,5 +143,5 @@ func TestEveryDeclaredOutcomeOfSetting(t *testing.T) {
 // invariant: the brick gives through the API what an extension would, and passes the suite an extension passes.
 func TestTheBrickConformsToTheAPI(t *testing.T) {
 	store := fake.New()
-	extensiontest.Conforms(t, setting.Over(store, store, nil))
+	extensiontest.Conforms(t, setting.Over(store, store, nil, nil))
 }

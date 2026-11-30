@@ -3,6 +3,7 @@ package specs_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -249,13 +250,13 @@ func TestAKeepAwakeUntilAnHourOnBatteryAnswersThroughItsCommand(t *testing.T) {
 }
 
 // invariant: on a host whose port of root has no face to ask through, `--lid` is refused by the port, its named
-// refusal said whole, with the question that names both admin steps and their commands, before anything runs; the
+// refusal said whole, with the question that names its admin step and its command, before anything runs; the
 // keep-awake that held still holds.
 func TestALidHeldClosedIsRefusedByThePortOfRootOfAHostThatCannotAsk(t *testing.T) {
 	mac := extensiontest.NewMachine("mac", awake.Extension()).On(laptop(85, false, 0))
 	exit, answered, refused := mac.Command("awake", "keep", "mac", "4h", "--lid")
-	want := "awake.lid-refused: mac: system.root-refused: Spwn asks the rights of an administrator for this plan alone, to run keep the Mac awake with its lid closed (pmset -a disablesleep 1); let the Mac sleep again when its lid closes (pmset -a disablesleep 0)"
-	if exit != 2 || answered != "" || !strings.HasPrefix(refused, want) {
+	want := "awake.lid-refused: mac: system.root-refused: Spwn asks the rights of an administrator for this plan alone, to run keep the Mac awake with its lid closed (pmset -a disablesleep 1)"
+	if exit != 2 || answered != "" || !strings.HasPrefix(refused, want) || strings.Contains(refused, "disablesleep 0") {
 		t.Errorf("exit %d\n answered %q\n refused %q\n    want %q", exit, answered, refused, want)
 	}
 	if slices.ContainsFunc(mac.Ran, func(ran string) bool { return strings.HasPrefix(ran, "caffeinate") }) {
@@ -273,9 +274,10 @@ func TestALidHeldClosedIsRefusedByThePortOfRootOfAHostThatCannotAsk(t *testing.T
 	}
 }
 
-// invariant: with the rights given, the lid is one plan of two admin steps, asked once: the lid is held as root, then
-// the Mac by `caffeinate`, and however the keep-awake ends the lid sleeps again and the rights are given back.
-func TestALidHeldClosedIsOnePlanOfTwoAdminStepsGivenBackAtItsEnd(t *testing.T) {
+// invariant: with the rights given, the lid is held as root by a plan of its own, whose rights are given back at once,
+// then the Mac by `caffeinate`; however the keep-awake ends, the lid sleeps again by a second plan, asked on its own,
+// since no authorization outlives its plan.
+func TestALidHeldClosedAndLetSleepAgainAreTwoPlansEachAskedOnItsOwn(t *testing.T) {
 	a, mac := kept(), on(laptop(85, false, 0))
 	mac.Admitting(0)
 	shown, err := a.Keep(context.Background(), mac, contract.KeepInput{For: "4h", Lid: "true"})
@@ -285,22 +287,101 @@ func TestALidHeldClosedIsOnePlanOfTwoAdminStepsGivenBackAtItsEnd(t *testing.T) {
 	if _, err := a.Off(context.Background(), mac, contract.NoInput{}); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{batt, clock, "asked: pmset -a disablesleep 1", "asked: pmset -a disablesleep 0", "root: pmset -a disablesleep 1", "caffeinate -i -t 14400", "root: pmset -a disablesleep 0", "ended", batt, clock}
+	want := []string{batt, clock, "asked: pmset -a disablesleep 1", "root: pmset -a disablesleep 1", "ended", "caffeinate -i -t 14400", "asked: pmset -a disablesleep 0", "root: pmset -a disablesleep 0", "ended", batt, clock}
 	if !slices.Equal(mac.Ran, want) {
 		t.Errorf("ran %q\nwant %q", mac.Ran, want)
 	}
 }
 
-// invariant: a lid the Mac does not let be held, its rights given, fails in its own words: the engine lets the lid
-// sleep again and gives the rights back at once, and nothing holds the Mac.
+// invariant: a lid the Mac does not let be held, its rights given, fails in its own words: the rights are given back
+// at once, the lid is let sleep again by its own plan, and nothing holds the Mac.
 func TestALidTheMacDoesNotLetBeHeldGivesTheRightsBack(t *testing.T) {
 	a, mac := kept(), on(laptop(85, false, 0))
 	mac.Admitting(1)
 	if _, err := a.Keep(context.Background(), mac, contract.KeepInput{For: "4h", Lid: "true"}); err == nil || err.Error() != "awake.lid-not-held: mac: `pmset -a disablesleep 1` answered exit 1" {
 		t.Errorf("got %v", err)
 	}
-	if want := []string{batt, clock, "asked: pmset -a disablesleep 1", "asked: pmset -a disablesleep 0", "root: pmset -a disablesleep 1", "root: pmset -a disablesleep 0", "ended"}; !slices.Equal(mac.Ran, want) {
+	if want := []string{batt, clock, "asked: pmset -a disablesleep 1", "root: pmset -a disablesleep 1", "ended", "asked: pmset -a disablesleep 0", "root: pmset -a disablesleep 0", "ended"}; !slices.Equal(mac.Ran, want) {
 		t.Errorf("ran %q\nwant %q", mac.Ran, want)
+	}
+}
+
+// value: a machine whose holds last until their context ends, as `caffeinate` does on a real Mac, and say when each
+// one started.
+type holding struct {
+	*extensiontest.Machine
+	started chan struct{}
+}
+
+func (h holding) Run(ctx context.Context, command ...string) (extension.Ran, error) {
+	ran, err := h.Machine.Run(ctx, command...)
+	if command[0] == "caffeinate" {
+		h.started <- struct{}{}
+		<-ctx.Done()
+	}
+	return ran, err
+}
+
+// invariant: a second keep-awake with the lid closed, while the first still holds it, lets the first go and its lid
+// sleep again through its own plan before it asks for its own: the port of root, which holds one plan at a time, is
+// never asked while a plan holds it, and the engine that ends lets the second lid sleep again.
+func TestASecondLidHeldClosedLetsTheFirstGoBeforeItAsks(t *testing.T) {
+	ctx := context.Background()
+	mac := holding{Machine: extensiontest.NewMachine("mac", awake.Extension()).On(laptop(85, false, 0)).Admitting(0), started: make(chan struct{})}
+	a := application.New()
+	for _, term := range []string{"4h", "1h"} {
+		if _, err := a.Keep(ctx, mac, contract.KeepInput{For: term, Lid: "true"}); err != nil {
+			t.Fatalf("%s: %v", term, err)
+		}
+		<-mac.started
+	}
+	a.Ends(ctx)
+	hold, free := []string{"asked: pmset -a disablesleep 1", "root: pmset -a disablesleep 1", "ended"}, []string{"asked: pmset -a disablesleep 0", "root: pmset -a disablesleep 0", "ended"}
+	want := slices.Concat([]string{batt, clock}, hold, []string{"caffeinate -i -t 14400", batt, clock}, free, hold, []string{"caffeinate -i -t 3600"}, free)
+	if !slices.Equal(mac.Ran, want) {
+		t.Errorf("ran %q\nwant %q", mac.Ran, want)
+	}
+	if said, _ := mac.History(ctx, application.Lid); len(said) == 0 || string(said[len(said)-1]) != `{"held":false}` {
+		t.Errorf("the record after the end: %q", said)
+	}
+}
+
+// value: a machine whose port of root refuses the plan that holds the lid once told to, and gives every other.
+type refusing struct {
+	holding
+	refuses *bool
+}
+
+func (r refusing) Root(ctx context.Context, plan string) (extension.Rooted, error) {
+	if plan == application.HoldLid && *r.refuses {
+		return nil, errors.New("the owner did not give the rights")
+	}
+	return r.holding.Root(ctx, plan)
+}
+
+// invariant: a second keep-awake with the lid closed whose ask is refused leaves nothing held: the first, which held
+// the lid, was let go and its lid let sleep again before the ask, and the refusal says so in its sentence.
+func TestARefusedSecondLidSaysTheFirstWasLetGo(t *testing.T) {
+	ctx, refuses := context.Background(), false
+	mac := refusing{holding: holding{Machine: extensiontest.NewMachine("mac", awake.Extension()).On(laptop(85, false, 0)).Admitting(0), started: make(chan struct{})}, refuses: &refuses}
+	a := application.New()
+	if _, err := a.Keep(ctx, mac, contract.KeepInput{For: "4h", Lid: "true"}); err != nil {
+		t.Fatal(err)
+	}
+	<-mac.started
+	refuses = true
+	_, err := a.Keep(ctx, mac, contract.KeepInput{For: "1h", Lid: "true"})
+	if want := "awake.lid-refused: mac: the keep-awake that held the lid was let go first: the owner did not give the rights"; err == nil || err.Error() != want {
+		t.Errorf("got %v\nwant %s", err, want)
+	}
+	if n := len(mac.Ran); n < 3 || !slices.Equal(mac.Ran[n-3:], []string{"asked: pmset -a disablesleep 0", "root: pmset -a disablesleep 0", "ended"}) {
+		t.Errorf("the first lid was not let sleep again: %q", mac.Ran)
+	}
+	if shown, _ := a.Show(ctx, mac, contract.NoInput{}); shown.Kept != nil {
+		t.Errorf("a refused lid left a keep-awake held: %+v", shown.Kept)
+	}
+	if said, _ := mac.History(ctx, application.Lid); len(said) == 0 || string(said[len(said)-1]) != `{"held":false}` {
+		t.Errorf("the record after the refusal: %q", said)
 	}
 }
 

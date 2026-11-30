@@ -1,4 +1,4 @@
-awake/a-lid-held-closed-asks-once-and-sleeps-again-at-its-end.md
+awake/a-lid-held-closed-and-let-sleep-again-are-each-asked-on-their-own.md
 awake/no-keep-awake-outlives-the-engine.md
 device/a-mac-with-no-enclave-holds-no-device-key.md
 device/an-unattended-key-signs-with-no-presence-asked.md

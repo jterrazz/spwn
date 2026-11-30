@@ -1,0 +1,9 @@
+description: a cache the home's .npmrc sets as a whole path, spaces around its =, is that path made clean
+fixture: ./__fixtures__/elsewhere/
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: config get cache
+      exit: 0
+      stdout: |
+          /var/tmp/npm

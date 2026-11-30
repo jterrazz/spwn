@@ -53,18 +53,40 @@ func admin(e extension.Extension) string {
 	return ""
 }
 
-// value: the plan of that name the extension declares in `Admin`.
+// invariant: the engine checks and runs its own copy of the plans each extension declares in `Admin`, taken once as
+// the program is composed, before any check: what the extension still holds of them, changed after, never reaches
+// the port of root.
+func Hold(extensions ...extension.Extension) []extension.Extension {
+	held := make([]extension.Extension, len(extensions))
+	for i, e := range extensions {
+		if e.Admin != nil {
+			plans := make([]extension.AdminPlan, len(e.Admin))
+			for j, plan := range e.Admin {
+				plans[j] = owned(plan)
+			}
+			e.Admin = plans
+		}
+		held[i] = e
+	}
+	return held
+}
+
+func owned(plan extension.AdminPlan) extension.AdminPlan {
+	return extension.AdminPlan{Name: plan.Name, Does: slices.Clone(plan.Does), Undo: slices.Clone(plan.Undo)}
+}
+
+// value: the plan of that name the extension declares in `Admin`, as a copy of its own.
 func Plan(e extension.Extension, name string) (extension.AdminPlan, bool) {
 	at := slices.IndexFunc(e.Admin, func(plan extension.AdminPlan) bool { return plan.Name == name })
 	if at < 0 {
 		return extension.AdminPlan{}, false
 	}
-	return e.Admin[at], true
+	return owned(e.Admin[at]), true
 }
 
 // value: what is wrong with the folders of the home an extension says it reads and removes files of: one that is no
 // clean path below the home, or named twice; folders without the grant, or the grant with none.
-func home(e extension.Extension) string {
+func homeFolders(e extension.Extension) string {
 	granted := slices.Contains(e.Grants, extension.HomeFiles)
 	switch {
 	case granted && len(e.Home) == 0:
