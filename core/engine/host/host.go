@@ -219,8 +219,8 @@ func refusal(e extension.Extension) string {
 		if meta.Brick() != e.Name {
 			return fmt.Sprintf("the call %s is not named %s.<verb>", meta.Name, e.Name)
 		}
-		if slices.ContainsFunc(meta.Inputs, func(in call.Input) bool { return in.Name == "machine" }) {
-			return fmt.Sprintf("the call %s reads an input named machine, which the core reads first", meta.Name)
+		if slices.ContainsFunc(meta.Inputs, func(in call.Input) bool { return in.Name == "machine" || in.On }) {
+			return fmt.Sprintf("the call %s reads an input named machine, or the machine it acts on, which the core reads first", meta.Name)
 		}
 	}
 	for _, kind := range e.Kinds {

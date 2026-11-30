@@ -193,6 +193,28 @@ func TestASwitchAndTheWordsAreDerivedAndHeldAtComposition(t *testing.T) {
 	}]{"an argument after the words"}.bound(t)
 }
 
+// invariant: a brick of a space declares the machine its call acts on by `call:"on"`, typed `--on <machine>`; a
+// second one, or one written by a letter, is refused when the program is composed.
+func TestTheMachineACallActsOnIsDerivedAndHeldAtComposition(t *testing.T) {
+	type placed struct {
+		Machine string `json:"machine" call:"on" help:"the machine"`
+		Name    string `json:"name" call:"argument"`
+	}
+	inputs := call.Bind(call.Declaration[placed, greeting]{Name: "specimen.place"}, func(context.Context, placed) (greeting, error) {
+		return greeting{}, nil
+	}).Meta().Inputs
+	if want := []call.Input{{Name: "machine", On: true, Help: "the machine"}, {Name: "name", Argument: true}}; !reflect.DeepEqual(inputs, want) {
+		t.Errorf("got %+v, want %+v", inputs, want)
+	}
+	byLetter[struct {
+		Machine string `json:"machine" call:"on"`
+		Other   string `json:"other" call:"on"`
+	}]{"a second machine"}.bound(t)
+	byLetter[struct {
+		Machine string `json:"machine" call:"on" short:"o"`
+	}]{"a machine written by a letter"}.bound(t)
+}
+
 // invariant: a plan that reads what is asks a call that has no plan and is answered; asked while planning, the
 // same call is refused, since it has no plan to say.
 func TestAPlanReadsWhatIsThroughACallWithNoPlan(t *testing.T) {
