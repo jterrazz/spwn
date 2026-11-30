@@ -1,6 +1,9 @@
 package domain
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"slices"
 
 	"spwn.sh/core/machine/machinefile/contract"
@@ -16,4 +19,17 @@ func Ordered(declared, owned []string) ([]string, error) {
 		}
 	}
 	return keys, nil
+}
+
+// invariant: the digest names one plan: the machine, the file and every step in its order, each by its key, its
+// words, its command and whether it runs as root. Two plans that differ in any of them never share it, and the same
+// plan read twice gives it twice.
+func Digest(machine, file string, steps []contract.Step) string {
+	written, _ := json.Marshal(struct {
+		Machine string          `json:"machine"`
+		File    string          `json:"file"`
+		Steps   []contract.Step `json:"steps"`
+	}{machine, file, steps})
+	sum := sha256.Sum256(written)
+	return hex.EncodeToString(sum[:8])
 }

@@ -2,6 +2,9 @@ package specs_test
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -26,8 +29,8 @@ var greeting = extension.KeyOf("greeting", func(_ context.Context, machine exten
 // value: a key of the proofs whose two steps are admin steps: it wants one program installed and held, as root.
 var admin = extension.KeyOf("admin", func(_ context.Context, _ extension.Machine, wanted string) ([]extension.Step, error) {
 	return []extension.Step{
-		extension.Writes("install "+wanted+" as root", []string{"apt-get", "install", wanted}).AsRoot(),
-		extension.Writes("hold "+wanted+" as root", []string{"apt-mark", "hold", wanted}).AsRoot(),
+		extension.Writes("install "+wanted+" as root", []string{"apt-get", "install", wanted}, "/usr/bin/"+wanted).AsRoot(),
+		extension.WritesUnknown("hold "+wanted+" as root", []string{"apt-mark", "hold", wanted}, "apt says no file").AsRoot(),
 	}, nil
 })
 
@@ -86,8 +89,24 @@ const (
 	unreadable = "machinefile.unreadable: system.outside: ../Machinefile"
 )
 
-// invariant: every declared outcome of the two calls, once, through the command derived from their declaration, on
-// machines held in memory, over the files of a project held behind the door: `dev` follows no file, `lab` follows `Machinefile`. What it answers is exact, but for the words of the YAML reader.
+// value: the digest of a plan as the brick must name it, written here again from the steps so a plan that changes in
+// any word changes it: the first 8 bytes of the SHA-256 of the machine, the file and the steps as JSON.
+func digest(machine, file string, steps ...contract.Step) string {
+	if steps == nil {
+		steps = []contract.Step{}
+	}
+	written, _ := json.Marshal(struct {
+		Machine string          `json:"machine"`
+		File    string          `json:"file"`
+		Steps   []contract.Step `json:"steps"`
+	}{machine, file, steps})
+	sum := sha256.Sum256(written)
+	return hex.EncodeToString(sum[:8])
+}
+
+// invariant: every declared outcome of the five calls, once, through the command derived from their declaration, on
+// machines held in memory, over the files of a project held behind the door: `dev` follows no file, `lab` follows
+// `Machinefile`, `fen` is made to follow one and to stop. What it answers is exact, but for the words of the YAML reader.
 func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 	project := systemfake.NewFiles()
 	for name, content := range files {
@@ -97,6 +116,15 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 	part := machinefile.Compose(project, []extension.Key{greeting, admin}, root.port)
 	system := systems.Ubuntu().With(say())
 	dev := extensiontest.NewMachine("dev", part).On(system)
+	hello := func(machine string) contract.Step {
+		return contract.Step{Key: "greeting", Does: "say hello to " + machine, Run: "say hello"}
+	}
+	git := []contract.Step{
+		{Key: "admin", Does: "install git as root", Run: "apt-get install git", Root: true},
+		{Key: "admin", Does: "hold git as root", Run: "apt-mark hold git", Root: true},
+		hello("dev"),
+	}
+	seen := digest("dev", "Machinefile", hello("dev"))
 	outcomes := []struct {
 		call     string
 		outcome  string
@@ -105,51 +133,83 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		answered string
 		refused  string
 	}{
-		{"machinefile.plan", "done", []string{"machinefile", "plan", "dev"}, 0,
-			`{"machine":"dev","file":"Machinefile","steps":[{"key":"greeting","does":"say hello to dev","run":"say hello"}]}` + "\n", ""},
-		{"machinefile.plan", "done, with nothing to do", []string{"machinefile", "plan", "dev", "--file", "quiet.yaml"}, 0,
-			`{"machine":"dev","file":"quiet.yaml","steps":[]}` + "\n", ""},
-		{"machinefile.plan", "machinefile.no-file", []string{"machinefile", "plan", "dev", "--file", "absent.yaml"}, 2, "", noFile},
-		{"machinefile.plan", "machinefile.bad-file", []string{"machinefile", "plan", "dev", "--file", "broken.yaml"}, 2, "", badFile},
-		{"machinefile.plan", "machinefile.unreadable", []string{"machinefile", "plan", "dev", "--file", "../Machinefile"}, 2, "", unreadable},
-		{"machinefile.plan", "machinefile.unknown-key", []string{"machinefile", "plan", "dev", "--file", "stranger.yaml"}, 2, "", unknownKey},
-		{"machinefile.plan", "machinefile.key-refused", []string{"machinefile", "plan", "dev", "--file", "wrong.yaml"}, 2, "", refused},
+		{"machinefile.plan", "done", []string{"machinefile", "plan", "lab"}, 0,
+			`{"machine":"lab","file":"Machinefile","steps":[{"key":"greeting","does":"say hello to lab","run":"say hello"}],"digest":"` + digest("lab", "Machinefile", hello("lab")) + `"}` + "\n", ""},
+		{"machinefile.plan", "done, with nothing to do", []string{"machinefile", "plan", "dev", "quiet.yaml"}, 0,
+			`{"machine":"dev","file":"quiet.yaml","steps":[],"digest":"` + digest("dev", "quiet.yaml") + `"}` + "\n", ""},
+		{"machinefile.plan", "machinefile.follows-none", []string{"machinefile", "plan", "dev"}, 2, "", "machinefile.follows-none: dev"},
+		{"machinefile.plan", "machinefile.no-file", []string{"machinefile", "plan", "dev", "absent.yaml"}, 2, "", noFile},
+		{"machinefile.plan", "machinefile.bad-file", []string{"machinefile", "plan", "dev", "broken.yaml"}, 2, "", badFile},
+		{"machinefile.plan", "machinefile.unreadable", []string{"machinefile", "plan", "dev", "../Machinefile"}, 2, "", unreadable},
+		{"machinefile.plan", "machinefile.unknown-key", []string{"machinefile", "plan", "dev", "stranger.yaml"}, 2, "", unknownKey},
+		{"machinefile.plan", "machinefile.key-refused", []string{"machinefile", "plan", "dev", "wrong.yaml"}, 2, "", refused},
 
-		{"machinefile.apply", "confirmation.needed", []string{"machinefile", "apply", "dev"}, 2, "",
+		{"machinefile.apply", "confirmation.needed", []string{"machinefile", "apply", "dev", "Machinefile"}, 2, "",
 			"confirmation.needed: the machine is changed as the plan of Machinefile lists"},
-		{"machinefile.apply", "done", []string{"machinefile", "apply", "dev", "--yes"}, 0,
-			`{"machine":"dev","file":"Machinefile","steps":[{"key":"greeting","does":"say hello to dev","output":"hello"}]}` + "\n", ""},
-		{"machinefile.apply", "machinefile.no-file", []string{"machinefile", "apply", "dev", "--file", "absent.yaml", "--yes"}, 2, "", noFile},
-		{"machinefile.apply", "machinefile.bad-file", []string{"machinefile", "apply", "dev", "--file", "broken.yaml", "--yes"}, 2, "", badFile},
-		{"machinefile.apply", "machinefile.unreadable", []string{"machinefile", "apply", "dev", "--file", "../Machinefile", "--yes"}, 2, "", unreadable},
-		{"machinefile.apply", "machinefile.unknown-key", []string{"machinefile", "apply", "dev", "--file", "stranger.yaml", "--yes"}, 2, "", unknownKey},
-		{"machinefile.apply", "machinefile.key-refused", []string{"machinefile", "apply", "dev", "--file", "wrong.yaml", "--yes"}, 2, "", refused},
-		{"machinefile.apply", "machinefile.step-failed", []string{"machinefile", "apply", "dev", "--file", "loud.yaml", "--yes"}, 1, "",
+		{"machinefile.apply", "done", []string{"machinefile", "apply", "dev", "Machinefile", "--yes"}, 0,
+			`{"machine":"dev","file":"Machinefile","steps":[{"key":"greeting","does":"say hello to dev","output":"hello"}],"digest":"` + seen + `"}` + "\n", ""},
+		{"machinefile.apply", "done, the plan read run", []string{"machinefile", "apply", "dev", "Machinefile", "--seen", seen, "--yes"}, 0,
+			`{"machine":"dev","file":"Machinefile","steps":[{"key":"greeting","does":"say hello to dev","output":"hello"}],"digest":"` + seen + `"}` + "\n", ""},
+		{"machinefile.apply", "machinefile.plan-changed", []string{"machinefile", "apply", "dev", "loud.yaml", "--seen", seen, "--yes"}, 2, "",
+			"machinefile.plan-changed: " + seen},
+		{"machinefile.apply", "machinefile.follows-none", []string{"machinefile", "apply", "dev", "--yes"}, 2, "", "machinefile.follows-none: dev"},
+		{"machinefile.apply", "machinefile.no-file", []string{"machinefile", "apply", "dev", "absent.yaml", "--yes"}, 2, "", noFile},
+		{"machinefile.apply", "machinefile.bad-file", []string{"machinefile", "apply", "dev", "broken.yaml", "--yes"}, 2, "", badFile},
+		{"machinefile.apply", "machinefile.unreadable", []string{"machinefile", "apply", "dev", "../Machinefile", "--yes"}, 2, "", unreadable},
+		{"machinefile.apply", "machinefile.unknown-key", []string{"machinefile", "apply", "dev", "stranger.yaml", "--yes"}, 2, "", unknownKey},
+		{"machinefile.apply", "machinefile.key-refused", []string{"machinefile", "apply", "dev", "wrong.yaml", "--yes"}, 2, "", refused},
+		{"machinefile.apply", "machinefile.step-failed", []string{"machinefile", "apply", "dev", "loud.yaml", "--yes"}, 1, "",
 			"machinefile.step-failed: greeting: say shout to dev (exit 1)"},
-		{"machinefile.apply", "machinefile.follows-another", []string{"machinefile", "apply", "lab", "--file", "quiet.yaml", "--yes"}, 2, "",
+		{"machinefile.apply", "machinefile.follows-another", []string{"machinefile", "apply", "lab", "quiet.yaml", "--yes"}, 2, "",
 			"machinefile.follows-another: Machinefile"},
 		{"machinefile.apply", "done, on a machine that follows the file it is given", []string{"machinefile", "apply", "lab", "--yes"}, 0,
-			`{"machine":"lab","file":"Machinefile","steps":[{"key":"greeting","does":"say hello to lab","output":"hello"}]}` + "\n", ""},
+			`{"machine":"lab","file":"Machinefile","steps":[{"key":"greeting","does":"say hello to lab","output":"hello"}],"digest":"` + digest("lab", "Machinefile", hello("lab")) + `"}` + "\n", ""},
 
-		{"machinefile.plan", "done, its admin steps named", []string{"machinefile", "plan", "dev", "--file", "admin.yaml"}, 0,
-			`{"machine":"dev","file":"admin.yaml","steps":[{"key":"admin","does":"install git as root","run":"apt-get install git","root":true},{"key":"admin","does":"hold git as root","run":"apt-mark hold git","root":true},{"key":"greeting","does":"say hello to dev","run":"say hello"}]}` + "\n", ""},
-		{"machinefile.apply", "done, its two admin steps asked for once", []string{"machinefile", "apply", "dev", "--file", "admin.yaml", "--yes"}, 0,
-			`{"machine":"dev","file":"admin.yaml","steps":[{"key":"admin","does":"install git as root","output":"as root"},{"key":"admin","does":"hold git as root","output":"as root"},{"key":"greeting","does":"say hello to dev","output":"hello"}]}` + "\n", ""},
-		{"machinefile.apply", "machinefile.root-refused", []string{"machinefile", "apply", "dev", "--file", "refused.yaml", "--yes"}, 2, "",
+		{"machinefile.plan", "done, its admin steps named", []string{"machinefile", "plan", "dev", "admin.yaml"}, 0,
+			`{"machine":"dev","file":"admin.yaml","steps":[{"key":"admin","does":"install git as root","run":"apt-get install git","root":true},{"key":"admin","does":"hold git as root","run":"apt-mark hold git","root":true},{"key":"greeting","does":"say hello to dev","run":"say hello"}],"digest":"` + digest("dev", "admin.yaml", git...) + `"}` + "\n", ""},
+		{"machinefile.apply", "done, its two admin steps asked for once", []string{"machinefile", "apply", "dev", "admin.yaml", "--yes"}, 0,
+			`{"machine":"dev","file":"admin.yaml","steps":[{"key":"admin","does":"install git as root","output":"as root"},{"key":"admin","does":"hold git as root","output":"as root"},{"key":"greeting","does":"say hello to dev","output":"hello"}],"digest":"` + digest("dev", "admin.yaml", git...) + `"}` + "\n", ""},
+		{"machinefile.apply", "machinefile.root-refused", []string{"machinefile", "apply", "dev", "refused.yaml", "--yes"}, 2, "",
 			"machinefile.root-refused: dev: system.root-refused: the owner"},
-		{"machinefile.apply", "machinefile.root-kept", []string{"machinefile", "apply", "dev", "--file", "kept.yaml", "--yes"}, 1, "",
+		{"machinefile.apply", "machinefile.root-kept", []string{"machinefile", "apply", "dev", "kept.yaml", "--yes"}, 1, "",
 			"machinefile.root-kept: dev: system.root-kept: /usr/bin/sudo"},
+
+		{"machinefile.diff", "done", []string{"machinefile", "diff", "lab"}, 0,
+			`{"machine":"lab","file":"Machinefile","rows":[{"key":"greeting","state":"changed","steps":[{"key":"greeting","does":"say hello to lab","run":"say hello"}]}]}` + "\n", ""},
+		{"machinefile.diff", "done, a key present", []string{"machinefile", "diff", "dev", "quiet.yaml"}, 0,
+			`{"machine":"dev","file":"quiet.yaml","rows":[{"key":"greeting","state":"present"}]}` + "\n", ""},
+		{"machinefile.diff", "done, with the files", []string{"machinefile", "diff", "dev", "admin.yaml", "--files"}, 0,
+			`{"machine":"dev","file":"admin.yaml","rows":[{"key":"admin","state":"changed","steps":[{"key":"admin","does":"install git as root","run":"apt-get install git","root":true},{"key":"admin","does":"hold git as root","run":"apt-mark hold git","root":true}],"writes":[{"does":"install git as root","files":["/usr/bin/git"]},{"does":"hold git as root","unknown":"apt says no file"}]},{"key":"greeting","state":"changed","steps":[{"key":"greeting","does":"say hello to dev","run":"say hello"}],"writes":[{"does":"say hello to dev"}]}]}` + "\n", ""},
+		{"machinefile.diff", "machinefile.follows-none", []string{"machinefile", "diff", "dev"}, 2, "", "machinefile.follows-none: dev"},
+		{"machinefile.diff", "machinefile.no-file", []string{"machinefile", "diff", "dev", "absent.yaml"}, 2, "", noFile},
+		{"machinefile.diff", "machinefile.bad-file", []string{"machinefile", "diff", "dev", "broken.yaml"}, 2, "", badFile},
+		{"machinefile.diff", "machinefile.unreadable", []string{"machinefile", "diff", "dev", "../Machinefile"}, 2, "", unreadable},
+		{"machinefile.diff", "machinefile.unknown-key", []string{"machinefile", "diff", "dev", "stranger.yaml"}, 2, "", unknownKey},
+		{"machinefile.diff", "machinefile.key-refused", []string{"machinefile", "diff", "dev", "wrong.yaml"}, 2, "", refused},
+
+		{"machinefile.follow", "machinefile.no-file", []string{"machinefile", "follow", "fen", "absent.yaml"}, 2, "", noFile},
+		{"machinefile.follow", "machinefile.bad-file", []string{"machinefile", "follow", "fen", "broken.yaml"}, 2, "", badFile},
+		{"machinefile.follow", "machinefile.unreadable", []string{"machinefile", "follow", "fen", "../Machinefile"}, 2, "", unreadable},
+		{"machinefile.follow", "machinefile.unknown-key", []string{"machinefile", "follow", "fen", "stranger.yaml"}, 2, "", unknownKey},
+		{"machinefile.plan", "machinefile.follows-none, after every refused follow", []string{"machinefile", "plan", "fen"}, 2, "", "machinefile.follows-none: fen"},
+		{"machinefile.follow", "done", []string{"machinefile", "follow", "fen", "quiet.yaml"}, 0, `{"machine":"fen","file":"quiet.yaml","was":""}` + "\n", ""},
+		{"machinefile.follow", "done, from another file", []string{"machinefile", "follow", "fen", "Machinefile"}, 0, `{"machine":"fen","file":"Machinefile","was":"quiet.yaml"}` + "\n", ""},
+		{"machinefile.plan", "done, of the file followed", []string{"machinefile", "plan", "fen"}, 0,
+			`{"machine":"fen","file":"Machinefile","steps":[{"key":"greeting","does":"say hello to fen","run":"say hello"}],"digest":"` + digest("fen", "Machinefile", hello("fen")) + `"}` + "\n", ""},
+		{"machinefile.unfollow", "confirmation.needed", []string{"machinefile", "unfollow", "fen"}, 2, "",
+			"confirmation.needed: the machine is no longer brought to what its file says; nothing installed is removed"},
+		{"machinefile.unfollow", "done", []string{"machinefile", "unfollow", "fen", "--yes"}, 0, `{"machine":"fen","file":"","was":"Machinefile"}` + "\n", ""},
+		{"machinefile.unfollow", "done, following none", []string{"machinefile", "unfollow", "fen", "--yes"}, 0, `{"machine":"fen","file":"","was":""}` + "\n", ""},
+		{"machinefile.plan", "machinefile.follows-none, once unfollowed", []string{"machinefile", "plan", "fen"}, 2, "", "machinefile.follows-none: fen"},
 	}
 	lab := extensiontest.NewMachine("lab", part).On(system)
+	fen := extensiontest.NewMachine("fen", part).On(system)
 	if err := extension.Remember(context.Background(), lab, contract.Follows, contract.Followed{File: "Machinefile"}); err != nil {
 		t.Fatal(err)
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {
-		on := dev
-		if o.args[2] == "lab" {
-			on = lab
-		}
+		on := map[string]*extensiontest.Machine{"dev": dev, "lab": lab, "fen": fen}[o.args[2]]
 		exit, answered, refused := on.Command(o.args...)
 		tail := o.outcome == "machinefile.bad-file" && strings.HasPrefix(refused, badFile)
 		if exit != o.exit || answered != o.answered || refused != o.refused && !tail {
@@ -157,8 +217,11 @@ func TestEveryDeclaredOutcomeOfMachinefile(t *testing.T) {
 		}
 		proven[o.call+" "+o.outcome] = true
 	}
-	if !slices.Equal(dev.Ran, []string{"say hello", "say shout", "say hello"}) {
-		t.Errorf("a plan ran a command, an apply ran more than its steps, or a refused one ran any: %q", dev.Ran)
+	if !slices.Equal(dev.Ran, []string{"say hello", "say hello", "say shout", "say hello"}) {
+		t.Errorf("a plan or a diff ran a command, an apply ran more than its steps, or a refused one ran any: %q", dev.Ran)
+	}
+	if len(fen.Ran) > 0 {
+		t.Errorf("following or unfollowing a file ran %q", fen.Ran)
 	}
 	asked := [][]string{
 		{"admin: install git as root (apt-get install git)", "admin: hold git as root (apt-mark hold git)"},

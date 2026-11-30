@@ -44,7 +44,7 @@ export const questions: Readonly<Record<string, Question>> = {
     },
     'machinefile.unfollow': {
         detail: 'The machine is no longer brought to what the file says.',
-        loses: 'The link between the machine and the file.',
+        loses: 'The link between the machine and the file; nothing installed is removed.',
         title: 'Stop following this Machinefile?',
     },
     'machines.cleanup': {

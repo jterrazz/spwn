@@ -1,5 +1,5 @@
 brick: provisioning
-purpose: 'Plans and applies a Machinefile to a machine, and says where the machine has drifted from it.'
+purpose: 'Moves the plugins a Machinefile lists as far as their ranges allow, and brings a followed machine to its file every night.'
 status: outline
 language: go
 needs:
@@ -9,53 +9,22 @@ needs:
     - core/machine/plugin
 publishes:
     calls:
-        - machinefile.diff
         - machinefile.update
-        - machinefile.follow
-        - machinefile.unfollow
         - provisioning.nightly
     far:
-        - machinefile.diff
         - machinefile.update
-        - machinefile.follow
-        - machinefile.unfollow
         - provisioning.nightly
     plans:
         - machinefile.update
-        - machinefile.follow
-        - machinefile.unfollow
-    confirms:
-        - machinefile.unfollow
-    checks:
-        - drift
     inputs:
-        machinefile.diff:
-            - { name: machinefile, as: argument, of: machinefile }
-            - { name: files, as: switch }
         machinefile.update:
             - { name: machinefile, as: argument, of: machinefile }
-        machinefile.follow:
-            - { name: machinefile, as: argument, of: machinefile, required: true, subject: true }
-            - { name: nightly, as: option, takes: time }
-            - { name: no-nightly, as: switch }
-        machinefile.unfollow: []
         provisioning.nightly: []
     records:
         - provisioning.installed
-        - provisioning.blocks
-        - provisioning.applies
         - provisioning.night
-        - provisioning.bound
     uncommanded:
-        provisioning.nightly: 'the command `machinefile follow`, which sets the hour of the night, and the clock of the engine, which runs it'
+        provisioning.nightly: 'the option `--nightly` of `machinefile follow`, which sets the hour of the night, and the clock of the engine, which runs it'
     refuses:
-        machinefile.diff: []
         machinefile.update: []
-        machinefile.follow: []
-        machinefile.unfollow: []
         provisioning.nightly: []
-    questions:
-        machinefile.unfollow:
-            title: 'Stop following this Machinefile?'
-            detail: 'The machine is no longer brought to what the file says.'
-            loses: 'The link between the machine and the file.'

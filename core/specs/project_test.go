@@ -63,7 +63,10 @@ func untouched(t *testing.T, outside string) {
 // absolute, a link out, a second name of a file outside, a folder swapped for a link while it is read, and the folder of the project swapped for a link after the program
 // started: each is refused in the words of the API, and nothing outside is read, so no plan says what it holds.
 func TestAProjectStaysInsideItsFolder(t *testing.T) {
-	const refused = "machinefile.unreadable: "
+	const (
+		refused = "machinefile.unreadable: "
+		ours    = `{"machine":"dev","file":"Machinefile","steps":[{"key":"example","does":"say ours","run":"motd"}],"digest":"`
+	)
 	for _, escape := range []struct {
 		does string
 		lay  func(t *testing.T, project, outside string) string
@@ -95,7 +98,7 @@ func TestAProjectStaysInsideItsFolder(t *testing.T) {
 		t.Run(escape.does+" is refused, and nothing outside is read", func(t *testing.T) {
 			on, outside := beside(t)
 			file := escape.lay(t, on.world.Project, outside)
-			exit, answered, said := composed(t, on)("machinefile", "plan", "dev", "--file", file)
+			exit, answered, said := composed(t, on)("machinefile", "plan", "dev", file)
 			if exit != 2 || answered != "" || said != refused+escape.says+": "+file {
 				t.Errorf("exit %d, answered %q, refused %q", exit, answered, said)
 			}
@@ -128,7 +131,7 @@ func TestAProjectStaysInsideItsFolder(t *testing.T) {
 		}()
 		through := 0
 		for range 500 {
-			if _, answered, said := told("machinefile", "plan", "dev", "--file", "conf/Machinefile"); strings.Contains(answered+said, "stolen") {
+			if _, answered, said := told("machinefile", "plan", "dev", "conf/Machinefile"); strings.Contains(answered+said, "stolen") {
 				through++
 			}
 		}
@@ -151,16 +154,16 @@ func TestAProjectStaysInsideItsFolder(t *testing.T) {
 		if err := os.Symlink(outside, project); err != nil {
 			t.Fatal(err)
 		}
-		exit, answered, said := told("machinefile", "plan", "dev")
-		if exit != 0 || answered != `{"machine":"dev","file":"Machinefile","steps":[{"key":"example","does":"say ours","run":"motd"}]}`+"\n" || said != "" {
+		exit, answered, said := told("machinefile", "plan", "dev", "Machinefile")
+		if exit != 0 || !strings.HasPrefix(answered, ours) || said != "" {
 			t.Errorf("exit %d, answered %q, refused %q", exit, answered, said)
 		}
 		untouched(t, outside)
 	})
 	t.Run("a file of the project is still read by its name below the folder", func(t *testing.T) {
 		on, _ := beside(t)
-		exit, answered, said := composed(t, on)("machinefile", "plan", "dev")
-		if exit != 0 || answered != `{"machine":"dev","file":"Machinefile","steps":[{"key":"example","does":"say ours","run":"motd"}]}`+"\n" || said != "" {
+		exit, answered, said := composed(t, on)("machinefile", "plan", "dev", "Machinefile")
+		if exit != 0 || !strings.HasPrefix(answered, ours) || said != "" {
 			t.Errorf("exit %d, answered %q, refused %q", exit, answered, said)
 		}
 	})
