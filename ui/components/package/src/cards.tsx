@@ -48,6 +48,7 @@ type Card = {
     readonly mark: ReactNode;
     readonly press?: () => void;
     readonly preview?: ReactNode;
+    readonly toggle?: { readonly on: boolean; readonly switch: ReactNode };
     readonly trailing?: string;
 };
 
@@ -71,11 +72,12 @@ function One({ card }: { readonly card: Card }): ReactElement {
         >
             <div className="ui-card-head">
                 {card.bare ? card.mark : <span className="ui-mark">{card.mark}</span>}
-                <div>
+                <div data-off={card.toggle?.on === false ? true : undefined}>
                     <b>{card.label}</b>
                     <span className="ui-quiet">{card.line}</span>
                 </div>
                 {card.badge}
+                {card.toggle?.switch}
                 {card.trailing === undefined ? undefined : (
                     <span className="ui-dim">{card.trailing}</span>
                 )}
@@ -97,8 +99,9 @@ function One({ card }: { readonly card: Card }): ReactElement {
 
 /**
  * Cards, so many `across` a line. Each is a thing by its name: its mark, on a tile unless it is `bare`, its name
- * over one line, the badge of its state, what it shows in a well, a few figures each under its title, and, on a
- * card that is one row, what is said at its end. A card with somewhere to go is pressed, by the pointer or by Enter.
+ * over one line, the badge of its state, the switch at its end, its name quiet while that switch is off, what it shows
+ * in a well, a few figures each under its title, and, on a card that is one row, what is said at its end. A card with
+ * somewhere to go is pressed, by the pointer or by Enter.
  */
 export function Cards({
     across,

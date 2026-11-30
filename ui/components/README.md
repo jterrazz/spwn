@@ -11,6 +11,8 @@ A page of the desktop has a frame only Spwn draws, and a body made of these. The
 | `Segment` | a few options side by side, one of them picked                                    |
 | `Spark`   | a small series of bars, then its figure                                           |
 | `Meter`   | a share drawn as a bar, then its figure                                           |
+| `Shares`  | a whole cut in its shares as one bar, then each by its label and what it holds    |
+| `Switch`  | a switch, on or off, named for a reader of the screen                             |
 | `Tiles`   | a row of summaries, four to a line: a figure, its unit, a line, a series if given |
 | `Briefs`  | one compact line of titles and their few words, or one sentence when it has none  |
 | `Table`   | rows under a title, and one sentence in their place when there is none            |
@@ -26,6 +28,7 @@ Still false: the colours and sizes these are drawn with are read from the host's
 ## Owns
 
 - `package/src/blocks.tsx`: the blocks a body is made of, and what a cell of a table is drawn with.
+- `package/src/shares.tsx`: a whole in its shares.
 - `package/src/table.tsx`: the table, and a row of it.
 - `package/src/states.tsx`: what stands in place of a body that is being read, or that has nothing to draw.
 - `package/src/components.css`: how each is drawn, every class under the prefix `ui-`.

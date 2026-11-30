@@ -10,6 +10,7 @@ export {
     Switch,
     Tiles,
 } from './blocks.tsx';
+export { Shares } from './shares.tsx';
 export type { Tone } from './blocks.tsx';
 export { Cards, Facts, Form, Well } from './cards.tsx';
 export { Chip, Code, Files, Holds } from './files.tsx';

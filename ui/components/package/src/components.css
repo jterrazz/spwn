@@ -682,6 +682,54 @@
     display: block;
 }
 
+.ui-card-head > div[data-off] b {
+    color: var(--t3);
+}
+
+.ui-share {
+    display: flex;
+    gap: 2px;
+    height: 16px;
+    overflow: hidden;
+    border-radius: 6px;
+}
+
+.ui-share i {
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 2px;
+    background: var(--c, var(--t4));
+}
+
+.ui-share .ui-rest {
+    background: var(--s2);
+}
+
+.ui-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    color: var(--t2);
+    font-size: 12px;
+}
+
+.ui-shared {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    font-weight: 500;
+    vertical-align: middle;
+}
+
+.ui-shared i {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin: 0 4px;
+    border-radius: 2px;
+    background: var(--c, var(--t4));
+}
+
 .ui-well {
     display: flex;
     position: relative;
@@ -843,6 +891,11 @@
 
 .ui-switch[aria-checked='true']::after {
     transform: translateX(12px);
+}
+
+.ui-switch:disabled {
+    cursor: default;
+    opacity: 0.6;
 }
 
 .ui-code {
