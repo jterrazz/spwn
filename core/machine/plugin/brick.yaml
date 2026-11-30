@@ -1,13 +1,12 @@
-brick: app
-purpose: 'The software installed on a machine, by the method its store entry names.'
-status: outline
+brick: plugin
+purpose: 'What a plugin brings to a machine: the order plugins are installed in, the method each app is installed by, and the record of what an install added.'
+status: living
 language: go
 needs:
-    - core/machine/machinefile
-    - core/machine/machine
-    - core/machine/setting
+    - core/kernel/failure
 publishes:
-    calls:
+    calls: []
+    owed:
         - plugins.list
         - plugins.show
         - plugins.install

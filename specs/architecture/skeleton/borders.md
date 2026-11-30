@@ -1477,6 +1477,7 @@ flowchart BT
         core_machine_machine["machine"]
         core_machine_machinefile["machinefile"]
         core_machine_overview["overview"]
+        core_machine_plugin["plugin"]
         core_machine_setting["setting"]
     end
 

@@ -497,6 +497,10 @@ failure navigation.unsound
 failure permissions.already-granted
 failure permissions.no-permission
 failure permissions.not-opened
+failure plugin.cycle
+failure plugin.no-method
+failure plugin.record-unreadable
+failure plugin.unknown
 failure record.damaged
 failure record.unfit
 failure settings.bad-value
