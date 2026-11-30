@@ -7,8 +7,8 @@ import (
 	"spwn.sh/primitives/quality/internal/domain"
 )
 
-func TestADebtIsALineThatNamesARuleAFileAndHowManyTimes(t *testing.T) {
-	debts, err := domain.Owed("T-02 core/a_test.go 3\n\nT-05 core/b_test.go 1\n")
+func TestADebtIsALineThatNamesARuleAFileHowManyTimesItsOwnerAndWhy(t *testing.T) {
+	debts, err := domain.Owed("T-02 core/a_test.go 3 S3-04 a timing proof\n\nT-05 core/b_test.go 1 S4-09a a model of a system\n")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -16,10 +16,13 @@ func TestADebtIsALineThatNamesARuleAFileAndHowManyTimes(t *testing.T) {
 		t.Fatalf("read %v", debts)
 	}
 	for _, refused := range []struct{ text, says string }{
-		{"T-02 core/a_test.go\n", "line 1: a debt is `<rule> <file> <count>`"},
-		{"T-02 core/a_test.go zero\n", "line 1: the count of a debt is a number above zero"},
-		{"T-02 core/a_test.go 0\n", "line 1: the count of a debt is a number above zero"},
-		{"T-02 b 1\nT-02 b 2\n", "line 2: the debt of T-02 in b is written twice"},
+		{"T-02 core/a_test.go\n", "line 1: a debt is `<rule> <file> <count> <lot> <reason>`"},
+		{"T-02 core/a_test.go 3\n", "line 1: a debt is `<rule> <file> <count> <lot> <reason>`"},
+		{"T-02 core/a_test.go 3 S3-04\n", "line 1: a debt is `<rule> <file> <count> <lot> <reason>`"},
+		{"T-02 core/a_test.go zero S3-04 why\n", "line 1: the count of a debt is a number above zero"},
+		{"T-02 core/a_test.go 0 S3-04 why\n", "line 1: the count of a debt is a number above zero"},
+		{"T-02 core/a_test.go 1 later why\n", "line 1: the owner of a debt is a lot, as `S4-09`"},
+		{"T-02 b 1 S3-04 why\nT-02 b 2 S3-04 why\n", "line 2: the debt of T-02 in b is written twice"},
 	} {
 		if _, err := domain.Owed(refused.text); err == nil || err.Error() != refused.says {
 			t.Errorf("%q: got %v, want %q", refused.text, err, refused.says)
@@ -28,7 +31,7 @@ func TestADebtIsALineThatNamesARuleAFileAndHowManyTimes(t *testing.T) {
 }
 
 func TestADebtHoldsTheFindingsItNamesAndNoOthers(t *testing.T) {
-	debts, _ := domain.Owed("T-02 a_test.go 2\n")
+	debts, _ := domain.Owed("T-02 a_test.go 2 S3-04 a timing proof\n")
 	said := []string{"a_test.go:3: one", "a_test.go:9: two", "b_test.go:1: three"}
 	if got := debts.Settle("T-02", said); !slices.Equal(got, []string{"b_test.go:1: three"}) {
 		t.Errorf("settled as %q", got)
@@ -39,7 +42,7 @@ func TestADebtHoldsTheFindingsItNamesAndNoOthers(t *testing.T) {
 }
 
 func TestADebtThatGrowsIsNoDebtAndOneThatShrinksIsStale(t *testing.T) {
-	debts, _ := domain.Owed("T-02 a_test.go 2\nT-02 c_test.go 1\n")
+	debts, _ := domain.Owed("T-02 a_test.go 2 S3-04 a timing proof\nT-02 c_test.go 1 S3-04 a timing proof\n")
 	grown := []string{"a_test.go:3: one", "a_test.go:9: two", "a_test.go:12: three", "c_test.go:1: x"}
 	if got := debts.Settle("T-02", grown); !slices.Equal(got, grown[:3]) {
 		t.Errorf("a file that owes more than it said answered %q", got)
@@ -57,7 +60,7 @@ func TestADebtThatGrowsIsNoDebtAndOneThatShrinksIsStale(t *testing.T) {
 }
 
 func TestADebtHoldsAFileOnlyWhileItSaysNoMoreThanItOwes(t *testing.T) {
-	debts, _ := domain.Owed("T-02 a_test.go 2\n")
+	debts, _ := domain.Owed("T-02 a_test.go 2 S3-04 a timing proof\n")
 	for _, held := range []struct {
 		id, file string
 		said     int

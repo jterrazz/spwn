@@ -2,6 +2,7 @@ package domain
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -11,7 +12,9 @@ import (
 // a line of the baseline.
 type Debts map[string]int
 
-// invariant: a debt is one line, `<rule> <file> <count>`, and the baseline only shrinks: a file that crosses a rule
+var lot = regexp.MustCompile(`^S\d-\d+[a-z]?$`)
+
+// invariant: a debt is one line, `<rule> <file> <count> <lot> <reason>`, naming the lot that owes its repayment and why it is owed; the baseline only shrinks: a file that crosses a rule
 // more than its line says owes nothing to it, and a line that says more than the file crosses is itself refused.
 func Owed(baseline string) (Debts, error) {
 	debts := Debts{}
@@ -20,12 +23,15 @@ func Owed(baseline string) (Debts, error) {
 			continue
 		}
 		parts := strings.Fields(line)
-		if len(parts) != 3 {
-			return nil, fmt.Errorf("line %d: a debt is `<rule> <file> <count>`", at+1)
+		if len(parts) < 5 {
+			return nil, fmt.Errorf("line %d: a debt is `<rule> <file> <count> <lot> <reason>`", at+1)
 		}
 		count, err := strconv.Atoi(parts[2])
 		if err != nil || count < 1 {
 			return nil, fmt.Errorf("line %d: the count of a debt is a number above zero", at+1)
+		}
+		if !lot.MatchString(parts[3]) {
+			return nil, fmt.Errorf("line %d: the owner of a debt is a lot, as `S4-09`", at+1)
 		}
 		key := parts[0] + " " + parts[1]
 		if _, written := debts[key]; written {
