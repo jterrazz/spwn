@@ -1,0 +1,235 @@
+import Foundation
+
+// value: the word the engine gives a need read on this Mac (`core/extension/extension.go`, `ThisMac`).
+let thisMac = "This Mac"
+
+// value: the two tones a need has, and never another word (`core/engine/findings/contract/findings.go`).
+let tones = ["bad": "exclamationmark.octagon", "warn": "exclamationmark.triangle"]
+
+// value: the status item: its symbol, the count beside it, and the words a reader of the screen hears.
+public struct Item: Equatable {
+    public let symbol: String
+    public let count: String?
+    public let label: String
+}
+
+// value: what the panel says of the engine at its top: one line, and the words under it.
+public struct Header: Equatable {
+    public let line: String
+    public let under: String?
+}
+
+// value: what the owner may do with one need from the panel: fix it by its id, or clear it.
+public enum Act: String, Equatable {
+    case fix
+    case clear
+}
+
+// value: one need as the panel draws it: the tone's symbol, what it says, where it was read, its repair in words, and
+// value: what may be done with it. Its call is never drawn: a fix is asked of the engine by the need's id alone.
+public struct Row: Equatable {
+    public let id: String
+    public let symbol: String
+    public let says: String
+    public let place: String
+    public let repair: String
+    public let unread: Bool
+    public let acts: [Act]
+}
+
+// value: one machine the engine counted, its needs in words, and the lines its pages say once it is unfolded.
+public struct Machine: Equatable {
+    public let name: String
+    public let needs: String
+    public let unfolded: Bool
+    public let lines: [String]
+}
+
+// value: everything the panel draws, from what the engine answered alone: it ranks, colours and judges nothing.
+public struct Drawn: Equatable {
+    public let item: Item
+    public let header: Header
+    public let notice: String?
+    public let rows: [Row]
+    public let machines: [Machine]
+
+    public static let footer = ["Open Spwn", "Quit Spwn"]
+
+    // invariant: the panel draws the answers it holds and nothing else: the engine ranks the needs, says their tone and
+    // invariant: carries their fix; the panel keeps their order, draws a tone it does not know as a foreign answer, and
+    // invariant: offers a fix only for a need read on this Mac that carries one, so a need of another Mac is never acted
+    // invariant: on from here.
+    public static func of(
+        name: String,
+        heard: [String: Heard],
+        unfolded: [String],
+        zone: TimeZone = .current
+    ) -> Drawn {
+        let status = read(heard[Call.status], Status.shape, as: Status.self)
+        var needs = read(heard[Call.needs], Needs.shape, as: Needs.self)
+        if case let .read(document) = needs, let foreign = document.needs.first(where: { tones[$0.tone] == nil }) {
+            needs = .foreign("its need \(foreign.id) has the tone \(foreign.tone), which this panel does not draw")
+        }
+        return Drawn(
+            item: item(name: name, status: status, needs: needs),
+            header: header(status, zone: zone),
+            notice: notice(status, needs),
+            rows: rows(needs),
+            machines: machines(needs, heard: heard, unfolded: unfolded)
+        )
+    }
+
+    static func item(name: String, status: Read<Status>, needs: Read<Needs>) -> Item {
+        let plain = "square.stack.3d.up"
+        let troubled = "square.stack.3d.up.trianglebadge.exclamationmark"
+        switch status {
+        case .waiting:
+            return Item(symbol: plain, count: nil, label: "\(name): reading its engine")
+        case .absent:
+            return Item(symbol: "square.stack.3d.up.slash", count: nil, label: "\(name): no engine answers")
+        case .foreign:
+            return Item(symbol: troubled, count: nil, label: "\(name): its engine answers in a form this panel does not read")
+        case let .failed(said):
+            return Item(symbol: troubled, count: nil, label: "\(name): \(said.when)")
+        case .lost:
+            return Item(symbol: troubled, count: nil, label: "\(name): its engine stopped answering")
+        case .read:
+            break
+        }
+        guard case let .read(document) = needs else {
+            return Item(symbol: plain, count: nil, label: "\(name): what needs you is not read")
+        }
+        let count = document.needs.count
+        switch count {
+        case 0:
+            return Item(symbol: plain, count: nil, label: "\(name): nothing needs you")
+        case 1:
+            return Item(symbol: plain, count: "1", label: "\(name): 1 thing needs you")
+        default:
+            return Item(symbol: plain, count: "\(count)", label: "\(name): \(count) things need you")
+        }
+    }
+
+    static func header(_ status: Read<Status>, zone: TimeZone) -> Header {
+        switch status {
+        case .waiting:
+            return Header(line: "Reading Spwn's engine", under: nil)
+        case let .read(document) where document.open:
+            return Header(line: "Spwn is open", under: "since \(time(document.since, zone: zone))")
+        case .read:
+            return Header(line: "Spwn's engine says it is not open", under: nil)
+        case .absent:
+            return Header(line: "No engine answers on this Mac", under: "Spwn's engine is not open")
+        case let .failed(said):
+            return Header(line: said.when, under: said.repair.isEmpty ? nil : said.repair)
+        case let .lost(why):
+            return Header(line: "Spwn's engine stopped answering", under: why)
+        case let .foreign(why):
+            return Header(line: "Spwn's engine answers in a form this panel does not read", under: why)
+        }
+    }
+
+    static func notice(_ status: Read<Status>, _ needs: Read<Needs>) -> String? {
+        guard case .read = status else { return nil }
+        switch needs {
+        case .waiting:
+            return "Reading what needs you"
+        case .read:
+            return nil
+        case let .failed(said):
+            return said.repair.isEmpty ? said.when : "\(said.when): \(said.repair)"
+        case .absent, .lost:
+            return "What needs you could not be read"
+        case let .foreign(why):
+            return "What needs you is in a form this panel does not read: \(why)"
+        }
+    }
+
+    static func rows(_ needs: Read<Needs>) -> [Row] {
+        guard case let .read(document) = needs else { return [] }
+        return document.needs.map { need in
+            let local = need.from == thisMac
+            return Row(
+                id: need.id,
+                symbol: tones[need.tone] ?? "",
+                says: need.says,
+                place: need.machine == need.from ? need.machine : "\(need.machine) · \(need.from)",
+                repair: need.repair,
+                unread: need.unread,
+                acts: (local && need.fix != nil ? [.fix] : []) + [.clear]
+            )
+        }
+    }
+
+    static func machines(_ needs: Read<Needs>, heard: [String: Heard], unfolded: [String]) -> [Machine] {
+        guard case let .read(document) = needs else { return [] }
+        return document.counts.map { count in
+            let open = unfolded.contains(count.machine)
+            return Machine(
+                name: count.machine,
+                needs: count.needs == 0 ? "nothing needs you" : count.needs == 1 ? "1 need" : "\(count.needs) needs",
+                unfolded: open,
+                lines: open ? lines(heard[Call.key(Call.overview, machine: count.machine)]) : []
+            )
+        }
+    }
+
+    static func lines(_ heard: Heard?) -> [String] {
+        switch read(heard, Overview.shape, as: Overview.self) {
+        case .waiting:
+            return ["Reading its overview"]
+        case let .read(document):
+            return document.lines.isEmpty ? ["Its pages say nothing yet"] : document.lines.map { "\($0.title): \($0.says)" }
+        case let .failed(said):
+            return [said.when]
+        case .absent, .lost:
+            return ["Its overview could not be read"]
+        case .foreign:
+            return ["Its overview is in a form this panel does not read"]
+        }
+    }
+
+    // value: the time the engine started, said in hours and minutes of the Mac's zone; a time it does not write as
+    // value: RFC 3339 is said as written.
+    static func time(_ since: String, zone: TimeZone) -> String {
+        let parser = ISO8601DateFormatter()
+        parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let plain = ISO8601DateFormatter()
+        guard let date = parser.date(from: since) ?? plain.date(from: since) else { return since }
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.timeZone = zone
+        format.dateFormat = "HH:mm"
+        return format.string(from: date)
+    }
+
+    // value: the panel as lines of text, the form its stories are proved in: every word it draws, every symbol it
+    // value: names, and what each row offers.
+    public func written() -> [String] {
+        var lines = ["item: \(item.symbol)\(item.count.map { " · \($0)" } ?? "") · \"\(item.label)\""]
+        lines.append("header: \(header.line)\(header.under.map { " · \($0)" } ?? "")")
+        if let notice {
+            lines.append("notice: \(notice)")
+        }
+        if !rows.isEmpty {
+            lines.append("needs:")
+            for row in rows {
+                lines.append("  [\(row.symbol)] \(row.says)")
+                lines.append("    at: \(row.place)\(row.unread ? " · its check could not be read" : "")")
+                if !row.repair.isEmpty {
+                    lines.append("    repair: \(row.repair)")
+                }
+                lines.append("    acts: \(row.acts.map(\.rawValue).joined(separator: ", "))")
+            }
+        }
+        if !machines.isEmpty {
+            lines.append("machines:")
+            for machine in machines {
+                lines.append("  \(machine.unfolded ? "v" : ">") \(machine.name) · \(machine.needs)")
+                lines.append(contentsOf: machine.lines.map { "    \($0)" })
+            }
+        }
+        lines.append("footer: \(Drawn.footer.joined(separator: ", "))")
+        return lines
+    }
+}
