@@ -69,7 +69,7 @@ func TestTheHomeIsThisMacsAlone(t *testing.T) {
 		t.Fatal(err)
 	}
 	spaces := engine.Spaces{
-		Fleet: func(func(string) (string, bool), []engine.Page) engine.Fleet {
+		Fleet: func(engine.Reach) engine.Fleet {
 			return engine.Fleet{
 				Names: func(context.Context) ([]string, error) { return []string{extension.ThisMac, "dev"}, nil },
 				Find: func(_ context.Context, name string) error {

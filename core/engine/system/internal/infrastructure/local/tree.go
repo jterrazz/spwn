@@ -20,7 +20,7 @@ const openFolder = unix.O_RDONLY | unix.O_DIRECTORY | unix.O_NOFOLLOW | unix.O_N
 
 // value: one name under a folder an erase or a move walked: its path from that folder, whether it is a folder, and
 // its nine bits of permission.
-type entry struct {
+type walked struct {
 	name   string
 	folder bool
 	mode   uint32
@@ -44,7 +44,7 @@ func (f Files) top(name string) (int, string, int, error) {
 
 // invariant: every name under a folder, each folder before what it holds, is read with no link followed; a folder on
 // another disk is refused, and so is, when strict, a link, a file of a second name, or anything no plain file or folder.
-func survey(fd int, under string, device uint64, strict bool, name string) ([]entry, error) {
+func survey(fd int, under string, device uint64, strict bool, name string) ([]walked, error) {
 	dupe, err := unix.Dup(fd)
 	if err != nil {
 		return nil, contract.Failed.Because(name, err)
@@ -56,7 +56,7 @@ func survey(fd int, under string, device uint64, strict bool, name string) ([]en
 		return nil, contract.Failed.Because(name, err)
 	}
 	slices.Sort(names)
-	var found []entry
+	var found []walked
 	for _, child := range names {
 		at := path.Join(under, child)
 		said := path.Join(name, at)
@@ -74,7 +74,7 @@ func survey(fd int, under string, device uint64, strict bool, name string) ([]en
 			if err != nil {
 				return nil, refusal(fd, child, said, err, contract.NoFolder)
 			}
-			found = append(found, entry{name: at, folder: true, mode: mode})
+			found = append(found, walked{name: at, folder: true, mode: mode})
 			deeper, err := survey(next, at, device, strict, name)
 			_ = unix.Close(next)
 			if err != nil {
@@ -85,17 +85,17 @@ func survey(fd int, under string, device uint64, strict bool, name string) ([]en
 			if strict && stat.Nlink > 1 {
 				return nil, contract.TwoNames.Of(said)
 			}
-			found = append(found, entry{name: at, mode: mode})
+			found = append(found, walked{name: at, mode: mode})
 		case unix.S_IFLNK:
 			if strict {
 				return nil, contract.Link.Of(said)
 			}
-			found = append(found, entry{name: at})
+			found = append(found, walked{name: at})
 		default:
 			if strict {
 				return nil, contract.NotAFile.Of(said)
 			}
-			found = append(found, entry{name: at})
+			found = append(found, walked{name: at})
 		}
 	}
 	return found, nil
@@ -229,7 +229,7 @@ func under(fd int, name string, flags int) (int, error) {
 
 // invariant: a file is copied from what it held when it was opened, its bytes summed as they are read, and the copy is
 // read back from the disk and held to that sum; a folder is made with the bits it had.
-func copied(source, landing int, e entry, from string) ([]byte, error) {
+func copied(source, landing int, e walked, from string) ([]byte, error) {
 	said := path.Join(from, e.name)
 	parent, base := path.Dir(e.name), path.Base(e.name)
 	into := landing
@@ -304,7 +304,7 @@ func summedAt(dir int, name string) ([]byte, error) {
 
 // invariant: the source goes once its copy landed, whatever the context says since, deepest first: a file only while
 // its bytes still sum to what landed, a folder only once empty. What stays is answered by name.
-func released(source int, entries []entry, sums map[string][]byte) []string {
+func released(source int, entries []walked, sums map[string][]byte) []string {
 	var kept []string
 	for _, e := range slices.Backward(entries) {
 		parent, base := path.Dir(e.name), path.Base(e.name)

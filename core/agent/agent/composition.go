@@ -107,6 +107,14 @@ func (b below) Discard(ctx context.Context, folder string) error {
 	return b.files.Discard(ctx, path.Join(b.root, folder))
 }
 
+func (b below) Erase(ctx context.Context, folder string) error {
+	return b.files.Erase(ctx, path.Join(b.root, folder))
+}
+
+func (b below) Move(ctx context.Context, from, to string) error {
+	return b.files.Move(ctx, path.Join(b.root, from), path.Join(b.root, to))
+}
+
 func (b below) Exchange(ctx context.Context, one, other string) error {
 	return b.files.Exchange(ctx, path.Join(b.root, one), path.Join(b.root, other))
 }
