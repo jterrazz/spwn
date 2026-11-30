@@ -1,8 +1,10 @@
 brick: migrations
 purpose: 'The numbered steps that bring the memory of the engine from one shape to the next, forward only, each proved on a captured file.'
-status: outline
+status: living
 language: go
 decided-by: chair, to confirm
 needs:
+    - core/kernel/failure
+    - core/kernel/record
     - core/kernel/schema
     - core/engine/memory

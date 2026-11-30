@@ -1,0 +1,8 @@
+brick: record
+purpose: 'A store of documents declared once, each document judged by its description before it is written and when it is read.'
+status: living
+language: go
+ring: vocabulary
+needs:
+    - core/kernel/failure
+    - core/kernel/schema

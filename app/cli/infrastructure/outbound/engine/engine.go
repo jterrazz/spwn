@@ -10,6 +10,7 @@ import (
 	"spwn.sh/app/cli/application/gateway"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/command"
+	"spwn.sh/core/kernel/failure"
 )
 
 // value: the engine as the command line reaches it: the program it composed, for the declaration of each call, and
@@ -31,10 +32,46 @@ func (s Socket) Ask(ctx context.Context, words []string, each func(gateway.Answe
 	for i, handler := range s.Program.Calls {
 		asked[i] = command.Remote(handler.Meta(), s.dial)
 	}
-	program := command.Program{Name: s.Program.Name, Calls: asked}
+	program := command.Program{Name: s.Program.Name, Calls: asked, Excepted: s.Program.Excepted}
 	return program.Answer(ctx, words, func(a command.Answer) {
 		each(gateway.Answer{Call: a.Call, Document: a.Document, Words: a.Words})
 	})
+}
+
+// value: what answers a command declared `closed` with no engine: the calls the program answers by itself, each
+// recalled for one command and let go after it.
+type Alone struct {
+	Name     string
+	Excepted map[string]string
+	// value: every call of the program, which the words are routed by before anything is recalled, and the names of
+	// the ones it recalls.
+	Calls    []call.Handler
+	Recalled []string
+	Recall   func(ctx context.Context) (calls []call.Handler, done func(), err error)
+}
+
+// invariant: only the calls recalled answer, under the declarations they carry, and what was recalled is let go once
+// the command is answered; a command none of them answers is closed, as it is with no engine. The words are routed
+// first by every call of the program, and a command that reaches no call it recalls is closed before anything is
+// recalled, so before the lock of the engine is taken.
+func (a Alone) Ask(ctx context.Context, words []string, each func(gateway.Answer)) error {
+	named, found := command.Program{Name: a.Name, Calls: a.Calls, Excepted: a.Excepted}.Named(words)
+	if !found || !slices.Contains(a.Recalled, named) {
+		return gateway.Closed
+	}
+	calls, done, err := a.Recall(ctx)
+	if err != nil {
+		return err
+	}
+	defer done()
+	program := command.Program{Name: a.Name, Calls: calls, Excepted: a.Excepted}
+	err = program.Answer(ctx, words, func(answer command.Answer) {
+		each(gateway.Answer{Call: answer.Call, Document: answer.Document, Words: answer.Words})
+	})
+	if err != nil && failure.From(err).Mode.Code == command.Unknown.Code {
+		return gateway.Closed
+	}
+	return err
 }
 
 func (s Socket) open() bool {
