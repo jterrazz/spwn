@@ -12,7 +12,7 @@ The Library is everything that sets the program up, as files; `store/` is the so
 
 ## Read it in five minutes
 
-1. `contract/library.go`, `sources.go`, `errors.go`: the ten calls, their documents, each way they fail and its repair; `ports.go`, what a program hands it.
+1. `contract/library.go`, `sources.go`, `errors.go`: the ten calls, their documents, each way they fail and its repair; beside them, what a program hands it.
 2. `internal/domain/`: the rules, with nothing running: a name and its source (`name.go`), the closed list of kinds (`kind.go`), the one layout of a source (`layout.go`), the address of a shared one (`address.go`).
 3. `internal/application/`: one use case per call, and the three things it needs from outside, `gateway/gateways.go`.
 4. `internal/infrastructure/`: the owner's files read through the door (`files/`), the copies of the shared sources fetched by git (`git/`), and their record, kept by the program (`memory/`); `specs/fake/` is the fake of proofs.

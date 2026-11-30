@@ -11,14 +11,14 @@ import (
 	"spwn.sh/primitives/library/contract"
 	"spwn.sh/primitives/library/internal/application/gateway"
 	"spwn.sh/primitives/library/internal/domain"
-	"spwn.sh/primitives/library/internal/infrastructure/files"
 )
 
 // value: the copies of the shared sources, one folder each under the folder of the copies, made and moved by git and
-// read through the door.
+// read through the door, as the composition hands a folder to be read.
 type Copies struct {
 	Git    contract.Git
 	Copies contract.Copies
+	Read   func(contract.Folder) fs.FS
 }
 
 func (c Copies) at(name string) string { return filepath.Join(c.Copies.At, name) }
@@ -61,7 +61,7 @@ func (c Copies) Tree(name, folder string) (fs.FS, error) {
 	if err != nil {
 		return nil, err
 	}
-	tree := fs.FS(files.Doored{Folder: opened})
+	tree := c.Read(opened)
 	if folder == "" {
 		return tree, nil
 	}

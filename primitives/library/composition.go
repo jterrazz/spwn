@@ -32,7 +32,7 @@ func Compose(given Given) []call.Handler {
 		Shipped:  given.Shipped,
 		Yours:    files.Yours{Root: given.Root, Files: given.Project, Open: given.Open},
 		Followed: memory.Followed{Record: given.Sources},
-		Copies:   git.Copies{Git: given.Git, Copies: given.Copies},
+		Copies:   git.Copies{Git: given.Git, Copies: given.Copies, Read: func(folder contract.Folder) fs.FS { return files.Doored{Folder: folder} }},
 	})
 }
 
