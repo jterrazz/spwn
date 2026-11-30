@@ -8,6 +8,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	system "spwn.sh/core/engine/system/contract"
@@ -382,18 +383,35 @@ func (f Machinefiles) run(ctx context.Context, machine extension.Machine, author
 }
 
 // invariant: a key that carries out its own steps runs an admin step only through the authorization the plan holds,
-// and only one of its own key's admin steps that plan named, with its exact command; any other is refused, and so is
-// every one when the plan named none.
+// and only one of its own key's admin steps that plan named, with its exact command, once each: the authorization
+// covers the steps shown, as many times as they were shown. Any other is refused, a step already run is refused, and
+// so is every one when the plan named none.
 func rights(authorized system.Authorized, k keyed) extension.AsRoot {
-	var named [][]string
+	var named, spent [][]string
 	for _, step := range slices.Concat(k.steps, k.removes) {
 		if step.Root() {
 			named = append(named, step.Run())
 		}
 	}
+	var guard sync.Mutex
+	use := func(admin extension.Step) error {
+		guard.Lock()
+		defer guard.Unlock()
+		run := admin.Run()
+		same := func(named []string) bool { return slices.Equal(named, run) }
+		at := slices.IndexFunc(named, same)
+		switch {
+		case authorized == nil || !admin.Root() || at < 0 && !slices.ContainsFunc(spent, same):
+			return contract.RootRefused.Of(k.key + ": " + admin.Does() + ": no admin step of the plan that was read")
+		case at < 0:
+			return contract.RootRefused.Of(k.key + ": " + admin.Does() + ": it ran once already, as the plan named it")
+		}
+		spent, named = append(spent, named[at]), slices.Delete(named, at, at+1)
+		return nil
+	}
 	return func(ctx context.Context, admin extension.Step) (extension.Ran, error) {
-		if authorized == nil || !admin.Root() || !slices.ContainsFunc(named, func(run []string) bool { return slices.Equal(run, admin.Run()) }) {
-			return extension.Ran{}, contract.RootRefused.Of(k.key + ": " + admin.Does() + ": no admin step of the plan that was read")
+		if err := use(admin); err != nil {
+			return extension.Ran{}, err
 		}
 		ran, err := authorized.Run(ctx, command(admin))
 		return extension.Ran{Output: ran.Output, Exit: ran.Exit}, err
@@ -553,7 +571,8 @@ func goneOf(owner extension.Key, applied, wanted json.RawMessage) ([]string, err
 
 // invariant: a key that carries out its own steps is handed, asked to remove, only the items its record lists and the
 // wanted document no longer does, as any key is; a removal it answers of any other item refuses its whole plan, since
-// the core cannot take one removal out of an act the key carries out itself.
+// the core cannot take one removal out of an act the key carries out itself. The steps kept are the core's own copy,
+// taken here, so what the key still holds of them never changes what was shown, digested and authorized.
 func prepared(ctx context.Context, machine extension.Machine, owner extension.Key, k keyed, applied json.RawMessage, remove bool) (keyed, error) {
 	var gone []string
 	if remove {
@@ -570,7 +589,7 @@ func prepared(ctx context.Context, machine extension.Machine, owner extension.Ke
 	if err != nil {
 		return k, contract.KeyRefused.Because(k.key, err)
 	}
-	k.steps, k.carry = plan.Steps, plan.Carry
+	k.steps, k.carry = slices.Clone(plan.Steps), plan.Carry
 	for _, removal := range plan.Removes {
 		if !slices.Contains(gone, removal.Item) {
 			return k, contract.KeyRefused.Of(k.key + ": it would take back " + removal.Item + ", which the record of the file does not list")

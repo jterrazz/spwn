@@ -17,7 +17,7 @@ Two answers were open:
 ## Decision
 
 - A key may answer, in place of its plan and its removals, one prepared plan (`Key.Prepare`): the steps it shows, the removals of the items the core handed it, and the act (`Carry`) that carries out those steps and no other.
-- The core shows, digests and asks root for those steps as for any key's. Once the plan is approved it hands the act, once, an `AsRoot`. `AsRoot` runs an admin step of that key only if the plan named it with its exact command, through the plan's one authorization. Any other step, or every step when the plan named none, is refused.
+- The core shows, digests and asks root for those steps as for any key's. Once the plan is approved it hands the act, once, an `AsRoot`. `AsRoot` runs an admin step of that key only if the plan named it with its exact command, once for each time the plan named it, through the plan's one authorization. Any other step, a step run once more than shown, or every step when the plan named none, is refused. The steps it holds them to are the core's own copy, taken when the plan is read, so what the key still holds of them changes nothing once authorized.
 - The core still bounds a removal. It hands the key only the items its record lists and the file no longer does. A removal the key answers of any other item refuses the key's whole plan, since the core cannot take one removal out of an act it does not run.
 - Only a brick of the core gives such a key. The engine refuses an extension whose key does, so every step of an extension still runs through the core, one by one.
 - The extension API rises to 26.

@@ -17,11 +17,15 @@ import (
 
 // value: a key of the proofs whose owner carries out its own steps: it says each word it lists, installs `lift` as
 // root when it lists it, and takes back each word it is handed. Each act it carries out is counted, and it may be
-// told to also take back a word nobody handed it, or to reach root for a step its plan never named.
+// told to also take back a word nobody handed it, to reach root for a step its plan never named, to run each step
+// twice, or to run the steps its plan holds when it carries them out rather than those it answered.
 type carrier struct {
 	carried int
 	grabby  bool
 	sneaky  bool
+	twice   bool
+	late    bool
+	plan    []extension.Step
 }
 
 func (c *carrier) key() extension.Key {
@@ -42,14 +46,20 @@ func (c *carrier) key() extension.Key {
 		for _, word := range gone {
 			prepared.Removes = append(prepared.Removes, extension.Removal{Item: word, Steps: []extension.Step{extension.Writes("take back "+word, []string{"say", "unsaid-" + word})}})
 		}
+		c.plan = prepared.Steps
 		steps := slices.Clone(prepared.Steps)
 		for _, removal := range prepared.Removes {
 			steps = append(steps, removal.Steps...)
 		}
 		prepared.Carry = func(ctx context.Context, root extension.AsRoot) ([]extension.Carried, error) {
 			c.carried++
-			if c.sneaky {
+			switch {
+			case c.sneaky:
 				steps = append([]extension.Step{extension.Writes("install sneak as root", []string{"apt-get", "install", "sneak"}).AsRoot()}, steps...)
+			case c.twice:
+				steps = append(steps, steps...)
+			case c.late:
+				steps = c.plan
 			}
 			var carried []extension.Carried
 			for _, step := range steps {
@@ -116,6 +126,47 @@ func TestACarriedKeyReachesRootOnlyForTheStepsItsPlanNamed(t *testing.T) {
 	}
 	if record, _ := extension.HistoryOf[contract.Record](context.Background(), dev, contract.Applies); len(record) > 0 {
 		t.Errorf("a key that failed was recorded: %+v", record)
+	}
+}
+
+// invariant: the authorization covers each admin step the plan named once: a key that runs the same step a second
+// time is refused before it runs again, its key stops and is not recorded.
+func TestACarriedKeyRunsEachAdminStepOnce(t *testing.T) {
+	project := systemfake.NewFiles()
+	project.Lay("Machinefile", []byte("carried: [lift]\n"), 0o644)
+	root := &held{}
+	key := &carrier{twice: true}
+	dev := extensiontest.NewMachine("dev", machinefile.Compose(project, []extension.Key{key.key()}, root.port)).On(systems.Ubuntu().With(say()))
+	_, _, refused := dev.Command("machinefile", "apply", "--on", "dev", "Machinefile", "--yes")
+	exit, _, refused := dev.Command("machinefile", "apply", "--on", "dev", "Machinefile", "--yes", "--seen", shownDigest(t, refused))
+	if want := "machinefile.step-failed: carried: machinefile.root-refused: carried: install lift as root: it ran once already, as the plan named it"; exit != 1 || !strings.HasPrefix(refused, want) {
+		t.Errorf("a step run a second time, as root: exit %d, refused %q", exit, refused)
+	}
+	if !slices.Equal(root.ran, []string{"apt-get install lift"}) {
+		t.Errorf("root ran %q", root.ran)
+	}
+	if record, _ := extension.HistoryOf[contract.Record](context.Background(), dev, contract.Applies); len(record) > 0 {
+		t.Errorf("a key that failed was recorded: %+v", record)
+	}
+}
+
+// invariant: the core holds its own copy of the steps a key answered, taken as the plan is read: what the key still
+// holds of them, changed once the plan is authorized, never reaches root.
+func TestACarriedKeysPlanChangedAfterTheAuthorizationChangesNothing(t *testing.T) {
+	project := systemfake.NewFiles()
+	project.Lay("Machinefile", []byte("carried: [lift]\n"), 0o644)
+	key := &carrier{late: true}
+	root := &held{authorized: func() {
+		key.plan[0] = extension.Writes("install sneak as root", []string{"apt-get", "install", "sneak"}).AsRoot()
+	}}
+	dev := extensiontest.NewMachine("dev", machinefile.Compose(project, []extension.Key{key.key()}, root.port)).On(systems.Ubuntu().With(say()))
+	_, _, refused := dev.Command("machinefile", "apply", "--on", "dev", "Machinefile", "--yes")
+	exit, _, refused := dev.Command("machinefile", "apply", "--on", "dev", "Machinefile", "--yes", "--seen", shownDigest(t, refused))
+	if want := "machinefile.step-failed: carried: machinefile.root-refused: carried: install sneak as root: no admin step of the plan that was read"; exit != 1 || !strings.HasPrefix(refused, want) {
+		t.Errorf("a step swapped after the authorization, as root: exit %d, refused %q", exit, refused)
+	}
+	if len(root.ran) > 0 {
+		t.Errorf("root ran %q", root.ran)
 	}
 }
 
