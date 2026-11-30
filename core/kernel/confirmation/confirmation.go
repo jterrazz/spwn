@@ -45,14 +45,21 @@ func IsGiven(ctx context.Context) bool {
 
 type named struct{}
 
-// invariant: a name typed again after `--confirm`, and matched by the surface, gives the word too; a yes never
-// gives this one.
-func Named(ctx context.Context) context.Context {
-	return context.WithValue(Given(ctx), named{}, true)
+// invariant: a name typed again after `--confirm`, and matched against what the call destroys by the process that
+// holds the call, gives the word too; a yes never gives this one. The name is kept, for a call asked of another
+// process carries the name typed and never the match: that process matches it again.
+func Named(ctx context.Context, name string) context.Context {
+	return context.WithValue(Given(ctx), named{}, name)
 }
 
 func IsNamed(ctx context.Context) bool {
-	return ctx.Value(named{}) == true
+	_, matched := ctx.Value(named{}).(string)
+	return matched
+}
+
+func NamedOf(ctx context.Context) string {
+	name, _ := ctx.Value(named{}).(string)
+	return name
 }
 
 type typed struct{}

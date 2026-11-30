@@ -489,5 +489,5 @@ func (h onMachine) named(ctx context.Context, typed string) (context.Context, er
 	if typed != name && (found || typed != extension.ThisMac) {
 		return nil, confirmation.Mismatch.Of(typed)
 	}
-	return confirmation.Named(ctx), nil
+	return confirmation.Named(ctx, typed), nil
 }

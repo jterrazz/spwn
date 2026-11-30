@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"spwn.sh/core/kernel/call"
-	"spwn.sh/core/kernel/confirmation"
 	"spwn.sh/core/kernel/failure"
 )
 
@@ -84,18 +83,8 @@ func (p Program) Answer(ctx context.Context, args []string, each func(Answer)) e
 	if plan && !meta.Plans || yes && naming || named && !naming {
 		return BadUsage.Of(Usage(p.Name, meta))
 	}
-	on, _ := document[confirmedBy(meta, erases)].(string)
-	here := erases && on == ""
-	if named && !here && typed != on {
-		return confirmation.Mismatch.Of(typed)
-	}
-	switch {
-	case named && here:
-		ctx = confirmation.Typed(ctx, typed)
-	case named:
-		ctx = confirmation.Named(ctx)
-	case yes:
-		ctx = confirmation.Given(ctx)
+	if ctx, err = worded(ctx, meta, in, word{yes: yes, typed: typed, named: named}); err != nil {
+		return err
 	}
 	if plan {
 		ctx = call.Planning(ctx)

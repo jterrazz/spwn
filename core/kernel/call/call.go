@@ -288,14 +288,37 @@ func (b bound[In, Out]) Invoke(ctx context.Context, raw json.RawMessage, each fu
 	return out, nil
 }
 
-// invariant: a call erases when its input gives the switch its declaration names; a yes alone never confirms it,
-// whichever surface sent the yes.
+// invariant: a call erases when its input gives the switch its declaration names, read as the call reads it; a yes
+// alone never confirms it, whichever surface sent the yes.
 func (b bound[In, Out]) erases(raw json.RawMessage) bool {
-	if b.meta.Erases == "" || len(raw) == 0 {
-		return false
+	return b.meta.Erases != "" && Field(raw, b.meta.Erases) == "true"
+}
+
+// invariant: one input of a document is read as a call decodes the document into its input: the last key that is the
+// input's name in any case fills it, and a null leaves it as it was. So what a guard reads of an input and what the
+// call acts on are one value, however the keys are written.
+func Field(raw json.RawMessage, name string) string {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	if opened, err := decoder.Token(); err != nil || opened != json.Delim('{') {
+		return ""
 	}
-	var fields map[string]any
-	return json.Unmarshal(raw, &fields) == nil && fields[b.meta.Erases] == "true"
+	value := ""
+	for decoder.More() {
+		token, err := decoder.Token()
+		if err != nil {
+			return ""
+		}
+		var held json.RawMessage
+		if err := decoder.Decode(&held); err != nil {
+			return ""
+		}
+		key, _ := token.(string)
+		if strings.EqualFold(key, name) && string(held) != "null" {
+			value = ""
+			_ = json.Unmarshal(held, &value)
+		}
+	}
+	return value
 }
 
 // invariant: a call fails only by a mode its declaration lists.
