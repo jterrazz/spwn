@@ -58,14 +58,13 @@ func (s Shown) space() string {
 const everyTitle = "Extensions"
 
 // invariant: a page read over every machine, and the page of an outline, is an entry of the tree of its space, once,
-// by its order, under its own group after the machines; it opens the page of its space, never a machine's. The first
-// page of Machine, which every place goes back to, is no entry of that group.
+// by its order, under its own group after the machines; it opens the page of its space, never a machine's.
 func (n Navigation) every(tree *page.Navigation) {
 	spaces := map[string]*[]page.Group{page.Machines: &tree.Machine, "agent": &tree.Agent, "os": &tree.OS}
 	for _, space := range []string{page.Machines, "agent", "os"} {
 		var entries []page.Entry
 		for _, shown := range slices.SortedStableFunc(slices.Values(n.Pages), func(a, b Shown) int { return a.Order - b.Order }) {
-			if (shown.Every != nil || shown.Outline) && shown.space() == space && domain.Fleet(space, shown.ID) != domain.First {
+			if (shown.Every != nil || shown.Outline) && shown.space() == space {
 				entries = append(entries, page.Entry{Label: shown.Title, Mark: shown.Icon, Page: domain.Fleet(space, shown.ID)})
 			}
 		}
