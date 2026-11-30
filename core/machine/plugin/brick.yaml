@@ -31,8 +31,9 @@ publishes:
         - plugins.move
         - plugins.remove
     confirms:
-        - plugins.install
         - plugins.remove
+    names:
+        - plugins.install
     fans:
         - plugins.list
         - plugins.update
@@ -42,7 +43,7 @@ publishes:
         plugins.show:
             - { name: plugin, as: argument, of: plugins, required: true, subject: true }
         plugins.install:
-            - { name: plugin, as: argument, of: library, required: true, many: true }
+            - { name: plugin, as: argument, of: library, required: true, many: true, subject: true }
         plugins.update:
             - { name: plugin, as: argument, of: plugins, many: true }
             - { name: manager, as: option, takes: text, grammar: name }
@@ -78,6 +79,7 @@ publishes:
                 plugins.removal-widens,
                 plugins.not-installed,
                 plugins.unknown-writes,
+                plugins.escalates,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -95,6 +97,7 @@ publishes:
                 plugins.removal-widens,
                 plugins.not-installed,
                 plugins.unknown-writes,
+                plugins.escalates,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -112,6 +115,7 @@ publishes:
                 plugins.removal-widens,
                 plugins.not-installed,
                 plugins.unknown-writes,
+                plugins.escalates,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -130,6 +134,7 @@ publishes:
                 plugins.removal-widens,
                 plugins.not-installed,
                 plugins.unknown-writes,
+                plugins.escalates,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]

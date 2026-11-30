@@ -39,7 +39,7 @@ var spaces = engine.Spaces{
 			overview.Compose(given.Needs, given.Briefs),
 			setting.Compose(given.Files, given.Effects),
 			machinefile.Compose(given.Files, given.Keys, root),
-			plugin.Compose(plugin.Given{Plugin: given.Plugin, Plugins: given.Plugins, Shelf: given.Shelf, Root: root}),
+			plugin.Compose(plugin.Given{Plugin: given.Plugin, Plugins: given.Plugins, Shelf: given.Shelf, Root: root, Escalates: system.Escalates}),
 		}
 	},
 	Stores: []record.Store{plugin.Store},

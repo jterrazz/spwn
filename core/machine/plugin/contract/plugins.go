@@ -94,7 +94,7 @@ type Changed struct {
 
 var reading = []failure.Mode{Unknown, Unfit, Cycle, NoMethod, RecordUnreadable}
 
-var acting = []failure.Mode{Unknown, Unfit, Cycle, NoMethod, RecordUnreadable, RecordUnwritten, RootRefused, RootKept, StepFailed, Widens, NotInstalled, UnknownWrites}
+var acting = []failure.Mode{Unknown, Unfit, Cycle, NoMethod, RecordUnreadable, RecordUnwritten, RootRefused, RootKept, StepFailed, Widens, NotInstalled, UnknownWrites, Escalates}
 
 var List = call.Declaration[ListInput, Carries]{
 	Name:    "plugins.list",

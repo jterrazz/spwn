@@ -33,6 +33,12 @@ var (
 		When:   "a step of the plan cannot say which files it writes, and nothing confirmed it, so nothing ran",
 		Repair: "read the step named above, then run it again with `--confirm` and the plugin's name to give your word",
 	}
+	Escalates = failure.Mode{
+		Code:   "plugins.escalates",
+		Type:   failure.Refused,
+		When:   "a step that is no admin step calls a program that reaches root by itself, so nothing of the plan ran",
+		Repair: "mark the plugin or its method `needs: sudo` and take the climb out of its words, so its steps run through the one port of root",
+	}
 	Unfit = failure.Mode{
 		Code:   "plugins.unfit",
 		Type:   failure.Refused,

@@ -182,7 +182,9 @@ command plugins show
 refusal plugins show not-open
 command plugins install
 option plugins install --plan
+option plugins install --confirm
 refusal plugins install not-open
+refusal plugins install needs-confirmation
 command plugins update
 option plugins update --plan
 option plugins update --all-machines
@@ -478,6 +480,7 @@ failure permissions.already-granted
 failure permissions.no-permission
 failure permissions.not-opened
 failure plugins.cycle
+failure plugins.escalates
 failure plugins.no-method
 failure plugins.no-way
 failure plugins.not-installed

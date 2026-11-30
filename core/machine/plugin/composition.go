@@ -17,21 +17,25 @@ import (
 var Store = record.Declare("plugins.installs", record.Kept, contract.InstallDocument)
 
 // value: what the brick is handed: a plugin's file of the Library by its name and the names of every plugin, the
-// shelf of the engine's memory, and the port of root of each machine.
+// shelf of the engine's memory, the port of root of each machine, and the guard of `core/engine/system` that says
+// whether a program reaches root by itself.
 type Given struct {
-	Plugin  func(ctx context.Context, name string) (raw []byte, found bool, err error)
-	Plugins func(ctx context.Context) ([]string, error)
-	Shelf   record.Shelf
-	Root    func(ctx context.Context, machine extension.Machine) (system.RootPort, error)
+	Plugin    func(ctx context.Context, name string) (raw []byte, found bool, err error)
+	Plugins   func(ctx context.Context) ([]string, error)
+	Shelf     record.Shelf
+	Root      func(ctx context.Context, machine extension.Machine) (system.RootPort, error)
+	Escalates func(program string) bool
 }
 
 // invariant: the brick gives its calls through the same API an extension does, and reaches for nothing it is not
-// handed; with no port of root, a plan with an admin step is refused before anything runs.
+// handed; with no port of root, a plan with an admin step is refused before anything runs, and with no guard, so is a
+// plan with any other step.
 func Compose(given Given) extension.Extension {
 	plugins := application.Plugins{
-		Library: library.Files{Read: given.Plugin, Names: given.Plugins},
-		Records: memory.Installs{Book: record.Open(Store, contract.InstallDocument, given.Shelf)},
-		Root:    given.Root,
+		Library:   library.Files{Read: given.Plugin, Names: given.Plugins},
+		Records:   memory.Installs{Book: record.Open(Store, contract.InstallDocument, given.Shelf)},
+		Root:      given.Root,
+		Escalates: given.Escalates,
 	}
 	return extension.Extension{
 		Name:    "plugins",

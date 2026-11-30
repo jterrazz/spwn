@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode"
 
 	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
@@ -21,6 +22,8 @@ type Plugins struct {
 	Library gateway.Library
 	Records gateway.Records
 	Root    gateway.Root
+	// value: whether a program reaches root by itself, as `core/engine/system` judges it for the engine's own steps.
+	Escalates func(program string) bool
 }
 
 // value: one step of a plan, with the plugin it is for.
@@ -421,6 +424,9 @@ func (p Plugins) settle(ctx context.Context, machine extension.Machine, records 
 // when it ends, however it ends.
 func (p Plugins) run(ctx context.Context, machine extension.Machine, acts []act) (changed contract.Changed, err error) {
 	changed = contract.Changed{Machine: machine.Name(), Steps: []contract.Done{}}
+	if err := p.asUser(acts); err != nil {
+		return changed, err
+	}
 	var admin []system.Admin
 	for _, a := range acts {
 		if a.step.Root() {
@@ -465,6 +471,31 @@ func (p Plugins) run(ctx context.Context, machine extension.Machine, acts []act)
 		changed.Steps = append(changed.Steps, contract.Done{Plugin: a.plugin, Does: a.step.Does(), Root: a.step.Root(), Writes: append([]string{}, a.step.Files()...), Unknown: why})
 	}
 	return changed, nil
+}
+
+// invariant: a step that is no admin step runs as the user, judged by the guard of `core/engine/system` that judges
+// the engine's own steps. One whose program, or any name in the words it runs, is a program that reaches root by
+// itself refuses the whole plan before anything runs; with no guard handed, every such step does.
+func (p Plugins) asUser(acts []act) error {
+	for _, a := range acts {
+		if a.step.Root() {
+			continue
+		}
+		if p.Escalates == nil {
+			return contract.Escalates.Of(a.plugin + ": " + a.step.Does())
+		}
+		for _, word := range a.step.Run() {
+			if slices.ContainsFunc(strings.FieldsFunc(word, apart), p.Escalates) {
+				return contract.Escalates.Of(a.plugin + ": " + a.step.Does())
+			}
+		}
+	}
+	return nil
+}
+
+// value: what parts the names in the words of a shell, so `curl x | /usr/bin/sudo sh` names /usr/bin/sudo.
+func apart(r rune) bool {
+	return !unicode.IsLetter(r) && !unicode.IsDigit(r) && !strings.ContainsRune("._/+-", r)
 }
 
 func command(s step.Step) system.Command {
