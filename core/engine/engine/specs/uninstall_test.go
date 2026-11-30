@@ -184,6 +184,52 @@ func TestAnUninstallKeepsWhatAnotherPutAtItsCommand(t *testing.T) {
 	}
 }
 
+// invariant: with no keychain handed, the uninstall forgets Spwn's items in the login keychain of the home the
+// configuration names, through `security` alone, naming the program's service and that file; a home that is no whole
+// path opens no keychain, and the items are said left.
+func TestAnUninstallForgetsInTheLoginKeychainOfTheHomeNamed(t *testing.T) {
+	for _, c := range []struct {
+		home, reached string
+	}{
+		{"/Users/owner", "/Users/owner/Library/Keychains/login.keychain-db"},
+		{"Users/owner", ""},
+	} {
+		apps, local := uninstallable(t)
+		deleted := 0
+		mac := &systems.Runner{Programs: map[string]systems.Program{"/usr/bin/security": {Answers: func(system.Command) system.Ran {
+			deleted++
+			if deleted > 2 {
+				return system.Ran{Exit: 44}
+			}
+			return system.Ran{}
+		}}}}
+		world := engine.World{Project: t.TempDir(), Process: closed{}, Install: engine.Installed{
+			Version: "1.0.0", At: "/Applications", App: "Spwn Next.app", Program: program, Apps: apps, Local: local, Login: engine.LoginOf(mac),
+		}}
+		composed, err := engine.Over(fake.Configuration{Variables: map[string]string{"HOME": c.home}}, &fake.Clock{}, world, engine.Spaces{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		told := command.Program{Name: "spwn", Calls: composed.Calls}
+		exit, answered, refused := told.Told(context.Background(), []string{"engine", "uninstall", "--yes"})
+		asked := mac.Asked()
+		if c.reached == "" {
+			if len(asked) != 0 || !strings.Contains(answered, `"path":"keychain: sh.spwn.next"`) {
+				t.Errorf("%s: ran %v, exit %d, answered %q, refused %q", c.home, asked, exit, answered, refused)
+			}
+			continue
+		}
+		if exit != 0 || !strings.Contains(answered, `"keychain: sh.spwn.next"]`) || len(asked) != 3 {
+			t.Fatalf("%s: exit %d, answered %q, refused %q, ran %d", c.home, exit, answered, refused, len(asked))
+		}
+		for _, command := range asked {
+			if want := []string{"delete-generic-password", "-s", "sh.spwn.next", c.reached}; !slices.Equal(command.Args, want) {
+				t.Errorf("%s: ran %v, want %v", c.home, command.Args, want)
+			}
+		}
+	}
+}
+
 // invariant: the items of Spwn in the keychain are taken away by the vault alone, which holds the one door to the
 // keychain: after an uninstall the vault's keychain holds none of them, every item of another service is as it was,
 // and no program of this Mac was run to reach it.

@@ -87,10 +87,17 @@ type Installed struct {
 	// value: the vault's door to the keychain of this Mac, which keeps every secret and which `uninstall` empties of
 	// the program's items through the vault alone; none is the door of a Mac that reaches no keychain.
 	Keychain Keychain
+	// value: the login keychain of a home, which the engine opens on the home the configuration names when no
+	// keychain is handed; none for a Mac that has no keychain.
+	Login func(home string) Keychain
+	// value: the sheet of this Mac that asks its owner before a machine is given the use of a secret; none for a Mac
+	// that shows none, where nothing is granted.
+	Presence Presence
 }
 
 type (
 	Keychain = vault.Keychain
+	Presence = vault.Presence
 	Releases = gateway.Releases
 	Release  = gateway.Release
 )
@@ -98,6 +105,17 @@ type (
 // value: the page of Spwn's releases on GitHub, fetched through the door to the programs of this Mac.
 func ReleasesOf(mac systemfiles.Runner) Releases {
 	return releases.GitHub{Mac: mac}
+}
+
+// value: the login keychain of a home, reached by `security` through the door to the programs of this Mac.
+func LoginOf(mac systemfiles.Runner) func(home string) Keychain {
+	return vault.Login(mac)
+}
+
+// value: the sheet of this Mac that asks its owner, Touch ID or the account's password, through the door to its
+// programs.
+func SheetOf(mac systemfiles.Runner) Presence {
+	return vault.Sheet(mac)
 }
 
 // value: the section of the configuration the engine reads of its own upgrade: whether it may ask the page of its
@@ -353,6 +371,19 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	return over(source, clock, world, folder, spaces, extensions...)
 }
 
+// invariant: the keychain handed is the vault's; with none, the login keychain of the home the configuration names,
+// and only of a home that is a whole path, so no keychain is reached under a home that names none or names it in part.
+func keychainOf(given Installed, source Configuration) Keychain {
+	if given.Keychain != nil || given.Login == nil {
+		return given.Keychain
+	}
+	home, set := source.Variable("HOME")
+	if !set || !filepath.IsAbs(home) || filepath.Clean(home) != home {
+		return nil
+	}
+	return given.Login(home)
+}
+
 // invariant: every file of the project is read and written through the one door opened on its folder.
 func over(source Configuration, clock Clock, world World, folder systemfiles.Files, spaces Spaces, extensions ...extension.Extension) (Core, error) {
 	extensions = host.Hold(extensions...)
@@ -539,7 +570,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	maps.Copy(kept, books.Open(shelved, remembered.Shelf))
 	var families []string
 	devices := device.Compose(device.Given{Shelf: remembered.Shelf, Clock: clock, Families: func() []string { return families }})
-	secrets := vault.Compose(vault.Given{Shelf: remembered.Shelf, Clock: clock, Machines: fleet.Names, Keychain: world.Install.Keychain})
+	secrets := vault.Compose(vault.Given{Shelf: remembered.Shelf, Clock: clock, Machines: fleet.Names, Keychain: keychainOf(world.Install, source), Presence: world.Install.Presence})
 	var pages []Page
 	for _, part := range parts {
 		for _, shown := range part.Pages {
