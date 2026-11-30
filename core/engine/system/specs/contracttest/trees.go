@@ -41,6 +41,14 @@ func Trees(t *testing.T, open func(t *testing.T) (contract.Files, Ground)) {
 		if names := ground.Names("."); !slices.Equal(names, []string{".npmrc"}) {
 			t.Errorf("the root holds %v", names)
 		}
+		for _, name := range []string{".npm/_cacache/index", ".npm/_cacache/content/a1", ".npm/_logs"} {
+			if _, _, isFile, isFolder := ground.Holds(name); isFile || isFolder {
+				t.Errorf("%s is still there", name)
+			}
+		}
+		if data, _, _, _ := ground.Holds(".npmrc"); string(data) != "cache=~/.npm\n" {
+			t.Errorf("the file beside it is now %q", data)
+		}
 	})
 	t.Run("an erase of a folder not there, or of a file, is said so, and a name that leaves is refused", func(t *testing.T) {
 		files, ground := open(t)
