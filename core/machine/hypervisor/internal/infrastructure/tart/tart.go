@@ -11,10 +11,12 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/kernel/configuration"
+	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/machine/hypervisor/contract"
 	"spwn.sh/core/machine/hypervisor/internal/domain"
 )
@@ -33,6 +35,9 @@ type Tart struct {
 	files system.Files
 	// value: how often a boot looks whether its guest runs yet; zero is a tenth of a second.
 	Poll time.Duration
+	// value: what `tart run` said of the last run of each guest that ended, held in the engine's memory alone.
+	mu   sync.Mutex
+	said map[string]string
 }
 
 // value: how long a run's answer may grow while its guest lives, and how many looks a boot takes before it is late.
@@ -127,26 +132,95 @@ func (t *Tart) Guests(ctx context.Context) ([]contract.Guest, error) {
 	return guests, nil
 }
 
-func (t *Tart) Boot(ctx context.Context, name string) error {
-	return t.start(ctx, name, t.command("run", "--no-graphics", name))
+func (t *Tart) Boot(ctx context.Context, name string, shares []contract.Share) error {
+	args, err := t.ran(ctx, name, shares)
+	if err != nil {
+		return err
+	}
+	return t.start(ctx, name, t.command(append(args, name)...))
 }
 
 // invariant: a bridged run is never started without the proof of this guest's lockdown: no proof, or another guest's,
 // is refused before `tart` is run.
-func (t *Tart) Bridge(ctx context.Context, name, onto string, proof domain.Proof) error {
+func (t *Tart) Bridge(ctx context.Context, name, onto string, proof domain.Proof, shares []contract.Share) error {
 	if !proof.Names(name) {
 		return contract.Unlocked.Of(name + ": no proof of its lockdown")
 	}
-	return t.start(ctx, name, t.command("run", "--no-graphics", "--net-bridged", onto, name))
+	args, err := t.ran(ctx, name, shares)
+	if err != nil {
+		return err
+	}
+	return t.start(ctx, name, t.command(append(args, "--net-bridged", onto, name)...))
+}
+
+// value: the folder of the consoles of the guests, in the engine's own folder of data, beside the folder of guests.
+const consoles = "consoles"
+
+// invariant: a run writes its guest's serial console to a file of its own in the engine's folder of data, emptied
+// before the run so the console is one run's, and made there first, since `tart` refuses a console that is not there;
+// each share is one `--dir`, its folder, then `ro` when the guest may only read it, then its tag. With no folder of
+// data, a proof that names none, the run writes no console.
+func (t *Tart) ran(ctx context.Context, name string, shares []contract.Share) ([]string, error) {
+	args := []string{"run", "--no-graphics"}
+	if t.files != nil {
+		console := filepath.Join(consoles, name)
+		if err := t.files.Make(ctx, consoles); err != nil {
+			return nil, err
+		}
+		seen := system.Seen{}
+		read, err := t.files.Read(ctx, console, runBound)
+		var refused *failure.Error
+		switch {
+		case err == nil:
+			seen = read.Seen
+		case !errors.As(err, &refused) || refused.Mode.Code != system.NoFile.Code:
+			return nil, err
+		}
+		if err := t.files.Write(ctx, console, nil, 0o600, seen); err != nil {
+			return nil, err
+		}
+		args = append(args, "--serial-path", filepath.Join(filepath.Dir(t.folder), console))
+	}
+	for _, share := range shares {
+		options := "tag=" + share.Tag
+		if share.ReadOnly {
+			options = "ro," + options
+		}
+		args = append(args, "--dir="+share.Folder+":"+options)
+	}
+	t.remember(name, "")
+	return args, nil
+}
+
+// value: what the last run of a guest said as it ended, kept until its next run; empty forgets it.
+func (t *Tart) remember(name, said string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.said == nil {
+		t.said = map[string]string{}
+	}
+	if said == "" {
+		delete(t.said, name)
+		return
+	}
+	t.said[name] = said
+}
+
+func (t *Tart) told(name string) string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.said[name]
 }
 
 // invariant: `tart run` lives as long as its guest, so it is left running on a context no caller ends, and a boot
-// returns once the guest is listed running, or with what the run said when it ended first.
+// returns once the guest is listed running, or with what the run said when it ended first; what the run said is kept
+// as the hypervisor's own lines of the guest's console.
 func (t *Tart) start(ctx context.Context, name string, run system.Command) error {
 	run.Most = runBound
 	ended := make(chan error, 1)
 	go func() {
 		ran, err := t.run(context.WithoutCancel(ctx), run)
+		t.remember(name, ran.Output+ran.Errors)
 		switch {
 		case err != nil:
 			ended <- err
@@ -214,6 +288,42 @@ func (t *Tart) Create(ctx context.Context, name, from string) (contract.Made, er
 	return t.system(ctx, name)
 }
 
+// invariant: an image of a registry is fetched by `tart clone` of its source, held to its digest, and only such a
+// source: anything else is refused before `tart` runs. Its system is read as a clone's is.
+func (t *Tart) Fetch(ctx context.Context, name, source string) (contract.Made, error) {
+	if !domain.Pinned(source) {
+		return contract.Made{}, contract.Unpinned.Of(source)
+	}
+	ran, err := t.run(ctx, t.command("clone", source, name))
+	switch {
+	case err != nil:
+		return contract.Made{}, err
+	case ran.Exit != 0 && strings.Contains(ran.Errors, fmt.Sprintf("VM %q already exists", name)):
+		return contract.Made{}, contract.Taken.Of(name)
+	case ran.Exit != 0:
+		return contract.Made{}, refusal("", "clone", ran)
+	}
+	return t.system(ctx, name)
+}
+
+// invariant: the console is the file the last run of the guest wrote, read through the door of the engine's folder
+// of data, then what that run said; a guest that never ran here has neither.
+func (t *Tart) Console(ctx context.Context, name string) (string, string, error) {
+	said := t.told(name)
+	if t.files == nil {
+		return "", said, nil
+	}
+	read, err := t.files.Read(ctx, filepath.Join(consoles, name), runBound)
+	var refused *failure.Error
+	switch {
+	case err == nil:
+		return string(read.Bytes), said, nil
+	case errors.As(err, &refused) && (refused.Mode.Code == system.NoFile.Code || refused.Mode.Code == system.NoFolder.Code):
+		return "", said, nil
+	}
+	return "", "", err
+}
+
 // value: the systems `tart` writes in a guest's configuration, by the word it writes.
 var systems = map[string]contract.System{"darwin": contract.MacOS, "linux": contract.Linux}
 
@@ -256,9 +366,22 @@ func (t *Tart) Resize(ctx context.Context, name string, size contract.Size) erro
 	return err
 }
 
+// invariant: a guest deleted leaves nothing of its own in the engine's folder of data: its console goes with it, and
+// what its last run said is forgotten.
 func (t *Tart) Delete(ctx context.Context, name string) error {
-	_, err := t.ask(ctx, name, "delete", name)
-	return err
+	if _, err := t.ask(ctx, name, "delete", name); err != nil {
+		return err
+	}
+	t.remember(name, "")
+	if t.files == nil {
+		return nil
+	}
+	console := filepath.Join(consoles, name)
+	read, err := t.files.Read(ctx, console, runBound)
+	if err != nil {
+		return nil
+	}
+	return t.files.Remove(ctx, console, read.Seen)
 }
 
 // invariant: `tart exec` exits with the command's own status, so only `tart`'s own word that the guest is not there is

@@ -36,10 +36,13 @@ func (h *Hypervisor) Guests(ctx context.Context) ([]contract.Guest, error) {
 // invariant: every start onto the network runs behind the Mac first, its lockdown run and its marker read on THAT
 // run, and the proof it gives is taken by the boot onto the network that follows, or dropped: a proof outlives no
 // start, so a refused boot onto the network leaves none, and the next start runs behind the Mac again.
-func (h *Hypervisor) Start(ctx context.Context, name string, network contract.Network, lockdown contract.Lockdown) error {
+func (h *Hypervisor) Start(ctx context.Context, name string, network contract.Network, lockdown contract.Lockdown, shares []contract.Share) error {
+	if err := domain.Shared(name, shares); err != nil {
+		return err
+	}
 	if network == contract.Behind {
 		h.drop(name)
-		return booted(name, h.Technology.Boot(ctx, name))
+		return booted(name, h.Technology.Boot(ctx, name, shares))
 	}
 	if lockdown == nil {
 		return contract.Unguarded.Of(name)
@@ -52,7 +55,7 @@ func (h *Hypervisor) Start(ctx context.Context, name string, network contract.Ne
 		return contract.Unbridged.Of(name)
 	}
 	run := h.next(name)
-	if err := booted(name, h.Technology.Boot(ctx, name)); err != nil {
+	if err := booted(name, h.Technology.Boot(ctx, name, nil)); err != nil {
 		return err
 	}
 	address, err := h.Technology.Address(ctx, name, contract.Behind, leaseWait)
@@ -72,15 +75,35 @@ func (h *Hypervisor) Start(ctx context.Context, name string, network contract.Ne
 		h.drop(name)
 		return err
 	}
-	return h.onNetwork(ctx, name, onto, run)
+	return h.onNetwork(ctx, name, onto, run, shares)
 }
 
-func (h *Hypervisor) onNetwork(ctx context.Context, name, onto string, run uint64) error {
+// invariant: the run behind the Mac that reads the lockdown is handed no share: a folder of the Mac reaches a guest
+// only once it is read locked down.
+func (h *Hypervisor) onNetwork(ctx context.Context, name, onto string, run uint64, shares []contract.Share) error {
 	proof, held := h.take(name)
 	if !held || !proof.Of(name, run) {
 		return contract.Unlocked.Of(name + ": no proof of its lockdown is held for this start")
 	}
-	return booted(name, h.Technology.Bridge(ctx, name, onto, proof))
+	return booted(name, h.Technology.Bridge(ctx, name, onto, proof, shares))
+}
+
+// invariant: a source not pinned by its digest is refused before the technology is asked anything, and a guest
+// fetched under a name holds no proof.
+func (h *Hypervisor) Fetch(ctx context.Context, name, source string) (contract.Made, error) {
+	if !domain.Pinned(source) {
+		return contract.Made{}, contract.Unpinned.Of(source)
+	}
+	h.drop(name)
+	return h.Technology.Fetch(ctx, name, source)
+}
+
+func (h *Hypervisor) Console(ctx context.Context, name string, lines int) ([]string, error) {
+	console, said, err := h.Technology.Console(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	return append(domain.Meaningful(console, lines), domain.Meaningful(said, lines)...), nil
 }
 
 // invariant: a stop drops any proof the guest holds, is asked again while the guest still runs, and is said done

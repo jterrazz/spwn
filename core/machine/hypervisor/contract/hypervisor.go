@@ -46,12 +46,22 @@ type Hypervisor interface {
 	// invariant: a start behind the Mac boots the guest at once. A start onto the network boots it behind the Mac
 	// first, has the lockdown run and its marker read on that run, stops it, and only then boots it bridged; nothing
 	// else lets a guest onto the network, and no guest is booted there with no lockdown to run.
-	Start(ctx context.Context, name string, network Network, lockdown Lockdown) error
+	// Each share is a folder of the Mac the run is handed under its tag; a share that is no absolute clean path, or
+	// holds a word `tart` reads as its own, is refused before anything boots.
+	Start(ctx context.Context, name string, network Network, lockdown Lockdown, shares []Share) error
 	// invariant: a guest is said stopped once its hypervisor says it no longer runs, and never on a stop that failed.
 	Stop(ctx context.Context, name string) error
 	// invariant: a create makes a stopped guest from another, its image, under a name no guest holds, and says the
 	// system it runs as the hypervisor wrote it; a name a guest holds is `Taken`, and nothing is made over it.
 	Create(ctx context.Context, name, from string) (Made, error)
+	// invariant: a fetch makes a stopped guest from an image of a registry, named by its digest and never by a tag
+	// that moves: a source that is not `<repository>@sha256:<64 hex>` is `Unpinned`, and nothing runs. A name a guest
+	// holds is `Taken`, and nothing is made over it.
+	Fetch(ctx context.Context, name, source string) (Made, error)
+	// invariant: the console of a guest is the last meaningful lines of what it wrote on its serial console in its
+	// last run, then the last of what its hypervisor said of that run, each at most lines long, zero being all; the
+	// escapes of a terminal are left out. A guest that never ran here has none.
+	Console(ctx context.Context, name string, lines int) ([]string, error)
 	// invariant: a delete removes a stopped guest and its disk; a guest that runs is refused, never stopped for it.
 	Delete(ctx context.Context, name string) error
 	// invariant: a resize gives a stopped guest the size it is told, what is zero left as it is; a guest that runs is
@@ -82,6 +92,14 @@ const (
 // value: what a create made: a guest, stopped, of this system.
 type Made struct {
 	System System
+}
+
+// value: a folder of the Mac shared into a guest for one run: its absolute path, the tag the guest mounts it by, and
+// whether the guest may only read it.
+type Share struct {
+	Folder   string
+	Tag      string
+	ReadOnly bool
 }
 
 // value: a guest an engine stopped as it opened, and why.

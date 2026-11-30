@@ -31,6 +31,7 @@ type Machine struct {
 
 	unplugged  bool
 	engine     int
+	guest      bool
 	fails      error
 	port       systemfiles.RootPort
 	configured map[string]string
@@ -111,6 +112,14 @@ func (m *Machine) Hosting(engine int) *Machine {
 }
 
 func (m *Machine) Engine() int { return m.engine }
+
+// value: a virtual machine a Mac runs; a machine of the kit is a computer of its own until told.
+func (m *Machine) Hosted() *Machine {
+	m.guest = true
+	return m
+}
+
+func (m *Machine) Guest() bool { return m.guest }
 
 // value: the home of the machine, a real folder of the proof held by the door of This Mac, so a link and a file of
 // two names are what they are on a disk, and on a fake system the home of its user; and the programs installed at

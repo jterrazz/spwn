@@ -210,6 +210,8 @@ func (h Handle) Installed(ctx context.Context, path string) (bool, error) {
 
 func (h Handle) Engine() int { return h.Process }
 
+func (h Handle) Guest() bool { return h.Machine != extension.ThisMac }
+
 func (h Handle) Home(context.Context) (extension.Home, error) {
 	if h.Machine != extension.ThisMac || h.Homed == nil {
 		return nil, host.Homeless.Of(h.Machine)

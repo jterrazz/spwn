@@ -102,8 +102,9 @@ func TestEveryRunOfTartIsToldTheEnginesOwnFolderOfGuests(t *testing.T) {
 	ctx := context.Background()
 	proof, _ := domain.Proved("dev", 1, contract.Marker{Read: true})
 	_, _ = technology.Guests(ctx)
-	_ = technology.Boot(ctx, "dev")
-	_ = technology.Bridge(ctx, "dev", "en0", proof)
+	_ = technology.Boot(ctx, "dev", nil)
+	_ = technology.Bridge(ctx, "dev", "en0", proof, nil)
+	_, _ = technology.Fetch(ctx, "image", "ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd")
 	_, _ = technology.Address(ctx, "dev", contract.Behind, time.Second)
 	_, _ = technology.Address(ctx, "dev", contract.Bridged, time.Second)
 	_ = technology.Stop(ctx, "dev")
@@ -136,6 +137,7 @@ func TestEveryRunOfTartIsToldTheEnginesOwnFolderOfGuests(t *testing.T) {
 		binary + " delete dev",
 		binary + " set dev --cpu 4 --disk-size 256",
 		binary + " exec dev true",
+		binary + " clone ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd image",
 		"/sbin/route -n get default",
 	} {
 		if !runs[run] {
@@ -194,8 +196,64 @@ func TestABootWhoseRunEndsFirstEndsWithTheLinesThatTellWhy(t *testing.T) {
 		}
 		return system.Ran{Output: `[{"Name":"dev","Source":"local","Running":false}]`}
 	})
-	if err := technology.Boot(context.Background(), "dev"); err == nil || !strings.Contains(err.Error(), "tart run: "+said) {
+	if err := technology.Boot(context.Background(), "dev", nil); err == nil || !strings.Contains(err.Error(), "tart run: "+said) {
 		t.Fatalf("Boot = %v; want the run's own lines, %q", err, said)
+	}
+}
+
+// invariant: a run writes its guest's serial console to a file of its own in the engine's folder of data, made empty
+// before the run, and hands each share as one `--dir`, its folder, `ro` when the guest only reads it, and its tag; the
+// console read after the run is what the guest wrote there, then what `tart run` said as it ended.
+func TestARunWritesItsConsoleInTheEnginesFolderAndSharesEachFolderUnderItsTag(t *testing.T) {
+	said := "Error: The virtual machine stopped unexpectedly."
+	var ran []string
+	technology := told(t, func(command system.Command) system.Ran {
+		if command.Args[0] == "run" {
+			ran = command.Args
+			return system.Ran{Exit: 1, Errors: said + "\n"}
+		}
+		return system.Ran{Output: `[{"Name":"dev","Source":"local","Running":false}]`}
+	})
+	files := systemfake.NewFiles()
+	if err := files.Make(context.Background(), "consoles"); err != nil {
+		t.Fatal(err)
+	}
+	if err := files.Write(context.Background(), "consoles/dev", []byte("a line of the run before\n"), 0o600, system.Seen{}); err != nil {
+		t.Fatal(err)
+	}
+	technology.Reads(files)
+	shares := []contract.Share{{Folder: "/srv/src", Tag: "spwn-1"}, {Folder: "/srv/refs", Tag: "spwn-2", ReadOnly: true}}
+	if err := technology.Boot(context.Background(), "dev", shares); err == nil {
+		t.Fatal("a run that ended as it began booted")
+	}
+	want := []string{"run", "--no-graphics", "--serial-path", data + "/consoles/dev", "--dir=/srv/src:tag=spwn-1", "--dir=/srv/refs:ro,tag=spwn-2", "dev"}
+	if !slices.Equal(ran, want) {
+		t.Fatalf("tart was run as %q;\nwant %q", ran, want)
+	}
+	console, end, err := technology.Console(context.Background(), "dev")
+	if err != nil || console != "" || end != said+"\n" {
+		t.Fatalf("Console = %q, %q, %v; want the run before emptied, then what tart said", console, end, err)
+	}
+}
+
+// invariant: an image is fetched by `tart clone` of its source held to its digest; a tag is refused and runs nothing.
+func TestAnImageIsFetchedByTartCloneOfItsDigest(t *testing.T) {
+	const source = "ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd"
+	var runs [][]string
+	technology := told(t, func(command system.Command) system.Ran {
+		runs = append(runs, command.Args)
+		return system.Ran{}
+	})
+	files := systemfake.NewFiles()
+	_ = files.Make(context.Background(), "vms/macos")
+	_ = files.Write(context.Background(), "vms/macos/config.json", []byte(`{"os":"darwin"}`), 0o600, system.Seen{})
+	technology.Reads(files)
+	if _, err := technology.Fetch(context.Background(), "macos", "ghcr.io/cirruslabs/macos-tahoe-base:latest"); err == nil || len(runs) != 0 {
+		t.Fatalf("a fetch by tag = %v, ran %q; want it refused and nothing run", err, runs)
+	}
+	made, err := technology.Fetch(context.Background(), "macos", source)
+	if err != nil || made.System != contract.MacOS || len(runs) != 1 || !slices.Equal(runs[0], []string{"clone", source, "macos"}) {
+		t.Fatalf("Fetch = %v, %v, ran %q; want one clone of the digest, a guest running macOS", made, err, runs)
 	}
 }
 

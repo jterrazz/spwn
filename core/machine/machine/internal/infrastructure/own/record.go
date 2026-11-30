@@ -19,6 +19,10 @@ type Record struct {
 	Made   string `json:"made"`
 	// value: a throwaway, which a cleanup deletes once stopped.
 	Ephemeral bool `json:"ephemeral,omitempty"`
+	// value: the folders of the owner's home it shares at each start, by their path from the home.
+	Mounts []string `json:"mounts,omitempty"`
+	// value: the host key its first lockdown printed, which every later lockdown must print again.
+	HostKey string `json:"host_key,omitempty"`
 }
 
 const unread = "unread"
@@ -32,6 +36,8 @@ var Document = schema.Document[Record]{
 		schema.Required(f, "system", &r.System, schema.Enum(schema.Word[string]{Value: "macos", Says: "macOS"}, schema.Word[string]{Value: "linux", Says: "Linux"}, schema.Word[string]{Value: unread, Says: "not read yet: the record is written before its machine is made, and a machine of an unread system counts as one running macOS"}), "the system it runs", schema.Label)
 		schema.Required(f, "made", &r.Made, schema.String(schema.NonEmpty()), "when it was made, in UTC", schema.Label)
 		schema.Optional(f, "ephemeral", &r.Ephemeral, schema.Bool(), "a throwaway, which a cleanup deletes once stopped; a machine is kept when it is left out", schema.Label)
+		schema.Optional(f, "mounts", &r.Mounts, schema.List(schema.String(schema.NonEmpty()), schema.Unique()), "the folders of the owner's home it shares at each start, each by its path from the home; none when left out", schema.Label)
+		schema.Optional(f, "host_key", &r.HostKey, schema.String(schema.Pattern(`^ssh-ed25519 [A-Za-z0-9+/]{68}$`, "the type ssh-ed25519, a space, then the key in base64")), "the host key its first lockdown printed, pinned; none before its first lockdown", schema.Label)
 	}),
 }
 

@@ -33,8 +33,8 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Uninstall Spwn?',
     },
     'images.delete': {
-        detail: 'The image is removed from this Mac.',
-        loses: 'The image, until it is fetched or built again.',
+        detail: 'The image is removed from this Mac; the machines made from it keep their own disks.',
+        loses: 'The image, until it is fetched again.',
         title: 'Delete this image?',
     },
     'machinefile.apply': {
