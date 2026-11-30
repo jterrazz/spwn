@@ -157,6 +157,49 @@ func TestASwitchIsWrittenByItsLetterToo(t *testing.T) {
 	}
 }
 
+type showInput struct {
+	Part string `json:"part" call:"optional" help:"what is shown; this one when absent"`
+}
+
+var show = call.Bind(call.Declaration[showInput, showInput]{
+	Name:    "specimen.show",
+	Summary: "Show a part.",
+	Example: "specimen show",
+}, func(_ context.Context, in showInput) (showInput, error) {
+	return in, nil
+})
+
+// invariant: an argument that may be left out is read as empty when it is, its usage says so, and an argument
+// declared after it is refused as the program is composed.
+func TestAnArgumentThatMayBeLeftOutIsReadAsEmpty(t *testing.T) {
+	cases := map[string]struct {
+		args     []string
+		exit     failure.Exit
+		answered string
+		refused  string
+	}{
+		"given":    {[]string{"specimen", "show", "lamp"}, 0, `{"part":"lamp"}` + "\n", ""},
+		"left out": {[]string{"specimen", "show"}, 0, `{"part":""}` + "\n", ""},
+		"one more": {[]string{"specimen", "show", "lamp", "desk"}, 2, "", "command.bad-usage: demo specimen show [<part>] [--json]"},
+	}
+	for name, c := range cases {
+		exit, answered, refused := command.Program{Name: "demo", Calls: []call.Handler{show}}.Told(context.Background(), c.args)
+		if exit != c.exit || answered != c.answered || refused != c.refused {
+			t.Errorf("%s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", name, exit, c.exit, answered, c.answered, refused, c.refused)
+		}
+	}
+	type after struct {
+		Part  string `json:"part" call:"optional"`
+		Where string `json:"where" call:"argument"`
+	}
+	defer func() {
+		if recover() == nil {
+			t.Error("an argument after one that may be left out was composed")
+		}
+	}()
+	call.Bind(call.Declaration[after, after]{Name: "specimen.after"}, func(_ context.Context, in after) (after, error) { return in, nil })
+}
+
 func TestTheWordsOfACommandNameTheCallAnAnswerReaches(t *testing.T) {
 	program := command.Program{Name: "demo", Calls: []call.Handler{greet, status}, Excepted: map[string]string{"say hi": "specimen.greet", "gone": "specimen.gone"}}
 	for _, c := range []struct {

@@ -253,6 +253,7 @@ func input(program string, meta call.Meta, arguments []string, flags map[string]
 			}
 		case len(arguments) > 0:
 			document[in.Name], arguments = arguments[0], arguments[1:]
+		case in.Optional:
 		default:
 			return nil, BadUsage.Of(Usage(program, meta))
 		}
@@ -266,7 +267,10 @@ func input(program string, meta call.Meta, arguments []string, flags map[string]
 func Usage(program string, meta call.Meta) string {
 	usage := program + " " + meta.Brick() + " " + meta.Verb()
 	for _, in := range meta.Inputs {
-		if in.Argument {
+		switch {
+		case in.Optional:
+			usage += " [<" + in.Name + ">]"
+		case in.Argument:
 			usage += " <" + in.Name + ">"
 		}
 	}

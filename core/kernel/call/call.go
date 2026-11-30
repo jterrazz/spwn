@@ -29,11 +29,13 @@ type Declaration[In, Out any] struct {
 }
 
 // value: one field of a call's In, named by its `json` tag; `call:"argument"` makes it a positional word of the
-// command, `call:"flag"` a `--name value`, `call:"switch"` a `--name` that holds no value, `true` when it is given.
-// A flag or a switch may also be written by one letter, its `short:"m"`, as `-m value`, or `-f` for a switch.
+// command, `call:"optional"` a positional word that may be left out, read as empty, after every other, `call:"flag"`
+// a `--name value`, `call:"switch"` a `--name` that holds no value, `true` when it is given. A flag or a switch may
+// also be written by one letter, its `short:"m"`, as `-m value`, or `-f` for a switch.
 type Input struct {
 	Name     string
 	Argument bool
+	Optional bool
 	Switch   bool
 	Help     string
 	Short    string
@@ -171,9 +173,11 @@ func inputsOf(in reflect.Type) ([]Input, error) {
 			return nil, fmt.Errorf("input %s is not a string, the one kind this core derives", field.Name)
 		case name == "":
 			return nil, fmt.Errorf("input %s has no json name", field.Name)
-		case how != "argument" && how != "flag" && how != "switch":
-			return nil, fmt.Errorf("input %s is none of `call:\"argument\"`, `call:\"flag\"` and `call:\"switch\"`", field.Name)
-		case short != "" && how == "argument":
+		case how != "argument" && how != "optional" && how != "flag" && how != "switch":
+			return nil, fmt.Errorf("input %s is none of `call:\"argument\"`, `call:\"optional\"`, `call:\"flag\"` and `call:\"switch\"`", field.Name)
+		case how == "argument" && slices.ContainsFunc(inputs, func(in Input) bool { return in.Optional }):
+			return nil, fmt.Errorf("input %s is an argument after one that may be left out", field.Name)
+		case short != "" && (how == "argument" || how == "optional"):
 			return nil, fmt.Errorf("input %s is written by a letter and is no flag", field.Name)
 		case short != "" && (len(short) != 1 || short[0] < 'a' || short[0] > 'z'):
 			return nil, fmt.Errorf("input %s is written by %q, which is not one small letter", field.Name, short)
@@ -182,7 +186,7 @@ func inputsOf(in reflect.Type) ([]Input, error) {
 		case short != "" && slices.ContainsFunc(inputs, func(in Input) bool { return in.Short == short }):
 			return nil, fmt.Errorf("input %s is written by -%s, as another input of the call is", field.Name, short)
 		}
-		inputs = append(inputs, Input{Name: name, Argument: how == "argument", Switch: how == "switch", Help: field.Tag.Get("help"), Short: short})
+		inputs = append(inputs, Input{Name: name, Argument: how == "argument" || how == "optional", Optional: how == "optional", Switch: how == "switch", Help: field.Tag.Get("help"), Short: short})
 	}
 	return inputs, nil
 }
