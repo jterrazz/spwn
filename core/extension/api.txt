@@ -510,7 +510,9 @@ type Ran struct {
 }
 
 type Released struct {
-	Labels []string
+	Labels	[]string
+
+	Tailnet	bool
 }
 
 type Removal struct {

@@ -239,7 +239,7 @@ var (
 	Released = extension.Mode{
 		Code:   "ports.released",
 		Type:   extension.Refused,
-		When:   "the ports this Mac shares are still run by the released Spwn",
-		Repair: "share it from the released Spwn, which runs this Mac's table of Tailscale until Spwn Next replaces it here, or share a port of a machine of the fleet",
+		When:   "the ports this machine shares are still run by the released Spwn",
+		Repair: "share it from the released Spwn, which runs this machine's table of Tailscale until Spwn Next replaces it, or share a port of a machine Spwn Next made",
 	}
 )

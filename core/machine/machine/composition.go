@@ -7,6 +7,7 @@ import (
 	"time"
 
 	system "spwn.sh/core/engine/system/contract"
+	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/core/kernel/record"
@@ -51,9 +52,15 @@ type Configured struct {
 
 var Section = configuration.Declare[Configured]("machines", "What runs the machines of this Mac.")
 
-// value: the openings of the labels of the jobs the released Spwn owns on this Mac, read by the adapter that alone
-// names what it owns, whatever runs the machines: it holds them until Spwn Next replaces it here.
+// value: the openings of the labels of the jobs the released Spwn owns, read by the adapter that alone names what it
+// owns: it holds them until Spwn Next replaces it here.
 var Released = slices.Clone(replaced.Labels)
+
+// invariant: the released Spwn still holds This Mac, whatever runs the machines, until Spwn Next replaces it there,
+// and every machine of a fleet the engine did not make, which `replaced` lists; a machine the engine made is its own.
+func (f Fleet) Holds(name string) bool {
+	return f.host == nil || name == extension.ThisMac
+}
 
 // value: whether the program was built for macOS, where this computer is a Mac unless a proof says otherwise.
 const BuiltForAMac = replaced.OnAMac

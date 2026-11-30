@@ -142,10 +142,11 @@ func spaced() engine.Spaces {
 					stopped, err := fleet.Stop(ctx, name)
 					return stopped, said(name, err)
 				},
-				Made:   fleet.Made,
-				Pinned: fleet.Pinned,
-				Spell:  fleet.Spell,
-				Unled:  fleet.Unled,
+				Made:     fleet.Made,
+				Pinned:   fleet.Pinned,
+				Spell:    fleet.Spell,
+				Unled:    fleet.Unled,
+				Released: fleet.Holds,
 			}
 		},
 		Mac:      system.Programs(),

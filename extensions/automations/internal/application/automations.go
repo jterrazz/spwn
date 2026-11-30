@@ -44,17 +44,18 @@ func List(ctx context.Context, machine extension.Machine, in contract.ListInput)
 }
 
 // invariant: a job is removed only when its label is one the job manager lists for the machine's user and is neither
-// Spwn's own nor one the released Spwn owns on the machine, both refused before anything runs, and when its file is a plain file of one name right in the user's `~/Library/LaunchAgents`, read through
-// the one door of files with no link followed, before anything runs: a job of every user from `/Library/LaunchAgents`,
-// a link, a linked folder or a file that is not there is refused, and nothing is stopped. Then it is taken out of the
-// user's own domain, and its file removed through the same door as it was read. Nothing runs as root: a job of the
-// whole system is refused with the line its administrator types.
+// one the released Spwn owns on the machine, in any case of its letters, nor Spwn Next's own, each refused in that
+// order before anything runs, and when its file is a plain file of one name right in the user's
+// `~/Library/LaunchAgents`, read through the one door of files with no link followed, before anything runs: a job of
+// every user from `/Library/LaunchAgents`, a link, a linked folder or a file that is not there is refused, and nothing
+// is stopped. Then it is taken out of the user's own domain, and its file removed through the same door as it was
+// read. Nothing runs as root: a job of the whole system is refused with the line its administrator types.
 func Remove(ctx context.Context, machine extension.Machine, in contract.RemoveInput) (contract.Removed, error) {
-	if domain.Own(in.Label) {
-		return contract.Removed{}, contract.SpwnsOwn.Of(in.Label)
-	}
 	if machine.Released().Owns(in.Label) {
 		return contract.Removed{}, contract.Released.Of(in.Label)
+	}
+	if domain.Own(in.Label) {
+		return contract.Removed{}, contract.SpwnsOwn.Of(in.Label)
 	}
 	jobs, err := read(ctx, machine)
 	if err != nil {

@@ -91,7 +91,7 @@ The machine a handler is called for, and the only way an extension reaches one.
 | `Turn`          | `func(ctx context.Context, on bool) (file string, err error)`               | The switch of this extension for this machine is turned, one record of the engine's memory, and nothing the extension holds is reached. When the file the machine follows names the extension under `extensions:`, the file wins: nothing is written, and the file's name is answered, for the extension to refuse in its own words. |
 | `Engine`        | `func() int`                                                                | The process the engine runs as when it runs on this machine, which a program run here may watch so that it ends with the engine however the engine ends; 0 on a machine the engine does not run on.                                                                                                                                  |
 | `Guest`         | `func() bool`                                                               | Whether the machine is a virtual machine a Mac runs, which sleeps and wakes with that Mac: every machine of the fleet but `This Mac`, the computer the engine runs on.                                                                                                                                                               |
-| `Released`      | `func() Released`                                                           | What the released Spwn still holds on this machine, handed by the adapter that reads its machines: This Mac's until Spwn Next replaces it there, and nothing on any other machine. A part acts on none of it.                                                                                                                        |
+| `Released`      | `func() Released`                                                           | What the released Spwn still holds on this machine, handed by the adapter that reads its machines: on This Mac and on every machine the released Spwn runs, until Spwn Next replaces it there; nothing on a machine Spwn Next made. A part acts on none of it.                                                                       |
 | `Home`          | `func(ctx context.Context) (Home, error)`                                   | The files of the machine's home, through the one door of the files of a computer, to an extension that declares the grant `host-files`. Only This Mac's home is reached so; every other machine answers an error, and its files are reached by its commands.                                                                         |
 | `Root`          | `func(ctx context.Context, plan string) (Rooted, error)`                    | The plan of that name the extension declares in `Admin`, its steps and the steps that take them back all named before any runs: the engine asks the one port of root once for them all. A refusal is an error, and nothing ran as root.                                                                                              |
 | `Read`          | `func(ctx context.Context, folder, name string) ([]byte, error)`            | The plain file name, right under a folder of the home this extension names in `Home`, read through the one door of files: no link is followed on its way, a file of a second name is refused, and a file not there is an error. A machine whose files the engine holds no door to refuses.                                           |
@@ -100,11 +100,12 @@ The machine a handler is called for, and the only way an extension reaches one.
 
 ### Released
 
-What the released Spwn still holds on a machine before Spwn Next replaces it there: the openings of the labels of the jobs it owns, its engine's among them. A machine it does not hold says none.
+What the released Spwn still holds on a machine before Spwn Next replaces it there. A machine it does not hold says nothing of it.
 
-| Name     | Type       | What it is |
-| -------- | ---------- | ---------- |
-| `Labels` | `[]string` |            |
+| Name      | Type       | What it is                                                                                                                                                                                  |
+| --------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Labels`  | `[]string` | The openings of the labels of the jobs it owns there, its engine's among them.                                                                                                              |
+| `Tailnet` | `bool`     | Whether the table of Tailscale the machine serves from is the released Spwn's to write: This Mac's, which it shares with Spwn Next, and the one of each machine it runs. No part writes it. |
 
 ### Home
 
@@ -1603,17 +1604,9 @@ func Remember[Document any](ctx context.Context, machine Machine, history string
 func HistoryOf[Document any](ctx context.Context, machine Machine, history string) ([]Document, error)
 ```
 
-### Released.Holds
-
-The released Spwn holds a machine exactly where it owns a job there.
-
-```go
-func (r Released) Holds() bool
-```
-
 ### Released.Owns
 
-A job is the released Spwn's when its label opens with one of the openings it owns.
+A job is the released Spwn's when its label opens with one of the openings it owns, whatever the case of either, so a label typed in capitals names the same job.
 
 ```go
 func (r Released) Owns(label string) bool

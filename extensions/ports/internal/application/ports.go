@@ -238,10 +238,11 @@ func (p *Ports) HTTPS(ctx context.Context, machine extension.Machine, in contrac
 	return answer(name, table), nil
 }
 
-// invariant: the table of Tailscale of a machine the released Spwn still holds is the released Spwn's to write, since
-// both share it: every call that would write it is refused here, before anything runs, and a beat asks nothing.
+// invariant: the table of Tailscale of a machine the released Spwn still holds, This Mac's or one of a machine it
+// runs, is the released Spwn's to write: every call that would write it is refused here, before anything runs, and a
+// beat asks nothing.
 func beside(machine extension.Machine) error {
-	if machine.Released().Holds() {
+	if machine.Released().Tailnet {
 		return contract.Released.Of(machine.Name())
 	}
 	return nil

@@ -355,12 +355,12 @@ func TestEachProgramIsBoundAndHandedThreeNames(t *testing.T) {
 // none of Spwn Next's, nor of any other app.
 func TestTheHostHandsEveryJobTheReleasedSpwnOwns(t *testing.T) {
 	held := extension.Released{Labels: replaced.Labels}
-	for _, label := range []string{"com.jterrazz.station.engine", "com.jterrazz.station.agent", "com.jterrazz.station.menubar", "com.jterrazz.spwn.engine", "ai.jterrazz.lock-after-login"} {
+	for _, label := range []string{"com.jterrazz.station.engine", "com.jterrazz.station.agent", "com.jterrazz.station.menubar", "com.jterrazz.spwn.engine", "ai.jterrazz.lock-after-login", "COM.JTERRAZZ.STATION.ENGINE", "com.jterrazz.station.engine."} {
 		if !held.Owns(label) {
 			t.Errorf("the released Spwn's job %s is not handed", label)
 		}
 	}
-	for _, label := range []string{"sh.spwn.next", "com.example.sync", "com.jterrazz.stationery", "ai.jterrazz.other"} {
+	for _, label := range []string{"com.jterrazz.spwn.next", "sh.spwn.next", "com.example.sync", "com.jterrazz.stationery", "ai.jterrazz.other"} {
 		if held.Owns(label) {
 			t.Errorf("the job %s is handed as the released Spwn's", label)
 		}

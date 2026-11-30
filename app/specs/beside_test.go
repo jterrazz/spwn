@@ -26,11 +26,11 @@ func recorder(t *testing.T, folder, name, script string) {
 	}
 }
 
-// invariant: on This Mac, beside the released Spwn, the program acts on nothing the released Spwn runs, whatever is
-// typed: the released engine's job, handed by the adapter that reads its machines, is listed as Spwn's own and refused
-// before `launchctl` is asked anything; and the ports this Mac shares, whose table of Tailscale the released Spwn
-// shares, are refused to a share, an unshare and a switch of scheme before Tailscale is asked anything. A machine of
-// the fleet shares through its own Tailscale as before.
+// invariant: beside the released Spwn, the program acts on nothing the released Spwn runs, whatever is typed: its
+// jobs, handed by the adapter that reads its machines, are listed as Spwn's own and refused, in any case and by any
+// label they open, before `launchctl` is asked anything; and the ports of This Mac and of every machine it runs, whose
+// tables of Tailscale are its own, are refused to a share, an unshare and a switch of scheme before any Tailscale is
+// asked anything.
 func TestThisMacActsOnNothingTheReleasedSpwnRuns(t *testing.T) {
 	home := t.TempDir()
 	guest := filepath.Join(t.TempDir(), "asked")
@@ -77,30 +77,31 @@ func TestThisMacActsOnNothingTheReleasedSpwnRuns(t *testing.T) {
 		t.Errorf("the list: exit %d, answered %q, refused %q", exit, answered, refused)
 	}
 	before := asked()
-	exit, answered, refused := told("automations", "remove", "--on", extension.ThisMac, mac.Engine, "--confirm", mac.Engine)
-	if exit != 2 || answered != "" || refused != "automations.released: "+mac.Engine || asked() != before {
-		t.Errorf("the released engine's job: exit %d, answered %q, refused %q, asked %q after %q", exit, answered, refused, asked(), before)
+	for _, label := range []string{mac.Engine, mac.Bundled, strings.ToUpper(mac.Engine), mac.Engine + "."} {
+		exit, answered, refused := told("automations", "remove", "--on", extension.ThisMac, label, "--confirm", label)
+		if exit != 2 || answered != "" || refused != "automations.released: "+label || asked() != before {
+			t.Errorf("the released Spwn's job %s: exit %d, answered %q, refused %q, asked %q after %q", label, exit, answered, refused, asked(), before)
+		}
 	}
 	if _, err := os.Lstat(filepath.Join(jobs, mac.Engine+".plist")); err != nil {
 		t.Errorf("the released engine's file is gone: %v", err)
 	}
-	for _, args := range [][]string{
-		{"ports", "share", "3000", "--on", extension.ThisMac, "--confirm", "3000"},
-		{"ports", "share", "3000", "--on", extension.ThisMac, "--to", "public", "--confirm", "3000"},
-		{"ports", "unshare", "3000", "--on", extension.ThisMac},
-		{"ports", "https", "off", "--on", extension.ThisMac},
-	} {
-		if exit, answered, refused := told(args...); exit != 2 || answered != "" || refused != "ports.released: "+extension.ThisMac {
-			t.Errorf("%s: exit %d, answered %q, refused %q", strings.Join(args, " "), exit, answered, refused)
+	for _, machine := range []string{extension.ThisMac, "dev"} {
+		for _, args := range [][]string{
+			{"ports", "share", "3000", "--on", machine, "--confirm", "3000"},
+			{"ports", "share", "3000", "--on", machine, "--to", "public", "--confirm", "3000"},
+			{"ports", "unshare", "3000", "--on", machine},
+			{"ports", "https", "off", "--on", machine},
+		} {
+			if exit, answered, refused := told(args...); exit != 2 || answered != "" || refused != "ports.released: "+machine {
+				t.Errorf("%s: exit %d, answered %q, refused %q", strings.Join(args, " "), exit, answered, refused)
+			}
 		}
 	}
 	if strings.Contains(asked(), "tailscale") {
 		t.Errorf("Tailscale of This Mac was asked: %q", asked())
 	}
-	if exit, _, refused := told("ports", "share", "3000", "--on", "dev", "--confirm", "3000"); exit != 0 || refused != "" {
-		t.Errorf("a share on dev: exit %d, refused %q", exit, refused)
-	}
-	if said, _ := os.ReadFile(guest); !strings.Contains(string(said), "tailscale serve --bg --https 3000") {
-		t.Errorf("Tailscale of dev was asked %q", said)
+	if said, err := os.ReadFile(guest); err == nil {
+		t.Errorf("Tailscale of dev, a machine the released Spwn runs, was asked %q", said)
 	}
 }

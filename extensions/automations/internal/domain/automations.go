@@ -44,8 +44,9 @@ type Job struct {
 	Exit  int
 }
 
-// value: the labels of Spwn's own jobs, by their opening: the one program and its app.
-var own = []string{"sh.spwn.", "com.jterrazz.spwn."}
+// value: the labels of Spwn Next's own jobs, by their opening; the released Spwn's are the engine's to hand, through
+// the machine, and never written here.
+var own = []string{"sh.spwn."}
 
 // invariant: a job is Spwn's own by its label alone, which only Spwn's own install writes.
 func Own(label string) bool {

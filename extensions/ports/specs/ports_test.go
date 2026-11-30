@@ -675,9 +675,12 @@ func TestTheReleasedTreeAndItsPortRecordsAreUntouched(t *testing.T) {
 
 // invariant: on a machine the released Spwn still holds, whose table of Tailscale it shares, a share to any audience,
 // an unshare and a switch of scheme are refused in the sentence that the ports are still run by the released Spwn,
-// before anything runs: Tailscale is asked nothing, no `serve` nor `funnel`, and a beat asks nothing either.
+// before anything runs: Tailscale is asked nothing, no `serve` nor `funnel`, and a beat asks nothing either, even of a
+// share served beyond the machine that its table still holds.
 func TestThePortsOfAMachineTheReleasedSpwnHoldsAreNeverServedFromHere(t *testing.T) {
-	machine := signedIn(nil)
+	p, machine := application.New(), signedIn(nil)
+	share(t, p, machine, "4000", contract.Private)
+	machine.Ran = nil
 	machine.Releasing("com.example.released.")
 	for _, args := range [][]string{
 		{"share", "--on", "box", "3000", "--confirm", "3000"},
@@ -692,13 +695,13 @@ func TestThePortsOfAMachineTheReleasedSpwnHoldsAreNeverServedFromHere(t *testing
 			t.Errorf("%s: exit %d, answered %q, refused %q", strings.Join(args, " "), exit, answered, refused)
 		}
 	}
-	if err := application.New().Tick(context.Background(), machine, time.Time{}); err != nil {
+	if err := p.Tick(context.Background(), machine, time.Time{}); err != nil {
 		t.Fatal(err)
 	}
 	if len(machine.Ran) != 0 {
 		t.Errorf("ran %q on a machine the released Spwn holds", machine.Ran)
 	}
-	if contract.Released.When != "the ports this Mac shares are still run by the released Spwn" {
+	if contract.Released.When != "the ports this machine shares are still run by the released Spwn" {
 		t.Errorf("the refusal says %q", contract.Released.When)
 	}
 }

@@ -122,10 +122,10 @@ func (m *Machine) Hosted() *Machine {
 
 func (m *Machine) Guest() bool { return m.guest }
 
-// value: a machine the released Spwn still holds, owning the jobs whose labels open with these; a machine of the kit
-// is held by none until told.
+// value: a machine the released Spwn still holds, as the engine hands one: its table of Tailscale, and the jobs whose
+// labels open with these; a machine of the kit is held by none until told.
 func (m *Machine) Releasing(labels ...string) *Machine {
-	m.released = extension.Released{Labels: labels}
+	m.released = extension.Released{Labels: labels, Tailnet: true}
 	return m
 }
 

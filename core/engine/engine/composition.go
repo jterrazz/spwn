@@ -315,6 +315,9 @@ type Fleet struct {
 	Pinned func(ctx context.Context, hostKey string) bool
 	Spell  func(ctx context.Context) error
 	Unled  func(ctx context.Context) error
+	// value: whether the released Spwn still holds the machine of that name, which every part is then told; nil says
+	// it holds none.
+	Released func(machine string) bool
 }
 
 // value: what every part gave, collected once, for the bricks of a space that own each concept.
@@ -421,8 +424,8 @@ type Spaces struct {
 	Here func(shelf record.Shelf) host.Here
 	// value: the pages that list what a brick of a space keeps, each read once for its whole space.
 	Lists []List
-	// value: the openings of the labels of the jobs the released Spwn owns on the Mac the engine runs on, which every
-	// part is handed on This Mac and acts on none of; with none, the released Spwn holds nothing there.
+	// value: the openings of the labels of the jobs the released Spwn owns, which every part is handed on each machine
+	// the fleet says the released Spwn holds, and acts on none of.
 	Released []string
 }
 
@@ -569,7 +572,9 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			if name == extension.ThisMac {
 				handle.Process, handle.Homed = world.PID, homed
 				handle.Installs = system.Installs()
-				handle.Holds = extension.Released{Labels: slices.Clone(spaces.Released)}
+			}
+			if fleet.given.Released != nil && fleet.given.Released(name) {
+				handle.Holds = extension.Released{Labels: slices.Clone(spaces.Released), Tailnet: true}
 			}
 			return host.Scoped(part, handle), nil
 		}
