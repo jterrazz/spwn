@@ -1,0 +1,22 @@
+description: the project of this folder is shown and listed, and a name no project has is refused
+
+fixture: [../__fixtures__/open/, ./__fixtures__/site/]
+
+runs:
+    - command: projects list --json
+      exit: 0
+      stdout: |
+          {"data":{"projects":[{"name":"site","folder":".","agents":2,"applied":false}]},"citation":null}
+    - command: projects show --json
+      exit: 0
+      stdout: |
+          {"data":{"name":"site","folder":".","file":"spwn.yaml","agents":[{"name":"neo","harness":"claude-code","prompt":"agents/neo/SOUL.md"},{"name":"rev","harness":"codex","prompt":"agents/rev/SOUL.md"}]},"citation":null}
+    - command: projects show ghost
+      exit: 2
+      stderr: |
+          no project of this folder has that name: ghost
+            repair: run `spwn projects list` to read the names
+    - command: projects show ghost --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"project.unknown-project","type":"not-found","subject":"ghost","when":"no project of this folder has that name","repair":"run `spwn projects list` to read the names"}}

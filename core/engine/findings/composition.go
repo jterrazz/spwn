@@ -29,12 +29,12 @@ type Reporter struct {
 
 // value: what the engine collected: every check a part gave, the names of the machines that are there, the program's
 // own list of calls, on which this Mac's permissions are asked, none for a program that reads none, and the other
-// Macs that report, none until there is a link.
+// Macs that report, as the link lists them at each reading: none with no link.
 type Given struct {
 	Checks    []Check
 	Machines  func(ctx context.Context) ([]string, error)
 	Peers     *call.Router
-	Reporters []Reporter
+	Reporters func() []Reporter
 }
 
 // value: the brick as the engine holds it: its calls, the count of what one machine needs, which the engine hands to
@@ -63,11 +63,18 @@ func Compose(given Given) Findings {
 			return read, nil
 		}}
 	}
-	reporters := make([]application.Reporter, len(given.Reporters))
-	for i, handed := range given.Reporters {
-		reporters[i] = application.Reporter{Mac: handed.Mac, Read: handed.Read}
+	reporters := func() []application.Reporter {
+		if given.Reporters == nil {
+			return nil
+		}
+		handed := given.Reporters()
+		reporters := make([]application.Reporter, len(handed))
+		for i, one := range handed {
+			reporters[i] = application.Reporter{Mac: one.Mac, Read: one.Read}
+		}
+		return reporters
 	}
-	findings := application.Findings{Checks: checks, Machines: given.Machines, Reporters: reporters}
+	findings := application.Findings{Checks: checks, Machines: given.Machines, Reporters: reporters, Cleared: &application.Cleared{}}
 	if given.Peers != nil {
 		findings.Mac = peers.Mac{Peers: given.Peers}
 	}
@@ -76,6 +83,7 @@ func Compose(given Given) Findings {
 			call.Bind(contract.List, findings.List),
 			call.Bind(contract.Show, findings.Show),
 			call.BindPlan(contract.Fixing, findings.Fix, findings.Plan),
+			call.BindPlan(contract.Clear, findings.Clear, findings.ClearPlan),
 		},
 		Count: findings.Count,
 		Of:    findings.Of,

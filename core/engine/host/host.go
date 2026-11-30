@@ -340,7 +340,7 @@ func Keeps(e extension.Extension, history string) (int, error) {
 }
 
 // value: the calls of an extension as the program hears them: each reads the machine first, opens it, and hands
-// the extension its scoped handle.
+// the extension its scoped handle. A call is far when its declaration or its command says so, and local otherwise.
 func Calls(e extension.Extension, open Open) []call.Handler {
 	handlers := make([]call.Handler, len(e.Calls))
 	for i, bound := range e.Calls {
@@ -359,6 +359,7 @@ func (h onMachine) Meta() call.Meta {
 	meta := h.bound(nil).Meta()
 	meta.Inputs = append([]call.Input{{Name: "machine", Argument: true, Help: "the machine"}}, meta.Inputs...)
 	meta.Errors = append(slices.Clone(meta.Errors), NoMachine, Unreachable)
+	meta.Far = meta.Far || slices.ContainsFunc(h.of.Commands, func(c extension.Command) bool { return c.Call == meta.Name && c.Far })
 	return meta
 }
 

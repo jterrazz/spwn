@@ -16,7 +16,7 @@ type guarded struct {
 
 // invariant: every call a far device reaches is asked of the book first, at each invocation: a call asked with no
 // key, or with a key no trusted entry holds for the call's channel, is refused before its handler runs, and the
-// handler that runs knows the device by the book's name alone. A call marked `Here` is refused to every device the
+// handler that runs knows the device by the book's name alone. A call not marked far is refused to every device the
 // book admits, whatever channels it was paired for, so no device reads or changes what this Mac trusts.
 func (d Devices) Door(handlers []call.Handler) []call.Handler {
 	behind := make([]call.Handler, len(handlers))
@@ -35,7 +35,7 @@ func (g guarded) Invoke(ctx context.Context, in json.RawMessage, each func(docum
 	if err != nil {
 		return nil, err
 	}
-	if meta := g.Meta(); meta.Here {
+	if meta := g.Meta(); !meta.Far {
 		return nil, contract.HereOnly.Of(device.Name + ": " + meta.Name)
 	}
 	return g.Handler.Invoke(contract.Admitting(ctx, device), in, each)
