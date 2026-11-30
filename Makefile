@@ -21,12 +21,12 @@ build: guests skeleton-build ## Build the program, the guest's own programs embe
 # invariant: each guest's program is this program built for the system of a guest and the arm64 of Apple silicon,
 # with no guest's program inside it, and is laid beside the sum of its bytes, which the program it is embedded in holds
 # it to before it ships it.
-guests: ## Build the guest's own programs, linux and macOS on arm64, each beside its sum, into app/guests
-	find app/guests -mindepth 1 ! -name .gitkeep -delete
+guests: ## Build the guest's own programs, linux and macOS on arm64, each beside its sum, into app/engine/guests
+	find app/engine/guests -mindepth 1 ! -name .gitkeep -delete
 	mkdir -p .artifacts/guests
 	GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o .artifacts/guests/linux-arm64 ./app/cli
 	GOOS=darwin GOARCH=arm64 go build -o .artifacts/guests/darwin-arm64 ./app/cli
-	for guest in linux-arm64 darwin-arm64; do cp .artifacts/guests/$$guest app/guests/$$guest && shasum -a 256 app/guests/$$guest | cut -d' ' -f1 > app/guests/$$guest.sha256; done
+	for guest in linux-arm64 darwin-arm64; do cp .artifacts/guests/$$guest app/engine/guests/$$guest && shasum -a 256 app/engine/guests/$$guest | cut -d' ' -f1 > app/engine/guests/$$guest.sha256; done
 
 fix: ## Repair what a fixer can: gofmt, and every fixer of the TypeScript toolchain
 	gofmt -w $(FOLDERS)

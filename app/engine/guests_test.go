@@ -1,12 +1,10 @@
-package specs_test
+package engine
 
 import (
 	"crypto/sha256"
 	"encoding/hex"
 	"testing"
 	"testing/fstest"
-
-	"spwn.sh/app"
 )
 
 func sumOf(bytes string) string {
@@ -27,7 +25,7 @@ func TestAGuestProgramIsShippedOnlyHeldToTheSumItsBuildRecorded(t *testing.T) {
 		"spwn":                {Data: []byte("spwn")},
 		"spwn.sha256":         {Data: []byte(sumOf("spwn"))},
 	}
-	shipped := app.Guests(folder)
+	shipped := Guests(folder)
 	if len(shipped) != 1 || shipped[0].OS != "linux" || shipped[0].Arch != "arm64" || string(shipped[0].Bytes) != "linux program" {
 		t.Fatalf("shipped %d programs; want linux-arm64 alone", len(shipped))
 	}
