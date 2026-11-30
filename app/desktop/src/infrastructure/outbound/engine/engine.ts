@@ -1,91 +1,10 @@
 import { api } from '@spwn/extension';
-import type { Asked, ListedPage, Navigation, Outcome, PageRead } from '@spwn/extension';
+import type { Asked, ListedPage, Navigation, PageRead } from '@spwn/extension';
 
-import type { Call, Engine, EngineLine } from '../../../application/gateway/engine.ts';
-import { parsed, watched } from './watched.ts';
-import type { Heard, Link, Timer, Told, Transport } from './watched.ts';
-
-// value: the call and the permission of the Allow the owner presses for the notifications: macOS asks it of the app
-// value: that posts them, so the process asks it, and never the engine.
-const ALLOWED = { call: 'permissions.ask', target: 'Notifications' } as const;
-
-// value: what one line told of an act became, said of the call `on` its thing: nothing yet for a document of a watch.
-function outcomeOf(heard: Heard, on: string): Outcome | undefined {
-    if (heard.kind === 'ended') {
-        return {
-            state: 'refused',
-            why: `${on} was not made: the engine ended the call before it answered`,
-        };
-    }
-    if (heard.kind !== 'line') {
-        return { state: 'refused', why: `${on} was not made: ${heard.said}` };
-    }
-    const line = parsed(heard.line);
-    switch (line?.kind) {
-        case 'answer': {
-            return { says: `The engine made ${on}`, state: 'done' };
-        }
-        case 'failure': {
-            const { repair, when } = line.failure;
-            return {
-                state: 'refused',
-                why:
-                    repair === undefined
-                        ? `The engine said: ${when}`
-                        : `The engine said: ${when}. ${repair}`,
-            };
-        }
-        case 'lost': {
-            return { state: 'refused', why: `${on} was not made: ${line.said}` };
-        }
-        default: {
-            return undefined;
-        }
-    }
-}
-
-// invariant: an act is asked once, on a connection of its own, with what the owner answered and the thing it was
-// invariant: made on: the engine judges both. Its answer is the act done; its failure is said in the engine's words,
-// invariant: and what it asks to do; an engine absent, lost or that ended the call says the act was not made, and why.
-// invariant: Allow for the notifications is handed to the process, which has macOS ask the owner.
-async function acting(transport: Transport, asked: Call, allow: () => void): Promise<Outcome> {
-    if (asked.call === ALLOWED.call && asked.target === ALLOWED.target) {
-        allow();
-        return {
-            says: 'macOS asks you now whether Spwn Next may post notifications',
-            state: 'done',
-        };
-    }
-    const on = asked.target === undefined ? asked.call : `${asked.call} on ${asked.target}`;
-    return await new Promise<Outcome>((settle) => {
-        let settled = false;
-        let hang: (() => void) | undefined;
-        const end = (outcome: Outcome): void => {
-            if (!settled) {
-                settled = true;
-                hang?.();
-                settle(outcome);
-            }
-        };
-        hang = transport(
-            asked.call,
-            asked.arguments,
-            (heard) => {
-                const outcome = outcomeOf(heard, on);
-                if (outcome !== undefined) {
-                    end(outcome);
-                }
-            },
-            {
-                confirmed: asked.confirmed,
-                ...(asked.target === undefined ? {} : { target: asked.target }),
-            },
-        );
-        if (settled) {
-            hang();
-        }
-    });
-}
+import type { Engine, EngineLine } from '../../../application/gateway/engine.ts';
+import { acting } from './acted.ts';
+import { watched } from './watched.ts';
+import type { Link, Timer, Told, Transport } from './watched.ts';
 
 function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
     return typeof value === 'object' && value !== null;
