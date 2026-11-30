@@ -349,23 +349,13 @@ option sandboxes delete --plan
 option sandboxes delete --confirm
 refusal sandboxes delete not-open
 refusal sandboxes delete needs-confirmation
-command projects list
 refusal projects list not-open
-command projects show
 refusal projects show not-open
-command projects create
-option projects create --plan
 option projects create --from
-option projects create --harness
 refusal projects create not-open
-command projects plan
 refusal projects plan not-open
-command projects apply
-option projects apply --plan
-option projects apply --yes
 refusal projects apply not-open
 refusal projects apply needs-confirmation
-command projects diff
 refusal projects diff not-open
 command workflows list
 refusal workflows list not-open
@@ -497,6 +487,9 @@ failure navigation.unsound
 failure permissions.already-granted
 failure permissions.no-permission
 failure permissions.not-opened
+failure project.not-recorded
+failure project.not-written
+failure project.unreadable
 failure record.damaged
 failure record.unfit
 failure settings.bad-value
