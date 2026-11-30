@@ -13,7 +13,7 @@ Every unit of the product is a folder. A `living` unit holds code that builds an
 | `core/plugin`    | 1      | 0       |
 | `core/engine`    | 9      | 1       |
 | `core/machine`   | 5      | 4       |
-| `core/agent`     | 1      | 3       |
+| `core/agent`     | 3      | 1       |
 | `core/os`        | 1      | 3       |
 | `primitives`     | 5      | 2       |
 | `extensions`     | 5      | 6       |
@@ -23,7 +23,7 @@ Every unit of the product is a folder. A `living` unit holds code that builds an
 | `specs`          | 3      | 1       |
 | `scripts`        | 0      | 1       |
 | `docs`           | 3      | 1       |
-| all              | 52     | 29      |
+| all              | 54     | 27      |
 
 ## Extension or plugin
 
@@ -108,12 +108,12 @@ The space `machine`, one of the three: machine <- agent <- os.
 
 The space `agent`, one of the three: machine <- agent <- os.
 
-| Unit                 | Kind | Status  | Purpose                                                                  | Contributes                                                                                                                | Code today                                                                                                                                                                                                                       |
-| -------------------- | ---- | ------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `core/agent/agent`   | core | living  | The agents of a project, with their identity, their mind and their runs. | calls: agents.start                                                                                                        | `__legacy__/machines/apps/engine/agents`<br>`__legacy__/machines/apps/engine/pages/agents`<br>`__legacy__/machines/apps/engine/surface/cli/agents`<br>`__legacy__/machines/specs/usecases/agents`<br>`__legacy__/packages/agent` |
-| `core/agent/sandbox` | core | outline | The closed place an agent works in, made, entered, read and removed.     | calls: sandboxes.list, sandboxes.show, sandboxes.create, sandboxes.enter, sandboxes.logs, sandboxes.edit, sandboxes.delete |                                                                                                                                                                                                                                  |
-| `core/agent/skill`   | core | outline | The skills an agent is given, listed and installed.                      | kinds: skill; calls: skills.list, skills.show, skills.create, skills.delete                                                | `__legacy__/machines/apps/engine/pages/skills`<br>`__legacy__/machines/apps/engine/skills`<br>`__legacy__/machines/apps/engine/surface/cli/skills`<br>`__legacy__/machines/specs/usecases/skills`                                |
-| `core/agent/team`    | core | outline | The teams of a project, a chief, its workers and who answers to whom.    | calls: teams.list, teams.show                                                                                              | `__legacy__/machines/apps/engine/pages/teams`<br>`__legacy__/machines/apps/engine/surface/cli/teams`<br>`__legacy__/machines/apps/engine/teams`<br>`__legacy__/machines/specs/usecases/teams`                                    |
+| Unit                 | Kind | Status  | Purpose                                                                  | Contributes                                                                                                                         | Code today                                                                                                                                                                                                                       |
+| -------------------- | ---- | ------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core/agent/agent`   | core | living  | The agents of a project, with their identity, their mind and their runs. | calls: agents.start, agents.list, agents.show, agents.create, agents.edit, agents.delete, agents.fork, agents.export, agents.import | `__legacy__/machines/apps/engine/agents`<br>`__legacy__/machines/apps/engine/pages/agents`<br>`__legacy__/machines/apps/engine/surface/cli/agents`<br>`__legacy__/machines/specs/usecases/agents`<br>`__legacy__/packages/agent` |
+| `core/agent/sandbox` | core | outline | The closed place an agent works in, made, entered, read and removed.     | calls: sandboxes.list, sandboxes.show, sandboxes.create, sandboxes.enter, sandboxes.logs, sandboxes.edit, sandboxes.delete          |                                                                                                                                                                                                                                  |
+| `core/agent/skill`   | core | living  | The skills of a project, each a file an agent is given.                  | kinds: skill; calls: skills.list, skills.show, skills.create, skills.delete                                                         | `__legacy__/machines/apps/engine/pages/skills`<br>`__legacy__/machines/apps/engine/skills`<br>`__legacy__/machines/apps/engine/surface/cli/skills`<br>`__legacy__/machines/specs/usecases/skills`                                |
+| `core/agent/team`    | core | living  | The teams of a project, each a file, and the agents that belong to each. | calls: teams.list, teams.show                                                                                                       | `__legacy__/machines/apps/engine/pages/teams`<br>`__legacy__/machines/apps/engine/surface/cli/teams`<br>`__legacy__/machines/apps/engine/teams`<br>`__legacy__/machines/specs/usecases/teams`                                    |
 
 ## core/os
 
