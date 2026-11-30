@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -146,6 +147,10 @@ func TestTheCoreComposesWithNoExtension(t *testing.T) {
 func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 	with := world(t)
 	specimen := []extension.Extension{example.Extension()}
+	owned := filepath.Join(with.world.Project, "example.owned")
+	if err := os.WriteFile(owned, []byte("kept by the specimen\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	for _, step := range []struct {
 		does   string
 		args   []string
@@ -180,6 +185,11 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 	} {
 		if exit, stdout, stderr := run(t, with, specimen, step.args...); exit != step.exit || stdout != step.stdout || stderr != step.stderr {
 			t.Errorf("%s:\n exit %d, want %d\n stdout %q\n   want %q\n stderr %q\n   want %q", step.does, exit, step.exit, stdout, step.stdout, stderr, step.stderr)
+		}
+		if strings.HasPrefix(step.does, "which deletes nothing") {
+			if kept, err := os.ReadFile(owned); err != nil || string(kept) != "kept by the specimen\n" {
+				t.Errorf("a file the specimen owns, after off: %q, %v", kept, err)
+			}
 		}
 	}
 }
