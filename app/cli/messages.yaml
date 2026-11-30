@@ -32,7 +32,11 @@ messages:
           owed: 'the header of a command that runs where `spwn use` pointed this terminal: the machine it works on',
       }
 words:
-    - { id: repair, says: 'repair', leads: 'The repair of a refusal, in both forms a person reads.' }
+    - {
+          id: repair,
+          says: 'repair',
+          leads: 'The repair of a refusal, in both forms a person reads.',
+      }
 exits:
     - { code: 0, means: 'Done; or a read, even one that found things that need its owner.' }
     - {
