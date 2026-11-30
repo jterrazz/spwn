@@ -23,7 +23,7 @@ commands:
       plans: true
       terminal: true
       inputs:
-          - name: provider
+          - name: service
             as: argument
             takes: text
             grammar: name
@@ -36,7 +36,7 @@ commands:
       on: machine
       plans: true
       inputs:
-          - name: provider
+          - name: service
             as: argument
             takes: text
             grammar: name

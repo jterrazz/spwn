@@ -28,10 +28,10 @@ func Extension() extension.Extension {
 		Commands: []extension.Command{
 			{Call: contract.List.Name, On: extension.OnMachine, Bare: true, Far: true, Refuses: []string{"accounts.machine-failed"}},
 			{Call: contract.SignIn.Name, On: extension.OnMachine, Plans: true, Terminal: true, Refuses: []string{"accounts.no-provider", "accounts.already-signed-in", "accounts.machine-failed"}, Inputs: []extension.Input{
-				{Name: "provider", As: extension.AsArgument, Takes: extension.TakesText, Grammar: extension.NameGrammar, Required: true},
+				{Name: "service", As: extension.AsArgument, Takes: extension.TakesText, Grammar: extension.NameGrammar, Required: true},
 			}},
 			{Call: contract.SignOut.Name, On: extension.OnMachine, Plans: true, Refuses: []string{"accounts.no-provider", "accounts.not-signed-in", "accounts.machine-failed"}, Inputs: []extension.Input{
-				{Name: "provider", As: extension.AsArgument, Takes: extension.TakesText, Grammar: extension.NameGrammar, Required: true},
+				{Name: "service", As: extension.AsArgument, Takes: extension.TakesText, Grammar: extension.NameGrammar, Required: true},
 			}},
 		},
 		Keys:   []extension.Key{extension.KeyOf("signins", signins.Plan)},
