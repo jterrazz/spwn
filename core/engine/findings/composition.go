@@ -5,6 +5,7 @@ import (
 
 	"spwn.sh/core/engine/findings/contract"
 	"spwn.sh/core/engine/findings/internal/application"
+	"spwn.sh/core/engine/findings/internal/infrastructure/peers"
 	"spwn.sh/core/kernel/call"
 )
 
@@ -20,21 +21,33 @@ type Check struct {
 	Read func(ctx context.Context, machine string) ([]Found, error)
 }
 
-// value: what the engine collected: every check a part gave, and the names of the machines that are there.
-type Given struct {
-	Checks   []Check
-	Machines func(ctx context.Context) ([]string, error)
+// value: another Mac that reports what it needs, as the link hands it: its name, and its read of `needs.list` there.
+type Reporter struct {
+	Mac  string
+	Read func(ctx context.Context) ([]contract.Need, error)
 }
 
-// value: the brick as the engine holds it: its calls, and the count of what one machine needs, which the engine hands
-// to the tree.
+// value: what the engine collected: every check a part gave, the names of the machines that are there, the program's
+// own list of calls, on which this Mac's permissions are asked, none for a program that reads none, and the other
+// Macs that report, none until there is a link.
+type Given struct {
+	Checks    []Check
+	Machines  func(ctx context.Context) ([]string, error)
+	Peers     *call.Router
+	Reporters []Reporter
+}
+
+// value: the brick as the engine holds it: its calls, the count of what one machine needs, which the engine hands to
+// the tree, and the needs this Mac read of one machine, ranked, which it hands to the overview.
 type Findings struct {
 	Calls []call.Handler
 	Count func(ctx context.Context, machine string) int
+	Of    func(ctx context.Context, machine string) []contract.Need
 }
 
 // invariant: the brick is handed every check the program was given and names none of them: the one list of what
-// needs the owner, its rank and its counts are built from that alone.
+// needs the owner, its rank and its counts are built from that alone, with what this Mac gives Spwn and what the other
+// Macs report.
 func Compose(given Given) Findings {
 	checks := make([]application.Check, len(given.Checks))
 	for i, handed := range given.Checks {
@@ -50,6 +63,21 @@ func Compose(given Given) Findings {
 			return read, nil
 		}}
 	}
-	findings := application.Findings{Checks: checks, Machines: given.Machines}
-	return Findings{Calls: []call.Handler{call.Bind(contract.List, findings.List)}, Count: findings.Count}
+	reporters := make([]application.Reporter, len(given.Reporters))
+	for i, handed := range given.Reporters {
+		reporters[i] = application.Reporter{Mac: handed.Mac, Read: handed.Read}
+	}
+	findings := application.Findings{Checks: checks, Machines: given.Machines, Reporters: reporters}
+	if given.Peers != nil {
+		findings.Mac = peers.Mac{Peers: given.Peers}
+	}
+	return Findings{
+		Calls: []call.Handler{
+			call.Bind(contract.List, findings.List),
+			call.Bind(contract.Show, findings.Show),
+			call.BindPlan(contract.Fixing, findings.Fix, findings.Plan),
+		},
+		Count: findings.Count,
+		Of:    findings.Of,
+	}
 }

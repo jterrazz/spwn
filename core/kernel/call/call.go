@@ -59,6 +59,10 @@ type planning struct{}
 // value: a context in which a call answers its plan and changes nothing.
 func Planning(ctx context.Context) context.Context { return context.WithValue(ctx, planning{}, true) }
 
+// value: the context a plan reads what is in: the calls it asks answer as they are, never their plan; the plan itself
+// still changes nothing.
+func Reading(ctx context.Context) context.Context { return context.WithValue(ctx, planning{}, false) }
+
 func IsPlanning(ctx context.Context) bool {
 	asked, _ := ctx.Value(planning{}).(bool)
 	return asked
