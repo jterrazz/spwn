@@ -65,21 +65,27 @@ func (r Run) chose(ctx context.Context, machine string) (life.Used, error) {
 	if machine == life.Here {
 		machine = ""
 	}
-	next := gateway.Choice{Machine: machine, Before: kept.Machine, Since: r.Now().UTC()}
+	next := life.Choice{Machine: machine, Before: kept.Machine, Since: r.Now().UTC().Format(time.RFC3339)}
 	if err := r.Uses.Write(ctx, r.Terminal, next); err != nil {
 		return life.Used{}, err
 	}
 	return r.said(next, true), nil
 }
 
+// value: when a choice was made, in UTC; the zero time when it says no time RFC 3339 reads.
+func chosenAt(choice life.Choice) time.Time {
+	at, _ := time.Parse(time.RFC3339, choice.Since)
+	return at.UTC()
+}
+
 // value: a choice as `use` says it: This Mac for no machine, and when it was chosen, empty for a terminal that chose
 // none.
-func (r Run) said(choice gateway.Choice, found bool) life.Used {
+func (r Run) said(choice life.Choice, found bool) life.Used {
 	used := life.Used{Terminal: r.Terminal, Machine: life.Here}
 	if !found {
 		return used
 	}
-	used.Before, used.Since = life.Here, choice.Since.UTC().Format(time.RFC3339)
+	used.Before, used.Since = life.Here, chosenAt(choice).Format(time.RFC3339)
 	if choice.Machine != "" {
 		used.Machine = choice.Machine
 	}

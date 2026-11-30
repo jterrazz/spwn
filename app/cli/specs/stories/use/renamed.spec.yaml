@@ -1,0 +1,12 @@
+description: a terminal whose choice a rename could not rewrite follows the machine to its new name and says so first, then the header names the new one
+
+fixture: ../__fixtures__/use-renamed/
+
+runs:
+    - command: sandboxes list
+      exit: 3
+      stdout: ''
+      stderr: |
+          this terminal used build, now named forge
+          on forge (spwn-next use)
+          Spwn is not open. Open it: spwn-next open

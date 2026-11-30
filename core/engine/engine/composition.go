@@ -19,6 +19,7 @@ import (
 	"spwn.sh/core/engine/engine/internal/infrastructure/books"
 	"spwn.sh/core/engine/engine/internal/infrastructure/process"
 	"spwn.sh/core/engine/engine/internal/infrastructure/releases"
+	"spwn.sh/core/engine/engine/internal/infrastructure/uses"
 	"spwn.sh/core/engine/findings"
 	needing "spwn.sh/core/engine/findings/contract"
 	"spwn.sh/core/engine/host"
@@ -350,6 +351,8 @@ type Reach struct {
 	// value: the folder of the project as the process was composed in it, which a path on this Mac that is not
 	// absolute is read from; empty when none was handed.
 	Project string
+	// value: what follows a machine renamed outside the memory: the machine each terminal chose with `use`.
+	Renamed func(ctx context.Context, from, to string)
 }
 
 // value: the home of This Mac as the engine opened it, the one time it is opened: its whole path, the door of its
@@ -714,7 +717,12 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		for i, store := range shelved {
 			histories[i] = store.Name
 		}
-		fleet.given = spaces.Fleet(Reach{Computer: world.Computer, Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign, Guests: world.Guests, Histories: histories, Project: world.Project})
+		chosen := uses.Folder{State: state, Home: func() (string, systemfiles.Files, error) {
+			home, err := theHome()
+			return home.Path, home.Files, err
+		}}
+		followed := func(ctx context.Context, from, to string) { _ = chosen.Follow(ctx, from, to) }
+		fleet.given = spaces.Fleet(Reach{Computer: world.Computer, Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign, Guests: world.Guests, Histories: histories, Project: world.Project, Renamed: followed})
 	}
 	if state != "" {
 		socket = filepath.Join(state, configuration.Socket)

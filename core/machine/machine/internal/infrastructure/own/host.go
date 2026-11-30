@@ -56,6 +56,9 @@ type Host struct {
 	// moves with its record in one step; with no shelf, nothing is renamed.
 	Shelf   record.Shelf
 	Carries []string
+	// value: what follows a rename done outside the memory, told the old name and the new once the machine is whole
+	// under the new; nothing it does undoes the rename.
+	Follow func(ctx context.Context, from, to string)
 	// value: the names a rename of this engine is moving now, which no read puts back.
 	mu     sync.Mutex
 	moving map[string]bool
@@ -686,7 +689,8 @@ func (h *Host) Seal(ctx context.Context, name string, system hypervisor.System) 
 // says the rename first, then the guest is renamed, then one step of the memory moves the record, its pin, its mounts
 // and its image with it, under the new name, beside every store it carries; a step that fails puts the guest back
 // under the old name, so the machine is whole under one name or the other, never split. An engine that ends between
-// the two leaves the record saying the rename, and the next read puts the guest back under the old name.
+// the two leaves the record saying the rename, and the next read puts the guest back under the old name. Once whole
+// under the new name, what follows a rename outside the memory is told it.
 func (h *Host) Rename(ctx context.Context, from, to string) error {
 	if h.Shelf == nil {
 		return errors.New("this engine keeps no memory to rename a machine in")
@@ -749,6 +753,9 @@ func (h *Host) Rename(ctx context.Context, from, to string) error {
 			err = contract.Taken.Because(to, err)
 		}
 		return errors.Join(err, h.settled(ctx, opened, from, to))
+	}
+	if h.Follow != nil {
+		h.Follow(context.WithoutCancel(ctx), from, to)
 	}
 	return nil
 }
