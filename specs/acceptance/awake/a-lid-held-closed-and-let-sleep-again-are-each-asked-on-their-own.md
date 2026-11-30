@@ -9,6 +9,6 @@
     2. While it holds, `pmset -g` reads `SleepDisabled 1`, `pmset -g log` shows no `Sleep` entry for the two minutes, and the keep-awake still holds when the lid opens. No child `internal root-plan` runs while it holds.
     3. `awake off`, the term reached, an end of the power (unplugged without `--battery`, 20 % or less) and Spwn Next quitting each ask a second question of their own, "let the Mac sleep again when its lid closes (pmset -a disablesleep 0)", then set `SleepDisabled 0` again, and `sudo -n true` fails right after: the rights were given back.
     4. The same after a keep-awake of `4h`, past sudo's own ticket of five minutes: the second question is asked as in 3, and no step relies on a ticket left from the first.
-    5. A second `awake keep this-mac 1h --lid` while the first holds lets the first go, its lid let sleep again by its own question, before it asks its own: neither waits on the other.
+    5. A second `awake keep this-mac 1h --lid` while the first holds lets the first go, its lid let sleep again by its own question, before it asks its own: neither waits on the other. Its question refused, nothing holds the Mac, and the refusal says the first was let go.
     6. A Spwn Next killed while it holds leaves no `SleepDisabled 1` past its next start, which asks the second question once.
 - Then: each step's `pmset -g` and `pmset -g log` lines, and what sudo wrote, beside this case; `SleepDisabled 0` set again by hand if any step failed.

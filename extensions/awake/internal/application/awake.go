@@ -78,9 +78,10 @@ func (a *Awake) Show(ctx context.Context, machine extension.Machine, _ contract.
 // one replaces the one that held, and holds the Mac by `caffeinate` for its term, which lets go when the term is
 // reached, the keep-awake ends, or the context of the call ends, which the engine ends as it shuts down. One asked
 // with the lid closed asks the engine for its declared plan that holds the lid, run through the one port of root,
-// before the one that held is let go: a refusal is the port's, in its words, and leaves the one that held as it was.
-// A keep-awake that holds the lid already is let go first, its lid asleep again through its own plan, so that the
-// plan that lets it sleep never runs after the new hold, nor while it is asked.
+// before the one that held is let go: a refusal is the port's, in its words, and leaves a keep-awake that held
+// without the lid as it was. A keep-awake that holds the lid already is let go first, its lid asleep again through
+// its own plan, so that the plan that lets it sleep never runs after the new hold, nor while it is asked: a refusal
+// then leaves nothing held, and its sentence says the one that held was let go.
 func (a *Awake) Keep(ctx context.Context, machine extension.Machine, in contract.KeepInput) (contract.Awake, error) {
 	asked, err := domain.Ask(in.For)
 	if err != nil {
@@ -109,10 +110,12 @@ func (a *Awake) Keep(ctx context.Context, machine extension.Machine, in contract
 	}
 	lid := in.Lid == "true"
 	if lid {
+		said := machine.Name()
 		if held := a.get(machine.Name()); held != nil && held.lid {
 			a.end(machine.Name())
+			said += ": " + letGo
 		}
-		if err := a.holdLid(ctx, machine); err != nil {
+		if err := a.holdLid(ctx, machine, said); err != nil {
 			return contract.Awake{}, err
 		}
 	}
@@ -141,22 +144,25 @@ const (
 // root while the keep-awake lasts; the record that the lid may be held is written before the step runs, so an engine
 // killed while it holds leaves it said. A step that fails lets the lid sleep again through its own plan, and the
 // keep-awake is refused, nothing held.
-func (a *Awake) holdLid(ctx context.Context, machine extension.Machine) error {
+func (a *Awake) holdLid(ctx context.Context, machine extension.Machine, said string) error {
 	plan, err := machine.Root(ctx, HoldLid)
 	if err != nil {
-		return contract.LidRefused.Because(machine.Name(), err)
+		return contract.LidRefused.Because(said, err)
 	}
 	if err := machine.Remember(ctx, Lid, lidHeld); err != nil {
 		_ = plan.End(ctx)
-		return contract.LidNotHeld.Because(machine.Name(), err)
+		return contract.LidNotHeld.Because(said, err)
 	}
 	ran := plan.Run(ctx)
 	if err := errors.Join(ran, plan.End(ctx)); err != nil {
 		_ = a.letLid(ctx, machine)
-		return contract.LidNotHeld.Because(machine.Name(), err)
+		return contract.LidNotHeld.Because(said, err)
 	}
 	return nil
 }
+
+// value: what a refused or failed hold of the lid says when a keep-awake that held the lid was let go before it asked.
+const letGo = "the keep-awake that held the lid was let go first"
 
 // invariant: the lid sleeps again through its own plan, asked of the owner on its own, since no authorization
 // outlives the plan it was given for; the record is cleared only once the plan ran and gave its authorization back.

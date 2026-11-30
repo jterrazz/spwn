@@ -3,6 +3,7 @@ package specs_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -319,6 +320,45 @@ func TestASecondLidHeldClosedLetsTheFirstGoBeforeItAsks(t *testing.T) {
 	}
 	if said, _ := mac.History(ctx, application.Lid); len(said) == 0 || string(said[len(said)-1]) != `{"held":false}` {
 		t.Errorf("the record after the end: %q", said)
+	}
+}
+
+// value: a machine whose port of root refuses the plan that holds the lid once told to, and gives every other.
+type refusing struct {
+	holding
+	refuses *bool
+}
+
+func (r refusing) Root(ctx context.Context, plan string) (extension.Rooted, error) {
+	if plan == application.HoldLid && *r.refuses {
+		return nil, errors.New("the owner did not give the rights")
+	}
+	return r.holding.Root(ctx, plan)
+}
+
+// invariant: a second keep-awake with the lid closed whose ask is refused leaves nothing held: the first, which held
+// the lid, was let go and its lid let sleep again before the ask, and the refusal says so in its sentence.
+func TestARefusedSecondLidSaysTheFirstWasLetGo(t *testing.T) {
+	ctx, refuses := context.Background(), false
+	mac := refusing{holding: holding{Machine: extensiontest.NewMachine("mac", awake.Extension()).On(laptop(85, false, 0)).Admitting(0), started: make(chan struct{})}, refuses: &refuses}
+	a := application.New()
+	if _, err := a.Keep(ctx, mac, contract.KeepInput{For: "4h", Lid: "true"}); err != nil {
+		t.Fatal(err)
+	}
+	<-mac.started
+	refuses = true
+	_, err := a.Keep(ctx, mac, contract.KeepInput{For: "1h", Lid: "true"})
+	if want := "awake.lid-refused: mac: the keep-awake that held the lid was let go first: the owner did not give the rights"; err == nil || err.Error() != want {
+		t.Errorf("got %v\nwant %s", err, want)
+	}
+	if shown, _ := a.Show(ctx, mac, contract.NoInput{}); shown.Kept != nil {
+		t.Errorf("a refused lid left a keep-awake held: %+v", shown.Kept)
+	}
+	if n := len(mac.Ran); n < 3 || !slices.Equal(mac.Ran[n-3:], []string{"asked: pmset -a disablesleep 0", "root: pmset -a disablesleep 0", "ended"}) {
+		t.Errorf("the first lid was not let sleep again: %q", mac.Ran)
+	}
+	if said, _ := mac.History(ctx, application.Lid); len(said) == 0 || string(said[len(said)-1]) != `{"held":false}` {
+		t.Errorf("the record after the refusal: %q", said)
 	}
 }
 
