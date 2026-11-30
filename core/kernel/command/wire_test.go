@@ -92,11 +92,14 @@ func handed(calls []call.Handler, args []string) string {
 }
 
 // invariant: a call asked across the socket answers, exits and fails word for word as the same call answered in this
-// process: its document, its declared failure with the failure its cause holds, the word given or not, and a word
-// that stands alone as a call of the engine.
+// process: its document, its declared failure with the failure its cause holds, the word given or not, its plan, each
+// part of a follow, and a word that stands alone as a call of the engine.
 func TestACallAnswersTheSameAcrossTheSocket(t *testing.T) {
-	handlers := []call.Handler{greet, drink, empty, status}
+	handlers := []call.Handler{greet, drink, empty, status, shred, tail}
 	for _, args := range [][]string{
+		{"specimen", "shred", "letter", "--plan"},
+		{"specimen", "shred", "letter", "--yes"},
+		{"specimen", "tail", "--follow"},
 		{"specimen", "greet", "ada", "--voice", "!"},
 		{"specimen", "greet", "ada", "--voice=!"},
 		{"specimen", "greet", ""},

@@ -12,12 +12,13 @@ import (
 	"spwn.sh/core/kernel/failure"
 )
 
-// value: a call asked of a program that runs in another process, as one line: its name, its input, and whether the
-// word was given.
+// value: a call asked of a program that runs in another process, as one line: its name, its input, whether the
+// word was given, and whether its plan is asked instead.
 type asked struct {
 	Call      string          `json:"call"`
 	Input     json.RawMessage `json:"input,omitempty"`
 	Confirmed bool            `json:"confirmed,omitempty"`
+	Planned   bool            `json:"planned,omitempty"`
 }
 
 // value: one line of what that program answers: a document of a watch, or the last line, the answer or the failure.
@@ -107,6 +108,9 @@ func Serve(ctx context.Context, conn io.ReadWriter, handlers []call.Handler) err
 	if in.Confirmed {
 		ctx = confirmation.Given(ctx)
 	}
+	if in.Planned {
+		ctx = call.Planning(ctx)
+	}
 	out, err := handler.Invoke(ctx, in.Input, func(document any) {
 		if raw, err := json.Marshal(document); err == nil {
 			_ = send(conn, answered{Each: raw})
@@ -160,7 +164,8 @@ func (r remote) Invoke(ctx context.Context, in json.RawMessage, each func(docume
 		case <-done:
 		}
 	}()
-	if err := send(conn, asked{Call: r.meta.Name, Input: in, Confirmed: confirmation.IsGiven(ctx)}); err != nil {
+	planned := call.IsPlanning(ctx)
+	if err := send(conn, asked{Call: r.meta.Name, Input: in, Confirmed: confirmation.IsGiven(ctx), Planned: planned}); err != nil {
 		return nil, Lost.Because(r.meta.Name, err)
 	}
 	decoder := json.NewDecoder(conn)
@@ -175,6 +180,12 @@ func (r remote) Invoke(ctx context.Context, in json.RawMessage, each func(docume
 		switch {
 		case line.Failure != nil:
 			return nil, line.Failure.failure()
+		case line.Answer != nil && planned:
+			var plan call.Plan
+			if err := json.Unmarshal(line.Answer, &plan); err != nil {
+				return nil, Lost.Because(r.meta.Name, err)
+			}
+			return plan, nil
 		case line.Answer != nil:
 			return r.typed(line.Answer)
 		case line.Each != nil && each != nil:
