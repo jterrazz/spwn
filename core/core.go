@@ -2,7 +2,9 @@ package core
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"net"
 	"slices"
 	"sync"
 
@@ -18,6 +20,7 @@ import (
 	teampage "spwn.sh/core/agent/team/page"
 	"spwn.sh/core/engine/engine"
 	"spwn.sh/core/engine/host"
+	"spwn.sh/core/engine/link"
 	"spwn.sh/core/engine/system"
 	systemcontract "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
@@ -43,11 +46,12 @@ import (
 )
 
 type (
-	World    = engine.World
-	Core     = engine.Core
-	Process  = engine.Process
-	Log      = engine.Log
-	Computer = engine.Computer
+	World        = engine.World
+	GuestProgram = engine.GuestProgram
+	Core         = engine.Core
+	Process      = engine.Process
+	Log          = engine.Log
+	Computer     = engine.Computer
 )
 
 const (
@@ -60,64 +64,76 @@ const (
 // of a space. The engine is handed the bricks here and knows none of them; a program composes the core and never
 // reaches into a space. The machines are the released Spwn's, read through the door and never started, except where
 // the configuration says `machines.hypervisor: tart`: there the machines are the engine's own, run by its own `tart`.
-var spaces = engine.Spaces{
-	Stores:   []record.Store{machine.Store, image.Store, plugin.Store, setup.Store},
-	Sections: []configuration.Section{machine.Section},
-	Parts: func(given engine.Given) []extension.Extension {
-		root := rooted(given.Made)
-		settings := setting.Compose(given.Files, given.Effects)
-		plugins := plugin.Compose(plugin.Given{Plugin: given.Plugin, Plugins: given.Plugins, Shelf: given.Shelf, Root: root, Escalates: system.Escalates, Confine: system.Confined})
-		return []extension.Extension{
-			overview.Compose(given.Needs, given.Briefs),
-			settings,
-			machinefile.Compose(given.Files, slices.Concat(given.Keys, plugins.Keys, settings.Keys), root),
-			plugins,
-		}
-	},
-	Declared: func(given engine.Given) engine.Declared {
-		return machinefile.Declared(given.Files, given.Open(machinefile.Compose(given.Files, nil, nil)))
-	},
-	Calls: func(given engine.Given) []call.Handler {
-		return append(project.Compose(given.Files, handed{agent.Kept(given.Files)}), setup.Compose(setup.Given{Shelf: given.Shelf, Home: given.Home, Data: given.Data, Open: system.Folder})...)
-	},
-	Fleet: func(reach engine.Reach) engine.Fleet {
-		shown := make([]machines.Page, len(reach.Pages))
-		for i, given := range reach.Pages {
-			shown[i] = machines.Page{ID: given.ID, Title: given.Title, Icon: given.Icon, Order: given.Order, Pattern: given.Pattern, Call: given.Call, Code: given.Code}
-		}
-		fleet, images := machine.Replaced(system.Programs(), reach.Variable, shown, onAMac(reach.Computer)), image.Released()
-		if machine.Composes(reach.Values[machine.Section.Name]) {
-			open := opener(reach.Data)
-			fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Lockdown)
-			images = image.Own(open, reach.Shelf, reach.Now)
-		}
-		return engine.Fleet{
-			Calls: slices.Concat(fleet.Calls, images),
-			Names: fleet.Names,
-			Find: func(ctx context.Context, name string) error {
-				return said(name, fleet.Find(ctx, name))
-			},
-			Run: func(ctx context.Context, name string, command []string) (string, int, error) {
-				ran, err := fleet.Run(ctx, name, command)
-				return ran.Output, ran.Exit, said(name, err)
-			},
-			Stop: func(ctx context.Context, name string) (bool, error) {
-				stopped, err := fleet.Stop(ctx, name)
-				return stopped, said(name, err)
-			},
-			Made: fleet.Made,
-		}
-	},
-	Mac:  system.Programs(),
-	Root: rooted,
-	Here: func(shelf record.Shelf) host.Here { return setup.Here(shelf) },
-	Lists: []engine.List{
-		{ID: "agents", Title: "Agents", Mark: "agent", Group: "Workforce", Order: 1, Space: extension.AgentSpace, Pattern: extension.Listing, Answer: asked(agentcontract.List, agentcontract.ListInput{}), Blocks: agentpage.Agents},
-		{ID: "teams", Title: "Teams", Mark: "team", Group: "Workforce", Order: 2, Space: extension.AgentSpace, Pattern: extension.Listing, Answer: asked(teams.List, teams.ListInput{}), Blocks: teampage.Teams},
-		{ID: "sandboxes", Title: "Sandboxes", Mark: "globe", Group: "Workforce", Order: 3, Space: extension.AgentSpace, Pattern: extension.Listing, Answer: asked(sandboxes.List, sandboxes.ListInput{}), Blocks: sandboxpage.Sandboxes},
-		{ID: "projects", Title: "Projects", Mark: "folder", Group: "Work", Order: 2, Space: extension.OSSpace, Pattern: extension.Listing, Answer: asked(projects.List, projects.None{}), Blocks: projectpage.Projects},
-		{ID: "workflows", Title: "Workflows", Mark: "flow", Group: "Work", Order: 3, Space: extension.OSSpace},
-	},
+// An image is built from a file of the project or of the Library, its image phase carried out by the Machinefile's own apply, composed
+// with the parts, on a build guest the fleet writes down as Spwn's: the parts are composed before the fleet, so a
+// build reaches them once both stand.
+func spaced() engine.Spaces {
+	var builds struct {
+		bake    func(ctx context.Context, machine, file string) error
+		recipes func(ctx context.Context, file string) (map[string]json.RawMessage, error)
+	}
+	return engine.Spaces{
+		Stores:   []record.Store{machine.Store, image.Store, plugin.Store, setup.Store},
+		Sections: []configuration.Section{machine.Section},
+		Parts: func(given engine.Given) []extension.Extension {
+			root := rooted(given.Made)
+			settings := setting.Compose(given.Files, given.Effects)
+			plugins := plugin.Compose(plugin.Given{Plugin: given.Plugin, Plugins: given.Plugins, Shelf: given.Shelf, Root: root, Escalates: system.Escalates, Confine: system.Confined})
+			keys := slices.Concat(given.Keys, plugins.Keys, settings.Keys, []extension.Key{image.KeyOf(installer(plugins.Keys))})
+			files := machinefile.Compose(given.Files, keys, root)
+			builds.bake, builds.recipes = machinefile.Baked(given.Files, given.Machinefile, keys, root, given.Open(files)), machinefile.Resolved(given.Files, given.Machinefile)
+			return []extension.Extension{
+				overview.Compose(given.Needs, given.Briefs),
+				settings,
+				files,
+				plugins,
+			}
+		},
+		Declared: func(given engine.Given) engine.Declared {
+			return machinefile.Declared(given.Files, given.Open(machinefile.Compose(given.Files, nil, nil)))
+		},
+		Calls: func(given engine.Given) []call.Handler {
+			return append(project.Compose(given.Files, handed{agent.Kept(given.Files)}), setup.Compose(setup.Given{Shelf: given.Shelf, Home: given.Home, Data: given.Data, Open: system.Folder})...)
+		},
+		Fleet: func(reach engine.Reach) engine.Fleet {
+			shown := make([]machines.Page, len(reach.Pages))
+			for i, given := range reach.Pages {
+				shown[i] = machines.Page{ID: given.ID, Title: given.Title, Icon: given.Icon, Order: given.Order, Pattern: given.Pattern, Call: given.Call, Code: given.Code}
+			}
+			fleet, images := machine.Replaced(system.Programs(), system.Installs(), opened(reach.Home), reach.Variable, shown, onAMac(reach.Computer)), image.Released()
+			if machine.Composes(reach.Values[machine.Section.Name]) {
+				open := opener(reach.Data)
+				fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Locks(reach.Shelf), reach.Own, dialed(reach.Own, reach.Sign), shipped(reach.Guests))
+				images = image.Own(open, reach.Shelf, reach.Now, image.Builds{Mark: fleet.Mark, Unmark: fleet.Unmark, Bake: builds.bake, Seal: fleet.Seal}, builds.recipes)
+			}
+			return engine.Fleet{
+				Calls: slices.Concat(fleet.Calls, images),
+				Names: fleet.Names,
+				Find: func(ctx context.Context, name string) error {
+					return said(name, fleet.Find(ctx, name))
+				},
+				Run: func(ctx context.Context, name string, command []string) (string, int, error) {
+					ran, err := fleet.Run(ctx, name, command)
+					return ran.Output, ran.Exit, said(name, err)
+				},
+				Stop: func(ctx context.Context, name string) (bool, error) {
+					stopped, err := fleet.Stop(ctx, name)
+					return stopped, said(name, err)
+				},
+				Made: fleet.Made,
+			}
+		},
+		Mac:  system.Programs(),
+		Root: rooted,
+		Here: func(shelf record.Shelf) host.Here { return setup.Here(shelf) },
+		Lists: []engine.List{
+			{ID: "agents", Title: "Agents", Mark: "agent", Group: "Workforce", Order: 1, Space: extension.AgentSpace, Pattern: extension.Listing, Answer: asked(agentcontract.List, agentcontract.ListInput{}), Blocks: agentpage.Agents},
+			{ID: "teams", Title: "Teams", Mark: "team", Group: "Workforce", Order: 2, Space: extension.AgentSpace, Pattern: extension.Listing, Answer: asked(teams.List, teams.ListInput{}), Blocks: teampage.Teams},
+			{ID: "sandboxes", Title: "Sandboxes", Mark: "globe", Group: "Workforce", Order: 3, Space: extension.AgentSpace, Pattern: extension.Listing, Answer: asked(sandboxes.List, sandboxes.ListInput{}), Blocks: sandboxpage.Sandboxes},
+			{ID: "projects", Title: "Projects", Mark: "folder", Group: "Work", Order: 2, Space: extension.OSSpace, Pattern: extension.Listing, Answer: asked(projects.List, projects.None{}), Blocks: projectpage.Projects},
+			{ID: "workflows", Title: "Workflows", Mark: "flow", Group: "Work", Order: 3, Space: extension.OSSpace},
+		},
+	}
 }
 
 // invariant: a list of a space is answered by the call of its brick, asked as any brick asks another, with the input
@@ -128,6 +144,16 @@ func asked[In, Out any](declared call.Declaration[In, Out], in In) func(ctx cont
 	return func(ctx context.Context, peers *call.Router) (any, error) {
 		return call.Ask(ctx, peers, declared, in)
 	}
+}
+
+// invariant: what an image bakes is installed by the key the plugin brick gives, `plugins`, through its own path and
+// record; a brick that gives none leaves a bake with no key, which the key `vm` refuses.
+func installer(keys []extension.Key) extension.Key {
+	at := slices.IndexFunc(keys, func(key extension.Key) bool { return key.Name == "plugins" })
+	if at < 0 {
+		return extension.Key{}
+	}
+	return keys[at]
 }
 
 // invariant: this computer is a Mac where the world of the engine says so, whatever system it runs on, and where it
@@ -170,6 +196,68 @@ func opener(data string) func(ctx context.Context) (guests.Hypervisor, error) {
 	}
 }
 
+// value: the whole path of the home the engine opened, the one place the released command line is read from.
+func opened(home func(ctx context.Context) (engine.Home, error)) func(ctx context.Context) (string, error) {
+	return func(ctx context.Context) (string, error) {
+		if home == nil {
+			return "", errors.New("the engine opened no home")
+		}
+		held, err := home(ctx)
+		return held.Path, err
+	}
+}
+
+// value: the user every machine Spwn made is reached as.
+const guestUser = "admin"
+
+// invariant: a machine's own sshd is dialed by the link alone, as `admin`, signing with this Mac's device key, the
+// one key that identifies this Mac, and nothing else: no agent, no other key, and only under the print of the host
+// key pinned for it. A Mac with no device key signs nothing, so it dials nothing.
+func dialed(own func(ctx context.Context) (string, error), sign func(ctx context.Context, message []byte) (string, []byte, error)) func(ctx context.Context, address, fingerprint string) (machine.Shell, error) {
+	if own == nil || sign == nil {
+		return nil
+	}
+	guest := link.Compose(link.Given{Own: own, Sign: sign})
+	return func(ctx context.Context, address, fingerprint string) (machine.Shell, error) {
+		reached, err := guest.ReachGuest(ctx, net.JoinHostPort(address, "22"), guestUser, fingerprint)
+		if err != nil {
+			return nil, err
+		}
+		return shell{reached}, nil
+	}
+}
+
+// value: the systems of a machine, by the name Go gives the system of a guest, and the one architecture a guest of
+// this Mac runs: the hypervisor runs a guest of the Mac's own, Apple silicon.
+var (
+	systems   = map[string]string{"darwin": "macos", "linux": "linux"}
+	guestArch = "arm64"
+)
+
+// invariant: a machine is kept at the program this build ships for its system and the architecture of a guest, and
+// that program answers this build's version; a program for another architecture, or a system no machine runs, is
+// never written into one.
+func shipped(guests []GuestProgram) map[string]machine.Program {
+	programs := map[string]machine.Program{}
+	for _, guest := range guests {
+		if name, known := systems[guest.OS]; known && guest.Arch == guestArch {
+			programs[name] = machine.Program{Bytes: guest.Bytes, Version: configuration.Version}
+		}
+	}
+	return programs
+}
+
+// value: the most a command run in a machine through its sshd is kept of, on each stream.
+const shellMost = 1 << 20
+
+// value: a guest's sshd as the link dialed it, read as the machine brick reads one.
+type shell struct{ *link.Shell }
+
+func (s shell) Run(ctx context.Context, words []string, input []byte) (machine.Said, error) {
+	ran, err := s.Shell.Run(ctx, words, input, shellMost)
+	return machine.Said{Output: ran.Output, Errors: ran.Errors, Exit: ran.Exit}, err
+}
+
 // invariant: the home a machine shares folders of is the one the engine opened, its one opening, whose door reaches
 // nothing past it and follows no link, with the account's own home beside it; a home the engine could not open shares
 // nothing.
@@ -209,7 +297,7 @@ func rooted(made func(ctx context.Context, name string) (bool, error)) func(ctx 
 // invariant: the core is the engine with the bricks of the spaces standing on it; it holds whatever extensions it
 // is handed, none by name, and the empty list included.
 func Compose(world World, extensions ...extension.Extension) (Core, error) {
-	return engine.Compose(world, spaces, extensions...)
+	return engine.Compose(world, spaced(), extensions...)
 }
 
 // value: a refusal a face answers by asking the person at its terminal one input of the call that refused, then
@@ -226,7 +314,7 @@ var Questions = []Question{{Call: setups.InitOf.Name, Refused: setups.Unnamed, I
 
 // invariant: the same core, with the configuration and the time read from where a proof says.
 func Over(source engine.Configuration, clock engine.Clock, world World, extensions ...extension.Extension) (Core, error) {
-	return engine.Over(source, clock, world, spaces, extensions...)
+	return engine.Over(source, clock, world, spaced(), extensions...)
 }
 
 // value: the agents of a project as the agent brick reads and makes them, handed to the project brick in its words:

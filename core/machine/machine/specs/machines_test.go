@@ -56,9 +56,9 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 	pages := []contract.Page{{ID: "notes", Title: "Notes", Icon: "layers", Order: 1, Pattern: "table", Call: "notes.read"}, {ID: "graph", Title: "Graph", Icon: "pulse", Order: 2, Pattern: "dashboard", Call: "graph.read", Code: "graph"}}
 	onHost, offHost := machine.Over(host, pages).Calls, machine.Over(unplugged{}, pages).Calls
 	world := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "dev", State: "stopped"}}}
-	onReleased := machine.Replaced(world.Runner(), mac.Variable, pages, false).Calls
+	onReleased := machine.Replaced(world.Runner(), world.Installs(), mac.Home, mac.Variable, pages, false).Calls
 	running := &mac.Released{Agent: true, Listed: []mac.Listed{{Name: "dev", State: "running"}}}
-	onRunning := machine.Replaced(running.Runner(), mac.Variable, pages, false).Calls
+	onRunning := machine.Replaced(running.Runner(), running.Installs(), mac.Home, mac.Variable, pages, false).Calls
 	host.Images, host.Disk = []string{"base"}, 50
 	macs := fake.New(
 		domain.Machine{Name: "one", State: domain.Running, System: domain.MacOS},
@@ -69,6 +69,9 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 	unlocked := fake.New(domain.Machine{Name: "mac-1", State: domain.Stopped, System: domain.MacOS})
 	unlocked.Unlocked = []string{"mac-1"}
 	onUnlocked := machine.Over(unlocked, pages).Calls
+	unkept := fake.New(domain.Machine{Name: "pinless", State: domain.Stopped}, domain.Machine{Name: "keyless", State: domain.Stopped})
+	unkept.Fails = map[string]failure.Mode{"pinless": contract.Unpinned, "keyless": contract.Unreached}
+	onUnkept := machine.Over(unkept, pages).Calls
 	host.Consoles = map[string][]string{"dev": {"boot 1", "boot 2", "login: ready"}}
 	outcomes := []outcome{
 		{"machines.logs", "done", onHost, []string{"machines", "logs", "dev"}, 0, `{"name":"dev","lines":["boot 1","boot 2","login: ready"]}` + "\n", ""},
@@ -103,6 +106,8 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 
 		{"machines.start", "machine.two-macs", onMacs, []string{"machines", "start", "three"}, 2, "", "machine.two-macs: three: one and two run"},
 		{"machines.start", "machine.unlocked", onUnlocked, []string{"machines", "start", "mac-1"}, 1, "", "machine.unlocked: mac-1"},
+		{"machines.start", "machine.unpinned", onUnkept, []string{"machines", "start", "pinless"}, 2, "", "machine.unpinned: pinless"},
+		{"machines.start", "machine.unreached", onUnkept, []string{"machines", "start", "keyless"}, 1, "", "machine.unreached: keyless"},
 
 		{"machines.delete", "confirmation.needed", onHost, []string{"machines", "delete", "lab"}, 2, "", "confirmation.name-needed: the machine lab, its disk and everything on it"},
 		{"machines.list", "nothing was deleted without the word", onHost, []string{"machines", "list"}, 0, `{"machines":[{"name":"dev","state":"stopped"},{"name":"lab","state":"running"}]}` + "\n", ""},

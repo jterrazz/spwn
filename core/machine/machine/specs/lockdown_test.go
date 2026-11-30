@@ -28,7 +28,7 @@ const (
 var lockedDown = []string{
 	"as-root /bin/cat /etc/ssh/ssh_host_ed25519_key.pub",
 	"as-root /bin/cp /var/db/spwn/mac.pub /var/db/spwn/admin.keys",
-	"login mac-1 as admin, pinned " + pinned,
+	"login 192.168.64.5 as admin, pinned " + pinned,
 	"as-root /usr/bin/dscl . -delete /Users/admin ShadowHashData",
 	"as-root /bin/mkdir -p /var/db/spwn",
 	"as-root /usr/bin/touch /var/db/spwn/locked",
@@ -59,7 +59,7 @@ func lockable(answer func(line string) (guests.Ran, error)) *locking {
 		return guests.Ran{}, nil
 	}
 	l.host = owned(l.technology, record.InProcess())
-	l.host.Locks = func(image string) bool { return image == "macos" }
+	l.host.Locks = func(_ context.Context, image string) (bool, error) { return image == "macos", nil }
 	l.host.Keys = keyed{l}
 	l.host.Root = func(name string, made bool, run func(context.Context, []string) (system.Ran, error)) system.RootPort {
 		l.hand(made)
@@ -72,12 +72,12 @@ func lockable(answer func(line string) (guests.Ran, error)) *locking {
 // are, so their order is seen.
 type keyed struct{ l *locking }
 
-func (k keyed) Install() []system.Admin {
-	return []system.Admin{{Does: "put this Mac's key in for admin", Command: system.Command{Program: "/bin/cp", Args: []string{"/var/db/spwn/mac.pub", "/var/db/spwn/admin.keys"}}}}
+func (k keyed) Install(context.Context, string) ([]system.Admin, error) {
+	return []system.Admin{{Does: "put this Mac's key in for admin", Command: system.Command{Program: "/bin/cp", Args: []string{"/var/db/spwn/mac.pub", "/var/db/spwn/admin.keys"}}}}, nil
 }
 
-func (k keyed) Prove(_ context.Context, guest, hostKey string) error {
-	k.l.note("login " + guest + " as admin, pinned " + hostKey)
+func (k keyed) Prove(_ context.Context, address, hostKey string) error {
+	k.l.note("login " + address + " as admin, pinned " + hostKey)
 	return nil
 }
 
@@ -185,8 +185,8 @@ func TestALockdownWithNoKeyRefusesAndLeavesThePasswordInPlace(t *testing.T) {
 		t.Fatal(err)
 	}
 	err := l.host.Start(ctx, "mac-1")
-	if code(err) != string(contract.Unlocked.Code) || !strings.Contains(err.Error(), "password is kept") || !strings.Contains(err.Error(), "machines ssh") {
-		t.Fatalf("Start with no key = %v; want %s, saying the password is kept until `machines ssh`", err, contract.Unlocked.Code)
+	if code(err) != string(contract.Unlocked.Code) || !strings.Contains(err.Error(), "password is kept") {
+		t.Fatalf("Start with no key = %v; want %s, saying the password is kept", err, contract.Unlocked.Code)
 	}
 	if ran := l.said(); !slices.Equal(ran, lockedDown[:1]) {
 		t.Errorf("the guest ran %q; want the print alone, the password kept", ran)
@@ -280,6 +280,39 @@ func TestAGuestWithNoRecordIsNeverLockedDown(t *testing.T) {
 	}
 	if asked, ran := l.technology.Asked()[before:], l.said(); len(asked) != 0 || len(ran) != 0 || len(l.handed) != 0 {
 		t.Errorf("a guest with no record was asked %q, ran %q, handed root %v; want nothing", asked, ran, l.handed)
+	}
+}
+
+// invariant: a guest an image is made from keeps no login its base gave that Spwn did not lock: on Linux the password
+// of `admin` is locked as root, through the port of root of a guest Spwn made; a guest with no record runs nothing; a
+// lock that does not answer 0 refuses; a macOS guest is left to the lockdown of each start, and runs nothing here.
+func TestTheOwnLoginOfAGuestAnImageIsMadeFromIsLocked(t *testing.T) {
+	ctx := context.Background()
+	exit, ran := 0, []string{}
+	technology := hypervisorfake.New(guests.Guest{Name: "build-dev", Running: true}, guests.Guest{Name: "byhand", Running: true}, guests.Guest{Name: "build-mac", Running: true})
+	technology.Inside = func(_ string, command []string) (guests.Ran, error) {
+		ran = append(ran, strings.Join(command, " "))
+		return guests.Ran{Exit: exit}, nil
+	}
+	shelf := record.InProcess()
+	keep(t, shelf, "build-dev", "linux")
+	keep(t, shelf, "build-mac", "macos")
+	host := owned(technology, shelf)
+	if err := host.Seal(ctx, "build-dev", guests.Linux); err != nil {
+		t.Fatalf("Seal(build-dev) = %v", err)
+	}
+	if want := []string{"as-root /usr/bin/passwd -l admin"}; !slices.Equal(ran, want) {
+		t.Fatalf("the guest ran %q; want %q", ran, want)
+	}
+	if err := host.Seal(ctx, "byhand", guests.Linux); code(err) != string(system.NotMade.Code) || len(ran) != 1 {
+		t.Errorf("Seal of a guest made by hand = %v, ran %q; want %s and nothing run", err, ran, system.NotMade.Code)
+	}
+	if err := host.Seal(ctx, "build-mac", guests.MacOS); err != nil || len(ran) != 1 {
+		t.Errorf("Seal of a macOS guest = %v, ran %q; want nothing run, its lockdown at each start takes the password", err, ran)
+	}
+	exit = 1
+	if err := host.Seal(ctx, "build-dev", guests.Linux); err == nil {
+		t.Error("a lock that answered exit 1 was taken for done")
 	}
 }
 

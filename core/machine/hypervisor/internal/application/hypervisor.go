@@ -133,6 +133,16 @@ func (h *Hypervisor) Exec(ctx context.Context, name string, command []string) (c
 	return h.Technology.Exec(ctx, name, command)
 }
 
+func (h *Hypervisor) Located(ctx context.Context, name string) (string, error) {
+	for _, network := range []contract.Network{contract.Bridged, contract.Behind} {
+		found, err := h.Technology.Address(ctx, name, network, foundWait)
+		if err != nil || found != "" {
+			return found, err
+		}
+	}
+	return "", nil
+}
+
 func (h *Hypervisor) halt(ctx context.Context, name string) error {
 	var asked error
 	for range stopTries {

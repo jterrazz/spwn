@@ -33,7 +33,7 @@ import (
 // stood on the loopback, with a device key made for the run; never on a Mac, never beside an ssh agent.
 const usage = `usage:
   make sshd-story
-  go run ./specs/adapters/sshd -address 127.0.0.1:<port> -user <user> -pin SHA256:<print> -key <device key, PEM>`
+  go run ./specs/adapters/sshd -address 127.0.0.1:<port> -user <user> -pin SHA256:<print> -host <host key, public line> -key <device key, PEM>`
 
 func main() {
 	if err := attest(os.Args[1:]); err != nil {
@@ -43,9 +43,10 @@ func main() {
 }
 
 // value: the sshd the run dials, as `story.sh` stands it: its address, the user it lets in, the print of its ed25519
-// host key, and the device key it was given, a P-256 key in PEM.
+// host key and its public line, which the container prints as a guest prints it over the hypervisor's channel, and
+// the device key it was given, a P-256 key in PEM.
 type given struct {
-	address, user, pin, key string
+	address, user, pin, host, key string
 }
 
 func attest(args []string) error {
@@ -54,8 +55,9 @@ func attest(args []string) error {
 	flags.StringVar(&g.address, "address", "", "the address of the sshd, on the loopback")
 	flags.StringVar(&g.user, "user", "", "the user it lets in")
 	flags.StringVar(&g.pin, "pin", "", "the SHA256 print of its host key")
+	flags.StringVar(&g.host, "host", "", "the public line of its host key")
 	flags.StringVar(&g.key, "key", "", "the device key it trusts, in PEM")
-	if err := flags.Parse(args); err != nil || flags.NArg() != 0 || g.address == "" || g.user == "" || g.pin == "" || g.key == "" {
+	if err := flags.Parse(args); err != nil || flags.NArg() != 0 || g.address == "" || g.user == "" || g.pin == "" || g.host == "" || g.key == "" {
 		return errors.New(usage)
 	}
 	if err := admitted(g.address, runtime.GOOS, os.Getenv("SSH_AUTH_SOCK")); err != nil {
@@ -201,8 +203,8 @@ func (s shell) Run(ctx context.Context, words []string, input []byte) (machine.S
 // place with the one before kept as `.prev`, left as it is once there, and the one before put back when the new one
 // does not answer its version.
 func (r *run) kept() {
-	hypervisor := held()
-	fleet := machine.Own(func(context.Context) (guests.Hypervisor, error) { return hypervisor, nil }, record.InProcess(), time.Now, nil, nil, nil, nil)
+	hypervisor := held(r.given.host)
+	fleet := machine.Own(func(context.Context) (guests.Hypervisor, error) { return hypervisor, nil }, record.InProcess(), time.Now, nil, nil, nil, nil, nil, nil, nil)
 	for _, asked := range []struct {
 		name string
 		in   any

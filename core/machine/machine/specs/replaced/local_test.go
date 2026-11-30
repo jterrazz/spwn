@@ -29,7 +29,7 @@ func thisMac(world *mac.Released) (replaced.Local, *systemfake.Runner) {
 			return system.Ran{Output: answer.Stdout, Errors: answer.Stderr, Exit: answer.Exit}
 		}}
 	}
-	return replaced.Local{Host: &replaced.Host{Runner: runner, Env: mac.Owner}}, runner
+	return replaced.Local{Host: &replaced.Host{Runner: runner, Installs: world.Installs(), Home: mac.Home, Env: mac.Owner}}, runner
 }
 
 // invariant: this Mac is listed first, running, before the machines the released Spwn runs on it, in the order of

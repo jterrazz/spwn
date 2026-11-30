@@ -34,6 +34,7 @@ func owned(technology *hypervisorfake.Technology, shelf *record.Process) *own.Ho
 		Grace: 50 * time.Millisecond,
 		Look:  time.Millisecond,
 		Root:  sudoer,
+		Boot:  50 * time.Millisecond,
 	}
 }
 
@@ -136,6 +137,39 @@ func TestAMachineTheEngineMadeIsRecordedAsSpwns(t *testing.T) {
 	}
 	if spwns, err := host.Made(ctx, "lab"); spwns || err != nil {
 		t.Errorf("Made(lab) after a failed make = %v, %v; want no record", spwns, err)
+	}
+}
+
+// invariant: a guest another brick makes, a build's, is Spwn's by the same record from before it is made until that
+// brick takes it back; a name a guest made by hand or a record holds is never marked over, and nothing is asked of
+// the hypervisor but its guests.
+func TestAGuestABuildMakesIsSpwnsByItsRecordUntilTakenBack(t *testing.T) {
+	ctx := context.Background()
+	technology := hypervisorfake.New(guests.Guest{Name: "byhand"})
+	shelf := record.InProcess()
+	host := owned(technology, shelf)
+	if err := host.Mark(ctx, "build-dev", "ghcr.io/cirruslabs/ubuntu@sha256:2222"); err != nil {
+		t.Fatal(err)
+	}
+	if spwns, err := host.Made(ctx, "build-dev"); !spwns || err != nil {
+		t.Fatalf("Made(build-dev) = %v, %v; want true while it is marked", spwns, err)
+	}
+	for _, name := range []string{"build-dev", "byhand"} {
+		if err := host.Mark(ctx, name, "base"); code(err) != string(contract.Taken.Code) {
+			t.Errorf("Mark(%s) over a name held = %v; want %s", name, err, contract.Taken.Code)
+		}
+	}
+	if spwns, _ := host.Made(ctx, "byhand"); spwns {
+		t.Error("a guest made by hand was marked Spwn's")
+	}
+	if err := host.Unmark(ctx, "build-dev"); err != nil {
+		t.Fatal(err)
+	}
+	if spwns, err := host.Made(ctx, "build-dev"); spwns || err != nil {
+		t.Errorf("Made(build-dev) after it was taken back = %v, %v; want false", spwns, err)
+	}
+	if asked := technology.Asked(); len(asked) != 0 {
+		t.Errorf("the hypervisor was asked %v; want nothing", asked)
 	}
 }
 

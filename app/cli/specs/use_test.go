@@ -171,6 +171,9 @@ func choosing(t *testing.T, engine gateway.Engine, choices gateway.Uses, at stri
 		Terminal: at,
 		Uses:     choices,
 		On: func(words []string) (bool, bool) {
+			if end := slices.Index(words, "--"); end >= 0 {
+				words = words[:end]
+			}
 			return words[0] == "plugins", slices.Contains(words, "--on")
 		},
 		Header: terminal.Header{Err: &errs, Reader: reader, Said: said},
@@ -203,6 +206,8 @@ func TestACommandRunsWhereUseChoseAndSaysIt(t *testing.T) {
 		{"t2", []string{"plugins", "list"}, "plugins list", ""},
 		{"t3", []string{"plugins", "list"}, "plugins list", ""},
 		{"", []string{"plugins", "list"}, "plugins list", ""},
+		{"t1", []string{"plugins", "run", "--", "jq", "--on", "x", "--json"}, "plugins run --on build -- jq --on x --json", "on build (spwn-next use)\n"},
+		{"t1", []string{"plugins", "run", "--on", "dev", "--", "ls"}, "plugins run --on dev -- ls", ""},
 	} {
 		var asked [][]string
 		run, out, errs := choosing(t, echo{asked: &asked}, kept(), c.terminal, terminal.Pipe)

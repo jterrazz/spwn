@@ -58,6 +58,8 @@ type World struct {
 	// the names of every plugin; none for a program with no Library.
 	Plugin  func(ctx context.Context, name string) (raw []byte, found bool, err error)
 	Plugins func(ctx context.Context) ([]string, error)
+	// value: a Machinefile of the Library the program lists, by its Library name; none for a program with no Library.
+	Machinefile func(ctx context.Context, name string) (raw []byte, found bool, err error)
 	// value: the process the engine runs in and when it was composed, which `engine.status` says.
 	PID   int
 	Since time.Time
@@ -72,6 +74,16 @@ type World struct {
 	// value: whether this computer is a Mac, listed first among its machines as This Mac: as the program was built,
 	// for the program itself, or as a proof says, whatever system the proof runs on. The configuration never says it.
 	Computer Computer
+	// value: the guest's own program the build ships, one per system and architecture of a guest; none for a build
+	// of the sources, whose machines keep whatever program they hold.
+	Guests []GuestProgram
+}
+
+// value: the guest's own program of this build for guests of one system and one architecture, as Go names them
+// (`darwin`, `linux`; `arm64`): its bytes, already held to the sum the build recorded beside them.
+type GuestProgram struct {
+	OS, Arch string
+	Bytes    []byte
 }
 
 // value: what this computer is said to be: `Built`, the zero value, a Mac exactly where the program was built for
@@ -300,10 +312,11 @@ type Given struct {
 	// value: the handle of a part on a machine, scoped by what the part declared, as the engine opens it.
 	Open func(part extension.Extension) host.Open
 	// value: the shelf of the memory, which refuses every read and write until the engine opened it, for the stores a
-	// space declares; and the plugins of the Library, as the program hands them.
-	Shelf   record.Shelf
-	Plugin  func(ctx context.Context, name string) (raw []byte, found bool, err error)
-	Plugins func(ctx context.Context) ([]string, error)
+	// space declares; and the plugins and the Machinefiles of the Library, as the program hands them.
+	Shelf       record.Shelf
+	Plugin      func(ctx context.Context, name string) (raw []byte, found bool, err error)
+	Plugins     func(ctx context.Context) ([]string, error)
+	Machinefile func(ctx context.Context, name string) (raw []byte, found bool, err error)
 	// value: whether the engine of this Mac made the machine of that name, read from the fleet once a space gave it.
 	Made func(ctx context.Context, machine string) (bool, error)
 	// value: the home of the owner and the folder of the program's data under it, for the calls of a space alone,
@@ -315,7 +328,8 @@ type Given struct {
 // name, what every part shows on a machine, the values of the sections the spaces declare, by section, the shelf of
 // the memory, which refuses every read and write until the engine opened it, the clock, the folder of the
 // program's data, empty when the home gives none, the home, opened once by the engine and handed by it alone, and
-// what this computer is, as the world of the engine says.
+// what this computer is, as the world of the engine says, and this Mac's device key, the one key that identifies
+// this Mac.
 type Reach struct {
 	Computer Computer
 	Variable func(name string) (string, bool)
@@ -325,6 +339,12 @@ type Reach struct {
 	Now      func() time.Time
 	Data     string
 	Home     func(ctx context.Context) (Home, error)
+	// value: this Mac's device key, through the device brick's port: its public line, and its signature of a
+	// message, the SHA-256 of it in ASN.1, beside the line it signed with; `device.no-key` on a Mac that holds none.
+	Own  func(ctx context.Context) (string, error)
+	Sign func(ctx context.Context, message []byte) (string, []byte, error)
+	// value: the guest's own program the build ships, as the world handed it.
+	Guests []GuestProgram
 }
 
 // value: the home of This Mac as the engine opened it, the one time it is opened: its whole path, the door of its
@@ -654,7 +674,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	linked := &link.Link{}
 	shelf := &opened{}
 	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers, Reporters: func() []findings.Reporter { return Reporting(*linked) }, Shelf: func() record.Shelf { return shelf.Shelf }})
-	handed := Given{Files: folder, Effects: effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open, Shelf: shelf, Plugin: world.Plugin, Plugins: world.Plugins, Made: fleet.Made}
+	handed := Given{Files: folder, Effects: effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open, Shelf: shelf, Plugin: world.Plugin, Plugins: world.Plugins, Machinefile: world.Machinefile, Made: fleet.Made}
 	var above []extension.Extension
 	if spaces.Parts != nil {
 		above = spaces.Parts(handed)
@@ -731,7 +751,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		for _, section := range spaces.Sections {
 			valued[section.Name] = resolved[section.Name]
 		}
-		fleet.given = spaces.Fleet(Reach{Computer: world.Computer, Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome})
+		fleet.given = spaces.Fleet(Reach{Computer: world.Computer, Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data, Home: reachHome, Own: devices.Own, Sign: devices.Sign, Guests: world.Guests})
 	}
 	if state != "" {
 		socket = filepath.Join(state, configuration.Socket)

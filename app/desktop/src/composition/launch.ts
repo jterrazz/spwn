@@ -21,14 +21,14 @@ export type Launch = {
 /** What a build is: one of development, or a release. Its process says which; nothing else decides it. */
 export type Profile = 'dev' | 'release';
 
-// value: the launch of a release: the engine the Mac already runs, where the shell kept the desktop, and nothing a
-// value: word could change.
+// value: the launch of a release: the engine of this tree, which the app starts as its child, where the shell kept the
+// value: desktop, and nothing a word could change.
 const RELEASED: Launch = {
     collapsed: false,
     page: undefined,
     sought: undefined,
     variant: 'drawn',
-    source: 'replaced',
+    source: 'engine',
 };
 
 // value: the sources a word of a build of development can ask for; any other word asks for the demo.
@@ -40,8 +40,8 @@ function after(words: readonly string[], flag: string): string | undefined {
 }
 
 /**
- * A launch, from the profile of its build and the words it was started with. A release draws the engine the Mac
- * already runs and reads no word, so no build that ships shows the demo's Macs as real ones. A build of development
+ * A launch, from the profile of its build and the words it was started with. A release draws the engine of this tree,
+ * which it starts, and reads no word, so no build that ships shows the demo's Macs as real ones. A build of development
  * draws the demo unless `--source engine` asks for the engine of this tree, or `--source replaced` for the one the Mac
  * already runs, and reads `--variant` and one of the demo's, `--page`
  * and the name of a page, `--collapsed`, `--find` and what Find opens on; a word that is none of them asks for

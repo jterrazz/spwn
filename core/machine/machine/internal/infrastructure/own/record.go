@@ -21,7 +21,8 @@ type Record struct {
 	Ephemeral bool `json:"ephemeral,omitempty"`
 	// value: the folders of the owner's home it shares at each start, by their path from the home.
 	Mounts []string `json:"mounts,omitempty"`
-	// value: the host key its first lockdown printed, which every later lockdown must print again.
+	// value: the host key its first boot printed over the hypervisor's channel, which every later boot must print
+	// again.
 	HostKey string `json:"host_key,omitempty"`
 }
 

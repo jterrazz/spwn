@@ -10,6 +10,7 @@ import (
 	"spwn.sh/core/engine/specs/extensiontest"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/machine/overview"
+	"spwn.sh/core/machine/overview/page"
 )
 
 // value: what the needs brick read of a machine in the proofs, ranked: a need this Mac fixes by a call, one fixed by
@@ -105,6 +106,31 @@ func TestThePageIsTheDocumentTheDesktopDraws(t *testing.T) {
 	quiet := overview.Compose(nil, nil)
 	if got := drawn(t, quiet, extensiontest.NewMachine("dev", quiet)); got != `{"blocks":[{"kind":"briefs","briefs":[],"none":"No page says anything of dev yet."}],"says":"dev · nothing needs you"}` {
 		t.Errorf("with nothing: %s", got)
+	}
+}
+
+// invariant: the Overview of every machine is each machine's needs under its name, then one row per machine, a
+// machine that could not be read said "Not read" with why and counted in no need; the head counts the needs read.
+func TestTheOverviewOfEveryMachineSaysEachMachinesNeedsUnderItsName(t *testing.T) {
+	scoped := `{"scope":"all","rows":[` +
+		`{"target":"dev","answer":{"machine":"dev","needs":[{"id":"aaaa0001","check":"permissions","tone":"bad","says":"Local Network is refused to Spwn","repair":"give it in System Settings","fixes":true}],"lines":[]}},` +
+		`{"target":"lab","answer":{"machine":"lab","needs":[],"lines":[]}},` +
+		`{"target":"far","missed":{"why":"the released Spwn's agent is gone"}}]}`
+	document, err := page.Every(json.RawMessage(scoped))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _ := json.Marshal(document)
+	want := `{"blocks":[` +
+		`{"kind":"notice","action":{"kind":"call","asks":{"kind":"none"},"call":"needs.fix","label":"Fix","target":"aaaa0001","weight":"plain"},"detail":"give it in System Settings","title":"dev · Local Network is refused to Spwn","tone":"bad"},` +
+		`{"kind":"table","columns":["Machine","Needs","State"],"none":"No machine is listed.","rows":[` +
+		`[{"kind":"named","label":"dev","mark":"blue","nested":false,"opens":"machine/dev"},{"kind":"text","quiet":false,"text":"1 thing needs you"},{"kind":"badge","text":"Needs you","tone":"warn"}],` +
+		`[{"kind":"named","label":"lab","mark":"blue","nested":false,"opens":"machine/lab"},{"kind":"text","quiet":false,"text":"nothing needs you"},{"kind":"badge","text":"Fine","tone":"ok"}],` +
+		`[{"kind":"named","label":"far","mark":"blue","nested":false,"opens":"machine/far"},{"kind":"text","quiet":true,"text":"the released Spwn's agent is gone"},{"kind":"badge","text":"Not read","tone":"warn"}]],` +
+		`"title":"Machines"}],` +
+		`"says":"All machines · 1 thing needs you"}`
+	if string(got) != want {
+		t.Errorf("got  %s\nwant %s", got, want)
 	}
 }
 

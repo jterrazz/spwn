@@ -31,7 +31,7 @@ func orderly() extension.Extension {
 func TestAKeyOfAnExtensionThatWaitsOnAFailedKeyIsNotRun(t *testing.T) {
 	on := world(t)
 	rung := filepath.Join(t.TempDir(), "rung")
-	released := mac.Programs(t, map[string]string{"dev": "running"}, map[string]string{"ring": "echo rung > '" + rung + "'\n", "shout": "exit 1\n"})
+	released := mac.Programs(t, on.source.Variables["HOME"], map[string]string{"dev": "running"}, map[string]string{"ring": "echo rung > '" + rung + "'\n", "shout": "exit 1\n"})
 	on.source.Variables["PATH"] = released + ":/usr/bin:/bin"
 	if err := os.WriteFile(filepath.Join(on.world.Project, "Machinefile"), []byte("alarm: ring\nchores: shout\n"), 0o600); err != nil {
 		t.Fatal(err)

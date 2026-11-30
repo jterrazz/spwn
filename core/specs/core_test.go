@@ -55,9 +55,10 @@ func run(t *testing.T, on bench, extensions []extension.Extension, args ...strin
 }
 
 func world(t *testing.T) bench {
-	released := mac.Programs(t, map[string]string{"dev": "running", "lab": "stopped"}, map[string]string{"motd": "echo welcome\n"})
+	home := t.TempDir()
+	released := mac.Programs(t, home, map[string]string{"dev": "running", "lab": "stopped"}, map[string]string{"motd": "echo welcome\n"})
 	return bench{
-		source: fake.Configuration{Variables: map[string]string{"PATH": released + ":/usr/bin:/bin", "HOME": t.TempDir()}},
+		source: fake.Configuration{Variables: map[string]string{"PATH": released + ":/usr/bin:/bin", "HOME": home}},
 		clock:  &fake.Clock{At: time.Unix(0, 0), Step: time.Minute},
 		world:  core.World{Project: t.TempDir(), Effects: []plugin.Effect{mode}, Computer: core.NoMac},
 		memory: t.TempDir(),
@@ -247,7 +248,7 @@ func TestAPageOfBlocksIsReadThroughItsCallAndTheTreeNamesIt(t *testing.T) {
 	specimen := []extension.Extension{example.Extension()}
 	dev := `{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}`
 	lab := `{"label":"lab","mark":"machine","nested":false,"note":{"amount":{"unit":"count","value":1},"urgent":true},"page":"machine/lab"}`
-	every := `{"entries":[{"label":"Example","mark":"plug","nested":false,"page":"machine/example"}],"title":"Extensions"}`
+	every := `{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/example"}],"title":"Extensions"}`
 	workforce := `[{"entries":[{"label":"Agents","mark":"agent","nested":false,"page":"agent/agents"},{"label":"Teams","mark":"team","nested":false,"page":"agent/teams"},{"label":"Sandboxes","mark":"globe","nested":false,"page":"agent/sandboxes"}],"title":"Workforce"}]`
 	work := `[{"entries":[{"label":"Projects","mark":"folder","nested":false,"page":"os/projects"},{"label":"Workflows","mark":"flow","nested":false,"page":"os/workflows"}],"title":"Work"}]`
 	lists := `{"page":"agent/agents","title":"Agents"},{"page":"agent/teams","title":"Teams"},{"page":"agent/sandboxes","title":"Sandboxes"},{"page":"os/projects","title":"Projects"}`
@@ -267,7 +268,7 @@ func TestAPageOfBlocksIsReadThroughItsCallAndTheTreeNamesIt(t *testing.T) {
 				`{"id":"bb2316e6","from":"This Mac","machine":"lab","check":"welcomed","tone":"warn","says":"this check could not be read: the machine could not be reached, so nothing was asked of it","repair":"list what needs you again, and report the check if it stays unread","unread":true,"cleared":false}],` +
 				`"counts":[{"machine":"dev","needs":0},{"machine":"lab","needs":1}]}` + "\n"},
 		{"the pages that can be read", []string{"pages", "list"},
-			`{"pages":[{"page":"machine/example","title":"Example"},` + lists + `,{"page":"machine/dev/overview","title":"Overview"},{"page":"machine/dev/example","title":"Example"},{"page":"machine/lab/overview","title":"Overview"},{"page":"machine/lab/example","title":"Example"}]}` + "\n"},
+			`{"pages":[{"page":"machine/overview","title":"Overview"},{"page":"machine/example","title":"Example"},` + lists + `,{"page":"machine/dev/overview","title":"Overview"},{"page":"machine/dev/example","title":"Example"},{"page":"machine/lab/overview","title":"Overview"},{"page":"machine/lab/example","title":"Example"}]}` + "\n"},
 		{"the page of the specimen over every machine: one row each, the stopped one saying why", []string{"pages", "read", "machine/example"},
 			`{"document":{"blocks":[{"kind":"table","columns":["Machine","Word"],"none":"No machine is listed.","rows":[` + welcomed + `,` +
 				`[{"kind":"named","label":"lab","mark":"blue","nested":false,"opens":"machine/lab"},{"kind":"text","quiet":true,"text":"the machine did not answer the specimen"}]],` +

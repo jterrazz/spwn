@@ -298,11 +298,21 @@ mod mac {
         });
     }
 
+    // invariant: Quit Spwn asks the engine `engine.quit` first, off the main thread, and the app exits once it
+    // invariant: answered, refused or was not there; the exit then ends the child (`engine_child.rs`).
     extern "C" fn doing(gesture: u32) {
         let Some(app) = APP.get() else { return };
         match gesture {
             0 => crate::window::reopened(app),
-            1 => app.exit(0),
+            1 => {
+                let app = app.clone();
+                thread::spawn(move || {
+                    if let Some(path) = super::socket(std::env::var_os("HOME")) {
+                        let _ = crate::engine_child::quit(&path);
+                    }
+                    app.exit(0);
+                });
+            }
             _ => {}
         }
     }

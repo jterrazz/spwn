@@ -23,6 +23,9 @@ type Machines struct {
 	Pages []contract.Page
 	// value: the folders of a home no machine shares, nor one above them.
 	Unshared []string
+	// value: the guest's own program brought to this build's in a machine that just started, by the name and system
+	// of the machine; none on a host whose machines Spwn did not make.
+	Keep func(ctx context.Context, name, system string) error
 }
 
 func (m Machines) Read(ctx context.Context, in contract.NameInput) (contract.Detail, error) {
@@ -175,7 +178,25 @@ func (m Machines) Start(ctx context.Context, in contract.NameInput) (contract.Ma
 	if err := m.Host.Start(ctx, started.Name); err != nil {
 		return contract.Machine{}, hosted(started.Name, err)
 	}
+	if m.Keep != nil {
+		if err := m.Keep(ctx, started.Name, started.System); err != nil {
+			return contract.Machine{}, m.unkept(ctx, started.Name, err)
+		}
+	}
 	return contract.Machine{Name: started.Name, State: string(started.State)}, nil
+}
+
+// invariant: a machine whose start could not keep its program is stopped, never left running half kept, and its
+// failure says so after the machine's name, beside why.
+func (m Machines) unkept(ctx context.Context, name string, why error) error {
+	if err := m.Host.Stop(context.WithoutCancel(ctx), name); err != nil {
+		return errors.Join(why, hosted(name, err))
+	}
+	var known *failure.Error
+	if errors.As(why, &known) {
+		return known.Mode.Because(known.Subject+", so it was stopped", known.Cause)
+	}
+	return contract.HostFailed.Because(name+", so it was stopped", why)
 }
 
 // invariant: a machine that runs is stopped, its disk kept; one that does not run is left as it is, and says so.
@@ -269,7 +290,7 @@ func (m Machines) Delete(ctx context.Context, in contract.NameInput) (contract.D
 }
 
 // value: the refusals a host says in the words of this brick, which are answered as they are.
-var said = []failure.Mode{contract.Released, contract.Taken, contract.NoImage, contract.NoMachine, contract.Running, contract.SmallDisk, contract.BadMount, contract.Unlocked}
+var said = []failure.Mode{contract.Released, contract.Taken, contract.NoImage, contract.NoMachine, contract.Running, contract.SmallDisk, contract.BadMount, contract.Unlocked, contract.Unpinned, contract.Unreached}
 
 // invariant: a host that refuses to act on a machine another program runs, or refuses in the words of this brick,
 // says so in its own words; any other failure of the host is the host's.

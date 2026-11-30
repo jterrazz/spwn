@@ -39,10 +39,10 @@ type asking struct {
 	Told  json.RawMessage `json:"told"`
 }
 
-// value: what the desktop asks of the engine to draw its line and be judged by it, its tree and the page of
-// value: Activity: over every machine, then over the one its scope names; then each list of the Agent and OS spaces.
-// value: The engine judges the extension API this tree speaks, and the next one, which a desktop newer than the engine
-// value: would speak.
+// value: what the desktop asks of the engine to draw its line and be judged by it, its tree and its pages: Activity
+// value: over every machine, then over the one its scope names; the Overview over every machine, with their needs;
+// value: Storage and Sign-ins of the running machine; then each list of the Agent and OS spaces. The engine judges the
+// value: extension API this tree speaks, and the next one, which a desktop newer than the engine would speak.
 var askings = []struct{ call, input string }{
 	{"engine.judge", fmt.Sprintf(`{"api":"%d"}`, extension.API)},
 	{"engine.judge", fmt.Sprintf(`{"api":"%d"}`, extension.API+1)},
@@ -51,6 +51,9 @@ var askings = []struct{ call, input string }{
 	{"pages.list", `{}`},
 	{"pages.read", `{"page":"machine/activity"}`},
 	{"pages.read", `{"page":"machine/activity","scope":"dev"}`},
+	{"pages.read", `{"page":"machine/overview"}`},
+	{"pages.read", `{"page":"machine/dev/storage"}`},
+	{"pages.read", `{"page":"machine/dev/sign-ins"}`},
 	{"pages.read", `{"page":"agent/agents"}`},
 	{"pages.read", `{"page":"agent/teams"}`},
 	{"pages.read", `{"page":"agent/sandboxes"}`},
@@ -101,7 +104,8 @@ func TestTheRecordingTheDesktopReplaysIsWhatTheEngineAnswers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	released, home := mac.Programs(t, map[string]string{"dev": "running", "lab": "stopped"}, inside), t.TempDir()
+	home := t.TempDir()
+	released := mac.Programs(t, home, map[string]string{"dev": "running", "lab": "stopped"}, inside)
 	source := fake.Configuration{Variables: map[string]string{"PATH": released + ":/usr/bin:/bin", "HOME": home, "SPWN_ACTIVITY_EVERY": "0"}}
 	composed, err := core.Over(source, &fake.Clock{At: time.Unix(0, 0), Step: time.Minute}, core.World{Project: seededProject(t), Computer: core.NoMac}, app.Extensions...)
 	if err != nil {

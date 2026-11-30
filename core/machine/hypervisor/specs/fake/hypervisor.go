@@ -54,6 +54,16 @@ func (h Hypervisor) Console(ctx context.Context, name string, _ int) ([]string, 
 	return strings.FieldsFunc(console+said, func(r rune) bool { return r == '\n' }), nil
 }
 
+func (h Hypervisor) Located(ctx context.Context, name string) (string, error) {
+	for _, network := range []contract.Network{contract.Bridged, contract.Behind} {
+		found, err := h.Address(ctx, name, network, 0)
+		if err != nil || found != "" {
+			return found, err
+		}
+	}
+	return "", nil
+}
+
 func (Hypervisor) Opened(context.Context, []string, contract.Lockdown) ([]contract.Stopped, error) {
 	return nil, nil
 }
