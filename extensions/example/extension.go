@@ -123,7 +123,7 @@ func plan(_ context.Context, _ extension.Machine, wanted string) ([]extension.St
 	if wanted == "" {
 		return nil, nil
 	}
-	return []extension.Step{{Does: "say " + wanted, Run: welcome}}, nil
+	return []extension.Step{extension.Writes("say "+wanted, welcome)}, nil
 }
 
 func welcomed(ctx context.Context, machine extension.Machine) ([]extension.Finding, error) {

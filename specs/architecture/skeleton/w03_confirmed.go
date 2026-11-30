@@ -57,13 +57,14 @@ func (t Tree) confirmed() []string {
 	return t.owed("W-03", v)
 }
 
+// value: the kernel's action, by its own package or by the name the extension API gives it, its one import.
 func isConfirmationAction(expr ast.Expr) bool {
 	selector, isSelector := expr.(*ast.SelectorExpr)
 	if !isSelector {
 		return false
 	}
 	pkg, isIdent := selector.X.(*ast.Ident)
-	return isIdent && pkg.Name == "confirmation" && selector.Sel.Name == "Action"
+	return isIdent && (pkg.Name == "confirmation" || pkg.Name == "extension") && selector.Sel.Name == "Action"
 }
 
 func answersAction(function *ast.FuncType) bool {

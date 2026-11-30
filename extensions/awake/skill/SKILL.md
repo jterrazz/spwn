@@ -48,7 +48,8 @@ When it fails:
 
 - `awake.follows-its-mac` (refused, exit 2): the machine is a virtual machine a Mac runs: it sleeps and wakes with that Mac, so a keep-awake of its own would hold nothing. Repair: keep the Mac it runs on awake instead: `awake keep "This Mac" <term>`.
 - `awake.out-of-bounds` (refused, exit 2): the term is not a length from 1 minute to 24 hours. Repair: ask a term such as 30m, 4h or 24h.
-- `awake.lid-needs-permission` (refused, exit 2): holding a Mac awake with its lid closed needs a permission Spwn does not have yet. Repair: ask the keep-awake without --lid, and keep the lid open.
+- `awake.lid-refused` (refused, exit 2): holding the lid closed runs `pmset` as root, and the one port of root did not give the rights, in the words that follow, so nothing ran and the keep-awake that held still holds. Repair: ask it again and give the rights when Spwn asks for them, or ask the keep-awake without --lid.
+- `awake.lid-not-held` (failed, exit 1): the rights were given, and the Mac still did not let its lid close without sleep, so nothing holds it. Repair: ask the keep-awake without --lid, and keep the lid open.
 - `awake.no-battery` (refused, exit 2): the Mac has no battery, so it cannot be kept awake on one. Repair: ask the keep-awake without --battery.
 - `awake.unplugged` (refused, exit 2): the Mac draws from its battery, and unplugging ends a keep-awake not asked to stay on battery. Repair: plug the Mac in, or ask it with --battery.
 - `awake.battery-low` (refused, exit 2): the Mac draws from a battery at 20 % or less, which ends every keep-awake. Repair: plug the Mac in, then ask it again.

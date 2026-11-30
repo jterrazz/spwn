@@ -47,6 +47,19 @@ type Cleared struct {
 	Need string `json:"need"`
 }
 
+// value: a clear as the memory keeps it, under the id of the need: what the need said when the owner cleared it.
+type Clearance struct {
+	Says string `json:"says"`
+}
+
+var ClearanceDocument = schema.Document[Clearance]{
+	Kind:    "clearance",
+	Address: "core/engine/findings/README.md",
+	Root: schema.Object("a clear", "One need the owner cleared at this Mac, kept under its id.", func(c *Clearance, f *schema.Fields) {
+		schema.Required(f, "says", &c.Says, schema.String(), "what the need said when it was cleared", schema.Label)
+	}),
+}
+
 // value: how many needs one machine has, in the order the machines are listed.
 type Count struct {
 	Machine string `json:"machine"`

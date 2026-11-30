@@ -29,12 +29,13 @@ type Awake struct {
 	Kept      *Kept  `json:"kept"`
 }
 
-// value: a keep-awake that holds: the term it was asked for and what is left of it, in seconds, and whether it stays
-// once the Mac is unplugged.
+// value: a keep-awake that holds: the term it was asked for and what is left of it, in seconds, whether it stays
+// once the Mac is unplugged, and whether it stays with the lid closed.
 type Kept struct {
 	For     int  `json:"for"`
 	Left    int  `json:"left"`
 	Battery bool `json:"battery"`
+	Lid     bool `json:"lid"`
 }
 
 type NoInput struct{}
@@ -56,7 +57,7 @@ var Keep = extension.Declaration[KeepInput, Awake]{
 	Name:    "awake.keep",
 	Summary: "Keep a Mac from sleeping when idle, for a term from one minute to a day.",
 	Example: "awake keep this-mac 4h",
-	Errors:  []extension.Mode{FollowsItsMac, OutOfBounds, LidNeedsPermission, NoBattery, Unplugged, BatteryLow, NotAMac, Unreadable},
+	Errors:  []extension.Mode{FollowsItsMac, OutOfBounds, LidRefused, LidNotHeld, NoBattery, Unplugged, BatteryLow, NotAMac, Unreadable},
 }
 
 var Off = extension.Declaration[NoInput, Awake]{
@@ -73,10 +74,16 @@ var (
 		When:   "the term is not a length from 1 minute to 24 hours",
 		Repair: "ask a term such as 30m, 4h or 24h",
 	}
-	LidNeedsPermission = extension.Mode{
-		Code:   "awake.lid-needs-permission",
+	LidRefused = extension.Mode{
+		Code:   "awake.lid-refused",
 		Type:   extension.Refused,
-		When:   "holding a Mac awake with its lid closed needs a permission Spwn does not have yet",
+		When:   "holding the lid closed runs `pmset` as root, and the one port of root did not give the rights, in the words that follow, so nothing ran and the keep-awake that held still holds",
+		Repair: "ask it again and give the rights when Spwn asks for them, or ask the keep-awake without --lid",
+	}
+	LidNotHeld = extension.Mode{
+		Code:   "awake.lid-not-held",
+		Type:   extension.Failed,
+		When:   "the rights were given, and the Mac still did not let its lid close without sleep, so nothing holds it",
 		Repair: "ask the keep-awake without --lid, and keep the lid open",
 	}
 	NoBattery = extension.Mode{

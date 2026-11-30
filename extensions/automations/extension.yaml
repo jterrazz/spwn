@@ -1,10 +1,11 @@
 extension: automations
 summary: 'See what a machine runs with no window, and remove what should not.'
-api: 20
-status: outline
+api: 22
+status: living
 space: machine
 grants:
     - run-on-machine
+    - home-files
 calls:
     - automations.list
     - automations.remove
@@ -16,19 +17,27 @@ commands:
       inputs:
           - name: all
             as: switch
-      refuses: []
+      refuses:
+          - automations.no-job-manager
+          - automations.unreadable
     - call: automations.remove
       on: machine
       far: true
       plans: true
-      confirms: true
+      names: true
       inputs:
           - name: label
             as: argument
             takes: text
             grammar: free
             required: true
-      refuses: []
+      refuses:
+          - automations.not-yours
+          - automations.spwns-own
+          - automations.outside
+          - automations.no-job-manager
+          - automations.unreadable
+          - automations.not-removed
       question:
           title: 'Remove this automation?'
           detail: 'The automation no longer runs on the machine.'
@@ -38,3 +47,6 @@ pages:
       title: 'Automations'
       icon: layers
       order: 6
+      pattern: table
+      call: automations.list
+      blocks: true

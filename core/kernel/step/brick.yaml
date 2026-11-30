@@ -1,0 +1,6 @@
+brick: step
+purpose: 'One thing to do on a machine, shown before it is run, with the files it may change or the reason it cannot say them.'
+status: living
+language: go
+ring: vocabulary
+needs: []

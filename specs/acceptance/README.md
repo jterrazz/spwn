@@ -29,17 +29,6 @@ Each case is owed on a real machine of the system it names, says exactly what th
 
 On macOS. A project holds `Out`, a link to a folder outside; `machinefile plan dev --file out/Machinefile`, and the door's `Read` and `Write` of `out/…`, `OUT/…` and `oUt/…`, are each refused as `system.link` or `system.no-folder`, and nothing outside is read or changed. A case-sensitive folder cannot fail it, so Linux proves nothing. Attestation: the case told by the built program in a project on the case-insensitive APFS volume of a throwaway macOS guest, its exit status and its output written beside this case.
 
-### A Mac kept awake with its lid closed stays awake, and every end lets its lid sleep again
-
-On a real MacBook, owed with the lid held through the port of root (`RootPort`, ADR-011), since holding the lid is `pmset -a disablesleep`, a run as root; until then `awake keep --lid` is refused as `awake.lid-needs-permission`. A throwaway macOS guest has no lid, so it proves nothing. Given Spwn Next open in a test account, the MacBook plugged in at more than 20 % and `pmset -g` reading `SleepDisabled 0`:
-
-1. `spwn-next awake keep this-mac 30m --lid`, the lid closed for two minutes: `pmset -g` reads `SleepDisabled 1` while it holds, `pmset -g log` shows no `Sleep` entry for those minutes, and the keep-awake still holds when the lid opens.
-2. The port of root holds the lid for that keep-awake alone, and runs nothing else as root.
-3. `awake off`, the term reached, an end of the power (unplugged without `--battery`, 20 % or less) and Spwn Next quitting each set `SleepDisabled 0` again, the end remembered in the history `ends`.
-4. A Spwn Next killed while it holds leaves no `SleepDisabled 1` past its next start.
-
-Attestation: each step's `pmset -g` and `pmset -g log` lines, written beside this case.
-
 ### One plan with two admin steps asks the owner once, and gives the rights back at its end
 
 On macOS, by hand, in a throwaway macOS guest with a logged-in session, never on the owner's Mac. The host's port of root, `RootPort` of `core/engine/system`, starts one child per plan, `internal root-plan`, which asks `sudo -A -v` once with a question that names every admin step and its exact command, runs each step behind `sudo -n --`, and ends with `sudo -k` (ADR-011). The stories on fakes prove that order; only a real sudo proves what it holds. Given the guest's user an administrator whose sudo asks a password, and a Machinefile whose two steps are admin steps:

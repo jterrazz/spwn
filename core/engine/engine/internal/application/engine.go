@@ -146,11 +146,77 @@ type Handle struct {
 	Kept     gateway.Histories
 	Switches Switches
 	Process  int
+	Port     func(ctx context.Context, machine extension.Machine) (system.RootPort, error)
+	// value: the door to the files of the home of the account the engine runs as, and to the programs installed, on
+	// the Mac the engine runs on alone; none on every other machine.
+	Home     func() (system.Files, error)
+	Installs system.Installs
+}
+
+// value: the most a file of the home is read up to.
+const homeBytes = 1 << 20
+
+func (h Handle) home(folder, name string) (system.Files, string, error) {
+	if h.Home == nil {
+		return nil, "", system.NoDoor.Of(h.Machine)
+	}
+	files, err := h.Home()
+	if err != nil {
+		return nil, "", err
+	}
+	return files, folder + "/" + name, nil
+}
+
+func (h Handle) Read(ctx context.Context, folder, name string) ([]byte, error) {
+	files, at, err := h.home(folder, name)
+	if err != nil {
+		return nil, err
+	}
+	read, err := files.Read(ctx, at, homeBytes)
+	if err != nil {
+		return nil, err
+	}
+	return read.Bytes, nil
+}
+
+// invariant: the file is read, then removed as it was read: one that changed between is kept.
+func (h Handle) Remove(ctx context.Context, folder, name string) error {
+	files, at, err := h.home(folder, name)
+	if err != nil {
+		return err
+	}
+	read, err := files.Read(ctx, at, homeBytes)
+	if err != nil {
+		return err
+	}
+	return files.Remove(ctx, at, read.Seen)
+}
+
+func (h Handle) Installed(ctx context.Context, path string) (bool, error) {
+	if h.Installs == nil {
+		return false, system.NoDoor.Of(h.Machine)
+	}
+	_, there, err := h.Installs.Installed(ctx, path)
+	return there, err
 }
 
 func (h Handle) Engine() int { return h.Process }
 
 func (h Handle) Guest() bool { return h.Machine != extension.ThisMac }
+
+// invariant: the plan the part declares under that name reaches the one port of root of this machine, run by the
+// engine; a plan it does not declare, or a machine with no port, is refused in the port's own words, and nothing runs.
+func (h Handle) Root(ctx context.Context, name string) (extension.Rooted, error) {
+	plan, declared := host.Plan(h.Of, name)
+	if h.Port == nil || !declared {
+		return nil, system.RootRefused.Of(h.Machine)
+	}
+	port, err := h.Port(ctx, h)
+	if err != nil {
+		return nil, err
+	}
+	return host.Root(ctx, port, plan)
+}
 
 func (h Handle) TurnedOn(ctx context.Context) (bool, error) {
 	return h.Switches.TurnedOn(ctx, h.Machine, h.Of.Name)

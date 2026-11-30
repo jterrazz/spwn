@@ -73,7 +73,7 @@ func (s SignIns) Plan(ctx context.Context, machine extension.Machine, wanted []s
 		case !offered:
 			return nil, fmt.Errorf("no sign-in is offered under the name %q", name)
 		case r.state != domain.SignedIn:
-			steps = append(steps, extension.Step{Does: "sign " + machine.Name() + " in to " + r.provider.Label, Run: r.provider.SignIn})
+			steps = append(steps, extension.WritesUnknown("sign "+machine.Name()+" in to "+r.provider.Label, r.provider.SignIn, "the tool signed in to keeps its credentials where it chooses"))
 		}
 	}
 	return steps, nil

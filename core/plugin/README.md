@@ -25,7 +25,7 @@ Every key, with what it holds, is [the manifest of a plugin](../../docs/referenc
 2. `retired.go`: the keys a manifest no longer has, each the words of a refusal; the only file here that names an old shape.
 3. `manifest.schema.json`: the JSON Schema an editor completes a manifest with, generated from the description.
 4. `specs/schema/`: the cases, each a small document with the exact refusals it is read with and the proofs it claims, and `pending.txt`, the proofs still owed, which only shrinks.
-5. `plugin.go`: the number `API`, and the two types an effect is written with, `Effect` and `Step`. An effect declares the files its steps may change, and `specs/effecttest` refuses one that changes any other.
+5. `plugin.go`: the number `API`, and what an effect is written with: `Effect`, `Step` and `Writes`. Each step of an effect says the files it may change; `specs/effecttest` refuses one that changes any other, one that cannot say them, and a set that, stopped after any step, the next set does not finish.
 6. `api.txt`: the exported surface, generated and committed. A diff of it without `API` raised fails the gate.
 
 ## Its own surface, not a part of the API of extensions

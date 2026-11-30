@@ -1,4 +1,4 @@
-api: 20
+api: 22
 
 const (
 	AsArgument	Place	= "argument"
@@ -92,6 +92,10 @@ const (
 	RunOnMachine	Grant	= "run-on-machine"
 
 	HostFiles	Grant	= "host-files"
+
+	RunAsRoot	Grant	= "run-as-root"
+
+	HomeFiles	Grant	= "home-files"
 )
 
 const (
@@ -107,7 +111,7 @@ const (
 	TakesSecret	Value	= "secret"
 )
 
-const API = 20
+const API = 22
 
 const ThisMac = "This Mac"
 
@@ -129,6 +133,10 @@ func MachinePlace(machine string) string
 
 func Remember[Document any](ctx context.Context, machine Machine, history string, document Document) error
 
+func Writes(does string, run []string, files ...string) Step
+
+func WritesUnknown(does string, run []string, why string) Step
+
 type (
 	Declaration[In, Out any]	= call.Declaration[In, Out]
 	Handler				= call.Handler
@@ -137,7 +145,7 @@ type (
 	Section				= configuration.Section
 	Values				= configuration.Values
 
-	Step	= effect.Step
+	Step	= step.Step
 )
 
 type (
@@ -217,6 +225,14 @@ type (
 	Item		= page.Item
 )
 
+type AdminPlan struct {
+	Name	string
+
+	Does	[]Step
+
+	Undo	[]Step
+}
+
 type Call func(Machine) Handler
 
 type Check struct {
@@ -264,8 +280,12 @@ type Extension struct {
 
 	Summary	string
 
-	Space		Space
-	Grants		[]Grant
+	Space	Space
+	Grants	[]Grant
+
+	Admin	[]AdminPlan
+
+	Home		[]string
 	Kinds		[]Kind
 	Calls		[]Call
 	Commands	[]Command
@@ -274,6 +294,10 @@ type Extension struct {
 	Checks		[]Check
 	Jobs		[]Job
 	Histories	[]History
+
+	Opens	func(ctx context.Context, machine Machine) error
+
+	Ends	func(ctx context.Context)
 
 	Configuration	Section
 
@@ -352,7 +376,13 @@ type Machine interface {
 
 	Engine() int
 
-	Guest() bool
+	Root(ctx context.Context, plan string) (Rooted, error)
+
+	Read(ctx context.Context, folder, name string) ([]byte, error)
+
+	Remove(ctx context.Context, folder, name string) error
+
+	Installed(ctx context.Context, path string) (bool, error)
 }
 
 type Outline struct {
@@ -402,6 +432,12 @@ type Question struct {
 type Ran struct {
 	Output	string	`json:"output"`
 	Exit	int	`json:"exit"`
+}
+
+type Rooted interface {
+	Run(ctx context.Context) error
+
+	End(ctx context.Context) error
 }
 
 type Space string

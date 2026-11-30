@@ -3,6 +3,7 @@ package linktest
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"slices"
 	"strings"
 	"sync"
@@ -56,13 +57,15 @@ var Guards = []string{"vault"}
 
 // value: how build B departs from build A: a family described otherwise, a family it does not have, or a family whose
 // mark it announces as A's while it answers otherwise: the mark that lies. A build may also answer calls of a brick
-// composed beside it, as an engine answers its own, and tell that brick what a device tried, as an engine does.
+// composed beside it, as an engine answers its own, tell that brick what a device tried, as an engine does, and hear
+// what broke at its door.
 type Option struct {
 	Alters string
 	Lacks  string
 	Lies   string
 	Adds   []call.Handler
 	Tells  func(ctx context.Context, device devices.Row)
+	Broke  func(err error)
 }
 
 // value: what ran: the name of each call whose handler a far Mac reached.
@@ -162,10 +165,15 @@ func Calls(ran *Ran, options ...Option) (calls []call.Handler, described []call.
 type Mac struct {
 	Name    string
 	Line    string
+	Key     *fake.Key
+	Hello   []byte
 	Ran     *Ran
 	Tried   *Tried
 	Devices []call.Handler
 	Link    link.Link
+	// value: the wire this Mac last dialed each other Mac on, by that Mac's name, and the frames it wrote by hand.
+	Wires  map[string]*Wire
+	forged uint64
 }
 
 // invariant: a build is the program's calls and the channels described from them; the hello carries those marks and
@@ -180,7 +188,12 @@ func New(t *testing.T, name, version string, options ...Option) *Mac {
 			families = append(families, meta.Brick())
 		}
 	}
-	brick, line := fake.Composed(func() []string { return families })
+	key := fake.NewKey()
+	line, err := key.Public(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	brick := fake.ComposedWith(key, func() []string { return families })
 	metas := make([]call.Meta, 0, len(described))
 	for _, handler := range described {
 		if meta := handler.Meta(); meta.Far {
@@ -191,7 +204,7 @@ func New(t *testing.T, name, version string, options ...Option) *Mac {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := &Mac{Name: name, Line: line, Ran: ran, Tried: &Tried{}, Devices: brick.Calls}
+	m := &Mac{Name: name, Line: line, Key: key, Hello: channel.Greet(channel.Build{Version: version}, channels).Written(), Ran: ran, Tried: &Tried{}, Devices: brick.Calls, Wires: map[string]*Wire{}}
 	tried := func(ctx context.Context, device devices.Row) {
 		m.Tried.add(ctx, device)
 		for _, o := range options {
@@ -200,7 +213,14 @@ func New(t *testing.T, name, version string, options ...Option) *Mac {
 			}
 		}
 	}
-	m.Link = link.Compose(link.Given{Build: channel.Build{Version: version}, Channels: channels, Calls: brick.Door(slices.Concat(calls, brick.Calls)), Recognize: brick.Recognize, Tried: tried})
+	broke := func(err error) {
+		for _, o := range options {
+			if o.Broke != nil {
+				o.Broke(err)
+			}
+		}
+	}
+	m.Link = link.Compose(link.Given{Build: channel.Build{Version: version}, Channels: channels, Calls: brick.Door(slices.Concat(calls, brick.Calls)), Recognize: brick.Recognize, Named: brick.Named, Own: brick.Own, Sign: brick.Sign, Proves: brick.Proves, Tried: tried, Broke: broke})
 	return m
 }
 
@@ -243,31 +263,188 @@ func Ask(handlers []call.Handler, name string, in any) (any, error) {
 type Wire struct {
 	From string
 	To   *Mac
-	// value: what the far side answers is handed through this, for a test that alters a frame in flight.
-	Bend func(frame []byte) []byte
+	// value: what the dialer sends is handed through this, for a test that alters a frame or a greeting in flight.
+	Bend   func(frame []byte) []byte
+	Reword func(greeting []byte) []byte
+	// value: every frame the wire carried, as it was sent, and the challenge the far door drew for the last hello.
+	mu        sync.Mutex
+	sent      [][]byte
+	challenge []byte
+}
+
+func (w *Wire) Challenge(ctx context.Context) ([]byte, error) {
+	raw, err := w.To.Link.Challenge(ctx, w.From)
+	if err != nil {
+		return nil, err
+	}
+	if drawn, err := channel.ReadChallenge(raw); err == nil {
+		w.remember(drawn.Challenge)
+	}
+	return raw, nil
+}
+
+func (w *Wire) remember(challenge []byte) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.challenge = challenge
+}
+
+func (w *Wire) drawn() []byte {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return slices.Clone(w.challenge)
+}
+
+func (w *Wire) carry(frame []byte) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.sent = append(w.sent, slices.Clone(frame))
 }
 
 // invariant: the far door answers its own hello even when it refuses the link, and the wire carries that hello
 // alone: each side reaches the verdict by itself.
-func (w Wire) Greet(ctx context.Context, hello []byte) ([]byte, error) {
-	answered, err := w.To.Link.Greet(ctx, w.From, hello)
+func (w *Wire) Greet(ctx context.Context, greeting []byte) ([]byte, error) {
+	if w.Reword != nil {
+		greeting = w.Reword(greeting)
+	}
+	answered, err := w.To.Link.Greet(ctx, w.From, greeting)
 	if answered == nil {
 		return nil, err
 	}
 	return answered, nil
 }
 
-func (w Wire) Send(ctx context.Context, frame []byte) ([]byte, error) {
+func (w *Wire) Send(ctx context.Context, frame []byte) ([]byte, error) {
 	if w.Bend != nil {
 		frame = w.Bend(frame)
 	}
+	w.carry(frame)
 	return w.To.Link.Serve(ctx, w.From, frame), nil
+}
+
+// value: the frames the wire carried, in the order sent.
+func (w *Wire) Sent() [][]byte {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return slices.Clone(w.sent)
 }
 
 // value: a dials b: a's hello answered by b's door, b greeting a back from its side, each holding the verdict.
 func Join(t *testing.T, a, b *Mac) (*link.Peer, *link.Peer, error, error) {
 	t.Helper()
-	ab, errA := a.Link.Dial(context.Background(), b.Line, Wire{From: a.Line, To: b})
-	ba, errB := b.Link.Dial(context.Background(), a.Line, Wire{From: b.Line, To: a})
+	ab, errA := a.Dial(b)
+	ba, errB := b.Dial(a)
 	return ab, ba, errA, errB
+}
+
+// value: this Mac dials another on a wire of its own, kept under that Mac's name.
+func (m *Mac) Dial(other *Mac) (*link.Peer, error) {
+	wire := &Wire{From: m.Line, To: other}
+	m.Wires[other.Name] = wire
+	return m.Link.Dial(context.Background(), other.Line, wire)
+}
+
+// value: a frame written by hand, as a far Mac that bends its own build would write one: sent at the door of the
+// Mac this one last dialed, under the line given, on the challenge of that hello and counted far above any frame the
+// link sent, so it is read for what it says alone.
+func (m *Mac) Forge(to *Mac, line, name, input string) channel.Answer {
+	answer, err := channel.ReadAnswer(to.Link.Serve(context.Background(), line, m.Counted(to, name, input)))
+	if err != nil {
+		return channel.Answer{Failure: &channel.Failure{Code: "unread", Says: err.Error()}}
+	}
+	return answer
+}
+
+// value: the written frame `Forge` sends, for a test that bends its words before it serves them.
+func (m *Mac) Counted(to *Mac, name, input string) []byte {
+	challenge := make([]byte, channel.ChallengeSize)
+	if wire := m.Wires[to.Name]; wire != nil {
+		challenge = wire.drawn()
+	}
+	m.forged++
+	return channel.Frame{Challenge: challenge, Count: 1<<32 + m.forged, Call: name, Input: json.RawMessage(input)}.Written()
+}
+
+// value: one connection in this process, as two ends: what one end writes the other reads, held until it does, so
+// both ends may speak first as two Macs on a network do.
+func Pipe() (near, far io.ReadWriteCloser) {
+	ab, ba := newBuffer(), newBuffer()
+	return end{in: ba, out: ab}, end{in: ab, out: ba}
+}
+
+type buffer struct {
+	mu     sync.Mutex
+	more   *sync.Cond
+	data   []byte
+	closed bool
+}
+
+func newBuffer() *buffer {
+	b := &buffer{}
+	b.more = sync.NewCond(&b.mu)
+	return b
+}
+
+func (b *buffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.closed {
+		return 0, io.ErrClosedPipe
+	}
+	b.data = append(b.data, p...)
+	b.more.Broadcast()
+	return len(p), nil
+}
+
+func (b *buffer) Read(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	for len(b.data) == 0 && !b.closed {
+		b.more.Wait()
+	}
+	if len(b.data) == 0 {
+		return 0, io.EOF
+	}
+	n := copy(p, b.data)
+	b.data = b.data[n:]
+	return n, nil
+}
+
+func (b *buffer) Close() error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.closed = true
+	b.more.Broadcast()
+	return nil
+}
+
+type end struct{ in, out *buffer }
+
+func (e end) Read(p []byte) (int, error)  { return e.in.Read(p) }
+func (e end) Write(p []byte) (int, error) { return e.out.Write(p) }
+func (e end) Close() error {
+	_ = e.in.Close()
+	return e.out.Close()
+}
+
+// value: this Mac reaches another by the name its book gave that one, over one connection the other's door answers,
+// both ends closed with the test.
+func (m *Mac) Reach(t *testing.T, door *Mac, name string) (*link.Peer, error) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	near, far := Pipe()
+	go func() { _ = door.Link.Answer(ctx, far) }()
+	return m.Link.Through(ctx, name, near)
+}
+
+// value: a greeting written by hand: a hello, said under the key line given and signed by the key given, for the
+// format, the door's key line and the challenge given.
+func Greeting(format int, hello []byte, line string, key *fake.Key, door string, challenge []byte) []byte {
+	keyOf := func(line string) string { return strings.Join(strings.Fields(line)[:2], " ") }
+	proof, err := key.Sign(context.Background(), channel.Proved(format, keyOf(line), keyOf(door), challenge, hello))
+	if err != nil {
+		panic(err)
+	}
+	return channel.Greeting{Hello: hello, Key: line, Proof: proof}.Written()
 }

@@ -56,18 +56,30 @@ var steps = []memory.Step{
 	},
 	{
 		Number: 8,
+		Says:   "the needs the owner cleared at this Mac are kept, one row per need, and start empty",
+		Shapes: map[string]string{"findings.cleared": "5c47b53a48075619"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
+	{
+		Number: 9,
+		Says:   "the install records of the plugins are kept, one row per plugin and machine with the source each install ran, and start empty",
+		Shapes: map[string]string{"plugins.installs": "176db5e4db9a5c51"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
+	{
+		Number: 10,
 		Says:   "the images the engine fetched are kept, one record each, with the digest each was fetched by",
 		Shapes: map[string]string{"machine.images": "00f09651182067bf"},
 		Change: func(context.Context, memory.Rows) error { return nil },
 	},
 	{
-		Number: 9,
+		Number: 11,
 		Says:   "a machine the engine made names the folders of the home it shares, none in a record that says none",
 		Shapes: map[string]string{"machine.machines": "0f8d4df959425b2f"},
 		Change: func(context.Context, memory.Rows) error { return nil },
 	},
 	{
-		Number: 10,
+		Number: 12,
 		Says:   "a machine the engine made pins the host key its first lockdown printed, none in a record never locked down",
 		Shapes: map[string]string{"machine.machines": "e42391cc7208944b"},
 		Change: func(context.Context, memory.Rows) error { return nil },

@@ -15,10 +15,10 @@ import (
 	"spwn.sh/core/engine/engine/specs/fake"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/command"
-	"spwn.sh/core/kernel/effect"
 	"spwn.sh/core/kernel/record"
 	"spwn.sh/core/kernel/schema"
 	mac "spwn.sh/core/machine/machine/specs/replaced"
+	"spwn.sh/core/plugin"
 	"spwn.sh/extensions/example"
 )
 
@@ -59,7 +59,7 @@ func world(t *testing.T) bench {
 	return bench{
 		source: fake.Configuration{Variables: map[string]string{"PATH": released + ":/usr/bin:/bin", "HOME": t.TempDir()}},
 		clock:  &fake.Clock{At: time.Unix(0, 0), Step: time.Minute},
-		world:  core.World{Project: t.TempDir(), Effects: []effect.Effect{mode}},
+		world:  core.World{Project: t.TempDir(), Effects: []plugin.Effect{mode}},
 		memory: t.TempDir(),
 	}
 }
@@ -68,16 +68,16 @@ func world(t *testing.T) bench {
 var taken = record.Declare("taken.notes", record.Refillable, schema.Document[struct{}]{Kind: "note", Address: "core/specs", Root: schema.Object("a note", "A note a primitive keeps.", func(*struct{}, *schema.Fields) {})})
 
 // value: an effect of the proofs, as a plugin of the store gives one, under a name the core has never heard of.
-var mode = effect.Effect{
+var mode = plugin.Effect{
 	Name:    "example-mode",
 	Summary: "Whether the machine says its word of welcome.",
-	Set: func(value string) ([]effect.Step, error) {
+	Set: func(value string) ([]plugin.Step, error) {
 		if value != "on" {
 			return nil, errors.New("it is `on`")
 		}
-		return []effect.Step{{Does: "say the word of welcome", Run: []string{"motd"}}}, nil
+		return []plugin.Step{plugin.Writes("say the word of welcome", []string{"motd"})}, nil
 	},
-	Undo: []effect.Step{{Does: "say it one last time", Run: []string{"motd"}}},
+	Undo: []plugin.Step{plugin.Writes("say it one last time", []string{"motd"})},
 }
 
 // invariant: the configuration is read once and whole: a value of another kind refuses the program before any call
@@ -135,7 +135,7 @@ func TestTheCoreComposesWithNoExtension(t *testing.T) {
 		stdout string
 	}{
 		{[]string{"machines", "show", "dev"}, 0, `{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"}]}` + "\n"},
-		{[]string{"extensions", "list"}, 0, `{"api":20,"extensions":[]}` + "\n"},
+		{[]string{"extensions", "list"}, 0, `{"api":23,"extensions":[]}` + "\n"},
 		{[]string{"overview", "read", "dev"}, 0, `{"machine":"dev","needs":[],"lines":[]}` + "\n"},
 		{[]string{"overview", "brief", "dev"}, 0, `{"machine":"dev","lines":[]}` + "\n"},
 		{[]string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":[]}` + "\n"},
@@ -165,7 +165,7 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 		{"a page of blocks, after the core's own", []string{"machines", "show", "dev"}, 0,
 			`{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}]}` + "\n", ""},
 		{"what the build holds", []string{"extensions", "list"}, 0,
-			`{"api":20,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}` + "\n", ""},
+			`{"api":23,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}` + "\n", ""},
 		{"the line of its page, before any beat of the clock", []string{"overview", "brief", "dev"}, 0, `{"machine":"dev","lines":[{"page":"example","title":"Example","says":"never greeted"}]}` + "\n", ""},
 		{"a job, told the time by the core", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["example.greet"]}` + "\n", ""},
 		{"the clock beats again", []string{"engine", "beat", "dev"}, 0, `{"machine":"dev","jobs":["example.greet"]}` + "\n", ""},
