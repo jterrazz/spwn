@@ -242,6 +242,7 @@ A top-level key of a Machinefile. Plan answers what would bring the machine to t
 | --------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `Name`    | `string`                                                                             |                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `Phase`   | `Phase`                                                                              | The part of a machine's life the key is planned in; empty is PhaseApply.                                                                                                                                                                                                                                                                                                                                                                                           |
+| `Waits`   | `[]string`                                                                           | The keys whose steps this key's steps wait on, by name: the core plans them first, and a step of one of them that fails stops this key's steps too. A key the file does not hold is waited on for nothing.                                                                                                                                                                                                                                                         |
 | `Plan`    | `func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)` |                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `Remove`  | `func(ctx context.Context, machine Machine, items []string) ([]Removal, error)`      | What takes back, once asked, the items Spwn installed under the key that the wanted document no longer lists. The core hands it only the items of the document the Machinefile's record keeps for the key, the one whose steps last all ran, less those the wanted document lists, and runs only the removals it answers for those items: what another program installed is never in the record, so it is never taken back. Nil for a key that takes nothing back. |
 | `Items`   | `func(document json.RawMessage) ([]string, error)`                                   | The items a document of the key lists, by name: what bounds a removal. Set with Remove.                                                                                                                                                                                                                                                                                                                                                                            |
@@ -1520,6 +1521,14 @@ The same key, planned in another part of a machine's life.
 
 ```go
 func (k Key) In(phase Phase) Key
+```
+
+### Key.After
+
+The same key, whose steps wait on the steps of the keys named.
+
+```go
+func (k Key) After(keys ...string) Key
 ```
 
 ### KindOf

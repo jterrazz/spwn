@@ -362,6 +362,9 @@ type Key struct {
 	Name string
 	// value: the part of a machine's life the key is planned in; empty is PhaseApply.
 	Phase Phase
+	// value: the keys whose steps this key's steps wait on, by name: the core plans them first, and a step of one of
+	// them that fails stops this key's steps too. A key the file does not hold is waited on for nothing.
+	Waits []string
 	Plan  func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)
 	// value: what takes back, once asked, the items Spwn installed under the key that the wanted document no longer
 	// lists. The core hands it only the items of the document the Machinefile's record keeps for the key, the one whose

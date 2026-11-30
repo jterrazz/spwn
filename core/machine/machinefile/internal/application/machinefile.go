@@ -56,7 +56,8 @@ func (f Machinefiles) Plan(ctx context.Context, machine extension.Machine, in co
 }
 
 // invariant: what is applied is the plan a person was shown, in its order; a step that does not succeed stops the
-// steps of its key after it, and every other key's steps still run, so an apply run again plans only what is left.
+// steps of its key after it and the steps of every key that waits on it, and every other key's steps still run, so an
+// apply run again plans only what is left.
 // Asked to remove, the plan also holds the steps each key's owner answers to take back the items its record lists and
 // the file no longer does, and the call is confirmed by the machine's name alone. A machine that follows a file is given that file alone, and nothing is read of another. The plan is read
 // first: an apply handed no digest runs nothing and shows that plan with its digest, and one handed a digest runs the
@@ -104,7 +105,13 @@ func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in c
 	var failed []string
 	stopped := map[string]bool{}
 	waited := map[string]int{}
+	on := map[string]string{}
 	for _, p := range steps {
+		if !stopped[p.key] {
+			if at := slices.IndexFunc(f.waits(p.key), func(key string) bool { return stopped[key] }); at >= 0 {
+				stopped[p.key], on[p.key] = true, f.waits(p.key)[at]
+			}
+		}
 		if stopped[p.key] {
 			waited[p.key]++
 			continue
@@ -127,8 +134,17 @@ func (f Machinefiles) Apply(ctx context.Context, machine extension.Machine, in c
 		return applied, nil
 	}
 	told := strings.Join(failed, "; ")
-	for _, key := range slices.Sorted(maps.Keys(waited)) {
-		told += fmt.Sprintf("; %s: %d step(s) after it not run", key, waited[key])
+	for _, p := range steps {
+		key := p.key
+		switch {
+		case waited[key] == 0:
+			continue
+		case on[key] != "":
+			told += fmt.Sprintf("; %s: %d step(s) not run, waiting on %s", key, waited[key], on[key])
+		default:
+			told += fmt.Sprintf("; %s: %d step(s) after it not run", key, waited[key])
+		}
+		delete(waited, key)
 	}
 	if len(applied.Steps) > 0 {
 		told += fmt.Sprintf("; %d other step(s) ran", len(applied.Steps))
@@ -277,6 +293,53 @@ func (f Machinefiles) Validate(ctx context.Context, _ extension.Machine, in cont
 	return validation, nil
 }
 
+// invariant: a listing runs nothing and asks for no right: it reads the file the machine follows, and plans it to say
+// whether the machine matches it; a plan refused is said, never a refusal of the listing.
+func (f Machinefiles) List(ctx context.Context, machine extension.Machine, _ contract.ListInput) (contract.Listing, error) {
+	follows, err := f.last(ctx, machine)
+	if err != nil {
+		return contract.Listing{}, err
+	}
+	listing := contract.Listing{Machine: machine.Name(), Files: []contract.Listed{}}
+	if follows.File == "" {
+		return listing, nil
+	}
+	listed := contract.Listed{File: follows.File, Source: contract.Project, Nightly: follows.Nightly}
+	keys, err := f.plan(ctx, machine, follows.File, "", false)
+	switch {
+	case err != nil:
+		listed.Refused = err.Error()
+	default:
+		listed.Matches = len(flat(keys)) == 0
+	}
+	listing.Files = append(listing.Files, listed)
+	return listing, nil
+}
+
+// invariant: an explanation reads the file's chain and nothing else: no owner is asked and nothing runs. Each key is
+// said with its document and the file that gives it, in the order of the names; a key named that the chain does not
+// declare is `machinefile.no-key`.
+func (f Machinefiles) Explain(ctx context.Context, machine extension.Machine, in contract.ExplainInput) (contract.Explained, error) {
+	file, err := f.resolve(ctx, machine, in.File)
+	if err != nil {
+		return contract.Explained{}, err
+	}
+	resolved, err := f.chain(ctx, file)
+	if err != nil {
+		return contract.Explained{}, err
+	}
+	explained := contract.Explained{Machine: machine.Name(), File: file, Values: []contract.Value{}}
+	for _, key := range slices.Sorted(maps.Keys(resolved)) {
+		if in.Key == "" || in.Key == key {
+			explained.Values = append(explained.Values, contract.Value{Key: key, Value: resolved[key].Document, From: resolved[key].File})
+		}
+	}
+	if in.Key != "" && len(explained.Values) == 0 {
+		return contract.Explained{}, contract.NoKey.Of(in.Key)
+	}
+	return explained, nil
+}
+
 // invariant: a machine that stops following its file keeps everything it holds: nothing runs on it, nothing is
 // removed, and the file is not read.
 func (f Machinefiles) Unfollow(ctx context.Context, machine extension.Machine, _ contract.UnfollowInput) (contract.Following, error) {
@@ -381,9 +444,37 @@ func (f Machinefiles) Declared(ctx context.Context, machine extension.Machine, k
 	return file, declared[key], true, nil
 }
 
+// invariant: what a file declares is what its chain resolves to: each key from the file itself, or else from the files
+// it extends, as `domain.Resolve` rules. `extends` is the brick's own word, never a key handed to an owner.
+func (f Machinefiles) read(ctx context.Context, file string) (map[string]json.RawMessage, error) {
+	resolved, err := f.chain(ctx, file)
+	if err != nil {
+		return nil, err
+	}
+	declared := make(map[string]json.RawMessage, len(resolved))
+	for key, given := range resolved {
+		declared[key] = given.Document
+	}
+	return declared, nil
+}
+
+// invariant: a chain is read once per file, however many files of it extend that one, and each file below the
+// project's folder alone.
+func (f Machinefiles) chain(ctx context.Context, file string) (map[string]domain.Given, error) {
+	read := map[string]map[string]json.RawMessage{}
+	return domain.Resolve(file, func(name string) (map[string]json.RawMessage, error) {
+		if kept, done := read[name]; done {
+			return kept, nil
+		}
+		own, err := f.one(ctx, name)
+		read[name] = own
+		return own, err
+	})
+}
+
 // invariant: a file is read below the project's folder alone: one the folder does not give is refused with the
 // door's reason, never read some other way.
-func (f Machinefiles) read(ctx context.Context, file string) (map[string]json.RawMessage, error) {
+func (f Machinefiles) one(ctx context.Context, file string) (map[string]json.RawMessage, error) {
 	declared, found, err := f.Files.Read(ctx, file)
 	var refused *failure.Error
 	switch {
@@ -395,6 +486,15 @@ func (f Machinefiles) read(ctx context.Context, file string) (map[string]json.Ra
 		return nil, contract.BadFile.Because(file, err)
 	}
 	return declared, nil
+}
+
+func (f Machinefiles) waits(name string) []string {
+	for _, key := range f.Keys {
+		if key.Name == name {
+			return key.Waits
+		}
+	}
+	return nil
 }
 
 func (f Machinefiles) owned() []string {
@@ -431,7 +531,13 @@ func (f Machinefiles) plan(ctx context.Context, machine extension.Machine, file,
 				names = append(names, key.Name)
 			}
 		}
-		slices.Sort(names)
+	}
+	waits := map[string][]string{}
+	for _, key := range f.Keys {
+		waits[key.Name] = key.Waits
+	}
+	if names, err = domain.Waiting(names, waits); err != nil {
+		return nil, err
 	}
 	var record contract.Record
 	if remove {

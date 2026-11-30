@@ -380,6 +380,8 @@ type Key struct {
 	Name	string
 
 	Phase	Phase
+
+	Waits	[]string
 	Plan	func(ctx context.Context, machine Machine, wanted json.RawMessage) ([]Step, error)
 
 	Remove	func(ctx context.Context, machine Machine, items []string) ([]Removal, error)
