@@ -298,6 +298,16 @@ func (f Files) List(_ context.Context, folder string) ([]string, error) {
 // invariant: each folder on the way is made, or opened when it is there, from the folder before it, with no link
 // followed; a name there that is no folder is refused, and a folder made is the owner's and closed to others.
 func (f Files) Make(_ context.Context, folder string) error {
+	return f.made(folder, 0o755)
+}
+
+// invariant: a folder made is the owner's alone, mode 0700, each folder on the way that was not there as well; a
+// folder there already is kept as it is.
+func (f Files) Private(_ context.Context, folder string) error {
+	return f.made(folder, 0o700)
+}
+
+func (f Files) made(folder string, mode uint32) error {
 	parts, err := domain.Clean(folder)
 	if err != nil {
 		return err
@@ -307,7 +317,7 @@ func (f Files) Make(_ context.Context, folder string) error {
 		return err
 	}
 	for _, part := range parts {
-		next, err := -1, unix.Mkdirat(fd, part, 0o755)
+		next, err := -1, unix.Mkdirat(fd, part, mode)
 		if err == nil || errors.Is(err, unix.EEXIST) {
 			next, err = unix.Openat(fd, part, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
 		}

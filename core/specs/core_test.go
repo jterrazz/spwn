@@ -264,7 +264,9 @@ func TestWhatTheCoreCannotHoldIsRefusedAtComposition(t *testing.T) {
 	unphased := example.Extension()
 	unphased.Keys = []extension.Key{unphased.Keys[0].In("dusk")}
 	twice := example.Extension()
-	twice.Name, twice.Calls, twice.Pages, twice.Kinds = "second", nil, nil, nil
+	twice.Name, twice.Calls, twice.Pages, twice.Kinds, twice.Commands = "second", nil, nil, nil, nil
+	outsider := example.Extension()
+	outsider.Name, outsider.Calls, outsider.Pages = "outsider", nil, nil
 	drawn := func(json.RawMessage) (extension.Document, error) { return extension.Document{Says: "It."}, nil }
 	paged := func(page extension.Page) []extension.Extension {
 		shown := example.Extension()
@@ -273,7 +275,7 @@ func TestWhatTheCoreCannotHoldIsRefusedAtComposition(t *testing.T) {
 		return []extension.Extension{shown}
 	}
 	stranger := example.Extension()
-	stranger.Name = "stranger"
+	stranger.Name, stranger.Commands = "stranger", nil
 	echo := extension.Extension{Name: "echo", Summary: "It outlines a page another part gives.", Outline: &extension.Outline{Pages: []extension.Outlined{{ID: "example", Title: "Echo", Icon: extension.PlugIcon, Order: 8}}}}
 	rival := extension.Extension{Name: "rival", Summary: "It outlines a page at the place of another.", Space: extension.MachineSpace, Outline: &extension.Outline{Pages: []extension.Outlined{{ID: "rival", Title: "Rival", Icon: extension.SunIcon, Order: 7}}}}
 	astray := extension.Extension{Name: "astray", Summary: "It outlines a page no face draws.", Outline: &extension.Outline{Pages: []extension.Outlined{{ID: "astray", Title: "Astray", Icon: "rocket", Order: 1}}}}
@@ -297,6 +299,8 @@ func TestWhatTheCoreCannotHoldIsRefusedAtComposition(t *testing.T) {
 			"extension.refused: example: the page example is already given by example"},
 		{"a call named outside its extension", []extension.Extension{stranger},
 			"extension.refused: stranger: the call example.read is not named stranger.<verb>"},
+		{"a command named outside its extension", []extension.Extension{outsider},
+			`extension.refused: outsider: the command "example.read" is no call named outsider.<verb>: an extension commands its own noun alone`},
 		{"a page no call of its extension answers", []extension.Extension{{Name: "shadow", Summary: "It shows a place nothing answers.", Pages: []extension.Page{{ID: "shadow", Title: "Shadow", Pattern: extension.Listing, Answers: "", Blocks: drawn}}}},
 			"extension.refused: shadow: the page shadow is answered by \"\", which is no call of the extension"},
 		{"a page that is code and blocks together", paged(extension.Page{Pattern: extension.Listing, Blocks: drawn, Code: "example"}),

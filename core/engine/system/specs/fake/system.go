@@ -337,6 +337,10 @@ func (f *Files) Make(_ context.Context, folder string) error {
 	return nil
 }
 
+func (f *Files) Private(ctx context.Context, folder string) error {
+	return f.Make(ctx, folder)
+}
+
 func (f *Files) Erase(ctx context.Context, folder string) error {
 	return f.Discard(ctx, folder)
 }

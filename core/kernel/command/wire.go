@@ -92,7 +92,10 @@ func (s said) Unwrap() error {
 }
 
 // invariant: one connection answers one call. The call is found among the handlers by its name, asked with the word
-// when it was given, and answered as lines: each document of a watch, then the answer or the failure.
+// when it was given, and answered as lines: each document of a watch, then the answer or the failure. A watch or a
+// follow ends when its reader goes: the end of what the connection reads after the call ends it, so no watch outlives
+// the one who asked it. Any other call keeps the context it is handed, which may outlive its answer: a keep-awake
+// holds a Mac in it until the engine ends.
 func Serve(ctx context.Context, conn io.ReadWriter, handlers []call.Handler) error {
 	var in asked
 	if err := json.NewDecoder(conn).Decode(&in); err != nil {
@@ -106,6 +109,15 @@ func Serve(ctx context.Context, conn io.ReadWriter, handlers []call.Handler) err
 	}
 	if handler == nil {
 		return send(conn, answered{Failure: carry(call.Unknown.Of(in.Call))})
+	}
+	if meta := handler.Meta(); meta.Watch || meta.Follows {
+		var gone context.CancelFunc
+		ctx, gone = context.WithCancel(ctx)
+		defer gone()
+		go func() {
+			_, _ = io.Copy(io.Discard, conn)
+			gone()
+		}()
 	}
 	switch {
 	case in.Named:

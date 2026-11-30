@@ -24,12 +24,15 @@ A rule is one file of `specs/architecture/skeleton/`, named by its id, as `i01_z
 - **The engine's life**, `app/specs/engine_test.go`, each run through `told`: the engine dies with the process that holds its stdin, ends when its stdin closes, ends on SIGTERM, refuses a second engine on its socket, never takes a socket that answers or anything at its place that is no socket, takes no place from a variable, refuses an unclean home, a folder of its state that is a link, a file or not its owner's alone at 0700, a root of state that is a link, and a lock that is a link or a hard link, each leaving the released Spwn's state unchanged to the byte, and binds 0600 in a folder 0700.
 - **The footprint story**, in the same file: in a home seeded with the released Spwn's whole tree, `specs/systems/released`, its socket answering, the engine is opened, asked, killed with no word, opened again and closed; every path is listed before and after, and the story fails on a seeded path whose bytes or time of change moved, or on a new path outside the four `spwn-next` folders.
 
+- **The sshd story** is no test: it is the program `specs/adapters/sshd/`, which `make sshd-story` runs by hand on a Linux bench with docker, never on a Mac and with no ssh agent. A guest is dialed under its pinned host key, and its program kept at this build, against a real sshd of OpenSSH in a throwaway container that the target builds and removes pass or fail ([ADR-017](../decisions/017-a-guests-own-program-is-written-beside-its-place-held-to-its-sum-there-and-kept-with-one-copy-before.md)).
+
 ## Run them
 
 ```sh
-make skeleton           # all of the above
+make skeleton           # all of the above but the sshd story
 make skeleton-borders   # one line per rule and per proof, with its verdict
 make test               # the Go module, then each TypeScript member
+make sshd-story         # the sshd story, in a throwaway container: a Linux bench with docker
 ```
 
 A machine in a proof is a stand-in: the released Spwn's two programs of `core/machine/machine/specs/replaced` for the built binary, `extensiontest.NewMachine` for an extension, put `On` a fake system of `specs/systems` so that its models answer each command. No test types what a program answers (rule F-08): a program a proof makes up is a model it declares in its own folder and hands the system by `System.With`, and the proofs that still hand the kit an `Answer` for a real program are the lines of `specs/systems/typed.txt`, each with the lot that owes its models, a list that only shrinks.
