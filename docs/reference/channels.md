@@ -9,7 +9,7 @@ The hello is format 3, and its link mark is `sha256:f3f4df35262a05b879631284bf02
 - `accounts`: a channel of 1 call, marked `sha256:3b85eaea0ef345976deddba2a667554a3e8fc4105aea0e5d14ebab899aeef356`
 - `activity`: a channel of 1 call, marked `sha256:f6b24232cf6dd21fc4bd120818c22d58db5221da89355f0e74ac7f09ef2268a4`
 - `agents`: a channel of 1 call, marked `sha256:22119addff5246b1a5218ab8b1b77022ebfbb1a42e60d6663075c231040136cb`
-- `automations`: a channel of 2 calls, marked `sha256:7c7404345c024dcea6bfe1d1762b8fcd533a845738f285f792a5846dc3c2df2b`
+- `automations`: a channel of 2 calls, marked `sha256:446393edcb8088732d8567606b4be224246d9981a1eb55f3571a2217d8c95bc6`
 - `awake`: a channel of 3 calls, marked `sha256:ae1412beddf593a4377277cbc3e2b33a8e987c3b2a7344fe4304c8062399a716`
 - `board`: a channel of 2 calls, marked `sha256:c2390d72d47c38b4118ff94a1a035cf58693330e542f0059a7ed46ffe1522266`
 - `images`: a channel of 5 calls, marked `sha256:94c2c9d48397a65ea68058de176ed635ad23b18d76bd4a2e9e82668731d7c33e`

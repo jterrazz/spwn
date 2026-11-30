@@ -43,8 +43,8 @@ func List(ctx context.Context, machine extension.Machine, in contract.ListInput)
 	return shown, nil
 }
 
-// invariant: a job is removed only when its label is one the job manager lists for the machine's user and is not
-// Spwn's own, and when its file is a plain file of one name right in the user's `~/Library/LaunchAgents`, read through
+// invariant: a job is removed only when its label is one the job manager lists for the machine's user and is neither
+// Spwn's own nor one the released Spwn owns on the machine, both refused before anything runs, and when its file is a plain file of one name right in the user's `~/Library/LaunchAgents`, read through
 // the one door of files with no link followed, before anything runs: a job of every user from `/Library/LaunchAgents`,
 // a link, a linked folder or a file that is not there is refused, and nothing is stopped. Then it is taken out of the
 // user's own domain, and its file removed through the same door as it was read. Nothing runs as root: a job of the
@@ -52,6 +52,9 @@ func List(ctx context.Context, machine extension.Machine, in contract.ListInput)
 func Remove(ctx context.Context, machine extension.Machine, in contract.RemoveInput) (contract.Removed, error) {
 	if domain.Own(in.Label) {
 		return contract.Removed{}, contract.SpwnsOwn.Of(in.Label)
+	}
+	if machine.Released().Owns(in.Label) {
+		return contract.Removed{}, contract.Released.Of(in.Label)
 	}
 	jobs, err := read(ctx, machine)
 	if err != nil {
@@ -121,7 +124,7 @@ func read(ctx context.Context, machine extension.Machine) ([]domain.Job, error) 
 		return nil, contract.Unreadable.Because(machine.Name(), err)
 	}
 	for i, job := range jobs {
-		jobs[i] = domain.Judge(job, gone(ctx, machine, job))
+		jobs[i] = domain.Judge(job, gone(ctx, machine, job), machine.Released().Owns(job.Label))
 	}
 	return domain.Sorted(jobs), nil
 }

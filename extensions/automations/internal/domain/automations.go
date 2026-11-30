@@ -158,12 +158,15 @@ func Read(listed string) ([]Job, error) {
 	return jobs, nil
 }
 
-// invariant: a job that waits after a last run that failed is failing, Spwn's own included; a running one is never.
-// Then Spwn's own is Spwn's; then a job whose program is gone is an orphan; then one of an app Spwn knows is known,
-// with its app; the rest is unknown.
-func Judge(job Job, gone bool) Job {
+// invariant: a job of the released Spwn is Spwn's, failing or not, since nothing here acts on it. Then a job that
+// waits after a last run that failed is failing, Spwn Next's own included; a running one is never. Then Spwn's own is
+// Spwn's; then a job whose program is gone is an orphan; then one of an app Spwn knows is known, with its app; the
+// rest is unknown.
+func Judge(job Job, gone, released bool) Job {
 	name, known := App(job.Label)
 	switch {
+	case released:
+		job.Group = Spwn
 	case job.Run == Waiting && job.Exit != 0:
 		job.Group = Failing
 	case Own(job.Label):
