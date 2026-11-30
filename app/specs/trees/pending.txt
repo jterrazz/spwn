@@ -1,1 +1,1 @@
-navigation builds outline pages into the Agent and OS trees; `agent.json` and `os.json` are the expected output (S3-14a)
+no brick of the core gives a page of the Agent or OS space yet, so their trees hold the pages of their extensions alone: Overview and Library, and the groups Workforce, Work and Knowledge, are owed by the bricks that will give them (S4-22c)

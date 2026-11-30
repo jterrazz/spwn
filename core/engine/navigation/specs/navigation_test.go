@@ -112,6 +112,34 @@ func TestMachinesThatAreNotListedAreAGroupThatSaysWhy(t *testing.T) {
 	}
 }
 
+// invariant: the page of an outline is an entry of the tree of its space, under Extensions and by its order, and of no
+// machine's place; nothing reads it yet, so it is no page of the list and its name reads absent.
+func TestThePageOfAnOutlineIsAnEntryOfItsSpaceAlone(t *testing.T) {
+	outlined := given(func(context.Context) ([]string, error) { return []string{"dev"}, nil })
+	outlined.Pages = append(outlined.Pages[:1],
+		navigation.Page{ID: "design", Title: "Design", Icon: "shapes", Order: 2, Space: "os", Outline: true},
+		navigation.Page{ID: "specbook", Title: "Specs", Icon: "checklist", Order: 1, Space: "os", Outline: true},
+	)
+	handlers := navigation.Compose(outlined)
+	tree, err := asked(t, handlers, "navigation.read", "")
+	dev := `{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}`
+	want := `{"agent":[],"inbox":{"needs":[],"waits":[]},"machine":[{"entries":[` + dev + `],"title":"Machines"}],` +
+		`"os":[{"entries":[{"label":"Specs","mark":"checklist","nested":false,"page":"os/specbook"},{"label":"Design","mark":"shapes","nested":false,"page":"os/design"}],"title":"Extensions"}],` +
+		`"places":[{"back":{"label":"Machines","page":"machine/overview"},"entry":` + dev + `,"groups":[{"entries":[{"label":"Disk","mark":"database","nested":false,"page":"machine/dev/disk"}]}]}],` +
+		`"waiting":{"inbox":0,"settings":0}}`
+	if err != nil || tree != want {
+		t.Errorf("the tree is\n%s\nwant\n%s\n(%v)", tree, want, err)
+	}
+	if listed, err := asked(t, handlers, "pages.list", ""); err != nil || strings.Contains(listed, "specbook") {
+		t.Errorf("the list of the pages names an outline's: %s (%v)", listed, err)
+	}
+	for _, name := range []string{"os/specbook", "machine/dev/specbook"} {
+		if read, err := asked(t, handlers, "pages.read", `{"page":"`+name+`"}`); err != nil || read != `{"state":"absent"}` {
+			t.Errorf("the read of %s is %s (%v)", name, read, err)
+		}
+	}
+}
+
 // invariant: a page is listed when it can be read, under the name the tree gives it, and a read always answers a
 // state: the document; the code and the sentence of a part that refused; absent for a page of code and for a name
 // this build did not write. Only a document that is not sound fails the call.

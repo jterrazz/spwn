@@ -1,20 +1,13 @@
 [
     {
         "entries": [
-            { "label": "Overview", "mark": "grid", "nested": false, "page": "agent/overview" },
-            { "label": "Library", "mark": "library", "nested": false, "page": "agent/library" }
-        ]
-    },
-    {
-        "entries": [
-            { "label": "Agents", "mark": "agent", "nested": false, "page": "agent/agents" },
-            { "label": "Teams", "mark": "team", "nested": false, "page": "agent/teams" },
-            { "label": "Sandboxes", "mark": "globe", "nested": false, "page": "agent/sandboxes" }
+            {
+                "label": "Bridge",
+                "mark": "link",
+                "nested": false,
+                "page": "agent/bridge"
+            }
         ],
-        "title": "Workforce"
-    },
-    {
-        "entries": [{ "label": "Bridge", "mark": "link", "nested": false, "page": "agent/bridge" }],
         "title": "Extensions"
     }
 ]

@@ -2,68 +2,94 @@ package specs_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"flag"
 	"os"
-	"strings"
+	"path/filepath"
 	"testing"
+	"time"
 
 	"spwn.sh/app"
-	"spwn.sh/core/extension"
-	"spwn.sh/core/kernel/page"
+	"spwn.sh/core"
+	"spwn.sh/core/engine/engine/specs/fake"
+	"spwn.sh/core/kernel/command"
+	mac "spwn.sh/core/machine/machine/specs/replaced"
 )
 
-// value: the two spaces whose trees the kernel does not build yet, each with the tree it is expected to build, kept
-// as a fixture of the pending case in `trees/pending.txt`.
-var targets = []struct {
-	name  string
-	space extension.Space
-}{
-	{"agent", extension.AgentSpace},
-	{"os", extension.OSSpace},
-}
+var updateTrees = flag.Bool("update", false, "rewrite the goldens of the Agent and OS trees from what the program builds")
 
-func target(t *testing.T, name string) []page.Group {
+// value: the tree of each space the program builds, by the key `navigation.read` answers it under, and the golden of
+// each. The Machine tree is the navigation brick's golden, `core/engine/navigation/specs/trees/machine.json`.
+var trees = []string{"agent", "os"}
+
+// value: the tree the program of this tree builds, its every extension listed, over the released Spwn's two machines:
+// the answer of `navigation.read`, read in the process as the engine answers it.
+func built(t *testing.T) map[string]json.RawMessage {
 	t.Helper()
-	raw, err := os.ReadFile("trees/" + name + ".json")
+	released := mac.Programs(t, map[string]string{"dev": "running", "lab": "stopped"}, nil)
+	source := fake.Configuration{Variables: map[string]string{"PATH": released + ":/usr/bin:/bin", "HOME": t.TempDir()}}
+	composed, err := core.Over(source, &fake.Clock{At: time.Unix(0, 0), Step: time.Minute}, core.World{Project: t.TempDir()}, app.Extensions...)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var groups []page.Group
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&groups); err != nil {
-		t.Fatalf("the tree of %s is no list of groups: %v", name, err)
+	memory := t.TempDir()
+	t.Chdir(memory)
+	folder, err := os.Open(memory)
+	if err != nil {
+		t.Fatal(err)
 	}
-	return groups
+	defer folder.Close()
+	closed, err := composed.Remember(context.Background(), int(folder.Fd()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closed()
+	exit, answered, refused := command.Program{Name: "spwn", Calls: composed.Calls}.Told(context.Background(), []string{"navigation", "read"})
+	if exit != 0 {
+		t.Fatalf("navigation read: exit %d\n%s", exit, refused)
+	}
+	var tree map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(answered), &tree); err != nil {
+		t.Fatal(err)
+	}
+	return tree
 }
 
-// invariant: the Extensions group of the tree a space is expected to have lists every extension of the program that
-// says that space, and no other; a tree names an extension by the page it opens, since a label is no name.
-func TestEachTargetTreeListsTheExtensionsOfItsSpace(t *testing.T) {
-	for _, space := range targets {
-		theirs := map[string]bool{}
-		for _, part := range app.Extensions {
-			if part.Space == space.space {
-				theirs[part.Name] = true
-			}
+// invariant: the golden of the Agent tree and of the OS tree is what the program builds of it: a hand edit of either
+// file, or a change of what the program lists that the file does not follow, is red. `-update` rewrites both, and the
+// rewrite is the commit that says so. A file is read compact, so the formatter may lay it out as it likes; what the
+// trees still owe is `trees/pending.txt`.
+func TestTheAgentAndOSTreesAreTheGoldens(t *testing.T) {
+	goldens, err := filepath.Abs("trees")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tree := built(t)
+	for _, space := range trees {
+		var indented bytes.Buffer
+		if err := json.Indent(&indented, tree[space], "", "    "); err != nil {
+			t.Fatalf("the tree of %s: %v", space, err)
 		}
-		listed := map[string]bool{}
-		for _, group := range target(t, space.name) {
-			if group.Title != "Extensions" {
-				continue
+		if *updateTrees {
+			if err := os.WriteFile(filepath.Join(goldens, space+".json"), append(indented.Bytes(), '\n'), 0o644); err != nil {
+				t.Fatal(err)
 			}
-			for _, entry := range group.Entries {
-				name := strings.TrimPrefix(entry.Page, space.name+"/")
-				listed[name] = true
-				if !theirs[name] {
-					t.Errorf("the tree of %s lists %s, which opens %s and is no extension of that space", space.name, entry.Label, entry.Page)
-				}
-			}
+			continue
 		}
-		for name := range theirs {
-			if !listed[name] {
-				t.Errorf("the tree of %s does not list %s, an extension of that space", space.name, name)
-			}
+		golden, err := os.ReadFile(filepath.Join(goldens, space+".json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var kept, made bytes.Buffer
+		if err := json.Compact(&kept, golden); err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Compact(&made, tree[space]); err != nil {
+			t.Fatal(err)
+		}
+		if kept.String() != made.String() {
+			t.Errorf("the tree of %s is\n%s\nthe golden holds\n%s", space, made.String(), kept.String())
 		}
 	}
 }
