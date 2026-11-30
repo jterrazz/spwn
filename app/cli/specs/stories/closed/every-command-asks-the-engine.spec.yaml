@@ -1,0 +1,393 @@
+description: with Spwn Next closed, every command that asks the engine says it is not open, exit 3, and does nothing
+
+runs:
+    - command: overview
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: reset
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: configuration show
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: extensions list
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: extensions show
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: needs list
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: needs show
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: needs fix
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: needs clear
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: permissions list
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: permissions ask
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: library list
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: library show
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: library new
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: library copy
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: library edit
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: library validate
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: sources list
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: sources add
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: sources remove
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: sources update
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: machines show
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: machines create
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: machines start
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: machines stop
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: machines restart
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: machines edit
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: machines delete
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: machines cleanup
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: machines cp
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: machines logs
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: machinefile list
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: machinefile plan
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: machinefile apply
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: machinefile diff
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: machinefile update
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: machinefile explain
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: machinefile follow
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: machinefile unfollow
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: machinefile validate
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: plugins list
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: plugins show
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: plugins install
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: plugins update
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: plugins remove
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: plugins move
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: settings show
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: settings set
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: settings unset
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: images list
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: images show
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: images update
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: images build
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: images delete
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: agents dream
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: agents sleep
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: agents start
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: agents stop
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: agents talk
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: agents logs
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: sandboxes show
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: sandboxes create
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: sandboxes enter
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: sandboxes logs
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: sandboxes edit
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: sandboxes delete
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: projects list
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: projects show
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: projects create
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: projects plan
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: projects apply
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: projects diff
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: workflows show
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: workflows logs
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: workflows run
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: workflows stop
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: board read
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: board post
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open

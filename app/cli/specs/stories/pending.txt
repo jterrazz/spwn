@@ -1,66 +1,29 @@
-command overview
 option overview --all
-refusal overview not-open
 refusal quit needs-confirmation
-command reset
 option reset --plan
 option reset --confirm
-refusal reset not-open
 refusal reset needs-confirmation
 refusal uninstall needs-confirmation
-refusal configuration show not-open
-refusal extensions list not-open
-refusal extensions show not-open
 option needs list --all
-refusal needs list not-open
-refusal needs show not-open
 option needs fix --plan
-refusal needs fix not-open
-command needs clear
 option needs clear --plan
-refusal needs clear not-open
-refusal permissions list not-open
-command permissions ask
-refusal permissions ask not-open
 option devices pair --plan
 option devices forget --plan
 refusal devices forget needs-confirmation
-command library list
 option library list --source
 option library list --kind
-refusal library list not-open
-command library show
 option library show --text
-refusal library show not-open
 option library new --plan
-refusal library new not-open
-command library copy
 option library copy --plan
-refusal library copy not-open
-command library edit
-refusal library edit not-open
 refusal library edit needs-terminal
-command library validate
-refusal library validate not-open
-command sources list
-refusal sources list not-open
-command sources add
 option sources add --plan
 option sources add --folder
-refusal sources add not-open
-command sources remove
 option sources remove --plan
 option sources remove --yes
-refusal sources remove not-open
 refusal sources remove needs-confirmation
-command sources update
 option sources update --plan
-refusal sources update not-open
 option machines list --watch
 option machines list --local
-command machines show
-refusal machines show not-open
-command machines create
 option machines create --plan
 option machines create --from
 option machines create --image
@@ -72,137 +35,77 @@ option machines create --disk
 option machines create --mount
 option machines create --network
 option machines create --no-start
-refusal machines create not-open
-command machines start
 option machines start --plan
-refusal machines start not-open
-command machines stop
 option machines stop --plan
 option machines stop --yes
 option machines stop --confirm
-refusal machines stop not-open
 refusal machines stop needs-confirmation
-command machines restart
 option machines restart --plan
 option machines restart --yes
 option machines restart --confirm
-refusal machines restart not-open
 refusal machines restart needs-confirmation
-command machines edit
 option machines edit --plan
 option machines edit --name
 option machines edit --cpus
 option machines edit --memory
 option machines edit --disk
-refusal machines edit not-open
-command machines delete
 option machines delete --plan
 option machines delete --confirm
-refusal machines delete not-open
 refusal machines delete needs-confirmation
-command machines cleanup
 option machines cleanup --plan
 option machines cleanup --yes
-refusal machines cleanup not-open
 refusal machines cleanup needs-confirmation
 refusal machines ssh not-open
-command machines cp
 option machines cp --plan
 option machines cp --overwrite
-refusal machines cp not-open
-command machines logs
 option machines logs --follow
 option machines logs --lines
-refusal machines logs not-open
 refusal machines unlock not-open
-command machinefile list
-refusal machinefile list not-open
-refusal machinefile plan not-open
 option machinefile apply --plan
 option machinefile apply --phase
 option machinefile apply --seen
-refusal machinefile apply not-open
 refusal machinefile apply needs-confirmation
-command machinefile diff
 option machinefile diff --files
-refusal machinefile diff not-open
-command machinefile update
 option machinefile update --plan
 option machinefile update --seen
 option machinefile update --yes
-refusal machinefile update not-open
 refusal machinefile update needs-confirmation
-refusal machinefile explain not-open
-command machinefile follow
 option machinefile follow --nightly
 option machinefile follow --no-nightly
-refusal machinefile follow not-open
-command machinefile unfollow
 option machinefile unfollow --plan
 option machinefile unfollow --yes
-refusal machinefile unfollow not-open
 refusal machinefile unfollow needs-confirmation
-command machinefile validate
-refusal machinefile validate not-open
-command plugins list
 option plugins list --all-machines
 option plugins list --all
-refusal plugins list not-open
 refusal plugins list one-machine-or-all
-command plugins show
-refusal plugins show not-open
-command plugins install
 option plugins install --plan
 option plugins install --confirm
-refusal plugins install not-open
 refusal plugins install needs-confirmation
-command plugins update
 option plugins update --plan
 option plugins update --all-machines
 option plugins update --manager
-refusal plugins update not-open
 refusal plugins update one-machine-or-all
-command plugins remove
 option plugins remove --plan
 option plugins remove --yes
-refusal plugins remove not-open
 refusal plugins remove needs-confirmation
-command plugins move
 option plugins move --plan
 option plugins move --to
-refusal plugins move not-open
 command settings list
 option settings list --all-machines
 option settings list --all
 refusal settings list not-open
 refusal settings list one-machine-or-all
-command settings show
-refusal settings show not-open
 command settings diff
 refusal settings diff not-open
-command settings set
 option settings set --plan
 option settings set --all-machines
-refusal settings set not-open
 refusal settings set needs-terminal
 refusal settings set one-machine-or-all
-command settings unset
 option settings unset --plan
-refusal settings unset not-open
-command images list
-refusal images list not-open
-command images show
-refusal images show not-open
-command images update
 option images update --plan
-refusal images update not-open
-command images build
 option images build --plan
-refusal images build not-open
-command images delete
 option images delete --plan
 option images delete --confirm
-refusal images delete not-open
 refusal images delete needs-confirmation
 option vault add --plan
 option vault remove --plan
@@ -216,87 +119,45 @@ option agents delete --plan
 refusal agents delete needs-confirmation
 option agents fork --plan
 option agents import --plan
-command agents dream
-refusal agents dream not-open
-command agents sleep
-refusal agents sleep not-open
-command agents start
 option agents start --plan
 option agents start --sandbox
 option agents start --task
-refusal agents start not-open
-command agents stop
 option agents stop --plan
 option agents stop --yes
-refusal agents stop not-open
 refusal agents stop needs-confirmation
-command agents talk
 option agents talk --stream
-refusal agents talk not-open
 refusal agents talk needs-terminal
-command agents logs
 option agents logs --lines
 option agents logs --type
 option agents logs --follow
-refusal agents logs not-open
 option skills create --plan
 option skills delete --plan
 refusal skills delete needs-confirmation
-command sandboxes show
-refusal sandboxes show not-open
-command sandboxes create
 option sandboxes create --plan
 option sandboxes create --agent
 option sandboxes create --workspace
-refusal sandboxes create not-open
-command sandboxes enter
-refusal sandboxes enter not-open
 refusal sandboxes enter needs-terminal
-command sandboxes logs
 option sandboxes logs --lines
 option sandboxes logs --follow
-refusal sandboxes logs not-open
-command sandboxes edit
 option sandboxes edit --plan
 option sandboxes edit --name
-refusal sandboxes edit not-open
-command sandboxes delete
 option sandboxes delete --plan
 option sandboxes delete --confirm
-refusal sandboxes delete not-open
 refusal sandboxes delete needs-confirmation
-refusal projects list not-open
-refusal projects show not-open
 option projects create --from
-refusal projects create not-open
-refusal projects plan not-open
-refusal projects apply not-open
 refusal projects apply needs-confirmation
-refusal projects diff not-open
-command workflows show
-refusal workflows show not-open
-command workflows logs
 option workflows logs --lines
 option workflows logs --follow
-refusal workflows logs not-open
-command workflows run
 option workflows run --plan
-refusal workflows run not-open
-command workflows stop
 option workflows stop --plan
 option workflows stop --yes
-refusal workflows stop not-open
 refusal workflows stop needs-confirmation
 command studio show
 refusal studio show not-open
-command board read
 option board read --project
 option board read --lines
 option board read --follow
-refusal board read not-open
-command board post
 option board post --project
-refusal board post not-open
 command schema
 command call
 option call --input
