@@ -20,6 +20,21 @@ var Keeps = []Kept{
 	{Plugin: "xcode", Folders: []string{"Library/Developer/Xcode/DerivedData"}},
 }
 
+// value: a folder a plugin's tool kept in the home before it was told to keep it elsewhere, and the command that has
+// the tool say, as a whole path, where it keeps it now.
+type Left struct {
+	Plugin string
+	Folder string
+	Asks   []string
+}
+
+// invariant: a move takes only the folder of this table, and moves it to where the tool says it keeps it now: the
+// place is the tool's answer, read below the home, so no file of this tree names a place of the roots the system gives
+// a program (rules K-05 and M-05), and a tool that keeps it where it is has nothing to move.
+var Leaves = []Left{
+	{Plugin: "npm", Folder: ".npm", Asks: []string{"npm", "config", "get", "cache"}},
+}
+
 // value: what a plugin's erase takes, as a person reads it before typing its name again.
 func Listed(plugin string) string {
 	i := slices.IndexFunc(Keeps, func(k Kept) bool { return k.Plugin == plugin })
@@ -27,4 +42,13 @@ func Listed(plugin string) string {
 		return "nothing it is known to keep"
 	}
 	return strings.Join(Keeps[i].Folders, ", ")
+}
+
+// value: what a plugin's move takes, as a person reads it before typing its name again.
+func Moving(plugin string) string {
+	i := slices.IndexFunc(Leaves, func(l Left) bool { return l.Plugin == plugin })
+	if i < 0 {
+		return "nothing it is known to leave"
+	}
+	return Leaves[i].Folder + ", to where " + plugin + " says it keeps it now"
 }

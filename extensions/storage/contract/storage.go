@@ -93,7 +93,55 @@ var Erase = extension.Declaration[PluginInput, Erased]{
 	Names: "plugin",
 }
 
+// value: what a move takes: the folder one plugin left, named by the plugin.
+type LeftInput struct {
+	Plugin string `json:"plugin" call:"argument" help:"the plugin whose folder is moved"`
+}
+
+// value: what a move did: the folder the plugin left, and where it landed, each by its path from the home.
+type Moved struct {
+	Machine string `json:"machine"`
+	Plugin  string `json:"plugin"`
+	From    string `json:"from"`
+	To      string `json:"to"`
+}
+
+var Move = extension.Declaration[LeftInput, Moved]{
+	Name:    "storage.move",
+	Summary: "Move the folder a plugin left in the home of This Mac to where its tool says it keeps it now, once its name is typed again.",
+	Example: "storage move 'This Mac' npm --confirm npm",
+	Errors:  []extension.Mode{NotLeft, Linked, Homeless, Unsaid, Held, NotMoved},
+	Confirm: func(in LeftInput) extension.Action {
+		return extension.Action{Consequence: "the folder " + in.Plugin + " left in the home, each file copied, checked and only then removed: " + Moving(in.Plugin)}
+	},
+	Names: "plugin",
+}
+
 var (
+	NotLeft = extension.Mode{
+		Code:   "storage.not-misplaced",
+		Type:   extension.NotFound,
+		When:   "the plugin left no folder in the home that its tool now keeps elsewhere",
+		Repair: "set where the tool keeps its folder in its own settings first, then run it again",
+	}
+	Unsaid = extension.Mode{
+		Code:   "storage.unsaid",
+		Type:   extension.Failed,
+		When:   "the tool did not say where it keeps its folder now, as a path below the home, so nothing moved",
+		Repair: "check that the tool runs on This Mac, then run it again",
+	}
+	Held = extension.Mode{
+		Code:   "storage.held",
+		Type:   extension.Refused,
+		When:   "something is already where the tool keeps its folder now, which a move never replaces, so nothing moved",
+		Repair: "move or erase what is there yourself, then run it again",
+	}
+	NotMoved = extension.Mode{
+		Code:   "storage.not-moved",
+		Type:   extension.Failed,
+		When:   "the folder could not be moved whole, and what did not land is still where it was",
+		Repair: "check the free space and what holds the folder, then run it again",
+	}
 	NoData = extension.Mode{
 		Code:   "storage.no-data",
 		Type:   extension.NotFound,
@@ -103,7 +151,7 @@ var (
 	Linked = extension.Mode{
 		Code:   "storage.linked",
 		Type:   extension.Refused,
-		When:   "a folder the erase takes, or one on its way, is a link, which may lead out of the home, so nothing was erased",
+		When:   "a folder the erase or the move takes, or one on its way, is a link, which may lead out of the home, so nothing changed",
 		Repair: "remove the link yourself, then run it again",
 	}
 	Homeless = extension.Mode{

@@ -2,6 +2,7 @@ package specs_test
 
 import (
 	"crypto/sha256"
+	"errors"
 	"io/fs"
 	"maps"
 	"os"
@@ -99,9 +100,9 @@ func TestAnEraseFollowsNoLinkOutOfItsFolder(t *testing.T) {
 	}
 }
 
-// invariant: before the swap, nothing of the released Spwn's tree is erased: every plugin's erase, run on a home
-// seeded with that tree, leaves it byte for byte what it was.
-func TestNothingOfTheReleasedTreeIsErasedBeforeTheSwap(t *testing.T) {
+// invariant: before the swap, nothing of the released Spwn's tree is erased or moved: every plugin's erase, and every
+// plugin's move, run on a home seeded with that tree, leave it byte for byte what it was.
+func TestNothingOfTheReleasedTreeIsErasedOrMovedBeforeTheSwap(t *testing.T) {
 	e := storage.Extension()
 	root := laid(t, released.Tree)
 	before := sums(t, root)
@@ -110,10 +111,97 @@ func TestNothingOfTheReleasedTreeIsErasedBeforeTheSwap(t *testing.T) {
 			t.Errorf("the erase of %s refused: %s", kept.Plugin, refused)
 		}
 	}
+	for _, left := range contract.Leaves {
+		if err := os.MkdirAll(filepath.Join(root, left.Folder), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, left.Folder, "a"), []byte("a"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		here := says(extensiontest.NewMachine(mac, e).Homed(root), left.Asks, root, filepath.Join(".cache", left.Plugin))
+		if exit, _, refused := here.Command("storage", "move", mac, left.Plugin, "--confirm", left.Plugin); exit != 0 {
+			t.Errorf("the move of %s refused: %s", left.Plugin, refused)
+		}
+	}
 	after := sums(t, root)
 	for name, sum := range before {
 		if after[name] != sum {
 			t.Errorf("%s of the released tree changed or went", name)
 		}
+	}
+}
+
+// invariant: a move lands every file of the folder at the place its tool says, each with its bytes, and leaves
+// nothing of it behind; a file of the owner's beside it is not touched.
+func TestAMoveLandsEveryFileWithItsBytesAndLeavesNothingBehind(t *testing.T) {
+	root := laid(t, npmHome)
+	before := sums(t, root)
+	here := says(extensiontest.NewMachine(mac, storage.Extension()).Homed(root), npmAsked, root, npmNow)
+	if exit, _, refused := here.Command("storage", "move", mac, "npm", "--confirm", "npm"); exit != 0 {
+		t.Fatalf("the move refused: %s", refused)
+	}
+	want := map[string][32]byte{".npmrc": before[".npmrc"]}
+	for name, sum := range before {
+		if moved, found := strings.CutPrefix(name, ".npm/"); found {
+			want[npmNow+"/"+moved] = sum
+		}
+	}
+	if after := sums(t, root); !maps.Equal(after, want) {
+		t.Errorf("the move left %v, want %v", slices.Sorted(maps.Keys(after)), slices.Sorted(maps.Keys(want)))
+	}
+	if _, err := os.Lstat(filepath.Join(root, ".npm")); !os.IsNotExist(err) {
+		t.Errorf("the folder moved is still there: %v", err)
+	}
+}
+
+// invariant: a move whose disk fails midway, or that its tool answers a place outside the home for, or a place that is
+// no whole path, leaves the home byte for byte what it was: the folder the plugin left stays whole where it was.
+func TestAMoveThatCannotLandLeavesTheFolderWhole(t *testing.T) {
+	e := storage.Extension()
+	for _, c := range []struct {
+		does   string
+		failed bool
+		answer func(root string) string
+		says   string
+	}{
+		{"the disk fails", true, func(root string) string { return filepath.Join(root, npmNow) }, "storage.not-moved: .npm: the disk is gone"},
+		{"the tool answers outside the home", false, func(string) string { return filepath.Join(t.TempDir(), "npm") }, "storage.unsaid: npm: `npm config get cache` answered no path below the home"},
+		{"the tool answers the home itself", false, func(root string) string { return root }, "storage.unsaid: npm: `npm config get cache` answered no path below the home"},
+		{"the tool answers a path that climbs", false, func(root string) string { return root + "/.cache/../../npm" }, "storage.unsaid: npm: `npm config get cache` answered no path below the home"},
+		{"the tool answers a path that is not whole", false, func(string) string { return npmNow }, "storage.unsaid: npm: `npm config get cache` answered no path below the home"},
+		{"the tool answers inside the folder it left", false, func(root string) string { return filepath.Join(root, ".npm", "_cacache") }, "storage.not-misplaced: .npm: npm keeps it there"},
+	} {
+		root := laid(t, npmHome)
+		before := sums(t, root)
+		here := extensiontest.NewMachine(mac, e).Homed(root)
+		if c.failed {
+			here = extensiontest.NewMachine(mac, e).HomedFailing(root, errors.New("the disk is gone"))
+		}
+		here.Answer(c.answer(root)+"\n", 0, npmAsked...)
+		if exit, _, refused := here.Command("storage", "move", mac, "npm", "--confirm", "npm"); exit == 0 || refused != c.says {
+			t.Errorf("%s: exit %d, refused %q, want %q", c.does, exit, refused, c.says)
+		}
+		if after := sums(t, root); !maps.Equal(after, before) {
+			t.Errorf("%s changed the home: %v", c.does, slices.Sorted(maps.Keys(after)))
+		}
+	}
+}
+
+// invariant: a link on the way to the place a tool keeps its folder refuses the move before anything is copied, and
+// neither the home nor what the link leads to changes.
+func TestAMoveFollowsNoLinkToWhereItLands(t *testing.T) {
+	outside := laid(t, map[string]string{"kept": "elsewhere"})
+	kept := sums(t, outside)
+	root := laid(t, npmHome)
+	if err := os.Symlink(outside, filepath.Join(root, ".cache")); err != nil {
+		t.Fatal(err)
+	}
+	home := sums(t, root)
+	here := says(extensiontest.NewMachine(mac, storage.Extension()).Homed(root), npmAsked, root, npmNow)
+	if exit, _, refused := here.Command("storage", "move", mac, "npm", "--confirm", "npm"); exit == 0 || !strings.HasPrefix(refused, "storage.linked: .cache/npm") {
+		t.Errorf("a move onto a link: exit %d, refused %q, want storage.linked", exit, refused)
+	}
+	if !maps.Equal(sums(t, outside), kept) || !maps.Equal(sums(t, root), home) {
+		t.Fatal("a move onto a link changed a file")
 	}
 }

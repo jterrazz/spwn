@@ -2,7 +2,10 @@ package application
 
 import (
 	"context"
+	"fmt"
+	"path"
 	"slices"
+	"strings"
 
 	"spwn.sh/core/extension"
 	"spwn.sh/extensions/storage/contract"
@@ -38,4 +41,58 @@ func (d Disk) Erase(ctx context.Context, machine extension.Machine, in contract.
 		erased.Erased = append(erased.Erased, folder)
 	}
 	return erased, nil
+}
+
+// invariant: a move takes the folder a plugin left to where its tool says it keeps it now, read below the home, through
+// the home of the door alone: one that is not there, or the place the tool still keeps it, or one inside the other, is
+// nothing to move; a link at either place or on their way refuses it, and so does anything already at the place,
+// which a move never replaces. Every refusal comes before the first file is copied, and the door keeps the source
+// whole until every file landed with its bytes.
+func (d Disk) Move(ctx context.Context, machine extension.Machine, in contract.LeftInput) (contract.Moved, error) {
+	i := slices.IndexFunc(contract.Leaves, func(l contract.Left) bool { return l.Plugin == in.Plugin })
+	if i < 0 {
+		return contract.Moved{}, contract.NotLeft.Of(in.Plugin)
+	}
+	left := contract.Leaves[i]
+	home, err := machine.Home(ctx)
+	if err != nil {
+		return contract.Moved{}, contract.Homeless.Because(machine.Name(), err)
+	}
+	holds, err := home.Holds(ctx, left.Folder)
+	switch {
+	case err != nil:
+		return contract.Moved{}, contract.Linked.Because(left.Folder, err)
+	case !holds:
+		return contract.Moved{}, contract.NotLeft.Of(left.Folder)
+	}
+	ran, err := machine.Run(ctx, left.Asks...)
+	switch {
+	case err != nil:
+		return contract.Moved{}, contract.Unsaid.Because(in.Plugin, err)
+	case ran.Exit != 0:
+		return contract.Moved{}, contract.Unsaid.Of(fmt.Sprintf("%s: `%s` answered exit %d", in.Plugin, strings.Join(left.Asks, " "), ran.Exit))
+	}
+	to, below := home.Within(strings.TrimSpace(ran.Output))
+	switch {
+	case !below:
+		return contract.Moved{}, contract.Unsaid.Of(in.Plugin + ": `" + strings.Join(left.Asks, " ") + "` answered no path below the home")
+	case to == left.Folder || strings.HasPrefix(to, left.Folder+"/") || strings.HasPrefix(left.Folder, to+"/"):
+		return contract.Moved{}, contract.NotLeft.Of(left.Folder + ": " + in.Plugin + " keeps it there")
+	}
+	there, err := home.Holds(ctx, to)
+	switch {
+	case err != nil:
+		return contract.Moved{}, contract.Linked.Because(to, err)
+	case there:
+		return contract.Moved{}, contract.Held.Of(to)
+	}
+	if parent := path.Dir(to); parent != "." {
+		if err := home.Make(ctx, parent); err != nil {
+			return contract.Moved{}, contract.NotMoved.Because(left.Folder, err)
+		}
+	}
+	if err := home.Move(ctx, left.Folder, to); err != nil {
+		return contract.Moved{}, contract.NotMoved.Because(left.Folder, err)
+	}
+	return contract.Moved{Machine: machine.Name(), Plugin: in.Plugin, From: left.Folder, To: to}, nil
 }

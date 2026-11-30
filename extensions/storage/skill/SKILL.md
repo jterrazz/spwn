@@ -1,11 +1,11 @@
 ---
 name: storage
-description: See what a machine keeps, free what it can rebuild, and erase what the home of This Mac keeps.
+description: See what a machine keeps, free what it can rebuild, and erase or move what the home of This Mac keeps.
 ---
 
 # storage
 
-See what a machine keeps, free what it can rebuild, and erase what the home of This Mac keeps.
+See what a machine keeps, free what it can rebuild, and erase or move what the home of This Mac keeps.
 
 Every command takes `--json` to answer a document; a failure carries its code, its exit status and its repair.
 
@@ -64,8 +64,33 @@ Usage: `spwn-next storage erase <machine> <plugin> [--confirm <plugin>] [--json]
 When it fails:
 
 - `storage.no-data` (not-found, exit 2): the plugin keeps nothing in the home that an erase takes. Repair: name a plugin whose data the Storage page shows.
-- `storage.linked` (refused, exit 2): a folder the erase takes, or one on its way, is a link, which may lead out of the home, so nothing was erased. Repair: remove the link yourself, then run it again.
+- `storage.linked` (refused, exit 2): a folder the erase or the move takes, or one on its way, is a link, which may lead out of the home, so nothing changed. Repair: remove the link yourself, then run it again.
 - `storage.no-home` (refused, exit 2): the files of a home are erased and moved on This Mac alone. Repair: run it for This Mac.
 - `storage.not-erased` (failed, exit 1): the folder could not be erased whole. Repair: check what holds it, then run it again.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+
+## storage move
+
+Move the folder a plugin left in the home of This Mac to where its tool says it keeps it now, once its name is typed again.
+
+```sh
+spwn-next storage move 'This Mac' npm --confirm npm
+```
+
+Usage: `spwn-next storage move <machine> <plugin> [--confirm <plugin>] [--json]`
+
+- `<machine>`: the machine
+- `<plugin>`: the plugin whose folder is moved
+- `--confirm`: type `<plugin>` again to confirm what the call destroys. Without it the call lists the loss and stops: ask the person first.
+
+When it fails:
+
+- `storage.not-misplaced` (not-found, exit 2): the plugin left no folder in the home that its tool now keeps elsewhere. Repair: set where the tool keeps its folder in its own settings first, then run it again.
+- `storage.linked` (refused, exit 2): a folder the erase or the move takes, or one on its way, is a link, which may lead out of the home, so nothing changed. Repair: remove the link yourself, then run it again.
+- `storage.no-home` (refused, exit 2): the files of a home are erased and moved on This Mac alone. Repair: run it for This Mac.
+- `storage.unsaid` (failed, exit 1): the tool did not say where it keeps its folder now, as a path below the home, so nothing moved. Repair: check that the tool runs on This Mac, then run it again.
+- `storage.held` (refused, exit 2): something is already where the tool keeps its folder now, which a move never replaces, so nothing moved. Repair: move or erase what is there yourself, then run it again.
+- `storage.not-moved` (failed, exit 1): the folder could not be moved whole, and what did not land is still where it was. Repair: check the free space and what holds the folder, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.

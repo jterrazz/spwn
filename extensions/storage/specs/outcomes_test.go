@@ -52,12 +52,34 @@ func broken(t *testing.T, e extension.Extension, files map[string]string) *exten
 	return extensiontest.NewMachine(mac, e).HomedFailing(laid(t, files), errors.New("the disk is gone"))
 }
 
+// value: where npm says it keeps its cache once its settings moved it, by its path from the home, and the command
+// that asks it.
+const npmNow = ".cache/npm"
+
+var npmAsked = []string{"npm", "config", "get", "cache"}
+
+// value: a machine whose tool, asked where it keeps its folder, answers a place below the home root, as a whole path.
+func says(m *extensiontest.Machine, asks []string, root, at string) *extensiontest.Machine {
+	return m.Answer(filepath.Join(root, at)+"\n", 0, asks...)
+}
+
+// value: a home laid with files whose npm answers that it keeps its cache at a place below it.
+func leaving(t *testing.T, e extension.Extension, files map[string]string, at string) *extensiontest.Machine {
+	root := laid(t, files)
+	return says(extensiontest.NewMachine(mac, e).Homed(root), npmAsked, root, at)
+}
+
+func brokenLeaving(t *testing.T, e extension.Extension, files map[string]string, at string) *extensiontest.Machine {
+	root := laid(t, files)
+	return says(extensiontest.NewMachine(mac, e).HomedFailing(root, errors.New("the disk is gone")), npmAsked, root, at)
+}
+
 const (
 	half  = "Filesystem 1024-blocks    Used Available Capacity Mounted on\n/dev/disk1   10485760 5242880   5242880      50% /\n"
 	sweep = `rm -rf "$HOME"/.cache/*`
 )
 
-// invariant: every declared outcome of the three calls, once, through the command the core derives. A read runs on a
+// invariant: every declared outcome of the four calls, once, through the command the core derives. A read runs on a
 // fake system; a cache freed runs `sh`, which no model answers yet, so its machine is told what it prints. The
 // streams are exact.
 func TestEveryDeclaredOutcomeOfStorage(t *testing.T) {
@@ -92,6 +114,16 @@ func TestEveryDeclaredOutcomeOfStorage(t *testing.T) {
 		{"storage.erase", "storage.linked", linked(t, e), []string{"storage", "erase", mac, "npm", "--confirm", "npm"}, 2, "", "storage.linked: .npm: system.link: .npm"},
 		{"storage.erase", "storage.no-home", extensiontest.NewMachine("dev", e), []string{"storage", "erase", "dev", "npm", "--confirm", "npm"}, 2, "", "storage.no-home: dev: extension.no-home: dev"},
 		{"storage.erase", "storage.not-erased", broken(t, e, npmHome), []string{"storage", "erase", mac, "npm", "--confirm", "npm"}, 1, "", "storage.not-erased: .npm: the disk is gone"},
+
+		{"storage.move", "done", leaving(t, e, npmHome, npmNow), []string{"storage", "move", mac, "npm", "--confirm", "npm"}, 0, `{"machine":"This Mac","plugin":"npm","from":".npm","to":".cache/npm"}` + "\n", ""},
+		{"storage.move", "confirmation.needed", leaving(t, e, npmHome, npmNow), []string{"storage", "move", mac, "npm"}, 2, "",
+			"confirmation.name-needed: the folder npm left in the home, each file copied, checked and only then removed: .npm, to where npm says it keeps it now"},
+		{"storage.move", "storage.not-misplaced", leaving(t, e, npmHome, ".npm"), []string{"storage", "move", mac, "npm", "--confirm", "npm"}, 2, "", "storage.not-misplaced: .npm: npm keeps it there"},
+		{"storage.move", "storage.linked", linked(t, e), []string{"storage", "move", mac, "npm", "--confirm", "npm"}, 2, "", "storage.linked: .npm: system.link: .npm"},
+		{"storage.move", "storage.no-home", extensiontest.NewMachine("dev", e), []string{"storage", "move", "dev", "npm", "--confirm", "npm"}, 2, "", "storage.no-home: dev: extension.no-home: dev"},
+		{"storage.move", "storage.unsaid", homed(t, e, npmHome), []string{"storage", "move", mac, "npm", "--confirm", "npm"}, 1, "", "storage.unsaid: npm: `npm config get cache` answered exit 127"},
+		{"storage.move", "storage.held", leaving(t, e, map[string]string{".npm/_cacache/index": "index", ".cache/npm/_logs/b.log": "kept"}, npmNow), []string{"storage", "move", mac, "npm", "--confirm", "npm"}, 2, "", "storage.held: .cache/npm"},
+		{"storage.move", "storage.not-moved", brokenLeaving(t, e, npmHome, npmNow), []string{"storage", "move", mac, "npm", "--confirm", "npm"}, 1, "", "storage.not-moved: .npm: the disk is gone"},
 	}
 	proven := map[string]bool{}
 	for _, o := range outcomes {

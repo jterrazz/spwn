@@ -112,6 +112,11 @@ export const questions: Readonly<Record<string, Question>> = {
         loses: 'Caches and downloads, which are fetched or built again.',
         title: 'Free this space?',
     },
+    'storage.move': {
+        detail: 'The folder moves to where its tool keeps it now, each file checked before the old one goes.',
+        loses: 'Nothing: a file that did not land stays where it was.',
+        title: 'Move the folder this plugin left?',
+    },
     'vault.remove': {
         detail: 'The secret is removed from the vault.',
         loses: 'Its value, which is kept nowhere else.',
