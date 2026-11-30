@@ -1,14 +1,23 @@
 package migrations
 
 import (
+	"context"
+
 	memory "spwn.sh/core/engine/memory/contract"
 	"spwn.sh/core/engine/migrations/internal/domain"
 	"spwn.sh/core/kernel/record"
 	"spwn.sh/core/kernel/schema"
 )
 
-// value: the chain, in order: the memory starts empty, and holds no kept store yet, so no step is written.
-var steps = []memory.Step{}
+// value: the chain, in order, from a memory that starts empty.
+var steps = []memory.Step{
+	{
+		Number: 1,
+		Says:   "the switches of the extensions are kept, one row per machine and extension turned by its owner",
+		Shapes: map[string]string{"extensions.switches": "576b7bc137905e75"},
+		Change: func(context.Context, memory.Rows) error { return nil },
+	},
+}
 
 // value: the steps the memory runs when the engine opens it.
 func Chain() []memory.Step { return steps }

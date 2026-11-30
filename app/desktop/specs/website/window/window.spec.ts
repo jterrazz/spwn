@@ -51,12 +51,29 @@ describe('window', () => {
         expect(result.errors.text).toBe('');
     });
 
+    test('the switch of an extension on a machine turns it the other way there, by its command', async () => {
+        // Given - the page of a machine, Ports on there
+        const result = await website.visit(
+            '/proof.html?page=machine/at:linux-dev',
+            async (visitor) => {
+                // When - the switch of Ports is pressed
+                await visitor.click(field('Ports'));
+                await visitor.see(content('extensions.off on ports', { exact: false }));
+            },
+        );
+
+        // Then - the call turns Ports off on that machine, and nothing went wrong
+        expect(result.content.text).toContain(
+            'Acknowledged by the demo, and wired to nothing: extensions.off on ports',
+        );
+        expect(result.errors.text).toBe('');
+    });
+
     test('a control whose call waits for what is not built is drawn, and takes no press', async () => {
-        // Given - controls whose sheets, switches or commands are not built: Storage, Ports, a machine, Sandboxes
+        // Given - controls whose sheets or commands are not built: Storage, Ports, Sandboxes
         const waiting = [
             ['machine/storage', button('Move a folder')],
             ['machine/ports', button('Share a port')],
-            ['machine/at:linux-dev', field('Ports')],
             ['agent/sandboxes', button('New sandbox')],
             ['agent/sandboxes', button('Logs')],
         ] as const;
