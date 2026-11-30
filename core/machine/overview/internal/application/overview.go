@@ -9,40 +9,37 @@ import (
 )
 
 type Overviews struct {
-	// invariant: every check the program was given is read on every reading, in the order it was given; no check
-	// is known here by name.
-	Checks []extension.Check
+	// invariant: what a machine needs is the needs brick's, read on this Mac and ranked there; the overview reads no
+	// check itself and orders nothing.
+	Needs func(ctx context.Context, machine string) []contract.Need
 	// invariant: every page that says a line says it on every reading, in the order the pages were given.
 	Briefs []extension.Page
 }
 
-func (o Overviews) Brief(ctx context.Context, machine extension.Machine, _ contract.NoInput) (contract.Briefs, error) {
-	briefs := contract.Briefs{Machine: machine.Name(), Lines: []contract.Line{}}
+func (o Overviews) lines(ctx context.Context, machine extension.Machine) []contract.Line {
+	lines := []contract.Line{}
 	for _, shown := range o.Briefs {
 		if shown.Brief == nil {
 			continue
 		}
 		says, err := shown.Brief(ctx, machine)
 		if err != nil {
-			briefs.Lines = append(briefs.Lines, domain.Unsaid(shown.ID, shown.Title, err))
+			lines = append(lines, domain.Unsaid(shown.ID, shown.Title, err))
 			continue
 		}
-		briefs.Lines = append(briefs.Lines, contract.Line{Page: shown.ID, Title: shown.Title, Says: says})
+		lines = append(lines, contract.Line{Page: shown.ID, Title: shown.Title, Says: says})
 	}
-	return briefs, nil
+	return lines
+}
+
+func (o Overviews) Brief(ctx context.Context, machine extension.Machine, _ contract.NoInput) (contract.Briefs, error) {
+	return contract.Briefs{Machine: machine.Name(), Lines: o.lines(ctx, machine)}, nil
 }
 
 func (o Overviews) Read(ctx context.Context, machine extension.Machine, _ contract.NoInput) (contract.Overview, error) {
-	overview := contract.Overview{Machine: machine.Name(), Findings: []contract.Finding{}}
-	for _, check := range o.Checks {
-		found, err := check.Read(ctx, machine)
-		if err != nil {
-			overview.Findings = append(overview.Findings, domain.Unread(check.Name, err))
-			continue
-		}
-		for _, finding := range found {
-			overview.Findings = append(overview.Findings, contract.Finding{Check: check.Name, Says: finding.Says, Repair: finding.Repair})
-		}
+	needs := []contract.Need{}
+	if o.Needs != nil {
+		needs = append(needs, o.Needs(ctx, machine.Name())...)
 	}
-	return overview, nil
+	return contract.Overview{Machine: machine.Name(), Needs: needs, Lines: o.lines(ctx, machine)}, nil
 }
