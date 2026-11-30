@@ -1,4 +1,4 @@
-description: with Spwn Next closed, a command no call answers yet is unknown, whether it is a verb or a bare noun, and never not open
+description: with Spwn Next closed, a command no call answers is unknown, never not open
 
 runs:
     - command: ports share 80
