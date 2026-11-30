@@ -287,7 +287,7 @@ func (p Process) stale(folder int) *failure.Error {
 
 // invariant: the socket is bound through the trusted folder's descriptor, `/dev/fd/N`, where the system allows it,
 // else on its path; either way the socket at its place, read through the descriptor, is the one bound, and on the
-// path the two are the same file, or the engine is refused and removes what it bound.
+// path the two are the same file, or the engine is refused and removes what it bound through the descriptor alone.
 func (p Process) bound(folder int) (net.Listener, identity, *failure.Error) {
 	before := unix.Umask(0o177)
 	via := "/dev/fd/" + strconv.Itoa(folder) + "/" + configuration.Socket
@@ -301,23 +301,30 @@ func (p Process) bound(folder int) (net.Listener, identity, *failure.Error) {
 		return nil, identity{}, Unplaced.Because(p.socket(), err)
 	}
 	listener.(*net.UnixListener).SetUnlinkOnClose(false)
+	made, refused := p.kept(folder, via, listener)
+	if refused != nil {
+		return nil, identity{}, refused
+	}
+	return listener, made, nil
+}
+
+func (p Process) kept(folder int, via string, listener io.Closer) (identity, *failure.Error) {
 	var made unix.Stat_t
 	if err := unix.Fstatat(folder, configuration.Socket, &made, unix.AT_SYMLINK_NOFOLLOW); err != nil || made.Mode&unix.S_IFMT != unix.S_IFSOCK {
 		_ = listener.Close()
-		return nil, identity{}, Foreign.Of(p.State + ": the socket was bound elsewhere")
+		return identity{}, Foreign.Of(p.State + ": the socket was bound elsewhere")
 	}
 	if via == p.socket() {
 		var there unix.Stat_t
 		if err := unix.Lstat(via, &there); err != nil || of(there) != of(made) {
-			_ = listener.Close()
-			_ = unix.Unlink(via)
-			return nil, identity{}, Foreign.Of(p.State + ": the socket was bound elsewhere")
+			p.unbound(folder, listener, of(made))
+			return identity{}, Foreign.Of(p.State + ": the socket was bound elsewhere")
 		}
 	}
-	return listener, of(made), nil
+	return of(made), nil
 }
 
-func (p Process) unbound(folder int, listener net.Listener, made identity) {
+func (p Process) unbound(folder int, listener io.Closer, made identity) {
 	_ = listener.Close()
 	var st unix.Stat_t
 	if unix.Fstatat(folder, configuration.Socket, &st, unix.AT_SYMLINK_NOFOLLOW) == nil && of(st) == made {
