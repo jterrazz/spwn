@@ -88,6 +88,19 @@ func Technology(t *testing.T, open Open) {
 			t.Fatalf("Guests after the refused delete = %v, %v; want dev running", guests, err)
 		}
 	})
+	t.Run("a guest is made from no guest that is not there, and never over one that is", func(t *testing.T) {
+		technology := open(t, contract.Guest{Name: "base"}, contract.Guest{Name: "dev"})
+		if _, err := technology.Create(ctx, "lab", "gone"); !missing(err) {
+			t.Fatalf("Create from a guest that is not there = %v; want %s", err, contract.Missing.Code)
+		}
+		if _, err := technology.Create(ctx, "dev", "base"); !is(err, contract.Taken) {
+			t.Fatalf("Create over a guest = %v; want %s", err, contract.Taken.Code)
+		}
+		guests, err := technology.Guests(ctx)
+		if err != nil || !slices.Equal(guests, []contract.Guest{{Name: "base"}, {Name: "dev"}}) {
+			t.Fatalf("Guests after the refused creates = %v, %v; want base and dev alone", guests, err)
+		}
+	})
 	t.Run("a command in a stopped guest is refused, never answered", func(t *testing.T) {
 		technology := open(t, contract.Guest{Name: "dev"})
 		if ran, err := technology.Exec(ctx, "dev", []string{"true"}); !is(err, contract.Halted) {

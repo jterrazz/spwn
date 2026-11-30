@@ -35,7 +35,7 @@ func watcher() extension.Extension {
 // invariant: a part is handed the process of the engine on This Mac, the machine the engine runs on, and 0 on any
 // other, which a program run there could never watch.
 func TestThePartIsHandedTheEngineOnTheMacItRunsOn(t *testing.T) {
-	spaces := engine.Spaces{Fleet: func(func(string) (string, bool), []engine.Page) engine.Fleet {
+	spaces := engine.Spaces{Fleet: func(engine.Reach) engine.Fleet {
 		return engine.Fleet{Find: func(_ context.Context, name string) error {
 			if !slices.Contains([]string{extension.ThisMac, "dev"}, name) {
 				return host.NoMachine.Of(name)

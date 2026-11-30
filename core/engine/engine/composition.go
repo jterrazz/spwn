@@ -173,6 +173,8 @@ type Fleet struct {
 	Find  func(ctx context.Context, machine string) error
 	Run   func(ctx context.Context, machine string, command []string) (output string, exit int, err error)
 	Stop  func(ctx context.Context, machine string) (stopped bool, err error)
+	// value: whether the engine of this Mac made the machine, as its own memory keeps it; nil says none was.
+	Made func(ctx context.Context, machine string) (bool, error)
 }
 
 // value: what every part gave, collected once, for the bricks of a space that own each concept.
@@ -189,6 +191,21 @@ type Given struct {
 	Needs func(ctx context.Context, machine string) []needing.Need
 	// value: the handle of a part on a machine, scoped by what the part declared, as the engine opens it.
 	Open func(part extension.Extension) host.Open
+	// value: whether the engine of this Mac made the machine of that name, read from the fleet once a space gave it.
+	Made func(ctx context.Context, machine string) (bool, error)
+}
+
+// value: what the machines of a space are composed on: the owner's environment as the engine was given it, read by
+// name, what every part shows on a machine, the values of the sections the spaces declare, by section, the shelf of
+// the memory, which refuses every read and write until the engine opened it, the clock, and the folder of the
+// program's data, empty when the home gives none.
+type Reach struct {
+	Variable func(name string) (string, bool)
+	Pages    []Page
+	Values   map[string]configuration.Values
+	Shelf    record.Shelf
+	Now      func() time.Time
+	Data     string
 }
 
 // value: what the file a machine follows declares under one key, read by the space that owns the file.
@@ -202,9 +219,13 @@ type Declared = application.Declared
 // machine, no machine that follows a file, and no call of a space.
 type Spaces struct {
 	Parts    func(Given) []extension.Extension
-	Fleet    func(variable func(name string) (string, bool), pages []Page) Fleet
+	Fleet    func(Reach) Fleet
 	Declared func(Given) Declared
 	Calls    func(Given) []call.Handler
+	// value: the stores the bricks of the spaces keep in the memory, and the sections of the configuration they read,
+	// each declared by its brick.
+	Stores   []record.Store
+	Sections []configuration.Section
 	// value: the door to the programs of the Mac the engine runs on, which the engine's own bricks run through; with
 	// none, they run nothing.
 	Mac systemfiles.Runner
@@ -368,7 +389,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	linked := &link.Link{}
 	var shelf record.Shelf
 	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers, Reporters: func() []findings.Reporter { return Reporting(*linked) }, Shelf: func() record.Shelf { return shelf }})
-	handed := Given{Files: folder, Effects: effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open}
+	handed := Given{Files: folder, Effects: effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open, Made: fleet.Made}
 	var above []extension.Extension
 	if spaces.Parts != nil {
 		above = spaces.Parts(handed)
@@ -380,7 +401,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	if err := host.Validate(parts...); err != nil {
 		return Core{}, err
 	}
-	stores := slices.Concat(stores, world.Stores)
+	stores := slices.Concat(stores, world.Stores, spaces.Stores)
 	var shelved []record.Store
 	for _, part := range parts {
 		for _, history := range part.Histories {
@@ -414,6 +435,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 			sections = append(sections, host.Section(part))
 		}
 	}
+	sections = append(sections, spaces.Sections...)
 	sections = append(sections, world.Faces...)
 	file, err := source.File()
 	if err != nil {
@@ -424,10 +446,14 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		return Core{}, err
 	}
 	maps.Copy(resolved, read)
-	if spaces.Fleet != nil {
-		fleet.given = spaces.Fleet(source.Variable, pages)
-	}
 	state, data, socket := configuration.State(source.Variable), configuration.Data(source.Variable), ""
+	if spaces.Fleet != nil {
+		valued := map[string]configuration.Values{}
+		for _, section := range spaces.Sections {
+			valued[section.Name] = resolved[section.Name]
+		}
+		fleet.given = spaces.Fleet(Reach{Variable: source.Variable, Pages: pages, Values: valued, Shelf: remembered.Shelf, Now: clock.Now, Data: data})
+	}
 	if state != "" {
 		socket = filepath.Join(state, configuration.Socket)
 	}
@@ -576,6 +602,13 @@ func (r *reached) Run(ctx context.Context, name string, command []string) (strin
 		return "", 0, host.NoMachine.Of(name)
 	}
 	return r.given.Run(ctx, name, command)
+}
+
+func (r *reached) Made(ctx context.Context, name string) (bool, error) {
+	if r.given.Made == nil {
+		return false, nil
+	}
+	return r.given.Made(ctx, name)
 }
 
 func (r *reached) Stop(ctx context.Context, name string) (bool, error) {
