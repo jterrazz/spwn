@@ -206,7 +206,9 @@ func lifter(grants []extension.Grant, admin []string) extension.Extension {
 
 func lift(t *testing.T, root func(context.Context, extension.Machine) (systemfiles.RootPort, error), part extension.Extension, program string) (string, error) {
 	t.Helper()
-	spaces := engine.Spaces{Root: func(func(context.Context, string) (bool, error)) func(context.Context, extension.Machine) (systemfiles.RootPort, error) { return root }, Fleet: func(engine.Reach) engine.Fleet {
+	spaces := engine.Spaces{Root: func(func(context.Context, string) (bool, error)) func(context.Context, extension.Machine) (systemfiles.RootPort, error) {
+		return root
+	}, Fleet: func(engine.Reach) engine.Fleet {
 		return engine.Fleet{Find: func(context.Context, string) error { return nil }}
 	}}
 	core, err := engine.Over(fake.Configuration{}, &fake.Clock{}, engine.World{Project: t.TempDir()}, spaces, part)
