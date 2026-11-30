@@ -102,8 +102,8 @@ func main() {
 		Prepare:       composed.Prepare,
 		NeedsTerminal: said["needs-terminal"],
 		Questions:     asks,
-		SSH:   "/usr/bin/ssh",
-		Carry: terminal.Carry,
+		SSH:           "/usr/bin/ssh",
+		Carry:         terminal.Carry,
 		Inputs: func(name string) []call.Input {
 			at := slices.IndexFunc(composed.Calls, func(h call.Handler) bool { return h.Meta().Name == name })
 			if at < 0 {
