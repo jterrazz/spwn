@@ -151,7 +151,7 @@ var (
 		Code:   "machine.unaddressed",
 		Type:   failure.Refused,
 		When:   "the link does not know where that Mac is on the local network, or its hardware address, so nothing is sent to it",
-		Repair: "reach it once over the link from this Mac while it is awake, then run it again",
+		Repair: "wake or unlock that Mac at the Mac itself: Spwn learns where a paired Mac is once the link opens on the network",
 	}
 	BadWake = failure.Mode{
 		Code:   "machine.bad-wake",

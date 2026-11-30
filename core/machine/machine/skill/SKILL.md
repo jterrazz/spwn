@@ -283,3 +283,42 @@ When it fails:
 - `machine.unpinned` (refused, exit 2): no host key is pinned for the machine, or its boot printed none within its time or another than the one pinned, over the hypervisor's channel, so it was stopped, is never dialed and nothing is written there. Repair: start the machine again: its boot pins its host key; one that prints another is deleted with `machines delete <machine> --confirm <machine>` and made again.
 - `machine.released` (refused, exit 2): this machine is still run by the released Spwn. Repair: do it from the released Spwn, which runs the machines of this Mac.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.
+
+## machines unlock
+
+Reach a paired Mac that waits for its disk's password after a power cut, so you type it into the Mac's own prompt.
+
+```sh
+spwn-next machines unlock mini
+```
+
+Usage: `spwn-next machines unlock <mac> [--json]`
+
+- `<mac>`: the paired Mac
+
+When it fails:
+
+- `machine.no-mac` (refused, exit 2): no Mac is paired under that name, so Spwn knows nowhere to reach. Repair: list the paired Macs with `devices list`, then run it again with one of their names.
+- `machine.unaddressed` (refused, exit 2): the link does not know where that Mac is on the local network, or its hardware address, so nothing is sent to it. Repair: wake or unlock that Mac at the Mac itself: Spwn learns where a paired Mac is once the link opens on the network.
+- `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.
+
+## machines wake
+
+Wake a sleeping paired Mac over the local network; with --tell, be told the moment it answers again.
+
+```sh
+spwn-next machines wake mini --tell
+```
+
+Usage: `spwn-next machines wake <mac> [--tell] [--no-packet] [--json]`
+
+- `<mac>`: the paired Mac
+- `--tell`: be told once, by a notification, when it answers again
+- `--no-packet`: send nothing; only be told when it answers again, with --tell
+
+When it fails:
+
+- `machine.bad-wake` (refused, exit 2): --no-packet sends nothing, so without --tell the command would do nothing at all. Repair: add --tell to be told when the Mac answers again, or drop --no-packet to wake it.
+- `machine.no-mac` (refused, exit 2): no Mac is paired under that name, so Spwn knows nowhere to reach. Repair: list the paired Macs with `devices list`, then run it again with one of their names.
+- `machine.unaddressed` (refused, exit 2): the link does not know where that Mac is on the local network, or its hardware address, so nothing is sent to it. Repair: wake or unlock that Mac at the Mac itself: Spwn learns where a paired Mac is once the link opens on the network.
+- `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.
