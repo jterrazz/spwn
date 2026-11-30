@@ -97,15 +97,18 @@ func (h Host) Watch(ctx context.Context, changed func()) error {
 }
 
 func (h Host) Run(ctx context.Context, name string, command []string) (string, int, error) {
-	out, err := exec.CommandContext(ctx, h.binary(), append([]string{"exec", name}, command...)...).Output()
+	var out, errs strings.Builder
+	child := exec.CommandContext(ctx, h.binary(), append([]string{"exec", name}, command...)...)
+	child.Stdout, child.Stderr = &out, &errs
+	err := child.Run()
 	var exit *exec.ExitError
 	switch {
 	case errors.As(err, &exit):
-		return string(out), exit.ExitCode(), nil
+		return out.String() + errs.String(), exit.ExitCode(), nil
 	case err != nil:
 		return "", 0, fmt.Errorf("tart exec: %w", err)
 	}
-	return string(out), 0, nil
+	return out.String() + errs.String(), 0, nil
 }
 
 func (h Host) binary() string {
