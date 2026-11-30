@@ -1,9 +1,13 @@
 package application
 
 import (
+	"cmp"
 	"context"
 	"errors"
+	"slices"
+	"strconv"
 
+	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/failure"
 
 	"spwn.sh/core/machine/machine/contract"
@@ -53,18 +57,116 @@ func (m Machines) List(ctx context.Context, _ contract.FleetInput) (contract.Fle
 	}
 	document := contract.Fleet{Machines: make([]contract.Machine, len(fleet))}
 	for i, machine := range fleet {
-		document.Machines[i] = contract.Machine{Name: machine.Name, State: string(machine.State)}
+		document.Machines[i] = shown(machine)
 	}
 	return document, nil
 }
 
+func shown(machine domain.Machine) contract.Machine {
+	return contract.Machine{Name: machine.Name, State: string(machine.State), Disk: machine.Disk, Ephemeral: machine.Ephemeral}
+}
+
+// invariant: a size is read before anything is asked of the host, so a size that does not read changes nothing.
+func sized(cpus, memory, disk string) (domain.Size, error) {
+	var size domain.Size
+	if cpus != "" {
+		n, err := strconv.Atoi(cpus)
+		if err != nil || n < 1 {
+			return domain.Size{}, contract.BadSize.Of(cpus)
+		}
+		size.CPUs = n
+	}
+	megabytes, err := domain.Megabytes(memory)
+	if err != nil {
+		return domain.Size{}, err
+	}
+	gigabytes, err := domain.Gigabytes(disk)
+	if err != nil {
+		return domain.Size{}, err
+	}
+	size.Memory, size.Disk = megabytes, gigabytes
+	return size, nil
+}
+
+// invariant: a machine is resized only stopped, and its disk only grows.
+func (m Machines) Edit(ctx context.Context, in contract.EditInput) (contract.Machine, error) {
+	machine, err := m.find(ctx, in.Machine)
+	if err != nil {
+		return contract.Machine{}, err
+	}
+	size, err := sized(in.CPUs, in.Memory, in.Disk)
+	if err != nil {
+		return contract.Machine{}, err
+	}
+	if machine.State == domain.Running {
+		return contract.Machine{}, contract.Running.Of(machine.Name)
+	}
+	if size.Disk, err = domain.Disk(machine.Name, machine.System, machine.Disk, size.Disk); err != nil {
+		return contract.Machine{}, err
+	}
+	if err := m.Host.Resize(ctx, machine.Name, size); err != nil {
+		return contract.Machine{}, hosted(machine.Name, err)
+	}
+	machine.Disk = cmp.Or(size.Disk, machine.Disk)
+	return shown(machine), nil
+}
+
+// invariant: a restart is a stop by the machine's own shutdown, then a start, with the start's rule of room; a machine
+// that does not run is only started.
+func (m Machines) Restart(ctx context.Context, in contract.MachineInput) (contract.Machine, error) {
+	machine, err := m.find(ctx, in.Machine)
+	if err != nil {
+		return contract.Machine{}, err
+	}
+	if _, err := m.Stop(ctx, machine.Name); err != nil {
+		return contract.Machine{}, err
+	}
+	return m.Start(ctx, contract.NameInput{Name: machine.Name})
+}
+
+// invariant: a cleanup deletes throwaways alone, the stopped ones, and names the ones that run, which stay; a machine
+// named that is kept refuses the whole cleanup before anything is deleted.
+func (m Machines) Cleanup(ctx context.Context, in contract.CleanupInput) (contract.Cleaned, error) {
+	fleet, err := m.Host.Machines(ctx)
+	if err != nil {
+		return contract.Cleaned{}, contract.HostFailed.Because("", err)
+	}
+	var named []string
+	if in.Machine != "" {
+		named = []string{in.Machine}
+	}
+	cleanup, err := domain.Clean(fleet, named)
+	if err != nil {
+		return contract.Cleaned{}, err
+	}
+	done := contract.Cleaned{Deleted: []string{}, Running: cleanup.Running}
+	for _, name := range cleanup.Deleted {
+		if err := m.Host.Delete(ctx, name); err != nil {
+			return done, hosted(name, err)
+		}
+		done.Deleted = append(done.Deleted, name)
+	}
+	return done, nil
+}
+
 func (m Machines) Start(ctx context.Context, in contract.NameInput) (contract.Machine, error) {
-	machine, err := m.find(ctx, in.Name)
+	name, err := domain.Named(in.Name)
+	if err != nil {
+		return contract.Machine{}, err
+	}
+	fleet, err := m.Host.Machines(ctx)
+	if err != nil {
+		return contract.Machine{}, contract.HostFailed.Because(name, err)
+	}
+	machine, err := domain.Find(fleet, name)
 	if err != nil {
 		return contract.Machine{}, err
 	}
 	started, err := domain.Start(machine)
 	if err != nil {
+		return contract.Machine{}, err
+	}
+	if err := domain.Room(fleet, machine); err != nil {
 		return contract.Machine{}, err
 	}
 	if err := m.Host.Start(ctx, started.Name); err != nil {
@@ -88,6 +190,44 @@ func (m Machines) Stop(ctx context.Context, name string) (bool, error) {
 	return true, nil
 }
 
+// value: the call `machines.stop`: the machine stopped, or left as it is when it does not run.
+func (m Machines) Halt(ctx context.Context, in contract.MachineInput) (contract.Machine, error) {
+	machine, err := m.find(ctx, in.Machine)
+	if err != nil {
+		return contract.Machine{}, err
+	}
+	if _, err := m.Stop(ctx, machine.Name); err != nil {
+		return contract.Machine{}, err
+	}
+	return contract.Machine{Name: machine.Name, State: string(domain.Stopped)}, nil
+}
+
+func (m Machines) Create(ctx context.Context, in contract.CreateInput) (contract.Machine, error) {
+	name, err := domain.Named(in.Name)
+	if err != nil {
+		return contract.Machine{}, err
+	}
+	if name == extension.ThisMac {
+		return contract.Machine{}, contract.BadName.Of(name)
+	}
+	size, err := sized(in.CPUs, in.Memory, in.Disk)
+	if err != nil {
+		return contract.Machine{}, err
+	}
+	if err := m.Host.Create(ctx, domain.Order{Name: name, Image: in.Image, Size: size, Ephemeral: in.Ephemeral == "true"}); err != nil {
+		return contract.Machine{}, hosted(name, err)
+	}
+	fleet, err := m.Host.Machines(ctx)
+	if err != nil {
+		return contract.Machine{}, contract.HostFailed.Because(name, err)
+	}
+	made, err := domain.Find(fleet, name)
+	if err != nil {
+		return contract.Machine{}, contract.HostFailed.Because(name, err)
+	}
+	return shown(made), nil
+}
+
 func (m Machines) Delete(ctx context.Context, in contract.NameInput) (contract.Deleted, error) {
 	machine, err := m.find(ctx, in.Name)
 	if err != nil {
@@ -99,11 +239,14 @@ func (m Machines) Delete(ctx context.Context, in contract.NameInput) (contract.D
 	return contract.Deleted{Name: machine.Name}, nil
 }
 
-// invariant: a host that refuses to act on a machine another program runs says so in its own words; any other
-// failure of the host is the host's.
+// value: the refusals a host says in the words of this brick, which are answered as they are.
+var said = []failure.Mode{contract.Released, contract.Taken, contract.NoImage, contract.NoMachine, contract.Running, contract.SmallDisk}
+
+// invariant: a host that refuses to act on a machine another program runs, or refuses in the words of this brick,
+// says so in its own words; any other failure of the host is the host's.
 func hosted(name string, err error) error {
 	var known *failure.Error
-	if errors.As(err, &known) && known.Mode.Code == contract.Released.Code {
+	if errors.As(err, &known) && slices.ContainsFunc(said, func(mode failure.Mode) bool { return mode.Code == known.Mode.Code }) {
 		return known
 	}
 	return contract.HostFailed.Because(name, err)

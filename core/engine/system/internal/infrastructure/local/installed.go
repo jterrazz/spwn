@@ -53,33 +53,36 @@ func (Installs) Installed(_ context.Context, path string) (contract.Installed, b
 	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, io.EOF) {
 		return contract.Installed{}, false, contract.Failed.Because(path, err)
 	}
-	folder, err := identity(filepath.Dir(resolved))
+	folder, err := opened(filepath.Dir(resolved))
 	if err != nil {
 		return contract.Installed{}, false, contract.Failed.Because(path, err)
 	}
-	owner := contract.Other
-	switch stat.Uid {
-	case 0:
-		owner = contract.Root
-	case uint32(os.Getuid()):
-		owner = contract.Self
-	}
 	return contract.Installed{
-		Path: resolved, Owner: owner, Permissions: contract.Permissions(stat.Mode & 0o777), Head: first[:n],
-		File: contract.Identity{Device: uint64(stat.Dev), Inode: stat.Ino}, Folder: folder,
+		Path: resolved, Owner: owned(stat.Uid), Permissions: contract.Permissions(stat.Mode & 0o777), Head: first[:n],
+		File: contract.Identity{Device: uint64(stat.Dev), Inode: stat.Ino}, Folder: contract.Identity{Device: uint64(folder.Dev), Inode: folder.Ino},
+		FolderOwner: owned(folder.Uid), FolderPermissions: contract.Permissions(folder.Mode & 0o777),
 	}, true, nil
 }
 
-// value: the device and inode of the folder at path, read from the folder opened, no link followed at its last name.
-func identity(path string) (contract.Identity, error) {
+// value: who owns a file or a folder, by its user id.
+func owned(uid uint32) contract.Owner {
+	switch uid {
+	case 0:
+		return contract.Root
+	case uint32(os.Getuid()):
+		return contract.Self
+	}
+	return contract.Other
+}
+
+// value: what the folder at path is, read from the folder opened, no link followed at its last name.
+func opened(path string) (unix.Stat_t, error) {
+	var stat unix.Stat_t
 	fd, err := unix.Open(path, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
 	if err != nil {
-		return contract.Identity{}, err
+		return stat, err
 	}
 	defer unix.Close(fd)
-	var stat unix.Stat_t
-	if err := unix.Fstat(fd, &stat); err != nil {
-		return contract.Identity{}, err
-	}
-	return contract.Identity{Device: uint64(stat.Dev), Inode: stat.Ino}, nil
+	err = unix.Fstat(fd, &stat)
+	return stat, err
 }

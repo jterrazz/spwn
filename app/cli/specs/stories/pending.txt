@@ -52,7 +52,6 @@ refusal library list not-open
 command library show
 option library show --text
 refusal library show not-open
-command library new
 option library new --plan
 refusal library new not-open
 command library copy
@@ -237,37 +236,12 @@ refusal vault remove needs-confirmation
 option vault grant --plan
 option vault revoke --plan
 refusal vault revoke needs-confirmation
-command agents list
-refusal agents list not-open
-command agents show
-refusal agents show not-open
-command agents create
 option agents create --plan
-option agents create --from
-option agents create --team
-option agents create --harness
-refusal agents create not-open
-command agents edit
 option agents edit --plan
-option agents edit --team
-option agents edit --harness
-refusal agents edit not-open
-command agents delete
 option agents delete --plan
-option agents delete --confirm
-refusal agents delete not-open
 refusal agents delete needs-confirmation
-command agents fork
 option agents fork --plan
-option agents fork --as
-refusal agents fork not-open
-command agents export
-option agents export --to
-refusal agents export not-open
-command agents import
 option agents import --plan
-option agents import --as
-refusal agents import not-open
 command agents dream
 refusal agents dream not-open
 command agents sleep
@@ -291,22 +265,9 @@ option agents logs --lines
 option agents logs --type
 option agents logs --follow
 refusal agents logs not-open
-command skills list
-refusal skills list not-open
-command skills show
-refusal skills show not-open
-command skills create
 option skills create --plan
-refusal skills create not-open
-command skills delete
 option skills delete --plan
-option skills delete --confirm
-refusal skills delete not-open
 refusal skills delete needs-confirmation
-command teams list
-refusal teams list not-open
-command teams show
-refusal teams show not-open
 command sandboxes list
 refusal sandboxes list not-open
 command sandboxes show
@@ -393,6 +354,7 @@ option --version
 failure agent.fleet-failed
 failure agent.machine-stopped
 failure agent.no-machine
+failure agent.unsafe
 failure board.bad-channel
 failure board.empty-text
 failure board.no-channel
@@ -427,7 +389,9 @@ failure findings.no-need
 failure hypervisor.halted
 failure hypervisor.missing
 failure hypervisor.running
+failure hypervisor.taken
 failure hypervisor.tart-missing
+failure hypervisor.tart-unplaced
 failure hypervisor.tart-untrusted
 failure hypervisor.unaddressed
 failure hypervisor.unbooted
@@ -453,10 +417,17 @@ failure link.undescribed
 failure link.unopened
 failure machine.already-running
 failure machine.bad-name
+failure machine.bad-size
 failure machine.host-failed
+failure machine.kept
+failure machine.no-image
 failure machine.no-machine
 failure machine.not-running
 failure machine.released
+failure machine.running
+failure machine.small-disk
+failure machine.taken
+failure machine.two-macs
 failure machinefile.bad-file
 failure machinefile.follows-another
 failure machinefile.key-refused
@@ -487,6 +458,7 @@ failure settings.not-applied
 failure settings.not-set
 failure settings.store-failed
 failure settings.unknown-setting
+failure skill.unsafe
 failure system.archive-too-large
 failure system.changed
 failure system.escalates
@@ -511,6 +483,7 @@ failure system.taken
 failure system.too-large
 failure system.too-much-output
 failure system.two-names
+failure team.unsafe
 failure vault.already-granted
 failure vault.blank
 failure vault.duplicate
