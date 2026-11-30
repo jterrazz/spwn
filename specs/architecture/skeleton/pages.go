@@ -172,6 +172,9 @@ func (t Tree) iconed() []string {
 
 const machinesContract = "core/machine/machine/contract"
 
+// value: the contracts that write a page, as `machines.show` and `extensions.list` list it.
+var pageWriters = []string{machinesContract, "core/engine/engine/contract"}
+
 var (
 	blockType    = regexp.MustCompile(`\((\w+)\) block\(\) string\s*\{ return "(\w+)" \}`)
 	goKey        = regexp.MustCompile("`json:\"(\\w+)(,omitempty)?\"`")
@@ -242,8 +245,9 @@ func sameShape(read, readBy string, reading map[string]bool, written, writer str
 }
 
 // invariant: a face draws the blocks and lists the pages the engine wrote, key for key: each block the kernel writes
-// is read by `@spwn/extension` under the same keys, each optional on both sides or on neither, and so is the page of a
-// machine `machines.show` lists, so a key one side changes is changed on the other in the same change.
+// is read by `@spwn/extension` under the same keys, each optional on both sides or on neither, and so is a page as
+// `machines.show` and `extensions.list` list it, so a key one side changes is changed on the other in the same change.
+// A block or a page one side writes and the other does not read is a shape that differs too.
 func (t Tree) twinShapes() []string {
 	var v []string
 	kernel := t.goSource(pageBrick)
@@ -260,17 +264,30 @@ func (t Tree) twinShapes() []string {
 	for _, block := range blockType.FindAllStringSubmatch(kernel, -1) {
 		member, read := members[block[2]]
 		writing, written := goKeys(kernel, block[1])
-		if !read || !written {
+		switch {
+		case !read:
+			v = append(v, fmt.Sprintf("%s: reads no block `%s`, which %s writes: every block is one shape in both languages", scriptEntry, block[2], pageBrick))
+			continue
+		case !written:
+			v = append(v, fmt.Sprintf("%s: writes the block `%s` as `%s`, whose keys no struct of its own says: a block is one shape in both languages", pageBrick, block[2], block[1]))
 			continue
 		}
 		reading := scriptKeys(member)
 		delete(reading, "kind")
 		v = append(v, sameShape("the block `"+block[2]+"`", scriptEntry, reading, block[1], pageBrick, writing)...)
 	}
-	writing, written := goKeys(t.goSource(machinesContract), "Page")
 	page := scriptPage.FindStringSubmatch(script)
-	if written && page != nil {
-		v = append(v, sameShape("`Page`", scriptEntry, scriptKeys(page[1]), "Page", machinesContract, writing)...)
+	if page == nil {
+		v = append(v, fmt.Sprintf("%s: reads no `Page`, which %v write: a page is one shape in both languages", scriptEntry, pageWriters))
+	}
+	for _, writer := range pageWriters {
+		writing, written := goKeys(t.goSource(writer), "Page")
+		switch {
+		case !written:
+			v = append(v, fmt.Sprintf("%s: writes no `Page`, which %s reads: a page is one shape in both languages", writer, scriptEntry))
+		case page != nil:
+			v = append(v, sameShape("`Page`", scriptEntry, scriptKeys(page[1]), "Page", writer, writing)...)
+		}
 	}
 	return v
 }

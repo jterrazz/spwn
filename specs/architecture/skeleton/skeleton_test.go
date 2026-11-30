@@ -604,7 +604,7 @@ func sound() map[string]string {
 		"core/extension/api.txt":                             "api: 0\n",
 		"core/engine/host/host.go":                           "package host\n\nimport (\n\t_ \"go.yaml.in/yaml/v3\"\n\t_ \"spwn.sh/core/extension\"\n)\n",
 		"core/engine/specs/extensiontest/suite.go":           "package extensiontest\n\nimport _ \"spwn.sh/core/extension\"\n",
-		"core/extension/package/src/index.ts":                "export const api = 0;\n\nexport type Icon = 'key' | 'layers';\n",
+		"core/extension/package/src/index.ts":                "export const api = 0;\n\nexport type Icon = 'key' | 'layers';\n\nexport type Page = {\n    readonly id: string;\n};\n",
 		"core/extension/package/src/__tests__/index.test.ts": "import { api } from '../index';\n",
 
 		"core/plugin/README.md": bordered("core/plugin", "It is core/plugin."),
@@ -624,7 +624,7 @@ func sound() map[string]string {
 		"core/machine/zone.yaml":                                        zone("core/machine", "imports: [core/kernel, core/extension, core/engine]\n", "space: machine\n"),
 		"core/machine/machine/README.md":                                bordered("machine", "It is machine."),
 		"core/machine/machine/brick.yaml":                               brick("machine", "living", "needs: [core/kernel/call]\n", "publishes:\n    calls: [machines.list]\n    inputs: {machines.list: []}\n    refuses: {machines.list: []}\n"),
-		"core/machine/machine/contract/list.go":                         "package contract\n\nimport _ \"spwn.sh/core/kernel/call\"\n",
+		"core/machine/machine/contract/list.go":                         "package contract\n\nimport _ \"spwn.sh/core/kernel/call\"\n\n" + soundPage,
 		"core/machine/machine/composition.go":                           "package machine\n\nimport _ \"spwn.sh/core/machine/machine/contract\"\n",
 		"core/machine/machine/specs/standin/standin.go":                 "package standin\n\nimport _ \"os\"\n",
 		"core/machine/image/README.md":                                  outlined("image", "It is image."),
@@ -636,6 +636,7 @@ func sound() map[string]string {
 		"core/machine/setting/composition.go":                           "package setting\n\nimport _ \"spwn.sh/core/machine/setting/internal/application\"\n",
 		"core/engine/engine/README.md":                                  bordered("engine", "It is engine."),
 		"core/engine/engine/brick.yaml":                                 brick("engine", "living", engineBrick),
+		"core/engine/engine/contract/extensions.go":                     "package contract\n\n" + soundPage,
 		"core/engine/engine/composition.go":                             "package engine\n\nimport (\n\t_ \"spwn.sh/core/engine/host\"\n\t_ \"spwn.sh/core/kernel/call\"\n)\n",
 		"core/engine/engine/internal/infrastructure/process/process.go": "package process\n\nimport (\n\t\"os\"\n\n\t_ \"go.yaml.in/yaml/v3\"\n)\n\nvar _, _ = os.LookupEnv(\"SPWN_ENGINE_HYPERVISOR\")\n",
 		"core/engine/engine/specs/engine_test.go":                       "package specs_test\n\nimport (\n\t_ \"spwn.sh/core/engine/engine\"\n\t_ \"spwn.sh/extensions/example\"\n)\n",
@@ -819,7 +820,7 @@ const (
 	blocked      = "the blocks of a page are one list"
 	treed        = "the tree is one shape in both languages"
 	iconed       = "a page says an icon of the list and a place of its own"
-	twinShapes   = "a block and a page of a machine are one shape in both languages"
+	twinShapes   = "a block and a page are one shape in both languages"
 	faces        = "a face holds no rule"
 	scriptLayers = "TypeScript keeps the same layers"
 	twins        = "a generated type has no twin written by hand"
@@ -869,6 +870,7 @@ const (
 	soundMessages = "messages:\n    - {id: not-open, exit: 3, says: 'Spwn is not open.'}\nexits:\n    - {code: 0, means: 'Done.'}\n    - {code: 3, means: 'Spwn is not open.'}\ntones:\n    - {name: quiet, means: 'It matters less.'}\n" + soundSlots
 	soundSlots    = "envelope:\n    - {key: data, holds: 'The document.'}\n    - {key: citation, holds: 'Where it is read.', empty: true}\n"
 	soundNotice   = "package page\n\nfunc (Notice) block() string { return \"notice\" }\n\ntype (\n\tNotice struct {\n\t\tAction Button `json:\"action,omitempty\"`\n\t\tDetail string `json:\"detail\"`\n\t}\n)\n"
+	soundPage     = "type Page struct {\n\tID string `json:\"id\"`\n}\n"
 	soundIcons    = "package page\n\ntype Icon string\n\nconst (\n\tKeyIcon    Icon = \"key\"\n\tLayersIcon Icon = \"layers\"\n)\n"
 	soundEnvelope = "package command\n\nimport _ \"spwn.sh/core/kernel/call\"\n\ntype envelope struct {\n\tData     any  `json:\"data\"`\n\tCitation *int `json:\"citation\"`\n}\n"
 	soundStory    = "description: 'A message is posted to a channel.'\nruns:\n    - command: 'board post dev hello'\n      exit: 0\n      stdout: |\n          posted\n"
@@ -2236,9 +2238,24 @@ var fixtures = []fixture{
 		f["core/extension/package/src/index.ts"] += "\nexport type Block =\n    | {\n          readonly action?: Action;\n          readonly detail?: string;\n          readonly kind: 'notice';\n      };\n\nexport type Other = 1;\n"
 	}, "core/extension/package/src/index.ts: the block `notice` reads `detail` as optional, and `Notice` of core/kernel/page writes it as required", ""},
 	{twinShapes, "a key of a page of a machine the contract writes and the package does not read", func(f map[string]string) {
-		f["core/machine/machine/contract/list.go"] += "\ntype Page struct {\n\tIcon string `json:\"icon\"`\n\tID   string `json:\"id\"`\n}\n"
-		f["core/extension/package/src/index.ts"] += "\nexport type Page = {\n    readonly id: string;\n};\n"
+		f["core/machine/machine/contract/list.go"] = "package contract\n\ntype Page struct {\n\tIcon string `json:\"icon\"`\n\tID   string `json:\"id\"`\n}\n"
 	}, "core/extension/package/src/index.ts: `Page` reads the keys [id], and `Page` of core/machine/machine/contract writes [icon id]", "The desktop lists a page without its icon"},
+	{twinShapes, "a key of a page of an extension the contract writes and the package does not read", func(f map[string]string) {
+		f["core/engine/engine/contract/extensions.go"] = "package contract\n\ntype Page struct {\n\tID    string `json:\"id\"`\n\tOrder int    `json:\"order\"`\n}\n"
+	}, "core/extension/package/src/index.ts: `Page` reads the keys [id], and `Page` of core/engine/engine/contract writes [id order]", "The desktop lists an outlined page without its place"},
+	{twinShapes, "a block the kernel writes and the package does not read", func(f map[string]string) {
+		f["core/kernel/page/page.go"] = soundNotice
+	}, "core/extension/package/src/index.ts: reads no block `notice`, which core/kernel/page writes", ""},
+	{twinShapes, "a block whose keys no struct of its own says", func(f map[string]string) {
+		f["core/kernel/page/page.go"] = "package page\n\nfunc (Notice) block() string { return \"notice\" }\n\ntype Notice = struct{ Detail string }\n"
+		f["core/extension/package/src/index.ts"] += "\nexport type Block =\n    | { readonly detail: string; readonly kind: 'notice' };\n\nexport type Other = 1;\n"
+	}, "core/kernel/page: writes the block `notice` as `Notice`, whose keys no struct of its own says", ""},
+	{twinShapes, "a page the package does not read", func(f map[string]string) {
+		f["core/extension/package/src/index.ts"] = strings.Replace(f["core/extension/package/src/index.ts"], "\nexport type Page = {\n    readonly id: string;\n};\n", "", 1)
+	}, "core/extension/package/src/index.ts: reads no `Page`, which [core/machine/machine/contract core/engine/engine/contract] write", ""},
+	{twinShapes, "a page the package reads and a contract does not write", func(f map[string]string) {
+		delete(f, "core/engine/engine/contract/extensions.go")
+	}, "core/engine/engine/contract: writes no `Page`, which core/extension/package/src/index.ts reads", ""},
 
 	{iconed, "an icon the kernel draws and the package does not read", func(f map[string]string) {
 		f["core/kernel/page/icon.go"] = strings.Replace(soundIcons, "\tLayersIcon Icon = \"layers\"\n", "\tLayersIcon Icon = \"layers\"\n\tPlugIcon   Icon = \"plug\"\n", 1)
