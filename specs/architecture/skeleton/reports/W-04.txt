@@ -1,0 +1,8 @@
+-- the engine face that imports the code of an ssh agent --
+app/engine/relay.go: imports the code of an ssh agent: only core/engine/link/ speaks to one, and holds the device key alone
+-- a brick that reads the owner's agent by its variable --
+core/machine/machine/internal/infrastructure/own/agent.go: names SSH_AUTH_SOCK: the program's own agent never reaches the owner's; only core/machine/machine/internal/infrastructure/replaced/ hands it to the released Spwn's ssh
+-- the link's own agent that finds the owner's by its variable --
+core/engine/link/internal/infrastructure/door/relay.go: names SSH_AUTH_SOCK: the program's own agent never reaches the owner's; only core/machine/machine/internal/infrastructure/replaced/ hands it to the released Spwn's ssh
+-- the released fleet's adapter that imports an agent --
+core/machine/machine/internal/infrastructure/replaced/agent.go: imports the code of an ssh agent: only core/engine/link/ speaks to one, and holds the device key alone

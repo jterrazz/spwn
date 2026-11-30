@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"os/exec"
 	"runtime"
 	"strings"
 	"time"
@@ -70,6 +71,7 @@ func attest(args []string) error {
 	r := &run{ctx: context.Background(), given: g, dial: dial, key: key}
 	r.reached()
 	r.kept()
+	r.owners()
 	if r.failed > 0 {
 		return fmt.Errorf("%d of the checks failed", r.failed)
 	}
@@ -191,6 +193,86 @@ func (r *run) reached() {
 	r.check("a command cut by its context ends at once with what it printed", err != nil && ran.Output == "before\n" && took < 5*time.Second, "answered %q, %v, after %s", ran.Output, err, took)
 }
 
+// invariant: the owner's own OpenSSH reaches a guest through the agent the engine serves, on the options of the block
+// Spwn keeps for it: the agent signs a login bound to a host key pinned for a machine of this Mac alone. A login to an
+// sshd whose host key no record pins is refused before any signature, though his ssh holds it in its known hosts; a
+// command's exit is ssh's own.
+func (r *run) owners() {
+	folder, err := os.MkdirTemp("", "owner")
+	if err != nil {
+		r.check("the owner's ssh has a folder of its own", false, "%v", err)
+		return
+	}
+	defer func() { _ = os.RemoveAll(folder) }()
+	host, port, _ := net.SplitHostPort(r.given.address)
+	hostKey := strings.Join(strings.Fields(r.given.host)[:2], " ")
+	files := map[string]string{
+		"device.pub":  r.key.line + "\n",
+		"known_hosts": "[" + host + "]:" + port + " " + hostKey + "\n",
+	}
+	for name, text := range files {
+		if err := os.WriteFile(folder+"/"+name, []byte(text), 0o600); err != nil {
+			r.check("the owner's ssh files are written", false, "%v", err)
+			return
+		}
+	}
+	for _, step := range []struct {
+		name   string
+		pinned bool
+		words  []string
+		exit   int
+		signed bool
+	}{
+		{"a login to the pinned host through the agent answers", true, []string{"true"}, 0, true},
+		{"a command's exit passes through ssh", true, []string{"sh -c 'exit 7'"}, 7, true},
+		{"a login to a host no record pins is refused before any signature", false, []string{"true"}, 255, false},
+	} {
+		before := r.key.signed
+		exit, said := r.agented(folder, host, port, func(_ context.Context, line string) bool { return step.pinned && line == hostKey }, step.words)
+		r.check(step.name, exit == step.exit && (r.key.signed > before) == step.signed, "ssh exited %d, %d signatures; said %q", exit, r.key.signed-before, said)
+	}
+}
+
+// value: the owner's own ssh run once through an agent served on a socket of the folder, on the options the block of
+// his configuration names, with nothing of his own read: what it exited and what it said.
+func (r *run) agented(folder, host, port string, pinned func(ctx context.Context, line string) bool, words []string) (int, string) {
+	socket := folder + "/agent.sock"
+	_ = os.Remove(socket)
+	listener, err := net.Listen("unix", socket)
+	if err != nil {
+		return -1, err.Error()
+	}
+	defer func() { _ = listener.Close() }()
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			go func() {
+				defer func() { _ = conn.Close() }()
+				_ = r.dial.Agent(r.ctx, conn, pinned)
+			}()
+		}
+	}()
+	args := []string{"-F", "/dev/null", "-p", port, "-l", r.given.user,
+		"-o", "IdentityAgent=" + socket, "-o", "IdentityFile=" + folder + "/device.pub", "-o", "IdentitiesOnly=yes",
+		"-o", "PasswordAuthentication=no", "-o", "KbdInteractiveAuthentication=no", "-o", "BatchMode=yes",
+		"-o", "UserKnownHostsFile=" + folder + "/known_hosts", "-o", "GlobalKnownHostsFile=none", "-o", "StrictHostKeyChecking=yes",
+		"-o", "HostKeyAlgorithms=ssh-ed25519", "-o", "ForwardAgent=no", "-o", "UpdateHostKeys=no", "-T", host, "--"}
+	command := exec.CommandContext(r.ctx, "/usr/bin/ssh", append(args, words...)...)
+	command.Env = []string{"PATH=/usr/bin:/bin", "HOME=" + folder}
+	said, err := command.CombinedOutput()
+	var exited *exec.ExitError
+	switch {
+	case errors.As(err, &exited):
+		return exited.ExitCode(), string(said)
+	case err != nil:
+		return -1, err.Error()
+	}
+	return 0, string(said)
+}
+
 // value: the shell of the link as the machine brick reads one.
 type shell struct{ *link.Shell }
 
@@ -204,7 +286,7 @@ func (s shell) Run(ctx context.Context, words []string, input []byte) (machine.S
 // does not answer its version.
 func (r *run) kept() {
 	hypervisor := held(r.given.host)
-	fleet := machine.Own(func(context.Context) (guests.Hypervisor, error) { return hypervisor, nil }, record.InProcess(), time.Now, nil, nil, nil, nil, nil, nil, nil)
+	fleet := machine.Own(func(context.Context) (guests.Hypervisor, error) { return hypervisor, nil }, record.InProcess(), time.Now, nil, nil, nil, nil, nil, nil, nil, nil)
 	for _, asked := range []struct {
 		name string
 		in   any

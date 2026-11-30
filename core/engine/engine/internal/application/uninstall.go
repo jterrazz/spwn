@@ -73,8 +73,24 @@ func (e Engine) Uninstall(ctx context.Context, _ contract.NoInput) (contract.Uni
 			}
 		}
 	}
+	gone.Removed, gone.Left = install.unled(ctx, gone.Removed, gone.Left)
 	gone.Removed, gone.Left = install.forget(ctx, gone.Removed, gone.Left)
 	return gone, nil
+}
+
+// value: where Spwn's block lies in the owner's ssh configuration, as an uninstall names it.
+const sshBlock = "~/.ssh/config: the block of spwn ssh"
+
+// invariant: Spwn's block is taken back from the owner's ssh configuration, its bytes alone, when it holds what Spwn
+// wrote; one that cannot be taken back is left, said with why, and stops nothing.
+func (i Install) unled(ctx context.Context, removed []string, left []contract.Left) ([]string, []contract.Left) {
+	if i.Unled == nil {
+		return removed, left
+	}
+	if err := i.Unled(ctx); err != nil {
+		return removed, append(left, contract.Left{Path: sshBlock, Why: "your ssh configuration could not be read or written, so Spwn's block is left; take out the lines between its two markers by hand"})
+	}
+	return removed, left
 }
 
 // value: where the items of the program's service lie in this Mac's keychain, as an uninstall names them.
@@ -103,6 +119,7 @@ func (e Engine) UninstallPlan(context.Context, contract.NoInput) (call.Plan, err
 		"take away the link of the command on PATH, only when it points into the app",
 		"take away the folder of what Spwn keeps for itself: its memory and its log",
 		"take away the app, and the one build before it an upgrade kept beside it",
+		"take Spwn's block back from your ssh configuration, when it holds what Spwn wrote; say when it is left",
 		"take away the items Spwn keeps in this Mac's keychain, under " + configuration.Keychain + "; say when they are left",
 		"leave the disks of your machines, and say where they are",
 	}, Writes: []string{}}
@@ -114,6 +131,9 @@ func (e Engine) UninstallPlan(context.Context, contract.NoInput) (call.Plan, err
 	}
 	if install.Apps != nil {
 		plan.Writes = append(plan.Writes, path.Join(install.At, install.App), path.Join(install.At, before(install.App)))
+	}
+	if install.Unled != nil && install.His != "" {
+		plan.Writes = append(plan.Writes, install.His)
 	}
 	plan.Writes = append(plan.Writes, keychained)
 	return plan, nil
