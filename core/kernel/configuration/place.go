@@ -36,6 +36,15 @@ func Data(variable func(name string) (string, bool)) string {
 	return placed(variable, "share")
 }
 
+// invariant: the login keychain of the account a Mac runs the program as is the file macOS keeps under its home,
+// placed by the home alone, as the state is: a home that is not absolute, or not written clean, gives none.
+func LoginKeychain(variable func(name string) (string, bool)) string {
+	if home, set := variable("HOME"); set && filepath.IsAbs(home) && filepath.Clean(home) == home {
+		return filepath.Join(home, "Library", "Keychains", "login.keychain-db")
+	}
+	return ""
+}
+
 // value: the preferences file of the owner, said from his home: under the leaf of `.config`, his file, which the
 // program reads and never writes.
 func Preferences() string {

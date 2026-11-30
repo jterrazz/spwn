@@ -9,6 +9,7 @@ import (
 	"spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/engine/system/specs/fake"
 	"spwn.sh/core/kernel/failure"
+	"spwn.sh/core/kernel/secret"
 )
 
 // value: the programs a suite installs, by the folder and the name they are found at, relative to the place the
@@ -29,6 +30,7 @@ func Runner(t *testing.T, open func(t *testing.T, installed Installed) (contract
 		"first/interrupted": {Interrupted: true},
 		"first/echoes":      {Echoes: "HOME"},
 		"first/given":       {Echoes: "GIVEN"},
+		"first/reads":       {Reads: true},
 	}
 	run := func(t *testing.T, command contract.Command) (contract.Ran, error) {
 		runner, place := open(t, installed)
@@ -64,7 +66,7 @@ func Runner(t *testing.T, open func(t *testing.T, installed Installed) (contract
 			{Program: "missing", Env: []string{"PATH=/nowhere"}},
 		} {
 			if _, err := runner.Run(ctx, command); !is(err, contract.NoProgram) {
-				t.Errorf("%+v: got %v", command, err)
+				t.Errorf("%v with %v: got %v", fake.Words([]contract.Command{command}), command.Env, err)
 			}
 		}
 	})
@@ -74,6 +76,15 @@ func Runner(t *testing.T, open func(t *testing.T, installed Installed) (contract
 		}
 		if ran, err := run(t, contract.Command{Program: "given", Env: []string{"GIVEN=it"}}); err != nil || ran.Output != "it" {
 			t.Errorf("got %+v, %v", ran, err)
+		}
+	})
+	t.Run("a program reads its input alone, and nothing when it is given none", func(t *testing.T) {
+		told := secret.Hold("told", []byte("a value told"))
+		if ran, err := run(t, contract.Command{Program: "reads", Input: told}); err != nil || ran.Output != "a value told" {
+			t.Errorf("got %+v, %v", ran, err)
+		}
+		if ran, err := run(t, contract.Command{Program: "reads"}); err != nil || ran.Output != "" {
+			t.Errorf("with no input: got %+v, %v", ran, err)
 		}
 	})
 	t.Run("a program that says more than its bound is ended, and says why in its code", func(t *testing.T) {

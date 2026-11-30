@@ -3,10 +3,13 @@ package vault
 import (
 	"context"
 
+	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/engine/vault/contract"
 	"spwn.sh/core/engine/vault/internal/application"
 	"spwn.sh/core/engine/vault/internal/application/gateway"
 	"spwn.sh/core/engine/vault/internal/infrastructure/absent"
+	"spwn.sh/core/engine/vault/internal/infrastructure/keychain"
+	"spwn.sh/core/engine/vault/internal/infrastructure/presence"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/record"
 	"spwn.sh/core/kernel/secret"
@@ -28,6 +31,18 @@ const (
 	Declined = gateway.Declined
 	Absent   = gateway.Absent
 )
+
+// value: the keychain of this Mac in the file at path, a whole path, reached through the programs it is handed by
+// `security` alone: the login keychain the engine opens, or a keychain a proof made for itself.
+func KeychainFile(programs system.Runner, path string) Keychain {
+	return keychain.File{Runner: programs, Path: path}
+}
+
+// value: the sheet of this Mac that asks its owner, Touch ID or the account's password, run through the programs it
+// is handed.
+func Sheet(programs system.Runner) Presence {
+	return presence.Sheet{Runner: programs}
+}
 
 // value: the store of the book, which the engine hands the memory with every store a brick declares.
 var Store = application.Store

@@ -1062,13 +1062,14 @@ func own(fd int, kind uint32) bool {
 // value: whether a file is its owner's alone: a folder at 0700, or a regular file of one name that neither the group
 // nor the others may read.
 func ours(st unix.Stat_t, kind uint32) bool {
-	if st.Mode&unix.S_IFMT != kind || st.Uid != uint32(os.Getuid()) {
+	mode := uint32(st.Mode)
+	if mode&unix.S_IFMT != kind || st.Uid != uint32(os.Getuid()) {
 		return false
 	}
 	if kind == unix.S_IFDIR {
-		return st.Mode&0o7777 == 0o700
+		return mode&0o7777 == 0o700
 	}
-	return st.Nlink == 1 && st.Mode&0o077 == 0
+	return st.Nlink == 1 && mode&0o077 == 0
 }
 
 // invariant: a restart starts the engine again in the process that held it, by its own program, its own words and
