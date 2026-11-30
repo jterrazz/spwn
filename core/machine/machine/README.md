@@ -35,6 +35,7 @@ It is the example of a core brick with everything: a rule of its own, a gateway 
 - The guest's own program in each machine Spwn made: its place, its staged copy, its copy before, and the steps that replace it.
 - The contract `Host` and its adapters: nothing else speaks to what runs the machines.
 - The shape of a page on the wire: four open strings.
+- The page of a machine's place, `page/place.go`, folded from `machines.show`: its name and its state, and in its head the gestures of its life the command line has, each made on that machine and asking what its declaration asks: Start on a machine stopped, Stop on one that runs, asking a yes, Delete on any, asking its name typed again. The engine judges each when it is made; before the swap it refuses each one on a machine the released Spwn runs, `machine.released`.
 
 ## Never
 

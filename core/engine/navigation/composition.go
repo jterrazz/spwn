@@ -27,11 +27,13 @@ type Page struct {
 }
 
 // value: what the engine collected: every page a part gave, the names of the machines that are there, and how many
-// things one machine needs from its owner.
+// things one machine needs from its owner; and the page of the place of one machine, the one its entry opens, nil
+// when no space gives one.
 type Given struct {
 	Pages    []Page
 	Machines func(ctx context.Context) ([]string, error)
 	Needs    func(ctx context.Context, machine string) int
+	Place    func(ctx context.Context, machine string) (page.Document, error)
 }
 
 // invariant: the brick is handed what the parts gave and names none of them: the tree, its counts, the list of the
@@ -41,7 +43,7 @@ func Compose(given Given) []call.Handler {
 	for i, handed := range given.Pages {
 		shown[i] = application.Shown{ID: handed.ID, Title: handed.Title, Icon: handed.Icon, Order: handed.Order, Space: handed.Space, Read: handed.Read, Every: handed.Every, On: handed.On, Outline: handed.Outline}
 	}
-	navigation := application.Navigation{Pages: shown, Machines: given.Machines, Needs: given.Needs}
+	navigation := application.Navigation{Pages: shown, Machines: given.Machines, Needs: given.Needs, Place: given.Place}
 	return []call.Handler{
 		call.Bind(contract.Read, navigation.Tree),
 		call.Bind(contract.List, navigation.List),

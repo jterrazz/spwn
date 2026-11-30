@@ -165,6 +165,37 @@ func TestAPageIsReadByTheNameItsEntryOpens(t *testing.T) {
 	}
 }
 
+// invariant: the place of a machine is a page, listed before the pages under it and read under the name its entry
+// opens, for a machine that is there alone; a refusal of the space that reads it is the answer `unread`, and a build
+// whose spaces give no place lists none and reads it absent.
+func TestThePlaceOfAMachineIsReadUnderTheNameItsEntryOpens(t *testing.T) {
+	placed := given(two)
+	placed.Place = func(_ context.Context, machine string) (page.Document, error) {
+		if machine == "lab" {
+			return page.Document{}, asleep.Of(machine)
+		}
+		return page.Document{Says: machine + " is stopped."}, nil
+	}
+	handlers := navigation.Compose(placed)
+	listed, err := asked(t, handlers, "pages.list", "")
+	if want := `{"pages":[{"page":"machine/dev","title":"dev"},{"page":"machine/dev/disk","title":"Disk"},{"page":"machine/dev/team","title":"Team"},{"page":"machine/lab","title":"lab"},{"page":"machine/lab/disk","title":"Disk"},{"page":"machine/lab/team","title":"Team"}]}`; err != nil || listed != want {
+		t.Errorf("the pages are\n%s\nwant\n%s\n(%v)", listed, want, err)
+	}
+	for name, want := range map[string]string{
+		"machine/dev":  `{"document":{"blocks":[],"says":"dev is stopped."},"kept":false,"state":"read"}`,
+		"machine/lab":  `{"marked":"disk.asleep","why":"the machine is asleep","state":"unread"}`,
+		"machine/moon": `{"state":"absent"}`,
+		"agent/dev":    `{"state":"absent"}`,
+	} {
+		if read, err := asked(t, handlers, "pages.read", `{"page":"`+name+`"}`); err != nil || read != want {
+			t.Errorf("%s is read as\n%s\nwant\n%s\n(%v)", name, read, want, err)
+		}
+	}
+	if read, err := asked(t, navigation.Compose(given(two)), "pages.read", `{"page":"machine/dev"}`); err != nil || read != `{"state":"absent"}` {
+		t.Errorf("a place no space gives is read as %s (%v)", read, err)
+	}
+}
+
 // value: a page of the Machine space read over every machine, which says the scope, the span and the machines it was
 // handed, and the machine where its part is off.
 func fleet(machines func(context.Context) ([]string, error)) navigation.Given {

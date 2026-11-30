@@ -294,6 +294,9 @@ type Fleet struct {
 	Stop  func(ctx context.Context, machine string) (stopped bool, err error)
 	// value: whether the engine of this Mac made the machine, as its own memory keeps it; nil says none was.
 	Made func(ctx context.Context, machine string) (bool, error)
+	// value: the page of the place of one machine, the one its entry opens, with the gestures of its life; nil when the
+	// space gives none.
+	Place func(ctx context.Context, machine string) (page.Document, error)
 }
 
 // value: what every part gave, collected once, for the bricks of a space that own each concept.
@@ -787,7 +790,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		}
 	}
 	calls = append(calls, needs.Calls...)
-	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count})...)
+	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count, Place: fleet.given.Place})...)
 	calls = append(calls, remembered.Calls...)
 	calls = append(calls, devices.Calls...)
 	calls = append(calls, secrets.Calls...)

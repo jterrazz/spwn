@@ -181,6 +181,12 @@
                                         "page": "machine/dev/overview"
                                     },
                                     {
+                                        "label": "Machinefile",
+                                        "mark": "checklist",
+                                        "nested": false,
+                                        "page": "machine/dev/machinefile"
+                                    },
+                                    {
                                         "label": "Activity",
                                         "mark": "pulse",
                                         "nested": false,
@@ -248,6 +254,12 @@
                                         "page": "machine/lab/overview"
                                     },
                                     {
+                                        "label": "Machinefile",
+                                        "mark": "checklist",
+                                        "nested": false,
+                                        "page": "machine/lab/machinefile"
+                                    },
+                                    {
                                         "label": "Activity",
                                         "mark": "pulse",
                                         "nested": false,
@@ -310,8 +322,16 @@
                         "title": "Activity"
                     },
                     {
+                        "page": "machine/dev",
+                        "title": "dev"
+                    },
+                    {
                         "page": "machine/dev/overview",
                         "title": "Overview"
+                    },
+                    {
+                        "page": "machine/dev/machinefile",
+                        "title": "Machinefile"
                     },
                     {
                         "page": "machine/dev/sign-ins",
@@ -338,8 +358,16 @@
                         "title": "Storage"
                     },
                     {
+                        "page": "machine/lab",
+                        "title": "lab"
+                    },
+                    {
                         "page": "machine/lab/overview",
                         "title": "Overview"
+                    },
+                    {
+                        "page": "machine/lab/machinefile",
+                        "title": "Machinefile"
                     },
                     {
                         "page": "machine/lab/sign-ins",
@@ -1059,6 +1087,248 @@
                 },
                 "kept": false,
                 "state": "read"
+            }
+        }
+    },
+    {
+        "call": "pages.read",
+        "input": {
+            "page": "machine/dev"
+        },
+        "told": {
+            "answer": {
+                "document": {
+                    "actions": [
+                        {
+                            "kind": "call",
+                            "asks": {
+                                "kind": "yes"
+                            },
+                            "call": "machines.stop",
+                            "label": "Stop",
+                            "target": "dev",
+                            "weight": "plain"
+                        },
+                        {
+                            "kind": "call",
+                            "asks": {
+                                "kind": "name",
+                                "input": "name"
+                            },
+                            "call": "machines.delete",
+                            "label": "Delete",
+                            "target": "dev",
+                            "weight": "danger"
+                        }
+                    ],
+                    "blocks": [
+                        {
+                            "kind": "facts",
+                            "facts": [
+                                {
+                                    "label": "Name",
+                                    "value": {
+                                        "kind": "text",
+                                        "quiet": false,
+                                        "text": "dev"
+                                    }
+                                },
+                                {
+                                    "label": "State",
+                                    "value": {
+                                        "kind": "text",
+                                        "quiet": false,
+                                        "text": "running"
+                                    }
+                                }
+                            ],
+                            "title": "Machine"
+                        }
+                    ],
+                    "says": "dev · running"
+                },
+                "kept": false,
+                "state": "read"
+            }
+        }
+    },
+    {
+        "call": "pages.read",
+        "input": {
+            "page": "machine/lab"
+        },
+        "told": {
+            "answer": {
+                "document": {
+                    "actions": [
+                        {
+                            "kind": "call",
+                            "asks": {
+                                "kind": "none"
+                            },
+                            "call": "machines.start",
+                            "label": "Start",
+                            "target": "lab",
+                            "weight": "primary"
+                        },
+                        {
+                            "kind": "call",
+                            "asks": {
+                                "kind": "name",
+                                "input": "name"
+                            },
+                            "call": "machines.delete",
+                            "label": "Delete",
+                            "target": "lab",
+                            "weight": "danger"
+                        }
+                    ],
+                    "blocks": [
+                        {
+                            "kind": "facts",
+                            "facts": [
+                                {
+                                    "label": "Name",
+                                    "value": {
+                                        "kind": "text",
+                                        "quiet": false,
+                                        "text": "lab"
+                                    }
+                                },
+                                {
+                                    "label": "State",
+                                    "value": {
+                                        "kind": "text",
+                                        "quiet": false,
+                                        "text": "stopped"
+                                    }
+                                }
+                            ],
+                            "title": "Machine"
+                        }
+                    ],
+                    "says": "lab · stopped"
+                },
+                "kept": false,
+                "state": "read"
+            }
+        }
+    },
+    {
+        "call": "pages.read",
+        "input": {
+            "page": "machine/dev/machinefile"
+        },
+        "told": {
+            "answer": {
+                "marked": "machinefile.follows-none",
+                "why": "no file was named, and the machine follows none",
+                "state": "unread"
+            }
+        }
+    },
+    {
+        "call": "machines.start",
+        "input": {},
+        "target": "lab",
+        "told": {
+            "failure": {
+                "code": "machine.released",
+                "type": "refused",
+                "when": "this machine is still run by the released Spwn",
+                "repair": "do it from the released Spwn, which runs the machines of this Mac",
+                "subject": "lab"
+            }
+        }
+    },
+    {
+        "call": "machines.stop",
+        "input": {},
+        "target": "dev",
+        "told": {
+            "failure": {
+                "code": "confirmation.needed",
+                "type": "needs-confirmation",
+                "when": "the call destroys what is named above, and nothing confirmed it",
+                "repair": "read what is lost, then run it again with --yes",
+                "subject": "what runs on the machine dev and was not saved"
+            }
+        }
+    },
+    {
+        "call": "machines.stop",
+        "input": {},
+        "target": "dev",
+        "confirmed": true,
+        "told": {
+            "failure": {
+                "code": "machine.released",
+                "type": "refused",
+                "when": "this machine is still run by the released Spwn",
+                "repair": "do it from the released Spwn, which runs the machines of this Mac",
+                "subject": "dev"
+            }
+        }
+    },
+    {
+        "call": "machines.delete",
+        "input": {},
+        "target": "lab",
+        "confirmed": true,
+        "told": {
+            "failure": {
+                "code": "confirmation.name-needed",
+                "type": "needs-confirmation",
+                "when": "the call destroys what is named above, and its name was not typed again to confirm it",
+                "repair": "read what is lost, then run it again with --confirm and that name",
+                "subject": "the machine lab, its disk and everything on it"
+            }
+        }
+    },
+    {
+        "call": "machines.delete",
+        "input": {},
+        "target": "lab",
+        "typed": "dev",
+        "told": {
+            "failure": {
+                "code": "confirmation.mismatch",
+                "type": "refused",
+                "when": "the name typed after --confirm is not the one the command acts on, so nothing ran",
+                "repair": "type after --confirm the very name the command acts on",
+                "subject": "dev"
+            }
+        }
+    },
+    {
+        "call": "machines.delete",
+        "input": {},
+        "target": "lab",
+        "typed": "lab",
+        "told": {
+            "failure": {
+                "code": "machine.released",
+                "type": "refused",
+                "when": "this machine is still run by the released Spwn",
+                "repair": "do it from the released Spwn, which runs the machines of this Mac",
+                "subject": "lab"
+            }
+        }
+    },
+    {
+        "call": "machinefile.apply",
+        "input": {
+            "seen": "6f5fd6b874e3a3ad"
+        },
+        "target": "dev",
+        "confirmed": true,
+        "told": {
+            "failure": {
+                "code": "machinefile.follows-none",
+                "type": "refused",
+                "when": "no file was named, and the machine follows none",
+                "repair": "make it follow one with `spwn machinefile follow \u003cfile\u003e`, or name the file",
+                "subject": "dev"
             }
         }
     }

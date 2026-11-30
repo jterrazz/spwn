@@ -22,12 +22,14 @@ import (
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/configuration"
 	"spwn.sh/core/kernel/failure"
+	kernelpage "spwn.sh/core/kernel/page"
 	"spwn.sh/core/kernel/record"
 	"spwn.sh/core/machine/hypervisor"
 	guests "spwn.sh/core/machine/hypervisor/contract"
 	"spwn.sh/core/machine/image"
 	"spwn.sh/core/machine/machine"
 	machines "spwn.sh/core/machine/machine/contract"
+	machinepage "spwn.sh/core/machine/machine/page"
 	"spwn.sh/core/machine/machinefile"
 	"spwn.sh/core/machine/overview"
 	"spwn.sh/core/machine/plugin"
@@ -100,9 +102,18 @@ func spaced() engine.Spaces {
 				fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Locks(reach.Shelf), reach.Own, dialed(reach.Own, reach.Sign), shipped(reach.Guests))
 				images = image.Own(open, reach.Shelf, reach.Now, image.Builds{Mark: fleet.Mark, Unmark: fleet.Unmark, Bake: builds.bake, Seal: fleet.Seal}, builds.recipes)
 			}
+			shows := &call.Router{}
+			shows.List(fleet.Calls...)
 			return engine.Fleet{
 				Calls: slices.Concat(fleet.Calls, images),
 				Names: fleet.Names,
+				Place: func(ctx context.Context, name string) (kernelpage.Document, error) {
+					detail, err := call.Ask(ctx, shows, machines.Read, machines.NameInput{Name: name})
+					if err != nil {
+						return kernelpage.Document{}, err
+					}
+					return machinepage.Place(detail), nil
+				},
 				Find: func(ctx context.Context, name string) error {
 					return said(name, fleet.Find(ctx, name))
 				},

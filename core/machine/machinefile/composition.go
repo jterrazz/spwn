@@ -9,6 +9,7 @@ import (
 	"spwn.sh/core/machine/machinefile/contract"
 	"spwn.sh/core/machine/machinefile/internal/application"
 	"spwn.sh/core/machine/machinefile/internal/infrastructure/files"
+	"spwn.sh/core/machine/machinefile/page"
 )
 
 // invariant: the brick gives its calls through the same API an extension does, and is handed every key the program
@@ -37,6 +38,7 @@ func Compose(project system.Files, keys []extension.Key, root func(ctx context.C
 			extension.Bind(contract.Explain, machinefiles.Explain),
 			extension.Bind(contract.List, machinefiles.List),
 		},
+		Pages: []extension.Page{{ID: "machinefile", Title: "Machinefile", Icon: extension.ChecklistIcon, Order: 2, Pattern: extension.Object, Answers: contract.PlanOf.Name, Blocks: page.Plan}},
 	}
 }
 
