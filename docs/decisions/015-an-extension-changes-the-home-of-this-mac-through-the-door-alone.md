@@ -1,4 +1,4 @@
-# ADR-014: An extension changes the home of This Mac through the door alone, and a move loses no file
+# ADR-015: An extension changes the home of This Mac through the door alone, and a move loses no file
 
 **Status:** Proposed
 **Date:** 2026-11-30
