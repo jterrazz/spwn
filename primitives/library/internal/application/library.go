@@ -34,6 +34,9 @@ func (l Library) sources(ctx context.Context) ([]source, error) {
 		return nil, contract.Unkept.Because("", err)
 	}
 	for _, one := range followed {
+		if err := recorded(one); err != nil {
+			return nil, contract.Unreadable.Because(one.Name, err)
+		}
 		tree, err := l.Copies.Tree(one.Name, one.Folder)
 		if err != nil {
 			return nil, contract.Unreadable.Because(one.Name, err)
@@ -57,6 +60,9 @@ func (l Library) treeOf(ctx context.Context, name domain.Name) (fs.FS, error) {
 		return nil, contract.Unkept.Because(name.Source, err)
 	case !found:
 		return nil, contract.NoSource.Of(name.Source)
+	}
+	if err := recorded(followed); err != nil {
+		return nil, contract.Unreadable.Because(name.Source, err)
 	}
 	tree, err := l.Copies.Tree(followed.Name, followed.Folder)
 	if err != nil {

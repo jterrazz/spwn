@@ -21,12 +21,26 @@ type Copies struct {
 	Read   func(contract.Folder) fs.FS
 }
 
-func (c Copies) at(name string) string { return filepath.Join(c.Copies.At, name) }
+// value: the failure of a name that would lay a copy anywhere but in its own folder right under the folder of the copies.
+var errOutside =errors.New("a copy lies in its own folder, right under the folder of the copies")
+
+// invariant: a copy lies in its own folder right under the folder of the copies, and nowhere else: a name that would
+// reach another folder, `..`, `.`, a separator, is refused before git or the door is reached.
+func (c Copies) at(name string) (string, error) {
+	copy := filepath.Join(c.Copies.At, name)
+	if name == "" || filepath.Base(copy) != name || filepath.Dir(copy) != filepath.Clean(c.Copies.At) {
+		return "", fmt.Errorf("%s: %w", name, errOutside)
+	}
+	return copy, nil
+}
 
 // invariant: a copy is cloned once, then fetched from the address it is followed at, and its files are laid only once
 // the commit is whole in it: a fetch that fails is ErrUnreachable, and the copy stays at the commit it stood at.
 func (c Copies) Fetch(ctx context.Context, name string, address domain.Address) (string, error) {
-	copy := c.at(name)
+	copy, err := c.at(name)
+	if err != nil {
+		return "", err
+	}
 	if _, err := c.Copies.Open(copy); errors.Is(err, contract.ErrNoFolder) {
 		if err := c.Git.Clone(ctx, string(address), copy); err != nil {
 			return "", fmt.Errorf("%w: %w", gateway.ErrUnreachable, err)
@@ -48,13 +62,21 @@ func (c Copies) Changed(ctx context.Context, name, from, to string) ([]string, e
 	if from == to {
 		return []string{}, nil
 	}
-	return c.Git.Changed(ctx, c.at(name), from, to)
+	copy, err := c.at(name)
+	if err != nil {
+		return nil, err
+	}
+	return c.Git.Changed(ctx, copy, from, to)
 }
 
 // invariant: a copy is read through the door below its own folder: a link inside it, to a file outside or in, is
 // refused and never read.
 func (c Copies) Tree(name, folder string) (fs.FS, error) {
-	opened, err := c.Copies.Open(c.at(name))
+	copy, err := c.at(name)
+	if err != nil {
+		return nil, err
+	}
+	opened, err := c.Copies.Open(copy)
 	if errors.Is(err, contract.ErrNoFolder) {
 		return nil, fs.ErrNotExist
 	}

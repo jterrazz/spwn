@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"path"
 	"regexp"
 	"strings"
 
@@ -68,6 +69,15 @@ func SourceNamed(written string) (string, error) {
 		return "", contract.Reserved.Of(written)
 	}
 	return written, nil
+}
+
+// invariant: the folder of a shared source is a path inside its repository, written as such: never absolute, never
+// climbing, its root when empty.
+func Inside(written string) (string, error) {
+	if strings.HasPrefix(written, "/") || strings.Contains(written, "..") {
+		return "", contract.Invalid.Of(written + ": the folder is a path inside the repository")
+	}
+	return path.Clean("/" + strings.TrimSpace(written))[1:], nil
 }
 
 // value: whether a name, without its source, is lowercase letters, digits, dots and dashes, and climbs no folder.

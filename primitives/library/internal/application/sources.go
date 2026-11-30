@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"io/fs"
-	"path"
 	"strings"
 
 	"spwn.sh/primitives/library/contract"
@@ -40,9 +39,9 @@ func (l Library) Add(ctx context.Context, in contract.AddInput) (contract.Follow
 	if err != nil {
 		return contract.Followed{}, err
 	}
-	folder := path.Clean("/" + strings.TrimSpace(in.Folder))[1:]
-	if strings.HasPrefix(in.Folder, "/") || strings.Contains(in.Folder, "..") {
-		return contract.Followed{}, contract.Invalid.Of(in.Folder + ": the folder is a path inside the repository")
+	folder, err := domain.Inside(in.Folder)
+	if err != nil {
+		return contract.Followed{}, err
 	}
 	held, found, err := l.Followed.Get(ctx, name)
 	if err != nil {
@@ -105,6 +104,24 @@ func (l Library) Remove(ctx context.Context, in contract.RemoveInput) (contract.
 	return contract.Removed{Name: in.Name, Pointed: pointed}, nil
 }
 
+// value: the failure of a source the record holds that `sources add` never writes.
+var errRecorded = errors.New("the record holds a source `sources add` would refuse: its name, its address or its folder")
+
+// invariant: the record is written by the brick that keeps it, and is read as anyone's: each source it answers is
+// checked again as `sources add` checked it, its name, its address and its folder, before git or a copy is reached.
+func recorded(one gateway.Source) error {
+	if _, err := domain.SourceNamed(one.Name); err != nil {
+		return errRecorded
+	}
+	if _, err := domain.Addressed(one.Address); err != nil {
+		return errRecorded
+	}
+	if folder, err := domain.Inside(one.Folder); err != nil || folder != one.Folder {
+		return errRecorded
+	}
+	return nil
+}
+
 // invariant: an update moves a source only once its copy is whole: a source git cannot reach fails at once, and its
 // copy and its commit stay as they were.
 func (l Library) Update(ctx context.Context, in contract.UpdateInput) (contract.Updated, error) {
@@ -123,6 +140,11 @@ func (l Library) Update(ctx context.Context, in contract.UpdateInput) (contract.
 			return contract.Updated{}, contract.NotFollowed.Of(in.Name)
 		}
 		followed = only
+	}
+	for _, one := range followed {
+		if err := recorded(one); err != nil {
+			return contract.Updated{}, contract.Unkept.Because(one.Name, err)
+		}
 	}
 	updated := contract.Updated{Sources: []contract.Moved{}}
 	for _, one := range followed {

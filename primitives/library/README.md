@@ -17,7 +17,7 @@ The Library is everything that sets the program up, as files; `store/` is the so
 3. `internal/application/`: one use case per call, and the three things it needs from outside, `gateway/gateways.go`.
 4. `internal/infrastructure/`: the owner's files read through the door (`files/`), the copies of the shared sources fetched by git (`git/`), and their record, kept by the program (`memory/`); `specs/fake/` is the fake of proofs.
 5. `composition.go`: where the adapters meet the contract, and all a program knows of the brick.
-6. `specs/library_test.go`: every declared outcome, once, through the derived command, `sources.*` over the fakes; `rules_test.go` holds the rules. The adapters are proved through the program, in `app/specs/library_test.go`.
+6. `specs/library_test.go`: every declared outcome, once, through the derived command, `sources.*` over the fakes; `rules_test.go` holds the rules; `record_test.go`, a record no `sources add` wrote, refused before git runs. The adapters are proved through the program, in `app/specs/library_test.go`, but one rule the copies adapter holds alone, that a copy never leaves its folder, proved beside it in `git/copies_test.go`.
 
 ## Owns
 
