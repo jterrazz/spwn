@@ -1,0 +1,10 @@
+item: square.stack.3d.up · "Spwn Next: nothing needs you"
+header: Spwn is open · since 09:12
+machines:
+  v dev · nothing needs you
+    Activity: CPU 12 %, memory 3.1 GB
+    Ports: 2 listening, 1 shared
+  v build · nothing needs you
+    the machine does not answer
+  > web · 2 needs
+footer: Open Spwn, Quit Spwn
