@@ -1471,6 +1471,9 @@ var fixtures = []fixture{
 	{storied, "a message with no story and no pending line", func(f map[string]string) {
 		f["app/cli/specs/stories/pending.txt"] = strings.Replace(soundPending, "message not-open\n", "", 1)
 	}, "app/cli/specs/stories/pending.txt: `message not-open` has no story and no line here", "A message has no story"},
+	{storied, "a story that leaves the slot of the program's name empty", func(f map[string]string) {
+		slotted(f, "Spwn is not open. Open it:  open")
+	}, "app/cli/specs/stories/pending.txt: `message not-open` has no story and no line here", ""},
 	{storied, "a refusal of a command with no story and no pending line", func(f map[string]string) {
 		f["app/cli/specs/stories/pending.txt"] = strings.Replace(soundPending, "refusal board post not-open\n", "", 1)
 	}, "app/cli/specs/stories/pending.txt: `refusal board post not-open` has no story and no line here", "A refusal has no story"},
@@ -2475,6 +2478,9 @@ var kept = []struct {
 		f[fakeCase] = fakeCaseSays
 		f[fakePending] = "programs/git/cases/get.spec.yaml\n"
 	}},
+	{storied, "a sentence whose slot a story fills with the name the program answers to", func(f map[string]string) {
+		slotted(f, "Spwn is not open. Open it: spwn-next open")
+	}},
 	{unshared, "the adapter `replaced`, which runs the released engine's list", func(f map[string]string) {
 		f["core/machine/machine/internal/infrastructure/replaced/host.go"] = "package replaced\n\nvar list = []string{\"station\", \"machines\", \"--this-mac\", \"--json\"}\n"
 	}},
@@ -2657,6 +2663,18 @@ func bridge(f map[string]string) {
 
 // invariant: the two rules of test-only code refuse nothing that is in its place: a proof imports what is marked, and
 // what is marked holds a fake, a stand-in or a suite at any depth.
+// value: the sound tree whose sentence `not-open` holds the slot of the program's name, told by one story with the
+// line it is given, and no longer waiting on the pending list.
+func slotted(f map[string]string, said string) {
+	f["app/cli/messages.yaml"] = strings.Replace(soundMessages, "'Spwn is not open.'", "'Spwn is not open. Open it: {program} open'", 1)
+	f["app/cli/specs/stories/closed.spec.yaml"] = "description: 'Closed, it says so.'\nruns:\n    - command: 'machines list'\n      exit: 3\n      stderr: |\n          " + said + "\n"
+	pending := soundPending
+	for _, told := range []string{"command machines list\n", "refusal machines list not-open\n", "message not-open\n", "exit 3\n"} {
+		pending = strings.Replace(pending, told, "", 1)
+	}
+	f["app/cli/specs/stories/pending.txt"] = pending
+}
+
 func TestTestOnlyCodeInItsPlaceIsKept(t *testing.T) {
 	for _, fixture := range kept {
 		files := sound()

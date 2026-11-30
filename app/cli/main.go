@@ -26,7 +26,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
-	said, err := terminal.Messages(messages)
+	said, err := terminal.Messages(messages, app.Program)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
