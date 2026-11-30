@@ -6,6 +6,7 @@ Everything this repository knows about itself, one row per page.
 | ---------------------------------------------------------- | ---------------------------------------------------------------------- |
 | every unit, its status and where it comes                  | [The map](reference/map.md), generated                                 |
 | what the tree is, and why                                  | [The architecture](concepts/architecture.md)                           |
+| what an agent is made of, and how it keeps what it learns  | [The Mind](concepts/mind.md)                                           |
 | how a change is made                                       | [Develop](guides/develop.md)                                           |
 | what proves a change                                       | [Test](guides/test.md)                                                 |
 | how the program is configured                              | [Configuration](reference/configuration.md), generated                 |
