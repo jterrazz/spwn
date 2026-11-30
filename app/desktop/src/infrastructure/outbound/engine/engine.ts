@@ -3,7 +3,7 @@ import type { Asked, ListedPage, Navigation, PageRead } from '@spwn/extension';
 
 import type { Engine, EngineLine } from '../../../application/gateway/engine.ts';
 import { watched } from './watched.ts';
-import type { Timer, Told, Transport } from './watched.ts';
+import type { Link, Timer, Told, Transport } from './watched.ts';
 
 // value: what the adapter says of a call a document declares: this build reads the engine of this tree and makes no
 // value: call of it yet.
@@ -103,6 +103,79 @@ function input(page: string, asked: Asked): Readonly<Record<string, unknown>> {
     };
 }
 
+// value: what the engine says of the API it is written for, as `extensions.list` answers it: its number, or why it
+// value: could not be read.
+function spoken(told: Told): number | string | undefined {
+    const given = told.kind === 'answer' && isObject(told.answer) ? told.answer.api : undefined;
+    if (typeof given === 'number') {
+        return given;
+    }
+    if (told.kind === 'failure') {
+        return told.failure.when;
+    }
+    return told.kind === 'answer'
+        ? 'the engine answered a list of its extensions this desktop cannot read'
+        : undefined;
+}
+
+// value: the line of the engine, said once each time it changes: its status, judged by the API it speaks.
+function following(link: Link, heard: (line: EngineLine) => void): () => void {
+    let status: EngineLine = { state: 'connecting' };
+    let speaks: number | string | undefined;
+    let said = '';
+    const say = (): void => {
+        const line = judged(status, speaks);
+        const written = JSON.stringify(line);
+        if (written !== said) {
+            said = written;
+            heard(line);
+        }
+    };
+    say();
+    const stops = [
+        watched(link, 'engine.status', {}, (told) => {
+            status = lineOf(told);
+            say();
+        }),
+        watched(link, 'extensions.list', {}, (told) => {
+            speaks = spoken(told) ?? speaks;
+            say();
+        }),
+    ];
+    return () => {
+        for (const stop of stops) {
+            stop();
+        }
+    };
+}
+
+// value: a page, loading until the engine first answers it; then each document it answers, the last one kept while
+// value: the engine cannot be read, and unread, with why, while it was never read.
+function reading(
+    link: Link,
+    asked: Readonly<Record<string, unknown>>,
+    heard: (read: PageRead) => void,
+): () => void {
+    let last: PageRead | undefined;
+    heard({ state: 'loading' });
+    return watched(link, 'pages.read', asked, (told) => {
+        if (told.kind === 'answer' && isRead(told.answer)) {
+            last = told.answer;
+            heard(last);
+            return;
+        }
+        if (last?.state === 'read') {
+            heard({ ...last, kept: true });
+            return;
+        }
+        heard(
+            told.kind === 'failure'
+                ? { marked: told.failure.code, state: 'unread', why: told.failure.when }
+                : { state: 'unread', why: why(told, 'a page') },
+        );
+    });
+}
+
 /**
  * The engine of this tree, asked through its socket by the process of the desktop: its line is `engine.status`,
  * judged by the API `extensions.list` answers, and the gateway's other reads are `navigation.read`, `pages.list` and
@@ -113,42 +186,7 @@ export function nextEngine(transport: Transport, timer: Timer): Engine {
     const link = { timer, transport };
     return {
         act: async () => await Promise.resolve({ state: 'refused', why: UNMADE }),
-        follow: (heard) => {
-            let status: EngineLine = { state: 'connecting' };
-            let speaks: number | string | undefined;
-            let said = '';
-            const say = (): void => {
-                const line = judged(status, speaks);
-                const written = JSON.stringify(line);
-                if (written !== said) {
-                    said = written;
-                    heard(line);
-                }
-            };
-            say();
-            const stops = [
-                watched(link, 'engine.status', {}, (told) => {
-                    status = lineOf(told);
-                    say();
-                }),
-                watched(link, 'extensions.list', {}, (told) => {
-                    const given = told.kind === 'answer' && isObject(told.answer) ? told.answer.api : undefined;
-                    if (typeof given === 'number') {
-                        speaks = given;
-                    } else if (told.kind === 'failure') {
-                        speaks = told.failure.when;
-                    } else if (told.kind === 'answer') {
-                        speaks = 'the engine answered a list of its extensions this desktop cannot read';
-                    }
-                    say();
-                }),
-            ];
-            return () => {
-                for (const stop of stops) {
-                    stop();
-                }
-            };
-        },
+        follow: (heard) => following(link, heard),
         list: (heard) =>
             watched(link, 'pages.list', {}, (told) => {
                 const pages =
@@ -166,31 +204,18 @@ export function nextEngine(transport: Transport, timer: Timer): Engine {
                 } else if (!read) {
                     heard({
                         agent: [],
-                        machine: [{ entries: [], title: 'Machines', unread: { why: why(told, 'a tree') } }],
+                        machine: [
+                            {
+                                entries: [],
+                                title: 'Machines',
+                                unread: { why: why(told, 'a tree') },
+                            },
+                        ],
                         os: [],
                     });
                 }
             });
         },
-        read: (page, asked, heard) => {
-            let last: PageRead | undefined;
-            heard({ state: 'loading' });
-            return watched(link, 'pages.read', input(page, asked), (told) => {
-                if (told.kind === 'answer' && isRead(told.answer)) {
-                    last = told.answer;
-                    heard(last);
-                    return;
-                }
-                if (last?.state === 'read') {
-                    heard({ ...last, kept: true });
-                    return;
-                }
-                heard(
-                    told.kind === 'failure'
-                        ? { marked: told.failure.code, state: 'unread', why: told.failure.when }
-                        : { state: 'unread', why: why(told, 'a page') },
-                );
-            });
-        },
+        read: (page, asked, heard) => reading(link, input(page, asked), heard),
     };
 }

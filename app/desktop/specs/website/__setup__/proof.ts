@@ -13,12 +13,7 @@ import {
 } from '../../../src/infrastructure/outbound/replaced-engine/replayed.ts';
 import { shell } from '../../../src/infrastructure/outbound/shell/macos.ts';
 import { demoed } from './demoed.ts';
-import {
-    lostTransport,
-    olderTransport,
-    recordedTransport,
-    recordingEngine,
-} from './recorded.ts';
+import { lostTransport, olderTransport, recordedTransport, recordingEngine } from './recorded.ts';
 
 // invariant: a proof draws the demo, as a launch does, unless its page asks for a recording, played back in place of
 // invariant: an engine: `?source=recording` is the recording of the engine of this tree drawn as it is, with no socket

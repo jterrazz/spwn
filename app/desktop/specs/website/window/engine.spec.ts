@@ -8,6 +8,16 @@ import { website } from '../website.specification.ts';
 // value: tree, over the socket its recording plays, the one `app/specs` writes from what the program answers.
 const ENGINE = '/proof.html?source=engine&page=machine/activity';
 
+// value: Activity drawn over a source, once its rows by machine are.
+async function activity(source: string): ReturnType<typeof website.visit> {
+    return await website.visit(
+        `/proof.html?source=${source}&page=machine/activity`,
+        async (visitor) => {
+            await visitor.see(within(table('By machine'), content('lab')));
+        },
+    );
+}
+
 describe('engine', () => {
     test('draws Activity as the engine answered it: a row per machine, the stopped one not read, and no demo', async () => {
         // Given - the desktop on the engine of this tree, opened on Activity
@@ -27,13 +37,9 @@ describe('engine', () => {
 
     test('draws the same page from the recording as from the engine that answers it', async () => {
         // Given - the recording drawn as it is, and the engine on a socket that answers the recording
-        const seen = async (source: string) =>
-            await website.visit(`/proof.html?source=${source}&page=machine/activity`, async (visitor) => {
-                // When - the page and its rows by machine are drawn
-                await visitor.see(within(table('By machine'), content('lab')));
-            });
-        const recording = await seen('recording');
-        const engine = await seen('engine');
+        // When - the page of each and its rows by machine are drawn
+        const recording = await activity('recording');
+        const engine = await activity('engine');
 
         // Then - the two are the same document, word for word, with nothing refused on either
         expect(engine.content.text).toBe(recording.content.text);

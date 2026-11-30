@@ -87,6 +87,9 @@ export const olderTransport: Transport = playing((call, input) => {
         : written(told(call, input));
 });
 
+// value: what stops a read of the recording: nothing, since it is given once.
+const none = (): undefined => undefined;
+
 function answered(call: string, input: unknown): unknown {
     const line = told(call, input);
     return typeof line === 'object' && line !== null && 'answer' in line ? line.answer : undefined;
@@ -109,7 +112,6 @@ function isRead(value: unknown): value is PageRead {
  * the answers the recording holds, given as they are. A page it holds no answer for is absent, and no call is made.
  */
 export function recordingEngine(): Engine {
-    const none = (): undefined => undefined;
     return {
         act: async () =>
             await Promise.resolve({ state: 'refused', why: 'A recording makes no call.' }),
@@ -119,7 +121,8 @@ export function recordingEngine(): Engine {
         },
         list: (heard) => {
             const list = answered('pages.list', {});
-            const pages = typeof list === 'object' && list !== null && 'pages' in list ? list.pages : [];
+            const pages =
+                typeof list === 'object' && list !== null && 'pages' in list ? list.pages : [];
             if (isListed(pages)) {
                 heard(pages);
             }
