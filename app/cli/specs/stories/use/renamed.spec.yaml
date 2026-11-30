@@ -1,6 +1,6 @@
-description: a terminal whose choice a rename could not rewrite follows the machine to its new name and says so first, then the header names the new one
+description: a terminal follows a machine renamed while its choice was held, and says so first
 
-fixture: ../__fixtures__/use-renamed/
+fixture: ./__fixtures__/use-renamed/
 
 runs:
     - command: sandboxes list
