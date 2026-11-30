@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"slices"
 	"sync"
 
@@ -62,7 +63,7 @@ var spaces = engine.Spaces{
 		fleet, images := machine.Replaced(system.Programs(), reach.Variable, shown), image.Released()
 		if machine.Composes(reach.Values[machine.Section.Name]) {
 			open := opener(reach.Data)
-			fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest)
+			fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Variable))
 			images = image.Own(open, reach.Shelf, reach.Now)
 		}
 		return engine.Fleet{
@@ -109,6 +110,23 @@ func opener(data string) func(ctx context.Context) (guests.Hypervisor, error) {
 		}
 		opened = composed
 		return opened, nil
+	}
+}
+
+// invariant: the home a machine shares folders of is the owner's, read from the one variable the engine reads it by,
+// absolute and written clean, and opened as a folder of `core/engine/system`, whose door reaches nothing past it and
+// follows no link; a home that is not one shares nothing.
+func homed(variable func(name string) (string, bool)) func(ctx context.Context) (machine.Home, error) {
+	return func(context.Context) (machine.Home, error) {
+		home, set := variable("HOME")
+		if !set || !filepath.IsAbs(home) || filepath.Clean(home) != home {
+			return machine.Home{}, machines.BadMount.Of("the home " + home)
+		}
+		files, err := system.Folder(home)
+		if err != nil {
+			return machine.Home{}, err
+		}
+		return machine.Home{Path: home, Files: files}, nil
 	}
 }
 

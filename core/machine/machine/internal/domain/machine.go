@@ -1,7 +1,9 @@
 package domain
 
 import (
+	"path"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -35,12 +37,52 @@ type Size struct {
 	Disk   int
 }
 
-// value: a machine to make: its name, the image it is made from, the size it is given, and whether it is a throwaway.
+// value: a machine to make: its name, the image it is made from, the size it is given, whether it is a throwaway, and
+// the folders of the owner's home it shares, each by its path from the home.
 type Order struct {
 	Name      string
 	Image     string
 	Size      Size
 	Ephemeral bool
+	Mounts    []string
+}
+
+// value: the folders of a home no machine shares, each with all it holds: keys, the Mac's own data, and the roots the
+// system gives a program, which hold this program's tree, whose data holds the disks of the machines, and the
+// released Spwn's. A folder that holds one of them is refused too, so the home is never shared whole.
+var Unshared = []string{".ssh", ".gnupg", "Library", ".config", ".local"}
+
+var mountWord = regexp.MustCompile(`^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$`)
+
+// invariant: the folders a machine shares are written apart by commas, each a clean path from the home in letters,
+// digits, `.`, `_` and `-` alone, never `.`, `..`, absolute or climbing, never one of unshared nor inside nor above
+// one, compared caseless as a Mac reads them; no two share a folder or the last name the guest mounts it by. Empty
+// shares nothing.
+func Mounts(raw string, unshared []string) ([]string, error) {
+	if raw == "" {
+		return nil, nil
+	}
+	var folders []string
+	tags := map[string]bool{}
+	for _, folder := range strings.Split(raw, ",") {
+		if !mountWord.MatchString(folder) || path.Clean(folder) != folder || slices.ContainsFunc(strings.Split(folder, "/"), func(word string) bool { return word == "." || word == ".." }) {
+			return nil, contract.BadMount.Of(folder)
+		}
+		at := strings.ToLower(folder)
+		for _, kept := range unshared {
+			kept = strings.ToLower(kept)
+			if at == kept || strings.HasPrefix(at, kept+"/") || strings.HasPrefix(kept, at+"/") {
+				return nil, contract.BadMount.Of(folder)
+			}
+		}
+		tag := strings.ToLower(path.Base(folder))
+		if tags[tag] {
+			return nil, contract.BadMount.Of(folder)
+		}
+		tags[tag] = true
+		folders = append(folders, folder)
+	}
+	return folders, nil
 }
 
 // value: the smallest disk a machine running macOS is given, in gigabytes, whatever its image says.

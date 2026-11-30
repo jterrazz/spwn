@@ -90,6 +90,7 @@ option machines create --for
 option machines create --cpus
 option machines create --memory
 option machines create --disk
+option machines create --mount
 option machines create --network
 option machines create --no-start
 refusal machines create not-open
@@ -461,6 +462,7 @@ failure link.undescribed
 failure link.unopened
 failure machine.already-running
 failure machine.bad-lines
+failure machine.bad-mount
 failure machine.bad-name
 failure machine.bad-size
 failure machine.host-failed

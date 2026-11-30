@@ -89,6 +89,7 @@ publishes:
             - { name: cpus, as: option, takes: number }
             - { name: memory, as: option, takes: size }
             - { name: disk, as: option, takes: size }
+            - { name: mount, as: option, takes: text, grammar: free }
             - { name: network, as: option, takes: text, grammar: free, owed: true }
             - { name: no-start, as: switch, owed: true }
         machines.stop:
@@ -136,6 +137,7 @@ publishes:
                 machine.bad-name,
                 machine.bad-size,
                 machine.small-disk,
+                machine.bad-mount,
                 machine.taken,
                 machine.no-image,
                 machine.released,

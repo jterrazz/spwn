@@ -126,6 +126,7 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 		{"machines.list", "the fleet after the makes", onHost, []string{"machines", "list"}, 0, `{"machines":[{"name":"dev","state":"stopped"},{"name":"new","state":"stopped","disk":50}]}` + "\n", ""},
 
 		{"machines.create", "machine.bad-size", onHost, []string{"machines", "create", "box", "--image", "base", "--memory", "8X"}, 2, "", "machine.bad-size: 8X"},
+		{"machines.create", "machine.bad-mount", onHost, []string{"machines", "create", "box", "--image", "base", "--mount", ".ssh"}, 2, "", "machine.bad-mount: .ssh"},
 		{"machines.create", "machine.small-disk", onHost, []string{"machines", "create", "box", "--image", "base", "--disk", "10G"}, 2, "", "machine.small-disk: box: 10G asked, 50G at least"},
 		{"machines.create", "done, a throwaway", onHost, []string{"machines", "create", "tmp", "--image", "base", "--ephemeral"}, 0, `{"name":"tmp","state":"stopped","disk":50,"ephemeral":true}` + "\n", ""},
 

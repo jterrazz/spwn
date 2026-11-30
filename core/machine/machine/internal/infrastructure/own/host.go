@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"path"
 	"slices"
 	"time"
 
@@ -31,6 +32,44 @@ type Host struct {
 	// value: the port of root in a guest, over the guest's own run, as `core/engine/system` gives it; none sends no
 	// poweroff, so every stop is the hard stop.
 	Root func(name string, made bool, run func(ctx context.Context, argv []string) (systemcontract.Ran, error)) systemcontract.RootPort
+	// value: the owner's home, the only place a machine shares a folder of: its absolute path, and the door of its
+	// files, which reaches a folder by its path from the home with no link followed. None shares nothing.
+	Home func(ctx context.Context) (Home, error)
+	// value: the folders of the home no machine shares, nor one above them, read again at each start.
+	Unshared []string
+}
+
+// value: the owner's home as a share is read through: where it is, and the door of its files.
+type Home struct {
+	Path  string
+	Files systemcontract.Files
+}
+
+// invariant: a folder is shared only once the door of the home reached it as a folder by its path, with no link on
+// the way; it is then handed to the run by the home's path and its own, under its last name as its tag. A folder the
+// door does not reach is `contract.BadMount`, and nothing is shared.
+func (h *Host) shares(ctx context.Context, mounts []string) ([]hypervisor.Share, error) {
+	if len(mounts) == 0 {
+		return nil, nil
+	}
+	if h.Home == nil {
+		return nil, contract.BadMount.Of(mounts[0])
+	}
+	home, err := h.Home(ctx)
+	if err != nil {
+		return nil, err
+	}
+	shares := make([]hypervisor.Share, len(mounts))
+	for i, folder := range mounts {
+		if _, err := domain.Mounts(folder, h.Unshared); err != nil {
+			return nil, err
+		}
+		if _, err := home.Files.List(ctx, folder); err != nil {
+			return nil, contract.BadMount.Because(folder, err)
+		}
+		shares[i] = hypervisor.Share{Folder: path.Join(home.Path, folder), Tag: path.Base(folder)}
+	}
+	return shares, nil
 }
 
 // invariant: the fleet is the guests that hold a record: a guest of the folder with no record was made by hand and
@@ -72,13 +111,22 @@ func (h *Host) Machines(ctx context.Context) ([]domain.Machine, error) {
 }
 
 // invariant: a machine is started behind the Mac: a start onto the network takes the lockdown its image declares,
-// which no image of this build declares yet.
+// which no image of this build declares yet. It shares the folders its record names, each read again by the door of
+// the home at this start, so a folder swapped for a link since its create is refused and nothing boots.
 func (h *Host) Start(ctx context.Context, name string) error {
 	opened, err := h.Open(ctx)
 	if err != nil {
 		return err
 	}
-	return opened.Start(ctx, name, hypervisor.Behind, nil, nil)
+	kept, _, err := h.Book.Get(ctx, name)
+	if err != nil {
+		return err
+	}
+	shares, err := h.shares(ctx, kept.Mounts)
+	if err != nil {
+		return err
+	}
+	return opened.Start(ctx, name, hypervisor.Behind, nil, shares)
 }
 
 // invariant: a machine is stopped by its own shutdown first: its poweroff line is sent through its dial, and a guest
@@ -189,11 +237,14 @@ func (h *Host) Create(ctx context.Context, order domain.Order) error {
 			return err
 		}
 	}
+	if _, err := h.shares(ctx, order.Mounts); err != nil {
+		return err
+	}
 	err = h.Book.Amend(ctx, name, func(_ Record, found bool) ([]byte, error) {
 		if found {
 			return nil, contract.Taken.Of(name)
 		}
-		return Written(Record{Name: name, Image: image, System: unread, Made: h.Clock().UTC().Format(time.RFC3339), Ephemeral: order.Ephemeral})
+		return Written(Record{Name: name, Image: image, System: unread, Made: h.Clock().UTC().Format(time.RFC3339), Ephemeral: order.Ephemeral, Mounts: order.Mounts})
 	})
 	if err != nil {
 		return err

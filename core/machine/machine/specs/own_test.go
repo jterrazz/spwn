@@ -3,6 +3,7 @@ package specs_test
 import (
 	"context"
 	"errors"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -127,7 +128,7 @@ func TestAMachineTheEngineMadeIsRecordedAsSpwns(t *testing.T) {
 		t.Errorf("Made(dev) = %v, %v; want true", spwns, err)
 	}
 	kept, found, err := host.Book.Get(ctx, "dev")
-	if want := (own.Record{Name: "dev", Image: "sequoia", System: "macos", Made: "2026-11-30T09:00:00Z"}); !found || err != nil || kept != want {
+	if want := (own.Record{Name: "dev", Image: "sequoia", System: "macos", Made: "2026-11-30T09:00:00Z"}); !found || err != nil || !reflect.DeepEqual(kept, want) {
 		t.Errorf("the record = %+v, %v, %v; want %+v", kept, found, err, want)
 	}
 	if err := host.Create(ctx, domain.Order{Name: "lab", Image: "gone"}); code(err) != string(contract.NoImage.Code) {

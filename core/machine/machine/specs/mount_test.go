@@ -1,0 +1,116 @@
+package specs_test
+
+import (
+	"context"
+	"slices"
+	"strings"
+	"testing"
+
+	system "spwn.sh/core/engine/system/contract"
+	systemfake "spwn.sh/core/engine/system/specs/fake"
+	"spwn.sh/core/kernel/command"
+	"spwn.sh/core/kernel/record"
+	guests "spwn.sh/core/machine/hypervisor/contract"
+	hypervisorfake "spwn.sh/core/machine/hypervisor/specs/fake"
+	"spwn.sh/core/machine/machine"
+	"spwn.sh/core/machine/machine/contract"
+	"spwn.sh/core/machine/machine/internal/domain"
+	"spwn.sh/core/machine/machine/internal/infrastructure/own"
+	"spwn.sh/core/machine/machine/specs/fake"
+)
+
+// value: a home whose door reaches its folders as the fake does, except the ones named as links, which it refuses as
+// the real door refuses a link on the way.
+type linked struct {
+	*systemfake.Files
+	links []string
+}
+
+func (l *linked) List(ctx context.Context, folder string) ([]string, error) {
+	if slices.Contains(l.links, folder) {
+		return nil, system.Link.Of(folder)
+	}
+	return l.Files.List(ctx, folder)
+}
+
+func housed(home string, files system.Files) func(context.Context) (own.Home, error) {
+	return func(context.Context) (own.Home, error) {
+		return own.Home{Path: home, Files: files}, nil
+	}
+}
+
+// invariant: a machine shares the folders of the home it was made with, read again by the door of the home at each
+// start, each handed to the run by its absolute path under its last name; a folder the door does not reach, a link
+// above all, is refused at the create and leaves no record, and one swapped for a link since is refused at the start,
+// and nothing boots.
+func TestAMachineSharesTheFoldersOfTheHomeItWasMadeWith(t *testing.T) {
+	ctx := context.Background()
+	files := &linked{Files: systemfake.NewFiles()}
+	files.Folder("code/app")
+	files.Folder("notes")
+	technology := hypervisorfake.New(guests.Guest{Name: "base"})
+	shelf := record.InProcess()
+	host := owned(technology, shelf)
+	home := t.TempDir()
+	host.Home, host.Unshared = housed(home, files), machine.Unshared
+
+	if err := host.Create(ctx, domain.Order{Name: "dev", Image: "base", Mounts: []string{"code/app", "notes"}}); err != nil {
+		t.Fatal(err)
+	}
+	if kept, _, err := host.Book.Get(ctx, "dev"); err != nil || !slices.Equal(kept.Mounts, []string{"code/app", "notes"}) {
+		t.Errorf("the record's mounts = %q, %v; want code/app and notes", kept.Mounts, err)
+	}
+	if err := host.Start(ctx, "dev"); err != nil {
+		t.Fatal(err)
+	}
+	if asked, want := technology.Asked(), "boot dev share "+home+"/code/app app share "+home+"/notes notes"; !slices.Contains(asked, want) {
+		t.Errorf("the hypervisor was asked %q; want %q", asked, want)
+	}
+
+	if err := host.Create(ctx, domain.Order{Name: "lab", Image: "base", Mounts: []string{"gone"}}); code(err) != string(contract.BadMount.Code) {
+		t.Errorf("Create sharing a folder not there = %v; want %s", err, contract.BadMount.Code)
+	}
+	files.Folder("code/link")
+	files.links = []string{"code/link"}
+	if err := host.Create(ctx, domain.Order{Name: "lab", Image: "base", Mounts: []string{"code/link"}}); code(err) != string(contract.BadMount.Code) {
+		t.Errorf("Create sharing a link = %v; want %s", err, contract.BadMount.Code)
+	}
+	if spwns, err := host.Made(ctx, "lab"); spwns || err != nil {
+		t.Errorf("Made(lab) after a refused share = %v, %v; want no record", spwns, err)
+	}
+
+	if err := host.Stop(ctx, "dev"); err != nil {
+		t.Fatal(err)
+	}
+	files.links = []string{"notes"}
+	before := len(technology.Asked())
+	if err := host.Start(ctx, "dev"); code(err) != string(contract.BadMount.Code) {
+		t.Errorf("Start of a machine whose folder is a link now = %v; want %s", err, contract.BadMount.Code)
+	}
+	if asked := technology.Asked()[before:]; len(asked) != 0 {
+		t.Errorf("a refused share asked the hypervisor %q; want nothing booted", asked)
+	}
+}
+
+// invariant: a folder is shared only by its path from the home: the home whole, a path that climbs or starts at the
+// root, a folder of keys, of the Mac's own data or of a Spwn's tree, one above them, caseless, and two folders of one
+// last name are refused before the host is asked.
+func TestOnlyAFolderInsideTheHomeAndOutsideWhatItKeepsIsShared(t *testing.T) {
+	refused := []string{".", "..", "/etc", "a/../b", "a//b", "code/", ".ssh", ".SSH/keys", ".gnupg", "library/Keychains", ".local", ".local/state", ".config", ".local/share/spwn-next/vms", "code/app,other/app", "code/app,code/app", "a:b", "a,,b", "my notes"}
+	for _, kept := range machine.Unshared {
+		refused = append(refused, kept, kept+"/inside")
+	}
+	for _, mount := range refused {
+		host := fake.New()
+		calls := machine.Over(host, nil).Calls
+		exit, answered, refused := command.Program{Name: "spwn", Calls: calls}.Told(context.Background(), []string{"machines", "create", "box", "--mount", mount})
+		if exit != 2 || answered != "" || !strings.HasPrefix(refused, "machine.bad-mount") {
+			t.Errorf("--mount %q: exit %d, answered %q, refused %q; want machine.bad-mount", mount, exit, answered, refused)
+		}
+	}
+	host := fake.New()
+	exit, answered, _ := command.Program{Name: "spwn", Calls: machine.Over(host, nil).Calls}.Told(context.Background(), []string{"machines", "create", "box", "--mount", "code/app,notes,Documents/work"})
+	if exit != 0 || answered != `{"name":"box","state":"stopped"}`+"\n" {
+		t.Errorf("--mount of three folders of the home: exit %d, answered %q; want made", exit, answered)
+	}
+}

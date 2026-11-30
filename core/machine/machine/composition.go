@@ -2,6 +2,7 @@ package machine
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	system "spwn.sh/core/engine/system/contract"
@@ -12,6 +13,7 @@ import (
 	"spwn.sh/core/machine/machine/contract"
 	"spwn.sh/core/machine/machine/internal/application"
 	"spwn.sh/core/machine/machine/internal/application/gateway"
+	"spwn.sh/core/machine/machine/internal/domain"
 	"spwn.sh/core/machine/machine/internal/infrastructure/own"
 	"spwn.sh/core/machine/machine/internal/infrastructure/replaced"
 )
@@ -54,18 +56,26 @@ func Composes(values configuration.Values) bool {
 // machine of its key on this Mac, never readable from inside the machine.
 var Store = own.Store
 
+// value: the owner's home as a machine shares a folder of it: its absolute path, and the door of its files.
+type Home = own.Home
+
 // value: the machines the engine makes itself, on the hypervisor open answers, each known by its record kept on
 // shelf, the memory of the engine: what a program composes only where its configuration says so.
-// The port of root in a guest, root, is the one a stop sends the guest's own poweroff through.
-func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf record.Shelf, clock func() time.Time, pages []contract.Page, root func(name string, made bool, run func(ctx context.Context, argv []string) (system.Ran, error)) system.RootPort) Fleet {
-	host := &own.Host{Open: open, Book: record.Open(own.Store, own.Document, shelf), Clock: clock, Root: root}
+// The port of root in a guest, root, is the one a stop sends the guest's own poweroff through; home is the owner's
+// home, the only place a machine shares a folder of.
+func Own(open func(ctx context.Context) (hypervisor.Hypervisor, error), shelf record.Shelf, clock func() time.Time, pages []contract.Page, root func(name string, made bool, run func(ctx context.Context, argv []string) (system.Ran, error)) system.RootPort, home func(ctx context.Context) (Home, error)) Fleet {
+	host := &own.Host{Open: open, Book: record.Open(own.Store, own.Document, shelf), Clock: clock, Root: root, Home: home, Unshared: Unshared}
 	fleet := Over(host, pages)
 	fleet.made = host.Made
 	return fleet
 }
 
+// value: the folders of the owner's home no machine shares, nor one above them: keys, the Mac's own data, and the
+// roots that hold this program's tree and the released Spwn's.
+var Unshared = slices.Clone(domain.Unshared)
+
 func Over(host gateway.Host, pages []contract.Page) Fleet {
-	machines := application.Machines{Host: host, Pages: pages}
+	machines := application.Machines{Host: host, Pages: pages, Unshared: Unshared}
 	return Fleet{machines: machines, made: unmade, Calls: []call.Handler{
 		call.Bind(contract.List, machines.List),
 		call.Bind(contract.Read, machines.Read),

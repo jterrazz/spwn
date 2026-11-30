@@ -21,6 +21,8 @@ type Machines struct {
 	// invariant: the pages are handed in when the program is composed, and answered as they came: no page is known
 	// here by name.
 	Pages []contract.Page
+	// value: the folders of a home no machine shares, nor one above them.
+	Unshared []string
 }
 
 func (m Machines) Read(ctx context.Context, in contract.NameInput) (contract.Detail, error) {
@@ -215,7 +217,11 @@ func (m Machines) Create(ctx context.Context, in contract.CreateInput) (contract
 	if err != nil {
 		return contract.Machine{}, err
 	}
-	if err := m.Host.Create(ctx, domain.Order{Name: name, Image: in.Image, Size: size, Ephemeral: in.Ephemeral == "true"}); err != nil {
+	mounts, err := domain.Mounts(in.Mount, m.Unshared)
+	if err != nil {
+		return contract.Machine{}, err
+	}
+	if err := m.Host.Create(ctx, domain.Order{Name: name, Image: in.Image, Size: size, Ephemeral: in.Ephemeral == "true", Mounts: mounts}); err != nil {
 		return contract.Machine{}, hosted(name, err)
 	}
 	fleet, err := m.Host.Machines(ctx)
@@ -263,7 +269,7 @@ func (m Machines) Delete(ctx context.Context, in contract.NameInput) (contract.D
 }
 
 // value: the refusals a host says in the words of this brick, which are answered as they are.
-var said = []failure.Mode{contract.Released, contract.Taken, contract.NoImage, contract.NoMachine, contract.Running, contract.SmallDisk}
+var said = []failure.Mode{contract.Released, contract.Taken, contract.NoImage, contract.NoMachine, contract.Running, contract.SmallDisk, contract.BadMount}
 
 // invariant: a host that refuses to act on a machine another program runs, or refuses in the words of this brick,
 // says so in its own words; any other failure of the host is the host's.

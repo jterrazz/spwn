@@ -90,13 +90,14 @@ type CreateInput struct {
 	CPUs      string `json:"cpus" call:"flag" help:"processors; the image's when left out"`
 	Memory    string `json:"memory" call:"flag" help:"memory, like 8G; the image's when left out"`
 	Disk      string `json:"disk" call:"flag" help:"disk, like 256G, never under the image's; the image's when left out"`
+	Mount     string `json:"mount" call:"flag" help:"folders of your home it shares at each start, by their path from it, apart by commas, like code/app,notes; never the home whole, a link, nor a folder of keys or of Spwn"`
 }
 
 var Create = call.Declaration[CreateInput, Machine]{
 	Name:    "machines.create",
 	Summary: "Make a machine from an image of this Mac, stopped, kept unless it is a throwaway.",
 	Example: "machines create dev --image base-ubuntu --disk 100G",
-	Errors:  []failure.Mode{BadName, BadSize, SmallDisk, Taken, NoImage, Released, HostFailed},
+	Errors:  []failure.Mode{BadName, BadSize, SmallDisk, BadMount, Taken, NoImage, Released, HostFailed},
 }
 
 type EditInput struct {
