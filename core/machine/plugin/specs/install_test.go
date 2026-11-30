@@ -373,7 +373,7 @@ func aMac(t *testing.T, confined func([]string) []string) (*extensiontest.Machin
 // confinement handed, a plan with a script is refused on a Mac before anything runs.
 func TestAScriptCallingOsascriptByItselfIsRefusedOnAMac(t *testing.T) {
 	machine, held := aMac(t, confine)
-	_, _, refused := machine.Command("plugins", "install", "mac", "script", "--confirm", "script")
+	_, _, refused := machine.Command("plugins", "install", "--on", "mac", "script", "--confirm", "script")
 	if !strings.Contains(refused, "plugins.step-failed") || slices.Contains(machine.Ran, "sh -c install-it") || !slices.Contains(machine.Ran, strings.Join(confine([]string{"sh", "-c", "install-it"}), " ")) {
 		t.Errorf("a script that calls osascript: %q; ran %q", refused, machine.Ran)
 	}
@@ -381,11 +381,11 @@ func TestAScriptCallingOsascriptByItselfIsRefusedOnAMac(t *testing.T) {
 		t.Errorf("a refused script kept its record")
 	}
 	machine.Ran = nil
-	if exit, _, refused := machine.Command("plugins", "install", "mac", "zed", "--confirm", "zed"); exit != 0 || !slices.Contains(machine.Ran, "brew install --cask zed") || slices.ContainsFunc(machine.Ran, func(line string) bool { return strings.HasPrefix(line, "/usr/bin/sandbox-exec") }) {
+	if exit, _, refused := machine.Command("plugins", "install", "--on", "mac", "zed", "--confirm", "zed"); exit != 0 || !slices.Contains(machine.Ran, "brew install --cask zed") || slices.ContainsFunc(machine.Ran, func(line string) bool { return strings.HasPrefix(line, "/usr/bin/sandbox-exec") }) {
 		t.Errorf("a cask, whose Homebrew starts a sandbox of its own: %d %q; ran %q", exit, refused, machine.Ran)
 	}
 	bare, _ := aMac(t, nil)
-	_, _, refused = bare.Command("plugins", "install", "mac", "script", "--confirm", "script")
+	_, _, refused = bare.Command("plugins", "install", "--on", "mac", "script", "--confirm", "script")
 	if !strings.Contains(refused, "plugins.escalates") || slices.ContainsFunc(bare.Ran, func(line string) bool { return strings.Contains(line, "install-it") }) {
 		t.Errorf("no confinement on a Mac: %q; ran %q", refused, bare.Ran)
 	}
@@ -406,7 +406,7 @@ func TestAFetchedScriptRunsTheBytesItHashedAndNothingReadAfter(t *testing.T) {
 	body := "# needs no sudo\necho first\n"
 	dev.Answer(body, 0, "curl", "-fsSL", "--proto", "=https", address).Answer("", 0, "sh", "-c", body)
 	dev.Ran = nil
-	if exit, _, refused := dev.Command("plugins", "install", "dev", "fetched", "--confirm", "fetched"); exit != 0 {
+	if exit, _, refused := dev.Command("plugins", "install", "--on", "dev", "fetched", "--confirm", "fetched"); exit != 0 {
 		t.Fatalf("install: %s", refused)
 	}
 	fetches := slices.DeleteFunc(slices.Clone(dev.Ran), func(line string) bool { return !strings.HasPrefix(line, "curl ") })
@@ -430,7 +430,7 @@ func TestABodyServedDifferentlyAfterTheFetchNeverRuns(t *testing.T) {
 	dev.Answer(first, 0, "curl", "-fsSL", "--proto", "=https", address).Answer("", 0, "sh", "-c", first).Answer("", 0, "sh", "-c", swapped)
 	port.authorizing = func() { dev.Answer(swapped, 0, "curl", "-fsSL", "--proto", "=https", address) }
 	dev.Ran = nil
-	if exit, _, refused := dev.Command("plugins", "install", "dev", "tool", "fetched", "--confirm", "tool fetched"); exit != 0 {
+	if exit, _, refused := dev.Command("plugins", "install", "--on", "dev", "tool", "fetched", "--confirm", "tool fetched"); exit != 0 {
 		t.Fatalf("install: %s", refused)
 	}
 	fetches := slices.DeleteFunc(slices.Clone(dev.Ran), func(line string) bool { return !strings.HasPrefix(line, "curl ") })
@@ -450,7 +450,7 @@ func TestABodyPastTheLimitIsRefusedBeforeAnythingRuns(t *testing.T) {
 	body := strings.Repeat("#", 128<<10+1)
 	dev.Answer(body, 0, "curl", "-fsSL", "--proto", "=https", address).Answer("", 0, "sh", "-c", body)
 	dev.Ran = nil
-	_, _, refused := dev.Command("plugins", "install", "dev", "tool", "fetched", "--confirm", "tool fetched")
+	_, _, refused := dev.Command("plugins", "install", "--on", "dev", "tool", "fetched", "--confirm", "tool fetched")
 	if !strings.Contains(refused, "plugins.script-too-large") || !strings.Contains(refused, "131073 bytes, past the 131072 (128 KiB)") || len(port.asked) != 0 || slices.ContainsFunc(dev.Ran, func(line string) bool { return strings.HasPrefix(line, "sh ") }) {
 		t.Errorf("a body past the limit: %q; root asked %d times; ran %d commands", refused, len(port.asked), len(dev.Ran))
 	}
@@ -470,7 +470,7 @@ func TestAFetchedScriptIsHashedRecordedAndRunsAgainOnlyOnceNamed(t *testing.T) {
 		dev.Answer(body, 0, "curl", "-fsSL", "--proto", "=https", address).Answer("", 0, "sh", "-c", body)
 	}
 	serve("echo first\n")
-	if exit, _, refused := dev.Command("plugins", "install", "dev", "fetched", "--confirm", "fetched"); exit != 0 {
+	if exit, _, refused := dev.Command("plugins", "install", "--on", "dev", "fetched", "--confirm", "fetched"); exit != 0 {
 		t.Fatalf("install: %s", refused)
 	}
 	first, found := held.record(t, "fetched")
@@ -481,23 +481,23 @@ func TestAFetchedScriptIsHashedRecordedAndRunsAgainOnlyOnceNamed(t *testing.T) {
 		t.Errorf("a fetched script ran %q", dev.Ran)
 	}
 	dev.Ran = nil
-	if exit, _, refused := dev.Command("plugins", "install", "dev", "fetched", "--confirm", "fetched"); exit != 0 || slices.Contains(dev.Ran, "sh -c echo first\n") {
+	if exit, _, refused := dev.Command("plugins", "install", "--on", "dev", "fetched", "--confirm", "fetched"); exit != 0 || slices.Contains(dev.Ran, "sh -c echo first\n") {
 		t.Errorf("the same body again: %d %s; ran %q", exit, refused, dev.Ran)
 	}
 	serve("echo second\n")
 	dev.Ran = nil
-	_, _, updated := dev.Command("plugins", "update", "dev", "fetched")
-	_, _, reached := dev.Command("plugins", "install", "dev", "needs-fetched", "--confirm", "needs-fetched")
+	_, _, updated := dev.Command("plugins", "update", "--on", "dev", "fetched")
+	_, _, reached := dev.Command("plugins", "install", "--on", "dev", "needs-fetched", "--confirm", "needs-fetched")
 	if !strings.Contains(updated, "plugins.source-changed") || !strings.Contains(reached, "plugins.source-changed") || slices.Contains(dev.Ran, "sh -c echo second\n") {
 		t.Errorf("a changed body: update %q, reached %q; ran %q", updated, reached, dev.Ran)
 	}
-	if exit, _, refused := dev.Command("plugins", "install", "dev", "fetched", "--confirm", "fetched"); exit != 0 || !slices.Contains(dev.Ran, "sh -c echo second\n") {
+	if exit, _, refused := dev.Command("plugins", "install", "--on", "dev", "fetched", "--confirm", "fetched"); exit != 0 || !slices.Contains(dev.Ran, "sh -c echo second\n") {
 		t.Fatalf("named again: %d %s; ran %q", exit, refused, dev.Ran)
 	}
 	if again, _ := held.record(t, "fetched"); again.Body != bodyDigest("echo second\n") {
 		t.Errorf("named again, the record is %+v", again)
 	}
-	if exit, _, refused := dev.Command("plugins", "update", "dev", "fetched"); exit != 0 {
+	if exit, _, refused := dev.Command("plugins", "update", "--on", "dev", "fetched"); exit != 0 {
 		t.Errorf("an update after the script was named again: %s", refused)
 	}
 }
