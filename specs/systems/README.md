@@ -44,6 +44,7 @@ Four programs are modelled: `git config`, a key of the global file, of a section
 
 ## Not here yet
 
+- A real run on macOS: the new Mac mini runs two macOS guests at most, a limit of its hypervisor ("The number of VMs exceeds the system limit", 2026-11-30), and both were taken when the first run was made, so the cases of `git`, `mkdir` and `rm`, attested on Ubuntu 24.04, and those of `tart`, a program of the Mac alone, wait in `pending.txt` for a run with `SYSTEM=macos`, which needs `tart` on the guest's `PATH`.
 - A real run that makes its own guests: today's engine makes them, so `MACHINES=` names its command, until the new engine's own guests run in an account of their own (the REAL lot).
 - The silent refusals of git (a key read or unset that the file does not hold exits 1 or 5 and prints nothing): the case grammar refuses a non-zero exit with no stream, so until a `system` kind of the framework takes them, the model answers those runs as unproven.
 - The real side of `Keyed`: the fake reads a keyed claim's output in order (`systems.go`, `Machine.Run`), so the real adapter that reads `tart list --format json`, written in S4-02 and S4-03, owes the same `program.Keyed` on what the real `tart` printed before it is held to a case.
