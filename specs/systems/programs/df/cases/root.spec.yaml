@@ -1,0 +1,9 @@
+description: the disk the root folder is on, in kibibytes, the share used rounded up
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -Pk /
+      exit: 0
+      stdout: |
+          Filesystem     1024-blocks      Used Available Capacity Mounted on
+          /dev/root         30298176   4862140  25436036      17% /

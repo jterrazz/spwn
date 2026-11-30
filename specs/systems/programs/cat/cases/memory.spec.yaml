@@ -1,0 +1,10 @@
+description: the memory of a Linux kernel opens with all of it, what is free and what the system could hand a program, in kibibytes
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: /proc/meminfo
+      exit: 0
+      stdout: |
+          MemTotal:        4021804 kB
+          MemFree:         3145728 kB
+          MemAvailable:    3145728 kB

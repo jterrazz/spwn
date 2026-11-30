@@ -1,0 +1,8 @@
+description: the load of a Linux kernel is its three averages, then the tasks that run of all of them and the last process started
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: /proc/loadavg
+      exit: 0
+      stdout: |
+          0.52 0.58 0.59 1/100 1000

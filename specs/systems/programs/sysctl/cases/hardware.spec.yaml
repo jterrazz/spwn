@@ -1,0 +1,16 @@
+description: a Mac says its processors, its memory in bytes and its load between braces
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -n hw.ncpu
+      exit: 0
+      stdout: |
+          8
+    - command: -n hw.memsize
+      exit: 0
+      stdout: |
+          17179869184
+    - command: -n vm.loadavg
+      exit: 0
+      stdout: |
+          { 1.62 1.83 1.98 }
