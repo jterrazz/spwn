@@ -12,15 +12,16 @@ import (
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/primitives/board"
 	"spwn.sh/primitives/board/internal/domain"
+	"spwn.sh/primitives/board/specs/fake"
 )
 
 type broken struct{}
 
-func (broken) Append(string, domain.Channel, string) error {
+func (broken) Append(context.Context, string, domain.Channel, string) error {
 	return errors.New("the disk is on fire")
 }
 
-func (broken) Texts(string, domain.Channel) ([]string, bool, error) {
+func (broken) Texts(context.Context, string, domain.Channel) ([]string, bool, error) {
 	return nil, false, errors.New("the disk is on fire")
 }
 
@@ -35,12 +36,12 @@ type outcome struct {
 }
 
 // invariant: every declared outcome of every call of the board, once, through
-// the command derived from its declaration, over a real project folder. What
+// the command derived from its declaration, over the folder of a project. What
 // the command answers is exact; `PROJECT` stands for the folder of the run.
 func TestEveryDeclaredOutcomeOfTheBoard(t *testing.T) {
 	project := t.TempDir()
 	absent := filepath.Join(project, "absent")
-	onDisk, onFire := board.Compose(), board.Over(broken{})
+	onDisk, onFire := board.Compose(fake.NewFolders(project).Opens), board.Over(broken{})
 	outcomes := []outcome{
 		{"board.read", "board.no-channel", onDisk, []string{"board", "read", "general", "--project", project}, 2, "", "board.no-channel: general"},
 		{"board.post", "done", onDisk, []string{"board", "post", "general", "  the build is green ", "--project", project}, 0,

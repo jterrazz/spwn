@@ -160,8 +160,6 @@ option machines wake --no-packet
 refusal machines wake not-open
 command machinefile list
 refusal machinefile list not-open
-command machinefile plan
-option machinefile plan --file
 option machinefile plan --phase
 refusal machinefile plan not-open
 option machinefile apply --plan
@@ -491,8 +489,8 @@ failure navigation.fleet-unread
 failure navigation.unlisted
 failure navigation.unsound
 failure permissions.already-granted
-failure permissions.machine-failed
 failure permissions.no-permission
+failure permissions.not-opened
 failure record.damaged
 failure record.unfit
 failure settings.bad-value
@@ -506,6 +504,7 @@ failure system.failed
 failure system.hostile-archive
 failure system.interrupted
 failure system.link
+failure system.moved
 failure system.no-file
 failure system.no-folder
 failure system.no-program
@@ -519,5 +518,4 @@ failure system.too-large
 failure system.too-much-output
 failure system.two-names
 finding a socket is left at the place of the engine, and no engine answers on it: …
-finding the permission … is not given: the program asks for it …
 finding this check could not be read: …

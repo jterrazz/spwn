@@ -20,6 +20,8 @@ import (
 	"spwn.sh/core/engine/migrations"
 	"spwn.sh/core/engine/navigation"
 	"spwn.sh/core/engine/permissions"
+	"spwn.sh/core/engine/system"
+	systemfiles "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/channel"
@@ -158,7 +160,9 @@ type Guests struct {
 
 // value: what every part gave, collected once, for the bricks of a space that own each concept.
 type Given struct {
-	Project string
+	// value: the files of the project, read and written through the door below its folder alone, which the engine
+	// opened once as it composed: the folder it opened, known by its identity, whatever is at its path later.
+	Files   systemfiles.Files
 	Effects []effect.Effect
 	Keys    []extension.Key
 	Checks  []extension.Check
@@ -182,6 +186,9 @@ type Spaces struct {
 	Declared func(Given) Declared
 	// value: the machines the engine runs itself, kept in the folder of machines of its folder of data.
 	Guests func(data string) Guests
+	// value: the door to the programs of the Mac the engine runs on, which the engine's own bricks run through; with
+	// none, they run nothing.
+	Mac systemfiles.Runner
 }
 
 // invariant: the one place the configuration of the program is read from the process: its file and its environment.
@@ -196,7 +203,11 @@ func Compose(world World, spaces Spaces, extensions ...extension.Extension) (Cor
 		}
 		world.Project = current
 	}
-	return Over(process.Configuration{Root: world.Project}, process.Clock{}, world, spaces, extensions...)
+	folder, err := system.Folder(world.Project)
+	if err != nil {
+		return Core{}, err
+	}
+	return over(process.Configuration{Files: folder}, process.Clock{}, world, folder, spaces, extensions...)
 }
 
 // invariant: the engine holds whatever parts it is handed, none by name: the ones of the spaces and the extensions
@@ -209,6 +220,15 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	if project == "" {
 		project = "."
 	}
+	folder, err := system.Folder(project)
+	if err != nil {
+		return Core{}, err
+	}
+	return over(source, clock, world, folder, spaces, extensions...)
+}
+
+// invariant: every file of the project is read and written through the one door opened on its folder.
+func over(source Configuration, clock Clock, world World, folder systemfiles.Files, spaces Spaces, extensions ...extension.Extension) (Core, error) {
 	fleet := &reached{}
 	resolved := map[string]configuration.Values{}
 	kept := books.Histories{}
@@ -221,7 +241,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 			if err := fleet.Find(ctx, name); err != nil {
 				return nil, err
 			}
-			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: os.DirFS(project), Values: resolved[part.Name], Kept: kept, Switches: *switches}
+			handle := application.Handle{Machine: name, Fleet: fleet, Of: part, Project: folder, Values: resolved[part.Name], Kept: kept, Switches: *switches}
 			return host.Scoped(part, handle), nil
 		}
 	}
@@ -242,9 +262,8 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		}
 		held[given.Name] = true
 	}
-	consents := permissions.Compose()
 	keys = append(keys, switches.Key())
-	for _, given := range append([]extension.Extension{consents}, extensions...) {
+	for _, given := range extensions {
 		for _, key := range given.Keys {
 			keys = append(keys, extension.Key{Name: key.Name, Plan: func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
 				own, err := open(given)(ctx, m.Name())
@@ -300,7 +319,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 			}})
 		}
 	}
-	handed := Given{Project: project, Effects: world.Effects, Keys: keys, Checks: checks, Briefs: briefs, Open: open}
+	handed := Given{Files: folder, Effects: world.Effects, Keys: keys, Checks: checks, Briefs: briefs, Open: open}
 	var above []extension.Extension
 	if spaces.Parts != nil {
 		above = spaces.Parts(handed)
@@ -308,7 +327,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 	if spaces.Declared != nil {
 		switches.Declared = spaces.Declared(handed)
 	}
-	parts := slices.Concat(above, []extension.Extension{consents}, extensions)
+	parts := slices.Concat(above, extensions)
 	if err := host.Validate(parts...); err != nil {
 		return Core{}, err
 	}
@@ -389,6 +408,7 @@ func Over(source Configuration, clock Clock, world World, spaces Spaces, extensi
 		call.Bind(contract.On, switches.Turn(true)),
 		call.Bind(contract.Off, switches.Turn(false)),
 	})
+	calls = append(calls, permissions.Compose(spaces.Mac)...)
 	var shown []navigation.Page
 	for _, part := range parts {
 		calls = append(calls, host.Calls(part, open(part))...)

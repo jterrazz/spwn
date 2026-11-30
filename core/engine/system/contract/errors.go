@@ -18,8 +18,14 @@ var (
 	TwoNames = failure.Mode{
 		Code:   "system.two-names",
 		Type:   failure.Refused,
-		When:   "the file has a second name, a hard link, and writing it would change both",
+		When:   "the file has a second name, a hard link, which may be outside the folder: it is neither read nor written",
 		Repair: "remove the other name, or copy the file so that it has one name, then run it again",
+	}
+	Moved = failure.Mode{
+		Code:   "system.moved",
+		Type:   failure.Refused,
+		When:   "the folder the files are held below, held open since it was opened, can no longer be opened from itself: it was removed",
+		Repair: "make the folder again, then run it again",
 	}
 	Changed = failure.Mode{
 		Code:   "system.changed",

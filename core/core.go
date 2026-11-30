@@ -36,12 +36,12 @@ var spaces = engine.Spaces{
 	Parts: func(given engine.Given) []extension.Extension {
 		return []extension.Extension{
 			overview.Compose(given.Checks, given.Briefs),
-			setting.Compose(given.Project, given.Effects),
-			machinefile.Compose(given.Project, given.Keys),
+			setting.Compose(given.Files, given.Effects),
+			machinefile.Compose(given.Files, given.Keys),
 		}
 	},
 	Declared: func(given engine.Given) engine.Declared {
-		return machinefile.Declared(given.Project, given.Open(machinefile.Compose(given.Project, nil)))
+		return machinefile.Declared(given.Files, given.Open(machinefile.Compose(given.Files, nil)))
 	},
 	Fleet: func(variable func(string) (string, bool), pages []engine.Page) engine.Fleet {
 		shown := make([]machines.Page, len(pages))
@@ -83,6 +83,7 @@ var spaces = engine.Spaces{
 			Stop: own.Stop,
 		}
 	},
+	Mac: system.Programs(),
 }
 
 // invariant: the core is the engine with the bricks of the spaces standing on it; it holds whatever extensions it

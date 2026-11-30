@@ -4,86 +4,56 @@ import (
 	"context"
 
 	"spwn.sh/core/engine/permissions/contract"
+	"spwn.sh/core/engine/permissions/internal/application/gateway"
 	"spwn.sh/core/engine/permissions/internal/domain"
-	"spwn.sh/core/extension"
 )
 
-type Permissions struct{}
-
-type reading struct {
-	permission domain.Permission
-	granted    bool
+type Permissions struct {
+	Told     gateway.Told
+	Settings gateway.Settings
 }
 
-// invariant: a machine is asked which system it is, then once per permission of that system; a machine that cannot
-// be asked is a failure, never a permission taken as given or as missing.
-func (Permissions) read(ctx context.Context, machine extension.Machine) ([]reading, error) {
-	system, err := machine.Run(ctx, "uname", "-s")
-	if err != nil {
-		return nil, contract.MachineFailed.Because(machine.Name(), err)
-	}
-	var read []reading
-	for _, permission := range domain.Asked(system.Output) {
-		answer, err := machine.Run(ctx, permission.Probe...)
-		if err != nil {
-			return nil, contract.MachineFailed.Because(machine.Name(), err)
+// invariant: a row is what the window told of a permission it reads, by its name, and nothing else: a permission no
+// process can read before it asks, a word that is none of the four, a permission it said nothing of and a tell that
+// failed are each not read, with the reason. Each row says the button that asks for it. Nothing is asked of macOS to
+// list them.
+func (p Permissions) List(ctx context.Context, _ contract.NoInput) (contract.Permissions, error) {
+	told, err := p.Told.Told(ctx)
+	listed := contract.Permissions{Permissions: make([]contract.Permission, len(domain.Program))}
+	for i, permission := range domain.Program {
+		state := domain.NotRead
+		if err == nil && permission.Reader == domain.ReadByWindow {
+			state = domain.Said(domain.State(told[permission.Name]))
 		}
-		read = append(read, reading{permission: permission, granted: domain.Granted(answer.Output)})
-	}
-	return read, nil
-}
-
-func (p Permissions) List(ctx context.Context, machine extension.Machine, _ contract.NoInput) (contract.Permissions, error) {
-	read, err := p.read(ctx, machine)
-	if err != nil {
-		return contract.Permissions{}, err
-	}
-	listed := contract.Permissions{Machine: machine.Name(), Permissions: make([]contract.Permission, len(read))}
-	for i, r := range read {
-		listed.Permissions[i] = contract.Permission{Name: r.permission.Name, Reason: r.permission.Reason, Required: r.permission.Required, Granted: r.granted}
+		row := contract.Permission{Name: permission.Name, Reason: permission.Reason, Required: permission.Required, Place: permission.Place, State: string(state), Ask: domain.Asks(state)}
+		switch {
+		case state != domain.NotRead:
+		case err != nil && permission.Reader == domain.ReadByWindow:
+			row.Unread = "what the window of Spwn Next told could not be read"
+		default:
+			row.Unread = domain.Unread(permission)
+		}
+		listed.Permissions[i] = row
 	}
 	return listed, nil
 }
 
-// invariant: asking opens the place where the owner gives the permission, and gives nothing itself: a consent is
-// the owner's act.
-func (p Permissions) Ask(ctx context.Context, machine extension.Machine, in contract.PermissionInput) (contract.Asked, error) {
-	read, err := p.read(ctx, machine)
-	if err != nil {
-		return contract.Asked{}, err
+// invariant: asking opens the pane where the owner gives the permission, and gives nothing itself: a consent is the
+// owner's act, and nothing the engine sends asks macOS a question. Only a permission read granted is refused; one not
+// read, or never asked, is asked like one missing.
+func (p Permissions) Ask(ctx context.Context, in contract.PermissionInput) (contract.Asked, error) {
+	permission, known := domain.Named(in.Permission)
+	if !known {
+		return contract.Asked{}, contract.NoPermission.Of(in.Permission)
 	}
-	for _, r := range read {
-		if r.permission.Name != in.Permission {
-			continue
-		}
-		if r.granted {
+	listed, _ := p.List(ctx, contract.NoInput{})
+	for _, row := range listed.Permissions {
+		if row.Name == permission.Name && row.State == string(domain.Granted) {
 			return contract.Asked{}, contract.AlreadyGranted.Of(in.Permission)
 		}
-		if opened, err := machine.Run(ctx, r.permission.Ask...); err != nil {
-			return contract.Asked{}, contract.MachineFailed.Because(machine.Name(), err)
-		} else if opened.Exit != 0 {
-			return contract.Asked{}, contract.MachineFailed.Of(machine.Name())
-		}
-		return contract.Asked{Machine: machine.Name(), Permission: in.Permission, Says: "the settings of " + machine.Name() + " are open on " + r.permission.Place + ": give it there"}, nil
 	}
-	return contract.Asked{}, contract.NoPermission.Of(in.Permission)
-}
-
-// invariant: the link to what a machine needs from its owner: each required permission that is not given is one
-// finding, with the command that asks for it. A machine that cannot be asked is the check's own failure.
-func (p Permissions) Check(ctx context.Context, machine extension.Machine) ([]extension.Finding, error) {
-	read, err := p.read(ctx, machine)
-	if err != nil {
-		return nil, err
+	if err := p.Settings.Open(ctx, permission.Pane); err != nil {
+		return contract.Asked{}, contract.NotOpened.Because(permission.Place, err)
 	}
-	var found []extension.Finding
-	for _, r := range read {
-		if domain.NeedsYou(r.permission, r.granted) {
-			found = append(found, extension.Finding{
-				Says:   "the permission " + r.permission.Name + " is not given: the program asks for it " + r.permission.Reason,
-				Repair: "run `permissions ask " + machine.Name() + " " + r.permission.Name + "`, and give it in the settings it opens",
-			})
-		}
-	}
-	return found, nil
+	return contract.Asked{Permission: permission.Name, Says: "System Settings is open on " + permission.Place + ": give it to Spwn Next there"}, nil
 }

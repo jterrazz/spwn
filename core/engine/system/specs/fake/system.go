@@ -249,6 +249,43 @@ func (f *Files) Remove(_ context.Context, name string, seen contract.Seen) error
 	return nil
 }
 
+func (f *Files) List(_ context.Context, folder string) ([]string, error) {
+	if folder != "." {
+		clean, err := f.folder(folder)
+		if err != nil {
+			return nil, err
+		}
+		folder = clean
+	}
+	return f.Names(folder), nil
+}
+
+func (f *Files) folder(name string) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	clean, err := f.reach(name)
+	if err == nil && !f.folders[clean] {
+		err = contract.NoFolder.Of(name)
+	}
+	return clean, err
+}
+
+func (f *Files) Make(_ context.Context, folder string) error {
+	parts, err := domain.Clean(folder)
+	if err != nil {
+		return err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for i := 1; i <= len(parts); i++ {
+		if _, isFile := f.files[strings.Join(parts[:i], "/")]; isFile {
+			return contract.NotAFile.Of(folder)
+		}
+	}
+	f.within(strings.Join(parts, "/"))
+	return nil
+}
+
 func (f *Files) Unpack(_ context.Context, archive []byte, into string, bounds contract.Bounds) error {
 	entries, err := domain.Entries(archive, into, bounds)
 	if err != nil {

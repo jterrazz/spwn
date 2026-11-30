@@ -3,12 +3,12 @@ package application
 import (
 	"context"
 	"encoding/json"
-	"io/fs"
 	"time"
 
 	"spwn.sh/core/engine/engine/contract"
 	"spwn.sh/core/engine/engine/internal/application/gateway"
 	"spwn.sh/core/engine/host"
+	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/configuration"
 )
@@ -140,7 +140,7 @@ type Handle struct {
 	Machine  string
 	Fleet    gateway.Fleet
 	Of       extension.Extension
-	Project  fs.FS
+	Project  system.Files
 	Values   configuration.Values
 	Kept     gateway.Histories
 	Switches Switches
@@ -190,10 +190,10 @@ func (h Handle) Run(ctx context.Context, command ...string) (extension.Ran, erro
 	return extension.Ran{Output: output, Exit: exit}, nil
 }
 
-func (h Handle) Entries(_ context.Context, kind string) ([]extension.Entry, error) {
+func (h Handle) Entries(ctx context.Context, kind string) ([]extension.Entry, error) {
 	for _, declared := range h.Of.Kinds {
 		if declared.Name == kind {
-			return host.Entries(declared, h.Project)
+			return host.Entries(ctx, declared, h.Project)
 		}
 	}
 	return nil, nil
