@@ -6,228 +6,41 @@ on:
     push:
         branches: [main]
 
-# invariant: every job calls one Makefile gesture, and Turborepo reads go.work and pnpm-workspace.yaml into one task graph, so a job needs pnpm even when its work is pure Go; a job running anything `make` does not is a bug
-# value: each job restores and saves the Turborepo cache at .artifacts/turbo under a key of its own, one entry per run, restored by prefix (this branch's newest run, then any branch on this lockfile, then any), because two jobs saving one key race, and a job only replays the tasks it ran
+# invariant: every job calls one Makefile gesture of the root, the one Go module `spwn.sh` and the one pnpm workspace; nothing under __legacy__ is built, linted or tested here, and the product it holds is checked on its maintenance branch by that branch's own workflow
 
 jobs:
-    lint:
-        name: Lint
+    skeleton:
+        name: Skeleton
         runs-on: ubuntu-26.04-arm
         steps:
             - uses: actions/checkout@v4
             - uses: actions/setup-go@v5
               with:
-                  go-version-file: go.work
-                  cache-dependency-path: apps/cli/go.sum
+                  go-version-file: go.mod
+                  cache-dependency-path: go.sum
             - uses: pnpm/action-setup@v4
             - uses: actions/setup-node@v4
               with:
                   node-version: '24'
                   cache: 'pnpm'
-            - run: pnpm install --frozen-lockfile
-            - uses: actions/cache/restore@v4
-              id: turbo
-              with:
-                  path: .artifacts/turbo
-                  key: turbo-lint-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.ref_name }}
-                  restore-keys: |
-                      turbo-lint-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.ref_name }}-
-                      turbo-lint-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-
-                      turbo-lint-${{ runner.os }}-${{ runner.arch }}-
-            - run: make lint
-            - uses: actions/cache/save@v4
-              if: always()
-              with:
-                  path: .artifacts/turbo
-                  key: ${{ steps.turbo.outputs.cache-primary-key }}-${{ github.run_id }}
+            - run: make install
+            - run: make skeleton
+            - run: make skeleton-borders
 
-    test:
-        name: Test
+    check:
+        name: Check
         runs-on: ubuntu-26.04-arm
         steps:
             - uses: actions/checkout@v4
             - uses: actions/setup-go@v5
               with:
-                  go-version-file: go.work
-                  cache-dependency-path: apps/cli/go.sum
+                  go-version-file: go.mod
+                  cache-dependency-path: go.sum
             - uses: pnpm/action-setup@v4
             - uses: actions/setup-node@v4
               with:
                   node-version: '24'
                   cache: 'pnpm'
-            - run: pnpm install --frozen-lockfile
-            - uses: actions/cache/restore@v4
-              id: turbo
-              with:
-                  path: .artifacts/turbo
-                  key: turbo-test-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.ref_name }}
-                  restore-keys: |
-                      turbo-test-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.ref_name }}-
-                      turbo-test-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-
-                      turbo-test-${{ runner.os }}-${{ runner.arch }}-
-            - run: make test
-            - uses: actions/cache/save@v4
-              if: always()
-              with:
-                  path: .artifacts/turbo
-                  key: ${{ steps.turbo.outputs.cache-primary-key }}-${{ github.run_id }}
-
-    mutation:
-        name: Mutation
-        if: github.event_name == 'pull_request'
-        runs-on: ubuntu-26.04-arm
-        steps:
-            - uses: actions/checkout@v4
-            - uses: actions/setup-go@v5
-              with:
-                  go-version-file: go.work
-                  cache-dependency-path: apps/cli/go.sum
-            - uses: pnpm/action-setup@v4
-            - uses: actions/setup-node@v4
-              with:
-                  node-version: '24'
-                  cache: 'pnpm'
-            - run: pnpm install --frozen-lockfile
-            - uses: actions/cache/restore@v4
-              id: turbo
-              with:
-                  path: .artifacts/turbo
-                  key: turbo-mutation-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.ref_name }}
-                  restore-keys: |
-                      turbo-mutation-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.ref_name }}-
-                      turbo-mutation-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-
-                      turbo-mutation-${{ runner.os }}-${{ runner.arch }}-
-            - run: make mutation
-            - uses: actions/cache/save@v4
-              if: always()
-              with:
-                  path: .artifacts/turbo
-                  key: ${{ steps.turbo.outputs.cache-primary-key }}-${{ github.run_id }}
-
-    e2e:
-        name: E2E
-        timeout-minutes: 40
-        runs-on: ubuntu-26.04-arm
-        steps:
-            - uses: actions/checkout@v4
-            - uses: actions/setup-go@v5
-              with:
-                  go-version-file: go.work
-                  cache-dependency-path: apps/cli/go.sum
-            - uses: pnpm/action-setup@v4
-            - uses: actions/setup-node@v4
-              with:
-                  node-version: '24'
-                  cache: 'pnpm'
-            - run: pnpm install --frozen-lockfile
-            - uses: actions/cache/restore@v4
-              id: turbo
-              with:
-                  path: .artifacts/turbo
-                  key: turbo-e2e-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.ref_name }}
-                  restore-keys: |
-                      turbo-e2e-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.ref_name }}-
-                      turbo-e2e-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-
-                      turbo-e2e-${{ runner.os }}-${{ runner.arch }}-
-            - run: make test-go-e2e
-            - run: make test-compile-e2e
-            - uses: actions/cache/save@v4
-              if: always()
-              with:
-                  path: .artifacts/turbo
-                  key: ${{ steps.turbo.outputs.cache-primary-key }}-${{ github.run_id }}
-
-    # value: the smoke specs build world images from scratch, about ten minutes cold, so they run on main alone
-    smoke:
-        name: Smoke
-        if: github.event_name == 'push'
-        timeout-minutes: 30
-        runs-on: ubuntu-26.04-arm
-        steps:
-            - uses: actions/checkout@v4
-            - uses: actions/setup-go@v5
-              with:
-                  go-version-file: go.work
-                  cache-dependency-path: apps/cli/go.sum
-            - uses: pnpm/action-setup@v4
-            - uses: actions/setup-node@v4
-              with:
-                  node-version: '24'
-                  cache: 'pnpm'
-            - run: pnpm install --frozen-lockfile
-            - uses: actions/cache/restore@v4
-              id: turbo
-              with:
-                  path: .artifacts/turbo
-                  key: turbo-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.ref_name }}
-                  restore-keys: |
-                      turbo-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.ref_name }}-
-                      turbo-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-
-                      turbo-smoke-${{ runner.os }}-${{ runner.arch }}-
-            - run: make test-smoke
-            - uses: actions/cache/save@v4
-              if: always()
-              with:
-                  path: .artifacts/turbo
-                  key: ${{ steps.turbo.outputs.cache-primary-key }}-${{ github.run_id }}
-
-    # value: station, under machines/, keeps its own toolchain (Go from machines/go.work, npm, its Makefile), so this one job runs the shared check action inside it, as station's own workflow did at its root; the pnpm invariant above is the root's alone
-    machines:
-        name: Machines
-        runs-on: ubuntu-26.04-arm
-        steps:
-            - uses: actions/checkout@v4
-              with:
-                  fetch-depth: 0
-            # outside: setup-node's npm cache runs `npm config get cache` at the repository root, whose package.json demands pnpm through devEngines, so npm refuses (EBADDEVENGINES); Node is set up here with no cache, and the action skips its own
-            - uses: actions/setup-node@v4
-              with:
-                  node-version: '24'
-            # outside: setup-node registers tsc and eslint problem matchers that annotate every type error twice; the action drops them only after its own setup-node
-            - run: |
-                  echo "::remove-matcher owner=tsc::"
-                  echo "::remove-matcher owner=eslint-stylish::"
-                  echo "::remove-matcher owner=eslint-compact::"
-            - uses: jterrazz/studio-actions/actions/check@main
-              with:
-                  working-directory: machines
-                  node-version: ''
-                  go-version-file: machines/go.work
-                  browsers: 'true'
-                  dockerfile: ''
-                  report: check-machines
-                  cache-paths: |
-                      machines/.artifacts
-                      ~/.cache/go-build
-                      ~/go/pkg/mod
-
-    build:
-        name: Build
-        runs-on: ubuntu-26.04-arm
-        steps:
-            - uses: actions/checkout@v4
-            - uses: actions/setup-go@v5
-              with:
-                  go-version-file: go.work
-                  cache-dependency-path: apps/cli/go.sum
-            - uses: pnpm/action-setup@v4
-            - uses: actions/setup-node@v4
-              with:
-                  node-version: '24'
-                  cache: 'pnpm'
-            - run: pnpm install --frozen-lockfile
-            - uses: actions/cache/restore@v4
-              id: turbo
-              with:
-                  path: .artifacts/turbo
-                  key: turbo-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.ref_name }}
-                  restore-keys: |
-                      turbo-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.ref_name }}-
-                      turbo-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-
-                      turbo-build-${{ runner.os }}-${{ runner.arch }}-
-            - run: make build
-            - uses: actions/cache/save@v4
-              if: always()
-              with:
-                  path: .artifacts/turbo
-                  key: ${{ steps.turbo.outputs.cache-primary-key }}-${{ github.run_id }}
+            - run: make install
+            - run: pnpm --filter @spwn/desktop exec playwright install --with-deps chromium webkit
+            - run: make check
