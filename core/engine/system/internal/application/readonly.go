@@ -37,3 +37,11 @@ func (r ReadOnly) Make(context.Context, string) error {
 func (r ReadOnly) Unpack(context.Context, []byte, string, contract.Bounds) error {
 	return contract.ReadOnly.Of(r.Of)
 }
+
+func (r ReadOnly) Erase(context.Context, string) error {
+	return contract.ReadOnly.Of(r.Of)
+}
+
+func (r ReadOnly) Move(context.Context, string, string) error {
+	return contract.ReadOnly.Of(r.Of)
+}

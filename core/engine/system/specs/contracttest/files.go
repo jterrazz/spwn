@@ -233,6 +233,7 @@ func Files(t *testing.T, open func(t *testing.T) (contract.Files, Ground)) {
 		}
 	})
 	Unpack(t, open)
+	Trees(t, open)
 }
 
 // invariant: an archive lands whole or not at all, in either form: a zip, a gzipped tar.

@@ -135,4 +135,14 @@ type Files interface {
 	// invariant: the archive lands whole at into, a name nothing holds, or nothing lands: every entry is a plain file
 	// or a folder under a clean name, and what is read of it, in all and in each entry, is held to its bounds.
 	Unpack(ctx context.Context, archive []byte, into string, bounds Bounds) error
+	// invariant: the folder goes with everything under it, or nothing goes: it and every folder on its way are opened
+	// with no link followed, a link under it is removed as a name and never followed, and a folder under it on another
+	// disk refuses the erase before anything is removed.
+	Erase(ctx context.Context, folder string) error
+	// invariant: no file is lost. Every file under from is copied to a folder of its own beside to, read back and held
+	// to the sum of the bytes read from from, then landed at to in one rename that never replaces anything; until then
+	// from is whole, an interruption included. Only then is from removed, each file only while its bytes still sum to
+	// what landed: one changed since is kept, and named. A link, a file of a second name, anything that is no plain file
+	// or folder, or a folder on another disk under from refuses the move before anything is copied.
+	Move(ctx context.Context, from, to string) error
 }
