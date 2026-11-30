@@ -270,7 +270,6 @@ option vault revoke --from
 refusal vault revoke not-open
 refusal vault revoke needs-confirmation
 option agents create --plan
-option agents create --from
 option agents edit --plan
 option agents delete --plan
 option agents delete --confirm

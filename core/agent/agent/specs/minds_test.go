@@ -128,6 +128,17 @@ func TestEveryDeclaredOutcomeOfTheAgentsAsFiles(t *testing.T) {
 		{"agents.show", "agent.files-failed", func(p project) { p.lay("agents/neo/agent.yaml", "description: [unclosed\n") },
 			func(project) []string { return []string{"agents", "show", "neo"} }, 1, "", "agent.files-failed: neo: yaml: line 1: did not find expected ',' or ']'"},
 		{"agents.create", "done", func(project) {}, func(project) []string { return []string{"agents", "create", "ada"} }, 0, blank, ""},
+		{"agents.create", "from", func(p project) {
+			p.lay("store/agents/scout/agent.yaml", "description: scout looks around\nharness: codex\n")
+			p.lay("store/agents/scout/SOUL.md", "# scout\n")
+			p.lay("store/agents/scout/playbooks/look.md", "when: looking\n")
+			p.lay("store/agents/scout/journal/day.md", "a day\n")
+		}, func(project) []string {
+			return []string{"agents", "create", "ada", "--from", "scout", "--team", "core"}
+		}, 0,
+			`{"name":"ada","description":"scout looks around","team":"core","harness":"codex","folder":"<project>/agents/ada","layers":[{"name":"playbooks","files":["look.md"]}]}` + "\n", ""},
+		{"agents.create", "agent.not-offered", func(p project) { p.agent("ghost") },
+			func(project) []string { return []string{"agents", "create", "ada", "--from", "ghost"} }, 2, "", "agent.not-offered: ghost"},
 		{"agents.create", "agent.bad-name", func(project) {}, func(project) []string { return []string{"agents", "create", "Ada"} }, 2, "", "agent.bad-name: Ada"},
 		{"agents.create", "agent.exists", func(p project) { p.lay("agents/ada/notes", "mine") },
 			func(project) []string { return []string{"agents", "create", "ada"} }, 2, "", "agent.exists: ada"},
@@ -140,6 +151,11 @@ func TestEveryDeclaredOutcomeOfTheAgentsAsFiles(t *testing.T) {
 			return []string{"agents", "edit", "neo", "--harness", "codex", "--team", "core"}
 		}, 0,
 			`{"name":"neo","description":"neo reviews","team":"core","harness":"codex"}` + "\n", ""},
+		{"agents.edit", "cleared", func(p project) {
+			p.lay("agents/neo/agent.yaml", "description: neo reviews\nteam: core\nharness: codex\n")
+		},
+			func(project) []string { return []string{"agents", "edit", "neo", "--team", "", "--harness="} }, 0,
+			`{"name":"neo","description":"neo reviews"}` + "\n", ""},
 		{"agents.edit", "agent.bad-name", func(project) {}, func(project) []string { return []string{"agents", "edit", "a/b", "--team", "core"} }, 2, "", "agent.bad-name: a/b"},
 		{"agents.edit", "agent.not-found", func(project) {}, func(project) []string { return []string{"agents", "edit", "neo", "--team", "core"} }, 2, "", "agent.not-found: neo"},
 		{"agents.edit", "agent.nothing-asked", func(p project) { p.agent("neo") }, func(project) []string { return []string{"agents", "edit", "neo"} }, 2, "", "agent.nothing-asked"},

@@ -58,7 +58,7 @@ publishes:
             - { name: agent, as: argument, of: agents, required: true, subject: true }
         agents.create:
             - { name: name, as: argument, takes: text, grammar: name, required: true }
-            - { name: from, as: option, of: agents, owed: true }
+            - { name: from, as: option, of: agents }
             - { name: team, as: option, of: teams }
             - { name: harness, as: option, takes: text, grammar: name }
         agents.edit:
@@ -95,7 +95,14 @@ publishes:
         agents.list: [agent.unsafe, agent.files-failed]
         agents.show: [agent.bad-name, agent.not-found, agent.unsafe, agent.files-failed]
         agents.create:
-            [agent.bad-name, agent.exists, agent.unknown-harness, agent.unsafe, agent.files-failed]
+            [
+                agent.bad-name,
+                agent.exists,
+                agent.not-offered,
+                agent.unknown-harness,
+                agent.unsafe,
+                agent.files-failed,
+            ]
         agents.edit:
             [
                 agent.bad-name,

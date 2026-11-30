@@ -1,0 +1,17 @@
+description: a folder that holds no agents yet is the project the agents commands act on
+
+fixture: [../__fixtures__/open/]
+
+runs:
+    - command: agents list
+      exit: 0
+      stdout: |
+          {"data":{"agents":[]},"citation":null}
+    - command: agents create neo
+      exit: 0
+      stdout: |
+          {"data":{"name":"neo","description":"A blank agent; replace this line with what neo is for.","harness":"claude-code","folder":"{{workdir}}/agents/neo","layers":[{"name":"journal","files":[]},{"name":"playbooks","files":[]}]},"citation":null}
+    - command: agents list
+      exit: 0
+      stdout: |
+          {"data":{"agents":[{"name":"neo","description":"A blank agent; replace this line with what neo is for.","harness":"claude-code"}]},"citation":null}

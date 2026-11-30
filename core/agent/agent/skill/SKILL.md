@@ -64,15 +64,16 @@ When it fails:
 
 ## agents create
 
-Create an agent with a blank memory.
+Create an agent with a blank memory, or from one the Library offers.
 
 ```sh
 spwn-next agents create neo --team core
 ```
 
-Usage: `spwn-next agents create <name> [--team <team>] [--harness <harness>] [--json]`
+Usage: `spwn-next agents create <name> [--from <from>] [--team <team>] [--harness <harness>] [--json]`
 
 - `<name>`: the new agent's name: lowercase letters, digits and dashes
+- `--from`: start from a Library agent
 - `--team`: its team
 - `--harness`: the tool that runs it: claude-code or codex
 
@@ -80,13 +81,14 @@ When it fails:
 
 - `agent.bad-name` (refused, exit 2): the name is not one an agent takes: lowercase letters, digits and dashes, starting with a letter, at most 63, and no verb of `agents`. Repair: name it like `neo` or `neo-2`.
 - `agent.exists` (refused, exit 2): something of that name is already in the project's agents, and it is left as it is. Repair: pick another name, or delete that agent first.
+- `agent.not-offered` (not-found, exit 2): the Library offers no agent of that name. Repair: name an agent of the Library's `agents`, or create a blank one with no --from.
 - `agent.unknown-harness` (refused, exit 2): the tool named is not one that runs an agent: claude-code or codex. Repair: name claude-code or codex.
 - `agent.unsafe` (refused, exit 2): a link, a file of two names or of another owner, or a folder others can write is on the way, and nothing is read or written through it. Repair: put the agent's folder back as a plain folder of yours, then run it again.
 - `agent.files-failed` (failed, exit 1): the files of the project could not be read or written. Repair: run it again, and report the message above if it fails the same way.
 
 ## agents edit
 
-Change an agent's team or the tool that runs it.
+Change an agent's team or the tool that runs it; an empty value clears the field.
 
 ```sh
 spwn-next agents edit neo --harness codex
@@ -95,8 +97,8 @@ spwn-next agents edit neo --harness codex
 Usage: `spwn-next agents edit <agent> [--team <team>] [--harness <harness>] [--json]`
 
 - `<agent>`: the agent
-- `--team`: its team
-- `--harness`: the tool that runs it: claude-code or codex
+- `--team`: its team; an empty value clears it
+- `--harness`: the tool that runs it: claude-code or codex; an empty value clears it
 
 When it fails:
 

@@ -1,4 +1,4 @@
-description: the teams of the project are listed and shown from their files, with the agents that name them, and each refusal says why
+description: the teams of the project are read from their files, with the agents that name them
 
 fixture: [../__fixtures__/open/, ./__fixtures__/core/]
 

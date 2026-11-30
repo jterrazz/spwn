@@ -46,11 +46,29 @@ func Named(name string) bool {
 // value: the folder of an agent below the project; a name is Named first.
 func At(name string) string { return Folder + "/" + name }
 
+// value: where the Library that ships with the program keeps the agents it offers, below the project as the rest of
+// its store is read, one folder each, shaped as an agent's.
+const Library = "store/agents"
+
+// value: the folder of an agent the Library offers; a name is Named first.
+func Offered(name string) string { return Library + "/" + name }
+
+// value: the files of an agent with its `agent.yaml` as said, in place of any it held.
+func Declared(files []File, said []byte) []File {
+	declared := []File{{Name: Manifest, Bytes: said}}
+	for _, file := range files {
+		if file.Name != Manifest {
+			declared = append(declared, file)
+		}
+	}
+	return declared
+}
+
 // value: what an agent's `agent.yaml` holds.
 type Said struct {
 	Description string `yaml:"description"`
 	Team        string `yaml:"team,omitempty"`
-	Harness     string `yaml:"harness"`
+	Harness     string `yaml:"harness,omitempty"`
 }
 
 // invariant: a new agent runs in the first harness, with one line of purpose to replace.
@@ -58,19 +76,20 @@ func Blank(name string) Said {
 	return Said{Description: "A blank agent; replace this line with what " + name + " is for.", Harness: Harnesses[0]}
 }
 
-// invariant: an edit names a known harness, and changes the fields it names alone.
-func (s Said) Edited(team, harness string) (Said, error) {
-	if team == "" && harness == "" {
+// invariant: an edit changes the fields it names alone, a field named empty is cleared, and a harness named is a
+// known one.
+func (s Said) Edited(team, harness *string) (Said, error) {
+	if team == nil && harness == nil {
 		return Said{}, contract.NothingAsked.Of("")
 	}
-	if harness != "" && !slices.Contains(Harnesses, harness) {
-		return Said{}, contract.UnknownHarness.Of(harness)
+	if harness != nil && *harness != "" && !slices.Contains(Harnesses, *harness) {
+		return Said{}, contract.UnknownHarness.Of(*harness)
 	}
-	if team != "" {
-		s.Team = team
+	if team != nil {
+		s.Team = *team
 	}
-	if harness != "" {
-		s.Harness = harness
+	if harness != nil {
+		s.Harness = *harness
 	}
 	return s, nil
 }

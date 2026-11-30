@@ -1,4 +1,4 @@
-description: the agents of the project are listed, shown, created, edited, forked, exported, imported and deleted as files, and each refusal says why
+description: the agents of the project are kept as files by every file verb, and each refusal says why
 
 fixture: [../__fixtures__/open/, ./__fixtures__/neo/]
 
@@ -50,6 +50,10 @@ runs:
       exit: 0
       stdout: |
           {"data":{"name":"neo","description":"neo reviews","team":"core","harness":"codex"},"citation":null}
+    - command: agents edit ada --team=
+      exit: 0
+      stdout: |
+          {"data":{"name":"ada","description":"A blank agent; replace this line with what ada is for.","harness":"codex"},"citation":null}
     - command: agents fork neo --as neo-2
       exit: 0
       stdout: |
@@ -84,4 +88,4 @@ runs:
     - command: agents list
       exit: 0
       stdout: |
-          {"data":{"agents":[{"name":"ada","description":"A blank agent; replace this line with what ada is for.","team":"core","harness":"codex"},{"name":"broken"},{"name":"neo","description":"neo reviews","team":"core","harness":"codex"},{"name":"neo-2","description":"neo reviews","team":"core","harness":"codex"}]},"citation":null}
+          {"data":{"agents":[{"name":"ada","description":"A blank agent; replace this line with what ada is for.","harness":"codex"},{"name":"broken"},{"name":"neo","description":"neo reviews","team":"core","harness":"codex"},{"name":"neo-2","description":"neo reviews","team":"core","harness":"codex"}]},"citation":null}

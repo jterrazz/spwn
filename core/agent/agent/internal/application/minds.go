@@ -119,11 +119,16 @@ func (m Minds) reach(ctx context.Context, files system.Files, name string) (doma
 // value: every folder and plain file of an agent's folder, by its path inside it, walked through the door; a link,
 // a pipe or a device under it is refused, never followed.
 func (m Minds) walk(ctx context.Context, files system.Files, name string) ([]string, []domain.File, error) {
+	return m.walked(ctx, files, domain.At(name), name)
+}
+
+// value: every folder and plain file below a folder of the project, named in what is refused by its subject.
+func (m Minds) walked(ctx context.Context, files system.Files, folder, name string) ([]string, []domain.File, error) {
 	var folders []string
 	var read []domain.File
 	var down func(inside string) error
 	down = func(inside string) error {
-		at := domain.At(name)
+		at := folder
 		if inside != "" {
 			at += "/" + inside
 		}
@@ -133,7 +138,7 @@ func (m Minds) walk(ctx context.Context, files system.Files, name string) ([]str
 		}
 		for _, each := range listed {
 			below := path.Join(inside, each)
-			_, err := files.List(ctx, domain.At(name)+"/"+below)
+			_, err := files.List(ctx, folder+"/"+below)
 			switch {
 			case err == nil:
 				folders = append(folders, below)
@@ -146,7 +151,7 @@ func (m Minds) walk(ctx context.Context, files system.Files, name string) ([]str
 			case !is(err, system.NoFolder):
 				return said(name, err)
 			}
-			file, err := files.Read(ctx, domain.At(name)+"/"+below, mostFile)
+			file, err := files.Read(ctx, folder+"/"+below, mostFile)
 			switch {
 			case is(err, system.Link), is(err, system.NotAFile):
 				return contract.Unsafe.Of(name + "/" + below)
@@ -217,23 +222,75 @@ func (m Minds) Create(ctx context.Context, in contract.CreateInput) (contract.Mi
 	if !domain.Named(in.Name) {
 		return contract.Mind{}, contract.BadName.Of(in.Name)
 	}
+	files, err := m.project()
+	if err != nil {
+		return contract.Mind{}, err
+	}
 	agent := domain.Blank(in.Name)
+	made, folders := domain.Scaffold(in.Name, nil)
+	if in.From != "" {
+		agent, made, folders, err = m.offered(ctx, files, in.From)
+		if err != nil {
+			return contract.Mind{}, err
+		}
+	}
 	if in.Team != "" || in.Harness != "" {
-		edited, err := agent.Edited(in.Team, in.Harness)
+		edited, err := agent.Edited(given(in.Team), given(in.Harness))
 		if err != nil {
 			return contract.Mind{}, err
 		}
 		agent = edited
 	}
-	files, err := m.project()
-	if err != nil {
-		return contract.Mind{}, err
-	}
-	made, folders := domain.Scaffold(in.Name, m.Manifests.Bytes(agent))
+	made = domain.Declared(made, m.Manifests.Bytes(agent))
 	if err := m.land(ctx, files, in.Name, domain.Archive(made, folders)); err != nil {
 		return contract.Mind{}, err
 	}
 	return m.mind(in.Name, agent, folders, made), nil
+}
+
+// value: a flag of a creation, given when it is not empty.
+func given(value string) *string {
+	if value == "" {
+		return nil
+	}
+	return &value
+}
+
+// invariant: an agent the Library offers is a folder of its agents holding its `agent.yaml`, read through the door as
+// an agent of the project is; what a new agent takes of it is what a fork takes, its journal left behind.
+func (m Minds) offered(ctx context.Context, files system.Files, from string) (domain.Said, []domain.File, []string, error) {
+	if !domain.Named(from) {
+		return domain.Said{}, nil, nil, contract.BadName.Of(from)
+	}
+	at := domain.Offered(from)
+	read, err := files.Read(ctx, at+"/"+domain.Manifest, mostFile)
+	switch {
+	case is(err, system.NoFile), is(err, system.NoFolder):
+		return domain.Said{}, nil, nil, contract.NotOffered.Of(from)
+	case err != nil:
+		return domain.Said{}, nil, nil, said(from, err)
+	}
+	agent, err := m.Manifests.Read(read.Bytes)
+	if err != nil {
+		return domain.Said{}, nil, nil, contract.FilesFailed.Because(from, err)
+	}
+	folders, all, err := m.walked(ctx, files, at, from)
+	if err != nil {
+		return domain.Said{}, nil, nil, err
+	}
+	var copied []domain.File
+	var kept []string
+	for _, file := range all {
+		if domain.Forked(file.Name) {
+			copied = append(copied, file)
+		}
+	}
+	for _, folder := range folders {
+		if domain.Forked(folder) {
+			kept = append(kept, folder)
+		}
+	}
+	return agent, copied, kept, nil
 }
 
 func (m Minds) Edit(ctx context.Context, in contract.EditInput) (contract.Agent, error) {

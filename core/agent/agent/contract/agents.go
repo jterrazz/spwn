@@ -59,14 +59,16 @@ type AgentInput struct {
 
 type CreateInput struct {
 	Name    string `json:"name" call:"argument" help:"the new agent's name: lowercase letters, digits and dashes"`
+	From    string `json:"from" call:"flag" help:"start from a Library agent"`
 	Team    string `json:"team" call:"flag" help:"its team"`
 	Harness string `json:"harness" call:"flag" help:"the tool that runs it: claude-code or codex"`
 }
 
+// value: an edit's fields, each nil when it is not given and cleared when it is given empty.
 type EditInput struct {
-	Agent   string `json:"agent" call:"argument" help:"the agent"`
-	Team    string `json:"team" call:"flag" help:"its team"`
-	Harness string `json:"harness" call:"flag" help:"the tool that runs it: claude-code or codex"`
+	Agent   string  `json:"agent" call:"argument" help:"the agent"`
+	Team    *string `json:"team" call:"flag" help:"its team; an empty value clears it"`
+	Harness *string `json:"harness" call:"flag" help:"the tool that runs it: claude-code or codex; an empty value clears it"`
 }
 
 type ForkInput struct {
@@ -100,14 +102,14 @@ var Show = call.Declaration[AgentInput, Mind]{
 
 var Create = call.Declaration[CreateInput, Mind]{
 	Name:    "agents.create",
-	Summary: "Create an agent with a blank memory.",
+	Summary: "Create an agent with a blank memory, or from one the Library offers.",
 	Example: "agents create neo --team core",
-	Errors:  []failure.Mode{BadName, Exists, UnknownHarness, Unsafe, FilesFailed},
+	Errors:  []failure.Mode{BadName, Exists, NotOffered, UnknownHarness, Unsafe, FilesFailed},
 }
 
 var Edit = call.Declaration[EditInput, Agent]{
 	Name:    "agents.edit",
-	Summary: "Change an agent's team or the tool that runs it.",
+	Summary: "Change an agent's team or the tool that runs it; an empty value clears the field.",
 	Example: "agents edit neo --harness codex",
 	Errors:  []failure.Mode{BadName, NotFound, NothingAsked, UnknownHarness, Unsafe, FilesFailed},
 }
@@ -155,6 +157,12 @@ var (
 		Type:   failure.NotFound,
 		When:   "this project has no agent of that name",
 		Repair: "run `agents list` to read the names",
+	}
+	NotOffered = failure.Mode{
+		Code:   "agent.not-offered",
+		Type:   failure.NotFound,
+		When:   "the Library offers no agent of that name",
+		Repair: "name an agent of the Library's `agents`, or create a blank one with no --from",
 	}
 	Exists = failure.Mode{
 		Code:   "agent.exists",
