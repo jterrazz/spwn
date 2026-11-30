@@ -103,8 +103,17 @@ describe('window', () => {
         const trees: readonly (readonly [key: string, drawn: string[], unbuilt: string[]])[] = [
             [
                 'Meta+1',
-                ['Overview', 'Library', 'Activity', 'Accounts', 'Awake', 'Automations'],
-                ['Ports', 'Storage'],
+                [
+                    'Overview',
+                    'Library',
+                    'Activity',
+                    'Accounts',
+                    'Awake',
+                    'Automations',
+                    'Ports',
+                    'Storage',
+                ],
+                [],
             ],
             ['Meta+2', ['Overview', 'Library'], ['Agents', 'Teams', 'Sandboxes', 'Bridge']],
             [
@@ -170,7 +179,7 @@ describe('window', () => {
         const result = await website.visit(OPENING, async (visitor) => {
             // When - the row of a machine is pressed
             await visitor.click(within(table('Fleet'), content('linux-dev')));
-            await visitor.see(content('Sections'));
+            await visitor.see(content('Extensions'));
         });
 
         // Then - its page is open under its own tree, and says what it needs

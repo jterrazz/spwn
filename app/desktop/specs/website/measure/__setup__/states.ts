@@ -63,6 +63,9 @@ export const STATES: readonly State[] = [
         query: '?page=machine/automations',
         target: 'automations',
     },
+    { id: 'extensions', number: '31', query: '?page=machine/at:linux-dev', target: 'extensions' },
+    { id: 'storage', number: '32', query: '?page=machine/storage', target: 'storage' },
+    { id: 'ports', number: '33', query: '?page=machine/ports', target: 'ports' },
 ];
 
 // value: a part of the window that is measured: its name, where the reference draws it and where the desktop does,
@@ -155,6 +158,11 @@ export const PARTS: readonly (readonly [name: string, reference: string, built: 
     ['guide-rail', '.gdr', '.ui-guide-rail'],
     ['guide-part', '.gds > *', '.ui-guide-step > *'],
     ['guide-button', '.gds .btn', '.ui-guide-step .ui-btn'],
+    ['switch', '.page .tgl', '.page .ui-switch'],
+    ['share', '.page .share', '.page .ui-share'],
+    ['share-part', '.page .share i', '.page .ui-share i'],
+    ['legend', '.page .lg', '.page .ui-legend'],
+    ['legend-key', '.page .lg .kd', '.page .ui-legend .ui-shared i'],
 ];
 
 /**
@@ -221,5 +229,40 @@ export const ACCEPTED: readonly Accepted[] = [
         states: ['22'],
         why: 'The table of the reference is wider than its page by 45 pixels, so its last column is cut and a button of it reads "Open System Settin": the desktop holds the table in its page, and every button whole.',
         words: [],
+    },
+    {
+        parts: [
+            'tile',
+            'card-mark',
+            'section-title',
+            'section-aside',
+            'fact',
+            'fact-value',
+            'switch',
+        ],
+        reorders: true,
+        states: ['08'],
+        why: "The page of a machine the owner accepted on 2026-11-30, state 31, supersedes the reference's: its sections become its extensions, each with its switch, Servers among them off, its own pages left to its tiles and its tree, and the notice says why the sign-in matters.",
+        words: [
+            ['GitHub · sign in again.', 'GitHub · sign in again so its pushes keep working.'],
+            [
+                'SectionsPlugins4 carried · 1 not in its fileMachinefileweb-workstation · 2 lines drifted',
+                'Extensions5 of 6 on · off leaves its navigation',
+            ],
+            ['by itselfFacts', 'by itselfServersoff · starts with its MacFacts'],
+        ],
+    },
+    {
+        parts: ['tile-title', 'card-name'],
+        reorders: true,
+        states: ['31'],
+        why: 'The extensions of a machine are the ones the program lists, in its order: the same cards as the target, each the same size, in another order.',
+        words: [],
+    },
+    {
+        parts: [],
+        states: ['32'],
+        why: 'The tree says plugin for the one installable thing, and no other word: what npm frees is its module cache, where the target says the word the border refuses. The words are the text of the record, the plugin and what goes joined.',
+        words: [['npmpackage cache', 'npmmodule cache']],
     },
 ];

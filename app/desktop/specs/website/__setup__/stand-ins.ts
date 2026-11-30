@@ -2,6 +2,8 @@ import type { StandIns } from '../../../src/infrastructure/outbound/demo/stand-i
 import { accounts } from './pages/accounts.ts';
 import { automations } from './pages/automations.ts';
 import { awake } from './pages/awake.ts';
+import { ports } from './pages/ports.ts';
+import { storage } from './pages/storage.ts';
 
 // invariant: the demo is a proof fixture: what stands in for each extension the program lists is written here, by
 // invariant: the name of its page, and the document of a page it draws beside, in `pages/`: the one place of the
@@ -26,6 +28,7 @@ export const STAND_INS: StandIns = {
         },
         page: awake,
     },
-    ports: { onMachine: { says: '2 listening · 1 shared' } },
-    storage: { onMachine: { says: '41 of 64 GB' } },
+    ports: { onMachine: { says: '2 listening · 1 shared' }, page: ports },
+    servers: { offOnMachine: true, onMachine: { says: 'off · starts with its Mac' } },
+    storage: { onMachine: { says: '41 of 64 GB' }, page: storage },
 };

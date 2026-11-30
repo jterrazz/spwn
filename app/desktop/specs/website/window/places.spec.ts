@@ -27,15 +27,15 @@ describe('places', () => {
         // Given - the first page of a running machine
         const result = await website.visit(`${AT}linux-dev`, async (visitor) => {
             // When - Stop is pressed, its question is seen, and it is answered yes
-            await visitor.see(content('Sections'));
+            await visitor.see(content('Extensions'));
             await visitor.click(button('Stop'));
             await visitor.see(content('Stop this machine?'));
             await visitor.click(within(dialog('Stop this machine?'), button('Stop')));
             await visitor.see(content('machines.stop on linux-dev', { exact: false }));
         });
 
-        // Then - the page still says its sections, and nothing went wrong
-        expect(result.content.text).toContain('4 carried · 1 not in its file');
+        // Then - the page still says its extensions, and nothing went wrong
+        expect(result.content.text).toContain('5 of 6 on · off leaves its navigation');
         expect(result.errors.text).toBe('');
     });
 

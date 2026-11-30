@@ -16,13 +16,17 @@ type Way =
     | { readonly kind: 'none' }
     | { readonly kind: 'opens'; readonly page: string };
 
-/** One check of the health of a house: its state under a tone, what was read, and the button that answers it. */
+/**
+ * One check of the health of a house: its state under a tone, what was read, why it matters, said when it is the
+ * notice of its page, and the button that answers it.
+ */
 export type Check = {
     readonly label: string;
     readonly read: string;
     readonly state: string;
     readonly tone: Tone;
     readonly way: Way;
+    readonly why?: string;
 };
 
 /**
@@ -84,6 +88,7 @@ const EXPIRED: Check = {
     state: '1 sign-in expired',
     tone: 'warn',
     way: { check: 'expired', kind: 'checked' },
+    why: 'so its pushes keep working',
 };
 
 const MAC = [

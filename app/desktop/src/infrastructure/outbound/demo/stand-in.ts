@@ -2,10 +2,12 @@ import type { Asked, PageDocument, PageLine } from '@spwn/extension';
 
 /**
  * What the demo reads of the page of one extension the program lists: the line it says in the card of every
- * machine, the line it says on a Mac, by the name of the Mac, as a row of its health, and the document of the page
- * itself, under what is asked of it, when something stands in for it whole.
+ * machine, whether it is on there, which it is unless it says so; the line it says on a Mac, by the name of the Mac,
+ * as a row of its health; and the document of the page itself, under what is asked of it, when something stands in
+ * for it whole.
  */
 export type StandIn = {
+    readonly offOnMachine?: true;
     readonly onMac?: Readonly<Record<string, PageLine>>;
     readonly onMachine?: PageLine;
     readonly page?: (asked: Asked) => PageDocument;
