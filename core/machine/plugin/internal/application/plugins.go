@@ -75,7 +75,9 @@ func (p Plugins) Show(ctx context.Context, machine extension.Machine, in contrac
 // invariant: an install reads every record of the machine first, and one it cannot read refuses it before anything
 // runs. The plan, each plugin after what it requires, is whole before any step runs; one with a step whose writes
 // cannot be said runs only on the owner's word. The record of each app is written before its manager runs, and the
-// machine is read again after it ran, however it ended: the record keeps what the machine holds then.
+// machine is read again after it ran, however it ended: the record keeps what the machine holds then. A record keeps
+// the digest of the app it ran: a recorded plugin whose app changed since refuses the plan unless the owner named it
+// again, which runs the new app over the record, by the same way, and keeps what both added.
 func (p Plugins) Install(ctx context.Context, machine extension.Machine, in contract.PluginsInput) (contract.Changed, error) {
 	records, err := p.records(ctx, machine)
 	if err != nil {
@@ -85,23 +87,36 @@ func (p Plugins) Install(ctx context.Context, machine extension.Machine, in cont
 	if err != nil {
 		return contract.Changed{}, err
 	}
+	named := strings.Fields(in.Plugins)
 	var acts []act
 	var begun []contract.Install
 	for _, one := range read {
-		if !one.app || slices.ContainsFunc(records, func(r contract.Install) bool { return r.Plugin == one.name }) {
+		if !one.app {
 			continue
+		}
+		source, way := domain.Source(*one.manifest.App), domain.Way(one.method)
+		at := slices.IndexFunc(records, func(r contract.Install) bool { return r.Plugin == one.name })
+		switch {
+		case at >= 0 && records[at].Source == source:
+			continue
+		case at >= 0 && !slices.Contains(named, one.name):
+			return contract.Changed{}, contract.SourceChanged.Of(one.name)
+		case at >= 0 && records[at].Way != way:
+			return contract.Changed{}, contract.SourceChanged.Of(one.name + ": it now installs by " + way)
 		}
 		for _, s := range domain.Installs(one.name, *one.manifest.App, one.method) {
 			acts = append(acts, act{plugin: one.name, step: s})
 		}
 		if names := domain.Names(one.method); len(names) > 0 {
-			way := domain.Way(one.method)
 			held, err := p.held(ctx, machine, way)
 			if err != nil {
 				return contract.Changed{}, err
 			}
 			record := domain.Begin(one.name, names, held)
-			begun = append(begun, contract.Install{Machine: machine.Name(), Plugin: one.name, Way: way, Names: record.Names, Added: record.Added})
+			if at >= 0 {
+				record = domain.Again(domain.Record{Plugin: one.name, Names: records[at].Names, Added: records[at].Added}, record)
+			}
+			begun = append(begun, contract.Install{Machine: machine.Name(), Plugin: one.name, Way: way, Names: record.Names, Added: record.Added, Source: source})
 		}
 	}
 	if err := asked(ctx, acts); err != nil {
@@ -119,7 +134,8 @@ func (p Plugins) Install(ctx context.Context, machine extension.Machine, in cont
 	return changed, ran
 }
 
-// invariant: an update runs the manager of each record again, for the names it holds, and keeps its record as it is.
+// invariant: an update runs the manager of each record again, for the names it holds, and keeps its record as it is;
+// a record whose app changed since its install refuses the update before anything runs.
 func (p Plugins) Update(ctx context.Context, machine extension.Machine, in contract.UpdateInput) (contract.Changed, error) {
 	records, err := p.records(ctx, machine)
 	if err != nil {
@@ -138,6 +154,9 @@ func (p Plugins) Update(ctx context.Context, machine extension.Machine, in contr
 		one := read[len(read)-1]
 		if !one.app {
 			continue
+		}
+		if domain.Source(*one.manifest.App) != record.Source {
+			return contract.Changed{}, contract.SourceChanged.Of(record.Plugin)
 		}
 		for _, s := range domain.Updates(one.name, *one.manifest.App, one.method, record.Names) {
 			acts = append(acts, act{plugin: one.name, step: s})
@@ -251,7 +270,7 @@ func (p Plugins) Move(ctx context.Context, machine extension.Machine, in contrac
 		return removed, err
 	}
 	begun := domain.Begin(in.Plugin, domain.Names(*to), held)
-	record := contract.Install{Machine: machine.Name(), Plugin: in.Plugin, Way: way, Names: begun.Names, Added: begun.Added}
+	record := contract.Install{Machine: machine.Name(), Plugin: in.Plugin, Way: way, Names: begun.Names, Added: begun.Added, Source: domain.Source(*manifest.App)}
 	if err := p.Records.Put(ctx, record); err != nil {
 		return removed, contract.RecordUnwritten.Because(in.Plugin, err)
 	}

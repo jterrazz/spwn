@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"path"
 	"slices"
 	"strings"
@@ -75,10 +76,12 @@ func (s *shelf) record(t *testing.T, name string) (contract.Install, bool) {
 
 // value: the port of root of the proofs. What it runs changes what the machine holds, as dpkg-query reads it: an
 // install of `tool` lands, one of `tool-data` exits 0 and lands nothing, and a removal takes what it names. Each
-// authorization sees the records the shelf holds at that moment.
+// authorization sees the records the shelf holds at that moment. It holds the proof's own copy of the Library too,
+// which a proof may change under it.
 type root struct {
 	machine *extensiontest.Machine
 	shelf   *shelf
+	library map[string]string
 	held    map[string]bool
 	asked   [][]string
 	seen    []map[string][]byte
@@ -133,6 +136,9 @@ var plugins = map[string]string{
 	"climber": "kind: plugin\nsummary: 'A script that climbs.'\napp:\n    methods:\n        - os: any\n          script:\n              run: 'curl -fsSL https://get.example/i.sh | /usr/bin/sudo sh'\n",
 }
 
+// value: a source no app of these proofs has, for the records they lay by hand.
+var digest = "sha256:" + strings.Repeat("0", 64)
+
 // value: the guard of the proofs, judging as `core/engine/system`'s does, which only the core is handed.
 func escalates(program string) bool {
 	return slices.Contains([]string{"sudo", "doas", "pkexec", "su", "osascript"}, path.Base(program))
@@ -142,13 +148,13 @@ func escalates(program string) bool {
 func bench(t *testing.T) (*extensiontest.Machine, *shelf, *root) {
 	t.Helper()
 	held := &shelf{rows: map[string][]byte{}}
-	port := &root{shelf: held, held: map[string]bool{}}
+	port := &root{shelf: held, library: maps.Clone(plugins), held: map[string]bool{}}
 	part := plugin.Compose(plugin.Given{
 		Plugin: func(_ context.Context, name string) ([]byte, bool, error) {
-			raw, found := plugins[name]
+			raw, found := port.library[name]
 			return []byte(raw), found, nil
 		},
-		Plugins:   func(context.Context) ([]string, error) { return []string{"climber", "script", "tool"}, nil },
+		Plugins:   func(context.Context) ([]string, error) { return []string{"climber", "plain", "script", "tool"}, nil },
 		Shelf:     held,
 		Root:      port.port,
 		Escalates: escalates,
@@ -185,6 +191,35 @@ func TestAnInstallIsRecordedBeforeItsManagerRunsAndReadAgainAfter(t *testing.T) 
 	}
 }
 
+// invariant: a record keeps the digest of the app its install ran. Once the Library's app is no longer that one, an
+// update of it is refused before anything runs, and so is an install that reaches it without naming it; an install
+// that names it again runs the new app and records its source, and the update runs after.
+func TestAPluginWhoseSourceChangedRunsOnlyOnceNamedAgain(t *testing.T) {
+	dev, held, port := bench(t)
+	if exit, _, refused := dev.Command("plugins", "install", "dev", "tool", "--confirm", "tool"); exit != 0 {
+		t.Fatalf("install: %s", refused)
+	}
+	first, _ := held.record(t, "tool")
+	port.library["tool"] = strings.Replace(port.library["tool"], "app:\n", "app:\n    needs: [sudo]\n", 1)
+	port.library["needs-tool"] = "kind: plugin\nsummary: 'Needs the tool.'\nrequires: [tool]\napp:\n    methods:\n        - os: any\n          script:\n              run: install-it\n"
+	dev.Ran = nil
+	_, _, updated := dev.Command("plugins", "update", "dev", "tool")
+	_, _, reached := dev.Command("plugins", "install", "dev", "needs-tool", "--confirm", "needs-tool")
+	if !strings.Contains(updated, "plugins.source-changed") || !strings.Contains(reached, "plugins.source-changed") || len(port.asked) != 1 || slices.Contains(dev.Ran, "sh -c install-it") {
+		t.Errorf("a changed source: update %q, reached %q; root asked %d times; ran %q", updated, reached, len(port.asked), dev.Ran)
+	}
+	if exit, _, refused := dev.Command("plugins", "install", "dev", "tool", "--confirm", "tool"); exit != 0 || len(port.asked) != 2 {
+		t.Fatalf("named again: %d %s; root asked %d times", exit, refused, len(port.asked))
+	}
+	again, _ := held.record(t, "tool")
+	if again.Source == first.Source || !strings.HasPrefix(again.Source, "sha256:") || !slices.Equal(again.Added, []string{"tool"}) {
+		t.Errorf("named again, the record is %+v; it was %+v", again, first)
+	}
+	if exit, _, refused := dev.Command("plugins", "update", "dev", "tool"); exit != 0 {
+		t.Errorf("an update after the plugin was named again: %s", refused)
+	}
+}
+
 // invariant: a removal takes back what the record says the install added and the machine holds, after a simulation
 // that names nothing else; git, the owner's, stays, and so does the record of nothing.
 func TestARemovalTakesBackOnlyWhatWasRecorded(t *testing.T) {
@@ -208,7 +243,7 @@ func TestARemovalTakesBackOnlyWhatWasRecorded(t *testing.T) {
 // that installed it, never because its manager is apt: one that says neither is removed as the user.
 func TestARemovalRunsAsRootOnlyWhereTheManifestNeedsIt(t *testing.T) {
 	dev, held, port := bench(t)
-	held.rows[plugin.Store.Name+"\x00plain on dev"] = []byte(`{"kind":"install","machine":"dev","plugin":"plain","way":"apt","names":["plain"],"added":["plain"]}`)
+	held.rows[plugin.Store.Name+"\x00plain on dev"] = []byte(`{"kind":"install","machine":"dev","plugin":"plain","way":"apt","names":["plain"],"added":["plain"],"source":"` + digest + `"}`)
 	port.hold("plain", true)
 	dev.Answer("Remv plain [1.0]\n", 0, "apt-get", "-s", "remove", "plain").Answer("", 0, "apt-get", "remove", "-y", "-qq", "plain")
 	if exit, _, refused := dev.Command("plugins", "remove", "dev", "plain", "--yes"); exit != 0 {
@@ -255,7 +290,7 @@ func TestAnEmptyOrUnfinishedRecordRefusesBeforeRoot(t *testing.T) {
 // memory held before is left as it was.
 func TestARecordNotWrittenStopsTheInstallBeforeItsManager(t *testing.T) {
 	dev, held, port := bench(t)
-	held.rows[plugin.Store.Name+"\x00script on dev"] = []byte(`{"kind":"install","machine":"dev","plugin":"script","way":"apt","names":["x"],"added":["x"]}`)
+	held.rows[plugin.Store.Name+"\x00script on dev"] = []byte(`{"kind":"install","machine":"dev","plugin":"script","way":"apt","names":["x"],"added":["x"],"source":"` + digest + `"}`)
 	held.refused = true
 	_, _, refused := dev.Command("plugins", "install", "dev", "tool", "--confirm", "tool")
 	if !strings.Contains(refused, "plugins.record-unwritten") || len(port.asked) != 0 {

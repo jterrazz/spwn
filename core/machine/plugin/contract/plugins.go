@@ -9,13 +9,14 @@ import (
 
 // value: what one install of a plugin's app holds on a machine, as the engine's memory keeps it: the machine, the
 // plugin, the way its method installs by, every name it asked of its manager, and those of them the machine did not
-// hold before, the only ones a removal may take.
+// hold before, the only ones a removal may take, and the digest of the app it ran, its source.
 type Install struct {
 	Machine string   `json:"machine"`
 	Plugin  string   `json:"plugin"`
 	Way     string   `json:"way"`
 	Names   []string `json:"names"`
 	Added   []string `json:"added"`
+	Source  string   `json:"source"`
 }
 
 var name = schema.String(schema.NonEmpty())
@@ -28,6 +29,7 @@ var InstallDocument = schema.Document[Install]{Kind: "install", Address: "core/m
 	schema.Required(f, "way", &i.Way, schema.String(schema.Pattern(`^(apt|cask)$`, "a way that keeps a record: apt or cask")), "the way its method installs by", schema.Label)
 	schema.Required(f, "names", &i.Names, schema.List(name, schema.AtLeast(1), schema.Unique()), "every name the method asked of its manager", schema.Label)
 	schema.Required(f, "added", &i.Added, schema.List(name, schema.Unique()), "the names the machine did not hold before the install, the only ones a removal takes", schema.Label)
+	schema.Required(f, "source", &i.Source, schema.String(schema.Pattern(`^sha256:[0-9a-f]{64}$`, "the sha256 digest of the plugin's app")), "the digest of the plugin's app the install ran, which a later install or update must find again", schema.Label)
 })}
 
 // value: one plugin as a machine carries it: its name, the way it was installed by, and what its install added.
@@ -94,7 +96,7 @@ type Changed struct {
 
 var reading = []failure.Mode{Unknown, Unfit, Cycle, NoMethod, RecordUnreadable}
 
-var acting = []failure.Mode{Unknown, Unfit, Cycle, NoMethod, RecordUnreadable, RecordUnwritten, RootRefused, RootKept, StepFailed, Widens, NotInstalled, UnknownWrites, Escalates}
+var acting = []failure.Mode{Unknown, Unfit, Cycle, NoMethod, RecordUnreadable, RecordUnwritten, RootRefused, RootKept, StepFailed, Widens, NotInstalled, UnknownWrites, Escalates, SourceChanged}
 
 var List = call.Declaration[ListInput, Carries]{
 	Name:    "plugins.list",

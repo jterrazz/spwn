@@ -39,6 +39,12 @@ var (
 		When:   "a step that is no admin step calls a program that reaches root by itself, so nothing of the plan ran",
 		Repair: "mark the plugin or its method `needs: sudo` and take the climb out of its words, so its steps run through the one port of root",
 	}
+	SourceChanged = failure.Mode{
+		Code:   "plugins.source-changed",
+		Type:   failure.Refused,
+		When:   "the plugin's app in the Library is no longer the one its install ran, and it was not named again, so nothing ran",
+		Repair: "run `spwn plugins show` on it to read what it runs now, then install it again with `--confirm` and its name; if its way changed, remove it first",
+	}
 	Unfit = failure.Mode{
 		Code:   "plugins.unfit",
 		Type:   failure.Refused,

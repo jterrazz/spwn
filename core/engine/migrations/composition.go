@@ -50,8 +50,8 @@ var steps = []memory.Step{
 	},
 	{
 		Number: 7,
-		Says:   "the install records of the plugins are kept, one row per plugin and machine, and start empty",
-		Shapes: map[string]string{"plugins.installs": "13eda517f809b03d"},
+		Says:   "the install records of the plugins are kept, one row per plugin and machine with the source each install ran, and start empty",
+		Shapes: map[string]string{"plugins.installs": "176db5e4db9a5c51"},
 		Change: func(context.Context, memory.Rows) error { return nil },
 	},
 }

@@ -80,6 +80,7 @@ When it fails:
 - `plugins.not-installed` (not-found, exit 2): the machine holds no record of an install of that plugin. Repair: run `spwn plugins list` to read what the machine carries.
 - `plugins.unknown-writes` (refused, exit 2): a step of the plan cannot say which files it writes, and nothing confirmed it, so nothing ran. Repair: read the step named above, then run it again with `--confirm` and the plugin's name to give your word.
 - `plugins.escalates` (refused, exit 2): a step that is no admin step calls a program that reaches root by itself, so nothing of the plan ran. Repair: mark the plugin or its method `needs: sudo` and take the climb out of its words, so its steps run through the one port of root.
+- `plugins.source-changed` (refused, exit 2): the plugin's app in the Library is no longer the one its install ran, and it was not named again, so nothing ran. Repair: run `spwn plugins show` on it to read what it runs now, then install it again with `--confirm` and its name; if its way changed, remove it first.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -112,6 +113,7 @@ When it fails:
 - `plugins.not-installed` (not-found, exit 2): the machine holds no record of an install of that plugin. Repair: run `spwn plugins list` to read what the machine carries.
 - `plugins.unknown-writes` (refused, exit 2): a step of the plan cannot say which files it writes, and nothing confirmed it, so nothing ran. Repair: read the step named above, then run it again with `--confirm` and the plugin's name to give your word.
 - `plugins.escalates` (refused, exit 2): a step that is no admin step calls a program that reaches root by itself, so nothing of the plan ran. Repair: mark the plugin or its method `needs: sudo` and take the climb out of its words, so its steps run through the one port of root.
+- `plugins.source-changed` (refused, exit 2): the plugin's app in the Library is no longer the one its install ran, and it was not named again, so nothing ran. Repair: run `spwn plugins show` on it to read what it runs now, then install it again with `--confirm` and its name; if its way changed, remove it first.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -144,6 +146,7 @@ When it fails:
 - `plugins.not-installed` (not-found, exit 2): the machine holds no record of an install of that plugin. Repair: run `spwn plugins list` to read what the machine carries.
 - `plugins.unknown-writes` (refused, exit 2): a step of the plan cannot say which files it writes, and nothing confirmed it, so nothing ran. Repair: read the step named above, then run it again with `--confirm` and the plugin's name to give your word.
 - `plugins.escalates` (refused, exit 2): a step that is no admin step calls a program that reaches root by itself, so nothing of the plan ran. Repair: mark the plugin or its method `needs: sudo` and take the climb out of its words, so its steps run through the one port of root.
+- `plugins.source-changed` (refused, exit 2): the plugin's app in the Library is no longer the one its install ran, and it was not named again, so nothing ran. Repair: run `spwn plugins show` on it to read what it runs now, then install it again with `--confirm` and its name; if its way changed, remove it first.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -177,5 +180,6 @@ When it fails:
 - `plugins.not-installed` (not-found, exit 2): the machine holds no record of an install of that plugin. Repair: run `spwn plugins list` to read what the machine carries.
 - `plugins.unknown-writes` (refused, exit 2): a step of the plan cannot say which files it writes, and nothing confirmed it, so nothing ran. Repair: read the step named above, then run it again with `--confirm` and the plugin's name to give your word.
 - `plugins.escalates` (refused, exit 2): a step that is no admin step calls a program that reaches root by itself, so nothing of the plan ran. Repair: mark the plugin or its method `needs: sudo` and take the climb out of its words, so its steps run through the one port of root.
+- `plugins.source-changed` (refused, exit 2): the plugin's app in the Library is no longer the one its install ran, and it was not named again, so nothing ran. Repair: run `spwn plugins show` on it to read what it runs now, then install it again with `--confirm` and its name; if its way changed, remove it first.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
