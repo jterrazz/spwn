@@ -449,7 +449,8 @@ func coded(t *testing.T, parts []extension.Extension, units map[string]string) s
 
 // invariant: what an extension contributes to the desktop is read from the list of the program, in its order: the
 // checks, the glances and the histories it declares, by their names, which an engine answers; its name; whether it is
-// an outline; the space it adds to and the title of its entry: the title of the first page an outline declares, or
+// an outline; the icon and the order of its first page, when it gives or outlines one; the space it adds to and the
+// title of its entry: the title of the first page an outline declares, or
 // its name with its first letter raised. A brick of the core says no space and contributes no entry.
 func contributions(parts []extension.Extension) string {
 	quoted := func(names []string) string {
@@ -478,8 +479,12 @@ func contributions(parts []extension.Extension) string {
 		if part.Outline != nil && len(part.Outline.Pages) > 0 {
 			title = part.Outline.Pages[0].Title
 		}
-		rows = append(rows, fmt.Sprintf("    {\n        checks: %s,\n        glances: %s,\n        histories: %s,\n        name: '%s',\n        outline: %t,\n        space: '%s',\n        title: '%s',\n    },\n",
-			quoted(checks), quoted(glances), quoted(histories), part.Name, part.Outline != nil, part.Space, title))
+		listed := ""
+		if pages := host.Listed(part); len(pages) > 0 {
+			listed = fmt.Sprintf("        listed: { icon: '%s', order: %d },\n", pages[0].Icon, pages[0].Order)
+		}
+		rows = append(rows, fmt.Sprintf("    {\n        checks: %s,\n        glances: %s,\n        histories: %s,\n%s        name: '%s',\n        outline: %t,\n        space: '%s',\n        title: '%s',\n    },\n",
+			quoted(checks), quoted(glances), quoted(histories), listed, part.Name, part.Outline != nil, part.Space, title))
 	}
 	return "import type { Contribution } from '../application/gateway/engine.ts';\n" +
 		"\n/** Every extension of the program, in its order, with the names it declares that an engine answers, the space it adds to and the title of its entry; written by `make skeleton-generate` from the list of the program. */\n" +

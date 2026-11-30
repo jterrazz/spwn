@@ -1,3 +1,4 @@
+import type { Icon as PageIcon } from '@spwn/extension';
 import type { ReactElement } from 'react';
 
 const DOTS = [3.5, 8, 12.5];
@@ -37,6 +38,7 @@ const PATHS: Readonly<Record<string, string>> = {
     phone: 'M5 1.5h6v13H5zM7.2 12.5h1.6',
     plugin: 'M6 2v3M10 2v3M4 5h8v3a4 4 0 0 1-8 0zM8 12v2.5',
     pulse: 'M1.5 8.5h3L6 4l3 8 1.5-3.5h4',
+    server: 'M2.5 2.5h11v4.5h-11zM2.5 9h11v4.5h-11zM5 4.75h.01M5 11.25h.01',
     sliders:
         'M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7M10.5 3a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM5.5 10a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z',
     specs: 'M2.5 4l1.2 1.2L5.8 3M2.5 10l1.2 1.2L5.8 9M8 4.5h5.5M8 10.5h5.5',
@@ -46,7 +48,30 @@ const PATHS: Readonly<Record<string, string>> = {
     globe: 'M8 1.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM1.5 8h13M8 1.5c2 2 2.6 4.2 2.6 6.5S10 12.5 8 14.5C6 12.5 5.4 10.3 5.4 8S6 3.5 8 1.5z',
 };
 
-/** An icon of the frame; a name that is none draws the grid. */
+// invariant: every icon a page may declare, of the kernel's closed list, is drawn by one mark of the frame; a list
+// invariant: that grows fails the type check here until its new icon is drawn.
+const PAGE_ICONS: Readonly<Record<PageIcon, keyof typeof PATHS>> = {
+    arrows: 'arrows',
+    checklist: 'specs',
+    database: 'disk',
+    grid: 'grid',
+    key: 'key',
+    layers: 'layers',
+    link: 'link',
+    plug: 'plugin',
+    pulse: 'pulse',
+    server: 'server',
+    shapes: 'shapes',
+    sun: 'sun',
+};
+
+function drawn(name: string): string | undefined {
+    return Object.hasOwn(PAGE_ICONS, name)
+        ? PATHS[PAGE_ICONS[name as PageIcon]]
+        : PATHS[name];
+}
+
+/** An icon of the frame, or of a page by the icon it declares; a name that is none draws the grid. */
 export function Icon({ name }: { readonly name: string }): ReactElement {
     return (
         <svg
@@ -58,7 +83,7 @@ export function Icon({ name }: { readonly name: string }): ReactElement {
             strokeWidth="1.4"
             viewBox="0 0 16 16"
         >
-            <path d={PATHS[name] ?? PATHS.grid ?? ''} />
+            <path d={drawn(name) ?? PATHS.grid ?? ''} />
         </svg>
     );
 }

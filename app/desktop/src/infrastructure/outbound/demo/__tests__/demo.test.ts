@@ -6,13 +6,15 @@ import { demoEngine } from '../demo.ts';
 import type { StandIns } from '../stand-in.ts';
 import type { Variant } from '../variant.ts';
 
-// value: two extensions as a program would list them: one that keeps the samples the demo draws and declares
-// value: the check that found the expired sign-in, and an outline it answers nothing for.
+// value: three extensions as a program would list them: one that keeps the samples the demo draws and declares
+// value: the check that found the expired sign-in, placed second; an outline it answers nothing for, placed first;
+// value: and one that declares no page.
 const LISTED: readonly Contribution[] = [
     {
         checks: ['expired'],
         glances: [],
         histories: ['samples'],
+        listed: { icon: 'database', order: 2 },
         name: 'measures',
         outline: false,
         space: 'machine',
@@ -22,10 +24,20 @@ const LISTED: readonly Contribution[] = [
         checks: [],
         glances: [],
         histories: [],
+        listed: { icon: 'sun', order: 1 },
         name: 'unknown',
         outline: true,
         space: 'machine',
         title: 'Unknown',
+    },
+    {
+        checks: [],
+        glances: [],
+        histories: [],
+        name: 'pageless',
+        outline: true,
+        space: 'machine',
+        title: 'Pageless',
     },
 ];
 
@@ -80,24 +92,25 @@ describe('demo', () => {
         ).toStrictEqual(['machines.create', 'devices.pair']);
     });
 
-    test('the tree lists the extensions the program contributes, in its order, and writes none of its own', () => {
-        // Given - the navigation of the demo handed two contributions
+    test('the tree lists the pages the program contributes, by their order and under their icons, and writes none of its own', () => {
+        // Given - the navigation of the demo handed three contributions, two with a page
         let heard: Navigation | undefined;
         demoEngine('drawn', LISTED, STOOD).navigate((navigation) => {
             heard = navigation;
         });
 
-        // Then - Machine's group is those two by page, the first counting its finding; OS, which none adds to, has none
+        // Then - Machine's group is the two pages by their order, the second counting its finding; the one with no
+        // page is not listed; OS, which none adds to, has none
         expect(heard?.machine.at(-1)).toStrictEqual({
             entries: [
+                { label: 'Unknown', mark: 'sun', nested: false, page: 'machine/unknown' },
                 {
                     label: 'Measures',
-                    mark: 'layers',
+                    mark: 'database',
                     nested: false,
                     note: { amount: { unit: 'count', value: 1 }, urgent: true },
                     page: 'machine/measures',
                 },
-                { label: 'Unknown', mark: 'layers', nested: false, page: 'machine/unknown' },
             ],
             title: 'Extensions',
         });
