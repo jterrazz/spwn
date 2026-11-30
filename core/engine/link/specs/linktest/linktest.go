@@ -56,12 +56,13 @@ var Guards = []string{"vault"}
 
 // value: how build B departs from build A: a family described otherwise, a family it does not have, or a family whose
 // mark it announces as A's while it answers otherwise: the mark that lies. A build may also answer calls of a brick
-// composed beside it, as an engine answers its own.
+// composed beside it, as an engine answers its own, and tell that brick what a device tried, as an engine does.
 type Option struct {
 	Alters string
 	Lacks  string
 	Lies   string
 	Adds   []call.Handler
+	Tells  func(ctx context.Context, device devices.Row)
 }
 
 // value: what ran: the name of each call whose handler a far Mac reached.
@@ -191,7 +192,15 @@ func New(t *testing.T, name, version string, options ...Option) *Mac {
 		t.Fatal(err)
 	}
 	m := &Mac{Name: name, Line: line, Ran: ran, Tried: &Tried{}, Devices: brick.Calls}
-	m.Link = link.Compose(link.Given{Build: channel.Build{Version: version}, Channels: channels, Calls: brick.Door(slices.Concat(calls, brick.Calls)), Recognize: brick.Recognize, Tried: m.Tried.add})
+	tried := func(ctx context.Context, device devices.Row) {
+		m.Tried.add(ctx, device)
+		for _, o := range options {
+			if o.Tells != nil {
+				o.Tells(ctx, device)
+			}
+		}
+	}
+	m.Link = link.Compose(link.Given{Build: channel.Build{Version: version}, Channels: channels, Calls: brick.Door(slices.Concat(calls, brick.Calls)), Recognize: brick.Recognize, Tried: tried})
 	return m
 }
 
