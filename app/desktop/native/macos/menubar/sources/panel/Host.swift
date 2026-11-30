@@ -14,7 +14,7 @@ public enum Gesture {
 // value: how often the item reads the engine while nothing else asks it to, so a need that appears reaches its count.
 let cadence: TimeInterval = 30
 
-// value: the panel's place under its item, as the released Spwn's panel hangs: 5 pt under it, 8 pt inside the screen at least.
+// value: the panel's place under its item, as the released Spwn's panel hangs: 5 pt under the bar, 8 pt inside the screen at least.
 let hanging: CGFloat = 5
 let inset: CGFloat = 8
 
@@ -23,6 +23,22 @@ let corner: CGFloat = 18
 
 // value: the tallest the panel grows before its content scrolls.
 let tallest: CGFloat = 560
+
+// invariant: the panel hangs under the menu bar, its right edge under its item's, whatever the bar's height: an item
+// invariant: counts as placed when it sits in the bar's band at the top of its screen, however much shorter than the
+// invariant: bar its button is. An item the system has not placed yet, or one it hides past the notch, gives the
+// invariant: bar's right end instead, never a place off the screen.
+public enum Hanging {
+    public static func frame(item: NSRect, screen: NSRect, visible: NSRect, bar: CGFloat, size: NSSize) -> NSRect {
+        let band = max(screen.maxY - visible.maxY, bar)
+        let placed = item.minY >= screen.maxY - band - hanging && item.maxY <= screen.maxY + hanging
+            && item.maxX > screen.minX && item.minX < screen.maxX
+        let under = placed ? min(item.minY, visible.maxY) : visible.maxY
+        let right = placed ? item.maxX : screen.maxX - inset
+        let x = max(screen.minX + inset, min(right - size.width, screen.maxX - inset - size.width))
+        return NSRect(x: x, y: under - hanging - size.height, width: size.width, height: size.height)
+    }
+}
 
 final class Glass: NSPanel {
     override var canBecomeKey: Bool { true }
@@ -204,14 +220,16 @@ final class Host: NSObject {
     }
 
     func show() {
-        guard let button = item.button, let window = button.window else { return }
+        guard let button = item.button, let window = button.window,
+              let screen = window.screen ?? NSScreen.main else { return }
         refresh()
-        let screen = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? .zero
-        let under = placed(window.convertToScreen(button.convert(button.bounds, to: nil)), on: screen)
-        let height = panel.frame.height
-        var x = under.maxX - panelWidth
-        x = max(screen.minX + inset, min(x, screen.maxX - inset - panelWidth))
-        panel.setFrame(NSRect(x: x, y: under.minY - hanging - height, width: panelWidth, height: height), display: true)
+        panel.setFrame(Hanging.frame(
+            item: window.convertToScreen(button.convert(button.bounds, to: nil)),
+            screen: screen.frame,
+            visible: screen.visibleFrame,
+            bar: NSStatusBar.system.thickness,
+            size: NSSize(width: panelWidth, height: panel.frame.height)
+        ), display: true)
         panel.orderFrontRegardless()
         panel.makeKey()
         button.highlight(true)
@@ -223,15 +241,6 @@ final class Host: NSObject {
             MainActor.assumeIsolated { Host.shared?.hide() }
             return nil
         }
-    }
-
-    // invariant: the panel hangs under the menu bar whatever the item's frame says: an item the system has not placed
-    // invariant: yet, or one it hides past the notch, gives the bar's right end instead, never a place off the screen.
-    func placed(_ item: NSRect, on screen: NSRect) -> NSRect {
-        if abs(item.minY - screen.maxY) <= hanging, item.maxX > screen.minX, item.minX < screen.maxX {
-            return item
-        }
-        return NSRect(x: screen.maxX - inset, y: screen.maxY, width: 0, height: 0)
     }
 
     func hide() {

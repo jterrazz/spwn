@@ -3,7 +3,8 @@ import MenuBar
 
 // invariant: the stories are the panel's suite: each `<id>.json` holds what the engine answered and which machines are
 // invariant: unfolded, and `<id>.drawn` every word the panel draws of it. A story whose drawing differs, a story with no
-// invariant: drawing and a drawing with no story each fail the run; `--write` rewrites the drawings instead.
+// invariant: drawing and a drawing with no story each fail the run; `--write` rewrites the drawings instead. Beside
+// invariant: them, each placement of the panel under its item fails the run when it hangs anywhere else.
 
 let folder = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -62,5 +63,28 @@ for name in stories {
         failed += 1
     }
 }
-print("\(stories.count) stories, \(failed) failed")
+// value: where the panel hangs, on a 2064 x 1336 pt screen whose bar is 54 pt tall (a notched MacBook's, its menu bar
+// value: enlarged), for an item the bar placed, one it has not placed yet, and one it hides past the notch.
+let screen = NSRect(x: 0, y: 0, width: 2064, height: 1336)
+let under = NSRect(x: 0, y: 0, width: 2064, height: 1282)
+let size = NSSize(width: 340, height: 250)
+let placements: [(String, NSRect, NSRect, NSRect)] = [
+    ("an item shorter than a tall bar", NSRect(x: 1588, y: 1294, width: 32, height: 30), under, NSRect(x: 1280, y: 1027, width: 340, height: 250)),
+    ("an item as tall as the bar", NSRect(x: 1588, y: 1282, width: 32, height: 54), under, NSRect(x: 1280, y: 1027, width: 340, height: 250)),
+    ("an item not placed yet", NSRect(x: 0, y: 0, width: 32, height: 22), under, NSRect(x: 1716, y: 1027, width: 340, height: 250)),
+    ("an item past the notch", NSRect(x: -40, y: 1294, width: 32, height: 30), under, NSRect(x: 1716, y: 1027, width: 340, height: 250)),
+    ("an item near the left end", NSRect(x: 100, y: 1294, width: 32, height: 30), under, NSRect(x: 8, y: 1027, width: 340, height: 250)),
+    ("an item in a hidden bar", NSRect(x: 1588, y: 1312, width: 32, height: 24), screen, NSRect(x: 1280, y: 1057, width: 340, height: 250)),
+]
+for (name, item, visible, expected) in placements {
+    let hung = Hanging.frame(item: item, screen: screen, visible: visible, bar: 24, size: size)
+    if hung == expected {
+        print("ok hanging: \(name)")
+    } else {
+        print("FAIL hanging: \(name): expected \(expected), hung \(hung)")
+        failed += 1
+    }
+}
+
+print("\(stories.count) stories, \(placements.count) placements, \(failed) failed")
 exit(stories.isEmpty || failed > 0 ? 1 : 0)
