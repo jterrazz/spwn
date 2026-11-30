@@ -1,0 +1,13 @@
+description: with Spwn Next closed, upgrade says it is not open, and the version is said all the same
+
+runs:
+    - command: upgrade
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open
+    - command: --version
+      exit: 0
+      stdout: |
+          dev
+      stderr: ''

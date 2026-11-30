@@ -92,6 +92,50 @@ func Hazards(t *testing.T, open func(t *testing.T, root string) contract.Files) 
 		}
 	}
 
+	t.Run("a folder discarded removes a link under it as a name, and never what it points to", func(t *testing.T) {
+		files, home, outside := fresh(t)
+		home.Lay("spwn/kept", []byte("ours"), 0o644)
+		link(t, outside.at("folder"), home.at("spwn/folder"))
+		link(t, outside.at("target"), home.at("spwn/target"))
+		if err := files.Discard(ctx, "spwn"); err != nil {
+			t.Fatal(err)
+		}
+		if names := home.Names("."); len(names) != 0 {
+			t.Errorf("the home holds %v", names)
+		}
+		untouched(t, outside)
+	})
+	t.Run("a link is neither discarded as a folder nor traded", func(t *testing.T) {
+		files, home, outside := fresh(t)
+		home.Lay("Spwn.app/version", []byte("1"), 0o644)
+		link(t, outside.at("folder"), home.at("linked"))
+		if err := files.Discard(ctx, "linked"); !is(err, contract.Link) {
+			t.Errorf("discard: got %v", err)
+		}
+		if err := files.Exchange(ctx, "Spwn.app", "linked"); !is(err, contract.Link) {
+			t.Errorf("exchange: got %v", err)
+		}
+		if data, _, _, _ := home.Holds("Spwn.app/version"); string(data) != "1" {
+			t.Errorf("the folder holds %q", data)
+		}
+		untouched(t, outside)
+	})
+	t.Run("a link is unlinked only when it holds the target said, and what it points to stays", func(t *testing.T) {
+		files, home, outside := fresh(t)
+		home.Folder("bin")
+		link(t, outside.at("target"), home.at("bin/ours"))
+		link(t, outside.at("folder"), home.at("bin/theirs"))
+		if err := files.Unlink(ctx, "bin/theirs", outside.at("target")); !is(err, contract.Elsewhere) {
+			t.Errorf("a link elsewhere: got %v", err)
+		}
+		if err := files.Unlink(ctx, "bin/ours", outside.at("target")); err != nil {
+			t.Fatal(err)
+		}
+		if names := home.Names("bin"); !slices.Equal(names, []string{"theirs"}) {
+			t.Errorf("the folder holds %v", names)
+		}
+		untouched(t, outside)
+	})
 	t.Run("a link at the file is neither read nor replaced", func(t *testing.T) {
 		files, home, outside := fresh(t)
 		link(t, outside.at("target"), home.at("config"))

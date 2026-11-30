@@ -61,7 +61,7 @@ func known(t *testing.T) map[string]string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	composed, err := app.Compose(nil, nil)
+	composed, err := app.Compose(nil, nil, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}

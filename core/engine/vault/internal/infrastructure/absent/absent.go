@@ -23,6 +23,8 @@ func (Keychain) Open(context.Context, string) (secret.Value, error) {
 
 func (Keychain) Drop(context.Context, string) error { return contract.NoKeychain.Of("this Mac") }
 
+func (Keychain) Forget(context.Context) (int, error) { return 0, contract.NoKeychain.Of("this Mac") }
+
 type Field struct{}
 
 func (Field) Typed(context.Context, string) (secret.Value, error) {

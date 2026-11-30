@@ -112,6 +112,8 @@ func TestTheConfigurationCrossesThroughTheContractAndASecretNeverDoes(t *testing
 		`{"name":"example","summary":"How the specimen runs.","keys":[` +
 		`{"name":"word","kind":"text","value":"bonjour","variable":"SPWN_EXAMPLE_WORD","secret":false,"summary":"the word the specimen says beside the machine's own"},` +
 		`{"name":"token","kind":"text","value":"(set)","variable":"SPWN_EXAMPLE_TOKEN","secret":true,"summary":"a secret the specimen holds and never shows"}]},` +
+		`{"name":"upgrade","summary":"How Spwn learns of a newer version of itself.","keys":[` +
+		`{"name":"ask","kind":"yes-or-no","value":"true","variable":"SPWN_UPGRADE_ASK","secret":false,"summary":"whether Spwn may ask the page of its releases for a newer version of itself; false keeps it from ever asking"}]},` +
 		`{"name":"machines","summary":"What runs the machines of this Mac.","keys":[` +
 		`{"name":"hypervisor","kind":"text","value":"released","variable":"SPWN_MACHINES_HYPERVISOR","secret":false,"summary":"what runs the machines: released, the released Spwn's, read only; tart, the engine's own, only in the account its configuration names"}]}]}` + "\n"
 	if exit != 0 || stdout != want || stderr != "" {
