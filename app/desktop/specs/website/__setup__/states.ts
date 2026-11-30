@@ -238,6 +238,12 @@ export const ACCEPTED: readonly Accepted[] = [
         words: [],
     },
     {
+        parts: ['row-button'],
+        states: ['22'],
+        why: 'The button of Notifications says Allow, the ruling of 2026-11-30: pressing it has the app ask macOS, which lists the app under Notifications only once it asked.',
+        words: [['Not askedAskTouch', 'Not askedAllowTouch']],
+    },
+    {
         parts: ['tile-title', 'card-name'],
         reorders: true,
         states: ['31'],

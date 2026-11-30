@@ -170,9 +170,9 @@ fn the_permission_of_notifications_is_asked_from_one_place_only() {
         .map(|(name, _)| *name)
         .collect();
 
-    // Then - the panel asks once, in its `ask`, which the Swift bridge alone calls; the process declares and calls the
-    // bridge once, in `allow`, whose one call is the command the window's Allow invokes (the three `allow()` are its
-    // definition, that call and the command's name), and nothing of the process calls the command but the window
+    // Then - the panel asks once, in its `ask`, which its exported `spwnNoticesAsk` alone calls; the process declares
+    // and calls that export once, in `allow`, whose one call is the command the window's Allow invokes (the three
+    // `allow()` are its definition, that call and the command's name); nothing of the process calls the command
     assert_eq!(asking, [("Notices.swift", 1)]);
     assert!(body(notices, "static func ask()", "    ").contains("requestAuthorization"));
     assert_eq!(said_times("Notices.ask()", notices), 1);
