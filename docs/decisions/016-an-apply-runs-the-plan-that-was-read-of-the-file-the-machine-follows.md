@@ -1,4 +1,4 @@
-# ADR-019: An apply runs the plan that was read, of the file the machine follows
+# ADR-016: An apply runs the plan that was read, of the file the machine follows
 
 **Status:** Proposed
 **Date:** 2026-11-30
