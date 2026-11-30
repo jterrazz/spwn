@@ -7,4 +7,5 @@
     1. The head is one generic password item under the service `spwn-next.device-book`, holding the generation and the digest, and no vault secret shares it.
     2. Locked, the list says the book is not checked and lists no trusted device; `spwn-next devices forget` is refused with the sentence of `device.unchecked`.
     3. Unlocked, the device is listed again, with no pairing redone.
+    4. The item's value replaced by hand with one that holds no generation and digest, the list says the book is not checked, and lists no trusted device.
 - Then: forget the device; quit Spwn Next.

@@ -92,7 +92,9 @@ type Anchor struct {
 	head   device.Head
 	kept   bool
 	Locked bool
-	Writes int
+	// value: the keychain refuses the read alone, as one unlocked between a read and the write that follows it.
+	Unreadable bool
+	Writes     int
 	// value: what happens at each write, before the head is kept: a proof that reads the memory then.
 	OnWrite func()
 }
@@ -100,7 +102,7 @@ type Anchor struct {
 func (a *Anchor) Read(context.Context) (device.Head, bool, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.Locked {
+	if a.Locked || a.Unreadable {
 		return device.Head{}, false, contract.Unchecked.Of("the keychain")
 	}
 	return a.head, a.kept, nil

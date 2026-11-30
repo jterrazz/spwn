@@ -254,8 +254,12 @@ func TestABookWrittenBackFromBeforeAForgettingIsTrustedNowhere(t *testing.T) {
 		}
 	}
 	before, _, _ := m.shelf.Get(context.Background(), "device.book", "book")
+	was, _ := m.anchor.Head()
 	if _, err := m.ask(t, "devices.forget", contract.ForgetInput{Device: "phone"}); err != nil {
 		t.Fatal(err)
+	}
+	if now, _ := m.anchor.Head(); now.Generation != was.Generation+1 {
+		t.Errorf("the forgetting left the generation at %d, from %d", now.Generation, was.Generation)
 	}
 	m.shelf.Plant("device.book", "book", before)
 	listing := m.list(t)
@@ -273,6 +277,27 @@ func TestABookWrittenBackFromBeforeAForgettingIsTrustedNowhere(t *testing.T) {
 	}
 	if listing := m.list(t); listing.Changed || len(listing.Devices) != 1 || !reflect.DeepEqual(listing.Devices[0], row) || len(listing.Broken) != 0 {
 		t.Errorf("a pairing over a book this Mac did not write starts it again: %+v", listing)
+	}
+}
+
+func TestABookThatCannotBeReadIsTrustedNowhereAndStartsAgainAtThePairing(t *testing.T) {
+	m := newMac()
+	phone := fake.Device()
+	if _, err := m.pair(t, "phone", phone, ""); err != nil {
+		t.Fatal(err)
+	}
+	m.shelf.Plant("device.book", "book", []byte(`{"kind":"device-book","generation":"one"}`))
+	if listing := m.list(t); !listing.Changed || len(listing.Devices) != 0 {
+		t.Errorf("a book that cannot be read: %+v", listing)
+	}
+	if _, err := m.brick.Admit(context.Background(), phone, "machines"); code(err) != contract.Unpaired.Code {
+		t.Errorf("a device of a book that cannot be read was admitted: %v", err)
+	}
+	if _, err := m.pair(t, "phone", phone, ""); err != nil {
+		t.Fatalf("a book that cannot be read was not started again: %v", err)
+	}
+	if listing := m.list(t); listing.Changed || len(listing.Devices) != 1 {
+		t.Errorf("paired again over a book that could not be read: %+v", listing)
 	}
 }
 
@@ -296,7 +321,18 @@ func TestALockedKeychainChecksNothingAndWritesNothing(t *testing.T) {
 	if _, err := m.brick.Admit(context.Background(), phone, "machines"); code(err) != contract.Unpaired.Code {
 		t.Errorf("admitted by a book not checked: %v", err)
 	}
-	m.anchor.Locked = false
+	m.anchor.Locked, m.anchor.Unreadable = false, true
+	asked, writes := len(m.presence.Reasons), m.anchor.Writes
+	if _, err := m.pair(t, "tablet", fake.Device(), ""); code(err) != contract.Unchecked.Code {
+		t.Errorf("pair over a head not read: %v", err)
+	}
+	if _, err := m.ask(t, "devices.forget", contract.ForgetInput{Device: "phone"}); code(err) != contract.Unchecked.Code {
+		t.Errorf("forget over a head not read: %v", err)
+	}
+	if len(m.presence.Reasons) != asked || m.anchor.Writes != writes {
+		t.Errorf("a book not checked asked the owner %d times and wrote %d heads", len(m.presence.Reasons)-asked, m.anchor.Writes-writes)
+	}
+	m.anchor.Unreadable = false
 	if listing := m.list(t); listing.Unchecked || len(listing.Devices) != 1 {
 		t.Errorf("unlocked: %+v", listing)
 	}
