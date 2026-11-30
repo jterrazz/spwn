@@ -1345,6 +1345,14 @@ var kept = []struct {
 		f["app/desktop/specs/website/measure/reference/04-agent-overview.cr.json"] = "{ \"text\": \"2 worlds running, on world-1\" }\n"
 		f["app/desktop/specs/website/measure/__setup__/states.ts"] = "export const words = [['worlds', 'sandboxes']];\n"
 	}},
+	{held, "a record of the engine's memory, the description its store is declared with", func(f map[string]string) {
+		f["core/machine/machinefile/contract/document.go"] = memoryRecord
+		f["core/machine/machinefile/internal/application/kept.go"] = memoryStore
+	}},
+	{held, "a record of the engine's memory, declared under another name of the record brick", func(f map[string]string) {
+		f["core/machine/machinefile/contract/document.go"] = memoryRecord
+		f["core/machine/machinefile/internal/application/kept.go"] = "package application\n\nimport (\n\tkept \"spwn.sh/core/kernel/record\"\n\tdescribed \"spwn.sh/core/machine/machinefile/contract\"\n)\n\nvar Store = kept.Declare(\"machinefile.kept\", kept.Kept, described.Kept)\n"
+	}},
 }
 
 // value: one case of a fake system, as a fixture writes it, the list of what waits for a real run, and the rows a

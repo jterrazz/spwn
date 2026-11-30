@@ -12,11 +12,9 @@ import (
 	"spwn.sh/core/kernel/record"
 )
 
-var described = contract.SwitchDocument
-
 // value: the store of the switches, one row per machine and extension turned by its owner; a machine and an
 // extension with no row is on. Only the owner can turn one again, so a reset never reaches it.
-var Store = record.Declare("extensions.switches", record.Kept, described)
+var Store = record.Declare("extensions.switches", record.Kept, contract.SwitchDocument)
 
 // value: what the file a machine follows declares under one key, as the space that owns the file reads it: the file's
 // name and the document under the key, absent when the file says nothing there; follows is false for a machine that
@@ -32,7 +30,7 @@ type Switches struct {
 }
 
 func OpenSwitches(shelf record.Shelf) record.Book[contract.Switch] {
-	return record.Open(Store, described, shelf)
+	return record.Open(Store, contract.SwitchDocument, shelf)
 }
 
 func kept(machine, name string) string { return machine + "/" + name }
@@ -112,7 +110,7 @@ func (s Switches) Turn(on bool) func(ctx context.Context, in contract.Turned) (c
 		if follows {
 			return contract.Switched{}, contract.Declared.Of(file + ": " + in.Extension + ": " + word(on))
 		}
-		document, err := json.Marshal(map[string]any{"kind": described.Kind, "on": on})
+		document, err := json.Marshal(map[string]any{"kind": contract.SwitchDocument.Kind, "on": on})
 		if err != nil {
 			return contract.Switched{}, err
 		}
