@@ -25,6 +25,7 @@ type Machine struct {
 
 	unplugged  bool
 	engine     int
+	guest      bool
 	configured map[string]string
 	remembered map[string][]json.RawMessage
 }
@@ -60,6 +61,14 @@ func (m *Machine) Hosting(engine int) *Machine {
 }
 
 func (m *Machine) Engine() int { return m.engine }
+
+// value: a virtual machine a Mac runs; a machine of the kit is a computer of its own until told.
+func (m *Machine) Hosted() *Machine {
+	m.guest = true
+	return m
+}
+
+func (m *Machine) Guest() bool { return m.guest }
 
 // invariant: the extension is on for a machine of the kit: what turns it off is the engine's, proved by its own specs.
 func (m *Machine) TurnedOn(context.Context) (bool, error) { return true, nil }

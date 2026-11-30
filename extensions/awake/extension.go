@@ -20,13 +20,13 @@ func Extension() extension.Extension {
 			extension.Bind(contract.Off, awake.Off),
 		},
 		Commands: []extension.Command{
-			{Call: contract.Show.Name, On: extension.OnMachine, Bare: true, Far: true, Refuses: []string{"awake.not-a-mac", "awake.unreadable"}},
-			{Call: contract.Keep.Name, On: extension.OnMachine, Plans: true, Far: true, Refuses: []string{"awake.out-of-bounds", "awake.lid-needs-permission", "awake.no-battery", "awake.unplugged", "awake.battery-low", "awake.not-a-mac", "awake.unreadable"}, Inputs: []extension.Input{
+			{Call: contract.Show.Name, On: extension.OnMachine, Bare: true, Far: true, Refuses: []string{"awake.follows-its-mac", "awake.not-a-mac", "awake.unreadable"}},
+			{Call: contract.Keep.Name, On: extension.OnMachine, Plans: true, Far: true, Refuses: []string{"awake.follows-its-mac", "awake.out-of-bounds", "awake.lid-needs-permission", "awake.no-battery", "awake.unplugged", "awake.battery-low", "awake.not-a-mac", "awake.unreadable"}, Inputs: []extension.Input{
 				{Name: "for", As: extension.AsArgument, Takes: extension.TakesDuration, Required: true},
 				{Name: "lid", As: extension.AsSwitch},
 				{Name: "battery", As: extension.AsSwitch},
 			}},
-			{Call: contract.Off.Name, On: extension.OnMachine, Plans: true, Far: true, Refuses: []string{"awake.not-kept", "awake.not-a-mac", "awake.unreadable"}},
+			{Call: contract.Off.Name, On: extension.OnMachine, Plans: true, Far: true, Refuses: []string{"awake.follows-its-mac", "awake.not-kept", "awake.not-a-mac", "awake.unreadable"}},
 		},
 		Pages:     []extension.Page{{ID: "awake", Title: "Awake", Icon: extension.SunIcon, Order: 5, Pattern: extension.Dashboard, Answers: contract.Show.Name, Blocks: page.Awake, Brief: awake.Brief}},
 		Jobs:      []extension.Job{{Name: "guard", Run: awake.Guard}},

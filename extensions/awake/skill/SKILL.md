@@ -23,6 +23,7 @@ Usage: `spwn-next awake show <machine> [--json]`
 
 When it fails:
 
+- `awake.follows-its-mac` (refused, exit 2): the machine is a virtual machine a Mac runs: it sleeps and wakes with that Mac, so a keep-awake of its own would hold nothing. Repair: keep the Mac it runs on awake instead: `awake keep "This Mac" <term>`.
 - `awake.not-a-mac` (refused, exit 2): the machine has no power manager of a Mac: a machine that is no Mac sleeps and wakes with the Mac it runs on. Repair: keep the Mac it runs on awake: `awake keep <mac> <term>`.
 - `awake.unreadable` (failed, exit 1): the Mac did not say how it is powered, or what its clock says, as a Mac says it. Repair: check that the Mac is running, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
@@ -45,6 +46,7 @@ Usage: `spwn-next awake keep <machine> <for...> [--lid] [--battery] [--json]`
 
 When it fails:
 
+- `awake.follows-its-mac` (refused, exit 2): the machine is a virtual machine a Mac runs: it sleeps and wakes with that Mac, so a keep-awake of its own would hold nothing. Repair: keep the Mac it runs on awake instead: `awake keep "This Mac" <term>`.
 - `awake.out-of-bounds` (refused, exit 2): the term is not a length from 1 minute to 24 hours. Repair: ask a term such as 30m, 4h or 24h.
 - `awake.lid-needs-permission` (refused, exit 2): holding a Mac awake with its lid closed needs a permission Spwn does not have yet. Repair: ask the keep-awake without --lid, and keep the lid open.
 - `awake.no-battery` (refused, exit 2): the Mac has no battery, so it cannot be kept awake on one. Repair: ask the keep-awake without --battery.
@@ -69,6 +71,7 @@ Usage: `spwn-next awake off <machine> [--json]`
 
 When it fails:
 
+- `awake.follows-its-mac` (refused, exit 2): the machine is a virtual machine a Mac runs: it sleeps and wakes with that Mac, so a keep-awake of its own would hold nothing. Repair: keep the Mac it runs on awake instead: `awake keep "This Mac" <term>`.
 - `awake.not-kept` (refused, exit 2): no keep-awake holds the Mac. Repair: nothing to do: `awake show <machine>` says it sleeps normally.
 - `awake.not-a-mac` (refused, exit 2): the machine has no power manager of a Mac: a machine that is no Mac sleeps and wakes with the Mac it runs on. Repair: keep the Mac it runs on awake: `awake keep <mac> <term>`.
 - `awake.unreadable` (failed, exit 1): the Mac did not say how it is powered, or what its clock says, as a Mac says it. Repair: check that the Mac is running, then run it again.

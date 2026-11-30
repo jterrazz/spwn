@@ -1,6 +1,6 @@
 extension: awake
 summary: 'Keep a machine from sleeping while work runs on it, and say when it is kept.'
-api: 19
+api: 20
 status: living
 space: machine
 grants:
@@ -15,6 +15,7 @@ commands:
       bare: true
       far: true
       refuses:
+          - awake.follows-its-mac
           - awake.not-a-mac
           - awake.unreadable
     - call: awake.keep
@@ -31,6 +32,7 @@ commands:
           - name: battery
             as: switch
       refuses:
+          - awake.follows-its-mac
           - awake.out-of-bounds
           - awake.lid-needs-permission
           - awake.no-battery
@@ -43,6 +45,7 @@ commands:
       far: true
       plans: true
       refuses:
+          - awake.follows-its-mac
           - awake.not-kept
           - awake.not-a-mac
           - awake.unreadable

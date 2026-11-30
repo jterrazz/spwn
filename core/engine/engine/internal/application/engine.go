@@ -150,6 +150,8 @@ type Handle struct {
 
 func (h Handle) Engine() int { return h.Process }
 
+func (h Handle) Guest() bool { return h.Machine != extension.ThisMac }
+
 func (h Handle) TurnedOn(ctx context.Context) (bool, error) {
 	return h.Switches.TurnedOn(ctx, h.Machine, h.Of.Name)
 }

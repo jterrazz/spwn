@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -134,6 +135,29 @@ func TestAMachineWithNoPowerManagerFollowsItsMac(t *testing.T) {
 	}
 	if line, err := a.Brief(context.Background(), machine); err != nil || line != "Follows its Mac" {
 		t.Errorf("got %q, %v", line, err)
+	}
+}
+
+// invariant: a virtual machine a Mac runs follows that Mac: a keep-awake, its end and its read are refused there
+// before anything runs, even in a guest running macOS that answers `pmset` as a Mac does, and the refusal names what
+// to do instead, keeping This Mac awake.
+func TestAwakeIsRefusedInAGuestOfAMac(t *testing.T) {
+	for _, args := range [][]string{{"awake", "keep", "mac-1", "4h"}, {"awake", "off", "mac-1"}, {"awake", "show", "mac-1"}} {
+		guest := extensiontest.NewMachine("mac-1", awake.Extension()).On(laptop(85, false, 0)).Hosted()
+		exit, answered, refused := guest.Command(args...)
+		if exit != 2 || answered != "" || refused != "awake.follows-its-mac: mac-1" {
+			t.Errorf("%q: exit %d, answered %q, refused %q; want awake.follows-its-mac: mac-1", args, exit, answered, refused)
+		}
+		if len(guest.Ran) != 0 {
+			t.Errorf("%q ran %q in the guest; want nothing", args, guest.Ran)
+		}
+	}
+	if repair := contract.FollowsItsMac.Repair; !strings.Contains(repair, `awake keep "This Mac"`) {
+		t.Errorf("the refusal says %q; want it to name keeping This Mac awake", repair)
+	}
+	guest := extensiontest.NewMachine("mac-1", awake.Extension()).On(laptop(85, false, 0)).Hosted()
+	if line, err := kept().Brief(context.Background(), guest); err != nil || line != "Follows its Mac" {
+		t.Errorf("the brief of a guest: got %q, %v; want Follows its Mac", line, err)
 	}
 }
 

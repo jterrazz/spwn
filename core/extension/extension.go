@@ -14,7 +14,7 @@ import (
 )
 
 // value: the number every manifest carries. 0 promises nothing; it rises each time the surface of the API changes.
-const API = 19
+const API = 20
 
 // value: the name of the computer the program runs on, listed first among the machines it runs. No machine can take
 // it: a machine's name has no capital and no space.
@@ -111,6 +111,9 @@ type Machine interface {
 	// invariant: the process the engine runs as when it runs on this machine, which a program run here may watch so
 	// that it ends with the engine however the engine ends; 0 on a machine the engine does not run on.
 	Engine() int
+	// invariant: whether the machine is a virtual machine a Mac runs, which sleeps and wakes with that Mac: every
+	// machine of the fleet but `This Mac`, the computer the engine runs on.
+	Guest() bool
 }
 
 type Ran struct {
