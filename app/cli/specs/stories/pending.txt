@@ -46,7 +46,6 @@ command preferences edit
 refusal preferences edit needs-terminal
 command extensions list
 refusal extensions list not-open
-command extensions show
 refusal extensions show not-open
 command needs list
 option needs list --all
@@ -439,7 +438,6 @@ option memory dump --store
 command replay
 option replay --until
 refusal replay not-open
-command internal engine
 command internal guest
 command internal pipe
 command internal shell
@@ -451,7 +449,6 @@ message declined
 message one-machine-or-all
 message working-on
 exit 0
-exit 1
 exit 130
 option --quiet
 option --on
@@ -469,15 +466,10 @@ failure call.bad-input
 failure call.undeclared-failure
 failure call.unknown
 failure command.bad-usage
-failure command.engine-lost
 failure command.unknown
 failure configuration.refused
 failure confirmation.needed
-failure engine.foreign
-failure engine.held
 failure engine.job-failed
-failure engine.no-extension
-failure engine.unplaced
 failure extension.machine-unreachable
 failure extension.no-machine
 failure extension.not-granted

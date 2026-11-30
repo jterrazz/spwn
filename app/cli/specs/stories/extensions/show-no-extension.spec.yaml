@@ -1,0 +1,10 @@
+description: asking for an extension this build does not hold is refused, and says where the names are read
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: extensions show absent
+      exit: 2
+      stderr: |
+          this build holds no extension of that name: absent
+            repair: run `extensions list` to read the names

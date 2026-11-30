@@ -1,0 +1,10 @@
+description: with a home that is a file, the engine has no place to answer on and says so
+
+fixture: ./__fixtures__/home-a-file/
+
+runs:
+    - command: internal engine
+      exit: 1
+      stderr: |
+          the engine has no place to answer on: {{workdir}}/.home/.local: lstat {{workdir}}/.home/.local: not a directory
+            repair: set HOME to an absolute path, written clean, then open Spwn again
