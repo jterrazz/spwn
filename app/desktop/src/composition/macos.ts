@@ -7,5 +7,5 @@ import type { Demo } from './launch.ts';
 export async function desktop(demo: Demo | undefined): Promise<() => void> {
     const { dev, words } = await asked();
     const launch = launched(dev ? 'dev' : 'release', words);
-    return compose(starting(shell, launch), chosen(launch, demo)).open(globalThis.document);
+    return compose(starting(shell, launch), chosen(launch, demo, shell)).open(globalThis.document);
 }

@@ -156,9 +156,18 @@ function made(asked: Call, memory: Memory): string | undefined {
     return copy;
 }
 
+// value: the call and the permission of the Allow the owner presses for the notifications.
+const ALLOWED = { call: 'permissions.ask', target: 'Notifications' } as const;
+
 // invariant: a name typed to confirm is held against the name of what the call is made on, as an engine would; a
-// invariant: call made on nothing named carries the name typed as one of its arguments, and nothing holds it.
-async function acknowledged(asked: Call, variant: Variant, memory: Memory): Promise<Outcome> {
+// invariant: call made on nothing named carries the name typed as one of its arguments, and nothing holds it. Allow
+// invariant: for the notifications is the one call the demo hands on: to the shell, which has macOS ask the owner.
+async function acknowledged(
+    asked: Call,
+    variant: Variant,
+    memory: Memory,
+    allow: () => void,
+): Promise<Outcome> {
     await later(TAKES);
     const said = asked.target === undefined ? asked.call : `${asked.call} on ${asked.target}`;
     if (variant === 'refusing') {
@@ -175,6 +184,13 @@ async function acknowledged(asked: Call, variant: Variant, memory: Memory): Prom
         return {
             state: 'refused',
             why: `The name typed, ${asked.confirmed.name}, is not ${asked.target}: ${asked.call} was not made`,
+        };
+    }
+    if (asked.call === ALLOWED.call && asked.target === ALLOWED.target) {
+        allow();
+        return {
+            says: 'macOS asks you now whether Spwn Next may post notifications',
+            state: 'done',
         };
     }
     const opens = made(asked, memory);
@@ -216,16 +232,17 @@ function listed(contributions: readonly Contribution[], standIns: StandIns): Lis
  * It says it is the demo, gives the navigation of the reference with the extensions the program contributes,
  * reads of their pages what `standIns` says, by the name each is handed under, and answers each page it writes
  * in the `variant` asked, under what is asked of it. A call is acknowledged a moment later, or refused in the
- * variant that refuses, and does nothing.
+ * variant that refuses, and does nothing, but Allow for the notifications, which reaches `allow`.
  */
 export function demoEngine(
     variant: Variant,
     contributions: readonly Contribution[],
     standIns: StandIns,
+    allow: () => void,
 ): Engine {
     const memory: Memory = { fresh: new Set() };
     return {
-        act: async (asked) => await acknowledged(asked, variant, memory),
+        act: async (asked) => await acknowledged(asked, variant, memory, allow),
         follow: (heard) => {
             heard({ state: 'demo' });
             return () => undefined;

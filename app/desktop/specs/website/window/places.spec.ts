@@ -101,10 +101,11 @@ describe('places', () => {
         const permissions = await website.visit(
             '/proof.html?page=around/settings',
             async (visitor) => {
-                // When - the permission never asked for is asked for
+                // When - the permission never asked for is allowed
                 await visitor.see(content('Local Network is missing'));
-                await visitor.click(button('Ask'));
-                await visitor.see(content('permissions.ask on Notifications', { exact: false }));
+                await visitor.gone(content('macOS asks you now', { exact: false }));
+                await visitor.click(button('Allow'));
+                await visitor.see(content('macOS asks you now', { exact: false }));
             },
         );
 
