@@ -139,7 +139,7 @@ var (
 	// invariant: the folder of these rules may import each of them too.
 	libraries = map[string][]string{
 		"go.yaml.in/yaml/v3": {
-			"core/kernel/schema", "primitives/library", "core/engine/host", configurationAdapter, "app/cli",
+			"core/kernel/schema", "primitives/library", "core/engine/host", configurationAdapter,
 			"core/machine/setting/internal/infrastructure/files", "core/machine/machinefile/internal/infrastructure/files",
 			"app/cli/infrastructure/outbound/terminal", "app/specs",
 		},
@@ -901,7 +901,6 @@ func (t Tree) attested() []string {
 var runsTheProgram = map[string]string{
 	"app/specs/home_test.go":                      "it builds the program and runs it, as a person does, in a home made for the run",
 	"app/specs/deletion_test.go":                  "it builds the program with each extension deleted",
-	"app/cli/specs/stories_test.go":               "it builds the program and runs each story of the command line, with no engine open",
 	"app/engine/specs/engine_test.go":             "it builds the program and runs its engine as Spwn Next's child, on a socket of a sandbox",
 	"specs/architecture/skeleton/borders/main.go": "it runs the proof of each border, as the gate does",
 }
@@ -1458,10 +1457,10 @@ func (t Tree) surfaces() []string {
 	return v
 }
 
-// value: the adapters that still reach a real system outside its one door, each to come behind it; a line leaves
-// when its adapter does.
+// value: the adapters that still reach a real system outside its one door, each to come behind it, by its folder or
+// by its one file; a line leaves when its adapter does.
 var stillOutside = map[string]string{
-	"app/engine": "write",
+	"app/engine/engine.go":                               "write",
 	"core/machine/machine/internal/infrastructure/tart":  "os/exec",
 	"core/machine/setting/internal/infrastructure/files": "write",
 	"core/engine/engine/internal/infrastructure/files":   "write",
@@ -1480,9 +1479,11 @@ func (t Tree) doors() []string {
 		dir := path.Dir(file)
 		within := func(door string) bool { return strings.HasPrefix(dir+"/", door+"/") }
 		open := func(reach string) bool {
-			if stillOutside[dir] == reach {
-				used[dir] = true
-				return true
+			for _, place := range []string{file, dir} {
+				if stillOutside[place] == reach {
+					used[place] = true
+					return true
+				}
 			}
 			return false
 		}
@@ -1782,7 +1783,7 @@ func (t Tree) apart() []string {
 			first, _, _ := strings.Cut(imported, "/")
 			_, listed := libraries[imported]
 			allowed := listed && strings.HasPrefix(file, t.Product.Laws+"/") ||
-				slices.ContainsFunc(libraries[imported], func(place string) bool { return strings.HasPrefix(file, place+"/") })
+				slices.ContainsFunc(libraries[imported], func(place string) bool { return file == place || strings.HasPrefix(file, place+"/") })
 			switch {
 			case strings.HasPrefix(imported, "unreadable: "):
 				v = append(v, file+": "+imported)

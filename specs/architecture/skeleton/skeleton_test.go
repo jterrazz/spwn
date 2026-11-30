@@ -1106,6 +1106,9 @@ var fixtures = []fixture{
 	{doors, "an adapter of an extension that writes a file", func(f map[string]string) {
 		f["extensions/accounts/internal/infrastructure/local/local.go"] = "package local\n\nimport \"os\"\n\nvar _ = os.WriteFile(\"kept\", nil, 0o600)\n"
 	}, "extensions/accounts/internal/infrastructure/local/local.go: says os.WriteFile: a file is written behind core/engine/system alone", ""},
+	{doors, "a file of the engine beside the one listed as still outside its door, that writes a file", func(f map[string]string) {
+		f["app/engine/log.go"] = "package engine\n\nimport \"os\"\n\nvar _ = os.WriteFile(\"log\", nil, 0o600)\n"
+	}, "app/engine/log.go: says os.WriteFile: a file is written behind core/engine/system alone", ""},
 	{doors, "a brick that opens a database", func(f map[string]string) {
 		f["core/machine/machine/composition.go"] = "package machine\n\nimport _ \"database/sql\"\n"
 	}, "core/machine/machine/composition.go: imports database/sql: the database is opened under core/engine/memory alone", ""},
@@ -1916,6 +1919,9 @@ var fixtures = []fixture{
 	{apart, "a listed library in a place that may not import it", func(f map[string]string) {
 		f["core/kernel/call/call.go"] = "package call\n\nimport _ \"go.yaml.in/yaml/v3\"\n"
 	}, "core/kernel/call/call.go: imports go.yaml.in/yaml/v3, a library the skeleton does not list for it", ""},
+	{apart, "a part of the command line beside the adapter that reads its messages, that imports the reader", func(f map[string]string) {
+		f["app/cli/presentation/ui/table.go"] = "package ui\n\nimport _ \"go.yaml.in/yaml/v3\"\n"
+	}, "app/cli/presentation/ui/table.go: imports go.yaml.in/yaml/v3, a library the skeleton does not list for it", ""},
 	{apart, "a module that replaces a path", func(f map[string]string) {
 		f["go.mod"] += "\nreplace spwn.sh/x => ./x\n"
 	}, "go.mod: replace spwn.sh/x => ./x", ""},
