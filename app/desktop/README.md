@@ -4,22 +4,22 @@ The one desktop app of the program: its window, the Guide of its first launch an
 
 The window, the Guide and the menu bar are parts of one app and one process, so they are one folder. Its layers carry the names of an application: `application` with its `gateway`, what it needs from outside, as in every brick of this tree; `infrastructure` split in `inbound`, what drives the app, and `outbound`, what it reaches, `composition`, and one entry per system at the root of `src/`. It has no `domain/`: a face holds no rule, and every rule is the core's.
 
-| Part                                           | Status  | Is                                                                                              |
-| ---------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
-| `src/macos.ts`                                 | living  | the entry on macOS: the composition, handed the shell of macOS, and its window opened           |
-| `src/linux.ts`                                 | outline | the entry on Linux: the same composition, handed a shell that does nothing yet                  |
-| `src/composition/`                             | living  | what an entry is handed, and the generated list of the displays this build draws                |
-| `src/application/gateway/`                     | living  | what the app needs from outside, as types: the system it runs on, and the engine                |
-| `src/application/navigation/`                  | living  | where the desktop is: the space, the page, the bar's width, as values and pure functions        |
-| `src/application/page/`                        | living  | the document of a page, as blocks, and the state a page is shown in                             |
-| `src/infrastructure/inbound/window/`           | living  | the window: the frame, its switch and trees, the engine's line, and a machine page by page      |
-| `src/infrastructure/outbound/shell/`           | living  | the shell of each system, behind the gateway                                                    |
-| `src/infrastructure/outbound/engine/`          | living  | the engine of this tree, asked through its socket, behind the same gateway as the demo          |
-| `src/infrastructure/outbound/replaced-engine/` | living  | the engine the Mac already runs, behind the gateway, until the engine of this tree answers      |
-| `src/infrastructure/outbound/demo/`            | living  | the content of the approved reference, as typed documents, behind the same gateway              |
-| the Guide                                      | living  | the first launch, one page per step, drawn over the window; its steps are the demo's            |
-| `native/`                                      | living  | the process the system runs: a window, the menu bar, their links, its own engine as a child     |
-| the menu bar                                   | living  | the status item of macOS and its panel, in Swift, under `native/macos/menubar/`                 |
+| Part                                           | Status  | Is                                                                                          |
+| ---------------------------------------------- | ------- | ------------------------------------------------------------------------------------------- |
+| `src/macos.ts`                                 | living  | the entry on macOS: the composition, handed the shell of macOS, and its window opened       |
+| `src/linux.ts`                                 | outline | the entry on Linux: the same composition, handed a shell that does nothing yet              |
+| `src/composition/`                             | living  | what an entry is handed, and the generated list of the displays this build draws            |
+| `src/application/gateway/`                     | living  | what the app needs from outside, as types: the system it runs on, and the engine            |
+| `src/application/navigation/`                  | living  | where the desktop is: the space, the page, the bar's width, as values and pure functions    |
+| `src/application/page/`                        | living  | the document of a page, as blocks, and the state a page is shown in                         |
+| `src/infrastructure/inbound/window/`           | living  | the window: the frame, its switch and trees, the engine's line, and a machine page by page  |
+| `src/infrastructure/outbound/shell/`           | living  | the shell of each system, behind the gateway                                                |
+| `src/infrastructure/outbound/engine/`          | living  | the engine of this tree, asked through its socket, behind the same gateway as the demo      |
+| `src/infrastructure/outbound/replaced-engine/` | living  | the engine the Mac already runs, behind the gateway, until the engine of this tree answers  |
+| `src/infrastructure/outbound/demo/`            | living  | the content of the approved reference, as typed documents, behind the same gateway          |
+| the Guide                                      | living  | the first launch, one page per step, drawn over the window; its steps are the demo's        |
+| `native/`                                      | living  | the process the system runs: a window, the menu bar, their links, its own engine as a child |
+| the menu bar                                   | living  | the status item of macOS and its panel, in Swift, under `native/macos/menubar/`             |
 
 ## The build named Spwn Next
 
@@ -117,7 +117,7 @@ Still false:
 - A switch of Awake is handed to the call that keeps a Mac as the argument `true`; how a switch is passed by the call of a button is decided by no command yet.
 - The switches of a machine's extensions call `extensions.on` and `extensions.off`, the command line's `spwn extensions on|off <extension> --machine <machine>`, and take a press: the demo acknowledges each and turns nothing, and the link of Spwn Next to the replaced engine refuses it, as it refuses every call.
 - Two rules are held by no border: that `application/` names no noun of a brick beyond the names of the extensions, and that a page body is blocks only, which the closed `Block` union holds in the compiler alone.
-- Under `--source engine`, the Overview, the disk page and the page of sign-ins are the engine's: the Overview over every machine, with each machine's needs; the other two one machine at a time, under `machine/<machine>/`, where the demo draws one page over every machine. Permissions is no page of the engine: under it, the page of the foot says it is not built.
+- Under `--source engine`, the Overview, the disk page and the page of who is signed in are the engine's: the Overview over every machine, with each machine's needs; the other two one machine at a time, under `machine/<machine>/`, where the demo draws one page over every machine. Permissions is no page of the engine: under it, the page of the foot says it is not built.
 - Find knows the pages by their names, and nothing inside them: no plugin, file or run is found, where its field says a plugin.
 - No budget of size or speed is written or held for the build.
 - The lights of the window are the system's; the page draws none, so a capture in a browser shows none.

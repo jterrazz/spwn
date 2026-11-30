@@ -48,24 +48,38 @@ describe('engine', () => {
     });
 
     test.each([
-        ['the Overview of every machine, with their needs', 'machine/overview', 'All machines · 5 things need you'],
+        [
+            'the Overview of every machine, with their needs',
+            'machine/overview',
+            'All machines · 5 things need you',
+        ],
         ['the Storage of a machine', 'machine/dev/storage', 'dev · 9.3 GB used of 10 GB'],
-        ['the Sign-ins of a machine, the Accounts of the demo', 'machine/dev/sign-ins', 'Who is signed in on each machine'],
-    ])('draws %s from the engine as the recording holds it, and nothing of the demo', async (_name, page, says) => {
-        // Given - the recording drawn as it is, and the engine on a socket that answers the recording
-        const drawn = async (source: string): ReturnType<typeof website.visit> =>
-            await website.visit(`/proof.html?source=${source}&page=${page}`, async (visitor) => {
-                // When - the page and its sentence are drawn
-                await visitor.see(content(says));
-            });
-        const recording = await drawn('recording');
-        const engine = await drawn('engine');
+        [
+            'the Sign-ins of a machine, the Accounts of the demo',
+            'machine/dev/sign-ins',
+            'Who is signed in on each machine',
+        ],
+    ])(
+        'draws %s from the engine as the recording holds it, and nothing of the demo',
+        async (_name, page, says) => {
+            // Given - the recording drawn as it is, and the engine on a socket that answers the recording
+            const drawn = async (source: string): ReturnType<typeof website.visit> =>
+                await website.visit(
+                    `/proof.html?source=${source}&page=${page}`,
+                    async (visitor) => {
+                        // When - the page and its sentence are drawn
+                        await visitor.see(content(says));
+                    },
+                );
+            const recording = await drawn('recording');
+            const engine = await drawn('engine');
 
-        // Then - the two are the same document, word for word, with nothing refused and nothing of the demo
-        expect(engine.content.text).toBe(recording.content.text);
-        expect(engine.content.text).not.toMatch(/Demo|linux-dev/v);
-        expect(recording.errors.text + engine.errors.text).toBe('');
-    });
+            // Then - the two are the same document, word for word, with nothing refused and nothing of the demo
+            expect(engine.content.text).toBe(recording.content.text);
+            expect(engine.content.text).not.toMatch(/Demo|linux-dev/v);
+            expect(recording.errors.text + engine.errors.text).toBe('');
+        },
+    );
 
     test('an engine lost in the middle of the read of a page says the page is not read, and why', async () => {
         // Given - the engine of this tree, which closes the connection before it answers a page

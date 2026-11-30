@@ -393,11 +393,7 @@
                                     "series": {
                                         "ceiling": 100,
                                         "measure": 1,
-                                        "points": [
-                                            200,
-                                            200,
-                                            200
-                                        ]
+                                        "points": [200, 200, 200]
                                     },
                                     "title": "CPU"
                                 },
@@ -414,11 +410,7 @@
                                     "series": {
                                         "ceiling": 0,
                                         "measure": 2,
-                                        "points": [
-                                            0,
-                                            0,
-                                            0
-                                        ]
+                                        "points": [0, 0, 0]
                                     },
                                     "title": "Memory"
                                 },
@@ -435,10 +427,7 @@
                                     "series": {
                                         "ceiling": 1,
                                         "measure": 3,
-                                        "points": [
-                                            0,
-                                            0
-                                        ]
+                                        "points": [0, 0]
                                     },
                                     "title": "Disk"
                                 },
@@ -455,10 +444,7 @@
                                     "series": {
                                         "ceiling": 1,
                                         "measure": 4,
-                                        "points": [
-                                            0,
-                                            0
-                                        ]
+                                        "points": [0, 0]
                                     },
                                     "title": "Network"
                                 }
@@ -466,13 +452,7 @@
                         },
                         {
                             "kind": "table",
-                            "columns": [
-                                "Machine",
-                                "Kind",
-                                "CPU",
-                                "Memory",
-                                "State"
-                            ],
+                            "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
                             "none": "No Mac is listed.",
                             "rows": [
                                 [
@@ -497,11 +477,7 @@
                                         "series": {
                                             "ceiling": 100,
                                             "measure": 1,
-                                            "points": [
-                                                200,
-                                                200,
-                                                200
-                                            ]
+                                            "points": [200, 200, 200]
                                         }
                                     },
                                     {
@@ -553,12 +529,7 @@
                         },
                         {
                             "kind": "table",
-                            "columns": [
-                                "Process",
-                                "Machine",
-                                "CPU",
-                                "Memory"
-                            ],
+                            "columns": ["Process", "Machine", "CPU", "Memory"],
                             "none": "No process is listed.",
                             "rows": [],
                             "title": "Busiest"
@@ -631,11 +602,7 @@
                                     "series": {
                                         "ceiling": 100,
                                         "measure": 1,
-                                        "points": [
-                                            200,
-                                            200,
-                                            200
-                                        ]
+                                        "points": [200, 200, 200]
                                     },
                                     "title": "CPU"
                                 },
@@ -652,11 +619,7 @@
                                     "series": {
                                         "ceiling": 0,
                                         "measure": 2,
-                                        "points": [
-                                            0,
-                                            0,
-                                            0
-                                        ]
+                                        "points": [0, 0, 0]
                                     },
                                     "title": "Memory"
                                 },
@@ -673,10 +636,7 @@
                                     "series": {
                                         "ceiling": 1,
                                         "measure": 3,
-                                        "points": [
-                                            0,
-                                            0
-                                        ]
+                                        "points": [0, 0]
                                     },
                                     "title": "Disk"
                                 },
@@ -693,10 +653,7 @@
                                     "series": {
                                         "ceiling": 1,
                                         "measure": 4,
-                                        "points": [
-                                            0,
-                                            0
-                                        ]
+                                        "points": [0, 0]
                                     },
                                     "title": "Network"
                                 }
@@ -704,13 +661,7 @@
                         },
                         {
                             "kind": "table",
-                            "columns": [
-                                "Machine",
-                                "Kind",
-                                "CPU",
-                                "Memory",
-                                "State"
-                            ],
+                            "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
                             "none": "No Mac is listed.",
                             "rows": [
                                 [
@@ -735,11 +686,7 @@
                                         "series": {
                                             "ceiling": 100,
                                             "measure": 1,
-                                            "points": [
-                                                200,
-                                                200,
-                                                200
-                                            ]
+                                            "points": [200, 200, 200]
                                         }
                                     },
                                     {
@@ -762,12 +709,7 @@
                         },
                         {
                             "kind": "table",
-                            "columns": [
-                                "Process",
-                                "Machine",
-                                "CPU",
-                                "Memory"
-                            ],
+                            "columns": ["Process", "Machine", "CPU", "Memory"],
                             "none": "No process is listed.",
                             "rows": [],
                             "title": "Busiest"
@@ -852,11 +794,7 @@
                         },
                         {
                             "kind": "table",
-                            "columns": [
-                                "Machine",
-                                "Needs",
-                                "State"
-                            ],
+                            "columns": ["Machine", "Needs", "State"],
                             "none": "No machine is listed.",
                             "rows": [
                                 [
@@ -972,12 +910,7 @@
                                 "quiet": true,
                                 "text": "by plugin · nothing of yours is lost"
                             },
-                            "columns": [
-                                "Plugin",
-                                "What goes",
-                                "Size",
-                                ""
-                            ],
+                            "columns": ["Plugin", "What goes", "Size", ""],
                             "none": "Nothing can be rebuilt.",
                             "rows": [],
                             "title": "Can be rebuilt"
@@ -1025,14 +958,7 @@
                                 "quiet": true,
                                 "text": "2 on 1 machine"
                             },
-                            "columns": [
-                                "Service",
-                                "Machine",
-                                "Scopes",
-                                "Signed in",
-                                "State",
-                                ""
-                            ],
+                            "columns": ["Service", "Machine", "Scopes", "Signed in", "State", ""],
                             "none": "Nothing on this machine is signed in to a service.",
                             "rows": [
                                 [
