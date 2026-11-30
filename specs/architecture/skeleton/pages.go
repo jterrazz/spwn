@@ -151,6 +151,8 @@ func (t Tree) iconed() []string {
 		declaration := brickPath + "/extension.yaml"
 		for _, shown := range m.Pages {
 			switch {
+			case shown.Title == "":
+				v = append(v, fmt.Sprintf("%s: the page %s says no title: the tree lists a page by its title", declaration, shown.ID))
 			case !slices.Contains(drawn, shown.Icon):
 				v = append(v, fmt.Sprintf("%s: the page %s says the icon %q, which is none of %v", declaration, shown.ID, shown.Icon, drawn))
 			case shown.Order < 1:

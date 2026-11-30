@@ -18,7 +18,7 @@ func Extension() extension.Extension {
 		},
 		Outline: &extension.Outline{
 			Calls: []string{"automations.list", "automations.remove"},
-			Pages: []extension.Outlined{{ID: "automations", Icon: extension.LayersIcon, Order: 6}},
+			Pages: []extension.Outlined{{ID: "automations", Title: "Automations", Icon: extension.LayersIcon, Order: 6}},
 		},
 	}
 }

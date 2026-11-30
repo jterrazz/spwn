@@ -1,8 +1,13 @@
 extension: design
 summary: 'Hold the design of a project: its marks, its values, and the pages that show them.'
-api: 14
+api: 15
 status: outline
 space: os
+pages:
+    - id: design
+      title: 'Design'
+      icon: shapes
+      order: 2
 awaits:
     - 'a project the handle is called for, since a call of the API is answered for one machine'
     - 'its calls, which are not designed: it has no command until it declares one'

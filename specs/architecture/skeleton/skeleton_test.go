@@ -449,8 +449,8 @@ func coded(t *testing.T, parts []extension.Extension, units map[string]string) s
 
 // invariant: what an extension contributes to the desktop is read from the list of the program, in its order: the
 // checks, the glances and the histories it declares, by their names, which an engine answers; its name; whether it is
-// an outline; the space it adds to and the title of its entry, its name with its first letter raised. A brick of
-// the core says no space and contributes no entry.
+// an outline; the space it adds to and the title of its entry: the title of the first page an outline declares, or
+// its name with its first letter raised. A brick of the core says no space and contributes no entry.
 func contributions(parts []extension.Extension) string {
 	quoted := func(names []string) string {
 		said := make([]string, len(names))
@@ -475,6 +475,9 @@ func contributions(parts []extension.Extension) string {
 			checks = part.Outline.Checks
 		}
 		title := strings.ToUpper(part.Name[:1]) + part.Name[1:]
+		if part.Outline != nil && len(part.Outline.Pages) > 0 {
+			title = part.Outline.Pages[0].Title
+		}
 		rows = append(rows, fmt.Sprintf("    {\n        checks: %s,\n        glances: %s,\n        histories: %s,\n        name: '%s',\n        outline: %t,\n        space: '%s',\n        title: '%s',\n    },\n",
 			quoted(checks), quoted(glances), quoted(histories), part.Name, part.Outline != nil, part.Space, title))
 	}
@@ -734,7 +737,7 @@ func sound() map[string]string {
 		"extensions/accounts/display/signins.ts":                     "import { definePage } from '@spwn/extension';\nimport type { SignIns } from './contract';\n",
 		"extensions/accounts/store/sign-in/gh/entry.yaml":            "kind: sign-in\nname: gh\n",
 		"extensions/awake/README.md":                                 outlined("awake", "It is awake."),
-		"extensions/awake/extension.yaml":                            strings.Replace(manifest("awake", "keys: [awake]\npages:\n    - {id: awake, icon: layers, order: 2}\n"), "living", "outline", 1),
+		"extensions/awake/extension.yaml":                            strings.Replace(manifest("awake", "keys: [awake]\npages:\n    - {id: awake, title: Awake, icon: layers, order: 2}\n"), "living", "outline", 1),
 		"extensions/awake/extension.go":                              "package awake\n\nimport _ \"spwn.sh/core/extension\"\n\nfunc Extension() {}\n",
 		"extensions/storage/README.md":                               bordered("storage", "It is storage."),
 		"extensions/storage/extension.yaml":                          manifest("storage"),
@@ -2391,6 +2394,9 @@ var fixtures = []fixture{
 	{iconed, "an outline whose page says an icon no face draws", func(f map[string]string) {
 		f["extensions/awake/extension.yaml"] = strings.Replace(f["extensions/awake/extension.yaml"], "icon: layers", "icon: moon", 1)
 	}, `extensions/awake/extension.yaml: the page awake says the icon "moon", which is none of [key layers]`, ""},
+	{iconed, "an outline whose page says no title", func(f map[string]string) {
+		f["extensions/awake/extension.yaml"] = strings.Replace(f["extensions/awake/extension.yaml"], "title: Awake, ", "", 1)
+	}, "extensions/awake/extension.yaml: the page awake says no title", ""},
 	{iconed, "a page that says no place in the tree", func(f map[string]string) {
 		f["extensions/accounts/extension.yaml"] = strings.Replace(f["extensions/accounts/extension.yaml"], " order: 1,", "", 1)
 	}, "extensions/accounts/extension.yaml: the page sign-ins says no order", ""},

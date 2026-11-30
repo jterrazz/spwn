@@ -122,7 +122,7 @@ func Listed(e extension.Extension) []extension.Outlined {
 	}
 	listed := make([]extension.Outlined, len(e.Pages))
 	for i, shown := range e.Pages {
-		listed[i] = extension.Outlined{ID: shown.ID, Icon: shown.Icon, Order: shown.Order}
+		listed[i] = extension.Outlined{ID: shown.ID, Title: shown.Title, Icon: shown.Icon, Order: shown.Order}
 	}
 	return listed
 }
@@ -135,10 +135,12 @@ func ids(pages []extension.Outlined) []string {
 	return named
 }
 
-// value: what is wrong with where a page is listed: an icon a face does not draw, or no place in the tree.
+// value: what is wrong with where a page is listed: no title, an icon a face does not draw, or no place in the tree.
 func misplaced(pages []extension.Outlined) string {
 	for _, shown := range pages {
 		switch {
+		case shown.Title == "":
+			return fmt.Sprintf("the page %s says no title: the tree lists a page by its title", shown.ID)
 		case !slices.Contains(extension.Icons, shown.Icon):
 			return fmt.Sprintf("the page %s says the icon %q, which is none of %v", shown.ID, shown.Icon, extension.Icons)
 		case shown.Order < 1:

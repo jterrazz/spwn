@@ -27,13 +27,16 @@ export type Pattern = 'dashboard' | 'document' | 'gallery' | 'object' | 'setting
 /** The icon a face draws beside a page in its tree, of one closed list of generic shapes. */
 export type Icon =
     | 'arrows'
+    | 'checklist'
     | 'database'
     | 'grid'
     | 'key'
     | 'layers'
+    | 'link'
     | 'plug'
     | 'pulse'
     | 'server'
+    | 'shapes'
     | 'sun';
 
 /** The three spaces of the program. */

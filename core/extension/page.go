@@ -89,15 +89,18 @@ const (
 	Prose     = page.Prose
 	Settings  = page.Settings
 
-	ArrowsIcon   = page.ArrowsIcon
-	DatabaseIcon = page.DatabaseIcon
-	GridIcon     = page.GridIcon
-	KeyIcon      = page.KeyIcon
-	LayersIcon   = page.LayersIcon
-	PlugIcon     = page.PlugIcon
-	PulseIcon    = page.PulseIcon
-	ServerIcon   = page.ServerIcon
-	SunIcon      = page.SunIcon
+	ArrowsIcon    = page.ArrowsIcon
+	ChecklistIcon = page.ChecklistIcon
+	DatabaseIcon  = page.DatabaseIcon
+	GridIcon      = page.GridIcon
+	KeyIcon       = page.KeyIcon
+	LayersIcon    = page.LayersIcon
+	LinkIcon      = page.LinkIcon
+	PlugIcon      = page.PlugIcon
+	PulseIcon     = page.PulseIcon
+	ServerIcon    = page.ServerIcon
+	ShapesIcon    = page.ShapesIcon
+	SunIcon       = page.SunIcon
 
 	Bad   = page.Bad
 	Busy  = page.Busy

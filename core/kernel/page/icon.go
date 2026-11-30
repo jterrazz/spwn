@@ -5,16 +5,19 @@ package page
 type Icon string
 
 const (
-	ArrowsIcon   Icon = "arrows"
-	DatabaseIcon Icon = "database"
-	GridIcon     Icon = "grid"
-	KeyIcon      Icon = "key"
-	LayersIcon   Icon = "layers"
-	PlugIcon     Icon = "plug"
-	PulseIcon    Icon = "pulse"
-	ServerIcon   Icon = "server"
-	SunIcon      Icon = "sun"
+	ArrowsIcon    Icon = "arrows"
+	ChecklistIcon Icon = "checklist"
+	DatabaseIcon  Icon = "database"
+	GridIcon      Icon = "grid"
+	KeyIcon       Icon = "key"
+	LayersIcon    Icon = "layers"
+	LinkIcon      Icon = "link"
+	PlugIcon      Icon = "plug"
+	PulseIcon     Icon = "pulse"
+	ServerIcon    Icon = "server"
+	ShapesIcon    Icon = "shapes"
+	SunIcon       Icon = "sun"
 )
 
 // value: every icon a face draws, sorted.
-var Icons = []Icon{ArrowsIcon, DatabaseIcon, GridIcon, KeyIcon, LayersIcon, PlugIcon, PulseIcon, ServerIcon, SunIcon}
+var Icons = []Icon{ArrowsIcon, ChecklistIcon, DatabaseIcon, GridIcon, KeyIcon, LayersIcon, LinkIcon, PlugIcon, PulseIcon, ServerIcon, ShapesIcon, SunIcon}

@@ -81,7 +81,7 @@ export const contributions: readonly Contribution[] = [
         name: 'specbook',
         outline: true,
         space: 'os',
-        title: 'Specbook',
+        title: 'Specs',
     },
     {
         checks: ['nearly-full'],
