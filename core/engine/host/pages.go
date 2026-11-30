@@ -107,5 +107,38 @@ func presented(shown extension.Page, presenter func(json.RawMessage) (extension.
 	if err := document.Fits(shown.Pattern); err != nil {
 		return extension.Document{}, fmt.Errorf("the page %s: %w", shown.ID, err)
 	}
+	written, err = json.Marshal(document)
+	if err != nil {
+		return extension.Document{}, fmt.Errorf("the page %s: %w", shown.ID, err)
+	}
+	var tree any
+	if err := json.Unmarshal(written, &tree); err != nil {
+		return extension.Document{}, fmt.Errorf("the page %s: %w", shown.ID, err)
+	}
+	for _, act := range asked(tree) {
+		if !slices.Contains(shown.Acts, act) {
+			return extension.Document{}, fmt.Errorf("the page %s offers the call %s, which is none of the acts it declares", shown.ID, act)
+		}
+	}
 	return document, nil
+}
+
+// value: the name of every call a button of a document makes, read from the document as a face is sent it: a button
+// is the one value of a document that names a call.
+func asked(tree any) []string {
+	var calls []string
+	switch node := tree.(type) {
+	case map[string]any:
+		if name, named := node["call"].(string); named {
+			calls = append(calls, name)
+		}
+		for _, value := range node {
+			calls = append(calls, asked(value)...)
+		}
+	case []any:
+		for _, value := range node {
+			calls = append(calls, asked(value)...)
+		}
+	}
+	return calls
 }

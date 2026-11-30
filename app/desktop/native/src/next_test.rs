@@ -6,7 +6,7 @@ use std::thread;
 
 use serde_json::json;
 
-use super::{ask, line, refusal, Answered, Form, Heard};
+use super::{ask, line, refusal, Answered, Form, Heard, ACTS};
 
 fn folder(name: &str) -> PathBuf {
     let folder = std::env::temp_dir().join(format!("next-{}-{}", name, std::process::id()));
@@ -82,8 +82,10 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
     let none = Form::default();
     assert_eq!(refusal("pages.read", &json!({}), &none), None);
     assert_eq!(refusal("engine.judge", &json!({ "api": "19" }), &none), None);
-    assert_eq!(refusal("storage.move", &json!({ "machine": "dev" }), &named("npm")), None);
-    assert_eq!(refusal("storage.erase", &json!({ "machine": "dev" }), &named("npm")), Some(String::from("storage.erase is no call this desktop asks the engine")));
+    for act in ACTS {
+        assert_eq!(refusal(act, &json!({ "machine": "dev" }), &named("npm")), None);
+    }
+    assert_eq!(refusal("ports.declare", &json!({ "machine": "dev" }), &named("npm")), Some(String::from("ports.declare is no call this desktop asks the engine")));
     assert_eq!(refusal("extensions.list", &json!({}), &none), Some(String::from("extensions.list is no call this desktop asks the engine")));
     assert_eq!(refusal("machines.destroy", &json!({}), &none), Some(String::from("machines.destroy is no call this desktop asks the engine")));
     assert_eq!(refusal("pages.list", &json!("all"), &none), Some(String::from("the input of pages.list is not an object")));

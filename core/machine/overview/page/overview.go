@@ -27,6 +27,9 @@ func Overview(answer json.RawMessage) (extension.Document, error) {
 	return extension.Document{Says: read.Machine + " · " + counted(len(read.Needs)), Blocks: blocks}, nil
 }
 
+// value: the one act of the page: the call `needs fix` runs, by the id of a need.
+const Fix = "needs.fix"
+
 // value: the words of the scope that holds every machine, as the page says it.
 const everyLabel = "All machines"
 
@@ -78,7 +81,7 @@ func noticed(needs []contract.Need, before string) []extension.Block {
 		}
 		notice := extension.Notice{Title: before + need.Says, Detail: need.Repair, Tone: tone}
 		if need.Fixes {
-			notice.Action = extension.Ask{Call: "needs.fix", Label: "Fix", Target: need.ID, Asks: extension.Asks{Kind: extension.AsksNothing}, Weight: "plain"}
+			notice.Action = extension.Ask{Call: Fix, Label: "Fix", Target: need.ID, Asks: extension.Asks{Kind: extension.AsksNothing}, Weight: "plain"}
 		}
 		blocks = append(blocks, notice)
 	}

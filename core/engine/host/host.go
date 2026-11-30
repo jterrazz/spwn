@@ -262,6 +262,11 @@ func refusal(e extension.Extension) string {
 		case shown.Code != "" && !display.MatchString(shown.Code):
 			return fmt.Sprintf("the page %s is drawn by the code %q, which is no name of a file of `display/`", shown.ID, shown.Code)
 		}
+		for _, act := range shown.Acts {
+			if e.Space != "" && !slices.Contains(calls, act) {
+				return fmt.Sprintf("the page %s offers the act %q, which is no call of the extension", shown.ID, act)
+			}
+		}
 	}
 	if wrong := misplaced(Listed(e)); wrong != "" {
 		return wrong

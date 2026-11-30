@@ -45,7 +45,7 @@ func Extension() extension.Extension {
 				{Name: "state", As: extension.AsArgument, Among: contract.Schemes, Required: true},
 			}},
 		},
-		Pages:     []extension.Page{{ID: "ports", Title: "Ports", Icon: extension.ArrowsIcon, Order: 3, Pattern: extension.Listing, Answers: contract.List.Name, Blocks: page.Ports, Brief: ports.Brief}},
+		Pages:     []extension.Page{{ID: "ports", Title: "Ports", Icon: extension.ArrowsIcon, Order: 3, Pattern: extension.Listing, Answers: contract.List.Name, Acts: []string{contract.Share.Name}, Blocks: page.Ports, Brief: ports.Brief}},
 		Jobs:      []extension.Job{{Name: "tailnet", Run: ports.Tick}},
 		Histories: []extension.History{{Name: application.Kept, Description: "The ports of the machine Spwn shares and was told of, and the entries of the private network it owes a removal, its last word alone.", Keeps: 1}},
 	}

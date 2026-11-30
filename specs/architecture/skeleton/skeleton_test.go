@@ -133,6 +133,7 @@ func TestWhatIsGeneratedIsFresh(t *testing.T) {
 	}
 	fresh(t, "app/desktop/src/composition/pages.generated.ts", coded(t, composed.Parts, units))
 	fresh(t, "app/desktop/src/composition/contributions.generated.ts", contributions(composed.Parts))
+	fresh(t, "app/desktop/native/src/acts.generated.rs", acts(composed.Parts))
 	fresh(t, "app/desktop/src/infrastructure/outbound/replaced-engine/tree.generated.ts", bridgeTree(t))
 	script, err := skeleton.ScriptSurface(os.DirFS(root))
 	if err != nil {
@@ -530,6 +531,29 @@ func contributions(parts []extension.Extension) string {
 	return "import type { Contribution } from '../application/gateway/engine.ts';\n" +
 		"\n/** Every extension of the program, in its order, with the names it declares that an engine answers, the space it adds to and the title of its entry; written by `make skeleton-generate` from the list of the program. */\n" +
 		"export const contributions: readonly Contribution[] = [\n" + strings.Join(rows, "") + "];\n"
+}
+
+// invariant: the acts the process of the desktop lets through to the engine are the ones the pages of the program
+// declare, read from the list of the program, each once and in the order of their names: a call no page offers never
+// leaves the window, and no file of the desktop names an extension's call by hand.
+func acts(parts []extension.Extension) string {
+	var offered []string
+	for _, part := range parts {
+		for _, shown := range part.Pages {
+			offered = append(offered, shown.Acts...)
+		}
+	}
+	slices.Sort(offered)
+	offered = slices.Compact(offered)
+	var b strings.Builder
+	b.WriteString("// value: the calls a button of a page of the program makes, the acts the desktop asks of the engine; written by\n")
+	b.WriteString("// `make skeleton-generate` from the pages the program lists.\n")
+	fmt.Fprintf(&b, "pub const ACTS: [&str; %d] = [\n", len(offered))
+	for _, act := range offered {
+		fmt.Fprintf(&b, "    %q,\n", act)
+	}
+	b.WriteString("];\n")
+	return b.String()
 }
 
 // value: the recording of what the bridge's tree answers for the world of two Macs, the source of its generated groups.

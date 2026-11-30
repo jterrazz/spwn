@@ -17,17 +17,9 @@ use tauri::State;
 // the extension API it speaks among them. They are asked with no word and on no thing.
 pub const ASKED: [&str; 5] = ["engine.judge", "engine.status", "navigation.read", "pages.list", "pages.read"];
 
-// value: the calls a button of a page of the engine may make: the acts of Storage, Sign-ins, Ports and Permissions.
-// Each is made with the word the owner gave in the sheet, and the engine judges that word.
-pub const ACTS: [&str; 7] = [
-    "accounts.sign-in",
-    "accounts.sign-out",
-    "permissions.ask",
-    "ports.share",
-    "ports.unshare",
-    "storage.free",
-    "storage.move",
-];
+#[path = "acts.generated.rs"]
+mod acts;
+pub use acts::ACTS;
 
 // value: what the owner answered in the sheet before a call: nothing asked, a yes, or a name typed. The desktop
 // carries the name as typed, and never says it matched: the engine matches it.
