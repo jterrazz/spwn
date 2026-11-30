@@ -69,9 +69,10 @@ func Over(source engine.Configuration, clock engine.Clock, world World, extensio
 	return engine.Over(source, clock, world, spaces, extensions...)
 }
 
-// value: the calls of the Agent space, which asks the Machine space through the calls the core answers.
+// value: the calls of the Agent space, which asks the Machine space through the calls the core answers, and keeps
+// the agents of the project as files, through the door.
 func Agents(composed Core) []call.Handler {
-	return agent.Compose(composed.Peers)
+	return agent.Compose(composed.Peers, composed.Project, system.Folder)
 }
 
 // invariant: a machine that is not there, or cannot be reached, is said in the words of the API, whichever brick

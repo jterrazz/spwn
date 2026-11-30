@@ -3,12 +3,25 @@ package agent
 import (
 	"spwn.sh/core/agent/agent/contract"
 	"spwn.sh/core/agent/agent/internal/application"
+	"spwn.sh/core/agent/agent/internal/infrastructure/manifest"
+	system "spwn.sh/core/engine/system/contract"
 	"spwn.sh/core/kernel/call"
 )
 
-func Compose(peers *call.Router) []call.Handler {
+// value: the calls of the agents of the project at the folder project, an absolute path, whose files are read and
+// written through the door open hands for a folder, and the calls of the bricks this one may ask.
+func Compose(peers *call.Router, project string, open func(root string) (system.Files, error)) []call.Handler {
 	agents := application.Agents{Peers: peers}
+	minds := application.Minds{Project: project, Open: open, Manifests: manifest.YAML{}}
 	return []call.Handler{
 		call.Bind(contract.Place, agents.Place),
+		call.Bind(contract.List, minds.List),
+		call.Bind(contract.Show, minds.Show),
+		call.Bind(contract.Create, minds.Create),
+		call.Bind(contract.Edit, minds.Edit),
+		call.Bind(contract.Delete, minds.Delete),
+		call.Bind(contract.Fork, minds.Fork),
+		call.Bind(contract.Export, minds.Export),
+		call.Bind(contract.Import, minds.Import),
 	}
 }

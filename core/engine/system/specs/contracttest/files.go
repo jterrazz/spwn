@@ -7,8 +7,15 @@ import (
 	"strings"
 	"testing"
 
+	"spwn.sh/core/engine/system"
 	"spwn.sh/core/engine/system/contract"
 )
+
+// value: the real door below root, as the program composes it, for the proofs of a brick that keeps its files
+// through it.
+func Door(root string) (contract.Files, error) {
+	return system.Folder(root)
+}
 
 // value: what a suite lays below the root of the files it proves, and reads back from it, by the same names.
 type Ground interface {
