@@ -36,7 +36,7 @@ var unpacked = system.Bounds{Most: 256 << 20, MostEach: 128 << 20, Entries: 512}
 // invariant: the engine's own `tart` is placed only where nothing is. The pinned archive is fetched by the system's
 // own `curl`, over https alone and handed no variable but the PATH of the system's folders, its sum is held to the one
 // this build pins, and it is unpacked whole into the folder `tart` of the engine's folder of data, through the door of
-// that folder, or nothing lands. A fetch that fails, or bytes of another sum, are `Unplaced`, and nothing is written.
+// that folder, or nothing lands, and the sum of the program placed is recorded beside it, which every run is held to. A fetch that fails, or bytes of another sum, are `Unplaced`, and nothing is written.
 func Install(ctx context.Context, runner system.Runner, files system.Files, release Release) error {
 	ran, err := runner.Run(ctx, system.Command{
 		Program: fetcher,
@@ -56,6 +56,14 @@ func Install(ctx context.Context, runner system.Runner, files system.Files, rele
 		return contract.Unplaced.Of(fmt.Sprintf("%s: its sum is %s, and this build pins %s", release.URL, got, release.Sum))
 	}
 	if err := files.Unpack(ctx, archive, "tart", unpacked); err != nil {
+		return contract.Unplaced.Because(release.URL, err)
+	}
+	placed, err := files.Read(ctx, programName, programBound)
+	if err != nil {
+		return contract.Unplaced.Because(release.URL, err)
+	}
+	program := sha256.Sum256(placed.Bytes)
+	if err := files.Write(ctx, sumName, []byte(hex.EncodeToString(program[:])), 0o600, system.Seen{}); err != nil {
 		return contract.Unplaced.Because(release.URL, err)
 	}
 	return nil

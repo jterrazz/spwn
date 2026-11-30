@@ -67,6 +67,9 @@ func Own(ctx context.Context, runner system.Runner, installs system.Installs, fi
 	if err != nil {
 		return nil, err
 	}
+	if err := Sealed(ctx, files); err != nil {
+		return nil, err
+	}
 	technology, err := New(runner, data, place)
 	if err != nil {
 		return nil, err
@@ -85,10 +88,14 @@ func (t *Tart) command(args ...string) system.Command {
 	return system.Command{Program: t.binary, Args: args, Env: environment(t.folder)}
 }
 
-// invariant: a run of `tart` is made only once its file was read again and is still the one the engine read.
+// invariant: a run of `tart` is made only once its file was read again, is still the one the engine read, and still has
+// the bytes summed at install.
 func (t *Tart) run(ctx context.Context, command system.Command) (system.Ran, error) {
 	if t.installs != nil {
 		if err := held(ctx, t.installs, t.binary, t.installed); err != nil {
+			return system.Ran{}, err
+		}
+		if err := Sealed(ctx, t.files); err != nil {
 			return system.Ran{}, err
 		}
 	}
