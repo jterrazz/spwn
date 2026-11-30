@@ -11,6 +11,11 @@ func Programs() contract.Runner {
 	return local.Runner{}
 }
 
+// value: the programs installed on this computer, read through the one door and never run by it.
+func Installs() contract.Installs {
+	return local.Installs{}
+}
+
 // value: the files of this computer below root, read and written through the one door; a root that is a link holds
 // the folder it names, resolved once, here.
 func Folder(root string) (contract.Files, error) {
