@@ -3,10 +3,12 @@ package findings
 import (
 	"context"
 
+	devices "spwn.sh/core/engine/device/contract"
 	"spwn.sh/core/engine/findings/contract"
 	"spwn.sh/core/engine/findings/internal/application"
 	"spwn.sh/core/engine/findings/internal/infrastructure/peers"
 	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/record"
 )
 
 // value: what one check found on a machine, as the engine hands it: what it says, and the repair.
@@ -27,22 +29,29 @@ type Reporter struct {
 	Read func(ctx context.Context) ([]contract.Need, error)
 }
 
+// value: the store of what each device tried, which the engine hands the memory with every store a brick declares.
+var Store = application.Store
+
 // value: what the engine collected: every check a part gave, the names of the machines that are there, the program's
-// own list of calls, on which this Mac's permissions are asked, none for a program that reads none, and the other
-// Macs that report, as the link lists them at each reading: none with no link.
+// own list of calls, on which this Mac's permissions are asked and its book of devices is read, none for a program
+// that reads none, the other Macs that report, as the link lists them at each reading: none with no link, and the
+// shelf of the memory, read at each use, which keeps what each device tried: none for a program that keeps none.
 type Given struct {
 	Checks    []Check
 	Machines  func(ctx context.Context) ([]string, error)
 	Peers     *call.Router
 	Reporters func() []Reporter
+	Shelf     func() record.Shelf
 }
 
 // value: the brick as the engine holds it: its calls, the count of what one machine needs, which the engine hands to
-// the tree, and the needs this Mac read of one machine, ranked, which it hands to the overview.
+// the tree, the needs this Mac read of one machine, ranked, which it hands to the overview, and what the link tells
+// it a device tried.
 type Findings struct {
 	Calls []call.Handler
 	Count func(ctx context.Context, machine string) int
 	Of    func(ctx context.Context, machine string) []contract.Need
+	Tried func(ctx context.Context, device devices.Row)
 }
 
 // invariant: the brick is handed every check the program was given and names none of them: the one list of what
@@ -74,9 +83,10 @@ func Compose(given Given) Findings {
 		}
 		return reporters
 	}
-	findings := application.Findings{Checks: checks, Machines: given.Machines, Reporters: reporters, Cleared: &application.Cleared{}}
+	findings := application.Findings{Checks: checks, Machines: given.Machines, Reporters: reporters, Cleared: &application.Cleared{}, Shelf: given.Shelf}
 	if given.Peers != nil {
 		findings.Mac = peers.Mac{Peers: given.Peers}
+		findings.Book = peers.Book{Peers: given.Peers}
 	}
 	return Findings{
 		Calls: []call.Handler{
@@ -87,5 +97,6 @@ func Compose(given Given) Findings {
 		},
 		Count: findings.Count,
 		Of:    findings.Of,
+		Tried: findings.Tried,
 	}
 }

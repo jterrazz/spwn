@@ -53,7 +53,7 @@ func carry(e *failure.Error) *carried {
 	if e.Cause == nil {
 		return c
 	}
-	c.Said = e.Cause.Error()
+	c.Said = e.Said()
 	var declared *failure.Error
 	if errors.As(e.Cause, &declared) {
 		c.Holds = carry(declared)

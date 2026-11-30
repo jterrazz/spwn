@@ -1,10 +1,15 @@
 brick: vault
 purpose: 'The secrets this Mac keeps, and the grant of a name to a machine, never of a value.'
-status: outline
+status: living
 language: go
 needs:
-    - core/kernel/secret
     - core/engine/device
+    - core/kernel/call
+    - core/kernel/confirmation
+    - core/kernel/failure
+    - core/kernel/record
+    - core/kernel/schema
+    - core/kernel/secret
 publishes:
     calls:
         - vault.list
@@ -20,8 +25,6 @@ publishes:
     confirms:
         - vault.remove
         - vault.revoke
-    terminal:
-        - vault.add
     inputs:
         vault.list: []
         vault.add:
@@ -40,10 +43,26 @@ publishes:
         - vault.book
     refuses:
         vault.list: []
-        vault.add: []
-        vault.remove: []
-        vault.grant: []
-        vault.revoke: []
+        vault.add:
+            [
+                vault.bad-name,
+                vault.bad-kind,
+                vault.duplicate,
+                vault.blank,
+                vault.no-field,
+                vault.no-sign-in,
+                vault.no-keychain,
+            ]
+        vault.remove: [vault.unknown, vault.no-keychain]
+        vault.grant:
+            [
+                vault.unknown,
+                vault.unknown-machine,
+                vault.already-granted,
+                vault.presence-refused,
+                vault.no-presence,
+            ]
+        vault.revoke: [vault.unknown, vault.not-granted]
     questions:
         vault.remove:
             title: 'Remove this secret?'

@@ -1,6 +1,10 @@
 package failure
 
-import "errors"
+import (
+	"errors"
+
+	"spwn.sh/core/kernel/secret"
+)
 
 type Type string
 
@@ -40,12 +44,14 @@ type Mode struct {
 	Repair string
 }
 
+// invariant: the subject of a failure is screened as it is made, so no secret shape a caller put in it is ever held
+// in a failure; its code, its sentence and its repair are declared, and never hold one.
 func (m Mode) Of(subject string) *Error {
-	return &Error{Mode: m, Subject: subject}
+	return &Error{Mode: m, Subject: secret.Kept(subject)}
 }
 
 func (m Mode) Because(subject string, cause error) *Error {
-	return &Error{Mode: m, Subject: subject, Cause: cause}
+	return &Error{Mode: m, Subject: secret.Kept(subject), Cause: cause}
 }
 
 type Error struct {
@@ -54,18 +60,28 @@ type Error struct {
 	Cause   error
 }
 
+// invariant: every word of a failure crosses a contract screened: its sentence and the words of its cause, which a
+// tool or another program wrote, read through `secret.Kept`. The cause is kept as it was, so a caller still matches
+// what it holds.
 func (e *Error) Error() string {
 	text := string(e.Mode.Code)
 	if e.Subject != "" {
-		text += ": " + e.Subject
+		text += ": " + secret.Kept(e.Subject)
 	}
 	if e.Cause != nil {
-		text += ": " + e.Cause.Error()
+		text += ": " + e.Said()
 	}
 	return text
 }
 
 func (e *Error) Unwrap() error { return e.Cause }
+
+func (e *Error) Said() string {
+	if e.Cause == nil {
+		return ""
+	}
+	return secret.Kept(e.Cause.Error())
+}
 
 var Unexpected = Mode{
 	Code:   "failure.unexpected",
