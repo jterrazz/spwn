@@ -1,4 +1,4 @@
-# ADR-001: The stories of the command line run on a Go runner, in the framework's format
+# ADR-002: The stories of the command line run on a Go runner, in the framework's format
 
 **Status:** Proposed
 **Date:** 2026-11-30
@@ -9,7 +9,7 @@ An agent leaves the status `Proposed`; only the owner writes `Accepted`.
 
 A story of the command line is a document of `@jterrazz/test`, the `cli` kind: a `description`, a `fixture`, then
 `runs`, each a command with its exit status and both its streams. The `storied` rule reads that format, and
-`app/specs/stories_test.go` runs every story against the built program.
+`app/specs/story_test.go` runs every story against the built program.
 
 The `cli` kind of `@jterrazz/test` 19 could run the plain and `--json` runs of these stories. This was judged from
 its guides (`docs/guides/cli-specs.md` and `docs/guides/spec-documents.md` of package-test), not by running it. To

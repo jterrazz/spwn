@@ -1,4 +1,4 @@
-description: applying a file on a machine that follows another is refused, and the refusal names the command that makes it follow this one
+description: applying a file on a machine that follows another is refused, naming machinefile follow
 
 fixture: ./__fixtures__/follows-its-machinefile/
 
