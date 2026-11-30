@@ -8,10 +8,13 @@ export default defineConfig({
     test: {
         projects: {
             cli: {
-                reason: 'the stories live under specs/stories/, where the rule that counts them reads every face and extension; the program they run is built once a run, by a global setup, so no two story files build it at once',
+                reason: 'the stories live under specs/stories/, and an extension tells its own under its own specs/stories/, where the rule that counts them reads every face and extension; the program they run is built once a run, by a global setup, so no two story files build it at once',
                 setup: ['./specs/__setup__/stories.global-setup.ts'],
                 literate: {
-                    include: ['specs/stories/**/*.spec.yaml'],
+                    include: [
+                        'specs/stories/**/*.spec.yaml',
+                        '../../extensions/*/specs/stories/**/*.spec.yaml',
+                    ],
                     runner: './specs/stories/cli.specification.ts',
                 },
             },

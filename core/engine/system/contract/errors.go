@@ -87,6 +87,12 @@ var (
 		When:   "the archive is past its bound, in all, in one entry or in entries, and nothing of it landed",
 		Repair: "take a smaller archive",
 	}
+	OtherDisk = failure.Mode{
+		Code:   "system.other-disk",
+		Type:   failure.Refused,
+		When:   "a folder under the one named is on another disk, which an erase or a move never crosses, so nothing changed",
+		Repair: "unmount or move what is mounted there yourself, then run it again",
+	}
 	Elsewhere = failure.Mode{
 		Code:   "system.elsewhere",
 		Type:   failure.Refused,

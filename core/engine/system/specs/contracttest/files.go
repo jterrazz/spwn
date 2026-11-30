@@ -241,6 +241,7 @@ func Files(t *testing.T, open func(t *testing.T) (contract.Files, Ground)) {
 	})
 	Discard(t, open)
 	Unpack(t, open)
+	Trees(t, open)
 	Exchange(t, open)
 }
 
