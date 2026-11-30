@@ -36,7 +36,10 @@ func TestNoChannelOpensTheCallsOfTheBook(t *testing.T) {
 	if err := pair("devices"); failure.From(err).Mode.Code != devices.BadChannels.Code {
 		t.Errorf("a device was paired for the calls of the book: %v", err)
 	}
-	if err := pair("extensions"); failure.From(err).Mode.Code != devices.NoKey.Code {
+	if err := pair("extensions"); failure.From(err).Mode.Code != devices.BadChannels.Code {
+		t.Errorf("a device was paired for the calls of this Mac alone: %v", err)
+	}
+	if err := pair("needs"); failure.From(err).Mode.Code != devices.NoKey.Code {
 		t.Errorf("a channel of the engine: %v", err)
 	}
 	folder := t.TempDir()
@@ -59,7 +62,7 @@ func TestNoChannelOpensTheCallsOfTheBook(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if channels := out.(devices.Shown).Channels; slices.Contains(channels, "devices") || !slices.Contains(channels, "extensions") {
+		if channels := out.(devices.Shown).Channels; slices.Contains(channels, "devices") || slices.Contains(channels, "extensions") || !slices.Contains(channels, "needs") {
 			t.Errorf("this Mac shows the channels %v", channels)
 		}
 	}

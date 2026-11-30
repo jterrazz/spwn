@@ -19,12 +19,14 @@ import (
 	"spwn.sh/core/engine/findings"
 	needing "spwn.sh/core/engine/findings/contract"
 	"spwn.sh/core/engine/host"
+	"spwn.sh/core/engine/link"
 	"spwn.sh/core/engine/memory"
 	"spwn.sh/core/engine/migrations"
 	"spwn.sh/core/engine/navigation"
 	"spwn.sh/core/engine/permissions"
 	"spwn.sh/core/engine/system"
 	systemfiles "spwn.sh/core/engine/system/contract"
+	"spwn.sh/core/engine/vault"
 	"spwn.sh/core/extension"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/channel"
@@ -32,6 +34,7 @@ import (
 	"spwn.sh/core/kernel/page"
 	"spwn.sh/core/kernel/record"
 	"spwn.sh/core/kernel/schema"
+	"spwn.sh/core/kernel/secret"
 	"spwn.sh/core/plugin"
 )
 
@@ -102,6 +105,12 @@ type Core struct {
 	// value: the calls a far device reaches, each put behind the book of `device`, which the link hands every call
 	// it is asked from afar.
 	Door func(handlers []call.Handler) []call.Handler
+	// value: the delivery of a secret of the vault to a machine of this Mac it is granted to, which the part that starts
+	// a machine asks; refused when the link asks it.
+	Deliver func(ctx context.Context, machine, name string) (secret.Value, error)
+	// value: the link of this Mac, composed once the program knows every call it answers and their channels: its door
+	// answers those calls behind the book, and what each Mac it dials needs is listed beside this Mac's.
+	Link func(build channel.Build, channels []channel.Description, program []call.Handler) link.Link
 }
 
 // invariant: a channel of security is a guard: when the identity of a device, what a part was granted, the
@@ -111,11 +120,11 @@ var Guards = []string{"device", "grants", "permissions", "vault"}
 
 // value: the channels of every call a program answers, each with its mark, as its hello announces them; the closed
 // lists of the page are the core's, the others are handed by the program for the primitives it lists, and a named
-// text or an interface no list declares refuses the program. A call answered at this Mac alone is of no channel.
+// text or an interface no list declares refuses the program. A call not marked far is answered at this Mac alone, and is of no channel.
 func Channels(calls []call.Handler, closed ...schema.Closed) ([]channel.Description, error) {
 	metas := make([]call.Meta, 0, len(calls))
 	for _, handler := range calls {
-		if meta := handler.Meta(); !meta.Here {
+		if meta := handler.Meta(); meta.Far {
 			metas = append(metas, meta)
 		}
 	}
@@ -372,7 +381,8 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		}
 	}
 	peers := &call.Router{}
-	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers})
+	linked := &link.Link{}
+	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers, Reporters: func() []findings.Reporter { return Reporting(*linked) }})
 	shelf := &opened{}
 	handed := Given{Files: folder, Effects: effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open, Shelf: shelf, Plugin: world.Plugin, Plugins: world.Plugins}
 	var above []extension.Extension
@@ -407,6 +417,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	maps.Copy(kept, books.Open(shelved, remembered.Shelf))
 	var families []string
 	devices := device.Compose(device.Given{Shelf: remembered.Shelf, Clock: clock, Families: func() []string { return families }})
+	secrets := vault.Compose(vault.Given{Shelf: remembered.Shelf, Clock: clock, Machines: fleet.Names})
 	var pages []Page
 	for _, part := range parts {
 		for _, shown := range part.Pages {
@@ -479,8 +490,9 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	calls = append(calls, navigation.Compose(navigation.Given{Pages: shown, Machines: fleet.Names, Needs: needs.Count})...)
 	calls = append(calls, remembered.Calls...)
 	calls = append(calls, devices.Calls...)
+	calls = append(calls, secrets.Calls...)
 	for _, handler := range calls {
-		if family := handler.Meta().Brick(); !handler.Meta().Here && !slices.Contains(families, family) {
+		if family := handler.Meta().Brick(); handler.Meta().Far && !slices.Contains(families, family) {
 			families = append(families, family)
 		}
 	}
@@ -490,7 +502,34 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 		faced[face.Name] = resolved[face.Name]
 	}
 	unheld := []string{contract.DoctorOf.Name, contract.LogsOf.Name}
-	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: world.Project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door}, nil
+	join := func(build channel.Build, channels []channel.Description, program []call.Handler) link.Link {
+		*linked = link.Compose(link.Given{Build: build, Channels: channels, Calls: devices.Door(program), Recognize: devices.Recognize})
+		return *linked
+	}
+	return Core{Calls: calls, Peers: peers, Parts: parts, Sections: sections, Socket: socket, State: state, Data: data, Project: world.Project, Path: path, Home: home, Faces: faced, Remember: remembered.Open, Recall: remembered.Recall, Recalled: remembered.Recalled, Unheld: unheld, Shelf: remembered.Shelf, Sources: application.OpenSources(remembered.Shelf), Now: clock.Now, Door: devices.Door, Deliver: secrets.Deliver, Link: join}, nil
+}
+
+// invariant: what another Mac needs is read through its link, from each Mac this one dialed whose channel of needs
+// is on, at each reading, and attributed to the name this Mac's book gave it: a Mac whose link closed, or whose
+// channel of needs went off, reports nothing from that reading on.
+func Reporting(linked link.Link) []findings.Reporter {
+	if linked.Peers == nil {
+		return nil
+	}
+	var reporters []findings.Reporter
+	for _, peer := range linked.Peers() {
+		if !peer.Verdict().On("needs") {
+			continue
+		}
+		reporters = append(reporters, findings.Reporter{Mac: peer.Device.Name, Read: func(ctx context.Context) ([]needing.Need, error) {
+			var listed needing.Needs
+			if err := linked.Ask(ctx, peer, needing.List.Name, needing.ListInput{}, &listed); err != nil {
+				return nil, err
+			}
+			return listed.Needs, nil
+		}})
+	}
+	return reporters
 }
 
 // value: the shelf of the memory as the bricks of the spaces are handed it, before the memory is composed: the
@@ -501,7 +540,7 @@ type opened struct {
 
 // value: the stores of the memory the engine declares itself, each by the brick that keeps it; the primitives and the
 // histories of the parts add theirs.
-var stores = []record.Store{application.Store, device.Store, application.Followed}
+var stores = []record.Store{application.Store, device.Store, application.Followed, vault.Store}
 
 // invariant: every step an extension or an effect plans runs as the user. A step is an admin step only where the
 // manifest of its plugin says `needs: sudo`, and neither an extension nor an effect is handed one, so a step that

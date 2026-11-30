@@ -1,0 +1,30 @@
+description: a removal and a revoke wait for the word, and a secret the vault lacks is refused
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: vault remove deploy-token
+      exit: 2
+      stderr: |
+          the call destroys what is named above, and nothing confirmed it: the secret deploy-token, kept nowhere else, and every grant made from it
+            repair: read what is lost, then run it again with --yes
+    - command: vault remove deploy-token --yes
+      exit: 2
+      stderr: |
+          the vault keeps no secret of that name: deploy-token
+            repair: run `spwn vault list` to read the name of each secret
+    - command: vault grant deploy-token --to build
+      exit: 2
+      stderr: |
+          the vault keeps no secret of that name: deploy-token
+            repair: run `spwn vault list` to read the name of each secret
+    - command: vault revoke deploy-token --from build
+      exit: 2
+      stderr: |
+          the call destroys what is named above, and nothing confirmed it: the use of deploy-token by build, until it is granted again
+            repair: read what is lost, then run it again with --yes
+    - command: vault revoke deploy-token --from build --yes
+      exit: 2
+      stderr: |
+          the vault keeps no secret of that name: deploy-token
+            repair: run `spwn vault list` to read the name of each secret

@@ -13,6 +13,7 @@ needs:
     - core/kernel/page
     - core/kernel/record
     - core/kernel/schema
+    - core/kernel/secret
     - core/engine/permissions
     - core/engine/system
     - core/engine/navigation
@@ -21,6 +22,8 @@ needs:
     - core/engine/migrations
     - core/engine/system
     - core/engine/device
+    - core/engine/vault
+    - core/engine/link
 publishes:
     calls:
         - engine.status
