@@ -138,11 +138,11 @@ describe('window', () => {
                 ],
                 [],
             ],
-            ['Meta+2', ['Overview', 'Library'], ['Agents', 'Teams', 'Sandboxes', 'Bridge']],
+            ['Meta+2', ['Overview', 'Library', 'Sandboxes'], ['Agents', 'Teams', 'Bridge']],
             [
                 'Meta+3',
-                ['Overview', 'Library'],
-                ['Studios', 'Projects', 'Workflows', 'Wiki', 'Specs', 'Design'],
+                ['Overview', 'Library', 'Specs', 'Design'],
+                ['Studios', 'Projects', 'Workflows', 'Wiki'],
             ],
         ];
         const result = await website.visit(OPENING, async (visitor) => {
@@ -163,7 +163,7 @@ describe('window', () => {
         });
 
         // Then - the last row pressed is the page drawn, and nothing went wrong on the way
-        expect(result.content.text).toContain('Design is not built yet');
+        expect(result.content.text).toContain('Wiki is not built yet');
         expect(result.errors.text).toBe('');
     });
 
