@@ -321,6 +321,27 @@ func (s *Shelf) Amend(ctx context.Context, store, key string, change func([]byte
 	})
 }
 
+func (s *Shelf) Rekey(ctx context.Context, moves []record.Move) error {
+	return s.step(ctx, func(tx *sql.Tx) error {
+		within := rows{tx: tx}
+		gone, written, err := record.Planned(moves, func(store string) ([]record.Row, error) { return within.List(ctx, store) })
+		if err != nil {
+			return err
+		}
+		for _, row := range gone {
+			if err := within.Delete(ctx, row.Store, row.Key); err != nil {
+				return err
+			}
+		}
+		for _, row := range written {
+			if err := within.Put(ctx, row.Store, row.Key, row.Document); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 func (s *Shelf) Empty(ctx context.Context, stores ...string) error {
 	if len(stores) == 0 {
 		return nil

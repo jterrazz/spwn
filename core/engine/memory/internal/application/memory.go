@@ -69,7 +69,8 @@ func (Nothing) Delete(context.Context, string, string) error       { return cont
 func (Nothing) Amend(context.Context, string, string, func([]byte, bool) ([]byte, error)) error {
 	return contract.Closed.Of("")
 }
-func (Nothing) Empty(context.Context, ...string) error { return contract.Closed.Of("") }
+func (Nothing) Empty(context.Context, ...string) error     { return contract.Closed.Of("") }
+func (Nothing) Rekey(context.Context, []record.Move) error { return contract.Closed.Of("") }
 
 // value: the shelf as the program holds it from its composition: none until the engine opens the memory in its folder,
 // and every call refused as closed until then.
@@ -139,6 +140,14 @@ func (h *Held) Amend(ctx context.Context, store, key string, change func([]byte,
 		return err
 	}
 	return shelf.Amend(ctx, store, key, change)
+}
+
+func (h *Held) Rekey(ctx context.Context, moves []record.Move) error {
+	shelf, err := h.held()
+	if err != nil {
+		return err
+	}
+	return shelf.Rekey(ctx, moves)
 }
 
 func (h *Held) Empty(ctx context.Context, stores ...string) error {

@@ -1,10 +1,13 @@
 import { api } from '@spwn/extension';
-import type { Asked, ListedPage, Navigation, PageRead } from '@spwn/extension';
+import type { Asked, ListedPage, Navigation, Outcome, PageRead } from '@spwn/extension';
 
-import type { Engine, EngineLine } from '../../../application/gateway/engine.ts';
-import { acting } from './acted.ts';
-import { watched } from './watched.ts';
-import type { Link, Timer, Told, Transport } from './watched.ts';
+import type { Call, Engine, EngineLine } from '../../../application/gateway/engine.ts';
+import { once, watched } from './watched.ts';
+import type { Link, Timer, Told, Transport, Word } from './watched.ts';
+
+// value: the call and the permission of the Allow the owner presses for the notifications: macOS asks it of the app
+// value: that posts them, so the process asks it, and never the engine.
+const ALLOWED = { call: 'permissions.ask', target: 'Notifications' } as const;
 
 function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
     return typeof value === 'object' && value !== null;
@@ -177,17 +180,70 @@ function reading(
     });
 }
 
+// invariant: a call is made as its document declared it: its arguments are its input as they are, what it is made on
+// invariant: is its target alone, and what the owner answered is the word: the yes, or the name typed, which the
+// invariant: engine holds against the target; a call made on nothing named carries the name it asked among its
+// invariant: arguments, and the same name typed as its word, which the engine holds against that argument. The
+// invariant: adapter judges none of it: whatever the engine refuses, a name typed wrong or a machine it does not run
+// invariant: among them, is the outcome in the engine's sentence.
+function wordOf(call: Call): Word {
+    return {
+        ...(call.target === undefined ? {} : { target: call.target }),
+        ...(call.confirmed.kind === 'yes' ? { confirmed: true } : {}),
+        ...(call.confirmed.kind === 'name' ? { typed: call.confirmed.name } : {}),
+    };
+}
+
+// value: the words an act answers for the owner to finish it elsewhere, the link and the code a sign-in prints: the
+// value: `code` of its answer, as the engine wrote it; nothing for an answer that carries none.
+function codeOf(answer: unknown): string | undefined {
+    if (!isObject(answer) || typeof answer.code !== 'string' || answer.code.trim() === '') {
+        return undefined;
+    }
+    return answer.code.trim();
+}
+
+// value: what a call became, as the engine told it: done, said by the call and what it was made on, with the code it
+// value: answered for the owner; refused, in the engine's sentence and what it is about; or not made, when no engine
+// value: answered it.
+function outcomeOf(call: Call, told: Told): Outcome {
+    const on = call.target === undefined ? '' : ` on ${call.target}`;
+    switch (told.kind) {
+        case 'answer': {
+            const code = codeOf(told.answer);
+            return {
+                says: code === undefined ? `${call.call}${on}: done` : `${call.call}${on}: ${code}`,
+                state: 'done',
+            };
+        }
+        case 'failure': {
+            const { subject, when } = told.failure;
+            return { state: 'refused', why: subject === undefined ? when : `${when}: ${subject}` };
+        }
+        default: {
+            return { state: 'refused', why: `${call.call}${on} was not made: ${told.said}` };
+        }
+    }
+}
+
 /**
  * The engine of this tree, asked through its socket by the process of the desktop: its line is `engine.status`, under
  * the verdict `engine.judge` answers on the extension API this desktop speaks, and the gateway's other reads are `navigation.read`, `pages.list` and
  * `pages.read`, each watched; a page read before keeps its document, said kept, while the engine cannot be read, and
- * a page never read is unread, with why. A call a document declares is made once, with what the owner answered and
- * the thing it was made on, and the engine judges both; Allow for the notifications reaches `allow`.
+ * a page never read is unread, with why. A call a document declares is asked once, with its target and the word the
+ * owner gave, and what it became is the engine's. Allow for the notifications is handed to `allow`, the process's ask
+ * of macOS, and never to the engine.
  */
 export function nextEngine(transport: Transport, timer: Timer, allow: () => void): Engine {
     const link = { timer, transport };
     return {
-        act: async (asked) => await acting(transport, asked, allow),
+        act: async (call) => {
+            if (call.call === ALLOWED.call && call.target === ALLOWED.target) {
+                allow();
+                return { says: 'macOS asks you now whether Spwn Next may post notifications', state: 'done' };
+            }
+            return outcomeOf(call, await once(transport, call.call, call.arguments, wordOf(call)));
+        },
         follow: (heard) => following(link, heard),
         list: (heard) =>
             watched(link, 'pages.list', {}, (told) => {

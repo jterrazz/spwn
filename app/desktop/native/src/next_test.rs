@@ -6,7 +6,7 @@ use std::thread;
 
 use serde_json::json;
 
-use super::{ask, line, refusal, Answered, Form, Heard, ACTS};
+use super::{ask, refusal, Heard, Word, ACTS};
 
 fn folder(name: &str) -> PathBuf {
     let folder = std::env::temp_dir().join(format!("next-{}-{}", name, std::process::id()));
@@ -18,7 +18,7 @@ fn folder(name: &str) -> PathBuf {
 // value: what one call told, in order.
 fn told(path: &std::path::Path, call: &str) -> (Vec<Heard>, String) {
     let heard = RefCell::new(Vec::new());
-    ask(path, call, &json!({ "page": "machine/load" }), &Form::default(), &|line| {
+    ask(path, call, &json!({ "page": "machine/load" }), &Word::default(), &|line| {
         heard.borrow_mut().push(line);
         true
     }, &|_| ());
@@ -71,54 +71,39 @@ fn a_line_cut_in_its_middle_is_the_call_lost() {
     assert!(matches!(&heard[..], [Heard::Lost { .. }]), "{heard:?}");
 }
 
-fn named(name: &str) -> Form {
-    Form { answered: Answered::Name { name: String::from(name) }, target: None }
-}
-
-// invariant: only the five reads of the gateway and the acts of its pages are asked, each with an object for its
-// input; a read carries no word and no thing, and a name typed is never empty.
+// invariant: only the five reads of the gateway, the gestures of a machine and the acts the pages of the program
+// declare are asked, each with an object for its input; a read carries no word, and a call no page offers never leaves.
 #[test]
 fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
-    let none = Form::default();
+    let none = Word::default();
+    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
     assert_eq!(refusal("pages.read", &json!({}), &none), None);
     assert_eq!(refusal("engine.judge", &json!({ "api": "19" }), &none), None);
+    assert_eq!(refusal("machines.stop", &json!({}), &yes), None);
+    assert_eq!(refusal("machinefile.apply", &json!({ "seen": "6f5f" }), &yes), None);
     for act in ACTS {
-        assert_eq!(refusal(act, &json!({ "machine": "dev" }), &named("npm")), None);
+        assert_eq!(refusal(act, &json!({ "machine": "dev" }), &yes), None);
     }
-    assert_eq!(refusal("ports.declare", &json!({ "machine": "dev" }), &named("npm")), Some(String::from("ports.declare is no call this desktop asks the engine")));
+    assert_eq!(refusal("permissions.ask", &json!({}), &yes), Some(String::from("permissions.ask is no call this desktop asks the engine")));
+    assert_eq!(refusal("pages.read", &json!({}), &yes), Some(String::from("pages.read is a read, and a read carries no word")));
     assert_eq!(refusal("extensions.list", &json!({}), &none), Some(String::from("extensions.list is no call this desktop asks the engine")));
-    assert_eq!(refusal("machines.destroy", &json!({}), &none), Some(String::from("machines.destroy is no call this desktop asks the engine")));
+    assert_eq!(refusal("machines.create", &json!({}), &yes), Some(String::from("machines.create is no call this desktop asks the engine")));
     assert_eq!(refusal("pages.list", &json!("all"), &none), Some(String::from("the input of pages.list is not an object")));
-    assert_eq!(
-        refusal("pages.read", &json!({}), &Form { answered: Answered::Yes, target: None }),
-        Some(String::from("pages.read is a read, asked with no word and on no thing"))
-    );
-    assert_eq!(
-        refusal("pages.read", &json!({}), &Form { answered: Answered::None, target: Some(String::from("dev")) }),
-        Some(String::from("pages.read is a read, asked with no word and on no thing"))
-    );
-    assert_eq!(refusal("ports.share", &json!({}), &named("")), Some(String::from("no name was typed for ports.share")));
 }
 
-// invariant: the line of an act carries the thing it was made on, a yes as `confirmed` and a name as `typed`, for the
-// engine to match; it never says the name matched.
+// invariant: a call that acts writes its target, its yes and the name typed on its one line, for the engine to judge.
 #[test]
-fn an_act_carries_the_word_given_and_never_says_it_matched() {
-    let input = json!({ "machine": "dev" });
-    assert_eq!(line("storage.free", &input, &Form::default()), "{\"call\":\"storage.free\",\"input\":{\"machine\":\"dev\"}}\n");
-    let yes = Form { answered: Answered::Yes, target: Some(String::from("dev")) };
-    assert_eq!(line("storage.free", &json!({}), &yes), "{\"call\":\"storage.free\",\"confirmed\":true,\"input\":{},\"target\":\"dev\"}\n");
-    let typed = line("storage.move", &input, &Form { answered: Answered::Name { name: String::from("npm") }, target: Some(String::from("npm")) });
-    assert_eq!(typed, "{\"call\":\"storage.move\",\"input\":{\"machine\":\"dev\"},\"target\":\"npm\",\"typed\":\"npm\"}\n");
-    assert!(!typed.contains("named") && !typed.contains("confirmed"), "{typed}");
-}
-
-// invariant: the word of the sheet is read as the window writes it, a closed list.
-#[test]
-fn the_word_of_the_sheet_is_read_as_the_window_writes_it() {
-    let read = |value: serde_json::Value| serde_json::from_value::<Answered>(value).ok();
-    assert_eq!(read(json!({ "kind": "none" })), Some(Answered::None));
-    assert_eq!(read(json!({ "kind": "yes" })), Some(Answered::Yes));
-    assert_eq!(read(json!({ "kind": "name", "name": "npm" })), Some(Answered::Name { name: String::from("npm") }));
-    assert_eq!(read(json!({ "kind": "named" })), None);
+fn an_act_carries_its_word_to_the_engine() {
+    let path = folder("word").join("engine.sock");
+    let listener = UnixListener::bind(&path).unwrap();
+    let engine = thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut asked = String::new();
+        BufReader::new(stream.try_clone().unwrap()).read_line(&mut asked).unwrap();
+        stream.write_all(b"{\"failure\":{\"code\":\"machine.released\",\"when\":\"this machine is still run by the released Spwn\"}}\n").unwrap();
+        asked
+    });
+    let word = Word { confirmed: false, target: Some(String::from("lab")), typed: Some(String::from("lab")) };
+    ask(&path, "machines.delete", &json!({}), &word, &|_| true, &|_| ());
+    assert_eq!(engine.join().unwrap(), "{\"call\":\"machines.delete\",\"input\":{},\"target\":\"lab\",\"typed\":\"lab\"}\n");
 }

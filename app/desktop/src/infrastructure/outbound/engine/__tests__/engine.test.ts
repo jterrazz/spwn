@@ -4,15 +4,15 @@ import { describe, expect, test } from 'vitest';
 
 import type { EngineLine } from '../../../../application/gateway/engine.ts';
 import { nextEngine } from '../engine.ts';
-import type { Form, Heard, Timer, Transport } from '../watched.ts';
+import type { Heard, Timer, Transport, Word } from '../watched.ts';
 
-// value: one call asked of the engine, held until a proof tells it what to say.
+// value: one call asked of the engine, with its word, held until a proof tells it what to say.
 type Held = {
     call: string;
-    form: Form | undefined;
     input: unknown;
     tell: (heard: Heard) => void;
     hung: boolean;
+    word: undefined | Word;
 };
 
 // value: a clock moved by hand, and an engine whose every call is held until a proof tells it what to say.
@@ -43,8 +43,8 @@ function bench(): {
                 };
             },
         },
-        transport: (call, input, tell, form) => {
-            const held = { call, form, hung: false, input, tell };
+        transport: (call, input, tell, word) => {
+            const held = { call, hung: false, input, tell, word };
             asked.push(held);
             return () => {
                 held.hung = true;
@@ -268,83 +268,89 @@ describe('nextEngine', () => {
         expect(on.asked.map((each) => each.call)).toStrictEqual(['pages.read', 'pages.read']);
     });
 
-    test('an act carries the name typed and the thing it was made on to the engine, which judges them, and says its refusal in its words', async () => {
-        // Given - an erase confirmed by a name typed, made on a plugin of a machine
+    test('a call is made once as its document declared it, with its target and the word given, and becomes what the engine said', async () => {
+        // Given - the engine of this tree, and an apply, a delete with a name typed, a stop and a start its pages declare
         const on = bench();
         const engine = nextEngine(on.transport, on.timer, () => undefined);
-        const erased = engine.act({
-            arguments: { machine: 'dev' },
-            call: 'storage.erase',
-            confirmed: { kind: 'name', name: 'nmp' },
-            target: 'npm',
+        const applied = engine.act({
+            arguments: { seen: '6f5fd6b874e3a3ad' },
+            call: 'machinefile.apply',
+            confirmed: { kind: 'yes' },
+            target: 'dev',
+        });
+        const deleted = engine.act({
+            arguments: {},
+            call: 'machines.delete',
+            confirmed: { kind: 'name', name: 'dev' },
+            target: 'lab',
+        });
+        const stopped = engine.act({
+            arguments: {},
+            call: 'machines.stop',
+            confirmed: { kind: 'yes' },
+            target: 'dev',
+        });
+        const started = engine.act({
+            arguments: {},
+            call: 'machines.start',
+            confirmed: { kind: 'none' },
+            target: 'lab',
         });
 
-        // When - the engine refuses the name typed
-        on.asked[0]?.tell(
+        // When - the engine answers the first, refuses the next two in its words, and is absent for the last
+        on.asked[0]?.tell(line({ answer: { digest: '6f5fd6b874e3a3ad', steps: [] } }));
+        on.asked[1]?.tell(
             line({
                 failure: {
                     code: 'confirmation.mismatch',
-                    repair: 'type after --confirm the very name the command acts on',
-                    type: 'refused',
+                    subject: 'dev',
                     when: 'the name typed after --confirm is not the one the command acts on, so nothing ran',
                 },
             }),
         );
+        on.asked[2]?.tell(
+            line({
+                failure: {
+                    code: 'machine.released',
+                    subject: 'dev',
+                    when: 'this machine is still run by the released Spwn',
+                },
+            }),
+        );
+        on.asked[3]?.tell({ at: '/s', kind: 'absent', said: 'no such file' });
 
-        // Then - the window was handed the word as typed, the thing and the input, judged nothing, and says the engine's refusal
-        expect(on.asked[0]).toMatchObject({
-            call: 'storage.erase',
-            form: { confirmed: { kind: 'name', name: 'nmp' }, target: 'npm' },
-            input: { machine: 'dev' },
-        });
-        await expect(erased).resolves.toStrictEqual({
-            state: 'refused',
-            why: 'The engine said: the name typed after --confirm is not the one the command acts on, so nothing ran. type after --confirm the very name the command acts on',
-        });
-        expect(on.asked[0]?.hung).toBe(true);
-    });
-
-    test('an act the engine answers is done, and one it cannot be asked is not made, with why', async () => {
-        // Given - a free confirmed by a yes, and a sign-in asked of an engine nobody answers for
-        const on = bench();
-        const engine = nextEngine(on.transport, on.timer, () => undefined);
-        const freed = engine.act({
-            arguments: {},
-            call: 'storage.free',
-            confirmed: { kind: 'yes' },
-            target: 'dev',
-        });
-        const signed = engine.act({
-            arguments: { service: 'gh' },
-            call: 'accounts.sign-in',
-            confirmed: { kind: 'none' },
-            target: 'dev',
-        });
-
-        // When - the engine answers the free after a document of its watch, and nobody answers the sign-in
-        on.asked[0]?.tell(line({ each: { step: 1 } }));
-        on.asked[0]?.tell(line({ answer: { free: 2048, machine: 'dev' } }));
-        on.asked[1]?.tell({ at: '/home/engine.sock', kind: 'absent', said: 'no such file' });
-
-        // Then - the free is done, and the sign-in was not made, with why; each was asked once
-        await expect(freed).resolves.toStrictEqual({
-            says: 'The engine made storage.free on dev',
-            state: 'done',
-        });
-        await expect(signed).resolves.toStrictEqual({
-            state: 'refused',
-            why: 'accounts.sign-in on dev was not made: no such file',
-        });
-        expect(on.asked.map((each) => [each.call, each.form])).toStrictEqual([
-            ['storage.free', { confirmed: { kind: 'yes' }, target: 'dev' }],
-            ['accounts.sign-in', { confirmed: { kind: 'none' }, target: 'dev' }],
+        // Then - each call carried its input, its target and its word as given, once, and is what the engine said
+        expect(on.asked.map(({ call, input, word }) => ({ call, input, word }))).toStrictEqual([
+            {
+                call: 'machinefile.apply',
+                input: { seen: '6f5fd6b874e3a3ad' },
+                word: { confirmed: true, target: 'dev' },
+            },
+            { call: 'machines.delete', input: {}, word: { target: 'lab', typed: 'dev' } },
+            { call: 'machines.stop', input: {}, word: { confirmed: true, target: 'dev' } },
+            { call: 'machines.start', input: {}, word: { target: 'lab' } },
         ]);
+        await expect(Promise.all([applied, deleted, stopped, started])).resolves.toStrictEqual([
+            { says: 'machinefile.apply on dev: done', state: 'done' },
+            {
+                state: 'refused',
+                why: 'the name typed after --confirm is not the one the command acts on, so nothing ran: dev',
+            },
+            { state: 'refused', why: 'this machine is still run by the released Spwn: dev' },
+            { state: 'refused', why: 'machines.start on lab was not made: no such file' },
+        ]);
+        expect(on.asked.every((each) => each.hung)).toBe(true);
     });
 
-    test('a sign-in the engine started says the link and the code its provider printed, for the owner to finish it', async () => {
-        // Given - a sign-in asked of the engine of this tree
+    test('a name typed for a call made on nothing named is its argument and its word, and a sign-in says the link and the code it printed', async () => {
+        // Given - a move whose plugin's name was typed in its sheet, and a sign-in on a machine
         const on = bench();
         const engine = nextEngine(on.transport, on.timer, () => undefined);
+        const moved = engine.act({
+            arguments: { machine: 'dev', plugin: 'npm' },
+            call: 'storage.move',
+            confirmed: { kind: 'name', name: 'npm' },
+        });
         const signed = engine.act({
             arguments: { service: 'gh' },
             call: 'accounts.sign-in',
@@ -352,15 +358,20 @@ describe('nextEngine', () => {
             target: 'dev',
         });
 
-        // When - the engine answers the code and the link the provider printed
+        // When - the engine answers both, the sign-in with what its provider printed
         const printed = 'Open https://github.com/login/device and paste 7F3A-91C2';
-        on.asked[0]?.tell(line({ answer: { code: printed, machine: 'dev', provider: 'gh' } }));
+        on.asked[0]?.tell(line({ answer: { machine: 'dev', plugin: 'npm' } }));
+        on.asked[1]?.tell(line({ answer: { code: printed, machine: 'dev', provider: 'gh' } }));
 
-        // Then - the act is done, and says them whole
-        await expect(signed).resolves.toStrictEqual({
-            says: `The engine made accounts.sign-in on dev, and said: ${printed}`,
-            state: 'done',
-        });
+        // Then - the move carried the name typed as its word, for the engine to hold, and the sign-in says it whole
+        expect(on.asked.map(({ call, word }) => ({ call, word }))).toStrictEqual([
+            { call: 'storage.move', word: { typed: 'npm' } },
+            { call: 'accounts.sign-in', word: { target: 'dev' } },
+        ]);
+        await expect(Promise.all([moved, signed])).resolves.toStrictEqual([
+            { says: 'storage.move: done', state: 'done' },
+            { says: `accounts.sign-in on dev: ${printed}`, state: 'done' },
+        ]);
     });
 
     test('allow for the notifications reaches the ask of the process and never the engine; another permission is the engine asked', async () => {
@@ -391,7 +402,7 @@ describe('nextEngine', () => {
             says: 'macOS asks you now whether Spwn Next may post notifications',
             state: 'done',
         });
-        expect(on.asked.map((each) => [each.call, each.form?.target])).toStrictEqual([
+        expect(on.asked.map((each) => [each.call, each.word?.target])).toStrictEqual([
             ['permissions.ask', 'Local Network'],
         ]);
     });

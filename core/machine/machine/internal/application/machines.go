@@ -26,6 +26,8 @@ type Machines struct {
 	// value: the guest's own program brought to this build's in a machine that just started, by the name and system
 	// of the machine; none on a host whose machines Spwn did not make.
 	Keep func(ctx context.Context, name, system string) error
+	// value: how the owner's ssh reaches a machine; none on a host whose machines Spwn did not make.
+	Reaching *Reaching
 }
 
 func (m Machines) Read(ctx context.Context, in contract.NameInput) (contract.Detail, error) {
@@ -94,7 +96,9 @@ func sized(cpus, memory, disk string) (domain.Size, error) {
 	return size, nil
 }
 
-// invariant: a machine is resized only stopped, and its disk only grows.
+// invariant: a machine is resized and renamed only stopped, and its disk only grows. Everything asked is read before
+// the host is asked anything, so a size or a name that does not read changes nothing; a size is given before the
+// name, so a rename refused leaves the machine resized under its own name, and says so by its refusal.
 func (m Machines) Edit(ctx context.Context, in contract.EditInput) (contract.Machine, error) {
 	machine, err := m.find(ctx, in.Machine)
 	if err != nil {
@@ -104,16 +108,33 @@ func (m Machines) Edit(ctx context.Context, in contract.EditInput) (contract.Mac
 	if err != nil {
 		return contract.Machine{}, err
 	}
+	name := machine.Name
+	if in.Name != "" {
+		if name, err = domain.Named(in.Name); err != nil {
+			return contract.Machine{}, err
+		}
+		if name == extension.ThisMac {
+			return contract.Machine{}, contract.BadName.Of(name)
+		}
+	}
 	if machine.State == domain.Running {
 		return contract.Machine{}, contract.Running.Of(machine.Name)
 	}
 	if size.Disk, err = domain.Disk(machine.Name, machine.System, machine.Disk, size.Disk); err != nil {
 		return contract.Machine{}, err
 	}
-	if err := m.Host.Resize(ctx, machine.Name, size); err != nil {
-		return contract.Machine{}, hosted(machine.Name, err)
+	if size != (domain.Size{}) || in.Name == "" {
+		if err := m.Host.Resize(ctx, machine.Name, size); err != nil {
+			return contract.Machine{}, hosted(machine.Name, err)
+		}
+		machine.Disk = cmp.Or(size.Disk, machine.Disk)
 	}
-	machine.Disk = cmp.Or(size.Disk, machine.Disk)
+	if name != machine.Name {
+		if err := m.Host.Rename(ctx, machine.Name, name); err != nil {
+			return contract.Machine{}, hosted(machine.Name, err)
+		}
+		machine.Name = name
+	}
 	return shown(machine), nil
 }
 
@@ -285,6 +306,9 @@ func (m Machines) Delete(ctx context.Context, in contract.NameInput) (contract.D
 	}
 	if err := m.Host.Delete(ctx, machine.Name); err != nil {
 		return contract.Deleted{}, hosted(machine.Name, err)
+	}
+	if m.Reaching != nil {
+		_ = m.Reaching.Spell(ctx)
 	}
 	return contract.Deleted{Name: machine.Name}, nil
 }

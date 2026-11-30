@@ -95,6 +95,29 @@ func (s *Process) Empty(_ context.Context, stores ...string) error {
 	return nil
 }
 
+func (s *Process) Rekey(_ context.Context, moves []Move) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	gone, written, err := Planned(moves, func(store string) ([]Row, error) {
+		rows := []Row{}
+		for key, document := range s.rows[store] {
+			rows = append(rows, Row{Store: store, Key: key, Document: bytes.Clone(document)})
+		}
+		slices.SortFunc(rows, func(a, b Row) int { return strings.Compare(a.Key, b.Key) })
+		return rows, nil
+	})
+	if err != nil {
+		return err
+	}
+	for _, row := range gone {
+		delete(s.rows[row.Store], row.Key)
+	}
+	for _, row := range written {
+		s.put(row.Store, row.Key, row.Document)
+	}
+	return nil
+}
+
 // value: a row written as it is, judged by nothing, as a document another build wrote or a damaged one stands.
 func (s *Process) Plant(store, key string, document []byte) {
 	s.mu.Lock()

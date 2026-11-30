@@ -33,7 +33,7 @@ A guest Spwn made is the plugin's own wall (A-022, now [`core/agent/agent`](../.
 - The order plugins are installed in, and the refusals of a plugin no source holds and of a ring of `requires`.
 - The method an app is installed by on a system, and what that method requires.
 - The install record, and what a removal may take.
-- The calls `plugins.*`, the key `plugins` of a Machinefile, and the store `plugins.installs`.
+- The calls `plugins.*`, the key `plugins` of a Machinefile, and the store `plugins.installs`, keyed `<plugin> on <machine>`, whose records a machine renamed takes to its new name by `Carried`, in the step that renames it.
 - Every error code that starts with `plugins.`.
 
 ## Never

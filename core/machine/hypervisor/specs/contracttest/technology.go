@@ -88,6 +88,29 @@ func Technology(t *testing.T, open Open) {
 			t.Fatalf("Guests after the refused delete = %v, %v; want dev running", guests, err)
 		}
 	})
+	t.Run("a stopped guest renamed is listed under its new name alone", func(t *testing.T) {
+		technology := open(t, contract.Guest{Name: "dev"}, contract.Guest{Name: "lab"})
+		if err := technology.Rename(ctx, "dev", "build"); err != nil {
+			t.Fatalf("Rename = %v", err)
+		}
+		guests, err := technology.Guests(ctx)
+		if err != nil || !slices.Equal(guests, []contract.Guest{{Name: "build"}, {Name: "lab"}}) {
+			t.Fatalf("Guests after the rename = %v, %v; want build and lab", guests, err)
+		}
+	})
+	t.Run("a guest is renamed neither while it runs nor onto a name a guest holds", func(t *testing.T) {
+		technology := open(t, contract.Guest{Name: "dev", Running: true}, contract.Guest{Name: "base"}, contract.Guest{Name: "lab"})
+		if err := technology.Rename(ctx, "dev", "build"); !is(err, contract.Running) {
+			t.Fatalf("Rename of a running guest = %v; want %s", err, contract.Running.Code)
+		}
+		if err := technology.Rename(ctx, "base", "lab"); !is(err, contract.Taken) {
+			t.Fatalf("Rename onto a guest = %v; want %s", err, contract.Taken.Code)
+		}
+		guests, err := technology.Guests(ctx)
+		if err != nil || !slices.Equal(guests, []contract.Guest{{Name: "base"}, {Name: "dev", Running: true}, {Name: "lab"}}) {
+			t.Fatalf("Guests after the refused renames = %v, %v; want base, dev running, and lab", guests, err)
+		}
+	})
 	t.Run("a guest is made from no guest that is not there, and never over one that is", func(t *testing.T) {
 		technology := open(t, contract.Guest{Name: "base"}, contract.Guest{Name: "dev"})
 		if _, err := technology.Create(ctx, "lab", "gone"); !missing(err) {
@@ -136,6 +159,7 @@ func Technology(t *testing.T, open Open) {
 			"Bridge":  technology.Bridge(ctx, "ghost", "en0", proof, nil),
 			"Stop":    technology.Stop(ctx, "ghost"),
 			"Delete":  technology.Delete(ctx, "ghost"),
+			"Rename":  technology.Rename(ctx, "ghost", "spirit"),
 			"Address": address,
 			"Exec":    executed,
 		} {

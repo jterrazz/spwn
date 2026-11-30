@@ -9,6 +9,18 @@ var (
 		When:   "the machine is stopped, and only a running machine runs a command",
 		Repair: "start it with `machines start <machine>`, then run it again",
 	}
+	BadPath = failure.Mode{
+		Code:   "machine.bad-path",
+		Type:   failure.Refused,
+		When:   "a path of this Mac is outside your home, the home whole, a link, or under a folder whose name starts with a dot or Library at its top, where keys and the files of each Spwn live; or a path names no machine, nothing there, or a folder that holds a link, a device, or more than a copy carries",
+		Repair: "copy a file or a folder of your home, like ~/Documents/report.pdf, to or from <machine>:<path>",
+	}
+	Exists = failure.Mode{
+		Code:   "machine.exists",
+		Type:   failure.Refused,
+		When:   "a file or a folder is already at the destination, and a copy never writes over one unless it is asked",
+		Repair: "name another destination, or copy again with --overwrite to replace it",
+	}
 	BadName = failure.Mode{
 		Code:   "machine.bad-name",
 		Type:   failure.Refused,
@@ -128,6 +140,36 @@ var (
 		Type:   failure.Failed,
 		When:   "the new program did not answer its version, and the program before could not be put back: it lies under the name after the colon",
 		Repair: "put the program before back in its place by hand, from the name the sentence gives, then start the machine again",
+	}
+	BadCommand = failure.Mode{
+		Code:   "machine.bad-command",
+		Type:   failure.Refused,
+		When:   "the command is empty, or a word of it holds a NUL, which no shell carries",
+		Repair: "write the command after --, like `machines exec dev -- uname -a`",
+	}
+	Elsewhere = failure.Mode{
+		Code:   "machine.elsewhere",
+		Type:   failure.Refused,
+		When:   "the machine is one of another Mac, whose machines trust that Mac's key alone, and no session crosses the link yet",
+		Repair: "reach it from that Mac: run the same command there, with the machine's own name",
+	}
+	NoMac = failure.Mode{
+		Code:   "machine.no-mac",
+		Type:   failure.Refused,
+		When:   "no Mac is paired under that name, so Spwn knows nowhere to reach",
+		Repair: "list the paired Macs with `devices list`, then run it again with one of their names",
+	}
+	Unaddressed = failure.Mode{
+		Code:   "machine.unaddressed",
+		Type:   failure.Refused,
+		When:   "the link does not know where that Mac is on the local network, or its hardware address, so nothing is sent to it",
+		Repair: "wake or unlock that Mac at the Mac itself: Spwn learns where a paired Mac is once the link opens on the network",
+	}
+	BadWake = failure.Mode{
+		Code:   "machine.bad-wake",
+		Type:   failure.Refused,
+		When:   "--no-packet sends nothing, so without --tell the command would do nothing at all",
+		Repair: "add --tell to be told when the Mac answers again, or drop --no-packet to wake it",
 	}
 	HostFailed = failure.Mode{
 		Code:   "machine.host-failed",

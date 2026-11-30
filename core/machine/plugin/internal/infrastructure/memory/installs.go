@@ -56,3 +56,28 @@ func (i Installs) Put(ctx context.Context, install contract.Install) error {
 func (i Installs) Forget(ctx context.Context, machine, plugin string) error {
 	return i.Book.Delete(ctx, key(machine, plugin))
 }
+
+// invariant: a machine renamed takes every record of its installs, each under the key of its plugin on the new name,
+// the machine its document names rewritten; a record damaged past reading moves by its key alone, its bytes as they
+// were, so a machine that takes the old name later inherits none of them.
+func Carried(store string) record.Carry {
+	return func(from, to string) record.Move {
+		return record.Move{Store: store, Row: func(kept string, document []byte) (string, []byte, bool, error) {
+			plugin, machine, found := strings.Cut(kept, on)
+			if !found || machine != from {
+				return kept, document, false, nil
+			}
+			var fields map[string]json.RawMessage
+			if json.Unmarshal(document, &fields) != nil {
+				return key(to, plugin), document, true, nil
+			}
+			named, err := json.Marshal(to)
+			if err != nil {
+				return "", nil, false, err
+			}
+			fields["machine"] = named
+			next, err := json.Marshal(fields)
+			return key(to, plugin), next, true, err
+		}}
+	}
+}

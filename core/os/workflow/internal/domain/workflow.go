@@ -38,6 +38,12 @@ func Named(name string) bool {
 
 func At(name string) string { return Folder + "/" + name + Suffix }
 
+// value: the name a file of the workflows is listed by, and whether it is one: a file of the suffix that is not hidden.
+func Of(file string) (string, bool) {
+	name, found := strings.CutSuffix(file, Suffix)
+	return name, found && !strings.HasPrefix(file, ".")
+}
+
 // value: what starts a workflow by itself: a clock, as a cron expression, or a folder of the project it watches.
 type On struct {
 	Clock string `yaml:"clock,omitempty"`

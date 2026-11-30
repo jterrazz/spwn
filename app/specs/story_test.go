@@ -83,6 +83,7 @@ func TestOneStoryAcrossTheProgram(t *testing.T) {
 		{"the machine says its pages, the core's own first, each one blocks", []string{"machines", "show", "dev", "--json"}, 0,
 			`{"data":{"name":"dev","state":"running","pages":[` +
 				`{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},` +
+				`{"id":"machinefile","title":"Machinefile","icon":"checklist","order":2,"pattern":"object","call":"machinefile.plan"},` +
 				`{"id":"sign-ins","title":"Sign-ins","icon":"key","order":4,"pattern":"table","call":"accounts.list"},` +
 				`{"id":"activity","title":"Activity","icon":"pulse","order":1,"pattern":"dashboard","call":"activity.show"},` +
 				`{"id":"awake","title":"Awake","icon":"sun","order":5,"pattern":"dashboard","call":"awake.show"},` +

@@ -135,7 +135,7 @@ func TestTheCoreComposesWithNoExtension(t *testing.T) {
 		exit   int
 		stdout string
 	}{
-		{[]string{"machines", "show", "dev"}, 0, `{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"}]}` + "\n"},
+		{[]string{"machines", "show", "dev"}, 0, `{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},{"id":"machinefile","title":"Machinefile","icon":"checklist","order":2,"pattern":"object","call":"machinefile.plan"}]}` + "\n"},
 		{[]string{"extensions", "list"}, 0, `{"api":30,"extensions":[]}` + "\n"},
 		{[]string{"overview", "read", "--on", "dev"}, 0, `{"machine":"dev","needs":[],"lines":[]}` + "\n"},
 		{[]string{"overview", "brief", "--on", "dev"}, 0, `{"machine":"dev","lines":[]}` + "\n"},
@@ -164,7 +164,7 @@ func TestEveryConceptOfTheSpecimenReachesItsOwner(t *testing.T) {
 		stderr string
 	}{
 		{"a page of blocks, after the core's own", []string{"machines", "show", "dev"}, 0,
-			`{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}]}` + "\n", ""},
+			`{"name":"dev","state":"running","pages":[{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},{"id":"machinefile","title":"Machinefile","icon":"checklist","order":2,"pattern":"object","call":"machinefile.plan"},{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}]}` + "\n", ""},
 		{"what the build holds", []string{"extensions", "list"}, 0,
 			`{"api":30,"extensions":[{"name":"example","summary":"The smallest extension that gives one of everything.","status":"living","grants":["run-on-machine"],"kinds":["greeting"],"calls":["example.read"],"keys":["example"],"pages":[{"id":"example","title":"Example","icon":"plug","order":7,"pattern":"table","call":"example.read"}],"checks":["welcomed"],"jobs":["greet"],"histories":["greetings"]}]}` + "\n", ""},
 		{"the line of its page, before any beat of the clock", []string{"overview", "brief", "--on", "dev"}, 0, `{"machine":"dev","lines":[{"page":"example","title":"Example","says":"never greeted"}]}` + "\n", ""},
@@ -249,23 +249,26 @@ func TestAPageOfBlocksIsReadThroughItsCallAndTheTreeNamesIt(t *testing.T) {
 	dev := `{"label":"dev","mark":"machine","nested":false,"page":"machine/dev"}`
 	lab := `{"label":"lab","mark":"machine","nested":false,"note":{"amount":{"unit":"count","value":1},"urgent":true},"page":"machine/lab"}`
 	every := `{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/example"}],"title":"Extensions"}`
+	workforce := `[{"entries":[{"label":"Agents","mark":"agent","nested":false,"page":"agent/agents"},{"label":"Teams","mark":"team","nested":false,"page":"agent/teams"},{"label":"Sandboxes","mark":"globe","nested":false,"page":"agent/sandboxes"}],"title":"Workforce"}]`
+	work := `[{"entries":[{"label":"Projects","mark":"folder","nested":false,"page":"os/projects"},{"label":"Workflows","mark":"flow","nested":false,"page":"os/workflows"}],"title":"Work"}]`
+	lists := `{"page":"agent/agents","title":"Agents"},{"page":"agent/teams","title":"Teams"},{"page":"agent/sandboxes","title":"Sandboxes"},{"page":"os/projects","title":"Projects"},{"page":"os/workflows","title":"Workflows"}`
 	welcomed := `[{"kind":"named","label":"dev","mark":"blue","nested":false,"opens":"machine/dev"},{"kind":"text","quiet":false,"text":"welcome"}]`
 	for _, step := range []struct {
 		does   string
 		args   []string
 		stdout string
 	}{
-		{"the tree, a place per machine, the core's page before the specimen's, and the stopped machine counted in the inbox", []string{"navigation", "read"},
-			`{"agent":[],"inbox":{"needs":[` + lab + `],"waits":[]},"machine":[{"entries":[` + dev + `,` + lab + `],"title":"Machines"},` + every + `],"os":[],"places":[` +
-				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + dev + `,"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/dev/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/dev/example"}]}]},` +
-				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + lab + `,"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/lab/overview"},{"label":"Example","mark":"plug","nested":false,"page":"machine/lab/example"}]}]}],` +
+		{"the tree, a place per machine, the core's page before the specimen's, the stopped machine counted in the inbox, and the lists of the Agent and OS spaces", []string{"navigation", "read"},
+			`{"agent":` + workforce + `,"inbox":{"needs":[` + lab + `],"waits":[]},"machine":[{"entries":[` + dev + `,` + lab + `],"title":"Machines"},` + every + `],"os":` + work + `,"places":[` +
+				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + dev + `,"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/dev/overview"},{"label":"Machinefile","mark":"checklist","nested":false,"page":"machine/dev/machinefile"},{"label":"Example","mark":"plug","nested":false,"page":"machine/dev/example"}]}]},` +
+				`{"back":{"label":"Machines","page":"machine/overview"},"entry":` + lab + `,"groups":[{"entries":[{"label":"Overview","mark":"grid","nested":false,"page":"machine/lab/overview"},{"label":"Machinefile","mark":"checklist","nested":false,"page":"machine/lab/machinefile"},{"label":"Example","mark":"plug","nested":false,"page":"machine/lab/example"}]}]}],` +
 				`"waiting":{"inbox":1,"settings":0}}` + "\n"},
 		{"what needs the owner, every check on every machine, ranked and counted", []string{"needs", "list"},
 			`{"needs":[` +
 				`{"id":"bb2316e6","from":"This Mac","machine":"lab","check":"welcomed","tone":"warn","says":"this check could not be read: the machine could not be reached, so nothing was asked of it","repair":"list what needs you again, and report the check if it stays unread","unread":true,"cleared":false}],` +
 				`"counts":[{"machine":"dev","needs":0},{"machine":"lab","needs":1}]}` + "\n"},
 		{"the pages that can be read", []string{"pages", "list"},
-			`{"pages":[{"page":"machine/overview","title":"Overview"},{"page":"machine/example","title":"Example"},{"page":"machine/dev/overview","title":"Overview"},{"page":"machine/dev/example","title":"Example"},{"page":"machine/lab/overview","title":"Overview"},{"page":"machine/lab/example","title":"Example"}]}` + "\n"},
+			`{"pages":[{"page":"machine/overview","title":"Overview"},{"page":"machine/example","title":"Example"},` + lists + `,{"page":"machine/dev","title":"dev"},{"page":"machine/dev/overview","title":"Overview"},{"page":"machine/dev/machinefile","title":"Machinefile"},{"page":"machine/dev/example","title":"Example"},{"page":"machine/lab","title":"lab"},{"page":"machine/lab/overview","title":"Overview"},{"page":"machine/lab/machinefile","title":"Machinefile"},{"page":"machine/lab/example","title":"Example"}]}` + "\n"},
 		{"the page of the specimen over every machine: one row each, the stopped one saying why", []string{"pages", "read", "machine/example"},
 			`{"document":{"blocks":[{"kind":"table","columns":["Machine","Word"],"none":"No machine is listed.","rows":[` + welcomed + `,` +
 				`[{"kind":"named","label":"lab","mark":"blue","nested":false,"opens":"machine/lab"},{"kind":"text","quiet":true,"text":"the machine did not answer the specimen"}]],` +

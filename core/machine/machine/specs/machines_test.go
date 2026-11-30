@@ -10,6 +10,7 @@ import (
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/machine/machine"
 	"spwn.sh/core/machine/machine/contract"
+	"spwn.sh/core/machine/machine/internal/application"
 	"spwn.sh/core/machine/machine/internal/domain"
 	"spwn.sh/core/machine/machine/specs/fake"
 	mac "spwn.sh/core/machine/machine/specs/replaced"
@@ -24,6 +25,7 @@ func (unplugged) Start(context.Context, string) error                { return er
 func (unplugged) Delete(context.Context, string) error               { return errUnplugged }
 func (unplugged) Create(context.Context, domain.Order) error         { return errUnplugged }
 func (unplugged) Resize(context.Context, string, domain.Size) error  { return errUnplugged }
+func (unplugged) Rename(context.Context, string, string) error       { return errUnplugged }
 func (unplugged) Stop(context.Context, string) error                 { return errUnplugged }
 func (unplugged) Watch(context.Context, func()) error                { return errUnplugged }
 func (unplugged) Run(context.Context, string, []string) (string, int, error) {
@@ -47,6 +49,30 @@ const (
 	noMachine     = "machine.no-machine: ghost"
 	badName       = "machine.bad-name: Dev"
 )
+
+var errUnreadable = errors.New("the records are unreadable")
+
+const reachedBox = `{"machine":"box","address":"192.168.64.9","config":"/state/ssh/config"}` + "\n"
+
+// value: the print pinned for each machine of the proofs that has one: `box` and `off`, never `loose`.
+func pins(_ context.Context, name string) (string, error) {
+	if name == "loose" {
+		return "", nil
+	}
+	return "SHA256:" + name, nil
+}
+
+// value: the calls of a fleet whose machines the engine made, reached under the pins handed, at one address.
+func reachable(pinned func(ctx context.Context, name string) (string, error)) []call.Handler {
+	host := fake.New(domain.Machine{Name: "box", State: domain.Running}, domain.Machine{Name: "off", State: domain.Stopped}, domain.Machine{Name: "loose", State: domain.Running})
+	machines := application.Machines{Host: host, Reaching: &application.Reaching{
+		Pinned:  pinned,
+		Address: func(context.Context, string) (string, error) { return "192.168.64.9", nil },
+		Spell:   func(context.Context) error { return nil },
+		Config:  "/state/ssh/config",
+	}}
+	return []call.Handler{call.Bind(contract.SSH, machines.SSH), call.Bind(contract.Exec, machines.Exec)}
+}
 
 // invariant: every declared outcome of every call of the brick, once, through the command derived from its
 // declaration, over one host held in memory that the outcomes change in order. The streams are exact.
@@ -73,7 +99,27 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 	unkept.Fails = map[string]failure.Mode{"pinless": contract.Unpinned, "keyless": contract.Unreached}
 	onUnkept := machine.Over(unkept, pages).Calls
 	host.Consoles = map[string][]string{"dev": {"boot 1", "boot 2", "login: ready"}}
+	onCopy := []call.Handler{call.Bind(contract.Copy, copier(t).copier.Copy)}
+	onReach, onUnreached := reachable(pins), reachable(func(context.Context, string) (string, error) { return "", errUnreadable })
 	outcomes := []outcome{
+		{"machines.ssh", "done", onReach, []string{"machines", "ssh", "box"}, 0, reachedBox, ""},
+		{"machines.ssh", "machine.bad-name", onReach, []string{"machines", "ssh", "Box"}, 2, "", "machine.bad-name: Box"},
+		{"machines.ssh", "machine.no-machine", onReach, []string{"machines", "ssh", "ghost"}, 2, "", noMachine},
+		{"machines.ssh", "machine.elsewhere", onReach, []string{"machines", "ssh", "mini/build"}, 2, "", "machine.elsewhere: mini"},
+		{"machines.ssh", "machine.not-running", onReach, []string{"machines", "ssh", "off"}, 2, "", "machine.not-running: off"},
+		{"machines.ssh", "machine.unpinned", onReach, []string{"machines", "ssh", "loose"}, 2, "", "machine.unpinned: loose"},
+		{"machines.ssh", "machine.released", onHost, []string{"machines", "ssh", "lab"}, 2, "", "machine.released: lab"},
+		{"machines.ssh", "machine.host-failed", onUnreached, []string{"machines", "ssh", "box"}, 1, "", "machine.host-failed: box: the records are unreadable"},
+		{"machines.exec", "done", onReach, []string{"machines", "exec", "box", "--", "uname", "-a"}, 0, reachedBox, ""},
+		{"machines.exec", "machine.bad-name", onReach, []string{"machines", "exec", "Box", "--", "uname"}, 2, "", "machine.bad-name: Box"},
+		{"machines.exec", "machine.bad-command", onReach, []string{"machines", "exec", "box", "--", "a\x00b"}, 2, "", "machine.bad-command: box"},
+		{"machines.exec", "machine.no-machine", onReach, []string{"machines", "exec", "ghost", "--", "uname"}, 2, "", noMachine},
+		{"machines.exec", "machine.elsewhere", onReach, []string{"machines", "exec", "mini/build", "--", "uname"}, 2, "", "machine.elsewhere: mini"},
+		{"machines.exec", "machine.not-running", onReach, []string{"machines", "exec", "off", "--", "uname"}, 2, "", "machine.not-running: off"},
+		{"machines.exec", "machine.unpinned", onReach, []string{"machines", "exec", "loose", "--", "uname"}, 2, "", "machine.unpinned: loose"},
+		{"machines.exec", "machine.released", onHost, []string{"machines", "exec", "lab", "--", "uname"}, 2, "", "machine.released: lab"},
+		{"machines.exec", "machine.host-failed", onUnreached, []string{"machines", "exec", "box", "--", "uname"}, 1, "", "machine.host-failed: box: the records are unreadable"},
+
 		{"machines.logs", "done", onHost, []string{"machines", "logs", "dev"}, 0, `{"name":"dev","lines":["boot 1","boot 2","login: ready"]}` + "\n", ""},
 		{"machines.logs", "done, its last lines", onHost, []string{"machines", "logs", "dev", "--lines", "1"}, 0, `{"name":"dev","lines":["login: ready"]}` + "\n", ""},
 		{"machines.logs", "done, a machine that never ran", onHost, []string{"machines", "logs", "lab"}, 0, `{"name":"lab","lines":[]}` + "\n", ""},
@@ -141,6 +187,17 @@ func TestEveryDeclaredOutcomeOfMachines(t *testing.T) {
 
 		{"machines.edit", "done", onHost, []string{"machines", "edit", "dev", "--disk", "60G"}, 0, `{"name":"dev","state":"stopped","disk":60}` + "\n", ""},
 		{"machines.edit", "machine.small-disk", onHost, []string{"machines", "edit", "dev", "--disk", "55G"}, 2, "", "machine.small-disk: dev: 55G asked, 60G at least"},
+		{"machines.cp", "done", onCopy, []string{"machines", "cp", report, "build:."}, 0, `{"source":"` + report + `","destination":"build:~/report.pdf","bytes":11}` + "\n", ""},
+		{"machines.cp", "machine.exists", onCopy, []string{"machines", "cp", report, "build:."}, 2, "", "machine.exists: build:~/report.pdf"},
+		{"machines.cp", "machine.bad-path", onCopy, []string{"machines", "cp", macHome + "/.ssh/config", "build:."}, 2, "", "machine.bad-path: " + macHome + "/.ssh/config"},
+		{"machines.cp", "machine.bad-name", onCopy, []string{"machines", "cp", report, "Dev:."}, 2, "", badName},
+		{"machines.cp", "machine.no-machine", onCopy, []string{"machines", "cp", report, "ghost:."}, 2, "", noMachine},
+		{"machines.cp", "machine.not-running", onCopy, []string{"machines", "cp", report, "off:."}, 2, "", "machine.not-running: off"},
+		{"machines.cp", "machine.unpinned", onCopy, []string{"machines", "cp", report, "raw:."}, 2, "", "machine.unpinned: raw"},
+		{"machines.cp", "machine.unreached", onCopy, []string{"machines", "cp", report, "far:."}, 1, "", "machine.unreached: far: no route to it"},
+		{"machines.cp", "machine.released", onReleased, []string{"machines", "cp", "dev:report.pdf", macHome + "/Downloads"}, 2, "", "machine.released: dev"},
+		{"machines.cp", "machine.host-failed", offHost, []string{"machines", "cp", "dev:report.pdf", macHome + "/Downloads"}, 1, "", "machine.host-failed: dev: the host is unplugged"},
+		{"machines.edit", "machine.taken", onHost, []string{"machines", "edit", "dev", "--name", "new"}, 2, "", "machine.taken: new"},
 		{"machines.edit", "machine.bad-size", onHost, []string{"machines", "edit", "dev", "--cpus", "zero"}, 2, "", "machine.bad-size: zero"},
 		{"machines.edit", "machine.no-machine", onHost, []string{"machines", "edit", "ghost", "--memory", "8G"}, 2, "", noMachine},
 		{"machines.edit", "machine.bad-name", onHost, []string{"machines", "edit", "Dev", "--memory", "8G"}, 2, "", badName},

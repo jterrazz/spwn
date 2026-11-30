@@ -1,0 +1,12 @@
+description: a terminal follows a machine renamed while its choice was held, and says so first
+
+fixture: ./__fixtures__/use-renamed/
+
+runs:
+    - command: sandboxes list
+      exit: 3
+      stdout: ''
+      stderr: |
+          this terminal used build, now named forge
+          on forge (spwn-next use)
+          Spwn is not open. Open it: spwn-next open

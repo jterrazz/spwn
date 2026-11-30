@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"maps"
 	"slices"
+	"strings"
 
 	"spwn.sh/core/engine/engine/contract"
 	"spwn.sh/core/engine/engine/internal/application/gateway"
@@ -36,6 +37,15 @@ func OpenSwitches(shelf record.Shelf) record.Book[contract.Switch] {
 }
 
 func kept(machine, name string) string { return machine + "/" + name }
+
+// invariant: a machine renamed takes every switch its owner turned for it, each under the new name, its document as it
+// is, so a machine that takes the old name later starts from the defaults.
+func CarriedSwitches(from, to string) record.Move {
+	return record.Move{Store: Store.Name, Row: func(key string, document []byte) (string, []byte, bool, error) {
+		name, found := strings.CutPrefix(key, from+"/")
+		return kept(to, name), document, found, nil
+	}}
+}
 
 func (s Switches) declared(ctx context.Context, machine string) (string, map[string]bool, bool, error) {
 	if s.Declared == nil {

@@ -274,11 +274,34 @@ func OpenCleared(shelf record.Shelf) *Cleared {
 }
 
 func (c *Cleared) add(ctx context.Context, need contract.Need) error {
-	document, err := json.Marshal(map[string]any{"kind": contract.ClearanceDocument.Kind, "says": need.Says})
+	document, err := cleared(contract.Clearance{Says: need.Says, From: need.From, Machine: need.Machine, Check: need.Check})
 	if err != nil {
 		return err
 	}
 	return c.Book.Put(ctx, need.ID, document)
+}
+
+func cleared(clearance contract.Clearance) ([]byte, error) {
+	return json.Marshal(struct {
+		Kind string `json:"kind"`
+		contract.Clearance
+	}{contract.ClearanceDocument.Kind, clearance})
+}
+
+// invariant: a machine of this Mac renamed takes every clear of a need this Mac read of it, each under the id the
+// same need has under the new name, so a need cleared stays cleared, and a machine that takes the old name later
+// finds none of them cleared. A clear another Mac's need, or one kept before a clear named its machine, is left.
+func Carried(from, to string) record.Move {
+	return record.Move{Store: ClearedStore.Name, Row: func(key string, document []byte) (string, []byte, bool, error) {
+		var clearance contract.Clearance
+		if json.Unmarshal(document, &clearance) != nil || clearance.From != extension.ThisMac || clearance.Machine != from {
+			return key, document, false, nil
+		}
+		clearance.Machine = to
+		need := domain.Identified(contract.Need{From: clearance.From, Machine: to, Check: clearance.Check, Says: clearance.Says})
+		next, err := cleared(clearance)
+		return need.ID, next, true, err
+	}}
 }
 
 // invariant: a clear that cannot be read hides nothing: a store that cannot be listed, and a row that no longer fits,

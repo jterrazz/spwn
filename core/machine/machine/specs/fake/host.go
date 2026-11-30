@@ -110,6 +110,24 @@ func (h *Host) Resize(_ context.Context, name string, size domain.Size) error {
 	return contract.NoMachine.Of(name)
 }
 
+func (h *Host) Rename(_ context.Context, from, to string) error {
+	at := slices.IndexFunc(h.fleet, func(machine domain.Machine) bool { return machine.Name == from })
+	switch {
+	case at < 0:
+		return contract.NoMachine.Of(from)
+	case h.fleet[at].State == domain.Running:
+		return contract.Running.Of(from)
+	case slices.ContainsFunc(h.fleet, func(machine domain.Machine) bool { return machine.Name == to }):
+		return contract.Taken.Of(to)
+	}
+	h.fleet[at].Name = to
+	if console, held := h.Consoles[from]; held {
+		h.Consoles[to] = console
+		delete(h.Consoles, from)
+	}
+	return nil
+}
+
 // invariant: the console is the last lines of what Consoles holds for the machine, zero being all.
 func (h *Host) Console(_ context.Context, name string, lines int) ([]string, error) {
 	written := h.Consoles[name]

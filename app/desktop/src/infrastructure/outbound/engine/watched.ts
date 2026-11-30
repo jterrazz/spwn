@@ -1,5 +1,3 @@
-import type { Confirmed } from '../../../application/gateway/engine.ts';
-
 /**
  * What the process of the desktop tells of one call asked of the engine of this tree: a `line` the engine wrote, as
  * it wrote it; `absent`, nobody answers at its socket; `lost`, the engine stopped answering in the middle of the call;
@@ -12,24 +10,29 @@ export type Heard =
     | { readonly kind: 'lost'; readonly said: string };
 
 /**
- * How an act is asked beyond its input: what the owner answered in the sheet, which the engine judges, and the thing
- * its button was made on, whose input the engine knows. A read is asked with neither.
+ * What a call that acts carries beside its input, as the engine reads it: the `target` it is made on, named once and
+ * placed by the engine in its input; the yes, `confirmed`; or the name `typed` to give the word, which the engine holds
+ * against the name of what the call destroys. A read carries none of them.
  */
-export type Form = { readonly confirmed: Confirmed; readonly target?: string };
+export type Word = {
+    readonly confirmed?: true;
+    readonly target?: string;
+    readonly typed?: string;
+};
 
 /**
- * How a call is asked: by its name and its input, and the form of an act, each line told as it comes; what it
+ * How a call is asked: by its name, its input and, for a call that acts, its word, each line told as it comes; what it
  * returns hangs the call up.
  */
 export type Transport = (
     call: string,
     input: Readonly<Record<string, unknown>>,
     heard: (heard: Heard) => void,
-    form?: Form,
+    word?: Word,
 ) => () => void;
 
-/** A failure of the engine, as it crosses the wire: its code, its sentence, and what to do, when it says it. */
-export type Failure = { readonly code: string; readonly repair?: string; readonly when: string };
+/** A failure of the engine, as it crosses the wire: its code, its sentence, and what it is about when it says. */
+export type Failure = { readonly code: string; readonly subject?: string; readonly when: string };
 
 /**
  * What one asking of a watched call became: the engine's `answer`; its `failure`; or the engine `broke`, `absent`
@@ -72,18 +75,16 @@ function failureOf(failure: unknown): Told {
         return { kind: 'lost', said: SAID };
     }
     const { code, when } = failure;
-    const repair = 'repair' in failure ? failure.repair : undefined;
     if (typeof code !== 'string' || typeof when !== 'string') {
         return { kind: 'lost', said: SAID };
     }
-    return {
-        failure: { code, when, ...(typeof repair === 'string' && repair !== '' ? { repair } : {}) },
-        kind: 'failure',
-    };
+    const subject = 'subject' in failure ? failure.subject : undefined;
+    return typeof subject === 'string' && subject !== ''
+        ? { failure: { code, subject, when }, kind: 'failure' }
+        : { failure: { code, when }, kind: 'failure' };
 }
 
-/** One line of the engine as the desktop reads it: its answer or its failure, nothing for a document of a watch. */
-export function parsed(line: string): Told | undefined {
+function parsed(line: string): Told | undefined {
     try {
         const value: unknown = JSON.parse(line);
         if (typeof value !== 'object' || value === null) {
@@ -99,6 +100,51 @@ export function parsed(line: string): Told | undefined {
     } catch {
         return { kind: 'lost', said: SAID };
     }
+}
+
+/**
+ * A call asked once, as a call that acts is: what it became is its first answer, its failure, or the engine absent or
+ * lost; a call ended before it answered is lost. It is never asked again.
+ */
+export async function once(
+    transport: Transport,
+    call: string,
+    input: Readonly<Record<string, unknown>>,
+    word: Word,
+): Promise<Told> {
+    return await new Promise((resolve) => {
+        let ended = false;
+        let hang: () => void = nothing;
+        const end = (told: Told): void => {
+            if (!ended) {
+                ended = true;
+                resolve(told);
+                queueMicrotask(hang);
+            }
+        };
+        hang = transport(
+            call,
+            input,
+            (heard) => {
+                if (heard.kind === 'absent' || heard.kind === 'lost') {
+                    end(heard);
+                    return;
+                }
+                if (heard.kind === 'ended') {
+                    end({ kind: 'lost', said: 'the engine ended the call before it answered' });
+                    return;
+                }
+                const line = parsed(heard.line);
+                if (line !== undefined) {
+                    end(line);
+                }
+            },
+            word,
+        );
+        if (ended) {
+            hang();
+        }
+    });
 }
 
 /**

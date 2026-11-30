@@ -1,0 +1,8 @@
+description: with Spwn Next closed, a command run in a machine is refused in one sentence before ssh runs, exit 3
+
+runs:
+    - command: machines exec build -- uname -a
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn is not open. Open it: spwn-next open

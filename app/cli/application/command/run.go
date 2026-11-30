@@ -54,6 +54,12 @@ type Run struct {
 	NeedsTerminal gateway.Message
 	Questions     []gateway.Question
 	Inputs        func(call string) []call.Input
+	// value: the owner's own ssh, by its path, which `machines ssh` and `machines exec` run; none runs neither here.
+	// And the carrying of a session between the standard streams and a machine's port 22, which `internal pipe` does;
+	// and the declarations of the two calls answered by running it, as the engine declares them.
+	SSH     string
+	Carry   func(ctx context.Context, address string) error
+	Reaches []call.Meta
 }
 
 // value: the option every command takes that picks the output, and no call reads.
@@ -79,6 +85,9 @@ func (r Run) Do(ctx context.Context, args []string) int {
 		return exit
 	}
 	if exit, asked := r.local(ctx, out, args); asked {
+		return exit
+	}
+	if exit, asked := r.reached(ctx, out, args); asked {
 		return exit
 	}
 	args, machine, err := r.used(ctx, r.judged(args))
@@ -179,11 +188,32 @@ func (r Run) used(ctx context.Context, args []string) ([]string, string, error) 
 	if err != nil || !found || choice.Machine == "" {
 		return args, "", err
 	}
+	if choice, err = r.followed(ctx, choice); err != nil {
+		return args, "", err
+	}
 	if r.Header != nil {
-		r.Header.Working(choice.Machine, choice.Since)
+		r.Header.Working(choice.Machine, chosenAt(choice))
 	}
 	flags, words := flagged(args)
 	return append(append(slices.Clone(flags), "--"+kernel.On, choice.Machine), words...), choice.Machine, nil
+}
+
+// invariant: a choice whose machine was renamed while the engine could not rewrite it follows the new name, and says
+// it first; the choice is rewritten to it, and one that cannot be rewritten says it again at the next command.
+func (r Run) followed(ctx context.Context, choice life.Choice) (life.Choice, error) {
+	now, renamed, err := r.Uses.Renamed(ctx, choice.Machine)
+	if err != nil || !renamed {
+		return choice, err
+	}
+	if r.Header != nil {
+		r.Header.Renamed(choice.Machine, now)
+	}
+	if choice.Before == choice.Machine {
+		choice.Before = now
+	}
+	choice.Machine = now
+	_ = r.Uses.Write(ctx, r.Terminal, choice)
+	return choice, nil
 }
 
 // value: the words of a command before a lone `--`, where its flags are, and the rest from that `--` on, words the

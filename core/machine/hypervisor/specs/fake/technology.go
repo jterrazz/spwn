@@ -260,6 +260,30 @@ func (t *Technology) Create(_ context.Context, name, from string) (contract.Made
 	return contract.Made{System: source.system}, nil
 }
 
+func (t *Technology) Rename(_ context.Context, from, to string) error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.note("rename " + from + " " + to)
+	g, there := t.guests[from]
+	_, taken := t.guests[to]
+	switch {
+	case !there:
+		return contract.Missing.Of(from)
+	case g.running:
+		return contract.Running.Of(from)
+	case taken:
+		return contract.Taken.Of(to)
+	}
+	t.guests[to], t.leases[to] = g, t.leases[from]
+	delete(t.guests, from)
+	delete(t.leases, from)
+	if console, held := t.consoles[from]; held {
+		t.consoles[to] = console
+		delete(t.consoles, from)
+	}
+	return nil
+}
+
 func (t *Technology) Delete(_ context.Context, name string) error {
 	t.mu.Lock()
 	defer t.mu.Unlock()

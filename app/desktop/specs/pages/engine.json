@@ -2,7 +2,7 @@
     {
         "call": "engine.judge",
         "input": {
-            "api": "30"
+            "api": "29"
         },
         "told": {
             "answer": {
@@ -13,12 +13,12 @@
     {
         "call": "engine.judge",
         "input": {
-            "api": "31"
+            "api": "30"
         },
         "told": {
             "answer": {
                 "compatible": false,
-                "says": "The engine speaks extension API 30, older than the 31 this app speaks. Nothing is read until they match: update Spwn."
+                "says": "The engine speaks extension API 29, older than the 30 this app speaks. Nothing is read until they match: update Spwn."
             }
         }
     },
@@ -40,6 +40,29 @@
         "told": {
             "answer": {
                 "agent": [
+                    {
+                        "entries": [
+                            {
+                                "label": "Agents",
+                                "mark": "agent",
+                                "nested": false,
+                                "page": "agent/agents"
+                            },
+                            {
+                                "label": "Teams",
+                                "mark": "team",
+                                "nested": false,
+                                "page": "agent/teams"
+                            },
+                            {
+                                "label": "Sandboxes",
+                                "mark": "globe",
+                                "nested": false,
+                                "page": "agent/sandboxes"
+                            }
+                        ],
+                        "title": "Workforce"
+                    },
                     {
                         "entries": [
                             {
@@ -137,6 +160,23 @@
                     {
                         "entries": [
                             {
+                                "label": "Projects",
+                                "mark": "folder",
+                                "nested": false,
+                                "page": "os/projects"
+                            },
+                            {
+                                "label": "Workflows",
+                                "mark": "flow",
+                                "nested": false,
+                                "page": "os/workflows"
+                            }
+                        ],
+                        "title": "Work"
+                    },
+                    {
+                        "entries": [
+                            {
                                 "label": "Specs",
                                 "mark": "checklist",
                                 "nested": false,
@@ -179,6 +219,12 @@
                                         "mark": "grid",
                                         "nested": false,
                                         "page": "machine/dev/overview"
+                                    },
+                                    {
+                                        "label": "Machinefile",
+                                        "mark": "checklist",
+                                        "nested": false,
+                                        "page": "machine/dev/machinefile"
                                     },
                                     {
                                         "label": "Activity",
@@ -248,6 +294,12 @@
                                         "page": "machine/lab/overview"
                                     },
                                     {
+                                        "label": "Machinefile",
+                                        "mark": "checklist",
+                                        "nested": false,
+                                        "page": "machine/lab/machinefile"
+                                    },
+                                    {
                                         "label": "Activity",
                                         "mark": "pulse",
                                         "nested": false,
@@ -310,8 +362,36 @@
                         "title": "Activity"
                     },
                     {
+                        "page": "agent/agents",
+                        "title": "Agents"
+                    },
+                    {
+                        "page": "agent/teams",
+                        "title": "Teams"
+                    },
+                    {
+                        "page": "agent/sandboxes",
+                        "title": "Sandboxes"
+                    },
+                    {
+                        "page": "os/projects",
+                        "title": "Projects"
+                    },
+                    {
+                        "page": "os/workflows",
+                        "title": "Workflows"
+                    },
+                    {
+                        "page": "machine/dev",
+                        "title": "dev"
+                    },
+                    {
                         "page": "machine/dev/overview",
                         "title": "Overview"
+                    },
+                    {
+                        "page": "machine/dev/machinefile",
+                        "title": "Machinefile"
                     },
                     {
                         "page": "machine/dev/sign-ins",
@@ -338,8 +418,16 @@
                         "title": "Storage"
                     },
                     {
+                        "page": "machine/lab",
+                        "title": "lab"
+                    },
+                    {
                         "page": "machine/lab/overview",
                         "title": "Overview"
+                    },
+                    {
+                        "page": "machine/lab/machinefile",
+                        "title": "Machinefile"
                     },
                     {
                         "page": "machine/lab/sign-ins",
@@ -393,11 +481,7 @@
                                     "series": {
                                         "ceiling": 100,
                                         "measure": 1,
-                                        "points": [
-                                            200,
-                                            200,
-                                            200
-                                        ]
+                                        "points": [200, 200, 200]
                                     },
                                     "title": "CPU"
                                 },
@@ -414,11 +498,7 @@
                                     "series": {
                                         "ceiling": 0,
                                         "measure": 2,
-                                        "points": [
-                                            0,
-                                            0,
-                                            0
-                                        ]
+                                        "points": [0, 0, 0]
                                     },
                                     "title": "Memory"
                                 },
@@ -435,10 +515,7 @@
                                     "series": {
                                         "ceiling": 1,
                                         "measure": 3,
-                                        "points": [
-                                            0,
-                                            0
-                                        ]
+                                        "points": [0, 0]
                                     },
                                     "title": "Disk"
                                 },
@@ -455,10 +532,7 @@
                                     "series": {
                                         "ceiling": 1,
                                         "measure": 4,
-                                        "points": [
-                                            0,
-                                            0
-                                        ]
+                                        "points": [0, 0]
                                     },
                                     "title": "Network"
                                 }
@@ -466,13 +540,7 @@
                         },
                         {
                             "kind": "table",
-                            "columns": [
-                                "Machine",
-                                "Kind",
-                                "CPU",
-                                "Memory",
-                                "State"
-                            ],
+                            "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
                             "none": "No Mac is listed.",
                             "rows": [
                                 [
@@ -497,11 +565,7 @@
                                         "series": {
                                             "ceiling": 100,
                                             "measure": 1,
-                                            "points": [
-                                                200,
-                                                200,
-                                                200
-                                            ]
+                                            "points": [200, 200, 200]
                                         }
                                     },
                                     {
@@ -553,12 +617,7 @@
                         },
                         {
                             "kind": "table",
-                            "columns": [
-                                "Process",
-                                "Machine",
-                                "CPU",
-                                "Memory"
-                            ],
+                            "columns": ["Process", "Machine", "CPU", "Memory"],
                             "none": "No process is listed.",
                             "rows": [],
                             "title": "Busiest"
@@ -631,11 +690,7 @@
                                     "series": {
                                         "ceiling": 100,
                                         "measure": 1,
-                                        "points": [
-                                            200,
-                                            200,
-                                            200
-                                        ]
+                                        "points": [200, 200, 200]
                                     },
                                     "title": "CPU"
                                 },
@@ -652,11 +707,7 @@
                                     "series": {
                                         "ceiling": 0,
                                         "measure": 2,
-                                        "points": [
-                                            0,
-                                            0,
-                                            0
-                                        ]
+                                        "points": [0, 0, 0]
                                     },
                                     "title": "Memory"
                                 },
@@ -673,10 +724,7 @@
                                     "series": {
                                         "ceiling": 1,
                                         "measure": 3,
-                                        "points": [
-                                            0,
-                                            0
-                                        ]
+                                        "points": [0, 0]
                                     },
                                     "title": "Disk"
                                 },
@@ -693,10 +741,7 @@
                                     "series": {
                                         "ceiling": 1,
                                         "measure": 4,
-                                        "points": [
-                                            0,
-                                            0
-                                        ]
+                                        "points": [0, 0]
                                     },
                                     "title": "Network"
                                 }
@@ -704,13 +749,7 @@
                         },
                         {
                             "kind": "table",
-                            "columns": [
-                                "Machine",
-                                "Kind",
-                                "CPU",
-                                "Memory",
-                                "State"
-                            ],
+                            "columns": ["Machine", "Kind", "CPU", "Memory", "State"],
                             "none": "No Mac is listed.",
                             "rows": [
                                 [
@@ -735,11 +774,7 @@
                                         "series": {
                                             "ceiling": 100,
                                             "measure": 1,
-                                            "points": [
-                                                200,
-                                                200,
-                                                200
-                                            ]
+                                            "points": [200, 200, 200]
                                         }
                                     },
                                     {
@@ -762,12 +797,7 @@
                         },
                         {
                             "kind": "table",
-                            "columns": [
-                                "Process",
-                                "Machine",
-                                "CPU",
-                                "Memory"
-                            ],
+                            "columns": ["Process", "Machine", "CPU", "Memory"],
                             "none": "No process is listed.",
                             "rows": [],
                             "title": "Busiest"
@@ -852,11 +882,7 @@
                         },
                         {
                             "kind": "table",
-                            "columns": [
-                                "Machine",
-                                "Needs",
-                                "State"
-                            ],
+                            "columns": ["Machine", "Needs", "State"],
                             "none": "No machine is listed.",
                             "rows": [
                                 [
@@ -929,15 +955,12 @@
                         },
                         {
                             "kind": "call",
-                            "arguments": {
-                                "machine": "dev"
-                            },
                             "asks": {
-                                "kind": "name",
-                                "input": "plugin"
+                                "kind": "none"
                             },
                             "call": "storage.move",
                             "label": "Move a folder",
+                            "waits": "Waits for the sheet that picks the folder to move.",
                             "weight": "plain"
                         }
                     ],
@@ -975,13 +998,7 @@
                                 "quiet": true,
                                 "text": "by plugin · nothing of yours is lost"
                             },
-                            "columns": [
-                                "Plugin",
-                                "What goes",
-                                "Size",
-                                "",
-                                ""
-                            ],
+                            "columns": ["Plugin", "What goes", "Size", ""],
                             "none": "Nothing can be rebuilt.",
                             "rows": [],
                             "title": "Can be rebuilt"
@@ -1029,14 +1046,7 @@
                                 "quiet": true,
                                 "text": "2 on 1 machine"
                             },
-                            "columns": [
-                                "Service",
-                                "Machine",
-                                "Scopes",
-                                "Signed in",
-                                "State",
-                                ""
-                            ],
+                            "columns": ["Service", "Machine", "Scopes", "Signed in", "State", ""],
                             "none": "Nothing on this machine is signed in to a service.",
                             "rows": [
                                 [
@@ -1143,7 +1153,7 @@
     {
         "call": "pages.read",
         "input": {
-            "page": "machine/dev/ports"
+            "page": "machine/dev"
         },
         "told": {
             "answer": {
@@ -1151,50 +1161,51 @@
                     "actions": [
                         {
                             "kind": "call",
-                            "arguments": {
-                                "machine": "dev"
+                            "asks": {
+                                "kind": "yes"
                             },
+                            "call": "machines.stop",
+                            "label": "Stop",
+                            "target": "dev",
+                            "weight": "plain"
+                        },
+                        {
+                            "kind": "call",
                             "asks": {
                                 "kind": "name",
-                                "input": "port"
+                                "input": "name"
                             },
-                            "call": "ports.share",
-                            "label": "Share a port",
-                            "weight": "plain"
+                            "call": "machines.delete",
+                            "label": "Delete",
+                            "target": "dev",
+                            "weight": "danger"
                         }
                     ],
                     "blocks": [
                         {
-                            "kind": "table",
-                            "columns": [
-                                "Port",
-                                "Reached by",
-                                "Link"
-                            ],
-                            "none": "Nothing is shared.",
-                            "rows": [
-                                [
-                                    {
+                            "kind": "facts",
+                            "facts": [
+                                {
+                                    "label": "Name",
+                                    "value": {
                                         "kind": "text",
                                         "quiet": false,
-                                        "text": "22"
-                                    },
-                                    {
-                                        "kind": "badge",
-                                        "text": "Needs you",
-                                        "tone": "bad"
-                                    },
-                                    {
-                                        "kind": "text",
-                                        "quiet": true,
-                                        "text": "listens on every interface"
+                                        "text": "dev"
                                     }
-                                ]
+                                },
+                                {
+                                    "label": "State",
+                                    "value": {
+                                        "kind": "text",
+                                        "quiet": false,
+                                        "text": "running"
+                                    }
+                                }
                             ],
-                            "title": ""
+                            "title": "Machine"
                         }
                     ],
-                    "says": "Who can reach each port that listens, Spwn shares or was told of. A share reaches the private network unless it names another audience."
+                    "says": "dev · running"
                 },
                 "kept": false,
                 "state": "read"
@@ -1202,56 +1213,440 @@
         }
     },
     {
-        "call": "storage.move",
+        "call": "pages.read",
         "input": {
-            "machine": "dev",
-            "plugin": "npm"
+            "page": "machine/lab"
         },
-        "typed": "npm",
         "told": {
-            "failure": {
-                "code": "storage.no-home",
-                "type": "refused",
-                "when": "the files of a home are erased and moved on This Mac alone",
-                "repair": "run it for This Mac",
-                "subject": "dev",
-                "said": "extension.no-home: dev",
-                "holds": {
-                    "code": "extension.no-home",
-                    "type": "refused",
-                    "when": "the files of a home are reached on This Mac alone, and this machine's by its commands",
-                    "repair": "run it for This Mac, or reach the machine's files by a command run there",
-                    "subject": "dev"
-                }
+            "answer": {
+                "document": {
+                    "actions": [
+                        {
+                            "kind": "call",
+                            "asks": {
+                                "kind": "none"
+                            },
+                            "call": "machines.start",
+                            "label": "Start",
+                            "target": "lab",
+                            "weight": "primary"
+                        },
+                        {
+                            "kind": "call",
+                            "asks": {
+                                "kind": "name",
+                                "input": "name"
+                            },
+                            "call": "machines.delete",
+                            "label": "Delete",
+                            "target": "lab",
+                            "weight": "danger"
+                        }
+                    ],
+                    "blocks": [
+                        {
+                            "kind": "facts",
+                            "facts": [
+                                {
+                                    "label": "Name",
+                                    "value": {
+                                        "kind": "text",
+                                        "quiet": false,
+                                        "text": "lab"
+                                    }
+                                },
+                                {
+                                    "label": "State",
+                                    "value": {
+                                        "kind": "text",
+                                        "quiet": false,
+                                        "text": "stopped"
+                                    }
+                                }
+                            ],
+                            "title": "Machine"
+                        }
+                    ],
+                    "says": "lab · stopped"
+                },
+                "kept": false,
+                "state": "read"
             }
         }
     },
     {
-        "call": "ports.share",
+        "call": "pages.read",
         "input": {
-            "machine": "dev",
-            "port": "3000"
+            "page": "machine/dev/machinefile"
         },
-        "typed": "3000",
+        "told": {
+            "answer": {
+                "marked": "machinefile.follows-none",
+                "why": "no file was named, and the machine follows none",
+                "state": "unread"
+            }
+        }
+    },
+    {
+        "call": "pages.read",
+        "input": {
+            "page": "agent/agents"
+        },
+        "told": {
+            "answer": {
+                "document": {
+                    "blocks": [
+                        {
+                            "kind": "table",
+                            "columns": ["Agent", "Team", "Runs in", "Says"],
+                            "none": "No agent yet: `spwn agents create \u003cname\u003e` makes one.",
+                            "rows": [
+                                [
+                                    {
+                                        "kind": "named",
+                                        "label": "neo",
+                                        "mark": "agent",
+                                        "nested": false
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": false,
+                                        "text": "core"
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "claude-code"
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "Keeps the pages of the site."
+                                    }
+                                ],
+                                [
+                                    {
+                                        "kind": "named",
+                                        "label": "trinity",
+                                        "mark": "agent",
+                                        "nested": false
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": false,
+                                        "text": "core"
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "codex"
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "Reads what neo writes."
+                                    }
+                                ]
+                            ],
+                            "title": ""
+                        }
+                    ],
+                    "says": "2 agents · of the project site"
+                },
+                "kept": false,
+                "state": "read"
+            }
+        }
+    },
+    {
+        "call": "pages.read",
+        "input": {
+            "page": "agent/teams"
+        },
+        "told": {
+            "answer": {
+                "document": {
+                    "blocks": [
+                        {
+                            "kind": "table",
+                            "columns": ["Team", "Title", "Agents", "Says"],
+                            "none": "No team yet: a team is a file of the project's `teams` folder.",
+                            "rows": [
+                                [
+                                    {
+                                        "kind": "named",
+                                        "label": "core",
+                                        "mark": "team",
+                                        "nested": false
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": false,
+                                        "text": "Core"
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "neo, trinity"
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "The two who keep the site."
+                                    }
+                                ]
+                            ],
+                            "title": ""
+                        }
+                    ],
+                    "says": "1 team · of the project site"
+                },
+                "kept": false,
+                "state": "read"
+            }
+        }
+    },
+    {
+        "call": "pages.read",
+        "input": {
+            "page": "agent/sandboxes"
+        },
+        "told": {
+            "answer": {
+                "document": {
+                    "blocks": [
+                        {
+                            "kind": "table",
+                            "columns": ["Sandbox", "Agents", "State"],
+                            "none": "No sandbox yet: `spwn sandboxes create \u003cname\u003e` makes one.",
+                            "rows": [
+                                [
+                                    {
+                                        "kind": "named",
+                                        "label": "lab",
+                                        "mark": "box",
+                                        "nested": false
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "neo leads · trinity"
+                                    },
+                                    {
+                                        "kind": "badge",
+                                        "text": "Stopped",
+                                        "tone": "plain"
+                                    }
+                                ]
+                            ],
+                            "title": ""
+                        }
+                    ],
+                    "says": "1 sandbox on This Mac · of the project site"
+                },
+                "kept": false,
+                "state": "read"
+            }
+        }
+    },
+    {
+        "call": "pages.read",
+        "input": {
+            "page": "os/projects"
+        },
+        "told": {
+            "answer": {
+                "document": {
+                    "blocks": [
+                        {
+                            "kind": "table",
+                            "columns": ["Project", "Folder", "Agents", "Files"],
+                            "none": "No project yet: `spwn projects create \u003cname\u003e` makes one.",
+                            "rows": [
+                                [
+                                    {
+                                        "kind": "named",
+                                        "label": "site",
+                                        "mark": "folder",
+                                        "nested": false
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "."
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": false,
+                                        "text": "2 agents"
+                                    },
+                                    {
+                                        "kind": "badge",
+                                        "text": "Not applied",
+                                        "tone": "warn"
+                                    }
+                                ]
+                            ],
+                            "title": ""
+                        }
+                    ],
+                    "says": "1 project in the folder Spwn runs in"
+                },
+                "kept": false,
+                "state": "read"
+            }
+        }
+    },
+    {
+        "call": "pages.read",
+        "input": {
+            "page": "os/workflows"
+        },
+        "told": {
+            "answer": {
+                "document": {
+                    "blocks": [
+                        {
+                            "kind": "table",
+                            "columns": ["Workflow", "Agent", "Machine", "Starts"],
+                            "none": "No workflow yet: a workflow is a file of the project's `workflows` folder.",
+                            "rows": [
+                                [
+                                    {
+                                        "kind": "named",
+                                        "label": "nightly",
+                                        "mark": "flow",
+                                        "nested": false
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": false,
+                                        "text": "neo"
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "dev"
+                                    },
+                                    {
+                                        "kind": "text",
+                                        "quiet": true,
+                                        "text": "on the clock 0 6 * * *"
+                                    }
+                                ]
+                            ],
+                            "title": ""
+                        }
+                    ],
+                    "says": "1 workflow · of the project site"
+                },
+                "kept": false,
+                "state": "read"
+            }
+        }
+    },
+    {
+        "call": "machines.start",
+        "input": {},
+        "target": "lab",
         "told": {
             "failure": {
-                "code": "ports.no-tailscale",
+                "code": "machine.released",
                 "type": "refused",
-                "when": "sharing beyond the machine goes through Tailscale, which the machine does not have",
-                "repair": "add the plugin tailscale to the machine, sign it in, then share the port again",
+                "when": "this machine is still run by the released Spwn",
+                "repair": "do it from the released Spwn, which runs the machines of this Mac",
+                "subject": "lab"
+            }
+        }
+    },
+    {
+        "call": "machines.stop",
+        "input": {},
+        "target": "dev",
+        "told": {
+            "failure": {
+                "code": "confirmation.needed",
+                "type": "needs-confirmation",
+                "when": "the call destroys what is named above, and nothing confirmed it",
+                "repair": "read what is lost, then run it again with --yes",
+                "subject": "what runs on the machine dev and was not saved"
+            }
+        }
+    },
+    {
+        "call": "machines.stop",
+        "input": {},
+        "target": "dev",
+        "confirmed": true,
+        "told": {
+            "failure": {
+                "code": "machine.released",
+                "type": "refused",
+                "when": "this machine is still run by the released Spwn",
+                "repair": "do it from the released Spwn, which runs the machines of this Mac",
                 "subject": "dev"
             }
         }
     },
     {
-        "call": "storage.free",
+        "call": "machines.delete",
         "input": {},
+        "target": "lab",
+        "confirmed": true,
+        "told": {
+            "failure": {
+                "code": "confirmation.name-needed",
+                "type": "needs-confirmation",
+                "when": "the call destroys what is named above, and its name was not typed again to confirm it",
+                "repair": "read what is lost, then run it again with --confirm and that name",
+                "subject": "the machine lab, its disk and everything on it"
+            }
+        }
+    },
+    {
+        "call": "machines.delete",
+        "input": {},
+        "target": "lab",
+        "typed": "dev",
+        "told": {
+            "failure": {
+                "code": "confirmation.mismatch",
+                "type": "refused",
+                "when": "the name typed after --confirm is not the one the command acts on, so nothing ran",
+                "repair": "type after --confirm the very name the command acts on",
+                "subject": "dev"
+            }
+        }
+    },
+    {
+        "call": "machines.delete",
+        "input": {},
+        "target": "lab",
+        "typed": "lab",
+        "told": {
+            "failure": {
+                "code": "machine.released",
+                "type": "refused",
+                "when": "this machine is still run by the released Spwn",
+                "repair": "do it from the released Spwn, which runs the machines of this Mac",
+                "subject": "lab"
+            }
+        }
+    },
+    {
+        "call": "machinefile.apply",
+        "input": {
+            "seen": "6f5fd6b874e3a3ad"
+        },
         "target": "dev",
         "confirmed": true,
         "told": {
-            "answer": {
-                "machine": "dev",
-                "free": 740
+            "failure": {
+                "code": "machinefile.follows-none",
+                "type": "refused",
+                "when": "no file was named, and the machine follows none",
+                "repair": "make it follow one with `spwn machinefile follow \u003cfile\u003e`, or name the file",
+                "subject": "dev"
             }
         }
     }

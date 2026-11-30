@@ -24,6 +24,9 @@ type Record struct {
 	// value: the host key its first boot printed over the hypervisor's channel, which every later boot must print
 	// again.
 	HostKey string `json:"host_key,omitempty"`
+	// value: the name a rename under way gives it, written before its guest is renamed and gone with the step that
+	// moves the record; a record that holds one when no rename runs is put back whole under its own name.
+	Renaming string `json:"renaming,omitempty"`
 }
 
 const unread = "unread"
@@ -39,6 +42,7 @@ var Document = schema.Document[Record]{
 		schema.Optional(f, "ephemeral", &r.Ephemeral, schema.Bool(), "a throwaway, which a cleanup deletes once stopped; a machine is kept when it is left out", schema.Label)
 		schema.Optional(f, "mounts", &r.Mounts, schema.List(schema.String(schema.NonEmpty()), schema.Unique()), "the folders of the owner's home it shares at each start, each by its path from the home; none when left out", schema.Label)
 		schema.Optional(f, "host_key", &r.HostKey, schema.String(schema.Pattern(`^ssh-ed25519 [A-Za-z0-9+/]{68}$`, "the type ssh-ed25519, a space, then the key in base64")), "the host key its first lockdown printed, pinned; none before its first lockdown", schema.Label)
+		schema.Optional(f, "renaming", &r.Renaming, schema.String(schema.Pattern(`^[a-z0-9][a-z0-9-]{0,62}$`, "small letters, digits and dashes")), "the name a rename under way gives it; a record that holds one when no rename runs is put back whole under its own name", schema.Label)
 	}),
 }
 

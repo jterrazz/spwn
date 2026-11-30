@@ -44,6 +44,11 @@ func (s seat) Edit(_ context.Context, editor, file string) (int, error) {
 	return s.exits, nil
 }
 
+func (s seat) Session(_ context.Context, program string, args []string) (int, error) {
+	*s.edited = append(*s.edited, program+" "+strings.Join(args, "|"))
+	return s.exits, nil
+}
+
 // value: the call `init` names in this proof, the refusal of a Mac with no name, and the question that answers it,
 // as the core hands them for its own.
 var (
