@@ -1,4 +1,4 @@
-import type { Ask, NavigationEntry, Page, PageDocument } from '@spwn/extension';
+import type { Ask, CodedPage, NavigationEntry, Page, PageDocument } from '@spwn/extension';
 import { escaped, isDocument } from '@spwn/extension';
 
 import { pages } from '../../../composition/pages.generated.ts';
@@ -84,31 +84,43 @@ function running(ask: Ask): string {
     return `<footer>${escaped(String(Reflect.get(first, 'name')))}: ${escaped(String(Reflect.get(first, 'value')))}</footer>`;
 }
 
-function body(ask: Ask, page: Page, name: string, entries: NavigationEntry[]): string {
+interface Drawing {
+    ask: Ask;
+    coded: Readonly<Record<string, CodedPage>>;
+    entries: NavigationEntry[];
+    name: string;
+}
+
+function body({ ask, coded, entries, name }: Drawing, page: Page): string {
     if (page.code === undefined) {
         const entry = entries.find((candidate) => candidate.label === page.title);
         return entry === undefined
             ? '<p>The tree names no page of that title.</p>'
             : blocks(ask(['pages', 'read', entry.page]));
     }
-    const drawn = pages[page.code]?.draw(ask([...page.call.split('.'), name]));
+    const drawn = coded[page.code]?.draw(ask([...page.call.split('.'), name]));
     return drawn ?? `<p>This build has no code named ${escaped(page.code)}.</p>`;
 }
 
 /**
  * The window of one machine: its pages asked of the core. A page that says code is drawn by the body the generated
- * list gives under that name. A page of blocks is read through `pages.read`, under the name its entry of the tree
- * opens, and drawn as its sentence then, of each block, its kind, its title and its detail: the specimen draws no
- * more of a block. It knows no page and no body by name: what exists is what the program lists.
+ * list gives under that name, or the list it is handed. A page of blocks is read through `pages.read`, under the name
+ * its entry of the tree opens, and drawn as its sentence then, of each block, its kind, its title and its detail: the
+ * specimen draws no more of a block. It knows no page and no body by name: what exists is what the program lists.
  */
-export function machine(ask: Ask, name: string): string {
+export function machine(
+    ask: Ask,
+    name: string,
+    coded: Readonly<Record<string, CodedPage>> = pages,
+): string {
     const listed = pagesOf(ask(['machines', 'show', name]));
     const entries = listed.some((page) => page.code === undefined)
         ? entriesOf(ask(['navigation', 'read']), name)
         : [];
+    const drawing = { ask, coded, entries, name };
     const sections = listed.map(
         (page) =>
-            `<section id="${escaped(page.id)}"><h2>${escaped(page.title)}</h2>${body(ask, page, name, entries)}</section>`,
+            `<section id="${escaped(page.id)}"><h2>${escaped(page.title)}</h2>${body(drawing, page)}</section>`,
     );
     return `<main class="machine">${sections.join('')}${running(ask)}</main>`;
 }

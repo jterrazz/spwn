@@ -453,7 +453,10 @@ failure extension.no-machine
 failure extension.not-granted
 failure extension.refused
 failure failure.unexpected
+failure findings.by-hand
+failure findings.far
 failure findings.fleet-unread
+failure findings.no-need
 failure journal.unread
 failure library.bad-kind
 failure library.bad-name
@@ -514,7 +517,6 @@ failure system.too-large
 failure system.too-much-output
 failure system.two-names
 finding a socket is left at the place of the engine, and no engine answers on it: …
-finding this check could not be read: …
 failure library.bad-address
 failure library.not-followed
 failure library.reserved
