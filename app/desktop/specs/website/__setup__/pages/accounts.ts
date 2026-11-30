@@ -134,7 +134,12 @@ export function accounts(asked: Asked): PageDocument {
     const rows = SIGN_INS.filter((row) => shows(row.on, picked));
     const machines = new Set(rows.map((row) => row.on)).size;
     return {
-        actions: [call('Add a secret', 'vault.add', { weight: 'primary' })],
+        actions: [
+            call('Add a secret', 'vault.add', {
+                asks: { input: 'name', kind: 'name' },
+                weight: 'primary',
+            }),
+        ],
         blocks: [
             ...(shows('linux-dev', picked) ? [LAPSED] : []),
             {
