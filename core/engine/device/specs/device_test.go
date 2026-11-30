@@ -15,17 +15,17 @@ import (
 	"spwn.sh/core/engine/device"
 	"spwn.sh/core/engine/device/contract"
 	"spwn.sh/core/engine/device/specs/fake"
-	memory "spwn.sh/core/engine/memory/specs/fake"
 	"spwn.sh/core/kernel/call"
 	"spwn.sh/core/kernel/confirmation"
 	"spwn.sh/core/kernel/failure"
+	"spwn.sh/core/kernel/record"
 )
 
 var families = []string{"devices", "machines", "needs"}
 
 type mac struct {
 	brick    device.Device
-	shelf    *memory.Shelf
+	shelf    *record.Process
 	key      *fake.Key
 	presence *fake.Presence
 	anchor   *fake.Anchor
@@ -36,7 +36,7 @@ type clock struct{}
 func (clock) Now() time.Time { return time.Date(2026, 11, 30, 6, 0, 0, 0, time.UTC) }
 
 func newMac() *mac {
-	m := &mac{shelf: memory.New(), key: fake.NewKey(), presence: &fake.Presence{Answer: device.Accepted}, anchor: &fake.Anchor{}}
+	m := &mac{shelf: record.InProcess(), key: fake.NewKey(), presence: &fake.Presence{Answer: device.Accepted}, anchor: &fake.Anchor{}}
 	m.brick = device.Compose(device.Given{Shelf: m.shelf, Clock: clock{}, Families: func() []string { return families }, Key: m.key, Presence: m.presence, Anchor: m.anchor})
 	return m
 }
@@ -202,7 +202,7 @@ func TestTheOwnerIsAskedAtThisMacForEveryPairing(t *testing.T) {
 }
 
 func TestAMacWithNoDeviceKeyPairsNothing(t *testing.T) {
-	brick := device.Compose(device.Given{Shelf: memory.New(), Clock: clock{}, Families: func() []string { return families }})
+	brick := device.Compose(device.Given{Shelf: record.InProcess(), Clock: clock{}, Families: func() []string { return families }})
 	ctx := confirmation.Given(context.Background())
 	if _, err := ask(t, brick.Calls, ctx, "devices.pair", contract.PairInput{Name: "phone", Key: fake.Device()}); code(err) != contract.NoKey.Code {
 		t.Errorf("got %v", err)
@@ -220,7 +220,7 @@ func TestAnEntryWhoseSealFailsIsTrustedNowhereAndGivesWayWhenPairedAgain(t *test
 		t.Fatal(err)
 	}
 	forged := fake.NewKey()
-	other := &mac{shelf: memory.New(), key: forged, presence: &fake.Presence{}, anchor: &fake.Anchor{}}
+	other := &mac{shelf: record.InProcess(), key: forged, presence: &fake.Presence{}, anchor: &fake.Anchor{}}
 	other.brick = device.Compose(device.Given{Shelf: other.shelf, Clock: clock{}, Families: func() []string { return families }, Key: forged, Presence: other.presence, Anchor: other.anchor})
 	intruder := fake.Device()
 	if _, err := other.pair(t, "intruder", intruder, ""); err != nil {
