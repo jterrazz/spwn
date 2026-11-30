@@ -22,7 +22,7 @@ func Extension() extension.Extension {
 		Checks: []extension.Check{{Name: "overloaded", Read: work.Overloaded}},
 		Jobs:   []extension.Job{{Name: "sample", Run: work.Sample}},
 
-		Histories:     []extension.History{{Name: contract.Samples, Keeps: contract.Kept}},
+		Histories:     []extension.History{{Name: contract.Samples, Description: "The samples of a machine's activity, the newest last.", Keeps: contract.Kept}},
 		Configuration: extension.Configured[contract.Configuration]("How activity is sampled on this host."),
 	}
 }

@@ -257,6 +257,8 @@ func refusal(e extension.Extension) string {
 		switch {
 		case !noun.MatchString(history.Name) || history.Keeps < 1:
 			return fmt.Sprintf("the history %q has no name, or keeps nothing", history.Name)
+		case strings.TrimSpace(history.Description) == "" || strings.Contains(history.Description, "\n"):
+			return fmt.Sprintf("the history %s has no description of one line", history.Name)
 		case slices.ContainsFunc(e.Histories[:i], func(other extension.History) bool { return other.Name == history.Name }):
 			return fmt.Sprintf("the history %s is declared twice", history.Name)
 		}

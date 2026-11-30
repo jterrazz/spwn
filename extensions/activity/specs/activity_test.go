@@ -83,7 +83,7 @@ func TestEveryDeclaredOutcomeOfActivity(t *testing.T) {
 
 var configured = extension.Extension{
 	Name:          "activity",
-	Histories:     []extension.History{{Name: contract.Samples, Keeps: 4}},
+	Histories:     []extension.History{{Name: contract.Samples, Description: "The samples of a machine's activity, the newest last.", Keeps: 4}},
 	Configuration: extension.Configured[contract.Configuration]("How activity is sampled on this host."),
 }
 
