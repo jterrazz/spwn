@@ -92,6 +92,34 @@ func TestAMachineSharesTheFoldersOfTheHomeItWasMadeWith(t *testing.T) {
 	}
 }
 
+// invariant: the state the released Spwn keeps in the home, `.local/state/station`, is never shared, nor a folder
+// inside it or above it, in any case, though the door of the home reaches each of them as a folder: a create asking
+// for one leaves no record and asks the hypervisor nothing.
+func TestTheReleasedSpwnsStateIsNeverSharedNorAFolderAboveIt(t *testing.T) {
+	ctx := context.Background()
+	files := &linked{Files: systemfake.NewFiles()}
+	files.Folder(".local/state/station/known_hosts")
+	files.Folder("code/app")
+	technology := hypervisorfake.New(guests.Guest{Name: "base"})
+	host := owned(technology, record.InProcess())
+	host.Home, host.Unshared = housed(t.TempDir(), files), machine.Unshared
+	for _, folder := range []string{".local/state/station", ".local/state/station/known_hosts", ".local/state", ".local", ".LOCAL/State/Station", "code/app,.local/state/station"} {
+		mounts, err := domain.Mounts(folder, machine.Unshared)
+		if err == nil {
+			err = host.Create(ctx, domain.Order{Name: "dev", Image: "base", Mounts: mounts})
+		}
+		if code(err) != string(contract.BadMount.Code) {
+			t.Errorf("--mount %q = %v; want %s", folder, err, contract.BadMount.Code)
+		}
+		if spwns, err := host.Made(ctx, "dev"); spwns || err != nil {
+			t.Errorf("--mount %q left a record: %v, %v", folder, spwns, err)
+		}
+	}
+	if asked := technology.Asked(); len(asked) != 0 {
+		t.Errorf("refused shares asked the hypervisor %q; want nothing", asked)
+	}
+}
+
 // invariant: a folder is shared only by its path from the home: the home whole, a path that climbs or starts at the
 // root, a folder of keys, of the Mac's own data or of a Spwn's tree, one above them, caseless, and two folders of one
 // last name are refused before the host is asked.
