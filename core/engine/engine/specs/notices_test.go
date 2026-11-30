@@ -176,14 +176,11 @@ func TestANeedIsToldOnceAsItAppears(t *testing.T) {
 // invariant: the needs are read once for every watch: two windows that watch cost one reading after an act ended, and
 // each is told the new need of that reading.
 func TestTwoWatchesShareOneReadingOfTheNeeds(t *testing.T) {
-	s := &sayer{read: make(chan struct{}, 1)}
+	s := &sayer{read: make(chan struct{}, 8)}
 	core := noticed(t, s)
 	first, second := watch(t, core), watch(t, core)
-	for deadline := time.Now().Add(5 * time.Second); s.counted() < 2; time.Sleep(5 * time.Millisecond) {
-		if time.Now().After(deadline) {
-			t.Fatalf("the needs were read %d times as two watches opened, want 2", s.counted())
-		}
-	}
+	<-s.read
+	<-s.read
 	s.set("the clock drifts")
 	core.Ended("machines.start", time.Second, nil)
 	for _, told := range []<-chan contract.Notice{first, second} {
