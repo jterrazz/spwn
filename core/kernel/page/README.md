@@ -8,7 +8,8 @@ The document of a page: eleven blocks of a closed list, written once for every f
 - Owns: the six patterns of a page (`dashboard`, `table`, `object`, `gallery`, `document`, `settings`), what each holds, and `Fits`, which refuses a block its pattern does not hold, in `pattern.go`.
 - Owns: the icons a face draws beside a page in its tree, one closed list of generic shapes (`arrows`, `database`, `grid`, `key`, `layers`, `plug`, `pulse`, `server`, `sun`), in `icon.go`.
 - Owns: the navigation of the window (three spaces, their groups, the places that have a tree of their own, the inbox, what waits), in `navigation.go`; and what a read of a page and an act answer, each by one word of state, in `read.go`.
-- Imports: nothing.
+- Owns: `Closed`, in `closed.go`, every closed list a page puts on the wire, declared whole: the words of each named text and the variants of each interface, so that a word or a variant added moves the mark of every channel that carries a page.
+- Imports: `core/kernel/schema`, for the closed lists.
 - Imported by: the API of extensions, `core/extension`, which gives every name of it to a presenter; the engine, which hands the document to a face.
 - For an extension: the vocabulary of a page of blocks. A presenter under `page/` folds what a call answered into a document, and the conformance suite holds it to `Sound` and to `Fits`.
 
