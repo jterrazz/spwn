@@ -3,6 +3,9 @@ package application
 import (
 	"context"
 	"errors"
+	"maps"
+	"slices"
+	"strings"
 
 	"spwn.sh/core/kernel/failure"
 	"spwn.sh/core/machine/image/contract"
@@ -10,15 +13,35 @@ import (
 	"spwn.sh/core/machine/image/internal/domain"
 )
 
-// value: the images this build knows, held on this Mac by the store it is handed.
+// value: the images this build knows, held on this Mac by the store it is handed, and the Machinefiles of the project
+// an image is built from.
 type Images struct {
-	Known []domain.Known
-	Store gateway.Store
+	Known   []domain.Known
+	Store   gateway.Store
+	Recipes gateway.Recipes
+}
+
+// invariant: the images this Mac may hold are the ones this build fetches, then the ones built here, by their names;
+// an image built here is known by its record alone.
+func (i Images) all(ctx context.Context) ([]domain.Known, error) {
+	built, err := i.Store.Built(ctx)
+	if err != nil {
+		return nil, said("the images built here", err)
+	}
+	all := slices.Clone(i.Known)
+	for _, name := range slices.Sorted(maps.Keys(built)) {
+		all = append(all, domain.Built(name, built[name]))
+	}
+	return all, nil
 }
 
 func (i Images) List(ctx context.Context, _ contract.NoInput) (contract.Images, error) {
+	all, err := i.all(ctx)
+	if err != nil {
+		return contract.Images{}, err
+	}
 	listed := contract.Images{Images: []contract.Image{}}
-	for _, image := range i.Known {
+	for _, image := range all {
 		held, there, err := i.Store.Held(ctx, image.Name)
 		if err != nil {
 			return contract.Images{}, said(image.Name, err)
@@ -29,7 +52,11 @@ func (i Images) List(ctx context.Context, _ contract.NoInput) (contract.Images, 
 }
 
 func (i Images) Show(ctx context.Context, in contract.ImageInput) (contract.Image, error) {
-	image, err := domain.Find(i.Known, in.Image)
+	all, err := i.all(ctx)
+	if err != nil {
+		return contract.Image{}, err
+	}
+	image, err := domain.Find(all, in.Image)
 	if err != nil {
 		return contract.Image{}, err
 	}
@@ -41,7 +68,8 @@ func (i Images) Show(ctx context.Context, in contract.ImageInput) (contract.Imag
 }
 
 // invariant: the image named is known before anything is fetched; one held at the digest this build pins is current
-// and fetched again by nobody, and with no name the images this Mac holds are the ones updated.
+// and fetched again by nobody, and with no name the images this Mac holds are the ones updated. An image built here is
+// built again, never fetched.
 func (i Images) Update(ctx context.Context, in contract.UpdateInput) (contract.Updated, error) {
 	if in.Image != "" {
 		if _, err := domain.Find(i.Known, in.Image); err != nil {
@@ -69,9 +97,74 @@ func (i Images) Update(ctx context.Context, in contract.UpdateInput) (contract.U
 	return updated, nil
 }
 
+// invariant: every Machinefile named is read, and its recipe made, before anything is built, so a file that makes no
+// image refuses the whole call with nothing built. Bare, the images built here are read again from the Machinefile
+// each was built from, and one is built again only when its guest is gone or that file changed. The memory is asked
+// first, so a Mac whose images are still the released Spwn's reads no file.
+func (i Images) Build(ctx context.Context, in contract.BuildInput) (contract.Built, error) {
+	built := contract.Built{Built: []string{}, Current: []string{}}
+	held, err := i.Store.Built(ctx)
+	if err != nil {
+		return built, said("the images built here", err)
+	}
+	var recipes []domain.Recipe
+	for _, file := range strings.Fields(in.Machinefiles) {
+		recipe, err := i.recipe(ctx, file)
+		if err != nil {
+			return built, err
+		}
+		if at := slices.IndexFunc(recipes, func(r domain.Recipe) bool { return r.Name == recipe.Name }); at >= 0 {
+			if recipes[at].Machinefile != file {
+				return built, contract.NoRecipe.Of(file + ": " + recipes[at].Machinefile + " names the image " + recipe.Name + " too")
+			}
+			continue
+		}
+		recipes = append(recipes, recipe)
+	}
+	if strings.TrimSpace(in.Machinefiles) == "" {
+		for _, name := range slices.Sorted(maps.Keys(held)) {
+			recipe, err := i.recipe(ctx, held[name].Machinefile)
+			if err != nil {
+				return built, err
+			}
+			_, there, err := i.Store.Held(ctx, name)
+			if err != nil {
+				return built, said(name, err)
+			}
+			if there && held[name].Recipe == recipe.Digest {
+				built.Current = append(built.Current, name)
+				continue
+			}
+			recipes = append(recipes, recipe)
+		}
+	}
+	for _, recipe := range recipes {
+		if err := i.Store.Build(ctx, recipe); err != nil {
+			return built, said(recipe.Name, err)
+		}
+		built.Built = append(built.Built, recipe.Name)
+	}
+	return built, nil
+}
+
+func (i Images) recipe(ctx context.Context, file string) (domain.Recipe, error) {
+	if i.Recipes == nil {
+		return domain.Recipe{}, contract.NoRecipe.Of(file + ": no Machinefile is read here")
+	}
+	declared, err := i.Recipes(ctx, file)
+	if err != nil {
+		return domain.Recipe{}, contract.NoRecipe.Because(file, err)
+	}
+	return domain.RecipeOf(file, declared[domain.Key], domain.Digest(declared))
+}
+
 // invariant: only an image this Mac holds is deleted; its guest goes first, then its record.
 func (i Images) Delete(ctx context.Context, in contract.ImageInput) (contract.Deleted, error) {
-	image, err := domain.Find(i.Known, in.Image)
+	all, err := i.all(ctx)
+	if err != nil {
+		return contract.Deleted{}, err
+	}
+	image, err := domain.Find(all, in.Image)
 	if err != nil {
 		return contract.Deleted{}, err
 	}
@@ -87,10 +180,13 @@ func (i Images) Delete(ctx context.Context, in contract.ImageInput) (contract.De
 	return contract.Deleted{Name: image.Name}, nil
 }
 
+// value: the refusals of this brick, said as they are.
+var own = []failure.Mode{contract.Running, contract.NoImage, contract.Released, contract.NoRecipe, contract.Unpinned, contract.BuildFailed}
+
 // invariant: a refusal of this brick is said as it is; anything else is the host's failure, with its cause.
 func said(name string, err error) error {
 	var known *failure.Error
-	if errors.As(err, &known) && (known.Mode.Code == contract.Running.Code || known.Mode.Code == contract.NoImage.Code || known.Mode.Code == contract.Released.Code) {
+	if errors.As(err, &known) && slices.ContainsFunc(own, func(mode failure.Mode) bool { return known.Mode.Code == mode.Code }) {
 		return known
 	}
 	return contract.HostFailed.Because(name, err)

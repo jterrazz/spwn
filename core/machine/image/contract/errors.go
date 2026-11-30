@@ -21,6 +21,24 @@ var (
 		When:   "the images of this Mac are still the released Spwn's, so none is fetched or deleted here",
 		Repair: "do it from the released Spwn, which keeps the images of this Mac",
 	}
+	NoRecipe = failure.Mode{
+		Code:   "image.no-recipe",
+		Type:   failure.Refused,
+		When:   "the Machinefile makes no image: it says no `vm.image.from`, or its name is no image's",
+		Repair: "name a Machinefile whose `vm.image.from` names the base its image starts from",
+	}
+	Unpinned = failure.Mode{
+		Code:   "image.unpinned",
+		Type:   failure.Refused,
+		When:   "the base a Machinefile's `vm.image.from` names is no `<repository>@sha256:<digest>`, so nothing is fetched",
+		Repair: "name the base by its digest, never by a tag that moves",
+	}
+	BuildFailed = failure.Mode{
+		Code:   "image.build-failed",
+		Type:   failure.Failed,
+		When:   "a step of the build did not end, and it left no image, no build guest and no record of either",
+		Repair: "read the cause, then build again",
+	}
 	HostFailed = failure.Mode{
 		Code:   "image.host-failed",
 		Type:   failure.Failed,

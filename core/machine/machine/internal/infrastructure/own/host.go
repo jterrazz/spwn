@@ -458,6 +458,33 @@ func (h *Host) Console(ctx context.Context, name string, lines int) ([]string, e
 	return opened.Console(ctx, name, lines)
 }
 
+// invariant: a guest another brick of the engine makes, an image's build guest, is written down as Spwn's before it is
+// made, under a name no guest and no record holds, with the image it is made from and its system unread; its record is
+// taken back by the brick that made it, once its guest is gone.
+func (h *Host) Mark(ctx context.Context, name, image string) error {
+	opened, err := h.Open(ctx)
+	if err != nil {
+		return err
+	}
+	guests, err := opened.Guests(ctx)
+	if err != nil {
+		return err
+	}
+	if slices.ContainsFunc(guests, func(g hypervisor.Guest) bool { return g.Name == name }) {
+		return contract.Taken.Of(name)
+	}
+	return h.Book.Amend(ctx, name, func(_ Record, found bool) ([]byte, error) {
+		if found {
+			return nil, contract.Taken.Of(name)
+		}
+		return Written(Record{Name: name, Image: image, System: unread, Made: h.Clock().UTC().Format(time.RFC3339)})
+	})
+}
+
+func (h *Host) Unmark(ctx context.Context, name string) error {
+	return h.Book.Delete(ctx, name)
+}
+
 // value: whether the engine of this Mac made the machine of that name: its record is in the engine's memory.
 func (h *Host) Made(ctx context.Context, name string) (bool, error) {
 	_, found, err := h.Book.Get(ctx, name)

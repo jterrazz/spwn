@@ -399,10 +399,13 @@ failure hypervisor.unlocked
 failure hypervisor.unpinned
 failure hypervisor.unshared
 failure hypervisor.unstopped
+failure image.build-failed
 failure image.host-failed
 failure image.no-image
+failure image.no-recipe
 failure image.released
 failure image.running
+failure image.unpinned
 failure journal.unread
 failure library.bad-kind
 failure library.bad-name

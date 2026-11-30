@@ -505,6 +505,24 @@ func (f Machinefiles) Declared(ctx context.Context, machine extension.Machine, k
 	return file, declared[key], true, nil
 }
 
+// invariant: the image phase of a file is carried out on a machine exactly as an apply of it is, its plan read and
+// run at once, since a build asks nothing: the same plan, its admin steps named to the same port of root and
+// authorized once, a step that fails stopping its key and refusing the whole.
+func (f Machinefiles) Bake(ctx context.Context, machine extension.Machine, file string) error {
+	phase := string(extension.PhaseImage)
+	plan, err := f.Plan(ctx, machine, contract.FileInput{Machinefile: file, Phase: phase})
+	if err != nil {
+		return err
+	}
+	_, err = f.Apply(ctx, machine, contract.ApplyInput{Machinefile: file, Phase: phase, Seen: &plan.Digest})
+	return err
+}
+
+// value: each key a file declares, its chain resolved, read with no machine in mind.
+func (f Machinefiles) Resolved(ctx context.Context, file string) (map[string]json.RawMessage, error) {
+	return f.read(ctx, file)
+}
+
 // invariant: what a file declares is what its chain resolves to: each key from the file itself, or else from the files
 // it extends, as `domain.Resolve` rules. `extends` is the brick's own word, never a key handed to an owner.
 func (f Machinefiles) read(ctx context.Context, file string) (map[string]json.RawMessage, error) {

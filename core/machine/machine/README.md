@@ -31,7 +31,7 @@ It is the example of a core brick with everything: a rule of its own, a gateway 
 
 - The machine and its state, and the rule of what may be done in which state.
 - The calls `machines.list`, `machines.show`, `machines.create`, `machines.start`, `machines.stop`, `machines.restart`, `machines.edit`, `machines.cleanup`, `machines.delete`, `machines.watch`, `machines.logs`, and every error code that starts with `machine.`.
-- The record that says Spwn made a machine, the store `machine.machines`, read by `Fleet.Made` and before any write of `Fleet.Keep`.
+- The record that says Spwn made a machine, the store `machine.machines`, read by `Fleet.Made` and before any write of `Fleet.Keep`. Another brick that makes a guest, `core/machine/image` for its build guest, writes it through `Fleet.Mark`, before its guest is made and under a name no guest and no record holds, and takes it back through `Fleet.Unmark` once its guest is gone: such a guest is a machine Spwn made while it lives, its admin steps reaching root as any guest's do.
 - The guest's own program in each machine Spwn made: its place, its staged copy, its copy before, and the steps that replace it.
 - The contract `Host` and its adapters: nothing else speaks to what runs the machines.
 - The shape of a page on the wire: four open strings.
@@ -45,7 +45,7 @@ It is the example of a core brick with everything: a rule of its own, a gateway 
 
 ## What is a seed here
 
-- Two states. A machine is made from a guest the hypervisor holds, named by `--image`; the calls `images.*` are not written, and a create takes its sizes and `--ephemeral`, but not yet its template, its network, its purpose or `--no-start` (each is `owed`), and an edit does not rename.
+- Two states. A machine is made from a guest the hypervisor holds, named by `--image`; a create takes its sizes and `--ephemeral`, but not yet its template, its network, its purpose or `--no-start` (each is `owed`), and an edit does not rename.
 - A machine is addressed by its name on this Mac alone: the address `<mac>/<name>` waits for the link.
 - The lockdown is run through `tart exec`. It takes the password of `admin` away only after this Mac's key is put in for `admin` (`Keys`) and a login by it over the channel pinned to the host key answered. No key exists until `machines ssh` gives this Mac one (S4-04b), so until then every lockdown pins the host key, then refuses as `machine.unlocked`, saying the password is kept, and the machine stays off the network.
 - The way back into a locked guest is a password set again: from its console, or as root through the port of root in the guest (`RootPort`), by `dscl . -passwd /Users/admin`.
