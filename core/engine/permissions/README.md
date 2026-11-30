@@ -6,30 +6,31 @@ A permission is a consent the owner gives in System Settings. The brick knows th
 
 ```sh
 spwn-next permissions list
-spwn-next permissions ask local-network
+spwn-next permissions ask "Local Network"
 ```
 
 ## Read it in five minutes
 
-1. `contract/permissions.go`: two calls, `permissions.list` and `permissions.ask`, which take no machine, and the three ways asking fails.
-2. `internal/domain/permission.go`: the closed list of what the program asks of its Mac, the three words a state can be, and who can read each permission.
+1. `contract/permissions.go`: two calls, `permissions.list` and `permissions.ask`, which take no machine, and the three ways asking fails. A row of the list is a row of the Permissions page as it draws it: the name, what it lets Spwn do, whether it is required, its state, and the label of its button.
+2. `internal/domain/permission.go`: the closed list of what the program asks of its Mac, the four words a state can be, who can read each permission, and the button that asks it in each state.
 3. `internal/application/permissions.go`: a row is what the window told of a permission it reads, and anything else is not read; asking opens a pane.
 4. `internal/infrastructure/macos/settings.go`: the one command the brick runs, `/usr/bin/open` of a pane, through the system door.
 5. `composition.go`: the two calls, handed the door to this Mac.
 
 ## Two lists that never share a word
 
-- **What the program asks of the Mac it runs on**: `local-network` (required), `open-at-login`, `notifications`. They are this brick's, given to Spwn Next, the app the engine runs inside.
+- **What the program asks of the Mac it runs on**: `Local Network` (required), `Open at login`, `Notifications`, `Touch ID`, each by the name the Permissions page shows, which is the one `permissions ask` takes. They are this brick's, given to Spwn Next, the app the engine runs inside.
 - **What a plugin needs in the machine it is installed on**: `accessibility`, `screen-recording`, `full-disk-access`. They are the words of the plugin's manifest, `core/plugin`, granted at install; this brick neither lists nor asks them.
 
-A proof holds that no word is in both.
+A proof holds that no word is in both, whatever its case and its spaces.
 
 ## How a state is read
 
-- A state is one of three words: `granted`, `missing`, `not-read`. Any other word, the empty one included, is `not-read`, so no path leads from an unknown to `granted`.
-- `local-network` is said by macOS to no process before it asks the owner, so it always reads `not-read`, whatever anyone tells.
-- `open-at-login` and `notifications` are said by macOS only to the app it charges, Spwn Next's window, which tells the engine. Until it does, and whenever what it told cannot be read, they read `not-read`, each with the reason.
-- Listing runs no program of the Mac. Asking runs one, `open`, and refuses only a permission read `granted`.
+- A state is one of four words: `granted`, `missing`, `not-asked`, `not-read`. Any other word, the empty one included, is `not-read`, so no path leads from an unknown to `granted`.
+- `Local Network` is said by macOS to no process before it asks the owner, so it always reads `not-read`, whatever anyone tells.
+- `Open at login`, `Notifications` and `Touch ID` are said by macOS only to the app it charges, Spwn Next's window, which tells the engine by their names. Until it does, and whenever what it told cannot be read, they read `not-read`, each with the reason.
+- A row's button is none once `granted`, `Ask` while `not-asked`, and `Open System Settings` otherwise, as the page draws it.
+- Listing runs no program of the Mac. Asking runs one, `open`, whatever the button says, and refuses only a permission read `granted`.
 
 ## Who reads it
 
@@ -53,5 +54,6 @@ A proof holds that no word is in both.
 ## What is a seed here
 
 - No window tells the engine anything yet (`macos.Untold`), so every row reads `not-read` until the desktop's Permissions page is plugged.
+- `Ask` on a permission never asked opens its pane like any other, and macOS lists Spwn Next there only once something of Spwn Next has asked it: the question the page's `Ask` stands for is the window's to put, and no window puts it yet.
 - A required permission said missing is a need of this Mac; the one required permission has no reader, so no need is raised yet, and what needs the owner on this Mac is the overview's to show.
 - No pane has been opened on a real Mac yet, and that a permission given there reads `granted` waits for the window's read and a hand that gives it: the case that attests both, with the one that settles whose grants macOS charges, waits in `specs/acceptance/README.md`, "Pending".

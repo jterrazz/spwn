@@ -5,20 +5,24 @@ import (
 	"spwn.sh/core/kernel/failure"
 )
 
-// value: one consent the program asks of the Mac it runs on: its name, why it is asked, whether a part of the work
-// stops without it, how it stands, and, while it is not read, why.
+// value: one consent the program asks of the Mac it runs on, as a row of the Permissions page draws it: its name, why
+// it is asked, whether a part of the work stops without it, how it stands, while it is not read why, and the label of
+// the button that asks for it.
 type Permission struct {
+	// value: the name the page shows, and the one `permissions ask` takes.
 	Name     string `json:"name"`
 	Reason   string `json:"reason"`
 	Required bool   `json:"required"`
 	// value: the place of System Settings where it is given, in the words the settings show.
 	Place string `json:"place"`
-	// value: `granted`, `missing` or `not-read`, and never another word.
+	// value: `granted`, `missing`, `not-asked` or `not-read`, and never another word.
 	State  string `json:"state"`
 	Unread string `json:"unread,omitempty"`
+	// value: `Ask` while macOS never asked, `Open System Settings` otherwise, and none once granted.
+	Ask string `json:"ask,omitempty"`
 }
 
-// value: the permissions of this Mac, in the order the program asks for them.
+// value: the permissions of this Mac, in the order the Permissions page draws them.
 type Permissions struct {
 	Permissions []Permission `json:"permissions"`
 }
@@ -32,7 +36,7 @@ type Asked struct {
 type NoInput struct{}
 
 type PermissionInput struct {
-	Permission string `json:"permission" call:"argument" help:"the permission, by its name"`
+	Permission string `json:"permission" call:"argument" help:"the permission, by the name permissions list gives it"`
 }
 
 var List = call.Declaration[NoInput, Permissions]{
@@ -44,7 +48,7 @@ var List = call.Declaration[NoInput, Permissions]{
 var Ask = call.Declaration[PermissionInput, Asked]{
 	Name:    "permissions.ask",
 	Summary: "Ask this Mac for a permission: open the place of System Settings where its owner gives it.",
-	Example: "permissions ask local-network",
+	Example: `permissions ask "Local Network"`,
 	Errors:  []failure.Mode{NoPermission, AlreadyGranted, NotOpened},
 }
 

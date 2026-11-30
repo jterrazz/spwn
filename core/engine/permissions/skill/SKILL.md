@@ -24,12 +24,12 @@ Usage: `spwn-next permissions list [--json]`
 Ask this Mac for a permission: open the place of System Settings where its owner gives it.
 
 ```sh
-spwn-next permissions ask local-network
+spwn-next permissions ask "Local Network"
 ```
 
 Usage: `spwn-next permissions ask <permission> [--json]`
 
-- `<permission>`: the permission, by its name
+- `<permission>`: the permission, by the name permissions list gives it
 
 When it fails:
 

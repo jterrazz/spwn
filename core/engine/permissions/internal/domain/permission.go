@@ -2,15 +2,17 @@ package domain
 
 import "slices"
 
-// value: how a permission stands, one word of three. A state is what a read returned or nothing: there is no fourth
-// word, and the zero value is none of the three, so it reads as not read.
+// value: how a permission stands, one word of four. A state is what a read returned or nothing: there is no fifth
+// word, and the zero value is none of the four, so it reads as not read.
 type State string
 
 const (
 	// value: the system said it gives it.
 	Granted State = "granted"
-	// value: the system said it does not give it, asked before or not.
+	// value: the system said it does not give it, once it was asked.
 	Missing State = "missing"
+	// value: the system said it was never asked for it, so asking still shows the owner its question.
+	NotAsked State = "not-asked"
 	// value: nothing read it: no read of it was made, or the read could not tell.
 	NotRead State = "not-read"
 )
@@ -26,8 +28,9 @@ const (
 	ReadByNoOne Reader = "no-one"
 )
 
-// value: one consent the program asks of the Mac it runs on: why, whether a part of the work stops without it, who
-// can read it, and the place of the settings where its owner gives it.
+// value: one consent the program asks of the Mac it runs on: its name as the Permissions page shows it and `ask`
+// takes it, why, whether a part of the work stops without it, who can read it, and the place of the settings where
+// its owner gives it.
 type Permission struct {
 	Name     string
 	Reason   string
@@ -39,28 +42,32 @@ type Permission struct {
 	Place string
 }
 
-// value: what the program asks of the Mac it runs on, in the order the reference draws it. Each is given to Spwn
-// Next, the app the engine runs inside. What a plugin needs in its machine is the other list, the words of the
-// plugin's manifest, and no word is in both.
+// value: what the program asks of the Mac it runs on, the rows of the Permissions page in the order it draws them.
+// Each is given to Spwn Next, the app the engine runs inside. What a plugin needs in its machine is the other list,
+// the words of the plugin's manifest, and no word is in both.
 var Program = []Permission{
 	{
-		Name: "local-network", Reason: "Spwn reaches the VMs it runs on this Mac and your Macs nearby.", Required: true,
+		Name: "Local Network", Reason: "Spwn reaches the VMs it runs on this Mac and your Macs nearby.", Required: true,
 		Reader: ReadByNoOne, Pane: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork", Place: "Privacy & Security, Local Network",
 	},
 	{
-		Name: "open-at-login", Reason: "Spwn opens when you log in, in the menu bar.",
+		Name: "Open at login", Reason: "Spwn opens when you log in, in the menu bar.",
 		Reader: ReadByWindow, Pane: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension", Place: "General, Login Items",
 	},
 	{
-		Name: "notifications", Reason: "Spwn tells you when a long act ends or needs you.",
+		Name: "Notifications", Reason: "Spwn tells you when a long act ends or needs you.",
 		Reader: ReadByWindow, Pane: "x-apple.systempreferences:com.apple.Notifications-Settings.extension", Place: "Notifications",
+	},
+	{
+		Name: "Touch ID", Reason: "Touch ID confirms each password or key that leaves this Mac.",
+		Reader: ReadByWindow, Pane: "x-apple.systempreferences:com.apple.Touch-ID-Settings.extension", Place: "Touch ID & Password",
 	},
 }
 
-// invariant: a state is one of the three words, and anything else, the empty word included, is not read: no path
+// invariant: a state is one of the four words, and anything else, the empty word included, is not read: no path
 // leads from an unknown to granted.
 func Said(state State) State {
-	if slices.Contains([]State{Granted, Missing, NotRead}, state) {
+	if slices.Contains([]State{Granted, Missing, NotAsked, NotRead}, state) {
 		return state
 	}
 	return NotRead
@@ -72,6 +79,20 @@ func Unread(p Permission) string {
 		return "macOS says it to no app before it asks you, so nothing reads it: give it in " + p.Place
 	}
 	return "the window of Spwn Next reads it, and has told the engine nothing yet"
+}
+
+// invariant: the label of the button that asks for a permission, as the Permissions page draws it: none once it is
+// granted, `Ask` while macOS never asked, and `Open System Settings` for every other state, since macOS asks no
+// question twice and an unread one may be either.
+func Asks(state State) string {
+	switch state {
+	case Granted:
+		return ""
+	case NotAsked:
+		return "Ask"
+	default:
+		return "Open System Settings"
+	}
 }
 
 // value: a permission of the program by its name, or none.
