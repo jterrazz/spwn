@@ -41,8 +41,11 @@ func TestAWrittenCallReadsWhatItIsDeclaredToTake(t *testing.T) {
 		}
 		for _, in := range meta.Inputs {
 			place := "option"
-			if in.Argument {
+			switch {
+			case in.Argument:
 				place = "argument"
+			case in.Switch:
+				place = "switch"
 			}
 			if in.Name != "machine" || machine {
 				read = append(read, strings.TrimSpace(place+" "+in.Name+" "+in.Short))

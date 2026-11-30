@@ -48,7 +48,15 @@ var (
 // `each`, a watch once per change, and a failure is returned. What draws an answer, for a person, a pipe or as data,
 // is the face that asked.
 func (p Program) Answer(ctx context.Context, args []string, each func(Answer)) error {
-	words, flags, complete := parse(args)
+	words, flags, complete := parse(args, nil)
+	var handler call.Handler
+	named, found := 0, false
+	if len(words) > 0 {
+		handler, named, found = p.lookup(words)
+	}
+	if found {
+		words, flags, complete = parse(args, switches(handler.Meta()))
+	}
 	if !complete {
 		return BadUsage.Of(strings.Join(args, " "))
 	}
@@ -60,7 +68,6 @@ func (p Program) Answer(ctx context.Context, args []string, each func(Answer)) e
 		each(Answer{Words: p.index()})
 		return nil
 	}
-	handler, named, found := p.lookup(words)
 	if !found {
 		return Unknown.Of(strings.Join(words, " "))
 	}
@@ -110,7 +117,7 @@ func (p Program) Told(ctx context.Context, args []string) (exit failure.Exit, an
 // value: the name of the call the words of a command reach, by the lookup an answer takes, and whether one does; it
 // reads no input and answers nothing.
 func (p Program) Named(args []string) (string, bool) {
-	words, _, _ := parse(args)
+	words, _, _ := parse(args, nil)
 	if len(words) == 0 {
 		return "", false
 	}
@@ -162,10 +169,22 @@ func (p Program) lookup(words []string) (call.Handler, int, bool) {
 	return nil, 0, false
 }
 
-// invariant: a word that opens with `--` is a flag; `--help` and `--yes` take no value, every other flag takes the
-// next word or what follows `=`, and is incomplete without one. A dash and one small letter is a flag by its letter,
-// kept as `-<letter>`, and takes the next word. `--json` is the face's, which takes it out first.
-func parse(args []string) (words []string, flags map[string]string, complete bool) {
+// value: the switches of a call, which take no value.
+func switches(meta call.Meta) map[string]bool {
+	named := map[string]bool{}
+	for _, in := range meta.Inputs {
+		if in.Switch {
+			named[in.Name] = true
+		}
+	}
+	return named
+}
+
+// invariant: a word that opens with `--` is a flag; `--help`, `--yes` and the switches of the call take no value,
+// every other flag takes the next word or what follows `=`, and is incomplete without one. A dash and one small letter
+// is a flag by its letter, kept as `-<letter>`, and takes the next word. `--json` is the face's, which takes it out
+// first.
+func parse(args []string, bare map[string]bool) (words []string, flags map[string]string, complete bool) {
 	flags, complete = map[string]string{}, true
 	for i := 0; i < len(args); i++ {
 		name, isFlag := strings.CutPrefix(args[i], "--")
@@ -177,7 +196,11 @@ func parse(args []string) (words []string, flags map[string]string, complete boo
 			continue
 		}
 		name, value, inline := strings.Cut(name, "=")
-		if !inline && name != "help" && name != "yes" {
+		if bare[name] {
+			complete = complete && !inline
+			value = "true"
+		}
+		if !inline && name != "help" && name != "yes" && !bare[name] {
 			if i+1 == len(args) {
 				complete = false
 				continue
@@ -207,6 +230,8 @@ func input(program string, meta call.Meta, arguments []string, flags map[string]
 				document[in.Name] = value
 				delete(flags, in.Name)
 			}
+		case in.Rest && len(arguments) > 0:
+			document[in.Name], arguments = strings.Join(arguments, " "), nil
 		case len(arguments) > 0:
 			document[in.Name], arguments = arguments[0], arguments[1:]
 		default:
@@ -219,17 +244,32 @@ func input(program string, meta call.Meta, arguments []string, flags map[string]
 	return json.Marshal(document)
 }
 
+// value: an input as it is typed: an argument between angle brackets, the words with three dots after their name, and
+// a flag or a switch by its name after two dashes.
+func Written(in call.Input) string {
+	switch {
+	case in.Rest:
+		return "<" + in.Name + "...>"
+	case in.Argument:
+		return "<" + in.Name + ">"
+	}
+	return "--" + in.Name
+}
+
 func Usage(program string, meta call.Meta) string {
 	usage := program + " " + meta.Brick() + " " + meta.Verb()
 	for _, in := range meta.Inputs {
 		if in.Argument {
-			usage += " <" + in.Name + ">"
+			usage += " " + Written(in)
 		}
 	}
 	for _, in := range meta.Inputs {
-		if !in.Argument && in.Short != "" {
+		switch {
+		case in.Switch:
+			usage += " [--" + in.Name + "]"
+		case !in.Argument && in.Short != "":
 			usage += " [--" + in.Name + "|-" + in.Short + " <" + in.Name + ">]"
-		} else if !in.Argument {
+		case !in.Argument:
 			usage += " [--" + in.Name + " <" + in.Name + ">]"
 		}
 	}
@@ -243,10 +283,7 @@ func Help(program string, meta call.Meta) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s\n\n%s\n\nInputs\n", Usage(program, meta), meta.Summary)
 	for _, in := range meta.Inputs {
-		name := "<" + in.Name + ">"
-		if !in.Argument {
-			name = "--" + in.Name
-		}
+		name := Written(in)
 		if in.Short != "" {
 			name += ", -" + in.Short
 		}
