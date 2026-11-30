@@ -1,6 +1,6 @@
 import type { Asked, PageDocument, Twig } from '@spwn/extension';
 
-import { badge, count, dotted, quiet } from './cells.ts';
+import { badge, count, dotted, quiet } from '../../../../src/infrastructure/outbound/demo/cells.ts';
 
 // value: the folders of the specs the reference draws, each with how many specs it holds, how many fail, and the
 // value: specs of the one that is unfolded.

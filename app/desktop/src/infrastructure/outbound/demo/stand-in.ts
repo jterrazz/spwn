@@ -14,7 +14,7 @@ export type StandIn = {
 };
 
 /**
- * What stands in for each extension the program lists, by the name of its page. A proof fixture hands it to the
- * demo, which names no extension.
+ * What stands in for each extension the program lists, and for Specs, by the name of its page. A proof fixture
+ * hands it to the demo, which names no extension.
  */
 export type StandIns = Readonly<Record<string, StandIn>>;

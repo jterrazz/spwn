@@ -4925,6 +4925,183 @@
             }
         }
     },
+    "specs": {
+        "": {
+            "actions": [],
+            "blocks": [
+                {
+                    "beside": {
+                        "actions": [],
+                        "blocks": [
+                            {
+                                "aside": {
+                                    "kind": "badge",
+                                    "text": "1 of 4 failing",
+                                    "tone": "bad"
+                                },
+                                "items": [
+                                    {
+                                        "label": "Given the Machine Library with 26 files",
+                                        "tone": "ok"
+                                    },
+                                    {
+                                        "label": "When the kind Packs is folded",
+                                        "tone": "ok"
+                                    },
+                                    {
+                                        "label": "Then the tree shows 4 kinds",
+                                        "tone": "bad",
+                                        "value": {
+                                            "kind": "badge",
+                                            "text": "saw 5",
+                                            "tone": "bad"
+                                        }
+                                    },
+                                    {
+                                        "label": "And the folded kind keeps its count",
+                                        "tone": "plain",
+                                        "value": {
+                                            "kind": "text",
+                                            "quiet": true,
+                                            "text": "not reached"
+                                        }
+                                    }
+                                ],
+                                "kind": "list",
+                                "title": "window/library.spec"
+                            },
+                            {
+                                "facts": [
+                                    {
+                                        "label": "When",
+                                        "value": {
+                                            "kind": "text",
+                                            "quiet": true,
+                                            "text": "14:02 · 4 min ago"
+                                        }
+                                    },
+                                    {
+                                        "label": "Took",
+                                        "value": {
+                                            "kind": "text",
+                                            "quiet": true,
+                                            "text": "1.8 s"
+                                        }
+                                    },
+                                    {
+                                        "label": "On",
+                                        "value": {
+                                            "kind": "named",
+                                            "label": "linux-dev",
+                                            "mark": "blue",
+                                            "nested": true
+                                        }
+                                    },
+                                    {
+                                        "label": "Suite",
+                                        "value": {
+                                            "kind": "text",
+                                            "quiet": true,
+                                            "text": "window · 61 of 63 passing"
+                                        }
+                                    }
+                                ],
+                                "kind": "facts",
+                                "title": "Last run"
+                            }
+                        ],
+                        "label": "",
+                        "mark": "",
+                        "says": ""
+                    },
+                    "kind": "browser",
+                    "none": "No spec has that name.",
+                    "rows": [
+                        {
+                            "current": false,
+                            "deep": 0,
+                            "id": "borders",
+                            "label": "borders/",
+                            "note": {
+                                "amount": {
+                                    "unit": "count",
+                                    "value": 42
+                                },
+                                "urgent": false
+                            },
+                            "unfolded": false
+                        },
+                        {
+                            "current": false,
+                            "deep": 0,
+                            "id": "store",
+                            "label": "store/",
+                            "note": {
+                                "amount": {
+                                    "unit": "count",
+                                    "value": 18
+                                },
+                                "urgent": false
+                            },
+                            "unfolded": false
+                        },
+                        {
+                            "current": false,
+                            "deep": 0,
+                            "id": "window",
+                            "label": "window/",
+                            "note": {
+                                "amount": {
+                                    "unit": "count",
+                                    "value": 2
+                                },
+                                "urgent": true
+                            },
+                            "unfolded": true
+                        },
+                        {
+                            "current": true,
+                            "deep": 2,
+                            "id": "window/library.spec",
+                            "label": "library.spec",
+                            "note": {
+                                "amount": {
+                                    "unit": "count",
+                                    "value": 1
+                                },
+                                "urgent": true
+                            }
+                        },
+                        {
+                            "current": false,
+                            "deep": 2,
+                            "id": "window/pages.spec",
+                            "label": "pages.spec",
+                            "note": {
+                                "amount": {
+                                    "unit": "count",
+                                    "value": 1
+                                },
+                                "urgent": true
+                            }
+                        },
+                        {
+                            "current": false,
+                            "deep": 2,
+                            "id": "window/shell.spec",
+                            "label": "shell.spec"
+                        }
+                    ],
+                    "sought": {
+                        "label": "Find a check",
+                        "text": ""
+                    }
+                }
+            ],
+            "none": "A spec appears here as soon as one is written.",
+            "says": "What proves the stack, each spec read as a story with what the last run saw"
+        }
+    },
     "storage": {
         "": {
             "actions": [

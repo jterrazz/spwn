@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest';
 
 import { contributions } from '../../../src/composition/contributions.generated.ts';
 import { contributed } from '../../../src/infrastructure/outbound/demo/declared.ts';
+import { navigation } from '../../../src/infrastructure/outbound/demo/navigation.ts';
 import { STAND_INS } from '../__setup__/stand-ins.ts';
 import { website } from '../website.specification.ts';
 
@@ -33,10 +34,18 @@ function documents(page: (asked: Asked) => PageDocument): Record<string, PageDoc
     return given;
 }
 
-// value: the page a stand-in draws, by the space its extension is contributed to.
+// value: every page the tree of the demo lists in a space.
+const LISTED = ((tree) =>
+    [...tree.agent, ...tree.machine, ...tree.os].flatMap((group) =>
+        group.entries.map((entry) => entry.page),
+    ))(navigation(contributions, STAND_INS));
+
+// value: the page a stand-in draws: by the space its extension is contributed to, or where the tree lists it.
 function placed(name: string): string {
     const contribution = contributions.find((contributing) => contributing.name === name);
-    return contribution === undefined ? `machine/${name}` : contributed(contribution);
+    return contribution === undefined
+        ? (LISTED.find((page) => page.endsWith(`/${name}`)) ?? name)
+        : contributed(contribution);
 }
 
 function written(): Record<string, Record<string, PageDocument>> {

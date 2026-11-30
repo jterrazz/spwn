@@ -4,7 +4,6 @@ import type { Call, Contribution, Engine } from '../../../application/gateway/en
 import { AROUND } from '../../../application/navigation/state.ts';
 import { guided, PAIRED, PERMITTED } from './around.ts';
 import { call, READ } from './cells.ts';
-import { specs } from './checks.ts';
 import { checked, contributed, declared, recorded } from './declared.ts';
 import { housed, HOUSES } from './houses.ts';
 import { library, twin } from './library.ts';
@@ -70,21 +69,22 @@ function needed(contributions: readonly Contribution[]): Need | undefined {
 // invariant: the pages of the demo are the three that open a space and the Library of each, declared by
 // invariant: name; the pages of its Macs and machines; and the ones of the extensions the program lists, written
 // invariant: by the demo for a history it draws or read of what stands in for the page: the name of such a page is
-// invariant: its contribution's, never one written here.
+// invariant: its contribution's, never one written here. Specs, which the demo lists and nothing builds, is read of
+// invariant: what stands in for it alone, so a demo handed no stand-in has no page of it.
 function written(
     page: string,
     contributions: readonly Contribution[],
     standIns: StandIns,
     memory: Memory,
 ): undefined | Written {
-    const opening: Readonly<Record<string, Written>> = {
+    const opening: Readonly<Record<string, undefined | Written>> = {
         [AROUND.devices]: () => PAIRED,
         [AROUND.settings]: () => PERMITTED,
         'agent/overview': () => WORKFORCE,
         'agent/sandboxes': () => SANDBOXES,
         'machine/overview': () => overview(needed(contributions)),
         'os/overview': () => WORK,
-        'os/specs': specs,
+        'os/specs': standIns.specs?.page,
     };
     const shelved = SPACES.find(
         (space) => page === libraried(space) || page.startsWith(`${libraried(space)}/`),
