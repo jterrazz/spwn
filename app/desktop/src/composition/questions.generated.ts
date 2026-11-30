@@ -82,6 +82,11 @@ export const questions: Readonly<Record<string, Question>> = {
         loses: 'What its install added. What you changed by hand in its files stays.',
         title: 'Remove this plugin?',
     },
+    'ports.share': {
+        detail: 'The port is reached by the audience named, the private network when none is.',
+        loses: 'Who could not reach the port can reach it once shared.',
+        title: 'Share this port?',
+    },
     'projects.apply': {
         detail: 'The steps of the plan are run for the project.',
         loses: 'What the steps replace.',

@@ -1,0 +1,12 @@
+description: the ports that listen, on every interface and on the loopback
+env:
+    - HOME=$WORKDIR
+serve:
+    - listening: { ADDRESS: "::", PORT: "8080" }
+    - listening: { ADDRESS: "::1", PORT: "5432" }
+runs:
+    - command: -Hltn
+      exit: 0
+      stdout: |
+          LISTEN 0      4096   [::1]:5432                  [::]:*
+          LISTEN 0      4096   [::]:8080                   [::]:*
