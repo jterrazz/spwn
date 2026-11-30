@@ -78,6 +78,26 @@ type FollowInput struct {
 
 type UnfollowInput struct{}
 
+type ListInput struct{}
+
+// value: where a Machinefile is read from: the folder of the project, the one source this brick reads a file from.
+const Project = "project"
+
+// value: a Machinefile a machine reads: its path, its source, the hour of its nightly update, and whether the machine
+// matches it, its plan holding no step; a file whose plan is refused does not match, and says why.
+type Listed struct {
+	File    string `json:"file"`
+	Source  string `json:"source"`
+	Nightly string `json:"nightly,omitempty"`
+	Matches bool   `json:"matches"`
+	Refused string `json:"refused,omitempty"`
+}
+
+type Listing struct {
+	Machine string   `json:"machine"`
+	Files   []Listed `json:"files"`
+}
+
 type ExplainInput struct {
 	Key  string `json:"key" call:"argument,optional" help:"one key of the file; every key when left out"`
 	File string `json:"file" call:"flag" help:"a file of the project to explain; the one the machine follows when left out"`
@@ -237,6 +257,13 @@ var Unfollow = call.Declaration[UnfollowInput, Following]{
 	Confirm: func(UnfollowInput) confirmation.Action {
 		return confirmation.Action{Consequence: "the machine is no longer brought to what its file says; nothing installed is removed"}
 	},
+}
+
+var List = call.Declaration[ListInput, Listing]{
+	Name:    "machinefile.list",
+	Summary: "List the Machinefile a machine follows, by its source, and whether the machine matches it; change nothing.",
+	Example: "machinefile list --on dev",
+	Far:     true,
 }
 
 var Explain = call.Declaration[ExplainInput, Explained]{

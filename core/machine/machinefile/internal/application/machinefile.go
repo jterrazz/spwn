@@ -293,6 +293,29 @@ func (f Machinefiles) Validate(ctx context.Context, _ extension.Machine, in cont
 	return validation, nil
 }
 
+// invariant: a listing runs nothing and asks for no right: it reads the file the machine follows, and plans it to say
+// whether the machine matches it; a plan refused is said, never a refusal of the listing.
+func (f Machinefiles) List(ctx context.Context, machine extension.Machine, _ contract.ListInput) (contract.Listing, error) {
+	follows, err := f.last(ctx, machine)
+	if err != nil {
+		return contract.Listing{}, err
+	}
+	listing := contract.Listing{Machine: machine.Name(), Files: []contract.Listed{}}
+	if follows.File == "" {
+		return listing, nil
+	}
+	listed := contract.Listed{File: follows.File, Source: contract.Project, Nightly: follows.Nightly}
+	keys, err := f.plan(ctx, machine, follows.File, "", false)
+	switch {
+	case err != nil:
+		listed.Refused = err.Error()
+	default:
+		listed.Matches = len(flat(keys)) == 0
+	}
+	listing.Files = append(listing.Files, listed)
+	return listing, nil
+}
+
 // invariant: an explanation reads the file's chain and nothing else: no owner is asked and nothing runs. Each key is
 // said with its document and the file that gives it, in the order of the names; a key named that the chain does not
 // declare is `machinefile.no-key`.

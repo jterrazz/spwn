@@ -188,3 +188,20 @@ When it fails:
 - `machinefile.no-key` (not-found, exit 2): the file, and the files it extends, declare nothing under that key. Repair: run `spwn machinefile explain` with no key to read every key the file declares.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+
+## machinefile list
+
+List the Machinefile a machine follows, by its source, and whether the machine matches it; change nothing.
+
+```sh
+spwn-next machinefile list --on dev
+```
+
+Usage: `spwn-next machinefile list [--on <machine>] [--json]`
+
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
+
+When it fails:
+
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.

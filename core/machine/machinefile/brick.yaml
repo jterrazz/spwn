@@ -16,7 +16,6 @@ publishes:
         - machinefile.unfollow
         - machinefile.validate
         - machinefile.explain
-    owed:
         - machinefile.list
     far:
         - machinefile.plan
