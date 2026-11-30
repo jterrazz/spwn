@@ -22,13 +22,11 @@ import (
 )
 
 // value: the environment a run of the built program is handed, written whole: the search path of the proof, a home
-// made for the run with every folder the system gives a program inside it, the word that this computer is no Mac,
-// whatever system the proof runs on, and what the story adds. Nothing else of the proof's own environment reaches the
-// program: no home, no folder of its own, no agent of keys.
+// made for the run with every folder the system gives a program inside it, and what the story adds. Nothing else of
+// the proof's own environment reaches the program: no home, no folder of its own, no agent of keys.
 func apart(home string, adds ...string) []string {
 	return append([]string{"PATH=" + os.Getenv("PATH"), "HOME=" + home, "XDG_CONFIG_HOME=" + home + "/config",
-		"XDG_DATA_HOME=" + home + "/data", "XDG_STATE_HOME=" + home + "/state", "XDG_CACHE_HOME=" + home + "/cache",
-		"SPWN_MACHINES_THIS_MAC=false"}, adds...)
+		"XDG_DATA_HOME=" + home + "/data", "XDG_STATE_HOME=" + home + "/state", "XDG_CACHE_HOME=" + home + "/cache"}, adds...)
 }
 
 // value: the variables that lead a program out of the home it is handed, to the keys or the folders of whoever runs
@@ -103,6 +101,8 @@ func homeless(env []string) error {
 
 const root = "../.."
 
+// invariant: the program a proof builds is told this computer is no Mac, whatever system the proof runs on, so what
+// it lists is the same on Linux and on macOS.
 func build(t *testing.T, tree string, program ...string) string {
 	t.Helper()
 	binary := filepath.Join(t.TempDir(), "spwn")
@@ -110,7 +110,7 @@ func build(t *testing.T, tree string, program ...string) string {
 	if len(program) > 0 {
 		target = program[0]
 	}
-	command := exec.Command("go", "build", "-o", binary, target)
+	command := exec.Command("go", "build", "-ldflags=-X spwn.sh/app.computer=no-mac", "-o", binary, target)
 	command.Dir, command.Env = tree, append(os.Environ(), "GOWORK=off")
 	if out, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("the program does not build: %v\n%s", err, out)
