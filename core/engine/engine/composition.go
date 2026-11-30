@@ -57,6 +57,8 @@ type World struct {
 	// the names of every plugin; none for a program with no Library.
 	Plugin  func(ctx context.Context, name string) (raw []byte, found bool, err error)
 	Plugins func(ctx context.Context) ([]string, error)
+	// value: a Machinefile of the Library the program lists, by its Library name; none for a program with no Library.
+	Machinefile func(ctx context.Context, name string) (raw []byte, found bool, err error)
 	// value: the process the engine runs in and when it was composed, which `engine.status` says.
 	PID   int
 	Since time.Time
@@ -299,10 +301,11 @@ type Given struct {
 	// value: the handle of a part on a machine, scoped by what the part declared, as the engine opens it.
 	Open func(part extension.Extension) host.Open
 	// value: the shelf of the memory, which refuses every read and write until the engine opened it, for the stores a
-	// space declares; and the plugins of the Library, as the program hands them.
-	Shelf   record.Shelf
-	Plugin  func(ctx context.Context, name string) (raw []byte, found bool, err error)
-	Plugins func(ctx context.Context) ([]string, error)
+	// space declares; and the plugins and the Machinefiles of the Library, as the program hands them.
+	Shelf       record.Shelf
+	Plugin      func(ctx context.Context, name string) (raw []byte, found bool, err error)
+	Plugins     func(ctx context.Context) ([]string, error)
+	Machinefile func(ctx context.Context, name string) (raw []byte, found bool, err error)
 	// value: whether the engine of this Mac made the machine of that name, read from the fleet once a space gave it.
 	Made func(ctx context.Context, machine string) (bool, error)
 	// value: the home of the owner and the folder of the program's data under it, for the calls of a space alone,
@@ -529,9 +532,14 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 				}
 				return steps, nil
 			}
-			held := extension.Key{Name: key.Name, Phase: key.Phase, Accepts: key.Accepts, Items: key.Items, Plan: func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
+			held := extension.Key{Name: key.Name, Phase: key.Phase, Waits: key.Waits, Accepts: key.Accepts, Items: key.Items, Plan: func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
 				return owned(func(own extension.Machine) ([]extension.Step, error) { return key.Plan(ctx, own, wanted) }, ctx, m)
 			}}
+			if key.Update != nil {
+				held.Update = func(ctx context.Context, m extension.Machine, wanted json.RawMessage) ([]extension.Step, error) {
+					return owned(func(own extension.Machine) ([]extension.Step, error) { return key.Update(ctx, own, wanted) }, ctx, m)
+				}
+			}
 			if key.Remove != nil {
 				held.Remove = func(ctx context.Context, m extension.Machine, items []string) ([]extension.Removal, error) {
 					own, err := open(given)(ctx, m.Name())
@@ -602,7 +610,7 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	linked := &link.Link{}
 	shelf := &opened{}
 	needs := findings.Compose(findings.Given{Checks: scanned, Machines: fleet.Names, Peers: peers, Reporters: func() []findings.Reporter { return Reporting(*linked) }, Shelf: func() record.Shelf { return shelf.Shelf }})
-	handed := Given{Files: folder, Effects: effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open, Shelf: shelf, Plugin: world.Plugin, Plugins: world.Plugins, Made: fleet.Made}
+	handed := Given{Files: folder, Effects: effects, Keys: keys, Checks: checks, Briefs: briefs, Needs: needs.Of, Open: open, Shelf: shelf, Plugin: world.Plugin, Plugins: world.Plugins, Machinefile: world.Machinefile, Made: fleet.Made}
 	var above []extension.Extension
 	if spaces.Parts != nil {
 		above = spaces.Parts(handed)

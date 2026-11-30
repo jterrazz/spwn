@@ -138,9 +138,10 @@ option machinefile diff --files
 refusal machinefile diff not-open
 command machinefile update
 option machinefile update --plan
+option machinefile update --seen
+option machinefile update --yes
 refusal machinefile update not-open
-command machinefile explain
-option machinefile explain --file
+refusal machinefile update needs-confirmation
 refusal machinefile explain not-open
 command machinefile follow
 option machinefile follow --nightly
@@ -399,10 +400,13 @@ failure hypervisor.unlocked
 failure hypervisor.unpinned
 failure hypervisor.unshared
 failure hypervisor.unstopped
+failure image.build-failed
 failure image.host-failed
 failure image.no-image
+failure image.no-recipe
 failure image.released
 failure image.running
+failure image.unpinned
 failure journal.unread
 failure library.bad-kind
 failure library.bad-name

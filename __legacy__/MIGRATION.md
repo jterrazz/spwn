@@ -47,7 +47,7 @@ A destination is a unit of the skeleton (a brick, a zone, a face of the program,
 | `__legacy__/machines/apps/engine/core/fail` | `core/kernel/failure` | |
 | `__legacy__/machines/apps/engine/core/finding` | `core/extension` | a finding is what a `Check` of the API answers |
 | `__legacy__/machines/apps/engine/core/goes` | `core/engine/engine` | the process keeps its jobs running, and records what broke |
-| `__legacy__/machines/apps/engine/core/guide` | `core/machine/provisioning` | the steps of an act, as a person follows them |
+| `__legacy__/machines/apps/engine/core/guide` | `core/machine/machinefile` | the steps of an act, as a person follows them |
 | `__legacy__/machines/apps/engine/core/journal` | `primitives/journal` | |
 | `__legacy__/machines/apps/engine/core/machine` | `core/machine/machine` | |
 | `__legacy__/machines/apps/engine/core/secret` | `core/kernel/secret` | |
@@ -67,7 +67,7 @@ A destination is a unit of the skeleton (a brick, a zone, a face of the program,
 | `__legacy__/machines/apps/engine/machinefile/resolve.go` | `core/machine/machinefile` | |
 | `__legacy__/machines/apps/engine/machinefile/shelf.go` | `core/machine/machinefile` | |
 | `__legacy__/machines/apps/engine/machinefile/template.go` | `core/machine/machinefile` | |
-| `__legacy__/machines/apps/engine/machinefile` | `core/machine/provisioning` | |
+| `__legacy__/machines/apps/engine/machinefile` | `core/machine/machinefile` | |
 | `__legacy__/machines/apps/engine/machines/contract/hypervisor.go` | `core/machine/hypervisor` | |
 | `__legacy__/machines/apps/engine/machines/adapter/tart` | `core/machine/hypervisor` | |
 | `__legacy__/machines/apps/engine/machines` | `core/machine/machine` | |
@@ -90,7 +90,7 @@ A destination is a unit of the skeleton (a brick, a zone, a face of the program,
 | `__legacy__/machines/apps/engine/pages/images` | `core/machine/image` | |
 | `__legacy__/machines/apps/engine/pages/journal` | `primitives/journal` | |
 | `__legacy__/machines/apps/engine/pages/keepawake` | `extensions/awake` | |
-| `__legacy__/machines/apps/engine/pages/machinefile` | `core/machine/provisioning` | |
+| `__legacy__/machines/apps/engine/pages/machinefile` | `core/machine/machinefile` | |
 | `__legacy__/machines/apps/engine/pages/machines` | `core/machine/machine` | |
 | `__legacy__/machines/apps/engine/pages/menubar` | `app/desktop` | |
 | `__legacy__/machines/apps/engine/pages/ports` | `extensions/ports` | |
@@ -128,7 +128,7 @@ A destination is a unit of the skeleton (a brick, a zone, a face of the program,
 | `__legacy__/machines/apps/engine/surface/cli/init` | `core/machine/setup` | |
 | `__legacy__/machines/apps/engine/surface/cli/journal` | `primitives/journal` | |
 | `__legacy__/machines/apps/engine/surface/cli/kit` | `core/kernel/command` | |
-| `__legacy__/machines/apps/engine/surface/cli/machinefile` | `core/machine/provisioning` | |
+| `__legacy__/machines/apps/engine/surface/cli/machinefile` | `core/machine/machinefile` | |
 | `__legacy__/machines/apps/engine/surface/cli/machines` | `core/machine/machine` | |
 | `__legacy__/machines/apps/engine/surface/cli/overview` | `core/machine/overview` | |
 | `__legacy__/machines/apps/engine/surface/cli/ports` | `extensions/ports` | |
@@ -172,7 +172,7 @@ A destination is a unit of the skeleton (a brick, a zone, a face of the program,
 | `__legacy__/machines/specs/usecases/grants` | `extensions/accounts` | |
 | `__legacy__/machines/specs/usecases/images` | `core/machine/image` | |
 | `__legacy__/machines/specs/usecases/journal` | `primitives/journal` | |
-| `__legacy__/machines/specs/usecases/machinefile` | `core/machine/provisioning` | |
+| `__legacy__/machines/specs/usecases/machinefile` | `core/machine/machinefile` | |
 | `__legacy__/machines/specs/usecases/machines` | `core/machine/machine` | |
 | `__legacy__/machines/specs/usecases/output` | `core/kernel/command` | |
 | `__legacy__/machines/specs/usecases/overview` | `core/machine/overview` | |

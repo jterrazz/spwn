@@ -64,6 +64,13 @@ type ApplyInput struct {
 	Seen *string `json:"seen" call:"flag" help:"the digest of the plan you read; only that plan runs, and the apply is refused when the plan is no longer that one"`
 }
 
+type UpdateInput struct {
+	Machinefile string `json:"machinefile" call:"argument,optional" help:"a file of the project; the one the machine follows when left out"`
+	// value: the digest of the update a person read, which an update with none shows; nil when none was read, and then
+	// nothing runs.
+	Seen *string `json:"seen" call:"flag" help:"the digest of the update you read; only those steps run, and the update is refused when they are no longer those"`
+}
+
 type DiffInput struct {
 	Machinefile string `json:"machinefile" call:"argument,optional" help:"a file of the project; the one the machine follows when left out"`
 	Files       string `json:"files" call:"switch" help:"show each file an apply would write"`
@@ -99,7 +106,7 @@ type Listing struct {
 }
 
 type ExplainInput struct {
-	Key  string `json:"key" call:"argument,optional" help:"one key of the file; every key when left out"`
+	Key  string `json:"key" call:"argument,optional" help:"one key of the file, or a path below it (plugins.git); every key when left out"`
 	File string `json:"file" call:"flag" help:"a file of the project to explain; the one the machine follows when left out"`
 }
 
@@ -231,6 +238,20 @@ var Apply = call.Declaration[ApplyInput, Applied]{
 		return confirmation.Action{Consequence: "the machine is changed by the plan " + *in.Seen + " of " + named(in.Machinefile) + removes + ", and by nothing else"}
 	},
 	Erases: "remove",
+}
+
+var Update = call.Declaration[UpdateInput, Applied]{
+	Name:    "machinefile.update",
+	Summary: "Move every item a file lists as far as the file allows, and say what moved; the file itself is never written.",
+	Example: "machinefile update --on dev --seen 6f5fd6b874e3a3ad --yes",
+	Errors:  []failure.Mode{NoFile, BadFile, Unreadable, UnknownKey, KeyRefused, StepFailed, FollowsAnother, FollowsNone, Unseen, PlanChanged, RootRefused, RootKept, WaitsOnItself, BadExtends},
+	Far:     true,
+	Confirm: func(in UpdateInput) confirmation.Action {
+		if in.Seen == nil {
+			return confirmation.Action{Consequence: "nothing yet: the update of " + named(in.Machinefile) + " is shown first, with its digest, and only those steps run, given back with --seen"}
+		}
+		return confirmation.Action{Consequence: "the machine is changed by the update " + *in.Seen + " of " + named(in.Machinefile) + ", and by nothing else; the file is not written"}
+	},
 }
 
 var DiffOf = call.Declaration[DiffInput, Diff]{

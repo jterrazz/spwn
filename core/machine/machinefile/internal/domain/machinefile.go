@@ -7,11 +7,21 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 
 	"spwn.sh/core/machine/machinefile/contract"
 )
+
+var bare = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
+
+// invariant: a word names a file of the Library when it says its source, `@<source>/<name>`, or is a bare name, small
+// letters, digits and dashes with no dot and no slash, the owner's own; any other word is a path of the project, so
+// `./dev` names the project's file where `dev` names his Library's.
+func Library(word string) bool {
+	return strings.HasPrefix(word, "@") || bare.MatchString(word)
+}
 
 // invariant: a file is planned whole or not at all: one key nothing owns refuses it, by the name of that key, before
 // any owner is asked. The keys are planned in the order of their names, so a plan reads the same twice.
@@ -184,6 +194,54 @@ func PhaseOf(named string) (string, error) {
 		return "", contract.BadPhase.Of(named)
 	}
 	return named, nil
+}
+
+// invariant: a path below a key is read in the document as it is written, one name at a time: in a mapping, the value
+// of that name; in a list, the entry that is that name itself, or the entry that is a mapping of that one name, its
+// value. Whatever the path reaches is said whole, with everything under it; a name the document does not hold there is
+// no value, never an error.
+func Under(document json.RawMessage, path string) (json.RawMessage, bool) {
+	for name := range strings.SplitSeq(path, ".") {
+		var mapping map[string]json.RawMessage
+		if json.Unmarshal(document, &mapping) == nil && mapping != nil {
+			value, held := mapping[name]
+			if !held {
+				return nil, false
+			}
+			document = value
+			continue
+		}
+		var list []json.RawMessage
+		if json.Unmarshal(document, &list) != nil {
+			return nil, false
+		}
+		found := false
+		for _, entry := range list {
+			if value, held := named(entry, name); held {
+				document, found = value, true
+				break
+			}
+		}
+		if !found {
+			return nil, false
+		}
+	}
+	return document, true
+}
+
+// value: an entry of a list read for a name: the name itself, said whole, or a mapping of that one name, said by its
+// value.
+func named(entry json.RawMessage, name string) (json.RawMessage, bool) {
+	var said string
+	if json.Unmarshal(entry, &said) == nil {
+		return entry, said == name
+	}
+	var one map[string]json.RawMessage
+	if json.Unmarshal(entry, &one) != nil || len(one) != 1 {
+		return nil, false
+	}
+	value, held := one[name]
+	return value, held
 }
 
 // invariant: a key that names no phase is planned in apply.

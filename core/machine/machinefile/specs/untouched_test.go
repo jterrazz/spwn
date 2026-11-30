@@ -6,6 +6,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -53,11 +54,12 @@ func TestAnApplyRunsOnlyThePlanThatWasRead(t *testing.T) {
 
 // invariant: the Machinefile is the owner's, and before Spwn Next replaces the released Spwn on this Mac its tree is
 // the released Spwn's: in a home seeded with that whole tree and the owner's own Machinefile, this Mac is made to follow
-// the file, planned, compared, applied and made to stop following it, and every file of the home is the same bytes
-// with the same mode, the owner's file among them.
+// the file, planned, compared, applied, updated and made to stop following it, and every file of the home is the same
+// bytes with the same mode, the owner's file among them: its comments, its blank lines, its quotes, its order and its
+// spacing, around the key an update moves as much as anywhere else.
 func TestTheOwnersFileAndTheReleasedTreeAreTheSameBytesAfterEveryCall(t *testing.T) {
 	files := maps.Clone(released.Tree)
-	files["Machinefile"] = "# mine\ngreeting: hello   # said each morning\n"
+	files["Machinefile"] = "# mine, kept by hand\n\ntools: [ git,   {node: {version: '^22'}} ]   # in my order\n\n# the word of the morning\ngreeting:    \"hello\"   # said each morning\n# end\n"
 	home := t.TempDir()
 	for name, content := range files {
 		at := filepath.Join(home, name)
@@ -73,12 +75,14 @@ func TestTheOwnersFileAndTheReleasedTreeAreTheSameBytesAfterEveryCall(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	mac := extensiontest.NewMachine(extension.ThisMac, machinefile.Compose(door, []extension.Key{greeting}, nil)).On(systems.Ubuntu().With(say()))
+	mac := extensiontest.NewMachine(extension.ThisMac, machinefile.Compose(door, []extension.Key{greeting, tools}, nil)).On(systems.Ubuntu().With(say()))
 	for _, args := range [][]string{
 		{"follow", "--on", extension.ThisMac, "Machinefile"},
 		{"plan", "--on", extension.ThisMac},
 		{"diff", "--on", extension.ThisMac, "--files"},
 		{"apply", "--on", extension.ThisMac, "--seen", digest(extension.ThisMac, "Machinefile", contract.Step{Key: "greeting", Does: "say hello to " + extension.ThisMac, Run: "say hello"}), "--yes"},
+		{"update", "--on", extension.ThisMac, "--seen", digest(extension.ThisMac, "Machinefile", contract.Step{Key: "greeting", Does: "move hello on " + extension.ThisMac, Run: "say hello"}), "--yes"},
+		{"explain", "--on", extension.ThisMac, "tools.node"},
 		{"validate", "--on", extension.ThisMac, "Machinefile"},
 		{"plan", "--on", extension.ThisMac, "--phase", "image"},
 		{"unfollow", "--on", extension.ThisMac, "--yes"},
@@ -86,6 +90,9 @@ func TestTheOwnersFileAndTheReleasedTreeAreTheSameBytesAfterEveryCall(t *testing
 		if exit, _, refused := mac.Command(append([]string{"machinefile"}, args...)...); exit != 0 {
 			t.Errorf("machinefile %s: exit %d: %s", args[0], exit, refused)
 		}
+	}
+	if !slices.Equal(mac.Ran, []string{"say hello", "say hello"}) {
+		t.Errorf("the apply and the update ran %q; want each its one step", mac.Ran)
 	}
 	if after := laid(t, home); !maps.Equal(seen, after) {
 		t.Errorf("a call of the Machinefile changed a file of the home")

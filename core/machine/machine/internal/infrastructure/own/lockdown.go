@@ -23,6 +23,11 @@ var (
 	looked  = systemcontract.Admin{Does: "read the marker of the lockdown back", Command: systemcontract.Command{Program: "/bin/test", Args: []string{"-f", "/var/db/spwn/locked"}}}
 )
 
+// value: the one step that locks the login a Linux base of a registry gives its user `admin`, run as root in a guest an
+// image is made from, before the image is saved: its password locked, so no machine made from the image is reached by
+// the base's own password.
+var sealed = systemcontract.Admin{Does: "lock the password of its user admin, which its base gave it", Command: systemcontract.Command{Program: "/usr/bin/passwd", Args: []string{"-l", "admin"}}}
+
 // value: this Mac's key for the user `admin` of a guest: the steps run as root in the guest that put it in, and the
 // login by that key, as `admin`, over the channel pinned to the guest's host key, which proves it took.
 type Keys interface {

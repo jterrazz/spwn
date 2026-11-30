@@ -2,17 +2,16 @@
 
 The Machine core: a machine and what it is made of, standing on the engine.
 
-| Brick          | Status  | Is                                                                               |
-| -------------- | ------- | -------------------------------------------------------------------------------- |
-| `machine`      | living  | the fleet: list, read with its pages, start, delete, watch; a command run on one |
-| `setting`      | living  | the named values of a machine, set, read and taken back                          |
-| `machinefile`  | living  | the file that says what a machine should be: its keys ordered, planned, applied  |
-| `overview`     | living  | one read of everything a machine needs from its owner; the core's own tab        |
-| `hypervisor`   | living  | the closed contract of what runs a virtual machine, and the proof of lockdown    |
-| `image`        | outline | the images a virtual machine is born from                                        |
-| `provisioning` | outline | the one loop of plan, apply and drift over a Machinefile                         |
-| `app`          | outline | the software installed on a machine, by the method its store entry names         |
-| `setup`        | outline | the first run on a machine                                                       |
+| Brick         | Status  | Is                                                                                       |
+| ------------- | ------- | ---------------------------------------------------------------------------------------- |
+| `machine`     | living  | the fleet: list, read with its pages, start, delete, watch; a command run on one         |
+| `setting`     | living  | the named values of a machine, set, read and taken back                                  |
+| `machinefile` | living  | the file that says what a machine should be: its keys ordered, planned, applied, updated |
+| `overview`    | living  | one read of everything a machine needs from its owner; the core's own tab                |
+| `hypervisor`  | living  | the closed contract of what runs a virtual machine, and the proof of lockdown            |
+| `image`       | outline | the images a virtual machine is born from                                                |
+| `app`         | outline | the software installed on a machine, by the method its store entry names                 |
+| `setup`       | outline | the first run on a machine                                                               |
 
 ## Owns
 

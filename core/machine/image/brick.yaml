@@ -1,5 +1,5 @@
 brick: image
-purpose: 'The images a virtual machine is born from, fetched by digest, kept and removed.'
+purpose: 'The images a virtual machine is born from, fetched or built from a base by digest, kept and removed.'
 status: living
 language: go
 needs:
@@ -14,9 +14,8 @@ publishes:
         - images.list
         - images.show
         - images.update
-        - images.delete
-    owed:
         - images.build
+        - images.delete
     far:
         - images.list
         - images.show
@@ -46,7 +45,15 @@ publishes:
     refuses:
         images.list: [image.released, image.host-failed]
         images.show: [image.no-image, image.released, image.host-failed]
-        images.build: []
+        images.build:
+            [
+                image.no-recipe,
+                image.unpinned,
+                image.build-failed,
+                image.running,
+                image.released,
+                image.host-failed,
+            ]
         images.update: [image.no-image, image.running, image.released, image.host-failed]
         images.delete: [image.no-image, image.running, image.released, image.host-failed]
     questions:
