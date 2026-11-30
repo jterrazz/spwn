@@ -54,11 +54,12 @@ var admin = func() extension.Key {
 var tools = extension.KeyOf("tools", func(context.Context, extension.Machine, []any) ([]extension.Step, error) { return nil, nil })
 
 // value: the port of root of the proofs: it keeps what it was asked, refuses a plan that installs `refuse`, and
-// cannot give back the rights of one that installed `keep`.
+// cannot give back the rights of one that installed `keep`. Told to, it acts the moment it authorizes.
 type held struct {
-	asked [][]string
-	ran   []string
-	ended int
+	asked      [][]string
+	ran        []string
+	ended      int
+	authorized func()
 }
 
 func (h *held) port(context.Context, extension.Machine) (system.RootPort, error) { return h, nil }
@@ -71,6 +72,9 @@ func (h *held) Authorize(_ context.Context, admin []system.Admin) (system.Author
 	h.asked = append(h.asked, steps)
 	if slices.Contains(steps, "admin: install refuse as root (apt-get install refuse)") {
 		return nil, system.RootRefused.Of("the owner")
+	}
+	if h.authorized != nil {
+		h.authorized()
 	}
 	return h, nil
 }

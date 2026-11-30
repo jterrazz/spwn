@@ -52,11 +52,13 @@ var spaces = engine.Spaces{
 	Sections: []configuration.Section{machine.Section},
 	Parts: func(given engine.Given) []extension.Extension {
 		root := rooted(given.Made)
+		settings := setting.Compose(given.Files, given.Effects)
+		plugins := plugin.Compose(plugin.Given{Plugin: given.Plugin, Plugins: given.Plugins, Shelf: given.Shelf, Root: root, Escalates: system.Escalates, Confine: system.Confined})
 		return []extension.Extension{
 			overview.Compose(given.Needs, given.Briefs),
-			setting.Compose(given.Files, given.Effects),
-			machinefile.Compose(given.Files, given.Keys, root),
-			plugin.Compose(plugin.Given{Plugin: given.Plugin, Plugins: given.Plugins, Shelf: given.Shelf, Root: root, Escalates: system.Escalates, Confine: system.Confined}),
+			settings,
+			machinefile.Compose(given.Files, slices.Concat(given.Keys, plugins.Keys, settings.Keys), root),
+			plugins,
 		}
 	},
 	Declared: func(given engine.Given) engine.Declared {
@@ -70,7 +72,7 @@ var spaces = engine.Spaces{
 		for i, given := range reach.Pages {
 			shown[i] = machines.Page{ID: given.ID, Title: given.Title, Icon: given.Icon, Order: given.Order, Pattern: given.Pattern, Call: given.Call, Code: given.Code}
 		}
-		fleet, images := machine.Replaced(system.Programs(), reach.Variable, shown), image.Released()
+		fleet, images := machine.Replaced(system.Programs(), reach.Variable, shown, machine.OnAMac(reach.Values[machine.Section.Name])), image.Released()
 		if machine.Composes(reach.Values[machine.Section.Name]) {
 			open := opener(reach.Data)
 			fleet = machine.Own(open, reach.Shelf, reach.Now, shown, system.Guest, homed(reach.Home), image.Lockdown)

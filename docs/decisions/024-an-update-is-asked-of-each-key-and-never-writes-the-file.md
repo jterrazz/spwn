@@ -1,4 +1,4 @@
-# ADR-023: An update is asked of each key, and never writes the file
+# ADR-024: An update is asked of each key, and never writes the file
 
 **Status:** Proposed
 **Date:** 2026-11-30
@@ -13,7 +13,7 @@ The core knows no key by name: each key of a Machinefile is given by a part of t
 
 ## Decision
 
-- A key may answer an update: `Key.Update`, the steps that move the items its document lists as far as the document allows. Nil is a key with nothing that moves. The extension API rises to 27.
+- A key may answer an update: `Key.Update`, the steps that move the items its document lists as far as the document allows. Nil is a key with nothing that moves. The extension API rises to 29.
 - `machinefile update` is a call of `core/machine/machinefile`: it asks each owner of the apply part that answers, in the plan's order, and runs the steps as an apply runs a plan, shown with a digest, run only when given it back, a failure stopping its key and what waits on it, admin steps through the one port of root.
 - An update writes neither the owner's file nor the record of what was applied: what it moved is said in its answer.
 - `core/machine/provisioning` is removed; the legacy paths the migration map gave it go to `core/machine/machinefile`.

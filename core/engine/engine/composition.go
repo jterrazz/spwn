@@ -497,6 +497,9 @@ func over(source Configuration, clock Clock, world World, folder systemfiles.Fil
 	keys = append(keys, switches.Key())
 	for _, given := range extensions {
 		for _, key := range given.Keys {
+			if key.Prepare != nil {
+				return Core{}, host.Refused.Of("the key " + key.Name + " of " + given.Name + " carries out its own steps, which only a brick of the core does")
+			}
 			owned := func(plan func(own extension.Machine) ([]extension.Step, error), ctx context.Context, m extension.Machine) ([]extension.Step, error) {
 				own, err := open(given)(ctx, m.Name())
 				if err != nil {

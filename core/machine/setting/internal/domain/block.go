@@ -32,6 +32,7 @@ const (
 	Written Outcome = "written"
 	Already Outcome = "already as Spwn writes it"
 	Owners  Outcome = "left as the owner has it"
+	Deleted Outcome = "left out as the owner took it out"
 	Taken   Outcome = "taken back"
 	Absent  Outcome = "not there"
 )
@@ -80,8 +81,9 @@ func Find(text string, m Mark) (Found, error) {
 
 // invariant: a block is the only part of a file Spwn writes, and every byte outside its markers stays as it was. A
 // body ends its last line. A block that is there is replaced only when it holds what Spwn last wrote, `wrote`, and held
-// says Spwn wrote one: a block Spwn has no record of, or one the owner edited since, is his, and left. A block that is
-// not there lands at the end of the file, after a line end given to a last line that had none, and its end marker
+// says Spwn wrote one: a block Spwn has no record of, or one the owner edited since, is his, and left. A block held
+// says Spwn wrote that is no longer there was taken out by the owner, and stays out. A block that is not there and
+// never was lands at the end of the file, after a line end given to a last line that had none, and its end marker
 // always ends its own line, so nothing appended later is ever glued to it.
 func Put(text string, m Mark, body, wrote string, held bool) (string, Outcome, error) {
 	body = ended(body)
@@ -97,6 +99,9 @@ func Put(text string, m Mark, body, wrote string, held bool) (string, Outcome, e
 			return text, Owners, nil
 		}
 		return text[:found.From] + m.start() + "\n" + body + m.end() + "\n" + text[found.To:], Written, nil
+	}
+	if held {
+		return text, Deleted, nil
 	}
 	if text != "" && !strings.HasSuffix(text, "\n") {
 		text += "\n"

@@ -160,6 +160,19 @@ func TestAnEffectThatClaimsRootIsRefused(t *testing.T) {
 	}
 }
 
+// invariant: only a brick of the core carries out its own steps: an extension whose key would is refused when the
+// program is composed, so every step of an extension's key runs through the core, one by one.
+func TestAnExtensionsKeyThatCarriesItsOwnStepsIsRefused(t *testing.T) {
+	carrier := climber()
+	carrier.Keys = []extension.Key{extension.PreparedOf("carry", func(words []string) []string { return words }, func(context.Context, extension.Machine, *[]string, []string) (extension.Prepared, error) {
+		return extension.Prepared{}, nil
+	})}
+	_, err := engine.Over(fake.Configuration{}, &fake.Clock{}, engine.World{Project: t.TempDir()}, engine.Spaces{}, carrier)
+	if err == nil || !strings.Contains(err.Error(), "the key carry of climber carries out its own steps, which only a brick of the core does") {
+		t.Errorf("an extension's key that carries its own steps: %v", err)
+	}
+}
+
 // value: a port of root that writes what it was asked: each plan's steps, each command run, each end, and how many
 // times it was asked to authorize.
 type port struct {

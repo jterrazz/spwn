@@ -91,50 +91,9 @@ func (p Plugins) Install(ctx context.Context, machine extension.Machine, in cont
 	if err != nil {
 		return contract.Changed{}, err
 	}
-	read, err := p.read(ctx, machine, strings.Fields(in.Plugins), true)
+	acts, begun, _, err := p.installs(ctx, machine, records, strings.Fields(in.Plugins), strings.Fields(in.Plugins))
 	if err != nil {
 		return contract.Changed{}, err
-	}
-	named := strings.Fields(in.Plugins)
-	var acts []act
-	var begun []contract.Install
-	for _, one := range read {
-		if !one.app {
-			continue
-		}
-		source, way := domain.Source(*one.manifest.App), domain.Way(one.method)
-		fetched, digest := "", ""
-		if way == "script" && one.method.Script.Run == "" {
-			fetched, digest, err = p.fetch(ctx, machine, one.name, one.method.Script.URL)
-			if err != nil {
-				return contract.Changed{}, err
-			}
-		}
-		at := slices.IndexFunc(records, func(r contract.Install) bool { return r.Plugin == one.name })
-		switch {
-		case at >= 0 && records[at].Source == source && records[at].Body == digest:
-			continue
-		case at >= 0 && !slices.Contains(named, one.name):
-			return contract.Changed{}, contract.SourceChanged.Of(one.name)
-		case at >= 0 && records[at].Way != way:
-			return contract.Changed{}, contract.SourceChanged.Of(one.name + ": it now installs by " + way)
-		}
-		for _, s := range domain.Installs(one.name, *one.manifest.App, one.method, fetched) {
-			acts = append(acts, act{plugin: one.name, step: s, fetched: fetched != ""})
-		}
-		if way == "script" {
-			begun = append(begun, contract.Install{Machine: machine.Name(), Plugin: one.name, Way: way, Names: []string{domain.Asked(*one.method.Script)}, Added: []string{}, Source: source, Body: digest})
-		} else if names := domain.Names(one.method); len(names) > 0 {
-			held, err := p.held(ctx, machine, way)
-			if err != nil {
-				return contract.Changed{}, err
-			}
-			record := domain.Begin(one.name, names, held)
-			if at >= 0 {
-				record = domain.Again(domain.Record{Plugin: one.name, Names: records[at].Names, Added: records[at].Added}, record)
-			}
-			begun = append(begun, contract.Install{Machine: machine.Name(), Plugin: one.name, Way: way, Names: record.Names, Added: record.Added, Source: source})
-		}
 	}
 	if err := asked(ctx, acts); err != nil {
 		return contract.Changed{}, err
@@ -149,6 +108,60 @@ func (p Plugins) Install(ctx context.Context, machine extension.Machine, in cont
 		ran = err
 	}
 	return changed, ran
+}
+
+// invariant: the steps of an install of the plugins wanted and of what they require, each after what it requires, and
+// the record each begins, read against the records of the machine: a recorded plugin whose app or fetched body is the
+// one it ran plans nothing, and one whose app or body changed since refuses the whole plan unless named holds it. The
+// names answered last are every plugin read, the ones required included.
+func (p Plugins) installs(ctx context.Context, machine extension.Machine, records []contract.Install, wanted, named []string) ([]act, []contract.Install, []string, error) {
+	read, err := p.read(ctx, machine, wanted, true)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	var acts []act
+	var begun []contract.Install
+	var needed []string
+	for _, one := range read {
+		needed = append(needed, one.name)
+		if !one.app {
+			continue
+		}
+		source, way := domain.Source(*one.manifest.App), domain.Way(one.method)
+		fetched, digest := "", ""
+		if way == "script" && one.method.Script.Run == "" {
+			fetched, digest, err = p.fetch(ctx, machine, one.name, one.method.Script.URL)
+			if err != nil {
+				return nil, nil, nil, err
+			}
+		}
+		at := slices.IndexFunc(records, func(r contract.Install) bool { return r.Plugin == one.name })
+		switch {
+		case at >= 0 && records[at].Source == source && records[at].Body == digest:
+			continue
+		case at >= 0 && !slices.Contains(named, one.name):
+			return nil, nil, nil, contract.SourceChanged.Of(one.name)
+		case at >= 0 && records[at].Way != way:
+			return nil, nil, nil, contract.SourceChanged.Of(one.name + ": it now installs by " + way)
+		}
+		for _, s := range domain.Installs(one.name, *one.manifest.App, one.method, fetched) {
+			acts = append(acts, act{plugin: one.name, step: s, fetched: fetched != ""})
+		}
+		if way == "script" {
+			begun = append(begun, contract.Install{Machine: machine.Name(), Plugin: one.name, Way: way, Names: []string{domain.Asked(*one.method.Script)}, Added: []string{}, Source: source, Body: digest})
+		} else if names := domain.Names(one.method); len(names) > 0 {
+			held, err := p.held(ctx, machine, way)
+			if err != nil {
+				return nil, nil, nil, err
+			}
+			record := domain.Begin(one.name, names, held)
+			if at >= 0 {
+				record = domain.Again(domain.Record{Plugin: one.name, Names: records[at].Names, Added: records[at].Added}, record)
+			}
+			begun = append(begun, contract.Install{Machine: machine.Name(), Plugin: one.name, Way: way, Names: record.Names, Added: record.Added, Source: source})
+		}
+	}
+	return acts, begun, needed, nil
 }
 
 // invariant: an update runs the manager of each record again, for the names it holds, and keeps its record as it is;
@@ -201,17 +214,37 @@ func (p Plugins) Remove(ctx context.Context, machine extension.Machine, in contr
 	if err != nil {
 		return contract.Changed{}, err
 	}
+	for _, name := range strings.Fields(in.Plugins) {
+		if !slices.ContainsFunc(records, func(r contract.Install) bool { return r.Plugin == name }) {
+			return contract.Changed{}, contract.NotInstalled.Of(name)
+		}
+	}
+	acts, removing, err := p.removals(ctx, machine, records, strings.Fields(in.Plugins))
+	if err != nil {
+		return contract.Changed{}, err
+	}
+	changed, ran := p.run(ctx, machine, acts)
+	if err := p.settle(ctx, machine, removing, true, finished(acts, changed)); err != nil && ran == nil {
+		ran = err
+	}
+	return changed, ran
+}
+
+// invariant: the steps that take back the plugins named that a record of the machine holds, each bounded by its
+// record and read against the manager's simulation first, and the records they settle; a plugin no record holds is
+// left out, since nothing says Spwn installed it.
+func (p Plugins) removals(ctx context.Context, machine extension.Machine, records []contract.Install, names []string) ([]act, []contract.Install, error) {
 	var acts []act
 	var removing []contract.Install
-	for _, name := range strings.Fields(in.Plugins) {
+	for _, name := range names {
 		at := slices.IndexFunc(records, func(r contract.Install) bool { return r.Plugin == name })
 		if at < 0 {
-			return contract.Changed{}, contract.NotInstalled.Of(name)
+			continue
 		}
 		record := records[at]
 		held, err := p.held(ctx, machine, record.Way)
 		if err != nil {
-			return contract.Changed{}, err
+			return nil, nil, err
 		}
 		var others []domain.Record
 		for _, other := range records {
@@ -228,10 +261,10 @@ func (p Plugins) Remove(ctx context.Context, machine extension.Machine, in contr
 		if simulation := domain.Simulation(record.Way, taken); simulation != nil {
 			ran, err := machine.Run(ctx, simulation...)
 			if err != nil || ran.Exit != 0 {
-				return contract.Changed{}, contract.StepFailed.Of(fmt.Sprintf("%s: %s (exit %d)", name, strings.Join(simulation, " "), ran.Exit))
+				return nil, nil, contract.StepFailed.Of(fmt.Sprintf("%s: %s (exit %d)", name, strings.Join(simulation, " "), ran.Exit))
 			}
 			if wider := domain.Widened(ran.Output, taken); len(wider) > 0 {
-				return contract.Changed{}, contract.Widens.Of(name + ": " + strings.Join(wider, ", "))
+				return nil, nil, contract.Widens.Of(name + ": " + strings.Join(wider, ", "))
 			}
 		}
 		root := false
@@ -243,11 +276,7 @@ func (p Plugins) Remove(ctx context.Context, machine extension.Machine, in contr
 		}
 		removing = append(removing, record)
 	}
-	changed, ran := p.run(ctx, machine, acts)
-	if err := p.settle(ctx, machine, removing, true, finished(acts, changed)); err != nil && ran == nil {
-		ran = err
-	}
-	return changed, ran
+	return acts, removing, nil
 }
 
 // invariant: a move installs the plugin by the method of the manager named before its old copy is removed, and the
@@ -551,12 +580,21 @@ func (p Plugins) run(ctx context.Context, machine extension.Machine, acts []act)
 			}
 		}()
 	}
+	return p.carry(ctx, machine, acts, mac, func(ctx context.Context, admin step.Step) (extension.Ran, error) {
+		done, err := authorized.Run(ctx, command(admin))
+		return extension.Ran{Output: done.Output, Exit: done.Exit}, err
+	})
+}
+
+// invariant: the steps run in order, an admin step through root alone and on a Mac a script confined, and the first
+// that does not succeed stops the rest; what ran is answered with the failure.
+func (p Plugins) carry(ctx context.Context, machine extension.Machine, acts []act, mac bool, root extension.AsRoot) (contract.Changed, error) {
+	changed := contract.Changed{Machine: machine.Name(), Steps: []contract.Done{}}
 	for _, a := range acts {
 		var ran extension.Ran
 		var failed error
 		if a.step.Root() {
-			done, err := authorized.Run(ctx, command(a.step))
-			ran, failed = extension.Ran{Output: done.Output, Exit: done.Exit}, err
+			ran, failed = root(ctx, a.step)
 		} else if mac && confined(a) {
 			ran, failed = machine.Run(ctx, p.Confine(a.step.Run())...)
 		} else {

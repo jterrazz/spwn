@@ -60,6 +60,7 @@ func TestEveryDeclaredOutcomeOfSetting(t *testing.T) {
 		"dev":  {},
 		"box":  {".motd": "# >>> spwn setting motd >>>\nhis\n"},
 		"cell": {".motd": "# >>> spwn setting motd >>>\nhi\n# <<< spwn setting motd <<<\n"},
+		"nook": {".motd": "# the owner's greeting\n"},
 	})
 	kept, unkept := setting.Over(store, store, homes, given), setting.Over(store, full{}, homes, given)
 	dev := extensiontest.NewMachine("dev", kept).On(systems.Ubuntu().With(paint(), strip()))
@@ -68,7 +69,8 @@ func TestEveryDeclaredOutcomeOfSetting(t *testing.T) {
 	lab := extensiontest.NewMachine("lab", kept).On(papered)
 	onFull := extensiontest.NewMachine("dev", unkept)
 	box, cell, here := extensiontest.NewMachine("box", kept), extensiontest.NewMachine("cell", kept), extensiontest.NewMachine(extension.ThisMac, kept)
-	for _, held := range []string{"box", "lab"} {
+	nook := extensiontest.NewMachine("nook", kept)
+	for _, held := range []string{"box", "lab", "nook"} {
 		if err := store.Set(held, "motd", "hi"); err != nil {
 			t.Fatal(err)
 		}
@@ -85,6 +87,7 @@ func TestEveryDeclaredOutcomeOfSetting(t *testing.T) {
 		{"settings.unset", "settings.damaged-block", box, []string{"settings", "unset", "--on", "box", "motd"}, 2, "",
 			"settings.damaged-block: motd: .motd: the block setting motd is damaged: its start at line 1 never ends"},
 		{"settings.set", "settings.owners-block", cell, []string{"settings", "set", "--on", "cell", "motd", "hey"}, 2, "", "settings.owners-block: motd: .motd"},
+		{"settings.set", "settings.deleted-block", nook, []string{"settings", "set", "--on", "nook", "motd", "hey"}, 2, "", "settings.deleted-block: motd: .motd"},
 		{"settings.set", "settings.no-home", lab, []string{"settings", "set", "--on", "lab", "motd", "hi"}, 1, "", "settings.no-home: motd on lab: no door reaches this home"},
 		{"settings.unset", "settings.no-home", lab, []string{"settings", "unset", "--on", "lab", "motd"}, 1, "", "settings.no-home: motd on lab: no door reaches this home"},
 		{"settings.set", "settings.not-here-yet", here, []string{"settings", "set", "--on", extension.ThisMac, "motd", "hi"}, 2, "", "settings.not-here-yet: motd"},
