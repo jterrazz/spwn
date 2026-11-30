@@ -153,6 +153,24 @@ func TestAFlagHeldByAPointerTellsGivenEmptyFromNotGiven(t *testing.T) {
 	byLetter[struct {
 		All *string `json:"all" call:"switch"`
 	}]{"a switch held by a pointer"}.bound(t)
+	byLetter[struct {
+		Name *string `json:"name" call:"argument,optional"`
+	}]{"an argument that may be left out held by a pointer"}.bound(t)
+}
+
+// invariant: a plan that reads what is asks a call that has no plan and is answered; asked while planning, the
+// same call is refused, since it has no plan to say.
+func TestAPlanReadsWhatIsThroughACallWithNoPlan(t *testing.T) {
+	router := &call.Router{}
+	router.List(greeter(nil))
+	planning := call.Planning(context.Background())
+	if _, err := call.Ask(planning, router, greet, greetInput{Name: "ada"}); err == nil {
+		t.Error("a call with no plan answered while planning")
+	}
+	read, err := call.Ask(call.Reading(planning), router, greet, greetInput{Name: "ada"})
+	if err != nil || read.Text != "hello ada" || call.IsPlanning(call.Reading(planning)) {
+		t.Errorf("read while planning: %+v, %v", read, err)
+	}
 }
 
 func TestADeclarationNothingCanBeDerivedFromIsRefusedAtComposition(t *testing.T) {
@@ -165,6 +183,34 @@ func TestADeclarationNothingCanBeDerivedFromIsRefusedAtComposition(t *testing.T)
 		}
 	}()
 	call.Bind(call.Declaration[counted, greeting]{Name: "specimen.count"}, func(context.Context, counted) (greeting, error) {
+		return greeting{}, nil
+	})
+}
+
+// invariant: an argument may be left out only at the end: one that is required after one that may be left out is
+// refused at composition, so a command never reads the second word as the first.
+func TestOnlyTheLastArgumentsMayBeLeftOut(t *testing.T) {
+	type copied struct {
+		From string `json:"from" call:"argument"`
+		To   string `json:"to" call:"argument,optional"`
+	}
+	meta := call.Bind(call.Declaration[copied, greeting]{Name: "specimen.copy"}, func(context.Context, copied) (greeting, error) {
+		return greeting{}, nil
+	}).Meta()
+	want := []call.Input{{Name: "from", Argument: true}, {Name: "to", Argument: true, Optional: true}}
+	if !reflect.DeepEqual(meta.Inputs, want) {
+		t.Errorf("got %+v, want %+v", meta.Inputs, want)
+	}
+	type misplaced struct {
+		From string `json:"from" call:"argument,optional"`
+		To   string `json:"to" call:"argument"`
+	}
+	defer func() {
+		if recover() == nil {
+			t.Error("a required argument after one that may be left out was bound")
+		}
+	}()
+	call.Bind(call.Declaration[misplaced, greeting]{Name: "specimen.misplaced"}, func(context.Context, misplaced) (greeting, error) {
 		return greeting{}, nil
 	})
 }

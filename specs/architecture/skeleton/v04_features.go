@@ -19,7 +19,7 @@ func (t Tree) features() []string {
 		var entry struct {
 			Provides []string `yaml:"provides"`
 		}
-		raw, _ := fs.ReadFile(t.FS, entryPath+"/entry.yaml")
+		raw, _ := fs.ReadFile(t.FS, entryPath+".yaml")
 		_ = decodeLoose(raw, &entry)
 		for _, name := range append(entry.Provides, path.Base(entryPath)) {
 			had[name] = entryPath

@@ -11,6 +11,10 @@ type Step struct {
 	Does string `json:"does"`
 	// value: the command the core runs on the machine once approved, word by word.
 	Run []string `json:"run"`
+	// value: the step's claim to be an admin step, which runs as root. A claim alone grants nothing: it holds only
+	// where the manifest of its plugin says `needs: sudo`, and is refused everywhere else. A plan names each admin
+	// step and its command before any step runs, and asks for the rights once.
+	Root bool `json:"root,omitempty"`
 }
 
 // value: what a plugin of the store does that its document cannot say: the steps a value takes, and the steps that
@@ -24,6 +28,10 @@ type Effect struct {
 	Set func(value string) ([]Step, error)
 	// invariant: never empty: the steps that take the setting back, whatever value it had.
 	Undo []Step
+	// value: every file its steps and its undo may change, each a path from the home of the user they run as, or
+	// from the root when it opens with `/`. A file they change that is not here is refused by the proof of the
+	// effect.
+	Files []string
 }
 
 var named = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)

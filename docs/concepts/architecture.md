@@ -20,7 +20,7 @@ app/ ── extensions.go ── the only file that names an extension
     ├── core/kernel       call · failure · confirmation · configuration · effect · schema · command · generator
     ├── core/plugin       THE API OF A PLUGIN: Document{app, settings, skills, service, permissions, requires, provides, internal}, Effect
     │        ▲  a plugin is a manifest of it; store.go lists the few that hold an effect, written with it alone
-    ├── store/            images · plugins · kits · templates: four sizes that nest, each a document
+    ├── store/            images · plugins · packs · templates: four sizes that nest, each one file
     └── primitives/       board · spec       (stand alone: the kernel and nothing else)
 ```
 
@@ -58,7 +58,7 @@ Two things stand on it and are outlines. Between two devices, `core/kernel/chann
 | the whole API                             | `core/extension/extension.go`                       |
 | the whole manifest of a plugin            | `core/plugin/manifest.go`                           |
 | how a document is described and refused   | `core/kernel/schema/README.md`                      |
-| what the program asks of a machine        | `core/engine/permissions/composition.go`            |
+| what the program asks of its Mac          | `core/engine/permissions/composition.go`            |
 | what an extension looks like              | `extensions/accounts/extension.go`                  |
 | the same form on another shape            | `extensions/storage/extension.go`                   |
 | an extension on the clock, with a history | `extensions/activity/extension.go`                  |

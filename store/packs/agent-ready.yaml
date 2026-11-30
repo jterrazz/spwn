@@ -1,0 +1,6 @@
+kind: pack
+summary: 'What a machine needs before an agent works on it; illustrative, to show the shape of a plugin pack.'
+plugins:
+    - '@spwn/git'
+    - '@spwn/git-signing'
+    - '@spwn/agent-browser'

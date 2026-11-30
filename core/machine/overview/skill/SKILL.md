@@ -11,7 +11,7 @@ Every command takes `--json` to answer a document; a failure carries its code, i
 
 ## overview read
 
-Read everything a machine needs from its owner, each finding with its repair.
+Read everything a machine needs from its owner, ranked, each need with its repair, and the line each page says of it.
 
 ```sh
 spwn-next overview read dev

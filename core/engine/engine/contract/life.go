@@ -39,8 +39,8 @@ var MachinesUnread = failure.Mode{
 var MachineKept = failure.Mode{
 	Code:   "engine.machine-kept",
 	Type:   failure.Refused,
-	When:   "another program runs this machine and keeps it, so it was not stopped and Spwn stays open",
-	Repair: "stop it from the program that runs it, or quit without --stop-machines",
+	When:   "this machine is still run by the released Spwn, so it was not stopped and Spwn stays open",
+	Repair: "stop it from the released Spwn, which runs it, or quit without --stop-machines",
 }
 
 var QuitOf = call.Declaration[QuitInput, Quit]{

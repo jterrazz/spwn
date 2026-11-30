@@ -1,0 +1,13 @@
+description: the bare noun `machines` is `machines list`, and answers what it answers
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: machines list --json
+      exit: 0
+      stdout: |
+          {"data":{"machines":[]},"citation":null}
+    - command: machines --json
+      exit: 0
+      stdout: |
+          {"data":{"machines":[]},"citation":null}

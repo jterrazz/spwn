@@ -1,8 +1,0 @@
-kind: sign-in
-name: gh
-label: GitHub
-who: [gh, api, user, --jq, .login]
-signed-out: { exit: 4 }
-expired: { exit: 1, says: 'HTTP 401' }
-sign-in: [gh, auth, login, --web]
-sign-out: [gh, auth, logout]

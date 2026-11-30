@@ -18,9 +18,9 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Remove this automation?',
     },
     'devices.forget': {
-        detail: 'The pairing with the Mac is removed.',
+        detail: 'Its pairing with this Mac is removed; nothing is deleted on the device.',
         loses: 'Its access to this Mac, until it is paired again.',
-        title: 'Forget this Mac?',
+        title: 'Forget this device?',
     },
     'engine.quit': {
         detail: 'The program stops, and its machines stop with it only when that is asked.',
@@ -98,9 +98,9 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Delete this skill?',
     },
     'sources.remove': {
-        detail: 'The source is removed from the library.',
-        loses: 'The entries only it gave.',
-        title: 'Remove this source?',
+        detail: 'This Mac no longer follows the source; nothing is deleted, and every file of yours that names it is said.',
+        loses: 'The files the source alone gives.',
+        title: 'Stop following this source?',
     },
     'storage.erase': {
         detail: 'What the plugin keeps on the machine is deleted.',

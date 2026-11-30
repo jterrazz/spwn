@@ -1,5 +1,8 @@
 brick: hypervisor
 purpose: 'The contract of what runs a virtual machine, below images and machines.'
-status: outline
+status: living
 language: go
-needs: []
+needs:
+    - core/kernel/configuration
+    - core/kernel/failure
+    - core/engine/system

@@ -10,6 +10,12 @@ programs/du/cases/one-block.spec.yaml
 programs/gh/cases/refused.spec.yaml
 programs/gh/cases/signed-out.spec.yaml
 programs/git/cases/add-into-its-section.spec.yaml
+programs/git/cases/clone-onto-a-held-folder.spec.yaml
+programs/git/cases/clone-over-ext.spec.yaml
+programs/git/cases/clone-over-file.spec.yaml
+programs/git/cases/fetch-outside-a-copy.spec.yaml
+programs/git/cases/fetch-over-ext.spec.yaml
+programs/git/cases/fetch-over-file.spec.yaml
 programs/git/cases/file-without-folder.spec.yaml
 programs/git/cases/include-from-home.spec.yaml
 programs/git/cases/include-if.spec.yaml
@@ -52,6 +58,7 @@ programs/tart/cases/list-sorted.spec.yaml
 programs/tart/cases/rename-of-none.spec.yaml
 programs/tart/cases/rename-onto-a-taken-name.spec.yaml
 programs/tart/cases/rename-then-list.spec.yaml
+programs/tart/cases/run-bridged-of-none.spec.yaml
 programs/tart/cases/run-of-none.spec.yaml
 programs/tart/cases/stop-of-a-stopped-machine.spec.yaml
 programs/tart/cases/stop-of-none.spec.yaml

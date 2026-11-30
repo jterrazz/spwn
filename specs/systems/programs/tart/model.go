@@ -15,9 +15,16 @@ import (
 // value: where `tart` keeps its machines: the folder its own variable names, which a case points under the home, one
 // folder per machine holding its configuration, its disk and its firmware store.
 const (
-	root   = ".tart/vms/"
+	Home   = ".tart"
+	root   = Home + "/vms/"
 	config = "config.json"
 )
+
+// value: where a guest of that name is laid under the home, by the file that makes it a machine of `tart`: the folder
+// a case's TART_HOME names stands for any folder a TART_HOME names.
+func Laid(name string) string {
+	return root + name + "/" + config
+}
 
 // value: the release whose answers the cases are, as `tart --version` prints it.
 const version = "2.42.0"
@@ -42,6 +49,7 @@ func Model() program.Model {
 			{Shape: "rename <from> <to>", Answer: rename},
 			{Shape: "delete <name>", Answer: remove},
 			{Shape: "run --no-graphics <name>", Answer: run},
+			{Shape: "run --no-graphics --net-bridged <interface> <name>", Answer: run},
 			{Shape: "ip <name>", Answer: address("")},
 			{Shape: "ip <name> --wait <seconds>", Answer: address("")},
 			{Shape: "ip <name> --resolver arp", Answer: address(arp)},

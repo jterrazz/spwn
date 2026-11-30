@@ -18,3 +18,7 @@ core/machine/machine/internal/infrastructure/tart/home.go: names "TART_HOME", wh
 app/engine/hypervisor.go: names "TART_HOME", which the released engine owns: the engine of this tree shares nothing with it
 -- the hypervisor's folder in a home --
 core/machine/machine/internal/infrastructure/tart/home.go: names ".tart", which the released engine owns: the engine of this tree shares nothing with it
+-- the hypervisor's home named by a second file of its adapter --
+core/machine/hypervisor/internal/infrastructure/tart/run.go: names "TART_HOME", which the released engine owns: the engine of this tree shares nothing with it
+-- the one file that sets the hypervisor's home, pointing it at the folder in a home --
+core/machine/hypervisor/internal/infrastructure/tart/home.go: names ".tart", which the released engine owns: the engine of this tree shares nothing with it

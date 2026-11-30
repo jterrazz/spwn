@@ -1,0 +1,167 @@
+package specs_test
+
+import (
+	"context"
+	"errors"
+	"runtime"
+	"strings"
+	"testing"
+
+	systemcontract "spwn.sh/core/engine/system/contract"
+	systemfake "spwn.sh/core/engine/system/specs/fake"
+	"spwn.sh/core/kernel/failure"
+	"spwn.sh/core/machine/hypervisor"
+	"spwn.sh/core/machine/hypervisor/contract"
+	"spwn.sh/core/machine/hypervisor/internal/infrastructure/tart"
+)
+
+// value: the first bytes of a program of each system the engine runs on, and of a script.
+var (
+	macho  = []byte{0xcf, 0xfa, 0xed, 0xfe}
+	elf    = []byte{0x7f, 'E', 'L', 'F'}
+	script = []byte("#!/b")
+)
+
+func here() []byte {
+	if runtime.GOOS == "darwin" {
+		return macho
+	}
+	return elf
+}
+
+// value: the engine's own `tart` as the door reads it at its place: a program of this system that only its owner, the
+// engine's account, can change, one file of one folder.
+func ownTart() systemcontract.Installed {
+	return systemcontract.Installed{
+		Path: binary, Owner: systemcontract.Self, Permissions: 0o755, Head: here(),
+		File: systemcontract.Identity{Device: 1, Inode: 42}, Folder: systemcontract.Identity{Device: 1, Inode: 41},
+	}
+}
+
+// value: a computer on which the engine's own `tart` is in its folder of data.
+func owned() systemfake.Installs {
+	return systemfake.Installs{binary: ownTart()}
+}
+
+func codeOf(err error) string {
+	var known *failure.Error
+	if errors.As(err, &known) {
+		return string(known.Mode.Code)
+	}
+	return ""
+}
+
+// invariant: a `tart` on the PATH, as the released Spwn's script that forces TART_HOME to its own folder of machines,
+// is never run, and neither is one Homebrew installed: with no `tart` of the engine's own, nothing is
+// composed and nothing runs; with one, every run is of that one, by its absolute path inside the engine's own folder of
+// data.
+func TestTartIsNeverLookedForOnAPath(t *testing.T) {
+	shim, homebrew := "/proof/someone/.local/bin/tart", "/opt/homebrew/bin/tart"
+	runner := &systemfake.Runner{Programs: map[string]systemfake.Program{shim: {Says: "[]"}, homebrew: {Says: "[]"}, binary: {Says: "[]"}}}
+	installed := ownTart()
+	installed.Path = homebrew
+	if _, err := hypervisor.Tart(context.Background(), runner, systemfake.Installs{homebrew: installed}, data); codeOf(err) != string(contract.TartMissing.Code) {
+		t.Fatalf("Tart with only a tart of Homebrew = %v; want %s", err, string(contract.TartMissing.Code))
+	}
+	if asked := runner.Asked(); len(asked) != 0 {
+		t.Fatalf("asked %v with no tart of the engine's own; want nothing run", asked)
+	}
+	technology, err := hypervisor.Tart(context.Background(), runner, owned(), data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := technology.Guests(context.Background()); err != nil {
+		t.Fatalf("Guests = %v; want the engine's own tart asked", err)
+	}
+	for _, command := range runner.Asked() {
+		if command.Program != binary || strings.Contains(strings.Join(command.Env, " "), "/.local/bin") {
+			t.Errorf("ran %s handed %v; want %s alone, handed no folder of an account", command.Program, command.Env, binary)
+		}
+	}
+	if _, err := tart.New(runner, data, "tart"); codeOf(err) != string(contract.TartUntrusted.Code) {
+		t.Fatalf("New with a bare name = %v; want %s", err, string(contract.TartUntrusted.Code))
+	}
+}
+
+// invariant: the engine's own `tart` is the file at its place, no link: it is taken only when it is a program of the
+// system it runs on, owned by the engine's account, never by root or another, and writable by no one else;
+// anything else is refused, and nothing there is missing.
+func TestOnlyAProgramOfTheSystemThatOnlyTheEnginesAccountCanChangeIsTart(t *testing.T) {
+	if place := tart.Place(data); place != binary {
+		t.Fatalf("Place(%s) = %s; want %s, as the released Spwn keeps its own", data, place, binary)
+	}
+	with := func(change func(*systemcontract.Installed)) systemfake.Installs {
+		installed := ownTart()
+		installed.Head = macho
+		change(&installed)
+		return systemfake.Installs{binary: installed}
+	}
+	for _, c := range []struct {
+		name     string
+		on       string
+		installs systemfake.Installs
+		want     string
+	}{
+		{"a Mach-O program of the engine's account", "darwin", with(func(*systemcontract.Installed) {}), binary},
+		{"a universal program", "darwin", with(func(i *systemcontract.Installed) { i.Head = []byte{0xca, 0xfe, 0xba, 0xbe} }), binary},
+		{"an ELF program on Linux", "linux", with(func(i *systemcontract.Installed) { i.Head = elf }), binary},
+		{"one of root", "darwin", with(func(i *systemcontract.Installed) { i.Owner = systemcontract.Root }), string(contract.TartUntrusted.Code)},
+		{"a link to a program elsewhere", "darwin", with(func(i *systemcontract.Installed) { i.Path = "/opt/homebrew/Cellar/tart/2.30.0/bin/tart" }), string(contract.TartUntrusted.Code)},
+		{"a script at the place", "darwin", with(func(i *systemcontract.Installed) { i.Head = script }), string(contract.TartUntrusted.Code)},
+		{"a script whose first line is short", "darwin", with(func(i *systemcontract.Installed) { i.Head = []byte("#!") }), string(contract.TartUntrusted.Code)},
+		{"a program of another system", "darwin", with(func(i *systemcontract.Installed) { i.Head = elf }), string(contract.TartUntrusted.Code)},
+		{"a Mach-O on Linux", "linux", with(func(*systemcontract.Installed) {}), string(contract.TartUntrusted.Code)},
+		{"an empty file", "darwin", with(func(i *systemcontract.Installed) { i.Head = nil }), string(contract.TartUntrusted.Code)},
+		{"one its group can write", "darwin", with(func(i *systemcontract.Installed) { i.Permissions = 0o775 }), string(contract.TartUntrusted.Code)},
+		{"one anyone can write", "darwin", with(func(i *systemcontract.Installed) { i.Permissions = 0o757 }), string(contract.TartUntrusted.Code)},
+		{"one of another account", "darwin", with(func(i *systemcontract.Installed) { i.Owner = systemcontract.Other }), string(contract.TartUntrusted.Code)},
+		{"one no one can run", "darwin", with(func(i *systemcontract.Installed) { i.Permissions = 0o644 }), string(contract.TartUntrusted.Code)},
+		{"nothing installed", "darwin", systemfake.Installs{}, string(contract.TartMissing.Code)},
+	} {
+		found, err := tart.Find(context.Background(), c.installs, c.on, binary)
+		got := found.Path
+		if err != nil {
+			got = codeOf(err)
+		}
+		if got != c.want {
+			t.Errorf("%s: Find = %q, %v; want %q", c.name, got, err, c.want)
+		}
+	}
+}
+
+// invariant: every run of the engine's own `tart` is held to the file the engine read: the file, or its folder,
+// replaced since, by device or inode, or the file made writable by others or taken away, refuses the run before it
+// is made, and nothing is run.
+func TestEveryRunOfTheEnginesOwnTartIsOfTheFileItRead(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		change func(systemfake.Installs)
+		want   string
+	}{
+		{"the file replaced", func(i systemfake.Installs) { now := i[binary]; now.File.Inode++; i[binary] = now }, string(contract.TartUntrusted.Code)},
+		{"the file on another device", func(i systemfake.Installs) { now := i[binary]; now.File.Device++; i[binary] = now }, string(contract.TartUntrusted.Code)},
+		{"its folder replaced", func(i systemfake.Installs) { now := i[binary]; now.Folder.Inode++; i[binary] = now }, string(contract.TartUntrusted.Code)},
+		{"the file made writable by its group", func(i systemfake.Installs) { now := i[binary]; now.Permissions = 0o775; i[binary] = now }, string(contract.TartUntrusted.Code)},
+		{"the file taken away", func(i systemfake.Installs) { delete(i, binary) }, string(contract.TartMissing.Code)},
+	} {
+		installs := owned()
+		runner := &systemfake.Runner{Programs: map[string]systemfake.Program{binary: {Says: "[]"}}}
+		technology, err := tart.Own(context.Background(), runner, installs, data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := technology.Guests(context.Background()); err != nil {
+			t.Fatalf("%s: Guests before the change = %v; want the file the engine read run", c.name, err)
+		}
+		c.change(installs)
+		if _, err := technology.Guests(context.Background()); codeOf(err) != c.want {
+			t.Errorf("%s: Guests = %v; want %s", c.name, err, c.want)
+		}
+		if err := technology.Stop(context.Background(), "dev"); codeOf(err) != c.want {
+			t.Errorf("%s: Stop = %v; want %s", c.name, err, c.want)
+		}
+		if asked := runner.Asked(); len(asked) != 1 {
+			t.Errorf("%s: ran %v; want the one run before the change", c.name, asked)
+		}
+	}
+}
