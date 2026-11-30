@@ -18,9 +18,9 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Remove this automation?',
     },
     'devices.forget': {
-        detail: 'The pairing with the Mac is removed.',
+        detail: 'Its pairing with this Mac is removed; nothing is deleted on the device.',
         loses: 'Its access to this Mac, until it is paired again.',
-        title: 'Forget this Mac?',
+        title: 'Forget this device?',
     },
     'engine.quit': {
         detail: 'The program stops, and its machines stop with it only when that is asked.',

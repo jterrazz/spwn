@@ -1,0 +1,117 @@
+package command_test
+
+import (
+	"context"
+	"strings"
+	"testing"
+
+	"spwn.sh/core/kernel/call"
+	"spwn.sh/core/kernel/command"
+	"spwn.sh/core/kernel/confirmation"
+	"spwn.sh/core/kernel/failure"
+)
+
+var erase = call.Bind(call.Declaration[burnInput, burnt]{
+	Name:    "specimen.erase",
+	Summary: "Erase something, once its name is typed again.",
+	Example: "specimen erase letter --confirm letter",
+	Confirm: func(in burnInput) confirmation.Action {
+		return confirmation.Action{Consequence: in.Name + " and what it held"}
+	},
+	Names: "name",
+}, func(_ context.Context, in burnInput) (burnt, error) {
+	return burnt(in), nil
+})
+
+type lookInput struct {
+	Name string `json:"name" call:"argument,optional" help:"what is looked at; everything when none is named"`
+}
+
+var look = call.Bind(call.Declaration[lookInput, lookInput]{
+	Name:    "specimen.look",
+	Summary: "Look at one thing, or at everything.",
+	Example: "specimen look letter",
+}, func(_ context.Context, in lookInput) (lookInput, error) {
+	return in, nil
+})
+
+// invariant: a call that destroys what one name says is confirmed by that name typed again after `--confirm`, and by
+// nothing else; a call confirmed by `--yes` takes no `--confirm`.
+func TestANamedCallIsConfirmedByItsNameTypedAgain(t *testing.T) {
+	usage := "command.bad-usage: demo specimen erase <name> [--confirm <name>] [--json]"
+	cases := map[string]struct {
+		args     []string
+		exit     failure.Exit
+		answered string
+		refused  string
+	}{
+		"without the name, the loss is listed": {[]string{"specimen", "erase", "letter"}, 2, "", "confirmation.name-needed: letter and what it held"},
+		"the name typed again":                 {[]string{"specimen", "erase", "letter", "--confirm", "letter"}, 0, `{"name":"letter"}` + "\n", ""},
+		"the name typed before the argument":   {[]string{"specimen", "erase", "--confirm=letter", "letter"}, 0, `{"name":"letter"}` + "\n", ""},
+		"another name typed":                   {[]string{"specimen", "erase", "letter", "--confirm", "parcel"}, 2, "", "confirmation.mismatch: parcel"},
+		"an empty name typed":                  {[]string{"specimen", "erase", "letter", "--confirm="}, 2, "", "confirmation.mismatch"},
+		"the yes of another call":              {[]string{"specimen", "erase", "letter", "--yes"}, 2, "", usage},
+		"no name after --confirm":              {[]string{"specimen", "erase", "letter", "--confirm"}, 2, "", "command.bad-usage: specimen erase letter --confirm"},
+		"a name for a call confirmed by yes":   {[]string{"specimen", "burn", "letter", "--confirm", "letter"}, 2, "", "command.bad-usage: demo specimen burn <name> [--yes] [--json]"},
+	}
+	for name, c := range cases {
+		exit, answered, refused := command.Program{Name: "demo", Calls: []call.Handler{erase, burn}}.Told(context.Background(), c.args)
+		if exit != c.exit || answered != c.answered || refused != c.refused {
+			t.Errorf("%s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", name, exit, c.exit, answered, c.answered, refused, c.refused)
+		}
+	}
+	if help := command.Help("demo", erase.Meta()); !strings.Contains(help, "  --confirm: type <name> again to confirm what the call destroys") {
+		t.Errorf("the help does not say how the name confirms:\n%s", help)
+	}
+}
+
+func TestAnArgumentThatMayBeLeftOutIsLeftOutOnlyAtTheEnd(t *testing.T) {
+	usage := "command.bad-usage: demo specimen look [<name>] [--json]"
+	cases := map[string]struct {
+		args     []string
+		exit     failure.Exit
+		answered string
+		refused  string
+	}{
+		"left out":  {[]string{"specimen", "look"}, 0, `{"name":""}` + "\n", ""},
+		"given":     {[]string{"specimen", "look", "letter"}, 0, `{"name":"letter"}` + "\n", ""},
+		"two words": {[]string{"specimen", "look", "letter", "parcel"}, 2, "", usage},
+	}
+	for name, c := range cases {
+		exit, answered, refused := command.Program{Name: "demo", Calls: []call.Handler{look}}.Told(context.Background(), c.args)
+		if exit != c.exit || answered != c.answered || refused != c.refused {
+			t.Errorf("%s:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", name, exit, c.exit, answered, c.answered, refused, c.refused)
+		}
+	}
+}
+
+func TestADeclarationTheCommandCannotReadIsRefusedWhenItIsBound(t *testing.T) {
+	type after struct {
+		First  string `json:"first" call:"argument,optional"`
+		Second string `json:"second" call:"argument"`
+	}
+	confirm := func(burnInput) confirmation.Action { return confirmation.Action{Consequence: "it"} }
+	for name, bind := range map[string]func(){
+		"an argument needed after one left out": func() {
+			call.Bind(call.Declaration[after, after]{Name: "specimen.after"}, func(_ context.Context, in after) (after, error) { return in, nil })
+		},
+		"a name that is no argument": func() {
+			call.Bind(call.Declaration[burnInput, burnt]{Name: "specimen.erase", Confirm: confirm, Names: "voice"}, func(_ context.Context, in burnInput) (burnt, error) { return burnt(in), nil })
+		},
+		"a name for a call that destroys nothing": func() {
+			call.Bind(call.Declaration[burnInput, burnt]{Name: "specimen.erase", Names: "name"}, func(_ context.Context, in burnInput) (burnt, error) { return burnt(in), nil })
+		},
+		"a name that may be left out": func() {
+			call.Bind(call.Declaration[lookInput, lookInput]{Name: "specimen.look", Confirm: func(lookInput) confirmation.Action { return confirmation.Action{} }, Names: "name"}, func(_ context.Context, in lookInput) (lookInput, error) { return in, nil })
+		},
+	} {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("%s was bound", name)
+				}
+			}()
+			bind()
+		}()
+	}
+}
