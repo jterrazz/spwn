@@ -1,4 +1,4 @@
-import views from '@jterrazz/station-api/views.json';
+import views from '../../../../packages/api/views';
 
 import { isRecord } from './request-key';
 
