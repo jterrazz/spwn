@@ -23,6 +23,7 @@ It is the second extension, in the same form as `accounts` with a different shap
 ## Owns
 
 - What a machine's disk holds and has free, and the rule of when it is nearly full.
+- What of a machine's home its tools rebuild, a folder per plugin, sized by `du` on its own file system with no link followed: a folder not there is no row, one that could not be read is named, never sized.
 - The calls `storage.show` and `storage.free`, and every error code that starts with `storage.`.
 - The key `storage` of a Machinefile, the page `storage`, the check `nearly-full`.
 - The contract `Images` and its adapters: where the host keeps the images of its machines.

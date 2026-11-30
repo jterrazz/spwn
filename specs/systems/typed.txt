@@ -2,5 +2,5 @@ core/engine/permissions/specs/permissions_test.go: S3-05: uname, osascript, sh a
 extensions/accounts/specs/accounts_test.go: S4-17: gh auth logout, npm login, and a sign-in planned
 extensions/activity/internal/infrastructure/linux/meter_test.go: S3-08: cat of /proc/loadavg, and nproc
 extensions/activity/specs/activity_test.go: S3-08: cat of /proc/loadavg, and nproc
-extensions/storage/specs/storage_test.go: S3-09: df and sh
-extensions/storage/specs/usage_test.go: S3-09: df
+extensions/storage/specs/storage_test.go: S3-11: df and du, whose sizes need a ground the state names; sh of storage free, S4-17
+extensions/storage/specs/usage_test.go: S3-11: df

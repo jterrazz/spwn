@@ -28,7 +28,27 @@ func (d Disk) Usage(ctx context.Context, machine extension.Machine, _ contract.N
 	if err != nil {
 		return contract.Usage{}, contract.Unreadable.Because("the images", err)
 	}
-	return contract.Usage{Machine: machine.Name(), Used: disk.Used, Free: disk.Free, Images: domain.Megabytes(kept)}, nil
+	usage := contract.Usage{Machine: machine.Name(), Used: disk.Used, Free: disk.Free, Images: domain.Megabytes(kept), Rebuilt: []contract.Rebuildable{}, Unread: []string{}}
+	for _, cache := range domain.Caches {
+		switch size := d.size(ctx, machine, cache.Folder); size {
+		case domain.Absent:
+		case domain.Unread:
+			usage.Unread = append(usage.Unread, cache.Folder)
+		default:
+			usage.Rebuilt = append(usage.Rebuilt, contract.Rebuildable{Plugin: cache.Plugin, Goes: cache.Goes, Size: int(size)})
+		}
+	}
+	return usage, nil
+}
+
+// invariant: a folder is named from the home, where a command of the machine runs, and sized by `du` on its own file
+// system with no link followed, so nothing outside the folder is counted as its.
+func (d Disk) size(ctx context.Context, machine extension.Machine, folder string) domain.Sized {
+	ran, err := machine.Run(ctx, "du", "-skPx", folder)
+	if err != nil {
+		return domain.Unread
+	}
+	return domain.Size(ran.Exit, ran.Output)
 }
 
 func (d Disk) Free(ctx context.Context, machine extension.Machine, _ contract.NoInput) (contract.Freed, error) {

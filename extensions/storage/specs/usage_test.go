@@ -20,7 +20,7 @@ func TestUsageCountsWhatTheConfiguredFolderKeeps(t *testing.T) {
 	images := fake.Images{Folders: map[string][]int{".spwn/images": {3 * 1024 * 1024, 1}, "/elsewhere": {1}}}
 	dev := extensiontest.NewMachine("dev", configured).Answer(half, 0, "df", "-Pk", "/")
 	usage, err := application.Disk{Images: images}.Usage(ctx, dev, contract.NoInput{})
-	if err != nil || usage != (contract.Usage{Machine: "dev", Used: 5120, Free: 5120, Images: 4}) {
+	if err != nil || usage.Machine != "dev" || usage.Used != 5120 || usage.Free != 5120 || usage.Images != 4 {
 		t.Errorf("the default folder: got %+v, %v", usage, err)
 	}
 	usage, err = application.Disk{Images: images}.Usage(ctx, dev.Configure("images", "/elsewhere"), contract.NoInput{})

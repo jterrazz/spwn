@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"spwn.sh/core/engine/specs/extensiontest"
@@ -34,7 +35,9 @@ func TestEveryDeclaredOutcomeOfStorage(t *testing.T) {
 		t.Fatal(err)
 	}
 	e := storage.Extension()
-	dev := extensiontest.NewMachine("dev", e).Answer(half, 0, "df", "-Pk", "/").Answer("", 0, "sh", "-c", sweep)
+	dev := extensiontest.NewMachine("dev", e).Answer(half, 0, "df", "-Pk", "/").Answer("", 0, "sh", "-c", sweep).
+		Answer("du: cannot access 'Library/Caches/Homebrew': No such file or directory\n", 1, "du", "-skPx", "Library/Caches/Homebrew").
+		Answer("3072\t.npm/_cacache\n", 0, "du", "-skPx", ".npm/_cacache")
 	lab := extensiontest.NewMachine("lab", e).Answer(half, 0, "df", "-Pk", "/")
 	off := extensiontest.NewMachine("off", e)
 	outcomes := []struct {
@@ -46,7 +49,7 @@ func TestEveryDeclaredOutcomeOfStorage(t *testing.T) {
 		answered string
 		refused  string
 	}{
-		{"storage.show", "done", dev, []string{"storage", "show", "dev"}, 0, `{"machine":"dev","used":5120,"free":5120,"images":2}` + "\n", ""},
+		{"storage.show", "done", dev, []string{"storage", "show", "dev"}, 0, `{"machine":"dev","used":5120,"free":5120,"images":2,"rebuilt":[{"plugin":"npm","goes":"npm cache","size":3}],"unread":["Library/Developer/Xcode/DerivedData"]}` + "\n", ""},
 		{"storage.show", "storage.unreadable", off, []string{"storage", "show", "off"}, 1, "", "storage.unreadable: off: `df` answered exit 127"},
 
 		{"storage.free", "confirmation.needed", dev, []string{"storage", "free", "dev"}, 2, "", "confirmation.needed: the caches of the machine, which its tools rebuild at their next run"},
@@ -79,6 +82,34 @@ func TestEveryDeclaredOutcomeOfStorage(t *testing.T) {
 				t.Errorf("%s declares %s and no specification proves it", meta.Name, mode.Code)
 			}
 		}
+	}
+}
+
+// invariant: the page draws what was read and nothing else: a folder that is not there is no row, one that could not
+// be read is named and never sized, the npm cache is said by its word, and each folder is sized on its own file system
+// with no link followed.
+func TestThePageSaysWhatWasReadAndNamesWhatWasNot(t *testing.T) {
+	e := storage.Extension()
+	answer := json.RawMessage(`{"machine":"dev","used":5120,"free":5120,"images":2,"rebuilt":[{"plugin":"npm","goes":"npm cache","size":3072}],"unread":["Library/Developer/Xcode/DerivedData"]}`)
+	document, err := e.Pages[0].Blocks(answer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	drawn, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"actions":[{"kind":"call","asks":{"kind":"yes"},"call":"storage.free","label":"Free 3 GB","target":"dev","weight":"primary"},{"kind":"call","asks":{"kind":"none"},"call":"storage.move","label":"Move a folder","waits":"Waits for the sheet that picks the folder to move.","weight":"plain"}],` +
+		`"blocks":[{"kind":"shares","parts":[{"amount":{"unit":"GB","value":3},"label":"Caches"},{"amount":{"unit":"GB","value":2},"label":"Not sorted yet"}],"rest":{"amount":{"unit":"GB","value":5},"label":"Free"}},` +
+		`{"kind":"table","aside":{"kind":"text","quiet":true,"text":"by plugin · nothing of yours is lost · not read: Library/Developer/Xcode/DerivedData"},"columns":["Plugin","What goes","Size",""],"none":"Nothing can be rebuilt.",` +
+		`"rows":[[{"kind":"named","label":"npm","mark":"plugin","nested":false},{"kind":"text","quiet":true,"text":"npm cache"},{"kind":"amount","amount":{"unit":"GB","value":3}},{"kind":"action","action":{"kind":"call","asks":{"kind":"none"},"call":"storage.free","label":"Free","target":"npm","weight":"plain"}}]],"title":"Can be rebuilt"}],` +
+		`"says":"dev · 5 GB used of 10 GB"}`
+	if string(drawn) != want {
+		t.Errorf("the page:\n got %s\nwant %s", drawn, want)
+	}
+	dev := extensiontest.NewMachine("dev", e).Answer(half, 0, "df", "-Pk", "/")
+	if exit, _, refused := dev.Command("storage", "show", "dev"); exit != 0 || !slices.Contains(dev.Ran, "du -skPx .npm/_cacache") {
+		t.Errorf("exit %d, %q: ran %q", exit, refused, dev.Ran)
 	}
 }
 
