@@ -5544,7 +5544,7 @@
                                     },
                                     "call": "permissions.ask",
                                     "kind": "call",
-                                    "label": "Ask",
+                                    "label": "Allow",
                                     "weight": "plain",
                                     "target": "Notifications"
                                 },

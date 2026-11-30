@@ -27,7 +27,7 @@ import { lostTransport, olderTransport, recordedTransport, recordingEngine } fro
 async function asking(asked: URLSearchParams, launch: Launch): Promise<Engine> {
     const source = asked.get('source') ?? 'demo';
     if (source === 'demo') {
-        return chosen(launch, demoed);
+        return chosen(launch, demoed, shell);
     }
     if (source === 'recording') {
         return recordingEngine();

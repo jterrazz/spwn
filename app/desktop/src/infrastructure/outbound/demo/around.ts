@@ -66,7 +66,7 @@ const GRANTS: readonly Granted[] = [
         false,
         'plain',
         'Not asked',
-        'Ask',
+        'Allow',
     ],
     [
         'Touch ID',

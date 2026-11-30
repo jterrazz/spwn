@@ -38,6 +38,9 @@ type Held interface {
 	// invariant: a plain file below the home is read, then removed as it was read, so one that changed between is kept;
 	// one in a folder another program keeps in the home is refused as `Claimed`, and nothing goes.
 	Remove(ctx context.Context, at string) error
+	// invariant: a folder below the home is made as the owner's alone, mode 0700, with every folder on its way that is
+	// not there; one in a folder another program keeps in the home is refused as `Claimed`, and nothing is made.
+	Private(ctx context.Context, folder string) error
 }
 
 // value: the home of This Mac: the files of the one door, opened on that home, and the whole path the machine's
@@ -159,6 +162,13 @@ func (h home) Make(ctx context.Context, folder string) error {
 		return err
 	}
 	return h.files.Make(ctx, folder)
+}
+
+func (h home) Private(ctx context.Context, folder string) error {
+	if err := h.claimed(ctx, folder); err != nil {
+		return err
+	}
+	return h.files.Private(ctx, folder)
 }
 
 func (h home) Erase(ctx context.Context, folder string) error {

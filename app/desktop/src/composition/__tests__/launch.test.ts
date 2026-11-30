@@ -74,6 +74,7 @@ describe('launch', () => {
         // Given - a shell that kept a page and a width, started on another page
         const kept = JSON.stringify({ page: 'machine/overview', width: 300 });
         const shell: Shell = {
+            allow: () => undefined,
             drawn: () => undefined,
             keep: () => undefined,
             kept: () => kept,

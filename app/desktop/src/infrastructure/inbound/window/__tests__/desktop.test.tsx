@@ -121,6 +121,7 @@ function shelled(): { readonly kept: string[]; readonly shell: Shell } {
     return {
         kept,
         shell: {
+            allow: () => undefined,
             drawn: () => undefined,
             keep: (next) => {
                 kept.push(next);

@@ -3,6 +3,7 @@
 mod engine;
 mod menubar;
 mod next;
+mod notices;
 mod relay;
 mod window;
 
@@ -38,7 +39,9 @@ fn on_window(_window: &tauri::Window, _event: &WindowEvent) {}
 
 #[cfg(target_os = "macos")]
 fn panel(app: &AppHandle) {
-    menubar::start(app, &window::launched());
+    let words = window::launched();
+    menubar::start(app, &words);
+    notices::start(&words);
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -61,6 +64,7 @@ fn main() {
             engine::engine_close,
             next::next_ask,
             next::next_hang,
+            notices::notices_allow,
             window::window_ready,
             window::window_asked
         ])

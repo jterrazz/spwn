@@ -30,6 +30,17 @@ type Runner interface {
 	Run(ctx context.Context, command Command) (Ran, error)
 }
 
+// value: the one door a program is run through at the terminal of the person who typed the command: an editor he
+// types in until he closes it.
+type Attended interface {
+	// invariant: the program is found as Run finds it, on the PATH of its environment alone, and handed that
+	// environment alone; it reads and writes this process's own terminal, in its process group, so what the person
+	// types reaches it and a signal from the terminal reaches it as it reaches this process, and nothing it says is
+	// kept. It returns once the program ended: a program that ran is its exit status, whatever it is; an error is a
+	// program that could not run, or ended by a signal.
+	Attend(ctx context.Context, command Command) (exit int, err error)
+}
+
 // value: the session of a terminal a process runs in: the id of its session, which every process of that terminal
 // shares, a subshell included, and the device of the terminal that controls it.
 type Session struct {
@@ -151,6 +162,9 @@ type Files interface {
 	// invariant: the folder is made with every folder on its way that is not there, each made or opened with no link
 	// followed and closed to others; a folder there already is kept as it is, and a file on the way is refused.
 	Make(ctx context.Context, folder string) error
+	// invariant: as Make, but each folder it makes is closed to everyone but the owner, mode 0700; a folder there
+	// already is kept as it is.
+	Private(ctx context.Context, folder string) error
 	// invariant: the archive lands whole at into, a name nothing holds, or nothing lands: every entry is a plain file
 	// or a folder under a clean name, and what is read of it, in all and in each entry, is held to its bounds.
 	Unpack(ctx context.Context, archive []byte, into string, bounds Bounds) error
