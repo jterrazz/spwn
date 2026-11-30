@@ -57,16 +57,21 @@ type Workspace struct {
 	ReadOnly bool   `yaml:"read-only,omitempty"`
 }
 
-// value: what a sandbox's file holds: the word of its kind, as every file of the Library opens, its agents, the first
-// of which leads, and the folders of the machine it shares.
+// value: what a sandbox's file holds: the word of its kind, as every file of the Library opens, the machine it is on,
+// none for This Mac, its agents, the first of which leads, and the folders of that machine it shares.
 type Said struct {
 	Kind       string      `yaml:"kind"`
+	Machine    string      `yaml:"machine,omitempty"`
 	Agents     []string    `yaml:"agents,omitempty"`
 	Workspaces []Workspace `yaml:"workspaces,omitempty"`
 }
 
 // invariant: a file is a sandbox when it says so, `kind: sandbox`; a file of another kind is no sandbox.
 func (s Said) Is() bool { return s.Kind == Word }
+
+// invariant: a sandbox is on the machine its file names, This Mac when it names none, and is reached on that machine
+// alone.
+func (s Said) On(machine string) bool { return s.Machine == machine }
 
 // value: the agent that leads a sandbox: its first, none for a sandbox with no agent.
 func (s Said) Lead() string {

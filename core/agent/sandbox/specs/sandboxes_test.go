@@ -57,12 +57,25 @@ func known(_ context.Context, agent string) (bool, error) {
 	return agent == "neo" || agent == "trinity", nil
 }
 
+// value: the machines of the host: `build`; the fleet of `lost` does not read.
+func there(_ context.Context, machine string) (bool, error) {
+	if machine == "lost" {
+		return false, errors.New("the fleet does not answer")
+	}
+	return machine == "build", nil
+}
+
+// value: a sandbox on the machine `build`.
+func (p project) built(name string) {
+	p.lay("sandboxes/"+name+".yaml", "kind: sandbox\nmachine: build\nagents:\n    - neo\n")
+}
+
 func (p project) told(args ...string) (failure.Exit, string, string) {
 	whose := func(context.Context) (string, error) { return "", nil }
 	if strings.HasPrefix(p.root, "!") {
 		whose = func(context.Context) (string, error) { return "", errors.New("the project's file does not read") }
 	}
-	program := command.Program{Name: "spwn", Calls: sandbox.Compose(strings.TrimPrefix(p.root, "!"), p.open, whose, known)}
+	program := command.Program{Name: "spwn", Calls: sandbox.Compose(strings.TrimPrefix(p.root, "!"), p.open, whose, known, there)}
 	exit, answered, refused := program.Told(context.Background(), args)
 	root := strings.TrimPrefix(p.root, "!")
 	return exit, strings.ReplaceAll(answered, root, "<project>"), strings.ReplaceAll(refused, root, "<project>")
@@ -133,6 +146,20 @@ func TestEveryDeclaredOutcomeOfTheSandboxes(t *testing.T) {
 		{"sandboxes.delete", "sandbox.not-found", nothing, []string{"sandboxes", "delete", "lab", "--confirm", "lab"}, 2, "", "sandbox.not-found: lab"},
 		{"sandboxes.delete", "sandbox.unsafe", unsafe, []string{"sandboxes", "delete", "lab", "--confirm", "lab"}, 2, "", "sandbox.unsafe: <project>: system.link: <project>"},
 		{"sandboxes.delete", "sandbox.files-failed", broken, []string{"sandboxes", "delete", "lab", "--confirm", "lab"}, 1, "", "sandbox.files-failed: <project>: the disk is gone"},
+		{"sandboxes.list", "sandbox.no-machine", nothing, []string{"sandboxes", "list", "--on", "ghost"}, 2, "", "sandbox.no-machine: ghost"},
+		{"sandboxes.list", "sandbox.fleet-failed", nothing, []string{"sandboxes", "list", "--on", "lost"}, 1, "", "sandbox.fleet-failed: lost: the fleet does not answer"},
+		{"sandboxes.show", "sandbox.no-machine", nothing, []string{"sandboxes", "show", "lab", "--on", "ghost"}, 2, "", "sandbox.no-machine: ghost"},
+		{"sandboxes.show", "sandbox.fleet-failed", nothing, []string{"sandboxes", "show", "lab", "--on", "lost"}, 1, "", "sandbox.fleet-failed: lost: the fleet does not answer"},
+		{"sandboxes.create", "sandbox.no-machine", nothing, []string{"sandboxes", "create", "lab", "--on", "ghost"}, 2, "", "sandbox.no-machine: ghost"},
+		{"sandboxes.create", "sandbox.fleet-failed", nothing, []string{"sandboxes", "create", "lab", "--on", "lost"}, 1, "", "sandbox.fleet-failed: lost: the fleet does not answer"},
+		{"sandboxes.enter", "sandbox.no-machine", nothing, []string{"sandboxes", "enter", "lab", "--on", "ghost"}, 2, "", "sandbox.no-machine: ghost"},
+		{"sandboxes.enter", "sandbox.fleet-failed", nothing, []string{"sandboxes", "enter", "lab", "--on", "lost"}, 1, "", "sandbox.fleet-failed: lost: the fleet does not answer"},
+		{"sandboxes.logs", "sandbox.no-machine", nothing, []string{"sandboxes", "logs", "lab", "--on", "ghost"}, 2, "", "sandbox.no-machine: ghost"},
+		{"sandboxes.logs", "sandbox.fleet-failed", nothing, []string{"sandboxes", "logs", "lab", "--on", "lost"}, 1, "", "sandbox.fleet-failed: lost: the fleet does not answer"},
+		{"sandboxes.edit", "sandbox.no-machine", nothing, []string{"sandboxes", "edit", "lab", "--name", "research", "--on", "ghost"}, 2, "", "sandbox.no-machine: ghost"},
+		{"sandboxes.edit", "sandbox.fleet-failed", nothing, []string{"sandboxes", "edit", "lab", "--name", "research", "--on", "lost"}, 1, "", "sandbox.fleet-failed: lost: the fleet does not answer"},
+		{"sandboxes.delete", "sandbox.no-machine", nothing, []string{"sandboxes", "delete", "lab", "--confirm", "lab", "--on", "ghost"}, 2, "", "sandbox.no-machine: ghost"},
+		{"sandboxes.delete", "sandbox.fleet-failed", nothing, []string{"sandboxes", "delete", "lab", "--confirm", "lab", "--on", "lost"}, 1, "", "sandbox.fleet-failed: lost: the fleet does not answer"},
 	} {
 		p := newProject(t)
 		each.lay(&p)
@@ -173,7 +200,7 @@ func TestTheCreateExampleRunsAsItsHelpPrintsIt(t *testing.T) {
 		t.Fatalf("the help prints no example:\n%s", help)
 	}
 	exit, answered, refused := p.told(strings.Fields(example)...)
-	want := `{"name":"lab","agents":["neo","trinity"],"lead":"neo","workspaces":[{"name":"data","path":"/srv/data","readOnly":true}],"runs":false,"file":"<project>/sandboxes/lab.yaml"}` + "\n"
+	want := `{"name":"lab","machine":"build","agents":["neo","trinity"],"lead":"neo","workspaces":[{"name":"data","path":"/srv/data","readOnly":true}],"runs":false,"file":"<project>/sandboxes/lab.yaml"}` + "\n"
 	if exit != 0 || answered != want {
 		t.Errorf("spwn %s:\n exit %d, refused %q\n answered %q\n     want %q", example, exit, refused, answered, want)
 	}
@@ -195,5 +222,51 @@ func TestASandboxIsAFileOfTheProject(t *testing.T) {
 	}
 	if p.holds("sandboxes/lab.yaml") != "<absent>" || p.holds("sandboxes/research.yaml") != want {
 		t.Errorf("after the rename: lab %q, research %q", p.holds("sandboxes/lab.yaml"), p.holds("sandboxes/research.yaml"))
+	}
+}
+
+// invariant: each command of the sandboxes acts on the machine `--on` names, and on This Mac without it: a sandbox
+// made on a machine says it in its file, is listed, shown, entered, followed, renamed and deleted there alone, and is
+// not found on This Mac; one of This Mac is not found on the machine.
+func TestEachSandboxCommandActsOnTheMachineOnNames(t *testing.T) {
+	both := func(p *project) { p.sandbox("lab"); p.built("ci") }
+	for _, each := range []struct {
+		lay               func(*project)
+		args              []string
+		exit              failure.Exit
+		answered, refused string
+	}{
+		{both, []string{"sandboxes", "list", "--on", "build"}, 0,
+			`{"sandboxes":[{"name":"ci","agents":["neo"],"runs":false,"file":"<project>/sandboxes/ci.yaml"}],"machine":"build"}` + "\n", ""},
+		{both, []string{"sandboxes", "list"}, 0,
+			`{"sandboxes":[{"name":"lab","agents":["neo"],"runs":false,"file":"<project>/sandboxes/lab.yaml"}]}` + "\n", ""},
+		{both, []string{"sandboxes", "show", "ci", "--on", "build"}, 0,
+			`{"name":"ci","machine":"build","agents":["neo"],"lead":"neo","workspaces":[],"runs":false,"file":"<project>/sandboxes/ci.yaml"}` + "\n", ""},
+		{both, []string{"sandboxes", "show", "ci"}, 2, "", "sandbox.not-found: ci"},
+		{both, []string{"sandboxes", "show", "lab", "--on", "build"}, 2, "", "sandbox.not-found: lab"},
+		{nothing, []string{"sandboxes", "create", "ci", "--agent", "neo", "--on", "build"}, 0,
+			`{"name":"ci","machine":"build","agents":["neo"],"lead":"neo","workspaces":[],"runs":false,"file":"<project>/sandboxes/ci.yaml"}` + "\n", ""},
+		{both, []string{"sandboxes", "enter", "ci", "--on", "build"}, 2, "", "sandbox.not-running: ci"},
+		{both, []string{"sandboxes", "enter", "ci"}, 2, "", "sandbox.not-found: ci"},
+		{both, []string{"sandboxes", "logs", "ci", "--on", "build"}, 2, "", "sandbox.not-running: ci"},
+		{both, []string{"sandboxes", "logs", "ci"}, 2, "", "sandbox.not-found: ci"},
+		{both, []string{"sandboxes", "edit", "ci", "--name", "nightly", "--on", "build"}, 0,
+			`{"name":"nightly","machine":"build","agents":["neo"],"lead":"neo","workspaces":[],"runs":false,"file":"<project>/sandboxes/nightly.yaml"}` + "\n", ""},
+		{both, []string{"sandboxes", "edit", "ci", "--name", "nightly"}, 2, "", "sandbox.not-found: ci"},
+		{both, []string{"sandboxes", "delete", "ci", "--confirm", "ci", "--on", "build"}, 0, `{"name":"ci"}` + "\n", ""},
+		{both, []string{"sandboxes", "delete", "ci", "--confirm", "ci"}, 2, "", "sandbox.not-found: ci"},
+	} {
+		p := newProject(t)
+		each.lay(&p)
+		if exit, answered, refused := p.told(each.args...); exit != each.exit || answered != each.answered || refused != each.refused {
+			t.Errorf("%v:\n exit %d, want %d\n answered %q\n     want %q\n refused %q\n    want %q", each.args, exit, each.exit, answered, each.answered, refused, each.refused)
+		}
+	}
+	p := newProject(t)
+	if exit, _, refused := p.told("sandboxes", "create", "ci", "--agent", "neo", "--on", "build"); exit != 0 {
+		t.Fatalf("create on build: %d %s", exit, refused)
+	}
+	if got, want := p.holds("sandboxes/ci.yaml"), "kind: sandbox\nmachine: build\nagents:\n    - neo\n"; got != want {
+		t.Errorf("the file of a sandbox on build:\n%s\nwant:\n%s", got, want)
 	}
 }

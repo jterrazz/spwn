@@ -17,10 +17,13 @@ type Whose func(ctx context.Context) (project string, err error)
 // value: whether the project has an agent of that name, which the program asks the agent brick.
 type Known func(ctx context.Context, agent string) (bool, error)
 
+// value: whether this host has a machine of that name, which the program asks the machine brick.
+type There func(ctx context.Context, machine string) (bool, error)
+
 // value: the calls of the sandboxes kept in the folder, an absolute path, each file read and written through the
-// door open hands for a folder, whose they are, and which agents they may hold.
-func Compose(folder string, open func(root string) (system.Files, error), whose Whose, known Known) []call.Handler {
-	sandboxes := application.Sandboxes{Project: folder, Open: open, Manifests: manifest.YAML{}, Whose: whose, Known: known}
+// door open hands for a folder, whose they are, which agents they may hold, and which machines they may be on.
+func Compose(folder string, open func(root string) (system.Files, error), whose Whose, known Known, there There) []call.Handler {
+	sandboxes := application.Sandboxes{Project: folder, Open: open, Manifests: manifest.YAML{}, Whose: whose, Known: known, There: there}
 	return []call.Handler{
 		call.Bind(contract.List, sandboxes.List),
 		call.Bind(contract.Show, sandboxes.Show),
