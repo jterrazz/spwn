@@ -7,8 +7,8 @@ const Leaf = "station"
 const Program = "station"
 
 // value: the released Spwn's tree in a home whose roots are the system's defaults, rows 1 to 10 of ENGINE-BESIDE's
-// table: its state, its stores, its keys, its logs, its machines, its settings, the owner's files it writes, and its
-// binary.
+// table: its state, its stores, its keys, its logs, its machines, its settings, the owner's files it writes, its
+// binary, and the shim of `tart` it lays beside it.
 var Tree = map[string]string{
 	".local/state/station/agent.sock":                    "",
 	".local/state/station/device-key.pub":                "ssh-ed25519 AAAA released\n",
@@ -34,5 +34,6 @@ var Tree = map[string]string{
 	".agents/skills/spwn/SKILL.md":                       "# spwn\n",
 	".claude/skills/spwn/SKILL.md":                       "# spwn\n",
 	".local/bin/station":                                 "#!/bin/sh\n",
+	".local/bin/tart":                                    "#!/bin/sh\nexec /opt/homebrew/bin/tart \"$@\"\n",
 	".tart/vms/dev/config.json":                          "{}\n",
 }

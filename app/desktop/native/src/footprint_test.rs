@@ -1,5 +1,6 @@
-const SOURCES: [(&str, &str); 9] = [
+const SOURCES: [(&str, &str); 10] = [
     ("main.rs", include_str!("main.rs")),
+    ("engine_child.rs", include_str!("engine_child.rs")),
     ("menubar.rs", include_str!("menubar.rs")),
     ("next.rs", include_str!("next.rs")),
     ("notices.rs", include_str!("notices.rs")),
@@ -35,8 +36,10 @@ fn saying<'a>(words: &'a [&'a str], source: &'a str) -> Vec<&'a str> {
 }
 
 #[test]
-fn the_process_starts_no_program() {
+fn the_process_starts_one_program_its_bundled_engine() {
     // Given - every source of the process, its tests left out
+    let child = include_str!("engine_child.rs");
+    let main = include_str!("main.rs");
 
     // When - each is read for what starts a program
     let starting: Vec<(&str, Vec<&str>)> = SOURCES
@@ -45,8 +48,13 @@ fn the_process_starts_no_program() {
         .filter(|(_, said)| !said.is_empty())
         .collect();
 
-    // Then - none does: no engine, no installer, no helper is ever started from here
-    assert_eq!(starting, []);
+    // Then - one module starts one program, once: the engine, by the path of the bundle, which the entry places from
+    // the folder of the bundle's resources and starts once; no installer, no helper, nothing found on the PATH
+    assert_eq!(starting, [("engine_child.rs", vec!["Command::new"])]);
+    assert_eq!(said_times("Command::new", child), 1);
+    assert!(body(child, "pub fn start(program: &Path)", "").contains("Command::new(program)"));
+    assert_eq!(said_times("engine_child::start(", main), 1);
+    assert!(main.contains("engine_child::bundled(app.path().resource_dir().ok())"));
 }
 
 #[test]

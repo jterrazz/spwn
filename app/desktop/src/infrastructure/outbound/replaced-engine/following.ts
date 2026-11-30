@@ -11,7 +11,6 @@ import { Client } from '../../../../../../__legacy__/machines/apps/desktop/src/i
 import type { Engine, EngineLine } from '../../../application/gateway/engine.ts';
 import { field } from './fields.ts';
 import { navigationOf } from './navigation.ts';
-import { paged } from './pages.ts';
 
 type Transport = ConstructorParameters<typeof Client>[0];
 
@@ -107,28 +106,10 @@ function listed(mirror: StateMirror): Navigation {
     );
 }
 
-// invariant: whether the engine is one nothing is read from, told by the judgement the line is said with. A page
-// invariant: asks nothing else beyond the stream, and no frame is sent for it.
-function silenced(client: Client, mirror: StateMirror): Parameters<typeof paged>[3] {
-    return (told) => {
-        let link: Link | undefined;
-        const say = (): void => {
-            const fit = link?.kind === 'open' ? mirror.fitOf(link.hello) : undefined;
-            told(link !== undefined && met(link, fit) !== undefined);
-        };
-        const unjudge = mirror.subscribeFit(say);
-        const unlink = client.link((next) => {
-            link = next;
-            say();
-        });
-        return () => {
-            unlink();
-            unjudge();
-        };
-    };
-}
-
-/** The engine followed over one transport of the replaced desktop's link: a shape changed, never a judgement. */
+/**
+ * The engine followed over one transport of the replaced desktop's link: a shape changed, never a judgement. It gives
+ * the line and the tree of the machines, and no page: every page is the engine of this tree's.
+ */
 export function following(transport: Transport): Engine {
     const client = new Client(transport);
     const mirror = new StateMirror(client);
@@ -143,7 +124,10 @@ export function following(transport: Transport): Engine {
                 heard(listed(mirror));
             });
         },
-        read: (page, _asked, heard) => paged(mirror, page, heard, silenced(client, mirror)),
+        read: (_page, _asked, heard) => {
+            heard({ state: 'absent' });
+            return () => undefined;
+        },
         act: async (call) =>
             await Promise.resolve({
                 state: 'refused',

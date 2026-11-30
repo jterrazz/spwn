@@ -32,6 +32,6 @@ func Compose(needs func(ctx context.Context, machine string) []needing.Need, bri
 			extension.Bind(contract.Read, overviews.Read),
 			extension.Bind(contract.Brief, overviews.Brief),
 		},
-		Pages: []extension.Page{{ID: "overview", Title: "Overview", Icon: extension.GridIcon, Order: 1, Pattern: extension.Dashboard, Answers: contract.Read.Name, Blocks: page.Overview}},
+		Pages: []extension.Page{{ID: "overview", Title: "Overview", Icon: extension.GridIcon, Order: 1, Pattern: extension.Dashboard, Answers: contract.Read.Name, Blocks: page.Overview, Every: page.Every}},
 	}
 }

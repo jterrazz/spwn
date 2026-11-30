@@ -18,13 +18,13 @@ describe('launch', () => {
             'linux',
         ]);
 
-        // Then - none of them is read: the engine the Mac already runs, where the shell kept the desktop
+        // Then - none of them is read: the engine of this tree, which the app starts, where the shell kept the desktop
         expect(launch).toStrictEqual({
             collapsed: false,
             page: undefined,
             sought: undefined,
             variant: 'drawn',
-            source: 'replaced',
+            source: 'engine',
         });
     });
 
